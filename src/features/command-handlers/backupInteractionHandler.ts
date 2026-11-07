@@ -22,6 +22,7 @@ import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository
 import { composeGuildSliceWriteModel } from "../guild-config/guildSliceWriteComposition.js";
 
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
+import type { TransactionRunner } from "../../shared/transactionPort.js";
 import type { GuildSliceWriteCompositionDeps } from "../guild-config/guildSliceWriteComposition.js";
 import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
 import {
@@ -60,6 +61,7 @@ interface BackupInteractionDeps {
   GuildAuditLogModel: GuildAuditLogModelLike;
   GuildConfigBackupModel: ConfigBackupModelLike;
   OperationJournalModel: OperationJournalModelLike;
+  transactionRunner?: TransactionRunner;
   GuildModerationModel?: GuildSliceWriteCompositionDeps["GuildModerationModel"];
   GuildSecurityModel?: GuildSliceWriteCompositionDeps["GuildSecurityModel"];
   GuildYoutubeStateModel?: GuildSliceWriteCompositionDeps["GuildYoutubeStateModel"];
@@ -107,6 +109,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
     GuildModel: sliceWriteModel,
     GuildAuditLogModel,
     GuildConfigBackupModel,
+    transactionRunner: deps.transactionRunner,
     logger: deps.logger
   });
 
@@ -276,7 +279,8 @@ export const BACKUP_HANDLER_KEYS = [
   "getGuildSettings",
   "logger",
   "safeDefer",
-  "safeEdit"
+  "safeEdit",
+  "transactionRunner"
 ] as const;
 
 type BackupKeyCheckDeps = Parameters<typeof buildBackupCommandHandler>[0];

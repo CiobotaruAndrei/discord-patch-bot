@@ -7,6 +7,8 @@ import type { GuildSettings } from "../../features/guild-config/guildSettingsTyp
 import type { DealInfo, ValidatedDealInfo } from "../../sources/sourceTypes.js";
 import type { OperationJournalDoc } from "../../shared/operationJournalEngine.js";
 import { assertNoUndefinedExports } from "../../shared/assertCompleteExports.js";
+import { createDeferredTransactionRunner } from "./transactionRunner.js";
+import type { TransactionRunner } from "../../shared/transactionPort.js";
 
 export type MongoContextExports = MongoRuntimeContext;
 
@@ -26,6 +28,7 @@ type MongoRuntimeContext = {
   validateUpdateFetchSnapshot: (item: unknown) => boolean;
   isTransientMongoError: (err: unknown) => boolean;
   withMongoRetry: <T>(fn: () => Promise<T>, options?: { retries?: number; label?: string }) => Promise<T>;
+  transactionRunner: TransactionRunner;
   GuildModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildModel"];
   GuildModerationModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildModerationModel"];
   GuildSecurityModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildSecurityModel"];
@@ -138,6 +141,7 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     validateUpdateFetchSnapshot: context.validateUpdateFetchSnapshot,
     isTransientMongoError: context.isTransientMongoError,
     withMongoRetry: context.withMongoRetry,
+    transactionRunner: context.transactionRunner,
     GuildModel: context.GuildModel,
     GuildModerationModel: context.GuildModerationModel,
     GuildSecurityModel: context.GuildSecurityModel,
@@ -245,6 +249,7 @@ function createMongoContext(): MongoRuntimeContext {
   return assertNoUndefinedExports(buildMongoContextExports({
     ...withSourceHealth,
     env: requireBootEnv(withSourceHealth.env),
+    transactionRunner: createDeferredTransactionRunner(withSourceHealth.mongoose, withSourceHealth.logger),
     raidIntervention,
     runRaidIntervention: raidIntervention.run,
     captureRaidBaseline: raidIntervention.captureBaseline

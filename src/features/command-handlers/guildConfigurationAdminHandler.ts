@@ -19,6 +19,7 @@ import type { DeadLetterModelLike } from "../notifications/deadLetterRepository.
 import { composeGuildSliceWriteModel } from "../guild-config/guildSliceWriteComposition.js";
 
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
+import type { TransactionRunner } from "../../shared/transactionPort.js";
 import type { GuildSliceWriteCompositionDeps } from "../guild-config/guildSliceWriteComposition.js";
 import { createOperationJournalRuntime, journalResourceVersion, OPERATION_PAYLOAD_SCHEMA_VERSION, RESET_CONFIG_KIND } from "../admin-records/operationJournalRuntime.js";
 
@@ -54,6 +55,7 @@ interface GuildConfigurationAdminDeps {
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "deleteMany">;
   GuildDeadLetterModel: Pick<DeadLetterModelLike, "deleteMany">;
   OperationJournalModel: OperationJournalModelLike;
+  transactionRunner?: TransactionRunner;
   GuildModerationModel?: GuildSliceWriteCompositionDeps["GuildModerationModel"];
   GuildSecurityModel?: GuildSliceWriteCompositionDeps["GuildSecurityModel"];
   GuildYoutubeStateModel?: GuildSliceWriteCompositionDeps["GuildYoutubeStateModel"];
@@ -86,7 +88,7 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
 
   const operationJournal = createOperationJournalRuntime({
     OperationJournalModel, GuildModel: sliceWriteModel, GuildAuditLogModel, GuildYoutubeErrorModel, GuildDeadLetterModel,
-    NotificationDeadLetterReplayModel: deps.NotificationDeadLetterReplayModel, logger
+    NotificationDeadLetterReplayModel: deps.NotificationDeadLetterReplayModel, transactionRunner: deps.transactionRunner, logger
   });
 
   async function handleResetConfiguration(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -196,7 +198,8 @@ export const CONFIGURATION_ADMIN_HANDLER_KEYS = [
   "checkChannelPermissions",
   "logger",
   "safeDefer",
-  "safeEdit"
+  "safeEdit",
+  "transactionRunner"
 ] as const;
 
 type ConfigurationAdminKeyCheckDeps = Parameters<typeof buildGuildConfigurationAdminCommandHandler>[0];

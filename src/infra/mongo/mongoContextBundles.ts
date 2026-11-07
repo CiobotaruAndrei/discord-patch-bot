@@ -50,6 +50,7 @@ export type MongoRepositoriesBundle = Pick<
   | "raidIntervention"
   | "NotificationDeadLetterReplayModel"
   | "OperationJournalModel"
+  | "transactionRunner"
 >;
 
 export type MongoLocksBundle = Pick<
@@ -134,7 +135,8 @@ export function selectMongoRepositories(context: MongoRepositoriesBundle): Mongo
     runRaidIntervention: context.runRaidIntervention,
     raidIntervention: context.raidIntervention,
     NotificationDeadLetterReplayModel: context.NotificationDeadLetterReplayModel,
-    OperationJournalModel: context.OperationJournalModel
+    OperationJournalModel: context.OperationJournalModel,
+    transactionRunner: context.transactionRunner
   };
 }
 

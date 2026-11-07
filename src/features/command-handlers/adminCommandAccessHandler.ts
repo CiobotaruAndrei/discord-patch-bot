@@ -15,6 +15,7 @@ import { loadAdminAccessDoc } from "../command-security/adminAccessRepository.js
 import { sendPaginatedEditFlags } from "../command-presentation/textPagination.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
+import type { TransactionRunner } from "../../shared/transactionPort.js";
 import {
   ADMIN_ACCESS_DELETE_KIND,
   ADMIN_ACCESS_SAVE_KIND,
@@ -82,6 +83,7 @@ type AdminCommandAccessDeps = {
   GuildModel: GuildModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;
   OperationJournalModel: OperationJournalModelLike;
+  transactionRunner?: TransactionRunner;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   logger: Logger;
@@ -121,6 +123,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
     OperationJournalModel: deps.OperationJournalModel,
     GuildModel,
     GuildAuditLogModel,
+    transactionRunner: deps.transactionRunner,
     logger
   });
 
@@ -259,7 +262,8 @@ export const ADMIN_ACCESS_HANDLER_KEYS = [
   "adminAlert",
   "logger",
   "safeDefer",
-  "safeEdit"
+  "safeEdit",
+  "transactionRunner"
 ] as const;
 
 type AdminAccessKeyCheckDeps = Parameters<typeof buildAdminCommandAccessCommandHandler>[0];
