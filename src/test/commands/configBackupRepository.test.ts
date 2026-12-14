@@ -44,9 +44,9 @@ function guildSchemaTopLevelFields(): Set<string> {
     } as RuntimeEnv
   });
   const fields = new Set<string>();
-  for (const path of Object.keys(built.GuildModel.schema.paths)) {
+  for (const path of [...Object.keys(built.GuildModel.schema.paths), ...Object.keys(built.GuildFutureReleaseModel.schema.paths)]) {
     const field = path.split(".")[0];
-    if (field !== "_id" && field !== "__v") fields.add(field);
+    if (!["_id", "__v", "schemaVersion", "createdAt", "updatedAt"].includes(field)) fields.add(field);
   }
   cachedGuildFields = fields;
   return fields;
