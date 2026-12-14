@@ -62,20 +62,19 @@ test("un model optional intr-o functionalitate de comenzi sau notificari e chiar
 });
 
 const runtimeContract = loadModule("app", "appRuntimeContracts.ts");
-const bootstrap = loadModule("app", "bootstrap.ts");
 
-function dependenciesThatCanBeForgotten(): string[] {
-  return topLevelMembersOf(runtimeContract, "MongoContextLike")
-    .filter(member => member.optional)
-    .map(member => member.name);
-}
+const ROLE_CONTEXTS = [
+  "MongoContextLike", "ModerationMongoModels", "GatewayMongoContext", "SchedulerMongoContext",
+  "SchedulerCommandRuntime", "SchedulerCapabilities", "GatewayCapabilities"
+] as const;
 
-test("fiecare dependinta optionala a runtime-ului, model sau functie, e chiar pasata de bootstrap in deps.mongo", () => {
-  const handedOver = new Set(identifierNames(bootstrap));
-  const missing = dependenciesThatCanBeForgotten().filter(name => !handedOver.has(name));
+test("nicio dependinta a unui rol nu e optionala: ce lipseste din bootstrap pica la compilare", () => {
+  const members = ROLE_CONTEXTS.map(name => topLevelMembersOf(runtimeContract, name).map(member => ({ ...member, owner: name })));
+  assert.ok(members.every(list => list.length > 0), "toate contractele pe rol exista");
+  const optional = members.flat().filter(member => member.optional).map(member => `${member.owner}.${member.name}`);
 
   assert.deepEqual(
-    missing,
+    optional,
     [],
     "o dependinta declarata in MongoContextLike dar nepasata de bootstrap ramane `undefined` la runtime: compunatorul "
       + "sare peste protectia care depinde de el, fara nicio eroare. Asa au ajuns inactive in productie toate "
@@ -84,6 +83,6 @@ test("fiecare dependinta optionala a runtime-ului, model sau functie, e chiar pa
 });
 
 test("cititorul de setari e obligatoriu: fara el nicio protectie nu afla ce a configurat serverul", () => {
-  const reader = topLevelMembersOf(runtimeContract, "MongoContextLike").find(member => member.name === "getGuildSettings");
+  const reader = topLevelMembersOf(runtimeContract, "GatewayMongoContext").find(member => member.name === "getGuildSettings");
   assert.equal(reader?.optional, false);
 });

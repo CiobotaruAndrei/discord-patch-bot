@@ -27,7 +27,12 @@ import type {
   RuntimeServices,
   Schedulers,
   AppRuntime,
-  MongoContextLike
+  SharedRuntimeDeps,
+  GatewayCapabilities,
+  SchedulerCapabilities,
+  WebRuntimeDeps,
+  CombinedRuntimeDeps,
+  WorkerRuntimeDeps
 } from "./appRuntimeContracts.js";
 export type {
   CommandRuntime,
@@ -37,7 +42,10 @@ export type {
   AppRuntimeDeps,
   RuntimeServices,
   Schedulers,
-  AppRuntime
+  AppRuntime,
+  WebRuntimeDeps,
+  WorkerRuntimeDeps,
+  CombinedRuntimeDeps
 } from "./appRuntimeContracts.js";
 
 import { createRuntimeServices } from "./runtime/runtimeServices.js";
@@ -48,23 +56,23 @@ import { createThreatEngineMonitor } from "../features/command-security/threatEn
 import { stopIsolatedInspection } from "../features/command-security/isolatedInspection.js";
 import { createModerationLifecycleRuntime } from "../features/moderation/moderationLifecycleRuntime.js";
 import { createModerationStore } from "../features/moderation/moderationStore.js";
-import { roleRunsInteractions, roleRunsSchedulers } from "../shared/botRole.js";
 import { createGatewayFeatureRuntimes, createInactiveGatewayFeatureRuntimes } from "./runtime/gatewayFeatureRuntimes.js";
 import { createIdleSchedulerFeatureTasks, createSchedulerFeatureTasks } from "./runtime/schedulerFeatureTasks.js";
-import type { GatewayFeatureRuntimes } from "./runtime/gatewayFeatureRuntimes.js";
+import type { ActiveGatewayFeatureRuntimes, GatewayFeatureRuntimes } from "./runtime/gatewayFeatureRuntimes.js";
 import type { SchedulerFeatureTasks } from "./runtime/schedulerFeatureTasks.js";
 import { createAntiRaidSweepTask } from "../features/command-security/antiRaidSweepTask.js";
 
 type ModerationLifecycle = ReturnType<typeof createModerationLifecycleRuntime>;
 
 type RuntimeComposition = {
+  readonly role: BotRole;
   readonly gateway: GatewayFeatureRuntimes;
   readonly tasks: SchedulerFeatureTasks;
   readonly schedulers: Schedulers | null;
-  readonly moderationLifecycleRuntime?: ModerationLifecycle;
+  readonly moderationLifecycleRuntime: ModerationLifecycle;
 };
 
-function assembleAppRuntime(deps: AppRuntimeDeps, services: RuntimeServices, composition: RuntimeComposition): AppRuntime {
+function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, composition: RuntimeComposition): AppRuntime {
   const { createHttpServer, registerDiscordEvents, registerMongoEvents, createShutdownController, errorMessage, errorDetail, mongoose, crypto, mongo } = deps;
   const { logger, env, getGuildCacheSize, activeLocks, releaseDbLock, requestContext, adminAlert } = mongo;
   const { gateway, tasks, schedulers, moderationLifecycleRuntime } = composition;
@@ -84,7 +92,7 @@ function assembleAppRuntime(deps: AppRuntimeDeps, services: RuntimeServices, com
     startHousekeeping: schedulers?.housekeeping.start,
     scheduleNextCron: schedulers?.cronController.scheduleNextCron,
     startOutboxWorker: schedulers?.outboxEnabled === true ? schedulers.outboxWorker.start : undefined,
-    role: deps.role,
+    role: composition.role,
     securityRuntime: gateway.securityRuntime,
     permissionDelegationRuntime: gateway.permissionDelegationRuntime,
     moderationLifecycleRuntime,
@@ -125,7 +133,7 @@ function assembleAppRuntime(deps: AppRuntimeDeps, services: RuntimeServices, com
   });
   async function start(): Promise<void> {
     await bootStart();
-    await moderationLifecycleRuntime?.reconcileClient(client);
+    await moderationLifecycleRuntime.reconcileClient(client);
     tasks.moderationCleanup?.start();
     tasks.channelLockRecovery?.start();
     antiRaidSweep?.start();
@@ -142,7 +150,7 @@ function assembleAppRuntime(deps: AppRuntimeDeps, services: RuntimeServices, com
   };
 }
 
-function composeGatewayFeatures(deps: AppRuntimeDeps, services: RuntimeServices): GatewayFeatureRuntimes {
+function composeGatewayFeatures(deps: SharedRuntimeDeps & GatewayCapabilities, services: RuntimeServices): ActiveGatewayFeatureRuntimes {
   const recorders = services.recorders;
   const threatEngineMonitor = createThreatEngineMonitor({ metrics: recorders.threatEngine, logger: deps.mongo.logger });
   const gateway = createGatewayFeatureRuntimes({
@@ -156,33 +164,22 @@ function composeGatewayFeatures(deps: AppRuntimeDeps, services: RuntimeServices)
     onThreatFailure: threatEngineMonitor.onFailure
   });
   const antiRaid = gateway.antiRaidRuntime;
-  if (antiRaid) {
-    deps.mongo.raidIntervention?.bind(guildId => antiRaid.tick(guildId));
-    deps.mongo.raidIntervention?.bindBaseline(guildId => antiRaid.captureBaseline(guildId));
-  }
+  deps.mongo.raidIntervention.bind(guildId => antiRaid.tick(guildId));
+  deps.mongo.raidIntervention.bindBaseline(guildId => antiRaid.captureBaseline(guildId));
   return gateway;
 }
 
-function composeModerationLifecycle(deps: AppRuntimeDeps): ModerationLifecycle | undefined {
-  const guildModel = deps.mongo.GuildModel;
-  if (!guildModel) return undefined;
-  const moderationModel = deps.mongo.GuildModerationModel;
-  const store = moderationModel
-    ? createModerationStore(
-      guildModel,
-      moderationModel,
-      guildId => {
-        deps.mongo.logger("INFO", "MODERATION_STORE", "Starea de moderare a fost mutata in colectia dedicata", { guildId });
-      }
-    )
-    : guildModel;
-  return createModerationLifecycleRuntime(store, deps.mongo.logger);
+function composeModerationLifecycle({ mongo }: SharedRuntimeDeps): ModerationLifecycle {
+  const store = createModerationStore(mongo.GuildModel, mongo.GuildModerationModel, guildId => {
+    mongo.logger("INFO", "MODERATION_STORE", "Starea de moderare a fost mutata in colectia dedicata", { guildId });
+  });
+  return createModerationLifecycleRuntime(store, mongo.logger);
 }
 
 function composeSchedulerTasks(
-  deps: AppRuntimeDeps,
+  deps: SharedRuntimeDeps & SchedulerCapabilities,
   services: RuntimeServices,
-  moderationLifecycleRuntime: ModerationLifecycle | undefined
+  moderationLifecycleRuntime: ModerationLifecycle
 ): SchedulerFeatureTasks {
   return createSchedulerFeatureTasks({
     mongo: deps.mongo,
@@ -194,43 +191,47 @@ function composeSchedulerTasks(
   });
 }
 
-function createWebRuntime(deps: Omit<AppRuntimeDeps, "role">): AppRuntime {
-  const webDeps: AppRuntimeDeps = { ...deps, role: "web" };
-  const services = createRuntimeServices(webDeps);
-  return assembleAppRuntime(webDeps, services, {
-    gateway: composeGatewayFeatures(webDeps, services),
+function createWebRuntime(deps: WebRuntimeDeps): AppRuntime {
+  const services = createRuntimeServices(deps);
+  return assembleAppRuntime(deps, services, {
+    role: deps.role,
+    gateway: composeGatewayFeatures(deps, services),
     tasks: createIdleSchedulerFeatureTasks(),
     schedulers: null,
-    moderationLifecycleRuntime: composeModerationLifecycle(webDeps)
+    moderationLifecycleRuntime: composeModerationLifecycle(deps)
   });
 }
 
-function createWorkerRuntime(deps: Omit<AppRuntimeDeps, "role">): AppRuntime {
-  const workerDeps: AppRuntimeDeps = { ...deps, role: "worker" };
-  const services = createRuntimeServices(workerDeps);
-  const moderationLifecycleRuntime = composeModerationLifecycle(workerDeps);
-  return assembleAppRuntime(workerDeps, services, {
+function createWorkerRuntime(deps: WorkerRuntimeDeps): AppRuntime {
+  const services = createRuntimeServices(deps);
+  const moderationLifecycleRuntime = composeModerationLifecycle(deps);
+  return assembleAppRuntime(deps, services, {
+    role: deps.role,
     gateway: createInactiveGatewayFeatureRuntimes(services.recorders.threatSurface),
-    tasks: composeSchedulerTasks(workerDeps, services, moderationLifecycleRuntime),
-    schedulers: createSchedulers(workerDeps, services),
+    tasks: composeSchedulerTasks(deps, services, moderationLifecycleRuntime),
+    schedulers: createSchedulers(deps, services),
+    moderationLifecycleRuntime
+  });
+}
+
+function createCombinedRuntime(deps: CombinedRuntimeDeps): AppRuntime {
+  const services = createRuntimeServices(deps);
+  const moderationLifecycleRuntime = composeModerationLifecycle(deps);
+  return assembleAppRuntime(deps, services, {
+    role: deps.role,
+    gateway: composeGatewayFeatures(deps, services),
+    tasks: composeSchedulerTasks(deps, services, moderationLifecycleRuntime),
+    schedulers: createSchedulers(deps, services),
     moderationLifecycleRuntime
   });
 }
 
 function createAppRuntime(deps: AppRuntimeDeps): AppRuntime {
-  const role = deps.role ?? "all";
-  if (role === "web") return createWebRuntime(deps);
-  if (role === "worker") return createWorkerRuntime(deps);
-  const services = createRuntimeServices(deps);
-  const runsInteractions = roleRunsInteractions(role);
-  const runsSchedulers = roleRunsSchedulers(role);
-  const moderationLifecycleRuntime = composeModerationLifecycle(deps);
-  return assembleAppRuntime(deps, services, {
-    gateway: runsInteractions ? composeGatewayFeatures(deps, services) : createInactiveGatewayFeatureRuntimes(services.recorders.threatSurface),
-    tasks: runsSchedulers ? composeSchedulerTasks(deps, services, moderationLifecycleRuntime) : createIdleSchedulerFeatureTasks(),
-    schedulers: runsSchedulers ? createSchedulers(deps, services) : null,
-    moderationLifecycleRuntime
-  });
+  switch (deps.role) {
+    case "web": return createWebRuntime(deps);
+    case "worker": return createWorkerRuntime(deps);
+    case "all": return createCombinedRuntime(deps);
+  }
 }
 
 export { createAppRuntime, createWebRuntime, createWorkerRuntime, createRuntimeServices, createSchedulers, connectMongoWithRetry, hydrateStartupCaches, createBootSequence };

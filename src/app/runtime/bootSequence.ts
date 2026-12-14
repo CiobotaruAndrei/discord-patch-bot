@@ -1,5 +1,5 @@
 import type { FetchResult } from "../../sources/sourceTypes.js";
-import type { AppRuntimeDeps, DiscordClientLike, HttpServerLike } from "../appRuntimeContracts.js";
+import type { SharedRuntimeDeps, DiscordClientLike, HttpServerLike } from "../appRuntimeContracts.js";
 import { validatePendingDiscountSnapshot, validateUpdateFetchSnapshot } from "../../shared/utilities.js";
 import { runCacheHydrationPhase, runDatabaseStartupPhase, runDiscordStartupPhase, runHttpStartupPhase } from "../lifecycle/bootPhases.js";
 
@@ -12,17 +12,17 @@ const SNAPSHOT_MAX_AGE_MS = 30 * 60 * 1000;
 const BOOT_ALERT_BUDGET_MS = 3000;
 
 type ConnectMongoDeps = {
-  mongoose: Pick<AppRuntimeDeps["mongoose"], "connect">;
-  errorMessage: AppRuntimeDeps["errorMessage"];
+  mongoose: Pick<SharedRuntimeDeps["mongoose"], "connect">;
+  errorMessage: SharedRuntimeDeps["errorMessage"];
   mongo: {
-    logger: AppRuntimeDeps["mongo"]["logger"];
-    env: Pick<AppRuntimeDeps["mongo"]["env"], "MONGO_URI" | "MONGO_MAX_POOL_SIZE">;
+    logger: SharedRuntimeDeps["mongo"]["logger"];
+    env: Pick<SharedRuntimeDeps["mongo"]["env"], "MONGO_URI" | "MONGO_MAX_POOL_SIZE">;
   };
 };
 
 type HydrateCachesDeps = {
-  commands: Pick<AppRuntimeDeps["commands"], "setUpdatesCache" | "setDealsCache">;
-  mongo: Pick<AppRuntimeDeps["mongo"], "logger" | "loadFetchSnapshot" | "loadDealsFetchSnapshots">;
+  commands: Pick<SharedRuntimeDeps["commands"], "setUpdatesCache" | "setDealsCache">;
+  mongo: Pick<SharedRuntimeDeps["mongo"], "logger" | "loadFetchSnapshot" | "loadDealsFetchSnapshots">;
 };
 
 async function connectMongoWithRetry(deps: ConnectMongoDeps): Promise<void> {
@@ -74,7 +74,7 @@ async function hydrateStartupCaches(deps: HydrateCachesDeps): Promise<void> {
   if (hydratedUpdates || hydratedDeals) logger("INFO", "BOOT", `Cache hidratat din snapshot DB: updates=${hydratedUpdates}, deals=${hydratedDeals}`);
 }
 
-function createBootSequence(deps: AppRuntimeDeps, context: { client: DiscordClientLike; httpServer: HttpServerLike; guildInvalidationChannel: { start(): Promise<void> }; recoverOperationJournal?: () => Promise<{ recovered: number; failed: number }>; startOperationJournalRecovery?: () => void }): () => Promise<void> {
+function createBootSequence(deps: SharedRuntimeDeps, context: { client: DiscordClientLike; httpServer: HttpServerLike; guildInvalidationChannel: { start(): Promise<void> }; recoverOperationJournal?: () => Promise<{ recovered: number; failed: number }>; startOperationJournalRecovery?: () => void }): () => Promise<void> {
   const { errorMessage, errorDetail, redis, mongo } = deps;
   const { logger, env, adminAlert, waitForMongoReady, runMigrations } = mongo;
   const { client, httpServer, guildInvalidationChannel, recoverOperationJournal, startOperationJournalRecovery } = context;

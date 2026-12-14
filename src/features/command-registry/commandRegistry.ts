@@ -55,6 +55,7 @@ type RequiredCommandRegistryKey =
   | "setDealsCache"
   | "checkForUpdates"
   | "checkForDiscounts"
+  | "checkForDlcs"
   | "checkForFutureReleases"
   | "checkForYouTube"
   | "refreshPlayerCountSnapshots"

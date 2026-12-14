@@ -1,4 +1,4 @@
-import type { AppRuntimeDeps, RuntimeServices } from "../appRuntimeContracts.js";
+import type { SharedRuntimeDeps, RuntimeServices } from "../appRuntimeContracts.js";
 import { createMetricRecorders } from "../health/metricRecorders.js";
 import { intentNamesForRole } from "../../shared/botRole.js";
 import { createIngressActivityTracker } from "../lifecycle/ingressActivityTracker.js";
@@ -8,7 +8,7 @@ const { attachRedisMetrics } = ________infra_redis_redisMetrics;
 
 import { attachIsolatedInspection, isolatedInspectionStatus } from "../../features/command-security/isolatedInspection.js";
 
-function createRuntimeServices(deps: AppRuntimeDeps): RuntimeServices {
+function createRuntimeServices(deps: SharedRuntimeDeps): RuntimeServices {
   const { Client, GatewayIntentBits, loadConfig, createMetrics, createRateLimiter, scrapers, mongo } = deps;
   const { env, setAdminAlertDiscordClient, logger } = mongo;
   const { config, games } = loadConfig();

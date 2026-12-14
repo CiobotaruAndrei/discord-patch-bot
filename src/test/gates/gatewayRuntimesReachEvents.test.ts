@@ -7,7 +7,7 @@ const gateway = loadModule("app", "runtime", "gatewayFeatureRuntimes.ts");
 const appRuntime = loadModule("app", "appRuntime.ts");
 
 function gatewayRuntimeNames(): string[] {
-  return topLevelMembersOf(gateway, "GatewayFeatureRuntimes").map(member => member.name);
+  return topLevelMembersOf(gateway, "ActiveGatewayFeatureRuntimes").map(member => member.name);
 }
 
 function forwardedNames(): string[] {
