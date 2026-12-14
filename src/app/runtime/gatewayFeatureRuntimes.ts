@@ -9,12 +9,14 @@ import { adaptWebhookGuardChannel } from "./webhookGuardChannelAdapter.js";
 import { createMassModerationRuntime } from "../../features/command-security/massModerationRuntime.js";
 import { adaptMassModerationGuild } from "./massModerationGuildAdapter.js";
 import { createAttachmentBytesReader } from "../../infra/http/attachmentBytes.js";
-import { adaptDelegationSanctionContext, type SanctionableGuild } from "./sanctionActorAdapter.js";
+import { adaptDelegationSanctionContext } from "./sanctionActorAdapter.js";
 import { createServerStructureGuardRuntime } from "../../features/command-security/serverStructureGuardRuntime.js";
 import { createAuditEntryClaim } from "../../features/command-security/auditEntryClaim.js";
 import type { AuditEntryClaim } from "../../features/command-security/auditEntryClaim.js";
 import type { ServerStructureGuardRuntime } from "../../features/command-security/serverStructureGuardRuntime.js";
-import type { AdaptableWebhookChannel } from "./webhookGuardChannelAdapter.js";
+import { cachedGuild, identifierAt } from "../../shared/discordGuildReading.js";
+import { asyncMethodOf } from "../../shared/objectMethods.js";
+import { recordOf } from "../../shared/unknownValues.js";
 import { createAntiRaidRuntime } from "../../features/command-security/antiRaidRuntime.js";
 import { createAdProtectionRuntime } from "../../features/command-security/adProtectionRuntime.js";
 import type { AdProtectionRuntime } from "../../features/command-security/adProtectionRuntime.js";
@@ -24,8 +26,6 @@ import { adaptRaidGuild, findRaidStructureActor } from "./antiRaidGuildAdapter.j
 import { createRaidRecoveryRuntime } from "../../features/command-security/raidRecoveryRuntime.js";
 import { createRaidIncidentRepository } from "../../features/command-security/antiRaidIncidentRepository.js";
 import { adaptRecoveryGuild } from "./raidRecoveryGuildAdapter.js";
-import type { AdaptableRecoveryGuild } from "./raidRecoveryGuildAdapter.js";
-import type { AdaptableRaidGuild } from "./antiRaidGuildAdapter.js";
 import type { ProtectedResourceRuntime } from "../../features/command-security/protectedResourceRuntime.js";
 import { createPermissionRequestRepository } from "../../features/command-security/permissionRequestRepository.js";
 import { batchTarget } from "../../features/command-security/permissionRequestTypes.js";
@@ -53,7 +53,7 @@ export type ActiveGatewayFeatureRuntimes = {
   readonly protectedResourceRuntime: ProtectedResourceRuntime;
   readonly antiRaidRuntime: AntiRaidRuntime;
   readonly adProtectionRuntime: AdProtectionRuntime;
-  readonly webhookGuardRuntime: WebhookGuardRuntime<AdaptableWebhookChannel>;
+  readonly webhookGuardRuntime: WebhookGuardRuntime<unknown>;
   readonly serverStructureGuardRuntime: ServerStructureGuardRuntime;
   readonly auditEntryClaim: AuditEntryClaim;
 };
@@ -110,7 +110,7 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
     PermissionRequestModel: mongo.PermissionRequestModel,
     isRaidConfirmed: guildId => raidConfirmedCheck(guildId),
     sanctionContext: async guildId => adaptDelegationSanctionContext(
-      (client.guilds?.cache as { get?: (id: string) => SanctionableGuild | undefined } | undefined)?.get?.(guildId)
+      cachedGuild(client, guildId)
     ),
     logger,
     metrics: recorders.security
@@ -154,10 +154,7 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
   const antiRaidRuntime = createAntiRaidRuntime({
     RaidIncidentModel: mongo.RaidIncidentModel,
     readGuildSettings: guildId => readGuildSettings(guildId),
-    isGuildOwner: async (guildId, actorId) => {
-      const cache = client.guilds?.cache as { get?: (id: string) => { ownerId?: unknown } | undefined } | undefined;
-      return cache?.get?.(guildId)?.ownerId === actorId;
-    },
+    isGuildOwner: async (guildId, actorId) => recordOf(cachedGuild(client, guildId)).ownerId === actorId,
     consumeStructureApproval: async (guildId, actorId, resourceId, action) => {
       const approval = await createPermissionRequestRepository(permissionRequestModel)
         .consume(guildId, "server-structure", actorId, { target: resourceId, action })
@@ -165,11 +162,10 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
       return approval !== null;
     },
     resolveGuild: async guildId => {
-      const cache = client.guilds?.cache as { get?: (id: string) => AdaptableRaidGuild | undefined } | undefined;
-      const guild = cache?.get?.(guildId);
+      const guild = cachedGuild(client, guildId);
       if (!guild) return null;
-      const port = adaptRaidGuild(guild, readGuildSettings, logger);
-      const recovery = adaptRecoveryGuild(guild as AdaptableRecoveryGuild, readGuildSettings, applyProtection, body => port.publish(body));
+      const port = adaptRaidGuild(guild, guildId, readGuildSettings, logger);
+      const recovery = adaptRecoveryGuild(guild, readGuildSettings, applyProtection, body => port.publish(body));
       if (!recovery) return port;
       return {
         ...port,
@@ -193,8 +189,7 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
       };
     },
     findStructureActor: async (guildId, resourceId) => {
-      const cache = client.guilds?.cache as { get?: (id: string) => AdaptableRaidGuild | undefined } | undefined;
-      const guild = cache?.get?.(guildId);
+      const guild = cachedGuild(client, guildId);
       return guild ? findRaidStructureActor(guild, resourceId) : null;
     },
     logger
@@ -208,11 +203,11 @@ async function applyWarnBan(
   count: number
 ): Promise<"applied" | "failed" | "not-reached"> {
   if (limit <= 0 || count < limit) return "not-reached";
-  const cache = client.guilds?.cache as { get?: (id: string) => { members?: { fetch?: (id: string) => Promise<unknown> } } | undefined } | undefined;
-  const member = await Promise.resolve(cache?.get?.(guildId)?.members?.fetch?.(userId)).catch(() => null);
-  const bannable = member as { bannable?: boolean; ban?: (options?: Record<string, unknown>) => Promise<unknown> } | null;
-  if (!bannable?.ban || bannable.bannable === false) return "failed";
-  return bannable.ban({ reason: `Limita de warn-uri atinsa (${limit})` }).then(() => "applied" as const).catch(() => "failed" as const);
+  const fetchMember = asyncMethodOf(recordOf(cachedGuild(client, guildId)).members, "fetch");
+  const member = await fetchMember?.(userId).catch(() => null);
+  const ban = asyncMethodOf(member, "ban");
+  if (!ban || recordOf(member).bannable === false) return "failed";
+  return ban({ reason: `Limita de warn-uri atinsa (${limit})` }).then(() => "applied" as const).catch(() => "failed" as const);
 }
 
   const adRequestModel = mongo.AdRequestModel;
@@ -223,11 +218,7 @@ async function applyWarnBan(
     AdAttemptModel: adAttemptModel,
     fetchAttachmentBytes: createAttachmentBytesReader(),
     readGuildSettings: guildId => readGuildSettings(guildId),
-    readOwnerId: guildId => {
-      const cache = client.guilds?.cache as { get?: (id: string) => { ownerId?: unknown } | undefined } | undefined;
-      const ownerId = cache?.get?.(guildId)?.ownerId;
-      return typeof ownerId === "string" ? ownerId : null;
-    },
+    readOwnerId: guildId => identifierAt(cachedGuild(client, guildId), "ownerId"),
     isRaidConfirmed: guildId => antiRaidRuntime.isRaidConfirmed(guildId),
     issueWarn: async (guildId, userId, username, reason) => {
       const result = await addWarning(moderationGuildModel, guildId, {
@@ -311,8 +302,8 @@ async function applyWarnBan(
     logger
   });
 
-  const webhookGuardRuntime: WebhookGuardRuntime<AdaptableWebhookChannel> | undefined = {
-    handleWebhookUpdate: async (channel: AdaptableWebhookChannel) => {
+  const webhookGuardRuntime: WebhookGuardRuntime<unknown> | undefined = {
+    handleWebhookUpdate: async (channel: unknown) => {
       const adapted = adaptWebhookGuardChannel(channel);
       if (!adapted) return;
       await webhookGuardCore.handleWebhookUpdate(adapted);
@@ -370,7 +361,7 @@ async function applyWarnBan(
     metrics: recorders.permissionDelegation,
     guard: moderationGuardGate,
     sanctionContext: async guildId => adaptDelegationSanctionContext(
-      (client.guilds?.cache as { get?: (id: string) => SanctionableGuild | undefined } | undefined)?.get?.(guildId)
+      cachedGuild(client, guildId)
     ),
     reportRaidActor: (guildId, actorId, surface) => antiRaidRuntime.escalateActor(guildId, actorId, surface)
   });

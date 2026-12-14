@@ -6,7 +6,6 @@ import { adaptProtectedResourceGuild } from "../../app/runtime/protectedResource
 import { auditEventsFor } from "../../features/command-security/protectedResourceAuditEvents.js";
 import { moduleContext } from "../moduleContextStub.js";
 
-import type { AdaptableGuild } from "../../app/runtime/protectedResourceGuildAdapter.js";
 
 const NOW = Date.parse("2026-08-23T12:00:00.000Z");
 
@@ -18,9 +17,9 @@ interface Entry {
 }
 
 function guildWith(byType: Readonly<Record<number, readonly Entry[]>>, asked: number[]) {
-  return moduleContext<AdaptableGuild>({
+  return moduleContext<object>({
     id: "g1",
-    async fetchAuditLogs(this: AdaptableGuild, options?: Record<string, unknown>) {
+    async fetchAuditLogs(this: { id: string }, options?: Record<string, unknown>) {
       assert.equal(this.id, "g1", "discord.js cere jurnalul prin this");
       const type = typeof options?.type === "number" ? options.type : -1;
       asked.push(type);
@@ -52,7 +51,7 @@ test("se interogheaza exact tipurile de eveniment cerute (F-23)", async () => {
   const asked: number[] = [];
   const guild = guildWith({ [AuditLogEvent.ChannelDelete]: [{ id: "e1", executorId: "mod-1", targetId: "c1", at: NOW }] }, asked);
 
-  const actor = await adaptProtectedResourceGuild(guild, () => NOW).findAuditActor("c1", [AuditLogEvent.ChannelDelete]);
+  const actor = await adaptProtectedResourceGuild(guild, "g1", () => NOW).findAuditActor("c1", [AuditLogEvent.ChannelDelete]);
 
   assert.equal(actor, "mod-1");
   assert.deepEqual(asked, [AuditLogEvent.ChannelDelete], "fara tip explicit, o alta operatiune recenta pe aceeasi resursa era atribuita gresit");
@@ -67,7 +66,7 @@ test("se alege intrarea cea mai apropiata de moment, nu cea mai recenta absoluta
     ]
   }, asked);
 
-  const actor = await adaptProtectedResourceGuild(guild, () => NOW).findAuditActor("c1", [AuditLogEvent.ChannelUpdate]);
+  const actor = await adaptProtectedResourceGuild(guild, "g1", () => NOW).findAuditActor("c1", [AuditLogEvent.ChannelUpdate]);
 
   assert.equal(actor, "mod-aproape");
 });
@@ -76,7 +75,7 @@ test("aceeasi intrare nu e atribuita de doua ori la doua evenimente (F-23)", asy
   const asked: number[] = [];
   const guild = guildWith({ [AuditLogEvent.ChannelUpdate]: [{ id: "e1", executorId: "mod-1", targetId: "c1", at: NOW }] }, asked);
   const shared = new Set<string>();
-  const adapted = adaptProtectedResourceGuild(guild, () => NOW, shared);
+  const adapted = adaptProtectedResourceGuild(guild, "g1", () => NOW, shared);
 
   assert.equal(await adapted.findAuditActor("c1", [AuditLogEvent.ChannelUpdate]), "mod-1");
   assert.equal(
@@ -95,7 +94,7 @@ test("cand doua intrari apropiate au autori diferiti, corelarea refuza conservat
     ]
   }, asked);
 
-  const actor = await adaptProtectedResourceGuild(guild, () => NOW).findAuditActor("c1", [AuditLogEvent.ChannelUpdate]);
+  const actor = await adaptProtectedResourceGuild(guild, "g1", () => NOW).findAuditActor("c1", [AuditLogEvent.ChannelUpdate]);
 
   assert.equal(actor, null, "specificatia interzice sanctionarea cuiva ales dintr-o corelare ambigua");
 });
@@ -106,5 +105,5 @@ test("intrarile din afara ferestrei nu sunt luate in seama (F-23)", async () => 
     [AuditLogEvent.ChannelUpdate]: [{ id: "vechi", executorId: "mod-1", targetId: "c1", at: NOW - 5 * 60_000 }]
   }, asked);
 
-  assert.equal(await adaptProtectedResourceGuild(guild, () => NOW).findAuditActor("c1", [AuditLogEvent.ChannelUpdate]), null);
+  assert.equal(await adaptProtectedResourceGuild(guild, "g1", () => NOW).findAuditActor("c1", [AuditLogEvent.ChannelUpdate]), null);
 });

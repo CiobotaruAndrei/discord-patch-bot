@@ -4,7 +4,7 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { createProtectedResourceRepository } from "../command-security/protectedResourceRepository.js";
 import type { ProtectedResourceModelLike } from "../command-security/protectedResourceRepository.js";
 import { captureSnapshot, isProtectedResourceType } from "../command-security/protectedResourceTypes.js";
-import type { ProtectedResourceType, ResourceLike } from "../command-security/protectedResourceTypes.js";
+import type { ProtectedResourceType } from "../command-security/protectedResourceTypes.js";
 import { evaluateProtectionReadiness } from "../command-security/protectedResourceReadiness.js";
 import type { GuardCapability, ReadinessInput } from "../command-security/protectedResourceReadiness.js";
 import {
@@ -17,14 +17,15 @@ import {
   preventionHolds,
   restoreChannelPrevention
 } from "../command-security/protectedResourcePrevention.js";
-import type { PreventableChannel, PreventionOutcome, PreventionTarget, RestoredTarget } from "../command-security/protectedResourcePrevention.js";
+import type { PreventionOutcome, PreventionTarget, RestoredTarget } from "../command-security/protectedResourcePrevention.js";
+import { botHighestRolePosition, fieldAt, identifier } from "../../shared/discordGuildReading.js";
+import { callMethod, recordsInCollection } from "../../shared/objectMethods.js";
+import { isRecord, numberOrNull, recordOf, textOrNull } from "../../shared/unknownValues.js";
 import { protectedResourceLines } from "../command-presentation/protectedResourceMessages.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 const CATEGORY_CHANNEL_TYPE = 4;
-
-type RoleLike = ResourceLike & { id: string; position?: unknown; permissions?: unknown };
 
 type Guild = {
   id: string;
@@ -47,52 +48,53 @@ function isProtectedResourceInteraction(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["protected-resource"], requireGuild: false });
 }
 
-function numberOf(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
 function hasPermission(holder: unknown, flag: string): boolean {
-  const permissions = (holder as { permissions?: { has?: (value: unknown) => boolean } } | null)?.permissions;
-  return permissions?.has?.(flag) === true;
+  return callMethod(recordOf(holder).permissions, "has", flag) === true;
 }
 
 function readBotCapability(guild: Guild): GuardCapability {
   const me = guild.members?.me;
-  const roles = (me as { roles?: { highest?: { position?: unknown } } } | null)?.roles;
   return {
-    botHighestRolePosition: numberOf(roles?.highest?.position),
+    botHighestRolePosition: botHighestRolePosition(guild),
     botCanManageChannels: hasPermission(me, "ManageChannels"),
     botCanManageRoles: hasPermission(me, "ManageRoles"),
     botCanViewAuditLog: hasPermission(me, "ViewAuditLog")
   };
 }
 
-function guildRoles(guild: Guild): { id: string; name: string; position: number; administrator: boolean; managesChannels: boolean }[] {
-  const values = guild.roles?.cache?.values?.();
-  const roles: { id: string; name: string; position: number; administrator: boolean; managesChannels: boolean }[] = [];
-  for (const entry of values ?? []) {
-    const role = entry as { id?: unknown; name?: unknown; position?: unknown };
-    if (typeof role.id !== "string") continue;
-    roles.push({
-      id: role.id,
-      name: typeof role.name === "string" ? role.name : role.id,
-      position: numberOf(role.position) ?? 0,
+interface GuildRole {
+  id: string;
+  name: string;
+  position: number;
+  administrator: boolean;
+  managesChannels: boolean;
+  managesRoles: boolean;
+}
+
+function guildRoles(guild: Guild): GuildRole[] {
+  return recordsInCollection(guild.roles?.cache).flatMap(role => {
+    const id = identifier(role.id);
+    if (!id) return [];
+    return [{
+      id,
+      name: textOrNull(role.name) ?? id,
+      position: numberOrNull(role.position) ?? 0,
       administrator: hasPermission(role, "Administrator"),
-      managesChannels: hasPermission(role, "ManageChannels")
-    });
-  }
-  return roles;
+      managesChannels: hasPermission(role, "ManageChannels"),
+      managesRoles: hasPermission(role, "ManageRoles")
+    }];
+  });
 }
 
 function readinessInputFor(
   type: ProtectedResourceType,
   guild: Guild,
-  resource: ResourceLike & { id?: string }
+  resource: Record<string, unknown>
 ): ReadinessInput {
   const roles = guildRoles(guild);
   if (type === "role") {
-    const position = numberOf(resource.position) ?? 0;
-    const managers = roles.filter(role => role.id !== resource.id && (role.administrator || hasPermission(role, "ManageRoles")));
+    const position = numberOrNull(resource.position) ?? 0;
+    const managers = roles.filter(role => role.id !== resource.id && (role.administrator || role.managesRoles));
     return {
       type: "role",
       rolePosition: position,
@@ -108,26 +110,21 @@ function readinessInputFor(
 }
 
 function botOwnRoleIds(guild: Guild): Set<string> {
-  const me = guild.members?.me as { id?: unknown; roles?: { cache?: { values?: () => Iterable<unknown> } } } | null;
-  const ids = new Set<string>();
-  if (typeof me?.id === "string") ids.add(me.id);
-  for (const entry of me?.roles?.cache?.values?.() ?? []) {
-    const role = entry as { id?: unknown };
-    if (typeof role.id === "string") ids.add(role.id);
-  }
-  return ids;
+  const me = guild.members?.me;
+  const held = [recordOf(me), ...recordsInCollection(fieldAt(me, "roles", "cache"))];
+  return new Set(held.flatMap(entry => identifier(entry.id) ?? []));
 }
 
-function channelManagerMembers(guild: Guild, resource: ResourceLike): { id: string; administrator: boolean }[] {
+function channelManagerMembers(guild: Guild, resource: unknown): { id: string; administrator: boolean }[] {
   const members: { id: string; administrator: boolean }[] = [];
-  for (const memberId of memberOverwriteTargets(resource as PreventableChannel)) {
+  for (const memberId of memberOverwriteTargets(resource)) {
     const member = guild.members?.cache?.get?.(memberId) ?? null;
     members.push({ id: memberId, administrator: hasPermission(member, "Administrator") });
   }
   return members;
 }
 
-function preventionTargets(guild: Guild, resource: ResourceLike): PreventionTarget[] {
+function preventionTargets(guild: Guild, resource: unknown): PreventionTarget[] {
   const botRoleIds = botOwnRoleIds(guild);
   const targets: PreventionTarget[] = guildRoles(guild)
     .filter(role => (role.administrator || role.managesChannels) && !botRoleIds.has(role.id))
@@ -138,8 +135,8 @@ function preventionTargets(guild: Guild, resource: ResourceLike): PreventionTarg
   return targets;
 }
 
-async function runPrevention(guild: Guild, resource: ResourceLike): Promise<PreventionOutcome | null> {
-  const port = adaptPreventionPort(resource as PreventableChannel);
+async function runPrevention(guild: Guild, resource: unknown): Promise<PreventionOutcome | null> {
+  const port = adaptPreventionPort(resource);
   if (!port) return null;
   return applyChannelPrevention(planChannelPrevention(preventionTargets(guild, resource)), port);
 }
@@ -147,9 +144,10 @@ async function runPrevention(guild: Guild, resource: ResourceLike): Promise<Prev
 function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   const repository = createProtectedResourceRepository(deps.ProtectedResourceModel);
 
-  function resolveResource(guild: Guild, type: ProtectedResourceType, targetId: string): (ResourceLike & { id?: string }) | null {
-    if (type === "role") return (guild.roles?.cache?.get?.(targetId) as RoleLike | undefined) ?? null;
-    return (guild.channels?.cache?.get?.(targetId) as (ResourceLike & { id?: string }) | undefined) ?? null;
+  function resolveResource(guild: Guild, type: ProtectedResourceType, targetId: string): Record<string, unknown> | null {
+    const cache = type === "role" ? guild.roles?.cache : guild.channels?.cache;
+    const resource = callMethod(cache, "get", targetId);
+    return isRecord(resource) ? resource : null;
   }
 
   async function addResource(interaction: Interaction, guild: Guild, actorId: string): Promise<unknown> {
@@ -166,7 +164,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     if (!resource) {
       return interaction.reply({ content: `Nu am gasit resursa \`${targetId}\` pe acest server.`, ephemeral: true });
     }
-    const channelType = numberOf(resource.type);
+    const channelType = numberOrNull(resource.type);
     if (rawType === "category" && channelType !== CATEGORY_CHANNEL_TYPE) {
       return interaction.reply({ content: `Resursa \`${targetId}\` nu este o categorie.`, ephemeral: true });
     }
@@ -225,8 +223,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     saved: readonly RestoredTarget[]
   ): Promise<number> {
     if (saved.length === 0) return 0;
-    const resource = guild.channels?.cache?.get?.(targetId) as ResourceLike | undefined;
-    const port = resource ? adaptPreventionPort(resource as PreventableChannel) : null;
+    const port = adaptPreventionPort(callMethod(guild.channels?.cache, "get", targetId));
     if (!port) return 0;
     return restoreChannelPrevention(port, saved).catch(() => 0);
   }

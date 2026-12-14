@@ -12,7 +12,7 @@ import {
   restoreChannelPrevention
 } from "../../features/command-security/protectedResourcePrevention.js";
 
-import type { PreventableChannel, PreventionTarget } from "../../features/command-security/protectedResourcePrevention.js";
+import type { PreventionTarget } from "../../features/command-security/protectedResourcePrevention.js";
 
 function target(id: string, name: string, administrator = false, kind: "role" | "member" = "role"): PreventionTarget {
   return { id, name, kind, administrator };
@@ -25,7 +25,7 @@ interface Overwrite {
   allowed?: Set<string>;
 }
 
-function channel(overwrites: Overwrite[], options: { editable?: boolean; editFails?: string[] } = {}): PreventableChannel {
+function channel(overwrites: Overwrite[], options: { editable?: boolean; editFails?: string[] } = {}) {
   const edit = options.editable === false
     ? undefined
     : async (targetId: string, permissions: Record<string, boolean | null>) => {

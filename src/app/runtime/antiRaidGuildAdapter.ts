@@ -2,6 +2,10 @@
 
 import { PermissionFlagsBits } from "discord.js";
 
+import { numberOrNull, recordOf, textOf, textOrNull } from "../../shared/unknownValues.js";
+import { asyncMethodOf, callMethod, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
+import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
+
 import { resolveProtectionChannel } from "../../features/command-security/securityChannelResolution.js";
 import { assessMuteEffect, describeMuteEffect, resolveWriteProbe } from "../../features/command-security/muteEffectiveness.js";
 
@@ -16,34 +20,22 @@ const PURGE_MAX_PAGES = 50;
 const BULK_DELETE_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
 function messageTimestamp(message: unknown): number {
-  const entry = message as { createdTimestamp?: unknown } | null;
-  return typeof entry?.createdTimestamp === "number" ? entry.createdTimestamp : Date.now();
+  return numberOrNull(recordOf(message).createdTimestamp) ?? Date.now();
 }
 
-function oldestMessageTimestamp(fetched: unknown): number {
-  const collection = fetched as { values?: () => Iterable<unknown> } | null;
-  let oldestAt = Number.POSITIVE_INFINITY;
-  for (const item of collection?.values?.() ?? []) {
-    const at = messageTimestamp(item);
-    if (at < oldestAt) oldestAt = at;
+function oldestMessage(fetched: unknown): { id: string | undefined; at: number } {
+  let oldest: { id: string | undefined; at: number } = { id: undefined, at: Number.POSITIVE_INFINITY };
+  for (const message of recordsInCollection(fetched)) {
+    const at = messageTimestamp(message);
+    if (at < oldest.at) oldest = { id: textOrNull(message.id) ?? oldest.id, at };
   }
-  return oldestAt;
+  return oldest;
 }
 
-function oldestMessageId(fetched: unknown): string | undefined {
-  const collection = fetched as { values?: () => Iterable<unknown> } | null;
-  let oldestId: string | undefined;
-  let oldestAt = Number.POSITIVE_INFINITY;
-  for (const item of collection?.values?.() ?? []) {
-    const entry = item as { id?: unknown };
-    const at = messageTimestamp(item);
-    if (typeof entry.id === "string" && at < oldestAt) {
-      oldestAt = at;
-      oldestId = entry.id;
-    }
-  }
-  return oldestId;
+function sizeOf(collection: unknown): number {
+  return numberOrNull(recordOf(collection).size) ?? 0;
 }
+
 const BOT_ADD_AUDIT_EVENT = 28;
 const BOT_ADD_WINDOW_MS = 60_000;
 const BOT_ADD_RETRY_DELAYS_MS = [0, 1_000, 2_000] as const;
@@ -54,19 +46,9 @@ type Logger = (level: string, scope: string, message: string, detail?: Record<st
 
 const AUDIT_WINDOW_MS = 60_000;
 
-export interface AdaptableRaidGuild {
-  id: string;
-  fetchAuditLogs?: (options?: Record<string, unknown>) => Promise<{ entries?: Iterable<[unknown, unknown]> | { values?: () => Iterable<unknown> } } | null>;
-  roles?: { everyone?: { id?: unknown }; cache?: { values?: () => Iterable<unknown> } };
-  channels?: { cache?: { get?: (id: string) => unknown; values?: () => Iterable<unknown> } };
-  members?: { fetch?: (options: { user: string; force: boolean }) => Promise<unknown>; me?: { roles?: { highest?: { position?: unknown } } } | null };
-  bans?: { create?: (userId: string, options?: Record<string, unknown>) => Promise<unknown> };
-}
-
 function errorCode(error: unknown): number | null {
-  const status = (error as { status?: unknown; httpStatus?: unknown } | null);
-  const value = typeof status?.status === "number" ? status.status : status?.httpStatus;
-  return typeof value === "number" ? value : null;
+  const { status, httpStatus } = recordOf(error);
+  return numberOrNull(status) ?? numberOrNull(httpStatus);
 }
 
 function isRetryable(error: unknown): boolean {
@@ -85,144 +67,94 @@ function failure(error: unknown): SanctionOutcome {
 }
 
 export async function findRaidStructureActor(
-  guild: AdaptableRaidGuild,
+  guild: unknown,
   resourceId: string,
   now: () => number = Date.now
 ): Promise<{ id: string; bot: boolean } | null> {
-  if (!guild.fetchAuditLogs) return null;
-  const payload = await guild.fetchAuditLogs({ limit: 25 }).catch(() => null);
-  const raw = payload?.entries;
-  if (!raw) return null;
-  const iterable = typeof (raw as { values?: () => Iterable<unknown> }).values === "function"
-    ? (raw as { values: () => Iterable<unknown> }).values()
-    : [...(raw as Iterable<[unknown, unknown]>)].map(pair => pair[1]);
-
+  const payload = await asyncMethodOf(guild, "fetchAuditLogs")?.({ limit: 25 }).catch(() => null);
   const cutoff = now() - AUDIT_WINDOW_MS;
   let best: { id: string; bot: boolean; at: number } | null = null;
-  for (const item of iterable) {
-    const entry = item as {
-      executor?: { id?: unknown; bot?: unknown };
-      target?: { id?: unknown };
-      createdTimestamp?: unknown
-    };
-    const executorId = typeof entry.executor?.id === "string" ? entry.executor.id : null;
-    const targetId = typeof entry.target?.id === "string" ? entry.target.id : null;
-    const at = typeof entry.createdTimestamp === "number" ? entry.createdTimestamp : 0;
+  for (const { executorId, executorIsBot, targetId, createdTimestamp: at } of auditEntriesIn(payload)) {
     if (!executorId || targetId !== resourceId || at < cutoff) continue;
-    if (!best || at > best.at) best = { id: executorId, bot: entry.executor?.bot === true, at };
+    if (!best || at > best.at) best = { id: executorId, bot: executorIsBot, at };
   }
   return best ? { id: best.id, bot: best.bot } : null;
 }
 
 export function adaptRaidGuild(
-  guild: AdaptableRaidGuild,
+  guild: unknown,
+  guildId: string,
   readGuildSettings: (guildId: string) => Promise<{ antiRaidAlertChannelId?: string | null; permissionRequestChannelId?: string | null } | null>,
   logger?: Logger,
   now: () => number = Date.now
 ): RaidGuildPort {
-  function channel(channelId: string): {
-    permissionOverwrites?: {
-      edit?: (target: unknown, permissions: Record<string, boolean | null>, options?: Record<string, unknown>) => Promise<unknown>;
-      cache?: { get?: (id: string) => { allow?: { has?: (flag: string) => boolean }; deny?: { has?: (flag: string) => boolean } } | undefined };
-    };
-    bulkDelete?: (messages: unknown, filterOld?: boolean) => Promise<{ size?: number } | null>;
-    messages?: {
-      fetch?: (options: Record<string, unknown>) => Promise<{
-        size?: number;
-        values?: () => Iterable<unknown>;
-        filter?: (predicate: (message: unknown) => boolean) => { size?: number };
-      } | null>;
-    };
-    send?: (payload: Record<string, unknown>) => Promise<unknown>;
-  } | undefined {
-    return guild.channels?.cache?.get?.(channelId) as ReturnType<typeof channel>;
+  function channel(channelId: string): unknown {
+    return callMethod(fieldAt(guild, "channels", "cache"), "get", channelId);
   }
 
-  async function alertChannel(): Promise<{ send?: (payload: Record<string, unknown>) => Promise<unknown> } | null> {
-    const settings = await readGuildSettings(guild.id).catch(() => null);
-    const channelId = resolveProtectionChannel("anti-raid", settings);
-    if (typeof channelId !== "string" || !channelId) return null;
-    return channel(channelId) ?? null;
+  async function sendAlert(content: string): Promise<unknown> {
+    const settings = await readGuildSettings(guildId).catch(() => null);
+    const channelId = identifier(resolveProtectionChannel("anti-raid", settings));
+    return channelId ? asyncMethodOf(channel(channelId), "send")?.({ content }) : undefined;
   }
 
-  async function member(userId: string): Promise<{
-    timeout?: (durationMs: number | null, reason?: string) => Promise<unknown>;
-    voice?: { setMute?: (mute: boolean, reason?: string) => Promise<unknown> };
-    ban?: (options?: Record<string, unknown>) => Promise<unknown>;
-    communicationDisabledUntilTimestamp?: number | null;
-    roles?: {
-      cache?: { has?: (roleId: string) => boolean; values?: () => Iterable<unknown> };
-      add?: (roleId: string, reason?: string) => Promise<unknown>;
-      remove?: (roleIds: readonly string[], reason?: string) => Promise<unknown>;
-    };
-    permissionsIn?: (channel: unknown) => { has?: (flag: bigint) => boolean } | null;
-  } | null> {
-    const fetched = await guild.members?.fetch?.({ user: userId, force: true }).catch(() => null);
-    return (fetched as Awaited<ReturnType<typeof member>>) ?? null;
+  async function member(userId: string): Promise<unknown> {
+    const fetchMember = asyncMethodOf(recordOf(guild).members, "fetch");
+    return await fetchMember?.({ user: userId, force: true }).catch(() => null) ?? null;
   }
 
-  function probeWritableChannels(
-    target: { permissionsIn?: (channel: unknown) => { has?: (flag: bigint) => boolean } | null }
-  ): WritableChannelProbe[] {
-    if (!target.permissionsIn) return [];
-    const probes: WritableChannelProbe[] = [];
-    for (const entry of guild.channels?.cache?.values?.() ?? []) {
-      const candidate = entry as { id?: unknown; isTextBased?: () => boolean; isThread?: () => boolean };
-      const channelId = typeof candidate.id === "string" ? candidate.id : null;
-      if (!channelId) continue;
-      if (typeof candidate.isTextBased === "function" && !candidate.isTextBased()) continue;
-
-      const isThread = typeof candidate.isThread === "function" && candidate.isThread();
-      const permissions = target.permissionsIn(candidate);
-      const reads = permissions?.has ? permissions.has.bind(permissions) : null;
-      probes.push(resolveWriteProbe({
+  function probeWritableChannels(target: unknown): WritableChannelProbe[] {
+    if (!hasMethod(target, "permissionsIn")) return [];
+    return recordsInCollection(fieldAt(guild, "channels", "cache")).flatMap(candidate => {
+      const channelId = identifier(candidate.id);
+      if (!channelId) return [];
+      if (hasMethod(candidate, "isTextBased") && callMethod(candidate, "isTextBased") !== true) return [];
+      const isThread = callMethod(candidate, "isThread") === true;
+      const permissions = callMethod(target, "permissionsIn", candidate);
+      const allows = (flag: bigint): boolean | null =>
+        hasMethod(permissions, "has") ? callMethod(permissions, "has", flag) === true : null;
+      return [resolveWriteProbe({
         channelId,
         isThread,
-        canView: reads ? reads(PermissionFlagsBits.ViewChannel) : null,
-        canPost: reads
-          ? reads(isThread ? PermissionFlagsBits.SendMessagesInThreads : PermissionFlagsBits.SendMessages)
-          : null
-      }));
-    }
-    return probes;
+        canView: allows(PermissionFlagsBits.ViewChannel),
+        canPost: allows(isThread ? PermissionFlagsBits.SendMessagesInThreads : PermissionFlagsBits.SendMessages)
+      })];
+    });
   }
 
   function mutedRole(): { id: string; position: number } | null {
-    const values = guild.roles?.cache?.values?.();
-    if (!values) return null;
-    for (const item of values) {
-      const role = item as { id?: unknown; name?: unknown; position?: unknown };
-      const name = typeof role.name === "string" ? role.name.trim().toLowerCase() : "";
-      const id = typeof role.id === "string" ? role.id : null;
-      if (!id || (name !== "muted" && name !== "mut")) continue;
-      return { id, position: typeof role.position === "number" ? role.position : 0 };
+    for (const role of recordsInCollection(fieldAt(guild, "roles", "cache"))) {
+      const name = textOf(role.name).trim().toLowerCase();
+      const id = identifier(role.id);
+      if (id && (name === "muted" || name === "mut")) return { id, position: numberOrNull(role.position) ?? 0 };
     }
     return null;
   }
 
   return {
-    id: guild.id,
+    id: guildId,
 
     async lockChannel(channelId) {
-      const target = channel(channelId);
-      const everyoneId = guild.roles?.everyone?.id;
-      if (!target?.permissionOverwrites?.edit || typeof everyoneId !== "string") {
+      const overwrites = recordOf(channel(channelId)).permissionOverwrites;
+      const edit = asyncMethodOf(overwrites, "edit");
+      const everyoneId = everyoneRoleId(guild);
+      if (!edit || !everyoneId) {
         return { locked: false, previousSendMessages: null };
       }
-      const current = target.permissionOverwrites.cache?.get?.(everyoneId);
-      const previousSendMessages = current?.allow?.has?.("SendMessages") === true
+      const current = recordOf(callMethod(recordOf(overwrites).cache, "get", everyoneId));
+      const previousSendMessages = callMethod(current.allow, "has", "SendMessages") === true
         ? true
-        : current?.deny?.has?.("SendMessages") === true ? false : null;
+        : callMethod(current.deny, "has", "SendMessages") === true ? false : null;
 
-      await target.permissionOverwrites.edit(everyoneId, { SendMessages: false }, { reason: "Anti-raid: lockdown" });
+      await edit(everyoneId, { SendMessages: false }, { reason: "Anti-raid: lockdown" });
       return { locked: true, previousSendMessages };
     },
 
     async unlockChannel(channelId, previousSendMessages) {
-      const target = channel(channelId);
-      const everyoneId = guild.roles?.everyone?.id;
-      if (!target?.permissionOverwrites?.edit || typeof everyoneId !== "string") return false;
-      await target.permissionOverwrites.edit(
+      const edit = asyncMethodOf(recordOf(channel(channelId)).permissionOverwrites, "edit");
+      const everyoneId = everyoneRoleId(guild);
+      if (!edit || !everyoneId) return false;
+      await edit(
         everyoneId,
         { SendMessages: previousSendMessages },
         { reason: "Anti-raid: ridicarea lockdown-ului" }
@@ -233,13 +165,14 @@ export function adaptRaidGuild(
     async applySanction(userId: string, step: SanctionStep, durationMs: number, reason: string) {
       try {
         if (step === "ban") {
-          if (guild.bans?.create) {
-            await guild.bans.create(userId, { reason });
+          const createBan = asyncMethodOf(recordOf(guild).bans, "create");
+          if (createBan) {
+            await createBan(userId, { reason });
             return { applied: true, retryable: false, error: null };
           }
-          const target = await member(userId);
-          if (!target?.ban) return { applied: false, retryable: false, error: "banul nu este disponibil" };
-          await target.ban({ reason });
+          const ban = asyncMethodOf(await member(userId), "ban");
+          if (!ban) return { applied: false, retryable: false, error: "banul nu este disponibil" };
+          await ban({ reason });
           return { applied: true, retryable: false, error: null };
         }
 
@@ -248,18 +181,18 @@ export function adaptRaidGuild(
 
         if (step === "mute") {
           const role = mutedRole();
-          if (!role || !target.roles?.add) {
+          const addRole = asyncMethodOf(recordOf(target).roles, "add");
+          if (!role || !addRole) {
             return { applied: false, retryable: false, error: "nu exista un rol Muted aplicabil, deci mute-ul nu poate opri scrisul" };
           }
-          const highest = guild.members?.me?.roles?.highest?.position;
-          const botPosition = typeof highest === "number" && Number.isFinite(highest) ? highest : null;
+          const botPosition = botHighestRolePosition(guild);
           if (botPosition === null || role.position >= botPosition) {
             return { applied: false, retryable: false, error: "rolul Muted este peste rolul botului" };
           }
-          await target.roles.add(role.id, reason);
-          if (target.voice?.setMute) await Promise.resolve(target.voice.setMute(true, reason)).catch(() => undefined);
+          await addRole(role.id, reason);
+          await asyncMethodOf(recordOf(target).voice, "setMute")?.(true, reason).catch(() => undefined);
           const after = await member(userId);
-          if (after?.roles?.cache?.has?.(role.id) !== true) {
+          if (callMethod(fieldAt(after, "roles", "cache"), "has", role.id) !== true) {
             return { applied: false, retryable: true, error: "rolul Muted nu a ramas aplicat dupa verificare" };
           }
 
@@ -269,7 +202,7 @@ export function adaptRaidGuild(
           }
           if (effect.kind === "unverifiable") {
             logger?.("WARN", "ANTI_RAID", "Mute aplicat fara verificarea permisiunilor efective", {
-              guildId: guild.id,
+              guildId,
               userId,
               motiv: effect.reason
             });
@@ -277,10 +210,10 @@ export function adaptRaidGuild(
           return { applied: true, retryable: false, error: null };
         }
 
-        if (!target.timeout) return { applied: false, retryable: false, error: "timeout-ul nu este disponibil" };
-        await target.timeout(Math.min(durationMs, TIMEOUT_CAP_MS), reason);
-        const afterTimeout = await member(userId);
-        const until = afterTimeout?.communicationDisabledUntilTimestamp ?? null;
+        const timeout = asyncMethodOf(target, "timeout");
+        if (!timeout) return { applied: false, retryable: false, error: "timeout-ul nu este disponibil" };
+        await timeout(Math.min(durationMs, TIMEOUT_CAP_MS), reason);
+        const until = numberOrNull(recordOf(await member(userId)).communicationDisabledUntilTimestamp);
         if (until === null || until <= now()) {
           return { applied: false, retryable: true, error: "timeout-ul nu a ramas aplicat dupa verificare" };
         }
@@ -291,43 +224,32 @@ export function adaptRaidGuild(
     },
 
     async findBotAdder(botId: string) {
-      if (!guild.fetchAuditLogs) return null;
+      const fetchAuditLogs = asyncMethodOf(guild, "fetchAuditLogs");
+      if (!fetchAuditLogs) return null;
       const cutoff = now() - BOT_ADD_WINDOW_MS;
       for (const delayMs of BOT_ADD_RETRY_DELAYS_MS) {
         if (delayMs > 0) await new Promise<void>(resolve => setTimeout(resolve, delayMs));
-        const payload = await guild.fetchAuditLogs({ type: BOT_ADD_AUDIT_EVENT, limit: 10 }).catch(() => null);
-        const raw = payload?.entries;
-        const iterable = !raw
-          ? []
-          : typeof (raw as { values?: () => Iterable<unknown> }).values === "function"
-            ? [...(raw as { values: () => Iterable<unknown> }).values()]
-            : [...(raw as Iterable<[unknown, unknown]>)].map(pair => pair[1]);
-        for (const item of iterable) {
-          const entry = item as { executor?: { id?: unknown }; target?: { id?: unknown }; createdTimestamp?: unknown };
-          if (typeof entry.target?.id !== "string" || entry.target.id !== botId) continue;
-          const at = typeof entry.createdTimestamp === "number" ? entry.createdTimestamp : 0;
-          if (at < cutoff) continue;
-          if (typeof entry.executor?.id === "string" && entry.executor.id) return entry.executor.id;
-        }
+        const payload = await fetchAuditLogs({ type: BOT_ADD_AUDIT_EVENT, limit: 10 }).catch(() => null);
+        const adder = auditEntriesIn(payload).find(entry =>
+          entry.targetId === botId && entry.createdTimestamp >= cutoff && entry.executorId !== null);
+        if (adder) return adder.executorId;
       }
       return null;
     },
 
     async stripElevatedRoles(userId: string, reason: string) {
       const target = await member(userId);
-      const highest = guild.members?.me?.roles?.highest?.position;
-      const botPosition = typeof highest === "number" && Number.isFinite(highest) ? highest : null;
+      const botPosition = botHighestRolePosition(guild);
       const removed: string[] = [];
       const blocked: string[] = [];
       const removable: string[] = [];
 
-      for (const item of target?.roles?.cache?.values?.() ?? []) {
-        const role = item as { id?: unknown; name?: unknown; position?: unknown; managed?: unknown; permissions?: { has?: (flag: unknown) => boolean } };
-        const roleId = typeof role.id === "string" ? role.id : null;
-        if (!roleId || roleId === guild.roles?.everyone?.id) continue;
-        if (!ELEVATED_PERMISSION_FLAGS.some(flag => role.permissions?.has?.(flag) === true)) continue;
-        const label = typeof role.name === "string" ? role.name : roleId;
-        const position = typeof role.position === "number" ? role.position : 0;
+      for (const role of recordsInCollection(fieldAt(target, "roles", "cache"))) {
+        const roleId = identifier(role.id);
+        if (!roleId || roleId === everyoneRoleId(guild)) continue;
+        if (!ELEVATED_PERMISSION_FLAGS.some(flag => callMethod(role.permissions, "has", flag) === true)) continue;
+        const label = textOrNull(role.name) ?? roleId;
+        const position = numberOrNull(role.position) ?? 0;
         if (role.managed === true || botPosition === null || position >= botPosition) {
           blocked.push(label);
           continue;
@@ -336,8 +258,8 @@ export function adaptRaidGuild(
         removed.push(label);
       }
 
-      if (removable.length > 0 && target?.roles?.remove) {
-        await Promise.resolve(target.roles.remove(removable, reason)).catch(() => {
+      if (removable.length > 0) {
+        await asyncMethodOf(recordOf(target).roles, "remove")?.(removable, reason).catch(() => {
           blocked.push(...removed);
           removed.length = 0;
         });
@@ -355,16 +277,16 @@ export function adaptRaidGuild(
 
       const belongsToRaid = (message: unknown): boolean => {
         if (messageTimestamp(message) < since) return false;
-        const entry = message as { author?: { id?: unknown }; webhookId?: unknown } | null;
-        const authorId = entry?.author?.id;
-        if (typeof authorId === "string" && targets.has(authorId)) return true;
-        const webhookId = entry?.webhookId;
-        return typeof webhookId === "string" && webhooks.has(webhookId);
+        const authorId = identifierAt(recordOf(message).author, "id");
+        const webhookId = identifierAt(message, "webhookId");
+        return (authorId !== null && targets.has(authorId)) || (webhookId !== null && webhooks.has(webhookId));
       };
 
       for (const channelId of channelIds) {
         const target = channel(channelId);
-        if (!target?.messages?.fetch || !target.bulkDelete) continue;
+        const fetchMessages = asyncMethodOf(recordOf(target).messages, "fetch");
+        const bulkDelete = asyncMethodOf(target, "bulkDelete");
+        if (!fetchMessages || !bulkDelete) continue;
         let before: string | undefined;
 
         let reachedIncidentStart = false;
@@ -372,8 +294,8 @@ export function adaptRaidGuild(
 
         for (let page = 0; page < PURGE_MAX_PAGES; page += 1) {
           try {
-            const fetched = await target.messages.fetch(before ? { limit: PURGE_BATCH, before } : { limit: PURGE_BATCH });
-            const size = fetched?.size ?? 0;
+            const fetched = await fetchMessages(before ? { limit: PURGE_BATCH, before } : { limit: PURGE_BATCH });
+            const size = sizeOf(fetched);
             pagesScanned += 1;
             if (size === 0) {
               reachedIncidentStart = true;
@@ -381,28 +303,27 @@ export function adaptRaidGuild(
             }
 
             const cutoff = now() - BULK_DELETE_MAX_AGE_MS;
-            const doomed = fetched?.filter?.(message => belongsToRaid(message) && messageTimestamp(message) >= cutoff);
-            const tooOld = fetched?.filter?.(message => belongsToRaid(message) && messageTimestamp(message) < cutoff);
-            unreachable += tooOld?.size ?? 0;
+            const raidMessages = (kept: (at: number) => boolean): unknown =>
+              callMethod(fetched, "filter", (message: unknown) => belongsToRaid(message) && kept(messageTimestamp(message)));
+            unreachable += sizeOf(raidMessages(at => at < cutoff));
 
-            if (doomed && (doomed.size ?? 0) > 0) {
-              const removed = await target.bulkDelete(doomed, true);
-              deleted += removed?.size ?? 0;
-            }
+            const doomed = raidMessages(at => at >= cutoff);
+            if (sizeOf(doomed) > 0) deleted += sizeOf(await bulkDelete(doomed, true));
 
-            if (oldestMessageTimestamp(fetched) < since) {
+            const oldest = oldestMessage(fetched);
+            if (oldest.at < since) {
               reachedIncidentStart = true;
               break;
             }
 
-            before = oldestMessageId(fetched);
+            before = oldest.id;
             if (!before || size < PURGE_BATCH) {
               reachedIncidentStart = true;
               break;
             }
           } catch (error: unknown) {
             logger?.("WARN", "ANTI_RAID", "Curatarea mesajelor a esuat pentru un canal", {
-              guildId: guild.id,
+              guildId,
               channelId,
               error: error instanceof Error ? error.message : String(error)
             });
@@ -413,7 +334,7 @@ export function adaptRaidGuild(
         if (!reachedIncidentStart) {
           unscanned.push({ channelId, pagesScanned });
           logger?.("WARN", "ANTI_RAID", "Curatarea s-a oprit la plafonul de siguranta inainte de inceputul incidentului", {
-            guildId: guild.id,
+            guildId,
             channelId,
             pagesScanned,
             plafon: PURGE_MAX_PAGES
@@ -424,13 +345,11 @@ export function adaptRaidGuild(
     },
 
     async publish(body) {
-      const target = await alertChannel();
-      return target?.send ? target.send({ content: body }) : undefined;
+      return sendAlert(body);
     },
 
     async alertOwner(body) {
-      const target = await alertChannel();
-      return target?.send ? target.send({ content: `**Interventie necesara** ${body}` }) : undefined;
+      return sendAlert(`**Interventie necesara** ${body}`);
     }
   };
 }

@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { AUDIT_CLAIM_TTL_MS, createAuditEntryClaim } from "../../features/command-security/auditEntryClaim.js";
 import { adaptProtectedResourceGuild } from "../../app/runtime/protectedResourceGuildAdapter.js";
 import { moduleContext } from "../moduleContextStub.js";
-import type { AdaptableGuild } from "../../app/runtime/protectedResourceGuildAdapter.js";
 
 const NOW = Date.parse("2026-08-25T12:00:00.000Z");
 
@@ -23,7 +22,7 @@ function claimStore() {
 }
 
 function guildWith(entries: Array<{ id: string; executor: string; at: number }>, attempts: number[] = []) {
-  return moduleContext<AdaptableGuild>({
+  return moduleContext<object>({
     id: "g1",
     ownerId: "owner-1",
     fetchAuditLogs: async () => {
@@ -45,13 +44,13 @@ test("o intrare deja corelata nu mai poate fi atribuita a doua oara, nici dupa r
   const claim = createAuditEntryClaim(store);
   const entries = [{ id: "a1", executor: "mod-1", at: NOW }];
 
-  const first = adaptProtectedResourceGuild(guildWith(entries), () => NOW, new Set(), {
+  const first = adaptProtectedResourceGuild(guildWith(entries), "g1", () => NOW, new Set(), {
     claimAuditEntry: (guildId, entryId) => claim.claim(guildId, entryId, new Date(NOW)),
     wait: async () => undefined
   });
   assert.equal(await first.findAuditActor("res-1", [12]), "mod-1");
 
-  const afterRestart = adaptProtectedResourceGuild(guildWith(entries), () => NOW, new Set(), {
+  const afterRestart = adaptProtectedResourceGuild(guildWith(entries), "g1", () => NOW, new Set(), {
     claimAuditEntry: (guildId, entryId) => claim.claim(guildId, entryId, new Date(NOW)),
     wait: async () => undefined
   });
@@ -70,7 +69,7 @@ test("dedupul persistent supravietuieste golirii setului din memorie (F-23)", as
     wait: async () => undefined
   };
 
-  const guild = adaptProtectedResourceGuild(guildWith(entries), () => NOW, memory, deps);
+  const guild = adaptProtectedResourceGuild(guildWith(entries), "g1", () => NOW, memory, deps);
   await guild.findAuditActor("res-1", [12]);
   memory.clear();
 
@@ -91,7 +90,7 @@ test("revendicarea are TTL cel putin cat fereastra de corelare (F-23)", async ()
 test("corelarea reincearca inainte sa declare autorul lipsa (F-23)", async () => {
   const attempts: number[] = [];
   let calls = 0;
-  const guild = moduleContext<AdaptableGuild>({
+  const guild = moduleContext<object>({
     id: "g1",
     ownerId: "owner-1",
     fetchAuditLogs: async () => {
@@ -106,7 +105,7 @@ test("corelarea reincearca inainte sa declare autorul lipsa (F-23)", async () =>
     }
   });
 
-  const adapted = adaptProtectedResourceGuild(guild, () => NOW, new Set(), { wait: async () => undefined });
+  const adapted = adaptProtectedResourceGuild(guild, "g1", () => NOW, new Set(), { wait: async () => undefined });
 
   assert.equal(await adapted.findAuditActor("res-1", [12]), "intarziat",
     "evenimentul de gateway poate sosi inaintea intrarii din Audit Log");
@@ -115,7 +114,7 @@ test("corelarea reincearca inainte sa declare autorul lipsa (F-23)", async () =>
 
 test("dupa toate reincercarile fara rezultat, autorul ramane necunoscut (F-23)", async () => {
   const attempts: number[] = [];
-  const adapted = adaptProtectedResourceGuild(guildWith([], attempts), () => NOW, new Set(), { wait: async () => undefined });
+  const adapted = adaptProtectedResourceGuild(guildWith([], attempts), "g1", () => NOW, new Set(), { wait: async () => undefined });
 
   assert.equal(await adapted.findAuditActor("res-1", [12]), null);
   assert.equal(attempts.length, 3, "se reincearca de trei ori, apoi se renunta");
@@ -129,7 +128,7 @@ test("ambiguitatea ramane refuzata conservator, chiar cu dedup persistent (F-23)
     { id: "a2", executor: "mod-2", at: NOW - 500 }
   ]);
 
-  const adapted = adaptProtectedResourceGuild(guild, () => NOW, new Set(), {
+  const adapted = adaptProtectedResourceGuild(guild, "g1", () => NOW, new Set(), {
     claimAuditEntry: (guildId, entryId) => claim.claim(guildId, entryId, new Date(NOW)),
     wait: async () => undefined
   });
@@ -140,7 +139,7 @@ test("ambiguitatea ramane refuzata conservator, chiar cu dedup persistent (F-23)
 
 test("cand revendicarea persistenta esueaza, corelarea nu se blocheaza (F-23)", async () => {
   const adapted = adaptProtectedResourceGuild(
-    guildWith([{ id: "a1", executor: "mod-1", at: NOW }]),
+    guildWith([{ id: "a1", executor: "mod-1", at: NOW }]), "g1",
     () => NOW,
     new Set(),
     { claimAuditEntry: async () => { throw new Error("Mongo indisponibil"); }, wait: async () => undefined }

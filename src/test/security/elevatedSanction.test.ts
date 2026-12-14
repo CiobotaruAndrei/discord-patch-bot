@@ -120,11 +120,11 @@ test("permission-grant sanctioneaza autorul, ca celelalte subprotectii (F-16)", 
 });
 
 test("verificarea sanctiunii citeste membrul proaspat, nu din cache (review PR #948)", async () => {
-  const fetches: Array<{ user: string; force: boolean }> = [];
+  const fetches: unknown[] = [];
 
   await resolveSanctionActor({
     members: {
-      fetch: async options => {
+      fetch: async (options: unknown) => {
         fetches.push(options);
         return { roles: { cache: { values: () => [] }, remove: async () => undefined } };
       }

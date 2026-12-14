@@ -1,5 +1,7 @@
 "use strict";
 
+import { recordOf } from "../../shared/unknownValues.js";
+import { recordsInCollection } from "../../shared/objectMethods.js";
 import type { RestoredTarget } from "./protectedResourcePrevention.js";
 
 export const PROTECTED_RESOURCE_TYPES = ["channel", "category", "role"] as const;
@@ -97,29 +99,10 @@ function bitfieldText(value: unknown): string | null {
   return null;
 }
 
-export interface ResourceLike {
-  name?: unknown;
-  position?: unknown;
-  rawPosition?: unknown;
-  parentId?: unknown;
-  topic?: unknown;
-  nsfw?: unknown;
-  rateLimitPerUser?: unknown;
-  bitrate?: unknown;
-  userLimit?: unknown;
-  type?: unknown;
-  permissions?: unknown;
-  color?: unknown;
-  hoist?: unknown;
-  mentionable?: unknown;
-  permissionOverwrites?: { cache?: { values?: () => Iterable<unknown> } };
-}
-
-export function captureSnapshot(resource: ResourceLike): ProtectedResourceSnapshot {
+export function captureSnapshot(source: unknown): ProtectedResourceSnapshot {
+  const resource = recordOf(source);
   const overwrites: ProtectedOverwrite[] = [];
-  const values = resource.permissionOverwrites?.cache?.values?.();
-  for (const entry of values ?? []) {
-    const overwrite = entry as { id?: unknown; type?: unknown; allow?: unknown; deny?: unknown };
+  for (const overwrite of recordsInCollection(recordOf(resource.permissionOverwrites).cache)) {
     if (typeof overwrite.id !== "string") continue;
     overwrites.push({
       id: overwrite.id,

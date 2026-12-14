@@ -9,7 +9,6 @@ import { emptySnapshot } from "../../features/command-security/protectedResource
 import { batchTarget } from "../../features/command-security/permissionRequestTypes.js";
 import type { ServerStructureGuardDeps, StructureGuardGuild } from "../../features/command-security/serverStructureGuardRuntime.js";
 import { adaptStructureGuardGuild } from "../../app/runtime/serverStructureGuildAdapter.js";
-import type { AdaptableStructureGuild } from "../../app/runtime/serverStructureGuildAdapter.js";
 
 const NOW = Date.parse("2026-08-02T13:00:00.000Z");
 
@@ -180,7 +179,7 @@ test("cand autorul nu poate fi identificat, semnalul pleaca dar nu se sanctionea
 });
 
 function auditGuild(entriesByType: Record<number, Array<{ executor: string; target: string; at: number }>>, attempts: number[] = []) {
-  return moduleContext<AdaptableStructureGuild>({
+  return moduleContext<object>({
     id: "g1",
     ownerId: "owner-1",
     fetchAuditLogs: async (options: { type?: number }) => {
@@ -213,7 +212,7 @@ test("cautarea autorului filtreaza dupa tipul evenimentului, nu ia orice actiune
 test("cautarea autorului reincearca daca intrarea din Audit Log nu e inca vizibila", async () => {
   const attempts: number[] = [];
   let calls = 0;
-  const guild = adaptStructureGuardGuild(moduleContext<AdaptableStructureGuild>({
+  const guild = adaptStructureGuardGuild(moduleContext<object>({
     id: "g1",
     ownerId: "owner-1",
     fetchAuditLogs: async (options: { type?: number }) => {
@@ -332,7 +331,7 @@ test("adapterul de productie chiar sterge resursa creata si o recreeaza pe cea s
   const createdRoles: Array<Record<string, unknown>> = [];
   const channels = new Map<string, unknown>([["chan-nou", { delete: async (reason: string) => { deleted.push(`chan-nou:${reason}`); } }]]);
 
-  const guild = adaptStructureGuardGuild(moduleContext<AdaptableStructureGuild>({
+  const guild = adaptStructureGuardGuild(moduleContext<object>({
     id: "g1",
     ownerId: "owner-1",
     channels: {
@@ -357,7 +356,7 @@ test("adapterul de productie chiar sterge resursa creata si o recreeaza pe cea s
 });
 
 test("fara permisiunea de a sterge, revenirea raporteaza esec in loc sa arunce (F-14)", async () => {
-  const guild = adaptStructureGuardGuild(moduleContext<AdaptableStructureGuild>({
+  const guild = adaptStructureGuardGuild(moduleContext<object>({
     id: "g1",
     ownerId: "owner-1",
     channels: { cache: { get: () => ({}) } },
