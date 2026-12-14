@@ -91,7 +91,7 @@ export interface MongoContextLike {
   cleanGuildCache: () => void;
   getGuildCacheSize: () => number;
   adminAlert: (kind: string, title: string, body: string, guildId?: string) => Promise<void>;
-  getGuildSettings?: (guildId: string) => Promise<GuildSettings | null>;
+  getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
   guildSettingsBus: GuildSettingsEventBus;
   GuildModel?: ModerationGuildModel & GuildConfigWriteModelLike;
   GuildModerationModel?: ModerationGuildModel;

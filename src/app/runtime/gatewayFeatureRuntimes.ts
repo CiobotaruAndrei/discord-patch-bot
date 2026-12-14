@@ -103,7 +103,7 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Gatewa
 
   const securityRuntime = mongo.GuildModel && mongo.GuildAuditLogModel
     ? createSecurityRuntime({
-      getGuildSettings: mongo.getGuildSettings ?? (async () => null),
+      getGuildSettings: mongo.getGuildSettings,
       client,
       GuildModel: mongo.GuildModel,
       GuildAuditLogModel: mongo.GuildAuditLogModel,
@@ -164,7 +164,7 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Gatewa
 
   const permissionRequestModel = mongo.PermissionRequestModel;
   const readGuildSettings = mongo.getGuildSettings;
-  const antiRaidRuntime = mongo.RaidIncidentModel && readGuildSettings
+  const antiRaidRuntime = mongo.RaidIncidentModel
     ? createAntiRaidRuntime({
       RaidIncidentModel: mongo.RaidIncidentModel,
       readGuildSettings: guildId => readGuildSettings(guildId),
@@ -235,7 +235,7 @@ async function applyWarnBan(
   const adRequestModel = mongo.AdRequestModel;
   const adAttemptModel = mongo.AdAttemptModel;
   const moderationGuildModel = mongo.GuildModel;
-  const adProtectionRuntime = adRequestModel && adAttemptModel && readGuildSettings && moderationGuildModel
+  const adProtectionRuntime = adRequestModel && adAttemptModel && moderationGuildModel
     ? createAdProtectionRuntime({
       AdRequestModel: adRequestModel,
       AdAttemptModel: adAttemptModel,
@@ -271,7 +271,7 @@ async function applyWarnBan(
 
   if (antiRaidRuntime) raidState.check = guildId => antiRaidRuntime.isRaidConfirmed(guildId);
 
-  const moderationGuardGate = permissionRequestModel && readGuildSettings
+  const moderationGuardGate = permissionRequestModel
     ? createModerationGuardGate({
       PermissionRequestModel: permissionRequestModel,
       readGuildSettings: guildId => readGuildSettings(guildId),
@@ -279,7 +279,7 @@ async function applyWarnBan(
     })
     : undefined;
 
-  const protectedResourceRuntime = mongo.ProtectedResourceModel && permissionRequestModel && readGuildSettings && moderationGuardGate
+  const protectedResourceRuntime = mongo.ProtectedResourceModel && permissionRequestModel && moderationGuardGate
     ? createProtectedResourceRuntime({
       ProtectedResourceModel: mongo.ProtectedResourceModel,
       guard: {
@@ -305,7 +305,6 @@ async function applyWarnBan(
     : undefined;
 
   const publishToRequestChannel = async (guildId: string, body: string): Promise<void> => {
-    if (!readGuildSettings) return;
     const settings = await readGuildSettings(guildId).catch(() => null);
     const channelId = settings?.permissionRequestChannelId;
     if (!channelId) return;

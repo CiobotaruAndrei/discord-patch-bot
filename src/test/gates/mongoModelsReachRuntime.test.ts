@@ -48,21 +48,26 @@ test("fiecare model ajunge intr-un compunator care il trimite mai departe la run
 const runtimeContract = loadModule("app", "appRuntimeContracts.ts");
 const bootstrap = loadModule("app", "bootstrap.ts");
 
-function modelsRequiredByRuntime(): string[] {
+function dependenciesThatCanBeForgotten(): string[] {
   return topLevelMembersOf(runtimeContract, "MongoContextLike")
-    .map(member => member.name)
-    .filter(name => name.endsWith("Model"));
+    .filter(member => member.optional)
+    .map(member => member.name);
 }
 
-test("fiecare model cerut de runtime e chiar pasat de bootstrap in deps.mongo", () => {
+test("fiecare dependinta optionala a runtime-ului, model sau functie, e chiar pasata de bootstrap in deps.mongo", () => {
   const handedOver = new Set(identifierNames(bootstrap));
-  const missing = modelsRequiredByRuntime().filter(name => !handedOver.has(name));
+  const missing = dependenciesThatCanBeForgotten().filter(name => !handedOver.has(name));
 
   assert.deepEqual(
     missing,
     [],
-    "un model declarat in MongoContextLike dar nepasat de bootstrap ramane `undefined` la runtime: compunatorul "
+    "o dependinta declarata in MongoContextLike dar nepasata de bootstrap ramane `undefined` la runtime: compunatorul "
       + "sare peste protectia care depinde de el, fara nicio eroare. Asa au ajuns inactive in productie toate "
       + "protectiile de securitate, desi codul lor era complet si testat"
   );
+});
+
+test("cititorul de setari e obligatoriu: fara el nicio protectie nu afla ce a configurat serverul", () => {
+  const reader = topLevelMembersOf(runtimeContract, "MongoContextLike").find(member => member.name === "getGuildSettings");
+  assert.equal(reader?.optional, false);
 });
