@@ -1,4 +1,5 @@
-import { errorMessage } from "../../shared/errors.js";
+import { recordOf } from "../../shared/unknownValues.js";
+import { errorMessage, errorCode } from "../../shared/errors.js";
 import type { OutboxMessagePayload } from "./outboxTypes.js";
 import { notificationKindForContext, DEFAULT_NOTIFICATION_KIND } from "./notificationKinds.js";
 import type { NotificationKind } from "./notificationKinds.js";
@@ -92,11 +93,11 @@ function outboxChannel(channelId: string, guildId: string, kind: NotificationKin
 }
 
 export function isSendableChannel(channel: unknown): channel is { send: (payload: unknown) => Promise<unknown> } {
-  return !!channel && typeof (channel as { send?: unknown }).send === "function";
+  return typeof recordOf(channel).send === "function";
 }
 
 export function isPermanentDiscordError(err: unknown): boolean {
-  return DISCORD_PERMANENT_ERROR_CODES.has(Number((err as { code?: unknown } | null)?.code));
+  return DISCORD_PERMANENT_ERROR_CODES.has(Number(errorCode(err)));
 }
 
 export const transientErrorMessage = errorMessage;
@@ -130,7 +131,7 @@ export function createOutboundChannelResolver({ logger, canSendEmbeds, acquireSe
       channel = await client.channels.fetch(channelId);
     } catch (err) {
       if (isPermanentDiscordError(err)) {
-        const reason = `Discord cod ${(err as { code?: unknown }).code}: ${transientErrorMessage(err)}`;
+        const reason = `Discord cod ${errorCode(err)}: ${transientErrorMessage(err)}`;
         await disableSafely(disableFn, String(guild._id), channelId, reason);
         logger("WARN", context, `Disable pentru guild ${guild._id} - eroare permanenta la fetch canal`, reason);
         return { channel: null, abort: true };

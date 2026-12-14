@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   OptionalSubcommandGroupOption,
@@ -10,7 +11,6 @@ import { applyGuildConfigUpdate } from "../guild-config/guildConfigRepository.js
 import type { DiscordReplyPayload, MongoWriteOutcome } from "../../types.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 
 import { errorDetail } from "../../shared/errors.js";
 import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
@@ -77,7 +77,7 @@ function createRolePingInteractionHandlers(deps: RolePingInteractionDeps) {
   return { handleSetRole, handleSetRoleInteraction };
 }
 
-function isSetRoleCommand(interaction: DiscordInteraction): boolean {
+function isSetRoleCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["set"], group: "role" });
 }
 
@@ -99,7 +99,7 @@ function buildRolePingCommandHandler(target: RolePingContext) {
   });
 
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => Boolean(isSetRoleCommand(interaction as DiscordInteraction)),
+    canHandle: (interaction): interaction is DiscordInteraction => isSetRoleCommand(interaction),
     handle: async (interaction) => {
       const di = interaction;
       try {

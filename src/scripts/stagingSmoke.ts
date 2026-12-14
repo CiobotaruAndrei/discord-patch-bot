@@ -1,3 +1,4 @@
+import { recordOf } from "../shared/unknownValues.js";
 import { pathToFileURL as __pathToFileURL } from "node:url";
 import http from "http";
 import https from "https";
@@ -17,7 +18,7 @@ const REQUIRED_METRICS = [
 
 function evaluateHealthBody(body: unknown): HealthEval {
   const problems: string[] = [];
-  const b = body && typeof body === "object" ? body as Record<string, unknown> : {};
+  const b = recordOf(body);
   if (b.status !== "ok") problems.push(`status != ok (${String(b.status)})`);
   if (typeof b.uptimeMs !== "number") problems.push("uptimeMs lipseste sau nu este numar");
   if (b.discord !== "ready") problems.push(`discord != ready (${String(b.discord)})`);

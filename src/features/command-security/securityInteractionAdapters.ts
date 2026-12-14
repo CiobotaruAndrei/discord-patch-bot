@@ -1,6 +1,7 @@
 "use strict";
 
 
+import { readGuildCommand } from "../command-registry/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
 
 import { readLockedChannelPermissionState } from "./channelLockRecoveryRuntime.js";
@@ -28,14 +29,13 @@ export function missingChannelPermissions(perms: { has(flag: bigint): boolean },
   return required.filter(entry => perms.has(entry.flag) !== true).map(entry => entry.label);
 }
 
-export function isSecurityInteraction(interaction: SecurityInteraction): boolean {
-  if (interaction?.isChatInputCommand?.() !== true || !interaction.guild) return false;
-  if (interaction.commandName === "lock-channel" || interaction.commandName === "unlock-channel" || interaction.commandName === "purge" || interaction.commandName === "purge-amount") return true;
-  if (interaction.commandName === "set") return isSecuritySetSubcommand(interaction.options.getSubcommand());
-  if (interaction.commandName === "start" || interaction.commandName === "stop") {
-    return START_STOP_TOGGLE_FIELDS[interaction.options.getSubcommand()] !== undefined;
-  }
-  return false;
+export function isSecurityInteraction(interaction: unknown): boolean {
+  const route = readGuildCommand(interaction);
+  if (!route) return false;
+  if (["lock-channel", "unlock-channel", "purge", "purge-amount"].includes(route.commandName)) return true;
+  const subcommand = route.subcommand ?? "";
+  if (route.commandName === "set") return isSecuritySetSubcommand(subcommand);
+  return (route.commandName === "start" || route.commandName === "stop") && Object.hasOwn(START_STOP_TOGGLE_FIELDS, subcommand);
 }
 
 export function resultSize(result: unknown): number {

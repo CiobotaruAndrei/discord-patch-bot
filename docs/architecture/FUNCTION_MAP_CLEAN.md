@@ -198,6 +198,12 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Decodorul de snapshot de raid arunca intrarile fara identificator si operatiunile de tip necunoscut inainte sa ajunga la restaurare.
 - `hydrateStartupCaches` (`src/app/runtime/bootSequence.ts`) trece snapshot-urile salvate prin aceiasi validatori ca si comenzile; un snapshot complet stricat nu inlocuieste cache-ul.
 
+### `src/features/command-registry/commandMatch.ts` si `src/features/command-security/securityRecordDecoders.ts`
+
+- `readCommandRoute(interaction)` e singurul loc care citeste comanda, grupul, subcomanda si `customId` dintr-o interactiune necunoscuta; `canHandle` din fiecare handler decide pe ruta, nu pe un tip presupus.
+- Decodoarele de securitate resping inregistrarea daca un camp care limiteaza aprobarea (expirare, suma, tinta) exista dar nu poate fi citit.
+- `shared/errors.ts` ofera `errorCode` si `isDuplicateKeyError` pentru erori Mongo, Discord si de retea.
+
 ### `src/infra/mongo/locks.ts`
 
 - Gestioneaza lock-ul distribuit pentru cron.

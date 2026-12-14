@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   InteractionUserRef,
@@ -12,7 +13,6 @@ import type { GameConfig } from "../../config/configTypes.js";
 import type { FutureReleaseGameEntry } from "../admin-records/adminRecordsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import { deleteFutureReleaseGame, listFutureReleaseGames, saveFutureReleaseGame, startFutureReleaseNotifications, stopFutureReleaseNotifications } from "../admin-records/futureReleaseGamesRepository.js";
 import { escapeInlineText, NO_MENTIONS } from "../../shared/discordText.js";
@@ -156,14 +156,14 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
   return { handleFutureRelease };
 }
 
-function isFutureReleaseCommand(interaction: DiscordInteraction): boolean {
+function isFutureReleaseCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["future-release"] });
 }
 
 function buildFutureReleaseCommandHandler(target: FutureReleaseContext) {
   const handlers = createFutureReleaseInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isFutureReleaseCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isFutureReleaseCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleFutureRelease(interaction);

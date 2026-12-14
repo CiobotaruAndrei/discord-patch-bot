@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   BooleanOption,
   ChatInputInteraction,
@@ -211,21 +212,15 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
   return { handleBackupInteraction };
 }
 
-function isBackupCommand(interaction: DiscordInteraction): boolean {
-  if (!(interaction?.isChatInputCommand?.() === true && Boolean(interaction.guild))) return false;
-  if (interaction.commandName === "backup") return true;
-  if (interaction.commandName !== "add") return false;
-  try {
-    return interaction.options.getSubcommand() === "backup";
-  } catch {
-    return false;
-  }
+function isBackupCommand(interaction: unknown): boolean {
+  return matchesCommand(interaction, { commandNames: ["backup"] })
+    || matchesCommand(interaction, { commandNames: ["add"], subcommand: "backup" });
 }
 
 function buildBackupCommandHandler(target: BackupContext) {
   const handlers = createBackupInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isBackupCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isBackupCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleBackupInteraction(interaction);

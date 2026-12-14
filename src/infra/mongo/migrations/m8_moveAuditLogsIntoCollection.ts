@@ -1,3 +1,4 @@
+import { recordsIn } from "../../../shared/unknownValues.js";
 import type { Migration } from "./migrationTypes.js";
 
 const m8_moveAuditLogsIntoCollection: Migration = {
@@ -13,10 +14,7 @@ const m8_moveAuditLogsIntoCollection: Migration = {
     for await (const guild of cursor) {
       const guildId = String(guild._id);
       const ops: Array<{ updateOne: { filter: Record<string, unknown>; update: Record<string, unknown>; upsert: boolean } }> = [];
-      const botEntries = Array.isArray(guild.botAuditLog) ? guild.botAuditLog : [];
-      for (const raw of botEntries) {
-        if (!raw || typeof raw !== "object") continue;
-        const entry = raw as Record<string, unknown>;
+      for (const entry of recordsIn(guild.botAuditLog)) {
         const doc = {
           guildId,
           kind: "bot",
@@ -28,10 +26,7 @@ const m8_moveAuditLogsIntoCollection: Migration = {
         };
         ops.push({ updateOne: { filter: doc, update: { $setOnInsert: doc }, upsert: true } });
       }
-      const serverEntries = Array.isArray(guild.serverAuditLog) ? guild.serverAuditLog : [];
-      for (const raw of serverEntries) {
-        if (!raw || typeof raw !== "object") continue;
-        const entry = raw as Record<string, unknown>;
+      for (const entry of recordsIn(guild.serverAuditLog)) {
         const doc = {
           guildId,
           kind: "server",

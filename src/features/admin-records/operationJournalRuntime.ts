@@ -1,3 +1,4 @@
+import { isRecord } from "../../shared/unknownValues.js";
 import type { TransactionRunner } from "../../shared/transactionPort.js";
 import type { SliceUpdate } from "../../shared/guildDomainSliceStore.js";
 import type { CurrencyCode } from "../../types.js";
@@ -202,7 +203,7 @@ function reviveStoredDate(key: string, value: unknown): unknown {
 
 export function decodeSliceUpdate(encoded: string): SliceUpdate {
   const parsed: unknown = JSON.parse(encoded, reviveStoredDate);
-  if (Array.isArray(parsed) && parsed.every(stage => record(stage))) return parsed as Record<string, unknown>[];
+  if (Array.isArray(parsed) && parsed.every(isRecord)) return parsed;
   const single = record(parsed);
   if (!single) throw new Error("operationJournal: update-ul feliei nu e un document Mongo valid");
   return single;

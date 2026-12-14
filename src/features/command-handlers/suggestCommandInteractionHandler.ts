@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   IntegerOption,
@@ -134,18 +135,10 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
   return { handleSuggestCommandInteraction };
 }
 
-function isSuggestCommand(interaction: DiscordInteraction): boolean {
-  if (!(interaction?.isChatInputCommand?.() === true && Boolean(interaction.guild))) return false;
-  if (interaction.commandName === "suggest-command") return true;
-  if (!["add", "list", "delete"].includes(String(interaction.commandName || ""))) return false;
-  try {
-    const resource = interaction.options.getSubcommand();
-    return (interaction.commandName === "add" && resource === "suggestion")
-      || (interaction.commandName === "list" && resource === "suggest-command")
-      || (interaction.commandName === "delete" && resource === "suggest-command");
-  } catch {
-    return false;
-  }
+function isSuggestCommand(interaction: unknown): boolean {
+  return matchesCommand(interaction, { commandNames: ["suggest-command"] })
+    || matchesCommand(interaction, { commandNames: ["add"], subcommand: "suggestion" })
+    || matchesCommand(interaction, { commandNames: ["list", "delete"], subcommand: "suggest-command" });
 }
 
 function buildSuggestCommandHandler(target: SuggestCommandContext) {
@@ -160,7 +153,7 @@ function buildSuggestCommandHandler(target: SuggestCommandContext) {
     MessageFlags: target.MessageFlags
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isSuggestCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isSuggestCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleSuggestCommandInteraction(interaction);

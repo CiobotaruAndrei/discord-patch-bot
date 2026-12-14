@@ -1,5 +1,6 @@
 "use strict";
 
+import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   OptionalSubcommandGroupOption,
@@ -128,18 +129,17 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
   return { handleGameFilterOperation, handleSetGames, handleSetGamesInteraction, handleWatchlistInteraction };
 }
 
-function isSetGamesCommand(interaction: DiscordInteraction) {
-  if (!(interaction?.isChatInputCommand?.() === true && interaction.guild && interaction.commandName === "set")) return false;
-  const group = interaction.options?.getSubcommandGroup?.(false);
-  if (group === "games") return true;
-  return (group === "add" || group === "remove") && interaction.options?.getSubcommand?.() === "games";
+function isSetGamesCommand(interaction: unknown): boolean {
+  const route = readGuildCommand(interaction);
+  if (route?.commandName !== "set") return false;
+  return route.group === "games" || ((route.group === "add" || route.group === "remove") && route.subcommand === "games");
 }
 
-function isWatchlistCommand(interaction: DiscordInteraction) {
-  if (!(interaction?.isChatInputCommand?.() === true && interaction.guild)) return false;
-  if (interaction.commandName === "watchlist") return interaction.options?.getSubcommand?.() !== "coverage";
-  const cmd = interaction.commandName;
-  return (cmd === "add" || cmd === "remove") && interaction.options?.getSubcommand?.() === "watchlist";
+function isWatchlistCommand(interaction: unknown): boolean {
+  const route = readGuildCommand(interaction);
+  if (!route) return false;
+  if (route.commandName === "watchlist") return route.subcommand !== "coverage";
+  return (route.commandName === "add" || route.commandName === "remove") && route.subcommand === "watchlist";
 }
 
 function createInteractionErrorPayload(MessageFlags: { Ephemeral: number }) {
@@ -162,7 +162,7 @@ function buildGameFilterCommandHandler(target: GameFilterContext) {
 
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction): interaction is DiscordInteraction => Boolean(
-      isSetGamesCommand(interaction as DiscordInteraction) || isWatchlistCommand(interaction as DiscordInteraction)
+      isSetGamesCommand(interaction) || isWatchlistCommand(interaction)
     ),
     handle: async (interaction, games) => {
       const di = interaction;

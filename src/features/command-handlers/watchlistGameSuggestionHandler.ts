@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   IntegerOption,
@@ -121,15 +122,9 @@ function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps)
   return { handleWatchlistGameSuggestion };
 }
 
-function isWatchlistGameSuggestionCommand(interaction: DiscordInteraction): boolean {
-  if (!(interaction?.isChatInputCommand?.() === true && Boolean(interaction.guild))) return false;
-  if (interaction.commandName === "watchlist-game") return true;
-  if (interaction.commandName !== "add" && interaction.commandName !== "delete") return false;
-  try {
-    return interaction.options.getSubcommand() === "watchlist-game";
-  } catch {
-    return false;
-  }
+function isWatchlistGameSuggestionCommand(interaction: unknown): boolean {
+  return matchesCommand(interaction, { commandNames: ["watchlist-game"] })
+    || matchesCommand(interaction, { commandNames: ["add", "delete"], subcommand: "watchlist-game" });
 }
 
 function buildWatchlistGameSuggestionCommandHandler(target: WatchlistGameSuggestionContext) {
@@ -145,7 +140,7 @@ function buildWatchlistGameSuggestionCommandHandler(target: WatchlistGameSuggest
     MessageFlags: target.MessageFlags
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isWatchlistGameSuggestionCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isWatchlistGameSuggestionCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleWatchlistGameSuggestion(interaction);

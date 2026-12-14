@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysFollowsUp,
   AlwaysReplies,
@@ -64,10 +65,8 @@ function createSimpleCommandsHandler(deps: SimpleCommandsDeps) {
   return { handlePingInteraction, handleGamesInteraction };
 }
 
-function isSimpleCommand(interaction: DiscordInteraction): boolean {
-  if (interaction?.isChatInputCommand?.() !== true) return false;
-  if (!interaction.guild) return false;
-  return interaction.commandName === "ping" || interaction.commandName === "games";
+function isSimpleCommand(interaction: unknown): boolean {
+  return matchesCommand(interaction, { commandNames: ["ping", "games"] });
 }
 
 function createInteractionErrorPayload(MessageFlags: { Ephemeral: number }) {
@@ -82,7 +81,7 @@ function buildSimpleCommandsCommandHandler(target: SimpleCommandsContext) {
     COMMAND_OUTPUT_MAX_CHARS: target.COMMAND_OUTPUT_MAX_CHARS
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isSimpleCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isSimpleCommand(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

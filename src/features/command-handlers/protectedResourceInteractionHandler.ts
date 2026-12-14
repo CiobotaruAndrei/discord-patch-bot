@@ -1,3 +1,4 @@
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { createProtectedResourceRepository } from "../command-security/protectedResourceRepository.js";
@@ -16,7 +17,7 @@ import {
   preventionHolds,
   restoreChannelPrevention
 } from "../command-security/protectedResourcePrevention.js";
-import type { PreventableChannel, PreventionOutcome, PreventionTarget, PreviousAccess } from "../command-security/protectedResourcePrevention.js";
+import type { PreventableChannel, PreventionOutcome, PreventionTarget, RestoredTarget } from "../command-security/protectedResourcePrevention.js";
 import { protectedResourceLines } from "../command-presentation/protectedResourceMessages.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
@@ -42,8 +43,8 @@ type Deps = {
   ProtectedResourceModel: ProtectedResourceModelLike;
 };
 
-function isProtectedResourceInteraction(interaction: Interaction): boolean {
-  return interaction?.isChatInputCommand?.() === true && interaction.commandName === "protected-resource";
+function isProtectedResourceInteraction(interaction: unknown): boolean {
+  return matchesCommand(interaction, { commandNames: ["protected-resource"], requireGuild: false });
 }
 
 function numberOf(value: unknown): number | null {
@@ -137,10 +138,6 @@ function preventionTargets(guild: Guild, resource: ResourceLike): PreventionTarg
   return targets;
 }
 
-function isPreviousAccess(value: string): value is PreviousAccess {
-  return value === "allow" || value === "deny" || value === "inherit";
-}
-
 async function runPrevention(guild: Guild, resource: ResourceLike): Promise<PreventionOutcome | null> {
   const port = adaptPreventionPort(resource as PreventableChannel);
   if (!port) return null;
@@ -225,16 +222,13 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   async function undoPrevention(
     guild: Guild,
     targetId: string,
-    saved: readonly { id: string; previous: string }[]
+    saved: readonly RestoredTarget[]
   ): Promise<number> {
     if (saved.length === 0) return 0;
     const resource = guild.channels?.cache?.get?.(targetId) as ResourceLike | undefined;
     const port = resource ? adaptPreventionPort(resource as PreventableChannel) : null;
     if (!port) return 0;
-    const points = saved
-      .filter(point => isPreviousAccess(point.previous))
-      .map(point => ({ id: point.id, previous: point.previous as PreviousAccess }));
-    return restoreChannelPrevention(port, points).catch(() => 0);
+    return restoreChannelPrevention(port, saved).catch(() => 0);
   }
 
   async function removeResource(interaction: Interaction, guild: Guild): Promise<unknown> {
@@ -280,7 +274,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   return {
-    canHandle: (interaction: unknown): interaction is Interaction => isProtectedResourceInteraction(interaction as Interaction),
+    canHandle: (interaction: unknown): interaction is Interaction => isProtectedResourceInteraction(interaction),
     handle
   };
 }

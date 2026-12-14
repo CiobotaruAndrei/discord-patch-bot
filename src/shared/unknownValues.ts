@@ -42,3 +42,19 @@ export function jsonRecord(text: string): Record<string, unknown> {
   if (!isRecord(parsed)) throw new TypeError("Textul JSON nu contine un obiect");
   return parsed;
 }
+
+export function booleanOrNull(value: unknown): boolean | null {
+  return typeof value === "boolean" ? value : null;
+}
+
+export function textsIn(value: unknown): string[] {
+  return listOf(value).filter(item => typeof item === "string");
+}
+
+export function optionalFieldsMatch(
+  source: Record<string, unknown>,
+  names: readonly string[],
+  read: (value: unknown) => unknown
+): boolean {
+  return names.every(name => source[name] === undefined || source[name] === null || read(source[name]) !== null);
+}

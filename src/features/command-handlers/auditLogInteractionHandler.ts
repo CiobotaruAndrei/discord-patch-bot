@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   IntegerOption,
@@ -8,7 +9,6 @@ import type {
 } from "./discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../types.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import {
   listBotAuditEntries,
   listBotAuditEntriesInRange,
@@ -157,14 +157,14 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
   return { handleAuditLogInteraction, cancelAuditDelivery };
 }
 
-function isAuditLogCommand(interaction: DiscordInteraction): boolean {
+function isAuditLogCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["bot-log", "server-log"] });
 }
 
 function buildAuditLogCommandHandler(target: AuditLogContext) {
   const handlers = createAuditLogInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isAuditLogCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isAuditLogCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleAuditLogInteraction(interaction);

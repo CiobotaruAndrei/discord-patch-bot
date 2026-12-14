@@ -1,5 +1,6 @@
 "use strict";
 
+import { decodePermissionRequest } from "./securityRecordDecoders.js";
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 import { BATCH_TARGET_PREFIX, batchCapacity, isBatchApproval, scopeMatchesApproval, stripInapplicableFields } from "./permissionRequestTypes.js";
 
@@ -38,12 +39,8 @@ export interface PermissionRequestModelLike {
   updateMany(filter: Record<string, unknown>, update: Record<string, unknown>): Promise<WriteCounts | null | undefined>;
 }
 
-function asRecord(document: Record<string, unknown> | null): PermissionRequestRecord | null {
-  return document ? (document as Record<string, unknown> & PermissionRequestRecord) : null;
-}
-
 function asRecords(documents: Array<Record<string, unknown>>): PermissionRequestRecord[] {
-  return documents.map(document => document as Record<string, unknown> & PermissionRequestRecord);
+  return documents.flatMap(document => decodePermissionRequest(document) ?? []);
 }
 
 export interface CreatePermissionRequestInput extends PermissionRequestScope {
@@ -96,7 +93,7 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
   }
 
   async function read(guildId: string, requestId: string): Promise<PermissionRequestRecord | null> {
-    return asRecord(await model.findOne({ _id: requestId, guildId }).lean());
+    return decodePermissionRequest(await model.findOne({ _id: requestId, guildId }).lean());
   }
 
   async function list(
