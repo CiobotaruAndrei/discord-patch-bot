@@ -153,11 +153,11 @@ export function normalizeBackupName(value: string): string {
   return value.trim().replace(/\s+/g, "-").toLowerCase().slice(0, 64);
 }
 
-export function buildConfigSnapshot(settings: GuildSettings | null): Record<string, unknown> {
-  const source = settings ?? { _id: "" };
+export function buildConfigSnapshot(settings: GuildSettings | Readonly<Record<string, unknown>> | null): Record<string, unknown> {
+  const source: object = settings ?? {};
   const snapshot: Record<string, unknown> = {};
   for (const key of CONFIG_BACKUP_KEYS) {
-    const value = source[key];
+    const value: unknown = Reflect.get(source, key);
     if (value !== undefined) snapshot[key] = value;
   }
   return cloneRecord(snapshot);

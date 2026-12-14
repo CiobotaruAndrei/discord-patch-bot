@@ -28,7 +28,7 @@ export class UnroutableSliceWriteError extends Error {
   readonly code = "UNROUTABLE_SLICE_WRITE";
 
   constructor(reason: string) {
-    super(`Scrierea nu poate fi rutata catre colectia care detine campurile: ${reason}`);
+    super(`Cererea nu poate fi rutata catre colectia care detine campurile: ${reason}`);
     this.name = "UnroutableSliceWriteError";
   }
 }
@@ -77,6 +77,17 @@ export function conditionRoots(filter: Record<string, unknown>): string[] {
 export function guildIdOfFilter(filter: Record<string, unknown>): string | null {
   const raw = filter._id ?? filter.guildId;
   return typeof raw === "string" ? raw : null;
+}
+
+export function conditionOwner<S extends SliceDomain>(slices: readonly S[], filter: Record<string, unknown>): S | null {
+  const roots = conditionRoots(filter);
+  const owner = slices.find(slice => roots.some(root => slice.fields.includes(root)));
+  if (!owner) return null;
+  const foreign = roots.filter(root => !owner.fields.includes(root));
+  if (foreign.length > 0) {
+    throw new UnroutableSliceWriteError(`conditia foloseste campuri din alta colectie (${foreign.join(", ")})`);
+  }
+  return owner;
 }
 
 export function splitUpdateBySlice(fields: readonly string[], update: SliceUpdate): SplitUpdate {

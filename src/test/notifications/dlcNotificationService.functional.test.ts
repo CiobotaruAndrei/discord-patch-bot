@@ -25,6 +25,7 @@ function makeHarness(opts?: {
   sendImpl?: () => Promise<unknown>;
   permanent?: (err: unknown) => boolean;
   dlcsByGame?: Record<string, FetchGameDlcsOutcome>;
+  seenKeys?: string[];
 }) {
   const sends: SendCall[] = [];
   const claims: string[] = [];
@@ -69,6 +70,7 @@ function makeHarness(opts?: {
       rollbacks.push(`${gameKey}:${dlcKey}`);
       return { matchedCount: 1 };
     },
+    loadSeenDlcKeys: async () => opts?.seenKeys ?? ["vechi"],
     seedSeenDlcs: async (guildId, entries) => { seeded.push({ guildId, entries }); },
     disableDlcForChannelError: async (guildId): Promise<MongoWriteOutcome> => { disabled.push(guildId); return { matchedCount: 1 }; },
     isPermanentDiscordError: opts?.permanent ?? (() => false),
@@ -97,6 +99,25 @@ test("checkForDlcs: preia DLC per joc cu moneda implicita si trimite embed-uri p
   assert.deepEqual(h.claims.sort(), ["cs2:111", "dota:222"]);
   assert.equal(h.sends.length, 1);
   assert.equal((h.sends[0].payload.embeds as unknown[]).length, 2);
+});
+
+test("checkForDlcs: un server abonat fara linie de start o primeste in liniste, fara DLC-urile vechi", async () => {
+  const h = makeHarness({ seenKeys: [] });
+  await createDlcNotificationService(h.deps).checkForDlcs(CLIENT, GAMES);
+  assert.equal(h.sends.length, 0);
+  assert.equal(h.claims.length, 0);
+  assert.equal(h.seeded.length, 1);
+  assert.equal(h.seeded[0].entries.length, 2);
+});
+
+test("checkForDlcs: o linie de start incompleta nu se salveaza, ca DLC-urile vechi sa nu para noi mai tarziu", async () => {
+  const h = makeHarness({ seenKeys: [], dlcsByGame: {
+    "730": { status: "unavailable" },
+    "570": { status: "ok", dlcs: [{ dlcKey: "222", name: "Pass", price: "$2" }] }
+  } });
+  await createDlcNotificationService(h.deps).checkForDlcs(CLIENT, GAMES);
+  assert.equal(h.sends.length, 0);
+  assert.equal(h.seeded.length, 0);
 });
 
 test("checkForDlcs: DLC-urile deja vazute (claim 0) nu sunt trimise (audit, #12)", async () => {

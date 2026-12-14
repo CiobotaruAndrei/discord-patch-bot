@@ -166,19 +166,6 @@ test("un guild dedicat fara document vechi ramane enumerat", async () => {
   assert.deepEqual(guilds.map(guild => guild._id), ["g9"]);
 });
 
-test("fara colectie dedicata enumerarea ramane pe documentul vechi", async () => {
-  const calls: RecordedFind[] = [];
-  const reader = createYoutubeStateReader({
-    guildModel: guildModelOf([{ _id: "g1", youtubeChannels: [subscription] }], calls)
-  });
-
-  const guilds = await reader.listActiveGuilds();
-
-  assert.deepEqual(guilds.map(guild => guild._id), ["g1"]);
-  assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].filter, { "youtubeChannels.0": { $exists: true } });
-});
-
 test("documentele vechi fara guild activ dedicat nu produc citiri suplimentare", async () => {
   const calls: RecordedFind[] = [];
   const reader = createYoutubeStateReader({

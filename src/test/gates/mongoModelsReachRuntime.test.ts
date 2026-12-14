@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { callBoundLocals, identifierNames, loadModule, topLevelMembersOf } from "./sourceStructureQueries.js";
+import { allMembers, callBoundLocals, identifierNames, loadModule, loadModulesUnder, stringLiteralTypesIn, topLevelMembersOf } from "./sourceStructureQueries.js";
 
 const models = loadModule("infra", "mongo", "models.ts");
 const context = loadModule("infra", "mongo", "mongoContext.ts");
@@ -42,6 +42,22 @@ test("fiecare model ajunge intr-un compunator care il trimite mai departe la run
     [],
     "un model expus pe context dar neselectat de niciun compunator (mongoContextBundles sau commandRuntimeDependencies) "
       + "nu ajunge in obiectul primit de runtime: colectia exista, indecsii se construiesc, si protectia care depinde de el nu ruleaza niciodata"
+  );
+});
+
+test("un model optional intr-o functionalitate de comenzi sau notificari e chiar selectat de compunere", () => {
+  const selected = new Set(stringLiteralTypesIn(commandDeps, "CommandMongoKey"));
+  assert.ok(selected.has("GuildModel") && selected.has("GuildYoutubeStateModel") && selected.has("GuildSeenDlcModel"));
+  const known = new Set(modelsCreatedInModelsModule());
+  const missing = loadModulesUnder(["features"], path => path.endsWith(".ts"))
+    .flatMap(allMembers)
+    .filter(member => member.optional && known.has(member.name) && !selected.has(member.name))
+    .map(member => member.name);
+
+  assert.deepEqual(
+    [...new Set(missing)],
+    [],
+    "un model optional care lipseste din CommandMongoKey opreste functia fara nicio eroare; asa au tacut notificarile YouTube si DLC"
   );
 });
 
