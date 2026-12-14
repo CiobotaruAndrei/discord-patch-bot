@@ -98,6 +98,6 @@ test("pierderea lock-ului opreste revendicarile noi", async () => {
   const jobs = Array.from({ length: 5 }, (_, i) => ({ id: String(i), channelId: `c${i}` }));
   const probe = deliveryProbe();
   assert.equal(await drainChannelLanes({
-    limit: 50, concurrency: 2, claim: queueOf(jobs), process: probe.process, shouldAbort: () => probe.order.length >= 2
+    limit: 50, concurrency: 2, claim: queueOf(jobs), process: probe.process, shouldAbort: () => probe.order.length >= 1
   }), 2);
 });
