@@ -13,10 +13,9 @@ export interface HeaderScan {
   truncated: string | null;
 }
 
-const RAR4_SIGNATURE = Buffer.from([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00]);
 
-import { enforceBudget, inspected, uncertain } from "./archiveInspectionBudget.js";
-import type { InspectionBudget, PassiveArchiveFinding } from "./archiveInspectionBudget.js";
+import { enforceBudget } from "./archiveInspectionBudget.js";
+import type { InspectionBudget } from "./archiveInspectionBudget.js";
 
 function decodeOemName(raw: Buffer): string {
   const end = raw.indexOf(0);

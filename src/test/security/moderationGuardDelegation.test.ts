@@ -10,7 +10,6 @@ import { createPermissionRequestRepository } from "../../features/command-securi
 import { permissionRequestStore } from "./permissionRequestStore.js";
 import { isSubscriptionStartStop } from "../../features/command-handlers/subscriptionNotificationHandlers.js";
 import { START_STOP_TOGGLE_FIELDS } from "../../features/command-security/securityCommandFields.js";
-import { moduleContext } from "../moduleContextStub.js";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 import type { GuardedDelegationGate } from "../../features/command-security/permissionDelegationContext.js";
 import type { SanctionRole } from "../../features/command-security/elevatedRoleSanction.js";

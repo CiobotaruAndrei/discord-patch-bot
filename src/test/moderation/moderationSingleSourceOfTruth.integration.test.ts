@@ -7,9 +7,9 @@ import attachMongoModels from "../../infra/mongo/models.js";
 import type { MongoModelsContext } from "../../infra/mongo/models.js";
 import { createModerationStore } from "../../features/moderation/moderationStore.js";
 import { createModerationLifecycleRuntime } from "../../features/moderation/moderationLifecycleRuntime.js";
-import moderationRepository from "../../features/moderation/moderationRepository.js";
+import { getModerationState } from "../../features/moderation/moderationStateReader.js";
 import { m14_moveModerationStateIntoCollection } from "../../infra/mongo/migrations/m14_moveModerationStateIntoCollection.js";
-import type { ModerationGuildModel } from "../../features/moderation/moderationRepository.js";
+import type { ModerationGuildModel } from "../../features/moderation/moderationModel.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 
@@ -123,8 +123,8 @@ test("real Mongo: curatarea prin fatada lasa aceeasi stare in ambele colectii", 
 
   const dedicated = await readDoc(GuildModerationModel, guildId);
   assert.deepEqual(dedicated?.moderationTimeouts, [], "colectia dedicata vede aceeasi curatare ca documentul vechi");
-  const state = await moderationRepository.getModerationState(store, guildId);
-  assert.deepEqual(state.moderationTimeouts ?? [], [], "o comanda care citeste dupa curatare nu mai vede sanctiunea expirata");
+  const state = await getModerationState(store, guildId);
+  assert.deepEqual(state.moderationTimeouts, [], "o comanda care citeste dupa curatare nu mai vede sanctiunea expirata");
 
   await GuildModel.deleteMany({ _id: guildId });
   await GuildModerationModel.deleteMany({ _id: guildId });

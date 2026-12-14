@@ -8,6 +8,7 @@ interface GuildSliceSourcesContext {
   GuildModerationModel: GuildSliceSource["model"];
   GuildSecurityModel: GuildSliceSource["model"];
   GuildYoutubeStateModel: GuildSliceSource["model"];
+  GuildFutureReleaseModel: GuildSliceSource["model"];
   guildSlices?: readonly GuildSliceSource[];
   onSliceCopyMissing?: (domain: string, guildId: string) => void;
   onSliceRepairFailed?: (domain: string, guildId: string, error: unknown) => void;

@@ -4,15 +4,9 @@ import attachCommandUi from "../features/command-presentation/commandPresentatio
 import { moduleContext } from "./moduleContextStub.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { BotMetrics } from "../app/health/metricsTypes.js";
 import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
 import { createRateLimiter, firstHeaderValue } from "../app/health/rateLimit.js";
 
-type CommandPresentation = {
-  buildDealEmbed: (...args: unknown[]) => unknown;
-  buildSteamPriceEmbed: (...args: unknown[]) => unknown;
-  safeEdit: (interaction: unknown, payload: unknown) => Promise<unknown>;
-};
 type RecordingEmbed = Record<string, unknown> & { _state: Record<string, unknown> };
 
 

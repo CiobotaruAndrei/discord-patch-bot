@@ -199,6 +199,26 @@ export async function persistFutureReleaseState(
   return updatedDocument(result);
 }
 
+export interface FutureReleaseDeliveryTarget {
+  guildId: string;
+  activationId: string;
+  channelId: string;
+  gameName: string;
+}
+
+export async function canDeliverFutureRelease(
+  GuildModel: { exists(filter: Record<string, unknown>): PromiseLike<unknown> },
+  target: FutureReleaseDeliveryTarget
+): Promise<boolean> {
+  return Boolean(await GuildModel.exists({
+    _id: target.guildId,
+    futureReleaseSubscribed: true,
+    futureReleaseActivationId: target.activationId,
+    futureReleaseChannelId: target.channelId,
+    "futureReleaseGames.gameName": target.gameName
+  }));
+}
+
 export async function finishFutureReleaseInitialization(
   GuildModel: GuildModelLike,
   guildId: string,

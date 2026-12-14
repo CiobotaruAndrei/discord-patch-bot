@@ -2,11 +2,11 @@
 
 import { gunzipSync, inflateRawSync } from "node:zlib";
 import { getNativeFuzzy, recordNativeFallback } from "../../native/fuzzy.js";
-import { enforceBudget, inspected, resolveLimits, uncertain, DEFAULT_INSPECTION_LIMITS, MAX_DEPTH, MAX_ENTRIES, MAX_EXPANDED_BYTES, MAX_COMPRESSION_RATIO, MAX_INSPECTION_MS } from "./archiveInspectionBudget.js";
+import { enforceBudget, inspected, resolveLimits, uncertain, DEFAULT_INSPECTION_LIMITS } from "./archiveInspectionBudget.js";
 import type { InspectionBudget, InspectionLimits, PassiveArchiveFinding } from "./archiveInspectionBudget.js";
 import { contentIndicators, nameIndicators, textLinkIndicators } from "./archiveContentIndicators.js";
-import { isPdfDocument, pdfStructuralIndicators, hasObfuscatedPdfActionName } from "./pdfInspection.js";
-import { inspectCompoundFileBinary, isCompoundFileBinary } from "./compoundFileInspection.js";
+import { pdfStructuralIndicators, hasObfuscatedPdfActionName } from "./pdfInspection.js";
+import { inspectCompoundFileBinary } from "./compoundFileInspection.js";
 import { scanRar4Headers, scanRar5Headers, scanSevenZipHeaders } from "./rarSevenZipHeaders.js";
 
 export type { PassiveArchiveFinding, InspectionLimits } from "./archiveInspectionBudget.js";

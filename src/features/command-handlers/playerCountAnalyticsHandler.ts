@@ -16,7 +16,7 @@ import {
 } from "../player-count/playerCountTimeAnalysis.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type Period = "24h" | "7d" | "30d";
 
@@ -247,7 +247,4 @@ export const PLAYER_COUNT_HANDLER_KEYS = [
   "safeEdit"
 ] as const;
 
-type PlayerCountKeyCheckDeps = Parameters<typeof buildPlayerCountAnalyticsHandler>[0];
-type PlayerCountMissing = MissingDependencyKeys<PlayerCountKeyCheckDeps, (typeof PLAYER_COUNT_HANDLER_KEYS)[number] & string>;
-type PlayerCountExtra = ExtraDependencyKeys<PlayerCountKeyCheckDeps, (typeof PLAYER_COUNT_HANDLER_KEYS)[number] & string>;
-const playerCountKeysComplete: ExactDependencyKeys<PlayerCountMissing, PlayerCountExtra> = true;
+export type PlayerCountKeysProof = Proven<ExactKeys<Parameters<typeof buildPlayerCountAnalyticsHandler>[0], typeof PLAYER_COUNT_HANDLER_KEYS>>;

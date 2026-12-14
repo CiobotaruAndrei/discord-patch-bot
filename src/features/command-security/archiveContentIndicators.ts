@@ -1,10 +1,9 @@
 "use strict";
 
-import { pdfStructuralIndicators, isPdfDocument, hasObfuscatedPdfActionName } from "./pdfInspection.js";
+import { pdfStructuralIndicators, hasObfuscatedPdfActionName } from "./pdfInspection.js";
 import { ooxmlRelationshipIndicators } from "./ooxmlInspection.js";
-import { inspectCompoundFileBinary, isCompoundFileBinary } from "./compoundFileInspection.js";
-import { enforceBudget, inspected, uncertain } from "./archiveInspectionBudget.js";
-import type { InspectionBudget, PassiveArchiveFinding } from "./archiveInspectionBudget.js";
+import { inspectCompoundFileBinary } from "./compoundFileInspection.js";
+import type { InspectionBudget } from "./archiveInspectionBudget.js";
 
 export function nameIndicators(name: string): string[] {
   const normalized = name.replaceAll("\\", "/").toLowerCase();

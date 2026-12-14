@@ -9,7 +9,7 @@ import type {
   StringOption,
   SubcommandOption
 } from "./discordInteractionPorts.js";
-import type { CommandGame, CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-registry/commandHandler.js";
 
 import { handledCommandError } from "../command-security/commandOutcome.js";
 import { loadAdminAccessDoc } from "../command-security/adminAccessRepository.js";
@@ -40,7 +40,7 @@ import { parseAdminScopeId } from "../command-security/adminScopeIds.js";
 import adminCommandRouterGuard from "../command-security/adminCommandRouterGuard.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { MongoWriteOutcome } from "../../types.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type InteractionPayload = string | { content: string; flags?: number };
 
@@ -94,9 +94,6 @@ type AdminCommandAccessDeps = {
 
 type AdminCommandAccessContext = AdminCommandAccessDeps;
 
-function hasLean(result: GuildFindQuery | Promise<GuildAdminAccessDoc | null>): result is GuildFindQuery {
-  return "lean" in result && typeof result.lean === "function";
-}
 
 
 
@@ -266,7 +263,4 @@ export const ADMIN_ACCESS_HANDLER_KEYS = [
   "transactionRunner"
 ] as const;
 
-type AdminAccessKeyCheckDeps = Parameters<typeof buildAdminCommandAccessCommandHandler>[0];
-type AdminAccessMissing = MissingDependencyKeys<AdminAccessKeyCheckDeps, (typeof ADMIN_ACCESS_HANDLER_KEYS)[number] & string>;
-type AdminAccessExtra = ExtraDependencyKeys<AdminAccessKeyCheckDeps, (typeof ADMIN_ACCESS_HANDLER_KEYS)[number] & string>;
-const adminAccessKeysComplete: ExactDependencyKeys<AdminAccessMissing, AdminAccessExtra> = true;
+export type AdminAccessKeysProof = Proven<ExactKeys<Parameters<typeof buildAdminCommandAccessCommandHandler>[0], typeof ADMIN_ACCESS_HANDLER_KEYS>>;

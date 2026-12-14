@@ -20,10 +20,6 @@ interface EnvContext {
   THIRTY_DAYS_MS?: number;
 }
 
-function errorDetail(err: unknown): unknown {
-  const maybe = recordOf(err);
-  return maybe.issues || maybe.message || String(err);
-}
 
 interface EnvProblem {
   variable: string;

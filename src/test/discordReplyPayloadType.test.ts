@@ -6,7 +6,7 @@ import type { InteractionPayload } from "../features/command-handlers/subscripti
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 type Expect<T extends true> = T;
 
-type _InteractionPayloadIsShared = Expect<Same<InteractionPayload, DiscordReplyPayload>>;
+export type _InteractionPayloadIsShared = Expect<Same<InteractionPayload, DiscordReplyPayload>>;
 
 test("DiscordReplyPayload: contract comun de payload de reply Discord (string sau obiect), reutilizat", () => {
   const asString: DiscordReplyPayload = "OK";

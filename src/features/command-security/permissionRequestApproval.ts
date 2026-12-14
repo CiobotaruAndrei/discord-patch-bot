@@ -1,6 +1,6 @@
 "use strict";
 
-import { canonicalAction, canonicalTarget, isPermissionRequestType, normalizePermissionName } from "./permissionRequestTypes.js";
+import { canonicalAction, canonicalTarget, isPermissionRequestType } from "./permissionRequestTypes.js";
 
 import type { ApprovalRestriction } from "./permissionRequestRepository.js";
 import type { PermissionRequestRecord, PermissionRequestScope, PermissionRequestType } from "./permissionRequestTypes.js";

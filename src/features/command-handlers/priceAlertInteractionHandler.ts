@@ -7,7 +7,7 @@ import type {
   StringOption,
   SubcommandOption
 } from "./discordInteractionPorts.js";
-import type { CurrencyCode, DiscordReplyPayload, MongoWriteOutcome } from "../../types.js";
+import type { DiscordReplyPayload, MongoWriteOutcome } from "../../types.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { PriceAlertRule } from "../notifications/notificationTypes.js";
@@ -27,7 +27,7 @@ import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import { handledCommandError } from "../command-security/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import { findGameByKey } from "../../config/gameCatalog.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type InteractionPayload = DiscordReplyPayload;
 type MongoWriteResult = MongoWriteOutcome;
@@ -198,7 +198,4 @@ export const PRICE_ALERT_HANDLER_KEYS = [
   "safeEdit"
 ] as const;
 
-type PriceAlertKeyCheckDeps = Parameters<typeof buildPriceAlertCommandHandler>[0];
-type PriceAlertMissing = MissingDependencyKeys<PriceAlertKeyCheckDeps, (typeof PRICE_ALERT_HANDLER_KEYS)[number] & string>;
-type PriceAlertExtra = ExtraDependencyKeys<PriceAlertKeyCheckDeps, (typeof PRICE_ALERT_HANDLER_KEYS)[number] & string>;
-const priceAlertKeysComplete: ExactDependencyKeys<PriceAlertMissing, PriceAlertExtra> = true;
+export type PriceAlertKeysProof = Proven<ExactKeys<Parameters<typeof buildPriceAlertCommandHandler>[0], typeof PRICE_ALERT_HANDLER_KEYS>>;

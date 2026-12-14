@@ -9,7 +9,7 @@ import {
   formatMissingChannelPerms
 } from "./channelPermissionChecks.js";
 import type { PermissionsBitFieldLike } from "./channelPermissionChecks.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
@@ -83,7 +83,4 @@ export const COMMAND_CACHE_KEYS = [
   "env"
 ] as const;
 
-type CommandCacheKeyCheckDeps = Parameters<typeof createCommandCache>[0];
-type CommandCacheMissing = MissingDependencyKeys<CommandCacheKeyCheckDeps, (typeof COMMAND_CACHE_KEYS)[number] & string>;
-type CommandCacheExtra = ExtraDependencyKeys<CommandCacheKeyCheckDeps, (typeof COMMAND_CACHE_KEYS)[number] & string>;
-const commandcacheKeysComplete: ExactDependencyKeys<Exclude<Extract<keyof CommandCacheKeyCheckDeps, string>, (typeof COMMAND_CACHE_KEYS)[number] & string>, CommandCacheExtra> = true;
+export type CommandCacheKeysProof = Proven<ExactKeys<Parameters<typeof createCommandCache>[0], typeof COMMAND_CACHE_KEYS>>;

@@ -6,6 +6,7 @@ import type { MongoModelEnv } from "./mongoModelEnv.js";
 import { buildGuildNotificationSchemas } from "./guildNotificationSchemas.js";
 import { buildGuildModerationSchemas } from "./guildModerationSchemas.js";
 import { buildGuildSecuritySchemas } from "./guildSecuritySchemas.js";
+import { buildGuildFutureReleaseSchemas } from "./guildFutureReleaseSchemas.js";
 import { buildGuildYoutubeStateSchemas } from "./guildYoutubeStateSchemas.js";
 import { buildGuildYoutubeSchemas } from "./guildYoutubeSchemas.js";
 import { buildGuildAdminRecordSchemas } from "./guildAdminRecordSchemas.js";
@@ -113,7 +114,6 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     youtubeChannelRoutes: { type: [youtubeChannelRouteSchema], default: [] },
     youtubeTitleIncludeWords: { type: [String], default: [] },
     watchlistGameSuggestions: { type: [watchlistGameSuggestionSchema], default: [] },
-    futureReleaseGames: { type: [futureReleaseGameSchema], default: [] },
     adminCommandAccess: { type: adminCommandAccessSchema, default: null },
     adminCommandAccessByCommand: { type: Map, of: adminCommandAccessSchema, default: {} },
     moderationTimeouts: { type: [moderationRecordSchema], default: [] },
@@ -138,10 +138,6 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     },
     gameAliases: { type: Map, of: [String], default: {} },
     timezone: { type: String, default: "UTC", maxlength: 100 },
-    futureReleaseSubscribed: { type: Boolean, default: false },
-    futureReleaseChannelId: { type: String, default: null },
-    futureReleaseInitializing: { type: Boolean, default: false },
-    futureReleaseActivationId: { type: String, default: null },
     dlcSubscribed: { type: Boolean, default: false },
     dlcChannelId: { type: String, default: null },
     dlcInitializing: { type: Boolean, default: false },
@@ -173,7 +169,6 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
   guildSchema.index({ subscribed: 1, notificationChannelId: 1 }, { background: true });
   guildSchema.index({ discountsSubscribed: 1, discountChannelId: 1 }, { background: true });
   guildSchema.index({ youtubeNotificationsEnabled: 1, youtubeNotificationChannelId: 1 }, { background: true });
-  guildSchema.index({ futureReleaseSubscribed: 1, futureReleaseChannelId: 1 }, { background: true });
   guildSchema.index({ dlcSubscribed: 1, dlcChannelId: 1 }, { background: true });
   guildSchema.index({ playerCountSubscribed: 1, playerCountChannelId: 1 }, { background: true });
 
@@ -199,6 +194,11 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
   guildYoutubeStateSchema.post("updateOne", publishChange);
   guildYoutubeStateSchema.post("findOneAndUpdate", publishChange);
   const GuildYoutubeStateModel = mongoose.model("GuildYoutubeState", guildYoutubeStateSchema, "guildYoutubeState");
+
+  const { guildFutureReleaseStateSchema } = buildGuildFutureReleaseSchemas({ mongoose, futureReleaseGameSchema });
+  guildFutureReleaseStateSchema.post("updateOne", publishChange);
+  guildFutureReleaseStateSchema.post("findOneAndUpdate", publishChange);
+  const GuildFutureReleaseModel = mongoose.model("GuildFutureReleaseState", guildFutureReleaseStateSchema, "guildFutureReleaseState");
 
   const {
     circuitBreakerSchema,
@@ -297,6 +297,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     GuildModerationModel,
     GuildSecurityModel,
     GuildYoutubeStateModel,
+    GuildFutureReleaseModel,
     GuildAuditLogModel,
     GuildConfigBackupModel,
     GuildSuggestedCommandModel,

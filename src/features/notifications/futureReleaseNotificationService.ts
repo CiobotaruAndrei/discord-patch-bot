@@ -16,6 +16,7 @@ import {
   type FutureReleaseThresholdDay
 } from "./futureReleaseNotifications.js";
 import {
+  canDeliverFutureRelease,
   disableFutureReleaseForChannelError,
   finishFutureReleaseInitialization,
   persistFutureReleaseState
@@ -41,7 +42,7 @@ export interface FutureReleaseGuildDoc {
 }
 
 interface FutureReleaseGuildModelLike {
-  find(filter: Record<string, unknown>): { lean(): Promise<FutureReleaseGuildDoc[]> };
+  exists(filter: Record<string, unknown>): PromiseLike<unknown>;
   updateOne(
     filter: Record<string, unknown>,
     update: Record<string, unknown> | Array<Record<string, unknown>>,
@@ -56,6 +57,7 @@ interface ObservationResult {
 
 export interface FutureReleaseNotificationServiceDeps {
   GuildModel: FutureReleaseGuildModelLike;
+  listSubscribedGuilds(): Promise<FutureReleaseGuildDoc[]>;
   logger: Logger;
   resolveOutboundChannel: ResolveOutboundChannel;
   searchSteamGameByName(query: string, currency: string): Promise<SteamSearchItem[]>;
@@ -162,13 +164,14 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
   async function processGuild(client: NotificationDiscordClient, guild: FutureReleaseGuildDoc, shouldAbort?: (() => boolean) | null): Promise<void> {
     const guildId = String(guild._id);
     const activationId = guild.futureReleaseActivationId?.trim();
-    if (!activationId) return;
+    const channelId = guild.futureReleaseChannelId;
+    if (!activationId || !channelId) return;
     const resolved = await resolveOutboundChannel({
       client,
       guild,
-      channelId: guild.futureReleaseChannelId,
+      channelId,
       context: "CRON_FUTURE_RELEASE",
-      disableFn: (id, channelId) => disableFutureReleaseForChannelError(GuildModel, id, channelId)
+      disableFn: (id, failedChannelId) => disableFutureReleaseForChannelError(GuildModel, id, failedChannelId)
     });
     if (resolved.abort) return;
     const currency = guild.currency?.trim() || deps.DEFAULT_CURRENCY;
@@ -193,6 +196,10 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
       }
       const computed = computeFutureReleaseUpdate(observed.observation, stateFromEntry(entry), at.getTime());
       for (const notification of computed.notifications) {
+        if (!(await canDeliverFutureRelease(GuildModel, { guildId, activationId, channelId, gameName: entry.gameName }))) {
+          logger("INFO", "CRON_FUTURE_RELEASE", `Abonarea s-a schimbat in timpul ciclului pentru guild ${guildId}; nu mai livrez ${entry.gameName}`);
+          return;
+        }
         const itemId = notificationItemId(notification);
         await resolved.channel.send(
           { embeds: [notificationEmbed(notification)] },
@@ -229,11 +236,7 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
 
   async function checkForFutureReleases(client: NotificationDiscordClient, shouldAbort: (() => boolean) | null = null): Promise<void> {
     if (shouldAbort?.()) return;
-    const guilds = await GuildModel.find({
-      futureReleaseSubscribed: true,
-      futureReleaseChannelId: { $ne: null },
-      futureReleaseActivationId: { $type: "string" }
-    }).lean();
+    const guilds = await deps.listSubscribedGuilds();
     for (const guild of guilds) {
       if (shouldAbort?.()) return;
       try {

@@ -2,7 +2,6 @@
 
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 
-import type { SanctionRole } from "../../features/command-security/elevatedRoleSanction.js";
 import type { WebhookGuardChannel } from "../../features/command-security/webhookGuardRuntime.js";
 import type { WebhookSnapshotEntry } from "../../features/command-security/webhookGuardTypes.js";
 

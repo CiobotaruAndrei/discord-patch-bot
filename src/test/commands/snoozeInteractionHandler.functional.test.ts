@@ -8,9 +8,6 @@ type UpdateCall = {
   options?: unknown;
 };
 
-type SnoozeRuntime = {
-  handleSnoozeInteraction: (interaction: unknown) => Promise<unknown>;
-};
 
 function makeContext() {
   const calls: UpdateCall[] = [];

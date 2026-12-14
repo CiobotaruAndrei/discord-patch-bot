@@ -12,6 +12,7 @@ import type { DeadLetterReplayRepositoryDeps } from "./deadLetterReplayRepositor
 import type { SourceRegistryApi } from "../../sources/sourceRegistry.js";
 import type { GuildDeadLetterDoc, GuildSeenYoutubeDoc, GuildYoutubeErrorDoc } from "../../infra/mongo/modelTypes.js";
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
+import type { FutureReleaseStateModel } from "./futureReleaseStateReader.js";
 import type { FutureReleaseGuildDoc } from "./futureReleaseNotificationService.js";
 import type { YoutubeSliceReaderModel } from "../youtube/youtubeStateReader.js";
 
@@ -45,6 +46,7 @@ export type NotificationsRuntimeDeps = SeenRepositoryDeps
     env: RuntimeEnv;
     GuildModel: {
       countDocuments(filter: Record<string, unknown>): Promise<number>;
+      exists(filter: Record<string, unknown>): PromiseLike<unknown>;
       find(filter: Record<string, unknown>): { lean(): Promise<FutureReleaseGuildDoc[]> };
       updateOne(
         filter: Record<string, unknown>,
@@ -60,6 +62,7 @@ export type NotificationsRuntimeDeps = SeenRepositoryDeps
     NotificationHistoryModel: HistoryRepositoryDeps["NotificationHistoryModel"];
     NotificationDeadLetterReplayModel: DeadLetterReplayRepositoryDeps["NotificationDeadLetterReplayModel"];
     GuildSeenYoutubeModel: Model<GuildSeenYoutubeDoc>;
+    GuildFutureReleaseModel: FutureReleaseStateModel;
     GuildYoutubeStateModel: YoutubeSliceReaderModel;
     GuildYoutubeErrorModel: Model<GuildYoutubeErrorDoc>;
     GuildDeadLetterModel: Model<GuildDeadLetterDoc>;

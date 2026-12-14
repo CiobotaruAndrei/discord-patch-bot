@@ -2,7 +2,6 @@
 
 
 import { readGuildCommand } from "../command-registry/commandMatch.js";
-import { PermissionFlagsBits } from "discord.js";
 
 import { readLockedChannelPermissionState } from "./channelLockRecoveryRuntime.js";
 import { isSecuritySetSubcommand, START_STOP_TOGGLE_FIELDS } from "./securityCommandFields.js";

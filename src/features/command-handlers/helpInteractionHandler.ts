@@ -14,12 +14,9 @@ import {
   findCommandHelpEntry,
   renderCommandHelpEntry
 } from "../command-help/commandHelpCatalog.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-type MaybePromise<T> = T | Promise<T>;
-type GameConfig = { key: string; name: string } & Record<string, unknown>;
 type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & { options?: StringOption };
-type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 export type HelpEmbed = object;
 
@@ -198,7 +195,4 @@ export const HELP_HANDLER_KEYS = [
   "logger"
 ] as const;
 
-type HelpKeyCheckDeps = Parameters<typeof buildHelpCommandHandler>[0];
-type HelpMissing = MissingDependencyKeys<HelpKeyCheckDeps, (typeof HELP_HANDLER_KEYS)[number] & string>;
-type HelpExtra = ExtraDependencyKeys<HelpKeyCheckDeps, (typeof HELP_HANDLER_KEYS)[number] & string>;
-const helpKeysComplete: ExactDependencyKeys<HelpMissing, HelpExtra> = true;
+export type HelpKeysProof = Proven<ExactKeys<Parameters<typeof buildHelpCommandHandler>[0], typeof HELP_HANDLER_KEYS>>;

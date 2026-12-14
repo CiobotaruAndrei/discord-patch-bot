@@ -77,7 +77,6 @@ type RequiredCommandRegistry = {
 };
 
 import attachCommandCache, { COMMAND_CACHE_KEYS } from "../command-cache/commandCache.js";
-import attachDealFilters from "../../domain/deals/filters.js";
 import attachCommandPresentation from "../command-presentation/commandPresentation.js";
 import attachNotifications from "../notifications/index.js";
 import attachPlayerCountSnapshots, { PLAYER_COUNT_SNAPSHOT_KEYS } from "../player-count/playerCountSnapshotService.js";

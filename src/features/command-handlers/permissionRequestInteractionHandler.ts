@@ -9,7 +9,6 @@ import { appliesToType, isPermissionRequestStatus, isPermissionRequestType } fro
 import type { PermissionRequestRecord, PermissionRequestStatus, PermissionRequestType } from "../command-security/permissionRequestTypes.js";
 import {
   RESTRICTION_INPUT_IDS,
-  parseDurationMs,
   parsePermissionList,
   restrictionFromModal,
   compareRequestedApproved
@@ -21,7 +20,7 @@ import {
 } from "../command-presentation/permissionRequestMessages.js";
 import { validatePermissionRequest } from "../command-security/permissionRequestValidation.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type Channel = { send?: (payload: unknown) => Promise<unknown> };
 type RequesterMember = { send?: (payload: unknown) => Promise<unknown> };
@@ -271,7 +270,4 @@ export const PERMISSION_REQUEST_HANDLER_KEYS = [
   "getGuildSettings"
 ] as const;
 
-type PermissionRequestKeyCheckDeps = Parameters<typeof buildCommandHandler>[0];
-type PermissionRequestMissing = MissingDependencyKeys<PermissionRequestKeyCheckDeps, (typeof PERMISSION_REQUEST_HANDLER_KEYS)[number] & string>;
-type PermissionRequestExtra = ExtraDependencyKeys<PermissionRequestKeyCheckDeps, (typeof PERMISSION_REQUEST_HANDLER_KEYS)[number] & string>;
-const permissionRequestKeysComplete: ExactDependencyKeys<PermissionRequestMissing, PermissionRequestExtra> = true;
+export type PermissionRequestKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof PERMISSION_REQUEST_HANDLER_KEYS>>;

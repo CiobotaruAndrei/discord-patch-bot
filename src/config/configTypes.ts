@@ -1,4 +1,4 @@
-import type { NormalizedGameConfig, NormalizedGameSourceFallback } from "./gameConfigSchemas.js";
+import type { NormalizedGameConfig } from "./gameConfigSchemas.js";
 import type { GameCatalog } from "./gameCatalog.js";
 
 export type GameType = NormalizedGameConfig["type"];

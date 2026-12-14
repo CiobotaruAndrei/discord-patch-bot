@@ -8,7 +8,6 @@ import fs from "fs";
 import path from "path";
 import Parser from "rss-parser";
 
-type FixtureUpdate = Record<string, unknown>;
 
 const fixturesDir = path.join(process.cwd(), "test", "fixtures");
 

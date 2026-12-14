@@ -6,7 +6,6 @@ import type {
   StringOption
 } from "./discordInteractionPorts.js";
 import type { PriceValue } from "../../types.js";
-import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
@@ -18,7 +17,7 @@ import {
 } from "./priceCheckComparison.js";
 
 import { errorMessage, errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, extra?: Record<string, unknown>) => void;
@@ -160,7 +159,4 @@ export const PRICE_CHECK_HANDLER_KEYS = [
   "startCommandLog"
 ] as const;
 
-type PriceCheckKeyCheckDeps = Parameters<typeof buildPriceCheckCommandHandler>[0];
-type PriceCheckMissing = MissingDependencyKeys<PriceCheckKeyCheckDeps, (typeof PRICE_CHECK_HANDLER_KEYS)[number] & string>;
-type PriceCheckExtra = ExtraDependencyKeys<PriceCheckKeyCheckDeps, (typeof PRICE_CHECK_HANDLER_KEYS)[number] & string>;
-const priceCheckKeysComplete: ExactDependencyKeys<PriceCheckMissing, PriceCheckExtra> = true;
+export type PriceCheckKeysProof = Proven<ExactKeys<Parameters<typeof buildPriceCheckCommandHandler>[0], typeof PRICE_CHECK_HANDLER_KEYS>>;

@@ -1,6 +1,9 @@
 "use strict";
 
-import moderationRepository, { type ModerationGuildModel, type ModerationRecord } from "./moderationRepository.js";
+import type { ModerationGuildModel } from "./moderationModel.js";
+import { getModerationState } from "./moderationStateReader.js";
+import { cleanupExpiredModeration, pullModerationRecords, removeAllModerationForUser } from "./sanctionRepository.js";
+import { planSanctionRemovals } from "./sanctionReconciliationPolicy.js";
 
 type MemberEvent = { id?: string; user?: { id?: string } | null; guild?: { id?: string } | null };
 type ReconciliationMember = { id: string; communicationDisabledUntil?: Date | null };
@@ -9,20 +12,16 @@ type ReconciliationGuild = { id: string; members: { fetch(): Promise<Reconciliat
 type ReconciliationClient = { guilds?: { cache: { values(): IterableIterator<ReconciliationGuild> } } };
 type Logger = (level: string, context: string, message: string, meta?: object) => void;
 
-function latestRecord(left: ModerationRecord, right: ModerationRecord): "timeout" | "mute" {
-  return new Date(left.appliedAt).getTime() >= new Date(right.appliedAt).getTime() ? "timeout" : "mute";
-}
-
 export function createModerationLifecycleRuntime(GuildModel: ModerationGuildModel, logger?: Logger) {
   async function cleanupExpired(): Promise<void> {
-    await moderationRepository.cleanupExpiredModeration(GuildModel);
+    await cleanupExpiredModeration(GuildModel);
   }
 
   async function handleGuildMemberRemove(member: MemberEvent): Promise<void> {
     const guildId = member.guild?.id;
     const userId = member.user?.id ?? member.id;
     if (!guildId || !userId) return;
-    await moderationRepository.removeAllModerationForUser(GuildModel, guildId, userId);
+    await removeAllModerationForUser(GuildModel, guildId, userId);
   }
 
   async function reconcileGuild(guild: ReconciliationGuild): Promise<number> {
@@ -33,30 +32,9 @@ export function createModerationLifecycleRuntime(GuildModel: ModerationGuildMode
       const expiresAt = member.communicationDisabledUntil?.getTime() ?? 0;
       if (expiresAt > now) activeDiscordIds.add(member.id);
     }
-    const state = await moderationRepository.getModerationState(GuildModel, guild.id);
-    const timeouts = new Map((state.moderationTimeouts ?? []).map(record => [record.userId, record]));
-    const mutes = new Map((state.moderationMutes ?? []).map(record => [record.userId, record]));
-    const timeoutRemovals = new Set<string>();
-    const muteRemovals = new Set<string>();
-    for (const userId of new Set([...timeouts.keys(), ...mutes.keys()])) {
-      const timeout = timeouts.get(userId);
-      const mute = mutes.get(userId);
-      if (!activeDiscordIds.has(userId)) {
-        if (timeout) timeoutRemovals.add(userId);
-        if (mute) muteRemovals.add(userId);
-        continue;
-      }
-      if (timeout && mute) {
-        if (latestRecord(timeout, mute) === "timeout") muteRemovals.add(userId);
-        else timeoutRemovals.add(userId);
-      }
-    }
-    return moderationRepository.pullModerationRecords(
-      GuildModel,
-      guild.id,
-      [...timeoutRemovals],
-      [...muteRemovals]
-    );
+    const state = await getModerationState(GuildModel, guild.id);
+    const removals = planSanctionRemovals(state.moderationTimeouts, state.moderationMutes, activeDiscordIds);
+    return pullModerationRecords(GuildModel, guild.id, removals.timeoutUserIds, removals.muteUserIds);
   }
 
   async function reconcileClient(client: ReconciliationClient): Promise<number> {

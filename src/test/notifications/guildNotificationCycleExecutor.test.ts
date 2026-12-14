@@ -86,6 +86,7 @@ test("canalul dezactivat in timpul revendicarii nu mai primeste trimitere", asyn
   const log: LogLine[] = [];
   const sent: OutboundHistoryEntry[][] = [];
   const disabled: string[] = [];
+  const released: string[] = [];
   let claims = 0;
 
   const outcome = await runGuildNotificationCycle<string>(environment(log), {
@@ -100,11 +101,12 @@ test("canalul dezactivat in timpul revendicarii nu mai primeste trimitere", asyn
       if (candidate === "b") throw Object.assign(new Error("lipsesc permisiunile"), { code: 50001 });
       return { title: candidate };
     },
-    releaseClaim: async () => undefined,
+    releaseClaim: async hash => { released.push(hash); },
     disableChannel: async reason => { disabled.push(reason); }
   });
 
   assert.equal(claims, 2);
+  assert.deepEqual(released.sort(), ["a", "b"], "itemul revendicat, dar netrimis, nu ramane marcat ca livrat");
   assert.equal(disabled.length, 1, "canalul e dezactivat o singura data");
   assert.deepEqual(sent, [], "nu se mai imping mesaje intr-un canal tocmai dezactivat");
   assert.equal(outcome.channelDisabled, true);

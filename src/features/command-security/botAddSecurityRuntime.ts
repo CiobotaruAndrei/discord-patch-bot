@@ -15,8 +15,8 @@ import {
 } from "./elevatedRoleSanction.js";
 import type { SanctionOutcome } from "./elevatedRoleSanction.js";
 import { UserFlags } from "discord.js";
-import type { SecurityRuntimeDeps, GuildMemberEvent, MessageEvent, SecurityChannel } from "./securityEventContext.js";
-import { alertChannel, attachments, botRequesterWithRetry, memberRoles, ownerMention } from "./securityEventContext.js";
+import type { SecurityRuntimeDeps, GuildMemberEvent, MessageEvent } from "./securityEventContext.js";
+import { alertChannel, botRequesterWithRetry, memberRoles, ownerMention } from "./securityEventContext.js";
 
 const BOT_ADD_SANCTION_REASON =
   "Protectie moderation-guard: bot adaugat fara aprobare; rolurile ridicate ale solicitantului au fost retrase";

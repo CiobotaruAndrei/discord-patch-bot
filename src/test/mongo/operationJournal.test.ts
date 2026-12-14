@@ -2,8 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createOperationJournal,
-  OperationAlreadyRunningError,
-  type OperationJournalDoc
+  OperationAlreadyRunningError
 } from "../../shared/operationJournalEngine.js";
 import type { OperationKindMap, ResetConfigPayload, BackupDeletePayload } from "../../features/admin-records/operationJournalRuntime.js";
 import { fakeJournalModel, journalDoc } from "./operationJournalTestKit.js";

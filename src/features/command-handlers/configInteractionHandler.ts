@@ -14,11 +14,9 @@ import { buildConfigEmbed, type ConfigEmbed } from "./configView.js";
 
 import { handledCommandError } from "../command-security/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-type MaybePromise<T> = T | Promise<T>;
 type DiscordInteraction = BaseChatInputInteraction<PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
 type InteractionPayload = string | { content?: string; embeds?: ConfigEmbed[]; flags?: number };
@@ -64,11 +62,6 @@ function createInteractionErrorPayload(MessageFlags: { Ephemeral: number }): Int
   return { content: "Eroare: Eroare neasteptata la procesarea comenzii.", flags: MessageFlags.Ephemeral };
 }
 
-type ConfigInstaller = ((target: ConfigContext) => void) & {
-  createConfigInteractionHandler: typeof createConfigInteractionHandler;
-  buildConfigEmbed: typeof buildConfigEmbed;
-  buildCommandHandler: typeof buildConfigCommandHandler;
-};
 
 function buildConfigCommandHandler(target: ConfigContext) {
   const handlers = createConfigInteractionHandler({
@@ -121,7 +114,4 @@ export const CONFIGURATION_HANDLER_KEYS = [
   "startCommandLog"
 ] as const;
 
-type ConfigurationKeyCheckDeps = Parameters<typeof buildConfigCommandHandler>[0];
-type ConfigurationMissing = MissingDependencyKeys<ConfigurationKeyCheckDeps, (typeof CONFIGURATION_HANDLER_KEYS)[number] & string>;
-type ConfigurationExtra = ExtraDependencyKeys<ConfigurationKeyCheckDeps, (typeof CONFIGURATION_HANDLER_KEYS)[number] & string>;
-const configurationKeysComplete: ExactDependencyKeys<ConfigurationMissing, ConfigurationExtra> = true;
+export type ConfigurationKeysProof = Proven<ExactKeys<Parameters<typeof buildConfigCommandHandler>[0], typeof CONFIGURATION_HANDLER_KEYS>>;

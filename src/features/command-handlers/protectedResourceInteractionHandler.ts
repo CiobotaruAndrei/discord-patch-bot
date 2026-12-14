@@ -20,7 +20,7 @@ import {
 import type { PreventableChannel, PreventionOutcome, PreventionTarget, RestoredTarget } from "../command-security/protectedResourcePrevention.js";
 import { protectedResourceLines } from "../command-presentation/protectedResourceMessages.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 const CATEGORY_CHANNEL_TYPE = 4;
 
@@ -283,7 +283,4 @@ export default { buildCommandHandler };
 
 export const PROTECTED_RESOURCE_HANDLER_KEYS = ["ProtectedResourceModel"] as const;
 
-type ProtectedResourceKeyCheckDeps = Parameters<typeof buildCommandHandler>[0];
-type ProtectedResourceMissing = MissingDependencyKeys<ProtectedResourceKeyCheckDeps, (typeof PROTECTED_RESOURCE_HANDLER_KEYS)[number] & string>;
-type ProtectedResourceExtra = ExtraDependencyKeys<ProtectedResourceKeyCheckDeps, (typeof PROTECTED_RESOURCE_HANDLER_KEYS)[number] & string>;
-const protectedResourceKeysComplete: ExactDependencyKeys<ProtectedResourceMissing, ProtectedResourceExtra> = true;
+export type ProtectedResourceKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof PROTECTED_RESOURCE_HANDLER_KEYS>>;
