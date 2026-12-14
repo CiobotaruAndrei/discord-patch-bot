@@ -81,13 +81,12 @@ export function adaptProtectedResourceGuild(
   const wait = correlation.wait ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
 
   async function collectCandidates(resourceId: string, events: readonly number[], moment: number): Promise<AuditEntry[]> {
-    const fetchAuditLogs = guild.fetchAuditLogs;
-    if (!fetchAuditLogs) return [];
+    if (!guild.fetchAuditLogs) return [];
     const cutoff = moment - AUDIT_WINDOW_MS;
     const candidates: AuditEntry[] = [];
 
     for (const type of events.length > 0 ? events : [undefined]) {
-      const payload = await fetchAuditLogs(type === undefined ? { limit: 25 } : { type, limit: 25 }).catch(() => null);
+      const payload = await guild.fetchAuditLogs(type === undefined ? { limit: 25 } : { type, limit: 25 }).catch(() => null);
       for (const entry of auditEntries(payload)) {
         if (entry.targetId !== resourceId || entry.createdTimestamp < cutoff) continue;
         if (entry.id !== null && processedAuditEntries.has(entry.id)) continue;

@@ -20,7 +20,8 @@ interface Entry {
 function guildWith(byType: Readonly<Record<number, readonly Entry[]>>, asked: number[]) {
   return moduleContext<AdaptableGuild>({
     id: "g1",
-    fetchAuditLogs: async (options?: Record<string, unknown>) => {
+    async fetchAuditLogs(this: AdaptableGuild, options?: Record<string, unknown>) {
+      assert.equal(this.id, "g1", "discord.js cere jurnalul prin this");
       const type = typeof options?.type === "number" ? options.type : -1;
       asked.push(type);
       const entries = byType[type] ?? [];

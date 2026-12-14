@@ -51,7 +51,12 @@ function channel(overwrites: Overwrite[], options: { editable?: boolean; editFai
           deny: { has: (flag: string) => entry.denied.has(flag) }
         }))
       },
-      edit
+      ...(edit ? {
+        async edit(targetId: string, permissions: Record<string, boolean | null>) {
+          assert.ok("cache" in this, "discord.js cauta tinta prin this");
+          return edit(targetId, permissions);
+        }
+      } : {})
     }
   };
 }
