@@ -161,7 +161,8 @@ export function memberOverwriteTargets(channel: PreventableChannel): string[] {
 }
 
 export function adaptPreventionPort(channel: PreventableChannel): PreventionPort | null {
-  const edit = channel.permissionOverwrites?.edit;
+  const manager = channel.permissionOverwrites;
+  const edit = manager?.edit;
   if (!edit) return null;
   return {
     readAccess: async targetId => {
@@ -170,7 +171,7 @@ export function adaptPreventionPort(channel: PreventableChannel): PreventionPort
       if (entry?.deny?.has?.("ManageChannels") === true) return "deny";
       return "inherit";
     },
-    setManageChannels: (targetId, value, reason) => edit(targetId, { ManageChannels: value }, { reason }),
+    setManageChannels: (targetId, value, reason) => edit.call(manager, targetId, { ManageChannels: value }, { reason }),
     readDeniedTargets: async () => overwriteEntries(channel)
       .filter(entry => entry.deny?.has?.("ManageChannels") === true)
       .map(entry => entry.id)

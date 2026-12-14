@@ -90,7 +90,7 @@ export async function sendExistingAccountAlerts(
     const ticket = claim ? await claim(guildId, user.id) : null;
     if (claim && !ticket) continue;
     const outcome = await deliverNewAccountAlert(ticket, async () => {
-      await send({
+      await send.call(channel, {
         content: `:shield: Cont existent mai nou de 3 luni: <@${user.id}> (${user.tag ?? user.id}), creat acum ${accountAgeLabel(user.createdTimestamp, now.getTime())}.`,
         allowedMentions: { parse: [] }
       });
