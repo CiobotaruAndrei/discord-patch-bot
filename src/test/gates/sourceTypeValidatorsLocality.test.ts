@@ -27,7 +27,7 @@ test("schemele Zod per source type traiesc separat, iar configValidator consuma 
 
   assert.equal(
     typeAliasTarget(schemas, "NormalizedGameConfig"),
-    "z.output<typeof GameSchema>",
+    "DeepReadonly<z.output<typeof GameSchema>>",
     "configuratia normalizata isi ia forma din schema, nu dintr-un tip scris separat care poate devia"
   );
 
