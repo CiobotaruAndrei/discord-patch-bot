@@ -258,7 +258,7 @@
     "features/admin-records/operationJournalRuntime.ts": 1,
     "features/command-cache/channelPermissionChecks.ts": 1,
     "features/command-handlers/adProtectionInteractionHandler.ts": 1,
-    "features/command-handlers/adminCommandAccessHandler.ts": 2,
+    "features/command-handlers/adminCommandAccessHandler.ts": 1,
     "features/command-handlers/antiRaidInteractionHandler.ts": 1,
     "features/command-handlers/auditLogInteractionHandler.ts": 1,
     "features/command-handlers/autocompleteChoiceBuilders.ts": 1,
