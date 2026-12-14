@@ -117,7 +117,7 @@ function makeBaseDeps(replies: unknown[], cacheMap: Map<string, CacheEntry>) {
 
 test("dlc handler factory rejects empty gameText before cooldown/defer/Steam call", async () => {
   const { interaction, replies } = makeDlcInteraction(null);
-  const cacheMap = new Map();
+  const cacheMap = new Map<string, never>();
   const deps = makeBaseDeps(replies, cacheMap);
   let cooldownCalled = false;
   let searchCalled = false;
@@ -180,7 +180,7 @@ test("dlc handler factory reports no-DLC when purchase block exists but rows are
 
 test("dlc installer intercepts only /dlc and delegates everything else", async () => {
   const { interaction, replies } = makeDlcInteraction("cs2");
-  const cacheMap = new Map();
+  const cacheMap = new Map<string, never>();
   const deps = makeBaseDeps(replies, cacheMap);
   const delegated: string[] = [];
   const context = {

@@ -1,3 +1,4 @@
+import { importDefault } from "../dynamicImport.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -16,7 +17,7 @@ interface Classifiers {
 }
 
 const classifiersPath = path.join(repoRoot, ".github", "scripts", "pr-checklist-file-classifiers.js");
-const { isCode, isDoc, isTest, isInfra } = ((await import(pathToFileURL(classifiersPath).href)) as { default: Classifiers }).default;
+const { isCode, isDoc, isTest, isInfra } = await importDefault(pathToFileURL(classifiersPath).href) as Classifiers;
 
 function changedFiles(): string[] | undefined {
   const base = spawnSync("git", ["merge-base", "HEAD", "origin/main"], { cwd: repoRoot, encoding: "utf8" });

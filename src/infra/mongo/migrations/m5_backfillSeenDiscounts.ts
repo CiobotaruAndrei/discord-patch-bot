@@ -14,8 +14,8 @@ const m5_backfillSeenDiscounts: Migration = {
       const hashes = Array.isArray(guild.seenDiscounts) ? guild.seenDiscounts : [];
       if (!hashes.length) continue;
       const ops = hashes
-        .filter((h: unknown) => typeof h === "string" && h.length > 0)
-        .map((h: string) => ({
+        .filter(h => typeof h === "string" && h.length > 0)
+        .map(h => ({
           updateOne: {
             filter: { guildId: String(guild._id), dealHash: h },
             update: { $setOnInsert: { guildId: String(guild._id), dealHash: h, seenAt: new Date() } },

@@ -1,3 +1,4 @@
+import { jsonRecord, recordOf, textOf } from "../../shared/unknownValues.js";
 import attachSlashCommands from "../../features/command-definitions/slashCommandDefinitions.js";
 import { moduleContext } from "../moduleContextStub.js";
 import test from "node:test";
@@ -11,7 +12,9 @@ const srcRoot = process.cwd();
 const repoRoot = path.resolve(srcRoot, "..");
 const readme = fs.readFileSync(path.join(repoRoot, "README.md"), "utf8");
 const dockerfile = fs.readFileSync(path.join(repoRoot, "Dockerfile"), "utf8");
-const pkg = JSON.parse(fs.readFileSync(path.join(srcRoot, "package.json"), "utf8"));
+const packageScripts = Object.fromEntries(
+  Object.entries(recordOf(jsonRecord(fs.readFileSync(path.join(srcRoot, "package.json"), "utf8")).scripts)).map(([name, command]) => [name, textOf(command)])
+);
 
 interface JsonOption { type: number; name: string; options?: JsonOption[] }
 interface JsonCommand { name: string; options?: JsonOption[] }
@@ -98,7 +101,7 @@ test("P2.1: definitiile contin comenzile cheie (ancore de sanitate pentru parser
 });
 
 test("P1.4: toate scripturile 'npm run X' documentate in README exista in package.json", () => {
-  const scripts = new Set(Object.keys(pkg.scripts || {}));
+  const scripts = new Set(Object.keys(packageScripts));
   const documented = documentedNpmScripts();
   assert.ok(documented.includes("test:e2e"), "README documenteaza npm run test:e2e");
   for (const script of documented) {
@@ -107,7 +110,7 @@ test("P1.4: toate scripturile 'npm run X' documentate in README exista in packag
 });
 
 test("package.json: orice 'npm run X' referit din alt script exista (compunerile nu pot drifta)", () => {
-  const scripts = (pkg.scripts || {}) as Record<string, string>;
+  const scripts = packageScripts;
   const names = new Set(Object.keys(scripts));
   for (const [name, command] of Object.entries(scripts)) {
     const re = /npm run ([a-z0-9:_-]+)/g;
@@ -119,7 +122,7 @@ test("package.json: orice 'npm run X' referit din alt script exista (compunerile
 });
 
 test("scripturile de conveniena R8: exista, iar audit:strict e mai strict decat audit (fara prag de severitate)", () => {
-  const scripts = (pkg.scripts || {}) as Record<string, string>;
+  const scripts = packageScripts;
   for (const name of ["clean", "rebuild", "check:quick", "test:notifications", "audit:strict"]) {
     assert.ok(typeof scripts[name] === "string" && scripts[name].length > 0, `scriptul '${name}' exista`);
   }

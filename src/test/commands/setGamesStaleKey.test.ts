@@ -60,7 +60,7 @@ function makeContext(replies: unknown[], mongoCalls: unknown[][], modifiedCount 
     makeActivationId: () => "id",
     smoothTime: () => 0,
     fetchGameStatus: async () => ({}),
-    cache: { single: new Map(), dlc: new Map() },
+    cache: { single: new Map<string, never>(), dlc: new Map<string, never>() },
     cacheGetLRU: () => null,
     cacheSetLRU: () => undefined,
     getUpdatesCacheData: () => null,

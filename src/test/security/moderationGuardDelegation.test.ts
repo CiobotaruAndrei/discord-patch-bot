@@ -43,7 +43,7 @@ function roleUpdateScenario(
     id: "g1",
     ownerId: "owner-1",
     fetchAuditLogs: async () => ({
-      entries: options.withoutActor ? new Map() : new Map([["e", {
+      entries: options.withoutActor ? new Map<string, never>() : new Map([["e", {
         id: "audit-1",
         executor: { id: "mod-1" },
         target: { id: "role-1" },
@@ -236,7 +236,7 @@ function channelOverwriteScenario(
     fetchAuditLogs: async (options: { type: AuditLogEvent }) => ({
       entries: options.type === AuditLogEvent.ChannelOverwriteUpdate || options.type === AuditLogEvent.ChannelOverwriteCreate
         ? new Map([["e", { id: "audit-2", target: { id: "channel-1" }, executor: { id: "mod-1" }, createdTimestamp: NOW }]])
-        : new Map()
+        : new Map<string, never>()
     })
   };
   const runtime = createPermissionDelegationRuntime({

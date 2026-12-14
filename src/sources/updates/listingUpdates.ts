@@ -38,7 +38,7 @@ function createListingUpdates(deps: ListingUpdatesDeps) {
     const hrefRegex = getArticleHrefRegex(game);
 
     type FetchedListing = { url: string; anchors: ListingAnchorInput[] };
-    const fetched: Array<FetchedListing | null> = new Array(listingUrls.length).fill(null);
+    const fetched: Array<FetchedListing | null> = listingUrls.map(() => null);
     await deps.runConcurrent(listingUrls, deps.FETCH_CONCURRENCY_LISTING, async (url, index) => {
       const listRes = await httpReq("GET", url, requestOptionsFor("listing-index"));
       const $ = safeCheerioLoad(listRes.data);
