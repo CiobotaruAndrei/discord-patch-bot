@@ -379,7 +379,6 @@
     "features/command-handlers/updatesSubscriptionFamily.ts": 1,
     "features/command-security/adminAccessRepository.ts": 1,
     "features/notifications/pendingUpdatesQueue.ts": 1,
-    "features/notifications/seenRepository.ts": 4,
     "shared/envPreflight.ts": 1,
     "test/adminAlerts.functional.test.ts": 1,
     "test/app/appRuntime.functional.test.ts": 3,

@@ -60,7 +60,7 @@ export type NotificationsRuntimeDeps = SeenRepositoryDeps
     NotificationHistoryModel: HistoryRepositoryDeps["NotificationHistoryModel"];
     NotificationDeadLetterReplayModel: DeadLetterReplayRepositoryDeps["NotificationDeadLetterReplayModel"];
     GuildSeenYoutubeModel: Model<GuildSeenYoutubeDoc>;
-    GuildYoutubeStateModel?: YoutubeSliceReaderModel;
+    GuildYoutubeStateModel: YoutubeSliceReaderModel;
     GuildYoutubeErrorModel: Model<GuildYoutubeErrorDoc>;
     GuildDeadLetterModel: Model<GuildDeadLetterDoc>;
     httpReq: SourceRegistryApi["httpReq"];

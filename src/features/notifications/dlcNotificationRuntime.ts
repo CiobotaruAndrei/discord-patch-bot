@@ -21,7 +21,7 @@ export function createDlcNotificationRuntime(
     GuildModel, logger, runConcurrent, DEFAULT_CURRENCY, sleepIfPositive,
     DISCORD_SEND_DELAY_MS, GUILD_PROCESS_CONCURRENCY, httpReq, safeCheerioLoad
   } = deps;
-  const { claimSeenDlc, rollbackSeenDlc, seedSeenDlcs, disableDlcForChannelError } = seenRepository;
+  const { claimSeenDlc, rollbackSeenDlc, loadSeenDlcKeys, seedSeenDlcs, disableDlcForChannelError } = seenRepository;
   const reportRollbackFailure = createReportRollbackFailure(deps);
 
   const dlcService = createDlcNotificationService({
@@ -31,6 +31,7 @@ export function createDlcNotificationRuntime(
     resolveOutboundChannel,
     claimSeenDlc,
     rollbackSeenDlc,
+    loadSeenDlcKeys,
     seedSeenDlcs,
     disableDlcForChannelError,
     reportRollbackFailure,
