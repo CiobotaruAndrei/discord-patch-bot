@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   InteractionUserRef,
@@ -10,7 +11,6 @@ import type { GameConfig } from "../../config/configTypes.js";
 import type { InteractionMessage } from "../command-presentation/paginationTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import { MAX_ALIASES_PER_GAME, MAX_TOTAL_GAME_ALIASES, aliasOwner, countTotalGameAliases, gameAliasRecord, normalizeGameAlias } from "../guild-config/gameAliasService.js";
 import { validateUserText } from "../command-security/userTextPolicy.js";
 import { errorDetail } from "../../shared/errors.js";
@@ -117,7 +117,7 @@ function createCoverageAliasHandler(deps: CoverageAliasDeps) {
   return { handle };
 }
 
-function isCoverageOrAlias(interaction: DiscordInteraction): boolean {
+function isCoverageOrAlias(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["watchlist"], subcommand: "coverage" })
     || matchesCommand(interaction, { commandNames: ["game-alias"] });
 }
@@ -125,7 +125,7 @@ function isCoverageOrAlias(interaction: DiscordInteraction): boolean {
 function buildCoverageAliasHandler(target: CoverageAliasDeps) {
   const suite = createCoverageAliasHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isCoverageOrAlias(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isCoverageOrAlias(interaction),
     handle: async (interaction, games) => {
       try {
         return await suite.handle(interaction, games as GameConfig[]);

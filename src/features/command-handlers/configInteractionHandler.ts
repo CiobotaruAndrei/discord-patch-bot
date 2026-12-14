@@ -1,12 +1,12 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   BaseChatInputInteraction,
   PartialInteractionGuildRef
 } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type { CurrencyCode } from "../../types.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
@@ -56,7 +56,7 @@ function createConfigInteractionHandler(deps: ConfigHandlerDeps) {
   return { handleConfigInteraction };
 }
 
-function isConfigCommand(interaction: DiscordInteraction): boolean {
+function isConfigCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["config"] });
 }
 
@@ -82,7 +82,7 @@ function buildConfigCommandHandler(target: ConfigContext) {
     MessageFlags: target.MessageFlags
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isConfigCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isConfigCommand(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

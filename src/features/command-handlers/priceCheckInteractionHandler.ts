@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption
@@ -9,7 +10,6 @@ import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import {
   buildPriceCheckEmbed,
   findComparableDeals,
@@ -106,14 +106,14 @@ function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
   return { handlePriceCheck };
 }
 
-function isPriceCheckCommand(interaction: DiscordInteraction): boolean {
+function isPriceCheckCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["price-check"] });
 }
 
 function buildPriceCheckCommandHandler(target: PriceCheckContext) {
   const handlers = createPriceCheckInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isPriceCheckCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isPriceCheckCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handlePriceCheck(interaction);

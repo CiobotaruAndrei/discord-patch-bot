@@ -2,7 +2,7 @@ import type { ActiveLocks, LockToken } from "../../types.js";
 type MongoFilter = Record<string, unknown>;
 type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
-import { errorMessage } from "../../shared/errors.js";
+import { errorMessage, isDuplicateKeyError } from "../../shared/errors.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
 
 type LockLogger = (level: "WARN", context: string, message: string, meta?: unknown) => void;
@@ -25,11 +25,6 @@ interface JobLockModelLike {
   deleteOne(query: MongoFilter): Promise<unknown>;
 }
 
-interface MongoErrorLike {
-  code?: number;
-  message?: string;
-}
-
 interface LocksContext {
   crypto: CryptoLike;
   JobLockModel: JobLockModelLike;
@@ -38,10 +33,6 @@ interface LocksContext {
   acquireDbLock?: (jobName: string, ttlMs?: number) => Promise<LockToken | null>;
   renewDbLock?: (jobName: string, token: LockToken | null, ttlMs?: number) => Promise<boolean>;
   releaseDbLock?: (jobName: string, token: LockToken | null) => Promise<void>;
-}
-
-function isDuplicateKeyError(err: unknown): boolean {
-  return (err as MongoErrorLike)?.code === 11000;
 }
 
 function buildLocksFrom(context: LocksContext) {

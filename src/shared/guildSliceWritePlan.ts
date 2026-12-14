@@ -42,7 +42,7 @@ function rootOf(path: string): string {
 }
 
 function plainRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+  return isRecord(value) ? value : null;
 }
 
 function stageRoots(stage: Record<string, unknown>): string[] {
@@ -181,4 +181,5 @@ export function planGuildWrite(
     primaries.push({ domain: null, filter: { _id: guildId }, update: { $unset: mirrors }, options: sessionOnly(options), role: "mirror" });
   }
   return primaries;
-}
+}import { isRecord } from "./unknownValues.js";
+

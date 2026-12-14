@@ -5,6 +5,7 @@ type MongoQueryOptions = Record<string, unknown>;
 type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries?: number }) => Promise<T>;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
+import { recordsIn } from "../../shared/unknownValues.js";
 import type { NotificationKind } from "./notificationKinds.js";
 import { notificationKindOr } from "./notificationKinds.js";
 
@@ -71,11 +72,8 @@ export function isReplayableReason(reason: string): boolean {
 }
 
 function normalizeHistory(raw: unknown): ReplayHistoryEntry[] {
-  if (!Array.isArray(raw)) return [];
   const out: ReplayHistoryEntry[] = [];
-  for (const entry of raw) {
-    if (!entry || typeof entry !== "object") continue;
-    const fields = entry as Record<string, unknown>;
+  for (const fields of recordsIn(raw)) {
     const kind: ReplayKind = notificationKindOr(fields.kind);
     out.push({
       kind,

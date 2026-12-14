@@ -1,3 +1,4 @@
+import { recordOf } from "../../../shared/unknownValues.js";
 import type { Migration } from "./migrationTypes.js";
 
 const m6_backfillSeenUpdates: Migration = {
@@ -11,7 +12,7 @@ const m6_backfillSeenUpdates: Migration = {
       { projection: { seen: 1 } }
     );
     for await (const guild of cursor) {
-      const seen = guild.seen && typeof guild.seen === "object" ? guild.seen as Record<string, unknown> : {};
+      const seen = recordOf(guild.seen);
       const ops: Array<{ updateOne: { filter: Record<string, unknown>; update: Record<string, unknown>; upsert: boolean } }> = [];
       for (const [gameKey, rawIds] of Object.entries(seen)) {
         const ids = Array.isArray(rawIds) ? rawIds : [];

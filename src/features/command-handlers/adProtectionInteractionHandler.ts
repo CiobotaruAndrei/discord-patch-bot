@@ -1,3 +1,4 @@
+import { readCommandRoute } from "../command-registry/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
 import { hashAttachment } from "../command-security/adAttachmentHash.js";
 import type { FetchAttachmentBytes } from "../command-security/adAttachmentHash.js";
@@ -44,9 +45,10 @@ function newRequestId(): string {
   return `ad-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function isAdInteraction(interaction: Interaction): boolean {
-  if (interaction?.isButton?.() === true) return (interaction.customId ?? "").startsWith("ad-request:");
-  return interaction?.isChatInputCommand?.() === true && AD_COMMANDS.has(interaction.commandName ?? "");
+function isAdInteraction(interaction: unknown): boolean {
+  const route = readCommandRoute(interaction);
+  if (route.kind === "button") return route.customId.startsWith("ad-request:");
+  return route.kind === "command" && AD_COMMANDS.has(route.commandName);
 }
 
 function isOwner(interaction: Interaction): boolean {
@@ -182,7 +184,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   return {
-    canHandle: (interaction: unknown): interaction is Interaction => isAdInteraction(interaction as Interaction),
+    canHandle: (interaction: unknown): interaction is Interaction => isAdInteraction(interaction),
     handle
   };
 }

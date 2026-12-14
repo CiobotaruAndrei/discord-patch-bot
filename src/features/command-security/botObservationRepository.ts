@@ -1,5 +1,6 @@
 "use strict";
 
+import { isDuplicateKeyError } from "../../shared/errors.js";
 import type { ModerationGuildModel } from "../moderation/moderationRepository.js";
 import { dateOrNull, isRecord, listOf, memberOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { matchedDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
@@ -53,10 +54,6 @@ async function resolveDocument(value: ReturnType<ModerationGuildModel["findOne"]
   return "lean" in value ? value.lean() : value;
 }
 
-function isDuplicateKey(error: unknown): boolean {
-  return error instanceof Object && Reflect.get(error, "code") === 11000;
-}
-
 export async function startBotObservation(
   model: BotObservationModelLike,
   guildId: string,
@@ -85,7 +82,7 @@ export async function startBotObservation(
     { $push: { botObservations: { botId: input.botId, ...reset } } },
     { upsert: true }
   ).catch((error: unknown) => {
-    if (!isDuplicateKey(error)) throw error;
+    if (!isDuplicateKeyError(error)) throw error;
   });
 }
 

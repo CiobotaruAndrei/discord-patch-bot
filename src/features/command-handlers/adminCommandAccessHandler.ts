@@ -1,5 +1,6 @@
 "use strict";
 
+import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   BooleanOption,
   ChatInputInteraction,
@@ -217,18 +218,17 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
   return { handleAdminCommandAccess };
 }
 
-function isAdminCommandAccessCommand(interaction: DiscordInteraction): boolean {
-  if (interaction?.isChatInputCommand?.() !== true || !interaction.guild) return false;
-  if (interaction.commandName === "admin-command-access") return true;
-  if (interaction.commandName === "set") return interaction.options.getSubcommand(false) === "admin-command-access";
-  if (interaction.commandName === "delete") return interaction.options.getSubcommand(false) === "admin-command-access";
-  return false;
+function isAdminCommandAccessCommand(interaction: unknown): boolean {
+  const route = readGuildCommand(interaction);
+  if (!route) return false;
+  if (route.commandName === "admin-command-access") return true;
+  return (route.commandName === "set" || route.commandName === "delete") && route.subcommand === "admin-command-access";
 }
 
 function buildAdminCommandAccessCommandHandler(target: AdminCommandAccessContext) {
   const handlers = createAdminCommandAccessHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isAdminCommandAccessCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isAdminCommandAccessCommand(interaction),
     handle: async interaction => {
       try {
         return await handlers.handleAdminCommandAccess(interaction);

@@ -1,5 +1,6 @@
 "use strict";
 
+import { readCommandRoute } from "../command-registry/commandMatch.js";
 import type {
   AutocompleteResponder,
   FocusedOptionReader,
@@ -154,8 +155,8 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
   return { handleAutocomplete, scoreGameAgainstInput };
 }
 
-function isAutocompleteInteraction(interaction: DiscordInteraction): boolean {
-  return typeof interaction?.isAutocomplete === "function" && interaction.isAutocomplete() === true;
+function isAutocompleteInteraction(interaction: unknown): boolean {
+  return readCommandRoute(interaction).kind === "autocomplete";
 }
 
 function buildAutocompleteCommandHandler(target: AutocompleteContext) {
@@ -164,7 +165,7 @@ function buildAutocompleteCommandHandler(target: AutocompleteContext) {
     getGuildSettings: target.getGuildSettings
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isAutocompleteInteraction(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isAutocompleteInteraction(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

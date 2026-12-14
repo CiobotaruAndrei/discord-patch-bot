@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -133,14 +134,14 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
   return { handleStatusInteraction };
 }
 
-function isStatusCommand(interaction: DiscordInteraction): boolean {
-  return interaction.isChatInputCommand?.() === true && Boolean(interaction.guild) && interaction.commandName === "status";
+function isStatusCommand(interaction: unknown): boolean {
+  return matchesCommand(interaction, { commandNames: ["status"] });
 }
 
 function buildStatusCommandHandler(target: StatusDeclaredKeysDeps) {
   const handlers = createStatusInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isStatusCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isStatusCommand(interaction),
     handle: async (interaction, games) => {
       try {
         return await handlers.handleStatusInteraction(interaction, games as GameConfig[]);

@@ -1,3 +1,4 @@
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { createRaidIncidentRepository } from "../command-security/antiRaidIncidentRepository.js";
@@ -26,8 +27,8 @@ type Deps = {
 
 const OWNER_ONLY_SUBCOMMANDS = ["force-start", "force-stop", "participant-add", "participant-remove"];
 
-function isAntiRaidInteraction(interaction: Interaction): boolean {
-  return interaction?.isChatInputCommand?.() === true && interaction.commandName === "anti-raid";
+function isAntiRaidInteraction(interaction: unknown): boolean {
+  return matchesCommand(interaction, { commandNames: ["anti-raid"], requireGuild: false });
 }
 
 function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
@@ -189,7 +190,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   return {
-    canHandle: (interaction: unknown): interaction is Interaction => isAntiRaidInteraction(interaction as Interaction),
+    canHandle: (interaction: unknown): interaction is Interaction => isAntiRaidInteraction(interaction),
     handle
   };
 }

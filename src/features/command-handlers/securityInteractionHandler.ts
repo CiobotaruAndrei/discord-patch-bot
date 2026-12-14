@@ -247,7 +247,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
   }
 
   return {
-    canHandle: (interaction: unknown): interaction is SecurityInteraction => isSecurityInteraction(interaction as SecurityInteraction),
+    canHandle: (interaction: unknown): interaction is SecurityInteraction => isSecurityInteraction(interaction),
     handle: interaction => handle(interaction)
   };
 }

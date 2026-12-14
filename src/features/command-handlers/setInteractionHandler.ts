@@ -1,5 +1,6 @@
 "use strict";
 
+import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -105,12 +106,10 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
   return { handleSetInteraction };
 }
 
-function isDirectSetCommand(interaction: DiscordInteraction): boolean {
-  if (interaction?.isChatInputCommand?.() !== true) return false;
-  if (!interaction.guild) return false;
-  if (interaction.commandName !== "set") return false;
-  const group = interaction.options?.getSubcommandGroup?.(false);
-  const subcommand = interaction.options?.getSubcommand?.();
+function isDirectSetCommand(interaction: unknown): boolean {
+  const route = readGuildCommand(interaction);
+  if (route?.commandName !== "set") return false;
+  const { group, subcommand } = route;
   return group !== "games" && group !== "role"
     && !((group === "add" || group === "remove") && subcommand === "games")
     && subcommand !== "admin-command-access"
@@ -130,7 +129,7 @@ function buildSetCommandHandler(target: SetContext) {
   });
 
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => Boolean(isDirectSetCommand(interaction as DiscordInteraction)),
+    canHandle: (interaction): interaction is DiscordInteraction => isDirectSetCommand(interaction),
     handle: async (interaction) => {
       const di = interaction;
       try {

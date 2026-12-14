@@ -1,3 +1,4 @@
+import { recordsIn } from "../../../shared/unknownValues.js";
 import type { Migration } from "./migrationTypes.js";
 
 const m11_moveYoutubeErrorsIntoCollection: Migration = {
@@ -13,10 +14,7 @@ const m11_moveYoutubeErrorsIntoCollection: Migration = {
     for await (const guild of cursor) {
       const guildId = String(guild._id);
       const ops: Array<{ updateOne: { filter: Record<string, unknown>; update: Record<string, unknown>; upsert: boolean } }> = [];
-      const entries = Array.isArray(guild.youtubeErrors) ? guild.youtubeErrors : [];
-      for (const raw of entries) {
-        if (!raw || typeof raw !== "object") continue;
-        const entry = raw as Record<string, unknown>;
+      for (const entry of recordsIn(guild.youtubeErrors)) {
         const doc = {
           guildId,
           channelId: String(entry.channelId || ""),

@@ -1,5 +1,6 @@
 "use strict";
 
+import { decodeRaidIncident } from "./securityRecordDecoders.js";
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 import { canAdvance, newIncidentId } from "./antiRaidIncidentTypes.js";
 
@@ -29,19 +30,6 @@ export interface RaidIncidentModelLike {
   ): Promise<WriteCounts | null | undefined>;
 }
 
-function asRecord(document: Record<string, unknown> | null): RaidIncidentRecord | null {
-  if (!document) return null;
-  const record = document as Record<string, unknown> & RaidIncidentRecord;
-  return {
-    ...record,
-    participants: record.participants ?? [],
-    lockedChannels: record.lockedChannels ?? [],
-    pendingActions: record.pendingActions ?? [],
-    errors: record.errors ?? [],
-    raidWebhookIds: record.raidWebhookIds ?? []
-  };
-}
-
 export interface OpenIncidentInput {
   guildId: string;
   triggerReason: string;
@@ -52,7 +40,7 @@ export interface OpenIncidentInput {
 
 export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
   async function active(guildId: string): Promise<RaidIncidentRecord | null> {
-    return asRecord(await model.findOne({ guildId, stage: { $ne: "resolved" } }).sort({ startedAt: -1 }).lean());
+    return decodeRaidIncident(await model.findOne({ guildId, stage: { $ne: "resolved" } }).sort({ startedAt: -1 }).lean());
   }
 
   async function resolveDryRuns(guildId: string, now = new Date()): Promise<string[]> {
@@ -63,7 +51,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
       .lean();
     const closed: string[] = [];
     for (const document of documents) {
-      const record = asRecord(document);
+      const record = decodeRaidIncident(document);
       if (!record) continue;
       const done = await model.updateOne(
         { _id: record._id, stage: { $ne: "resolved" } },
@@ -75,11 +63,11 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
   }
 
   async function read(incidentId: string): Promise<RaidIncidentRecord | null> {
-    return asRecord(await model.findOne({ _id: incidentId }).lean());
+    return decodeRaidIncident(await model.findOne({ _id: incidentId }).lean());
   }
 
   async function latest(guildId: string): Promise<RaidIncidentRecord | null> {
-    return asRecord(await model.findOne({ guildId }).sort({ startedAt: -1 }).lean());
+    return decodeRaidIncident(await model.findOne({ guildId }).sort({ startedAt: -1 }).lean());
   }
 
   async function activeGuildIds(limit = 200): Promise<string[]> {
@@ -94,7 +82,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
 
   async function history(guildId: string, limit = 20): Promise<RaidIncidentRecord[]> {
     const documents = await model.find({ guildId }).sort({ startedAt: -1 }).limit(limit).lean();
-    return documents.map(document => asRecord(document)).filter((record): record is RaidIncidentRecord => record !== null);
+    return documents.flatMap(document => decodeRaidIncident(document) ?? []);
   }
 
   async function open(input: OpenIncidentInput, now = new Date(), random?: () => number): Promise<RaidIncidentRecord | null> {

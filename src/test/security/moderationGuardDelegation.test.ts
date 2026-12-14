@@ -208,20 +208,20 @@ test("orice protectie din START_STOP_TOGGLE_FIELDS este exclusa automat din hand
   const subcommands = Object.keys(START_STOP_TOGGLE_FIELDS);
   assert.ok(subcommands.includes("moderation-guard"));
   for (const subcommand of subcommands) {
-    const claimed = isSubscriptionStartStop(moduleContext<Parameters<typeof isSubscriptionStartStop>[0]>({
+    const claimed = isSubscriptionStartStop({
       isChatInputCommand: () => true,
       guild: { id: "g1" },
       commandName: "start",
       options: { getSubcommand: () => subcommand }
-    }));
+    });
     assert.equal(claimed, false, `${subcommand} apartine handlerului de securitate, nu celui de abonamente`);
   }
-  assert.equal(isSubscriptionStartStop(moduleContext<Parameters<typeof isSubscriptionStartStop>[0]>({
+  assert.equal(isSubscriptionStartStop({
     isChatInputCommand: () => true,
     guild: { id: "g1" },
     commandName: "start",
     options: { getSubcommand: () => "updates" }
-  })), true, "abonamentele obisnuite raman la handlerul lor");
+  }), true, "abonamentele obisnuite raman la handlerul lor");
 });
 
 function channelOverwriteScenario(

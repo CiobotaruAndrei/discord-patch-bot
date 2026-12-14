@@ -1,5 +1,6 @@
 "use strict";
 
+import { errorCode } from "../../shared/errors.js";
 import type { OutboundChannel, OutboundHistoryEntry } from "./outboundChannel.js";
 import { packEmbedsByBudget, embedCharCost } from "../../shared/discordEmbedChunks.js";
 import { buildNotificationContent } from "./notificationTemplate.js";
@@ -48,7 +49,7 @@ export async function sendEmbedBatch<E>(input: EmbedBatchSendInput<E>): Promise<
         await rollbackOrReport(() => rollbackEntry(entry), logger, rollbackFailureContext(entry), reportRollbackFailure);
       }
       if (isPermanentDiscordError(err)) {
-        await onPermanentError(`Discord cod ${(err as { code?: unknown }).code}: ${transientErrorMessage(err)}`);
+        await onPermanentError(`Discord cod ${errorCode(err)}: ${transientErrorMessage(err)}`);
         return;
       }
       onTransientFailure(failed, err);

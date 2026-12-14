@@ -1,3 +1,4 @@
+import { recordOf, recordsIn, textOf } from "./unknownValues.js";
 import type { z as ZodNamespace } from "zod";
 import type { LoggerFunction, ParseEnvNumber } from "../types.js";
 import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
@@ -19,13 +20,8 @@ interface EnvContext {
   THIRTY_DAYS_MS?: number;
 }
 
-interface ErrorWithDetails {
-  issues?: unknown;
-  message?: string;
-}
-
 function errorDetail(err: unknown): unknown {
-  const maybe = err as ErrorWithDetails;
+  const maybe = recordOf(err);
   return maybe.issues || maybe.message || String(err);
 }
 
@@ -42,13 +38,13 @@ function makeOptionalBooleanEnv(z: ZodLike, name: string) {
 }
 
 function formatEnvValidationErrors(err: unknown): EnvProblem[] {
-  const issues = (err as { issues?: Array<{ path?: unknown[]; message?: string }> })?.issues;
-  if (!Array.isArray(issues) || issues.length === 0) {
-    return [{ variable: "(general)", problem: (err as { message?: string })?.message || String(err) }];
+  const issues = recordsIn(recordOf(err).issues);
+  if (issues.length === 0) {
+    return [{ variable: "(general)", problem: textOf(recordOf(err).message) || String(err) }];
   }
   return issues.map(issue => ({
     variable: Array.isArray(issue.path) && issue.path.length ? String(issue.path[0]) : "(general)",
-    problem: issue.message || "valoare invalida"
+    problem: textOf(issue.message) || "valoare invalida"
   }));
 }
 

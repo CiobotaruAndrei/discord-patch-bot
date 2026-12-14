@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type { CommandGame, CommandHandler } from "../command-registry/commandHandler.js";
 import type { DiscordInteraction, YouTubeInteractionDeps } from "./youtube/youtubeCommandTypes.js";
 import { createYouTubeSubscriptionCommands } from "./youtube/youtubeSubscriptionCommands.js";
@@ -50,10 +51,8 @@ function createYouTubeInteractionHandler(deps: YouTubeInteractionDeps) {
   return { handleYouTubeInteraction };
 }
 
-function isYouTubeCommand(interaction: DiscordInteraction): boolean {
-  return interaction?.isChatInputCommand?.() === true
-    && Boolean(interaction.guild)
-    && interaction.commandName === "youtube";
+function isYouTubeCommand(interaction: unknown): boolean {
+  return matchesCommand(interaction, { commandNames: ["youtube"] });
 }
 
 function buildYouTubeCommandHandler(target: YouTubeContext) {
@@ -61,7 +60,7 @@ function buildYouTubeCommandHandler(target: YouTubeContext) {
     { ...target, outboxEnabled: target.env?.NOTIFICATION_OUTBOX_ENABLED === true }
   );
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isYouTubeCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isYouTubeCommand(interaction),
     handle: async interaction => {
       try {
         return await handlers.handleYouTubeInteraction(interaction);

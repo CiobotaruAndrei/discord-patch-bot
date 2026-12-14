@@ -1,5 +1,6 @@
 "use strict";
 
+import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import type { SubscriptionContext, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
@@ -23,10 +24,10 @@ function createSubscriptionInteractionHandlers(deps: SubscriptionInteractionDeps
   return createStartStopHandlers(deps, families);
 }
 
-export function isSubscriptionStartStop(interaction: SubscriptionInteraction): boolean {
-  if (interaction?.isChatInputCommand?.() !== true || !interaction.guild) return false;
-  if (interaction.commandName !== "start" && interaction.commandName !== "stop") return false;
-  return !Object.hasOwn(START_STOP_TOGGLE_FIELDS, interaction.options.getSubcommand());
+export function isSubscriptionStartStop(interaction: unknown): boolean {
+  const route = readGuildCommand(interaction);
+  if (route?.commandName !== "start" && route?.commandName !== "stop") return false;
+  return !Object.hasOwn(START_STOP_TOGGLE_FIELDS, route.subcommand ?? "");
 }
 
 function createInteractionErrorPayload(MessageFlags: { Ephemeral: number }) {
@@ -62,7 +63,7 @@ function buildSubscriptionCommandHandler(target: SubscriptionContext) {
   });
 
   const command: CommandHandler<SubscriptionInteraction> = {
-    canHandle: (interaction): interaction is SubscriptionInteraction => isSubscriptionStartStop(interaction as SubscriptionInteraction),
+    canHandle: (interaction): interaction is SubscriptionInteraction => isSubscriptionStartStop(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

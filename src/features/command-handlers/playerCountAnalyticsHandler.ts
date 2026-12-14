@@ -1,5 +1,6 @@
 "use strict";
 
+import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption,
@@ -14,7 +15,6 @@ import {
   type PlayerCountStats
 } from "../player-count/playerCountTimeAnalysis.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
 
@@ -208,16 +208,15 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
   return { handle };
 }
 
-function isAnalyticsCommand(interaction: DiscordInteraction): boolean {
-  if (!matchesCommand(interaction, { commandNames: ["player-count"] })) return false;
-  const subcommand = interaction.options.getSubcommand(false);
-  return ["trend", "milestone", "gainers", "peak-time"].includes(subcommand);
+function isAnalyticsCommand(interaction: unknown): boolean {
+  const route = readGuildCommand(interaction);
+  return route?.commandName === "player-count" && ["trend", "milestone", "gainers", "peak-time"].includes(route.subcommand ?? "");
 }
 
 function buildPlayerCountAnalyticsHandler(target: PlayerCountAnalyticsDeps) {
   const analytics = createPlayerCountAnalyticsHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isAnalyticsCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isAnalyticsCommand(interaction),
     handle: async (interaction, games) => {
       try {
         return await analytics.handle(interaction, games as GameConfig[]);

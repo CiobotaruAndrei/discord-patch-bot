@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   NumberOption,
@@ -150,22 +151,15 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
   return { handlePriceAlertInteraction };
 }
 
-function isPriceAlertCommand(interaction: DiscordInteraction): boolean {
-  if (!(interaction?.isChatInputCommand?.() === true && Boolean(interaction.guild))) return false;
-  if (interaction.commandName === "price-alert") return true;
-  const cmd = interaction.commandName;
-  if (cmd !== "add" && cmd !== "remove") return false;
-  try {
-    return interaction.options.getSubcommand() === "price-alert";
-  } catch {
-    return false;
-  }
+function isPriceAlertCommand(interaction: unknown): boolean {
+  return matchesCommand(interaction, { commandNames: ["price-alert"] })
+    || matchesCommand(interaction, { commandNames: ["add", "remove"], subcommand: "price-alert" });
 }
 
 function buildPriceAlertCommandHandler(target: PriceAlertContext) {
   const handlers = createPriceAlertInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isPriceAlertCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isPriceAlertCommand(interaction),
     handle: async (interaction, games) => {
       try {
         return await handlers.handlePriceAlertInteraction(interaction, games);
