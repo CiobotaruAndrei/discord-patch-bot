@@ -13,6 +13,7 @@ export type MongoRepositoriesBundle = Pick<
   | "GuildModerationModel"
   | "GuildSecurityModel"
   | "GuildYoutubeStateModel"
+  | "GuildFutureReleaseModel"
   | "GuildYoutubeErrorModel"
   | "GuildDeadLetterModel"
   | "CircuitBreakerModel"
@@ -99,6 +100,7 @@ export function selectMongoRepositories(context: MongoRepositoriesBundle): Mongo
     GuildModerationModel: context.GuildModerationModel,
     GuildSecurityModel: context.GuildSecurityModel,
     GuildYoutubeStateModel: context.GuildYoutubeStateModel,
+    GuildFutureReleaseModel: context.GuildFutureReleaseModel,
     GuildYoutubeErrorModel: context.GuildYoutubeErrorModel,
     GuildDeadLetterModel: context.GuildDeadLetterModel,
     CircuitBreakerModel: context.CircuitBreakerModel,

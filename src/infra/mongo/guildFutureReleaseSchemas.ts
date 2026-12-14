@@ -1,0 +1,24 @@
+import type * as Mongoose from "mongoose";
+
+export interface GuildFutureReleaseSchemasDeps {
+  mongoose: typeof Mongoose;
+  futureReleaseGameSchema: Mongoose.Schema;
+}
+
+export const FUTURE_RELEASE_STATE_SCHEMA_VERSION = 1;
+
+export function buildGuildFutureReleaseSchemas({ mongoose, futureReleaseGameSchema }: GuildFutureReleaseSchemasDeps) {
+  const guildFutureReleaseStateSchema = new mongoose.Schema({
+    _id: { type: String, required: true },
+    schemaVersion: { type: Number, default: FUTURE_RELEASE_STATE_SCHEMA_VERSION },
+    futureReleaseGames: { type: [futureReleaseGameSchema], default: [] },
+    futureReleaseSubscribed: { type: Boolean, default: false },
+    futureReleaseChannelId: { type: String, default: null },
+    futureReleaseInitializing: { type: Boolean, default: false },
+    futureReleaseActivationId: { type: String, default: null }
+  }, { versionKey: false, timestamps: true, minimize: false });
+
+  guildFutureReleaseStateSchema.index({ futureReleaseSubscribed: 1, futureReleaseChannelId: 1 }, { background: true });
+
+  return { guildFutureReleaseStateSchema };
+}

@@ -44,7 +44,8 @@ const operationJournal = createOperationJournalRuntime({
   guildSliceModels: {
     moderation: repositories.GuildModerationModel,
     security: repositories.GuildSecurityModel,
-    youtube: repositories.GuildYoutubeStateModel
+    youtube: repositories.GuildYoutubeStateModel,
+    "future-release": repositories.GuildFutureReleaseModel
   },
   transactionRunner: repositories.transactionRunner,
   logger

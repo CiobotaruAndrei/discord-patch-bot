@@ -36,6 +36,7 @@ type MongoRuntimeContext = {
   GuildModerationModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildModerationModel"];
   GuildSecurityModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildSecurityModel"];
   GuildYoutubeStateModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildYoutubeStateModel"];
+  GuildFutureReleaseModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildFutureReleaseModel"];
   GuildAuditLogModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildAuditLogModel"];
   GuildConfigBackupModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildConfigBackupModel"];
   GuildSuggestedCommandModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildSuggestedCommandModel"];
@@ -149,6 +150,7 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     GuildModerationModel: context.GuildModerationModel,
     GuildSecurityModel: context.GuildSecurityModel,
     GuildYoutubeStateModel: context.GuildYoutubeStateModel,
+    GuildFutureReleaseModel: context.GuildFutureReleaseModel,
     GuildAuditLogModel: context.GuildAuditLogModel,
     GuildConfigBackupModel: context.GuildConfigBackupModel,
     GuildSuggestedCommandModel: context.GuildSuggestedCommandModel,
