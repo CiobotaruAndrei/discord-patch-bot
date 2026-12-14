@@ -204,6 +204,12 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Decodoarele de securitate resping inregistrarea daca un camp care limiteaza aprobarea (expirare, suma, tinta) exista dar nu poate fi citit.
 - `shared/errors.ts` ofera `errorCode` si `isDuplicateKeyError` pentru erori Mongo, Discord si de retea.
 
+### `src/infra/mongo/migrations/`
+
+- `migrationLedger.ts` decide din registru, din `lastApplied` si din manifest ce se preia, ce ruleaza si ce e deriva.
+- `migrationManifest.ts` e generat de `scripts/migration-manifest.ts` si tine amprenta fiecarei migrari livrate.
+- `migrationLockLease.ts` reinnoieste lock-ul in timpul rularii si opreste migrarile cand s-a pierdut.
+
 ### `src/infra/mongo/locks.ts`
 
 - Gestioneaza lock-ul distribuit pentru cron.

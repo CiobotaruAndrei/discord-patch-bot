@@ -1,7 +1,10 @@
+import { memberOf } from "../../../shared/unknownValues.js";
 import type { Migration, MigrationCollectionLike } from "./migrationTypes.js";
 import type { MigrationManifest } from "./migrationManifest.js";
 
-type LedgerStatus = "running" | "failed" | "applied" | "adopted";
+const LEDGER_STATUSES = ["running", "failed", "applied", "adopted"] as const;
+
+type LedgerStatus = typeof LEDGER_STATUSES[number];
 
 interface LedgerEntry {
   id: number;
@@ -19,7 +22,6 @@ interface LedgerPlan {
 
 const MIGRATION_LEDGER_COLLECTION = "migrationLedger";
 const COMPLETED: ReadonlySet<LedgerStatus> = new Set<LedgerStatus>(["applied", "adopted"]);
-const STATUSES: ReadonlySet<string> = new Set<LedgerStatus>(["running", "failed", "applied", "adopted"]);
 
 class MigrationDriftError extends Error {
   readonly code = "MIGRATION_DRIFT";
@@ -30,13 +32,12 @@ class MigrationDriftError extends Error {
   }
 }
 
-const isStatus = (value: unknown): value is LedgerStatus => typeof value === "string" && STATUSES.has(value);
-
 async function readLedger(collection: MigrationCollectionLike): Promise<Map<number, LedgerEntry>> {
   const entries = new Map<number, LedgerEntry>();
   for await (const doc of collection.find({})) {
-    const { migrationId, name, checksum, status } = doc;
-    if (typeof migrationId !== "number" || typeof name !== "string" || typeof checksum !== "string" || !isStatus(status)) {
+    const { migrationId, name, checksum } = doc;
+    const status = memberOf(LEDGER_STATUSES, doc.status);
+    if (typeof migrationId !== "number" || typeof name !== "string" || typeof checksum !== "string" || !status) {
       throw new MigrationDriftError([`intrarea ${doc._id} din ${MIGRATION_LEDGER_COLLECTION} este invalida`]);
     }
     entries.set(migrationId, { id: migrationId, name, checksum, status });
@@ -75,7 +76,7 @@ function planMigrations(
       const problem = driftOf(migration, entry, manifest);
       if (problem) drift.push(problem);
       plan.completed.push(migration);
-    } else if (migration.id <= lastApplied && migration.id > highestRecorded) {
+    } else if (!entry && migration.id <= lastApplied && migration.id > highestRecorded) {
       plan.adopt.push(migration);
     } else {
       plan.pending.push(migration);

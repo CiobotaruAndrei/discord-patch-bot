@@ -312,6 +312,7 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
     collection(name: string): MigrationCollection {
       if (name === "guilds") return fakeCollection(guildCollection);
       if (name === "guildPermissionRequests") return fakeCollection(permissionRequestCollection);
+      if (name === "migrationLedger") return fakeCollection({});
       if (name === "system") return fakeCollection(systemCollection);
       if (name === "guildSeenDiscounts") return fakeCollection(guildSeenDiscountCollection);
       if (name === "guildSeenUpdates") return fakeCollection(guildSeenUpdateCollection);
@@ -332,6 +333,7 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
   const context: MigrationContext = {
     mongoose: { connection },
     acquireDbLock: overrides.acquireDbLock || (async () => "migration-lock-token"),
+    renewDbLock: async () => true,
     releaseDbLock: async (name: string, token: string) => {
       releaseCalls.push({ name, token });
     }
@@ -488,7 +490,7 @@ test("alta instanta tine lock-ul si nu termina in timeout -> fail-fast (throw)",
       waitTimeoutMs: 1_000,
       pollIntervalMs: 100
     }),
-    new RegExp(`Timeout.*migrarile.*lastApplied=3 < ${LAST_MIGRATION_ID}.*fail-fast`, "s"),
+    new RegExp(`Timeout.*migrarile.*lipsesc #4, .*#${LAST_MIGRATION_ID}\\).*fail-fast`, "s"),
     `schema ramane sub target (3 < ${LAST_MIGRATION_ID}) pana la timeout -> arunca pentru ca boot-ul sa se opreasca`
   );
   assert.equal(fixture.releaseCalls.length, 0);

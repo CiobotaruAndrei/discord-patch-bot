@@ -220,6 +220,17 @@ intre timp.
   admin alert `boot:fatal`. Daca botul intra in crash-loop la boot, **cauza e o migrare** care esueaza
   constant (ex. date care impiedica crearea unui index unic): investigheaza si curata datele, nu
   reporni orbeste.
+- Evidenta e in colectia `migrationLedger`, cate un document pe migrare: `status` (`running`, `failed`,
+  `applied`, `adopted`), `checksum`, `attempts`, `durationMs`, `lastError`. Ruleaza orice migrare fara
+  `applied` sau `adopted`, indiferent de numar. `migrationState.lastApplied` ramane pentru versiunile mai
+  vechi ale botului si nu scade niciodata.
+- Prima pornire pe o baza existenta trece migrarile de pana la `lastApplied` ca `adopted`, fara sa le reia.
+- `MIGRATION_DRIFT` inseamna ca o migrare aplicata nu mai corespunde codului. Readu fisierul migrarii la
+  forma livrata si pune schimbarea intr-o migrare noua; nu edita registrul din baza.
+- `MIGRATION_LOCK_LOST` inseamna ca instanta nu si-a mai putut reinnoi lock-ul de 5 minute. Migrarea
+  intrerupta ramane `running` si se reia la urmatorul boot, deci fiecare migrare trebuie sa fie idempotenta.
+- Dupa ce adaugi o migrare, ruleaza `npm run migrations:manifest`. Pentru o rescriere care chiar nu schimba
+  efectul: `npm run build:ts`, apoi `npm run migrations:manifest:prebuilt -- --equivalent`.
 - Escape hatch de urgenta: `MIGRATIONS_CONTINUE_ON_ERROR=true` porneste botul **oricum** peste o migrare
   esuata (log `ERROR MIGRATE ... continui fara ele` + admin alert `boot:migrations`). Foloseste-l doar
   temporar, constient ca schema poate fi inconsistenta (risc de duplicate). Revino la fail-fast (scoate

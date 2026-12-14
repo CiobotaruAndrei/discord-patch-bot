@@ -4,6 +4,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
+import { MIGRATION_MANIFEST } from "../infra/mongo/migrations/migrationManifest.js";
+
 type ManifestEntry = { checksum: string; equivalentTo?: readonly string[] };
 type Manifest = Record<number, ManifestEntry>;
 
@@ -49,7 +51,7 @@ export function reconcileManifest(current: Manifest, checksums: ReadonlyMap<numb
   if (changed.length > 0 && !acceptEquivalent) {
     throw new Error(
       `Migrarile ${changed.map(id => `#${id}`).join(", ")} si-au schimbat continutul. O migrare livrata nu se editeaza: ` +
-      "adauga una noua. Daca schimbarea chiar nu modifica efectul, ruleaza npm run migrations:manifest -- --equivalent"
+      "adauga una noua. Daca schimbarea chiar nu modifica efectul, ruleaza npm run build:ts, apoi npm run migrations:manifest:prebuilt -- --equivalent"
     );
   }
   return next;
@@ -78,17 +80,14 @@ export function renderManifest(manifest: Manifest): string {
   ].join("\n");
 }
 
-async function main(): Promise<void> {
+function main(): void {
   const migrationsDir = path.resolve(process.cwd(), "infra", "mongo", "migrations");
   const manifestPath = path.join(migrationsDir, "migrationManifest.ts");
-  const current = fs.existsSync(manifestPath)
-    ? ((await import(new URL(`file:///${manifestPath.replaceAll("\\", "/")}`).href)) as { MIGRATION_MANIFEST: Manifest }).MIGRATION_MANIFEST
-    : {};
-  const next = reconcileManifest(current, readMigrationChecksums(migrationsDir), process.argv.includes("--equivalent"));
+  const next = reconcileManifest(MIGRATION_MANIFEST, readMigrationChecksums(migrationsDir), process.argv.includes("--equivalent"));
   fs.writeFileSync(manifestPath, renderManifest(next));
   process.stdout.write(`migrationManifest.ts: ${Object.keys(next).length} migrari\n`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  await main();
+  main();
 }
