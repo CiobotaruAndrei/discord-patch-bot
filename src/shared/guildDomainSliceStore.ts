@@ -64,7 +64,7 @@ export async function runPlannedFindAndUpdates(
   }
   const found = documents.filter(document => document !== null);
   if (found.length === 0) return null;
-  return found.length === 1 ? found[0] : Object.assign({}, ...[...found].reverse()) as Record<string, unknown>;
+  return found.length === 1 ? found[0] : Object.fromEntries([...found].reverse().flatMap(document => Object.entries(document)));
 }
 
 const DOMAIN = "slice";

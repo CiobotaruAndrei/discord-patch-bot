@@ -1,3 +1,4 @@
+import { jsonRecord } from "../../shared/unknownValues.js";
 import test from "node:test";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import assert from "node:assert/strict";
@@ -23,7 +24,7 @@ async function fetchPath(port: number, path: string, extraHeaders: Record<string
       host: "127.0.0.1", port, method: "GET", path, headers: extraHeaders
     }, res => {
       let body = "";
-      res.on("data", chunk => { body += chunk.toString(); });
+      res.on("data", (chunk: unknown) => { body += String(chunk); });
       res.on("end", () => resolve({ status: res.statusCode || 0, body }));
       res.on("error", reject);
     });
@@ -151,7 +152,7 @@ test("/health with no query string returns 200 OK JSON", async () => {
   try {
     const res = await fetchPath(port, "/health");
     assert.equal(res.status, 200);
-    const parsed = JSON.parse(res.body);
+    const parsed = jsonRecord(res.body);
     assert.equal(parsed.status, "ok");
     assert.equal(parsed.mongo, 1);
     assert.equal(parsed.discord, "ready");
@@ -163,7 +164,7 @@ test("/health?source=k8s and /healthz?probe=true also match", async () => {
   try {
     const a = await fetchPath(port, "/health?source=k8s");
     assert.equal(a.status, 200, "/health cu query string trebuie sa raspunda OK");
-    const aBody = JSON.parse(a.body);
+    const aBody = jsonRecord(a.body);
     assert.equal(aBody.status, "ok");
 
     const b = await fetchPath(port, "/healthz?probe=true&token=xyz");

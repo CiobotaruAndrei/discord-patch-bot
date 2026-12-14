@@ -71,7 +71,7 @@ function makeContext(overrides: Partial<Record<string, unknown>> = {}) {
       log("executeFetch", game);
       return { latest: { id: "u-cs2" } };
     },
-    cache: { single: new Map() },
+    cache: { single: new Map<string, never>() },
     cacheGetLRU: () => null,
     cacheSetLRU: () => undefined,
     CACHE_TTL_MS: 180_000,

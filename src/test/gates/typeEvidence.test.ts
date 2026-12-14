@@ -1,0 +1,109 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { evaluateEvidence, lowerCeilings, measureCeilings, parseCeilings } from "../../scripts/check-type-evidence.js";
+import { analyzeTypeEvidence } from "../../scripts/typeEvidenceAnalysis.js";
+
+import type { TypeEvidence } from "../../scripts/typeEvidenceAnalysis.js";
+
+const SHARED = "export interface Deal { id: string; price?: number }\nexport declare function load(): ReturnType<typeof JSON.parse>;\n";
+const PRELUDE = "import { load, type Deal } from './shared.js';\n";
+
+const CAUGHT: Record<string, { category: keyof Omit<TypeEvidence, "files">; code: string }> = {
+  "json-parse": { category: "declarations", code: "export const deal = JSON.parse('{}');" },
+  "catch-reason": { category: "declarations", code: "export const run = (p: Promise<void>) => p.catch(reason => { throw reason; });" },
+  "any-argument": { category: "expressions", code: "declare function keep(deal: Deal): void;\nkeep(load());" },
+  "any-return": { category: "expressions", code: "export function read(): Deal { return load(); }" },
+  "any-member": { category: "expressions", code: "export const id: string = load().id;" },
+  "map-without-types": { category: "expressions", code: "export function read(m: Map<string, ReturnType<typeof JSON.parse>>): Map<string, Deal> { return m; }" },
+  "assertion-from-unknown": { category: "assertions", code: "export const read = (value: unknown) => value as Deal;" },
+  "assertion-narrower": { category: "assertions", code: "export const read = (value: string) => value as 'a' | 'b';" },
+  "angle-assertion": { category: "assertions", code: "export const read = (value: unknown) => <Deal>value;" },
+  "predicate": { category: "predicates", code: "export function isDeal(value: unknown): value is Deal { return Boolean(value); }" },
+  "index-loss": { category: "indexLosses", code: "export function read(row: Record<string, unknown>): { price?: number } { return row; }" },
+  "non-null": { category: "nonNull", code: "export const read = (deal: Deal | null) => deal!.id;" },
+  "reflect-set": { category: "writes", code: "export const write = (deal: Deal) => Reflect.set(deal, 'id', 1);" },
+  "object-assign": { category: "writes", code: "export const write = (deal: Deal, patch: { id: number }) => Object.assign(deal, patch);" },
+  "directive": { category: "directives", code: `// @ts-${"ignore"}\nexport const id: string = 1;` }
+};
+
+const ALLOWED: Record<string, string> = {
+  "required-predicate": "export const keep = <T>(items: unknown[], accepts: (item: unknown) => item is T): T[] => items.filter(accepts);",
+  "narrowing": "export const read = (value: unknown) => typeof value === 'string' ? value : '';",
+  "unknown-annotation": "export const parsed: unknown = JSON.parse('{}');",
+  "const-assertion": "export const KINDS = ['a', 'b'] as const;",
+  "widening": "export const read = (deal: Deal) => deal as Deal | null;",
+  "to-string": "export const text = String(load());",
+  "typed-map": "export const deals = new Map<string, Deal>();",
+  "proven-assign": "export const write = (deal: Deal) => Object.assign(deal, { price: 3 });",
+  "unknown-index": "export function read(row: Record<string, unknown>): { price?: unknown } { return row; }"
+};
+
+function analyzeSamples(): TypeEvidence {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "type-evidence-"));
+  try {
+    fs.writeFileSync(path.join(root, "tsconfig.json"), JSON.stringify({
+      compilerOptions: { target: "ES2022", module: "NodeNext", moduleDetection: "force", strict: true, types: [] },
+      include: ["*.ts"]
+    }));
+    fs.writeFileSync(path.join(root, "shared.ts"), SHARED);
+    for (const [name, { code }] of Object.entries(CAUGHT)) fs.writeFileSync(path.join(root, `caught-${name}.ts`), PRELUDE + code);
+    for (const [name, code] of Object.entries(ALLOWED)) fs.writeFileSync(path.join(root, `allowed-${name}.ts`), PRELUDE + code);
+    return analyzeTypeEvidence(root);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const evidence = analyzeSamples();
+
+for (const [name, { category }] of Object.entries(CAUGHT)) {
+  test(`prinde ${name} la categoria ${category}`, () => {
+    assert.ok(evidence[category].some(finding => finding.file === `caught-${name}.ts`), `${name} trebuie raportat`);
+  });
+}
+
+for (const name of Object.keys(ALLOWED)) {
+  test(`nu raporteaza forma dovedita ${name}`, () => {
+    const { files, ...categories } = evidence;
+    assert.ok(files > 0);
+    const reported = Object.values(categories).flat().filter(finding => finding.file === `allowed-${name}.ts`);
+    assert.deepEqual(reported, []);
+  });
+}
+
+function evidenceWith(assertions: readonly string[], declarations: readonly string[] = []): TypeEvidence {
+  const finding = (file: string) => ({ file, line: 1, subject: "x", detail: "y" });
+  return {
+    files: 1, declarations: declarations.map(finding), expressions: [], assertions: assertions.map(finding),
+    predicates: [], indexLosses: [], nonNull: [], writes: [], directives: []
+  };
+}
+
+test("any ascuns pica mereu, indiferent de plafoane", () => {
+  const found = evidenceWith([], ["a.ts"]);
+  assert.equal(evaluateEvidence(found, measureCeilings(found)).length, 1);
+});
+
+test("plafonul pica si cand creste, si cand a ramas mai sus decat codul", () => {
+  const ceilings = measureCeilings(evidenceWith(["a.ts", "a.ts"]));
+  assert.deepEqual(evaluateEvidence(evidenceWith(["a.ts", "a.ts"]), ceilings), []);
+  assert.ok(evaluateEvidence(evidenceWith(["a.ts", "a.ts", "a.ts"]), ceilings).some(line => line.includes("3, plafon 2")));
+  assert.ok(evaluateEvidence(evidenceWith(["a.ts", "a.ts", "b.ts"]), ceilings).some(line => line.startsWith("b.ts")));
+  assert.ok(evaluateEvidence(evidenceWith(["a.ts"]), ceilings).some(line => line.includes("types:baseline")));
+});
+
+test("regenerarea plafoanelor accepta mutarea intre fisiere, dar niciodata un total mai mare", () => {
+  const previous = measureCeilings(evidenceWith(["a.ts", "a.ts"]));
+  const moved = measureCeilings(evidenceWith(["b.ts", "b.ts"]));
+  assert.deepEqual(lowerCeilings(moved, previous), moved);
+  assert.throws(() => lowerCeilings(measureCeilings(evidenceWith(["a.ts", "b.ts", "c.ts"])), previous), /poate doar sa scada: 2 -> 3/);
+});
+
+test("fisierul de plafoane invalid e respins, nu citit ca zero", () => {
+  assert.throws(() => parseCeilings("[]"), TypeError);
+  assert.throws(() => parseCeilings(JSON.stringify({ assertions: { "a.ts": "2" } })), /Plafon invalid/);
+});

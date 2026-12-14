@@ -218,7 +218,7 @@ test("rolul sensibil atribuit de un non-owner este eliminat de pe membru", async
     {
       id: "member-1",
       guild,
-      roles: { cache: new Map() }
+      roles: { cache: new Map<string, never>() }
     },
     {
       id: "member-1",
@@ -451,7 +451,7 @@ test("channelUpdate: overwrite-urile schimbate de owner raman; fara permisiuni s
   });
 
   await runtime.handleChannelUpdate(
-    { id: "channel-1", guild, permissionOverwrites: { cache: new Map() } },
+    { id: "channel-1", guild, permissionOverwrites: { cache: new Map<string, never>() } },
     {
       id: "channel-1",
       guild,
@@ -493,7 +493,7 @@ test("Audit Log intarziat la roleUpdate: intrarea ownerului gasita la reincercar
     ownerId: "owner-1",
     fetchAuditLogs: async () => {
       fetchCalls++;
-      if (fetchCalls < 2) return { entries: new Map() };
+      if (fetchCalls < 2) return { entries: new Map<string, never>() };
       return {
         entries: new Map([["entry", {
           target: { id: "role-1" },
@@ -538,7 +538,7 @@ test("actor nedetectat dupa toate reincercarile => restaurarea se aplica abia du
   const guild = {
     id: "guild-1",
     ownerId: "owner-1",
-    fetchAuditLogs: async () => { fetchCalls++; return { entries: new Map() }; }
+    fetchAuditLogs: async () => { fetchCalls++; return { entries: new Map<string, never>() }; }
   };
   const runtime = createPermissionDelegationRuntime({
     sanctionContext: async () => ({
@@ -553,7 +553,7 @@ test("actor nedetectat dupa toate reincercarile => restaurarea se aplica abia du
   });
 
   await runtime.handleChannelUpdate(
-    { id: "channel-1", guild, permissionOverwrites: { cache: new Map() } },
+    { id: "channel-1", guild, permissionOverwrites: { cache: new Map<string, never>() } },
     {
       id: "channel-1",
       guild,
@@ -613,7 +613,7 @@ test("reincarca starea curenta inainte de restaurare: o modificare legitima conc
   const guild = {
     id: "guild-1",
     ownerId: "owner-1",
-    fetchAuditLogs: async () => ({ entries: new Map() })
+    fetchAuditLogs: async () => ({ entries: new Map<string, never>() })
   };
   const runtime = createPermissionDelegationRuntime({
     sanctionContext: async () => ({

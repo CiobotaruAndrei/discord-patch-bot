@@ -1,3 +1,4 @@
+import { importDefault } from "../dynamicImport.js";
 import attachSlashCommands from "../../features/command-definitions/slashCommandDefinitions.js";
 import { moduleContext } from "../moduleContextStub.js";
 import test from "node:test";
@@ -13,7 +14,7 @@ const deepStub: unknown = new Proxy({}, { get: () => deepStub });
 const stubContext = deepStub;
 
 async function build(moduleName: string): Promise<BuiltHandler> {
-  const mod = ((await import(`../../features/command-handlers/${moduleName}.js`)) as { default: HandlerModule }).default;
+  const mod = await importDefault(new URL(`../../features/command-handlers/${moduleName}.js`, import.meta.url).href) as HandlerModule;
   return mod.buildCommandHandler(stubContext);
 }
 

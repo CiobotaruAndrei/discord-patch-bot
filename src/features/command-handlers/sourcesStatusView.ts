@@ -1,5 +1,6 @@
 "use strict";
 
+import { isRecord } from "../../shared/unknownValues.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SourceHealthSummary } from "../../sources/sourceHealth.js";
 
@@ -23,10 +24,6 @@ interface SourceStatusLine {
   label: string;
   state: "OK" | "eroare" | "fara date";
   detail: string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object";
 }
 
 function findUpdateEntry(payload: unknown, gameKey: string): Record<string, unknown> | null {

@@ -43,7 +43,7 @@ function probe(rawUrl: string, headers: Record<string, string> = {}): Promise<Pr
     const req = client.request(url, { method: "GET", headers, timeout: 15000 }, res => {
       let data = "";
       res.setEncoding("utf8");
-      res.on("data", chunk => { data += chunk; });
+      res.on("data", (chunk: unknown) => { data += String(chunk); });
       res.on("end", () => resolve({ status: res.statusCode || 0, body: data }));
     });
     req.on("error", reject);
