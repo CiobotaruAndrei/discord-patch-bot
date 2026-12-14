@@ -40,10 +40,9 @@ import { assemblePlayerCount, assembleReviewTrend, assembleTopActive } from "../
 
 import { errorMessage } from "../../shared/errors.js";
 import ________shared_utilities from "../../shared/utilities.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 const { mapWithConcurrency } = ________shared_utilities;
 
-type MaybePromise<T> = T | Promise<T>;
 type Logger = (level: string, context: string, message: string, meta?: Record<string, string | number | boolean | null>) => void;
 type CommandLogEnd = (status?: string, extra?: Record<string, string | number | boolean | null>) => void;
 type SteamSearchCandidate = { id?: string | number; name?: string };
@@ -280,7 +279,4 @@ export const GAME_INFO_HANDLER_KEYS = [
   "startCommandLog"
 ] as const;
 
-type GameInfoKeyCheckDeps = Parameters<typeof buildGameInfoCommandHandler>[0];
-type GameInfoMissing = MissingDependencyKeys<GameInfoKeyCheckDeps, (typeof GAME_INFO_HANDLER_KEYS)[number] & string>;
-type GameInfoExtra = ExtraDependencyKeys<GameInfoKeyCheckDeps, (typeof GAME_INFO_HANDLER_KEYS)[number] & string>;
-const gameInfoKeysComplete: ExactDependencyKeys<GameInfoMissing, GameInfoExtra> = true;
+export type GameInfoKeysProof = Proven<ExactKeys<Parameters<typeof buildGameInfoCommandHandler>[0], typeof GAME_INFO_HANDLER_KEYS>>;

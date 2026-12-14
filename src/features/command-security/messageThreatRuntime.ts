@@ -3,7 +3,7 @@
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { recordServerAuditEntry } from "../admin-records/auditLogRepository.js";
 import { createThreatInspectionService } from "./threatInspectionService.js";
-import type { SecurityRuntimeDeps, GuildMemberEvent, MessageEvent, SecurityChannel } from "./securityEventContext.js";
+import type { SecurityRuntimeDeps, MessageEvent } from "./securityEventContext.js";
 import { alertChannel, attachments, deleteThreatMessage, ownerMention } from "./securityEventContext.js";
 
 export interface MessageThreatRuntimeDeps extends SecurityRuntimeDeps {

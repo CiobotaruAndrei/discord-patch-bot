@@ -84,7 +84,7 @@ test("Dockerfile nu instaleaza rustup prin curl | sh; toolchain-ul vine din imag
   const dockerfile = read(path.join(repoRoot, "Dockerfile"));
   assert.ok(!dockerfile.includes("sh.rustup.rs"), "fara script remote executat direct (curl | sh) pentru rustup");
   assert.ok(!/curl[^\n]*\|\s*sh/.test(dockerfile), "niciun curl | sh in Dockerfile");
-  const imageMatch = dockerfile.match(/FROM rust:(\d+\.\d+\.\d+)-slim-bookworm AS rust-toolchain/);
+  const imageMatch = dockerfile.match(/FROM rust:(\d+\.\d+\.\d+)-slim-bookworm@sha256:[0-9a-f]{64} AS rust-toolchain/);
   assert.ok(imageMatch, "toolchain-ul Rust vine dintr-un stage FROM rust:<versiune>-slim-bookworm");
   assert.match(dockerfile, /COPY --from=rust-toolchain \/usr\/local\/rustup \/usr\/local\/rustup/, "copiaza rustup din imaginea oficiala");
   assert.match(dockerfile, /COPY --from=rust-toolchain \/usr\/local\/cargo \/usr\/local\/cargo/, "copiaza cargo din imaginea oficiala");
@@ -93,6 +93,15 @@ test("Dockerfile nu instaleaza rustup prin curl | sh; toolchain-ul vine din imag
   assert.ok(channelMatch, "rust-toolchain.toml are channel pinuit");
   assert.equal(imageMatch![1], channelMatch![1],
     "versiunea imaginii rust din Dockerfile trebuie sa ramana sincronizata cu channel-ul din rust-toolchain.toml");
+});
+
+test("imaginile de baza sunt fixate pe digest, iar Dependabot il improspateaza", () => {
+  const dockerfile = read(path.join(repoRoot, "Dockerfile"));
+  const external = [...dockerfile.matchAll(/^FROM (\S+)/gm)].map(match => match[1]);
+  assert.equal(external.length, 3);
+  assert.deepEqual(external.filter(image => !/@sha256:[0-9a-f]{64}$/.test(image)), []);
+  assert.equal(new Set(external.filter(image => image.startsWith("node:"))).size, 1, "build si runtime folosesc aceeasi baza");
+  assert.match(read(path.join(repoRoot, ".github", "dependabot.yml")), /package-ecosystem: "docker"/, "un digest fara improspatare automata ar ingheta patch-urile");
 });
 
 function minimumVersionOf(range: string | undefined): [number, number, number] | null {

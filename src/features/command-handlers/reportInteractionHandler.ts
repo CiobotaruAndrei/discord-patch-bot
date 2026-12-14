@@ -19,7 +19,7 @@ import { errorDetail } from "../../shared/errors.js";
 import { containsExternalLink } from "../moderation/moderationInputPolicy.js";
 
 import { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 interface DiscordUser {
   id: string;
@@ -220,7 +220,4 @@ export const REPORT_HANDLER_KEYS = [
   "saveComplaint"
 ] as const;
 
-type ReportKeyCheckDeps = Parameters<typeof buildReportCommandHandler>[0];
-type ReportMissing = MissingDependencyKeys<ReportKeyCheckDeps, (typeof REPORT_HANDLER_KEYS)[number] & string>;
-type ReportExtra = ExtraDependencyKeys<ReportKeyCheckDeps, (typeof REPORT_HANDLER_KEYS)[number] & string>;
-const reportKeysComplete: ExactDependencyKeys<ReportMissing, ReportExtra> = true;
+export type ReportKeysProof = Proven<ExactKeys<Parameters<typeof buildReportCommandHandler>[0], typeof REPORT_HANDLER_KEYS>>;

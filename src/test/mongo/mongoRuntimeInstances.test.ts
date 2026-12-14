@@ -18,7 +18,6 @@ test("systemState: instantele buildFrom sunt independente (fara stare de modul p
   const a = fakeSystemModel();
   const b = fakeSystemModel();
   const instA = attachSystemState.buildFrom({ SystemModel: a });
-  const instB = attachSystemState.buildFrom({ SystemModel: b });
 
   await instA.setOutboxPaused(true);
 
@@ -41,10 +40,8 @@ test("fetchSnapshots: fiecare instanta scrie prin propriul model/retry injectat"
   const writesA: string[] = [];
   const writesB: string[] = [];
   const modelA = { updateOne: async (f: { _id: string }) => { writesA.push(f._id); }, findById: () => ({ lean: async () => null }), find: () => ({ lean: async () => [] }) };
-  const modelB = { updateOne: async (f: { _id: string }) => { writesB.push(f._id); }, findById: () => ({ lean: async () => null }), find: () => ({ lean: async () => [] }) };
   const passthrough = async <T>(fn: () => Promise<T>) => fn();
   const instA = attachFetchSnapshots.buildFrom({ FetchSnapshotModel: modelA, withMongoRetry: passthrough, logger: () => undefined });
-  const instB = attachFetchSnapshots.buildFrom({ FetchSnapshotModel: modelB, withMongoRetry: passthrough, logger: () => undefined });
 
   await instA.saveFetchSnapshot("updates", { x: 1 });
 

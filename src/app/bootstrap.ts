@@ -18,7 +18,6 @@ import { createAppRuntime } from "./appRuntime.js";
 import { redisRuntime as redis } from "./runtimeComposition.js";
 import type { AppRuntime, CombinedRuntimeDeps } from "./appRuntime.js";
 import type { BotRole } from "../types.js";
-import type { SourceRegistryApi } from "../sources/sourceRegistry.js";
 
 
 import commandRegistryFactories from "../features/command-registry/commandRegistry.js";

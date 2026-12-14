@@ -6,7 +6,6 @@ import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./outboundChannel.js";
 import type { GameDlc, DlcSourceDeps, FetchGameDlcsOutcome } from "../command-handlers/dlcSourceService.js";
 import { currencyToSteamCountry } from "../command-handlers/dlcSourceService.js";
-import type { NotificationEmbed } from "./notificationTypes.js";
 import { planDlcCandidates, buildDlcEmbed, collectBaselineDlcEntries, type DlcCandidate } from "./dlcNotificationPlanner.js";
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "./notificationCycle.js";

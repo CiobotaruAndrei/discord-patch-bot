@@ -8,9 +8,6 @@ const { validatePendingDiscountSnapshot } = ________shared_utilities.buildFrom(m
 import * as cheerio from "cheerio";
 import type { ValidatedDealInfo } from "../sources/sourceTypes.js";
 
-type UtilitiesModule = typeof import("../shared/utilities.js")["default"] & {
-  validatePendingDiscountSnapshot: (snapshot: unknown) => snapshot is ValidatedDealInfo;
-};
 type UpdatesRuntime = {
   fetchListingBasedUpdate: (game: Record<string, unknown>) => Promise<unknown>;
 };

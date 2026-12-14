@@ -43,7 +43,7 @@ import {
   type ModerationMember,
   type ModerationUser
 } from "../moderation/moderationInteractionAdapters.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type Interaction = ChatInputInteraction<
   Partial<SubcommandOption> & UserOption<ModerationUser> & StringOption & IntegerOption & AttachmentOption<DirectAttachment> & OptionalChannelOption<ModerationChannel>,
@@ -223,7 +223,4 @@ export const MODERATION_HANDLER_KEYS = [
   "safeEdit"
 ] as const;
 
-type ModerationKeyCheckDeps = Parameters<typeof buildModerationCommandHandler>[0];
-type ModerationMissing = MissingDependencyKeys<ModerationKeyCheckDeps, (typeof MODERATION_HANDLER_KEYS)[number] & string>;
-type ModerationExtra = ExtraDependencyKeys<ModerationKeyCheckDeps, (typeof MODERATION_HANDLER_KEYS)[number] & string>;
-const moderationKeysComplete: ExactDependencyKeys<ModerationMissing, ModerationExtra> = true;
+export type ModerationKeysProof = Proven<ExactKeys<Parameters<typeof buildModerationCommandHandler>[0], typeof MODERATION_HANDLER_KEYS>>;

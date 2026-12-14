@@ -32,15 +32,6 @@ interface DealsDepsShape {
   EPIC_SPECIALS_LIMIT: number;
   MAX_DEALS: number;
 }
-interface DealsApiShape {
-  fetchSteamReviewData: (appId: string | number) => Promise<{ totalReviews: number; qualityPercent: number; success: boolean }>;
-  enrichCacheGet: (dealId: unknown, currency: string) => DealInfoShape | null;
-  enrichCacheSet: (dealId: unknown, enriched: DealInfoShape, currency: string) => void;
-  cleanEnrichedCache: () => void;
-  getEnrichedCacheSize: () => number;
-  enrichDealData: (deal: DealInfoShape, currencyCode?: string) => Promise<DealInfoShape>;
-  fetchDeals: (opts?: { currency?: string; fromCron?: boolean }) => Promise<DealInfoShape[]>;
-}
 
 function makeDeps(overrides: Partial<DealsDepsShape> = {}): { deps: DealsDepsShape; calls: string[] } {
   const calls: string[] = [];

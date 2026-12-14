@@ -10,12 +10,10 @@ import type { LoggerFunction } from "../../types.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 
 import { errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-type MaybePromise<T> = T | Promise<T>;
 type GameConfig = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
 type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & AlwaysFollowsUp;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type SimpleCommandsDeps = {
   COMMAND_OUTPUT_MAX_CHARS: number;
@@ -112,7 +110,4 @@ export const SIMPLE_HANDLER_KEYS = [
   "logger"
 ] as const;
 
-type SimpleKeyCheckDeps = Parameters<typeof buildSimpleCommandsCommandHandler>[0];
-type SimpleMissing = MissingDependencyKeys<SimpleKeyCheckDeps, (typeof SIMPLE_HANDLER_KEYS)[number] & string>;
-type SimpleExtra = ExtraDependencyKeys<SimpleKeyCheckDeps, (typeof SIMPLE_HANDLER_KEYS)[number] & string>;
-const simpleKeysComplete: ExactDependencyKeys<SimpleMissing, SimpleExtra> = true;
+export type SimpleKeysProof = Proven<ExactKeys<Parameters<typeof buildSimpleCommandsCommandHandler>[0], typeof SIMPLE_HANDLER_KEYS>>;

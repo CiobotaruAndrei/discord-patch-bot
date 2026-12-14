@@ -1,4 +1,3 @@
-import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { BotConfig } from "../../config/configTypes.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -18,7 +17,7 @@ export function computeCronDelay(intervalMs: number, jitterMs: number, random: (
   return Math.max(1000, intervalMs + offset);
 }
 
-export function resolveCronScheduleConfig(config: BotConfig, env: RuntimeEnv, parseEnvNumber: ParseEnvNumber, logger: Logger): CronScheduleConfig {
+export function resolveCronScheduleConfig(config: BotConfig, parseEnvNumber: ParseEnvNumber, logger: Logger): CronScheduleConfig {
   const allowedIntervals = new Set([
     10 * 60 * 1000,
     15 * 60 * 1000,

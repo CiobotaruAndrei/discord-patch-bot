@@ -27,7 +27,7 @@ test("computeCronDelay: jitterul ramane in [interval-jitter, interval+jitter] cu
 test("cron cycle budget: un ciclu peste buget face urmatorul ciclu sa sara peste reduceri", async () => {
   const originalSetTimeout = globalThis.setTimeout;
   const originalClearTimeout = globalThis.clearTimeout;
-  globalThis.setTimeout = ((handler: () => unknown) =>
+  globalThis.setTimeout = ((_handler: () => unknown) =>
     (fakeTimer())) as typeof setTimeout;
   globalThis.clearTimeout = (() => undefined) as typeof clearTimeout;
 
@@ -138,7 +138,7 @@ test("cron stop clears the scheduled timer handle", () => {
 test("cron cycle waits for both jobs when one rejects (Promise.allSettled)", async () => {
   const originalSetTimeout = globalThis.setTimeout;
   const originalClearTimeout = globalThis.clearTimeout;
-  globalThis.setTimeout = ((handler: (...args: unknown[]) => void, _timeout?: number) => {
+  globalThis.setTimeout = ((_handler: (...args: unknown[]) => void) => {
     return fakeTimer();
   }) as typeof setTimeout;
   globalThis.clearTimeout = (() => undefined) as typeof clearTimeout;

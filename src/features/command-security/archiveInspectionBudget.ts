@@ -6,7 +6,6 @@ export interface PassiveArchiveFinding {
   reason: string;
 }
 
-import { recordAnalysisBlindSpot, recordUninspectableFormat } from "./coverageGapMetrics.js";
 
 export interface InspectionReport {
   status: "inspected" | "uncertain";

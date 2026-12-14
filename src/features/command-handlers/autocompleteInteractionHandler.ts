@@ -27,9 +27,8 @@ import { buildAutocompleteChoices } from "../../native/fuzzy.js";
 import { buildCommandHelpChoices } from "../command-help/commandHelpCatalog.js";
 import { buildSettableAdminScopeChoices } from "../command-security/adminSettableScopeCatalog.js";
 import { NOTIFICATION_TEMPLATE_SPECS } from "../notifications/templateCatalog.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-type MaybePromise<T> = T | Promise<T>;
 type FocusedOption = { name?: string; value?: unknown };
 type DiscordInteraction = {
   commandName?: string;
@@ -38,7 +37,6 @@ type DiscordInteraction = {
   isChatInputCommand?: () => boolean;
   options: FocusedOptionReader<FocusedOption> & OptionalSubcommandOption & SubcommandGroupOption & StringOption;
 } & AutocompleteResponder<AutocompleteChoice>;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type AutocompleteDeclaredKeysDeps = {
   logger: Logger;
@@ -188,7 +186,4 @@ export const AUTOCOMPLETE_HANDLER_KEYS = [
   "logger"
 ] as const;
 
-type AutocompleteKeyCheckDeps = Parameters<typeof buildAutocompleteCommandHandler>[0];
-type AutocompleteMissing = MissingDependencyKeys<AutocompleteKeyCheckDeps, (typeof AUTOCOMPLETE_HANDLER_KEYS)[number] & string>;
-type AutocompleteExtra = ExtraDependencyKeys<AutocompleteKeyCheckDeps, (typeof AUTOCOMPLETE_HANDLER_KEYS)[number] & string>;
-const autocompleteKeysComplete: ExactDependencyKeys<AutocompleteMissing, AutocompleteExtra> = true;
+export type AutocompleteKeysProof = Proven<ExactKeys<Parameters<typeof buildAutocompleteCommandHandler>[0], typeof AUTOCOMPLETE_HANDLER_KEYS>>;

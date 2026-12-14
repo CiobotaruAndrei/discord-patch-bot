@@ -12,16 +12,13 @@ import type { RedisStatus } from "../../infra/redis/redisClient.js";
 
 import { handledCommandError } from "../command-security/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-type MaybePromise<T> = T | Promise<T>;
-type GameConfig = { key: string; name: string } & Record<string, unknown>;
 
 type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionGuildRef> & AlwaysReplies & {
   client?: { isReady?: () => boolean; ws?: { ping?: number } } | null;
 };
 
-type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
 
@@ -128,12 +125,6 @@ type HealthContextWithDb = HealthContext & {
   redis?: { status(): RedisStatus };
 };
 
-type HealthInstaller = ((target: HealthContext) => void) & {
-  createHealthInteractionHandler: typeof createHealthInteractionHandler;
-  buildHealthEmbed: typeof buildHealthEmbed;
-  formatUptime: typeof formatUptime;
-  buildCommandHandler: typeof buildHealthCommandHandler;
-};
 
 function buildHealthCommandHandler(target: HealthContextWithDb) {
   const getMongoReadyState = () => {
@@ -203,7 +194,4 @@ export const HEALTH_HANDLER_KEYS = [
   "startCommandLog"
 ] as const;
 
-type HealthKeyCheckDeps = Parameters<typeof buildHealthCommandHandler>[0];
-type HealthMissing = MissingDependencyKeys<HealthKeyCheckDeps, (typeof HEALTH_HANDLER_KEYS)[number] & string>;
-type HealthExtra = ExtraDependencyKeys<HealthKeyCheckDeps, (typeof HEALTH_HANDLER_KEYS)[number] & string>;
-const healthKeysComplete: ExactDependencyKeys<HealthMissing, HealthExtra> = true;
+export type HealthKeysProof = Proven<ExactKeys<Parameters<typeof buildHealthCommandHandler>[0], typeof HEALTH_HANDLER_KEYS>>;

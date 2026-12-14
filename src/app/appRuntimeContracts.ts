@@ -4,7 +4,7 @@ import type { IngressActivityTracker } from "./lifecycle/ingressActivityTracker.
 import type { GuildSettingsEventBus } from "../infra/mongo/guildSettingsEventBus.js";
 import type { HttpServerMetricRecorder, MetricRecorders } from "../shared/metricRecorderPorts.js";
 import type { HttpRequestOptions } from "../sources/httpRequestTypes.js";
-import type { ActiveLocks, BotRole, LifecycleState } from "../types.js";
+import type { ActiveLocks, LifecycleState } from "../types.js";
 import type { BotMetrics } from "./health/metricsTypes.js";
 import type { RateLimiter } from "./health/rateLimitTypes.js";
 import type { CronController } from "./scheduler/schedulerTypes.js";

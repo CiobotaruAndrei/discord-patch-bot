@@ -22,7 +22,7 @@ import {
 
 import type { SecurityLogEntry, SecurityLogSource } from "../command-security/securityLogModel.js";
 import type { SecurityStatusInput } from "../command-security/securityStatusModel.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { listServerAuditEntries } from "../admin-records/auditLogRepository.js";
 import { createRaidIncidentRepository } from "../command-security/antiRaidIncidentRepository.js";
 import { createPermissionRequestRepository } from "../command-security/permissionRequestRepository.js";
@@ -228,7 +228,4 @@ export const SECURITY_OVERVIEW_HANDLER_KEYS = [
   "getGuildSettings"
 ] as const;
 
-type OverviewKeyCheckDeps = Parameters<typeof buildCommandHandler>[0];
-type OverviewMissing = MissingDependencyKeys<OverviewKeyCheckDeps, (typeof SECURITY_OVERVIEW_HANDLER_KEYS)[number] & string>;
-type OverviewExtra = ExtraDependencyKeys<OverviewKeyCheckDeps, (typeof SECURITY_OVERVIEW_HANDLER_KEYS)[number] & string>;
-export const overviewKeysComplete: ExactDependencyKeys<OverviewMissing, OverviewExtra> = true;
+export type OverviewKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof SECURITY_OVERVIEW_HANDLER_KEYS>>;

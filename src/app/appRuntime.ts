@@ -1,28 +1,8 @@
 "use strict";
 
-import type { ActiveLocks, BotRole, LifecycleState } from "../types.js";
-import type { BotMetrics } from "./health/metricsTypes.js";
-import type { RateLimiter } from "./health/rateLimitTypes.js";
-import type { CronController } from "./scheduler/schedulerTypes.js";
-import type { BotConfig, ConfigLoadResult, GameConfig } from "../config/configTypes.js";
-import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
-import type { CommandCacheSizes } from "../features/command-cache/commandCacheTypes.js";
-import type { DealInfo, FetchResult } from "../sources/sourceTypes.js";
-import type { CreateCronControllerDeps } from "./scheduler/cron.js";
-import type { CreateHousekeepingDeps, HousekeepingController } from "./scheduler/housekeeping.js";
-import type { CreateOutboxWorkerDeps, OutboxWorker } from "./scheduler/outboxWorker.js";
-import type { CreateHttpServerDeps } from "./health/httpServer.js";
-import type { RegisterDiscordEventsDeps, RegisterMongoEventsDeps } from "./lifecycle/events.js";
-import type { LifecycleDiscordChannel, LifecycleDiscordInteraction, LifecycleEventClient } from "./lifecycle/lifecycleContracts.js";
-import type { CreateShutdownControllerDeps, ShutdownController } from "./lifecycle/shutdown.js";
-import type { OutboxDiscordClient } from "../features/notifications/outboundChannel.js";
-import type { RedisRuntime } from "../infra/redis/redisClient.js";
+import type { BotRole } from "../types.js";
 
 import type {
-  CommandRuntime,
-  ScraperRuntime,
-  HttpServerLike,
-  DiscordClientLike,
   AppRuntimeDeps,
   RuntimeServices,
   Schedulers,

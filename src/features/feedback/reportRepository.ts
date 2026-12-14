@@ -2,7 +2,7 @@
 
 import { isDuplicateKeyError } from "../../shared/errors.js";
 import { createHash } from "node:crypto";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 export interface BugReportRecord {
   id: string;
@@ -169,7 +169,4 @@ export const REPORT_REPOSITORY_KEYS = [
   "withMongoRetry"
 ] as const;
 
-type ReportRepositoryKeyCheckDeps = Parameters<typeof createReportRepository>[0];
-type ReportRepositoryMissing = MissingDependencyKeys<ReportRepositoryKeyCheckDeps, (typeof REPORT_REPOSITORY_KEYS)[number] & string>;
-type ReportRepositoryExtra = ExtraDependencyKeys<ReportRepositoryKeyCheckDeps, (typeof REPORT_REPOSITORY_KEYS)[number] & string>;
-const reportrepositoryKeysComplete: ExactDependencyKeys<Exclude<Extract<keyof ReportRepositoryKeyCheckDeps, string>, (typeof REPORT_REPOSITORY_KEYS)[number] & string>, ReportRepositoryExtra> = true;
+export type ReportRepositoryKeysProof = Proven<ExactKeys<Parameters<typeof createReportRepository>[0], typeof REPORT_REPOSITORY_KEYS>>;

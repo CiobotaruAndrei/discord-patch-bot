@@ -4,9 +4,8 @@ import type { PermissionDelegationMetricRecorder } from "../../shared/metricReco
 import { AuditLogEvent } from "discord.js";
 import { elevatedOn } from "./elevatedPermissions.js";
 import type { SanctionActorLike } from "./elevatedRoleSanction.js";
-import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
+import { type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import {
-  recordBotObservationEvent,
   type BotObservationModelLike,
   type RecordedObservationEvent
 } from "./botObservationRepository.js";

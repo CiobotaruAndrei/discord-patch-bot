@@ -19,11 +19,9 @@ import {
 
 import { handledCommandError } from "../command-security/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-type MaybePromise<T> = T | Promise<T>;
 type DiscordInteraction = ChatInputInteraction<SubcommandOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
 type InteractionPayload = string | { content?: string; embeds?: SourcesStatusEmbed[]; flags?: number };
@@ -124,7 +122,4 @@ export const SOURCE_STATUS_HANDLER_KEYS = [
   "startCommandLog"
 ] as const;
 
-type SourceStatusKeyCheckDeps = Parameters<typeof buildSourcesStatusCommandHandler>[0];
-type SourceStatusMissing = MissingDependencyKeys<SourceStatusKeyCheckDeps, (typeof SOURCE_STATUS_HANDLER_KEYS)[number] & string>;
-type SourceStatusExtra = ExtraDependencyKeys<SourceStatusKeyCheckDeps, (typeof SOURCE_STATUS_HANDLER_KEYS)[number] & string>;
-const sourceStatusKeysComplete: ExactDependencyKeys<SourceStatusMissing, SourceStatusExtra> = true;
+export type SourceStatusKeysProof = Proven<ExactKeys<Parameters<typeof buildSourcesStatusCommandHandler>[0], typeof SOURCE_STATUS_HANDLER_KEYS>>;

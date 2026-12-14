@@ -20,7 +20,6 @@ export type DiscountDeals = Parameters<DiscountService["processGuildDiscounts"]>
 export type SentPayload = { embeds?: unknown; content?: string };
 export type SentMeta = { historyEntries?: Array<{ kind: string; gameKey?: string; title?: string; link?: string; itemId?: string }> } | undefined;
 
-import realUtilities from "../shared/utilities.js";
 
 export const noopDiscordClient = makeNotificationDiscordClient();
 

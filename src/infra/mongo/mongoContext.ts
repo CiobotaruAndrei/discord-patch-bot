@@ -4,8 +4,7 @@ import type { ActiveLocks, CurrencyCode, CurrencyConfig, CurrencyRegistry, Logge
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
-import type { DealInfo, ValidatedDealInfo } from "../../sources/sourceTypes.js";
-import type { OperationJournalDoc } from "../../shared/operationJournalEngine.js";
+import type { ValidatedDealInfo } from "../../sources/sourceTypes.js";
 import { guildSliceDefinitions } from "./guildSliceDefinitions.js";
 import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 import { assertNoUndefinedExports } from "../../shared/assertCompleteExports.js";

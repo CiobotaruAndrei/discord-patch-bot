@@ -76,7 +76,7 @@ function markGatewayFeaturesInactive(recorders: ThreatSurfaceMetricRecorder): vo
 }
 
 export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): ActiveGatewayFeatureRuntimes {
-  const { mongo, client, metrics, recorders, scrapers, crypto } = input;
+  const { mongo, client, recorders, scrapers, crypto } = input;
   const { logger, env, adminAlert } = mongo;
 
   const reputationScan = createReputationEngine({

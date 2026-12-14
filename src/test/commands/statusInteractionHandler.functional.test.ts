@@ -2,11 +2,6 @@ import test from "node:test";
 import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
-type StatusModule = ChainableCommandModule & {
-  createStatusInteractionHandler: (deps: Record<string, unknown>) => {
-    handleStatusInteraction: (interaction: Record<string, unknown>, games: Array<Record<string, unknown>>) => Promise<unknown>;
-  };
-};
 
 import statusHandler from "../../features/command-handlers/statusInteractionHandler.js";
 

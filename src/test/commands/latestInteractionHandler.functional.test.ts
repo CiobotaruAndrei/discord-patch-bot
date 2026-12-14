@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 
 import { makeDealInfo } from "../typedTestBuilders.js";
 
-import realUtilities from "../../shared/utilities.js";
 
 
 type Recorded = { name: string; args: unknown[] };

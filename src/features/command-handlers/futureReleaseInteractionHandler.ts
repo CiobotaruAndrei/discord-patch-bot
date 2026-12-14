@@ -9,7 +9,6 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../types.js";
-import type { GameConfig } from "../../config/configTypes.js";
 import type { FutureReleaseGameEntry } from "../admin-records/adminRecordsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
@@ -18,7 +17,7 @@ import { deleteFutureReleaseGame, listFutureReleaseGames, saveFutureReleaseGame,
 import { escapeInlineText, NO_MENTIONS } from "../../shared/discordText.js";
 
 import { errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type InteractionPayload = DiscordReplyPayload;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -201,7 +200,4 @@ export const FUTURE_RELEASE_HANDLER_KEYS = [
   "safeEdit"
 ] as const;
 
-type FutureReleaseKeyCheckDeps = Parameters<typeof buildFutureReleaseCommandHandler>[0];
-type FutureReleaseMissing = MissingDependencyKeys<FutureReleaseKeyCheckDeps, (typeof FUTURE_RELEASE_HANDLER_KEYS)[number] & string>;
-type FutureReleaseExtra = ExtraDependencyKeys<FutureReleaseKeyCheckDeps, (typeof FUTURE_RELEASE_HANDLER_KEYS)[number] & string>;
-const futureReleaseKeysComplete: ExactDependencyKeys<FutureReleaseMissing, FutureReleaseExtra> = true;
+export type FutureReleaseKeysProof = Proven<ExactKeys<Parameters<typeof buildFutureReleaseCommandHandler>[0], typeof FUTURE_RELEASE_HANDLER_KEYS>>;

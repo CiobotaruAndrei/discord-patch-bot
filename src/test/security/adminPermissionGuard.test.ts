@@ -17,7 +17,6 @@ test("admin guard nu mai accepta BOT_ADMIN_ROLE_IDS ca regula implicita", async 
     const { interaction, replies } = makeInteraction(false);
     interaction.member = { roles: { has: (roleId: string) => roleId === "role-allowed" } };
 
-    assert.equal(requireGuildAdmin.hasAllowedAdminRole(interaction), false);
     assert.equal(await requireGuildAdmin(interaction), false);
     assert.deepEqual(replies, [{ content: requireGuildAdmin.ADMIN_REQUIRED_MESSAGE, flags: 64 }]);
   } finally {

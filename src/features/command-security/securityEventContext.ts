@@ -1,19 +1,16 @@
 "use strict";
 
 import type { SecurityMetricRecorder } from "../../shared/metricRecorderPorts.js";
-import { AuditLogEvent, UserFlags } from "discord.js";
+import { AuditLogEvent } from "discord.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
-import { accountAgeLabel, isRecentAccount } from "./recentAccountPolicy.js";
-import { assessBotRisk, type BotRiskRoleLike } from "./botRiskPolicy.js";
+import { type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
+import { type BotRiskRoleLike } from "./botRiskPolicy.js";
 import { createThreatInspectionService } from "./threatInspectionService.js";
 import type { DirectAttachment } from "../moderation/moderationInputPolicy.js";
 import {
-  recordBotObservationEvent,
-  startBotObservation,
   type BotObservationModelLike
 } from "./botObservationRepository.js";
-import { deliverNewAccountAlert, type NewAccountAlertClaim } from "./newAccountAlertDedup.js";
+import { type NewAccountAlertClaim } from "./newAccountAlertDedup.js";
 import type { PermissionRequestModelLike } from "./permissionRequestRepository.js";
 import type { DelegationSanctionContext } from "./permissionDelegationContext.js";
 

@@ -43,7 +43,7 @@ function createListingUpdates(deps: ListingUpdatesDeps) {
       const listRes = await httpReq("GET", url, requestOptionsFor("listing-index"));
       const $ = safeCheerioLoad(listRes.data);
       const anchors: ListingAnchorInput[] = [];
-      $("a").each((i: number, el: unknown) => {
+      $("a").each((_index: number, el: unknown) => {
         const node = el as CheerioSelector;
         const href = absoluteUrl(game.baseUrl, $(node).attr("href"));
         if (!href || (hrefRegex && !hrefRegex.test(href))) return;

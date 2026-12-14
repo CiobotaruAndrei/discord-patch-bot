@@ -15,7 +15,7 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { findBestDeal, scoreDeal } from "./dealScoreInteractionHandler.js";
 import { dlcPageHasAgeGate, parseDlcRows } from "./dlcSteamPage.js";
 import { errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
@@ -169,7 +169,4 @@ export const GAME_OVERVIEW_HANDLER_KEYS = [
   "setDealsCache"
 ] as const;
 
-type GameOverviewKeyCheckDeps = Parameters<typeof buildGameOverviewHandler>[0];
-type GameOverviewMissing = MissingDependencyKeys<GameOverviewKeyCheckDeps, (typeof GAME_OVERVIEW_HANDLER_KEYS)[number] & string>;
-type GameOverviewExtra = ExtraDependencyKeys<GameOverviewKeyCheckDeps, (typeof GAME_OVERVIEW_HANDLER_KEYS)[number] & string>;
-const gameOverviewKeysComplete: ExactDependencyKeys<GameOverviewMissing, GameOverviewExtra> = true;
+export type GameOverviewKeysProof = Proven<ExactKeys<Parameters<typeof buildGameOverviewHandler>[0], typeof GAME_OVERVIEW_HANDLER_KEYS>>;

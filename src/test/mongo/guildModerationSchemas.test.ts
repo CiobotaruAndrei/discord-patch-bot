@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
-import { buildGuildModerationSchemas, BOT_ADD_PERMISSION_STATUSES, MODERATION_RECORD_SCHEMA_VERSION } from "../../infra/mongo/guildModerationSchemas.js";
+import { buildGuildModerationSchemas, MODERATION_RECORD_SCHEMA_VERSION } from "../../infra/mongo/guildModerationSchemas.js";
 
 const { moderationRecordSchema, warningRecordSchema} = buildGuildModerationSchemas({ mongoose });
 

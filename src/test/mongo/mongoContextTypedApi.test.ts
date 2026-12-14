@@ -9,23 +9,23 @@ process.env.DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || "test-client-id
 type Mod = typeof import("../../infra/mongo/mongoContext.js")["default"];
 type Expect<T extends true> = T;
 
-type _GuildModelIsMongooseModel = Expect<
+export type _GuildModelIsMongooseModel = Expect<
   Mod["GuildModel"] extends Model<infer _Doc> ? true : false
 >;
 type IsAny<T> = 0 extends (1 & T) ? true : false;
 type ModelDoc<M> = M extends Model<infer D> ? D : never;
-type _GuildDocNotAny = Expect<IsAny<ModelDoc<Mod["GuildModel"]>> extends false ? true : false>;
-type _OutboxDocNotAny = Expect<IsAny<ModelDoc<Mod["NotificationOutboxModel"]>> extends false ? true : false>;
-type _CacheSizeIsNumberFn = Expect<
+export type _GuildDocNotAny = Expect<IsAny<ModelDoc<Mod["GuildModel"]>> extends false ? true : false>;
+export type _OutboxDocNotAny = Expect<IsAny<ModelDoc<Mod["NotificationOutboxModel"]>> extends false ? true : false>;
+export type _CacheSizeIsNumberFn = Expect<
   Mod["getGuildCacheSize"] extends () => number ? (number extends ReturnType<Mod["getGuildCacheSize"]> ? true : false) : false
 >;
-type _OutboxPausedIsBoolPromiseFn = Expect<
+export type _OutboxPausedIsBoolPromiseFn = Expect<
   Mod["getOutboxPaused"] extends () => Promise<boolean> ? true : false
 >;
-type _AdminAlertIsTyped = Expect<
+export type _AdminAlertIsTyped = Expect<
   Mod["adminAlert"] extends (kind: string, title: string, body: unknown) => Promise<void> ? true : false
 >;
-type _ActiveLocksIsMap = Expect<
+export type _ActiveLocksIsMap = Expect<
   Mod["activeLocks"] extends Map<string, unknown> ? true : false
 >;
 

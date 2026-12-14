@@ -24,16 +24,7 @@ export interface DbIndexReport {
   pass: boolean;
 }
 
-interface IndexSchema {
-  indexes(): Array<[Record<string, number | string>, Record<string, unknown> | undefined]>;
-  pathType(path: string): string;
-}
 
-interface IndexModel {
-  collection: { collectionName: string };
-  schema: IndexSchema;
-  syncIndexes(): Promise<unknown>;
-}
 
 export function collectDeclaredIndexes(mongoose: typeof Mongoose, attachMongoModels: { buildFrom: (context: MongoModelsContext) => Record<string, unknown> }): DeclaredIndex[] {
   try {

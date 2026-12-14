@@ -4,16 +4,6 @@ import type { NormalizedUpdate, PatchUpdate } from "../sourceTypes.js";
 import { selectLatestSteamPatchNoteIndex } from "../../native/fuzzy.js";
 import { decodeSteamNewsResponse } from "../responseDecoders.js";
 
-interface SteamNewsItem {
-  gid?: unknown;
-  title?: string;
-  url?: string;
-  contents?: string;
-  tags?: unknown;
-  feed_type?: number;
-  feedname?: string;
-  date?: unknown;
-}
 
 interface SteamUpdatesDeps {
   conditionalGet: <T>(url: string, parse: (data: unknown) => T | Promise<T>, options?: HttpRequestOptions) => Promise<T>;

@@ -9,7 +9,6 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../types.js";
-import type { GameConfig } from "../../config/configTypes.js";
 import type { SuggestedCommandEntry } from "../admin-records/adminRecordsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { paginateTextLines } from "../command-presentation/textPagination.js";
@@ -21,7 +20,7 @@ import { validateUserText } from "../command-security/userTextPolicy.js";
 
 import { errorDetail } from "../../shared/errors.js";
 import defaultRequireGuildAdminModule from "../command-security/adminPermissionGuard.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 const defaultRequireGuildAdmin = defaultRequireGuildAdminModule as RequireGuildAdmin;
 
 type InteractionPayload = DiscordReplyPayload;
@@ -191,7 +190,4 @@ export const SUGGEST_COMMAND_HANDLER_KEYS = [
   "safeEdit"
 ] as const;
 
-type SuggestCommandKeyCheckDeps = Parameters<typeof buildSuggestCommandHandler>[0];
-type SuggestCommandMissing = MissingDependencyKeys<SuggestCommandKeyCheckDeps, (typeof SUGGEST_COMMAND_HANDLER_KEYS)[number] & string>;
-type SuggestCommandExtra = ExtraDependencyKeys<SuggestCommandKeyCheckDeps, (typeof SUGGEST_COMMAND_HANDLER_KEYS)[number] & string>;
-const suggestCommandKeysComplete: ExactDependencyKeys<SuggestCommandMissing, SuggestCommandExtra> = true;
+export type SuggestCommandKeysProof = Proven<ExactKeys<Parameters<typeof buildSuggestCommandHandler>[0], typeof SUGGEST_COMMAND_HANDLER_KEYS>>;

@@ -38,7 +38,7 @@ test("resolveCronScheduleConfig: interval nesuportat cade pe default-ul din conf
   const warns: string[] = [];
   const config: BotConfig = { checkIntervalMinutes: 15, games: [] };
   const parseEnvNumber = (name: string, def: number) => (name === "CRON_INTERVAL_MS" ? 17 * 60 * 1000 : def);
-  const cfg = resolveCronScheduleConfig(config, makeEnv(), parseEnvNumber, (level, _c, msg) => { if (level === "WARN") warns.push(msg); });
+  const cfg = resolveCronScheduleConfig(config, parseEnvNumber, (level, _c, msg) => { if (level === "WARN") warns.push(msg); });
   assert.equal(cfg.cronIntervalMs, 15 * 60 * 1000, "cade pe intervalul din config (15 min)");
   assert.ok(cfg.lockTtlMs >= cfg.cronIntervalMs + 60_000);
   assert.ok(cfg.heartbeatIntervalMs >= 15_000);

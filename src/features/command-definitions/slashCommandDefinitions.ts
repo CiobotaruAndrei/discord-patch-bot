@@ -7,7 +7,7 @@ import { buildGameInfoCommandDefinitions } from "./gameInfoCommandDefinitions.js
 import { buildNotificationCommandDefinitions } from "./notificationCommandDefinitions.js";
 import { buildYouTubeCommandDefinitions } from "./youtubeCommandDefinitions.js";
 import { buildModerationCommandDefinitions } from "./moderationCommandDefinitions.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
@@ -102,7 +102,4 @@ export const SLASH_DEFINITIONS_KEYS = [
   "logger"
 ] as const;
 
-type SlashDefinitionsKeyCheckDeps = Parameters<typeof createSlashCommandDefinitions>[0];
-type SlashDefinitionsMissing = MissingDependencyKeys<SlashDefinitionsKeyCheckDeps, (typeof SLASH_DEFINITIONS_KEYS)[number] & string>;
-type SlashDefinitionsExtra = ExtraDependencyKeys<SlashDefinitionsKeyCheckDeps, (typeof SLASH_DEFINITIONS_KEYS)[number] & string>;
-const slashdefinitionsKeysComplete: ExactDependencyKeys<Exclude<Extract<keyof SlashDefinitionsKeyCheckDeps, string>, (typeof SLASH_DEFINITIONS_KEYS)[number] & string>, SlashDefinitionsExtra> = true;
+export type SlashDefinitionsKeysProof = Proven<ExactKeys<Parameters<typeof createSlashCommandDefinitions>[0], typeof SLASH_DEFINITIONS_KEYS>>;

@@ -66,4 +66,3 @@ export type SubscriptionContext = SubscriptionInteractionDeps & {
   MessageFlags: { Ephemeral: number };
 };
 
-type MaybePromise<T> = T | Promise<T>;

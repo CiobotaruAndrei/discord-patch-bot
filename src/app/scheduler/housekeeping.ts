@@ -11,9 +11,6 @@ interface HousekeepingCommands {
   cleanCache(): unknown;
 }
 
-interface HousekeepingScrapers {
-  cleanEnrichedCache(): unknown;
-}
 
 interface HousekeepingController {
   start(): void;

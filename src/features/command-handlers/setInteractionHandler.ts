@@ -18,13 +18,10 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 
 import { handledCommandError } from "../command-security/commandOutcome.js";
 import { errorDetail, errorMessage } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { isSecuritySetSubcommand } from "../command-security/securityCommandFields.js";
 
-type MaybePromise<T> = T | Promise<T>;
-type GameConfig = { key: string; name: string } & Record<string, unknown>;
 type DiscordInteraction = ChatInputInteraction<SubcommandGroupOption & SubcommandOption & StringOption & IntegerOption> & AlwaysReplies;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type GuildModelLike = {
   updateOne(filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions): Promise<{ matchedCount?: number; modifiedCount?: number }>;
@@ -165,7 +162,4 @@ export const SET_HANDLER_KEYS = [
   "safeEdit"
 ] as const;
 
-type SetKeyCheckDeps = Parameters<typeof buildSetCommandHandler>[0];
-type SetMissing = MissingDependencyKeys<SetKeyCheckDeps, (typeof SET_HANDLER_KEYS)[number] & string>;
-type SetExtra = ExtraDependencyKeys<SetKeyCheckDeps, (typeof SET_HANDLER_KEYS)[number] & string>;
-const setKeysComplete: ExactDependencyKeys<SetMissing, SetExtra> = true;
+export type SetKeysProof = Proven<ExactKeys<Parameters<typeof buildSetCommandHandler>[0], typeof SET_HANDLER_KEYS>>;

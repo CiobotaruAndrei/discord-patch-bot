@@ -15,8 +15,7 @@ export function hasObfuscatedPdfActionName(text: string): boolean {
 
 
 import { inflateSync } from "node:zlib";
-import { enforceBudget, inspected, uncertain } from "./archiveInspectionBudget.js";
-import type { InspectionBudget, PassiveArchiveFinding } from "./archiveInspectionBudget.js";
+import type { InspectionBudget } from "./archiveInspectionBudget.js";
 
 const PDF_MAX_STREAMS = 64;
 const PDF_DICT_LOOKBEHIND = 4096;

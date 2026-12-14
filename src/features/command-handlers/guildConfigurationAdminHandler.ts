@@ -9,7 +9,6 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import type { CurrencyCode, DiscordReplyPayload } from "../../types.js";
-import type { GameConfig } from "../../config/configTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { buildResetConfiguration } from "../guild-config/guildConfigDefaults.js";
 import { setAdminAlertChannel } from "../guild-config/guildConfigRepository.js";
@@ -23,7 +22,7 @@ import { createOperationJournalRuntime, journalResourceVersion, OPERATION_PAYLOA
 
 import { handledCommandError } from "../command-security/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type InteractionPayload = DiscordReplyPayload;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -185,7 +184,4 @@ export const CONFIGURATION_ADMIN_HANDLER_KEYS = [
   "transactionRunner"
 ] as const;
 
-type ConfigurationAdminKeyCheckDeps = Parameters<typeof buildGuildConfigurationAdminCommandHandler>[0];
-type ConfigurationAdminMissing = MissingDependencyKeys<ConfigurationAdminKeyCheckDeps, (typeof CONFIGURATION_ADMIN_HANDLER_KEYS)[number] & string>;
-type ConfigurationAdminExtra = ExtraDependencyKeys<ConfigurationAdminKeyCheckDeps, (typeof CONFIGURATION_ADMIN_HANDLER_KEYS)[number] & string>;
-const configurationAdminKeysComplete: ExactDependencyKeys<ConfigurationAdminMissing, ConfigurationAdminExtra> = true;
+export type ConfigurationAdminKeysProof = Proven<ExactKeys<Parameters<typeof buildGuildConfigurationAdminCommandHandler>[0], typeof CONFIGURATION_ADMIN_HANDLER_KEYS>>;

@@ -9,7 +9,6 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../types.js";
-import type { GameConfig } from "../../config/configTypes.js";
 import type { WatchlistGameSuggestionEntry } from "../admin-records/adminRecordsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
@@ -21,7 +20,7 @@ import { escapeInlineText, NO_MENTIONS } from "../../shared/discordText.js";
 
 import { errorDetail } from "../../shared/errors.js";
 import defaultRequireGuildAdminModule from "../command-security/adminPermissionGuard.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 const defaultRequireGuildAdmin = defaultRequireGuildAdminModule as RequireGuildAdmin;
 
 type InteractionPayload = DiscordReplyPayload;
@@ -176,7 +175,4 @@ export const WATCHLIST_SUGGESTION_HANDLER_KEYS = [
   "safeEdit"
 ] as const;
 
-type WatchlistSuggestionKeyCheckDeps = Parameters<typeof buildWatchlistGameSuggestionCommandHandler>[0];
-type WatchlistSuggestionMissing = MissingDependencyKeys<WatchlistSuggestionKeyCheckDeps, (typeof WATCHLIST_SUGGESTION_HANDLER_KEYS)[number] & string>;
-type WatchlistSuggestionExtra = ExtraDependencyKeys<WatchlistSuggestionKeyCheckDeps, (typeof WATCHLIST_SUGGESTION_HANDLER_KEYS)[number] & string>;
-const watchlistSuggestionKeysComplete: ExactDependencyKeys<WatchlistSuggestionMissing, WatchlistSuggestionExtra> = true;
+export type WatchlistSuggestionKeysProof = Proven<ExactKeys<Parameters<typeof buildWatchlistGameSuggestionCommandHandler>[0], typeof WATCHLIST_SUGGESTION_HANDLER_KEYS>>;

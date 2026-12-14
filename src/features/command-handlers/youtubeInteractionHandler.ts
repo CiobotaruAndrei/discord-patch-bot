@@ -1,7 +1,7 @@
 "use strict";
 
 import { matchesCommand } from "../command-registry/commandMatch.js";
-import type { CommandGame, CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-registry/commandHandler.js";
 import type { DiscordInteraction, YouTubeInteractionDeps } from "./youtube/youtubeCommandTypes.js";
 import { createYouTubeSubscriptionCommands } from "./youtube/youtubeSubscriptionCommands.js";
 import { createYouTubeNotifyCommands } from "./youtube/youtubeNotifyCommands.js";
@@ -11,7 +11,7 @@ import { countYoutubeErrors } from "../youtube/youtubeErrorsRepository.js";
 
 import { handledCommandError } from "../command-security/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type YouTubeContext = YouTubeInteractionDeps & {
   env?: { NOTIFICATION_OUTBOX_ENABLED?: boolean };
@@ -113,7 +113,4 @@ export const YOUTUBE_HANDLER_KEYS = [
   "seedSeenVideos"
 ] as const;
 
-type YoutubeKeyCheckDeps = Parameters<typeof buildYouTubeCommandHandler>[0];
-type YoutubeMissing = MissingDependencyKeys<YoutubeKeyCheckDeps, (typeof YOUTUBE_HANDLER_KEYS)[number] & string>;
-type YoutubeExtra = ExtraDependencyKeys<YoutubeKeyCheckDeps, (typeof YOUTUBE_HANDLER_KEYS)[number] & string>;
-const youtubeKeysComplete: ExactDependencyKeys<YoutubeMissing, YoutubeExtra> = true;
+export type YoutubeKeysProof = Proven<ExactKeys<Parameters<typeof buildYouTubeCommandHandler>[0], typeof YOUTUBE_HANDLER_KEYS>>;

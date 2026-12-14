@@ -38,15 +38,6 @@ interface UpdatesDepsShape {
   SchemaDriftError?: new (message: string, source?: string) => Error;
 }
 
-interface UpdatesApiShape {
-  absoluteUrl: (base: string | undefined, rel: string | undefined) => string;
-  sourceConcurrencyGroup: (game: GameShape) => string;
-  isLikelyPatchNote: (item: Record<string, unknown>) => boolean;
-  fetchMinecraftUpdate: () => Promise<NormalizedUpdateShape>;
-  fetchFortniteUpdate: () => Promise<NormalizedUpdateShape>;
-  getLatestForAllGames: (games: GameShape[], shouldAbort?: () => boolean) => Promise<FetchResultShape[]>;
-  [key: string]: unknown;
-}
 
 
 function makeDeps(overrides: Partial<UpdatesDepsShape> = {}): { deps: UpdatesDeps; runCalls: Array<{ count: number; concurrency: number }>; conditionalUrls: string[] } {
@@ -124,7 +115,7 @@ test("createUpdates.fetchGameUpdate tip 'rss' citeste feed-ul si foloseste guid 
 
 test("createUpdates.fetchGameUpdate tip 'rss' fara guid cade pe stableUpdateId", async () => {
   const { deps } = makeDeps({
-    conditionalGet: async <T>(url: string, parse: (raw: unknown) => T | Promise<T>) => parse("<rss/>"),
+    conditionalGet: async <T>(_url: string, parse: (raw: unknown) => T | Promise<T>) => parse("<rss/>"),
     rssParser: { parseString: async () => ({ items: [{ title: "Hotfix", link: "https://ex/h" }] }) }
   });
   const api = attachUpdates.createUpdates(deps);
@@ -135,7 +126,7 @@ test("createUpdates.fetchGameUpdate tip 'rss' fara guid cade pe stableUpdateId",
 
 test("createUpdates.fetchGameUpdate tip 'rss' arunca pe feed gol sau lipsa url", async () => {
   const { deps } = makeDeps({
-    conditionalGet: async <T>(url: string, parse: (raw: unknown) => T | Promise<T>) => parse("<rss/>"),
+    conditionalGet: async <T>(_url: string, parse: (raw: unknown) => T | Promise<T>) => parse("<rss/>"),
     rssParser: { parseString: async () => ({ items: [] }) }
   });
   const api = attachUpdates.createUpdates(deps);
@@ -160,7 +151,7 @@ test("createUpdates.applyFallbackSource suprascrie sursa pastrand identitatea jo
 test("createUpdates.fetchGameUpdate cade pe fallback cand sursa principala esueaza", async () => {
   let call = 0;
   const { deps } = makeDeps({
-    conditionalGet: async <T>(url: string, parse: (raw: unknown) => T | Promise<T>) => parse("<rss/>"),
+    conditionalGet: async <T>(_url: string, parse: (raw: unknown) => T | Promise<T>) => parse("<rss/>"),
     rssParser: { parseString: async () => { call++; return call === 1 ? { items: [] } : { items: [{ title: "Fallback Patch", link: "https://fb", guid: "fb-1" }] }; } }
   });
   const api = attachUpdates.createUpdates(deps);
@@ -173,7 +164,7 @@ test("createUpdates.fetchGameUpdate cade pe fallback cand sursa principala esuea
 test("createUpdates.fetchGameUpdate nu apeleaza fallback cand principala reuseste", async () => {
   let call = 0;
   const { deps } = makeDeps({
-    conditionalGet: async <T>(url: string, parse: (raw: unknown) => T | Promise<T>) => parse("<rss/>"),
+    conditionalGet: async <T>(_url: string, parse: (raw: unknown) => T | Promise<T>) => parse("<rss/>"),
     rssParser: { parseString: async () => { call++; return { items: [{ title: "Primary", link: "https://p", guid: "p-1" }] }; } }
   });
   const api = attachUpdates.createUpdates(deps);
@@ -185,7 +176,7 @@ test("createUpdates.fetchGameUpdate nu apeleaza fallback cand principala reusest
 
 test("createUpdates.fetchGameUpdate arunca eroarea sursei principale daca toate fallback-urile esueaza", async () => {
   const { deps } = makeDeps({
-    conditionalGet: async <T>(url: string, parse: (raw: unknown) => T | Promise<T>) => parse("<rss/>"),
+    conditionalGet: async <T>(_url: string, parse: (raw: unknown) => T | Promise<T>) => parse("<rss/>"),
     rssParser: { parseString: async () => ({ items: [] }) }
   });
   const api = attachUpdates.createUpdates(deps);
