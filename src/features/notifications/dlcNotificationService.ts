@@ -61,9 +61,9 @@ export interface DlcNotificationServiceDeps {
 }
 
 export interface DlcNotificationService {
-  processGuildDlcs(client: NotificationDiscordClient, guild: DlcGuildDoc, games: GameConfig[], dlcsByGame: Map<string, GameDlc[]>): Promise<void>;
-  checkForDlcs(client: NotificationDiscordClient, games: GameConfig[], shouldAbort?: (() => boolean) | null): Promise<void>;
-  seedBaselineDlc(guildId: string, games: GameConfig[]): Promise<void>;
+  processGuildDlcs(client: NotificationDiscordClient, guild: DlcGuildDoc, games: readonly GameConfig[], dlcsByGame: Map<string, GameDlc[]>): Promise<void>;
+  checkForDlcs(client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort?: (() => boolean) | null): Promise<void>;
+  seedBaselineDlc(guildId: string, games: readonly GameConfig[]): Promise<void>;
 }
 
 export function createDlcNotificationService(deps: DlcNotificationServiceDeps): DlcNotificationService {
@@ -82,7 +82,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     sendDelayMs: DISCORD_SEND_DELAY_MS
   };
 
-  async function fetchAllGameDlcs(games: GameConfig[], options?: { shouldAbort?: (() => boolean) | null; requireAll?: boolean }): Promise<Map<string, GameDlc[]>> {
+  async function fetchAllGameDlcs(games: readonly GameConfig[], options?: { shouldAbort?: (() => boolean) | null; requireAll?: boolean }): Promise<Map<string, GameDlc[]>> {
     const dlcsByGame = new Map<string, GameDlc[]>();
     const fetchable = games.filter(game => Boolean(game && game.key && game.appId != null && String(game.appId).trim()));
     if (!fetchable.length) return dlcsByGame;
@@ -109,7 +109,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     return dlcsByGame;
   }
 
-  async function processGuildDlcs(client: NotificationDiscordClient, guild: DlcGuildDoc, games: GameConfig[], dlcsByGame: Map<string, GameDlc[]>): Promise<void> {
+  async function processGuildDlcs(client: NotificationDiscordClient, guild: DlcGuildDoc, games: readonly GameConfig[], dlcsByGame: Map<string, GameDlc[]>): Promise<void> {
     const guildId = String(guild._id);
     const resolved = await resolveOutboundChannel({
       client,
@@ -147,7 +147,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     });
   }
 
-  async function checkForDlcs(client: NotificationDiscordClient, games: GameConfig[], shouldAbort: (() => boolean) | null = null): Promise<void> {
+  async function checkForDlcs(client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort: (() => boolean) | null = null): Promise<void> {
     if (shouldAbort?.()) return;
     const guilds = await GuildModel.find({
       dlcSubscribed: true,
@@ -167,7 +167,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     });
   }
 
-  async function seedBaselineDlc(guildId: string, games: GameConfig[]): Promise<void> {
+  async function seedBaselineDlc(guildId: string, games: readonly GameConfig[]): Promise<void> {
     const dlcsByGame = await fetchAllGameDlcs(games, { requireAll: true });
     const entries = collectBaselineDlcEntries(games, dlcsByGame);
     if (entries.length) await seedSeenDlcs(guildId, entries);

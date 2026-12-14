@@ -30,7 +30,7 @@ function formatAdminAlertChannel(id: string | null | undefined): string {
   return id ? `<#${id}>` : "oprit";
 }
 
-function formatGames(settings: GuildSettings | null, games: GameConfig[]): string {
+function formatGames(settings: GuildSettings | null, games: readonly GameConfig[]): string {
   const enabled = Array.isArray(settings?.enabledGames) ? settings.enabledGames : [];
   if (!enabled.length) return "toate jocurile configurate";
   const byKey = new Map(games.map(game => [String(game.key).toLowerCase(), game]));
@@ -46,7 +46,7 @@ function formatStores(settings: GuildSettings | null): string {
   return stores.length ? stores.join(", ") : "toate magazinele";
 }
 
-export function buildConfigEmbed(settings: GuildSettings | null, games: GameConfig[], defaultCurrency: CurrencyCode): ConfigEmbed {
+export function buildConfigEmbed(settings: GuildSettings | null, games: readonly GameConfig[], defaultCurrency: CurrencyCode): ConfigEmbed {
   const mode: NotificationMode = settings?.notificationMode === "compact" ? "compact" : "detailed";
   const minDiscount = Number.isFinite(settings?.minDiscountPercent) ? Number(settings?.minDiscountPercent) : 70;
   const maxPrice = Number.isFinite(settings?.maxAbsolutePrice) ? Number(settings?.maxAbsolutePrice) : 0;

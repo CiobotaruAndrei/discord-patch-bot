@@ -19,7 +19,7 @@ export interface DlcCandidate {
 const DEFAULT_DLC_EMBED_COLOR = 0x1b2838;
 
 export function planDlcCandidates(
-  games: DlcGameRef[],
+  games: readonly DlcGameRef[],
   dlcsByGame: Map<string, GameDlc[]>,
   limit: number
 ): DlcCandidate[] {
@@ -45,7 +45,7 @@ export function planDlcCandidates(
 }
 
 export function collectBaselineDlcEntries(
-  games: DlcGameRef[],
+  games: readonly DlcGameRef[],
   dlcsByGame: Map<string, GameDlc[]>
 ): Array<{ gameKey: string; dlcKey: string }> {
   const entries: Array<{ gameKey: string; dlcKey: string }> = [];

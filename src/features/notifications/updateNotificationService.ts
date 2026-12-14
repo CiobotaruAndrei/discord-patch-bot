@@ -66,7 +66,7 @@ export interface UpdateNotificationServiceDeps {
   rotateAfter: <T>(arr: T[], lastSeen: T | null) => T[];
   mapToObject: <V>(map: Map<string, V>) => Record<string, V>;
 
-  getLatestForAllGames: (games: GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<UpdateFetchResult[]>;
+  getLatestForAllGames: (games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<UpdateFetchResult[]>;
   validateUpdateFetchSnapshot: (item: unknown) => boolean;
   setUpdatesCache: (data: UpdateFetchResult[]) => void;
   persistFetchSnapshot?: (id: string, payload: unknown) => Promise<void>;
@@ -85,8 +85,8 @@ export interface UpdateNotificationServiceDeps {
 
 export interface UpdateNotificationService {
   processGuildUpdates: (client: NotificationDiscordClient, guild: GuildSettingsDoc, latestResults: UpdateFetchResult[]) => Promise<void>;
-  buildOptimizedGameList: <G extends { key: string }>(allGames: G[], subscribedGuilds: readonly GuildGameFilter[]) => G[];
-  checkForUpdates: (client: NotificationDiscordClient, games: GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<void>;
+  buildOptimizedGameList: <G extends { key: string }>(allGames: readonly G[], subscribedGuilds: readonly GuildGameFilter[]) => readonly G[];
+  checkForUpdates: (client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<void>;
 }
 
 export function createUpdateNotificationService(deps: UpdateNotificationServiceDeps): UpdateNotificationService {
@@ -203,9 +203,9 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
   }
 
   function buildOptimizedGameList<G extends { key: string }>(
-    allGames: G[],
+    allGames: readonly G[],
     subscribedGuilds: readonly GuildGameFilter[]
-  ): G[] {
+  ): readonly G[] {
     if (!Array.isArray(subscribedGuilds) || subscribedGuilds.length === 0) return allGames;
 
     const used = new Set<string>();
@@ -219,7 +219,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
     return filtered.length > 0 ? filtered : allGames;
   }
 
-  async function checkForUpdates(client: NotificationDiscordClient, games: GameConfig[], shouldAbort: (() => boolean) | null = null): Promise<void> {
+  async function checkForUpdates(client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort: (() => boolean) | null = null): Promise<void> {
     if (shouldAbort?.()) return;
 
     const guilds = await GuildModel.find({

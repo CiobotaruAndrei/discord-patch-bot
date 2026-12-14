@@ -89,7 +89,7 @@ export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
       return [...keys.slice(idx + 1), ...keys.slice(0, idx + 1)];
     },
     mapToObject: <V>(m: Map<string, V>): Record<string, V> => Object.fromEntries(m.entries()),
-    getLatestForAllGames: async (games: GameConfig[]) => games.map(game => ({ game, latest: { id: `u-${game.key}`, title: "", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "" }, error: null })),
+    getLatestForAllGames: async (games: readonly GameConfig[]) => games.map(game => ({ game, latest: { id: `u-${game.key}`, title: "", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "" }, error: null })),
     validateUpdateFetchSnapshot: _vUpd,
     setUpdatesCache: () => undefined,
     buildUpdateEmbed: (name: string) => ({ title: name }),

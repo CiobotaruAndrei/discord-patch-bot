@@ -23,7 +23,7 @@ import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } 
 
 type MaybePromise<T> = T | Promise<T>;
 type DiscordInteraction = ChatInputInteraction<SubcommandOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
 type InteractionPayload = string | { content?: string; embeds?: SourcesStatusEmbed[]; flags?: number };
@@ -45,7 +45,7 @@ type SourcesStatusContext = SourcesStatusDeps;
 function createSourcesStatusHandler(deps: SourcesStatusDeps) {
   const { enforceCooldown, startCommandLog, safeDefer, safeEdit, loadFetchSnapshot, loadDealsFetchSnapshots, loadSourceHealth } = deps;
 
-  async function handleSourcesStatus(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handleSourcesStatus(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     if (!(await enforceCooldown(interaction, "sources"))) return undefined;
     const endLog = startCommandLog(interaction, "sources:status");
     await safeDefer(interaction, true);

@@ -33,7 +33,7 @@ type Logger = (level: string, context: string, message: string, meta?: unknown) 
 
 type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
 
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type SnoozeInteractionDeps = {
   GuildModel: {

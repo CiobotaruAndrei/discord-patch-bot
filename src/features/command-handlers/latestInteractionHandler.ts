@@ -23,7 +23,7 @@ import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } 
 
 type MaybePromise<T> = T | Promise<T>;
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> & AlwaysReplies;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type LatestContextDeps = LatestUpdatesHandlerDeps
   & LatestDealsHandlerDeps
@@ -38,7 +38,7 @@ function createLatestInteractionHandler(deps: LatestContextDeps) {
   const latestSingle = createLatestSingleHandler(deps);
   const priceSearch = createPriceSearchHandler(deps);
 
-  async function handleLatestInteraction(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handleLatestInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const sub = interaction.options.getSubcommand();
     if (sub === "updates") return latestUpdates.handleLatestUpdates(interaction, games);
     if (sub === "reduceri") return latestDeals.handleLatestDeals(interaction);

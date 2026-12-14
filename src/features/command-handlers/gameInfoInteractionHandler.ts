@@ -156,7 +156,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
     return safeEdit(interaction, { embeds: [buildPlatformsEmbed(query, appId, details, findExternalStores(deals, query, details.name || query, appId))] });
   }
 
-  async function handleTopActiveCommand(interaction: DiscordInteraction, games: GameConfig[]): Promise<object | void | null> {
+  async function handleTopActiveCommand(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<object | void | null> {
     const limit = clampResultLimit(interaction.options.getInteger("numar", false));
     const selectedGames = selectTopActiveGames(games);
     if (!selectedGames.length) {
@@ -174,7 +174,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
     return safeEdit(interaction, { embeds: [buildTopActiveGamesEmbed(playerCounts, limit, notChecked)] });
   }
 
-  async function handleGameInfo(interaction: DiscordInteraction, games: GameConfig[] = []): Promise<object | void | null> {
+  async function handleGameInfo(interaction: DiscordInteraction, games: readonly GameConfig[] = []): Promise<object | void | null> {
     const command = interaction.commandName || "";
     if (!(await enforceCooldown(interaction, command))) return undefined;
     const endLog = startCommandLog(interaction, command);

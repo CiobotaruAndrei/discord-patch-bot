@@ -28,7 +28,7 @@ type AdminAlert = (kind: string, title: string, body: string, guildId?: string) 
 
 interface CommandsLike {
   registerSlashCommands(token: string, clientId: string): Promise<unknown>;
-  handleInteraction(interaction: LifecycleDiscordInteraction, games: GameConfig[]): Promise<unknown> | unknown;
+  handleInteraction(interaction: LifecycleDiscordInteraction, games: readonly GameConfig[]): Promise<unknown> | unknown;
   canSendEmbeds(channel: LifecycleDiscordChannel, botId: string): boolean;
 }
 
@@ -48,7 +48,7 @@ interface RegisterDiscordEventsDeps {
   env: RuntimeEnv;
   adminAlert: AdminAlert;
   requestContext: RequestContextLike;
-  games: GameConfig[];
+  games: readonly GameConfig[];
   crypto: CryptoLike;
   errorMessage: ErrorFormatter;
   errorDetail: ErrorFormatter;

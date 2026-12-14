@@ -105,7 +105,7 @@ function makeUpdateDeps(counters: Counters, guilds: Array<GuildSettings & Record
       return [...arr.slice(idx + 1), ...arr.slice(0, idx + 1)];
     },
     mapToObject: <V>(m: Map<string, V>): Record<string, V> => Object.fromEntries(m.entries()),
-    getLatestForAllGames: async (games: GameConfig[]) => {
+    getLatestForAllGames: async (games: readonly GameConfig[]) => {
       counters.fetches += games.length;
       return games.map(game => ({ game, latest: { id: `u-${game.key}`, title: "patch", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "" }, error: null }));
     },

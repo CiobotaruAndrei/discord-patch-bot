@@ -4,13 +4,13 @@ import type { NotificationDiscordClient } from "../../features/notifications/out
 type ShouldAbort = () => boolean;
 
 export interface CronCommandsForJobs {
-  checkForUpdates(client: unknown, games: GameConfig[], shouldAbort: ShouldAbort): Promise<void>;
+  checkForUpdates(client: unknown, games: readonly GameConfig[], shouldAbort: ShouldAbort): Promise<void>;
   checkForDiscounts(client: unknown, shouldAbort: ShouldAbort): Promise<void>;
-  checkForDlcs?(client: unknown, games: GameConfig[], shouldAbort: ShouldAbort): Promise<void>;
+  checkForDlcs?(client: unknown, games: readonly GameConfig[], shouldAbort: ShouldAbort): Promise<void>;
   checkForFutureReleases?(client: unknown, shouldAbort: ShouldAbort): Promise<void>;
   checkForYouTube(client: unknown, shouldAbort: ShouldAbort): Promise<void>;
-  refreshPlayerCountSnapshots?(games: GameConfig[], shouldAbort: ShouldAbort, client?: NotificationDiscordClient): Promise<unknown>;
-  refreshReviewTrendSnapshots?(games: GameConfig[], shouldAbort: ShouldAbort): Promise<unknown>;
+  refreshPlayerCountSnapshots?(games: readonly GameConfig[], shouldAbort: ShouldAbort, client?: NotificationDiscordClient): Promise<unknown>;
+  refreshReviewTrendSnapshots?(games: readonly GameConfig[], shouldAbort: ShouldAbort): Promise<unknown>;
 }
 
 interface CronNotificationClient {
@@ -31,7 +31,7 @@ export interface CronJobFailure {
 export function buildCronCycleJobs(
   commands: CronCommandsForJobs,
   client: CronNotificationClient,
-  games: GameConfig[],
+  games: readonly GameConfig[],
   shedDiscounts: boolean,
   shouldAbort: ShouldAbort
 ): CronJob[] {

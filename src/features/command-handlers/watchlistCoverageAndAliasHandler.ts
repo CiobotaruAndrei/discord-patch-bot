@@ -25,7 +25,7 @@ interface CoverageAliasDeps {
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<InteractionMessage | null>;
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;
-  findGameAndSuggestion(query: string, games: GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
+  findGameAndSuggestion(query: string, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
   GuildModel: GameAliasGuildModelLike;
   handlePagination<TItem, TEmbed>(message: InteractionMessage, userId: string, prefix: string, items: TItem[], pageSize: number, render: (page: number, totalPages: number) => TEmbed[]): Promise<void>;
   MessageFlags: { Ephemeral: number };
@@ -48,7 +48,7 @@ function capabilityLine(game: GameConfig): string {
 }
 
 function createCoverageAliasHandler(deps: CoverageAliasDeps) {
-  async function coverage(interaction: DiscordInteraction, games: GameConfig[], settings: GuildSettings | null): Promise<unknown> {
+  async function coverage(interaction: DiscordInteraction, games: readonly GameConfig[], settings: GuildSettings | null): Promise<unknown> {
     const enabled = Array.isArray(settings?.enabledGames) && settings.enabledGames.length ? settings.enabledGames : games.map(game => game.key);
     const byKey = new Map(games.map(game => [game.key, game]));
     const rows = enabled.map(key => byKey.get(key) || ({ key, name: `${key} (joc necunoscut)` } as GameConfig));
@@ -63,7 +63,7 @@ function createCoverageAliasHandler(deps: CoverageAliasDeps) {
     return message;
   }
 
-  async function aliasCommand(interaction: DiscordInteraction, games: GameConfig[], settings: GuildSettings | null): Promise<unknown> {
+  async function aliasCommand(interaction: DiscordInteraction, games: readonly GameConfig[], settings: GuildSettings | null): Promise<unknown> {
     const query = String(interaction.options.getString("joc", true) || "").trim();
     const { game, suggestion } = deps.findGameAndSuggestion(query, games);
     if (!game) return deps.safeEdit(interaction, suggestion ? `Nu am gasit jocul. Te refereai la **${suggestion.name}**?` : "Nu am gasit jocul.");
@@ -104,7 +104,7 @@ function createCoverageAliasHandler(deps: CoverageAliasDeps) {
     return deps.safeEdit(interaction, `OK: aliasul \`${alias}\` a fost sters pentru **${game.name}**.`);
   }
 
-  async function handle(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handle(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
     await deps.safeDefer(interaction, true);
@@ -128,7 +128,7 @@ function buildCoverageAliasHandler(target: CoverageAliasDeps) {
     canHandle: (interaction): interaction is DiscordInteraction => isCoverageOrAlias(interaction),
     handle: async (interaction, games) => {
       try {
-        return await suite.handle(interaction, games as GameConfig[]);
+        return await suite.handle(interaction, games);
       } catch (error: unknown) {
         target.logger("ERROR", "COVERAGE_ALIAS", "Eroare la coverage sau alias", errorDetail(error));
         const payload = { content: "Eroare: operatia nu a putut fi finalizata.", flags: target.MessageFlags.Ephemeral };

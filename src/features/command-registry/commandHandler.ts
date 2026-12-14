@@ -18,7 +18,7 @@ export interface RoutedDiscordInteraction {
 
 export interface CommandHandler<I = unknown> {
   canHandle(interaction: unknown): interaction is I;
-  handle(interaction: I, games: CommandGame[]): MaybePromise<unknown>;
+  handle(interaction: I, games: readonly CommandGame[]): MaybePromise<unknown>;
 }
 
 export {};

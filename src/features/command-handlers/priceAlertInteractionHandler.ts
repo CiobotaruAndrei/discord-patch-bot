@@ -75,7 +75,7 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
     formatUserError, SUPPORTED_CURRENCIES
   } = deps;
 
-  async function handleAdd(interaction: DiscordInteraction, games: GameConfig[], guildId: string): Promise<unknown> {
+  async function handleAdd(interaction: DiscordInteraction, games: readonly GameConfig[], guildId: string): Promise<unknown> {
     const gameKey = interaction.options.getString("joc", true);
     const threshold = interaction.options.getNumber("price", true);
     const currency = interaction.options.getString("currency", true);
@@ -106,7 +106,7 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
     return safeEdit(interaction, `OK: alerta pentru **${game.name}** setata la **${threshold} ${currency}**. ${activation}`);
   }
 
-  async function handleRemove(interaction: DiscordInteraction, games: GameConfig[], guildId: string): Promise<unknown> {
+  async function handleRemove(interaction: DiscordInteraction, games: readonly GameConfig[], guildId: string): Promise<unknown> {
     const gameKey = interaction.options.getString("joc", true) || "";
     const game = findGameByKey(games, gameKey);
     const removedCount = await removePriceAlertsForGame(GuildModel, guildId, gameKey);
@@ -130,7 +130,7 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
     return sendPaginatedEdit(interaction, payload => safeEdit(interaction, payload), lines, { ephemeral: true });
   }
 
-  async function handlePriceAlertInteraction(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handlePriceAlertInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
     await safeDefer(interaction, true);

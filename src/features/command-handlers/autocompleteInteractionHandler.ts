@@ -38,7 +38,7 @@ type DiscordInteraction = {
   isChatInputCommand?: () => boolean;
   options: FocusedOptionReader<FocusedOption> & OptionalSubcommandOption & SubcommandGroupOption & StringOption;
 } & AutocompleteResponder<AutocompleteChoice>;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type AutocompleteDeclaredKeysDeps = {
   logger: Logger;
@@ -80,7 +80,7 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
     return (commandName === "start" || commandName === "stop") && subcommand === "player-count" && group === null;
   }
 
-  async function handleAutocomplete(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handleAutocomplete(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     try {
       const focused = interaction.options.getFocused(true);
       if (!focused) {

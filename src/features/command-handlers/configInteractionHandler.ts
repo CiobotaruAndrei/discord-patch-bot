@@ -18,7 +18,7 @@ import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } 
 
 type MaybePromise<T> = T | Promise<T>;
 type DiscordInteraction = BaseChatInputInteraction<PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
 type InteractionPayload = string | { content?: string; embeds?: ConfigEmbed[]; flags?: number };
@@ -39,7 +39,7 @@ type ConfigContext = ConfigHandlerDeps;
 function createConfigInteractionHandler(deps: ConfigHandlerDeps) {
   const { enforceCooldown, startCommandLog, safeDefer, safeEdit, getGuildSettings, DEFAULT_CURRENCY, MessageFlags } = deps;
 
-  async function handleConfigInteraction(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handleConfigInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const guildId = interaction.guild?.id;
     if (!guildId) {
       return interaction.reply({ content: "Eroare: comanda /config merge doar pe un server.", flags: MessageFlags.Ephemeral });

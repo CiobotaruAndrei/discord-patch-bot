@@ -134,7 +134,7 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
   }
 
   async function refreshPlayerCountSnapshots(
-    games: GameConfig[],
+    games: readonly GameConfig[],
     shouldAbort: (() => boolean) | null = null,
     client?: NotificationDiscordClient | null
   ): Promise<PlayerCountRefreshResult> {

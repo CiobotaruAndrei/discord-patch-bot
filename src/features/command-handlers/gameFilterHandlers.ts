@@ -47,7 +47,7 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
 
   async function handleGameFilterOperation(
     interaction: DiscordInteraction,
-    games: GameConfig[],
+    games: readonly GameConfig[],
     sub: string,
     guildId: string,
     surface: GameFilterSurface
@@ -104,11 +104,11 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
     return safeEdit(interaction, `Eroare: Subcomanda \`${label} ${sub}\` nu este recunoscuta.`);
   }
 
-  async function handleSetGames(interaction: DiscordInteraction, games: GameConfig[], sub: string, guildId: string) {
+  async function handleSetGames(interaction: DiscordInteraction, games: readonly GameConfig[], sub: string, guildId: string) {
     return handleGameFilterOperation(interaction, games, sub, guildId, "set-games");
   }
 
-  async function handleSetGamesInteraction(interaction: DiscordInteraction, games: GameConfig[]) {
+  async function handleSetGamesInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]) {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
     const group = interaction.options.getSubcommandGroup?.(false);
@@ -117,7 +117,7 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
     return handleSetGames(interaction, games, sub, guildId);
   }
 
-  async function handleWatchlistInteraction(interaction: DiscordInteraction, games: GameConfig[]) {
+  async function handleWatchlistInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]) {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
     const cmd = interaction.commandName;

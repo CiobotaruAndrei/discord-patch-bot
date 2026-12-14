@@ -10,7 +10,7 @@ import path from "path";
 export interface NativeGameCandidate {
   key: string;
   name: string;
-  aliases?: string[];
+  aliases?: readonly string[];
 }
 
 export interface NativeAutocompleteChoice {

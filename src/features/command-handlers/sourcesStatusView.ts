@@ -92,7 +92,7 @@ function renderHealthLines(summary: SourceHealthSummary): string {
 }
 
 export function buildSourcesStatusEmbed(
-  games: GameConfig[],
+  games: readonly GameConfig[],
   updatesSnapshot: LoadedFetchSnapshot | null,
   dealSnapshots: LoadedDealsFetchSnapshot[],
   healthSummary: SourceHealthSummary | null = null,

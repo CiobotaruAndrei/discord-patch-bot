@@ -118,7 +118,7 @@ export function scoreListingCandidate(href: unknown, text: unknown, keywords: un
 }
 
 export function buildAutocompleteChoices(
-  games: GameConfig[],
+  games: readonly GameConfig[],
   input: string,
   useNameAsValue: boolean,
   minRelevantScore: number,
@@ -153,7 +153,7 @@ export function extractDateScore(url: unknown): number {
   return extractDateScoreFallback(url);
 }
 
-export function rankListingCandidates<T extends RankableListingCandidate>(candidates: T[], keywords: string[]): T[] {
+export function rankListingCandidates<T extends RankableListingCandidate>(candidates: T[], keywords: readonly string[]): T[] {
   if (!Array.isArray(candidates) || candidates.length === 0) return Array.isArray(candidates) ? candidates : [];
   const native: NativeFuzzyModule | null = loadNativeFuzzy();
   if (native) {
@@ -179,7 +179,7 @@ export function rankListingCandidates<T extends RankableListingCandidate>(candid
 
 export function extractAndRankListingCandidates(
   anchors: ListingAnchorInput[],
-  keywords: string[],
+  keywords: readonly string[],
   maxResults: number
 ): RankedListingResult[] {
   if (!Array.isArray(anchors) || anchors.length === 0) return [];
@@ -274,7 +274,7 @@ export function dealHash(deal: DealInfo): string {
   return fn ? fn(store, steamAppId, id, title, salePrice, normalPrice, savings) : dealHashFallback(deal);
 }
 
-export function findGameKeys(text: unknown, games: GameConfig[], maxInput: number): FuzzyMatchKeys {
+export function findGameKeys(text: unknown, games: readonly GameConfig[], maxInput: number): FuzzyMatchKeys {
   const rawText = String(text ?? "");
   return findGameKeysFallback(rawText, games, maxInput);
 }

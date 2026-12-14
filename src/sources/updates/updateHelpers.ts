@@ -63,7 +63,7 @@ function getArticleHrefRegex(game: GameConfig): RegExp | null {
   return compiled;
 }
 
-function scoreCandidate(candidate: ListingCandidate, keywords: string[]): number {
+function scoreCandidate(candidate: ListingCandidate, keywords: readonly string[]): number {
   return scoreListingCandidate(candidate.href, candidate.text, keywords);
 }
 

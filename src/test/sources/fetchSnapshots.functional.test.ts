@@ -132,7 +132,7 @@ test("UpdateService.checkForUpdates persista snapshot-ul 'updates' dupa fetch (l
       return { processed, errors };
     },
     resolveOutboundChannel: async () => ({ channel: null, abort: true }),
-    getLatestForAllGames: async (games: GameConfig[]) => games.map(game => ({ game, latest: { id: `u-${game.key}`, title: "", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "" }, error: null })),
+    getLatestForAllGames: async (games: readonly GameConfig[]) => games.map(game => ({ game, latest: { id: `u-${game.key}`, title: "", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "" }, error: null })),
     setUpdatesCache: () => undefined,
     persistFetchSnapshot: async (id: string, payload: unknown) => { persistCalls.push({ id, payload }); }
   } satisfies Partial<UpdateDeps>;

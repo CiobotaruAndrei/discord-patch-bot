@@ -29,7 +29,7 @@ export interface LatestSingleHandlerDeps {
   startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
   safeDefer: (interaction: DiscordInteraction) => Promise<unknown>;
   safeEdit: (interaction: DiscordInteraction, payload: unknown) => Promise<unknown | null>;
-  findGameAndSuggestion: (query: string, games: GameConfig[]) => { game: GameConfig | null; suggestion: GameConfig | null };
+  findGameAndSuggestion: (query: string, games: readonly GameConfig[]) => { game: GameConfig | null; suggestion: GameConfig | null };
   executeFetchWithCircuitBreaker: (game: GameConfig) => Promise<{ latest?: NormalizedUpdate | null; error?: string | null }>;
   cache: { single: SingleCache };
   cacheGetLRU: <T>(map: Map<string, CacheEntry<T>>, key: string) => T | null;
@@ -55,7 +55,7 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
     MessageFlags
   } = deps;
 
-  async function handleLatestSingle(interaction: DiscordInteraction, games: GameConfig[]) {
+  async function handleLatestSingle(interaction: DiscordInteraction, games: readonly GameConfig[]) {
     const gameText = interaction.options.getString("joc");
     if (!gameText) {
       return interaction.reply({ content: "Eroare: Trebuie sa specifici un joc.", flags: MessageFlags.Ephemeral });

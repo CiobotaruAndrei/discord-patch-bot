@@ -36,11 +36,11 @@ export interface CanarySummary {
 
 export const RELIABLE_CANARY_TYPES: ReadonlySet<string> = new Set(["steam", "minecraft", "roblox"]);
 
-export function filterCanaryGames<G extends { type?: string }>(games: G[]): G[] {
+export function filterCanaryGames<G extends { type?: string }>(games: readonly G[]): G[] {
   return (games || []).filter(game => !game.type || RELIABLE_CANARY_TYPES.has(String(game.type)));
 }
 
-export function filterFragileCanaryGames<G extends { type?: string }>(games: G[]): G[] {
+export function filterFragileCanaryGames<G extends { type?: string }>(games: readonly G[]): G[] {
   return (games || []).filter(game => game.type && !RELIABLE_CANARY_TYPES.has(String(game.type)));
 }
 

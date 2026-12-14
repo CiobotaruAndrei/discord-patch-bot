@@ -13,9 +13,9 @@ import { errorDetail } from "../../shared/errors.js";
 import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
 
 type MaybePromise<T> = T | Promise<T>;
-type GameConfig = { key: string; name: string; aliases?: string[] } & Record<string, unknown>;
+type GameConfig = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
 type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & AlwaysFollowsUp;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type SimpleCommandsDeps = {
   COMMAND_OUTPUT_MAX_CHARS: number;
@@ -33,7 +33,7 @@ function createSimpleCommandsHandler(deps: SimpleCommandsDeps) {
     return interaction.reply("Pong!");
   }
 
-  async function handleGamesInteraction(interaction: DiscordInteraction, games: GameConfig[]) {
+  async function handleGamesInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]) {
     if (!games.length) return interaction.reply("Nu sunt jocuri configurate.");
     const maxLineLength = Math.max(1, COMMAND_OUTPUT_MAX_CHARS - 40);
     const segmentLine = (line: string): string[] => {

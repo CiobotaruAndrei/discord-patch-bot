@@ -23,7 +23,7 @@ type DiscordInteraction = {
   };
   reply?: (payload: InteractionPayload) => Promise<unknown>;
 };
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type CommandSnoozeGuardDeps = {
   getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
@@ -44,7 +44,7 @@ function isSnoozeEligibleInteraction(interaction: DiscordInteraction): boolean {
 function createCommandSnoozeGuard(deps: CommandSnoozeGuardDeps) {
   async function handleSnoozedCommand(
     interaction: DiscordInteraction,
-    games: GameConfig[],
+    games: readonly GameConfig[],
     next?: NextInteractionHandler
   ): Promise<unknown> {
     if (!isSnoozeEligibleInteraction(interaction)) {

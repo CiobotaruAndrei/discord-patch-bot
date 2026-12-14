@@ -21,7 +21,7 @@ type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionG
   client?: { isReady?: () => boolean; ws?: { ping?: number } } | null;
 };
 
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
 
