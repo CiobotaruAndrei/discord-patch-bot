@@ -44,6 +44,7 @@ export interface DlcNotificationServiceDeps {
   resolveOutboundChannel: ResolveOutboundChannel;
   claimSeenDlc: (guildId: string, channelId: string, gameKey: string, dlcKey: string) => Promise<MongoWriteResult>;
   rollbackSeenDlc: (guildId: string, gameKey: string, dlcKey: string) => Promise<MongoWriteResult>;
+  loadSeenDlcKeys: (guildId: string) => Promise<string[]>;
   seedSeenDlcs: (guildId: string, entries: Array<{ gameKey: string; dlcKey: string }>) => Promise<void>;
   disableDlcForChannelError: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
   reportRollbackFailure?: ReportRollbackFailure;
@@ -69,7 +70,7 @@ export interface DlcNotificationService {
 export function createDlcNotificationService(deps: DlcNotificationServiceDeps): DlcNotificationService {
   const {
     GuildModel, logger, runConcurrent, resolveOutboundChannel,
-    claimSeenDlc, rollbackSeenDlc, seedSeenDlcs, disableDlcForChannelError, reportRollbackFailure,
+    claimSeenDlc, rollbackSeenDlc, loadSeenDlcKeys, seedSeenDlcs, disableDlcForChannelError, reportRollbackFailure,
     isPermanentDiscordError, transientErrorMessage,
     fetchGameDlcs, dlcSource, sleepIfPositive,
     DEFAULT_CURRENCY, DLC_EMBED_COLOR, MAX_DLCS_PER_CYCLE, DLC_FETCH_CONCURRENCY,
@@ -161,6 +162,12 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
 
     await runConcurrent(guilds, GUILD_PROCESS_CONCURRENCY, async (guild) => {
       if (shouldAbort?.()) return;
+      const guildId = String(guild._id);
+      if ((await loadSeenDlcKeys(guildId)).length === 0) {
+        logger("INFO", CRON_CONTEXT, `Guild-ul ${guildId} nu are linie de start pentru DLC; o salvez fara sa trimit DLC-urile existente`);
+        await seedBaselineDlc(guildId, games);
+        return;
+      }
       await processGuildDlcs(client, guild, games, dlcsByGame);
     }, {
       errorLogger: (guild, err) => logger("WARN", CRON_CONTEXT, `Eroare la procesarea guild-ului ${guild._id}`, transientErrorMessage(err))

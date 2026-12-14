@@ -37,7 +37,7 @@ export interface SeenRepositoryDeps {
   GuildModel: GuildModelLike;
   GuildSeenDiscountModel: GuildSeenDiscountModelLike;
   GuildSeenUpdateModel: GuildSeenUpdateModelLike;
-  GuildSeenDlcModel?: GuildSeenDlcModelLike;
+  GuildSeenDlcModel: GuildSeenDlcModelLike;
   withMongoRetry: WithMongoRetry;
   SEEN_PER_GAME_LIMIT: number;
   DEALS_HISTORY_LIMIT: number;
@@ -69,7 +69,7 @@ export function dlcSeenDedupKey(gameKey: string, dlcKey: string): string {
 }
 
 export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
-  const { GuildModel, GuildSeenDiscountModel, GuildSeenUpdateModel, withMongoRetry, OP_UPDATE_OPTS } = deps;
+  const { GuildModel, GuildSeenDiscountModel, GuildSeenUpdateModel, GuildSeenDlcModel, withMongoRetry, OP_UPDATE_OPTS } = deps;
 
   async function claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string): Promise<MongoWriteResult> {
     const subscribed = await withMongoRetry(() => GuildModel.exists({
@@ -207,7 +207,6 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
   }
 
   async function claimSeenDlc(guildId: string, channelId: string, gameKey: string, dlcKey: string): Promise<MongoWriteResult> {
-    if (!deps.GuildSeenDlcModel) return { matchedCount: 0 };
     const subscribed = await withMongoRetry(() => GuildModel.exists({
       _id: guildId,
       dlcSubscribed: true,
@@ -216,7 +215,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     }), { label: "claimSeenDlc:guard" });
     if (!subscribed) return { matchedCount: 0 };
 
-    const res = await withMongoRetry(() => deps.GuildSeenDlcModel!.updateOne(
+    const res = await withMongoRetry(() => GuildSeenDlcModel.updateOne(
       { guildId, gameKey, dlcKey },
       { $setOnInsert: { guildId, gameKey, dlcKey, seenAt: new Date() } },
       { upsert: true }
@@ -225,7 +224,6 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
   }
 
   async function seedSeenDlcs(guildId: string, entries: Array<{ gameKey: string; dlcKey: string }>): Promise<void> {
-    if (!deps.GuildSeenDlcModel) return;
     const seen = new Set<string>();
     const ops = entries
       .filter(entry => entry && entry.gameKey && entry.dlcKey && !seen.has(dlcSeenDedupKey(entry.gameKey, entry.dlcKey)) && seen.add(dlcSeenDedupKey(entry.gameKey, entry.dlcKey)))
@@ -237,24 +235,22 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
         }
       }));
     if (!ops.length) return;
-    await withMongoRetry(() => deps.GuildSeenDlcModel!.bulkWrite(ops, { ordered: false }), { label: "seedSeenDlcs" });
+    await withMongoRetry(() => GuildSeenDlcModel.bulkWrite(ops, { ordered: false }), { label: "seedSeenDlcs" });
   }
 
   async function loadSeenDlcKeys(guildId: string, gameKey?: string): Promise<string[]> {
-    if (!deps.GuildSeenDlcModel) return [];
     const filter: Record<string, unknown> = { guildId };
     if (typeof gameKey === "string" && gameKey.length > 0) filter.gameKey = gameKey;
     const docs = await withMongoRetry(
-      () => deps.GuildSeenDlcModel!.find(filter, { dlcKey: 1 }).lean(),
+      () => GuildSeenDlcModel.find(filter, { dlcKey: 1 }).lean(),
       { label: "loadSeenDlcKeys" }
     );
     return docs.map(doc => String(doc.dlcKey || "")).filter(Boolean);
   }
 
   async function rollbackSeenDlc(guildId: string, gameKey: string, dlcKey: string): Promise<MongoWriteResult> {
-    if (!deps.GuildSeenDlcModel) return { matchedCount: 0 };
     const res = await withMongoRetry(
-      () => deps.GuildSeenDlcModel!.deleteOne({ guildId, gameKey, dlcKey }),
+      () => GuildSeenDlcModel.deleteOne({ guildId, gameKey, dlcKey }),
       { label: "rollbackSeenDlc" }
     );
     return { matchedCount: res.deletedCount ?? 0 };

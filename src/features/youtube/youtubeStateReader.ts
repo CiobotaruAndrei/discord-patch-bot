@@ -21,12 +21,12 @@ export interface YoutubeGuildReaderModel {
 
 export interface YoutubeSliceReaderModel {
   find(filter: Record<string, unknown>): GuildLeanQuery<YoutubeSliceDocument>;
-  updateOne?(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
+  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
 }
 
 export interface YoutubeStateReaderDeps {
   guildModel: YoutubeGuildReaderModel;
-  stateModel?: YoutubeSliceReaderModel;
+  stateModel: YoutubeSliceReaderModel;
   onMissingCopy?: (guildId: string) => void;
   onRepairFailed?: (guildId: string, error: unknown) => void;
 }
@@ -61,7 +61,6 @@ export function createYoutubeStateReader(deps: YoutubeStateReaderDeps): YoutubeS
 
   async function repairCopy(guildId: string, slice: YoutubeSlice): Promise<void> {
     onMissingCopy?.(guildId);
-    if (!stateModel?.updateOne) return;
     try {
       await stateModel.updateOne({ _id: guildId }, { $set: slice }, { upsert: true });
     } catch (error: unknown) {
@@ -80,7 +79,6 @@ export function createYoutubeStateReader(deps: YoutubeStateReaderDeps): YoutubeS
 
   async function listActiveGuilds(): Promise<GuildSettings[]> {
     const legacy = await guildModel.find(ACTIVE_FILTER).lean();
-    if (!stateModel) return legacy;
 
     const slices = new Map<string, YoutubeSlice>();
     for (const document of await stateModel.find(ACTIVE_FILTER).lean()) {
