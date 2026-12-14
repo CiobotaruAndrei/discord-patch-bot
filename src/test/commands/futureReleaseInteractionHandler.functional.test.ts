@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { literalValue } from "../pipelineLiteralTestKit.js";
+
 import type { FutureReleaseGameEntry } from "../../features/admin-records/adminRecordsTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 
@@ -15,8 +17,8 @@ type MongoCall = {
 function recordFromPipeline(update: unknown): FutureReleaseGameEntry {
   const stage = (Array.isArray(update) ? update[0] : undefined) as { $set?: { futureReleaseGames?: { $let?: { in?: { $cond?: unknown[] } } } } } | undefined;
   const cond = stage?.$set?.futureReleaseGames?.$let?.in?.$cond as Array<{ $concatArrays?: unknown[] }> | undefined;
-  const appended = cond?.[1]?.$concatArrays?.[1] as FutureReleaseGameEntry[] | undefined;
-  return appended?.[0] ?? { gameName: "", addedBy: "", addedAt: new Date() };
+  const appended = cond?.[1]?.$concatArrays?.[1] as unknown[] | undefined;
+  return literalValue<FutureReleaseGameEntry>(appended?.[0]) ?? { gameName: "", addedBy: "", addedAt: new Date() };
 }
 
 function makeInteraction(subcommand: string, values: { game?: string; releaseDate?: string; preorderPrice?: string } = {}) {

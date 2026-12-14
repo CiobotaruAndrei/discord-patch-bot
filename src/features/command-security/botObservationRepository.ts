@@ -1,7 +1,7 @@
 "use strict";
 
 import type { ModerationGuildModel } from "../moderation/moderationRepository.js";
-import { updatedDocument } from "../../shared/persistenceOutcome.js";
+import { matchedDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 
 export interface BotObservationEvent {
   key: string;
@@ -51,6 +51,10 @@ async function resolveDocument(value: ReturnType<ModerationGuildModel["findOne"]
   return Promise.resolve(value);
 }
 
+function isDuplicateKey(error: unknown): boolean {
+  return Boolean(error) && typeof error === "object" && Reflect.get(error as object, "code") === 11000;
+}
+
 export async function startBotObservation(
   model: BotObservationModelLike,
   guildId: string,
@@ -73,11 +77,14 @@ export async function startBotObservation(
     { $set: Object.fromEntries(Object.entries(reset).map(([key, value]) => [`botObservations.$[entry].${key}`, value])) },
     { arrayFilters: [{ "entry.botId": input.botId }] }
   );
-  if (updatedDocument(existing)) return;
+  if (matchedDocument(existing)) return;
   await model.updateOne(
     { _id: guildId, botObservations: { $not: { $elemMatch: { botId: input.botId } } } },
-    { $push: { botObservations: { botId: input.botId, ...reset } } }
-  );
+    { $push: { botObservations: { botId: input.botId, ...reset } } },
+    { upsert: true }
+  ).catch((error: unknown) => {
+    if (!isDuplicateKey(error)) throw error;
+  });
 }
 
 function observedRecord(document: object | null, botId: string): BotObservationRecord | null {

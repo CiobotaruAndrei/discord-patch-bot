@@ -127,7 +127,7 @@ function saveRecordPipeline(
               cond: { $ne: ["$$entry.userId", record.userId] }
             }
           },
-          [record]
+          [{ $literal: record }]
         ]
       },
       [otherField]: {
@@ -262,7 +262,7 @@ export async function addWarning(model: ModerationGuildModel, guildId: string, r
       $set: {
         moderationWarnings: {
           $slice: [
-            { $concatArrays: [{ $ifNull: ["$moderationWarnings", []] }, [record]] },
+            { $concatArrays: [{ $ifNull: ["$moderationWarnings", []] }, [{ $literal: record }]] },
             -MAX_WARN_HISTORY
           ]
         },

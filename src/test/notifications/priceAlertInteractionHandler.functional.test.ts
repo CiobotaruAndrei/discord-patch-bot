@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { literalValue } from "../pipelineLiteralTestKit.js";
+
 import type { PriceAlertRule } from "../../features/notifications/notificationTypes.js";
 import { isHandledCommandError } from "../../features/command-security/commandOutcome.js";
 
@@ -17,7 +19,7 @@ function ruleFromPipeline(update: unknown): Record<string, unknown> {
   const stage = (Array.isArray(update) ? update[0] : undefined) as { $set?: { priceAlerts?: { $let?: { in?: { $cond?: unknown[] } } } } } | undefined;
   const cond = stage?.$set?.priceAlerts?.$let?.in?.$cond as Array<{ $concatArrays?: unknown[] }> | undefined;
   const appended = cond?.[1]?.$concatArrays?.[1] as unknown[] | undefined;
-  return (appended?.[0] as Record<string, unknown>) ?? {};
+  return literalValue<Record<string, unknown>>(appended?.[0]) ?? {};
 }
 
 function makeHarness(settings: Record<string, unknown> = {}) {

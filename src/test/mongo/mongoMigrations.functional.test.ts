@@ -427,14 +427,14 @@ test("Mongo migrations apply pending migrations and release the lock", async () 
   assert.equal(fixture.moderationUpdates.length, 1, "m14 muta felia de moderare in colectia dedicata");
   assert.equal(
     fixture.youtubeStateUpdates.length,
-    2,
-    "m15 copiaza felia YouTube, iar m16 o completeaza inainte sa scoata campurile vechi - moderarea nu mai apare a doua oara fiindca m14 golise deja documentul"
+    3,
+    "m15 copiaza felia YouTube, iar m16 o completeaza inainte sa scoata campurile vechi - moderarea nu mai apare a doua oara fiindca m14 golise deja documentul; m20 reia felia fiindca fixture-ul nu aplica $unset-ul lui m16"
   );
   assert.equal(fixture.guilds[0].moderationWarnBanLimit, undefined, "m14 scoate campurile de moderare de pe documentul guild");
   assert.equal(
     fixture.securityUpdates.length,
-    1,
-    "m16 completeaza si felia de securitate, care nu avusese o migrare proprie de mutare"
+    2,
+    "m16 completeaza felia de securitate, iar m20 o reia fiindca fixture-ul nu aplica $unset-ul lui m16"
   );
   const sliceUnsets = fixture.updateManyCalls.slice(5, 8);
   assert.deepEqual(

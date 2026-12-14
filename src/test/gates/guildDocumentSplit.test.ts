@@ -10,10 +10,8 @@ import { loadModule, calls, callsWithin, functionNames, importedModules, members
 
 const models = loadModule("infra", "mongo", "models.ts");
 const mongoContext = loadModule("infra", "mongo", "mongoContext.ts");
-const securityHandler = loadModule("features", "command-handlers", "securityInteractionHandler.ts");
 const moderationHandler = loadModule("features", "command-handlers", "moderationInteractionHandler.ts");
 const moderationStore = loadModule("features", "moderation", "moderationStore.ts");
-const securityStore = loadModule("features", "command-security", "securityStore.ts");
 const domainKeys = loadModule("features", "command-registry", "commandDomainKeys.ts");
 
 test("fiecare domeniu scos din documentul Guild are colectia lui, pe un nume propriu", () => {
@@ -31,7 +29,7 @@ test("modelele dedicate ajung pana la handler-e, nu se opresc in infrastructura"
   for (const model of ["GuildModerationModel", "GuildSecurityModel"]) {
     assert.ok(exposed.includes(model), `${model} e expus de contextul Mongo, altfel nu ajunge in contextul de comenzi`);
   }
-  for (const model of ["GuildModerationModel", "GuildSecurityModel"]) {
+  for (const model of ["GuildModerationModel"]) {
     assert.ok(
       deriveCommandDomainKeys().admin.includes(model),
       `${model} e in lista de chei a domeniului admin; fara el, selectorul de dependinte nu il paseaza handler-ului`
@@ -41,24 +39,20 @@ test("modelele dedicate ajung pana la handler-e, nu se opresc in infrastructura"
   assert.ok(mirrored > 0, "contextul Mongo isi compune exporturile prin apeluri, nu prin mutatie");
 });
 
-test("handler-ele compun fatada domeniului cand modelul dedicat exista", () => {
-  const securityComposition = callsWithin(securityHandler, "buildSecurityCommandHandler").map(call => call.callee);
+test("rutarea scrierilor de felie se compune o singura data, in contextul Mongo", () => {
+  const composed = callsWithin(mongoContext, "createMongoContext").map(call => call.callee);
   assert.ok(
-    securityComposition.includes("createSecurityStore"),
-    "handler-ul de securitate compune fatada, altfel colectia dedicata ar rămâne goala in productie"
+    composed.includes("routeGuildSliceWrites"),
+    "GuildModel iese rutat din contextul Mongo; o fatada compusa de fiecare apelant a lasat sase cai sa scrie in documentul vechi"
   );
   const moderationComposition = callsWithin(moderationHandler, "createModerationInteractionHandler").map(call => call.callee);
-  assert.ok(moderationComposition.includes("createModerationStore"), "handler-ul de moderare compune fatada lui");
+  assert.ok(moderationComposition.includes("createModerationStore"), "handler-ul de moderare citeste starea din colectia dedicata");
 });
 
 test("logica de oglindire are un singur loc: modulul comun din shared", () => {
   assert.ok(
     importedModules(moderationStore).some(module => module.includes("shared/guildDomainSliceStore")),
     "fatada de moderare deleaga la magazinul comun"
-  );
-  assert.ok(
-    importedModules(securityStore).some(module => module.includes("shared/guildDomainSliceStore")),
-    "fatada de securitate foloseste acelasi criteriu de potrivire a campurilor"
   );
   const duplicated = functionNames(moderationStore).filter(name => ["touchesModeration", "moderationSlice", "resolve"].includes(name));
   assert.deepEqual(duplicated, [], "criteriul de potrivire nu mai are o a doua copie in fatada de moderare");

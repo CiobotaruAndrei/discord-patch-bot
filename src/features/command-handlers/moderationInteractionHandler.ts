@@ -17,7 +17,6 @@ import { errorDetail } from "../../shared/errors.js";
 import moderationRepository from "../moderation/moderationRepository.js";
 import type { ModerationGuildModel } from "../moderation/moderationRepository.js";
 import { createModerationStore } from "../moderation/moderationStore.js";
-import { journaledSliceCopy } from "../admin-records/journaledSliceCopy.js";
 
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
 import { attachmentLabel, validateModerationText, type DirectAttachment } from "../moderation/moderationInputPolicy.js";
@@ -77,13 +76,7 @@ function createModerationInteractionHandler(deps: Deps) {
       deps.GuildModerationModel,
       guildId => {
         deps.logger?.("INFO", "MODERATION_STORE", "Starea de moderare a fost mutata in colectia dedicata", { guildId });
-      },
-      journaledSliceCopy({
-        OperationJournalModel: deps.OperationJournalModel,
-        domain: "moderation",
-        dedicatedModel: deps.GuildModerationModel,
-        logger: deps.logger
-      })
+      }
     )
     : deps.GuildModel;
 

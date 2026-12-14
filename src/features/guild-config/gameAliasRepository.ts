@@ -37,12 +37,12 @@ export function buildAddGameAliasPipeline(gameKey: string, alias: string): Array
             $cond: [
               {
                 $and: [
-                  { $not: [{ $in: [alias, "$$existing"] }] },
+                  { $not: [{ $in: [{ $literal: alias }, "$$existing"] }] },
                   { $lt: [{ $size: "$$existing" }, MAX_ALIASES_PER_GAME] },
                   { $lt: ["$$total", MAX_TOTAL_GAME_ALIASES] }
                 ]
               },
-              { $concatArrays: ["$$existing", [alias]] },
+              { $concatArrays: ["$$existing", [{ $literal: alias }]] },
               "$$existing"
             ]
           }

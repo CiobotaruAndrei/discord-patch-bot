@@ -24,7 +24,6 @@ import type { SourceRegistryApi } from "../sources/sourceRegistry.js";
 import commandRegistryFactories from "../features/command-registry/commandRegistry.js";
 import { sourceRegistry as scrapers, commandRuntimeInput, mongoContextBundles, mongoPorts, sourcePorts } from "./runtimeComposition.js";
 import { createOperationJournalRuntime } from "../features/admin-records/operationJournalRuntime.js";
-import { composeGuildSliceWriteModel } from "../features/guild-config/guildSliceWriteComposition.js";
 import { createScheduledTaskRunner } from "./scheduler/scheduledTaskRunner.js";
 
 const { repositories, locks, migrations, snapshots, administration, platform, guildCache, outboxState } = mongoContextBundles;
@@ -36,14 +35,7 @@ mongoose.set("updatePipeline", true);
 
 const operationJournal = createOperationJournalRuntime({
   OperationJournalModel: repositories.OperationJournalModel,
-  GuildModel: composeGuildSliceWriteModel({
-    GuildModel: repositories.GuildModel,
-    GuildModerationModel: repositories.GuildModerationModel,
-    GuildSecurityModel: repositories.GuildSecurityModel,
-    GuildYoutubeStateModel: repositories.GuildYoutubeStateModel,
-    OperationJournalModel: repositories.OperationJournalModel,
-    logger
-  }),
+  GuildModel: repositories.GuildModel,
   GuildAuditLogModel: repositories.GuildAuditLogModel,
   GuildConfigBackupModel: repositories.GuildConfigBackupModel,
   GuildYoutubeErrorModel: repositories.GuildYoutubeErrorModel,

@@ -192,8 +192,16 @@ export function guildSliceCopyPayload(value: unknown): GuildSliceCopyPayload | n
   return { guildId: candidate.guildId, domain: candidate.domain, update: candidate.update };
 }
 
+const STORED_DATE_FIELDS = new Set(["appliedAt", "expiresAt", "warnedAt", "subscribedAt", "lastCheckedAt"]);
+
+function reviveStoredDate(key: string, value: unknown): unknown {
+  if (typeof value !== "string" || !STORED_DATE_FIELDS.has(key)) return value;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? value : parsed;
+}
+
 export function decodeSliceUpdate(encoded: string): SliceUpdate {
-  const parsed: unknown = JSON.parse(encoded);
+  const parsed: unknown = JSON.parse(encoded, reviveStoredDate);
   if (Array.isArray(parsed) && parsed.every(stage => record(stage))) return parsed as Record<string, unknown>[];
   const single = record(parsed);
   if (!single) throw new Error("operationJournal: update-ul feliei nu e un document Mongo valid");
