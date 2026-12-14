@@ -91,6 +91,7 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
       waitForMongoReady: async () => { order.push("ready"); return true; },
       cleanGuildCache: () => undefined,
       getGuildCacheSize: () => 0,
+      getGuildSettings: async () => null,
       adminAlert: async () => undefined,
       setAdminAlertDiscordClient: () => undefined,
       getOutboxPaused: async () => { getOutboxPausedCalls++; return pausedValue; },
