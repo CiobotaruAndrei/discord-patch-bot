@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 
 import { adaptRaidGuild } from "../../app/runtime/antiRaidGuildAdapter.js";
 import { moduleContext } from "../moduleContextStub.js";
-import type { AdaptableRaidGuild } from "../../app/runtime/antiRaidGuildAdapter.js";
 
 const NOW = Date.parse("2026-08-02T14:00:00.000Z");
 const BOT_ADD_AUDIT_EVENT = 28;
@@ -59,7 +58,7 @@ function guildWith(options: {
     }
   };
 
-  const guild = moduleContext<AdaptableRaidGuild>({
+  const guild = moduleContext<object>({
     id: "g1",
     roles: {
       everyone: { id: "everyone" },
@@ -87,7 +86,7 @@ function guildWith(options: {
     })
   });
 
-  const adapted = adaptRaidGuild(guild, async () => null, undefined, () => NOW);
+  const adapted = adaptRaidGuild(guild, "g1", async () => null, undefined, () => NOW);
   return { adapted, state };
 }
 

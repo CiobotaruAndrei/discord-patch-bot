@@ -8,19 +8,18 @@ import { createGuildOnboarding } from "./guildOnboarding.js";
 import type { IngressActivityTracker } from "./ingressActivityTracker.js";
 import { roleRunsSchedulers, roleRunsInteractions } from "../../shared/botRole.js";
 import { adaptProtectedResourceGuild } from "../runtime/protectedResourceGuildAdapter.js";
-import type { AdaptableGuild } from "../runtime/protectedResourceGuildAdapter.js";
+import { identifierAt } from "../../shared/discordGuildReading.js";
+import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
+import { numberOrNull, recordOf, textOrNull } from "../../shared/unknownValues.js";
 import { captureSnapshot } from "../../features/command-security/protectedResourceTypes.js";
-import type { ResourceLike } from "../../features/command-security/protectedResourceTypes.js";
 import type { ProtectedResourceRuntime } from "../../features/command-security/protectedResourceRuntime.js";
 import type { AntiRaidRuntime } from "../../features/command-security/antiRaidRuntime.js";
 import type { AdProtectionRuntime } from "../../features/command-security/adProtectionRuntime.js";
 import type { WebhookGuardRuntime } from "../../features/command-security/webhookGuardRuntime.js";
-import type { AdaptableWebhookChannel } from "../runtime/webhookGuardChannelAdapter.js";
 import type { ServerStructureGuardRuntime } from "../../features/command-security/serverStructureGuardRuntime.js";
 import type { AuditEntryClaim } from "../../features/command-security/auditEntryClaim.js";
 import type { StructureChangeKind } from "../../features/command-security/serverStructureActions.js";
 import { adaptStructureGuardGuild } from "../runtime/serverStructureGuildAdapter.js";
-import type { AdaptableStructureGuild } from "../runtime/serverStructureGuildAdapter.js";
 
 type LifecycleLogger = (level: "INFO" | "WARN" | "ERROR", context: string, message: string, meta?: unknown) => void;
 type ErrorFormatter = (err: unknown) => string;
@@ -63,7 +62,7 @@ interface RegisterDiscordEventsDeps {
   protectedResourceRuntime?: ProtectedResourceRuntime;
   antiRaidRuntime?: AntiRaidRuntime;
   adProtectionRuntime?: AdProtectionRuntime;
-  webhookGuardRuntime?: WebhookGuardRuntime<AdaptableWebhookChannel>;
+  webhookGuardRuntime?: WebhookGuardRuntime<unknown>;
   serverStructureGuardRuntime?: ServerStructureGuardRuntime;
   auditEntryClaim?: AuditEntryClaim;
   ingress?: IngressActivityTracker;
@@ -257,10 +256,8 @@ function registerDiscordEvents({
         const guildId = message.guild?.id;
         const authorId = message.author?.id;
         if (!guildId || !authorId || message.author?.bot === true) return;
-        const attachments = (message as {
-          attachments?: { size?: number; first?: () => { url?: string; name?: string; size?: number } | undefined }
-        }).attachments;
-        const firstAttachment = attachments?.first?.() ?? null;
+        const attachments = recordOf(message).attachments;
+        const firstAttachment = recordOf(callMethod(attachments, "first"));
         track("adProtection", adProtectionRuntime.handleMessage({
           guildId,
           authorId,
@@ -268,11 +265,11 @@ function registerDiscordEvents({
           bot: false,
           channelId: message.channel?.id ?? null,
           content: message.content ?? "",
-          attachmentUrl: firstAttachment?.url ?? null,
-          attachmentName: firstAttachment?.name ?? null,
-          attachmentSize: firstAttachment?.size ?? null,
-          attachmentCount: attachments?.size ?? 0,
-          deleteMessage: async () => (message as { delete?: () => Promise<unknown> }).delete?.()
+          attachmentUrl: textOrNull(firstAttachment.url),
+          attachmentName: textOrNull(firstAttachment.name),
+          attachmentSize: numberOrNull(firstAttachment.size),
+          attachmentCount: numberOrNull(recordOf(attachments).size) ?? 0,
+          deleteMessage: async () => asyncMethodOf(message, "delete")?.()
         })).catch(err => logger("ERROR", "AD_PROTECTION", "Verificarea reclamelor a esuat", errorDetail(err)));
       });
     }
@@ -282,18 +279,16 @@ function registerDiscordEvents({
         track(`antiRaid:${event}`, run()).catch(err => logger("ERROR", "ANTI_RAID", `Observarea ${event} a esuat`, errorDetail(err)));
       };
       const structureEvent = (event: StructureChangeKind, rawResource: unknown): void => {
-        const resource = rawResource as { id?: unknown; guild?: unknown } | null | undefined;
-        const rawGuild = resource?.guild;
-        const guild = rawGuild as { id?: string } | null | undefined;
-        const resourceId = typeof resource?.id === "string" ? resource.id : null;
-        if (!guild?.id || !resourceId) return;
-        const guildId = guild.id;
+        const rawGuild = recordOf(rawResource).guild;
+        const resourceId = identifierAt(rawResource, "id");
+        const guildId = identifierAt(rawGuild, "id");
+        if (!guildId || !resourceId) return;
         const adapted = serverStructureGuardRuntime
-          ? adaptStructureGuardGuild(rawGuild as AdaptableStructureGuild)
+          ? adaptStructureGuardGuild(rawGuild)
           : null;
         if (serverStructureGuardRuntime && adapted) {
           const deleted = event === "channelDelete" || event === "roleDelete";
-          const snapshot = deleted ? captureSnapshot(rawResource as ResourceLike) : null;
+          const snapshot = deleted ? captureSnapshot(rawResource) : null;
           watchRaid(event, guildId, () => serverStructureGuardRuntime.handleStructureChange(adapted, event, resourceId, snapshot));
           return;
         }
@@ -315,7 +310,7 @@ function registerDiscordEvents({
           channelId: message.channel?.id ?? null,
           content: message.content ?? "",
           mentionCount,
-          attachmentCount: (message as { attachments?: { size?: number } }).attachments?.size ?? 0,
+          attachmentCount: numberOrNull(recordOf(recordOf(message).attachments).size) ?? 0,
           at: Date.now()
         }));
       });
@@ -336,16 +331,15 @@ function registerDiscordEvents({
         ? (guildId: string, entryId: string) => auditEntryClaim.claim(guildId, entryId)
         : null;
       const guardResource = (event: string, rawGuild: unknown, rawResourceId: unknown, current: unknown): void => {
-        const guild = rawGuild as AdaptableGuild | null | undefined;
-        const resourceId = typeof rawResourceId === "string" ? rawResourceId : null;
-        if (!guild || typeof guild.id !== "string" || !resourceId) return;
-        const guildId = guild.id;
-        const adapted = adaptProtectedResourceGuild(guild, Date.now, processedResourceAuditEntries, {
+        const guildId = identifierAt(rawGuild, "id");
+        const resourceId = textOrNull(rawResourceId);
+        if (!guildId || !resourceId) return;
+        const adapted = adaptProtectedResourceGuild(rawGuild, guildId, Date.now, processedResourceAuditEntries, {
           claimAuditEntry: claimAuditEntry ?? undefined
         });
         const run = current === null
           ? protectedResourceRuntime.handleResourceDelete(adapted, resourceId)
-          : protectedResourceRuntime.handleResourceUpdate(adapted, resourceId, current as ResourceLike);
+          : protectedResourceRuntime.handleResourceUpdate(adapted, resourceId, current);
         track(`protectedResource:${event}`, run).catch(err => {
           logger("ERROR", "PROTECTED_RESOURCE", `Protectia resursei la ${event} a esuat`, errorDetail(err));
           adminAlert("security:protected-resource", "Protectia resurselor critice a esuat", errorMessage(err), guildId).catch(() => null);

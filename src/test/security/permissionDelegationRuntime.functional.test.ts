@@ -395,7 +395,8 @@ test("channelUpdate: overwrite-urile care acorda Manage Webhooks sau Manage Role
           ["role-x", { id: "role-x", allow: permissions(PermissionFlagsBits.ManageWebhooks), deny: permissions() }],
           ["role-y", { id: "role-y", allow: permissions(PermissionFlagsBits.ManageRoles), deny: permissions() }]
         ]),
-        edit: async (targetId: string, perms: Record<string, boolean | null>, options?: { reason?: string }) => {
+        async edit(targetId: string, perms: Record<string, boolean | null>, options?: { reason?: string }) {
+          assert.ok("cache" in this, "discord.js cauta tinta prin this");
           edits.push({ targetId, permissions: perms, reason: options?.reason });
         }
       }

@@ -9,7 +9,7 @@ import { ACTOR_UNKNOWN_OUTCOME, executeElevatedRoleSanction } from "./elevatedRo
 import { correctsDuringRaid, describeRaidCorrection } from "./raidSurfaceEnforcement.js";
 
 import type { ProtectedResourceModelLike } from "./protectedResourceRepository.js";
-import type { ProtectedResourceRecord, ProtectedResourceSnapshot, ResourceChangeAction, ResourceLike } from "./protectedResourceTypes.js";
+import type { ProtectedResourceRecord, ProtectedResourceSnapshot, ResourceChangeAction } from "./protectedResourceTypes.js";
 import type { SanctionRole } from "./elevatedRoleSanction.js";
 import type { SanctionOutcome } from "./elevatedRoleSanction.js";
 
@@ -143,7 +143,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
   async function correctDuringRaid(
     guild: ProtectedResourceGuild,
     record: ProtectedResourceRecord,
-    current: ResourceLike,
+    current: unknown,
     resourceId: string
   ): Promise<EnforcementOutcome> {
     const actions = diffSnapshot(record.snapshot, captureSnapshot(current));
@@ -181,7 +181,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
   async function handleResourceUpdate(
     guild: ProtectedResourceGuild,
     resourceId: string,
-    current: ResourceLike
+    current: unknown
   ): Promise<EnforcementOutcome> {
     const record = await repository.read(guild.id, resourceId).catch(() => null);
     if (!record) return { kind: "not-protected" };

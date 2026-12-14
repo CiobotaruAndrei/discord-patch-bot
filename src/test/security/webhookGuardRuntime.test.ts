@@ -7,7 +7,6 @@ import { createPermissionRequestRepository } from "../../features/command-securi
 import { permissionRequestStore } from "./permissionRequestStore.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { adaptWebhookGuardChannel } from "../../app/runtime/webhookGuardChannelAdapter.js";
-import type { AdaptableWebhookChannel } from "../../app/runtime/webhookGuardChannelAdapter.js";
 import type { WebhookGuardChannel, WebhookGuardDeps } from "../../features/command-security/webhookGuardRuntime.js";
 import type { WebhookSnapshotEntry } from "../../features/command-security/webhookGuardTypes.js";
 import type { WebhookSnapshotModelLike } from "../../features/command-security/webhookSnapshotRepository.js";
@@ -425,7 +424,7 @@ test("incidentul de autor necunoscut e raportat o singura data, nu la fiecare ev
 
 test("cautarea autorului reincearca inainte sa declare Audit Log gol (F-48)", async () => {
   let calls = 0;
-  const channel = adaptWebhookGuardChannel(moduleContext<AdaptableWebhookChannel>({
+  const channel = adaptWebhookGuardChannel(moduleContext<object>({
     id: "chan-1",
     name: "anunturi",
     guild: {
@@ -445,7 +444,7 @@ test("cautarea autorului reincearca inainte sa declare Audit Log gol (F-48)", as
 });
 
 test("dupa toate reincercarile, autorul ramane necunoscut si nu se inventeaza unul (F-48)", async () => {
-  const channel = adaptWebhookGuardChannel(moduleContext<AdaptableWebhookChannel>({
+  const channel = adaptWebhookGuardChannel(moduleContext<object>({
     id: "chan-1",
     name: "anunturi",
     guild: {

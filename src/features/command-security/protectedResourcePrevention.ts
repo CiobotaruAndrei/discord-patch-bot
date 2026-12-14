@@ -1,5 +1,8 @@
 "use strict";
 
+import { recordOf } from "../../shared/unknownValues.js";
+import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
+
 export const PREVIOUS_ACCESS = ["allow", "deny", "inherit"] as const;
 
 export type PreviousAccess = typeof PREVIOUS_ACCESS[number];
@@ -125,54 +128,46 @@ export function describePrevention(outcome: PreventionOutcome): string {
   return lines.join("\n");
 }
 
-export interface PreventableChannel {
-  permissionOverwrites?: {
-    cache?: { values?: () => Iterable<unknown> };
-    edit?: (targetId: string, permissions: Record<string, boolean | null>, options?: { reason?: string }) => Promise<unknown>;
-  };
-}
-
 const MEMBER_OVERWRITE_TYPE = 1;
 
-interface OverwriteEntry {
-  id: string;
-  type: unknown;
-  allow?: { has?: (flag: string) => boolean };
-  deny?: { has?: (flag: string) => boolean };
+type OverwriteEntry = Record<string, unknown> & { id: string };
+
+function overwriteManager(channel: unknown): unknown {
+  return recordOf(channel).permissionOverwrites;
 }
 
-function overwriteEntries(channel: PreventableChannel): OverwriteEntry[] {
-  const entries: OverwriteEntry[] = [];
-  for (const item of channel.permissionOverwrites?.cache?.values?.() ?? []) {
-    const entry = item as { id?: unknown; type?: unknown; allow?: OverwriteEntry["allow"]; deny?: OverwriteEntry["deny"] };
-    if (typeof entry.id === "string") entries.push({ id: entry.id, type: entry.type, allow: entry.allow, deny: entry.deny });
-  }
-  return entries;
+function overwriteEntries(channel: unknown): OverwriteEntry[] {
+  return recordsInCollection(recordOf(overwriteManager(channel)).cache)
+    .flatMap(entry => typeof entry.id === "string" ? [{ id: entry.id, type: entry.type, allow: entry.allow, deny: entry.deny }] : []);
+}
+
+function managesChannels(permissions: unknown): boolean {
+  return callMethod(permissions, "has", "ManageChannels") === true;
 }
 
 function isMember(entry: OverwriteEntry): boolean {
   return entry.type === MEMBER_OVERWRITE_TYPE || entry.type === "member";
 }
 
-export function memberOverwriteTargets(channel: PreventableChannel): string[] {
+export function memberOverwriteTargets(channel: unknown): string[] {
   return overwriteEntries(channel)
-    .filter(entry => isMember(entry) && entry.allow?.has?.("ManageChannels") === true)
+    .filter(entry => isMember(entry) && managesChannels(entry.allow))
     .map(entry => entry.id);
 }
 
-export function adaptPreventionPort(channel: PreventableChannel): PreventionPort | null {
-  const edit = channel.permissionOverwrites?.edit;
+export function adaptPreventionPort(channel: unknown): PreventionPort | null {
+  const edit = asyncMethodOf(overwriteManager(channel), "edit");
   if (!edit) return null;
   return {
     readAccess: async targetId => {
       const entry = overwriteEntries(channel).find(candidate => candidate.id === targetId);
-      if (entry?.allow?.has?.("ManageChannels") === true) return "allow";
-      if (entry?.deny?.has?.("ManageChannels") === true) return "deny";
+      if (managesChannels(entry?.allow)) return "allow";
+      if (managesChannels(entry?.deny)) return "deny";
       return "inherit";
     },
     setManageChannels: (targetId, value, reason) => edit(targetId, { ManageChannels: value }, { reason }),
     readDeniedTargets: async () => overwriteEntries(channel)
-      .filter(entry => entry.deny?.has?.("ManageChannels") === true)
+      .filter(entry => managesChannels(entry.deny))
       .map(entry => entry.id)
   };
 }

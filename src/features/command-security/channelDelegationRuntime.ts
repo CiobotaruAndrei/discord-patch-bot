@@ -38,8 +38,8 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
     const verdict = await authorized(guild.id, actorId, grantedLabels, next.id);
     if (!reverts(verdict)) return;
     if (verdict === "revert-raid") await reportRaidEscalation(deps, guild.id, actorId, "channel-overwrite");
-    const edit = next.permissionOverwrites?.edit;
-    if (!edit) throw new Error(`Overwrite-urile canalului ${next.id} nu pot fi restaurate.`);
+    const overwriteManager = next.permissionOverwrites;
+    if (!overwriteManager?.edit) throw new Error(`Overwrite-urile canalului ${next.id} nu pot fi restaurate.`);
     markProcessed(match);
     for (const { overwrite, granted } of violations) {
       const before = previousByTarget.get(overwrite.id);
@@ -48,7 +48,7 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
       for (const { flag, option } of granted) {
         restore[option] = explicitlyHas(beforeDenyBits, flag) ? false : null;
       }
-      await edit(overwrite.id, restore, { reason: "Protectie anti-delegare: numai ownerul poate acorda permisiuni sensibile prin overwrite de canal" });
+      await overwriteManager.edit(overwrite.id, restore, { reason: "Protectie anti-delegare: numai ownerul poate acorda permisiuni sensibile prin overwrite de canal" });
     }
     deps.metrics?.reverted(violations.length);
     const sanction = await sanctionDelegationAuthor(deps, guild.id, actorId);
