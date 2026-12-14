@@ -274,6 +274,7 @@ function buildContext(guild: GuildDoc, channel: { id: string; send(payload: Sent
     env: {
       NOTIFICATION_OUTBOX_ENABLED: false,
       NOTIFICATION_OUTBOX_DRAIN_LIMIT: 50,
+      NOTIFICATION_OUTBOX_CHANNEL_CONCURRENCY: 4,
       NOTIFICATION_OUTBOX_MAX_AGE_MS: 6 * 24 * 3600_000,
       NOTIFICATION_OUTBOX_RECOVERY_VERIFY: false,
       NOTIFICATION_OUTBOX_RECOVERY_STRICT: false,

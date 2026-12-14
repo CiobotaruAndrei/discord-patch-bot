@@ -11,6 +11,7 @@ import type {
 } from "./outboxTypes.js";
 import { isDeliverableOutboxPayload } from "./outboxTypes.js";
 import { applyDedupeMarker, dedupeKeyFor, messageHasDedupeMarker, outboxDedupeMarker } from "./outboxDedupe.js";
+import { drainChannelLanes } from "./outboxChannelLanes.js";
 import { createOutboxRepository } from "./outboxRepository.js";
 import { backoffWithJitter, createOutboxStateMachine } from "./outboxStateMachine.js";
 import { planNotificationFailure } from "./notificationFailurePolicy.js";
@@ -55,7 +56,6 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
     let sent = 0;
     let deadLettered = 0;
     let retried = 0;
-    let processed = 0;
     let deliveryMsTotal = 0;
     let recoveryDuplicates = 0;
     let recoveryFetches = 0;
@@ -169,43 +169,37 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
       logger
     });
 
-    for (let i = 0; i < options.limit; i++) {
-      if (options.shouldAbort?.()) break;
-      const job = await repository.claimNextJob(nowFn(), leaseMs, workerId);
-      if (!job) break;
-      processed++;
-
+    const processClaimedJob = async (job: OutboxJob): Promise<"continue" | "stop"> => {
       if (job.deliveryAcceptedAt) {
         const outcome = await finalizer.finalizeDeliveredJob(job, { ok: true });
         resumedFinalizations++;
         if (outcome.historyWriteFailed) historyWriteFailures++;
         if (outcome.markSentFailed) markSentFailures++;
         if (outcome.leaseLost) leaseLost++;
-        if (outcome.stopDrain) break;
-        continue;
+        return outcome.stopDrain ? "stop" : "continue";
       }
 
       const verdict = await stateMachine.validateClaimedJob(job);
       if (verdict.step === "drop-duplicate") {
         await finalizeJob(job, "dropped");
-        continue;
+        return "continue";
       }
       if (verdict.step === "expire") {
-        if (!(await recordDeadLetterOrKeep(job, "expired-near-ttl"))) continue;
+        if (!(await recordDeadLetterOrKeep(job, "expired-near-ttl"))) return "continue";
         if (await finalizeJob(job, "dead-lettered")) expired++;
-        continue;
+        return "continue";
       }
       if (verdict.step === "drop-unsubscribed") {
         if (await finalizeJob(job, "dropped")) droppedUnsubscribed++;
-        continue;
+        return "continue";
       }
       if (verdict.step === "retry") {
         await retryOrDeadLetter(job, verdict.reason, false);
-        continue;
+        return "continue";
       }
       if (verdict.step === "dead-letter") {
         await retryOrDeadLetter(job, verdict.reason, true);
-        continue;
+        return "continue";
       }
 
       const attempt = await finalizer.deliverClaimedJob(job);
@@ -222,12 +216,20 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
         if (outcome.markSentFailed) markSentFailures++;
         if (outcome.leaseLost) leaseLost++;
         sent++;
-        if (outcome.stopDrain) break;
-        continue;
+        return outcome.stopDrain ? "stop" : "continue";
       }
       if (result.recoveryFailed) recoveryFailures++;
       await retryOrDeadLetter(job, "permanent", result.permanent);
-    }
+      return "continue";
+    };
+
+    const processed = await drainChannelLanes<OutboxJob>({
+      limit: options.limit,
+      concurrency: options.channelConcurrency ?? 1,
+      claim: busyChannelIds => repository.claimNextJob(nowFn(), leaseMs, workerId, busyChannelIds),
+      process: processClaimedJob,
+      shouldAbort: options.shouldAbort
+    });
 
     if (maxAgeMs > 0) {
       const sweepNow = nowFn();

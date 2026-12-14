@@ -41,6 +41,7 @@ export function createOutboxServices(deps: NotificationsRuntimeDeps) {
   const {
     NOTIFICATION_OUTBOX_ENABLED: outboxEnabled,
     NOTIFICATION_OUTBOX_DRAIN_LIMIT: OUTBOX_DRAIN_LIMIT,
+    NOTIFICATION_OUTBOX_CHANNEL_CONCURRENCY: OUTBOX_CHANNEL_CONCURRENCY,
     NOTIFICATION_OUTBOX_MAX_AGE_MS: OUTBOX_MAX_AGE_MS,
     NOTIFICATION_OUTBOX_RECOVERY_VERIFY: OUTBOX_RECOVERY_VERIFY,
     NOTIFICATION_OUTBOX_RECOVERY_STRICT: OUTBOX_RECOVERY_STRICT,
@@ -89,6 +90,7 @@ export function createOutboxServices(deps: NotificationsRuntimeDeps) {
       maxAttempts: OUTBOX_MAX_ATTEMPTS,
       backoffMs: OUTBOX_BACKOFF_MS,
       limit: OUTBOX_DRAIN_LIMIT,
+      channelConcurrency: OUTBOX_CHANNEL_CONCURRENCY,
       maxAgeMs: OUTBOX_MAX_AGE_MS,
       shouldAbort
     });
