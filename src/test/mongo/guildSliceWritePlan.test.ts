@@ -126,7 +126,7 @@ test("modelul rutat lasa neatinse restul metodelor si scrierile obisnuite", asyn
     findOneAndUpdate: async () => { calls.push(`${name}.findOneAndUpdate`); return { _id: "g" }; },
     updateOne: async () => { calls.push(`${name}.updateOne`); return { matchedCount: 1 }; }
   });
-  const routed = routeGuildSliceWrites({ ...base("guild"), countDocuments: async () => 7 }, [
+  const routed = routeGuildSliceWrites({ ...base("guild"), countDocuments: async (_filter: Record<string, unknown>) => 7 }, [
     { domain: "security", fields: SECURITY_FIELDS, model: base("security") }
   ]);
 

@@ -7,9 +7,9 @@ import {
   mergeGuildSliceCopies,
   resolveGuildExportMode
 } from "../../scripts/export-guild-configs.js";
-import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
+import type { GuildExportDocument } from "../../scripts/export-guild-configs.js";
 
-const guild: GuildSettings = {
+const guild: GuildExportDocument = {
   _id: "guild-1",
   subscribed: true,
   notificationChannelId: "updates-channel",

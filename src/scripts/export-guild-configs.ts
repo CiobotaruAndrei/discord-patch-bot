@@ -5,15 +5,19 @@ import { sliceOf } from "../shared/guildDomainSliceStore.js";
 "use strict";
 
 import { buildConfigSnapshot } from "../features/admin-records/configBackupRepository.js";
-import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.js";
 
 export type GuildExportMode = "config" | "raw";
+
+export interface GuildExportDocument {
+  readonly _id: string;
+  readonly [field: string]: unknown;
+}
 
 export interface GuildConfigExport {
   exportedAt: string;
   mode: GuildExportMode;
   guildCount: number;
-  guilds: GuildSettings[];
+  guilds: GuildExportDocument[];
 }
 
 export function resolveGuildExportMode(args: readonly string[]): GuildExportMode {
@@ -27,8 +31,8 @@ export interface GuildSliceCopies {
   documents: readonly Record<string, unknown>[];
 }
 
-export function mergeGuildSliceCopies(guilds: readonly GuildSettings[], slices: readonly GuildSliceCopies[]): GuildSettings[] {
-  const merged = new Map(guilds.map(guild => [guild._id, guild]));
+export function mergeGuildSliceCopies(guilds: readonly GuildExportDocument[], slices: readonly GuildSliceCopies[]): GuildExportDocument[] {
+  const merged = new Map(guilds.map((guild): [string, GuildExportDocument] => [guild._id, guild]));
   for (const { fields, documents } of slices) {
     for (const document of documents) {
       if (typeof document._id !== "string") continue;
@@ -39,12 +43,12 @@ export function mergeGuildSliceCopies(guilds: readonly GuildSettings[], slices: 
 }
 
 export function buildGuildConfigExport(
-  docs: GuildSettings[],
+  docs: readonly GuildExportDocument[],
   now: Date,
   mode: GuildExportMode = "config"
 ): GuildConfigExport {
   const guilds = mode === "raw"
-    ? docs
+    ? [...docs]
     : docs.map(doc => ({ _id: doc._id, ...buildConfigSnapshot(doc) }));
   return {
     exportedAt: now.toISOString(),
@@ -90,7 +94,7 @@ async function main(): Promise<void> {
       guildSettingsBus: createGuildSettingsEventBus(),
       env: { GUILD_SEEN_DISCOUNT_TTL_DAYS: 60, GUILD_AUDIT_LOG_TTL_DAYS: 180, NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24, NOTIFICATION_HISTORY_TTL_DAYS: 30, FEEDBACK_REPORT_TTL_DAYS: 90, NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: 7 }
     });
-    const GuildModel = models.GuildModel as { find(filter: Record<string, unknown>): { lean(): Promise<GuildSettings[]> } };
+    const GuildModel = models.GuildModel as { find(filter: Record<string, unknown>): { lean(): Promise<GuildExportDocument[]> } };
     const now = new Date();
     const slices = await Promise.all(guildSliceDefinitions<SliceReaderModel>(models).map(async slice => ({
       fields: slice.fields,
