@@ -126,11 +126,11 @@ test("modelul rutat lasa neatinse restul metodelor si scrierile obisnuite", asyn
     findOneAndUpdate: async () => { calls.push(`${name}.findOneAndUpdate`); return { _id: "g" }; },
     updateOne: async () => { calls.push(`${name}.updateOne`); return { matchedCount: 1 }; }
   });
-  const routed = routeGuildSliceWrites({ ...base("guild"), countDocuments: () => 7 }, [
+  const routed = routeGuildSliceWrites({ ...base("guild"), countDocuments: async () => 7 }, [
     { domain: "security", fields: SECURITY_FIELDS, model: base("security") }
   ]);
 
-  assert.equal(routed.countDocuments(), 7);
+  assert.equal(await routed.countDocuments({ _id: "g" }), 7);
   await routed.updateOne({ _id: "g" }, { $set: { timezone: "UTC" } });
   await routed.updateOne({ _id: "g" }, { $set: { purgeAmount: 5 } });
   routed.findOne({ _id: "g" });
@@ -140,4 +140,27 @@ test("modelul rutat lasa neatinse restul metodelor si scrierile obisnuite", asyn
   await updated;
 
   assert.deepEqual(calls, ["guild.updateOne", "security.updateOne", "guild.findOne", "security.findOne", "security.findOneAndUpdate"]);
+});
+
+test("numararea si existenta se verifica in colectia care detine campurile din conditie", async () => {
+  const calls: string[] = [];
+  const base = (name: string) => ({
+    findOne: () => null,
+    findOneAndUpdate: async () => null,
+    updateOne: async () => ({ matchedCount: 0 }),
+    countDocuments: async (_filter: Record<string, unknown>) => { calls.push(`${name}.countDocuments`); return 1; },
+    exists: async (_filter: Record<string, unknown>) => { calls.push(`${name}.exists`); return null; }
+  });
+  const routed = routeGuildSliceWrites(base("guild"), [
+    { domain: "security", fields: SECURITY_FIELDS, model: base("security") }
+  ]);
+
+  await routed.countDocuments({ _id: "g", $or: [{ purgeAmount: 5 }, { "botObservations.botId": "b" }] });
+  await routed.exists({ _id: "g", purgeAmount: 5 });
+  await routed.countDocuments({ _id: "g", subscribed: true });
+  await routed.exists({ _id: "g", subscribed: true });
+  assert.deepEqual(calls, ["security.countDocuments", "security.exists", "guild.countDocuments", "guild.exists"]);
+
+  await assert.rejects(routed.countDocuments({ _id: "g", purgeAmount: 5, subscribed: true }), /campuri din alta colectie/);
+  assert.equal(calls.length, 4, "o conditie peste doua colectii nu primeste un raspuns partial");
 });

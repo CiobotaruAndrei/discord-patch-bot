@@ -1,5 +1,7 @@
 import { pathToFileURL as __pathToFileURL } from "node:url";
 import { createGuildSettingsEventBus } from "../infra/mongo/guildSettingsEventBus.js";
+import { guildSliceDefinitions } from "../infra/mongo/guildSliceDefinitions.js";
+import { sliceOf } from "../shared/guildDomainSliceStore.js";
 "use strict";
 
 import { buildConfigSnapshot } from "../features/admin-records/configBackupRepository.js";
@@ -18,6 +20,22 @@ export function resolveGuildExportMode(args: readonly string[]): GuildExportMode
   if (args.length === 0) return "config";
   if (args.length === 1 && args[0] === "--raw") return "raw";
   throw new Error(`Argumente export invalide: ${args.join(" ")}`);
+}
+
+export interface GuildSliceCopies {
+  fields: readonly string[];
+  documents: readonly Record<string, unknown>[];
+}
+
+export function mergeGuildSliceCopies(guilds: readonly GuildSettings[], slices: readonly GuildSliceCopies[]): GuildSettings[] {
+  const merged = new Map(guilds.map(guild => [guild._id, guild]));
+  for (const { fields, documents } of slices) {
+    for (const document of documents) {
+      if (typeof document._id !== "string") continue;
+      merged.set(document._id, { ...(merged.get(document._id) ?? { _id: document._id }), ...sliceOf(fields, document) });
+    }
+  }
+  return [...merged.values()];
 }
 
 export function buildGuildConfigExport(
@@ -39,6 +57,10 @@ export function buildGuildConfigExport(
 export function exportFileName(now: Date, mode: GuildExportMode = "config"): string {
   const prefix = mode === "raw" ? "guild-documents-export" : "guild-configs-export";
   return `${prefix}-${now.toISOString().replace(/[:.]/g, "-")}.json`;
+}
+
+interface SliceReaderModel {
+  find(filter: Record<string, unknown>): { lean(): PromiseLike<Record<string, unknown>[]> };
 }
 
 async function main(): Promise<void> {
@@ -70,7 +92,11 @@ async function main(): Promise<void> {
     });
     const GuildModel = models.GuildModel as { find(filter: Record<string, unknown>): { lean(): Promise<GuildSettings[]> } };
     const now = new Date();
-    const guilds = await GuildModel.find({}).lean();
+    const slices = await Promise.all(guildSliceDefinitions<SliceReaderModel>(models).map(async slice => ({
+      fields: slice.fields,
+      documents: await slice.model.find({}).lean()
+    })));
+    const guilds = mergeGuildSliceCopies(await GuildModel.find({}).lean(), slices);
     const exportDoc = buildGuildConfigExport(guilds, now, mode);
     const target = process.env.GUILD_EXPORT_PATH
       ? path.resolve(process.cwd(), process.env.GUILD_EXPORT_PATH)

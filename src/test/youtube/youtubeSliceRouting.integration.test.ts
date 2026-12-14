@@ -3,6 +3,7 @@ import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEven
 import assert from "node:assert/strict";
 
 import mongoose from "mongoose";
+import notifications from "../../features/notifications/index.js";
 import attachMongoModels from "../../infra/mongo/models.js";
 import type { MongoModelsContext } from "../../infra/mongo/models.js";
 import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
@@ -107,6 +108,34 @@ test("real Mongo: o scriere YouTube ajunge doar in colectia dedicata", async (t)
 
   await GuildModel.deleteMany({ _id: guildId });
   await GuildYoutubeStateModel.deleteMany({ _id: guildId });
+});
+
+test("real Mongo: outbox-ul vede abonarea YouTube si joburile nu mai sunt aruncate ca dezabonate", async (t) => {
+  await ready;
+  if (!connected) { t.skip("MongoDB indisponibil"); return; }
+  const { GuildModel, GuildYoutubeStateModel } = buildModels();
+  const guildId = `yt-outbox-${Date.now()}`;
+  const guildModel = routeGuildSliceWrites<BuiltModels["GuildModel"] & GuildSliceModel>(
+    Object.assign(GuildModel, { findOne: GuildModel.findOne.bind(GuildModel) }),
+    [{ domain: "youtube", fields: YOUTUBE_FIELDS, model: GuildYoutubeStateModel }]
+  );
+  const isStillSubscribed = notifications.createIsStillSubscribed(guildModel);
+  const job = { guildId, channelId: "c1", kind: "youtube" as const, payload: {} };
+  try {
+    await guildModel.updateOne(
+      { _id: guildId },
+      { $set: { youtubeNotificationsEnabled: true, youtubeNotificationChannelId: "c1" } },
+      { upsert: true }
+    );
+    assert.equal(await isStillSubscribed(job), true);
+    assert.equal(await isStillSubscribed({ ...job, channelId: "alt-canal" }), false);
+
+    await guildModel.updateOne({ _id: guildId }, { $set: { youtubeNotificationsEnabled: false } });
+    assert.equal(await isStillSubscribed(job), false, "dupa oprire, jobul ramas in coada nu se mai livreaza");
+  } finally {
+    await GuildModel.deleteMany({ _id: guildId });
+    await GuildYoutubeStateModel.deleteMany({ _id: guildId });
+  }
 });
 
 test("real Mongo: findOneAndUpdate pe canale YouTube e oglindit, nu doar updateOne", async (t) => {
