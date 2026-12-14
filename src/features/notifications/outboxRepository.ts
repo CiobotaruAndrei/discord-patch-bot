@@ -50,10 +50,11 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
   const ACTIVE_STATUS_FILTER = { $or: [{ status: { $in: ["queued", "leased", "delivered-pending"] } }, { status: { $exists: false } }] };
   const EXPIRABLE_STATUS_FILTER = { $or: [{ status: { $in: ["queued", "leased"] } }, { status: { $exists: false } }] };
 
-  function claimNextJob(now: Date, leaseMs: number, workerId: string): Promise<OutboxJob | null> {
+  function claimNextJob(now: Date, leaseMs: number, workerId: string, busyChannelIds: readonly string[] = []): Promise<OutboxJob | null> {
     return NotificationOutboxModel.findOneAndUpdate(
       {
         availableAt: { $lte: now },
+        ...(busyChannelIds.length > 0 ? { channelId: { $nin: [...busyChannelIds] } } : {}),
         $and: [
           ACTIVE_STATUS_FILTER,
           { $or: [{ lockedUntil: { $exists: false } }, { lockedUntil: null }, { lockedUntil: { $lte: now } }] }

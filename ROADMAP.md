@@ -7,7 +7,8 @@ implementarea. Pana atunci, implementarea curenta este corecta si suficienta (ve
 
 ## Outbox: claim in batch (`bulkWrite`) in loc de job-by-job
 
-**Starea curenta.** Worker-ul dreneaza outbox-ul **job-by-job**: pentru fiecare job face un
+**Starea curenta.** Worker-ul livreaza in paralel pe canale diferite (`outboxChannelLanes.ts`,
+`NOTIFICATION_OUTBOX_CHANNEL_CONCURRENCY`), dar revendica **job-by-job**: pentru fiecare job face un
 claim atomic (`findOneAndUpdate` cu `lockedUntil` + `$inc deliveries`), verifica
 `notificationOutboxSent`, trimite, apoi `markSent` + `deleteOne`. Benchmark-ul
 (`npm run benchmark:outbox`) arata scalare **liniara** la ~1.4ms/job (~700 joburi/s), iar
