@@ -1,7 +1,7 @@
 "use strict";
 
 import { isDuplicateKeyError } from "../../shared/errors.js";
-import type { ModerationGuildModel } from "../moderation/moderationRepository.js";
+import type { ModerationGuildModel } from "../moderation/moderationModel.js";
 import { dateOrNull, isRecord, listOf, memberOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { matchedDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 

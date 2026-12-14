@@ -86,10 +86,6 @@ function highestMemberRolePosition(roles: MemberRolesLike | null | undefined): n
   return typeof position === "number" ? position : null;
 }
 
-function hasAllowedAdminRole(interaction: Pick<AdminGuardInteraction, "member">): boolean {
-  return false;
-}
-
 function hasConfiguredAdminRole(
   interaction: Pick<AdminGuardInteraction, "guild" | "member">,
   config: AdminCommandAccessConfig | null | undefined
@@ -129,7 +125,6 @@ async function requireGuildAdmin(interaction: AdminGuardInteraction): Promise<bo
 const adminPermissionGuard = Object.assign(requireGuildAdmin, {
   ADMIN_REQUIRED_MESSAGE,
   isGuildAdmin,
-  hasAllowedAdminRole,
   hasConfiguredAdminRole,
   roleHas,
   parseIdList,

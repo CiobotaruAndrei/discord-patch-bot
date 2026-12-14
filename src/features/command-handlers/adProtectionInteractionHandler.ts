@@ -5,10 +5,10 @@ import type { FetchAttachmentBytes } from "../command-security/adAttachmentHash.
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { createAdProtectionRepository } from "../command-security/adProtectionRepository.js";
 import type { AdAttemptModelLike, AdRequestModelLike } from "../command-security/adProtectionRepository.js";
-import { adFingerprint, detectAd, extractInvite, extractLink, extractPromotedTarget, quoteUntrusted } from "../command-security/adRequestTypes.js";
+import { adFingerprint, extractInvite, extractLink, extractPromotedTarget, quoteUntrusted } from "../command-security/adRequestTypes.js";
 import { adAttemptLines, adRequestButtons, adRequestLines } from "../command-presentation/adProtectionMessages.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type Channel = { send?: (payload: unknown) => Promise<unknown> };
 type Guild = {
@@ -81,7 +81,6 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 
     const attachment = interaction.options?.getAttachment?.("atasament", false) ?? null;
     const attachmentUrl = attachment?.url ?? null;
-    const detection = detectAd(adText, attachmentUrl ? 1 : 0);
     const requestId = newRequestId();
 
     const deferred = attachment !== null && interaction.deferReply !== undefined && interaction.editReply !== undefined;
@@ -193,7 +192,4 @@ export default { buildCommandHandler };
 
 export const AD_PROTECTION_HANDLER_KEYS = ["AdRequestModel", "AdAttemptModel", "getGuildSettings", "fetchAttachmentBytes"] as const;
 
-type AdKeyCheckDeps = Parameters<typeof buildCommandHandler>[0];
-type AdMissing = MissingDependencyKeys<AdKeyCheckDeps, (typeof AD_PROTECTION_HANDLER_KEYS)[number] & string>;
-type AdExtra = ExtraDependencyKeys<AdKeyCheckDeps, (typeof AD_PROTECTION_HANDLER_KEYS)[number] & string>;
-const adProtectionKeysComplete: ExactDependencyKeys<AdMissing, AdExtra> = true;
+export type AdKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof AD_PROTECTION_HANDLER_KEYS>>;

@@ -89,7 +89,7 @@ test("handleFatalProcessError clears the alert-budget timer once adminAlert wins
   let nextId = 1;
   const cleared = new Set<number>();
 
-  globalThis.setTimeout = ((fn: (...args: unknown[]) => void, ms?: number): NodeJS.Timeout => {
+  globalThis.setTimeout = ((_fn: (...args: unknown[]) => void, ms?: number): NodeJS.Timeout => {
     const id = nextId++;
     const handle: Handle = { id, ms: typeof ms === "number" ? ms : 0, unrefed: false };
     timers.push(handle);

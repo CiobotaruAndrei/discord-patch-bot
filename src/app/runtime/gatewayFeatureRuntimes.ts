@@ -18,7 +18,7 @@ import type { AdaptableWebhookChannel } from "./webhookGuardChannelAdapter.js";
 import { createAntiRaidRuntime } from "../../features/command-security/antiRaidRuntime.js";
 import { createAdProtectionRuntime } from "../../features/command-security/adProtectionRuntime.js";
 import type { AdProtectionRuntime } from "../../features/command-security/adProtectionRuntime.js";
-import { addWarning } from "../../features/moderation/moderationRepository.js";
+import { addWarning } from "../../features/moderation/warningRepository.js";
 import type { AntiRaidRuntime } from "../../features/command-security/antiRaidRuntime.js";
 import { adaptRaidGuild, findRaidStructureActor } from "./antiRaidGuildAdapter.js";
 import { createRaidRecoveryRuntime } from "../../features/command-security/raidRecoveryRuntime.js";
@@ -76,7 +76,7 @@ function markGatewayFeaturesInactive(recorders: ThreatSurfaceMetricRecorder): vo
 }
 
 export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): ActiveGatewayFeatureRuntimes {
-  const { mongo, client, metrics, recorders, scrapers, crypto } = input;
+  const { mongo, client, recorders, scrapers, crypto } = input;
   const { logger, env, adminAlert } = mongo;
 
   const reputationScan = createReputationEngine({

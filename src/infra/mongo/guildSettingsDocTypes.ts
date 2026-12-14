@@ -120,7 +120,6 @@ export interface GuildDoc {
   }>;
   youtubeTitleIncludeWords?: string[];
   watchlistGameSuggestions?: WatchlistGameSuggestionEntry[];
-  futureReleaseGames?: FutureReleaseGameEntry[];
   adminCommandAccess?: AdminCommandAccessConfig | null;
   adminCommandAccessByCommand?: Record<string, AdminCommandAccessConfig | null | undefined>;
   moderationTimeouts?: Array<{
@@ -165,10 +164,6 @@ export interface GuildDoc {
   }>;
   gameAliases?: Map<string, string[]> | Record<string, string[]>;
   timezone?: string;
-  futureReleaseSubscribed?: boolean;
-  futureReleaseChannelId?: string | null;
-  futureReleaseInitializing?: boolean;
-  futureReleaseActivationId?: string | null;
   dlcSubscribed?: boolean;
   dlcChannelId?: string | null;
   dlcInitializing?: boolean;

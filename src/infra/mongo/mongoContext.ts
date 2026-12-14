@@ -4,8 +4,7 @@ import type { ActiveLocks, CurrencyCode, CurrencyConfig, CurrencyRegistry, Logge
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
-import type { DealInfo, ValidatedDealInfo } from "../../sources/sourceTypes.js";
-import type { OperationJournalDoc } from "../../shared/operationJournalEngine.js";
+import type { ValidatedDealInfo } from "../../sources/sourceTypes.js";
 import { guildSliceDefinitions } from "./guildSliceDefinitions.js";
 import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 import { assertNoUndefinedExports } from "../../shared/assertCompleteExports.js";
@@ -36,6 +35,7 @@ type MongoRuntimeContext = {
   GuildModerationModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildModerationModel"];
   GuildSecurityModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildSecurityModel"];
   GuildYoutubeStateModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildYoutubeStateModel"];
+  GuildFutureReleaseModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildFutureReleaseModel"];
   GuildAuditLogModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildAuditLogModel"];
   GuildConfigBackupModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildConfigBackupModel"];
   GuildSuggestedCommandModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildSuggestedCommandModel"];
@@ -149,6 +149,7 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     GuildModerationModel: context.GuildModerationModel,
     GuildSecurityModel: context.GuildSecurityModel,
     GuildYoutubeStateModel: context.GuildYoutubeStateModel,
+    GuildFutureReleaseModel: context.GuildFutureReleaseModel,
     GuildAuditLogModel: context.GuildAuditLogModel,
     GuildConfigBackupModel: context.GuildConfigBackupModel,
     GuildSuggestedCommandModel: context.GuildSuggestedCommandModel,

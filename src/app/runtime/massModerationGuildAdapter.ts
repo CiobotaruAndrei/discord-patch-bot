@@ -2,7 +2,6 @@
 
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 
-import type { SanctionRole } from "../../features/command-security/elevatedRoleSanction.js";
 import type { MassModerationGuild } from "../../features/command-security/massModerationRuntime.js";
 
 export interface AdaptableModerationGuild {

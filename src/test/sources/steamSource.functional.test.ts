@@ -11,16 +11,6 @@ interface SteamSourceDepsShape {
   httpReq: (method: string, url: string, options?: unknown) => Promise<FakeHttpResponse>;
   safeCheerioLoad: (html: unknown) => unknown;
 }
-interface SteamSearchItemShape { id?: string | number; name?: string; type?: string }
-interface SteamSourceApiShape {
-  searchSteamGameByName: (query: string, currencyCode?: string) => Promise<SteamSearchItemShape[]>;
-  chooseBestSteamMatch: (items: SteamSearchItemShape[] | null, query: string, options?: { forceGameOnly?: boolean }) => SteamSearchItemShape | null;
-  fetchSteamPriceDetails: (appId: string | number, currencyCode?: string) => Promise<unknown>;
-  fetchSteamCurrentPlayers: (appId: string | number) => Promise<{ appId: string; playerCount: number; success: boolean }>;
-  fetchSteamLatestUpdateSize: (appId: string | number) => Promise<{ size: string | null; title: string | null; publishedAt: Date | null; sourceUrl: string | null }>;
-  extractOfferEndFromHtml: (html: unknown) => string | null;
-  extractSteamOfferEndDate: (appId: string | number, currencyCode?: string) => Promise<string | null>;
-}
 
 
 type SteamSourceDeps = Parameters<typeof attachSteam.createSteamSource>[0];

@@ -5,10 +5,6 @@ import type { GuildSettingsChangedListener, GuildSettingsEventErrorReporter, Gui
 
 let bus = createGuildSettingsEventBus();
 
-function freshBus(): void {
-  bus.dispose();
-  bus = createGuildSettingsEventBus();
-}
 
 const publishGuildSettingsChanged = (guildId: string): void => bus.publish(guildId);
 const subscribeGuildSettingsChanged = (listener: GuildSettingsChangedListener): (() => void) => bus.subscribe(listener);

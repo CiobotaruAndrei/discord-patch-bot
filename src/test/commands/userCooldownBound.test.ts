@@ -4,11 +4,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 
-type CommandCacheRuntime = {
-  checkUserCooldown: (userId: string, command: string) => { allowed: boolean; remainingMs?: number };
-  cleanUserCooldowns: () => void;
-  getCacheSizes: () => { userCooldowns: number };
-};
 type CommandCacheTarget = {
   crypto: { randomBytes: () => { toString: () => string } };
   PermissionsBitField: { Flags: { SendMessages: number; EmbedLinks: number } };

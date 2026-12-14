@@ -14,7 +14,7 @@ function buildClient(axiosClient: FakeAxios) {
     axios: { create: () => axiosClient },
     cheerio: { load: (html: string) => ({ html }) },
     crypto: {},
-    dnsLookup(hostname: string, options: unknown, callback?: unknown) {
+    dnsLookup(_hostname: string, options: unknown, callback?: unknown) {
       const cb = typeof callback === "function"
         ? callback as (err: Error | null, result: unknown, family?: number) => void
         : options as (err: Error | null, result: unknown, family?: number) => void;

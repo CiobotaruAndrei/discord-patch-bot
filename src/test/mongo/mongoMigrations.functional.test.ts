@@ -322,6 +322,7 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
       if (name === "guildYoutubeErrors") return fakeCollection(guildYoutubeErrorCollection);
       if (name === "guildDeadLetters") return fakeCollection(guildDeadLetterCollection);
       if (name === "guildModeration") return fakeCollection(guildModerationCollection);
+      if (name === "guildFutureReleaseState") return fakeCollection([]);
       if (name === "guildYoutubeState") return fakeCollection(guildYoutubeStateCollection);
       if (name === "guildSecurity") return fakeCollection(guildSecurityCollection);
       if (name === "guildPlayerCountWatch") return fakeCollection(guildPlayerCountWatchCollection);

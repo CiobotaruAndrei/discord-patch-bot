@@ -20,10 +20,8 @@ import {
   parseSnoozeDuration
 } from "../command-snooze/commandSnoozeState.js";
 import { findCommandHelpEntry } from "../command-help/commandHelpCatalog.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-type MaybePromise<T> = T | Promise<T>;
-type GameConfig = { key: string; name: string } & Record<string, unknown>;
 type InteractionPayload = string | { content: string; flags?: number };
 type MongoWriteResult = MongoWriteOutcome;
 type SnoozeSetUpdate = { $set: Record<string, Date> };
@@ -33,7 +31,6 @@ type Logger = (level: string, context: string, message: string, meta?: unknown) 
 
 type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
 
-type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type SnoozeInteractionDeps = {
   GuildModel: {
@@ -154,7 +151,4 @@ export const SNOOZE_HANDLER_KEYS = [
   "safeEdit"
 ] as const;
 
-type SnoozeKeyCheckDeps = Parameters<typeof buildSnoozeCommandHandler>[0];
-type SnoozeMissing = MissingDependencyKeys<SnoozeKeyCheckDeps, (typeof SNOOZE_HANDLER_KEYS)[number] & string>;
-type SnoozeExtra = ExtraDependencyKeys<SnoozeKeyCheckDeps, (typeof SNOOZE_HANDLER_KEYS)[number] & string>;
-const snoozeKeysComplete: ExactDependencyKeys<SnoozeMissing, SnoozeExtra> = true;
+export type SnoozeKeysProof = Proven<ExactKeys<Parameters<typeof buildSnoozeCommandHandler>[0], typeof SNOOZE_HANDLER_KEYS>>;

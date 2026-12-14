@@ -6,11 +6,7 @@ process.env.DISCORD_TOKEN ||= "test_discord_token";
 process.env.DISCORD_CLIENT_ID ||= "test_discord_client_id";
 process.env.METRICS_PUBLIC ||= "true";
 
-type RegistryTestFunction = (...args: unknown[]) => unknown;
 
-interface CommandRegistryExports {
-  createCommandRegistry: (overrides?: Record<string, unknown>) => Record<string, RegistryTestFunction>;
-}
 
 const commandRegistry = (await import("../../features/command-registry/commandRegistry.js")).default;
 const { commandRuntimeInput } = await import("./commandTestInput.js");

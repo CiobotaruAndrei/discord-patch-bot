@@ -1,8 +1,6 @@
 "use strict";
 
 import type { ProtectedResourceGuild } from "../../features/command-security/protectedResourceRuntime.js";
-import type { ProtectedResourceSnapshot } from "../../features/command-security/protectedResourceTypes.js";
-import type { SanctionRole } from "../../features/command-security/elevatedRoleSanction.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import { channelCreatePayload, channelEditPayload, roleEditPayload } from "../../features/command-security/resourceSnapshotPayload.js";
 

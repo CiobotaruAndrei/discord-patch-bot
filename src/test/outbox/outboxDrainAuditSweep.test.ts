@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createOutboxRuntime, OutboxJob, DeliverResult, applyDedupeMarker, isDeliverableOutboxPayload, messageHasDedupeMarker, outboxDedupeMarker } from "../../features/notifications/notificationOutbox.js";
+import { createOutboxRuntime, OutboxJob, DeliverResult } from "../../features/notifications/notificationOutbox.js";
 import { makeFakeModel, makeMetricsModel, makeRuntime, makeSweepRuntime, type OutboxModelMock, type OutboxSentModelMock } from "../outboxTestKit.js";
 
 test("drainOutbox: o stergere esuata nu opreste drain-ul si se numara in deleteFailures", async () => {

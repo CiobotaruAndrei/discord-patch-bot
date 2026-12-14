@@ -12,7 +12,6 @@ const models = loadModule("infra", "mongo", "models.ts");
 const mongoContext = loadModule("infra", "mongo", "mongoContext.ts");
 const moderationHandler = loadModule("features", "command-handlers", "moderationInteractionHandler.ts");
 const moderationStore = loadModule("features", "moderation", "moderationStore.ts");
-const domainKeys = loadModule("features", "command-registry", "commandDomainKeys.ts");
 
 test("fiecare domeniu scos din documentul Guild are colectia lui, pe un nume propriu", () => {
   const collections = calls(models)

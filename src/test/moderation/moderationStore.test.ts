@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { createModerationStore, MODERATION_FIELDS } from "../../features/moderation/moderationStore.js";
-import { getModerationState, saveTimeout } from "../../features/moderation/moderationRepository.js";
+import { getModerationState } from "../../features/moderation/moderationStateReader.js";
+import { saveTimeout } from "../../features/moderation/sanctionRepository.js";
 
 type Doc = Record<string, unknown>;
 

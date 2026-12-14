@@ -22,29 +22,6 @@ interface LifecycleState {
   isShuttingDown: boolean;
 }
 
-interface OutboxMetricsLike {
-  outboxSent: number;
-  outboxRetried: number;
-  outboxDeadLettered: number;
-  outboxExpired: number;
-  outboxDrains: number;
-  outboxQueueDepth: number;
-  outboxDeliveryMsTotal: number;
-  outboxOldestJobAgeSeconds: number;
-  outboxFutureScheduledJobs: number;
-  outboxLockAcquireFailures: number;
-  outboxPauseCheckFailures: number;
-  outboxRecoveryDuplicates: number;
-  outboxRecoveryFetches: number;
-  outboxRecoveryFailures: number;
-  outboxRecoveryMarkerMissing: number;
-  outboxMarkSentFailures: number;
-  outboxDeleteFailures: number;
-  outboxDeadLetterWriteFailures: number;
-  outboxHistoryWriteFailures: number;
-  outboxRecoveryVerifyEnabledGuilds: number;
-  outboxLastDrainAt: number;
-}
 
 interface OutboxDrainResult {
   sent?: number;

@@ -45,7 +45,6 @@ export type TestModalSubmit = {
 export type AdminGuardModule = ((interaction: TestInteraction) => Promise<boolean>) & {
   ADMIN_REQUIRED_MESSAGE: string;
   isGuildAdmin: (interaction: TestInteraction) => boolean;
-  hasAllowedAdminRole: (interaction: TestInteraction) => boolean;
   hasConfiguredAdminRole: (interaction: TestInteraction, config: { mode?: "role" | "role-or-higher" | null; roleId?: string | null } | null) => boolean;
 };
 

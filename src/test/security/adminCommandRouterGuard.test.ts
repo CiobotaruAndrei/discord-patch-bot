@@ -1,8 +1,8 @@
 import { handledCommandError } from "../../features/command-security/commandOutcome.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adminCommandGuard, attachAccessCodeModal, buildGuardedHandleInteraction, globalAccessCode, makeInteraction, requireGuildAdmin } from "../adminGuardTestKit.js";
-import type { AdminCommandGuardModule, TestGame, TestInteraction } from "../adminGuardTestKit.js";
+import { adminCommandGuard, attachAccessCodeModal, buildGuardedHandleInteraction, globalAccessCode, makeInteraction } from "../adminGuardTestKit.js";
+import type { TestGame, TestInteraction } from "../adminGuardTestKit.js";
 import { moduleContext } from "../moduleContextStub.js";
 
 type GuardInteraction = Parameters<typeof adminCommandGuard.isAdminProtectedCommand>[0];

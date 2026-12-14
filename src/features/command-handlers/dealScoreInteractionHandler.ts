@@ -6,7 +6,6 @@ import type {
   StringOption
 } from "./discordInteractionPorts.js";
 import type { PriceValue } from "../../types.js";
-import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
@@ -17,7 +16,7 @@ import {
 } from "../game-info/dealPriceHistoryService.js";
 
 import { errorDetail, errorMessage } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, extra?: Record<string, unknown>) => void;
@@ -245,7 +244,4 @@ export const DEAL_SCORE_HANDLER_KEYS = [
   "startCommandLog"
 ] as const;
 
-type DealScoreKeyCheckDeps = Parameters<typeof buildDealScoreCommandHandler>[0];
-type DealScoreMissing = MissingDependencyKeys<DealScoreKeyCheckDeps, (typeof DEAL_SCORE_HANDLER_KEYS)[number] & string>;
-type DealScoreExtra = ExtraDependencyKeys<DealScoreKeyCheckDeps, (typeof DEAL_SCORE_HANDLER_KEYS)[number] & string>;
-const dealScoreKeysComplete: ExactDependencyKeys<DealScoreMissing, DealScoreExtra> = true;
+export type DealScoreKeysProof = Proven<ExactKeys<Parameters<typeof buildDealScoreCommandHandler>[0], typeof DEAL_SCORE_HANDLER_KEYS>>;

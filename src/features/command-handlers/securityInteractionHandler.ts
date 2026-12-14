@@ -5,15 +5,11 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { errorDetail } from "../../shared/errors.js";
 import {
   applyGuildConfigUpdate,
-  setLockedChannelPermissionState,
-  type GuildConfigWriteModelLike,
-  type LockedChannelPermissionState
+  setLockedChannelPermissionState
 } from "../guild-config/guildConfigRepository.js";
-import { accountAgeLabel, isRecentAccount } from "../command-security/recentAccountPolicy.js";
-import { validateModerationText, type DirectAttachment } from "../moderation/moderationInputPolicy.js";
-import { createNewAccountAlertDelivery, deliverNewAccountAlert, type NewAccountAlertClaim, type NewAccountAlertDeliveryModelLike } from "../command-security/newAccountAlertDedup.js";
-import { recordChannelLockDivergence, type ChannelLockRecoveryModelLike } from "../command-security/channelLockRecoveryRepository.js";
-import { readLockedChannelPermissionState } from "../command-security/channelLockRecoveryRuntime.js";
+import { validateModerationText } from "../moderation/moderationInputPolicy.js";
+import { createNewAccountAlertDelivery } from "../command-security/newAccountAlertDedup.js";
+import { recordChannelLockDivergence } from "../command-security/channelLockRecoveryRepository.js";
 import { randomUUID } from "node:crypto";
 import { setSecurityChannel } from "../command-security/setSecurityChannelUseCase.js";
 import { protectionToggleGate } from "../command-security/protectionReadiness.js";
@@ -27,13 +23,10 @@ import {
   permissionState,
   permissionValue,
   resultSize,
-  revertOverwriteWithRetry,
-  sendExistingAccountAlerts
+  revertOverwriteWithRetry
 } from "../command-security/securityInteractionAdapters.js";
 import { securityRepositories } from "../command-security/securityCommandRepositories.js";
 import { SET_CHANNEL_FIELDS, START_STOP_TOGGLE_FIELDS } from "../command-security/securityCommandFields.js";
-import { createPermissionRequestRepository } from "../command-security/permissionRequestRepository.js";
-import { createAdProtectionRepository } from "../command-security/adProtectionRepository.js";
 import { protectionStopActions } from "../command-security/protectionStopActions.js";
 import { captureBaselineOnStart } from "../command-security/antiRaidBaselineTrigger.js";
 import { resolveProtectionChannel } from "../command-security/securityChannelResolution.js";

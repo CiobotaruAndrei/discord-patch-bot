@@ -19,11 +19,9 @@ import { createLatestUpdatesHandler } from "./latest/latestUpdatesHandler.js";
 import { createLatestDealsHandler } from "./latest/latestDealsHandler.js";
 import { createLatestSingleHandler } from "./latest/latestSingleHandler.js";
 import { createPriceSearchHandler } from "./latest/priceSearchHandler.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-type MaybePromise<T> = T | Promise<T>;
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> & AlwaysReplies;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type LatestContextDeps = LatestUpdatesHandlerDeps
   & LatestDealsHandlerDeps
@@ -183,7 +181,4 @@ export const LATEST_HANDLER_KEYS = [
   "validateUpdateFetchSnapshot"
 ] as const;
 
-type LatestKeyCheckDeps = Parameters<typeof buildLatestCommandHandler>[0];
-type LatestMissing = MissingDependencyKeys<LatestKeyCheckDeps, (typeof LATEST_HANDLER_KEYS)[number] & string>;
-type LatestExtra = ExtraDependencyKeys<LatestKeyCheckDeps, (typeof LATEST_HANDLER_KEYS)[number] & string>;
-const latestKeysComplete: ExactDependencyKeys<LatestMissing, LatestExtra> = true;
+export type LatestKeysProof = Proven<ExactKeys<Parameters<typeof buildLatestCommandHandler>[0], typeof LATEST_HANDLER_KEYS>>;

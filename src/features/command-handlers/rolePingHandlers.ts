@@ -9,13 +9,11 @@ import type {
 } from "./discordInteractionPorts.js";
 import { applyGuildConfigUpdate } from "../guild-config/guildConfigRepository.js";
 import type { DiscordReplyPayload, MongoWriteOutcome } from "../../types.js";
-import type { GameConfig } from "../../config/configTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 
 import { errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-type MaybePromise<T> = T | Promise<T>;
 
 type InteractionPayload = DiscordReplyPayload;
 type MongoWriteResult = MongoWriteOutcome;
@@ -129,7 +127,4 @@ export const ROLE_PING_HANDLER_KEYS = [
   "safeEdit"
 ] as const;
 
-type RolePingKeyCheckDeps = Parameters<typeof buildRolePingCommandHandler>[0];
-type RolePingMissing = MissingDependencyKeys<RolePingKeyCheckDeps, (typeof ROLE_PING_HANDLER_KEYS)[number] & string>;
-type RolePingExtra = ExtraDependencyKeys<RolePingKeyCheckDeps, (typeof ROLE_PING_HANDLER_KEYS)[number] & string>;
-const rolePingKeysComplete: ExactDependencyKeys<RolePingMissing, RolePingExtra> = true;
+export type RolePingKeysProof = Proven<ExactKeys<Parameters<typeof buildRolePingCommandHandler>[0], typeof ROLE_PING_HANDLER_KEYS>>;

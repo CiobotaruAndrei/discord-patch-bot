@@ -12,35 +12,35 @@ process.env.DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || "test-client-id
 type Mod = import("../../sources/sourceRegistry.js").SourceRegistryApi;
 type Expect<T extends true> = T;
 
-type _MaxHtmlBytesIsNumber = Expect<
+export type _MaxHtmlBytesIsNumber = Expect<
   Mod["MAX_HTML_BYTES"] extends number ? (number extends Mod["MAX_HTML_BYTES"] ? true : false) : false
 >;
-type _DealHashIsTyped = Expect<
+export type _DealHashIsTyped = Expect<
   Mod["dealHash"] extends (deal: DealInfo) => string ? true : false
 >;
-type _FetchDealsReturnsDeals = Expect<
+export type _FetchDealsReturnsDeals = Expect<
   ReturnType<typeof import("../../sources/sourceRegistry.js").createSourceRegistry>["fetchDeals"] extends (opts?: FetchDealsOptions) => Promise<DealInfo[]> ? true : false
 >;
-type _ExtractOfferEndIsTyped = Expect<
+export type _ExtractOfferEndIsTyped = Expect<
   Mod["extractOfferEndFromHtml"] extends (html: unknown) => string | null ? true : false
 >;
-type _SafeCheerioLoadIsTyped = Expect<
+export type _SafeCheerioLoadIsTyped = Expect<
   Mod["safeCheerioLoad"] extends (html: unknown) => CheerioAPI ? true : false
 >;
-type _Registry = ReturnType<typeof import("../../sources/sourceRegistry.js").createSourceRegistry>;
-type _HttpReqOptionsTyped = Expect<
+export type _Registry = ReturnType<typeof import("../../sources/sourceRegistry.js").createSourceRegistry>;
+export type _HttpReqOptionsTyped = Expect<
   Parameters<_Registry["httpReq"]>[2] extends HttpRequestOptions | undefined ? true : false
 >;
-type _FetchWithProxyOptionsTyped = Expect<
+export type _FetchWithProxyOptionsTyped = Expect<
   Parameters<_Registry["fetchWithProxy"]>[1] extends HttpRequestOptions | undefined ? true : false
 >;
 
-type _SteamPriceDetailsResult = Awaited<ReturnType<ReturnType<typeof import("../../sources/sourceRegistry.js").createSourceRegistry>["fetchSteamPriceDetails"]>>;
-type _SteamPriceDetailsTyped = Expect<
+export type _SteamPriceDetailsResult = Awaited<ReturnType<ReturnType<typeof import("../../sources/sourceRegistry.js").createSourceRegistry>["fetchSteamPriceDetails"]>>;
+export type _SteamPriceDetailsTyped = Expect<
   _SteamPriceDetailsResult extends SteamAppDetailsSummary | null ? (unknown extends _SteamPriceDetailsResult ? false : true) : false
 >;
-type _SteamCurrentPlayersResult = Awaited<ReturnType<ReturnType<typeof import("../../sources/sourceRegistry.js").createSourceRegistry>["fetchSteamCurrentPlayers"]>>;
-type _SteamCurrentPlayersTyped = Expect<
+export type _SteamCurrentPlayersResult = Awaited<ReturnType<ReturnType<typeof import("../../sources/sourceRegistry.js").createSourceRegistry>["fetchSteamCurrentPlayers"]>>;
+export type _SteamCurrentPlayersTyped = Expect<
   _SteamCurrentPlayersResult extends SteamCurrentPlayersSummary ? (unknown extends _SteamCurrentPlayersResult ? false : true) : false
 >;
 

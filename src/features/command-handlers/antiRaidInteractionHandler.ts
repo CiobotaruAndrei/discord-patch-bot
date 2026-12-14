@@ -6,7 +6,7 @@ import type { RaidIncidentModelLike } from "../command-security/antiRaidIncident
 import { readThresholds } from "../command-security/antiRaidThresholds.js";
 import { participantLines, statusLines } from "../command-presentation/antiRaidMessages.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type Guild = { id: string; ownerId?: string };
 
@@ -199,7 +199,4 @@ export default { buildCommandHandler };
 
 export const ANTI_RAID_HANDLER_KEYS = ["RaidIncidentModel", "getGuildSettings", "runRaidIntervention"] as const;
 
-type AntiRaidKeyCheckDeps = Parameters<typeof buildCommandHandler>[0];
-type AntiRaidMissing = MissingDependencyKeys<AntiRaidKeyCheckDeps, (typeof ANTI_RAID_HANDLER_KEYS)[number] & string>;
-type AntiRaidExtra = ExtraDependencyKeys<AntiRaidKeyCheckDeps, (typeof ANTI_RAID_HANDLER_KEYS)[number] & string>;
-const antiRaidKeysComplete: ExactDependencyKeys<AntiRaidMissing, AntiRaidExtra> = true;
+export type AntiRaidKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof ANTI_RAID_HANDLER_KEYS>>;

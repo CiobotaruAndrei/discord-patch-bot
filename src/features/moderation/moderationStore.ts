@@ -3,7 +3,7 @@
 import { createGuildDomainSliceStore } from "../../shared/guildDomainSliceStore.js";
 import { MODERATION_FIELDS } from "../../shared/guildModerationFields.js";
 
-import type { ModerationGuildModel } from "./moderationRepository.js";
+import type { ModerationGuildModel } from "./moderationModel.js";
 
 export { MODERATION_FIELDS };
 

@@ -15,7 +15,7 @@ import type { GameServerStatus } from "../command-presentation/gameStatusEmbeds.
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { handledCommandError } from "../command-security/commandOutcome.js";
 import { errorMessage, errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type DiscordInteraction = ChatInputInteraction<Partial<SubcommandOption> & StringOption> & AlwaysReplies & { user?: InteractionUserRef | null };
 
@@ -62,7 +62,7 @@ function stateIcon(state: GameServerStatus["state"]): string {
 
 function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
   const {
-    logger, enforceCooldown, startCommandLog, safeDefer, safeEdit,
+    enforceCooldown, startCommandLog, safeDefer, safeEdit,
     findGameAndSuggestion, fetchGameStatus, MessageFlags
   } = deps;
 
@@ -179,7 +179,4 @@ export const STATUS_HANDLER_KEYS = [
   "startCommandLog"
 ] as const;
 
-type StatusKeyCheckDeps = Parameters<typeof buildStatusCommandHandler>[0];
-type StatusMissing = MissingDependencyKeys<StatusKeyCheckDeps, (typeof STATUS_HANDLER_KEYS)[number] & string>;
-type StatusExtra = ExtraDependencyKeys<StatusKeyCheckDeps, (typeof STATUS_HANDLER_KEYS)[number] & string>;
-const statusKeysComplete: ExactDependencyKeys<StatusMissing, StatusExtra> = true;
+export type StatusKeysProof = Proven<ExactKeys<Parameters<typeof buildStatusCommandHandler>[0], typeof STATUS_HANDLER_KEYS>>;

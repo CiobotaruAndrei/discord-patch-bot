@@ -14,17 +14,11 @@ import type {
   GuildModelLike,
   MilestoneGuildDoc,
   PlayerCountHistoryModelLike,
-  PlayerCountHistoryPoint,
-  PlayerCountLogger,
-  PlayerCountRecord,
   PlayerCountRecordModelLike,
-  PlayerCountSnapshot,
   PlayerCountSnapshotModelLike,
   SteamCurrentPlayersLike
 } from "./playerCountTypes.js";
-import { watchlistGameFilter } from "./playerCountWatchlist.js";
-import { updatedDocument } from "../../shared/persistenceOutcome.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { createPlayerCountWatchRepository } from "./playerCountWatchRepository.js";
 import type { PlayerCountWatchModelLike, PlayerCountWatchRecord } from "./playerCountWatchRepository.js";
 const { mapWithConcurrency } = ________shared_utilities;
@@ -187,7 +181,4 @@ export const PLAYER_COUNT_SNAPSHOT_KEYS = [
   "logger"
 ] as const;
 
-type PlayerCountSnapshotKeyCheckDeps = Parameters<typeof createPlayerCountSnapshotService>[0];
-type PlayerCountSnapshotMissing = MissingDependencyKeys<PlayerCountSnapshotKeyCheckDeps, (typeof PLAYER_COUNT_SNAPSHOT_KEYS)[number] & string>;
-type PlayerCountSnapshotExtra = ExtraDependencyKeys<PlayerCountSnapshotKeyCheckDeps, (typeof PLAYER_COUNT_SNAPSHOT_KEYS)[number] & string>;
-const playercountsnapshotKeysComplete: ExactDependencyKeys<Exclude<Extract<keyof PlayerCountSnapshotKeyCheckDeps, string>, (typeof PLAYER_COUNT_SNAPSHOT_KEYS)[number] & string>, PlayerCountSnapshotExtra> = true;
+export type PlayerCountSnapshotKeysProof = Proven<ExactKeys<Parameters<typeof createPlayerCountSnapshotService>[0], typeof PLAYER_COUNT_SNAPSHOT_KEYS>>;

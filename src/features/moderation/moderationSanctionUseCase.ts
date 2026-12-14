@@ -1,6 +1,6 @@
 "use strict";
 
-import type { ModerationRecord } from "./moderationRepository.js";
+import type { ModerationRecord } from "./moderationRecords.js";
 
 export type ModerationCommand =
   | "timeout"

@@ -1,9 +1,9 @@
 "use strict";
 
-import type { PermissionDelegationRuntimeDeps, AuditMatch, RoleLike, MemberLike, ChannelLike, GuildLike, AuditEntryId, RecordedObservationEvent } from "./permissionDelegationContext.js";
-import { auditMatch, channelOverwriteMatch, matchWithRetry, explicitProtectedPermissions, explicitlyHas, grantedProtectedPermissions, protectedMask, requireBitfield, roles, overwrites, CHANNEL_PROTECTED_PERMISSIONS, PROTECTED_PERMISSIONS } from "./permissionDelegationContext.js";
+import type { PermissionDelegationRuntimeDeps, RoleLike, MemberLike } from "./permissionDelegationContext.js";
+import { auditMatch, matchWithRetry, explicitProtectedPermissions, explicitlyHas, grantedProtectedPermissions, protectedMask, requireBitfield, roles } from "./permissionDelegationContext.js";
 import { recordServerAuditEntry } from "../admin-records/auditLogRepository.js";
-import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
+import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "./sensitiveActionObserver.js";
 import { createDelegationAuthorizer, describeSanctionOutcome, reportRaidEscalation, reverts, sanctionDelegationAuthor } from "./delegationAuthorization.js";
 

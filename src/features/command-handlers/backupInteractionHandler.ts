@@ -9,7 +9,6 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../types.js";
-import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import {
@@ -48,7 +47,7 @@ import {
 } from "../admin-records/backupResourceRestoreRuntime.js";
 
 import { errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type InteractionPayload = DiscordReplyPayload;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -261,7 +260,4 @@ export const BACKUP_HANDLER_KEYS = [
   "transactionRunner"
 ] as const;
 
-type BackupKeyCheckDeps = Parameters<typeof buildBackupCommandHandler>[0];
-type BackupMissing = MissingDependencyKeys<BackupKeyCheckDeps, (typeof BACKUP_HANDLER_KEYS)[number] & string>;
-type BackupExtra = ExtraDependencyKeys<BackupKeyCheckDeps, (typeof BACKUP_HANDLER_KEYS)[number] & string>;
-const backupKeysComplete: ExactDependencyKeys<BackupMissing, BackupExtra> = true;
+export type BackupKeysProof = Proven<ExactKeys<Parameters<typeof buildBackupCommandHandler>[0], typeof BACKUP_HANDLER_KEYS>>;

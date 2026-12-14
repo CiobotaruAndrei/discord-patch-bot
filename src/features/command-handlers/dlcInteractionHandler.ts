@@ -14,12 +14,9 @@ import type { NotificationMode } from "../notifications/notificationTypes.js";
 import { dlcPageHasAgeGate, dlcPageLooksLikeStorePage, parseDlcRows } from "./dlcSteamPage.js";
 
 import { errorMessage, errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-type MaybePromise<T> = T | Promise<T>;
-type GameConfig = { key: string; name: string } & Record<string, unknown>;
 type DiscordInteraction = ChatInputInteraction<StringOption> & AlwaysReplies & { user?: InteractionUserRef };
-type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type DlcHandlerLogger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
@@ -276,7 +273,4 @@ export const DLC_HANDLER_KEYS = [
   "truncate"
 ] as const;
 
-type DlcKeyCheckDeps = Parameters<typeof buildDlcCommandHandler>[0];
-type DlcMissing = MissingDependencyKeys<DlcKeyCheckDeps, (typeof DLC_HANDLER_KEYS)[number] & string>;
-type DlcExtra = ExtraDependencyKeys<DlcKeyCheckDeps, (typeof DLC_HANDLER_KEYS)[number] & string>;
-const dlcKeysComplete: ExactDependencyKeys<DlcMissing, DlcExtra> = true;
+export type DlcKeysProof = Proven<ExactKeys<Parameters<typeof buildDlcCommandHandler>[0], typeof DLC_HANDLER_KEYS>>;

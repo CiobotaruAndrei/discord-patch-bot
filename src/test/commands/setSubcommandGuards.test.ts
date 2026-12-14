@@ -104,7 +104,7 @@ test("/set role with unknown sub does not silently target discountRoleId", async
     makeSetInteraction({
       group: "role",
       sub: "alerts",
-      optionGetter: (name, type) => type === "role" ? { id: "role-999" } : null
+      optionGetter: (_name, type) => type === "role" ? { id: "role-999" } : null
     }),
     []
   );
@@ -125,7 +125,7 @@ test("/set role with known sub still works (regression for the new guard)", asyn
     makeSetInteraction({
       group: "role",
       sub: "updates",
-      optionGetter: (name, type) => type === "role" ? { id: "role-42" } : null
+      optionGetter: (_name, type) => type === "role" ? { id: "role-42" } : null
     }),
     []
   );

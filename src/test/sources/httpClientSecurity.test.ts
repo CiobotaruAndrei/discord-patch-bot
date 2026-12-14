@@ -190,7 +190,7 @@ test("HTTP client rejects alternative IP encodings, mapped IPv6 si trailing-dot"
 test("HTTP client: redirect/rebinding catre IP privat e prins la nivel DNS (orice forma rezolvata privat)", async () => {
   const httpClientModule = attachHttpClient as HttpClientModule;
   const guardedLookup = httpClientModule.createSafeDnsLookup(
-    (hostname: string, options: unknown, callback?: unknown) => {
+    (_hostname: string, options: unknown, callback?: unknown) => {
       const cb = typeof callback === "function"
         ? callback as (err: Error | null, result: unknown, family?: number) => void
         : options as (err: Error | null, result: unknown, family?: number) => void;

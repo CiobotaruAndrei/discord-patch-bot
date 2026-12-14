@@ -5,14 +5,6 @@ import { errorMessage } from "../../shared/errors.js";
 import type { DealCurrencyCode, HttpReq } from "./dealHelpers.js";
 import { decodeSteamFeaturedCategories, decodeSteamReviewResponse } from "../responseDecoders.js";
 
-interface SteamSpecialItem {
-  id: string | number;
-  name?: string;
-  original_price?: number;
-  final_price?: number;
-  discount_percent?: number;
-  header_image?: string | null;
-}
 
 export interface SteamDealsDeps {
   httpReq: HttpReq;

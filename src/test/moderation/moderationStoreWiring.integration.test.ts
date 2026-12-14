@@ -6,7 +6,7 @@ import mongoose from "mongoose";
 import attachMongoModels from "../../infra/mongo/models.js";
 import type { MongoModelsContext } from "../../infra/mongo/models.js";
 import { createModerationStore, MODERATION_FIELDS } from "../../features/moderation/moderationStore.js";
-import type { ModerationGuildModel } from "../../features/moderation/moderationRepository.js";
+import type { ModerationGuildModel } from "../../features/moderation/moderationModel.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 

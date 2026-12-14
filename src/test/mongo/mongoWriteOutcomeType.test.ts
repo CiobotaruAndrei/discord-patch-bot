@@ -7,8 +7,8 @@ import type { MongoWriteResult } from "../../features/command-handlers/subscript
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 type Expect<T extends true> = T;
 
-type _GuildConfigWriteResultIsShared = Expect<Same<GuildConfigWriteResult, MongoWriteOutcome>>;
-type _SubscriptionWriteResultIsShared = Expect<Same<MongoWriteResult, MongoWriteOutcome>>;
+export type _GuildConfigWriteResultIsShared = Expect<Same<GuildConfigWriteResult, MongoWriteOutcome>>;
+export type _SubscriptionWriteResultIsShared = Expect<Same<MongoWriteResult, MongoWriteOutcome>>;
 
 test("MongoWriteOutcome: contract comun de rezultat de scriere Mongo, reutilizat (nu mai duplicat inline)", () => {
   const full: MongoWriteOutcome = { matchedCount: 1, modifiedCount: 1 };

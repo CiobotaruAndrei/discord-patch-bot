@@ -4,7 +4,6 @@ import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import { channelCreatePayload, roleEditPayload } from "../../features/command-security/resourceSnapshotPayload.js";
 
 import type { AdaptableRaidGuild } from "./antiRaidGuildAdapter.js";
-import type { SanctionRole } from "../../features/command-security/elevatedRoleSanction.js";
 import type { StructureGuardGuild } from "../../features/command-security/serverStructureGuardRuntime.js";
 import type { StructureChangeKind } from "../../features/command-security/serverStructureActions.js";
 

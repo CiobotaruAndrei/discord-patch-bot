@@ -1,33 +1,3 @@
-import type {
-  ConfigBackupRecord,
-  BotAuditLogEntry,
-  ServerAuditLogEntry,
-  SuggestedCommandEntry,
-  WatchlistGameSuggestionEntry,
-  FutureReleaseGameEntry
-} from "./features/admin-records/adminRecordsTypes.js";
-import type {
-  NotificationMode,
-  PendingUpdate,
-  PendingDiscount,
-  LastErrorInfo,
-  PriceAlertRule,
-  DeadLetterEntry
-} from "./features/notifications/notificationTypes.js";
-import type {
-  YouTubeChannelSubscription,
-  YouTubeFilters,
-  YouTubeChannelRoute,
-  YouTubeErrorEntry
-} from "./features/youtube/youtubeTypes.js";
-import type {
-  NormalizedUpdate,
-  FetchResult,
-  DealInfo,
-  DlcCacheEntry
-} from "./sources/sourceTypes.js";
-import type { GuildSettings } from "./features/guild-config/guildSettingsTypes.js";
-import type { RuntimeEnv } from "./config/runtimeEnvTypes.js";
 
 export type {
   ConfigBackupRecord,

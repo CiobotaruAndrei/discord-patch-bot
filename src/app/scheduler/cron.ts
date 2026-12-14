@@ -91,7 +91,7 @@ function createCronController({
   requestContext
 }: CreateCronControllerDeps): CronController {
   const { cronIntervalMs, lockTtlMs, heartbeatIntervalMs, cronJitterMs, cronCycleBudgetMs } =
-    resolveCronScheduleConfig(config, env, parseEnvNumber, logger);
+    resolveCronScheduleConfig(config, parseEnvNumber, logger);
   let shedDiscountsNextCycle = false;
   commands.setGlobalCacheTtl(Math.min(30 * 60 * 1000, cronIntervalMs));
 

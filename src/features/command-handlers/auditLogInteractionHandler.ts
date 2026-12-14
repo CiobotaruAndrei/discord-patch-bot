@@ -28,7 +28,7 @@ import {
   type AuditBatchPage,
   type AuditBatchScheduler
 } from "../admin-records/auditLogBatchDelivery.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type InteractionPayload = DiscordReplyPayload;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -202,7 +202,4 @@ export const AUDIT_LOG_HANDLER_KEYS = [
   "scheduleAuditBatch"
 ] as const;
 
-type AuditLogKeyCheckDeps = Parameters<typeof buildAuditLogCommandHandler>[0];
-type AuditLogMissing = MissingDependencyKeys<AuditLogKeyCheckDeps, (typeof AUDIT_LOG_HANDLER_KEYS)[number] & string>;
-type AuditLogExtra = ExtraDependencyKeys<AuditLogKeyCheckDeps, (typeof AUDIT_LOG_HANDLER_KEYS)[number] & string>;
-const auditLogKeysComplete: ExactDependencyKeys<AuditLogMissing, AuditLogExtra> = true;
+export type AuditLogKeysProof = Proven<ExactKeys<Parameters<typeof buildAuditLogCommandHandler>[0], typeof AUDIT_LOG_HANDLER_KEYS>>;

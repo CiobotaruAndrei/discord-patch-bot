@@ -1,5 +1,4 @@
 import type { CommandHandler } from "./commandHandler.js";
-import type { CommandAppServices } from "./commandRegistry.js";
 import type { CommandDomainDeps } from "./commandDomainDeps.js";
 import { selectHandlerDeps } from "./commandDomainSelection.js";
 import { coreDescriptors } from "./descriptors/coreDescriptors.js";

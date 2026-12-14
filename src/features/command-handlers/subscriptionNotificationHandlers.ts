@@ -1,7 +1,6 @@
 "use strict";
 
 import { readGuildCommand } from "../command-registry/commandMatch.js";
-import type { GameConfig } from "../../config/configTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import type { SubscriptionContext, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { createStartStopHandlers } from "./startStopCommandFactory.js";
@@ -11,7 +10,7 @@ import { createDlcSubscriptionFamily } from "./dlcSubscriptionFamily.js";
 import { createPlayerCountSubscriptionFamily } from "./playerCountSubscriptionFamily.js";
 
 import { errorDetail } from "../../shared/errors.js";
-import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
+import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { START_STOP_TOGGLE_FIELDS } from "../command-security/securityCommandFields.js";
 
 function createSubscriptionInteractionHandlers(deps: SubscriptionInteractionDeps) {
@@ -110,7 +109,4 @@ export const SUBSCRIPTION_HANDLER_KEYS = [
   "setDealsCache"
 ] as const;
 
-type SubscriptionKeyCheckDeps = Parameters<typeof buildSubscriptionCommandHandler>[0];
-type SubscriptionMissing = MissingDependencyKeys<SubscriptionKeyCheckDeps, (typeof SUBSCRIPTION_HANDLER_KEYS)[number] & string>;
-type SubscriptionExtra = ExtraDependencyKeys<SubscriptionKeyCheckDeps, (typeof SUBSCRIPTION_HANDLER_KEYS)[number] & string>;
-const subscriptionKeysComplete: ExactDependencyKeys<SubscriptionMissing, SubscriptionExtra> = true;
+export type SubscriptionKeysProof = Proven<ExactKeys<Parameters<typeof buildSubscriptionCommandHandler>[0], typeof SUBSCRIPTION_HANDLER_KEYS>>;
