@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -8,7 +9,6 @@ import type {
 } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import type { GameConfig } from "../../config/configTypes.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type { LatestUpdatesHandlerDeps } from "./latest/latestUpdatesHandler.js";
 import type { LatestDealsHandlerDeps } from "./latest/latestDealsHandler.js";
 import type { LatestSingleHandlerDeps } from "./latest/latestSingleHandler.js";
@@ -23,7 +23,7 @@ import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } 
 
 type MaybePromise<T> = T | Promise<T>;
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> & AlwaysReplies;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type LatestContextDeps = LatestUpdatesHandlerDeps
   & LatestDealsHandlerDeps
@@ -38,7 +38,7 @@ function createLatestInteractionHandler(deps: LatestContextDeps) {
   const latestSingle = createLatestSingleHandler(deps);
   const priceSearch = createPriceSearchHandler(deps);
 
-  async function handleLatestInteraction(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handleLatestInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const sub = interaction.options.getSubcommand();
     if (sub === "updates") return latestUpdates.handleLatestUpdates(interaction, games);
     if (sub === "reduceri") return latestDeals.handleLatestDeals(interaction);
@@ -60,7 +60,7 @@ function createLatestInteractionHandler(deps: LatestContextDeps) {
   };
 }
 
-function isLatestCommand(interaction: DiscordInteraction): boolean {
+function isLatestCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["latest"] });
 }
 
@@ -116,7 +116,7 @@ function buildLatestCommandHandler(target: LatestContext) {
   });
 
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isLatestCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isLatestCommand(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

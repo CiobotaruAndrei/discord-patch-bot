@@ -40,3 +40,11 @@ export function matchedDocument(result: WriteCounts | null | undefined): boolean
 export function modifiedDocuments(result: WriteCounts | null | undefined): number {
   return result ? count(result.modifiedCount) : 0;
 }
+
+export function combineWriteCounts(results: ReadonlyArray<WriteCounts | null | undefined>): WriteCounts {
+  return {
+    matchedCount: results.length > 0 && results.every(matchedDocument) ? 1 : 0,
+    modifiedCount: results.some(result => modifiedDocuments(result) > 0) ? 1 : 0,
+    upsertedCount: results.some(createdDocument) ? 1 : 0
+  };
+}

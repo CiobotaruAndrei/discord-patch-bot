@@ -33,18 +33,14 @@ function model(name: string, state: Recorded, store: Record<string, unknown>, fa
 
 function harness(options: { legacyFails?: boolean; dedicatedFails?: boolean } = {}) {
   const state: Recorded = { order: [], legacy: {}, dedicated: {} };
-  const copyFailures: Array<{ guildId: string; message: string }> = [];
   const backfills: string[] = [];
   const store = createGuildDomainSliceStore(
     FIELDS,
     model("legacy", state, state.legacy, options.legacyFails),
     model("dedicated", state, state.dedicated, options.dedicatedFails),
-    {
-      onBackfill: guildId => { backfills.push(guildId); },
-      onCopyFailed: (guildId, error) => { copyFailures.push({ guildId, message: error instanceof Error ? error.message : String(error) }); }
-    }
+    guildId => { backfills.push(guildId); }
   );
-  return { store, state, copyFailures, backfills };
+  return { store, state, backfills };
 }
 
 test("un camp de felie ajunge doar in colectia dedicata", async () => {
@@ -81,11 +77,10 @@ test("stergerea unui camp de felie ajunge in ambele colectii", async () => {
 });
 
 test("daca scrierea in colectia dedicata pica, documentul vechi nu se atinge", async () => {
-  const { store, state, copyFailures } = harness({ dedicatedFails: true });
+  const { store, state } = harness({ dedicatedFails: true });
   await assert.rejects(() => store.updateOne({ _id: "g1" }, { $set: { warnBanLimit: 3 } }), /dedicated a picat/);
   assert.deepEqual(state.order, ["dedicated.updateOne"]);
   assert.deepEqual(state.legacy, {}, "campul e detinut de colectia dedicata, deci un esec acolo opreste operatia");
-  assert.deepEqual(copyFailures, [], "nu mai e o copie de raportat, ci scrierea principala, care se propaga");
 });
 
 test("un camp ramas doar in documentul vechi se completeaza la prima citire", async () => {
@@ -104,7 +99,7 @@ test("findOneAndUpdate scrie felia in colectia dedicata si intoarce documentul e
   assert.equal((result as Record<string, unknown>).warnBanLimit, 7);
 });
 
-test("updateMany ramane scriere dubla: cheia lui nu e un singur guild", async () => {
+test("updateMany curata si documentul vechi, dar rezultatul vine din colectia dedicata", async () => {
   const { store, state } = harness();
   await store.updateMany({}, { $set: { warnBanLimit: 1 } });
   assert.deepEqual(state.order, ["legacy.updateMany", "dedicated.updateMany"]);
@@ -121,23 +116,18 @@ test("copierea in bloc se face pe model, nu pe o metoda detasata", async () => {
       return Promise.resolve({ matchedCount: 1, modifiedCount: 1 });
     }
   };
-  const failures: string[] = [];
-  const store = createGuildDomainSliceStore(FIELDS, model("legacy", state, state.legacy), dedicated, {
-    onCopyFailed: (_guildId, error) => { failures.push(error instanceof Error ? error.message : String(error)); }
-  });
+  const store = createGuildDomainSliceStore(FIELDS, model("legacy", state, state.legacy), dedicated);
   await store.updateMany({}, { $set: { warnBanLimit: 1 } });
-  assert.deepEqual(failures, [], "o metoda apelata detasat pierde `this` si arunca, iar esecul ar fi doar raportat, nu vizibil");
   assert.deepEqual(seenThis, [true], "copia se apeleaza ca metoda pe model");
 });
 
 test("o scriere care nu atinge felia nu produce nicio scriere in copie", async () => {
-  const { store, state, copyFailures } = harness({ dedicatedFails: true });
+  const { store, state } = harness({ dedicatedFails: true });
   await store.updateOne({ _id: "g1" }, { $set: { timezone: "Europe/Bucharest" } });
   assert.deepEqual(state.order, ["legacy.updateOne"]);
-  assert.deepEqual(copyFailures, [], "copia nici nu e atinsa, deci nu are cum sa raporteze un esec");
 });
 
-test("reporterul vechi, dat ca functie, ramane acceptat", async () => {
+test("completarea din documentul vechi se raporteaza apelantului", async () => {
   const seen: string[] = [];
   const state: Recorded = { order: [], legacy: {}, dedicated: {} };
   const store = createGuildDomainSliceStore(
@@ -148,6 +138,6 @@ test("reporterul vechi, dat ca functie, ramane acceptat", async () => {
   );
   state.legacy.warnBanLimit = 2;
   await store.findOne({ _id: "g1" });
-  assert.deepEqual(seen, ["g1"], "apelantii care pasau doar onBackfill continua sa functioneze");
+  assert.deepEqual(seen, ["g1"], "completarea e raportata o data, cu guild-ul");
   assert.deepEqual(sliceOf(FIELDS, state.dedicated), { warnBanLimit: 2 });
 });

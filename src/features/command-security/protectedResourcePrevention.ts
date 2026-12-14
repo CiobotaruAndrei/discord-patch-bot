@@ -1,6 +1,8 @@
 "use strict";
 
-export type PreviousAccess = "allow" | "deny" | "inherit";
+export const PREVIOUS_ACCESS = ["allow", "deny", "inherit"] as const;
+
+export type PreviousAccess = typeof PREVIOUS_ACCESS[number];
 
 export interface PreventionTarget {
   id: string;

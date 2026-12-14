@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption
@@ -9,7 +10,6 @@ import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import {
   summarizeDealPriceHistory,
   type DealPriceHistorySummary,
@@ -196,14 +196,14 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
   return { handleDealScore };
 }
 
-function isDealScoreCommand(interaction: DiscordInteraction): boolean {
+function isDealScoreCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["deal-score"] });
 }
 
 function buildDealScoreCommandHandler(target: DealScoreContext) {
   const handlers = createDealScoreInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isDealScoreCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isDealScoreCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleDealScore(interaction);

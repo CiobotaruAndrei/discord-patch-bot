@@ -28,7 +28,7 @@ export interface PriceAlertRule {
   gameKey: string;
   gameName: string;
   appId?: string;
-  aliases?: string[];
+  aliases?: readonly string[];
   threshold: number;
   currency: CurrencyCode | string;
   triggeredAt?: Date | string | null;

@@ -25,7 +25,7 @@ interface RouterContext {
 function createFallbackInteractionHandler(deps: RouterContext) {
   const { MessageFlags, logger } = deps;
 
-  async function handleInteraction(interaction: DiscordInteraction, _games: GameConfig[]) {
+  async function handleInteraction(interaction: DiscordInteraction, _games: readonly GameConfig[]) {
     try {
       if (typeof interaction.isAutocomplete === "function" && interaction.isAutocomplete()) {
         if (typeof interaction.respond === "function") {

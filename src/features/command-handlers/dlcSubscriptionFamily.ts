@@ -8,7 +8,7 @@ export function createDlcSubscriptionFamily(deps: SubscriptionInteractionDeps): 
   const { safeEdit, formatUserError } = deps;
   const service = createSubscriptionService(deps);
 
-  async function start(interaction: SubscriptionInteraction, guildId: string, channel: DiscordChannel, games: GameConfig[]) {
+  async function start(interaction: SubscriptionInteraction, guildId: string, channel: DiscordChannel, games: readonly GameConfig[]) {
     try {
       const outcome = await service.startDlc(guildId, channel.id, async () => {
         if (deps.seedBaselineDlc) await deps.seedBaselineDlc(guildId, games);

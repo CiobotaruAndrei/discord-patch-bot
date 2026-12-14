@@ -21,7 +21,7 @@ export function createUpdatesFetchOrchestrator(deps: UpdatesDeps, executeFetchWi
     return FETCH_CONCURRENCY;
   }
 
-  async function _getLatestForAllGamesImpl(games: GameConfig[], shouldAbort?: AbortPredicate): Promise<FetchResult[]> {
+  async function _getLatestForAllGamesImpl(games: readonly GameConfig[], shouldAbort?: AbortPredicate): Promise<FetchResult[]> {
     const { runConcurrent, logger } = deps;
     const exec = deps.executeFetchWithCircuitBreaker || executeFetchWithCircuitBreaker;
     const list = games.slice();
@@ -64,7 +64,7 @@ export function createUpdatesFetchOrchestrator(deps: UpdatesDeps, executeFetchWi
     return completed;
   }
 
-  async function getLatestForAllGames(games: GameConfig[], shouldAbort?: AbortPredicate): Promise<FetchResult[]> {
+  async function getLatestForAllGames(games: readonly GameConfig[], shouldAbort?: AbortPredicate): Promise<FetchResult[]> {
     const { crypto, logger, withInflightTimeout, trackInflight } = deps;
     const sourceModeBase = shouldAbort ? "cron" : "manual";
     const keysHash = crypto.createHash("sha1")

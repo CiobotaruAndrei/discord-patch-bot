@@ -147,7 +147,7 @@ export function runCpuBenchmark(iterations = strictEnvInt("CPU_BENCH_ITER", 0)):
   };
 }
 
-const SAMPLE_GAMES: GameConfig[] = [
+const SAMPLE_GAMES: readonly GameConfig[] = [
   { key: "cs2", name: "Counter-Strike 2", aliases: ["counter strike", "csgo"] },
   { key: "witcher3", name: "The Witcher 3: Wild Hunt", aliases: ["witcher"] },
   { key: "bg3", name: "Baldur's Gate 3", aliases: ["baldurs gate"] },

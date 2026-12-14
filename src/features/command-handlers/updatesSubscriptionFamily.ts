@@ -8,7 +8,7 @@ export function createUpdatesSubscriptionFamily(deps: SubscriptionInteractionDep
   const { getLatestForAllGames, seedSeenUpdates, safeEdit, formatUserError } = deps;
   const service = createSubscriptionService(deps);
 
-  async function start(interaction: SubscriptionInteraction, guildId: string, channel: DiscordChannel, games: GameConfig[]) {
+  async function start(interaction: SubscriptionInteraction, guildId: string, channel: DiscordChannel, games: readonly GameConfig[]) {
     try {
       const outcome = await service.startUpdates(guildId, channel.id, async () => {
         const results = await getLatestForAllGames(games);

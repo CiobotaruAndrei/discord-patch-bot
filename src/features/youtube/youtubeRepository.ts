@@ -1,3 +1,4 @@
+import { isDuplicateKeyError } from "../../shared/errors.js";
 import type { LoggerFunction, MongoWriteOutcome } from "../../types.js";
 import type { YouTubeChannelSubscription, YouTubeVideo } from "./youtubeTypes.js";
 import { clearYoutubeErrors, recordYoutubeError, type YoutubeErrorModelLike } from "./youtubeErrorsRepository.js";
@@ -30,10 +31,6 @@ interface YouTubeRepositoryDeps {
   withMongoRetry: WithMongoRetry;
   adminAlert(kind: string, title: string, body: string, guildId?: string): Promise<void>;
   logger: LoggerFunction;
-}
-
-interface DuplicateKeyError {
-  code?: number;
 }
 
 export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
@@ -70,7 +67,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
       );
       return true;
     } catch (error) {
-      if ((error as DuplicateKeyError).code === 11000) return false;
+      if (isDuplicateKeyError(error)) return false;
       throw error;
     }
   }

@@ -20,8 +20,7 @@ test("sub-schemele de moderare sunt tipate si versionate, nu Mixed (review nou, 
 });
 
 test("intrarile legacy (fara schemaVersion) raman valide - campurile noi sunt aditive", () => {
-  const LegacyProbeModel = mongoose.models.LegacyModerationProbe
-    ?? mongoose.model("LegacyModerationProbe", new mongoose.Schema({ entries: { type: [moderationRecordSchema], default: [] } }));
+  const LegacyProbeModel = mongoose.model("LegacyModerationProbe", new mongoose.Schema({ entries: { type: [moderationRecordSchema], default: [] } }));
   const doc = new LegacyProbeModel({ entries: [{ userId: "u1", appliedAt: new Date() }] });
   const err = doc.validateSync();
   assert.equal(err, undefined, "o intrare legacy minimala trece validarea (username/moderatorId au default, reason e optional)");

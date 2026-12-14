@@ -53,8 +53,8 @@ export type AdminCommandGuardModule = {
   createAdminCommandGuard: (deps: { requireGuildAdmin: (interaction: TestInteraction) => Promise<boolean>; authorizeGuildAdmin?: (interaction: TestInteraction) => Promise<TestInteraction | null> }, target?: Record<string, unknown>) => {
     handleAdminProtectedCommand: (
       interaction: TestInteraction,
-      games: TestGame[],
-      next?: (interaction: TestInteraction, games: TestGame[]) => Promise<unknown>
+      games: readonly TestGame[],
+      next?: (interaction: TestInteraction, games: readonly TestGame[]) => Promise<unknown>
     ) => Promise<unknown>;
   };
   requireGuildAdminWithConfiguredAccess: (target: Record<string, unknown>, interaction: TestInteraction) => Promise<boolean>;
@@ -68,7 +68,7 @@ export type AdminCommandGuardModule = {
 
 
 type GuardedTarget = Record<string, unknown> & {
-  handleInteraction: (interaction: TestInteraction, games: TestGame[]) => Promise<unknown>;
+  handleInteraction: (interaction: TestInteraction, games: readonly TestGame[]) => Promise<unknown>;
 };
 
 type GuardContext = Parameters<typeof adminCommandGuard.createAdminCommandGuard>[1];
@@ -78,13 +78,13 @@ type GuardNext = NonNullable<Parameters<ReturnType<typeof adminCommandGuard.crea
 
 export function buildGuardedHandleInteraction(target: GuardedTarget) {
   const next = target.handleInteraction;
-  const guardedNext: GuardNext = (interaction, games) => next(interaction as TestInteraction, games as TestGame[]);
+  const guardedNext: GuardNext = (interaction, games) => next(interaction as TestInteraction, games as readonly TestGame[]);
   const context = moduleContext<NonNullable<GuardContext>>(target as Record<string, unknown>);
   const guard = adminCommandGuard.createAdminCommandGuard({
     requireGuildAdmin: interaction => adminCommandGuard.requireGuildAdminWithConfiguredAccess(context, interaction),
     authorizeGuildAdmin: interaction => adminCommandGuard.authorizeGuildAdminWithConfiguredAccess(context, interaction)
   }, context);
-  return async (interaction: TestInteraction, games: TestGame[]) =>
+  return async (interaction: TestInteraction, games: readonly TestGame[]) =>
     adminCommandGuard.isAdminProtectedCommand(moduleContext<GuardInteraction>(interaction as Record<string, unknown>))
       ? guard.handleAdminProtectedCommand(moduleContext<GuardInteraction>(interaction as Record<string, unknown>), games.map(game => moduleContext<GuardGames[number]>(game as Record<string, unknown>)), guardedNext)
       : next(interaction, games);

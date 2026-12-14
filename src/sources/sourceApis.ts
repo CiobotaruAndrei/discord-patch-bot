@@ -100,5 +100,5 @@ export interface UpdatesApi {
   applyFallbackSource: (game: GameConfig, fallback: GameSourceFallback) => GameConfig;
   executeFetchWithCircuitBreaker: (game: GameConfig) => Promise<FetchResult>;
   sourceConcurrencyGroup: (game: GameConfig) => string;
-  getLatestForAllGames: (games: GameConfig[], shouldAbort?: AbortPredicate) => Promise<FetchResult[]>;
+  getLatestForAllGames: (games: readonly GameConfig[], shouldAbort?: AbortPredicate) => Promise<FetchResult[]>;
 }

@@ -34,9 +34,9 @@ export function buildWatchlistGameSuggestionUpsertPipeline(record: WatchlistGame
           vars: { existing: { $ifNull: ["$watchlistGameSuggestions", []] } },
           in: {
             $cond: [
-              { $in: [record.gameName, { $map: { input: "$$existing", as: "entry", in: "$$entry.gameName" } }] },
+              { $in: [{ $literal: record.gameName }, { $map: { input: "$$existing", as: "entry", in: "$$entry.gameName" } }] },
               "$$existing",
-              { $slice: [{ $concatArrays: ["$$existing", [record]] }, -maxItems] }
+              { $slice: [{ $concatArrays: ["$$existing", [{ $literal: record }]] }, -maxItems] }
             ]
           }
         }

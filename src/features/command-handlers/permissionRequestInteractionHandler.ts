@@ -1,3 +1,4 @@
+import { matchesCommand, readCommandRoute } from "../command-registry/commandMatch.js";
 import { requestedDurationLabel, validateRestrictionIsSubset } from "../command-security/approvalSubsetPolicy.js";
 
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
@@ -96,12 +97,10 @@ export function restrictionModal(record: PermissionRequestRecord, customId: stri
   };
 }
 
-function isPermissionRequestInteraction(interaction: Interaction): boolean {
-  if (interaction?.isButton?.() === true) {
-    return typeof interaction.customId === "string" && interaction.customId.startsWith("permission-request:");
-  }
-  if (interaction?.isChatInputCommand?.() !== true || !interaction.guild) return false;
-  return interaction.commandName === "permission-request" || interaction.commandName === "permission-requests";
+function isPermissionRequestInteraction(interaction: unknown): boolean {
+  const route = readCommandRoute(interaction);
+  if (route.kind === "button") return route.customId.startsWith("permission-request:");
+  return matchesCommand(interaction, { commandNames: ["permission-request", "permission-requests"] });
 }
 
 export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
@@ -260,7 +259,7 @@ export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   return {
-    canHandle: (interaction: unknown): interaction is Interaction => isPermissionRequestInteraction(interaction as Interaction),
+    canHandle: (interaction: unknown): interaction is Interaction => isPermissionRequestInteraction(interaction),
     handle
   };
 }

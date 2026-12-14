@@ -12,7 +12,7 @@ export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractio
   const { getGuildSettings, safeEdit, formatUserError, fetchSteamCurrentPlayers } = deps;
   const service = createSubscriptionService(deps);
 
-  async function start(interaction: SubscriptionInteraction, guildId: string, channel: DiscordChannel, games: GameConfig[]) {
+  async function start(interaction: SubscriptionInteraction, guildId: string, channel: DiscordChannel, games: readonly GameConfig[]) {
     const settings = await getGuildSettings(guildId);
     const watched = resolveWatchedGames(settings?.enabledGames, games);
     const eligible = watched.filter(game => Boolean(game.appId));

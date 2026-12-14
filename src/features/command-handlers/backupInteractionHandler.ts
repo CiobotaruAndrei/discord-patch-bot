@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   BooleanOption,
   ChatInputInteraction,
@@ -19,10 +20,9 @@ import {
   type ConfigBackupModelLike
 } from "../admin-records/configBackupRepository.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
-import { composeGuildSliceWriteModel } from "../guild-config/guildSliceWriteComposition.js";
 
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
-import type { GuildSliceWriteCompositionDeps } from "../guild-config/guildSliceWriteComposition.js";
+import type { TransactionRunner } from "../../shared/transactionPort.js";
 import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
 import {
   BACKUP_DELETE_KIND,
@@ -60,9 +60,7 @@ interface BackupInteractionDeps {
   GuildAuditLogModel: GuildAuditLogModelLike;
   GuildConfigBackupModel: ConfigBackupModelLike;
   OperationJournalModel: OperationJournalModelLike;
-  GuildModerationModel?: GuildSliceWriteCompositionDeps["GuildModerationModel"];
-  GuildSecurityModel?: GuildSliceWriteCompositionDeps["GuildSecurityModel"];
-  GuildYoutubeStateModel?: GuildSliceWriteCompositionDeps["GuildYoutubeStateModel"];
+  transactionRunner?: TransactionRunner;
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
@@ -93,20 +91,12 @@ function resourcePlan(interaction: DiscordInteraction, snapshot: Record<string, 
 
 function createBackupInteractionHandler(deps: BackupInteractionDeps) {
   const { GuildModel, GuildAuditLogModel, GuildConfigBackupModel, getGuildSettings, safeDefer, safeEdit, formatUserError } = deps;
-  const sliceWriteModel = composeGuildSliceWriteModel({
-    GuildModel,
-    GuildModerationModel: deps.GuildModerationModel,
-    GuildSecurityModel: deps.GuildSecurityModel,
-    GuildYoutubeStateModel: deps.GuildYoutubeStateModel,
-    OperationJournalModel: deps.OperationJournalModel,
-    logger: deps.logger
-  });
-
   const operationJournal = createOperationJournalRuntime({
     OperationJournalModel: deps.OperationJournalModel,
-    GuildModel: sliceWriteModel,
+    GuildModel,
     GuildAuditLogModel,
     GuildConfigBackupModel,
+    transactionRunner: deps.transactionRunner,
     logger: deps.logger
   });
 
@@ -222,21 +212,15 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
   return { handleBackupInteraction };
 }
 
-function isBackupCommand(interaction: DiscordInteraction): boolean {
-  if (!(interaction?.isChatInputCommand?.() === true && Boolean(interaction.guild))) return false;
-  if (interaction.commandName === "backup") return true;
-  if (interaction.commandName !== "add") return false;
-  try {
-    return interaction.options.getSubcommand() === "backup";
-  } catch {
-    return false;
-  }
+function isBackupCommand(interaction: unknown): boolean {
+  return matchesCommand(interaction, { commandNames: ["backup"] })
+    || matchesCommand(interaction, { commandNames: ["add"], subcommand: "backup" });
 }
 
 function buildBackupCommandHandler(target: BackupContext) {
   const handlers = createBackupInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isBackupCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isBackupCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleBackupInteraction(interaction);
@@ -264,9 +248,6 @@ export default {
 };
 
 export const BACKUP_HANDLER_KEYS = [
-  "GuildModerationModel",
-  "GuildSecurityModel",
-  "GuildYoutubeStateModel",
   "GuildAuditLogModel",
   "GuildConfigBackupModel",
   "GuildModel",
@@ -276,7 +257,8 @@ export const BACKUP_HANDLER_KEYS = [
   "getGuildSettings",
   "logger",
   "safeDefer",
-  "safeEdit"
+  "safeEdit",
+  "transactionRunner"
 ] as const;
 
 type BackupKeyCheckDeps = Parameters<typeof buildBackupCommandHandler>[0];

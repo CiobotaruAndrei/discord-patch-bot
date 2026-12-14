@@ -1,3 +1,4 @@
+import type { DeepReadonly } from "../shared/deepFreeze.js";
 import { z } from "zod";
 
 export const GameTypeSchema = z.enum(["steam", "minecraft", "epic_games", "roblox", "listing_based", "nvidia", "amd", "intel", "rss"]);
@@ -100,5 +101,5 @@ export const GameSchema = z.preprocess(
   GameDiscriminatedSchema
 );
 
-export type NormalizedGameConfig = z.output<typeof GameSchema>;
-export type NormalizedGameSourceFallback = z.output<typeof GameSourceFallbackSchema>;
+export type NormalizedGameConfig = DeepReadonly<z.output<typeof GameSchema>>;
+export type NormalizedGameSourceFallback = DeepReadonly<z.output<typeof GameSourceFallbackSchema>>;

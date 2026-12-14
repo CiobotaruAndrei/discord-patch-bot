@@ -1,11 +1,11 @@
 "use strict";
 
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
-import { emptyProtections, RAID_SNAPSHOT_VERSION } from "./raidSnapshotTypes.js";
+import { decodeRaidSnapshot, decodeRecoveryOperations, decodeRemaps } from "./raidSnapshotDecoder.js";
 import { baselineId } from "./raidBaselineSnapshot.js";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
-import type { RaidSnapshot, RecoveryOperation, RecoveryStatus, SnapshotProtections } from "./raidSnapshotTypes.js";
+import type { RaidSnapshot, RecoveryOperation, RecoveryStatus } from "./raidSnapshotTypes.js";
 import type { BaselineRecord } from "./raidBaselineSnapshot.js";
 import type { ResourceRemap } from "./raidSnapshotTypes.js";
 
@@ -27,43 +27,6 @@ export interface RaidSnapshotRecord {
   remaps: ResourceRemap[];
 }
 
-function asRemaps(value: unknown): ResourceRemap[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .filter((entry): entry is Record<string, unknown> => typeof entry === "object" && entry !== null)
-    .map(entry => ({ previousId: String(entry.previousId ?? ""), nextId: String(entry.nextId ?? "") }))
-    .filter(entry => entry.previousId.length > 0 && entry.nextId.length > 0);
-}
-
-function asOperations(value: unknown): RecoveryOperation[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .filter((entry): entry is Record<string, unknown> => typeof entry === "object" && entry !== null)
-    .map(entry => ({
-      kind: String(entry.kind) as RecoveryOperation["kind"],
-      resourceId: String(entry.resourceId ?? ""),
-      label: String(entry.label ?? ""),
-      status: String(entry.status ?? "pending") as RecoveryStatus,
-      attempts: typeof entry.attempts === "number" ? entry.attempts : 0,
-      detail: typeof entry.detail === "string" ? entry.detail : null
-    }))
-    .filter(operation => operation.resourceId.length > 0);
-}
-
-function asSnapshot(value: unknown, capturedAt: Date): RaidSnapshot {
-  const raw = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
-  const list = <T>(field: unknown): T[] => (Array.isArray(field) ? (field as T[]) : []);
-  return {
-    version: typeof raw.version === "number" ? raw.version : RAID_SNAPSHOT_VERSION,
-    capturedAt: raw.capturedAt instanceof Date ? raw.capturedAt : capturedAt,
-    channels: list(raw.channels),
-    roles: list(raw.roles),
-    webhooks: list(raw.webhooks),
-    invites: list(raw.invites),
-    protections: { ...emptyProtections(), ...(raw.protections as SnapshotProtections | undefined) }
-  };
-}
-
 export function createRaidSnapshotRepository(model: RaidSnapshotModelLike) {
   async function read(incidentId: string): Promise<RaidSnapshotRecord | null> {
     const document = await model.findOne({ _id: incidentId }).lean();
@@ -72,9 +35,9 @@ export function createRaidSnapshotRepository(model: RaidSnapshotModelLike) {
       _id: String(document._id),
       incidentId,
       guildId: String(document.guildId ?? ""),
-      snapshot: asSnapshot(document.snapshot, new Date(0)),
-      operations: asOperations(document.operations),
-      remaps: asRemaps(document.remaps)
+      snapshot: decodeRaidSnapshot(document.snapshot, new Date(0)),
+      operations: decodeRecoveryOperations(document.operations),
+      remaps: decodeRemaps(document.remaps)
     };
   }
 
@@ -114,7 +77,7 @@ export function createRaidSnapshotRepository(model: RaidSnapshotModelLike) {
     if (!document) return null;
     return {
       guildId,
-      snapshot: asSnapshot(document.snapshot, new Date(0)),
+      snapshot: decodeRaidSnapshot(document.snapshot, new Date(0)),
       frozenAt: document.frozenAt instanceof Date ? document.frozenAt : null
     };
   }

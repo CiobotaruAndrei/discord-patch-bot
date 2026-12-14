@@ -312,6 +312,7 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
     collection(name: string): MigrationCollection {
       if (name === "guilds") return fakeCollection(guildCollection);
       if (name === "guildPermissionRequests") return fakeCollection(permissionRequestCollection);
+      if (name === "migrationLedger") return fakeCollection({});
       if (name === "system") return fakeCollection(systemCollection);
       if (name === "guildSeenDiscounts") return fakeCollection(guildSeenDiscountCollection);
       if (name === "guildSeenUpdates") return fakeCollection(guildSeenUpdateCollection);
@@ -332,6 +333,7 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
   const context: MigrationContext = {
     mongoose: { connection },
     acquireDbLock: overrides.acquireDbLock || (async () => "migration-lock-token"),
+    renewDbLock: async () => true,
     releaseDbLock: async (name: string, token: string) => {
       releaseCalls.push({ name, token });
     }
@@ -427,14 +429,14 @@ test("Mongo migrations apply pending migrations and release the lock", async () 
   assert.equal(fixture.moderationUpdates.length, 1, "m14 muta felia de moderare in colectia dedicata");
   assert.equal(
     fixture.youtubeStateUpdates.length,
-    2,
-    "m15 copiaza felia YouTube, iar m16 o completeaza inainte sa scoata campurile vechi - moderarea nu mai apare a doua oara fiindca m14 golise deja documentul"
+    3,
+    "m15 copiaza felia YouTube, iar m16 o completeaza inainte sa scoata campurile vechi - moderarea nu mai apare a doua oara fiindca m14 golise deja documentul; m20 reia felia fiindca fixture-ul nu aplica $unset-ul lui m16"
   );
   assert.equal(fixture.guilds[0].moderationWarnBanLimit, undefined, "m14 scoate campurile de moderare de pe documentul guild");
   assert.equal(
     fixture.securityUpdates.length,
-    1,
-    "m16 completeaza si felia de securitate, care nu avusese o migrare proprie de mutare"
+    2,
+    "m16 completeaza felia de securitate, iar m20 o reia fiindca fixture-ul nu aplica $unset-ul lui m16"
   );
   const sliceUnsets = fixture.updateManyCalls.slice(5, 8);
   assert.deepEqual(
@@ -488,7 +490,7 @@ test("alta instanta tine lock-ul si nu termina in timeout -> fail-fast (throw)",
       waitTimeoutMs: 1_000,
       pollIntervalMs: 100
     }),
-    new RegExp(`Timeout.*migrarile.*lastApplied=3 < ${LAST_MIGRATION_ID}.*fail-fast`, "s"),
+    new RegExp(`Timeout.*migrarile.*lipsesc #4, .*#${LAST_MIGRATION_ID}\\).*fail-fast`, "s"),
     `schema ramane sub target (3 < ${LAST_MIGRATION_ID}) pana la timeout -> arunca pentru ca boot-ul sa se opreasca`
   );
   assert.equal(fixture.releaseCalls.length, 0);

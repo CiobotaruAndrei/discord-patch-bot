@@ -64,6 +64,6 @@ export function buildTopActiveGamesEmbed(items: Array<{ game: GameConfig; player
   };
 }
 
-export function selectTopActiveGames(games: GameConfig[]): GameConfig[] {
+export function selectTopActiveGames(games: readonly GameConfig[]): readonly GameConfig[] {
   return games.filter(game => Boolean(game.appId));
 }

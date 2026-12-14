@@ -99,7 +99,7 @@ export function createReviewTrendSnapshotService(deps: ReviewTrendSnapshotDeps) 
     return docs.map(parseStoredSnapshot).filter((item): item is StoredReviewSnapshot => item !== null);
   }
 
-  async function refreshReviewTrendSnapshots(games: GameConfig[], shouldAbortInput?: (() => boolean) | null): Promise<ReviewTrendRefreshResult> {
+  async function refreshReviewTrendSnapshots(games: readonly GameConfig[], shouldAbortInput?: (() => boolean) | null): Promise<ReviewTrendRefreshResult> {
     const shouldAbort = shouldAbortInput ?? (() => false);
     let refreshed = 0;
     let failed = 0;

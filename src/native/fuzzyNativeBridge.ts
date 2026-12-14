@@ -10,7 +10,7 @@ import path from "path";
 export interface NativeGameCandidate {
   key: string;
   name: string;
-  aliases?: string[];
+  aliases?: readonly string[];
 }
 
 export interface NativeAutocompleteChoice {
@@ -151,6 +151,10 @@ const CRITICAL_NATIVE_HASH_EXPORTS: Array<[keyof NativeFuzzyModule, keyof Native
   ["dealHash", "deal_hash"]
 ];
 
+function isNativeModule(value: unknown): value is NativeFuzzyModule {
+  return typeof value === "object" && value !== null && typeof Reflect.get(value, "levenshtein") === "function";
+}
+
 export function missingCriticalNativeExports(mod: NativeFuzzyModule): string[] {
   return CRITICAL_NATIVE_HASH_EXPORTS
     .filter(([camel, snake]) => typeof mod[camel] !== "function" && typeof mod[snake] !== "function")
@@ -172,8 +176,8 @@ export function loadNativeFuzzy(): NativeFuzzyModule | null {
       .sort();
     for (const file of files) {
       try {
-        const loaded = require(path.join(dir, file)) as NativeFuzzyModule;
-        if (typeof loaded.levenshtein === "function") {
+        const loaded: unknown = require(path.join(dir, file));
+        if (isNativeModule(loaded)) {
           const missingCritical = missingCriticalNativeExports(loaded);
           if (missingCritical.length === 0) {
             nativeModule = loaded;

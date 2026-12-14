@@ -98,7 +98,7 @@ function createAdminCommandGuard(
 ) {
   async function handleAdminProtectedCommand(
     interaction: AdminGuardInteraction,
-    games: AdminGuardGameConfig[],
+    games: readonly AdminGuardGameConfig[],
     next?: NextInteractionHandler
   ): Promise<unknown> {
     if (!interaction.guild) {

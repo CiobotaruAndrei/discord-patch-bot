@@ -1,5 +1,6 @@
 "use strict";
 
+import { decodeAdAttempt, decodeAdRequest } from "./securityRecordDecoders.js";
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 import { AD_STRIKE_LIMIT, scopeMatchesAdApproval, strikeOutcome } from "./adRequestTypes.js";
 
@@ -26,16 +27,6 @@ export interface AdRequestModelLike {
 }
 
 export type AdAttemptModelLike = AdRequestModelLike;
-
-function asRequest(document: Record<string, unknown> | null): AdRequestRecord | null {
-  return document ? (document as Record<string, unknown> & AdRequestRecord) : null;
-}
-
-function asAttempt(document: Record<string, unknown> | null): AdAttemptRecord | null {
-  if (!document) return null;
-  const record = document as Record<string, unknown> & AdAttemptRecord;
-  return { ...record, history: record.history ?? [] };
-}
 
 export interface CreateAdRequestInput {
   requestId: string;
@@ -82,13 +73,13 @@ export function createAdProtectionRepository(requests: AdRequestModelLike, attem
   }
 
   async function readRequest(guildId: string, requestId: string): Promise<AdRequestRecord | null> {
-    return asRequest(await requests.findOne({ _id: requestId, guildId }).lean());
+    return decodeAdRequest(await requests.findOne({ _id: requestId, guildId }).lean());
   }
 
   async function listRequests(guildId: string, limit = 50, now = new Date()): Promise<AdRequestRecord[]> {
     await expireStale(guildId, now);
     const documents = await requests.find({ guildId }).sort({ requestedAt: -1 }).limit(limit).lean();
-    return documents.map(document => asRequest(document)).filter((record): record is AdRequestRecord => record !== null);
+    return documents.flatMap(document => decodeAdRequest(document) ?? []);
   }
 
   async function resolveRequest(
@@ -128,7 +119,7 @@ export function createAdProtectionRepository(requests: AdRequestModelLike, attem
       .lean();
 
     for (const document of candidates) {
-      const candidate = asRequest(document);
+      const candidate = decodeAdRequest(document);
       if (!candidate || !scopeMatchesAdApproval(candidate, fingerprint, requesterId)) continue;
       const claimed = await requests.updateOne(
         { _id: candidate._id, guildId, status: "approved", expiresAt: { $gt: now } },
@@ -155,12 +146,12 @@ export function createAdProtectionRepository(requests: AdRequestModelLike, attem
   }
 
   async function readAttempts(guildId: string, userId: string): Promise<AdAttemptRecord | null> {
-    return asAttempt(await attempts.findOne({ _id: `${guildId}:${userId}` }).lean());
+    return decodeAdAttempt(await attempts.findOne({ _id: `${guildId}:${userId}` }).lean());
   }
 
   async function listAttempts(guildId: string, limit = 200): Promise<AdAttemptRecord[]> {
     const documents = await attempts.find({ guildId }).sort({ lastAttemptAt: -1 }).limit(limit).lean();
-    return documents.map(document => asAttempt(document)).filter((record): record is AdAttemptRecord => record !== null);
+    return documents.flatMap(document => decodeAdAttempt(document) ?? []);
   }
 
   async function recordAttempt(

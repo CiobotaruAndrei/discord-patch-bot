@@ -18,11 +18,11 @@ export function createGameLookupCache({ MAX_FUZZY_SEARCH_INPUT }: GameLookupCach
   const findGameCache = new Map<string, FindGameResult>();
   const findGameCacheGuard: {
     hash: string;
-    gamesRef: GameConfig[] | null;
+    gamesRef: readonly GameConfig[] | null;
     gamesByKey: Map<string, GameConfig>;
   } = { hash: "", gamesRef: null, gamesByKey: new Map() };
 
-  function refreshGuard(games: GameConfig[]): string {
+  function refreshGuard(games: readonly GameConfig[]): string {
     if (findGameCacheGuard.gamesRef === games && findGameCacheGuard.hash) {
       return findGameCacheGuard.hash;
     }
@@ -45,7 +45,7 @@ export function createGameLookupCache({ MAX_FUZZY_SEARCH_INPUT }: GameLookupCach
     return result;
   }
 
-  function findGameAndSuggestion(text: unknown, games: GameConfig[]): FindGameResult {
+  function findGameAndSuggestion(text: unknown, games: readonly GameConfig[]): FindGameResult {
     const hash = refreshGuard(games);
     const search = String(text || "").toLowerCase().replace(/[-_]/g, " ").trim().slice(0, MAX_FUZZY_SEARCH_INPUT);
     const cacheKey = `${hash}::${search}`;

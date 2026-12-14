@@ -43,7 +43,7 @@ function roleUpdateScenario(
     id: "g1",
     ownerId: "owner-1",
     fetchAuditLogs: async () => ({
-      entries: options.withoutActor ? new Map() : new Map([["e", {
+      entries: options.withoutActor ? new Map<string, never>() : new Map([["e", {
         id: "audit-1",
         executor: { id: "mod-1" },
         target: { id: "role-1" },
@@ -208,20 +208,20 @@ test("orice protectie din START_STOP_TOGGLE_FIELDS este exclusa automat din hand
   const subcommands = Object.keys(START_STOP_TOGGLE_FIELDS);
   assert.ok(subcommands.includes("moderation-guard"));
   for (const subcommand of subcommands) {
-    const claimed = isSubscriptionStartStop(moduleContext<Parameters<typeof isSubscriptionStartStop>[0]>({
+    const claimed = isSubscriptionStartStop({
       isChatInputCommand: () => true,
       guild: { id: "g1" },
       commandName: "start",
       options: { getSubcommand: () => subcommand }
-    }));
+    });
     assert.equal(claimed, false, `${subcommand} apartine handlerului de securitate, nu celui de abonamente`);
   }
-  assert.equal(isSubscriptionStartStop(moduleContext<Parameters<typeof isSubscriptionStartStop>[0]>({
+  assert.equal(isSubscriptionStartStop({
     isChatInputCommand: () => true,
     guild: { id: "g1" },
     commandName: "start",
     options: { getSubcommand: () => "updates" }
-  })), true, "abonamentele obisnuite raman la handlerul lor");
+  }), true, "abonamentele obisnuite raman la handlerul lor");
 });
 
 function channelOverwriteScenario(
@@ -236,7 +236,7 @@ function channelOverwriteScenario(
     fetchAuditLogs: async (options: { type: AuditLogEvent }) => ({
       entries: options.type === AuditLogEvent.ChannelOverwriteUpdate || options.type === AuditLogEvent.ChannelOverwriteCreate
         ? new Map([["e", { id: "audit-2", target: { id: "channel-1" }, executor: { id: "mod-1" }, createdTimestamp: NOW }]])
-        : new Map()
+        : new Map<string, never>()
     })
   };
   const runtime = createPermissionDelegationRuntime({

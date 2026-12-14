@@ -1,5 +1,6 @@
 "use strict";
 
+import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   AttachmentOption,
@@ -17,7 +18,6 @@ import { errorDetail } from "../../shared/errors.js";
 import moderationRepository from "../moderation/moderationRepository.js";
 import type { ModerationGuildModel } from "../moderation/moderationRepository.js";
 import { createModerationStore } from "../moderation/moderationStore.js";
-import { journaledSliceCopy } from "../admin-records/journaledSliceCopy.js";
 
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
 import { attachmentLabel, validateModerationText, type DirectAttachment } from "../moderation/moderationInputPolicy.js";
@@ -77,13 +77,7 @@ function createModerationInteractionHandler(deps: Deps) {
       deps.GuildModerationModel,
       guildId => {
         deps.logger?.("INFO", "MODERATION_STORE", "Starea de moderare a fost mutata in colectia dedicata", { guildId });
-      },
-      journaledSliceCopy({
-        OperationJournalModel: deps.OperationJournalModel,
-        domain: "moderation",
-        dedicatedModel: deps.GuildModerationModel,
-        logger: deps.logger
-      })
+      }
     )
     : deps.GuildModel;
 
@@ -189,14 +183,15 @@ function createModerationInteractionHandler(deps: Deps) {
   return { handle };
 }
 
-function isModerationCommand(interaction: Interaction): boolean {
-  return interaction?.isChatInputCommand?.() === true && Boolean(interaction.guild) && (ADMIN_ACTIONS.has(interaction.commandName || "") || LIST_ACTIONS.has(interaction.commandName || ""));
+function isModerationCommand(interaction: unknown): boolean {
+  const route = readGuildCommand(interaction);
+  return route !== null && (ADMIN_ACTIONS.has(route.commandName) || LIST_ACTIONS.has(route.commandName));
 }
 
 function buildModerationCommandHandler(target: Deps) {
   const handlers = createModerationInteractionHandler(target);
   const command: CommandHandler<Interaction> = {
-    canHandle: (interaction): interaction is Interaction => isModerationCommand(interaction as Interaction),
+    canHandle: (interaction): interaction is Interaction => isModerationCommand(interaction),
     handle: async interaction => {
       try { return await handlers.handle(interaction); }
       catch (err: unknown) {

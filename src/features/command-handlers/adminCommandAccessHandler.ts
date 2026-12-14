@@ -1,5 +1,6 @@
 "use strict";
 
+import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   BooleanOption,
   ChatInputInteraction,
@@ -15,6 +16,7 @@ import { loadAdminAccessDoc } from "../command-security/adminAccessRepository.js
 import { sendPaginatedEditFlags } from "../command-presentation/textPagination.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
+import type { TransactionRunner } from "../../shared/transactionPort.js";
 import {
   ADMIN_ACCESS_DELETE_KIND,
   ADMIN_ACCESS_SAVE_KIND,
@@ -82,6 +84,7 @@ type AdminCommandAccessDeps = {
   GuildModel: GuildModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;
   OperationJournalModel: OperationJournalModelLike;
+  transactionRunner?: TransactionRunner;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   logger: Logger;
@@ -121,6 +124,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
     OperationJournalModel: deps.OperationJournalModel,
     GuildModel,
     GuildAuditLogModel,
+    transactionRunner: deps.transactionRunner,
     logger
   });
 
@@ -214,18 +218,17 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
   return { handleAdminCommandAccess };
 }
 
-function isAdminCommandAccessCommand(interaction: DiscordInteraction): boolean {
-  if (interaction?.isChatInputCommand?.() !== true || !interaction.guild) return false;
-  if (interaction.commandName === "admin-command-access") return true;
-  if (interaction.commandName === "set") return interaction.options.getSubcommand(false) === "admin-command-access";
-  if (interaction.commandName === "delete") return interaction.options.getSubcommand(false) === "admin-command-access";
-  return false;
+function isAdminCommandAccessCommand(interaction: unknown): boolean {
+  const route = readGuildCommand(interaction);
+  if (!route) return false;
+  if (route.commandName === "admin-command-access") return true;
+  return (route.commandName === "set" || route.commandName === "delete") && route.subcommand === "admin-command-access";
 }
 
 function buildAdminCommandAccessCommandHandler(target: AdminCommandAccessContext) {
   const handlers = createAdminCommandAccessHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isAdminCommandAccessCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isAdminCommandAccessCommand(interaction),
     handle: async interaction => {
       try {
         return await handlers.handleAdminCommandAccess(interaction);
@@ -259,7 +262,8 @@ export const ADMIN_ACCESS_HANDLER_KEYS = [
   "adminAlert",
   "logger",
   "safeDefer",
-  "safeEdit"
+  "safeEdit",
+  "transactionRunner"
 ] as const;
 
 type AdminAccessKeyCheckDeps = Parameters<typeof buildAdminCommandAccessCommandHandler>[0];

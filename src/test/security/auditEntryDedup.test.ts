@@ -97,7 +97,7 @@ test("corelarea reincearca inainte sa declare autorul lipsa (F-23)", async () =>
     fetchAuditLogs: async () => {
       attempts.push(calls);
       calls += 1;
-      if (calls < 3) return { entries: new Map() };
+      if (calls < 3) return { entries: new Map<string, never>() };
       return {
         entries: new Map([["a1", {
           id: "a1", executor: { id: "intarziat" }, target: { id: "res-1" }, createdTimestamp: NOW

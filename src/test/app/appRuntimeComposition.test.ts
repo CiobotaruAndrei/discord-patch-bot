@@ -36,3 +36,17 @@ test("composition root hidrateaza numai snapshot-urile proaspete prin contractel
   assert.deepEqual(hydratedUpdates, [updates]);
   assert.deepEqual(hydratedDeals, [{ currency: "EUR", payload: deals }]);
 });
+
+test("pornirea nu pune in cache intrari de update cu forma gresita din baza de date", async () => {
+  const hydrated: Array<FetchResult[] | null> = [];
+  const valid = { game: { key: "cs2", name: "CS2" }, latest: null, error: null };
+  await hydrateStartupCaches({
+    commands: { setUpdatesCache: payload => { hydrated.push(payload); }, setDealsCache: () => { throw new Error("un snapshot complet stricat nu goleste cache-ul"); } },
+    mongo: {
+      logger: () => undefined,
+      loadFetchSnapshot: async () => ({ payload: [valid, { game: null }, "text"], fetchedAt: new Date() }),
+      loadDealsFetchSnapshots: async () => [{ currency: "USD", payload: [{ title: "stricat" }], fetchedAt: new Date() }]
+    }
+  });
+  assert.deepEqual(hydrated, [[valid]]);
+});

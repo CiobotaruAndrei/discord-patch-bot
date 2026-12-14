@@ -9,7 +9,7 @@ export function normalizeGameKey(value: string): string {
 export interface CatalogGame {
   key: string;
   name: string;
-  aliases?: string[];
+  aliases?: readonly string[];
   type?: GameType;
   appId?: string;
 }
@@ -43,7 +43,7 @@ function contentFingerprint(games: readonly CatalogGame[]): string {
 }
 
 export function createGameCatalog<G extends CatalogGame>(games: readonly G[]): GameCatalog<G> {
-  const ordered: readonly G[] = [...games];
+  const ordered: readonly G[] = Object.freeze([...games]);
   const byExactKey = new Map<string, G>();
   const bySearchTerm = new Map<string, G>();
 
@@ -55,7 +55,7 @@ export function createGameCatalog<G extends CatalogGame>(games: readonly G[]): G
     }
   }
 
-  const keys: readonly string[] = ordered.map(game => game.key);
+  const keys: readonly string[] = Object.freeze(ordered.map(game => game.key));
   const contentVersion = contentFingerprint(ordered);
 
   return {
@@ -93,10 +93,10 @@ export function catalogFor<G extends CatalogGame>(games: readonly G[]): GameCata
   return catalog;
 }
 
-export function findGameByKey(games: GameConfig[], key: string | null | undefined): GameConfig | null {
+export function findGameByKey(games: readonly GameConfig[], key: string | null | undefined): GameConfig | null {
   return catalogFor(games).byKey(key);
 }
 
-export function findGameByKeyOrAlias(games: GameConfig[], value: string | null | undefined): GameConfig | null {
+export function findGameByKeyOrAlias(games: readonly GameConfig[], value: string | null | undefined): GameConfig | null {
   return catalogFor(games).byKeyOrAlias(value);
 }

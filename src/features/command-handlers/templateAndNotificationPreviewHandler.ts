@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption,
@@ -7,7 +8,6 @@ import type {
 } from "./discordInteractionPorts.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import { buildNotificationContent } from "../notifications/notificationTemplate.js";
 import { renderYouTubeMessageTemplate } from "../youtube/youtubeDeliveryPolicy.js";
 import { invalidTemplatePlaceholders, templateSpecFor } from "../notifications/templateCatalog.js";
@@ -122,7 +122,7 @@ function createTemplatePreviewHandler(deps: TemplatePreviewDeps) {
   return { handle };
 }
 
-function isTemplateOrPreview(interaction: DiscordInteraction): boolean {
+function isTemplateOrPreview(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["template"] })
     || matchesCommand(interaction, { commandNames: ["notification"], subcommand: "preview" });
 }
@@ -130,7 +130,7 @@ function isTemplateOrPreview(interaction: DiscordInteraction): boolean {
 function buildTemplatePreviewHandler(target: TemplatePreviewDeps) {
   const suite = createTemplatePreviewHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isTemplateOrPreview(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isTemplateOrPreview(interaction),
     handle: async interaction => {
       try {
         return await suite.handle(interaction);

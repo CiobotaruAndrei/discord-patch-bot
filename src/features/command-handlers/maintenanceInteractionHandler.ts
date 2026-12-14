@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   BaseChatInputInteraction
 } from "./discordInteractionPorts.js";
@@ -8,7 +9,6 @@ import type { ConfigBackupRecord } from "../admin-records/adminRecordsTypes.js";
 import type { GuildConfigurationSettings, GuildOperationalSettings, GuildSettings } from "../guild-config/guildSettingsTypes.js";
 type MongoFilter = Record<string, unknown>;
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import { findNewestConfigBackup, type ConfigBackupModelLike } from "../admin-records/configBackupRepository.js";
 import { countYoutubeErrors, type YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
 import { countDeadLetters, type DeadLetterModelLike } from "../notifications/deadLetterRepository.js";
@@ -164,14 +164,14 @@ function createMaintenanceInteractionHandler(deps: MaintenanceDeps) {
   return { handleMaintenance };
 }
 
-function isMaintenanceCommand(interaction: DiscordInteraction): boolean {
+function isMaintenanceCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["maintenance"] });
 }
 
 function buildMaintenanceCommandHandler(target: MaintenanceContext) {
   const handlers = createMaintenanceInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isMaintenanceCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isMaintenanceCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleMaintenance(interaction);

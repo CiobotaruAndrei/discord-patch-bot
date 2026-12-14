@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption
@@ -11,7 +12,6 @@ import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
 import type { GameServerStatus } from "../command-presentation/gameStatusEmbeds.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import { findBestDeal, scoreDeal } from "./dealScoreInteractionHandler.js";
 import { dlcPageHasAgeGate, parseDlcRows } from "./dlcSteamPage.js";
 import { errorDetail } from "../../shared/errors.js";
@@ -24,7 +24,7 @@ interface GameOverviewDeps {
   enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
-  findGameAndSuggestion(query: string, games: GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
+  findGameAndSuggestion(query: string, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
   executeFetchWithCircuitBreaker(game: GameConfig): Promise<FetchResult>;
   getDealsCacheData(currency: string): DealInfo[] | null;
   setDealsCache(currency: string, deals: DealInfo[]): void;
@@ -70,7 +70,7 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
     return parseDlcRows(page).slice(0, 3).map(item => `${item.name} — ${item.price}`);
   }
 
-  async function handle(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handle(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const query = String(interaction.options.getString("joc", true) || "").trim();
     if (!query) return interaction.reply?.({ content: "Eroare: trebuie sa specifici jocul.", flags: deps.MessageFlags.Ephemeral });
     if (!(await deps.enforceCooldown(interaction, "game overview"))) return undefined;
@@ -124,17 +124,17 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
   return { handle };
 }
 
-function isGameOverview(interaction: DiscordInteraction): boolean {
+function isGameOverview(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["game"], subcommand: "overview" });
 }
 
 function buildGameOverviewHandler(target: GameOverviewDeps) {
   const overview = createGameOverviewHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isGameOverview(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isGameOverview(interaction),
     handle: async (interaction, games) => {
       try {
-        return await overview.handle(interaction, games as GameConfig[]);
+        return await overview.handle(interaction, games);
       } catch (error: unknown) {
         target.logger("ERROR", "GAME_OVERVIEW", "Eroare la /game overview", errorDetail(error));
         const payload = { content: "Eroare: overview-ul jocului nu este disponibil acum.", flags: target.MessageFlags.Ephemeral };

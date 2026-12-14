@@ -5,9 +5,9 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import attachMongoModels from "../../infra/mongo/models.js";
 import type { MongoModelsContext } from "../../infra/mongo/models.js";
-import { createSecurityStore, SECURITY_FIELDS } from "../../features/command-security/securityStore.js";
-import type { GuildConfigWriteModelLike } from "../../features/guild-config/guildConfigRepository.js";
-import type { SecurityStateModel } from "../../features/command-security/securityStore.js";
+import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
+import { routeGuildSliceWrites } from "../../infra/mongo/sliceRoutedGuildModel.js";
+import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 
@@ -18,8 +18,8 @@ type Cleanable = {
 };
 
 interface BuiltModels {
-  GuildModel: GuildConfigWriteModelLike & Cleanable & { create(doc: Record<string, unknown>): Promise<unknown> };
-  GuildSecurityModel: SecurityStateModel & Cleanable;
+  GuildModel: Omit<GuildSliceModel, "findOne"> & Cleanable & { create(doc: Record<string, unknown>): Promise<unknown> };
+  GuildSecurityModel: Omit<GuildSliceModel, "findOne"> & Cleanable;
 }
 
 function asBuiltModels(target: Record<string, unknown>): Record<string, unknown> & BuiltModels {
@@ -55,6 +55,12 @@ function buildModels(): BuiltModels {
   return built;
 }
 
+function routed(models: BuiltModels) {
+  return routeGuildSliceWrites<GuildSliceModel>(models.GuildModel, [
+    { domain: "security", fields: SECURITY_FIELDS, model: models.GuildSecurityModel }
+  ]);
+}
+
 let connected = false;
 const ready = (async () => {
   try {
@@ -83,8 +89,7 @@ test("real Mongo: o scriere de securitate ajunge doar in colectia dedicata", asy
   await GuildModel.deleteMany({ _id: guildId });
   await GuildSecurityModel.deleteMany({ _id: guildId });
 
-  const mirrored: string[] = [];
-  const store = createSecurityStore(GuildModel, GuildSecurityModel, id => mirrored.push(id));
+  const store = routed(buildModels());
   await store.updateOne({ _id: guildId }, { $set: { threatProtectionEnabled: true, threatAlertChannelId: "c1" } }, { upsert: true });
 
   assert.equal(await GuildSecurityModel.countDocuments({ _id: guildId, threatProtectionEnabled: true }), 1);
@@ -94,10 +99,8 @@ test("real Mongo: o scriere de securitate ajunge doar in colectia dedicata", asy
     undefined,
     "colectia dedicata detine campul, iar migrarea 16 il scoate din documentul vechi; o scriere acolo l-ar reinvia"
   );
-  assert.deepEqual(mirrored, [guildId], "oglindirea se raporteaza o singura data per guild, nu la fiecare scriere");
 
   await store.updateOne({ _id: guildId }, { $set: { purgeAmount: 25 } }, { upsert: true });
-  assert.deepEqual(mirrored, [guildId], "a doua scriere nu mai raporteaza inceputul migrarii");
   assert.equal(await GuildSecurityModel.countDocuments({ _id: guildId, purgeAmount: 25 }), 1);
 
   await GuildModel.deleteMany({ _id: guildId });
@@ -112,7 +115,7 @@ test("real Mongo: o scriere care nu atinge securitatea nu creeaza document dedic
   await GuildModel.deleteMany({ _id: guildId });
   await GuildSecurityModel.deleteMany({ _id: guildId });
 
-  const store = createSecurityStore(GuildModel, GuildSecurityModel);
+  const store = routed(buildModels());
   await store.updateOne({ _id: guildId }, { $set: { timezone: "Europe/Bucharest" } }, { upsert: true });
 
   assert.equal(
@@ -131,7 +134,7 @@ test("real Mongo: mutatiile de array pe campuri de securitate sunt oglindite", a
   await GuildModel.deleteMany({ _id: guildId });
   await GuildSecurityModel.deleteMany({ _id: guildId });
 
-  const store = createSecurityStore(GuildModel, GuildSecurityModel);
+  const store = routed(buildModels());
   await store.updateOne({ _id: guildId }, { $addToSet: { lockedChannelIds: "chan-1" } }, { upsert: true });
 
   const dedicated = await GuildSecurityModel.findOne({ _id: guildId }).lean();

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { deriveCommandDomainKeys } from "../../features/command-registry/commandDomainKeys.js";
 import { selectHandlerDeps } from "../../features/command-registry/commandDomainSelection.js";
 import { createCommandHandlerDescriptors } from "../../features/command-registry/commandHandlerDescriptors.js";
+import { selectCommandMongoDependencies } from "../../features/command-runtime/commandRuntimeDependencies.js";
 import type { CommandDomainDeps } from "../../features/command-registry/commandDomainDeps.js";
 
 const domainKeys = deriveCommandDomainKeys();
@@ -146,4 +147,18 @@ test("domeniile nu isi imprumuta cheile intre ele fara sa se vada", () => {
   const adminOnly = domainKeys.admin.map(String);
   const routingOnly = domainKeys.routing.map(String);
   assert.ok(routingOnly.length < adminOnly.length, "routing ramane strict mai ingust decat admin");
+});
+
+test("fiecare model Mongo cerut de un handler e furnizat de contextul de comenzi", () => {
+  const source = new Proxy({}, { get: (_target, key) => String(key), has: () => true }) as Parameters<typeof selectCommandMongoDependencies>[0];
+  const provided = new Set(Object.keys(selectCommandMongoDependencies(source)));
+  const missing = Object.entries(domainKeys).flatMap(([domain, keys]) => keys
+    .filter(key => key.endsWith("Model") || key === "transactionRunner")
+    .filter(key => !provided.has(key))
+    .map(key => `${domain}: ${key}`));
+  assert.deepEqual(
+    missing,
+    [],
+    "o dependinta optionala nefurnizata compileaza, dar handler-ul cade tacut pe documentul vechi: asa au ajuns comenzile de moderare si securitate sa scrie unde nimeni nu mai citea"
+  );
 });

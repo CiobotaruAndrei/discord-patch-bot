@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -32,7 +33,7 @@ type Logger = (level: string, context: string, message: string, meta?: unknown) 
 
 type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
 
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type SnoozeInteractionDeps = {
   GuildModel: {
@@ -100,10 +101,8 @@ function createSnoozeInteractionHandler(deps: SnoozeInteractionDeps) {
   return { handleSnoozeInteraction };
 }
 
-function isSnoozeCommand(interaction: DiscordInteraction): boolean {
-  return interaction?.isChatInputCommand?.() === true
-    && Boolean(interaction.guild)
-    && (interaction.commandName === "snooze" || interaction.commandName === "unsnooze");
+function isSnoozeCommand(interaction: unknown): boolean {
+  return matchesCommand(interaction, { commandNames: ["snooze", "unsnooze"] });
 }
 
 function createInteractionErrorPayload(MessageFlags: { Ephemeral: number }): InteractionPayload {
@@ -119,7 +118,7 @@ function buildSnoozeCommandHandler(target: SnoozeContext) {
   });
 
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isSnoozeCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isSnoozeCommand(interaction),
     handle: async (interaction) => {
       const di = interaction;
       try {

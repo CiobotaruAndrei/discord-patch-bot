@@ -1,5 +1,6 @@
 "use strict";
 
+import { errorCode } from "../../shared/errors.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { sendEmbedBatch } from "./notificationBatchExecutor.js";
@@ -165,7 +166,7 @@ export async function runGuildNotificationCycle<Candidate>(
     rollback: release,
     describe: candidate => cycle.identify(candidate).describe,
     isPermanentError: cycle.claimFailureIsPermanent ?? isPermanentDiscordError,
-    onPermanentError: err => disableChannel(`Discord cod ${(err as { code?: unknown }).code}: ${transientErrorMessage(err)}`),
+    onPermanentError: err => disableChannel(`Discord cod ${errorCode(err)}: ${transientErrorMessage(err)}`),
     onTransientError: cycle.onClaimFailure,
     transientPolicy: cycle.transientPolicy,
     errorMessage: transientErrorMessage

@@ -18,6 +18,7 @@ import { m16_dropMigratedSliceFieldsFromGuilds } from "./m16_dropMigratedSliceFi
 import { m17_movePlayerCountWatchIntoCollection } from "./m17_movePlayerCountWatchIntoCollection.js";
 import { m18_unifyPermissionRequests } from "./m18_unifyPermissionRequests.js";
 import { m19_dropLegacyBotAddFields } from "./m19_dropLegacyBotAddFields.js";
+import { m20_reconcileSliceFieldsWrittenToGuilds } from "./m20_reconcileSliceFieldsWrittenToGuilds.js";
 
 const ALL_MIGRATIONS: Migration[] = [
   m1_addEnabledStores,
@@ -38,7 +39,8 @@ const ALL_MIGRATIONS: Migration[] = [
   m16_dropMigratedSliceFieldsFromGuilds,
   m17_movePlayerCountWatchIntoCollection,
   m18_unifyPermissionRequests,
-  m19_dropLegacyBotAddFields
+  m19_dropLegacyBotAddFields,
+  m20_reconcileSliceFieldsWrittenToGuilds
 ];
 
 export { ALL_MIGRATIONS };

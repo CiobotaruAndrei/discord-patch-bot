@@ -5,10 +5,10 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import attachMongoModels from "../../infra/mongo/models.js";
 import type { MongoModelsContext } from "../../infra/mongo/models.js";
-import { createYoutubeStateStore, YOUTUBE_FIELDS } from "../../features/youtube/youtubeStateStore.js";
+import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
+import { routeGuildSliceWrites } from "../../infra/mongo/sliceRoutedGuildModel.js";
 import { m15_moveYoutubeStateIntoCollection } from "../../infra/mongo/migrations/m15_moveYoutubeStateIntoCollection.js";
-import type { YouTubeConfigGuildModel } from "../../features/youtube/youtubeGuildConfigRepository.js";
-import type { YoutubeStateModel } from "../../features/youtube/youtubeStateStore.js";
+import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 
@@ -20,8 +20,8 @@ type Cleanable = {
 };
 
 interface BuiltModels {
-  GuildModel: YouTubeConfigGuildModel & Cleanable;
-  GuildYoutubeStateModel: YoutubeStateModel & Cleanable;
+  GuildModel: Omit<GuildSliceModel, "findOne"> & Cleanable;
+  GuildYoutubeStateModel: Omit<GuildSliceModel, "findOne"> & Cleanable;
 }
 
 function asBuiltModels(target: Record<string, unknown>): Record<string, unknown> & BuiltModels {
@@ -57,6 +57,12 @@ function buildModels(): BuiltModels {
   return built;
 }
 
+function routed(models: BuiltModels) {
+  return routeGuildSliceWrites<GuildSliceModel>(models.GuildModel, [
+    { domain: "youtube", fields: YOUTUBE_FIELDS, model: models.GuildYoutubeStateModel }
+  ]);
+}
+
 let connected = false;
 const ready = (async () => {
   try {
@@ -78,7 +84,7 @@ test("schema dedicata acopera fiecare camp YouTube declarat", async (t) => {
   }
 });
 
-test("real Mongo: o scriere YouTube ajunge doar in colectia dedicata, raportata o singura data", async (t) => {
+test("real Mongo: o scriere YouTube ajunge doar in colectia dedicata", async (t) => {
   await ready;
   if (!connected) { t.skip("MongoDB indisponibil"); return; }
   const { GuildModel, GuildYoutubeStateModel } = buildModels();
@@ -86,8 +92,7 @@ test("real Mongo: o scriere YouTube ajunge doar in colectia dedicata, raportata 
   await GuildModel.deleteMany({ _id: guildId });
   await GuildYoutubeStateModel.deleteMany({ _id: guildId });
 
-  const mirrored: string[] = [];
-  const store = createYoutubeStateStore(GuildModel, GuildYoutubeStateModel, id => mirrored.push(id));
+  const store = routed(buildModels());
   await store.updateOne({ _id: guildId }, { $set: { youtubeNotificationsEnabled: true, youtubeNotificationChannelId: "c1" } }, { upsert: true });
 
   assert.equal(await GuildYoutubeStateModel.countDocuments({ _id: guildId, youtubeNotificationsEnabled: true }), 1);
@@ -97,10 +102,8 @@ test("real Mongo: o scriere YouTube ajunge doar in colectia dedicata, raportata 
     undefined,
     "colectia dedicata detine campul; o scriere in documentul vechi ar reinvia exact campurile scoase de migrarea 16"
   );
-  assert.deepEqual(mirrored, [guildId], "oglindirea se raporteaza o singura data per guild");
 
   await store.updateOne({ _id: guildId }, { $set: { youtubeMessageTemplate: "sablon" } }, { upsert: true });
-  assert.deepEqual(mirrored, [guildId], "a doua scriere nu mai raporteaza inceputul migrarii");
 
   await GuildModel.deleteMany({ _id: guildId });
   await GuildYoutubeStateModel.deleteMany({ _id: guildId });
@@ -114,7 +117,7 @@ test("real Mongo: findOneAndUpdate pe canale YouTube e oglindit, nu doar updateO
   await GuildModel.deleteMany({ _id: guildId });
   await GuildYoutubeStateModel.deleteMany({ _id: guildId });
 
-  const store = createYoutubeStateStore(GuildModel, GuildYoutubeStateModel);
+  const store = routed(buildModels());
   await store.findOneAndUpdate(
     { _id: guildId },
     { $addToSet: { youtubeChannels: { channelId: "UC123", channelName: "canal" } } },
@@ -137,7 +140,7 @@ test("real Mongo: o scriere care nu atinge YouTube nu creeaza document dedicat",
   await GuildModel.deleteMany({ _id: guildId });
   await GuildYoutubeStateModel.deleteMany({ _id: guildId });
 
-  const store = createYoutubeStateStore(GuildModel, GuildYoutubeStateModel);
+  const store = routed(buildModels());
   await store.updateOne({ _id: guildId }, { $set: { timezone: "Europe/Bucharest" } }, { upsert: true });
 
   assert.equal(
