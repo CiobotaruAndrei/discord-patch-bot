@@ -36,7 +36,7 @@ function spion(seed: Record<string, Doc> = {}) {
   };
 }
 
-test("o scriere de moderare e trimisa catre ambele colectii cat timp migrarea e in curs", async () => {
+test("o sanctiune se scrie doar in colectia dedicata, inclusiv ca pipeline de agregare", async () => {
   const guild = spion({ g1: { _id: "g1" } });
   const dedicat = spion();
   const store = createModerationStore(guild.model, dedicat.model);
@@ -48,14 +48,9 @@ test("o scriere de moderare e trimisa catre ambele colectii cat timp migrarea e 
     appliedAt: new Date("2030-01-01")
   });
 
-  assert.equal(guild.scrieri.length, 1, "documentul vechi ramane scris, ca o revenire la versiunea anterioara sa nu piarda date");
-  assert.equal(dedicat.scrieri.length, 1, "colectia noua primeste aceeasi scriere; altfel citirile de dupa migrare ar gasi gol");
-  assert.deepEqual(
-    dedicat.scrieri[0].update,
-    guild.scrieri[0].update,
-    "se trimite exact acelasi update, inclusiv pipeline-ul de agregare; o rescriere a lui ar putea devia semantica"
-  );
-  assert.equal(dedicat.scrieri[0].options?.upsert, true, "colectia noua nu are inca documentul, deci scrierea trebuie sa il creeze");
+  assert.equal(guild.scrieri.length, 0, "migrarea 16 a scos campurile din documentul vechi; o scriere acolo ar fi citita ca stare reala");
+  assert.equal(dedicat.scrieri.length, 1);
+  assert.equal(dedicat.scrieri[0].options?.upsert, true, "apelantul cere upsert, deci documentul dedicat se creeaza la prima sanctiune");
 });
 
 test("o scriere care nu atinge moderarea nu ajunge in colectia noua", async () => {

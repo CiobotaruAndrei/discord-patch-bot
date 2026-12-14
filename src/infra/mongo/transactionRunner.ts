@@ -72,12 +72,16 @@ export function createDeferredTransactionRunner(mongoose: MongooseLike, logger: 
   let detected: TransactionSupport = "unknown";
 
   async function ensure(): Promise<TransactionRunner> {
-    if (!resolved) {
-      detected = await detectTransactionSupport(mongoose);
-      resolved = createTransactionRunner(mongoose, detected, logger);
-      logger("INFO", "MONGO_TX", `Suport tranzactii detectat: ${detected}`);
+    if (resolved) return resolved;
+    detected = await detectTransactionSupport(mongoose);
+    const runner = createTransactionRunner(mongoose, detected, logger);
+    if (detected === "unknown") {
+      logger("WARN", "MONGO_TX", "Suportul pentru tranzactii nu a putut fi detectat; operatia ruleaza secvential si detectia se reia la urmatoarea");
+      return runner;
     }
-    return resolved;
+    resolved = runner;
+    logger("INFO", "MONGO_TX", `Suport tranzactii detectat: ${detected}`);
+    return runner;
   }
 
   return {

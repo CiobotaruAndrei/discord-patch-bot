@@ -1,5 +1,6 @@
 "use strict";
 
+import { isDuplicateKeyError } from "../../shared/errors.js";
 import type { EnqueueOutboxJobInput, OutboxJob, OutboxLeaseToken, OutboxRuntimeDeps } from "./outboxTypes.js";
 import { modifiedDocuments } from "../../shared/persistenceOutcome.js";
 
@@ -24,7 +25,7 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
         availableAt: job.availableAt && job.availableAt.getTime() > at.getTime() ? job.availableAt : at
       }), { label: "enqueueOutbox" });
     } catch (err) {
-      if ((err as { code?: number } | null)?.code === 11000) return;
+      if (isDuplicateKeyError(err)) return;
       throw err;
     }
   }

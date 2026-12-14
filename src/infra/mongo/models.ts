@@ -182,15 +182,22 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
   guildSchema.post("findOneAndUpdate", publishChange);
   guildSchema.post("deleteOne", publishChange);
 
+  guildModerationStateSchema.post("updateOne", publishChange);
+  guildModerationStateSchema.post("findOneAndUpdate", publishChange);
+
   const GuildModel = mongoose.model("Guild", guildSchema);
   const GuildModerationModel = mongoose.model("GuildModeration", guildModerationStateSchema, "guildModeration");
 
   const { guildSecurityStateSchema } = buildGuildSecuritySchemas({
     mongoose, botObservationSchema, lockedChannelPermissionSchema
   });
+  guildSecurityStateSchema.post("updateOne", publishChange);
+  guildSecurityStateSchema.post("findOneAndUpdate", publishChange);
   const GuildSecurityModel = mongoose.model("GuildSecurity", guildSecurityStateSchema, "guildSecurity");
 
   const { guildYoutubeStateSchema } = buildGuildYoutubeStateSchemas({ mongoose, youtubeChannelSchema, youtubeChannelRouteSchema });
+  guildYoutubeStateSchema.post("updateOne", publishChange);
+  guildYoutubeStateSchema.post("findOneAndUpdate", publishChange);
   const GuildYoutubeStateModel = mongoose.model("GuildYoutubeState", guildYoutubeStateSchema, "guildYoutubeState");
 
   const {

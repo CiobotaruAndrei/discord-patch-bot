@@ -608,7 +608,7 @@ test("/purge refuza cand botului ii lipsesc permisiunile efective in canal (Mana
     commandName: "purge-amount",
     guild: { id: "guild-1", members: { me: {}, fetch: async () => ({ values: () => [][Symbol.iterator]() }) } },
     channel: {
-      bulkDelete: async () => { bulkCalls++; return new Map(); },
+      bulkDelete: async () => { bulkCalls++; return new Map<string, never>(); },
       permissionsFor: () => ({ has: (flag: bigint) => flag === PermissionFlagsBits.ViewChannel })
     },
     options: { getSubcommand: () => "", getInteger: () => 5, getString: () => null, getChannel: () => null },

@@ -82,7 +82,7 @@ function scoreAutocompleteGameFallback(game: GameConfig, input: string): number 
 }
 
 export function buildAutocompleteChoicesFallback(
-  games: GameConfig[],
+  games: readonly GameConfig[],
   input: string,
   useNameAsValue: boolean,
   minRelevantScore: number,
@@ -201,7 +201,7 @@ export function dealHashFallback(deal: DealInfo): string {
   return crypto.createHash("sha256").update(stableKey).digest("hex");
 }
 
-export function findGameKeysFallback(text: unknown, games: GameConfig[], maxInput: number): FuzzyMatchKeys {
+export function findGameKeysFallback(text: unknown, games: readonly GameConfig[], maxInput: number): FuzzyMatchKeys {
   let search = normalizeCommandText(text);
 
   const searchChars = Array.from(search);
@@ -259,7 +259,7 @@ export interface RankableListingCandidate {
   position: number;
 }
 
-export function rankListingCandidatesFallback<T extends RankableListingCandidate>(candidates: T[], keywords: string[]): T[] {
+export function rankListingCandidatesFallback<T extends RankableListingCandidate>(candidates: T[], keywords: readonly string[]): T[] {
   const hasKeywords = Array.isArray(keywords) && keywords.length > 0;
   const scored = candidates.map(candidate => ({
     candidate,
@@ -286,7 +286,7 @@ export interface RankedListingResult {
 
 export function extractAndRankListingCandidatesFallback(
   anchors: ListingAnchorInput[],
-  keywords: string[],
+  keywords: readonly string[],
   maxResults: number
 ): RankedListingResult[] {
   const hasKeywords = Array.isArray(keywords) && keywords.length > 0;

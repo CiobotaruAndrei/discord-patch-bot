@@ -1,3 +1,4 @@
+import { jsonRecord, recordsIn } from "../shared/unknownValues.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -45,10 +46,10 @@ test("writeSmokeResult: scrie JSON-ul cand env var indica un fisier", () => {
     const result = buildSmokeResult("http", false, [{ name: "healthz", ok: true }]);
     writeSmokeResult(envVar, result);
     assert.ok(fs.existsSync(file), "fisierul de rezultat a fost scris");
-    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    const parsed = jsonRecord(fs.readFileSync(file, "utf8"));
     assert.equal(parsed.kind, "http");
     assert.equal(parsed.ok, true);
-    assert.equal(parsed.checks[0].name, "healthz");
+    assert.equal(recordsIn(parsed.checks)[0]?.name, "healthz");
   } finally {
     if (prev === undefined) delete process.env[envVar]; else process.env[envVar] = prev;
     fs.rmSync(dir, { recursive: true, force: true });

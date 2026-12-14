@@ -31,7 +31,7 @@ export function buildYouTubeChannelUpsertPipeline(subscription: YouTubeChannelSu
                 { $gte: [{ $size: "$$existing" }, maxChannels] }
               ] },
               "$$existing",
-              { $concatArrays: ["$$existing", [subscription]] }
+              { $concatArrays: ["$$existing", [{ $literal: subscription }]] }
             ]
           }
         }
@@ -49,11 +49,11 @@ export function buildYouTubeTitleWordAddPipeline(word: string, maxWords: number)
           in: {
             $cond: [
               { $or: [
-                { $in: [word, "$$existing"] },
+                { $in: [{ $literal: word }, "$$existing"] },
                 { $gte: [{ $size: "$$existing" }, maxWords] }
               ] },
               "$$existing",
-              { $concatArrays: ["$$existing", [word]] }
+              { $concatArrays: ["$$existing", [{ $literal: word }]] }
             ]
           }
         }

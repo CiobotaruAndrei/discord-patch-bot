@@ -42,17 +42,17 @@ import type { AuditEntryClaimModelLike } from "../features/command-security/audi
 import type { RaidSnapshotModelLike } from "../features/command-security/raidSnapshotRepository.js";
 
 export interface CommandRuntime {
-  checkForUpdates(client: DiscordClientLike, games: GameConfig[], shouldAbort: () => boolean): Promise<void>;
+  checkForUpdates(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
   checkForDiscounts(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  checkForDlcs?(client: DiscordClientLike, games: GameConfig[], shouldAbort: () => boolean): Promise<void>;
+  checkForDlcs?(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
   checkForFutureReleases?(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
   checkForYouTube(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  refreshPlayerCountSnapshots?(games: GameConfig[], shouldAbort: () => boolean, client?: DiscordClientLike): Promise<unknown>;
-  refreshReviewTrendSnapshots?(games: GameConfig[], shouldAbort: () => boolean): Promise<unknown>;
+  refreshPlayerCountSnapshots?(games: readonly GameConfig[], shouldAbort: () => boolean, client?: DiscordClientLike): Promise<unknown>;
+  refreshReviewTrendSnapshots?(games: readonly GameConfig[], shouldAbort: () => boolean): Promise<unknown>;
   cleanCache(): void;
   drainOutbox(client: OutboxDiscordClient, shouldAbort?: () => boolean): Promise<OutboxDrainResult> | OutboxDrainResult;
   getCacheSizes(): CommandCacheSizes;
-  handleInteraction(interaction: LifecycleDiscordInteraction, games: GameConfig[]): Promise<unknown>;
+  handleInteraction(interaction: LifecycleDiscordInteraction, games: readonly GameConfig[]): Promise<unknown>;
   registerSlashCommands(token: string, clientId: string): Promise<void>;
   canSendEmbeds(channel: LifecycleDiscordChannel, botId: string): boolean;
   setDealsCache(currency: string, data: DealInfo[]): void;
@@ -187,7 +187,7 @@ export interface RuntimeServices {
   ingress: IngressActivityTracker;
   rateLimiter: RateLimiter;
   config: BotConfig;
-  games: GameConfig[];
+  games: readonly GameConfig[];
 }
 
 export interface Schedulers {

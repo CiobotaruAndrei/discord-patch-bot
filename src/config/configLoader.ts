@@ -1,3 +1,4 @@
+import { deepFreeze } from "../shared/deepFreeze.js";
 import * as path from "path";
 import { readFileSync } from "node:fs";
 import { validateConfig } from "./configValidator.js";
@@ -28,12 +29,13 @@ function loadConfig(configPath = process.env.CONFIG_PATH || "./config.json"): Co
     process.exit(1);
   }
 
-  const games: NormalizedGameConfig[] = Array.isArray(config.games) ? config.games : [];
+  const games: readonly NormalizedGameConfig[] = Array.isArray(config.games) ? config.games : [];
   if (games.length === 0) {
     console.error(`[BOOT] Config-ul de la "${configPath}" nu contine un array "games" cu jocuri.`);
     process.exit(1);
   }
 
+  deepFreeze(config);
   return { config, games, catalog: createGameCatalog(games), configPath };
 }
 

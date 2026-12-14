@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -11,7 +12,6 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import type { InteractionMessage } from "../command-presentation/paginationTypes.js";
 import type { NotificationMode } from "../notifications/notificationTypes.js";
 import { dlcPageHasAgeGate, dlcPageLooksLikeStorePage, parseDlcRows } from "./dlcSteamPage.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 
 import { errorMessage, errorDetail } from "../../shared/errors.js";
 import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
@@ -19,7 +19,7 @@ import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } 
 type MaybePromise<T> = T | Promise<T>;
 type GameConfig = { key: string; name: string } & Record<string, unknown>;
 type DiscordInteraction = ChatInputInteraction<StringOption> & AlwaysReplies & { user?: InteractionUserRef };
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type DlcHandlerLogger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
@@ -185,7 +185,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
   return { handleDlcInteraction };
 }
 
-function isDlcCommand(interaction: DiscordInteraction): boolean {
+function isDlcCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["dlc"] });
 }
 
@@ -225,7 +225,7 @@ function buildDlcCommandHandler(target: DlcContext) {
   });
 
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isDlcCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isDlcCommand(interaction),
     handle: async (interaction) => {
       const di = interaction;
       try {

@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -7,7 +8,6 @@ import type {
   StringOption
 } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type { RedisStatus } from "../../infra/redis/redisClient.js";
 
 import { handledCommandError } from "../command-security/commandOutcome.js";
@@ -21,7 +21,7 @@ type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionG
   client?: { isReady?: () => boolean; ws?: { ping?: number } } | null;
 };
 
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
 
@@ -115,7 +115,7 @@ function createHealthInteractionHandler(deps: HealthDeclaredKeysDeps) {
   return { handleHealthInteraction };
 }
 
-function isHealthCommand(interaction: DiscordInteraction): boolean {
+function isHealthCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["health"], requireGuild: false });
 }
 
@@ -162,7 +162,7 @@ function buildHealthCommandHandler(target: HealthContextWithDb) {
     MessageFlags: target.MessageFlags
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isHealthCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isHealthCommand(interaction),
     handle: async (interaction) => {
       const di = interaction;
       try {

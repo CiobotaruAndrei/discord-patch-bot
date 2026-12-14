@@ -85,7 +85,7 @@ test("admin command guard delegates protected commands dupa codul global corect 
     attachAccessCodeModal(interaction, "test-access-code-123", modalReplies, modalEdits);
     const delegated: Array<boolean | undefined> = [];
     const target: Record<string, unknown> & {
-      handleInteraction: (handledInteraction: TestInteraction, games: TestGame[]) => Promise<unknown>;
+      handleInteraction: (handledInteraction: TestInteraction, games: readonly TestGame[]) => Promise<unknown>;
     } = {
       GuildModel: {
         db: { readyState: 1 },
@@ -125,7 +125,7 @@ test("admin command guard lasa ownerul serverului sa configureze accesul admin f
   };
   const delegated: string[] = [];
   const target: Record<string, unknown> & {
-    handleInteraction: (handledInteraction: TestInteraction, games: TestGame[]) => Promise<unknown>;
+    handleInteraction: (handledInteraction: TestInteraction, games: readonly TestGame[]) => Promise<unknown>;
   } = {
     GuildModel: {
       db: { readyState: 1 },
@@ -156,7 +156,7 @@ test("admin command guard refuza codul global gresit si alerteaza dupa incercari
     const alerts: string[] = [];
     const delegated: string[] = [];
     const target: Record<string, unknown> & {
-      handleInteraction: (handledInteraction: TestInteraction, games: TestGame[]) => Promise<unknown>;
+      handleInteraction: (handledInteraction: TestInteraction, games: readonly TestGame[]) => Promise<unknown>;
     } = {
       GuildModel: {
         db: { readyState: 1 },
@@ -192,7 +192,7 @@ test("admin command guard delegates protected commands for configured role acces
   interaction.member = { roles: { has: (roleId: string) => roleId === "role-allowed" } };
   const delegated: string[] = [];
   const target: Record<string, unknown> & {
-    handleInteraction: (handledInteraction: TestInteraction, games: TestGame[]) => Promise<unknown>;
+    handleInteraction: (handledInteraction: TestInteraction, games: readonly TestGame[]) => Promise<unknown>;
   } = {
     GuildModel: {
       db: { readyState: 1 },
@@ -203,7 +203,7 @@ test("admin command guard delegates protected commands for configured role acces
       }),
       updateOne: async () => ({ modifiedCount: 1 })
     },
-    handleInteraction: async (handledInteraction: TestInteraction, _games: TestGame[]) => {
+    handleInteraction: async (handledInteraction: TestInteraction, _games: readonly TestGame[]) => {
       delegated.push(String(handledInteraction.commandName));
       return "delegated";
     }
@@ -226,7 +226,7 @@ test("admin command guard foloseste regula dedicata start/stop pe pachet inainte
   startInteraction.member = { roles: { has: (roleId: string) => roleId === "role-start" } };
   const delegated: string[] = [];
   const target: Record<string, unknown> & {
-    handleInteraction: (handledInteraction: TestInteraction, games: TestGame[]) => Promise<unknown>;
+    handleInteraction: (handledInteraction: TestInteraction, games: readonly TestGame[]) => Promise<unknown>;
   } = {
     GuildModel: {
       db: { readyState: 1 },

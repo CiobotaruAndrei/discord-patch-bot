@@ -48,7 +48,6 @@ import { createThreatEngineMonitor } from "../features/command-security/threatEn
 import { stopIsolatedInspection } from "../features/command-security/isolatedInspection.js";
 import { createModerationLifecycleRuntime } from "../features/moderation/moderationLifecycleRuntime.js";
 import { createModerationStore } from "../features/moderation/moderationStore.js";
-import { journaledSliceCopy } from "../features/admin-records/journaledSliceCopy.js";
 import { roleRunsInteractions, roleRunsSchedulers } from "../shared/botRole.js";
 import { createGatewayFeatureRuntimes, createInactiveGatewayFeatureRuntimes } from "./runtime/gatewayFeatureRuntimes.js";
 import { createIdleSchedulerFeatureTasks, createSchedulerFeatureTasks } from "./runtime/schedulerFeatureTasks.js";
@@ -174,13 +173,7 @@ function composeModerationLifecycle(deps: AppRuntimeDeps): ModerationLifecycle |
       moderationModel,
       guildId => {
         deps.mongo.logger("INFO", "MODERATION_STORE", "Starea de moderare a fost mutata in colectia dedicata", { guildId });
-      },
-      journaledSliceCopy({
-        OperationJournalModel: deps.mongo.OperationJournalModel,
-        domain: "moderation",
-        dedicatedModel: moderationModel,
-        logger: deps.mongo.logger
-      })
+      }
     )
     : guildModel;
   return createModerationLifecycleRuntime(store, deps.mongo.logger);

@@ -1,5 +1,6 @@
 "use strict";
 
+import { readCommandRoute } from "../command-registry/commandMatch.js";
 import type {
   AutocompleteResponder,
   FocusedOptionReader,
@@ -37,7 +38,7 @@ type DiscordInteraction = {
   isChatInputCommand?: () => boolean;
   options: FocusedOptionReader<FocusedOption> & OptionalSubcommandOption & SubcommandGroupOption & StringOption;
 } & AutocompleteResponder<AutocompleteChoice>;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 type AutocompleteDeclaredKeysDeps = {
   logger: Logger;
@@ -79,7 +80,7 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
     return (commandName === "start" || commandName === "stop") && subcommand === "player-count" && group === null;
   }
 
-  async function handleAutocomplete(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handleAutocomplete(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     try {
       const focused = interaction.options.getFocused(true);
       if (!focused) {
@@ -154,8 +155,8 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
   return { handleAutocomplete, scoreGameAgainstInput };
 }
 
-function isAutocompleteInteraction(interaction: DiscordInteraction): boolean {
-  return typeof interaction?.isAutocomplete === "function" && interaction.isAutocomplete() === true;
+function isAutocompleteInteraction(interaction: unknown): boolean {
+  return readCommandRoute(interaction).kind === "autocomplete";
 }
 
 function buildAutocompleteCommandHandler(target: AutocompleteContext) {
@@ -164,7 +165,7 @@ function buildAutocompleteCommandHandler(target: AutocompleteContext) {
     getGuildSettings: target.getGuildSettings
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isAutocompleteInteraction(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isAutocompleteInteraction(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

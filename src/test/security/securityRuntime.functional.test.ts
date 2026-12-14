@@ -279,7 +279,7 @@ test("Audit Log intarziat: solicitantul e gasit la reincercare, botul aprobat nu
       ownerId: "owner-1",
       fetchAuditLogs: async () => {
         fetchCalls++;
-        if (fetchCalls < 2) return { entries: new Map() };
+        if (fetchCalls < 2) return { entries: new Map<string, never>() };
         return {
           entries: new Map([["entry", {
             target: { id: "bot-1" },
@@ -336,7 +336,7 @@ test("solicitant nedetectat dupa toate reincercarile Audit Log => botul e elimin
     guild: {
       id: "guild-1",
       ownerId: "owner-1",
-      fetchAuditLogs: async () => { fetchCalls++; return { entries: new Map() }; }
+      fetchAuditLogs: async () => { fetchCalls++; return { entries: new Map<string, never>() }; }
     },
     user: {
       id: "bot-1",
@@ -418,7 +418,7 @@ const threatMessageBase = {
   guild: { id: "guild-1" },
   author: { id: "user-1", tag: "user", bot: false },
   channel: { id: "general" },
-  attachments: new Map()
+  attachments: new Map<string, never>()
 };
 
 test("implicit: incalcarile de politica si resursele neconfirmate NU se sterg — doar alerta cu categoria corecta", async () => {

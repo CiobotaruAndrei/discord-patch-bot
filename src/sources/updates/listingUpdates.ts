@@ -26,7 +26,7 @@ interface ListingUpdatesDeps {
 function createListingUpdates(deps: ListingUpdatesDeps) {
   async function fetchListingBasedUpdate(game: GameConfig): Promise<NormalizedUpdate> {
     const { httpReq, safeCheerioLoad, cleanText, normalizeUpdate, logger, SchemaDriftError } = deps;
-    const rawListingUrls: Array<string | undefined> = Array.isArray(game.listingUrls) && game.listingUrls.length
+    const rawListingUrls: ReadonlyArray<string | undefined> = game.listingUrls?.length
       ? game.listingUrls : [game.listingUrl];
     const listingUrls: string[] = rawListingUrls.filter(
       (u): u is string => typeof u === "string" && u.trim().length > 0
@@ -34,11 +34,11 @@ function createListingUpdates(deps: ListingUpdatesDeps) {
     if (listingUrls.length === 0) {
       throw new Error(`Nu am URL-uri de listing valide pentru ${game.key} (verifica config.json).`);
     }
-    const keywords = Array.isArray(game.requireKeywords) ? game.requireKeywords : [];
+    const keywords = game.requireKeywords ?? [];
     const hrefRegex = getArticleHrefRegex(game);
 
     type FetchedListing = { url: string; anchors: ListingAnchorInput[] };
-    const fetched: Array<FetchedListing | null> = new Array(listingUrls.length).fill(null);
+    const fetched: Array<FetchedListing | null> = listingUrls.map(() => null);
     await deps.runConcurrent(listingUrls, deps.FETCH_CONCURRENCY_LISTING, async (url, index) => {
       const listRes = await httpReq("GET", url, requestOptionsFor("listing-index"));
       const $ = safeCheerioLoad(listRes.data);

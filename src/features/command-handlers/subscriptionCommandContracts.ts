@@ -38,12 +38,12 @@ export type SubscriptionInteractionDeps = {
   logger: SubscriptionLogger;
   getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
   DEFAULT_CURRENCY: string;
-  getLatestForAllGames: (games: GameConfig[]) => Promise<FetchResult[]>;
+  getLatestForAllGames: (games: readonly GameConfig[]) => Promise<FetchResult[]>;
   fetchDeals: (options: { currency: string }) => Promise<DealInfo[]>;
   dealHash: (deal: DealInfo) => string;
   seedSeenUpdates: (guildId: string, entries: Array<{ gameKey: string; updateId: string }>) => Promise<void>;
   seedSeenDiscounts: (guildId: string, hashes: string[]) => Promise<void>;
-  seedBaselineDlc?: (guildId: string, games: GameConfig[]) => Promise<void>;
+  seedBaselineDlc?: (guildId: string, games: readonly GameConfig[]) => Promise<void>;
   fetchSteamCurrentPlayers(appId: string | number): Promise<{ playerCount: number; success: boolean }>;
   DEALS_HISTORY_LIMIT: number;
   OP_UPDATE_OPTS: Record<string, unknown>;
@@ -58,8 +58,8 @@ export type SubscriptionInteractionDeps = {
 };
 
 export interface SubscriptionFamily {
-  start(interaction: SubscriptionInteraction, guildId: string, channel: DiscordChannel, games: GameConfig[]): Promise<unknown>;
-  stop(interaction: SubscriptionInteraction, guildId: string, games: GameConfig[]): Promise<unknown>;
+  start(interaction: SubscriptionInteraction, guildId: string, channel: DiscordChannel, games: readonly GameConfig[]): Promise<unknown>;
+  stop(interaction: SubscriptionInteraction, guildId: string, games: readonly GameConfig[]): Promise<unknown>;
 }
 
 export type SubscriptionContext = SubscriptionInteractionDeps & {

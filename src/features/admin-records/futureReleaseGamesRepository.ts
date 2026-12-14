@@ -38,14 +38,14 @@ export function buildFutureReleaseUpsertPipeline(
               $filter: {
                 input: { $ifNull: ["$futureReleaseGames", []] },
                 as: "game",
-                cond: { $ne: ["$$game.gameName", record.gameName] }
+                cond: { $ne: ["$$game.gameName", { $literal: record.gameName }] }
               }
             }
           },
           in: {
             $cond: [
               { $lt: [{ $size: "$$kept" }, maxGames] },
-              { $concatArrays: ["$$kept", [record]] },
+              { $concatArrays: ["$$kept", [{ $literal: record }]] },
               "$$kept"
             ]
           }

@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -7,7 +8,6 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import { summarizeSourceHealth, type SourceHealthDoc } from "../../sources/sourceHealth.js";
 import {
@@ -23,7 +23,7 @@ import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } 
 
 type MaybePromise<T> = T | Promise<T>;
 type DiscordInteraction = ChatInputInteraction<SubcommandOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
 type InteractionPayload = string | { content?: string; embeds?: SourcesStatusEmbed[]; flags?: number };
@@ -45,7 +45,7 @@ type SourcesStatusContext = SourcesStatusDeps;
 function createSourcesStatusHandler(deps: SourcesStatusDeps) {
   const { enforceCooldown, startCommandLog, safeDefer, safeEdit, loadFetchSnapshot, loadDealsFetchSnapshots, loadSourceHealth } = deps;
 
-  async function handleSourcesStatus(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handleSourcesStatus(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     if (!(await enforceCooldown(interaction, "sources"))) return undefined;
     const endLog = startCommandLog(interaction, "sources:status");
     await safeDefer(interaction, true);
@@ -63,7 +63,7 @@ function createSourcesStatusHandler(deps: SourcesStatusDeps) {
   return { handleSourcesStatus };
 }
 
-function isSourcesStatusCommand(interaction: DiscordInteraction): boolean {
+function isSourcesStatusCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["sources"], subcommand: "status" });
 }
 
@@ -84,7 +84,7 @@ function buildSourcesStatusCommandHandler(target: SourcesStatusContext) {
     MessageFlags: target.MessageFlags
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isSourcesStatusCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isSourcesStatusCommand(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

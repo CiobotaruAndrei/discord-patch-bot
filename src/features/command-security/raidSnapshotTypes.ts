@@ -84,19 +84,24 @@ export interface RaidSnapshot {
   protections: SnapshotProtections;
 }
 
-export type RecoveryOperationKind =
-  | "recreate-channel"
-  | "recreate-role"
-  | "recreate-webhook"
-  | "restore-invite"
-  | "restore-channel"
-  | "restore-role"
-  | "remove-extra-channel"
-  | "remove-extra-role"
-  | "restore-position"
-  | "restore-protection";
+export const RECOVERY_OPERATION_KINDS = [
+  "recreate-channel",
+  "recreate-role",
+  "recreate-webhook",
+  "restore-invite",
+  "restore-channel",
+  "restore-role",
+  "remove-extra-channel",
+  "remove-extra-role",
+  "restore-position",
+  "restore-protection"
+] as const;
 
-export type RecoveryStatus = "pending" | "done" | "skipped" | "owner-intervention-required";
+export type RecoveryOperationKind = typeof RECOVERY_OPERATION_KINDS[number];
+
+export const RECOVERY_STATUSES = ["pending", "done", "skipped", "owner-intervention-required"] as const;
+
+export type RecoveryStatus = typeof RECOVERY_STATUSES[number];
 
 export interface RecoveryOperation {
   kind: RecoveryOperationKind;

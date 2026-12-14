@@ -577,7 +577,7 @@ test("contractul CommandHandler e generic cu type predicate: canHandle ingusteaz
   assert.equal(canHandle?.returnType, "interaction is I", "canHandle e un type guard, nu doar boolean");
   const handle = findMember(query, "CommandHandler", "handle");
   assert.equal(handle?.params[0]?.type, "I", "handle primeste interactiunea deja ingustata la I, fara cast intern");
-  assert.equal(handle?.params[1]?.type, "CommandGame[]", "games e tipat onest CommandGame, nu Array<{ key }>");
+  assert.equal(handle?.params[1]?.type, "readonly CommandGame[]", "games e tipat onest CommandGame, nu Array<{ key }>");
   assert.equal(
     typeAliasTarget(query, "CommandGame"),
     'Pick<GameConfig, "key" | "name" | "appId" | "aliases">',

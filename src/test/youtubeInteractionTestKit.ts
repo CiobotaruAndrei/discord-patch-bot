@@ -1,3 +1,4 @@
+import { literalValue } from "./pipelineLiteralTestKit.js";
 import installYouTube from "../features/command-handlers/youtubeInteractionHandler.js";
 
 export const HARNESS_RECENT_PUBLISHED_AT = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -80,10 +81,10 @@ export function createHarness(settingsOverrides: object = {}, preparedCount = 3,
           return { youtubeChannels: settings.youtubeChannels || [] };
         }
         if (stage.$set && "youtubeTitleIncludeWords" in stage.$set) {
-          const word = (((((((stage.$set?.youtubeTitleIncludeWords as { $let?: { in?: { $cond?: unknown[] } } })?.$let)?.in)?.$cond)?.[2]) as { $concatArrays?: unknown[] })?.$concatArrays)?.[1] as string[] | undefined;
+          const word = (((((((stage.$set?.youtubeTitleIncludeWords as { $let?: { in?: { $cond?: unknown[] } } })?.$let)?.in)?.$cond)?.[2]) as { $concatArrays?: unknown[] })?.$concatArrays)?.[1] as unknown[] | undefined;
           const current = (settings as { youtubeTitleIncludeWords?: string[] }).youtubeTitleIncludeWords || [];
           const next = [...current];
-          const newWord = word?.[0];
+          const newWord = literalValue<string>(word?.[0]);
           if (newWord && !next.includes(newWord) && next.length < 10) next.push(newWord);
           return { youtubeTitleIncludeWords: next };
         }

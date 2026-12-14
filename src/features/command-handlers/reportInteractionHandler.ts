@@ -52,7 +52,7 @@ interface ReportDeclaredKeysDeps {
   enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<InteractionMessage | null>;
-  findGameAndSuggestion(query: string, games: GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
+  findGameAndSuggestion(query: string, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
   saveBug(input: { guildId: string; reportType: string; gameKey: string; description: string; authorId: string }): Promise<SaveReportResult<BugReportRecord>>;
   saveComplaint(input: { guildId: string; reporterId: string; targetId: string; reason: string }): Promise<SaveReportResult<UserComplaintRecord>>;
   listBugs(guildId: string): Promise<BugReportRecord[]>;
@@ -113,7 +113,7 @@ function complaintLine(record: UserComplaintRecord): string {
 }
 
 function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
-  async function bug(interaction: DiscordInteraction, games: GameConfig[], guildId: string): Promise<unknown> {
+  async function bug(interaction: DiscordInteraction, games: readonly GameConfig[], guildId: string): Promise<unknown> {
     if (!(await deps.enforceCooldown(interaction, "report bug"))) return undefined;
     const query = String(interaction.options.getString("joc", true) || "").trim();
     const { game, suggestion } = deps.findGameAndSuggestion(query, games);
@@ -170,7 +170,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     return deps.safeEdit(interaction, removed ? `OK: intrarea \`${id}\` a fost stearsa din lista ${kind === "bug" ? "de buguri" : "de reclamatii"}.` : `Nu exista ID-ul \`${id}\` in lista selectata.`);
   }
 
-  async function handle(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handle(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const guildId = interaction.guild?.id;
     if (!guildId) return interaction.reply?.({ content: "Eroare: /report este guild-only.", flags: deps.MessageFlags.Ephemeral });
     const group = interaction.options.getSubcommandGroup(false);
@@ -189,7 +189,7 @@ function buildReportCommandHandler(target: ReportDeclaredKeysDeps) {
     canHandle: (interaction): interaction is DiscordInteraction => matchesCommand(interaction, { commandNames: ["report"] }),
     handle: async (interaction, games) => {
       try {
-        return await reports.handle(interaction, games as GameConfig[]);
+        return await reports.handle(interaction, games);
       } catch (error: unknown) {
         target.logger("ERROR", "REPORT_INTERACTION", "Eroare la /report", errorDetail(error));
         const payload = { content: "Eroare: raportul nu a putut fi procesat.", flags: target.MessageFlags.Ephemeral };

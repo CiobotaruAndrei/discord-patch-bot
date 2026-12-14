@@ -1,12 +1,12 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   BaseChatInputInteraction,
   PartialInteractionGuildRef
 } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type { CurrencyCode } from "../../types.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
@@ -18,7 +18,7 @@ import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } 
 
 type MaybePromise<T> = T | Promise<T>;
 type DiscordInteraction = BaseChatInputInteraction<PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
 type InteractionPayload = string | { content?: string; embeds?: ConfigEmbed[]; flags?: number };
@@ -39,7 +39,7 @@ type ConfigContext = ConfigHandlerDeps;
 function createConfigInteractionHandler(deps: ConfigHandlerDeps) {
   const { enforceCooldown, startCommandLog, safeDefer, safeEdit, getGuildSettings, DEFAULT_CURRENCY, MessageFlags } = deps;
 
-  async function handleConfigInteraction(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handleConfigInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const guildId = interaction.guild?.id;
     if (!guildId) {
       return interaction.reply({ content: "Eroare: comanda /config merge doar pe un server.", flags: MessageFlags.Ephemeral });
@@ -56,7 +56,7 @@ function createConfigInteractionHandler(deps: ConfigHandlerDeps) {
   return { handleConfigInteraction };
 }
 
-function isConfigCommand(interaction: DiscordInteraction): boolean {
+function isConfigCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["config"] });
 }
 
@@ -82,7 +82,7 @@ function buildConfigCommandHandler(target: ConfigContext) {
     MessageFlags: target.MessageFlags
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isConfigCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isConfigCommand(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

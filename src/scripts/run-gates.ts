@@ -22,6 +22,7 @@ export const PROJECT_GATES: readonly GateSpec[] = [
   { name: "marcatori de conflict", script: "dist/scripts/check-no-conflict-markers.js", args: [] },
   { name: "bot-add retras", script: "dist/scripts/check-no-retired-bot-add.js", args: [] },
   { name: "tipare slabita", script: "dist/scripts/check-no-weakening-types.js", args: [] },
+  { name: "dovezi de tip", script: "dist/scripts/check-type-evidence.js", args: [] },
   { name: "config", script: "dist/scripts/check-config.js", args: [] },
   { name: "dependinte", script: "dist/scripts/check-dependencies.js", args: [] },
   { name: "importuri intre straturi", script: "dist/scripts/check-layer-imports.js", args: [] },
@@ -35,8 +36,8 @@ export function runGate(gate: GateSpec): Promise<GateOutcome> {
     const started = Date.now();
     const child = spawn(process.execPath, [gate.script, ...gate.args], { stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
-    child.stdout.on("data", chunk => { output += String(chunk); });
-    child.stderr.on("data", chunk => { output += String(chunk); });
+    child.stdout.on("data", (chunk: unknown) => { output += String(chunk); });
+    child.stderr.on("data", (chunk: unknown) => { output += String(chunk); });
     child.on("error", error => {
       resolve({ name: gate.name, code: 1, output: `${output}${error instanceof Error ? error.message : String(error)}\n`, durationMs: Date.now() - started });
     });

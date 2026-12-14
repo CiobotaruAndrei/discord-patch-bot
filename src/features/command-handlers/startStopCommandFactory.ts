@@ -11,7 +11,7 @@ type StartStopFactoryDeps = Pick<
 export function createStartStopHandlers(deps: StartStopFactoryDeps, families: Record<string, SubscriptionFamily>) {
   const { logger, safeDefer, safeEdit, canSendEmbeds, listMissingChannelPerms, missingChannelPermsMessage, formatUserError } = deps;
 
-  async function handleStartInteraction(interaction: SubscriptionInteraction, games: GameConfig[]) {
+  async function handleStartInteraction(interaction: SubscriptionInteraction, games: readonly GameConfig[]) {
     const sub = interaction.options.getSubcommand();
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
@@ -32,7 +32,7 @@ export function createStartStopHandlers(deps: StartStopFactoryDeps, families: Re
     return safeEdit(interaction, `Eroare: Subcomanda \`/start ${sub}\` nu este recunoscuta.`);
   }
 
-  async function handleStopInteraction(interaction: SubscriptionInteraction, games: GameConfig[] = []) {
+  async function handleStopInteraction(interaction: SubscriptionInteraction, games: readonly GameConfig[] = []) {
     const sub = interaction.options.getSubcommand();
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;

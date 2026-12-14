@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   BooleanOption,
   ChannelOption,
@@ -10,16 +11,14 @@ import type {
 import type { CurrencyCode, DiscordReplyPayload } from "../../types.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import { buildResetConfiguration } from "../guild-config/guildConfigDefaults.js";
 import { setAdminAlertChannel } from "../guild-config/guildConfigRepository.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import type { YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
 import type { DeadLetterModelLike } from "../notifications/deadLetterRepository.js";
-import { composeGuildSliceWriteModel } from "../guild-config/guildSliceWriteComposition.js";
 
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
-import type { GuildSliceWriteCompositionDeps } from "../guild-config/guildSliceWriteComposition.js";
+import type { TransactionRunner } from "../../shared/transactionPort.js";
 import { createOperationJournalRuntime, journalResourceVersion, OPERATION_PAYLOAD_SCHEMA_VERSION, RESET_CONFIG_KIND } from "../admin-records/operationJournalRuntime.js";
 
 import { handledCommandError } from "../command-security/commandOutcome.js";
@@ -54,9 +53,7 @@ interface GuildConfigurationAdminDeps {
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "deleteMany">;
   GuildDeadLetterModel: Pick<DeadLetterModelLike, "deleteMany">;
   OperationJournalModel: OperationJournalModelLike;
-  GuildModerationModel?: GuildSliceWriteCompositionDeps["GuildModerationModel"];
-  GuildSecurityModel?: GuildSliceWriteCompositionDeps["GuildSecurityModel"];
-  GuildYoutubeStateModel?: GuildSliceWriteCompositionDeps["GuildYoutubeStateModel"];
+  transactionRunner?: TransactionRunner;
   NotificationDeadLetterReplayModel: { deleteMany(filter: Record<string, unknown>): Promise<unknown> };
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
@@ -75,18 +72,9 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
     checkChannelPermissions, DEFAULT_CURRENCY, logger
   } = deps;
 
-  const sliceWriteModel = composeGuildSliceWriteModel({
-    GuildModel,
-    GuildModerationModel: deps.GuildModerationModel,
-    GuildSecurityModel: deps.GuildSecurityModel,
-    GuildYoutubeStateModel: deps.GuildYoutubeStateModel,
-    OperationJournalModel,
-    logger
-  });
-
   const operationJournal = createOperationJournalRuntime({
-    OperationJournalModel, GuildModel: sliceWriteModel, GuildAuditLogModel, GuildYoutubeErrorModel, GuildDeadLetterModel,
-    NotificationDeadLetterReplayModel: deps.NotificationDeadLetterReplayModel, logger
+    OperationJournalModel, GuildModel, GuildAuditLogModel, GuildYoutubeErrorModel, GuildDeadLetterModel,
+    NotificationDeadLetterReplayModel: deps.NotificationDeadLetterReplayModel, transactionRunner: deps.transactionRunner, logger
   });
 
   async function handleResetConfiguration(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -147,14 +135,14 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
   return { handleGuildConfigurationAdmin };
 }
 
-function isGuildConfigurationAdminCommand(interaction: DiscordInteraction): boolean {
+function isGuildConfigurationAdminCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["reset-config", "admin-alerts"] });
 }
 
 function buildGuildConfigurationAdminCommandHandler(target: GuildConfigurationAdminContext) {
   const handlers = createGuildConfigurationAdminHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isGuildConfigurationAdminCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isGuildConfigurationAdminCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleGuildConfigurationAdmin(interaction);
@@ -182,9 +170,6 @@ export default {
 };
 
 export const CONFIGURATION_ADMIN_HANDLER_KEYS = [
-  "GuildModerationModel",
-  "GuildSecurityModel",
-  "GuildYoutubeStateModel",
   "DEFAULT_CURRENCY",
   "GuildAuditLogModel",
   "GuildDeadLetterModel",
@@ -196,7 +181,8 @@ export const CONFIGURATION_ADMIN_HANDLER_KEYS = [
   "checkChannelPermissions",
   "logger",
   "safeDefer",
-  "safeEdit"
+  "safeEdit",
+  "transactionRunner"
 ] as const;
 
 type ConfigurationAdminKeyCheckDeps = Parameters<typeof buildGuildConfigurationAdminCommandHandler>[0];

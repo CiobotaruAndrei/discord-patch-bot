@@ -1,5 +1,6 @@
 "use strict";
 
+import { isDuplicateKeyError } from "../../shared/errors.js";
 import { createHash } from "node:crypto";
 import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
 
@@ -91,10 +92,6 @@ function complaintFrom(value: LeanRecord, guildId: string): UserComplaintRecord 
   };
 }
 
-function duplicateKeyError(error: unknown): boolean {
-  return Number((error as { code?: unknown } | null)?.code) === 11000;
-}
-
 export function createReportRepository(deps: ReportRepositoryDeps) {
   const { BugReportModel, UserComplaintModel, withMongoRetry } = deps;
 
@@ -113,7 +110,7 @@ export function createReportRepository(deps: ReportRepositoryDeps) {
       const record = bugFrom({ _id: idOf(created), guildId, reportType, gameKey, description, authorId, createdAt }, guildId);
       return { created: true, record };
     } catch (error: unknown) {
-      if (!duplicateKeyError(error)) throw error;
+      if (!isDuplicateKeyError(error)) throw error;
       const raced = await BugReportModel.findOne({ guildId, dedupeKey: key }).lean();
       if (!raced) throw error;
       return { created: false, record: bugFrom(raced, guildId) };
@@ -134,7 +131,7 @@ export function createReportRepository(deps: ReportRepositoryDeps) {
       const record = complaintFrom({ _id: idOf(created), guildId, reporterId, targetId, reason, createdAt }, guildId);
       return { created: true, record };
     } catch (error: unknown) {
-      if (!duplicateKeyError(error)) throw error;
+      if (!isDuplicateKeyError(error)) throw error;
       const raced = await UserComplaintModel.findOne({ guildId, dedupeKey: key }).lean();
       if (!raced) throw error;
       return { created: false, record: complaintFrom(raced, guildId) };

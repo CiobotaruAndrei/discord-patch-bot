@@ -1,3 +1,4 @@
+import { jsonRecord, recordOf, textOf } from "../../shared/unknownValues.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -203,7 +204,7 @@ test("CI si package.json ruleaza guard-ul de benchmark", () => {
   const ci = fs.readFileSync(path.join(repoRoot, ".github", "workflows", "ci.yml"), "utf8");
   assert.match(ci, /npm run benchmark:guard:prebuilt/, "ci.yml ruleaza guard-ul dupa build, fara sa reconstruiasca");
   assert.match(ci, /BENCH_GUARD_REQUIRE_NATIVE: "true"/, "ci.yml cere nativul (gate strict, fara skip cand build-ul Rust a rulat inainte)");
-  const pkg = JSON.parse(fs.readFileSync(path.join(srcRoot, "package.json"), "utf8"));
-  assert.equal(typeof pkg.scripts["benchmark:guard"], "string", "exista scriptul npm benchmark:guard");
-  assert.match(pkg.scripts["benchmark:guard:prebuilt"], /benchmarkGuard\.js/, "varianta prebuilt tine calea reala catre guard");
+  const scripts = recordOf(jsonRecord(fs.readFileSync(path.join(srcRoot, "package.json"), "utf8")).scripts);
+  assert.equal(typeof scripts["benchmark:guard"], "string", "exista scriptul npm benchmark:guard");
+  assert.match(textOf(scripts["benchmark:guard:prebuilt"]), /benchmarkGuard\.js/, "varianta prebuilt tine calea reala catre guard");
 });

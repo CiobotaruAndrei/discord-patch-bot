@@ -1,3 +1,4 @@
+import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../domain/deals/filtersCore.js";
 import { createUpdateNotificationService } from "../features/notifications/updateNotificationService.js";
 import type { ConcurrentRunResult } from "../shared/concurrencyPort.js";
 
@@ -79,7 +80,7 @@ export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
     setSeenHashVersion: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     isPermanentDiscordError: () => false,
     transientErrorMessage: messageOf,
-    normalizePendingUpdateArray: (arr: unknown) => Array.isArray(arr) ? arr : [],
+    normalizePendingUpdateArray,
     toEntries: (<K, V>(map: Map<K, V> | Record<string, V> | undefined): Array<[K, V]> => map instanceof Map ? Array.from(map.entries()) : (map ? Object.entries(map) as Array<[K, V]> : [])),
     rotateAfter: <T>(keys: T[], lastKey: T | null): T[] => {
       if (!lastKey) return keys;
@@ -88,7 +89,7 @@ export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
       return [...keys.slice(idx + 1), ...keys.slice(0, idx + 1)];
     },
     mapToObject: <V>(m: Map<string, V>): Record<string, V> => Object.fromEntries(m.entries()),
-    getLatestForAllGames: async (games: GameConfig[]) => games.map(game => ({ game, latest: { id: `u-${game.key}`, title: "", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "" }, error: null })),
+    getLatestForAllGames: async (games: readonly GameConfig[]) => games.map(game => ({ game, latest: { id: `u-${game.key}`, title: "", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "" }, error: null })),
     validateUpdateFetchSnapshot: _vUpd,
     setUpdatesCache: () => undefined,
     buildUpdateEmbed: (name: string) => ({ title: name }),
@@ -151,7 +152,7 @@ export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     isPermanentDiscordError: () => false,
     transientErrorMessage: messageOf,
-    normalizePendingDiscountArray: (arr: unknown) => Array.isArray(arr) ? arr : [],
+    normalizePendingDiscountArray,
     validatePendingDiscountSnapshot: (snapshot: unknown): snapshot is ValidatedDealInfo => Boolean(snapshot),
     normalizeCurrencyKey: (currency: unknown) => String(currency || "USD").toUpperCase(),
     dealPassesFilters: () => true,

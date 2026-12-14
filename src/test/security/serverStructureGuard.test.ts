@@ -219,7 +219,7 @@ test("cautarea autorului reincearca daca intrarea din Audit Log nu e inca vizibi
     fetchAuditLogs: async (options: { type?: number }) => {
       attempts.push(options?.type ?? -1);
       calls += 1;
-      if (calls < 3) return { entries: new Map() };
+      if (calls < 3) return { entries: new Map<string, never>() };
       return {
         entries: new Map([["e", { executor: { id: "intarziat" }, target: { id: "role-1" }, createdTimestamp: NOW }]])
       };

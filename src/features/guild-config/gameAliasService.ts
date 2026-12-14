@@ -24,7 +24,7 @@ export function gameAliasRecord(value: GuildSettings["gameAliases"]): Record<str
   return record;
 }
 
-export function mergeGuildGameAliases(games: GameConfig[], settings: GuildSettings | null): GameConfig[] {
+export function mergeGuildGameAliases(games: readonly GameConfig[], settings: GuildSettings | null): readonly GameConfig[] {
   const aliases = gameAliasRecord(settings?.gameAliases);
   return games.map(game => ({
     ...game,
@@ -32,7 +32,7 @@ export function mergeGuildGameAliases(games: GameConfig[], settings: GuildSettin
   }));
 }
 
-export function aliasOwner(alias: string, games: GameConfig[], dynamic: Record<string, string[]>): string | null {
+export function aliasOwner(alias: string, games: readonly GameConfig[], dynamic: Record<string, string[]>): string | null {
   const normalized = normalizeGameAlias(alias);
   for (const game of games) {
     const candidates = [game.key, game.name, ...(game.aliases || []), ...(dynamic[game.key] || [])].map(normalizeGameAlias);

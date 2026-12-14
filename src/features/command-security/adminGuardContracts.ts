@@ -58,7 +58,7 @@ export type AdminGuardInteraction = {
   };
 };
 
-export type NextInteractionHandler = (interaction: AdminGuardInteraction, games: AdminGuardGameConfig[]) => MaybePromise<unknown>;
+export type NextInteractionHandler = (interaction: AdminGuardInteraction, games: readonly AdminGuardGameConfig[]) => MaybePromise<unknown>;
 export type RequireGuildAdmin = (interaction: AdminGuardInteraction) => Promise<boolean>;
 
 export type GuildAdminAccessDoc = {

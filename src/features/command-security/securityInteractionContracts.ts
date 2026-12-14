@@ -7,7 +7,6 @@ import type { PermissionRequestModelLike } from "./permissionRequestRepository.j
 import type { RaidIncidentModelLike } from "./antiRaidIncidentRepository.js";
 import type { AdRequestModelLike, AdAttemptModelLike } from "./adProtectionRepository.js";
 import type { ChannelLockRecoveryModelLike } from "./channelLockRecoveryRepository.js";
-import type { SecurityStateModel } from "./securityStore.js";
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
 import type { GuildSettingsLike } from "./securitySettingsContracts.js";
 
@@ -78,7 +77,6 @@ export type SecurityDeps = {
   logger?: (level: string, context: string, message: string, meta?: unknown) => void;
   NewAccountAlertDeliveryModel?: NewAccountAlertDeliveryModelLike;
   ChannelLockRecoveryModel?: Pick<ChannelLockRecoveryModelLike, "updateOne">;
-  GuildSecurityModel?: SecurityStateModel;
   PermissionRequestModel?: PermissionRequestModelLike;
   RaidIncidentModel?: RaidIncidentModelLike;
   AdRequestModel?: AdRequestModelLike;

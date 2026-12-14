@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   BaseChatInputInteraction,
@@ -7,7 +8,6 @@ import type {
 } from "./discordInteractionPorts.js";
 import type { LoggerFunction } from "../../types.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 
 import { errorDetail } from "../../shared/errors.js";
 import {
@@ -19,7 +19,7 @@ import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } 
 type MaybePromise<T> = T | Promise<T>;
 type GameConfig = { key: string; name: string } & Record<string, unknown>;
 type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & { options?: StringOption };
-type NextInteractionHandler = (interaction: DiscordInteraction, games: GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
 
 export type HelpEmbed = object;
 
@@ -141,7 +141,7 @@ function createHelpHandler(deps: HelpDeclaredKeysDeps) {
   return { handleHelpInteraction };
 }
 
-function isHelpCommand(interaction: DiscordInteraction): boolean {
+function isHelpCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["help"] });
 }
 
@@ -166,7 +166,7 @@ function buildHelpCommandHandler(target: HelpContext): CommandHandler<DiscordInt
   const resolvedBuildHelpEmbed = resolveHelpEmbedBuilder(target);
   const handlers = createHelpHandler({ buildHelpEmbed: resolvedBuildHelpEmbed, MessageFlags: target.MessageFlags });
   return {
-    canHandle: (interaction): interaction is DiscordInteraction => isHelpCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isHelpCommand(interaction),
     handle: async (interaction) => {
       const di = interaction;
       try {

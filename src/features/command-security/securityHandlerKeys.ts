@@ -4,7 +4,6 @@ export const SECURITY_HANDLER_KEYS = [
   "OperationJournalModel",
   "ChannelLockRecoveryModel",
   "GuildModel",
-  "GuildSecurityModel",
   "NewAccountAlertDeliveryModel",
   "PermissionRequestModel",
   "RaidIncidentModel",

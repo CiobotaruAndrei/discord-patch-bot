@@ -1,5 +1,6 @@
-import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
+import type { FetchResult } from "../../sources/sourceTypes.js";
 import type { AppRuntimeDeps, DiscordClientLike, HttpServerLike } from "../appRuntimeContracts.js";
+import { validatePendingDiscountSnapshot, validateUpdateFetchSnapshot } from "../../shared/utilities.js";
 import { runCacheHydrationPhase, runDatabaseStartupPhase, runDiscordStartupPhase, runHttpStartupPhase } from "../lifecycle/bootPhases.js";
 
 import { ensureNativeFuzzy } from "../../native/fuzzy.js";
@@ -43,6 +44,14 @@ async function connectMongoWithRetry(deps: ConnectMongoDeps): Promise<void> {
   }
 }
 
+const isUpdateResult = (item: unknown): item is FetchResult => validateUpdateFetchSnapshot(item);
+
+function validEntries<T>(payload: unknown, isValid: (item: unknown) => item is T): T[] | null {
+  if (!Array.isArray(payload)) return null;
+  const valid = payload.filter(isValid);
+  return payload.length > 0 && valid.length === 0 ? null : valid;
+}
+
 async function hydrateStartupCaches(deps: HydrateCachesDeps): Promise<void> {
   const { commands, mongo } = deps;
   const { logger, loadFetchSnapshot, loadDealsFetchSnapshots } = mongo;
@@ -50,13 +59,15 @@ async function hydrateStartupCaches(deps: HydrateCachesDeps): Promise<void> {
   let hydratedUpdates = false;
   let hydratedDeals = 0;
   const updatesSnapshot = await loadFetchSnapshot("updates");
-  if (updatesSnapshot && Array.isArray(updatesSnapshot.payload) && now - updatesSnapshot.fetchedAt.getTime() < SNAPSHOT_MAX_AGE_MS) {
-    commands.setUpdatesCache(updatesSnapshot.payload as FetchResult[]);
+  const updates = validEntries(updatesSnapshot?.payload, isUpdateResult);
+  if (updatesSnapshot && updates && now - updatesSnapshot.fetchedAt.getTime() < SNAPSHOT_MAX_AGE_MS) {
+    commands.setUpdatesCache(updates);
     hydratedUpdates = true;
   }
   for (const snapshot of await loadDealsFetchSnapshots()) {
-    if (Array.isArray(snapshot.payload) && now - snapshot.fetchedAt.getTime() < SNAPSHOT_MAX_AGE_MS) {
-      commands.setDealsCache(snapshot.currency, snapshot.payload as DealInfo[]);
+    const deals = validEntries(snapshot.payload, validatePendingDiscountSnapshot);
+    if (deals && now - snapshot.fetchedAt.getTime() < SNAPSHOT_MAX_AGE_MS) {
+      commands.setDealsCache(snapshot.currency, deals);
       hydratedDeals++;
     }
   }

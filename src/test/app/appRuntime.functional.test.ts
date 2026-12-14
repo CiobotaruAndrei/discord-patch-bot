@@ -97,8 +97,8 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
       getOutboxPaused: async () => { getOutboxPausedCalls++; return pausedValue; },
       runMigrations: async () => { order.push("migrate"); return { applied: [1, 2] }; },
       requestContext: { run: <T>(_store: { requestId: string }, callback: () => T) => callback() },
-      loadFetchSnapshot: async (_id: string) => { order.push("loadUpdates"); return { payload: [{ x: 1 }], fetchedAt: overrides.updatesFetchedAt ?? new Date() }; },
-      loadDealsFetchSnapshots: async () => { order.push("loadDeals"); return [{ currency: "USD", payload: [{ d: 1 }], fetchedAt: new Date() }]; }
+      loadFetchSnapshot: async (_id: string) => { order.push("loadUpdates"); return { payload: [{ game: { key: "cs2", name: "CS2" }, latest: null }], fetchedAt: overrides.updatesFetchedAt ?? new Date() }; },
+      loadDealsFetchSnapshots: async () => { order.push("loadDeals"); return [{ currency: "USD", payload: [validDeal, { title: "stricat" }], fetchedAt: new Date() }]; }
     },
     commands: {
       checkForUpdates: async () => undefined,
@@ -128,6 +128,8 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
   };
 }
 
+const validDeal = { title: "Joc", store: "Steam", link: "https://store.example/1", salePrice: "5", normalPrice: "10", savings: "50" };
+
 test("createAppRuntime: start() ruleaza secventa de boot in ordine (connect -> migrate -> hydrate -> listen -> login)", async () => {
   const h = makeDeps();
   const app = createAppRuntime(h.deps);
@@ -154,7 +156,7 @@ test("createAppRuntime: hidrateaza cache-urile din snapshot-uri proaspete", asyn
   const app = createAppRuntime(h.deps);
   await app.start();
   assert.equal(h.updatesCache.length, 1, "snapshot updates proaspat -> setUpdatesCache");
-  assert.deepEqual(h.dealsCache, [["USD", [{ d: 1 }]]], "snapshot deals proaspat -> setDealsCache");
+  assert.deepEqual(h.dealsCache, [["USD", [validDeal]]], "snapshot deals proaspat -> setDealsCache, fara intrarea stricata");
 });
 
 test("createAppRuntime: snapshot updates invechit (>30min) NU hidrateaza cache-ul", async () => {
@@ -218,10 +220,10 @@ test("hydrateStartupCaches: hidrateaza din proaspat, ignora invechit", async () 
     mongo: {
       logger: () => undefined,
       loadFetchSnapshot: async () => ({ payload: [{ x: 1 }], fetchedAt: new Date(Date.now() - 31 * 60 * 1000) }),
-      loadDealsFetchSnapshots: async () => [{ currency: "USD", payload: [{ d: 1 }], fetchedAt: new Date() }]
+      loadDealsFetchSnapshots: async () => [{ currency: "USD", payload: [validDeal, { title: "stricat" }], fetchedAt: new Date() }]
     }
   };
   await hydrateStartupCaches(deps);
   assert.equal(updatesCache.length, 0, "snapshot updates invechit -> ignorat");
-  assert.deepEqual(dealsCache, [["USD", [{ d: 1 }]]], "snapshot deals proaspat -> hidratat");
+  assert.deepEqual(dealsCache, [["USD", [validDeal]]], "snapshot deals proaspat -> hidratat, fara intrarea stricata");
 });

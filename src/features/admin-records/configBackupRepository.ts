@@ -1,5 +1,6 @@
 "use strict";
 
+import { jsonRecord } from "../../shared/unknownValues.js";
 import type { MongoWriteOutcome } from "../../types.js";
 import { sequentialRunner, type TransactionRunner } from "../../shared/transactionPort.js";
 import type { ConfigBackupRecord, ServerAuditLogEntry } from "./adminRecordsTypes.js";
@@ -145,9 +146,7 @@ export const CONFIG_BACKUP_KEYS: readonly (keyof GuildConfigurationSettings)[] =
 ]);
 
 function cloneRecord(value: Record<string, unknown>): Record<string, unknown> {
-  const serialized = JSON.stringify(value);
-  if (!serialized) return {};
-  return JSON.parse(serialized) as Record<string, unknown>;
+  return jsonRecord(JSON.stringify(value));
 }
 
 export function normalizeBackupName(value: string): string {

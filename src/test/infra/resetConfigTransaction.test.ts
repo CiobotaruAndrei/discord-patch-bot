@@ -105,3 +105,14 @@ test("runner-ul amanat detecteaza suportul o singura data, la prima folosire", a
   assert.equal(helloCalls, 1, "detectia nu se repeta la fiecare operatie");
   assert.equal(logs.filter(message => message.includes("Suport tranzactii")).length, 1);
 });
+
+test("o detectie facuta inainte de conectare nu ramane fixata pe fara-tranzactii", async () => {
+  const session = { endSession: () => undefined, withTransaction: async (work: () => Promise<void>) => { await work(); } };
+  const connection: { db?: { admin(): { command(): Promise<Record<string, unknown>> } } } = {};
+  const runner = createDeferredTransactionRunner({ connection, startSession: async () => session }, () => undefined);
+
+  assert.equal(await runner.atomic("a", async current => current === null), true, "fara conexiune ruleaza secvential");
+  connection.db = { admin: () => ({ command: async () => ({ setName: "rs0" }) }) };
+  assert.equal(await runner.atomic("b", async current => current === session), true, "dupa conectare, operatiile devin tranzactionale");
+  assert.equal(runner.support(), "replica-set");
+});

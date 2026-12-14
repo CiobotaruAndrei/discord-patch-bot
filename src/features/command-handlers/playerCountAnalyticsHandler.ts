@@ -1,5 +1,6 @@
 "use strict";
 
+import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption,
@@ -14,7 +15,6 @@ import {
   type PlayerCountStats
 } from "../player-count/playerCountTimeAnalysis.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { MissingDependencyKeys, ExtraDependencyKeys, ExactDependencyKeys } from "../../shared/dependencyKeyContract.js";
 
@@ -27,7 +27,7 @@ interface PlayerCountAnalyticsDeps {
   enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
-  findGameAndSuggestion(query: string, games: GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
+  findGameAndSuggestion(query: string, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
   readPlayerCountHistory(appIds: readonly (string | number)[], since: Date): Promise<PlayerCountHistoryPoint[]>;
   readPlayerCountRecords(appIds: readonly (string | number)[]): Promise<Map<string, PlayerCountRecord>>;
   readPlayerCountSnapshots(appIds: readonly (string | number)[]): Promise<Map<string, PlayerCountSnapshot>>;
@@ -64,7 +64,7 @@ function formatCount(value: number): string {
   return new Intl.NumberFormat("en-US").format(value);
 }
 
-function resolveGame(interaction: DiscordInteraction, games: GameConfig[], deps: PlayerCountAnalyticsDeps): { game: GameConfig | null; query: string; error: string | null } {
+function resolveGame(interaction: DiscordInteraction, games: readonly GameConfig[], deps: PlayerCountAnalyticsDeps): { game: GameConfig | null; query: string; error: string | null } {
   const query = String(interaction.options.getString("joc", true) || "").trim();
   if (!query) return { game: null, query, error: "Eroare: trebuie sa specifici jocul." };
   const { game, suggestion } = deps.findGameAndSuggestion(query, games);
@@ -84,7 +84,7 @@ function timeZoneOrUtc(value: unknown): string {
 }
 
 function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
-  async function trend(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function trend(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const resolved = resolveGame(interaction, games, deps);
     if (!resolved.game) return deps.safeEdit(interaction, resolved.error);
     const period = String(interaction.options.getString("period", true) || "24h") as Period;
@@ -109,7 +109,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     });
   }
 
-  async function milestone(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function milestone(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const resolved = resolveGame(interaction, games, deps);
     if (!resolved.game) return deps.safeEdit(interaction, resolved.error);
     const appId = String(resolved.game.appId);
@@ -134,7 +134,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     });
   }
 
-  async function gainers(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function gainers(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const period = String(interaction.options.getString("period", true) || "24h") as Period;
     const candidates = games.filter(game => Boolean(game.appId));
     const points = await deps.readPlayerCountHistory(candidates.map(game => String(game.appId)), new Date(Date.now() - periodMs(period)));
@@ -159,7 +159,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     });
   }
 
-  async function peakTime(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function peakTime(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const resolved = resolveGame(interaction, games, deps);
     if (!resolved.game) return deps.safeEdit(interaction, resolved.error);
     const period = String(interaction.options.getString("period", true) || "7d") as Period;
@@ -195,7 +195,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     });
   }
 
-  async function handle(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handle(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     if (!(await deps.enforceCooldown(interaction, "player-count analytics"))) return undefined;
     await deps.safeDefer(interaction);
     const subcommand = interaction.options.getSubcommand(false);
@@ -208,19 +208,18 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
   return { handle };
 }
 
-function isAnalyticsCommand(interaction: DiscordInteraction): boolean {
-  if (!matchesCommand(interaction, { commandNames: ["player-count"] })) return false;
-  const subcommand = interaction.options.getSubcommand(false);
-  return ["trend", "milestone", "gainers", "peak-time"].includes(subcommand);
+function isAnalyticsCommand(interaction: unknown): boolean {
+  const route = readGuildCommand(interaction);
+  return route?.commandName === "player-count" && ["trend", "milestone", "gainers", "peak-time"].includes(route.subcommand ?? "");
 }
 
 function buildPlayerCountAnalyticsHandler(target: PlayerCountAnalyticsDeps) {
   const analytics = createPlayerCountAnalyticsHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isAnalyticsCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isAnalyticsCommand(interaction),
     handle: async (interaction, games) => {
       try {
-        return await analytics.handle(interaction, games as GameConfig[]);
+        return await analytics.handle(interaction, games);
       } catch (error: unknown) {
         target.logger("ERROR", "PLAYER_COUNT_ANALYTICS", "Eroare la analiza player-count", errorDetail(error));
         const payload = { content: "Eroare: analiza player-count nu este disponibila acum.", flags: target.MessageFlags.Ephemeral };

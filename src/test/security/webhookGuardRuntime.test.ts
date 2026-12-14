@@ -434,7 +434,7 @@ test("cautarea autorului reincearca inainte sa declare Audit Log gol (F-48)", as
       roles: { everyone: { id: "everyone" } },
       fetchAuditLogs: async () => {
         calls += 1;
-        if (calls <= 3) return { entries: new Map() };
+        if (calls <= 3) return { entries: new Map<string, never>() };
         return { entries: new Map([["e", { executor: { id: "intarziat" }, createdTimestamp: NOW }]]) };
       }
     },

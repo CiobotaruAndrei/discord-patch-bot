@@ -15,7 +15,7 @@ interface RedisCacheRuntime {
 }
 
 interface RedisCache {
-  getJson<T>(key: string): Promise<T | null>;
+  getJson<T>(key: string, decode: (value: unknown) => T | null): Promise<T | null>;
   setJson(key: string, value: unknown, ttlSeconds: number): Promise<void>;
   deleteKey(key: string): Promise<void>;
 }
@@ -31,7 +31,7 @@ function createRedisCache({ runtime, logger }: RedisCacheDeps): RedisCache {
     return runtime.getClient();
   }
 
-  async function getJson<T>(key: string): Promise<T | null> {
+  async function getJson<T>(key: string, decode: (value: unknown) => T | null): Promise<T | null> {
     const client = activeClient();
     if (!client) return null;
     try {
@@ -41,7 +41,9 @@ function createRedisCache({ runtime, logger }: RedisCacheDeps): RedisCache {
         return null;
       }
       redisMetrics.recordRedisCacheHit();
-      return JSON.parse(raw) as T;
+      const decoded = decode(JSON.parse(raw));
+      if (decoded === null) logger("WARN", "REDIS_CACHE", `getJson(${key}) are o forma neasteptata — cad pe fallback`);
+      return decoded;
     } catch (err) {
       redisMetrics.recordRedisError();
       logger("WARN", "REDIS_CACHE", `getJson(${key}) a esuat — cad pe fallback`, errorMessage(err));

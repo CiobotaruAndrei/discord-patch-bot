@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { matchesCommand, type CommandDescriptor } from "../../features/command-registry/commandMatch.js";
+import { matchesCommand, readCommandRoute, readGuildCommand, type CommandDescriptor } from "../../features/command-registry/commandMatch.js";
 
 function makeInteraction(opts: {
   commandName?: string;
@@ -87,4 +87,17 @@ test("matchesCommand: grup si subcomanda combinate trebuie sa se potriveasca ama
   assert.equal(matchesCommand(makeInteraction({ commandName: "set", group: "add", subcommand: "games" }), desc), true);
   assert.equal(matchesCommand(makeInteraction({ commandName: "set", group: "add", subcommand: "role" }), desc), false);
   assert.equal(matchesCommand(makeInteraction({ commandName: "set", group: "remove", subcommand: "games" }), desc), false);
+});
+
+test("readCommandRoute citeste doar valori verificate si nu arunca pe interactiuni incomplete", () => {
+  assert.deepEqual(readCommandRoute(null), { kind: "other", commandName: "", customId: "", inGuild: false, group: null, subcommand: null });
+  const throwing = {
+    isChatInputCommand: () => true,
+    commandName: 7,
+    guild: { id: "g" },
+    options: { getSubcommand: () => { throw new Error("fara subcomanda"); } }
+  };
+  assert.deepEqual(readCommandRoute(throwing), { kind: "command", commandName: "", customId: "", inGuild: true, group: null, subcommand: null });
+  assert.equal(readCommandRoute({ isButton: () => true, customId: "ad-request:1" }).customId, "ad-request:1");
+  assert.equal(readGuildCommand({ isChatInputCommand: () => true, commandName: "help" }), null, "in DM nu exista ruta de server");
 });

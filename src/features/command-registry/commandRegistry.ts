@@ -27,20 +27,20 @@ interface CommandRegistryContext {
   setGlobalCacheTtl?: (ms: number) => void;
   setUpdatesCache?: (data: FetchResult[] | null) => void;
   setDealsCache?: (currency: unknown, data: DealInfo[]) => void;
-  checkForUpdates?: (client: NotificationDiscordClient, games: GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<void>;
+  checkForUpdates?: (client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<void>;
   checkForDiscounts?: (client: NotificationDiscordClient, shouldAbort?: (() => boolean) | null) => Promise<void>;
-  checkForDlcs?: (client: NotificationDiscordClient, games: GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<void>;
+  checkForDlcs?: (client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<void>;
   checkForFutureReleases?: (client: NotificationDiscordClient, shouldAbort?: (() => boolean) | null) => Promise<void>;
   checkForYouTube?: (client: NotificationDiscordClient, shouldAbort?: (() => boolean) | null) => Promise<void>;
-  refreshPlayerCountSnapshots?: (games: GameConfig[], shouldAbort?: (() => boolean) | null, client?: NotificationDiscordClient | null) => Promise<{ refreshed: number; failed: number; milestones: number }>;
-  refreshReviewTrendSnapshots?: (games: GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<{ refreshed: number; failed: number }>;
+  refreshPlayerCountSnapshots?: (games: readonly GameConfig[], shouldAbort?: (() => boolean) | null, client?: NotificationDiscordClient | null) => Promise<{ refreshed: number; failed: number; milestones: number }>;
+  refreshReviewTrendSnapshots?: (games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<{ refreshed: number; failed: number }>;
   drainOutbox?: (client: OutboxDiscordClient, shouldAbort?: () => boolean) => MaybePromise<DrainOutboxWorkerResult>;
-  buildOptimizedGameList?: <G extends { key: string }>(allGames: G[], subscribedGuilds: readonly GuildGameFilter[]) => G[];
+  buildOptimizedGameList?: <G extends { key: string }>(allGames: readonly G[], subscribedGuilds: readonly GuildGameFilter[]) => readonly G[];
   registerSlashCommands?: (token: string, clientId: string) => Promise<void>;
   buildSlashCommandDefinitions?: () => SlashCommandJson[];
-  handleInteraction?: (interaction: RoutedDiscordInteraction, games: CommandGame[]) => Promise<unknown>;
+  handleInteraction?: (interaction: RoutedDiscordInteraction, games: readonly CommandGame[]) => Promise<unknown>;
   buildHelpEmbed?: () => HelpEmbed;
-  findGameAndSuggestion?: (input: string, games: GameConfig[]) => FindGameResult;
+  findGameAndSuggestion?: (input: string, games: readonly GameConfig[]) => FindGameResult;
   getFindGameCacheSize?: () => number;
   clearFindGameCache?: () => void;
   formatUserError?: (err: unknown, fallback: string, code?: string) => string;
@@ -187,12 +187,12 @@ function createCommandRegistry(
   const { commandHandlers, helpCommand, commandOwners } = buildCommandHandlerList(ctx);
   assertExclusiveCommandOwnership(ctx.buildSlashCommandDefinitions(), commandOwners);
 
-  async function dispatchCommand(interaction: RoutedDiscordInteraction, games: CommandGame[]): Promise<unknown> {
+  async function dispatchCommand(interaction: RoutedDiscordInteraction, games: readonly CommandGame[]): Promise<unknown> {
     let resolvedGames = games;
     const guildId = interaction.guild?.id;
     if (typeof guildId === "string") {
       const settings = await ctx.getGuildSettings(guildId).catch(() => null);
-      resolvedGames = mergeGuildGameAliases(games as GameConfig[], settings);
+      resolvedGames = mergeGuildGameAliases(games, settings);
     }
     for (const handler of commandHandlers) {
       if (handler.canHandle(interaction)) return handler.handle(interaction, resolvedGames);
@@ -210,11 +210,11 @@ function createCommandRegistry(
     authorizeGuildAdmin: interaction => attachAdminCommandRouterGuard.authorizeGuildAdminWithConfiguredAccess(ctx, interaction)
   }, ctx);
 
-  async function dispatchWithSnoozeGuard(interaction: RoutedDiscordInteraction, games: CommandGame[]): Promise<unknown> {
+  async function dispatchWithSnoozeGuard(interaction: RoutedDiscordInteraction, games: readonly CommandGame[]): Promise<unknown> {
     return snoozeGuard.handleSnoozedCommand(interaction, games, dispatchCommand);
   }
 
-  async function handleInteraction(interaction: RoutedDiscordInteraction, games: CommandGame[]): Promise<unknown> {
+  async function handleInteraction(interaction: RoutedDiscordInteraction, games: readonly CommandGame[]): Promise<unknown> {
     if (attachAdminCommandRouterGuard.isAdminProtectedCommand(interaction)) {
       return adminGuard.handleAdminProtectedCommand(interaction, games, dispatchWithSnoozeGuard);
     }

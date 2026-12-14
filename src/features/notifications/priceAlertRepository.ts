@@ -64,7 +64,7 @@ export function buildPriceAlertUpsertPipeline(rule: PriceAlertRule, maxAlerts: n
           in: {
             $cond: [
               { $lt: [{ $size: "$$kept" }, maxAlerts] },
-              { $concatArrays: ["$$kept", [rule]] },
+              { $concatArrays: ["$$kept", [{ $literal: rule }]] },
               "$$kept"
             ]
           }

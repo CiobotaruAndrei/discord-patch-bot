@@ -6,7 +6,7 @@ import type {
 } from "./discordInteractionPorts.js";
 import { errorMessage } from "../../shared/errors.js";
 
-export type GameConfig = { key: string; name: string; aliases?: string[] } & Record<string, unknown>;
+export type GameConfig = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
 export type AutocompleteChoice = { name: string; value: string };
 export type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
 export type GuildSettingsLite = {
@@ -32,7 +32,7 @@ export const MAX_CHOICE_VALUE_LEN = 100;
 export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilderDeps) {
   const { logger, getGuildSettings } = deps;
 
-  async function buildSetGamesRemovePool(interaction: ChoiceBuilderInteraction, games: GameConfig[]): Promise<GameConfig[]> {
+  async function buildSetGamesRemovePool(interaction: ChoiceBuilderInteraction, games: readonly GameConfig[]): Promise<readonly GameConfig[]> {
     if (!interaction.guild) return games;
     try {
       const guild = await getGuildSettings(interaction.guild.id);
@@ -41,7 +41,7 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
       const enabledSet = new Set(enabled);
       const fromConfig = games.filter(g => enabledSet.has(g.key));
       const knownKeys = new Set(fromConfig.map(g => g.key));
-      const stalePlaceholders: GameConfig[] = enabled
+      const stalePlaceholders: readonly GameConfig[] = enabled
         .filter((key): key is string => typeof key === "string" && !knownKeys.has(key))
         .map(key => ({ key, name: `${key} (cheie stale)`, aliases: [] }));
       return [...fromConfig, ...stalePlaceholders];
@@ -51,7 +51,7 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
     }
   }
 
-  async function buildPriceAlertRemovePool(interaction: ChoiceBuilderInteraction, games: GameConfig[]): Promise<GameConfig[]> {
+  async function buildPriceAlertRemovePool(interaction: ChoiceBuilderInteraction, games: readonly GameConfig[]): Promise<readonly GameConfig[]> {
     if (!interaction.guild) return games;
     try {
       const guild = await getGuildSettings(interaction.guild.id);

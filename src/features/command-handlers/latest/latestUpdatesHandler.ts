@@ -39,7 +39,7 @@ export interface LatestUpdatesHandlerDeps {
   safeEdit: (interaction: DiscordInteraction, payload: unknown) => Promise<InteractionMessage | null>;
   getUpdatesCacheData: () => UpdateRecord[] | null;
   setUpdatesCache: (data: UpdateRecord[]) => void;
-  getLatestForAllGames: (games: GameConfig[]) => Promise<UpdateRecord[]>;
+  getLatestForAllGames: (games: readonly GameConfig[]) => Promise<UpdateRecord[]>;
   loadFetchSnapshot?: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
   validateUpdateFetchSnapshot: (item: unknown) => boolean;
   getSystemTimes: () => Promise<{ all?: number }>;
@@ -71,7 +71,7 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
     ITEMS_PER_PAGE
   } = deps;
 
-  async function handleLatestUpdates(interaction: DiscordInteraction, games: GameConfig[]) {
+  async function handleLatestUpdates(interaction: DiscordInteraction, games: readonly GameConfig[]) {
     if (!(await enforceCooldown(interaction, "latest updates"))) return;
     const endLog = startCommandLog(interaction, "latest updates");
     await safeDefer(interaction);

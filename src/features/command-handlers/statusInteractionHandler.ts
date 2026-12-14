@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -24,7 +25,7 @@ type StatusDeclaredKeysDeps = {
   startCommandLog(interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>): (status?: string, endExtra?: Record<string, unknown>) => void;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
-  findGameAndSuggestion(text: unknown, games: GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
+  findGameAndSuggestion(text: unknown, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
   fetchGameStatus(game: GameConfig): Promise<unknown>;
   fetchGameStatusSummary?(game: GameConfig): Promise<GameServerStatus>;
   getGuildSettings?(guildId: string): Promise<GuildSettings | null>;
@@ -65,7 +66,7 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
     findGameAndSuggestion, fetchGameStatus, MessageFlags
   } = deps;
 
-  async function handleGame(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handleGame(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const gameText = interaction.options.getString("joc");
     if (!gameText) return interaction.reply({ content: "Eroare: Trebuie sa specifici un joc.", flags: MessageFlags.Ephemeral });
     const endLog = startCommandLog(interaction, "status game", { query: gameText });
@@ -82,7 +83,7 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
     return safeEdit(interaction, { content: `OK: Informatii preluate pentru **${game.name}**:`, embeds: [embed] });
   }
 
-  async function handleWatchlist(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handleWatchlist(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
     const endLog = startCommandLog(interaction, "status watchlist");
@@ -121,7 +122,7 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
     return message;
   }
 
-  async function handleStatusInteraction(interaction: DiscordInteraction, games: GameConfig[]): Promise<unknown> {
+  async function handleStatusInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const subcommand = interaction.options.getSubcommand?.(false) || "game";
     if (subcommand !== "watchlist" && !interaction.options.getString("joc")) {
       return interaction.reply({ content: "Eroare: Trebuie sa specifici un joc.", flags: MessageFlags.Ephemeral });
@@ -133,17 +134,17 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
   return { handleStatusInteraction };
 }
 
-function isStatusCommand(interaction: DiscordInteraction): boolean {
-  return interaction.isChatInputCommand?.() === true && Boolean(interaction.guild) && interaction.commandName === "status";
+function isStatusCommand(interaction: unknown): boolean {
+  return matchesCommand(interaction, { commandNames: ["status"] });
 }
 
 function buildStatusCommandHandler(target: StatusDeclaredKeysDeps) {
   const handlers = createStatusInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isStatusCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isStatusCommand(interaction),
     handle: async (interaction, games) => {
       try {
-        return await handlers.handleStatusInteraction(interaction, games as GameConfig[]);
+        return await handlers.handleStatusInteraction(interaction, games);
       } catch (err: unknown) {
         loggerFailure(target, err);
         const payload = { content: "Eroare: nu am putut verifica starea serverelor.", flags: target.MessageFlags.Ephemeral };
