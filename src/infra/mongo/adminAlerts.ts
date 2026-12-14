@@ -1,18 +1,13 @@
 import type { AxiosStatic } from "axios";
 import type { LoggerFunction } from "../../types.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
-import { errorMessage } from "../../shared/errors.js";
+import { errorMessage, errorCode, isDuplicateKeyError } from "../../shared/errors.js";
 import { buildAdminAlertEmbed, toAdminAlertChannelPayload, toAdminAlertWebhookPayload } from "./adminAlertContent.js";
 import type { AdminAlertEmbedPayload } from "./adminAlertContent.js";
 
 interface AdminAlertCooldownDoc {
   _id: string;
   lastSentAt: Date;
-}
-
-interface MongoDuplicateErrorLike {
-  code?: unknown;
-  message?: unknown;
 }
 
 interface AdminAlertGuildDoc {
@@ -64,7 +59,7 @@ function isSendableChannel(value: unknown): value is AdminAlertChannel {
 }
 
 function isPermanentDiscordChannelError(err: unknown): boolean {
-  return new Set([10003, 10004, 50001, 50013]).has(Number((err as { code?: unknown } | null)?.code));
+  return new Set([10003, 10004, 50001, 50013]).has(Number(errorCode(err)));
 }
 
 async function sendDiscordAdminAlerts(
@@ -138,12 +133,7 @@ async function adminAlert(kind: string, title: string, body: unknown, guildId?: 
         await AdminAlertCooldownModel.create({ _id: cooldownId, lastSentAt: now });
         allowed = true;
       } catch (err) {
-        const mongoErr = err as MongoDuplicateErrorLike;
-        if (mongoErr.code === 11000) {
-          allowed = false;
-        } else {
-          throw err;
-        }
+        if (!isDuplicateKeyError(err)) throw err;
       }
     }
   } catch (err) {

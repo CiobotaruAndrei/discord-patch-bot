@@ -1,6 +1,8 @@
 "use strict";
 
+import { isDuplicateKeyError } from "../../shared/errors.js";
 import type { ModerationGuildModel } from "../moderation/moderationRepository.js";
+import { dateOrNull, isRecord, listOf, memberOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { matchedDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 
 export interface BotObservationEvent {
@@ -10,11 +12,14 @@ export interface BotObservationEvent {
   confirmed: boolean;
 }
 
+const APPROVALS = ["owner", "one-time", "unapproved-removal-failed"] as const;
+const RISKS = ["normal", "suspicious", "dangerous"] as const;
+
 export interface BotObservationRecord {
   botId: string;
   requesterId: string;
-  approval: "owner" | "one-time" | "unapproved-removal-failed";
-  initialRisk: "normal" | "suspicious" | "dangerous";
+  approval: typeof APPROVALS[number];
+  initialRisk: typeof RISKS[number];
   joinedAt: Date;
   observeUntil: Date;
   lastActivityAt: Date;
@@ -45,14 +50,8 @@ const BURST_WINDOW_MS = 60_000;
 const BURST_THRESHOLD = 5;
 const MAX_EVENTS = 64;
 
-async function resolveDocument(value: ReturnType<ModerationGuildModel["findOne"]>): Promise<object | null> {
-  const lean = Reflect.get(value, "lean");
-  if (typeof lean === "function") return Promise.resolve(lean.call(value));
-  return Promise.resolve(value);
-}
-
-function isDuplicateKey(error: unknown): boolean {
-  return Boolean(error) && typeof error === "object" && Reflect.get(error as object, "code") === 11000;
+async function resolveDocument(value: ReturnType<ModerationGuildModel["findOne"]>): Promise<unknown> {
+  return "lean" in value ? value.lean() : value;
 }
 
 export async function startBotObservation(
@@ -83,28 +82,33 @@ export async function startBotObservation(
     { $push: { botObservations: { botId: input.botId, ...reset } } },
     { upsert: true }
   ).catch((error: unknown) => {
-    if (!isDuplicateKey(error)) throw error;
+    if (!isDuplicateKeyError(error)) throw error;
   });
 }
 
-function observedRecord(document: object | null, botId: string): BotObservationRecord | null {
-  const records = document ? Reflect.get(document, "botObservations") : null;
-  if (!Array.isArray(records)) return null;
-  const record = records.find(entry => entry && typeof entry === "object" && Reflect.get(entry, "botId") === botId);
-  if (!record || typeof record !== "object") return null;
-  const recentEvents = Reflect.get(record, "recentEvents");
-  const observeUntil = Reflect.get(record, "observeUntil");
+function observedEvents(value: unknown): BotObservationEvent[] {
+  return recordsIn(value).flatMap(entry => {
+    const at = dateOrNull(entry.at);
+    return at ? [{ key: textOf(entry.key), kind: textOf(entry.kind), at, confirmed: entry.confirmed === true }] : [];
+  });
+}
+
+function observedRecord(document: unknown, botId: string): BotObservationRecord | null {
+  const record = recordsIn(isRecord(document) ? document.botObservations : null).find(entry => entry.botId === botId);
+  const joinedAt = dateOrNull(record?.joinedAt);
+  const observeUntil = dateOrNull(record?.observeUntil);
+  if (!record || !joinedAt || !observeUntil) return null;
   return {
     botId,
-    requesterId: String(Reflect.get(record, "requesterId") ?? ""),
-    approval: Reflect.get(record, "approval"),
-    initialRisk: Reflect.get(record, "initialRisk"),
-    joinedAt: new Date(Reflect.get(record, "joinedAt")),
-    observeUntil: new Date(observeUntil),
-    lastActivityAt: new Date(Reflect.get(record, "lastActivityAt")),
-    eventKeys: Array.isArray(Reflect.get(record, "eventKeys")) ? Reflect.get(record, "eventKeys") : [],
-    recentEvents: Array.isArray(recentEvents) ? recentEvents : [],
-    lastBurstAlertAt: Reflect.get(record, "lastBurstAlertAt") ? new Date(Reflect.get(record, "lastBurstAlertAt")) : null
+    requesterId: textOf(record.requesterId),
+    approval: memberOf(APPROVALS, record.approval) ?? "unapproved-removal-failed",
+    initialRisk: memberOf(RISKS, record.initialRisk) ?? "suspicious",
+    joinedAt,
+    observeUntil,
+    lastActivityAt: dateOrNull(record.lastActivityAt) ?? joinedAt,
+    eventKeys: listOf(record.eventKeys).filter(key => typeof key === "string"),
+    recentEvents: observedEvents(record.recentEvents),
+    lastBurstAlertAt: dateOrNull(record.lastBurstAlertAt)
   };
 }
 
@@ -143,7 +147,7 @@ export async function recordBotObservationEvent(
     return { observed: true, duplicate: true, recentCount: 0, burstStarted: false };
   }
   const cutoff = event.at.getTime() - BURST_WINDOW_MS;
-  const recentCount = observation.recentEvents.filter(item => new Date(item.at).getTime() >= cutoff).length;
+  const recentCount = observation.recentEvents.filter(item => item.at.getTime() >= cutoff).length;
   if (recentCount < BURST_THRESHOLD) {
     return { observed: true, duplicate: false, recentCount, burstStarted: false };
   }

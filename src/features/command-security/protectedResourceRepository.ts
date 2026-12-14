@@ -1,9 +1,9 @@
 "use strict";
 
+import { decodeProtectedResource } from "./securityRecordDecoders.js";
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 
 import type { RestoredTarget } from "./protectedResourcePrevention.js";
-import { emptySnapshot } from "./protectedResourceTypes.js";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type {
@@ -27,12 +27,6 @@ export interface ProtectedResourceModelLike {
     options?: Record<string, unknown>
   ): Promise<WriteCounts | null | undefined>;
   deleteOne(filter: Record<string, unknown>): Promise<{ deletedCount?: number } | null | undefined>;
-}
-
-function asRecord(document: Record<string, unknown> | null): ProtectedResourceRecord | null {
-  if (!document) return null;
-  const record = document as Record<string, unknown> & ProtectedResourceRecord;
-  return { ...record, snapshot: { ...emptySnapshot(), ...record.snapshot } };
 }
 
 export interface AddProtectedResourceInput {
@@ -60,12 +54,11 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
   async function list(guildId: string, limit = PROTECTED_RESOURCE_LIMIT): Promise<ProtectedResourceRecord[]> {
     const documents = await model.find({ guildId }).sort({ addedAt: 1 }).limit(limit).lean();
     return documents
-      .map(document => asRecord(document))
-      .filter((record): record is ProtectedResourceRecord => record !== null);
+      .flatMap(document => decodeProtectedResource(document) ?? []);
   }
 
   async function read(guildId: string, resourceId: string): Promise<ProtectedResourceRecord | null> {
-    return asRecord(await model.findOne({ _id: documentId(guildId, resourceId) }).lean());
+    return decodeProtectedResource(await model.findOne({ _id: documentId(guildId, resourceId) }).lean());
   }
 
   async function add(input: AddProtectedResourceInput, now = new Date()): Promise<AddProtectedResourceOutcome> {

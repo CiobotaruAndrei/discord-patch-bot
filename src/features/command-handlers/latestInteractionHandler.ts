@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -8,7 +9,6 @@ import type {
 } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import type { GameConfig } from "../../config/configTypes.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type { LatestUpdatesHandlerDeps } from "./latest/latestUpdatesHandler.js";
 import type { LatestDealsHandlerDeps } from "./latest/latestDealsHandler.js";
 import type { LatestSingleHandlerDeps } from "./latest/latestSingleHandler.js";
@@ -60,7 +60,7 @@ function createLatestInteractionHandler(deps: LatestContextDeps) {
   };
 }
 
-function isLatestCommand(interaction: DiscordInteraction): boolean {
+function isLatestCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["latest"] });
 }
 
@@ -116,7 +116,7 @@ function buildLatestCommandHandler(target: LatestContext) {
   });
 
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isLatestCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isLatestCommand(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

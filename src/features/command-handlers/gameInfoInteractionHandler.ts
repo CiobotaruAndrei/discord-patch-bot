@@ -204,9 +204,9 @@ function isGameInfoCommand(interaction: Parameters<CommandHandler["canHandle"]>[
   const isChatInputCommand = Reflect.get(interaction, "isChatInputCommand");
   const guild = Reflect.get(interaction, "guild");
   const options = Reflect.get(interaction, "options");
-  const subcommand = commandName === "player-count" && options && typeof options === "object" && typeof Reflect.get(options, "getSubcommand") === "function"
-    ? String(Reflect.get(options, "getSubcommand").call(options, false) || "")
-    : "";
+  const getSubcommand = options instanceof Object ? Reflect.get(options, "getSubcommand") : null;
+  const selected: unknown = commandName === "player-count" && typeof getSubcommand === "function" ? getSubcommand.call(options, false) : null;
+  const subcommand = typeof selected === "string" ? selected : "";
   return typeof commandName === "string"
     && GAME_INFO_COMMANDS.has(commandName)
     && (commandName !== "player-count" || subcommand === "game")

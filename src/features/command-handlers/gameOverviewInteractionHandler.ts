@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption
@@ -11,7 +12,6 @@ import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
 import type { GameServerStatus } from "../command-presentation/gameStatusEmbeds.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import { findBestDeal, scoreDeal } from "./dealScoreInteractionHandler.js";
 import { dlcPageHasAgeGate, parseDlcRows } from "./dlcSteamPage.js";
 import { errorDetail } from "../../shared/errors.js";
@@ -124,14 +124,14 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
   return { handle };
 }
 
-function isGameOverview(interaction: DiscordInteraction): boolean {
+function isGameOverview(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["game"], subcommand: "overview" });
 }
 
 function buildGameOverviewHandler(target: GameOverviewDeps) {
   const overview = createGameOverviewHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isGameOverview(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isGameOverview(interaction),
     handle: async (interaction, games) => {
       try {
         return await overview.handle(interaction, games as GameConfig[]);

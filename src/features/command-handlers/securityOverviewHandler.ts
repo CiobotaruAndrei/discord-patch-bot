@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
 import { buildSecurityStatus, renderSecurityStatus } from "../command-security/securityStatusModel.js";
 import { mergeSecurityLog, renderSecurityLog } from "../command-security/securityLogModel.js";
@@ -77,9 +78,8 @@ interface OverviewInteraction {
 
 const OVERVIEW_COMMANDS = ["security-log", "security-status"] as const;
 
-export function isSecurityOverviewInteraction(interaction: OverviewInteraction): boolean {
-  if (interaction?.isChatInputCommand?.() !== true || !interaction.guild) return false;
-  return OVERVIEW_COMMANDS.some(name => name === interaction.commandName);
+export function isSecurityOverviewInteraction(interaction: unknown): boolean {
+  return matchesCommand(interaction, { commandNames: OVERVIEW_COMMANDS });
 }
 
 export function readOverviewRequest(interaction: OverviewInteraction): SecurityOverviewRequest | null {
@@ -198,7 +198,7 @@ export function buildCommandHandler(context: SecurityOverviewContext) {
   const target = composeSecurityOverviewDeps(context);
   return {
     canHandle: (interaction: unknown): interaction is OverviewInteraction =>
-      isSecurityOverviewInteraction(interaction as OverviewInteraction),
+      isSecurityOverviewInteraction(interaction),
     handle: async (interaction: OverviewInteraction): Promise<unknown> => {
       const request = readOverviewRequest(interaction);
       if (!request) return interaction.reply({ content: "Comanda este disponibila doar pe server.", ephemeral: true });

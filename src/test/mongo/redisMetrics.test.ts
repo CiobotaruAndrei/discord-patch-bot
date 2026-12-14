@@ -1,3 +1,4 @@
+import { isRecord } from "../../shared/unknownValues.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -29,6 +30,8 @@ function makeRedisClient(opts: { connectOk: boolean }) {
   };
   return { client, fireError: (err: unknown) => { if (errorListener) errorListener(err); } };
 }
+
+const storedRecord = (value: unknown) => isRecord(value) ? value : null;
 
 test("redisMetrics: record* incrementeaza contoarele atasate", () => {
   const counters = freshCounters();
@@ -68,9 +71,9 @@ test("redisMetrics: redisCache.getJson incrementeaza hit / miss / errors prin re
   const runtime: RedisCacheRuntime = { enabled: true, getClient: () => client };
   const cache = cacheMod.createRedisCache({ runtime, logger: noop });
 
-  await cache.getJson("k-hit");
-  await cache.getJson("k-miss");
-  await cache.getJson("k-throw");
+  await cache.getJson("k-hit", storedRecord);
+  await cache.getJson("k-miss", storedRecord);
+  await cache.getJson("k-throw", storedRecord);
 
   assert.equal(counters.redisCacheHit, 1, "cheie prezenta -> hit");
   assert.equal(counters.redisCacheMiss, 1, "cheie absenta -> miss");
@@ -83,7 +86,7 @@ test("redisMetrics: Redis dezactivat -> metrici raman 0 (cache si connect)", asy
   redisMetrics.attachRedisMetrics(counters);
 
   const cache = cacheMod.createRedisCache({ runtime: { enabled: false, getClient: () => null }, logger: noop });
-  await cache.getJson("x");
+  await cache.getJson("x", storedRecord);
   await cache.setJson("x", { a: 1 }, 60);
 
   await clientMod.createRedisRuntime({}, noop).connect();

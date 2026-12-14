@@ -58,8 +58,8 @@ function encodeResponse(
 }
 
 class FakeChild extends EventEmitter {
-  stdout = new EventEmitter();
-  stderr = new EventEmitter();
+  stdout = new EventEmitter<{ data: [Buffer] }>();
+  stderr = new EventEmitter<{ data: [Buffer] }>();
   written: Buffer[] = [];
   stdin = { write: (chunk: Buffer) => { this.written.push(chunk); return true; } };
   killed = false;

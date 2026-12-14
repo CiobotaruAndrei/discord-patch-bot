@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   BooleanOption,
   ChannelOption,
@@ -10,7 +11,6 @@ import type {
 import type { CurrencyCode, DiscordReplyPayload } from "../../types.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import { buildResetConfiguration } from "../guild-config/guildConfigDefaults.js";
 import { setAdminAlertChannel } from "../guild-config/guildConfigRepository.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
@@ -135,14 +135,14 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
   return { handleGuildConfigurationAdmin };
 }
 
-function isGuildConfigurationAdminCommand(interaction: DiscordInteraction): boolean {
+function isGuildConfigurationAdminCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["reset-config", "admin-alerts"] });
 }
 
 function buildGuildConfigurationAdminCommandHandler(target: GuildConfigurationAdminContext) {
   const handlers = createGuildConfigurationAdminHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isGuildConfigurationAdminCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isGuildConfigurationAdminCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleGuildConfigurationAdmin(interaction);

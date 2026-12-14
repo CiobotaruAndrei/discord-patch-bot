@@ -1,19 +1,25 @@
+import { recordOf } from "./unknownValues.js";
+
+const MONGO_DUPLICATE_KEY = 11000;
+
 function errorMessage(err: unknown): string {
   if (err instanceof Error) return err.message;
-  if (err && typeof err === "object" && "message" in err) {
-    return String((err as { message?: unknown }).message);
-  }
-  return String(err);
+  const fields = recordOf(err);
+  return "message" in fields ? String(fields.message) : String(err);
 }
 
 function errorDetail(err: unknown): string {
   if (err instanceof Error) return err.stack || err.message;
-  if (err && typeof err === "object") {
-    const candidate = err as { stack?: unknown; message?: unknown };
-    if (typeof candidate.stack === "string") return candidate.stack;
-    if ("message" in candidate) return String(candidate.message);
-  }
-  return String(err);
+  const { stack } = recordOf(err);
+  return typeof stack === "string" ? stack : errorMessage(err);
 }
 
-export { errorMessage, errorDetail };
+function errorCode(err: unknown): unknown {
+  return recordOf(err).code;
+}
+
+function isDuplicateKeyError(err: unknown): boolean {
+  return Number(errorCode(err)) === MONGO_DUPLICATE_KEY;
+}
+
+export { errorMessage, errorDetail, errorCode, isDuplicateKeyError };

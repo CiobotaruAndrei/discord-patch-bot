@@ -61,7 +61,7 @@ function profileFile(file: string): Promise<FileProfile> {
     const started = Date.now();
     const child = spawn(process.execPath, ["--input-type=module", "-e", source], { stdio: ["ignore", "ignore", "pipe"] });
     let stderr = "";
-    child.stderr.on("data", chunk => { stderr += String(chunk); });
+    child.stderr.on("data", (chunk: unknown) => { stderr += String(chunk); });
     child.on("close", () => {
       const work = /WORK (\d+)/.exec(stderr);
       const linger = /LINGER (\d+)/.exec(stderr);

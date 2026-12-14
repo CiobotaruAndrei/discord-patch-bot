@@ -57,10 +57,6 @@ export interface BackupChannelRestorePlan {
   present: ChannelReference[];
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function resourceName(kind: BackupResourceKind, oldId: string): string {
   const suffix = oldId.replace(/[^a-zA-Z0-9-]/g, "-").slice(-24) || "resource";
   return `restored-${kind}-${suffix}`.slice(0, 100);
@@ -173,10 +169,7 @@ export function planBackupResourceRestore(
 }
 
 function cloneSnapshot(snapshot: Record<string, unknown> | null | undefined): Record<string, unknown> {
-  const serialized = JSON.stringify(snapshot ?? {});
-  if (!serialized) return {};
-  const parsed: Record<string, unknown> = JSON.parse(serialized);
-  return parsed;
+  return jsonRecord(JSON.stringify(snapshot ?? {}));
 }
 
 function remapYoutubeRoutes(snapshot: Record<string, unknown>, channels: ReadonlyMap<string, string>): void {
@@ -257,4 +250,5 @@ export default {
   planBackupChannelRestore,
   planBackupResourceRestore,
   validateBackupResourceReferences
-};
+};import { isRecord, jsonRecord } from "../../shared/unknownValues.js";
+

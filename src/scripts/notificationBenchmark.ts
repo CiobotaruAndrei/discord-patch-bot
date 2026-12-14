@@ -1,3 +1,4 @@
+import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../domain/deals/filtersCore.js";
 import { pathToFileURL as __pathToFileURL } from "node:url";
 import type { ConcurrentRunResult } from "../shared/concurrencyPort.js";
 
@@ -95,7 +96,7 @@ function makeUpdateDeps(counters: Counters, guilds: Array<GuildSettings & Record
     disableUpdatesForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     isPermanentDiscordError: () => false,
     transientErrorMessage: (err: unknown) => String(err),
-    normalizePendingUpdateArray: (arr: unknown) => Array.isArray(arr) ? arr : [],
+    normalizePendingUpdateArray,
     toEntries: entriesFrom,
     rotateAfter: <T>(arr: T[], lastSeen: T | null): T[] => {
       if (lastSeen == null) return arr;
@@ -137,7 +138,7 @@ function makeDiscountDeps(counters: Counters, guilds: Array<GuildSettings & Reco
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     isPermanentDiscordError: () => false,
     transientErrorMessage: (err: unknown) => String(err),
-    normalizePendingDiscountArray: (arr: unknown) => Array.isArray(arr) ? arr : [],
+    normalizePendingDiscountArray,
     validatePendingDiscountSnapshot: (snapshot: unknown): snapshot is ValidatedDealInfo => Boolean(snapshot),
     normalizeCurrencyKey: (currency: unknown) => String(currency || "USD").toUpperCase(),
     dealPassesFilters: () => true,

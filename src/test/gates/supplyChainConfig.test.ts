@@ -1,3 +1,4 @@
+import { load } from "cheerio";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -94,17 +95,54 @@ test("Dockerfile nu instaleaza rustup prin curl | sh; toolchain-ul vine din imag
     "versiunea imaginii rust din Dockerfile trebuie sa ramana sincronizata cu channel-ul din rust-toolchain.toml");
 });
 
-test("package.json pinuieste prin overrides versiunile patch-uite ale dep-urilor tranzitive cu CVE (form-data, ws, undici)", () => {
+function minimumVersionOf(range: string | undefined): [number, number, number] | null {
+  const match = /^>=\s*(\d+)\.(\d+)\.(\d+)/.exec(range ?? "");
+  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
+}
+
+function coversPatchedVersion(range: string | undefined, patched: [number, number, number]): boolean {
+  const minimum = minimumVersionOf(range);
+  if (!minimum) return false;
+  for (let index = 0; index < patched.length; index += 1) {
+    if (minimum[index] !== patched[index]) return minimum[index] > patched[index];
+  }
+  return true;
+}
+
+test("pragul de versiune patch-uita accepta bump-uri si refuza coborarile sau intervalele fara minim", () => {
+  assert.equal(coversPatchedVersion(">=8.23.0", [8, 23, 0]), true);
+  assert.equal(coversPatchedVersion(">=8.100.1 <9", [8, 23, 0]), true);
+  assert.equal(coversPatchedVersion(">=8.22.9", [8, 23, 0]), false);
+  assert.equal(coversPatchedVersion("^8.23.0", [8, 23, 0]), false);
+  assert.equal(coversPatchedVersion(undefined, [8, 23, 0]), false);
+});
+
+test("package.json pinuieste prin overrides versiunile patch-uite ale dep-urilor tranzitive cu CVE (form-data, ws, undici, css-what)", () => {
   const pkg = JSON.parse(read(path.join(srcRoot, "package.json"))) as {
     overrides?: Record<string, string | Record<string, string>>;
   };
-  assert.ok(pkg.overrides, "exista un camp overrides pentru pin-urile de securitate ale dep-urilor tranzitive");
-  assert.match(String(pkg.overrides?.["form-data"]), />=\s*4\.0\.6/, "form-data pinuit la >=4.0.6 (CVE-2026-12143)");
-  assert.match(String(pkg.overrides?.["ws"]), />=\s*8\.21\.0/, "ws pinuit la >=8.21.0 (CVE-2026-48779, DoS prin fragmente mici)");
-  const discordUndici = (pkg.overrides?.["discord.js"] as Record<string, string> | undefined)?.undici;
-  assert.match(String(discordUndici), />=\s*6\.27\.0/, "undici sub discord.js pinuit pe linia 6.x patch-uita (>=6.27.0, CVE-2026-12151) ca sa nu fortam discord.js pe 7.x");
-  const cheerioUndici = (pkg.overrides?.["cheerio"] as Record<string, string> | undefined)?.undici;
-  assert.match(String(cheerioUndici), />=\s*7\.28\.0/, "undici sub cheerio pinuit la >=7.28.0 (CVE-2026-12151 + CVE-2026-6734 + CVE-2026-9697)");
+  const overrides = pkg.overrides;
+  assert.ok(overrides, "exista un camp overrides pentru pin-urile de securitate ale dep-urilor tranzitive");
+  const direct = (name: string): string | undefined => {
+    const value = overrides[name];
+    return typeof value === "string" ? value : undefined;
+  };
+  const nested = (parent: string, name: string): string | undefined => {
+    const value = overrides[parent];
+    return typeof value === "object" ? value[name] : undefined;
+  };
+  assert.ok(coversPatchedVersion(direct("form-data"), [4, 0, 6]), "form-data pinuit la >=4.0.6 (CVE-2026-12143)");
+  assert.ok(coversPatchedVersion(direct("ws"), [8, 23, 0]), "ws pinuit la >=8.23.0 (CVE-2026-140009, DoS prin raspunsuri Pong nelimitate)");
+  assert.ok(coversPatchedVersion(nested("discord.js", "undici"), [6, 27, 0]), "undici sub discord.js pinuit pe linia 6.x patch-uita (>=6.27.0, CVE-2026-12151) ca sa nu fortam discord.js pe 7.x");
+  assert.ok(coversPatchedVersion(nested("cheerio", "undici"), [7, 28, 0]), "undici sub cheerio pinuit la >=7.28.0 (CVE-2026-12151 + CVE-2026-6734 + CVE-2026-9697)");
+  assert.ok(coversPatchedVersion(nested("cheerio", "css-what"), [8, 1, 0]), "css-what sub cheerio pinuit la >=8.1.0 (GHSA-4x64-245j-54h4 + GHSA-2xp8-p559-r942 + GHSA-9j36-46c5-8qff)");
+});
+
+test("selectoarele cheerio raman functionale cu css-what 8 fortat sub css-select 5", () => {
+  const $ = load('<div class="b"><a href="/x/app/12">t</a><p>q</p><span data-k="V">s</span></div>');
+  for (const selector of ['div.b > a[href*="/app/"]', "p:contains(q)", 'a ~ span[data-k="v" i]', "div:has(> a) p:first-of-type"]) {
+    assert.equal($(selector).length, 1, selector);
+  }
 });
 
 test("CHANGELOG-ul foloseste strategia de merge union ca sa nu mai produca conflicte intre PR-uri append-only", () => {

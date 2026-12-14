@@ -1,3 +1,4 @@
+import { numberOrNull, recordOf, textOf } from "../../shared/unknownValues.js";
 import type { RedisCache } from "../../infra/redis/redisCache.js";
 
 interface SteamCurrentPlayers {
@@ -14,6 +15,13 @@ interface CachedSteamPlayerCountDeps {
   ttlSeconds: number;
 }
 
+function decodeSteamCurrentPlayers(value: unknown): SteamCurrentPlayers | null {
+  const stored = recordOf(value);
+  const appId = textOf(stored.appId);
+  const playerCount = numberOrNull(stored.playerCount);
+  return appId && playerCount !== null ? { appId, playerCount, success: stored.success === true } : null;
+}
+
 function playerCountCacheKey(appId: string | number): string {
   return `player-count:steam:${appId}`;
 }
@@ -23,7 +31,7 @@ function createCachedSteamPlayerCount(deps: CachedSteamPlayerCountDeps): FetchSt
 
   return async function fetchSteamCurrentPlayersCached(appId: string | number): Promise<SteamCurrentPlayers> {
     const key = playerCountCacheKey(appId);
-    const cached = await cache.getJson<SteamCurrentPlayers>(key);
+    const cached = await cache.getJson(key, decodeSteamCurrentPlayers);
     if (cached && cached.success) return cached;
     const fresh = await fetchSteamCurrentPlayers(appId);
     if (fresh.success) await cache.setJson(key, fresh, ttlSeconds);

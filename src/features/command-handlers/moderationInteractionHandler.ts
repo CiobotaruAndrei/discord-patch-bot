@@ -1,5 +1,6 @@
 "use strict";
 
+import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   AttachmentOption,
@@ -182,14 +183,15 @@ function createModerationInteractionHandler(deps: Deps) {
   return { handle };
 }
 
-function isModerationCommand(interaction: Interaction): boolean {
-  return interaction?.isChatInputCommand?.() === true && Boolean(interaction.guild) && (ADMIN_ACTIONS.has(interaction.commandName || "") || LIST_ACTIONS.has(interaction.commandName || ""));
+function isModerationCommand(interaction: unknown): boolean {
+  const route = readGuildCommand(interaction);
+  return route !== null && (ADMIN_ACTIONS.has(route.commandName) || LIST_ACTIONS.has(route.commandName));
 }
 
 function buildModerationCommandHandler(target: Deps) {
   const handlers = createModerationInteractionHandler(target);
   const command: CommandHandler<Interaction> = {
-    canHandle: (interaction): interaction is Interaction => isModerationCommand(interaction as Interaction),
+    canHandle: (interaction): interaction is Interaction => isModerationCommand(interaction),
     handle: async interaction => {
       try { return await handlers.handle(interaction); }
       catch (err: unknown) {

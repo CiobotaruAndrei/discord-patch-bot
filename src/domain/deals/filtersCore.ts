@@ -1,5 +1,6 @@
 
 import { dealPassesFilters as nativeDealPassesFilters } from "../../native/fuzzy.js";
+import { dateOrNull, isRecord, recordsIn, textOf } from "../../shared/unknownValues.js";
 import type { DealInfo, GuildSettings, PendingDiscount, PendingUpdate } from "../../types.js";
 
 export type EntrySource = Map<string, unknown> | Record<string, unknown> | { toObject(): Record<string, unknown> } | null | undefined;
@@ -10,43 +11,34 @@ export function dealPassesFilters(deal: DealInfo | null | undefined, guild: Guil
 }
 
 function coerceValidDate(raw: unknown): Date {
-  if (raw instanceof Date && !Number.isNaN(raw.getTime())) return raw;
-  if (raw === null || raw === undefined || raw === "") return new Date();
-  const parsed = new Date(raw as string | number);
-  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  return (raw === "" ? null : dateOrNull(raw)) ?? new Date();
+}
+
+function countOf(value: unknown): number {
+  return typeof value === "number" ? value : 0;
 }
 
 export function normalizePendingUpdateArray(arr: unknown): PendingUpdate[] {
-  if (!Array.isArray(arr)) return [];
-  return arr.map(item => {
-    const candidate = item as Record<string, unknown> | null;
-    if (!candidate || typeof candidate !== "object" || !candidate.id) return null;
-    return {
-      id: String(candidate.id),
-      title: String(candidate.title || ""),
-      link: String(candidate.link || ""),
-      excerpt: String(candidate.excerpt || ""),
-      thumbnail: candidate.thumbnail || null,
-      image: candidate.image || null,
-      timestamp: candidate.timestamp || "",
-      createdAt: coerceValidDate(candidate.createdAt),
-      attempts: typeof candidate.attempts === "number" ? candidate.attempts : 0
-    } as PendingUpdate;
-  }).filter((item): item is PendingUpdate => Boolean(item));
+  return recordsIn(arr).filter(candidate => Boolean(candidate.id)).map(candidate => ({
+    id: String(candidate.id),
+    title: String(candidate.title || ""),
+    link: String(candidate.link || ""),
+    excerpt: String(candidate.excerpt || ""),
+    thumbnail: textOf(candidate.thumbnail) || null,
+    image: textOf(candidate.image) || null,
+    timestamp: candidate.timestamp instanceof Date ? candidate.timestamp : textOf(candidate.timestamp),
+    createdAt: coerceValidDate(candidate.createdAt),
+    attempts: countOf(candidate.attempts)
+  }));
 }
 
 export function normalizePendingDiscountArray(arr: unknown): PendingDiscount[] {
-  if (!Array.isArray(arr)) return [];
-  return arr.map(item => {
-    const candidate = item as Record<string, unknown> | null;
-    if (!candidate || typeof candidate !== "object" || !candidate.hash) return null;
-    return {
-      hash: String(candidate.hash),
-      snapshot: (candidate.snapshot || null) as PendingDiscount["snapshot"],
-      lastSeenAt: coerceValidDate(candidate.lastSeenAt),
-      attempts: typeof candidate.attempts === "number" ? candidate.attempts : 0
-    } as PendingDiscount;
-  }).filter((item): item is PendingDiscount => Boolean(item));
+  return recordsIn(arr).filter(candidate => Boolean(candidate.hash)).map(candidate => ({
+    hash: String(candidate.hash),
+    snapshot: isRecord(candidate.snapshot) ? candidate.snapshot : null,
+    lastSeenAt: coerceValidDate(candidate.lastSeenAt),
+    attempts: countOf(candidate.attempts)
+  }));
 }
 
 export function toEntries(value: EntrySource): Array<[string, unknown]> {

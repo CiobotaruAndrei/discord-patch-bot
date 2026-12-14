@@ -1,5 +1,6 @@
 "use strict";
 
+import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -7,7 +8,6 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import { summarizeSourceHealth, type SourceHealthDoc } from "../../sources/sourceHealth.js";
 import {
@@ -63,7 +63,7 @@ function createSourcesStatusHandler(deps: SourcesStatusDeps) {
   return { handleSourcesStatus };
 }
 
-function isSourcesStatusCommand(interaction: DiscordInteraction): boolean {
+function isSourcesStatusCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["sources"], subcommand: "status" });
 }
 
@@ -84,7 +84,7 @@ function buildSourcesStatusCommandHandler(target: SourcesStatusContext) {
     MessageFlags: target.MessageFlags
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isSourcesStatusCommand(interaction as DiscordInteraction),
+    canHandle: (interaction): interaction is DiscordInteraction => isSourcesStatusCommand(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

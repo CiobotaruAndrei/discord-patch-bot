@@ -21,7 +21,7 @@ const DATED_LISTS = ["moderationTimeouts", "moderationMutes", "moderationWarning
 
 function withRealDates(entry: unknown): unknown {
   if (!entry || typeof entry !== "object" || Array.isArray(entry)) return entry;
-  return Object.fromEntries(Object.entries(entry).map(([key, value]) => {
+  return Object.fromEntries(Object.entries(entry).map(([key, value]: [string, unknown]) => {
     if (!DATE_FIELDS.has(key) || typeof value !== "string") return [key, value];
     const parsed = new Date(value);
     return [key, Number.isNaN(parsed.getTime()) ? value : parsed];
@@ -29,8 +29,8 @@ function withRealDates(entry: unknown): unknown {
 }
 
 function hasTextDates(entry: unknown): boolean {
-  return Boolean(entry) && typeof entry === "object"
-    && Object.entries(entry as Record<string, unknown>).some(([key, value]) => DATE_FIELDS.has(key) && typeof value === "string");
+  return entry instanceof Object
+    && Object.entries(entry).some(([key, value]: [string, unknown]) => DATE_FIELDS.has(key) && typeof value === "string");
 }
 
 const m20_reconcileSliceFieldsWrittenToGuilds: Migration = {

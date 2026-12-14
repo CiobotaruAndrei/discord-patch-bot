@@ -1,3 +1,4 @@
+import { importDefault } from "../dynamicImport.js";
 import { fileURLToPath as __fileURLToPath, pathToFileURL } from "node:url";
 import { dirname as __pathDirname } from "node:path";
 const __filename = __fileURLToPath(import.meta.url);
@@ -15,7 +16,7 @@ interface Classifiers {
 }
 
 const classifiersPath = path.resolve(__dirname, "../../../../.github/scripts/pr-checklist-file-classifiers.js");
-const { isCode, isDoc, isTest, isInfra } = ((await import(pathToFileURL(classifiersPath).href)) as { default: Classifiers }).default;
+const { isCode, isDoc, isTest, isInfra } = await importDefault(pathToFileURL(classifiersPath).href) as Classifiers;
 
 test("isInfra prinde config-ul real de sub src/ (R13 #3), nu doar pe cel de la root", () => {
   assert.equal(isInfra("src/config.json"), true, "src/config.json este config-ul real al botului");

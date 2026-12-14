@@ -1,3 +1,4 @@
+import { errorMessage } from "../shared/errors.js";
 import { pathToFileURL as __pathToFileURL } from "node:url";
 "use strict";
 
@@ -143,9 +144,9 @@ async function main(): Promise<void> {
     }));
   } catch (err) {
     if (allowNetworkSkip) {
-      console.log(`[CANARY] getLatestForAllGames sarit explicit (ALLOW_CANARY_NETWORK_SKIP=true): ${(err as Error).message}`);
+      console.log(`[CANARY] getLatestForAllGames sarit explicit (ALLOW_CANARY_NETWORK_SKIP=true): ${errorMessage(err)}`);
     } else {
-      crashes.gamesCrashed = (err as Error).message;
+      crashes.gamesCrashed = errorMessage(err);
     }
   }
 
@@ -159,10 +160,10 @@ async function main(): Promise<void> {
     if (Array.isArray(deals)) storeBreakdown = summarizeDealsByStore(deals);
   } catch (err) {
     if (allowNetworkSkip) {
-      console.log(`[CANARY] fetchDeals sarit explicit (ALLOW_CANARY_NETWORK_SKIP=true): ${(err as Error).message}`);
+      console.log(`[CANARY] fetchDeals sarit explicit (ALLOW_CANARY_NETWORK_SKIP=true): ${errorMessage(err)}`);
       dealsOk = true;
     } else {
-      crashes.dealsCrashed = (err as Error).message;
+      crashes.dealsCrashed = errorMessage(err);
       dealsOk = false;
     }
   }
@@ -194,7 +195,7 @@ async function main(): Promise<void> {
         error: result.error || undefined
       }));
     } catch (err) {
-      console.warn(`::warning::[canary-sources] verificarea surselor fragile a crapat complet (warning-only): ${(err as Error).message}`);
+      console.warn(`::warning::[canary-sources] verificarea surselor fragile a crapat complet (warning-only): ${errorMessage(err)}`);
     }
     if (fragileResults.length > 0) {
       console.log("Canary surse fragile (warning-only, nu afecteaza exit code):");
