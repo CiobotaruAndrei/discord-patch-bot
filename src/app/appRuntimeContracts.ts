@@ -2,7 +2,6 @@
 
 import type { IngressActivityTracker } from "./lifecycle/ingressActivityTracker.js";
 import type { GuildSettingsEventBus } from "../infra/mongo/guildSettingsEventBus.js";
-import type { OperationJournalModelLike } from "../shared/operationJournalEngine.js";
 import type { HttpServerMetricRecorder, MetricRecorders } from "../shared/metricRecorderPorts.js";
 import type { HttpRequestOptions } from "../sources/httpRequestTypes.js";
 import type { ActiveLocks, BotRole, LifecycleState } from "../types.js";
@@ -42,13 +41,6 @@ import type { AuditEntryClaimModelLike } from "../features/command-security/audi
 import type { RaidSnapshotModelLike } from "../features/command-security/raidSnapshotRepository.js";
 
 export interface CommandRuntime {
-  checkForUpdates(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
-  checkForDiscounts(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  checkForDlcs?(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
-  checkForFutureReleases?(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  checkForYouTube(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  refreshPlayerCountSnapshots?(games: readonly GameConfig[], shouldAbort: () => boolean, client?: DiscordClientLike): Promise<unknown>;
-  refreshReviewTrendSnapshots?(games: readonly GameConfig[], shouldAbort: () => boolean): Promise<unknown>;
   cleanCache(): void;
   drainOutbox(client: OutboxDiscordClient, shouldAbort?: () => boolean): Promise<OutboxDrainResult> | OutboxDrainResult;
   getCacheSizes(): CommandCacheSizes;
@@ -58,6 +50,16 @@ export interface CommandRuntime {
   setDealsCache(currency: string, data: DealInfo[]): void;
   setGlobalCacheTtl(ms: number): void;
   setUpdatesCache(data: FetchResult[] | null): void;
+}
+
+export interface SchedulerCommandRuntime extends CommandRuntime {
+  checkForUpdates(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
+  checkForDiscounts(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
+  checkForDlcs(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
+  checkForFutureReleases(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
+  checkForYouTube(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
+  refreshPlayerCountSnapshots(games: readonly GameConfig[], shouldAbort: () => boolean, client?: DiscordClientLike): Promise<unknown>;
+  refreshReviewTrendSnapshots(games: readonly GameConfig[], shouldAbort: () => boolean): Promise<unknown>;
 }
 
 export interface ScraperRuntime {
@@ -91,31 +93,39 @@ export interface MongoContextLike {
   cleanGuildCache: () => void;
   getGuildCacheSize: () => number;
   adminAlert: (kind: string, title: string, body: string, guildId?: string) => Promise<void>;
-  getGuildSettings?: (guildId: string) => Promise<GuildSettings | null>;
   guildSettingsBus: GuildSettingsEventBus;
-  GuildModel?: ModerationGuildModel & GuildConfigWriteModelLike;
-  GuildModerationModel?: ModerationGuildModel;
-  OperationJournalModel?: OperationJournalModelLike;
-  GuildAuditLogModel?: GuildAuditLogModelLike;
-  PermissionRequestModel?: PermissionRequestModelLike;
-  ProtectedResourceModel?: ProtectedResourceModelLike;
-  WebhookSnapshotModel?: WebhookSnapshotModelLike;
-  MassModerationModel?: MassModerationModelLike;
-  RaidSnapshotModel?: RaidSnapshotModelLike;
-  AuditEntryClaimModel?: AuditEntryClaimModelLike;
-  GuildSecurityModel?: { updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown> };
-  RaidIncidentModel?: RaidIncidentModelLike;
-  AdRequestModel?: AdRequestModelLike;
-  AdAttemptModel?: AdAttemptModelLike;
-  raidIntervention?: RaidInterventionSeam;
-  NewAccountAlertDeliveryModel?: NewAccountAlertDeliveryModelLike;
-  ChannelLockRecoveryModel?: ChannelLockRecoveryModelLike;
   setAdminAlertDiscordClient(client: DiscordClientLike | null): void;
   getOutboxPaused: () => Promise<boolean>;
   runMigrations: (logger: MongoContextLike["logger"]) => Promise<{ applied: number[] }>;
   requestContext: RequestContextLike;
   loadFetchSnapshot: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
   loadDealsFetchSnapshots: () => Promise<Array<{ currency: string; payload: unknown; fetchedAt: Date }>>;
+}
+
+export interface ModerationMongoModels {
+  GuildModel: ModerationGuildModel & GuildConfigWriteModelLike;
+  GuildModerationModel: ModerationGuildModel;
+}
+
+export interface GatewayMongoContext extends MongoContextLike, ModerationMongoModels {
+  getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
+  GuildAuditLogModel: GuildAuditLogModelLike;
+  PermissionRequestModel: PermissionRequestModelLike;
+  ProtectedResourceModel: ProtectedResourceModelLike;
+  WebhookSnapshotModel: WebhookSnapshotModelLike;
+  MassModerationModel: MassModerationModelLike;
+  RaidSnapshotModel: RaidSnapshotModelLike;
+  AuditEntryClaimModel: AuditEntryClaimModelLike;
+  GuildSecurityModel: { updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown> };
+  RaidIncidentModel: RaidIncidentModelLike;
+  AdRequestModel: AdRequestModelLike;
+  AdAttemptModel: AdAttemptModelLike;
+  raidIntervention: RaidInterventionSeam;
+  NewAccountAlertDeliveryModel: NewAccountAlertDeliveryModelLike;
+}
+
+export interface SchedulerMongoContext extends MongoContextLike, ModerationMongoModels {
+  ChannelLockRecoveryModel: ChannelLockRecoveryModelLike;
 }
 
 export interface MongooseLike {
@@ -150,19 +160,15 @@ export interface RuntimePorts {
   sources: SourcePorts;
 }
 
-export interface AppRuntimeDeps {
+export interface SharedRuntimeDeps {
   mongoose: MongooseLike;
   crypto: CryptoLike;
-  performance: PerformanceLike;
   Client: new (opts: { intents: number[] }) => DiscordClientLike;
   GatewayIntentBits: typeof import("discord.js").GatewayIntentBits;
   loadConfig: () => ConfigLoadResult;
   createMetrics: () => BotMetrics;
   createRateLimiter: (env: RuntimeEnv, metrics: HttpServerMetricRecorder) => RateLimiter;
-  createHousekeeping: (opts: CreateHousekeepingDeps) => HousekeepingController;
   ports: RuntimePorts;
-  createCronController: (opts: CreateCronControllerDeps) => CronController;
-  createOutboxWorker: (opts: CreateOutboxWorkerDeps) => OutboxWorker;
   createHttpServer: (opts: CreateHttpServerDeps) => HttpServerLike;
   registerDiscordEvents: (opts: RegisterDiscordEventsDeps) => void;
   registerMongoEvents: (opts: RegisterMongoEventsDeps) => void;
@@ -170,14 +176,31 @@ export interface AppRuntimeDeps {
   errorMessage: (err: unknown) => string;
   errorDetail: (err: unknown) => string;
   redis: RedisRuntime;
-  role?: BotRole;
-  mongo: MongoContextLike;
+  mongo: MongoContextLike & ModerationMongoModels;
   commands: CommandRuntime;
   scrapers: ScraperRuntime;
   recoverOperationJournal?: () => Promise<{ recovered: number; failed: number }>;
   startOperationJournalRecovery?: () => void;
   stopOperationJournalRecovery?: () => Promise<void>;
 }
+
+export interface GatewayCapabilities {
+  mongo: GatewayMongoContext;
+}
+
+export interface SchedulerCapabilities {
+  performance: PerformanceLike;
+  createHousekeeping: (opts: CreateHousekeepingDeps) => HousekeepingController;
+  createCronController: (opts: CreateCronControllerDeps) => CronController;
+  createOutboxWorker: (opts: CreateOutboxWorkerDeps) => OutboxWorker;
+  mongo: SchedulerMongoContext;
+  commands: SchedulerCommandRuntime;
+}
+
+export type WebRuntimeDeps = SharedRuntimeDeps & GatewayCapabilities & { role: "web" };
+export type WorkerRuntimeDeps = SharedRuntimeDeps & SchedulerCapabilities & { role: "worker" };
+export type CombinedRuntimeDeps = SharedRuntimeDeps & GatewayCapabilities & SchedulerCapabilities & { role: "all" };
+export type AppRuntimeDeps = WebRuntimeDeps | WorkerRuntimeDeps | CombinedRuntimeDeps;
 
 export interface RuntimeServices {
   client: DiscordClientLike;

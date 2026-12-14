@@ -16,7 +16,7 @@ import { createShutdownController } from "./lifecycle/shutdown.js";
 import { errorMessage, errorDetail } from "../shared/errors.js";
 import { createAppRuntime } from "./appRuntime.js";
 import { redisRuntime as redis } from "./runtimeComposition.js";
-import type { AppRuntime, AppRuntimeDeps } from "./appRuntime.js";
+import type { AppRuntime, CombinedRuntimeDeps } from "./appRuntime.js";
 import type { BotRole } from "../types.js";
 import type { SourceRegistryApi } from "../sources/sourceRegistry.js";
 
@@ -60,13 +60,13 @@ const operationJournalRecovery = createScheduledTaskRunner({
 const commands = commandRegistryFactories.createCommandRegistry(commandRuntimeInput);
 
 function buildAppRuntime(role: BotRole): AppRuntime {
-  return createAppRuntime({
+  const deps = {
     mongoose, crypto, performance, Client, GatewayIntentBits,
     ports: { mongo: mongoPorts, sources: sourcePorts },
     loadConfig, createMetrics, createRateLimiter, createHousekeeping,
     createCronController, createOutboxWorker, createHttpServer,
     registerDiscordEvents, registerMongoEvents, createShutdownController,
-    errorMessage, errorDetail, redis, role,
+    errorMessage, errorDetail, redis,
     mongo: {
       logger, env, parseEnvNumber,
       guildSettingsBus,
@@ -99,7 +99,12 @@ function buildAppRuntime(role: BotRole): AppRuntime {
     recoverOperationJournal: () => operationJournal.recoverPending({ olderThanMs: OPERATION_JOURNAL_RECOVERY_MIN_AGE_MS, limit: OPERATION_JOURNAL_RECOVERY_LIMIT }),
     startOperationJournalRecovery: operationJournalRecovery.start,
     stopOperationJournalRecovery: operationJournalRecovery.stop
-  } satisfies AppRuntimeDeps);
+  } satisfies Omit<CombinedRuntimeDeps, "role">;
+  switch (role) {
+    case "web": return createAppRuntime({ ...deps, role });
+    case "worker": return createAppRuntime({ ...deps, role });
+    case "all": return createAppRuntime({ ...deps, role });
+  }
 }
 
 function buildWebRuntime(): AppRuntime {

@@ -49,6 +49,7 @@ function makeCommands(calls: string[]): CronCommandsForJobs {
   return {
     checkForUpdates: async () => { calls.push("updates"); },
     checkForDiscounts: async () => { calls.push("discounts"); },
+    checkForDlcs: async () => { calls.push("dlc"); },
     checkForFutureReleases: async () => { calls.push("future-release"); },
     checkForYouTube: async () => { calls.push("youtube"); },
     refreshPlayerCountSnapshots: async () => { calls.push("playercount"); },
@@ -60,17 +61,15 @@ test("buildCronCycleJobs: shedDiscounts omite jobul de reduceri, restul raman", 
   const calls: string[] = [];
   const jobs = buildCronCycleJobs(makeCommands(calls), {}, [], true, () => false);
   await Promise.all(jobs.map(j => j.run));
-  assert.deepEqual(calls.sort(), ["future-release", "playercount", "reviews", "updates", "youtube"]);
+  assert.deepEqual(calls.sort(), ["dlc", "future-release", "playercount", "reviews", "updates", "youtube"]);
   assert.ok(!jobs.some(j => j.label === "checkForDiscounts"));
 });
 
-test("buildCronCycleJobs: fara shed include reducerile; omite player-count daca lipseste", async () => {
+test("buildCronCycleJobs: fara shed ruleaza fiecare job, o singura data", async () => {
   const calls: string[] = [];
-  const commands = makeCommands(calls);
-  delete commands.refreshPlayerCountSnapshots;
-  const jobs = buildCronCycleJobs(commands, {}, [], false, () => false);
+  const jobs = buildCronCycleJobs(makeCommands(calls), {}, [], false, () => false);
   await Promise.all(jobs.map(j => j.run));
-  assert.deepEqual(calls.sort(), ["discounts", "future-release", "reviews", "updates", "youtube"]);
+  assert.deepEqual(calls.sort(), ["discounts", "dlc", "future-release", "playercount", "reviews", "updates", "youtube"]);
 });
 
 test("runCronJobs: intoarce doar joburile care au aruncat, cu labelul lor", async () => {

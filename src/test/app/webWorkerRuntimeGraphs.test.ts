@@ -140,6 +140,10 @@ function makeGraphHarness(role?: BotRole) {
     commands: {
       checkForUpdates: async () => undefined,
       checkForDiscounts: async () => undefined,
+      checkForDlcs: async () => undefined,
+      checkForFutureReleases: async () => undefined,
+      refreshPlayerCountSnapshots: async () => undefined,
+      refreshReviewTrendSnapshots: async () => undefined,
       checkForYouTube: async () => undefined,
       cleanCache: () => undefined,
       drainOutbox: async () => ({}),
