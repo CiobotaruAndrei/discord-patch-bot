@@ -1,6 +1,4 @@
-import { MODERATION_FIELDS } from "../../shared/guildModerationFields.js";
-import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
-import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
+import { guildSliceDefinitions } from "./guildSliceDefinitions.js";
 
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildSliceSource } from "./guildSettings.js";
@@ -16,11 +14,7 @@ interface GuildSliceSourcesContext {
 }
 
 function buildGuildSliceSourcesFrom(context: GuildSliceSourcesContext) {
-  const guildSlices: readonly GuildSliceSource[] = [
-    { domain: "moderation", fields: MODERATION_FIELDS, model: context.GuildModerationModel },
-    { domain: "security", fields: SECURITY_FIELDS, model: context.GuildSecurityModel },
-    { domain: "youtube", fields: YOUTUBE_FIELDS, model: context.GuildYoutubeStateModel }
-  ];
+  const guildSlices: readonly GuildSliceSource[] = guildSliceDefinitions(context);
 
   return {
     guildSlices,

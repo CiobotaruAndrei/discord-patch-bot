@@ -1,4 +1,4 @@
-import { planGuildWrite, conditionRoots } from "../../shared/guildSliceWritePlan.js";
+import { conditionOwner, planGuildWrite, conditionRoots } from "../../shared/guildSliceWritePlan.js";
 import { runPlannedFindAndUpdates, runPlannedUpdates } from "../../shared/guildDomainSliceStore.js";
 
 import type { GuildSliceModel, SliceDoc } from "../../shared/guildDomainSliceStore.js";
@@ -31,6 +31,16 @@ export function routeGuildSliceWrites<T extends GuildSliceModel>(guildModel: T, 
       const conditions = conditionRoots(filter ?? {});
       const owner = slices.find(slice => conditions.length > 0 && conditions.every(root => slice.fields.includes(root)));
       return (owner?.model ?? guildModel).findOne(filter);
+    },
+    async countDocuments(filter = {}) {
+      const model = conditionOwner(slices, filter)?.model ?? guildModel;
+      if (!model.countDocuments) throw new Error("Modelul care detine conditia nu poate numara documente");
+      return model.countDocuments(filter);
+    },
+    async exists(filter = {}) {
+      const model = conditionOwner(slices, filter)?.model ?? guildModel;
+      if (!model.exists) throw new Error("Modelul care detine conditia nu poate verifica existenta");
+      return model.exists(filter);
     }
   };
 

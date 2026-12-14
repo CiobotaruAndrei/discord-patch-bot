@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import {
   buildGuildConfigExport,
   exportFileName,
+  mergeGuildSliceCopies,
   resolveGuildExportMode
 } from "../../scripts/export-guild-configs.js";
-import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
+import type { GuildExportDocument } from "../../scripts/export-guild-configs.js";
 
-const guild: GuildSettings = {
+const guild: GuildExportDocument = {
   _id: "guild-1",
   subscribed: true,
   notificationChannelId: "updates-channel",
@@ -30,6 +31,24 @@ test("exportul implicit pastreaza doar configuratia restaurabila", () => {
   assert.equal(Object.hasOwn(result.guilds[0], "pendingUpdates"), false);
   assert.equal(Object.hasOwn(result.guilds[0], "updatesInitializing"), false);
   assert.equal(Object.hasOwn(result.guilds[0], "adminCommandAccess"), false);
+});
+
+test("exportul citeste si colectiile dedicate, inclusiv serverele care exista doar acolo", () => {
+  const merged = mergeGuildSliceCopies([guild], [
+    { fields: ["youtubeNotificationsEnabled"], documents: [
+      { _id: "guild-1", youtubeNotificationsEnabled: true, schemaVersion: 1 },
+      { _id: "guild-2", youtubeNotificationsEnabled: false }
+    ] },
+    { fields: ["purgeAmount"], documents: [{ _id: "guild-1", purgeAmount: 5 }] }
+  ]);
+  const config = buildGuildConfigExport(merged, new Date("2026-07-13T08:00:00.000Z"));
+
+  assert.equal(config.guildCount, 2);
+  assert.equal(config.guilds[0].youtubeNotificationsEnabled, true);
+  assert.equal(config.guilds[0].subscribed, true);
+  assert.equal(Object.hasOwn(merged[0], "schemaVersion"), false, "campurile interne ale colectiei nu ajung in export");
+  assert.equal(merged[0].purgeAmount, 5);
+  assert.deepEqual(merged[1], { _id: "guild-2", youtubeNotificationsEnabled: false });
 });
 
 test("exportul raw pastreaza documentele complete numai la cerere explicita", () => {
