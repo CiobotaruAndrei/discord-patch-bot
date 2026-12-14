@@ -74,7 +74,7 @@ type CommandMongoKey =
   | "NewAccountAlertDeliveryModel"
   | "ChannelLockRecoveryModel"
   | "PlayerCountRecordModel" | "FeedbackReportModel" | "PermissionRequestModel" | "ProtectedResourceModel" | "RaidSnapshotModel" | "RaidIncidentModel" | "runRaidIntervention" | "captureRaidBaseline" | "AdRequestModel" | "AdAttemptModel" | "BugReportModel" | "UserComplaintModel"
-  | "GuildSeenDiscountModel" | "GuildSeenUpdateModel" | "GuildSeenYoutubeModel" | "GuildSeenDlcModel" | "GuildYoutubeStateModel" | "GuildModerationModel" | "PlayerCountWatchModel"
+  | "GuildSeenDiscountModel" | "GuildSeenUpdateModel" | "GuildSeenYoutubeModel" | "GuildSeenDlcModel" | "GuildYoutubeStateModel" | "GuildFutureReleaseModel" | "GuildModerationModel" | "PlayerCountWatchModel"
   | "NotificationOutboxModel" | "NotificationOutboxSentModel" | "NotificationHistoryModel"
   | "NotificationDeadLetterReplayModel" | "OperationJournalModel" | "transactionRunner" | "runConcurrent";
 
@@ -209,6 +209,7 @@ export function selectCommandMongoDependencies(source: MongoContextExports): Com
     GuildSeenYoutubeModel: source.GuildSeenYoutubeModel,
     GuildSeenDlcModel: source.GuildSeenDlcModel,
     GuildYoutubeStateModel: source.GuildYoutubeStateModel,
+    GuildFutureReleaseModel: source.GuildFutureReleaseModel,
     GuildModerationModel: source.GuildModerationModel,
     NotificationOutboxModel: source.NotificationOutboxModel,
     NotificationOutboxSentModel: source.NotificationOutboxSentModel,

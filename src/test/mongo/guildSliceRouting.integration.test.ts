@@ -55,7 +55,8 @@ const settings = attachGuildSettings.buildFrom({
     logger: () => undefined,
     GuildModerationModel: models.GuildModerationModel,
     GuildSecurityModel: models.GuildSecurityModel,
-    GuildYoutubeStateModel: models.GuildYoutubeStateModel
+    GuildYoutubeStateModel: models.GuildYoutubeStateModel,
+    GuildFutureReleaseModel: models.GuildFutureReleaseModel
   })
 });
 

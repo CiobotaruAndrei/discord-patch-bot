@@ -6,8 +6,9 @@ import type { FutureReleaseGameEntry } from "../../features/admin-records/adminR
 
 const NOW = new Date("2026-07-18T00:00:00.000Z");
 
-function harness(entry: FutureReleaseGameEntry, initializing = false) {
+function harness(entry: FutureReleaseGameEntry, initializing = false, stillDeliverable: () => boolean = () => true) {
   const sends: Array<{ payload: Record<string, unknown>; meta?: Record<string, unknown> }> = [];
+  const checks: Array<Record<string, unknown>> = [];
   const writes: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> | Array<Record<string, unknown>> }> = [];
   const guild = {
     _id: "guild-1",
@@ -18,7 +19,10 @@ function harness(entry: FutureReleaseGameEntry, initializing = false) {
     currency: "EUR"
   };
   const GuildModel = {
-    find: () => ({ lean: async () => [guild] }),
+    exists: async (filter: Record<string, unknown>) => {
+      checks.push(filter);
+      return stillDeliverable() ? { _id: "guild-1" } : null;
+    },
     updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown> | Array<Record<string, unknown>>) => {
       writes.push({ filter, update });
       return { matchedCount: 1, modifiedCount: 1 };
@@ -26,6 +30,7 @@ function harness(entry: FutureReleaseGameEntry, initializing = false) {
   };
   const service = createFutureReleaseNotificationService({
     GuildModel,
+    listSubscribedGuilds: async () => [guild],
     logger: () => undefined,
     resolveOutboundChannel: async () => ({
       abort: false,
@@ -46,7 +51,7 @@ function harness(entry: FutureReleaseGameEntry, initializing = false) {
     DEFAULT_CURRENCY: "EUR",
     now: () => NOW
   });
-  return { service, sends, writes, guild };
+  return { service, sends, writes, checks, guild };
 }
 
 test("future-release initializeaza baseline-ul fara notificari si inchide activarea curenta", async () => {
@@ -90,18 +95,19 @@ test("future-release nu finalizeaza initializarea cand sursa live nu raspunde", 
   }, true);
   const failing = createFutureReleaseNotificationService({
     GuildModel: {
-      find: () => ({ lean: async () => [{
-        _id: "guild-1",
-        futureReleaseChannelId: "channel-1",
-        futureReleaseActivationId: "activation-1",
-        futureReleaseInitializing: true,
-        futureReleaseGames: [{ gameName: "silksong", addedBy: "admin", addedAt: NOW, sourceAppId: "10", baselineDone: false }]
-      }] }),
+      exists: async () => ({ _id: "guild-1" }),
       updateOne: async () => {
         writes.push({ filter: {}, update: {} });
         return { matchedCount: 1, modifiedCount: 1 };
       }
     },
+    listSubscribedGuilds: async () => [{
+      _id: "guild-1",
+      futureReleaseChannelId: "channel-1",
+      futureReleaseActivationId: "activation-1",
+      futureReleaseInitializing: true,
+      futureReleaseGames: [{ gameName: "silksong", addedBy: "admin", addedAt: NOW, sourceAppId: "10", baselineDone: false }]
+    }],
     logger: () => undefined,
     resolveOutboundChannel: async () => ({ abort: false, channel: { id: "channel-1", send: async () => undefined } }),
     searchSteamGameByName: async () => [],
@@ -112,4 +118,30 @@ test("future-release nu finalizeaza initializarea cand sursa live nu raspunde", 
   });
   await failing.checkForFutureReleases({ user: { id: "bot" }, channels: { fetch: async () => null } });
   assert.equal(writes.length, 0);
+});
+
+const READY_ENTRY: FutureReleaseGameEntry = {
+  gameName: "silksong", addedBy: "admin", addedAt: NOW, baselineDone: true,
+  notifiedThresholdDays: [], preorderSeen: false, observedPreorderPrice: null
+};
+
+test("abonarea e verificata din nou inainte de fiecare mesaj", async () => {
+  const { service, sends, checks } = harness(READY_ENTRY);
+  await service.checkForFutureReleases({ user: { id: "bot" }, channels: { fetch: async () => null } });
+  assert.equal(sends.length, 2);
+  assert.equal(checks.length, 2);
+  assert.deepEqual(checks[0], {
+    _id: "guild-1",
+    futureReleaseSubscribed: true,
+    futureReleaseActivationId: "activation-1",
+    futureReleaseChannelId: "channel-1",
+    "futureReleaseGames.gameName": "silksong"
+  });
+});
+
+test("oprirea data in timpul ciclului opreste livrarea, iar starea nu avanseaza", async () => {
+  const { service, sends, writes } = harness(READY_ENTRY, false, () => false);
+  await service.checkForFutureReleases({ user: { id: "bot" }, channels: { fetch: async () => null } });
+  assert.equal(sends.length, 0);
+  assert.equal(writes.length, 0, "pragul nelivrat nu e marcat ca trimis");
 });
