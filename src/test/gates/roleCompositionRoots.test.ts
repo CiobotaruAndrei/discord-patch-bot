@@ -54,7 +54,7 @@ test("runtime-ul de moderare are un singur proprietar, deci o singura instanta p
     ["composeModerationLifecycle"],
     "doua apeluri ale fabricii dau doua instante independente: sanctiunea curatata de una nu se vede in cealalta"
   );
-  for (const root of ["createWebRuntime", "createWorkerRuntime", "createAppRuntime"]) {
+  for (const root of ["createWebRuntime", "createWorkerRuntime", "createCombinedRuntime"]) {
     const built = callsWithin(appRuntime, root).filter(call => call.callee === "composeModerationLifecycle");
     assert.equal(built.length, 1, `${root} construieste runtime-ul de moderare exact o data`);
   }

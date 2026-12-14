@@ -1,6 +1,6 @@
-import type { AppRuntimeDeps, RuntimeServices, Schedulers } from "../appRuntimeContracts.js";
+import type { RuntimeServices, SchedulerCapabilities, Schedulers, SharedRuntimeDeps } from "../appRuntimeContracts.js";
 
-function createSchedulers(deps: AppRuntimeDeps, services: RuntimeServices): Schedulers {
+function createSchedulers(deps: SharedRuntimeDeps & SchedulerCapabilities, services: RuntimeServices): Schedulers {
   const { mongoose, performance, crypto, createCronController, createOutboxWorker, createHousekeeping, scrapers, errorMessage, errorDetail, commands, mongo } = deps;
   const { logger, env, parseEnvNumber, acquireDbLock, renewDbLock, releaseDbLock, adminAlert, requestContext, getOutboxPaused, cleanGuildCache } = mongo;
   const { client, recorders, lifecycle, config, games, rateLimiter } = services;

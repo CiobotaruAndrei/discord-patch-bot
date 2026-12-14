@@ -6,6 +6,13 @@ import { createCronController, computeCronDelay } from "../../app/scheduler/cron
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import { fakeTimer } from "../fakeTimer.js";
 
+const IDLE_JOBS = {
+  checkForDlcs: async () => undefined,
+  checkForFutureReleases: async () => undefined,
+  refreshPlayerCountSnapshots: async () => undefined,
+  refreshReviewTrendSnapshots: async () => undefined
+};
+
 test("computeCronDelay: fara jitter intoarce exact intervalul", () => {
   assert.equal(computeCronDelay(600_000, 0, () => 0.5), 600_000);
 });
@@ -42,6 +49,7 @@ test("cron cycle budget: un ciclu peste buget face urmatorul ciclu sa sara peste
       renewDbLock: async () => true,
       releaseDbLock: async () => undefined,
       commands: {
+        ...IDLE_JOBS,
         setGlobalCacheTtl() {},
         checkForUpdates: async () => { updatesCalls++; clock += 200; },
         checkForDiscounts: async () => { discountsCalls++; },
@@ -98,6 +106,7 @@ test("cron stop clears the scheduled timer handle", () => {
       renewDbLock: async () => true,
       releaseDbLock: async () => undefined,
       commands: {
+        ...IDLE_JOBS,
         setGlobalCacheTtl() {},
         checkForUpdates: async () => undefined,
         checkForDiscounts: async () => undefined,
@@ -155,6 +164,7 @@ test("cron cycle waits for both jobs when one rejects (Promise.allSettled)", asy
       renewDbLock: async () => true,
       releaseDbLock: async () => { lockReleasedAt = Date.now(); return undefined; },
       commands: {
+        ...IDLE_JOBS,
         setGlobalCacheTtl() {},
         checkForUpdates: async () => { throw new Error("boom-updates"); },
         checkForDiscounts: async () => {
@@ -224,6 +234,7 @@ test("cron heartbeat tolerates one transient renew throw but aborts on the secon
       },
       releaseDbLock: async () => undefined,
       commands: {
+        ...IDLE_JOBS,
         setGlobalCacheTtl() {},
 
         checkForUpdates: async () => {
@@ -291,6 +302,7 @@ test("cron heartbeat aborts immediately when renew returns false (lock genuinely
       },
       releaseDbLock: async () => undefined,
       commands: {
+        ...IDLE_JOBS,
         setGlobalCacheTtl() {},
         checkForUpdates: async () => {
           for (let i = 0; i < 50 && renewCallCount < 1; i++) {
@@ -355,6 +367,7 @@ test("heartbeat tick care se reia in fereastra de release NU mai renew-uie lock-
         return undefined;
       },
       commands: {
+        ...IDLE_JOBS,
         setGlobalCacheTtl() {},
         checkForUpdates: async () => undefined,
         checkForDiscounts: async () => undefined,
@@ -397,6 +410,7 @@ test("cron stop() anuleaza si asteapta ciclul in curs, inclusiv eliberarea lock-
     renewDbLock: async () => true,
     releaseDbLock: async () => { released++; },
     commands: {
+      ...IDLE_JOBS,
       setGlobalCacheTtl() {},
       checkForUpdates: () => new Promise<void>(resolve => { finishUpdates = resolve; }),
       checkForDiscounts: async () => undefined,

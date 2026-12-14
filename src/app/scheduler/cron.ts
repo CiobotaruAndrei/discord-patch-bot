@@ -55,11 +55,11 @@ interface CronCommands {
   setGlobalCacheTtl(ms: number): void;
   checkForUpdates(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
   checkForDiscounts(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  checkForDlcs?(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
-  checkForFutureReleases?(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
+  checkForDlcs(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
+  checkForFutureReleases(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
   checkForYouTube(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  refreshPlayerCountSnapshots?(games: readonly GameConfig[], shouldAbort: () => boolean, client?: DiscordClientLike): Promise<unknown>;
-  refreshReviewTrendSnapshots?(games: readonly GameConfig[], shouldAbort: () => boolean): Promise<unknown>;
+  refreshPlayerCountSnapshots(games: readonly GameConfig[], shouldAbort: () => boolean, client?: DiscordClientLike): Promise<unknown>;
+  refreshReviewTrendSnapshots(games: readonly GameConfig[], shouldAbort: () => boolean): Promise<unknown>;
 }
 
 interface CreateCronControllerDeps {

@@ -1,6 +1,7 @@
 import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import { stubRuntimePorts } from "./runtimePortStubs.js";
 import { createGameCatalog } from "../../config/gameCatalog.js";
+import { inertRuntimeModels } from "./inertRuntimeModels.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { GatewayIntentBits } from "discord.js";
@@ -37,6 +38,7 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
   }
 
   const deps: AppRuntimeDeps = {
+    role: "all",
     ports: stubRuntimePorts(),
     mongoose: {
       connect: async () => { order.push("connect"); },
@@ -80,6 +82,7 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
       close: async () => { order.push("redis.close"); }
     },
     mongo: {
+      ...inertRuntimeModels(),
       guildSettingsBus: createGuildSettingsEventBus(),
       logger: () => undefined,
       env: { MONGO_URI: "mongodb://x", MONGO_MAX_POOL_SIZE: 5, PORT: "3000", DISCORD_TOKEN: "t" } as RuntimeEnv & { MONGO_URI: string; DISCORD_TOKEN: string },
@@ -91,7 +94,6 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
       waitForMongoReady: async () => { order.push("ready"); return true; },
       cleanGuildCache: () => undefined,
       getGuildCacheSize: () => 0,
-      getGuildSettings: async () => null,
       adminAlert: async () => undefined,
       setAdminAlertDiscordClient: () => undefined,
       getOutboxPaused: async () => { getOutboxPausedCalls++; return pausedValue; },
@@ -103,6 +105,10 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
     commands: {
       checkForUpdates: async () => undefined,
       checkForDiscounts: async () => undefined,
+      checkForDlcs: async () => undefined,
+      checkForFutureReleases: async () => undefined,
+      refreshPlayerCountSnapshots: async () => undefined,
+      refreshReviewTrendSnapshots: async () => undefined,
       checkForYouTube: async () => undefined,
       cleanCache: () => undefined,
       drainOutbox: async () => ({}),
@@ -117,7 +123,8 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
     scrapers: {
       attachMetrics: () => undefined,
       cleanEnrichedCache: () => undefined,
-      getEnrichedCacheSize: () => 0
+      getEnrichedCacheSize: () => 0,
+      httpReq: async () => ({ data: null })
     }
   };
   return {
