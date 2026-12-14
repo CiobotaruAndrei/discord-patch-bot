@@ -12,9 +12,9 @@ import { applyGuildConfigUpdate } from "../../features/guild-config/guildConfigR
 import { recordBotObservationEvent, startBotObservation } from "../../features/command-security/botObservationRepository.js";
 import { createModerationStore } from "../../features/moderation/moderationStore.js";
 import { addYouTubeChannelSubscription } from "../../features/youtube/youtubeGuildConfigRepository.js";
-import {
-  addWarning, cleanupExpiredModeration, getModerationState, removeModeration, removeWarningById, saveTimeout, setWarnBanLimit, setWarningChannel
-} from "../../features/moderation/moderationRepository.js";
+import { getModerationState } from "../../features/moderation/moderationStateReader.js";
+import { cleanupExpiredModeration, removeModeration, saveTimeout } from "../../features/moderation/sanctionRepository.js";
+import { addWarning, removeWarningById, setWarnBanLimit, setWarningChannel } from "../../features/moderation/warningRepository.js";
 import { MODERATION_FIELDS } from "../../shared/guildModerationFields.js";
 import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
 import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";

@@ -1,6 +1,6 @@
 "use strict";
 
-import type { ModerationRecord, WarningRecord } from "./moderationRepository.js";
+import type { ModerationRecord, WarningRecord } from "./moderationRecords.js";
 
 export function mention(userId: string, name?: string): string {
   return name ? `${name} (<@${userId}>)` : `<@${userId}>`;

@@ -31,7 +31,7 @@ import type { ProtectedResourceModelLike } from "../features/command-security/pr
 import type { RaidIncidentModelLike } from "../features/command-security/antiRaidIncidentRepository.js";
 import type { AdRequestModelLike, AdAttemptModelLike } from "../features/command-security/adProtectionRepository.js";
 import type { RaidInterventionSeam } from "../features/command-security/antiRaidInterventionSeam.js";
-import type { ModerationGuildModel } from "../features/moderation/moderationRepository.js";
+import type { ModerationGuildModel } from "../features/moderation/moderationModel.js";
 import type { GuildConfigWriteModelLike } from "../features/guild-config/guildConfigRepository.js";
 import type { NewAccountAlertDeliveryModelLike } from "../features/command-security/newAccountAlertDedup.js";
 import type { ChannelLockRecoveryModelLike } from "../features/command-security/channelLockRecoveryRepository.js";

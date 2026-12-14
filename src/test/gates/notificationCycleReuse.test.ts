@@ -15,6 +15,7 @@ const services = new Map<string, ModuleQuery>(
 );
 
 const core = loadModule("features", "notifications", "notificationCycle.ts");
+const claimStep = loadModule("features", "notifications", "notificationClaimBatch.ts");
 
 function serviceOf(file: string): ModuleQuery {
   const query = services.get(file);
@@ -127,7 +128,8 @@ test("identitatea unui item are o singura definitie per serviciu", () => {
 
 test("nucleul acopera claim, trimitere, eliberare si persistare", () => {
   const exported = functionNames(core);
-  assert.ok(exported.includes("claimIntoBatch"), "nucleul pastreaza pasul de revendicare");
+  assert.ok(functionNames(claimStep).includes("claimIntoBatch"), "revendicarea are modulul ei");
+  assert.ok(!exported.includes("claimIntoBatch"), "ciclul compune pasii, nu ii implementeaza");
   assert.ok(exported.includes("runGuildNotificationCycle"), "si compune ciclul complet peste el");
 
   const inside = callsWithin(core, "runGuildNotificationCycle").map(call => call.callee);
@@ -135,7 +137,7 @@ test("nucleul acopera claim, trimitere, eliberare si persistare", () => {
     assert.ok(inside.includes(step), `ciclul complet include pasul ${step}`);
   }
 
-  const claimLoop = callsWithin(core, "claimIntoBatch").map(call => call.callee);
+  const claimLoop = callsWithin(claimStep, "claimIntoBatch").map(call => call.callee);
   assert.ok(claimLoop.includes("options.rollback"), "revendicarea esuata dupa succes se da inapoi");
   assert.ok(claimLoop.includes("options.onPermanentError"), "eroarea permanenta opreste bucla");
 });

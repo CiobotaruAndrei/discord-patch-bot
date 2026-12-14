@@ -15,8 +15,10 @@ import { randomUUID } from "node:crypto";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { handledCommandError } from "../command-security/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
-import moderationRepository from "../moderation/moderationRepository.js";
-import type { ModerationGuildModel } from "../moderation/moderationRepository.js";
+import type { ModerationGuildModel } from "../moderation/moderationModel.js";
+import { getModerationState } from "../moderation/moderationStateReader.js";
+import { findModerationRecordsForUser, removeModeration, saveMute, saveTimeout } from "../moderation/sanctionRepository.js";
+import { addWarning, removeWarning, removeWarningById, setWarnBanLimit, setWarningChannel } from "../moderation/warningRepository.js";
 import { createModerationStore } from "../moderation/moderationStore.js";
 
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
@@ -51,7 +53,7 @@ type Interaction = ChatInputInteraction<
   member?: ModerationMember | null;
 };
 type Deps = {
-  GuildModel: Parameters<typeof moderationRepository.getModerationState>[0];
+  GuildModel: ModerationGuildModel;
   GuildModerationModel?: ModerationGuildModel;
   OperationJournalModel?: OperationJournalModelLike;
   MessageFlags: { Ephemeral: number };
@@ -82,9 +84,9 @@ function createModerationInteractionHandler(deps: Deps) {
     : deps.GuildModel;
 
   async function handleLists(interaction: Interaction, command: string, guildId: string): Promise<unknown> {
-    const state = await moderationRepository.getModerationState(GuildModel, guildId);
+    const state = await getModerationState(GuildModel, guildId);
     const records = command === "timeout-list" ? state.moderationTimeouts : command === "mute-list" ? state.moderationMutes : undefined;
-    const rows = records ? records.map(record => formatModerationRecord(record)) : summarizeWarnings(state.moderationWarnings ?? []);
+    const rows = records ? records.map(record => formatModerationRecord(record)) : summarizeWarnings(state.moderationWarnings);
     return sendTextPages(interaction, rows, "Lista este goala.", true);
   }
 
@@ -100,7 +102,7 @@ function createModerationInteractionHandler(deps: Deps) {
         const missing = missingWarningChannelPermissions(selected, guild.members.me);
         if (missing.length > 0) return { status: "missing-permissions", missing };
         if (!selected.id) return { status: "without-id" };
-        await moderationRepository.setWarningChannel(GuildModel, guild.id, selected.id);
+        await setWarningChannel(GuildModel, guild.id, selected.id);
         channel = selected;
       }
       const send = typeof channel.send === "function" ? channel.send.bind(channel) : null;
@@ -132,22 +134,22 @@ function createModerationInteractionHandler(deps: Deps) {
       botHasPermission: permission => botHasPermission(guild, permission),
       resolveTarget: user ? resolveTargetPort(guild, actor, user.id) : async () => null,
       unbanUser: unbanPort(guild, userId),
-      setWarnBanLimit: limit => moderationRepository.setWarnBanLimit(GuildModel, guild.id, limit),
+      setWarnBanLimit: limit => setWarnBanLimit(GuildModel, guild.id, limit),
       saveSanction: (command, sanction) => command === "timeout"
-        ? moderationRepository.saveTimeout(GuildModel, guild.id, sanction)
-        : moderationRepository.saveMute(GuildModel, guild.id, sanction),
-      findSanctionsForUser: () => moderationRepository.findModerationRecordsForUser(GuildModel, guild.id, userId),
-      removeSanction: field => moderationRepository.removeModeration(GuildModel, guild.id, field, userId),
-      removeWarning: () => moderationRepository.removeWarning(GuildModel, guild.id, userId),
+        ? saveTimeout(GuildModel, guild.id, sanction)
+        : saveMute(GuildModel, guild.id, sanction),
+      findSanctionsForUser: () => findModerationRecordsForUser(GuildModel, guild.id, userId),
+      removeSanction: field => removeModeration(GuildModel, guild.id, field, userId),
+      removeWarning: () => removeWarning(GuildModel, guild.id, userId),
       resolveWarningChannel: warningChannelPort(interaction, guild, user),
-      addWarning: warningId => moderationRepository.addWarning(GuildModel, guild.id, {
+      addWarning: warningId => addWarning(GuildModel, guild.id, {
         warningId,
         userId,
         username: user?.username || userId,
         moderatorId,
         warnedAt: new Date()
       }),
-      dropWarning: warningId => moderationRepository.removeWarningById(GuildModel, guild.id, warningId).then(() => true),
+      dropWarning: warningId => removeWarningById(GuildModel, guild.id, warningId).then(() => true),
       newWarningId: () => randomUUID(),
       reportOrphanedWarning: error =>
         deps.logger?.("ERROR", "MODERATION", "Livrarea warn-ului a esuat, iar compensarea nu a putut sterge inregistrarea salvata", errorDetail(error)),
