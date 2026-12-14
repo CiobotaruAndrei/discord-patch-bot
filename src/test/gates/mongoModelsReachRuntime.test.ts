@@ -46,23 +46,27 @@ test("fiecare model ajunge intr-un compunator care il trimite mai departe la run
 });
 
 const runtimeContract = loadModule("app", "appRuntimeContracts.ts");
-const bootstrap = loadModule("app", "bootstrap.ts");
 
-function modelsRequiredByRuntime(): string[] {
-  return topLevelMembersOf(runtimeContract, "MongoContextLike")
-    .map(member => member.name)
-    .filter(name => name.endsWith("Model"));
-}
+const ROLE_CONTEXTS = [
+  "MongoContextLike", "ModerationMongoModels", "GatewayMongoContext", "SchedulerMongoContext",
+  "SchedulerCommandRuntime", "SchedulerCapabilities", "GatewayCapabilities"
+] as const;
 
-test("fiecare model cerut de runtime e chiar pasat de bootstrap in deps.mongo", () => {
-  const handedOver = new Set(identifierNames(bootstrap));
-  const missing = modelsRequiredByRuntime().filter(name => !handedOver.has(name));
+test("nicio dependinta a unui rol nu e optionala: ce lipseste din bootstrap pica la compilare", () => {
+  const members = ROLE_CONTEXTS.map(name => topLevelMembersOf(runtimeContract, name).map(member => ({ ...member, owner: name })));
+  assert.ok(members.every(list => list.length > 0), "toate contractele pe rol exista");
+  const optional = members.flat().filter(member => member.optional).map(member => `${member.owner}.${member.name}`);
 
   assert.deepEqual(
-    missing,
+    optional,
     [],
-    "un model declarat in MongoContextLike dar nepasat de bootstrap ramane `undefined` la runtime: compunatorul "
+    "o dependinta declarata in MongoContextLike dar nepasata de bootstrap ramane `undefined` la runtime: compunatorul "
       + "sare peste protectia care depinde de el, fara nicio eroare. Asa au ajuns inactive in productie toate "
       + "protectiile de securitate, desi codul lor era complet si testat"
   );
+});
+
+test("cititorul de setari e obligatoriu: fara el nicio protectie nu afla ce a configurat serverul", () => {
+  const reader = topLevelMembersOf(runtimeContract, "GatewayMongoContext").find(member => member.name === "getGuildSettings");
+  assert.equal(reader?.optional, false);
 });

@@ -66,7 +66,7 @@ export interface ScraperRuntime {
   attachMetrics(metrics: BotMetrics): void;
   cleanEnrichedCache(): void;
   getEnrichedCacheSize(): number;
-  httpReq?(method: string, url: string, options?: HttpRequestOptions): Promise<{ data: unknown; headers?: Record<string, unknown> }>;
+  httpReq(method: string, url: string, options?: HttpRequestOptions): Promise<{ data: unknown; headers?: Record<string, unknown> }>;
 }
 
 export interface HttpServerLike {

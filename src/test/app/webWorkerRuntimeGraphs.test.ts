@@ -1,11 +1,12 @@
 import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import { stubRuntimePorts } from "./runtimePortStubs.js";
 import { createGameCatalog } from "../../config/gameCatalog.js";
+import { inertModel, inertRuntimeModels } from "./inertRuntimeModels.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { GatewayIntentBits } from "discord.js";
 import { createAppRuntime, createWebRuntime, createWorkerRuntime } from "../../app/appRuntime.js";
-import type { AppRuntimeDeps } from "../../app/appRuntime.js";
+import type { AppRuntimeDeps, CombinedRuntimeDeps } from "../../app/appRuntime.js";
 import { createShutdownController } from "../../app/lifecycle/shutdown.js";
 import type { BotRole } from "../../types.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
@@ -16,7 +17,7 @@ process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
 process.env.DISCORD_CLIENT_ID ||= "test_discord_client_id";
 
-function makeGraphHarness(role?: BotRole) {
+function makeGraphHarness<R extends BotRole>(role: R) {
   const factoryCalls = { cron: 0, outbox: 0, housekeeping: 0, httpServer: 0 };
   const modelCalls = { newAccountReconcile: 0 };
   let eventsOpts: RegisterDiscordEventsDeps | undefined;
@@ -32,32 +33,7 @@ function makeGraphHarness(role?: BotRole) {
     on = () => undefined;
   }
 
-  type EmptyQuery = {
-    sort(spec: Record<string, number>): EmptyQuery;
-    skip(count: number): EmptyQuery;
-    limit(count: number): EmptyQuery;
-    lean(): Promise<never[]>;
-  };
-  const emptyQuery: EmptyQuery = {
-    sort: () => emptyQuery,
-    skip: () => emptyQuery,
-    limit: () => emptyQuery,
-    lean: async () => []
-  };
-  const fakeModel = {
-    find: () => emptyQuery,
-    findOne: () => ({ lean: async () => null }),
-    findOneAndUpdate: async () => null,
-    updateOne: async () => ({ matchedCount: 0, modifiedCount: 0, upsertedCount: 0 }),
-    updateMany: async () => ({ matchedCount: 0, modifiedCount: 0 }),
-    deleteOne: async () => ({ deletedCount: 0 }),
-    deleteMany: async () => ({ deletedCount: 0 }),
-    countDocuments: async () => 0,
-    create: async () => ({}),
-    exists: async () => null
-  };
-
-  const deps: AppRuntimeDeps = {
+  const deps = {
     ports: stubRuntimePorts(),
     mongoose: {
       connect: async () => undefined,
@@ -111,14 +87,11 @@ function makeGraphHarness(role?: BotRole) {
     },
     mongo: {
       guildSettingsBus: createGuildSettingsEventBus(),
-      GuildModel: fakeModel,
-      GuildAuditLogModel: fakeModel,
-      ChannelLockRecoveryModel: fakeModel,
+      ...inertRuntimeModels(),
       NewAccountAlertDeliveryModel: {
-        ...fakeModel,
+        ...inertModel,
         updateMany: async () => { modelCalls.newAccountReconcile++; return { matchedCount: 0, modifiedCount: 0 }; }
       },
-      getGuildSettings: async () => null,
       logger: () => undefined,
       env: { MONGO_URI: "mongodb://x", MONGO_MAX_POOL_SIZE: 5, PORT: "3000", DISCORD_TOKEN: "t" } as RuntimeEnv & { MONGO_URI: string; DISCORD_TOKEN: string },
       parseEnvNumber: (_n: string, d: number) => d,
@@ -158,19 +131,19 @@ function makeGraphHarness(role?: BotRole) {
     scrapers: {
       attachMetrics: () => undefined,
       cleanEnrichedCache: () => undefined,
-      getEnrichedCacheSize: () => 0
-    },
-    ...(role === undefined ? {} : { role })
-  };
+      getEnrichedCacheSize: () => 0,
+      httpReq: async () => ({ data: null })
+    }
+  } satisfies Omit<CombinedRuntimeDeps, "role">;
   return {
-    deps, factoryCalls, modelCalls,
+    deps: { ...deps, role }, factoryCalls, modelCalls,
     getEventsOpts: () => eventsOpts!,
     getShutdownOpts: () => shutdownOpts!
   };
 }
 
 test("createWebRuntime: graful web NU construieste cron/outbox/housekeeping (review nou, Mare #4)", () => {
-  const h = makeGraphHarness();
+  const h = makeGraphHarness("web");
   const app = createWebRuntime(h.deps);
   assert.deepEqual(h.factoryCalls, { cron: 0, outbox: 0, housekeeping: 0, httpServer: 1 }, "web construieste doar partea comuna (http server), fara subgraful de schedulere");
   assert.equal(app.cronController, null, "runtime-ul web nu expune cronController");
@@ -187,7 +160,7 @@ test("createWebRuntime: graful web NU construieste cron/outbox/housekeeping (rev
 });
 
 test("createWorkerRuntime: graful worker construieste subgraful complet de schedulere (review nou, Mare #4)", () => {
-  const h = makeGraphHarness();
+  const h = makeGraphHarness("worker");
   const app = createWorkerRuntime(h.deps);
   assert.deepEqual(h.factoryCalls, { cron: 1, outbox: 1, housekeeping: 1, httpServer: 1 }, "worker construieste cron + outbox + housekeeping + partea comuna");
   assert.notEqual(app.cronController, null, "runtime-ul worker expune cronController");
@@ -201,7 +174,7 @@ test("createWorkerRuntime: graful worker construieste subgraful complet de sched
   assert.equal(typeof shutdown.housekeeping?.stop, "function", "shutdown-ul worker opreste housekeeping-ul");
 });
 
-test("createAppRuntime dispatch pe rol: 'web' -> graf web, 'worker' -> graf worker, implicit/'all' -> graf complet", () => {
+test("createAppRuntime dispatch pe rol: 'web' -> graf web, 'worker' -> graf worker, 'all' -> graf complet", () => {
   const web = makeGraphHarness("web");
   createAppRuntime(web.deps);
   assert.deepEqual(web.factoryCalls, { cron: 0, outbox: 0, housekeeping: 0, httpServer: 1 });
@@ -210,11 +183,11 @@ test("createAppRuntime dispatch pe rol: 'web' -> graf web, 'worker' -> graf work
   createAppRuntime(worker.deps);
   assert.deepEqual(worker.factoryCalls, { cron: 1, outbox: 1, housekeeping: 1, httpServer: 1 });
 
-  const combined = makeGraphHarness();
+  const combined = makeGraphHarness("all");
   const combinedApp = createAppRuntime(combined.deps);
-  assert.deepEqual(combined.factoryCalls, { cron: 1, outbox: 1, housekeeping: 1, httpServer: 1 }, "fara rol => 'all' => graful complet, comportamentul de dinainte");
+  assert.deepEqual(combined.factoryCalls, { cron: 1, outbox: 1, housekeeping: 1, httpServer: 1 }, "rolul 'all' => graful complet");
   assert.notEqual(combinedApp.cronController, null);
-  assert.equal(combined.getEventsOpts().role, undefined, "rolul ramane cel din deps (nesetat => all implicit in events)");
+  assert.equal(combined.getEventsOpts().role, "all", "rolul ajunge la evenimente asa cum a fost cerut");
 });
 
 test("shutdown-ul real functioneaza fara subgraful de schedulere (graful web se inchide curat)", async () => {
@@ -237,14 +210,14 @@ test("shutdown-ul real functioneaza fara subgraful de schedulere (graful web se 
 });
 
 test("web construieste feature-urile de gateway; worker NU le construieste deloc", () => {
-  const web = makeGraphHarness();
+  const web = makeGraphHarness("web");
   createWebRuntime(web.deps);
   const webEvents = web.getEventsOpts();
   assert.notEqual(webEvents.securityRuntime, undefined, "web reacționeaza la guildMemberAdd/messageCreate, deci are runtime de securitate");
   assert.notEqual(webEvents.permissionDelegationRuntime, undefined, "web reacționeaza la roleUpdate, deci are runtime de delegare");
   assert.notEqual(webEvents.serverEventLogRuntime, undefined, "web reacționeaza la evenimentele de server, deci are jurnal de evenimente");
 
-  const worker = makeGraphHarness();
+  const worker = makeGraphHarness("worker");
   createWorkerRuntime(worker.deps);
   const workerEvents = worker.getEventsOpts();
   assert.equal(
@@ -257,11 +230,11 @@ test("web construieste feature-urile de gateway; worker NU le construieste deloc
 });
 
 test("worker-ul nu incarca YARA si nu raporteaza un motor pe care nu il foloseste", () => {
-  const web = makeGraphHarness();
+  const web = makeGraphHarness("web");
   const webApp = createWebRuntime(web.deps);
   assert.equal(typeof webApp.metrics.yaraEngineAvailable, "number", "web raporteaza starea reala a motorului YARA");
 
-  const worker = makeGraphHarness();
+  const worker = makeGraphHarness("worker");
   const workerApp = createWorkerRuntime(worker.deps);
   assert.equal(workerApp.metrics.yaraRulesLoaded, 0, "worker-ul nu citeste reguli YARA de pe disc");
   assert.equal(workerApp.metrics.yaraEngineAvailable, 0, "un worker fara scanare de continut nu are motor YARA activ");
@@ -269,12 +242,12 @@ test("worker-ul nu incarca YARA si nu raporteaza un motor pe care nu il folosest
 });
 
 test("reconcilierea alertelor de cont nou ruleaza doar unde alertele se trimit", async () => {
-  const web = makeGraphHarness();
+  const web = makeGraphHarness("web");
   createWebRuntime(web.deps);
   await Promise.resolve();
   assert.equal(web.modelCalls.newAccountReconcile, 1, "web reconciliaza trimiterile blocate la pornire");
 
-  const worker = makeGraphHarness();
+  const worker = makeGraphHarness("worker");
   createWorkerRuntime(worker.deps);
   await Promise.resolve();
   assert.equal(
@@ -285,13 +258,13 @@ test("reconcilierea alertelor de cont nou ruleaza doar unde alertele se trimit",
 });
 
 test("task-urile de fundal apartin rolului cu schedulere, nu celui cu interactiuni", () => {
-  const web = makeGraphHarness();
+  const web = makeGraphHarness("web");
   createWebRuntime(web.deps);
   const webShutdown = web.getShutdownOpts();
   assert.equal(webShutdown.stopModerationCleanup, undefined, "web nu porneste curatarea periodica a sanctiunilor, deci nu are ce opri");
   assert.equal(webShutdown.stopChannelLockRecovery, undefined, "web nu porneste recuperarea lacatelor de canal");
 
-  const worker = makeGraphHarness();
+  const worker = makeGraphHarness("worker");
   createWorkerRuntime(worker.deps);
   const workerShutdown = worker.getShutdownOpts();
   assert.equal(typeof workerShutdown.stopModerationCleanup, "function", "worker-ul opreste curatarea periodica pe care a pornit-o");
@@ -299,7 +272,7 @@ test("task-urile de fundal apartin rolului cu schedulere, nu celui cu interactiu
 });
 
 test("rolul 'all' pastreaza comportamentul dinainte: ambele jumatati sunt construite", async () => {
-  const combined = makeGraphHarness();
+  const combined = makeGraphHarness("all");
   const app = createAppRuntime(combined.deps);
   await Promise.resolve();
   const events = combined.getEventsOpts();
@@ -307,4 +280,15 @@ test("rolul 'all' pastreaza comportamentul dinainte: ambele jumatati sunt constr
   assert.equal(typeof combined.getShutdownOpts().stopModerationCleanup, "function", "'all' ruleaza si schedulerele");
   assert.equal(combined.modelCalls.newAccountReconcile, 1, "'all' reconciliaza o singura data");
   assert.notEqual(app.cronController, null);
+});
+
+test("rolurile cu interactiuni construiesc toate protectiile, nu doar pe cele cu dependinte la indemana", () => {
+  const web = makeGraphHarness("web");
+  createWebRuntime(web.deps);
+  const events = web.getEventsOpts();
+  const protections = [
+    "securityRuntime", "permissionDelegationRuntime", "serverEventLogRuntime", "protectedResourceRuntime", "antiRaidRuntime",
+    "adProtectionRuntime", "webhookGuardRuntime", "serverStructureGuardRuntime", "auditEntryClaim"
+  ] as const;
+  assert.deepEqual(protections.filter(name => events[name] === undefined), []);
 });

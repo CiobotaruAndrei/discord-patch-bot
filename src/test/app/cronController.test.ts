@@ -6,6 +6,13 @@ import { createCronController, computeCronDelay } from "../../app/scheduler/cron
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import { fakeTimer } from "../fakeTimer.js";
 
+const IDLE_JOBS = {
+  checkForDlcs: async () => undefined,
+  checkForFutureReleases: async () => undefined,
+  refreshPlayerCountSnapshots: async () => undefined,
+  refreshReviewTrendSnapshots: async () => undefined
+};
+
 test("computeCronDelay: fara jitter intoarce exact intervalul", () => {
   assert.equal(computeCronDelay(600_000, 0, () => 0.5), 600_000);
 });

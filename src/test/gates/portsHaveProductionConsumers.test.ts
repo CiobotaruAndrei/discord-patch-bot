@@ -25,7 +25,7 @@ test("composition root-ul construieste porturile, nu doar contextele brute", () 
 test("porturile ajung in contractul de runtime, deci pot fi propagate", () => {
   const ports = membersOf(contracts, "RuntimePorts").map(member => member.name);
   assert.deepEqual(ports.sort(), ["mongo", "sources"], "contractul de porturi are exact cele doua familii");
-  const runtimeDeps = membersOf(contracts, "AppRuntimeDeps").filter(member => member.name === "ports");
+  const runtimeDeps = membersOf(contracts, "SharedRuntimeDeps").filter(member => member.name === "ports");
   assert.equal(runtimeDeps.length, 1, "AppRuntimeDeps cere porturile; un runtime nu mai poate fi compus fara ele");
   assert.equal(runtimeDeps[0]?.optional, false, "porturile nu sunt optionale: altfel wiring-ul poate sa le omita tacut");
 });
