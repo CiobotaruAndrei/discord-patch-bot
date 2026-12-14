@@ -72,8 +72,10 @@ test("env builder aplica default-urile outbox cand variabilele lipsesc", () => {
 test("env builder clampeaza valorile outbox in afara limitelor", () => {
   const env = buildEnv({
     NOTIFICATION_OUTBOX_DRAIN_LIMIT: "999999",
+    NOTIFICATION_OUTBOX_CHANNEL_CONCURRENCY: "99",
     NOTIFICATION_OUTBOX_RECOVERY_HISTORY_LIMIT: "1"
   });
+  assert.equal(env.NOTIFICATION_OUTBOX_CHANNEL_CONCURRENCY, 16);
   assert.equal(env.NOTIFICATION_OUTBOX_DRAIN_LIMIT, 1000, "drain limit clampat la max 1000");
   assert.equal(env.NOTIFICATION_OUTBOX_RECOVERY_HISTORY_LIMIT, 5, "history limit clampat la min 5");
 });

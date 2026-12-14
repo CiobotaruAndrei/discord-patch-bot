@@ -44,6 +44,55 @@ const ready = (async () => {
   }
 })();
 
+test("real Mongo: canalele se dreneaza in paralel, iar in fiecare canal ordinea ramane cea din coada", async (t) => {
+  await ready;
+  if (!connected) { t.skip("MongoDB indisponibil (porneste un Mongo si seteaza MONGO_URI)"); return; }
+  const { outbox, sent } = getModels();
+  const marker = `itest-lanes-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const channels = ["c1", "c2", "c3"].map(name => `${marker}-${name}`);
+  try {
+    await outbox.deleteMany({});
+    for (const channelId of channels) {
+      for (let i = 0; i < 4; i++) {
+        const at = new Date(Date.now() - 60_000 + i * 1000);
+        await outbox.create({
+          guildId: marker, channelId, kind: "update", payload: { i },
+          attempts: 0, dedupeKey: `${channelId}-${i}`, createdAt: at, availableAt: at
+        });
+      }
+    }
+    const runtime = createOutboxRuntime({
+      NotificationOutboxModel: outbox,
+      NotificationOutboxSentModel: sent,
+      withMongoRetry: async <T>(fn: () => Promise<T>) => fn(),
+      logger: () => undefined
+    });
+    const delivered: string[] = [];
+    let running = 0;
+    let peak = 0;
+    const result = await runtime.drainOutbox({
+      deliver: async (job): Promise<DeliverResult> => {
+        running += 1;
+        peak = Math.max(peak, running);
+        await new Promise<void>(resolve => setTimeout(resolve, 40));
+        running -= 1;
+        delivered.push(String(job.dedupeKey));
+        return { ok: true };
+      },
+      recordDeadLetter: async () => undefined,
+      maxAttempts: 5, backoffMs: 1000, limit: 50, channelConcurrency: 3
+    });
+    assert.equal(result.sent, 12);
+    assert.ok(peak > 1 && peak <= 3, `livrari simultane: ${peak}`);
+    for (const channelId of channels) {
+      assert.deepEqual(delivered.filter(key => key.startsWith(channelId)), [0, 1, 2, 3].map(i => `${channelId}-${i}`));
+    }
+  } finally {
+    await outbox.deleteMany({ guildId: marker });
+    await sent.deleteMany({ dedupeKey: { $regex: `^${marker}` } });
+  }
+});
+
 test("real Mongo: doi workeri care drenaza simultan NU livreaza acelasi job de doua ori (lease atomic)", async (t) => {
   await ready;
   if (!connected) { t.skip("MongoDB indisponibil (porneste un Mongo si seteaza MONGO_URI)"); return; }

@@ -97,6 +97,7 @@ export interface DrainOutboxOptions {
   maxAttempts: number;
   backoffMs: number;
   limit: number;
+  channelConcurrency?: number;
   leaseMs?: number;
   workerId?: string;
   now?: Date;

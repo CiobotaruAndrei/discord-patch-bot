@@ -62,6 +62,9 @@ Coada de joburi outbox creste mai repede decat reuseste worker-ul sa o dreneze.
 4. Daca e doar volum mare (backlog temporar legitim): scade `NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS`
    (drenare mai deasa) si/sau creste `NOTIFICATION_OUTBOX_DRAIN_LIMIT` (mai multe joburi per ciclu).
    TTL-ul lock-ului se auto-dimensioneaza din aceste valori, deci nu trebuie ajustat manual.
+   `NOTIFICATION_OUTBOX_CHANNEL_CONCURRENCY` (implicit 4) spune cate canale primesc mesaje simultan; ajuta cand
+   un canal lent le tine in loc pe celelalte. In acelasi canal ordinea nu se schimba. Lock-ul `outbox_drain`
+   ramane: o singura instanta dreneaza, deci limiter-ul local numara toate livrarile din coada.
 5. Daca livrarea e blocata de rate-limit Discord, vezi sectiunea „Rate-limit Discord".
 6. Daca backlog-ul devine **cronic** (queue depth > 500 sustinut ≥ 2h **in timp ce worker-ul
    chiar dreneaza** — `bot_outbox_last_drain_age_seconds` mic), nu mai e un incident: e pragul
