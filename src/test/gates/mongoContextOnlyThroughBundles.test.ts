@@ -1,5 +1,5 @@
 import test from "node:test";
-import { moduleContext } from "../moduleContextStub.js";
+import { everyKeyContext } from "../moduleContextStub.js";
 import assert from "node:assert/strict";
 
 import { loadModulesIn, importedModules } from "./sourceStructureQueries.js";
@@ -39,6 +39,5 @@ test("bundle-urile acopera tot ce lua bootstrap-ul direct din contextul plat", (
 });
 
 function stubContext(): Parameters<typeof composeMongoContextBundles>[0] {
-  const proxy = new Proxy<Record<string, unknown>>({}, { get: (_target, key) => (key === "then" ? undefined : `stub:${String(key)}`) });
-  return moduleContext<Parameters<typeof composeMongoContextBundles>[0]>(proxy);
+  return everyKeyContext<Parameters<typeof composeMongoContextBundles>[0]>(key => (key === "then" ? undefined : `stub:${key}`));
 }

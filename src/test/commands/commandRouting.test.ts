@@ -2,7 +2,7 @@ import { realSlashCommandDefinitions } from "../slashDefinitionsTestKit.js";
 import { createCommandHandlerDescriptors } from "../../features/command-registry/commandHandlerDescriptors.js";
 import type { CommandHandler } from "../../features/command-registry/commandHandler.js";
 import type { CommandDomainDeps } from "../../features/command-registry/commandDomainDeps.js";
-import { moduleContext } from "../moduleContextStub.js";
+import { everyKeyContext, moduleContext } from "../moduleContextStub.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 type AllDomainDeps = CommandDomainDeps["routing"] & CommandDomainDeps["core"] & CommandDomainDeps["admin"] & CommandDomainDeps["notifications"]
   & CommandDomainDeps["youtube"] & CommandDomainDeps["game-info"] & CommandDomainDeps["configuration"];
 
-const deepStub: Record<string, unknown> = new Proxy<Record<string, unknown>>({}, { get: () => deepStub, has: () => true });
+const deepStub: Record<string, unknown> = everyKeyContext<Record<string, unknown>>(() => deepStub);
 const stubContext = moduleContext<AllDomainDeps>(deepStub);
 
 const TEST_KEY_BY_DESCRIPTOR: Readonly<Record<string, string>> = {

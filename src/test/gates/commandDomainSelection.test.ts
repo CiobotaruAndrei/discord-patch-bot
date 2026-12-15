@@ -5,7 +5,7 @@ import { deriveCommandDomainKeys } from "../../features/command-registry/command
 import { selectHandlerDeps } from "../../features/command-registry/commandDomainSelection.js";
 import { createCommandHandlerDescriptors } from "../../features/command-registry/commandHandlerDescriptors.js";
 import { selectCommandMongoDependencies } from "../../features/command-runtime/commandRuntimeDependencies.js";
-import { moduleContext } from "../moduleContextStub.js";
+import { everyKeyContext, moduleContext } from "../moduleContextStub.js";
 import type { CommandDomainDeps } from "../../features/command-registry/commandDomainDeps.js";
 
 const domainKeys = deriveCommandDomainKeys();
@@ -155,7 +155,7 @@ test("domeniile nu isi imprumuta cheile intre ele fara sa se vada", () => {
 });
 
 test("fiecare model Mongo cerut de un handler e furnizat de contextul de comenzi", () => {
-  const source = moduleContext<Parameters<typeof selectCommandMongoDependencies>[0]>(new Proxy({}, { get: (_target, key) => String(key), has: () => true }));
+  const source = everyKeyContext<Parameters<typeof selectCommandMongoDependencies>[0]>(key => key);
   const provided = new Set(Object.keys(selectCommandMongoDependencies(source)));
   const missing = Object.entries(domainKeys).flatMap(([domain, keys]) => keys
     .filter(key => key.endsWith("Model") || key === "transactionRunner")
