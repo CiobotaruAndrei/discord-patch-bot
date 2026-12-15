@@ -1,4 +1,6 @@
 import test from "node:test";
+import { recordOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 
@@ -10,10 +12,7 @@ const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-pa
 interface AliasDoc { _id: string; gameAliases?: Record<string, string[]> }
 const schema = new mongoose.Schema({ _id: String, gameAliases: mongoose.Schema.Types.Mixed }, { strict: false, versionKey: false });
 const AliasModel = (mongoose.models.GameAliasItest as mongoose.Model<AliasDoc>) ?? mongoose.model<AliasDoc>("GameAliasItest", schema);
-function aliasRepo(model: unknown): GameAliasGuildModelLike {
-  return model as GameAliasGuildModelLike;
-}
-const repoModel = aliasRepo(AliasModel);
+const repoModel: GameAliasGuildModelLike = AliasModel;
 
 let connected = false;
 const ready = (async () => {
@@ -27,8 +26,7 @@ const ready = (async () => {
 
 test("buildAddGameAliasPipeline: pipeline atomic cu conditii de plafon per-joc si total", () => {
   const pipeline = buildAddGameAliasPipeline("cs2", "counter");
-  const stage = pipeline[0] as { $set: Record<string, unknown> };
-  assert.ok("gameAliases.cs2" in stage.$set, "tinteste cheia dedicata, nu tot obiectul");
+  assert.ok("gameAliases.cs2" in recordOf(valueAt(pipeline, 0, "$set")), "tinteste cheia dedicata, nu tot obiectul");
   const json = JSON.stringify(pipeline);
   assert.ok(json.includes(String(MAX_ALIASES_PER_GAME)), "contine plafonul per-joc");
   assert.ok(json.includes(String(MAX_TOTAL_GAME_ALIASES)), "contine plafonul total");

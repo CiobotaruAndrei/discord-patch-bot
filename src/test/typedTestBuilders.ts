@@ -142,3 +142,7 @@ export function idleInteractionMessage(): InteractionMessage {
     createMessageComponentCollector: () => new IdleComponentCollector()
   };
 }
+
+export function modalCustomIdOf(modal: unknown): string {
+  return String(valueAt(modal, "data", "custom_id") ?? "");
+}

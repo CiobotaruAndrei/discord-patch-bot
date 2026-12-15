@@ -23,7 +23,8 @@ import mongoose from "mongoose";
 import attachDomain from "../../shared/domain.js";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { valueAt } from "../recordedValuePath.js";
-import { isRecord, recordOf, textsIn } from "../../shared/unknownValues.js";
+import { recordOf, textsIn } from "../../shared/unknownValues.js";
+import { backupFieldsOf } from "../configBackupTestKit.js";
 import attachModels from "../../infra/mongo/models.js";
 
 let cachedGuildFields: Set<string> | null = null;
@@ -73,16 +74,6 @@ function makeGuildModel() {
   };
 }
 
-function backupFieldsOf(value: unknown): Partial<GuildConfigBackupRecord> {
-  const fields = recordOf(value);
-  const createdAt = fields.createdAt;
-  return {
-    ...(typeof fields.createdBy === "string" ? { createdBy: fields.createdBy } : {}),
-    ...(createdAt instanceof Date || typeof createdAt === "string" ? { createdAt } : {}),
-    ...(isRecord(fields.snapshot) ? { snapshot: fields.snapshot } : {})
-  };
-}
-
 function makeBackupModel(initial: GuildConfigBackupRecord[] = []) {
   const docs: GuildConfigBackupRecord[] = [...initial];
   const model = {
@@ -90,7 +81,7 @@ function makeBackupModel(initial: GuildConfigBackupRecord[] = []) {
       const existing = docs.find(doc => doc.guildId === filter.guildId && doc.name === filter.name);
       const set = backupFieldsOf(update.$set);
       if (existing) {
-        Object.assign(existing, set);
+        docs[docs.indexOf(existing)] = { ...existing, ...set };
         return { matchedCount: 1, modifiedCount: 1 };
       }
       if (options?.upsert === true) {

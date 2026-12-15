@@ -1,4 +1,5 @@
 import requireGuildAdmin from "../features/command-security/adminPermissionGuard.js";
+import { modalCustomIdOf } from "./typedTestBuilders.js";
 import { moduleContext } from "./moduleContextStub.js";
 import adminCommandGuard from "../features/command-security/adminCommandRouterGuard.js";
 import assert from "node:assert/strict";
@@ -115,15 +116,11 @@ export function makeInteraction(isAdmin: boolean, deferred = false): { interacti
   };
 }
 
-function modalCustomId(modal: unknown): string {
-  const json = (modal as { toJSON?: () => { custom_id?: string } }).toJSON?.();
-  return String(json?.custom_id || "");
-}
 
 
 export function attachAccessCodeModal(interaction: TestInteraction, code: string, modalReplies: unknown[], modalEdits: unknown[]): void {
   let customId = "";
-  interaction.showModal = async modal => { customId = modalCustomId(modal); };
+  interaction.showModal = async modal => { customId = modalCustomIdOf(modal); };
   interaction.awaitModalSubmit = async options => {
     const submit: TestModalSubmit = {
       customId,

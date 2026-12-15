@@ -1,4 +1,5 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 import { recordOf } from "../../shared/unknownValues.js";
 
@@ -12,11 +13,12 @@ function makeAuditModel(seed: GuildAuditLogRecord[]) {
     create: async (doc: GuildAuditLogRecord) => { docs.push(doc); return doc; },
     find(filter: Record<string, unknown>) {
       let results = docs.filter(doc => doc.guildId === filter.guildId && doc.kind === filter.kind);
-      const range = filter.at as { $gte: Date; $lt: Date } | undefined;
-      if (range) {
+      const from = valueAt(filter, "at", "$gte");
+      const until = valueAt(filter, "at", "$lt");
+      if (from instanceof Date && until instanceof Date) {
         results = results.filter(doc => {
           const at = new Date(doc.at ?? 0).getTime();
-          return at >= range.$gte.getTime() && at < range.$lt.getTime();
+          return at >= from.getTime() && at < until.getTime();
         });
       }
       let skipCount = 0;
@@ -169,7 +171,7 @@ test("/bot-log older filtreaza pe luna si finalizeaza imediat un lot exact de 25
     followUp: async payload => payload
   });
 
-  const text = String((replies[0] as { content?: unknown }).content ?? replies[0]);
+  const text = String(valueAt(replies, 0, "content") ?? replies[0]);
   assert.match(text, /Interval 2025-08/);
   assert.match(text, /Bot log \(25\)/);
   assert.match(text, /Livrare finalizata/);

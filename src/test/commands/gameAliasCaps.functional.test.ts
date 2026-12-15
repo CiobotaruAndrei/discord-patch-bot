@@ -1,4 +1,6 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
+import { isRecord, recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
 import mod from "../../features/command-handlers/watchlistCoverageAndAliasHandler.js";
@@ -100,7 +102,7 @@ test("game-alias add sub limita foloseste pipeline atomic pe cheia jocului, nu t
   assert.equal(log.finds.length, 1, "adaugarea foloseste findOneAndUpdate atomic");
   const pipeline = log.finds[0];
   assert.ok(Array.isArray(pipeline), "update-ul e un pipeline de agregare (conditie de plafon atomica)");
-  const setPart = (pipeline[0] as { $set?: Record<string, unknown> }).$set ?? {};
+  const setPart = recordOf(valueAt(pipeline, 0, "$set"));
   assert.ok("gameAliases.cs2" in setPart, "pipeline-ul tinteste cheia dedicata gameAliases.cs2, nu tot obiectul gameAliases");
   assert.match(String(replies.at(-1)), /a fost adaugat/);
 });
@@ -123,8 +125,8 @@ test("game-alias remove foloseste $pull pe cheia jocului (fara clobber) si rapor
   await handler.handle(aliasInteraction("counter", "remove"), [game]);
 
   assert.equal(log.updates.length, 1, "stergerea foloseste updateOne atomic");
-  const update = log.updates[0] as { $pull?: Record<string, unknown> };
-  assert.ok(update.$pull && "gameAliases.cs2" in update.$pull, "stergerea foloseste $pull doar pe cheia jocului, nu $set pe tot obiectul");
+  const pulled = valueAt(log.updates, 0, "$pull");
+  assert.ok(isRecord(pulled) && "gameAliases.cs2" in pulled, "stergerea foloseste $pull doar pe cheia jocului, nu $set pe tot obiectul");
   assert.match(String(replies.at(-1)), /a fost sters/);
 
   const missingLog = emptyLog();
