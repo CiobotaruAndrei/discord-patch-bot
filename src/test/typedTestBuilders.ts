@@ -3,6 +3,7 @@ import type { NotificationDiscordClient, OutboxDiscordClient } from "../features
 import type { DealInfo, NormalizedUpdate } from "../sources/sourceTypes.js";
 import type { GuildDoc } from "../infra/mongo/modelTypes.js";
 import type { SourceRegistryApi } from "../sources/sourceRegistry.js";
+import type { ComponentCollector, InteractionMessage } from "../features/command-presentation/paginationTypes.js";
 import { valueAt } from "./recordedValuePath.js";
 
 export function makeNotificationDiscordClient(overrides: Partial<NotificationDiscordClient> = {}): NotificationDiscordClient {
@@ -124,5 +125,20 @@ export function makeSourceRegistryApi(overrides: Partial<SourceRegistryApi> = {}
     getEnrichedCacheSize: () => 0,
     formatPrice: value => `$${String(value ?? 0)}`,
     ...overrides
+  };
+}
+
+class IdleComponentCollector implements ComponentCollector {
+  on(): this {
+    return this;
+  }
+
+  stop(): void {}
+}
+
+export function idleInteractionMessage(): InteractionMessage {
+  return {
+    edit: async () => undefined,
+    createMessageComponentCollector: () => new IdleComponentCollector()
   };
 }

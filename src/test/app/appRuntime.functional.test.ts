@@ -129,7 +129,7 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
   };
   return {
     deps, order, updatesCache, dealsCache, shutdownCalls, registered,
-    getEventsOpts: () => eventsOpts!,
+    getEventsOpts: () => eventsOpts,
     getOutboxWorkerOpts: () => outboxWorkerOpts,
     getOutboxPausedCalls: () => getOutboxPausedCalls
   };
@@ -186,6 +186,7 @@ test("createAppRuntime: cableaza event-urile Discord (cron + housekeeping)", () 
   const h = makeDeps();
   createAppRuntime(h.deps);
   const opts = h.getEventsOpts();
+  assert.ok(opts, "registerDiscordEvents a primit optiunile");
   assert.equal(typeof opts.scheduleNextCron, "function", "scheduleNextCron este cablat in event-uri");
   assert.equal(typeof opts.startHousekeeping, "function", "startHousekeeping este cablat in event-uri");
 });
@@ -195,9 +196,9 @@ test("createAppRuntime: outboxWorker primeste isPaused cablat la getOutboxPaused
   createAppRuntime(h.deps);
   const opts = h.getOutboxWorkerOpts();
   assert.ok(opts, "createOutboxWorker a primit optiunile");
-  assert.equal(typeof opts!.isPaused, "function", "isPaused este cablat in optiunile worker-ului");
+  assert.equal(typeof opts.isPaused, "function", "isPaused este cablat in optiunile worker-ului");
   const before = h.getOutboxPausedCalls();
-  const result = await (opts!.isPaused as () => Promise<boolean>)();
+  const result = await opts.isPaused?.();
   assert.equal(h.getOutboxPausedCalls(), before + 1, "isPaused() deleaga la getOutboxPaused");
   assert.equal(result, false, "isPaused reflecta valoarea returnata de getOutboxPaused");
 });

@@ -1,18 +1,17 @@
 import latestHandlerModule from "../../features/command-handlers/latestInteractionHandler.js";
-import { moduleContext } from "../moduleContextStub.js";
+import { routeThrough } from "../commandChainTestKit.js";
+import { valueAt } from "../recordedValuePath.js";
 import test from "node:test";
 import { decodeUpdateFetchSnapshot as _vUpd, decodePendingDiscountSnapshot as _vDisc } from "../../sources/fetchSnapshotDecoding.js";
 import assert from "node:assert/strict";
 
-import { makeDealInfo } from "../typedTestBuilders.js";
+import { idleInteractionMessage, makeDealInfo } from "../typedTestBuilders.js";
+import { normalizedUpdate } from "../notificationServiceTestKit.js";
 
 
 
 type Recorded = { name: string; args: unknown[] };
-type TestGame = { key: string; name?: string };
-type LatestRuntime = {
-  handleInteraction: (interaction: unknown, games?: TestGame[]) => Promise<unknown>;
-};
+type HandlerDeps = Parameters<typeof latestHandlerModule.buildCommandHandler>[0];
 
 function makeInteraction(opts: {
   sub: string;
@@ -35,7 +34,7 @@ function makeInteraction(opts: {
   };
 }
 
-function makeContext(overrides: Partial<Record<string, unknown>> = {}) {
+function makeContext(overrides: Partial<HandlerDeps> = {}) {
   const calls: Recorded[] = [];
   const log = (name: string, ...args: unknown[]) => { calls.push({ name, args }); };
 
@@ -43,32 +42,32 @@ function makeContext(overrides: Partial<Record<string, unknown>> = {}) {
 
   const buildEmbedStub = () => ({ setFooter: () => ({}) });
 
-  const context = {
+  const base: HandlerDeps = {
     logger: () => undefined,
     enforceCooldown: async () => true,
     startCommandLog: () => () => undefined,
     safeDefer: async () => undefined,
     safeEdit: async (_interaction: unknown, payload: unknown) => {
       safeEditPayloads.push(payload);
-      return { id: "msg-1" };
+      return idleInteractionMessage();
     },
     getUpdatesCacheData: () => null,
     setUpdatesCache: () => undefined,
-    getLatestForAllGames: async (games: TestGame[]) => {
+    getLatestForAllGames: async games => {
       log("getLatestForAllGames", games);
-      return games.map(game => ({ game, latest: { id: `u-${game.key}`, title: "x" } }));
+      return games.map(game => ({ game, latest: normalizedUpdate({ id: `u-${game.key}`, title: "x" }), error: null }));
     },
     getDealsCacheData: () => null,
     setDealsCache: () => undefined,
     fetchDeals: async (opts: unknown) => { log("fetchDeals", opts); return [{ id: "d1" }]; },
-    enrichDealData: async (deal: unknown) => deal,
+    enrichDealData: async deal => deal,
     dealPassesFilters: () => true,
     decodePendingDiscountSnapshot: _vDisc,
     decodeUpdateFetchSnapshot: _vUpd,
     findGameAndSuggestion: () => ({ game: { key: "cs2", name: "CS2" }, suggestion: null }),
-    executeFetchWithCircuitBreaker: async (game: unknown) => {
+    executeFetchWithCircuitBreaker: async game => {
       log("executeFetch", game);
-      return { latest: { id: "u-cs2" } };
+      return { latest: normalizedUpdate({ id: "u-cs2" }) };
     },
     cache: { single: new Map<string, never>() },
     cacheGetLRU: () => null,
@@ -77,13 +76,13 @@ function makeContext(overrides: Partial<Record<string, unknown>> = {}) {
     SINGLE_CACHE_MAX_SIZE: 100,
     searchSteamGameByName: async () => [{ id: "100", name: "Demo" }],
     chooseBestSteamMatch: () => ({ id: "100" }),
-    fetchSteamPriceDetails: async () => ({ header_image: "h", price_overview: { discount_percent: 0 } }),
+    fetchSteamPriceDetails: async () => ({ header_image: "h", price_overview: { initial: 1000, final: 1000, discount_percent: 0 } }),
     extractSteamOfferEndDate: async () => null,
     buildSteamPriceEmbed: () => ({}),
     getSystemTimes: async () => ({ all: 35000, single: 2000, reduceri: 10000 }),
     saveSystemTime: async () => undefined,
     smoothTime: (est: number) => est,
-    getGuildSettings: async () => ({ notificationMode: "detailed", currency: "USD" }),
+    getGuildSettings: async () => ({ _id: "guild-1", notificationMode: "detailed", currency: "USD" }),
     formatUserError: (_err: unknown, fallback: string) => fallback,
     buildUpdateEmbed: () => buildEmbedStub(),
     buildDealEmbed: () => buildEmbedStub(),
@@ -91,19 +90,11 @@ function makeContext(overrides: Partial<Record<string, unknown>> = {}) {
     DEFAULT_CURRENCY: "USD",
     ITEMS_PER_PAGE: 5,
     MAX_DEALS: 25,
-    MessageFlags: { Ephemeral: 64 },
-    handleInteraction: async (interaction: { commandName: string }) => { log("delegated", interaction.commandName); }
+    MessageFlags: { Ephemeral: 64 }
   };
 
-  for (const [k, v] of Object.entries(overrides)) (context as Record<string, unknown>)[k] = v;
-  const previousHandleInteraction = context.handleInteraction;
-  const { canHandle, handle } = latestHandlerModule.buildCommandHandler(moduleContext<Parameters<typeof latestHandlerModule.buildCommandHandler>[0]>(context as Record<string, unknown>));
-  const chainedHandleInteraction = async (interaction: { commandName: string }, games?: TestGame[]) => {
-    if (!canHandle(interaction)) return previousHandleInteraction(interaction);
-    return handle(interaction, (games ?? []).map(game => moduleContext<Parameters<typeof handle>[1][number]>(game as Record<string, unknown>)));
-  };
-  (context as Record<string, unknown>).handleInteraction = chainedHandleInteraction;
-  return { context: context as typeof context & LatestRuntime, calls, safeEditPayloads };
+  const handleInteraction = routeThrough(latestHandlerModule.buildCommandHandler({ ...base, ...overrides }), async interaction => { log("delegated", valueAt(interaction, "commandName")); });
+  return { context: { handleInteraction }, calls, safeEditPayloads };
 }
 
 test("/latest updates loads + paginates", async () => {
@@ -166,7 +157,7 @@ test("/latest reduceri: fetch live picat + snapshot proaspat -> ofertele vin din
   const second: unknown[] = [];
   const ctx2 = makeContext({
     fetchDeals: async () => { throw new Error("ambele magazine picate"); },
-    safeEdit: async (_i: unknown, payload: unknown) => { second.push(payload); return { id: "msg-2" }; },
+    safeEdit: async (_i: unknown, payload: unknown) => { second.push(payload); return idleInteractionMessage(); },
     loadFetchSnapshot: async () => ({ payload: [makeDealInfo()], fetchedAt: new Date(Date.now() - 10 * 60000) })
   });
   await ctx2.context.handleInteraction(makeInteraction({ sub: "reduceri" }), []);
@@ -222,7 +213,7 @@ test("/latest update without `joc` replies with explicit error", async () => {
   });
   const { context, calls } = makeContext();
   await context.handleInteraction(interaction, [{ key: "cs2", name: "CS2" }]);
-  assert.match(String((replied as { content?: unknown } | null)?.content), /Trebuie sa specifici un joc/);
+  assert.match(String(valueAt(replied, "content")), /Trebuie sa specifici un joc/);
   assert.ok(!calls.some(c => c.name === "executeFetch"), "trebuie SA NU faca fetch fara joc");
 });
 
@@ -247,7 +238,7 @@ test("/latest pret without `joc` replies with explicit error", async () => {
   });
   const { context } = makeContext();
   await context.handleInteraction(interaction, []);
-  assert.match(String((replied as { content?: unknown } | null)?.content), /Trebuie sa specifici un joc/);
+  assert.match(String(valueAt(replied, "content")), /Trebuie sa specifici un joc/);
 });
 
 test("/latest with unknown sub returns ephemeral error reply", async () => {
@@ -258,7 +249,7 @@ test("/latest with unknown sub returns ephemeral error reply", async () => {
   });
   const { context } = makeContext();
   await context.handleInteraction(interaction, []);
-  assert.match(String((replied as { content?: unknown } | null)?.content), /Subcomanda `\/latest future-feature` nu este recunoscuta/);
+  assert.match(String(valueAt(replied, "content")), /Subcomanda `\/latest future-feature` nu este recunoscuta/);
 });
 
 test("non-/latest commands are delegated to next handler", async () => {
@@ -281,8 +272,8 @@ test("non-/latest commands are delegated to next handler", async () => {
 test("/latest updates with enabledGames filter returns no_data when game not enabled", async () => {
   let editArg: unknown = null;
   const { context } = makeContext({
-    getGuildSettings: async () => ({ enabledGames: ["other_game"], notificationMode: "detailed", currency: "USD" }),
-    safeEdit: async (_int: unknown, payload: unknown) => { editArg = payload; return { id: "msg" }; }
+    getGuildSettings: async () => ({ _id: "guild-1", enabledGames: ["other_game"], notificationMode: "detailed", currency: "USD" }),
+    safeEdit: async (_int: unknown, payload: unknown) => { editArg = payload; return idleInteractionMessage(); }
   });
   await context.handleInteraction(
     makeInteraction({ sub: "updates" }),
@@ -295,7 +286,7 @@ test("/latest reduceri returns no_data when dealPassesFilters drops everything",
   let editArg: unknown = null;
   const { context } = makeContext({
     dealPassesFilters: () => false,
-    safeEdit: async (_int: unknown, payload: unknown) => { editArg = payload; return { id: "msg" }; }
+    safeEdit: async (_int: unknown, payload: unknown) => { editArg = payload; return idleInteractionMessage(); }
   });
   await context.handleInteraction(
     makeInteraction({ sub: "reduceri" }),
@@ -308,7 +299,7 @@ test("/latest updates: rezultatul integral all-null NU otraveste cache-ul global
   const cacheWrites: unknown[] = [];
   const { context } = makeContext({
     setUpdatesCache: (data: unknown) => { cacheWrites.push(data); },
-    getLatestForAllGames: async (games: TestGame[]) => games.map(game => ({ game, latest: null, error: "ECONNRESET" }))
+    getLatestForAllGames: async games => games.map(game => ({ game, latest: null, error: "ECONNRESET" }))
   });
   await context.handleInteraction(makeInteraction({ sub: "updates" }), [{ key: "cs2", name: "CS2" }]);
   assert.equal(cacheWrites.length, 0,
@@ -319,7 +310,7 @@ test("/latest updates: rezultatul partial (macar un joc cu date) se cacheaza ca 
   const cacheWrites: unknown[] = [];
   const { context } = makeContext({
     setUpdatesCache: (data: unknown) => { cacheWrites.push(data); },
-    getLatestForAllGames: async (games: TestGame[]) => games.map((game, idx) => ({ game, latest: idx === 0 ? { id: `u-${game.key}`, title: "x" } : null }))
+    getLatestForAllGames: async games => games.map((game, idx) => ({ game, latest: idx === 0 ? normalizedUpdate({ id: `u-${game.key}`, title: "x" }) : null, error: null }))
   });
   await context.handleInteraction(makeInteraction({ sub: "updates" }), [{ key: "cs2", name: "CS2" }, { key: "dota2", name: "Dota" }]);
   assert.equal(cacheWrites.length, 1, "cu date partiale, cache-ul se scrie exact o data");

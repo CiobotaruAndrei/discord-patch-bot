@@ -1,4 +1,5 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
 import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
@@ -6,7 +7,6 @@ import installSetHandler from "../../features/command-handlers/setInteractionHan
 import installGameFilterHandlers from "../../features/command-handlers/gameFilterHandlers.js";
 import installRolePingHandlers from "../../features/command-handlers/rolePingHandlers.js";
 
-type SetUpdate = { $set: Record<string, unknown> };
 
 function makeContext(replies: unknown[], mongoCalls: unknown[][]) {
   const deps = {
@@ -131,9 +131,8 @@ test("/set role with known sub still works (regression for the new guard)", asyn
   );
 
   assert.equal(mongoCalls.length, 1, "set role updates must still write");
-  const [filter, update] = mongoCalls[0] as [Record<string, unknown>, SetUpdate];
-  assert.deepEqual(filter, { _id: "guild-1" });
-  assert.equal(update.$set.notificationRoleId, "role-42");
+  assert.deepEqual(valueAt(mongoCalls, 0, 0), { _id: "guild-1" });
+  assert.equal(valueAt(mongoCalls, 0, 1, "$set", "notificationRoleId"), "role-42");
   assert.match(String(replies[0]), /Rol pentru update-uri:/);
 });
 
@@ -216,8 +215,7 @@ test("/set currency rejects null and unsupported codes", async () => {
     []
   );
   assert.equal(mongoCalls.length, 1, "currency=EUR trebuie persistat");
-  const [, update] = mongoCalls[0] as [unknown, SetUpdate];
-  assert.equal(update.$set.currency, "EUR");
+  assert.equal(valueAt(mongoCalls, 0, 1, "$set", "currency"), "EUR");
 });
 
 test("/set free rejects null/invalid values instead of mis-reporting them", async () => {
@@ -242,8 +240,7 @@ test("/set free rejects null/invalid values instead of mis-reporting them", asyn
       []
     );
     assert.equal(mongoCalls.length, 1, `free=${value} trebuie persistat`);
-    const [, update] = mongoCalls[0] as [unknown, SetUpdate];
-    assert.equal(update.$set.includeFreeGames, expected, `free=${value} -> includeFreeGames=${expected}`);
+    assert.equal(valueAt(mongoCalls, 0, 1, "$set", "includeFreeGames"), expected, `free=${value} -> includeFreeGames=${expected}`);
   }
 });
 
@@ -269,7 +266,6 @@ test("/set paid rejects null/invalid values instead of mis-reporting them", asyn
       []
     );
     assert.equal(mongoCalls.length, 1, `paid=${value} trebuie persistat`);
-    const [, update] = mongoCalls[0] as [unknown, SetUpdate];
-    assert.equal(update.$set.includePaidDiscounts, expected, `paid=${value} -> includePaidDiscounts=${expected}`);
+    assert.equal(valueAt(mongoCalls, 0, 1, "$set", "includePaidDiscounts"), expected, `paid=${value} -> includePaidDiscounts=${expected}`);
   }
 });
