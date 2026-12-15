@@ -23,18 +23,16 @@ function dateField(fields: Record<string, unknown>, key: string, fallback: Date)
   return value instanceof Date ? value : fallback;
 }
 
-function nullableField<T>(fields: Record<string, unknown>, key: string, accept: (value: unknown) => value is T, fallback: T | null | undefined): T | null | undefined {
+function nullableText(fields: Record<string, unknown>, key: string, fallback: string | null | undefined): string | null | undefined {
   if (!(key in fields)) return fallback;
   const value = fields[key];
-  return value === null ? null : accept(value) ? value : fallback;
+  return value === null ? null : typeof value === "string" ? value : fallback;
 }
 
-function isText(value: unknown): value is string {
-  return typeof value === "string";
-}
-
-function isDate(value: unknown): value is Date {
-  return value instanceof Date;
+function nullableDate(fields: Record<string, unknown>, key: string, fallback: Date | null | undefined): Date | null | undefined {
+  if (!(key in fields)) return fallback;
+  const value = fields[key];
+  return value === null ? null : value instanceof Date ? value : fallback;
 }
 
 function statusField(fields: Record<string, unknown>, fallback: OperationJournalStatus): OperationJournalStatus {
@@ -52,9 +50,9 @@ function withFields(base: OperationJournalDoc, fields: Record<string, unknown>):
     status: statusField(fields, base.status),
     attempts: numberField(fields, "attempts", base.attempts),
     leaseVersion: numberField(fields, "leaseVersion", base.leaseVersion),
-    lockedBy: nullableField(fields, "lockedBy", isText, base.lockedBy),
-    lockedUntil: nullableField(fields, "lockedUntil", isDate, base.lockedUntil),
-    lastError: nullableField(fields, "lastError", isText, base.lastError),
+    lockedBy: nullableText(fields, "lockedBy", base.lockedBy),
+    lockedUntil: nullableDate(fields, "lockedUntil", base.lockedUntil),
+    lastError: nullableText(fields, "lastError", base.lastError),
     createdAt: dateField(fields, "createdAt", base.createdAt),
     updatedAt: dateField(fields, "updatedAt", base.updatedAt)
   };

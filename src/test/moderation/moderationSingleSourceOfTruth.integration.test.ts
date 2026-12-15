@@ -32,7 +32,7 @@ const ready = (async () => {
   }
 })();
 
-function expiredTimeout(userId: string): Record<string, unknown> {
+function expiredTimeout(userId: string) {
   return {
     userId,
     username: userId,
