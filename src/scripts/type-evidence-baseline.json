@@ -1,5 +1,7 @@
 {
   "assertions": {
+    "infra/mongo/migrations/m17_movePlayerCountWatchIntoCollection.ts": 1,
+    "infra/mongo/migrations/m18_unifyPermissionRequests.ts": 1,
     "scripts/check-dependencies.ts": 1,
     "scripts/check-layer-imports.ts": 1,
     "scripts/cpuBenchmark.ts": 12,
