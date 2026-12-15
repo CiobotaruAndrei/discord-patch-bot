@@ -28,9 +28,7 @@ function createListingUpdates(deps: ListingUpdatesDeps) {
     const { httpReq, safeCheerioLoad, cleanText, normalizeUpdate, logger, SchemaDriftError } = deps;
     const rawListingUrls: ReadonlyArray<string | undefined> = game.listingUrls?.length
       ? game.listingUrls : [game.listingUrl];
-    const listingUrls: string[] = rawListingUrls.filter(
-      (u): u is string => typeof u === "string" && u.trim().length > 0
-    );
+    const listingUrls: string[] = rawListingUrls.flatMap(u => typeof u === "string" && u.trim().length > 0 ? [u] : []);
     if (listingUrls.length === 0) {
       throw new Error(`Nu am URL-uri de listing valide pentru ${game.key} (verifica config.json).`);
     }

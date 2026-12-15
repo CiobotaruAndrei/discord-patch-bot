@@ -5,7 +5,7 @@ import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { NormalizedUpdate, PatchUpdate } from "../sourceTypes.js";
 import { errorMessage } from "../../shared/errors.js";
 import type { HttpReq, RssParserLike } from "./updateHelpers.js";
-import { decodeFortniteBlogResponse, type FortnitePost } from "../responseDecoders.js";
+import { decodeFortniteBlogResponse } from "../responseDecoders.js";
 import { decodeMinecraftManifest, decodeRobloxVersion } from "../responseDecoders.js";
 
 
@@ -30,7 +30,7 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
         { timeout: SOURCE_POLICIES["platform-fortnite-blog"].timeoutMs }
       ) || "{}"));
       const posts = fortniteResponse.blogList || [];
-      const valid = posts.filter((p): p is FortnitePost & { slug: string } =>
+      const valid = posts.filter((p) =>
         typeof p.slug === "string" && p.slug.toLowerCase() !== "news"
       );
       if (!valid.length) throw new Error("Nu am găsit postări valide");

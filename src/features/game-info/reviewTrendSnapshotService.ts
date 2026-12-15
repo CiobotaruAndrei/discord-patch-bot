@@ -37,7 +37,7 @@ export interface ReviewTrendRefreshResult {
 
 const HOUR_MS = 60 * 60_000;
 
-function validSnapshot(data: SteamReviewData): data is SteamReviewData & { success: true } {
+function validSnapshot(data: SteamReviewData) {
   return data.success === true
     && Number.isFinite(data.totalReviews)
     && data.totalReviews >= 0
@@ -96,7 +96,7 @@ export function createReviewTrendSnapshotService(deps: ReviewTrendSnapshotDeps) 
       .find({ appId: { $eq: String(appIdInput) }, fetchedAt: { $gte: since } })
       .sort({ fetchedAt: 1 })
       .lean();
-    return docs.map(parseStoredSnapshot).filter((item): item is StoredReviewSnapshot => item !== null);
+    return docs.map(parseStoredSnapshot).filter((item) => item !== null);
   }
 
   async function refreshReviewTrendSnapshots(games: readonly GameConfig[], shouldAbortInput?: (() => boolean) | null): Promise<ReviewTrendRefreshResult> {

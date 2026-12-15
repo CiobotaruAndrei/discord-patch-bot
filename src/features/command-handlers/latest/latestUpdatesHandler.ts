@@ -113,9 +113,10 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
     }
     const guildId = interaction.guild?.id;
     const guild = guildId ? await getGuildSettings(guildId) : null;
-    const enabledGames = Array.isArray(guild?.enabledGames) ? guild!.enabledGames! : [];
+    const guildGames = guild?.enabledGames;
+    const enabledGames = Array.isArray(guildGames) ? guildGames : [];
     const enabledSet = enabledGames.length > 0 ? new Set(enabledGames) : null;
-    const valid = data.filter((r): r is FetchResult & { latest: NonNullable<FetchResult["latest"]> } => r.latest !== null && (!enabledSet || enabledSet.has(r.game.key)));
+    const valid = data.filter(r => !enabledSet || enabledSet.has(r.game.key)).flatMap(r => r.latest !== null ? [{ ...r, latest: r.latest }] : []);
     if (!valid.length) {
       endLog("no_data");
       return safeEdit(

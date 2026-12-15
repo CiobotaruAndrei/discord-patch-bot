@@ -13,7 +13,8 @@ export function evaluateEnvPreflight(env: Record<string, string | undefined>): E
   const missingRequired: string[] = [];
   const presentRequired: string[] = [];
   for (const name of REQUIRED_ENV_VARS) {
-    if (typeof env[name] === "string" && env[name]!.length > 0) presentRequired.push(name);
+    const value = env[name];
+    if (typeof value === "string" && value.length > 0) presentRequired.push(name);
     else missingRequired.push(name);
   }
 

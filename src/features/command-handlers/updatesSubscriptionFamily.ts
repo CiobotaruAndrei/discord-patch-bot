@@ -12,9 +12,7 @@ export function createUpdatesSubscriptionFamily(deps: SubscriptionInteractionDep
     try {
       const outcome = await service.startUpdates(guildId, channel.id, async () => {
         const results = await getLatestForAllGames(games);
-        const seedEntries = results
-          .filter(result => result.latest)
-          .map(result => ({ gameKey: result.game.key, updateId: result.latest!.id }));
+        const seedEntries = results.flatMap(result => result.latest ? [{ gameKey: result.game.key, updateId: result.latest.id }] : []);
         await seedSeenUpdates(guildId, seedEntries);
       });
       if (outcome.status === "superseded") {

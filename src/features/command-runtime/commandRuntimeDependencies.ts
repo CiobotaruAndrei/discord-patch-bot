@@ -1,3 +1,4 @@
+import { callMethod, hasMethod } from "../../shared/objectMethods.js";
 import crypto from "crypto";
 import {
   ActionRowBuilder,
@@ -37,10 +38,6 @@ export type DiscordRuntimeBindings = {
   SlashCommandBuilder: typeof SlashCommandBuilder;
   Routes: typeof Routes;
   REST: typeof REST;
-};
-
-type PermissionAwareChannel = {
-  permissionsFor(member: unknown): { has(flag: unknown): boolean } | null;
 };
 
 type PermissionAwareInteraction = {
@@ -128,17 +125,14 @@ async function resolvePermissionsFor(interaction: PermissionAwareInteraction, ch
       ? await guild.channels.fetch(channelId).catch(() => null)
       : null;
     const channel = cached ?? fetched;
-    if (!isPermissionAwareChannel(channel)) return null;
-    return channel.permissionsFor(me);
+    if (!hasMethod(channel, "permissionsFor")) return null;
+    const permissions = callMethod(channel, "permissionsFor", me);
+    return hasMethod(permissions, "has") ? { has: flag => callMethod(permissions, "has", flag) === true } : null;
   } catch {
     return null;
   }
 }
 
-function isPermissionAwareChannel(value: unknown): value is PermissionAwareChannel {
-  if (!value || typeof value !== "object") return false;
-  return "permissionsFor" in value && typeof value.permissionsFor === "function";
-}
 
 export async function checkReadMessageHistory(interaction: PermissionAwareInteraction, channelId: string): Promise<boolean | null> {
   const perms = await resolvePermissionsFor(interaction, channelId);

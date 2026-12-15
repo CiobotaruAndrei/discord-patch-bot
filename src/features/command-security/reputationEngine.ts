@@ -42,7 +42,7 @@ export interface ReputationEngineStatus {
 const DEFAULT_TIMEOUT_MS = 8000;
 const MIN_TOKEN_LENGTH = 8;
 
-function isHttpsUrl(value: string | undefined): value is string {
+function isHttpsUrl(value: string | undefined) {
   if (!value) return false;
   try {
     return new URL(value).protocol === "https:";

@@ -82,7 +82,7 @@ export function readCommandSnoozeUntil(store: CommandSnoozeStore | null | undefi
   const exact = toValidDate(readSnoozeValue(store, commandPathToSnoozeKey(normalized)));
   const topLevel = normalized.split(" ")[0];
   const command = toValidDate(readSnoozeValue(store, commandPathToSnoozeKey(topLevel)));
-  const candidates = [exact, command].filter((date): date is Date => Boolean(date));
+  const candidates = [exact, command].filter(date => date instanceof Date);
   if (candidates.length === 0) return null;
   return candidates.reduce((latest, date) => date.getTime() > latest.getTime() ? date : latest);
 }

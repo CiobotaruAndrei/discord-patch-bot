@@ -20,10 +20,6 @@ export type ModerationGuildModel = {
   ): Promise<WriteCounts | null | undefined>;
 };
 
-function hasLean(value: unknown): value is LeanQuery {
-  return Boolean(value && typeof value === "object" && "lean" in value && typeof value.lean === "function");
-}
-
 export async function resolveDocument(value: LeanQuery | Promise<Record<string, unknown> | null>): Promise<Record<string, unknown> | null> {
-  return hasLean(value) ? value.lean() : value;
+  return "lean" in value ? value.lean() : value;
 }

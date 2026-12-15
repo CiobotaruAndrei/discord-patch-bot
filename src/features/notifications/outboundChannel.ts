@@ -1,3 +1,4 @@
+import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { errorMessage, errorCode } from "../../shared/errors.js";
 import type { OutboxMessagePayload } from "./outboxTypes.js";
@@ -92,8 +93,14 @@ function outboxChannel(channelId: string, guildId: string, kind: NotificationKin
   };
 }
 
-export function isSendableChannel(channel: unknown): channel is { send: (payload: unknown) => Promise<unknown> } {
-  return typeof recordOf(channel).send === "function";
+export interface SendTarget {
+  id: string;
+  send(payload: unknown): Promise<unknown>;
+}
+
+export function sendTargetOf(channel: unknown): SendTarget | null {
+  const send = asyncMethodOf(channel, "send");
+  return send ? { id: String(recordOf(channel).id ?? ""), send: payload => send(payload) } : null;
 }
 
 export function isPermanentDiscordError(err: unknown): boolean {
@@ -147,7 +154,8 @@ export function createOutboundChannelResolver({ logger, canSendEmbeds, acquireSe
       return { channel: null, abort: true };
     }
 
-    if (!canSendEmbeds(channel, botId) || !isSendableChannel(channel)) {
+    const target = sendTargetOf(channel);
+    if (!canSendEmbeds(channel, botId) || !target) {
       const message = "Canal invalid sau fara permisiuni View Channel/Send Messages/Embed Links.";
       await disableSafely(disableFn, String(guild._id), channelId, message);
       logger("WARN", context, `${message} Guild ${guild._id}`);
@@ -158,6 +166,6 @@ export function createOutboundChannelResolver({ logger, canSendEmbeds, acquireSe
       const kind = notificationKindForContext(context) ?? DEFAULT_NOTIFICATION_KIND;
       return { channel: outboxChannel(channelId, String(guild._id), kind, enqueueOutbox, guild.outboxRecoveryVerify, manual), abort: false };
     }
-    return { channel: rateLimitedChannel(channel, String(guild._id), acquire, logger, recordSentHistory), abort: false };
+    return { channel: rateLimitedChannel(target, String(guild._id), acquire, logger, recordSentHistory), abort: false };
   };
 }

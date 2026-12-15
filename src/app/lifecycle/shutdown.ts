@@ -96,9 +96,7 @@ function createShutdownController({
 
   function stopAll(stoppers: ReadonlyArray<readonly [string, (() => unknown) | undefined]>): Promise<StopOutcome[]> {
     return Promise.all(
-      stoppers
-        .filter((entry): entry is readonly [string, () => unknown] => typeof entry[1] === "function")
-        .map(([component, stop]) => stopWithDeadline(component, stop))
+      stoppers.flatMap(([component, stop]) => stop ? [stopWithDeadline(component, stop)] : [])
     );
   }
 

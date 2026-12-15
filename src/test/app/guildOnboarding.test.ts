@@ -44,13 +44,13 @@ test("buildOnboardingEmbed contine pasii de configurare cheie", () => {
 test("selectOnboardingChannel prefera systemChannel daca poate posta acolo", () => {
   const system = makeChannel("sys", true);
   const guild = makeGuild({ system, others: [makeChannel("other", true)] });
-  assert.equal(selectOnboardingChannel(guild, "bot", canSend), system);
+  assert.equal(selectOnboardingChannel(guild, "bot", canSend)?.id, "sys");
 });
 
 test("selectOnboardingChannel cade pe primul canal trimisibil daca systemChannel nu e bun", () => {
   const good = makeChannel("good", true);
   const guild = makeGuild({ system: makeChannel("sys", false), others: [makeChannel("bad", false), good] });
-  assert.equal(selectOnboardingChannel(guild, "bot", canSend), good);
+  assert.equal(selectOnboardingChannel(guild, "bot", canSend)?.id, "good");
 });
 
 test("selectOnboardingChannel: null cand nu exista botId sau niciun canal trimisibil", () => {
@@ -62,7 +62,7 @@ test("selectOnboardingChannel: canal cu permisiuni dar FARA functie send e sarit
   const noSendSystem: FakeChannel = { id: "sys-broken", sendable: true };
   const good = makeChannel("good", true);
   const guild = makeGuild({ system: noSendSystem, others: [noSendSystem, good] });
-  assert.equal(selectOnboardingChannel(guild, "bot", canSend), good,
+  assert.equal(selectOnboardingChannel(guild, "bot", canSend)?.id, "good",
     "canalul fara send nu mai e castat orbeste; se alege urmatorul canal real trimisibil");
 });
 

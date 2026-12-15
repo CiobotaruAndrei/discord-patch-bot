@@ -1,5 +1,6 @@
 "use strict";
 
+import { memberOf } from "../../shared/unknownValues.js";
 import { createProtectedResourceRepository } from "./protectedResourceRepository.js";
 import { captureSnapshot, diffSnapshot } from "./protectedResourceTypes.js";
 import { renderIncident } from "./protectedResourceSanction.js";
@@ -61,8 +62,10 @@ export type EnforcementOutcome =
   | { kind: "corrected"; actions: readonly string[]; restored: boolean; recreatedId: string | null };
 
 function resourceActions(actions: readonly string[]): ResourceChangeAction[] {
-  return actions.filter((action): action is ResourceChangeAction =>
-    RESOURCE_CHANGE_ACTIONS.some(known => known === action));
+  return actions.flatMap(action => {
+    const known = memberOf(RESOURCE_CHANGE_ACTIONS, action);
+    return known ? [known] : [];
+  });
 }
 
 export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDeps) {

@@ -70,7 +70,7 @@ function formatAge(nowMs: number, date: Date): string {
 
 function newestFetchDate(updates: LoadedFetchSnapshot | null, deals: LoadedDealsFetchSnapshot[]): Date | null {
   const dates = [updates?.fetchedAt, ...deals.map(snapshot => snapshot.fetchedAt)]
-    .filter((date): date is Date => date instanceof Date && Number.isFinite(date.getTime()));
+    .flatMap(date => date instanceof Date && Number.isFinite(date.getTime()) ? [date] : []);
   if (!dates.length) return null;
   return new Date(Math.max(...dates.map(date => date.getTime())));
 }

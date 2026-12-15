@@ -11,7 +11,7 @@ export interface OutboxDeliveryJob {
 }
 
 import type { OutboxDiscordClient } from "./outboundChannel.js";
-import { isSendableChannel } from "./outboundChannel.js";
+import { sendTargetOf } from "./outboundChannel.js";
 
 export type OutboxDeliveryClient = OutboxDiscordClient;
 
@@ -60,12 +60,12 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
       const botId = client.user?.id;
       if (!botId) return { ok: false, permanent: false };
       const fetched = await client.channels.fetch(job.channelId);
-      if (!fetched || !canSendEmbeds(fetched, botId) || !isSendableChannel(fetched)) return { ok: false, permanent: true };
-      const channel = fetched;
+      const channel = fetched ? sendTargetOf(fetched) : null;
+      if (!fetched || !canSendEmbeds(fetched, botId) || !channel) return { ok: false, permanent: true };
 
       const dedupeKey = job.dedupeKey;
       if (verify && dedupeKey && (job.deliveries ?? 0) > 1) {
-        const check = await alreadyPostedInChannel(channel, dedupeKey);
+        const check = await alreadyPostedInChannel(fetched, dedupeKey);
         if (check.found) return { ok: true, recoveryFetched: true, recoveryDuplicate: true };
         if (check.failed && strict) return { ok: false, permanent: false, recoveryFailed: true };
         const payload = applyDedupeMarker(job.payload, dedupeKey);

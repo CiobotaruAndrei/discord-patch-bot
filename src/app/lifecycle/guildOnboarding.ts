@@ -1,14 +1,10 @@
 import type { LifecycleDiscordChannel, LifecycleDiscordGuild } from "./lifecycleContracts.js";
-import { isSendableChannel } from "../../features/notifications/outboundChannel.js";
+import { sendTargetOf, type SendTarget } from "../../features/notifications/outboundChannel.js";
 "use strict";
 
 type Logger = (level: "INFO" | "WARN" | "ERROR", context: string, message: string, meta?: unknown) => void;
 type CanSendEmbeds = (channel: LifecycleDiscordChannel, botId: string) => boolean;
 type ErrorFormatter = (err: unknown) => string;
-
-interface SendableChannel {
-  send(payload: unknown): Promise<unknown>;
-}
 
 type OnboardingGuildLike = LifecycleDiscordGuild;
 
@@ -35,12 +31,13 @@ export function buildOnboardingEmbed(): OnboardingEmbed {
   };
 }
 
-export function selectOnboardingChannel(guild: OnboardingGuildLike, botId: string, canSend: CanSendEmbeds): SendableChannel | null {
+export function selectOnboardingChannel(guild: OnboardingGuildLike, botId: string, canSend: CanSendEmbeds): SendTarget | null {
   if (!botId) return null;
   const system = guild.systemChannel;
-  if (system && canSend(system, botId) && isSendableChannel(system)) return system;
-  const fallback = guild.channels?.cache?.find?.(channel => canSend(channel, botId) && isSendableChannel(channel));
-  return isSendableChannel(fallback) ? fallback : null;
+  const systemTarget = system && canSend(system, botId) ? sendTargetOf(system) : null;
+  if (systemTarget) return systemTarget;
+  const fallback = guild.channels?.cache?.find?.(channel => canSend(channel, botId) && sendTargetOf(channel) !== null);
+  return sendTargetOf(fallback);
 }
 
 interface GuildOnboardingDeps {

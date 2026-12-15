@@ -1,5 +1,6 @@
 "use strict";
 
+import { recordsIn } from "../../shared/unknownValues.js";
 import { MASS_MODERATION_WINDOW_MS, withinWindow } from "./massModerationTypes.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
 
@@ -16,9 +17,7 @@ export interface MassModerationModelLike {
 }
 
 function asEvents(value: unknown): MassModerationEvent[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .filter((entry): entry is Record<string, unknown> => typeof entry === "object" && entry !== null)
+  return recordsIn(value)
     .map(entry => ({
       auditId: String(entry.auditId ?? ""),
       targetId: String(entry.targetId ?? ""),

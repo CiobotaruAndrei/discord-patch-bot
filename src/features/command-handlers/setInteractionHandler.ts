@@ -56,7 +56,7 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
     if (!getGuildSettings || !checkReadMessageHistory) return "";
     const settings = await getGuildSettings(guildId).catch(() => null);
     const channelIds = Array.from(new Set([settings?.notificationChannelId, settings?.discountChannelId]
-      .filter((id): id is string => typeof id === "string" && id.length > 0)));
+      .flatMap(id => typeof id === "string" && id.length > 0 ? [id] : [])));
     if (!channelIds.length) return "";
     const missing: string[] = [];
     for (const channelId of channelIds) {

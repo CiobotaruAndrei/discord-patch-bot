@@ -24,7 +24,7 @@ export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractio
           const result = await fetchSteamCurrentPlayers(String(game.appId));
           return result.success ? { gameKey: game.key, appId: String(game.appId), playerCount: result.playerCount, fetchedAt } : null;
         }));
-        return values.filter((value): value is NonNullable<typeof value> => value !== null);
+        return values.filter((value) => value !== null);
       });
       if (outcome.status === "superseded") return safeEdit(interaction, "Player-count nu a fost pornit deoarece activarea a fost oprita sau inlocuita intre timp.");
       if (outcome.status === "baseline-failed") return safeEdit(interaction, formatUserError(outcome.error, "Eroare la baseline-ul player-count."));

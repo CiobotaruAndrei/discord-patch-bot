@@ -1,6 +1,6 @@
 "use strict";
 
-import { isHandledCommandError } from "./commandOutcome.js";
+import { handledCommandErrorOf } from "./commandOutcome.js";
 import { buildAdminCommandAccessScope, resolveAdminCommandAccessForScope } from "./adminCommandAccessScope.js";
 import { decideAdminAccess, decideSensitiveAccess } from "./adminAccessPolicy.js";
 import type { AdminAccessPolicyFacts } from "./adminAccessPolicy.js";
@@ -125,8 +125,9 @@ function createAdminCommandGuard(
     if (typeof next === "function") {
       try {
         const result = await next(authorizedInteraction, games);
-        if (isHandledCommandError(result)) {
-          await recordAdminAudit(target, authorizedInteraction, "Command error.", result.reason);
+        const commandError = handledCommandErrorOf(result);
+        if (commandError) {
+          await recordAdminAudit(target, authorizedInteraction, "Command error.", commandError.reason);
         } else {
           await recordAdminAudit(target, authorizedInteraction, "Access granted.");
         }
