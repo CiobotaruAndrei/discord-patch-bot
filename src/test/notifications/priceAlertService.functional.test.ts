@@ -160,8 +160,8 @@ test("price alert service rearmeaza alerta dupa ce pretul urca peste prag", asyn
 
   assert.equal(sent.length, 0);
   assert.ok(updates.some(call => {
-    const setDoc = call.update.$set as Record<string, unknown> | undefined;
-    return setDoc?.["priceAlerts.$[alert].triggeredAt"] === null;
+    const setDoc = recordOf(call.update.$set);
+    return setDoc["priceAlerts.$[alert].triggeredAt"] === null;
   }));
 });
 
@@ -174,8 +174,8 @@ test("price alert service rearmeaza dupa N cicluri in care jocul lipseste din fe
 
   assert.equal(sent.length, 0);
   const rearm = updates.find(call => {
-    const setDoc = call.update.$set as Record<string, unknown> | undefined;
-    return setDoc?.["priceAlerts.$[alert].triggeredAt"] === null;
+    const setDoc = recordOf(call.update.$set);
+    return setDoc["priceAlerts.$[alert].triggeredAt"] === null;
   });
   assert.ok(rearm, "alerta s-a rearmat la al doilea ciclu de absenta (absentCycles 1 -> 2 >= prag)");
   assert.equal(recordOf(rearm.update.$set)["priceAlerts.$[alert].absentCycles"], 0, "contorul de absenta se reseteaza la rearmare");
@@ -214,7 +214,7 @@ test("price alert service reseteaza contorul de absenta cand jocul reapare in fe
   await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(observed), deals);
 
   assert.ok(updates.some(call => {
-    const setDoc = call.update.$set as Record<string, unknown> | undefined;
-    return setDoc?.["priceAlerts.$[alert].absentCycles"] === 0;
+    const setDoc = recordOf(call.update.$set);
+    return setDoc["priceAlerts.$[alert].absentCycles"] === 0;
   }), "observarea jocului reseteaza absentCycles la 0");
 });

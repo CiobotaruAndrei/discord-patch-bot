@@ -39,7 +39,7 @@ function statusField(fields: Record<string, unknown>, fallback: OperationJournal
   return JOURNAL_STATUSES.find(status => status === fields.status) ?? fallback;
 }
 
-function withFields(base: OperationJournalDoc, fields: Record<string, unknown>): OperationJournalDoc {
+export function withFields(base: OperationJournalDoc, fields: Record<string, unknown>): OperationJournalDoc {
   return {
     _id: base._id,
     kind: textField(fields, "kind", base.kind),

@@ -1,68 +1,69 @@
-import { importDefault } from "../dynamicImport.js";
-import attachSlashCommands from "../../features/command-definitions/slashCommandDefinitions.js";
+import { realSlashCommandDefinitions } from "../slashDefinitionsTestKit.js";
+import { createCommandHandlerDescriptors } from "../../features/command-registry/commandHandlerDescriptors.js";
+import type { CommandHandler } from "../../features/command-registry/commandHandler.js";
+import type { CommandDomainDeps } from "../../features/command-registry/commandDomainDeps.js";
 import { moduleContext } from "../moduleContextStub.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { SlashCommandBuilder, PermissionsBitField } from "discord.js";
 
-type CanHandle = (interaction: unknown) => boolean;
-type BuiltHandler = { canHandle: CanHandle };
-type HandlerModule = { buildCommandHandler: (ctx: unknown) => BuiltHandler };
+type AllDomainDeps = CommandDomainDeps["routing"] & CommandDomainDeps["core"] & CommandDomainDeps["admin"] & CommandDomainDeps["notifications"]
+  & CommandDomainDeps["youtube"] & CommandDomainDeps["game-info"] & CommandDomainDeps["configuration"];
 
-const deepStub: unknown = new Proxy({}, { get: () => deepStub });
-const stubContext = deepStub;
+const deepStub: Record<string, unknown> = new Proxy<Record<string, unknown>>({}, { get: () => deepStub, has: () => true });
+const stubContext = moduleContext<AllDomainDeps>(deepStub);
 
-async function build(moduleName: string): Promise<BuiltHandler> {
-  const mod = await importDefault(new URL(`../../features/command-handlers/${moduleName}.js`, import.meta.url).href) as HandlerModule;
-  return mod.buildCommandHandler(stubContext);
-}
+const TEST_KEY_BY_DESCRIPTOR: Readonly<Record<string, string>> = {
+  "autocomplete": "autocomplete",
+  "dlc": "dlc",
+  "source-status": "sources",
+  "configuration": "config",
+  "configuration-admin": "guildConfigAdmin",
+  "admin-access": "adminCommandAccess",
+  "price-alert": "priceAlert",
+  "backup": "backup",
+  "audit-log": "auditLog",
+  "suggest-command": "suggestCommand",
+  "watchlist-suggestion": "watchlistGame",
+  "future-release": "futureRelease",
+  "deal-score": "dealScore",
+  "game-overview": "gameOverview",
+  "player-count": "playerAnalytics",
+  "coverage-alias": "coverageAlias",
+  "template-preview": "templatePreview",
+  "game-info": "gameInfo",
+  "maintenance": "maintenance",
+  "price-check": "priceCheck",
+  "youtube": "youtube",
+  "snooze": "snooze",
+  "health": "health",
+  "report": "report",
+  "status": "status",
+  "latest": "latest",
+  "set": "set",
+  "role-ping": "setRole",
+  "game-filter": "setGames",
+  "subscription": "subscription",
+  "security": "security",
+  "moderation": "moderation",
+  "permission-request": "permissionRequest",
+  "protected-resource": "protectedResource",
+  "anti-raid": "antiRaid",
+  "security-overview": "securityOverview",
+  "ad-protection": "adProtection",
+  "help": "help",
+  "simple": "simple"
+};
 
-const handlers: Record<string, BuiltHandler> = Object.fromEntries(
-  await Promise.all(
-    ([
-      ["autocomplete", "autocompleteInteractionHandler"],
-      ["dlc", "dlcInteractionHandler"],
-      ["sources", "sourcesStatusHandler"],
-      ["config", "configInteractionHandler"],
-      ["guildConfigAdmin", "guildConfigurationAdminHandler"],
-      ["adminCommandAccess", "adminCommandAccessHandler"],
-      ["priceAlert", "priceAlertInteractionHandler"],
-      ["backup", "backupInteractionHandler"],
-      ["auditLog", "auditLogInteractionHandler"],
-      ["suggestCommand", "suggestCommandInteractionHandler"],
-      ["watchlistGame", "watchlistGameSuggestionHandler"],
-      ["futureRelease", "futureReleaseInteractionHandler"],
-      ["dealScore", "dealScoreInteractionHandler"],
-      ["gameOverview", "gameOverviewInteractionHandler"],
-      ["playerAnalytics", "playerCountAnalyticsHandler"],
-      ["coverageAlias", "watchlistCoverageAndAliasHandler"],
-      ["templatePreview", "templateAndNotificationPreviewHandler"],
-      ["gameInfo", "gameInfoInteractionHandler"],
-      ["maintenance", "maintenanceInteractionHandler"],
-      ["priceCheck", "priceCheckInteractionHandler"],
-      ["youtube", "youtubeInteractionHandler"],
-      ["snooze", "snoozeInteractionHandler"],
-      ["health", "healthInteractionHandler"],
-      ["report", "reportInteractionHandler"],
-      ["status", "statusInteractionHandler"],
-      ["latest", "latestInteractionHandler"],
-      ["set", "setInteractionHandler"],
-      ["setRole", "rolePingHandlers"],
-      ["setGames", "gameFilterHandlers"],
-      ["subscription", "subscriptionNotificationHandlers"],
-      ["security", "securityInteractionHandler"],
-      ["moderation", "moderationInteractionHandler"],
-      ["permissionRequest", "permissionRequestInteractionHandler"],
-      ["protectedResource", "protectedResourceInteractionHandler"],
-      ["antiRaid", "antiRaidInteractionHandler"],
-      ["securityOverview", "securityOverviewHandler"],
-      ["adProtection", "adProtectionInteractionHandler"],
-      ["help", "helpInteractionHandler"],
-      ["simple", "simpleCommandsHandler"],
-    ] as ReadonlyArray<readonly [string, string]>).map(async ([key, module]) => [key, await build(module)] as const)
-  )
+const descriptors = createCommandHandlerDescriptors().filter(descriptor => descriptor.id !== "fallback");
+
+const handlers: Record<string, CommandHandler> = Object.fromEntries(
+  descriptors.map(descriptor => [TEST_KEY_BY_DESCRIPTOR[descriptor.id] ?? descriptor.id, descriptor.buildFrom(stubContext)])
 );
+
+test("fiecare descriptor de handler are o cheie de test (registrul si testul nu deriva)", () => {
+  assert.deepEqual(descriptors.map(descriptor => descriptor.id).filter(id => !(id in TEST_KEY_BY_DESCRIPTOR)), []);
+});
 
 function chatInput(commandName: string, group: string | null = null, subcommand = "x"): unknown {
   return {
@@ -94,16 +95,7 @@ function soleClaimant(interaction: unknown): string[] {
 }
 
 function definedTopLevelCommands(): string[] {
-  const target: Record<string, unknown> = {
-    SlashCommandBuilder,
-    PermissionsBitField,
-    SUPPORTED_CURRENCIES: { USD: {}, EUR: {}, GBP: {}, RON: {} },
-    logger: () => undefined,
-    env: {}
-  };
-  attachSlashCommands(moduleContext<Parameters<typeof attachSlashCommands>[0]>(target));
-  const defs = (target.buildSlashCommandDefinitions as () => Array<{ name: string }>)();
-  return defs.map(def => def.name);
+  return realSlashCommandDefinitions().map(def => def.name);
 }
 
 const expectedOwnerByCommand: Record<string, string> = {
