@@ -4,9 +4,9 @@ import { recordBotAuditEntry } from "../admin-records/auditLogRepository.js";
 import { commandAuditName, guildIdOf } from "./adminAccessResolver.js";
 import type { AdminCommandGuardContext, AdminGuardAuditModel, AdminGuardInteraction } from "./adminGuardContracts.js";
 
-function canUseAuditModel(model: AdminGuardAuditModel | null | undefined): model is AdminGuardAuditModel {
-  if (!model || typeof model.create !== "function") return false;
-  return !(typeof model.db?.readyState === "number" && model.db.readyState !== 1);
+function usableAuditModel(model: AdminGuardAuditModel | null | undefined): AdminGuardAuditModel | null {
+  if (!model || typeof model.create !== "function") return null;
+  return typeof model.db?.readyState === "number" && model.db.readyState !== 1 ? null : model;
 }
 
 export async function recordAdminAudit(
@@ -16,8 +16,9 @@ export async function recordAdminAudit(
   details = ""
 ): Promise<void> {
   const guildId = guildIdOf(interaction);
-  if (!guildId || !canUseAuditModel(target?.GuildAuditLogModel)) return;
-  await recordBotAuditEntry(target.GuildAuditLogModel, guildId, {
+  const auditModel = usableAuditModel(target?.GuildAuditLogModel);
+  if (!guildId || !auditModel) return;
+  await recordBotAuditEntry(auditModel, guildId, {
     userId: interaction.user?.id || "",
     command: commandAuditName(interaction),
     result,

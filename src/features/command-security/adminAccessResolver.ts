@@ -80,16 +80,21 @@ export function guildIdOf(interaction: AdminGuardInteraction): string {
   return typeof interaction.guild?.id === "string" ? interaction.guild.id : "";
 }
 
-export function canUseGuildModel(model: GuildModelLike | null | undefined): model is GuildModelLike {
-  return Boolean(model) && !(typeof model?.db?.readyState === "number" && model.db.readyState !== 1);
+export function usableGuildModel(model: GuildModelLike | null | undefined): GuildModelLike | null {
+  if (!model) return null;
+  return typeof model.db?.readyState === "number" && model.db.readyState !== 1 ? null : model;
+}
+
+export function canUseGuildModel(model: GuildModelLike | null | undefined): boolean {
+  return usableGuildModel(model) !== null;
 }
 
 export async function loadAdminAccessDoc(
   target: AdminCommandGuardContext | null | undefined,
   guildId: string
 ): Promise<GuildAdminAccessDoc | null> {
-  const model = target?.GuildModel;
-  if (!canUseGuildModel(model)) return null;
+  const model = usableGuildModel(target?.GuildModel);
+  if (!model) return null;
   return loadAdminAccessDocFromModel(model, guildId);
 }
 

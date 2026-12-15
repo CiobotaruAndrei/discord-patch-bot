@@ -1,5 +1,6 @@
 "use strict";
 
+import { recordsIn } from "../../shared/unknownValues.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { WebhookSnapshotEntry, WebhookSnapshotRecord } from "./webhookGuardTypes.js";
@@ -15,9 +16,7 @@ export interface WebhookSnapshotModelLike {
 }
 
 function asEntries(value: unknown): WebhookSnapshotEntry[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .filter((entry): entry is Record<string, unknown> => typeof entry === "object" && entry !== null)
+  return recordsIn(value)
     .map(entry => ({
       webhookId: String(entry.webhookId ?? ""),
       channelId: String(entry.channelId ?? ""),

@@ -24,7 +24,7 @@ type StatusDeclaredKeysDeps = {
   enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   startCommandLog(interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>): (status?: string, endExtra?: Record<string, unknown>) => void;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
+  safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<InteractionMessage | null>;
   findGameAndSuggestion(text: unknown, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
   fetchGameStatus(game: GameConfig): Promise<unknown>;
   fetchGameStatusSummary?(game: GameConfig): Promise<GameServerStatus>;
@@ -44,13 +44,6 @@ const STATUS_PAGE_SIZE = 10;
 
 function supportsServerStatus(game: GameConfig): boolean {
   return game.type === "epic_games" || ["roblox", "valorant", "lol", "minecraft"].includes(game.key);
-}
-
-function isInteractionMessage(value: unknown): value is InteractionMessage {
-  return value !== null
-    && typeof value === "object"
-    && typeof Reflect.get(value, "edit") === "function"
-    && typeof Reflect.get(value, "createMessageComponentCollector") === "function";
 }
 
 function stateIcon(state: GameServerStatus["state"]): string {
@@ -117,7 +110,7 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
       }];
     };
     const message = await safeEdit(interaction, { embeds: render(0, Math.ceil(results.length / STATUS_PAGE_SIZE)) });
-    if (isInteractionMessage(message) && interaction.user?.id && deps.handlePagination) await deps.handlePagination(message, interaction.user.id, "status_watchlist", results, STATUS_PAGE_SIZE, render);
+    if (message && interaction.user?.id && deps.handlePagination) await deps.handlePagination(message, interaction.user.id, "status_watchlist", results, STATUS_PAGE_SIZE, render);
     endLog("ok", { count: results.length });
     return message;
   }

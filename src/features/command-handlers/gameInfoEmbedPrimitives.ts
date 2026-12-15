@@ -1,5 +1,6 @@
 "use strict";
 
+import { recordOf } from "../../shared/unknownValues.js";
 import type { CheerioAPI } from "cheerio";
 import type { PriceValue } from "../../types.js";
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
@@ -64,17 +65,12 @@ export function htmlToText(value: string | null | undefined, load: SafeCheerioLo
   return page.text().replace(/\s+/g, " ").trim();
 }
 
-function hasRequirementSections(value: SteamAppDetailsSummary["pc_requirements"]): value is { minimum?: string; recommended?: string } {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 export function requirementValue(details: SteamAppDetailsSummary, key: "minimum" | "recommended", load: SafeCheerioLoad): string {
   const req = details.pc_requirements;
   if (!req) return "";
   if (typeof req === "string") return key === "minimum" ? htmlToText(req, load) : "";
-  if (!hasRequirementSections(req)) return "";
-  const section = key === "minimum" ? req.minimum : req.recommended;
-  return htmlToText(section, load);
+  const section = recordOf(req)[key];
+  return htmlToText(typeof section === "string" ? section : undefined, load);
 }
 
 export function extractInstallSize(details: SteamAppDetailsSummary, load: SafeCheerioLoad): string | null {

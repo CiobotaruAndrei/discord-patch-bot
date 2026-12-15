@@ -35,7 +35,7 @@ function buildSourceHealthFrom(context: SourceHealthContext) {
     try {
       const raw = await CircuitBreakerModel.find({}).lean();
       return Array.isArray(raw)
-        ? raw.map(toSourceHealthDoc).filter((doc): doc is SourceHealthDoc => doc !== null)
+        ? raw.map(toSourceHealthDoc).filter((doc) => doc !== null)
         : [];
     } catch (err) {
       logger("WARN", "SOURCE_HEALTH", "Nu am putut citi starea circuit breaker-elor de surse",

@@ -1,4 +1,4 @@
-import { hasMethod } from "../../shared/objectMethods.js";
+import { callMethod, hasMethod } from "../../shared/objectMethods.js";
 
 export interface PermissionsLike {
   has(permission: unknown): boolean;
@@ -22,8 +22,16 @@ export interface RequiredChannelPerm {
   label: string;
 }
 
-export function isTextChannelLikeValue(channel: unknown): channel is TextChannelLike {
-  return hasMethod(channel, "isTextBased") && hasMethod(channel, "permissionsFor");
+function permissionsOf(value: unknown): PermissionsLike | null {
+  return hasMethod(value, "has") ? { has: permission => callMethod(value, "has", permission) === true } : null;
+}
+
+export function textChannelOf(channel: unknown): TextChannelLike | null {
+  if (!hasMethod(channel, "isTextBased") || !hasMethod(channel, "permissionsFor")) return null;
+  return {
+    isTextBased: () => callMethod(channel, "isTextBased") === true,
+    permissionsFor: botId => permissionsOf(callMethod(channel, "permissionsFor", botId))
+  };
 }
 
 export function requiredNotifyPerms(PermissionsBitField: PermissionsBitFieldLike): RequiredChannelPerm[] {
@@ -35,8 +43,9 @@ export function requiredNotifyPerms(PermissionsBitField: PermissionsBitFieldLike
 }
 
 export function computeMissingChannelPerms(channel: unknown, botId: string, PermissionsBitField: PermissionsBitFieldLike): string[] | null {
-  if (!isTextChannelLikeValue(channel) || !channel.isTextBased()) return null;
-  const perms = channel.permissionsFor(botId);
+  const textChannel = textChannelOf(channel);
+  if (!textChannel || !textChannel.isTextBased()) return null;
+  const perms = textChannel.permissionsFor(botId);
   if (!perms) return null;
   return requiredNotifyPerms(PermissionsBitField).filter(perm => !perms.has(perm.flag)).map(perm => perm.label);
 }
@@ -54,8 +63,9 @@ export interface ChannelPermissionChecksDeps {
 
 export function createChannelPermissionChecks({ PermissionsBitField }: ChannelPermissionChecksDeps) {
   function canSendEmbeds(channel: unknown, botId: string): boolean {
-    if (!isTextChannelLikeValue(channel) || !channel.isTextBased()) return false;
-    const perms = channel.permissionsFor(botId);
+    const textChannel = textChannelOf(channel);
+    if (!textChannel || !textChannel.isTextBased()) return false;
+    const perms = textChannel.permissionsFor(botId);
     return !!perms && perms.has([
       PermissionsBitField.Flags.ViewChannel,
       PermissionsBitField.Flags.SendMessages,

@@ -87,7 +87,7 @@ export function toLogEntry(incident: SecurityIncident): SecurityLogEntry {
   const scope = [
     incident.target ? `tinta ${incident.target}` : null,
     incident.approvalId ? `aprobare ${incident.approvalId}` : null
-  ].filter((part): part is string => part !== null);
+  ].filter(part => part !== null);
 
   const summary = [incident.result, ...scope, incident.evidence].filter(part => part.length > 0).join("; ");
 

@@ -229,7 +229,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
             ]);
           },
           bulkDelete: async amount => {
-            if (!channelBulkDelete(purgeChannel)) return 0;
+            if (!purgeChannel?.bulkDelete) return 0;
             return resultSize(await purgeChannel.bulkDelete(amount, true));
           }
         }

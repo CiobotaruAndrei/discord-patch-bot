@@ -83,7 +83,7 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
     if (!game) {
       return safeEdit(interaction, `Eroare: jocul \`${gameKey}\` nu exista. Foloseste autocomplete sau \`/games\`.`);
     }
-    if (!isValidPriceAlertThreshold(threshold)) {
+    if (threshold === null || !isValidPriceAlertThreshold(threshold)) {
       return safeEdit(interaction, `Eroare: \`price\` trebuie sa fie intre ${PRICE_ALERT_MIN_THRESHOLD} si ${PRICE_ALERT_MAX_THRESHOLD}.`);
     }
     if (!currency || !(currency in SUPPORTED_CURRENCIES)) {

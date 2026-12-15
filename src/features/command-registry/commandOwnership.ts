@@ -74,7 +74,7 @@ export function buildOwnershipProbeInteraction(probe: CommandOwnershipProbe): un
 
 function probePath(probe: CommandOwnershipProbe): string {
   return [probe.commandName, probe.group, probe.subcommand]
-    .filter((part): part is string => typeof part === "string")
+    .filter(part => typeof part === "string")
     .join(" ");
 }
 

@@ -61,12 +61,13 @@ export function buildPendingUpdatesQueue(
   }
 
   for (const result of latestResults) {
-    if (!result?.game?.key || !result.latest) continue;
+    const latest = result?.latest;
+    if (!result?.game?.key || !latest) continue;
     const gameKey = result.game.key;
     if (enabledSet && !enabledSet.has(gameKey)) continue;
     const queue = pendingByGame.get(gameKey) || [];
-    if (!queue.some(item => item.id === result.latest!.id)) {
-      queue.push({ ...result.latest, createdAt: new Date(now), attempts: 0 });
+    if (!queue.some(item => item.id === latest.id)) {
+      queue.push({ ...latest, createdAt: new Date(now), attempts: 0 });
       pendingByGame.set(gameKey, queue.slice(-PENDING_UPDATES_PER_GAME_LIMIT));
     }
   }

@@ -4,6 +4,7 @@ type MongoFilter = Record<string, unknown>;
 type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
 
+import { isRecord } from "../../shared/unknownValues.js";
 import type { NotificationKind } from "./notificationKinds.js";
 
 export type OutboxKind = NotificationKind;
@@ -57,8 +58,8 @@ export interface OutboxMessagePayload {
   [key: string]: unknown;
 }
 
-export function isDeliverableOutboxPayload(payload: unknown): payload is OutboxMessagePayload {
-  return Boolean(payload) && typeof payload === "object" && !Array.isArray(payload);
+export function isDeliverableOutboxPayload(payload: unknown): boolean {
+  return isRecord(payload);
 }
 
 export interface OutboxModelLike {

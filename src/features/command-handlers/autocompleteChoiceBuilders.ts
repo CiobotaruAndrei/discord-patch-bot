@@ -36,13 +36,14 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
     if (!interaction.guild) return games;
     try {
       const guild = await getGuildSettings(interaction.guild.id);
-      const enabled = Array.isArray(guild?.enabledGames) ? guild!.enabledGames! : [];
+      const enabledGames = guild?.enabledGames;
+      const enabled = Array.isArray(enabledGames) ? enabledGames : [];
       if (enabled.length === 0) return games;
       const enabledSet = new Set(enabled);
       const fromConfig = games.filter(g => enabledSet.has(g.key));
       const knownKeys = new Set(fromConfig.map(g => g.key));
       const stalePlaceholders: readonly GameConfig[] = enabled
-        .filter((key): key is string => typeof key === "string" && !knownKeys.has(key))
+        .filter((key) => typeof key === "string" && !knownKeys.has(key))
         .map(key => ({ key, name: `${key} (cheie stale)`, aliases: [] }));
       return [...fromConfig, ...stalePlaceholders];
     } catch (err: unknown) {

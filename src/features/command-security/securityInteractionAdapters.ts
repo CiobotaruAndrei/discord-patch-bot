@@ -108,8 +108,8 @@ export async function sendExistingAccountAlerts(
 }
 
 
-export function channelBulkDelete(channel: SecurityChannel | null | undefined): channel is SecurityChannel & { bulkDelete: (amount: number, filterOld?: boolean) => Promise<unknown> } {
-  return Boolean(channel && typeof channel.bulkDelete === "function");
+export function channelBulkDelete(channel: SecurityChannel | null | undefined): boolean {
+  return typeof channel?.bulkDelete === "function";
 }
 
 export async function backfillAccountAlerts(

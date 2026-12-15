@@ -1,4 +1,4 @@
-export type SliceUpdate = Record<string, unknown> | readonly Record<string, unknown>[];
+export type SliceUpdate = Record<string, unknown> | Record<string, unknown>[];
 export type WriteOptions = Record<string, unknown>;
 
 export interface SliceDomain {
@@ -33,7 +33,7 @@ export class UnroutableSliceWriteError extends Error {
   }
 }
 
-function isPipeline(update: SliceUpdate): update is readonly Record<string, unknown>[] {
+function isPipeline(update: SliceUpdate) {
   return Array.isArray(update);
 }
 
@@ -49,7 +49,7 @@ function stageRoots(stage: Record<string, unknown>): string[] {
   return Object.entries(stage).flatMap(([operator, operand]) => {
     if (!operator.startsWith("$")) return [rootOf(operator)];
     if (typeof operand === "string") return [rootOf(operand)];
-    if (Array.isArray(operand)) return operand.filter((entry): entry is string => typeof entry === "string").map(rootOf);
+    if (Array.isArray(operand)) return operand.flatMap(entry => typeof entry === "string" ? [rootOf(entry)] : []);
     return Object.keys(plainRecord(operand) ?? {}).map(rootOf);
   });
 }

@@ -19,7 +19,7 @@ export const MAX_PRICE_ALERTS_PER_GUILD = 25;
 export const PRICE_ALERT_MIN_THRESHOLD = 0.01;
 export const PRICE_ALERT_MAX_THRESHOLD = 10000;
 
-export function isValidPriceAlertThreshold(value: unknown): value is number {
+export function isValidPriceAlertThreshold(value: unknown) {
   return typeof value === "number"
     && Number.isFinite(value)
     && value >= PRICE_ALERT_MIN_THRESHOLD

@@ -7,7 +7,7 @@ import ________shared_utilities from "../../shared/utilities.js";
 import { watchlistGameFilter } from "./playerCountWatchlist.js";
 import type { PlayerCountChange } from "./playerCountChangeSignal.js";
 import type { MilestoneGuildDoc, GuildModelLike, PlayerCountLogger } from "./playerCountTypes.js";
-import { isSendableChannel as sendableChannel } from "../notifications/outboundChannel.js";
+import { sendTargetOf } from "../notifications/outboundChannel.js";
 import type { PlayerCountWatchRecord } from "./playerCountWatchRepository.js";
 const { mapWithConcurrency } = ________shared_utilities;
 
@@ -49,9 +49,10 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
       } catch {
         return null;
       }
-      if (!sendableChannel(channel)) return null;
+      const target = sendTargetOf(channel);
+      if (!target) return null;
       const sign = change.absoluteChange > 0 ? "+" : "";
-      await channel.send({
+      await target.send({
         embeds: [{
           title: `Schimbare mare de player-count: ${game.name}`,
           color: change.direction === "up" ? 0x2ecc71 : 0xe74c3c,
@@ -73,9 +74,9 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
       const channelId = String(guild.playerCountChannelId || "");
       if (!channelId) return null;
       try {
-        const channel = await client.channels.fetch(channelId);
-        if (!sendableChannel(channel)) return null;
-        await channel.send({
+        const target = sendTargetOf(await client.channels.fetch(channelId));
+        if (!target) return null;
+        await target.send({
           embeds: [{
             title: `Record nou de jucatori: ${game.name}`,
             color: 0x2ecc71,

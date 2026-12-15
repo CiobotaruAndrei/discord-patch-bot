@@ -11,14 +11,10 @@ export interface AdminAccessReadModelLike {
   findOne?(filter: object): GuildAdminAccessQuery | Promise<GuildAdminAccessDoc | null>;
 }
 
-function hasLean(result: GuildAdminAccessQuery | Promise<GuildAdminAccessDoc | null>): result is GuildAdminAccessQuery {
-  return "lean" in result && typeof result.lean === "function";
-}
-
 export async function loadAdminAccessDoc(GuildModel: AdminAccessReadModelLike, guildId: string): Promise<GuildAdminAccessDoc | null> {
-  if (typeof GuildModel.findOne !== "function") return null;
-  const result = GuildModel.findOne!({ _id: guildId });
-  const doc = hasLean(result) ? await result.lean() : await result;
+  if (!GuildModel.findOne) return null;
+  const result = GuildModel.findOne({ _id: guildId });
+  const doc = "lean" in result ? await result.lean() : await result;
   return doc || null;
 }
 

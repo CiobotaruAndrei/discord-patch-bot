@@ -34,7 +34,7 @@ type StatusDeps = {
   enforceCooldown: (interaction: object, command: string) => Promise<boolean>;
   startCommandLog: (interaction: object, command: string) => (status?: string, extra?: unknown) => void;
   safeDefer: (interaction: object) => Promise<void>;
-  safeEdit: (interaction: object, payload: unknown) => Promise<unknown>;
+  safeEdit: (interaction: object, payload: unknown) => Promise<null>;
   findGameAndSuggestion: (text: unknown, games: GameLike[]) => FindGameResult;
   fetchGameStatus: (game: GameLike) => Promise<unknown>;
 };
@@ -47,7 +47,7 @@ function makeBaseDeps(replies: unknown[], logs: Array<{ level: string; context: 
     enforceCooldown: async () => true,
     startCommandLog: () => () => { endCalls++; },
     safeDefer: async () => undefined,
-    safeEdit: async (_interaction: object, payload: unknown) => { replies.push(payload); return payload; },
+    safeEdit: async (_interaction: object, payload: unknown) => { replies.push(payload); return null; },
     findGameAndSuggestion: (text: unknown, games: GameLike[]) => {
       const game = games.find((g) => g.key === String(text || ""));
       return { game: game || null, suggestion: null };
@@ -144,7 +144,7 @@ test("status watchlist izoleaza esecul unui joc si pastreaza lista publica", asy
     enforceCooldown: async () => true,
     startCommandLog: () => () => undefined,
     safeDefer: async () => undefined,
-    safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(payload); return payload; },
+    safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(payload); return null; },
     findGameAndSuggestion: () => ({ game: null, suggestion: null }),
     fetchGameStatus: async () => ({}),
     fetchGameStatusSummary: async game => {

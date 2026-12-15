@@ -80,17 +80,13 @@ export function buildAdminCommandAccessScopeLookupKeys(scope: string): string[] 
   return [normalized, `start:${rest}`, `stop:${rest}`];
 }
 
-function hasMapGetter(value: AdminCommandAccessByCommand): value is Map<string, AdminCommandAccessConfig | null | undefined> {
-  return typeof value.get === "function";
-}
-
 export function readAdminCommandAccessForScope(
   scoped: AdminCommandAccessByCommand | null | undefined,
   scope: string
 ): AdminCommandAccessConfig | null {
   if (!scoped) return null;
   for (const key of buildAdminCommandAccessScopeLookupKeys(scope)) {
-    const value = hasMapGetter(scoped) ? scoped.get(key) : scoped[key];
+    const value = scoped instanceof Map ? scoped.get(key) : scoped[key];
     if (value) return value;
   }
   return null;
@@ -117,7 +113,7 @@ export function findAdminCommandAccessScopeConflicts(
   scoped: AdminCommandAccessByCommand | null | undefined
 ): Array<{ scope: string; keys: string[] }> {
   if (!scoped) return [];
-  const entries = hasMapGetter(scoped) ? Array.from(scoped.entries()) : Object.entries(scoped);
+  const entries = scoped instanceof Map ? Array.from(scoped.entries()) : Object.entries(scoped);
   const byScope = new Map<string, Map<string, string>>();
   for (const [key, access] of entries) {
     if (!access?.roleId || !access.mode) continue;
@@ -137,7 +133,7 @@ export function findAdminCommandAccessScopeConflicts(
 
 export function listScopedAdminCommandAccess(scoped: AdminCommandAccessByCommand | null | undefined): Array<[string, AdminCommandAccessConfig]> {
   if (!scoped) return [];
-  const entries = hasMapGetter(scoped)
+  const entries = scoped instanceof Map
     ? Array.from(scoped.entries())
     : Object.entries(scoped);
   const normalizedEntries = new Map<string, AdminCommandAccessConfig>();
