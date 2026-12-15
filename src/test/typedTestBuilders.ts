@@ -5,6 +5,7 @@ import type { GuildDoc } from "../infra/mongo/modelTypes.js";
 import type { SourceRegistryApi } from "../sources/sourceRegistry.js";
 import type { ComponentCollector, InteractionMessage } from "../features/command-presentation/paginationTypes.js";
 import { valueAt } from "./recordedValuePath.js";
+import type { CircuitBreakerStore } from "../sources/updates/circuitBreakerStore.js";
 
 export function makeNotificationDiscordClient(overrides: Partial<NotificationDiscordClient> = {}): NotificationDiscordClient {
   return {
@@ -155,4 +156,17 @@ export function idleInteractionMessage(): InteractionMessage {
 
 export function modalCustomIdOf(modal: unknown): string {
   return String(valueAt(modal, "data", "custom_id") ?? "");
+}
+
+export function unusedCircuitBreakerStore(): CircuitBreakerStore {
+  const unused = async (): Promise<never> => { throw new Error("circuitBreakerStore nu e folosit in acest test"); };
+  return {
+    getOrCreate: unused,
+    reset: unused,
+    registerFailure: unused,
+    registerSchemaDrift: unused,
+    openCircuit: unused,
+    markAlertSent: unused,
+    markSchemaDriftAlertSent: unused
+  };
 }

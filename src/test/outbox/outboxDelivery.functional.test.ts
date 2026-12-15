@@ -43,7 +43,7 @@ function makeHarness(opts: {
   };
   const delivery = createOutboxDelivery({
     canSendEmbeds: () => opts.canSend ?? true,
-    isPermanentDiscordError: (err: unknown) => (err as { code?: number } | null)?.code === 50001,
+    isPermanentDiscordError: (err: unknown) => valueAt(err, "code") === 50001,
     acquireSendSlot: async () => undefined,
     applyDedupeMarker, messageHasDedupeMarker, outboxDedupeMarker,
     recoveryVerify: opts.recoveryVerify ?? false,

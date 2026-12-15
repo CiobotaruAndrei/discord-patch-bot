@@ -135,7 +135,7 @@ test("proxyClient: itereaza template-urile la esec, extrage contents pentru allo
     httpReq: async (_method, url) => {
       calls.push(url);
       if (url.startsWith("https://p1")) throw new Error("proxy 1 picat");
-      return { data: { contents: "<html>ok</html>" } } as Awaited<ReturnType<Parameters<typeof createProxyClient>[0]["httpReq"]>>;
+      return { data: { contents: "<html>ok</html>" } };
     },
     assertSafeTarget: async raw => raw
   });

@@ -1,11 +1,11 @@
 "use strict";
 
-import type { AxiosResponse } from "axios";
+import { isRecord, recordOf } from "../../shared/unknownValues.js";
 import type { HttpRequestOptions } from "../../sources/httpRequestTypes.js";
 
 export interface ProxyClientDeps {
   proxyTemplates: readonly string[];
-  httpReq(method: string, url: string, options?: HttpRequestOptions): Promise<AxiosResponse>;
+  httpReq(method: string, url: string, options?: HttpRequestOptions): Promise<{ data: unknown }>;
   assertSafeTarget(rawUrl: string, label: string): Promise<string>;
 }
 
@@ -21,14 +21,12 @@ export function createProxyClient({ proxyTemplates, httpReq, assertSafeTarget }:
       try {
         const res = await httpReq("GET", proxyUrl, options);
         if (template.includes("allorigins")) {
-          return String(res?.data?.contents || "");
+          return String(recordOf(res.data).contents || "");
         }
         return typeof res.data === "string" ? res.data : JSON.stringify(res.data);
       } catch (err) { lastErr = err; }
     }
-    const lastMessage = lastErr && typeof lastErr === "object" && "message" in lastErr
-      ? String((lastErr as { message?: unknown }).message)
-      : String(lastErr);
+    const lastMessage = isRecord(lastErr) && "message" in lastErr ? String(lastErr.message) : String(lastErr);
     throw new Error(`Proxy fallback epuizat: ${lastMessage}`);
   }
 

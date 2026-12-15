@@ -1,4 +1,5 @@
 import test from "node:test";
+import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import { AuditLogEvent } from "discord.js";
 
@@ -12,8 +13,21 @@ interface FakeAuditEntry {
   createdTimestamp: number;
 }
 
-function isAuditRecord(value: unknown): value is GuildAuditLogRecord {
-  return Boolean(value && typeof value === "object" && "guildId" in value && "kind" in value);
+function auditRecordOf(value: unknown): GuildAuditLogRecord | null {
+  const fields = recordOf(value);
+  const kind = fields.kind === "bot" || fields.kind === "server" ? fields.kind : null;
+  if (typeof fields.guildId !== "string" || !kind) return null;
+  const optionalText = (key: string): string | undefined => typeof fields[key] === "string" ? String(fields[key]) : undefined;
+  const at = fields.at instanceof Date || typeof fields.at === "string" ? fields.at : undefined;
+  return {
+    guildId: fields.guildId,
+    kind,
+    ...Object.fromEntries(["operationId", "userId", "actorId", "targetId", "command", "action", "result", "details"].flatMap(key => {
+      const text = optionalText(key);
+      return text === undefined ? [] : [[key, text]];
+    })),
+    ...(at !== undefined ? { at } : {})
+  };
 }
 
 function harness(auditEntries: Partial<Record<AuditLogEvent, FakeAuditEntry[]>> = {}) {
@@ -25,7 +39,8 @@ function harness(auditEntries: Partial<Record<AuditLogEvent, FakeAuditEntry[]>> 
       const operationId = String(filter.operationId ?? "");
       if (operationIds.has(operationId)) return { upsertedCount: 0 };
       operationIds.add(operationId);
-      if (isAuditRecord(update.$setOnInsert)) records.push(update.$setOnInsert);
+      const inserted = auditRecordOf(update.$setOnInsert);
+      if (inserted) records.push(inserted);
       return { upsertedCount: 1 };
     },
     find: () => {
