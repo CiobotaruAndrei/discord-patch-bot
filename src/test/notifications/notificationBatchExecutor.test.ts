@@ -1,4 +1,5 @@
 import test from "node:test";
+import { listOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
 import { sendEmbedBatch } from "../../features/notifications/notificationBatchExecutor.js";
@@ -55,7 +56,7 @@ test("sendEmbedBatch imparte pe chunk-uri de max N si pune content/mentiune doar
   await harness.run(makeEntries(25));
 
   assert.equal(harness.sends.length, 3, "25 embed-uri la max 10 per mesaj = 3 trimiteri");
-  assert.deepEqual(harness.sends.map(send => (send.payload.embeds as unknown[]).length), [10, 10, 5]);
+  assert.deepEqual(harness.sends.map(send => listOf(send.payload.embeds).length), [10, 10, 5]);
   assert.equal(harness.sends[0].payload.content, "<@&role-9>", "ping-ul de rol apare pe primul mesaj");
   assert.deepEqual(harness.sends[0].payload.allowedMentions, { roles: ["role-9"] });
   assert.equal(harness.sends[1].payload.content, undefined, "mesajele urmatoare nu repeta ping-ul");

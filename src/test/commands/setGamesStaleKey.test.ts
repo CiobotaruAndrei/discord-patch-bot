@@ -1,4 +1,5 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 
 import installGameFilterHandlers from "../../features/command-handlers/gameFilterHandlers.js";
@@ -67,9 +68,8 @@ test("/set games remove accepts a stale key not in the current config", async ()
 
   assert.equal(mongoCalls.length, 1,
     "the $pull must run even when the key is not in the current config");
-  const [filter, update] = mongoCalls[0] as [Record<string, unknown>, Record<string, unknown>];
-  assert.deepEqual(filter, { _id: "guild-1" });
-  assert.deepEqual(update.$pull, { enabledGames: "old-removed-game" });
+  assert.deepEqual(valueAt(mongoCalls, 0, 0), { _id: "guild-1" });
+  assert.deepEqual(valueAt(mongoCalls, 0, 1, "$pull"), { enabledGames: "old-removed-game" });
   assert.match(String(replies[0]),
     /scos din watchlist.*cheie nu mai exista in config/,
     "user should see a clear note that the key was stale-cleaned");

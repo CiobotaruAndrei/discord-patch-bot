@@ -1,4 +1,5 @@
 import test from "node:test";
+import { textOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 import type { GuildSuggestedCommandRecord } from "../../features/admin-records/suggestedCommandsRepository.js";
@@ -185,12 +186,13 @@ test("/list suggest-command escapeaza textul user-provided si dezactiveaza menti
   }]);
   await handler.handleSuggestCommandInteraction(makeInteraction("list", { numar: 10 }));
 
-  const payload = replies.at(-1) as { content: string; allowedMentions?: unknown };
+  const payload = replies.at(-1);
   assert.equal(typeof payload, "object", "raspunsul e un payload structurat, nu doar string");
-  assert.deepEqual(payload.allowedMentions, { parse: [] }, "fara ping-uri (allowedMentions gol)");
+  const content = textOf(valueAt(payload, "content"));
+  assert.deepEqual(valueAt(payload, "allowedMentions"), { parse: [] }, "fara ping-uri (allowedMentions gol)");
   const escaped = escapeInlineText("`break out` **bold** @everyone <@123>", 500);
-  assert.ok(payload.content.includes(escaped), "descrierea user-provided e trecuta prin escapeInlineText (backtick/bold/mentiuni neutralizate)");
-  assert.ok(!payload.content.includes(" `break out` "), "backtick-urile NU mai apar ne-escapate (nu pot inchide blocul de cod al liniei)");
+  assert.ok(content.includes(escaped), "descrierea user-provided e trecuta prin escapeInlineText (backtick/bold/mentiuni neutralizate)");
+  assert.ok(!content.includes(" `break out` "), "backtick-urile NU mai apar ne-escapate (nu pot inchide blocul de cod al liniei)");
 });
 
 test("/list suggest-command scrie in /bot-log (R[P2] #3)", async () => {

@@ -1,4 +1,6 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
+import { listOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import { buildDeadLetterEntry, deadLetterTitleFromPayload, NOTIFICATION_DEAD_LETTER_LIMIT } from "../../features/notifications/deadLetter.js";
 import { recordDeadLetters, type GuildDeadLetterRecord } from "../../features/notifications/deadLetterRepository.js";
@@ -57,7 +59,7 @@ test("recordDeadLetters scrie documente in colectia guildDeadLetters si pastreaz
   const model = {
     insertMany: async (batch: GuildDeadLetterRecord[]) => { for (const doc of batch) docs.push({ ...doc, _id: nextId++ }); return batch; },
     deleteMany: async (filter: Record<string, unknown>) => {
-      const ids = (filter._id as { $in: unknown[] }).$in;
+      const ids = listOf(valueAt(filter, "_id", "$in"));
       const before = docs.length;
       for (const id of ids) {
         const index = docs.findIndex(doc => doc._id === id);

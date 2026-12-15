@@ -38,7 +38,7 @@ test("recordPayload cu dedupeKey face upsert (dedup); fara dedupeKey face create
   await repo.recordPayload({ guildId: "g1", kind: "update", channelId: "c1", payload: { embeds: [{ title: "X" }] }, dedupeKey: "dk1", recoveryVerify: true, reason: "permanent", itemId: "i1" });
   assert.equal(upserts.length, 1, "dedupeKey non-gol -> upsert (nu duplica la re-record)");
   assert.deepEqual(upserts[0].filter, { guildId: "g1", dedupeKey: "dk1" });
-  assert.deepEqual((upserts[0].opts as { upsert?: boolean }), { upsert: true });
+  assert.deepEqual(upserts[0].opts, { upsert: true });
   const update = upserts[0].update;
   assert.ok(valueAt(update, "$set", "updatedAt") instanceof Date, "updatedAt e in $set -> TTL se reimprospateaza la re-record");
   assert.ok(valueAt(update, "$setOnInsert", "createdAt") instanceof Date, "createdAt doar la insert (nu se reseteaza)");
