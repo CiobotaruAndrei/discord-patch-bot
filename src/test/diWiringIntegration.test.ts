@@ -1,4 +1,5 @@
 import test from "node:test";
+import { valueAt } from "./recordedValuePath.js";
 import commandRuntimeContext from "../features/command-runtime/commandRuntimeContext.js";
 import assert from "node:assert/strict";
 
@@ -8,9 +9,7 @@ process.env.DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || "test-client-id
 process.env.METRICS_PUBLIC = process.env.METRICS_PUBLIC || "true";
 
 const { commandRuntimeInput } = await import("./commands/commandTestInput.js");
-const commandRegistryFactories = (await import("../features/command-registry/commandRegistry.js")).default as {
-  createCommandRegistry: (input: unknown) => Record<string, unknown>;
-};
+const commandRegistryFactories = (await import("../features/command-registry/commandRegistry.js")).default;
 const commandRegistry = commandRegistryFactories.createCommandRegistry(commandRuntimeInput);
 
 const REQUIRED_REGISTRY_FUNCTIONS = [
@@ -32,7 +31,7 @@ const CRITICAL_CONTEXT_DEPS = [
 
 test("wiring DI: lantul complet (mongoContext -> sourceRegistry -> commandRegistry) se incarca si expune cele 18 functii de registru", () => {
   for (const fn of REQUIRED_REGISTRY_FUNCTIONS) {
-    assert.equal(typeof (commandRegistry as Record<string, unknown>)[fn], "function", `commandRegistry trebuie sa expuna functia ${fn} (wiring rupt daca lipseste)`);
+    assert.equal(typeof valueAt(commandRegistry, fn), "function", `commandRegistry trebuie sa expuna functia ${fn} (wiring rupt daca lipseste)`);
   }
 });
 
