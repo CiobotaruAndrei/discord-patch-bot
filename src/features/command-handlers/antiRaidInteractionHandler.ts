@@ -13,7 +13,7 @@ type Guild = { id: string; ownerId?: string };
 type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   user?: { id?: string } | null;
   options?: StringOption & {
-    getSubcommand?: (required?: boolean) => string | null;
+    getSubcommand?(required?: true): string;
     getUser?: (name: string, required?: boolean) => { id?: string; bot?: boolean } | null;
     getBoolean?: (name: string, required?: boolean) => boolean | null;
   };

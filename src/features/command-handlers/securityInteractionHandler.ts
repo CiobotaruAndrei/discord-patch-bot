@@ -177,11 +177,11 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
           validateReason: raw => validateModerationText(raw ?? undefined),
           readPreviousState: () => previous,
           applyOverwrite: async locked => {
-            await editOverwrite(everyone, { SendMessages: locked ? false : unlockedValue });
+            await editOverwrite(everyone.id, { SendMessages: locked ? false : unlockedValue });
           },
           persistState: (previousState, locked) =>
             setLockedChannelPermissionState(target.GuildModel, guildId, channelId, previousState, locked).then(() => undefined),
-          revertOverwrite: locked => revertOverwriteWithRetry(editOverwrite, everyone, locked ? false : unlockedValue),
+          revertOverwrite: locked => revertOverwriteWithRetry(editOverwrite, everyone.id, locked ? false : unlockedValue),
           recordDivergence: async previousState => target.ChannelLockRecoveryModel
             ? await recordChannelLockDivergence(target.ChannelLockRecoveryModel, {
               guildId,

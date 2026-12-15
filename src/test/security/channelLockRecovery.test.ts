@@ -62,7 +62,7 @@ function makeChannel(state: LockedChannelPermissionState, options: { editFails?:
           deny: { has: () => channel.state === "deny" }
         })
       },
-      edit: async (_target: object, permissions: { SendMessages: boolean | null }) => {
+      edit: async (_roleId: string, permissions: { SendMessages: boolean | null }) => {
         channel.edits++;
         if (options.editFails) throw new Error("Discord 503");
         if (options.ignoreEdit) return undefined;

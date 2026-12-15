@@ -9,6 +9,7 @@ import type { AdRequestModelLike, AdAttemptModelLike } from "./adProtectionRepos
 import type { ChannelLockRecoveryModelLike } from "./channelLockRecoveryRepository.js";
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
 import type { GuildSettingsLike } from "./securitySettingsContracts.js";
+import type { DiscordReplyPayload } from "../command-handlers/discordInteractionPorts.js";
 
 export type AccountAlertClaimFn = (guildId: string, userId: string) => Promise<NewAccountAlertClaim | null>;
 
@@ -23,21 +24,22 @@ export type SecurityOptions = {
 
 export type SecurityChannel = {
   id?: string;
-  send?: (payload: unknown) => Promise<unknown>;
+  send?(payload: DiscordReplyPayload): Promise<unknown>;
   permissionOverwrites?: {
-    cache?: { get(targetId: string): { allow?: { has(permission: string): boolean }; deny?: { has(permission: string): boolean } } | undefined };
-    edit(target: object, permissions: Record<string, boolean | null>): Promise<unknown>;
+    cache?: { get(targetId: string): { allow?: { has(permission: "SendMessages"): boolean }; deny?: { has(permission: "SendMessages"): boolean } } | undefined };
+    edit(roleId: string, permissions: { SendMessages: boolean | null }): Promise<unknown>;
   };
-  permissionsFor?: (member: object) => { has(flag: bigint): boolean } | null | undefined;
+  permissionsFor?: (memberId: string) => { has(flag: bigint): boolean } | null | undefined;
   bulkDelete?: (amount: number, filterOld?: boolean) => Promise<unknown>;
 };
 
 export type SecurityMember = {
   user?: { id?: string; tag?: string; bot?: boolean; createdTimestamp?: number } | null;
-  joinedTimestamp?: number;
+  joinedTimestamp?: number | null;
 };
 export type SecurityMemberCollection = { values(): IterableIterator<SecurityMember> };
 export type BotGuildMember = {
+  id: string;
   permissions?: { has(flag: bigint): boolean } | null;
   roles?: { highest?: { position?: number } | null } | null;
 };
@@ -47,7 +49,7 @@ export type SecurityInteraction = {
     id?: string;
     ownerId?: string;
     roles?: { everyone?: { id: string } };
-    members?: { me?: (object & BotGuildMember) | null; fetch(): Promise<SecurityMemberCollection> };
+    members?: { me?: BotGuildMember | null; fetch(): Promise<SecurityMemberCollection> };
     channels?: {
       cache?: { get(channelId: string): SecurityChannel | undefined };
       fetch(channelId: string): Promise<SecurityChannel | null>;
@@ -85,5 +87,5 @@ export type SecurityDeps = {
   captureRaidBaseline?: (guildId: string) => Promise<boolean>;
 };
 
-export type OverwriteEditor = (target: object, permissions: Record<string, boolean | null>) => Promise<unknown>;
+export type OverwriteEditor = (roleId: string, permissions: { SendMessages: boolean | null }) => Promise<unknown>;
 export type SecurityLogger = NonNullable<SecurityDeps["logger"]>;

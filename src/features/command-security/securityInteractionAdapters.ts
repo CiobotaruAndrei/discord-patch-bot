@@ -21,7 +21,7 @@ import type {
 export function botChannelPermissions(channel: SecurityChannel, guild: SecurityInteraction["guild"]): { has(flag: bigint): boolean } | null {
   const me = guild?.members?.me;
   if (!me || typeof channel.permissionsFor !== "function") return null;
-  return channel.permissionsFor(me) ?? null;
+  return channel.permissionsFor(me.id) ?? null;
 }
 
 export function missingChannelPermissions(perms: { has(flag: bigint): boolean }, required: Array<{ flag: bigint; label: string }>): string[] {
@@ -55,13 +55,13 @@ const OVERWRITE_REVERT_ATTEMPTS = 2;
 
 export async function revertOverwriteWithRetry(
   edit: OverwriteEditor,
-  everyone: object,
+  everyoneId: string,
   value: boolean | null,
   attempts: number = OVERWRITE_REVERT_ATTEMPTS
 ): Promise<boolean> {
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
-      await edit(everyone, { SendMessages: value });
+      await edit(everyoneId, { SendMessages: value });
       return true;
     } catch {
       if (attempt === attempts) return false;

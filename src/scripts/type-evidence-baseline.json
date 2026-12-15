@@ -164,7 +164,7 @@
     "test/security/commandAccessManifest.test.ts": 1,
     "test/security/massModerationRuntime.test.ts": 3,
     "test/security/muteEffectiveness.test.ts": 1,
-    "test/security/permissionRequestCommands.test.ts": 5,
+    "test/security/permissionRequestCommands.test.ts": 4,
     "test/security/permissionRequestRepository.test.ts": 5,
     "test/security/permissionRequestStore.ts": 7,
     "test/security/protectedResourceStore.ts": 1,

@@ -33,7 +33,7 @@ interface ModalSubmit {
   deferred?: boolean;
   replied?: boolean;
   fields: { getTextInputValue(id: string): string };
-  deferReply?(payload?: DiscordReplyPayload): Promise<unknown>;
+  deferReply?(options?: { flags?: number }): Promise<unknown>;
   editReply?(payload: DiscordReplyPayload): Promise<unknown>;
   reply?(payload: DiscordReplyPayload): Promise<unknown>;
   followUp?(payload: DiscordReplyPayload): Promise<unknown>;

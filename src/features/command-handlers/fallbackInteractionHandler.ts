@@ -1,18 +1,15 @@
 "use strict";
 
-import type {
-  AlwaysReplies,
-  BaseChatInputInteraction
-} from "./discordInteractionPorts.js";
+import type { BaseChatInputInteraction } from "./discordInteractionPorts.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & {
-  isAutocomplete?: () => boolean;
-  respond?: (choices: unknown[]) => Promise<unknown>;
+type DiscordInteraction = BaseChatInputInteraction & {
+  isAutocomplete?(): boolean;
+  respond?(choices: readonly { name: string; value: string | number }[]): Promise<unknown>;
 };
 
 type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
@@ -38,7 +35,7 @@ function createFallbackInteractionHandler(deps: RouterContext) {
         return;
       }
       if (!interaction.guild) {
-        return interaction.reply({
+        return interaction.reply?.({
           content: "Comenzile sunt disponibile doar pe servere.",
           flags: MessageFlags.Ephemeral
         }).catch(() => null);
@@ -46,7 +43,7 @@ function createFallbackInteractionHandler(deps: RouterContext) {
 
       const cmd = interaction.commandName || "<undefined>";
       logger("WARN", "INTERACTION", `Comanda necunoscuta: /${cmd} — niciun handler in chain nu a interceptat-o`);
-      return interaction.reply({
+      return interaction.reply?.({
         content: `Eroare: Comanda \`/${cmd}\` nu este recunoscuta. Foloseste \`/help\` pentru lista.`,
         flags: MessageFlags.Ephemeral
       }).catch(() => null);
@@ -57,7 +54,7 @@ function createFallbackInteractionHandler(deps: RouterContext) {
         if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
           await interaction.followUp(payload);
         } else {
-          await interaction.reply(payload);
+          await interaction.reply?.(payload);
         }
       } catch {  }
     }

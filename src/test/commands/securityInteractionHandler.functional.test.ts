@@ -159,7 +159,7 @@ test("lock-channel restaureaza permisiunea Discord daca persistenta esueaza", as
           deny: { has: () => false }
         })
       },
-      edit: async (_target: object, permissions: Record<string, boolean | null>) => {
+      edit: async (_roleId: string, permissions: { SendMessages: boolean | null }) => {
         edits.push(permissions.SendMessages);
       }
     },
@@ -186,7 +186,7 @@ test("lock-channel restaureaza permisiunea Discord daca persistenta esueaza", as
     guild: {
       id: "guild-1",
       roles: { everyone: { id: "everyone" } },
-      members: { me: {}, fetch: async () => ({ values: () => [][Symbol.iterator]() }) }
+      members: { me: { id: "bot" }, fetch: async () => ({ values: () => [][Symbol.iterator]() }) }
     },
     user: { id: "admin-1" },
     options: {
@@ -223,7 +223,7 @@ function lockRollbackScenario(options: {
           deny: { has: () => false }
         })
       },
-      edit: async (_target: object, permissions: Record<string, boolean | null>) => {
+      edit: async (_roleId: string, permissions: { SendMessages: boolean | null }) => {
         editCalls++;
         edits.push(permissions.SendMessages);
         if (editCalls >= options.failEditFrom && editCalls <= options.failEditUntil) throw new Error("discord rollback failed");
@@ -245,7 +245,7 @@ function lockRollbackScenario(options: {
     guild: {
       id: "guild-1",
       roles: { everyone: { id: "everyone" } },
-      members: { me: {}, fetch: async () => ({ values: () => [][Symbol.iterator]() }) }
+      members: { me: { id: "bot" }, fetch: async () => ({ values: () => [][Symbol.iterator]() }) }
     },
     user: { id: "admin-1" },
     options: {
@@ -346,7 +346,7 @@ test("/lock-channel trimite anuntul de blocare cu send legat de canal, nu detasa
     guild: {
       id: "guild-1",
       roles: { everyone: { id: "everyone" } },
-      members: { me: {}, fetch: async () => ({ values: () => [][Symbol.iterator]() }) }
+      members: { me: { id: "bot" }, fetch: async () => ({ values: () => [][Symbol.iterator]() }) }
     },
     user: { id: "admin-1" },
     options: {
@@ -421,7 +421,7 @@ test("/start moderation-guard refuza activarea cand botului ii lipsesc View Audi
     commandName: "start",
     guild: {
       id: "guild-1",
-      members: { me: { permissions: { has: () => false }, roles: { highest: { position: 0 } } }, fetch: async () => ({ values: () => [][Symbol.iterator]() }) },
+      members: { me: { id: "bot", permissions: { has: () => false }, roles: { highest: { position: 0 } } }, fetch: async () => ({ values: () => [][Symbol.iterator]() }) },
       channels: { fetch: async () => ({ send: async () => undefined }) }
     },
     options: { getSubcommand: () => "moderation-guard", getInteger: () => null, getString: () => null, getChannel: () => null },
@@ -450,7 +450,7 @@ test("/start moderation-guard porneste cand botul are toate permisiunile si pozi
     commandName: "start",
     guild: {
       id: "guild-1",
-      members: { me: { permissions: { has: () => true }, roles: { highest: { position: 5 } } }, fetch: async () => ({ values: () => [][Symbol.iterator]() }) },
+      members: { me: { id: "bot", permissions: { has: () => true }, roles: { highest: { position: 5 } } }, fetch: async () => ({ values: () => [][Symbol.iterator]() }) },
       channels: { fetch: async () => ({ send: async () => undefined }) }
     },
     options: { getSubcommand: () => "moderation-guard", getInteger: () => null, getString: () => null, getChannel: () => null },
@@ -493,7 +493,7 @@ test("/lock-channel refuza cand botului ii lipsesc permisiunile efective in cana
     id: "channel-1",
     permissionOverwrites: {
       cache: { get: () => ({ allow: { has: () => false }, deny: { has: () => false } }) },
-      edit: async (_target: object, permissions: Record<string, boolean | null>) => { edits.push(permissions.SendMessages); }
+      edit: async (_roleId: string, permissions: { SendMessages: boolean | null }) => { edits.push(permissions.SendMessages); }
     },
     permissionsFor: () => ({ has: (flag: bigint) => flag === PermissionFlagsBits.ViewChannel })
   };
@@ -507,7 +507,7 @@ test("/lock-channel refuza cand botului ii lipsesc permisiunile efective in cana
   });
   const interaction = {
     commandName: "lock-channel",
-    guild: { id: "guild-1", roles: { everyone: { id: "everyone" } }, members: { me: {}, fetch: async () => ({ values: () => [][Symbol.iterator]() }) } },
+    guild: { id: "guild-1", roles: { everyone: { id: "everyone" } }, members: { me: { id: "bot" }, fetch: async () => ({ values: () => [][Symbol.iterator]() }) } },
     user: { id: "admin-1" },
     options: { getSubcommand: () => "", getInteger: () => null, getString: () => "mentenanta", getChannel: () => channel, getAttachment: () => null },
     isChatInputCommand: () => true
@@ -528,7 +528,7 @@ test("/lock-channel compenseaza Mongo si permisiunea Discord daca mesajul obliga
     id: "channel-1",
     permissionOverwrites: {
       cache: { get: () => ({ allow: { has: () => true }, deny: { has: () => false } }) },
-      edit: async (_target: object, permissions: Record<string, boolean | null>) => { edits.push(permissions.SendMessages); }
+      edit: async (_roleId: string, permissions: { SendMessages: boolean | null }) => { edits.push(permissions.SendMessages); }
     },
     permissionsFor: () => ({ has: () => true }),
     send: async () => { throw new Error("delivery failed"); }
@@ -543,7 +543,7 @@ test("/lock-channel compenseaza Mongo si permisiunea Discord daca mesajul obliga
   });
   const command = {
     commandName: "lock-channel",
-    guild: { id: "guild-1", roles: { everyone: { id: "everyone" } }, members: { me: {}, fetch: async () => ({ values: () => [][Symbol.iterator]() }) } },
+    guild: { id: "guild-1", roles: { everyone: { id: "everyone" } }, members: { me: { id: "bot" }, fetch: async () => ({ values: () => [][Symbol.iterator]() }) } },
     user: { id: "admin-1" },
     options: { getSubcommand: () => "", getInteger: () => null, getString: () => "mentenanta", getChannel: () => channel, getAttachment: () => null },
     isChatInputCommand: () => true
@@ -566,7 +566,7 @@ test("/lock-channel: daca revenirea persistentei esueaza in compensare, permisiu
     id: "channel-1",
     permissionOverwrites: {
       cache: { get: () => ({ allow: { has: () => true }, deny: { has: () => false } }) },
-      edit: async (_target: object, permissions: Record<string, boolean | null>) => { edits.push(permissions.SendMessages); }
+      edit: async (_roleId: string, permissions: { SendMessages: boolean | null }) => { edits.push(permissions.SendMessages); }
     },
     permissionsFor: () => ({ has: () => true }),
     send: async () => { throw new Error("delivery failed"); }
@@ -581,7 +581,7 @@ test("/lock-channel: daca revenirea persistentei esueaza in compensare, permisiu
   });
   const command = {
     commandName: "lock-channel",
-    guild: { id: "guild-1", roles: { everyone: { id: "everyone" } }, members: { me: {}, fetch: async () => ({ values: () => [][Symbol.iterator]() }) } },
+    guild: { id: "guild-1", roles: { everyone: { id: "everyone" } }, members: { me: { id: "bot" }, fetch: async () => ({ values: () => [][Symbol.iterator]() }) } },
     user: { id: "admin-1" },
     options: { getSubcommand: () => "", getInteger: () => null, getString: () => "mentenanta", getChannel: () => channel, getAttachment: () => null },
     isChatInputCommand: () => true
@@ -606,7 +606,7 @@ test("/purge refuza cand botului ii lipsesc permisiunile efective in canal (Mana
   });
   const interaction = {
     commandName: "purge-amount",
-    guild: { id: "guild-1", members: { me: {}, fetch: async () => ({ values: () => [][Symbol.iterator]() }) } },
+    guild: { id: "guild-1", members: { me: { id: "bot" }, fetch: async () => ({ values: () => [][Symbol.iterator]() }) } },
     channel: {
       bulkDelete: async () => { bulkCalls++; return new Map<string, never>(); },
       permissionsFor: () => ({ has: (flag: bigint) => flag === PermissionFlagsBits.ViewChannel })

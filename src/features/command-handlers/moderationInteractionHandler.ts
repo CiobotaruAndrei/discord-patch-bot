@@ -40,8 +40,8 @@ import {
   resolveTargetPort,
   unbanPort,
   type ModerationChannel,
+  type ModerationActorMember,
   type ModerationGuild,
-  type ModerationMember,
   type ModerationUser
 } from "../moderation/moderationInteractionAdapters.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -51,7 +51,7 @@ type Interaction = ChatInputInteraction<
   ModerationGuild
 > & AlwaysReplies & {
   user?: ModerationUser | null;
-  member?: ModerationMember | null;
+  member?: ModerationActorMember | null;
 };
 type Deps = {
   GuildModel: ModerationGuildModel;

@@ -1,6 +1,7 @@
 "use strict";
 
 import type { DiscordReplyPayload } from "../../types.js";
+export type { DiscordReplyPayload };
 
 export interface InteractionGuildRef {
   id: string;
