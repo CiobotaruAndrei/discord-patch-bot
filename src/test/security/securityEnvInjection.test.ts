@@ -7,7 +7,7 @@ import attachEnv from "../../shared/env.js";
 import globalAccessCode from "../../features/command-security/globalAccessCode.js";
 import { adminCommandGuard as adminCommandRouterGuard } from "../adminGuardTestKit.js";
 
-function makeEnvContext(): Record<string, unknown> {
+function makeEnvContext(): Parameters<typeof attachEnv.buildFrom>[0] {
   return {
     z,
     logger: () => undefined,
@@ -24,7 +24,7 @@ test("shared/env parseaza BOT_SENSITIVE_USER_IDS ca lista si expune secretele de
   process.env.DISCORD_TOKEN = process.env.DISCORD_TOKEN || "token-test";
   process.env.DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || "client-test";
   try {
-    const { env } = attachEnv.buildFrom(makeEnvContext() as object as Parameters<typeof attachEnv.buildFrom>[0]);
+    const { env } = attachEnv.buildFrom(makeEnvContext());
     assert.deepEqual(env.BOT_SENSITIVE_USER_IDS, ["op-1", "op-2"]);
     assert.equal(typeof env.BOT_GLOBAL_ACCESS_CODE, "string");
     assert.equal(typeof env.BOT_GLOBAL_ACCESS_CODE_HASH, "string");

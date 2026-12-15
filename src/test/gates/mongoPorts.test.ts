@@ -1,4 +1,5 @@
 import test from "node:test";
+import { moduleContext } from "../moduleContextStub.js";
 import assert from "node:assert/strict";
 
 import { MONGO_PORT_NAMES } from "../../infra/mongo/mongoPorts.js";
@@ -20,8 +21,8 @@ const ports = loadModule("infra", "mongo", "mongoPorts.ts");
 const adapters = loadModule("infra", "mongo", "mongoPortAdapters.ts");
 const housekeeping = loadModule("app", "scheduler", "housekeeping.ts");
 
-function asContext(stub: Record<string, unknown>): Record<string, unknown> & Parameters<typeof createMongoPorts>[0] {
-  return stub as Record<string, unknown> & Parameters<typeof createMongoPorts>[0];
+function asContext(stub: Record<string, unknown>): Parameters<typeof createMongoPorts>[0] {
+  return moduleContext<Parameters<typeof createMongoPorts>[0]>(stub);
 }
 
 test("porturile Mongo sunt interfete independente, nu felii din tipul concret", () => {

@@ -1,4 +1,5 @@
 import test from "node:test";
+import { moduleContext } from "../moduleContextStub.js";
 import assert from "node:assert/strict";
 
 import fs from "node:fs";
@@ -13,8 +14,8 @@ function read(relative: string): string {
   return fs.readFileSync(path.join(srcRoot, relative), "utf8");
 }
 
-function asRegistry(stub: Record<string, unknown>): Record<string, unknown> & Parameters<typeof createSourcePorts>[0] {
-  return stub as Record<string, unknown> & Parameters<typeof createSourcePorts>[0];
+function asRegistry(stub: Record<string, unknown>): Parameters<typeof createSourcePorts>[0] {
+  return moduleContext<Parameters<typeof createSourcePorts>[0]>(stub);
 }
 
 test("porturile de surse sunt interfete independente de registrul concret", () => {
