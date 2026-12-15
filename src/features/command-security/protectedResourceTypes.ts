@@ -1,14 +1,14 @@
 "use strict";
 
-import { recordOf } from "../../shared/unknownValues.js";
+import { isOneOf, recordOf } from "../../shared/unknownValues.js";
 import { recordsInCollection } from "../../shared/objectMethods.js";
 import type { RestoredTarget } from "./protectedResourcePrevention.js";
 
 export const PROTECTED_RESOURCE_TYPES = ["channel", "category", "role"] as const;
 export type ProtectedResourceType = (typeof PROTECTED_RESOURCE_TYPES)[number];
 
-export function isProtectedResourceType(value: string): value is ProtectedResourceType {
-  return (PROTECTED_RESOURCE_TYPES as readonly string[]).includes(value);
+export function isProtectedResourceType(value: string) {
+  return isOneOf(PROTECTED_RESOURCE_TYPES, value);
 }
 
 export interface ProtectedOverwrite {

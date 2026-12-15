@@ -1,3 +1,4 @@
+import type { ConditionalGet } from "./updatesContracts.js";
 import { requestOptionsFor, SOURCE_POLICIES } from "../sourcePolicies.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
@@ -10,7 +11,7 @@ import { decodeMinecraftManifest, decodeRobloxVersion } from "../responseDecoder
 
 
 interface PlatformUpdatesDeps {
-  conditionalGet: <T>(url: string, parse: (data: unknown) => T | Promise<T>, options?: HttpRequestOptions) => Promise<T>;
+  conditionalGet: ConditionalGet;
   rssParser: RssParserLike;
   normalizeUpdate: (data: PatchUpdate) => NormalizedUpdate;
   cleanText: (text: unknown) => string;
@@ -62,11 +63,11 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
     }
   }
 
-  async function conditionalGetFromMirrors<T>(
+  async function conditionalGetFromMirrors(
     urls: string[],
-    parse: (raw: unknown) => T | Promise<T>,
+    parse: (raw: unknown) => NormalizedUpdate | Promise<NormalizedUpdate>,
     options?: HttpRequestOptions
-  ): Promise<T> {
+  ): Promise<NormalizedUpdate> {
     const { conditionalGet, logger } = deps;
     let lastErr: unknown = null;
     for (let i = 0; i < urls.length; i++) {

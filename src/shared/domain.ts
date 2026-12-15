@@ -1,3 +1,5 @@
+import { memberOf } from "./unknownValues.js";
+import type { ExactKeys, Proven } from "./dependencyKeyContract.js";
 import type { CurrencyCode, CurrencyConfig, CurrencyRegistry, PriceValue } from "../types.js";
 
 class SchemaDriftError extends Error {
@@ -19,10 +21,13 @@ const SUPPORTED_CURRENCIES: CurrencyRegistry = {
   RON: { cc: "RO", symbol: " lei", placement: "suffix" }
 };
 const DEFAULT_CURRENCY: CurrencyCode = "USD";
+const CURRENCY_CODES = ["USD", "EUR", "GBP", "RON"] as const satisfies readonly CurrencyCode[];
+
+export type CurrencyCodesComplete = Proven<ExactKeys<CurrencyRegistry, typeof CURRENCY_CODES>>;
 
 function getCurrencyConfig(code?: CurrencyCode | string | null): CurrencyConfig {
-  const normalized = String(code || "").toUpperCase() as CurrencyCode;
-  return SUPPORTED_CURRENCIES[normalized] || SUPPORTED_CURRENCIES[DEFAULT_CURRENCY];
+  const normalized = memberOf(CURRENCY_CODES, String(code || "").toUpperCase());
+  return SUPPORTED_CURRENCIES[normalized ?? DEFAULT_CURRENCY];
 }
 
 function formatPrice(value: PriceValue, currencyCode?: CurrencyCode | string | null): string {

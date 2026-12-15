@@ -88,6 +88,3 @@ export function validCount(value: unknown): number | null {
   return Number.isFinite(count) && count >= 0 ? Math.floor(count) : null;
 }
 
-export function sendableChannel(value: unknown): value is { send(payload: unknown): Promise<unknown> } {
-  return Boolean(value) && typeof (value as { send?: unknown }).send === "function";
-}

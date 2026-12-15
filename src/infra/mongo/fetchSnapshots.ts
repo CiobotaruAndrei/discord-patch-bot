@@ -1,9 +1,11 @@
 "use strict";
 
+import { dateOrNull, recordOf } from "../../shared/unknownValues.js";
+
 interface FetchSnapshotDoc {
   _id: string;
   payload?: unknown;
-  fetchedAt?: Date | string | number;
+  fetchedAt?: unknown;
 }
 
 type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
@@ -49,15 +51,14 @@ function errorText(err: unknown): string {
 
 function asFetchSnapshotDoc(value: unknown): FetchSnapshotDoc | null {
   if (!value || typeof value !== "object") return null;
-  const doc = value as { _id?: unknown; payload?: unknown; fetchedAt?: unknown };
+  const doc = recordOf(value);
   if (typeof doc._id !== "string") return null;
-  return { _id: doc._id, payload: doc.payload, fetchedAt: doc.fetchedAt as FetchSnapshotDoc["fetchedAt"] };
+  return { _id: doc._id, payload: doc.payload, fetchedAt: doc.fetchedAt };
 }
 
-function toValidDate(value: Date | string | number | undefined): Date | null {
-  if (value === undefined) return null;
-  const date = value instanceof Date ? new Date(value.getTime()) : new Date(value);
-  return Number.isFinite(date.getTime()) ? date : null;
+function toValidDate(value: unknown): Date | null {
+  const date = dateOrNull(value);
+  return date ? new Date(date.getTime()) : null;
 }
 
 function buildFetchSnapshotsFrom(context: FetchSnapshotsContext) {

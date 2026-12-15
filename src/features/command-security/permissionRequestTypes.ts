@@ -1,5 +1,7 @@
 "use strict";
 
+import { isOneOf } from "../../shared/unknownValues.js";
+
 export const PERMISSION_REQUEST_TYPES = [
   "bot-add",
   "permission-grant",
@@ -64,12 +66,12 @@ const OPTIONAL_FIELDS_BY_TYPE: Record<PermissionRequestType, ReadonlyArray<keyof
   "protected-resource-change": ["permissions", "botId"]
 };
 
-export function isPermissionRequestType(value: unknown): value is PermissionRequestType {
-  return typeof value === "string" && (PERMISSION_REQUEST_TYPES as readonly string[]).includes(value);
+export function isPermissionRequestType(value: unknown) {
+  return isOneOf(PERMISSION_REQUEST_TYPES, value);
 }
 
-export function isPermissionRequestStatus(value: unknown): value is PermissionRequestStatus {
-  return typeof value === "string" && (PERMISSION_REQUEST_STATUSES as readonly string[]).includes(value);
+export function isPermissionRequestStatus(value: unknown) {
+  return isOneOf(PERMISSION_REQUEST_STATUSES, value);
 }
 
 export function appliesToType(type: PermissionRequestType, field: keyof PermissionRequestScope): boolean {

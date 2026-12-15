@@ -33,6 +33,10 @@ export function dateOrNull(value: unknown): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
+export function isOneOf<const T>(allowed: readonly T[], value: unknown): value is T {
+  return allowed.some(candidate => candidate === value);
+}
+
 export function memberOf<const T extends string>(allowed: readonly T[], value: unknown): T | null {
   return allowed.find(candidate => candidate === value) ?? null;
 }

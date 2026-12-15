@@ -45,8 +45,8 @@ export function createContentNormalization({ cheerio, maxHtmlBytes }: ContentNor
       fullText: truncate(data.fullText || "", 3500),
       image: data.image || null,
       thumbnail: data.thumbnail || null,
-      timestamp: data.timestamp || ""
-    } as NormalizedUpdate;
+      timestamp: String(data.timestamp || "")
+    };
   }
 
   function safeCheerioLoad(html: unknown) {

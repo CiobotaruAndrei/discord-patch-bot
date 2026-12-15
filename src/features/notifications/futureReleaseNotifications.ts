@@ -77,7 +77,7 @@ export function computeFutureReleaseUpdate(
   if (releaseTs !== null && observation.releaseDate) {
     const pending = crossedThresholds(releaseTs, now).filter(threshold => !notified.has(threshold));
     if (pending.length > 0) {
-      const nearest = Math.min(...pending) as FutureReleaseThresholdDay;
+      const nearest = pending.reduce((closest, threshold) => threshold < closest ? threshold : closest);
       for (const threshold of pending) notified.add(threshold);
       notifications.push({ kind: "threshold", gameName: observation.gameName, days: nearest, releaseDate: observation.releaseDate });
     }

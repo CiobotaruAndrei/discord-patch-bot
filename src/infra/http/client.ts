@@ -1,8 +1,10 @@
+import type { NormalizedUpdate } from "../../sources/sourceTypes.js";
 import http from "http";
 import https from "https";
 import dns from "dns";
 import type { AxiosRequestConfig, AxiosResponse, AxiosStatic } from "axios";
 import type { LoggerFunction } from "../../types.js";
+import { numberOrNull, recordOf } from "../../shared/unknownValues.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { HttpRequestOptions } from "../../sources/httpRequestTypes.js";
 import { errorMessage } from "../../shared/errors.js";
@@ -30,15 +32,6 @@ function assertSafeRedirect(options: { href?: string; protocol?: string; hostnam
   const href = options?.href
     || (options?.protocol && (options.host || options.hostname) ? `${options.protocol}//${options.host || options.hostname}` : "");
   assertSafeExternalUrl(href, "HTTP redirect target");
-}
-
-interface AxiosLikeError {
-  code?: string;
-  name?: string;
-  response?: {
-    status?: number;
-    headers?: Record<string, unknown>;
-  };
 }
 
 interface HttpClientDeps {
@@ -173,11 +166,12 @@ function buildHttpClientFrom(target: HttpClientDeps) {
       try {
         return await axiosClient(reqConfig);
       } catch (err) {
-        const requestError = err as AxiosLikeError;
+        const requestError = recordOf(err);
+        const response = recordOf(requestError.response);
         if (requestError.code === "ERR_CANCELED" || requestError.name === "CanceledError" || requestError.name === "AbortError") {
           throw err;
         }
-        const status = requestError.response?.status || "N/A";
+        const status = numberOrNull(response.status) || "N/A";
         const { isRateLimit, isRetryable4xx, is5xx, isNetworkErr, shouldRetry } = classifyHttpFailure(status, isIdempotent);
         if (!shouldRetry) {
           throw err;
@@ -190,7 +184,7 @@ function buildHttpClientFrom(target: HttpClientDeps) {
         let retryAfterMs: number | null = null;
         if (isRateLimit) {
           metrics().rateLimitHits++;
-          retryAfterMs = parseRetryAfter(requestError.response?.headers?.["retry-after"]);
+          retryAfterMs = parseRetryAfter(recordOf(response.headers)["retry-after"]);
         }
         const waitMs = computeBackoffWaitMs(backoff, retryAfterMs);
         metrics().httpRetries++;
@@ -203,7 +197,7 @@ function buildHttpClientFrom(target: HttpClientDeps) {
     throw new Error(`Request failed without result: ${safeUrl}`);
   }
 
-  const conditionalGet = createConditionalGet(httpReq, CONDITIONAL_CACHE_MAX);
+  const conditionalGet = createConditionalGet<NormalizedUpdate>(httpReq, CONDITIONAL_CACHE_MAX);
 
   const { fetchWithProxy } = createProxyClient({
     proxyTemplates: PROXY_TEMPLATES,

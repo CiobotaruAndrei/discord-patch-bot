@@ -1,18 +1,5 @@
+import { recordsIn } from "../../../shared/unknownValues.js";
 import type { Migration } from "./migrationTypes.js";
-
-interface LegacyBotAddRecord {
-  requestId?: unknown;
-  botId?: unknown;
-  botTag?: unknown;
-  requesterId?: unknown;
-  reason?: unknown;
-  status?: unknown;
-  ownerId?: unknown;
-  requestedAt?: unknown;
-  respondedAt?: unknown;
-  usedAt?: unknown;
-  expiresAt?: unknown;
-}
 
 const KNOWN_STATUSES = new Set(["pending", "approved", "rejected", "used", "expired", "cancelled"]);
 
@@ -41,8 +28,7 @@ const m18_unifyPermissionRequests: Migration = {
     const cursor = guilds.find({ "botAddPermissions.0": { $exists: true } }, { projection: { botAddPermissions: 1 } });
     for await (const guild of cursor) {
       const guildId = String(guild._id);
-      const records = Array.isArray(guild.botAddPermissions) ? (guild.botAddPermissions as LegacyBotAddRecord[]) : [];
-      for (const record of records) {
+      for (const record of recordsIn(guild.botAddPermissions)) {
         const requestId = text(record.requestId);
         const botId = text(record.botId);
         const requesterId = text(record.requesterId);

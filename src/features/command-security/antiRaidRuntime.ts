@@ -1,5 +1,6 @@
 "use strict";
 
+import { ANTI_RAID_THRESHOLD_KEYS } from "./antiRaidThresholds.js";
 import { createRaidDetector, signalsFromMessage, structureSignal } from "./antiRaidDetection.js";
 
 import type { StructureSurface } from "./antiRaidDetection.js";
@@ -66,7 +67,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   }
 
   function sameThresholds(left: AntiRaidThresholds, right: AntiRaidThresholds): boolean {
-    return (Object.keys(right) as Array<keyof AntiRaidThresholds>).every(key => left[key] === right[key]);
+    return ANTI_RAID_THRESHOLD_KEYS.every(key => left[key] === right[key]);
   }
 
   function pruneDetectors(): void {

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { dateOrNull, isRecord, jsonRecord, listOf, memberOf, numberOrNull, recordOf, recordsIn, textOf, textOrNull } from "../shared/unknownValues.js";
+import { dateOrNull, isRecord, jsonRecord, listOf, memberOf, numberOrNull, recordOf, recordsIn, textOf, textOrNull, isOneOf } from "../shared/unknownValues.js";
 
 test("cititorii de valori necunoscute resping forma gresita in loc sa o lase mai departe", () => {
   assert.equal(isRecord([]), false);
@@ -27,4 +27,18 @@ test("dateOrNull accepta date reale si text ISO, dar nu inventeaza 1970 din null
 test("jsonRecord arunca pentru JSON valid care nu e obiect", () => {
   assert.deepEqual(jsonRecord('{"a":1}'), { a: 1 });
   assert.throws(() => jsonRecord("[1]"), TypeError);
+});
+
+test("isOneOf ingusteaza doar la valorile din lista si respinge orice alt tip", () => {
+  const stages = ["observe", "contain"] as const;
+  const value: unknown = "contain";
+  assert.equal(isOneOf(stages, value), true);
+  if (isOneOf(stages, value)) {
+    const stage: "observe" | "contain" = value;
+    assert.equal(stage, "contain");
+  }
+  assert.equal(isOneOf(stages, "CONTAIN"), false, "comparatia e exacta, fara normalizare ascunsa");
+  assert.equal(isOneOf(stages, null), false);
+  assert.equal(isOneOf([1, 7, 30] as const, 7), true);
+  assert.equal(isOneOf([1, 7, 30] as const, "7"), false, "un numar scris ca text nu trece drept prag");
 });

@@ -227,8 +227,9 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       const cur = normalizeCurrencyKey(currency);
       const cached = getDealsCacheData(cur);
       if (cached) return cached;
-      if (!dealsPromises.has(cur)) {
-        dealsPromises.set(cur, loadNotificationFeed({
+      const pending = dealsPromises.get(cur);
+      if (pending) return pending;
+      const loading = loadNotificationFeed({
           snapshotId: `deals:${cur}`,
           fetchFresh: () => fetchDeals({ currency: cur, fromCron: true }),
           validateItem: validatePendingDiscountSnapshot,
@@ -240,9 +241,9 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
           maxSnapshotAgeMs: SNAPSHOT_FALLBACK_MAX_AGE_MS,
           invalidSnapshotItemPolicy: "reject-snapshot",
           onFallback: error => logger("WARN", CRON_CONTEXT, `Fetch reduceri esuat pentru ${cur}; folosesc snapshot-ul recent din event store`, transientErrorMessage(error))
-        }));
-      }
-      return dealsPromises.get(cur) as Promise<DealInfo[]>;
+        });
+      dealsPromises.set(cur, loading);
+      return loading;
     }
 
     const dispatch = await runConcurrent(guilds, GUILD_PROCESS_CONCURRENCY, async (guild) => {

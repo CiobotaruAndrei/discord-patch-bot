@@ -56,8 +56,8 @@ interface JournaledOperationOptions {
 interface CreateOperationJournalDeps<KindMap> {
   JournalModel: OperationJournalModelLike;
   logger: JournalLogger;
-  executors: { readonly [K in keyof KindMap]: OperationExecutor };
-  schemaVersions?: { readonly [K in keyof KindMap]?: number };
+  executors: Readonly<Record<string, OperationExecutor>> & { readonly [K in keyof KindMap]?: OperationExecutor };
+  schemaVersions?: Readonly<Record<string, number>> & { readonly [K in keyof KindMap]?: number };
   now?: () => Date;
   ownerId?: string;
   leaseMs?: number;

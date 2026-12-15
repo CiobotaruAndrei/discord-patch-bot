@@ -2,8 +2,6 @@
 
 import type { CheerioAPI } from "cheerio";
 
-type CheerioSelector = Parameters<CheerioAPI>[0];
-
 export type DlcRow = { id: string; name: string; price: string };
 
 export function dlcPageHasAgeGate($: CheerioAPI): boolean {
@@ -13,8 +11,7 @@ export function dlcPageHasAgeGate($: CheerioAPI): boolean {
 export function parseDlcRows($: CheerioAPI): DlcRow[] {
   const dlcList: DlcRow[] = [];
   const seenDlcIds = new Set<string>();
-  $(".game_area_dlc_row").each((_i: number, el: unknown) => {
-    const node = el as CheerioSelector;
+  $(".game_area_dlc_row").each((_i, node) => {
     const dlcName = $(node).find(".game_area_dlc_name").text().trim();
     let dlcPrice = $(node).find(".game_area_dlc_price").text().trim().replace(/\s+/g, " ");
     const dlcAppId = String($(node).attr("data-ds-appid") || dlcName);

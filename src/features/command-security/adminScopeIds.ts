@@ -17,7 +17,6 @@ type ScopeProbeInteraction = {
 declare const adminScopeIdBrand: unique symbol;
 export type AdminScopeId = string & { readonly [adminScopeIdBrand]: true };
 
-export const GLOBAL_ADMIN_SCOPE_ID = "global" as AdminScopeId;
 
 function probeInteractionFromPath(commandPath: string): ScopeProbeInteraction {
   const tokens = commandPath.replace(/^\/+/, "").trim().split(/\s+/).filter(Boolean);
@@ -46,19 +45,26 @@ export function listSettableAdminScopePaths(): string[] {
 }
 
 const ADMIN_SCOPE_ID_SET: ReadonlySet<string> = new Set<string>([
-  GLOBAL_ADMIN_SCOPE_ID,
+  "global",
   ...listSettableAdminScopePaths().map(path => canonicalAdminCommandAccessScope(path))
 ]);
 
+export function isAdminScopeId(value: string): value is AdminScopeId {
+  return ADMIN_SCOPE_ID_SET.has(value);
+}
+
+function requiredScopeId(value: string): AdminScopeId {
+  if (!isAdminScopeId(value)) throw new Error(`Scope-ul de admin ${value} lipseste din catalog`);
+  return value;
+}
+
+export const GLOBAL_ADMIN_SCOPE_ID: AdminScopeId = requiredScopeId("global");
+
 export const ADMIN_SCOPE_IDS: readonly AdminScopeId[] = Object.freeze(
-  Array.from(ADMIN_SCOPE_ID_SET).sort()
-) as readonly AdminScopeId[];
+  Array.from(ADMIN_SCOPE_ID_SET).sort().filter(isAdminScopeId)
+);
 
 export function parseAdminScopeId(value: string | null | undefined): AdminScopeId | null {
   const canonical = canonicalAdminCommandAccessScope(String(value ?? ""));
-  return ADMIN_SCOPE_ID_SET.has(canonical) ? canonical as AdminScopeId : null;
-}
-
-export function isAdminScopeId(value: string): value is AdminScopeId {
-  return ADMIN_SCOPE_ID_SET.has(value);
+  return isAdminScopeId(canonical) ? canonical : null;
 }

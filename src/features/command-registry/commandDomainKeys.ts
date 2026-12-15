@@ -13,7 +13,14 @@ export function deriveCommandDomainKeys(): CommandDomainKeys {
     for (const key of descriptor.needs) keys.add(String(key));
     perDomain.set(descriptor.domain, keys);
   }
-  const derived: Partial<Record<CommandHandlerDomain, readonly string[]>> = {};
-  for (const [domain, keys] of perDomain) derived[domain] = [...keys].sort();
-  return derived as CommandDomainKeys;
+  const keysOf = (domain: CommandHandlerDomain): readonly string[] => [...(perDomain.get(domain) ?? [])].sort();
+  return {
+    routing: keysOf("routing"),
+    core: keysOf("core"),
+    configuration: keysOf("configuration"),
+    notifications: keysOf("notifications"),
+    "game-info": keysOf("game-info"),
+    youtube: keysOf("youtube"),
+    admin: keysOf("admin")
+  };
 }

@@ -7,6 +7,12 @@ import type { FetchResult, NormalizedUpdate, PatchUpdate } from "../sourceTypes.
 import type { HttpReq, RssParserLike, SchemaDriftErrorClass, TrackInflight, WithInflightTimeout } from "./updateHelpers.js";
 import type { CircuitBreakerStore } from "./circuitBreakerStore.js";
 
+export type ConditionalGet = (
+  url: string,
+  parse: (data: unknown) => NormalizedUpdate | Promise<NormalizedUpdate>,
+  options?: HttpRequestOptions
+) => Promise<NormalizedUpdate>;
+
 export interface CircuitBreakerDoc {
   _id: string;
   fails?: number;
@@ -38,7 +44,7 @@ export interface UpdatesDeps {
   CIRCUIT_BREAKER_JITTER_MS: number;
   SCHEMA_DRIFT_THRESHOLD: number;
   httpReq: HttpReq;
-  conditionalGet: <T>(url: string, parse: (data: unknown) => T | Promise<T>, options?: HttpRequestOptions) => Promise<T>;
+  conditionalGet: ConditionalGet;
   fetchWithProxy: (targetUrl: string, options?: HttpRequestOptions) => Promise<string>;
   withInflightTimeout: WithInflightTimeout;
   trackInflight: TrackInflight;

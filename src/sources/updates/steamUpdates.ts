@@ -1,12 +1,12 @@
+import type { ConditionalGet } from "./updatesContracts.js";
 import type { GameConfig } from "../../config/configTypes.js";
-import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { NormalizedUpdate, PatchUpdate } from "../sourceTypes.js";
 import { selectLatestSteamPatchNoteIndex } from "../../native/fuzzy.js";
 import { decodeSteamNewsResponse } from "../responseDecoders.js";
 
 
 interface SteamUpdatesDeps {
-  conditionalGet: <T>(url: string, parse: (data: unknown) => T | Promise<T>, options?: HttpRequestOptions) => Promise<T>;
+  conditionalGet: ConditionalGet;
   normalizeUpdate: (data: PatchUpdate) => NormalizedUpdate;
   cleanText: (text: unknown) => string;
 }

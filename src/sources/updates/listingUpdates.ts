@@ -8,7 +8,7 @@ import { extractAndRankListingCandidates } from "../../native/fuzzy.js";
 import type { ListingAnchorInput } from "../../native/fuzzy.js";
 import { errorMessage } from "../../shared/errors.js";
 import { absoluteUrl, getArticleHrefRegex } from "./updateHelpers.js";
-import type { CheerioSelector, HttpReq, SchemaDriftErrorClass } from "./updateHelpers.js";
+import type { HttpReq, SchemaDriftErrorClass } from "./updateHelpers.js";
 
 const LISTING_RANKED_LIMIT = 3;
 
@@ -43,8 +43,7 @@ function createListingUpdates(deps: ListingUpdatesDeps) {
       const listRes = await httpReq("GET", url, requestOptionsFor("listing-index"));
       const $ = safeCheerioLoad(listRes.data);
       const anchors: ListingAnchorInput[] = [];
-      $("a").each((_index: number, el: unknown) => {
-        const node = el as CheerioSelector;
+      $("a").each((_index, node) => {
         const href = absoluteUrl(game.baseUrl, $(node).attr("href"));
         if (!href || (hrefRegex && !hrefRegex.test(href))) return;
         anchors.push({ href, rawText: $(node).text() });

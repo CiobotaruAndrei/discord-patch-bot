@@ -19,39 +19,36 @@ export function decodeOrThrow<Payload>(kind: string, codec: OperationCodec<Paylo
   return payload;
 }
 
-export function executorsFrom<KindMap>(
-  table: OperationCodecTable<KindMap>
-): { [K in keyof KindMap & string]: (value: unknown, operationId: string) => Promise<void> } {
-  const executors = {} as { [K in keyof KindMap & string]: (value: unknown, operationId: string) => Promise<void> };
-  for (const kind of Object.keys(table) as Array<keyof KindMap & string>) {
-    const codec = table[kind];
-    executors[kind] = async (value: unknown, operationId: string) => {
-      await codec.execute(decodeOrThrow(kind, codec, value), operationId);
-    };
-  }
+export type OperationExecutorTable = Record<string, (value: unknown, operationId: string) => Promise<void>>;
+export type ResourceKeyTable = Record<string, (value: unknown) => string | null>;
+
+function executorOf<Payload>(kind: string, codec: OperationCodec<Payload>): (value: unknown, operationId: string) => Promise<void> {
+  return async (value, operationId) => {
+    await codec.execute(decodeOrThrow(kind, codec, value), operationId);
+  };
+}
+
+function resourceKeyOf<Payload>(codec: OperationCodec<Payload>): (value: unknown) => string | null {
+  return value => {
+    const payload = codec.decode(value);
+    return payload === null ? null : codec.resourceKey(payload);
+  };
+}
+
+export function executorsFrom<KindMap, Table extends OperationCodecTable<KindMap> = OperationCodecTable<KindMap>>(table: Table): OperationExecutorTable {
+  const executors: OperationExecutorTable = {};
+  for (const kind in table) executors[kind] = executorOf(kind, table[kind]);
   return executors;
 }
 
-export function schemaVersionsFrom<KindMap>(
-  table: OperationCodecTable<KindMap>
-): { [K in keyof KindMap & string]: number } {
-  const versions = {} as { [K in keyof KindMap & string]: number };
-  for (const kind of Object.keys(table) as Array<keyof KindMap & string>) {
-    versions[kind] = table[kind].schemaVersion;
-  }
+export function schemaVersionsFrom<KindMap, Table extends OperationCodecTable<KindMap> = OperationCodecTable<KindMap>>(table: Table): Record<string, number> {
+  const versions: Record<string, number> = {};
+  for (const kind in table) versions[kind] = table[kind].schemaVersion;
   return versions;
 }
 
-export function resourceKeysFrom<KindMap>(
-  table: OperationCodecTable<KindMap>
-): { [K in keyof KindMap & string]: (value: unknown) => string | null } {
-  const keys = {} as { [K in keyof KindMap & string]: (value: unknown) => string | null };
-  for (const kind of Object.keys(table) as Array<keyof KindMap & string>) {
-    const codec = table[kind];
-    keys[kind] = (value: unknown) => {
-      const payload = codec.decode(value);
-      return payload === null ? null : codec.resourceKey(payload);
-    };
-  }
+export function resourceKeysFrom<KindMap, Table extends OperationCodecTable<KindMap> = OperationCodecTable<KindMap>>(table: Table): ResourceKeyTable {
+  const keys: ResourceKeyTable = {};
+  for (const kind in table) keys[kind] = resourceKeyOf(table[kind]);
   return keys;
 }

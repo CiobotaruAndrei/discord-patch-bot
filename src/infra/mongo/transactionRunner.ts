@@ -49,14 +49,12 @@ export function createTransactionRunner(
         return await work(null);
       }
       try {
-        let outcome: T | undefined;
-        let captured = false;
+        const outcomes: T[] = [];
         await session.withTransaction(async () => {
-          outcome = await work(session);
-          captured = true;
+          outcomes.splice(0, outcomes.length, await work(session));
         });
-        if (!captured) throw new Error(`tranzactia '${label}' s-a incheiat fara sa produca un rezultat`);
-        return outcome as T;
+        if (outcomes.length === 0) throw new Error(`tranzactia '${label}' s-a incheiat fara sa produca un rezultat`);
+        return outcomes[0];
       } catch (err) {
         logger("WARN", "MONGO_TX", `Tranzactia '${label}' a esuat; jurnalul de operatii ramane calea de recuperare`, err);
         throw err;

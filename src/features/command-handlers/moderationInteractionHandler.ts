@@ -1,5 +1,6 @@
 "use strict";
 
+import { isOneOf, memberOf } from "../../shared/unknownValues.js";
 import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
@@ -63,7 +64,7 @@ type Deps = {
   logger?: (level: string, context: string, message: string, meta?: unknown) => void;
 };
 
-const ADMIN_ACTIONS = new Set(["timeout", "remove-timeout", "mute", "unmute", "kick", "ban", "unban", "warn", "remove-warn", "warn-ban-limit"]);
+const ADMIN_ACTIONS = ["timeout", "remove-timeout", "mute", "unmute", "kick", "ban", "unban", "warn", "remove-warn", "warn-ban-limit"] as const satisfies readonly ModerationCommand[];
 const LIST_ACTIONS = new Set(["timeout-list", "mute-list", "warn-list"]);
 
 function optionUser(interaction: Interaction): ModerationUser | null { return interaction.options.getUser("utilizator", false) ?? interaction.options.getUser("user", false); }
@@ -164,12 +165,14 @@ function createModerationInteractionHandler(deps: Deps) {
     if (!guild) return interaction.reply({ content: "Eroare: comanda este disponibila doar pe server.", flags: MessageFlags.Ephemeral });
     const command = interaction.commandName || "";
     if (LIST_ACTIONS.has(command)) return handleLists(interaction, command, guild.id);
+    const moderationCommand = memberOf(ADMIN_ACTIONS, command);
+    if (moderationCommand === null) return interaction.reply({ content: "Eroare: comanda de moderare necunoscuta.", flags: MessageFlags.Ephemeral });
     await safeDefer(interaction, true);
 
     const user = optionUser(interaction);
     const outcome = await applyModerationCommand(
       {
-        command: command as ModerationCommand,
+        command: moderationCommand,
         rawReason: optionString(interaction, "motiv", "reason") ?? undefined,
         hasAttachment: Boolean(optionAttachment(interaction)),
         duration: parseDuration(optionString(interaction, "durata", "duration") || ""),
@@ -187,7 +190,7 @@ function createModerationInteractionHandler(deps: Deps) {
 
 function isModerationCommand(interaction: unknown): boolean {
   const route = readGuildCommand(interaction);
-  return route !== null && (ADMIN_ACTIONS.has(route.commandName) || LIST_ACTIONS.has(route.commandName));
+  return route !== null && (isOneOf(ADMIN_ACTIONS, route.commandName) || LIST_ACTIONS.has(route.commandName));
 }
 
 function buildModerationCommandHandler(target: Deps) {

@@ -1,17 +1,18 @@
+import { recordOf } from "../../shared/unknownValues.js";
 import type { HttpRequestOptions } from "../../sources/httpRequestTypes.js";
 
 type ConditionalHttpResponse = { status?: number; data?: unknown; headers?: unknown };
 type ConditionalHttpReq = (method: string, url: string, options?: HttpRequestOptions) => Promise<ConditionalHttpResponse>;
 
-interface ConditionalCacheEntry {
+interface ConditionalCacheEntry<T> {
   etag?: string;
   lastModified?: string;
-  result: unknown;
+  result: T;
 }
 
-function createConditionalGet(httpReq: ConditionalHttpReq, maxSize: number) {
-  const cache = new Map<string, ConditionalCacheEntry>();
-  return async function conditionalGet<T>(
+function createConditionalGet<T>(httpReq: ConditionalHttpReq, maxSize: number) {
+  const cache = new Map<string, ConditionalCacheEntry<T>>();
+  return async function conditionalGet(
     url: string,
     parse: (data: unknown) => T | Promise<T>,
     options: HttpRequestOptions = {}
@@ -22,10 +23,10 @@ function createConditionalGet(httpReq: ConditionalHttpReq, maxSize: number) {
     if (cached?.lastModified) headers["If-Modified-Since"] = cached.lastModified;
     const response = await httpReq("GET", url, { ...options, headers, acceptNotModified: true });
     if (response.status === 304 && cached) {
-      return cached.result as T;
+      return cached.result;
     }
     const result = await parse(response.data);
-    const responseHeaders = (response.headers || {}) as Record<string, unknown>;
+    const responseHeaders = recordOf(response.headers);
     const etag = typeof responseHeaders.etag === "string" ? responseHeaders.etag : undefined;
     const lastModified = typeof responseHeaders["last-modified"] === "string" ? responseHeaders["last-modified"] : undefined;
     cache.delete(url);

@@ -1,3 +1,4 @@
+import { asyncMethodOf } from "../../shared/objectMethods.js";
 import type { AxiosStatic } from "axios";
 import type { LoggerFunction } from "../../types.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
@@ -20,10 +21,6 @@ interface AdminAlertDiscordClient {
   channels: {
     fetch(channelId: string): Promise<unknown> | unknown;
   };
-}
-
-interface AdminAlertChannel {
-  send(payload: unknown): Promise<unknown>;
 }
 
 interface AdminAlertsContext {
@@ -52,12 +49,6 @@ function setAdminAlertDiscordClient(client: AdminAlertDiscordClient | null): voi
   discordClient = client;
 }
 
-function isSendableChannel(value: unknown): value is AdminAlertChannel {
-  return !!value
-    && typeof value === "object"
-    && typeof (value as { send?: unknown }).send === "function";
-}
-
 function isPermanentDiscordChannelError(err: unknown): boolean {
   return new Set([10003, 10004, 50001, 50013]).has(Number(errorCode(err)));
 }
@@ -82,9 +73,9 @@ async function sendDiscordAdminAlerts(
     if (!channelId) continue;
     attempted++;
     try {
-      const channel = await client.channels.fetch(channelId);
-      if (!isSendableChannel(channel)) throw Object.assign(new Error("Canal administrativ invalid"), { code: 10003 });
-      await channel.send(toAdminAlertChannelPayload(payload));
+      const send = asyncMethodOf(await client.channels.fetch(channelId), "send");
+      if (!send) throw Object.assign(new Error("Canal administrativ invalid"), { code: 10003 });
+      await send(toAdminAlertChannelPayload(payload));
       succeeded++;
     } catch (err: unknown) {
       logger("WARN", "ADMIN_ALERT", `Nu am putut trimite alerta in canalul administrativ ${channelId}`, errorMessage(err));

@@ -84,11 +84,9 @@ type SlashCommandsInstaller = ((target: SlashCommandContext) => void) & {
   createSlashCommandDefinitions: typeof createSlashCommandDefinitions;
 };
 
-const attachSlashCommands = ((target: SlashCommandContext): void => {
+const attachSlashCommands: SlashCommandsInstaller = Object.assign((target: SlashCommandContext): void => {
   Object.assign(target, createSlashCommandDefinitions(target));
-}) as SlashCommandsInstaller;
-
-attachSlashCommands.createSlashCommandDefinitions = createSlashCommandDefinitions;
+}, { createSlashCommandDefinitions });
 
 export default attachSlashCommands;
 

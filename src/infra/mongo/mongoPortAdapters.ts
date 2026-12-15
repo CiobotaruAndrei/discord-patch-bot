@@ -1,5 +1,7 @@
 "use strict";
 
+import { asyncMethodOf } from "../../shared/objectMethods.js";
+import { numberOrNull } from "../../shared/unknownValues.js";
 import type mongoContext from "./mongoContext.js";
 import type {
   AuditStore,
@@ -14,8 +16,14 @@ import type {
 type MongoContextValue = typeof mongoContext;
 
 function collection(model: unknown): DocumentCollection {
-  const source = model as DocumentCollection | null | undefined;
-  if (source && typeof source.updateOne === "function" && typeof source.countDocuments === "function") return source;
+  const updateOne = asyncMethodOf(model, "updateOne");
+  const countDocuments = asyncMethodOf(model, "countDocuments");
+  if (updateOne && countDocuments) {
+    return {
+      updateOne: (filter, update, options) => updateOne(filter, update, options),
+      countDocuments: async filter => numberOrNull(await countDocuments(filter)) ?? 0
+    };
+  }
   return {
     updateOne: async () => ({ matchedCount: 0, modifiedCount: 0, upsertedCount: 0 }),
     countDocuments: async () => 0

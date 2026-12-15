@@ -1,5 +1,7 @@
 "use strict";
 
+import { asyncMethodOf, itemsIn } from "../../shared/objectMethods.js";
+import { recordOf } from "../../shared/unknownValues.js";
 export interface OutboxDeliveryJob {
   channelId: string;
   payload: unknown;
@@ -31,19 +33,6 @@ export interface OutboxDeliveryDeps {
 
 const DEFAULT_HISTORY_LIMIT = 25;
 
-interface MessageHistoryChannel {
-  messages: {
-    fetch(opts: { limit: number }): Promise<unknown>;
-  };
-}
-
-function hasMessageHistory(channel: unknown): channel is MessageHistoryChannel {
-  return !!channel
-    && typeof channel === "object"
-    && !!(channel as { messages?: unknown }).messages
-    && typeof (channel as { messages: { fetch?: unknown } }).messages.fetch === "function";
-}
-
 export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
   const {
     canSendEmbeds, isPermanentDiscordError, acquireSendSlot,
@@ -54,12 +43,10 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
   const strict = recoveryStrict === true;
 
   async function alreadyPostedInChannel(channel: unknown, dedupeKey: string): Promise<{ found: boolean; failed: boolean }> {
-    if (!hasMessageHistory(channel)) return { found: false, failed: false };
+    const fetchMessages = asyncMethodOf(recordOf(channel).messages, "fetch");
+    if (!fetchMessages) return { found: false, failed: false };
     try {
-      const recent = await channel.messages.fetch({ limit });
-      const list = recent && typeof (recent as { values?: () => Iterable<unknown> }).values === "function"
-        ? Array.from((recent as { values: () => Iterable<unknown> }).values())
-        : (Array.isArray(recent) ? recent as unknown[] : []);
+      const list = itemsIn(await fetchMessages({ limit }));
       const marker = outboxDedupeMarker(dedupeKey);
       return { found: list.some(message => messageHasDedupeMarker(message, marker)), failed: false };
     } catch {
@@ -76,12 +63,12 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
       if (!fetched || !canSendEmbeds(fetched, botId) || !isSendableChannel(fetched)) return { ok: false, permanent: true };
       const channel = fetched;
 
-      const isRecoveryCandidate = verify && !!job.dedupeKey && (job.deliveries ?? 0) > 1;
-      if (isRecoveryCandidate) {
-        const check = await alreadyPostedInChannel(channel, job.dedupeKey as string);
+      const dedupeKey = job.dedupeKey;
+      if (verify && dedupeKey && (job.deliveries ?? 0) > 1) {
+        const check = await alreadyPostedInChannel(channel, dedupeKey);
         if (check.found) return { ok: true, recoveryFetched: true, recoveryDuplicate: true };
         if (check.failed && strict) return { ok: false, permanent: false, recoveryFailed: true };
-        const payload = applyDedupeMarker(job.payload, job.dedupeKey);
+        const payload = applyDedupeMarker(job.payload, dedupeKey);
         await acquireSendSlot();
         await channel.send(payload);
         return { ok: true, recoveryFetched: !check.failed, recoveryFailed: check.failed, recoveryMarkerMissing: !check.failed };
