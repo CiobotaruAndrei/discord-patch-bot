@@ -1,26 +1,20 @@
 import test from "node:test";
+import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import assert from "node:assert/strict";
 import { createMetrics } from "../../app/health/metrics.js";
 import { registerDiscordEvents } from "../../app/lifecycle/events.js";
 import type { BotMetrics } from "../../app/health/metricsTypes.js";
+import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
+import type { LifecycleDiscordInteraction } from "../../app/lifecycle/lifecycleContracts.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
 process.env.DISCORD_CLIENT_ID ||= "test_discord_client_id";
 
-type InteractionListener = (interaction: unknown) => unknown;
-
 function makeHarness(handleInteraction: (interaction: unknown) => Promise<unknown> | unknown) {
   const metrics: BotMetrics = createMetrics();
-  let interactionListener: InteractionListener | null = null;
-  const client: Parameters<typeof registerDiscordEvents>[0]["client"] = {
-    user: { id: "bot-1", tag: "bot#0001" },
-    once: () => undefined,
-    on: (event, listener) => {
-      if (event === "interactionCreate") interactionListener = listener as InteractionListener;
-    }
-  };
+  const { client, emit } = recordingLifecycleClient();
   registerDiscordEvents({
     client,
     logger: () => undefined,
@@ -30,7 +24,7 @@ function makeHarness(handleInteraction: (interaction: unknown) => Promise<unknow
       handleInteraction: (interaction) => handleInteraction(interaction),
       canSendEmbeds: () => true
     },
-    env: { DISCORD_TOKEN: "t", DISCORD_CLIENT_ID: "c" } as Parameters<typeof registerDiscordEvents>[0]["env"],
+    env: testRuntimeEnv({ DISCORD_TOKEN: "t", DISCORD_CLIENT_ID: "c" }),
     adminAlert: async () => undefined,
     requestContext: { run: <T>(_store: { requestId: string }, cb: () => T) => cb() },
     games: [],
@@ -42,8 +36,8 @@ function makeHarness(handleInteraction: (interaction: unknown) => Promise<unknow
   });
   return {
     metrics,
-    fire: async (interaction: unknown) => {
-      if (interactionListener) await interactionListener(interaction);
+    fire: async (interaction: LifecycleDiscordInteraction) => {
+      await emit("interactionCreate", interaction);
     }
   };
 }

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import attachEnv from "../shared/env.js";
 import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
+import type { BootValidatedEnv } from "../app/appRuntimeContracts.js";
 
 const REQUIRED_ENV: Readonly<Record<string, string>> = {
   MONGO_URI: "mongodb://localhost/test",
@@ -24,4 +25,9 @@ export function testRuntimeEnv(overrides: Partial<RuntimeEnv> = {}): RuntimeEnv 
       else process.env[key] = value;
     }
   }
+}
+
+export function testBootEnv(overrides: Partial<RuntimeEnv> = {}): BootValidatedEnv {
+  const env = testRuntimeEnv(overrides);
+  return { ...env, MONGO_URI: env.MONGO_URI ?? "mongodb://localhost/test", DISCORD_TOKEN: env.DISCORD_TOKEN ?? "test-token" };
 }

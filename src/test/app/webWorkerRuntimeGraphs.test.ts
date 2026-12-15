@@ -1,4 +1,5 @@
 import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
+import { testBootEnv } from "../runtimeEnvTestKit.js";
 import { stubRuntimePorts } from "./runtimePortStubs.js";
 import { createGameCatalog } from "../../config/gameCatalog.js";
 import { inertModel, inertRuntimeModels } from "./inertRuntimeModels.js";
@@ -93,7 +94,7 @@ function makeGraphHarness<R extends BotRole>(role: R) {
         updateMany: async () => { modelCalls.newAccountReconcile++; return { matchedCount: 0, modifiedCount: 0 }; }
       },
       logger: () => undefined,
-      env: { MONGO_URI: "mongodb://x", MONGO_MAX_POOL_SIZE: 5, PORT: "3000", DISCORD_TOKEN: "t" } as RuntimeEnv & { MONGO_URI: string; DISCORD_TOKEN: string },
+      env: testBootEnv({ MONGO_URI: "mongodb://x", MONGO_MAX_POOL_SIZE: 5, PORT: "3000", DISCORD_TOKEN: "t" }),
       parseEnvNumber: (_n: string, d: number) => d,
       acquireDbLock: async () => "tok",
       renewDbLock: async () => true,
