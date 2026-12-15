@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../features/admin-records/auditLogRepository.js";
+import { recordOf } from "../shared/unknownValues.js";
 
 import mod from "../features/command-handlers/guildConfigurationAdminHandler.js";
 import { createOperationJournalTestModel } from "./operationJournalTestModel.js";
@@ -65,7 +66,7 @@ test("/reset-config confirm:true reseteaza toate suprafetele de configurare", as
 
   await handler.handleGuildConfigurationAdmin(interaction("reset-config", "set", { confirm: true }));
 
-  const setDoc = calls[0].update.$set as Record<string, unknown>;
+  const setDoc = recordOf(calls[0].update.$set);
   assert.equal(setDoc.subscribed, false);
   assert.equal(setDoc.discountsSubscribed, false);
   assert.equal(setDoc.currency, "USD");

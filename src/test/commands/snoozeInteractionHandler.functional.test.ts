@@ -66,8 +66,8 @@ test("/snooze salveaza comanda si durata in commandSnoozes", async () => {
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0].filter, { _id: "guild-1" });
   assert.deepEqual(calls[0].options, { upsert: true });
-  const update = calls[0].update as { $set: Record<string, Date> };
-  assert.ok(update.$set["commandSnoozes.latest__updates"] instanceof Date);
+  const update = calls[0].update;
+  assert.ok(valueAt(update, "$set", "commandSnoozes.latest__updates") instanceof Date);
   assert.match(String(edits[0]), /\/latest updates.*pauza/);
 });
 

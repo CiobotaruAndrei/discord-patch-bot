@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { recordOf } from "../../shared/unknownValues.js";
 
 import * as mod from "../../features/notifications/historyRepository.js";
 const { sanitizeHistoryDocs, clampHistoryLimit, createHistoryRepository, buildHistoryDedupeKey } = mod;
@@ -138,7 +139,7 @@ test("getRecent: aplica filtrul de tip, clamp pe limita si mapeaza documentele",
   let capturedLimit = 0;
   const repo = createHistoryRepository({
     NotificationHistoryModel: makeModel({
-      onFind: filter => { capturedFilter = filter as Record<string, unknown>; },
+      onFind: filter => { capturedFilter = recordOf(filter); },
       onLimit: count => { capturedLimit = count; },
       docs: [{ kind: "discount", gameKey: "", title: "Deal", link: "https://d", sentAt: new Date("2026-06-01T00:00:00Z") }]
     }),
@@ -156,7 +157,7 @@ test("getRecent: aplica filtrul de tip, clamp pe limita si mapeaza documentele",
 test("getRecent: kind 'all' nu filtreaza dupa kind", async () => {
   let capturedFilter: Record<string, unknown> | null = null;
   const repo = createHistoryRepository({
-    NotificationHistoryModel: makeModel({ onFind: filter => { capturedFilter = filter as Record<string, unknown>; } }),
+    NotificationHistoryModel: makeModel({ onFind: filter => { capturedFilter = recordOf(filter); } }),
     withMongoRetry: passThroughRetry,
     logger: noopLogger
   });

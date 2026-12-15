@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { recordOf } from "../../shared/unknownValues.js";
 
 import { createRaidRecoveryRuntime } from "../../features/command-security/raidRecoveryRuntime.js";
 import { describeRecovery, emptyProtections, emptySnapshot, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, webhookAvatarUrl } from "../../features/command-security/raidSnapshotTypes.js";
@@ -33,12 +34,12 @@ function snapshotModel(): RaidSnapshotModelLike & { docs: Map<string, Record<str
         if (field === "_id") continue;
         const actual = existing[field] ?? null;
         if (expected && typeof expected === "object") {
-          const clause = expected as Record<string, unknown>;
+          const clause = recordOf(expected);
           if ("$not" in clause) {
-            const inner = clause.$not as Record<string, unknown>;
+            const inner = recordOf(clause.$not);
             const match = (inner.$elemMatch ?? {}) as Record<string, unknown>;
             const present = (Array.isArray(actual) ? actual : []).some(item => {
-              const entry = item as Record<string, unknown>;
+              const entry = recordOf(item);
               return Object.entries(match).every(([key, value]) => entry[key] === value);
             });
             if (present) return { matchedCount: 0, modifiedCount: 0 };

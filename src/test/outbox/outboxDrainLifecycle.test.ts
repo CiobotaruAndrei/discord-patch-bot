@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createOutboxRuntime, OutboxJob, DeliverResult } from "../../features/notifications/notificationOutbox.js";
 import { makeRuntime, type OutboxModelMock, type OutboxSentModelMock } from "../outboxTestKit.js";
+import { valueAt } from "../recordedValuePath.js";
+import { recordOf, textOf } from "../../shared/unknownValues.js";
 
 test("drainOutbox: claim atomic prin lease (lockedUntil/lockedBy) inainte de livrare", async () => {
   const job: OutboxJob = { _id: "j1", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 0 };
@@ -12,10 +14,10 @@ test("drainOutbox: claim atomic prin lease (lockedUntil/lockedBy) inainte de liv
     maxAttempts: 5, backoffMs: 1000, limit: 50, workerId: "worker-7"
   });
   assert.ok(claims.length >= 1, "jobul este revendicat printr-un findOneAndUpdate");
-  const claimUpdate = claims[0].update as { $set: { lockedUntil: Date; lockedBy: string }; $inc: { deliveries: number } };
-  assert.ok(claimUpdate.$set.lockedUntil instanceof Date, "lease seteaza lockedUntil");
-  assert.equal(claimUpdate.$set.lockedBy, "worker-7", "lease seteaza lockedBy");
-  assert.equal(claimUpdate.$inc.deliveries, 1, "claim-ul incrementeaza contorul de livrari (detectie recovery)");
+  const claimUpdate = claims[0].update;
+  assert.ok(valueAt(claimUpdate, "$set", "lockedUntil") instanceof Date, "lease seteaza lockedUntil");
+  assert.equal(valueAt(claimUpdate, "$set", "lockedBy"), "worker-7", "lease seteaza lockedBy");
+  assert.equal(valueAt(claimUpdate, "$inc", "deliveries"), 1, "claim-ul incrementeaza contorul de livrari (detectie recovery)");
 });
 
 test("drainOutbox: lease-ul foloseste now-ul injectat (lockedUntil = now + leaseMs)", async () => {
@@ -27,8 +29,8 @@ test("drainOutbox: lease-ul foloseste now-ul injectat (lockedUntil = now + lease
     recordDeadLetter: async () => undefined,
     maxAttempts: 5, backoffMs: 1000, limit: 50, now, leaseMs: 90_000
   });
-  const claimUpdate = claims[0].update as { $set: { lockedUntil: Date } };
-  assert.equal(claimUpdate.$set.lockedUntil.getTime(), now.getTime() + 90_000,
+  const claimUpdate = claims[0].update;
+  assert.equal(Number(valueAt(claimUpdate, "$set", "lockedUntil")), now.getTime() + 90_000,
     "lockedUntil deriva din now-ul injectat, nu din Date.now()");
 });
 
@@ -79,11 +81,11 @@ test("drainOutbox: eroarea de verificare a abonarii amana jobul fara livrare fai
   assert.equal(result.retried, 1);
   assert.equal(result.droppedUnsubscribed, 0);
   assert.equal(deleted.length, 0, "jobul ramane in coada pentru retry");
-  const retryUpdate = updated[0].update as { $set: { attempts: number; availableAt: Date }; $unset: { lockedUntil: string; lockedBy: string } };
-  assert.equal(retryUpdate.$set.attempts, 1);
-  assert.ok(retryUpdate.$set.availableAt instanceof Date);
-  assert.equal(retryUpdate.$unset.lockedUntil, "");
-  assert.equal(retryUpdate.$unset.lockedBy, "");
+  const retryUpdate = updated[0].update;
+  assert.equal(valueAt(retryUpdate, "$set", "attempts"), 1);
+  assert.ok(valueAt(retryUpdate, "$set", "availableAt") instanceof Date);
+  assert.equal(valueAt(retryUpdate, "$unset", "lockedUntil"), "");
+  assert.equal(valueAt(retryUpdate, "$unset", "lockedBy"), "");
 });
 
 test("drainOutbox: livrare reusita -> jobul e sters (sent)", async () => {
@@ -138,12 +140,12 @@ test("drainOutbox: esec tranzitoriu sub max -> reincercare cu backoff + release 
   assert.equal(result.queued, 1);
   assert.equal(deleted.length, 0);
   assert.equal(updated.length, 1);
-  const update = updated[0].update as { $set: { attempts: number; availableAt: Date }; $unset: Record<string, string> };
-  assert.equal(update.$set.attempts, 2);
-  const delay = update.$set.availableAt.getTime() - 10_000;
+  const update = updated[0].update;
+  assert.equal(valueAt(update, "$set", "attempts"), 2);
+  const delay = Number(valueAt(update, "$set", "availableAt")) - 10_000;
   const base = 1000 * 2;
   assert.ok(delay >= base * 0.5 && delay <= base * 1.5, `backoff cu jitter in [${base * 0.5}, ${base * 1.5}], a fost ${delay}`);
-  assert.ok("lockedUntil" in update.$unset && "lockedBy" in update.$unset, "lease eliberat la reincercare");
+  assert.ok("lockedUntil" in recordOf(valueAt(update, "$unset")) && "lockedBy" in recordOf(valueAt(update, "$unset")), "lease eliberat la reincercare");
 });
 
 test("drainOutbox: un deliver care ARUNCA e tratat ca esec tranzitoriu si nu opreste restul drenarii", async () => {
@@ -179,8 +181,8 @@ test("drainOutbox: backoff-ul este plafonat (cap) chiar la attempts/backoff mari
     recordDeadLetter: async () => undefined,
     maxAttempts: 50, backoffMs: 1_000_000, limit: 50, now
   });
-  const update = updated[0].update as { $set: { availableAt: Date } };
-  const delay = update.$set.availableAt.getTime();
+  const update = updated[0].update;
+  const delay = Number(valueAt(update, "$set", "availableAt"));
   const capMs = 30 * 60 * 1000;
   assert.ok(delay <= capMs * 1.5, `backoff plafonat la <= ${capMs * 1.5}ms (cu jitter), a fost ${delay}`);
 });
@@ -229,9 +231,9 @@ test("drainOutbox: esecul de marcare in istoric opreste drain-ul curent dupa job
     find: () => ({ sort: () => ({ limit: () => ({ lean: async () => [] }) }) }),
     deleteOne: async () => ({ deletedCount: 1 }),
     updateOne: async (filter: unknown, update: unknown) => {
-      const status = (update as { $set?: { status?: string } }).$set?.status;
+      const status = textOf(valueAt(update, "$set", "status"));
       if (status && ["delivered", "dead-lettered", "dropped"].includes(status)) {
-        finalizedTerminal.push({ id: (filter as { _id?: unknown })._id, status });
+        finalizedTerminal.push({ id: valueAt(filter, "_id"), status });
       }
       return { matchedCount: 1, modifiedCount: 1 };
     },

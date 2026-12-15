@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { recordOf } from "../../shared/unknownValues.js";
 
 import {
   cheapestMatchingDeal,
@@ -52,7 +53,7 @@ function makeService(claimMatched = true, rearmAbsentCycles = 3) {
       abort: false,
       channel: {
         id: "deals-channel",
-        send: async (payload, meta) => { sent.push(payload as Record<string, unknown>); sentMeta.push(meta); return { id: "message-1" }; }
+        send: async (payload, meta) => { sent.push(recordOf(payload)); sentMeta.push(meta); return { id: "message-1" }; }
       }
     }),
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
@@ -176,7 +177,7 @@ test("price alert service rearmeaza dupa N cicluri in care jocul lipseste din fe
     return setDoc?.["priceAlerts.$[alert].triggeredAt"] === null;
   });
   assert.ok(rearm, "alerta s-a rearmat la al doilea ciclu de absenta (absentCycles 1 -> 2 >= prag)");
-  assert.equal((rearm.update.$set as Record<string, unknown>)["priceAlerts.$[alert].absentCycles"], 0, "contorul de absenta se reseteaza la rearmare");
+  assert.equal(recordOf(rearm.update.$set)["priceAlerts.$[alert].absentCycles"], 0, "contorul de absenta se reseteaza la rearmare");
 });
 
 test("price alert service doar incrementeaza contorul de absenta sub pragul de rearmare (nu rearmeaza inca)", async () => {
@@ -188,7 +189,7 @@ test("price alert service doar incrementeaza contorul de absenta sub pragul de r
 
   assert.equal(sent.length, 0);
   assert.equal(updates.length, 1);
-  const setDoc = updates[0].update.$set as Record<string, unknown>;
+  const setDoc = recordOf(updates[0].update.$set);
   assert.equal(setDoc["priceAlerts.$[alert].absentCycles"], 1, "contorul creste la 1");
   assert.ok(!("priceAlerts.$[alert].triggeredAt" in setDoc), "nu se rearmeaza inca (sub prag)");
 });

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { recordOf } from "../../shared/unknownValues.js";
 
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 
@@ -104,7 +105,7 @@ test("/bot-log handler trimite payload cu allowedMentions golit (NO_MENTIONS), n
   const handler = installAuditLog.createAuditLogInteractionHandler({
     GuildAuditLogModel: model,
     safeDefer: async () => undefined,
-    safeEdit: async (_interaction, payload) => { payloads.push(payload as Record<string, unknown>); return payload; },
+    safeEdit: async (_interaction, payload) => { payloads.push(recordOf(payload)); return payload; },
     logger: () => undefined,
     MessageFlags: { Ephemeral: 64 }
   });
@@ -202,14 +203,14 @@ function makeAutomaticDeliveryHarness(count: number, failFollowUp = false, kind:
     reply: async (payload: unknown) => payload,
     followUp: async (payload: unknown) => {
       if (failFollowUp) throw new Error("Unknown interaction");
-      payloads.push(payload as Record<string, unknown>);
+      payloads.push(recordOf(payload));
       return payload;
     }
   };
   const handler = installAuditLog.createAuditLogInteractionHandler({
     GuildAuditLogModel: makeAuditModel(entries),
     safeDefer: async () => undefined,
-    safeEdit: async (_interaction, payload) => { payloads.push(payload as Record<string, unknown>); return payload; },
+    safeEdit: async (_interaction, payload) => { payloads.push(recordOf(payload)); return payload; },
     scheduleAuditBatch: (task, delayMs) => {
       const item = { task, delayMs, cancelled: false };
       scheduled.push(item);

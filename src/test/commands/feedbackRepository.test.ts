@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { recordOf } from "../../shared/unknownValues.js";
 
 import mod from "../../features/feedback/feedbackRepository.js";
 const { sanitizeReport, normalizeReportType, reportTypeLabel, REPORT_TYPES, createFeedbackRepository } = mod;
@@ -76,7 +77,7 @@ test("getRecent filtreaza dupa guildId, clamp pe limita si mapeaza", async () =>
   let capturedFilter: Record<string, unknown> | null = null;
   const repo = createFeedbackRepository({
     FeedbackReportModel: makeModel({
-      onFind: filter => { capturedFilter = filter as Record<string, unknown>; },
+      onFind: filter => { capturedFilter = recordOf(filter); },
       docs: [{ _id: "64a1f2b3c4d5e6f789012345", userId: "u1", type: "duplicat", gameKey: "", detail: "x", createdAt: new Date("2026-06-01T00:00:00Z"), resolvedAt: new Date("2026-06-02T00:00:00Z"), resolvedBy: "admin" }]
     }),
     withMongoRetry: passThroughRetry,

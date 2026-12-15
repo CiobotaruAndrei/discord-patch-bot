@@ -2,12 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createOutboxRuntime, OutboxJob, DeliverResult } from "../../features/notifications/notificationOutbox.js";
 import { makeFakeModel, makeMetricsModel, makeRuntime, makeSweepRuntime, type OutboxModelMock, type OutboxSentModelMock } from "../outboxTestKit.js";
+import { valueAt } from "../recordedValuePath.js";
+import { textOf } from "../../shared/unknownValues.js";
 
 test("drainOutbox: o stergere esuata nu opreste drain-ul si se numara in deleteFailures", async () => {
   const job: OutboxJob = { _id: "j1", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 0, dedupeKey: "dk1" };
   const fake = makeFakeModel([job]);
   const failingModel: OutboxModelMock = { ...fake.model, updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
-    const status = (update as { $set?: { status?: string } }).$set?.status;
+    const status = textOf(valueAt(update, "$set", "status"));
     if (status && ["delivered", "dead-lettered", "dropped"].includes(status)) throw new Error("mongo down");
     return fake.model.updateOne(filter, update);
   } };
@@ -252,7 +254,7 @@ test("drainOutbox: sweep — joburi mai vechi decat maxAgeMs -> dead-letter (exp
   assert.equal(result.expired, 2, "ambele joburi vechi sunt mutate in dead-letter inainte sa le stearga TTL-ul Mongo");
   assert.equal(deadLetters.length, 2);
   assert.ok(deadLetters.every(d => d.reason === "expired-near-ttl"), "motivul de dead-letter este expired-near-ttl (audit, nu stergere tacuta)");
-  assert.deepEqual(deleted.map(d => (d as { _id: string })._id), ["s1", "s2"], "joburile vechi sunt sterse dupa ce au fost dead-lettered");
+  assert.deepEqual(deleted.map(d => valueAt(d, "_id")), ["s1", "s2"], "joburile vechi sunt sterse dupa ce au fost dead-lettered");
   assert.ok(deleted.every(d => JSON.stringify(d).includes("lockedUntil")), "stergerea include garda de lease (nu sterge un job revendicat intre timp)");
   assert.ok(findFilters.some(f => f.createdAt && f.createdAt.$lte instanceof Date), "sweep-ul cauta joburi cu createdAt sub un cutoff");
   assert.ok(findFilters.some(f => JSON.stringify(f).includes("lockedUntil")), "sweep-ul exclude joburile cu lease activ");
@@ -270,9 +272,9 @@ test("drainOutbox: job revendicat mai vechi decat maxAgeMs e expirat INAINTE de 
     find: () => ({ sort: () => ({ limit: () => ({ lean: async () => [] }) }) }),
     deleteOne: async (f: unknown) => { deleted.push(f); return { deletedCount: 1 }; },
     updateOne: async (filter: unknown, update: unknown) => {
-      const status = (update as { $set?: { status?: string } }).$set?.status;
+      const status = textOf(valueAt(update, "$set", "status"));
       if (status && ["delivered", "dead-lettered", "dropped"].includes(status)) {
-        finalizedTerminal.push({ id: (filter as { _id?: unknown })._id, status });
+        finalizedTerminal.push({ id: valueAt(filter, "_id"), status });
       }
       return { matchedCount: 1, modifiedCount: 1 };
     },

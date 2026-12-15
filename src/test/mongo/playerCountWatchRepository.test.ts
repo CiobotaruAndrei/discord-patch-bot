@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { recordOf } from "../../shared/unknownValues.js";
 
 import { createPlayerCountWatchRepository } from "../../features/player-count/playerCountWatchRepository.js";
 import type { PlayerCountWatchRecord } from "../../features/player-count/playerCountWatchRepository.js";
@@ -80,7 +81,7 @@ test("o observatie fara notificare nu atinge cooldown-ul", async () => {
     playerCount: 1010, fetchedAt: new Date(AT.getTime() + 60_000), appId: "10", notifiedDirection: null
   });
 
-  const set = writes[0].update.$set as Record<string, unknown>;
+  const set = recordOf(writes[0].update.$set);
   assert.equal("lastNotifiedAt" in set, false, "fara alerta, momentul ultimei notificari ramane neatins");
   assert.equal(records[0].lastNotifiedAt?.getTime(), AT.getTime());
 });

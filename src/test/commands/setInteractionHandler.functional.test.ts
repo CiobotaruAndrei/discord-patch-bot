@@ -2,6 +2,8 @@ import test from "node:test";
 import installSetHandler from "../../features/command-handlers/setInteractionHandler.js";
 import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
+import { recordOf, textOf } from "../../shared/unknownValues.js";
 
 type SetInteractionRuntime = {
   handleInteraction: (interaction: unknown, games?: unknown[]) => Promise<unknown>;
@@ -69,7 +71,7 @@ function makeContext(opts: {
     getGuildSettings: async () => opts.guildSettings ?? null,
     checkReadMessageHistory: async (_interaction: unknown, channelId: string) => (opts.readHistory ? opts.readHistory(channelId) : null),
     handleInteraction: opts.prevDelegated || (async (interaction: unknown) => {
-      delegateCalls.push({ commandName: (interaction as { commandName: string }).commandName });
+      delegateCalls.push({ commandName: textOf(valueAt(interaction, "commandName")) });
     })
   };
 
@@ -84,7 +86,7 @@ test("handles /set mode and writes notificationMode + confirms", async () => {
     []
   );
   assert.equal(updateCalls.length, 1);
-  const update = (updateCalls[0].update as { $set: Record<string, unknown> }).$set;
+  const update = recordOf(valueAt(updateCalls[0].update, "$set"));
   assert.equal(update.notificationMode, "detailed");
   assert.deepEqual(updateCalls[0].filter, { _id: "guild-1" });
   assert.match(replies[0], /Mod setat: \*\*detailed\*\*/);
@@ -98,7 +100,7 @@ test("handles /set mindiscount with valid 50 and rejects out-of-range", async ()
     []
   );
   assert.equal(updateCalls.length, 1);
-  const update = (updateCalls[0].update as { $set: Record<string, unknown> }).$set;
+  const update = recordOf(valueAt(updateCalls[0].update, "$set"));
   assert.equal(update.minDiscountPercent, 50);
   assert.deepEqual(update.pendingDiscounts, [], "filter change reseteaza pendingDiscounts");
 
@@ -117,7 +119,7 @@ test("handles /set currency with USD and rejects unknown codes", async () => {
     []
   );
   assert.equal(updateCalls.length, 1);
-  const update = (updateCalls[0].update as { $set: Record<string, unknown> }).$set;
+  const update = recordOf(valueAt(updateCalls[0].update, "$set"));
   assert.equal(update.currency, "EUR");
 
   await context.handleInteraction(
@@ -135,7 +137,7 @@ test("handles /set stores with steam,epic + rejects unknown store", async () => 
     []
   );
   assert.equal(updateCalls.length, 1);
-  const update = (updateCalls[0].update as { $set: Record<string, unknown> }).$set;
+  const update = recordOf(valueAt(updateCalls[0].update, "$set"));
   assert.deepEqual(update.enabledStores, ["Steam", "Epic Games"]);
 
   await context.handleInteraction(

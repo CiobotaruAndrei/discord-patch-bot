@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { recordOf } from "../../shared/unknownValues.js";
 
 import attachPlayerCountSnapshots from "../../features/player-count/playerCountSnapshotService.js";
 import type { PlayerCountWatchRecord } from "../../features/player-count/playerCountWatchRepository.js";
@@ -59,7 +60,7 @@ test("refreshPlayerCountSnapshots: salveaza doar rezultatele valide, continua la
   assert.equal(result.failed, 2, "esecul HTTP si raspunsul invalid sunt numarate, nu ignorate");
   assert.equal(upserts.length, 1);
   assert.deepEqual(upserts[0].filter, { _id: "10" });
-  const set = upserts[0].update.$set as Record<string, unknown>;
+  const set = recordOf(upserts[0].update.$set);
   assert.equal(set.gameKey, "cs2");
   assert.equal(set.playerCount, 1234);
   assert.ok(set.fetchedAt instanceof Date);
