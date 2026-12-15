@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -84,7 +85,7 @@ test("dispatcher: /help este rutat catre handler-ul de help prin canHandle loop"
 
 test("dispatcher: o comanda necunoscuta cade pe fallback (canHandle mereu true, ultimul)", async () => {
   const registry = commandRegistry.createCommandRegistry(commandRuntimeInput, { getGuildSettings: async () => null });
-  let captured: { content?: string } | null = null;
+  const captured: Array<{ content?: string }> = [];
   const interaction = {
     isChatInputCommand: () => true,
     isAutocomplete: () => false,
@@ -92,19 +93,19 @@ test("dispatcher: o comanda necunoscuta cade pe fallback (canHandle mereu true, 
     commandName: "comanda-inexistenta",
     deferred: false,
     replied: false,
-    reply: async (payload: { content?: string }) => { captured = payload; return payload; }
+    reply: async (payload: { content?: string }) => { captured.push(payload); return payload; }
   };
 
   await registry.handleInteraction(interaction, []);
 
-  const reply = captured as { content?: string } | null;
+  const reply = captured.at(0);
   assert.ok(reply, "fallback a apelat reply()");
   assert.match(String(reply?.content ?? ""), /nu este recunoscuta/);
 });
 
 test("dispatcher: comanda admin de la non-admin e blocata de pre-check inainte de orice handler", async () => {
   const registry = commandRegistry.createCommandRegistry(commandRuntimeInput, { getGuildSettings: async () => null });
-  let captured: { content?: string } | null = null;
+  const captured: Array<{ content?: string }> = [];
   const interaction = {
     isChatInputCommand: () => true,
     isAutocomplete: () => false,
@@ -113,12 +114,12 @@ test("dispatcher: comanda admin de la non-admin e blocata de pre-check inainte d
     memberPermissions: { has: () => false },
     deferred: false,
     replied: false,
-    reply: async (payload: { content?: string }) => { captured = payload; return payload; }
+    reply: async (payload: { content?: string }) => { captured.push(payload); return payload; }
   };
 
   await registry.handleInteraction(interaction, []);
 
-  const reply = captured as { content?: string } | null;
+  const reply = captured.at(0);
   assert.ok(reply, "pre-check-ul admin a apelat reply() de respingere");
   assert.equal(String(reply?.content ?? ""), "Access denied.");
 });
@@ -152,9 +153,9 @@ test("dispatcher: toate comenzile admin de la non-admin sunt blocate de pre-chec
   ]) {
     const { interaction, captured } = makeChatInput(command, { admin: false });
     await registry.handleInteraction(interaction, []);
-    const payload = captured.payload as { content?: string } | null;
+    const payload = captured.payload;
     assert.ok(payload, `/${command} a primit un raspuns (pre-check-ul admin a rulat in dispatcher)`);
-    assert.equal(String(payload?.content ?? ""), "Access denied.", `/${command} blocat de pre-check inainte de handler`);
+    assert.equal(String(valueAt(payload, "content") ?? ""), "Access denied.", `/${command} blocat de pre-check inainte de handler`);
   }
 });
 

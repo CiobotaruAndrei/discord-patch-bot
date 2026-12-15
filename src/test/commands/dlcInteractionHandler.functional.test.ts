@@ -1,6 +1,7 @@
 import test from "node:test";
 import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 type DlcModule = ChainableCommandModule & {
   createDlcInteractionHandler: (deps: Record<string, unknown>) => {
@@ -130,7 +131,7 @@ test("dlc handler factory rejects empty gameText before cooldown/defer/Steam cal
   assert.equal(cooldownCalled, false);
   assert.equal(searchCalled, false);
   assert.equal(replies.length, 1);
-  assert.match(String((replies[0] as { content?: string }).content), /Trebuie sa specifici un joc/);
+  assert.match(String(valueAt(replies[0], "content")), /Trebuie sa specifici un joc/);
 });
 
 test("dlc handler factory reports not-found when Steam search returns empty", async () => {

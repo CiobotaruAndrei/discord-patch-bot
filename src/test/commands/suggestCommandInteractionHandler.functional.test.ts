@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 import type { GuildSuggestedCommandRecord } from "../../features/admin-records/suggestedCommandsRepository.js";
+import { valueAt } from "../recordedValuePath.js";
 
 import { escapeInlineText } from "../../shared/discordText.js";
 
@@ -137,7 +138,7 @@ test("/list suggest-command cere admin runtime si afiseaza propunerile din colec
 
   await handler.handleSuggestCommandInteraction(makeInteraction("list", { numar: 10 }));
 
-  const content = String((replies[0] as { content?: string }).content ?? replies[0]);
+  const content = String(valueAt(replies[0], "content") ?? replies[0]);
   assert.match(content, /calendar/);
   assert.match(content, /arata calendarul/);
   assert.match(content, /<@user-2>/);
@@ -258,6 +259,6 @@ test("/list suggest-command pagineaza toate intrarile pe mai multe mesaje; niciu
   await handler.handleSuggestCommandInteraction(interaction);
   assert.equal(replies.length, 1, "primul mesaj e editat (safeEdit)");
   assert.ok(followUps.length >= 1, "restul paginilor sunt trimise ca followUp, nu ascunse");
-  const allContent = [replies[0], ...followUps].map(p => String((p as { content?: string }).content ?? p)).join("\n");
+  const allContent = [replies[0], ...followUps].map(p => String(valueAt(p, "content") ?? p)).join("\n");
   for (let i = 0; i < 40; i++) assert.match(allContent, new RegExp(`comanda-${i}\``), `intrarea comanda-${i} este vizibila pe una din pagini`);
 });

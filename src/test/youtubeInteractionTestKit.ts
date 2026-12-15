@@ -1,4 +1,10 @@
-import { literalValue } from "./pipelineLiteralTestKit.js";
+import { isRecord, listOf, textsIn } from "../shared/unknownValues.js";
+import { valueAt } from "./recordedValuePath.js";
+
+function channelRouteOf(value: unknown): { channelId: string; discordChannelIds: string[] } | undefined {
+  if (!isRecord(value) || typeof value.channelId !== "string") return undefined;
+  return { channelId: value.channelId, discordChannelIds: textsIn(value.discordChannelIds) };
+}
 import installYouTube from "../features/command-handlers/youtubeInteractionHandler.js";
 
 export const HARNESS_RECENT_PUBLISHED_AT = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -76,22 +82,18 @@ export function createHarness(settingsOverrides: object = {}, preparedCount = 3,
       findOneAndUpdate: async (filter, update, options) => {
         writes.push({ filter, update, options });
         if (findOneAndUpdateOverride) return findOneAndUpdateOverride(filter, update, options);
-        const stage = (Array.isArray(update) ? update[0] : {}) as { $set?: Record<string, unknown> };
-        if (stage.$set && "youtubeChannels" in stage.$set) {
+        const stageSet = valueAt(update, 0, "$set");
+        if (isRecord(stageSet) && "youtubeChannels" in stageSet) {
           return { youtubeChannels: settings.youtubeChannels || [] };
         }
-        if (stage.$set && "youtubeTitleIncludeWords" in stage.$set) {
-          const word = (((((((stage.$set?.youtubeTitleIncludeWords as { $let?: { in?: { $cond?: unknown[] } } })?.$let)?.in)?.$cond)?.[2]) as { $concatArrays?: unknown[] })?.$concatArrays)?.[1] as unknown[] | undefined;
-          const current = (settings as { youtubeTitleIncludeWords?: string[] }).youtubeTitleIncludeWords || [];
-          const next = [...current];
-          const newWord = literalValue<string>(word?.[0]);
-          if (newWord && !next.includes(newWord) && next.length < 10) next.push(newWord);
+        if (isRecord(stageSet) && "youtubeTitleIncludeWords" in stageSet) {
+          const newWord = valueAt(stageSet, "youtubeTitleIncludeWords", "$let", "in", "$cond", 2, "$concatArrays", 1, 0, "$literal");
+          const next = textsIn(valueAt(settings, "youtubeTitleIncludeWords"));
+          if (typeof newWord === "string" && newWord && !next.includes(newWord) && next.length < 10) next.push(newWord);
           return { youtubeTitleIncludeWords: next };
         }
-        const literal = (((((((stage.$set?.youtubeChannelRoutes as { $let?: { in?: { $cond?: unknown[] } } })?.$let)?.in)?.$cond)?.[2]) as { $concatArrays?: unknown[] })?.$concatArrays)?.[1] as Array<{ channelId: string; discordChannelIds: string[] }> | undefined;
-        const newRoute = literal?.[0];
-        const currentRoutes = (settings as { youtubeChannelRoutes?: Array<{ channelId: string; discordChannelIds: string[] }> }).youtubeChannelRoutes || [];
-        const routes = currentRoutes.map(route => ({ ...route, discordChannelIds: [...(route.discordChannelIds || [])] }));
+        const newRoute = channelRouteOf(valueAt(stageSet, "youtubeChannelRoutes", "$let", "in", "$cond", 2, "$concatArrays", 1, 0));
+        const routes = listOf(valueAt(settings, "youtubeChannelRoutes")).flatMap(route => channelRouteOf(route) ?? []);
         if (newRoute) {
           const existingRoute = routes.find(route => route.channelId === newRoute.channelId);
           const discordId = newRoute.discordChannelIds[0];

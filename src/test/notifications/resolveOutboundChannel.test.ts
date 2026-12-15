@@ -7,13 +7,15 @@ import {
 } from "../../features/notifications/outboundChannel.js";
 import { notificationKindForContext } from "../../features/notifications/notificationKinds.js";
 import type { NotificationKind } from "../../features/notifications/notificationKinds.js";
+import type { EnqueueOutbox, OutboundChannel, OutboundChannelResolverDeps, RecordSentHistory, ResolveOutboundChannelResult } from "../../features/notifications/outboundChannel.js";
+import { valueAt } from "../recordedValuePath.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
 process.env.DISCORD_CLIENT_ID ||= "test_discord_client_id";
 process.env.METRICS_PUBLIC ||= "true";
 
-function buildResolver(overrides: Record<string, unknown> = {}) {
+function buildResolver(overrides: Partial<OutboundChannelResolverDeps> = {}) {
   const captured: { logs: Array<{ level: string; context: string; message: string; meta?: unknown }> } = { logs: [] };
   const resolveOutboundChannel = createOutboundChannelResolver({
     logger: (level, context, message, meta) => {
@@ -26,16 +28,22 @@ function buildResolver(overrides: Record<string, unknown> = {}) {
   return { resolveOutboundChannel, captured };
 }
 
-function makeClient(channelOrThrow: unknown, botId = "bot-id") {
+function makeClient(channel: unknown, botId = "bot-id") {
+  return makeFetchingClient(() => channel, botId);
+}
+
+function makeFetchingClient(fetchChannel: () => unknown, botId = "bot-id") {
   return {
     user: { id: botId },
     channels: {
-      fetch: async () => {
-        if (typeof channelOrThrow === "function") return (channelOrThrow as () => unknown)();
-        return channelOrThrow;
-      }
+      fetch: async () => fetchChannel()
     }
   };
+}
+
+function deliveredChannel(result: ResolveOutboundChannelResult): OutboundChannel {
+  assert.ok(result.channel, "canalul trebuie rezolvat pentru trimitere");
+  return result.channel;
 }
 
 function makeDisableFnStub() {
@@ -50,7 +58,7 @@ test("resolveOutboundChannel: permanent Discord code disables and aborts", async
   const { resolveOutboundChannel, captured } = buildResolver();
   const err = Object.assign(new Error("Missing Access"), { code: 50001 });
   const { fn: disableFn, calls } = makeDisableFnStub();
-  const client = makeClient(() => { throw err; });
+  const client = makeFetchingClient(() => { throw err; });
 
   const result = await resolveOutboundChannel({
     client,
@@ -74,7 +82,7 @@ test("resolveOutboundChannel: transient error skips cycle without disabling", as
   const { resolveOutboundChannel, captured } = buildResolver();
   const err = Object.assign(new Error("rate limited"), { code: 0 });
   const { fn: disableFn, calls } = makeDisableFnStub();
-  const client = makeClient(() => { throw err; });
+  const client = makeFetchingClient(() => { throw err; });
 
   const result = await resolveOutboundChannel({
     client,
@@ -161,7 +169,7 @@ test("resolveOutboundChannel: healthy channel returns a rate-limited channel tha
 
 test("resolveOutboundChannel: cu outbox activ, send enqueue-uieste in loc sa trimita direct", async () => {
   const enqueued: Array<{ guildId: string; channelId: string; kind: string; payload: unknown; recoveryVerify?: boolean; manual?: boolean; availableAt?: Date }> = [];
-  const enqueueOutbox = async (job: { guildId: string; channelId: string; kind: "update" | "discount"; payload: unknown; recoveryVerify?: boolean; manual?: boolean; availableAt?: Date }) => {
+  const enqueueOutbox: EnqueueOutbox = async (job) => {
     enqueued.push(job);
   };
   const { resolveOutboundChannel } = buildResolver({ canSendEmbeds: () => true, enqueueOutbox });
@@ -188,7 +196,7 @@ test("resolveOutboundChannel: cu outbox activ, send enqueue-uieste in loc sa tri
 
 test("resolveOutboundChannel: cu outbox activ si manual=true, jobul enqueued poarta manual:true (livrarea manuala supravietuieste lui /youtube notify off), R21 #2", async () => {
   const enqueued: Array<{ kind: string; manual?: boolean }> = [];
-  const enqueueOutbox = async (job: { guildId: string; channelId: string; kind: "update" | "discount" | "youtube"; payload: unknown; recoveryVerify?: boolean; manual?: boolean; availableAt?: Date }) => {
+  const enqueueOutbox: EnqueueOutbox = async (job) => {
     enqueued.push(job);
   };
   const { resolveOutboundChannel } = buildResolver({ canSendEmbeds: () => true, enqueueOutbox });
@@ -215,7 +223,7 @@ test("resolveOutboundChannel: cu outbox activ si manual=true, jobul enqueued poa
 test("resolveOutboundChannel: pe calea rate-limited, istoricul se scrie dupa send-ul real", async () => {
   const order: string[] = [];
   const recorded: Array<{ guildId: string; entries: unknown }> = [];
-  const recordSentHistory = async (guildId: string, entries: Array<{ kind: "update" | "discount"; gameKey?: string; title?: string; link?: string }>) => {
+  const recordSentHistory: RecordSentHistory = async (guildId, entries) => {
     order.push("history");
     recorded.push({ guildId, entries });
   };
@@ -233,7 +241,7 @@ test("resolveOutboundChannel: pe calea rate-limited, istoricul se scrie dupa sen
   });
 
   assert.equal(result.abort, false);
-  const channel = result.channel as { send: (payload: unknown, meta?: { historyEntries?: unknown[] }) => Promise<unknown> };
+  const channel = deliveredChannel(result);
   await channel.send({ embeds: [] }, { historyEntries: [{ kind: "update", gameKey: "g1", title: "T", link: "L" }] });
   assert.deepEqual(order, ["acquire", "send", "history"], "istoricul se scrie abia dupa send-ul real catre Discord");
   assert.equal(recorded.length, 1);
@@ -259,14 +267,14 @@ test("resolveOutboundChannel: esecul scrierii istoricului nu strica send-ul real
     disableFn
   });
 
-  const channel = result.channel as { send: (payload: unknown, meta?: { historyEntries?: unknown[] }) => Promise<unknown> };
-  const sent = await channel.send({ embeds: [] }, { historyEntries: [{ kind: "discount", title: "T" }] }) as { id: string };
-  assert.equal(sent.id, "msg-11", "send-ul reuseste chiar daca scrierea istoricului esueaza");
+  const channel = deliveredChannel(result);
+  const sent = await channel.send({ embeds: [] }, { historyEntries: [{ kind: "discount", title: "T" }] });
+  assert.equal(valueAt(sent, "id"), "msg-11", "send-ul reuseste chiar daca scrierea istoricului esueaza");
 });
 
 test("resolveOutboundChannel: cu outbox activ, meta.historyEntries ajunge pe job.history fara scriere directa", async () => {
   const enqueued: Array<{ history?: unknown }> = [];
-  const enqueueOutbox = async (job: { guildId: string; channelId: string; kind: "update" | "discount"; payload: unknown; recoveryVerify?: boolean; history?: unknown }) => {
+  const enqueueOutbox: EnqueueOutbox = async (job) => {
     enqueued.push(job);
   };
   const recorded: unknown[] = [];
@@ -284,7 +292,7 @@ test("resolveOutboundChannel: cu outbox activ, meta.historyEntries ajunge pe job
     disableFn
   });
 
-  const channel = result.channel as { send: (payload: unknown, meta?: { historyEntries?: unknown[] }) => Promise<unknown> };
+  const channel = deliveredChannel(result);
   await channel.send({ embeds: [] }, { historyEntries: [{ kind: "update", gameKey: "g2", title: "T2", link: "L2" }] });
   assert.equal(enqueued.length, 1);
   assert.deepEqual(enqueued[0].history, [{ kind: "update", gameKey: "g2", title: "T2", link: "L2" }]);
@@ -366,7 +374,7 @@ test("resolveOutboundChannel: notificarile DLC intra in outbox cu propriul tip, 
     context: "CRON_DLC",
     disableFn
   });
-  const channel = result.channel as { send: (payload: unknown) => Promise<unknown> };
+  const channel = deliveredChannel(result);
   await channel.send({ embeds: [] });
 
   assert.equal(enqueued.length, 1);

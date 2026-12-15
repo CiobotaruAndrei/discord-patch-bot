@@ -1,6 +1,7 @@
 import test from "node:test";
 import snoozeInteractions from "../../features/command-handlers/snoozeInteractionHandler.js";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 type UpdateCall = {
   filter: unknown;
@@ -90,6 +91,6 @@ test("/snooze respinge comenzi inexistente sau comenzi de control", async () => 
   await runtime.handleSnoozeInteraction(control.interaction);
 
   assert.equal(calls.length, 0);
-  assert.match(String((missing.replies[0] as { content?: string }).content), /comanda existenta/);
-  assert.match(String((control.replies[0] as { content?: string }).content), /nu poti pune pe pauza/);
+  assert.match(String(valueAt(missing.replies[0], "content")), /comanda existenta/);
+  assert.match(String(valueAt(control.replies[0], "content")), /nu poti pune pe pauza/);
 });

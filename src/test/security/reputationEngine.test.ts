@@ -3,6 +3,13 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 import { createReputationEngine, resolveReputationEngineStatus } from "../../features/command-security/reputationEngine.js";
+import { valueAt } from "../recordedValuePath.js";
+
+function configuredEngine(deps: Parameters<typeof createReputationEngine>[0]) {
+  const engine = createReputationEngine(deps);
+  assert.ok(engine, "motorul cu URL configurat trebuie sa existe");
+  return engine;
+}
 
 const SCAN_BYTES = Buffer.from([0x4d, 0x5a, 0x90, 0x00]);
 const SCAN_SHA256 = createHash("sha256").update(SCAN_BYTES).digest("hex");
@@ -34,13 +41,12 @@ test("motor configurat cheama endpoint-ul cu token si intoarce verdictul normali
   });
   assert.ok(engine);
 
-  const verdict = await engine!(SCAN_INPUT);
+  const verdict = await engine(SCAN_INPUT);
 
   assert.equal(verdict, "malware");
   assert.equal(calls[0].method, "POST");
   assert.equal(calls[0].url, "https://rep.example/scan");
-  const headers = (calls[0].options?.headers ?? {}) as Record<string, string>;
-  assert.equal(headers.Authorization, "Bearer long-enough-token", "tokenul e trimis ca Bearer, nu logat");
+  assert.equal(valueAt(calls[0].options, "headers", "Authorization"), "Bearer long-enough-token", "tokenul e trimis ca Bearer, nu logat");
   assert.deepEqual(calls[0].options?.data, {
     url: SCAN_INPUT.url,
     mime: SCAN_INPUT.mime,
@@ -54,58 +60,58 @@ test("motor configurat cheama endpoint-ul cu token si intoarce verdictul normali
 });
 
 test("verdict/clean/unknown si HTTP 4xx/eroare degradeaza la unknown, nu la malware (audit, #21)", async () => {
-  const engineClean = createReputationEngine({ env: { THREAT_REPUTATION_URL: "https://rep.example/scan" }, httpReq: async () => ({ data: { verdict: "clean", contentSha256: SCAN_SHA256 }, status: 200 }) });
-  assert.equal(await engineClean!(SCAN_INPUT), "clean");
+  const engineClean = configuredEngine({ env: { THREAT_REPUTATION_URL: "https://rep.example/scan" }, httpReq: async () => ({ data: { verdict: "clean", contentSha256: SCAN_SHA256 }, status: 200 }) });
+  assert.equal(await engineClean(SCAN_INPUT), "clean");
 
-  const engineWeird = createReputationEngine({ env: { THREAT_REPUTATION_URL: "https://rep.example/scan" }, httpReq: async () => ({ data: { verdict: "???", contentSha256: SCAN_SHA256 }, status: 200 }) });
-  assert.equal(await engineWeird!(SCAN_INPUT), "unknown", "un verdict necunoscut => unknown, nu malware");
+  const engineWeird = configuredEngine({ env: { THREAT_REPUTATION_URL: "https://rep.example/scan" }, httpReq: async () => ({ data: { verdict: "???", contentSha256: SCAN_SHA256 }, status: 200 }) });
+  assert.equal(await engineWeird(SCAN_INPUT), "unknown", "un verdict necunoscut => unknown, nu malware");
 
-  const engine4xx = createReputationEngine({ env: { THREAT_REPUTATION_URL: "https://rep.example/scan" }, httpReq: async () => ({ data: { verdict: "malware", contentSha256: SCAN_SHA256 }, status: 403 }) });
-  assert.equal(await engine4xx!(SCAN_INPUT), "unknown", "un raspuns 4xx nu produce malware fals");
+  const engine4xx = configuredEngine({ env: { THREAT_REPUTATION_URL: "https://rep.example/scan" }, httpReq: async () => ({ data: { verdict: "malware", contentSha256: SCAN_SHA256 }, status: 403 }) });
+  assert.equal(await engine4xx(SCAN_INPUT), "unknown", "un raspuns 4xx nu produce malware fals");
 
-  const engineThrows = createReputationEngine({ env: { THREAT_REPUTATION_URL: "https://rep.example/scan" }, httpReq: async () => { throw new Error("down"); } });
-  assert.equal(await engineThrows!(SCAN_INPUT), "unknown", "un motor cazut => unknown, nu malware");
+  const engineThrows = configuredEngine({ env: { THREAT_REPUTATION_URL: "https://rep.example/scan" }, httpReq: async () => { throw new Error("down"); } });
+  assert.equal(await engineThrows(SCAN_INPUT), "unknown", "un motor cazut => unknown, nu malware");
 });
 
 test("esecurile motorului sunt raportate prin onFailure cu motivul precis (monitorizare, PDF regen #4)", async () => {
   const reasons: string[] = [];
-  const engine4xx = createReputationEngine({
+  const engine4xx = configuredEngine({
     env: { THREAT_REPUTATION_URL: "https://rep.example/scan" },
     httpReq: async () => ({ data: { verdict: "malware", contentSha256: SCAN_SHA256 }, status: 500 }),
     onFailure: reason => { reasons.push(reason); }
   });
-  await engine4xx!(SCAN_INPUT);
+  await engine4xx(SCAN_INPUT);
   assert.deepEqual(reasons, ["http-status"], "un raspuns >= 400 se raporteaza ca http-status");
 
-  const engineThrows = createReputationEngine({
+  const engineThrows = configuredEngine({
     env: { THREAT_REPUTATION_URL: "https://rep.example/scan" },
     httpReq: async () => { throw new Error("down"); },
     onFailure: reason => { reasons.push(reason); }
   });
-  await engineThrows!(SCAN_INPUT);
+  await engineThrows(SCAN_INPUT);
   assert.deepEqual(reasons, ["http-status", "transport"], "o exceptie de retea se raporteaza ca transport");
 
-  const engineOk = createReputationEngine({
+  const engineOk = configuredEngine({
     env: { THREAT_REPUTATION_URL: "https://rep.example/scan" },
     httpReq: async () => ({ data: { verdict: "clean", contentSha256: SCAN_SHA256 }, status: 200 }),
     onFailure: reason => { reasons.push(reason); }
   });
-  await engineOk!(SCAN_INPUT);
+  await engineOk(SCAN_INPUT);
   assert.deepEqual(reasons, ["http-status", "transport"], "un raspuns reusit nu raporteaza esec, chiar daca verdictul e doar clean");
 });
 
 test("verdictul extern fara bytes locali sau cu hash diferit nu poate confirma continutul (audit conformitate, #24)", async () => {
-  const mismatch = createReputationEngine({
+  const mismatch = configuredEngine({
     env: { THREAT_REPUTATION_URL: "https://rep.example/scan" },
     httpReq: async () => ({ data: { verdict: "malware", contentSha256: "0".repeat(64) }, status: 200 })
   });
-  assert.equal(await mismatch!(SCAN_INPUT), "unknown");
+  assert.equal(await mismatch(SCAN_INPUT), "unknown");
 
-  const unbound = createReputationEngine({
+  const unbound = configuredEngine({
     env: { THREAT_REPUTATION_URL: "https://rep.example/scan" },
     httpReq: async () => ({ data: { verdict: "malware", contentSha256: SCAN_SHA256 }, status: 200 })
   });
-  assert.equal(await unbound!({ ...SCAN_INPUT, buffer: null }), "unknown");
+  assert.equal(await unbound({ ...SCAN_INPUT, buffer: null }), "unknown");
 });
 
 test("motorul extern accepta categoriile confirmate numai cu hash-ul exact", async () => {

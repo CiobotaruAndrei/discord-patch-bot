@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
+import { valueAt } from "../recordedValuePath.js";
+import { textOf } from "../../shared/unknownValues.js";
 
 import securityInteractionHandler from "../../features/command-handlers/securityInteractionHandler.js";
 import { permissionRequestStore } from "../security/permissionRequestStore.js";
@@ -73,7 +75,7 @@ test("/start new-account-alerts: un membru deja alertat (claim esueaza) NU e re-
   ]);
   const channel = {
     send: async (payload: unknown) => {
-      const content = String((payload as { content?: string })?.content ?? "");
+      const content = String(valueAt(payload, "content") ?? "");
       const match = /<@(user-[ab])>/.exec(content);
       if (match) sentTo.push(match[1]);
     }
@@ -114,13 +116,13 @@ test("/start new-account-alerts: un membru deja alertat (claim esueaza) NU e re-
 });
 
 test("purge explica limita Discord de 14 zile si cate mesaje au fost omise", async () => {
-  const responses: Array<{ content?: string }> = [];
+  const responses: string[] = [];
   const handler = securityInteractionHandler.buildCommandHandler({
     GuildModel: { updateOne: async () => ({ modifiedCount: 1 }) },
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload: unknown) => {
-      responses.push(payload as { content?: string });
+      responses.push(textOf(valueAt(payload, "content")));
       return payload;
     },
     checkChannelPermissions: async () => null,
@@ -143,8 +145,8 @@ test("purge explica limita Discord de 14 zile si cate mesaje au fost omise", asy
 
   await handler.handle(interaction, []);
 
-  assert.match(responses[0].content ?? "", /14 zile/);
-  assert.match(responses[0].content ?? "", /3 mesaje/);
+  assert.match(responses[0] ?? "", /14 zile/);
+  assert.match(responses[0] ?? "", /3 mesaje/);
 });
 
 test("lock-channel restaureaza permisiunea Discord daca persistenta esueaza", async () => {
@@ -413,7 +415,7 @@ test("/start moderation-guard refuza activarea cand botului ii lipsesc View Audi
     GuildModel: { updateOne: async (_filter, update: Record<string, unknown>) => { writes.push(update); return { modifiedCount: 1 }; } },
     getGuildSettings: async () => ({ moderationGuardEnabled: false, permissionRequestChannelId: "security" }),
     safeDefer: async () => undefined,
-    safeEdit: async (_interaction, payload: unknown) => { responses.push((payload as { content?: string }).content ?? ""); return payload; },
+    safeEdit: async (_interaction, payload: unknown) => { responses.push(textOf(valueAt(payload, "content"))); return payload; },
     checkChannelPermissions: async () => ({ viewChannel: true, sendMessages: true, embedLinks: true }),
     formatUserError: (_err, fallback) => fallback
   });
@@ -469,7 +471,7 @@ test("/stop moderation-guard pastreaza poarta activa daca anularea aprobarilor e
     PermissionRequestModel: permissionRequestStore(),
     getGuildSettings: async () => ({ moderationGuardEnabled: true, permissionRequestChannelId: "security" }),
     safeDefer: async () => undefined,
-    safeEdit: async (_interaction, payload: unknown) => { responses.push((payload as { content?: string }).content ?? ""); return payload; },
+    safeEdit: async (_interaction, payload: unknown) => { responses.push(textOf(valueAt(payload, "content"))); return payload; },
     checkChannelPermissions: async () => ({ viewChannel: true, sendMessages: true, embedLinks: true }),
     formatUserError: (_err, fallback) => fallback
   });
@@ -488,7 +490,7 @@ test("/stop moderation-guard pastreaza poarta activa daca anularea aprobarilor e
 
 test("/lock-channel refuza cand botului ii lipsesc permisiunile efective in canal (View Channel / Manage Roles) inainte de a modifica ceva (audit, #18)", async () => {
   const edits: Array<boolean | null> = [];
-  const responses: Array<{ content?: string }> = [];
+  const responses: string[] = [];
   const channel = {
     id: "channel-1",
     permissionOverwrites: {
@@ -501,7 +503,7 @@ test("/lock-channel refuza cand botului ii lipsesc permisiunile efective in cana
     GuildModel: { updateOne: async () => ({ modifiedCount: 1 }) },
     getGuildSettings: async () => ({ lockedChannelIds: [], lockedChannelPermissions: [] }),
     safeDefer: async () => undefined,
-    safeEdit: async (_interaction, payload: unknown) => { responses.push(payload as { content?: string }); return payload; },
+    safeEdit: async (_interaction, payload: unknown) => { responses.push(textOf(valueAt(payload, "content"))); return payload; },
     checkChannelPermissions: async () => null,
     formatUserError: (_err, fallback) => fallback
   });
@@ -516,14 +518,14 @@ test("/lock-channel refuza cand botului ii lipsesc permisiunile efective in cana
   await handler.handle(interaction, []);
 
   assert.equal(edits.length, 0, "nu se modifica nicio permisiune cand botul nu are dreptul efectiv");
-  assert.match(responses[0].content ?? "", /Manage Roles/);
-  assert.doesNotMatch(responses[0].content ?? "", /View Channel/, "botul ARE View Channel, deci nu apare in lipsa");
+  assert.match(responses[0] ?? "", /Manage Roles/);
+  assert.doesNotMatch(responses[0] ?? "", /View Channel/, "botul ARE View Channel, deci nu apare in lipsa");
 });
 
 test("/lock-channel compenseaza Mongo si permisiunea Discord daca mesajul obligatoriu esueaza", async () => {
   const edits: Array<boolean | null> = [];
   const writes: Array<Record<string, unknown> | readonly Record<string, unknown>[]> = [];
-  const responses: Array<{ content?: string }> = [];
+  const responses: string[] = [];
   const channel = {
     id: "channel-1",
     permissionOverwrites: {
@@ -537,7 +539,7 @@ test("/lock-channel compenseaza Mongo si permisiunea Discord daca mesajul obliga
     GuildModel: { updateOne: async (_filter, update) => { writes.push(update); return { modifiedCount: 1 }; } },
     getGuildSettings: async () => ({ lockedChannelIds: [], lockedChannelPermissions: [] }),
     safeDefer: async () => undefined,
-    safeEdit: async (_interaction, payload: unknown) => { responses.push(payload as { content?: string }); return payload; },
+    safeEdit: async (_interaction, payload: unknown) => { responses.push(textOf(valueAt(payload, "content"))); return payload; },
     checkChannelPermissions: async () => null,
     formatUserError: (_error, fallback) => fallback
   });
@@ -555,12 +557,12 @@ test("/lock-channel compenseaza Mongo si permisiunea Discord daca mesajul obliga
   assert.equal(writes.length, 2);
   assert.match(JSON.stringify(writes[0]), /lockedChannelIds/);
   assert.match(JSON.stringify(writes[1]), /\$filter/);
-  assert.match(responses[0].content ?? "", /Eroare/);
+  assert.match(responses[0] ?? "", /Eroare/);
 });
 
 test("/lock-channel: daca revenirea persistentei esueaza in compensare, permisiunea Discord e TOTUSI restaurata si userul afla ca e partial (audit 154 #7)", async () => {
   const edits: Array<boolean | null> = [];
-  const responses: Array<{ content?: string }> = [];
+  const responses: string[] = [];
   let updateCount = 0;
   const channel = {
     id: "channel-1",
@@ -575,7 +577,7 @@ test("/lock-channel: daca revenirea persistentei esueaza in compensare, permisiu
     GuildModel: { updateOne: async () => { updateCount++; if (updateCount >= 2) throw new Error("mongo revert down"); return { modifiedCount: 1 }; } },
     getGuildSettings: async () => ({ lockedChannelIds: [], lockedChannelPermissions: [] }),
     safeDefer: async () => undefined,
-    safeEdit: async (_interaction, payload: unknown) => { responses.push(payload as { content?: string }); return payload; },
+    safeEdit: async (_interaction, payload: unknown) => { responses.push(textOf(valueAt(payload, "content"))); return payload; },
     checkChannelPermissions: async () => null,
     formatUserError: (_error, fallback) => fallback
   });
@@ -590,17 +592,17 @@ test("/lock-channel: daca revenirea persistentei esueaza in compensare, permisiu
   await handler.handle(command, []);
 
   assert.deepEqual(edits, [false, true], "permisiunea Discord e restaurata (true) chiar daca revenirea persistentei a esuat");
-  assert.match(responses.at(-1)?.content ?? "", /partiala|verificare manuala/, "userul afla ca a fost o compensare partiala");
+  assert.match(responses.at(-1) ?? "", /partiala|verificare manuala/, "userul afla ca a fost o compensare partiala");
 });
 
 test("/purge refuza cand botului ii lipsesc permisiunile efective in canal (Manage Messages / Read Message History) inainte de bulkDelete (audit, #18)", async () => {
   let bulkCalls = 0;
-  const responses: Array<{ content?: string }> = [];
+  const responses: string[] = [];
   const handler = securityInteractionHandler.buildCommandHandler({
     GuildModel: { updateOne: async () => ({ modifiedCount: 1 }) },
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
-    safeEdit: async (_interaction, payload: unknown) => { responses.push(payload as { content?: string }); return payload; },
+    safeEdit: async (_interaction, payload: unknown) => { responses.push(textOf(valueAt(payload, "content"))); return payload; },
     checkChannelPermissions: async () => null,
     formatUserError: (_err, fallback) => fallback
   });
@@ -618,6 +620,6 @@ test("/purge refuza cand botului ii lipsesc permisiunile efective in canal (Mana
   await handler.handle(interaction, []);
 
   assert.equal(bulkCalls, 0, "bulkDelete nu e apelat cand lipsesc permisiunile efective");
-  assert.match(responses[0].content ?? "", /Manage Messages/);
-  assert.match(responses[0].content ?? "", /Read Message History/);
+  assert.match(responses[0] ?? "", /Manage Messages/);
+  assert.match(responses[0] ?? "", /Read Message History/);
 });

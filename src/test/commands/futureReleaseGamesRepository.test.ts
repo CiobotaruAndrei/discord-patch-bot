@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { literalValue } from "../pipelineLiteralTestKit.js";
+import { appendedLiteral, futureReleaseEntryOf } from "../pipelineLiteralTestKit.js";
 
 import type { FutureReleaseGameEntry } from "../../features/admin-records/adminRecordsTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
@@ -36,9 +36,7 @@ function futureReleaseModel(existing: FutureReleaseGameEntry[]) {
     },
     findOneAndUpdate: async (_filter: Record<string, unknown>, update: unknown, options?: Record<string, unknown>): Promise<{ futureReleaseGames?: FutureReleaseGameEntry[] } | null> => {
       calls.push({ update, options });
-      const stage = (update as Array<{ $set?: { futureReleaseGames?: { $let?: { in?: { $cond?: unknown[] } } } } }>)[0];
-      const cond = stage.$set?.futureReleaseGames?.$let?.in?.$cond as Array<{ $concatArrays?: unknown[] }>;
-      const record = literalValue<FutureReleaseGameEntry>((cond[1].$concatArrays?.[1] as unknown[])[0]);
+      const record = futureReleaseEntryOf(appendedLiteral(update, "futureReleaseGames"));
       assert.ok(record, "intrarea e trimisa ca literal, deci un nume care incepe cu $ nu devine cale de camp");
       const kept = existing.filter(game => game.gameName !== record.gameName);
       const futureReleaseGames = kept.length < 20 ? [...kept, record] : kept;
