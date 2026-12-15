@@ -1,4 +1,6 @@
 import test from "node:test";
+import { listOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 
 import attachPermissionRequestHandler, { restrictionModal } from "../../features/command-handlers/permissionRequestInteractionHandler.js";
@@ -23,8 +25,8 @@ function interaction(overrides: Record<string, unknown> = {}) {
     reply: async (payload: Record<string, unknown>) => { replies.push(payload); return undefined; },
     update: async (payload: Record<string, unknown>) => { replies.push(payload); return undefined; },
     options: {
-      getString: (name: string) => (overrides.strings as Record<string, string> | undefined)?.[name] ?? null,
-      getInteger: (name: string) => (overrides.integers as Record<string, number> | undefined)?.[name] ?? null
+      getString: (name: string) => { const value = valueAt(overrides, "strings", name); return typeof value === "string" ? value : null; },
+      getInteger: (name: string) => { const value = valueAt(overrides, "integers", name); return typeof value === "number" ? value : null; }
     }
   };
   return { ...base, ...overrides, replies };
@@ -196,8 +198,7 @@ test("cand consumul unei actiuni ulterioare arunca, aprobarile deja consumate re
   const flaky = {
     ...store,
     updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => {
-      const set = update.$set as Record<string, unknown> | undefined;
-      if (set?.status === "used") {
+      if (valueAt(update, "$set", "status") === "used") {
         claims += 1;
         if (claims === 2) throw new Error("Mongo indisponibil");
       }
@@ -366,8 +367,8 @@ test("modalul arata campul de bot doar unde tipul il foloseste (review PR #977)"
     botId: "111111111111111111", reason: "integrare"
   };
 
-  const modal = restrictionModal(record, "modal-2") as { components?: Array<{ components?: Array<{ custom_id?: string }> }> };
-  const ids = (modal.components ?? []).flatMap(row => (row.components ?? []).map(field => field.custom_id));
+  const modal = restrictionModal(record, "modal-2");
+  const ids = listOf(valueAt(modal, "components")).flatMap(row => listOf(valueAt(row, "components")).map(field => valueAt(field, "custom_id")));
 
   assert.ok(ids.includes(RESTRICTION_INPUT_IDS.botId), "bot-add chiar foloseste botul executor");
   assert.ok(!ids.includes(RESTRICTION_INPUT_IDS.permissions), "permisiunile nu se aplica la bot-add, deci nu ocupa un rand");
