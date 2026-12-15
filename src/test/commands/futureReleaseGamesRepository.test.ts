@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 import { appendedLiteral, futureReleaseEntryOf } from "../pipelineLiteralTestKit.js";
 
@@ -83,12 +84,12 @@ test("startFutureReleaseNotifications: $set subscribe/canal/activare cu upsert (
   assert.equal(model.calls.length, 1);
   assert.deepEqual(model.calls[0].filter, { _id: "guild-1" });
   assert.ok(Array.isArray(model.calls[0].update));
-  const stage = model.calls[0].update[0] as { $set?: Record<string, unknown> };
-  assert.equal(stage.$set?.futureReleaseSubscribed, true);
-  assert.equal(stage.$set?.futureReleaseChannelId, "chan-9");
-  assert.equal(stage.$set?.futureReleaseInitializing, true);
-  assert.equal(stage.$set?.futureReleaseActivationId, "act-abc");
-  assert.ok(stage.$set?.futureReleaseGames, "pornirea reseteaza baseline-ul jocurilor in aceeasi scriere atomica");
+  const stage = model.calls[0].update[0];
+  assert.equal(valueAt(stage, "$set", "futureReleaseSubscribed"), true);
+  assert.equal(valueAt(stage, "$set", "futureReleaseChannelId"), "chan-9");
+  assert.equal(valueAt(stage, "$set", "futureReleaseInitializing"), true);
+  assert.equal(valueAt(stage, "$set", "futureReleaseActivationId"), "act-abc");
+  assert.ok(valueAt(stage, "$set", "futureReleaseGames"), "pornirea reseteaza baseline-ul jocurilor in aceeasi scriere atomica");
   assert.deepEqual(model.calls[0].options, { upsert: true });
 });
 

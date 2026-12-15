@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 import { createNotificationEmbeds } from "../../features/command-presentation/notificationEmbeds.js";
 
@@ -80,6 +81,6 @@ test("buildDealEmbed detailed plafoneaza savings la 0-100 si adauga extraDetails
     extraDetails: "  editie deluxe  "
   }) as FakeEmbed;
   assert.ok(String(weird.description).includes("100%"));
-  const detailsField = weird.fields.find(field => (field as { name?: string }).name === "Detalii") as { value?: string };
+  const detailsField = weird.fields.find(field => valueAt(field, "name") === "Detalii") as { value?: string };
   assert.equal(detailsField?.value, "editie deluxe");
 });

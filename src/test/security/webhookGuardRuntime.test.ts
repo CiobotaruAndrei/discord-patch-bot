@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 import { createWebhookGuardRuntime } from "../../features/command-security/webhookGuardRuntime.js";
 import { diffWebhooks } from "../../features/command-security/webhookGuardTypes.js";
@@ -39,7 +40,7 @@ function snapshotModel(seeded: readonly WebhookSnapshotEntry[] | null): WebhookS
     },
     async updateOne(filter: Record<string, unknown>, update: Record<string, unknown>) {
       if (state.stored === null && !("upsert" in filter)) {
-        const upsertable = (update.$set as { entries?: unknown })?.entries !== undefined;
+        const upsertable = valueAt(update.$set, "entries") !== undefined;
         if (!upsertable) return { matchedCount: 0, modifiedCount: 0 };
       }
       if ("ownerInterventionAt" in filter && state.ownerInterventionAt !== filter.ownerInterventionAt) {

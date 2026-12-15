@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { recordOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 
 import { createMassModerationRuntime } from "../../features/command-security/massModerationRuntime.js";
 import { breachesThreshold, distinctTargets, withinWindow } from "../../features/command-security/massModerationTypes.js";
@@ -35,7 +36,7 @@ function windowModel(): MassModerationModelLike & { docs: Map<string, Record<str
         const sanctionedAt = existing.sanctionedAt;
         const allowed = clauses.some(clause => {
           if ("sanctionedAt" in clause && clause.sanctionedAt === null) return sanctionedAt === null || sanctionedAt === undefined;
-          const lte = (clause.sanctionedAt as { $lte?: Date } | undefined)?.$lte;
+          const lte = valueAt(clause.sanctionedAt, "$lte");
           return lte instanceof Date && sanctionedAt instanceof Date && sanctionedAt.getTime() <= lte.getTime();
         });
         if (!allowed) return { matchedCount: 1, modifiedCount: 0 };

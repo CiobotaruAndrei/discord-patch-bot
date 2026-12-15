@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 import {
   YOUTUBE_ERROR_LIMIT,
@@ -19,7 +20,7 @@ function makeErrorModel(initial: GuildYoutubeErrorRecord[] = []) {
       return doc;
     },
     deleteMany: async (filter: Record<string, unknown>) => {
-      const ids = (filter._id as { $in?: unknown[] } | undefined)?.$in;
+      const ids = valueAt(filter._id, "$in");
       const before = docs.length;
       if (Array.isArray(ids)) {
         for (const id of ids) {

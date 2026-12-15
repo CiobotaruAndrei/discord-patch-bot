@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import templateHandler from "../../features/command-handlers/templateAndNotificationPreviewHandler.js";
+import { valueAt } from "../recordedValuePath.js";
+import { listOf } from "../../shared/unknownValues.js";
 
 function interaction(commandName: string, subcommand: string, values: Record<string, string>) {
   return {
@@ -41,8 +43,8 @@ test("notification preview foloseste template-ul activ fara scriere sau side eff
     MessageFlags: { Ephemeral: 64 }
   });
   await suite.handle(interaction("notification", "preview", { command: "/start updates" }));
-  const payload = edits[0] as { content?: string; embeds?: unknown[] };
-  assert.match(String(payload.content), /2 update-uri/);
-  assert.equal(payload.embeds?.length, 1);
+  const payload = edits[0];
+  assert.match(String(valueAt(payload, "content")), /2 update-uri/);
+  assert.equal(listOf(valueAt(payload, "embeds")).length, 1);
   assert.equal(writes, 0);
 });

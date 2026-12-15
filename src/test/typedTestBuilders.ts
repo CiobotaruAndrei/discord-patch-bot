@@ -3,6 +3,7 @@ import type { NotificationDiscordClient, OutboxDiscordClient } from "../features
 import type { DealInfo, NormalizedUpdate } from "../sources/sourceTypes.js";
 import type { GuildDoc } from "../infra/mongo/modelTypes.js";
 import type { SourceRegistryApi } from "../sources/sourceRegistry.js";
+import { valueAt } from "./recordedValuePath.js";
 
 export function makeNotificationDiscordClient(overrides: Partial<NotificationDiscordClient> = {}): NotificationDiscordClient {
   return {
@@ -104,7 +105,7 @@ export function makeSourceRegistryApi(overrides: Partial<SourceRegistryApi> = {}
     levenshtein: () => 0,
     httpReq: async () => ({ data: "" }),
     fetchWithProxy: async () => "",
-    dealHash: deal => String((deal as { id?: unknown }).id ?? "hash"),
+    dealHash: deal => String(valueAt(deal, "id") ?? "hash"),
     attachMetrics: () => undefined,
     fetchGameUpdate: async () => emptyUpdate,
     executeFetchWithCircuitBreaker: async game => ({ game, latest: null, error: null }),

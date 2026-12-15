@@ -1,3 +1,5 @@
+import { textOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -99,7 +101,7 @@ test("crash-sim cu recovery-verify: send reuseste, markSent esueaza/crash, worke
   const origUpdate = store.model.updateOne;
   const origSentUpdate = store.sentModel.updateOne;
   store.model.updateOne = async (filter, update) => {
-    const status = (update as { $set?: { status?: string } }).$set?.status;
+    const status = textOf(valueAt(update, "$set", "status"));
     if (status && ["delivered", "dead-lettered", "dropped"].includes(status)) throw new Error("crash inainte de finalizare");
     return origUpdate(filter, update);
   };
@@ -148,7 +150,7 @@ test("crash-sim fara recovery-verify: starea deliveryAccepted previne duplicatul
   const origUpdate = store.model.updateOne;
   const origSentUpdate = store.sentModel.updateOne;
   store.model.updateOne = async (filter, update) => {
-    const status = (update as { $set?: { status?: string } }).$set?.status;
+    const status = textOf(valueAt(update, "$set", "status"));
     if (status && ["delivered", "dead-lettered", "dropped"].includes(status)) throw new Error("crash inainte de finalizare");
     return origUpdate(filter, update);
   };

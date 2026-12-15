@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { recordOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 
 import mod from "../../features/feedback/feedbackRepository.js";
 const { sanitizeReport, normalizeReportType, reportTypeLabel, REPORT_TYPES, createFeedbackRepository } = mod;
@@ -70,7 +71,7 @@ test("recordReport salveaza documentul sanitizat si il intoarce", async () => {
   const doc = await repo.recordReport({ guildId: "g1", userId: "u1", type: "joc-lipsa", detail: "Adaugati Hades 2" });
   assert.equal(doc.type, "joc-lipsa");
   assert.ok(created);
-  assert.equal((created as { type: string }).type, "joc-lipsa");
+  assert.equal(valueAt(created, "type"), "joc-lipsa");
 });
 
 test("getRecent filtreaza dupa guildId, clamp pe limita si mapeaza", async () => {

@@ -188,10 +188,10 @@ test("textul reclamei nu poate face botul sa mentioneze pe cineva", async () => 
   const setup = harness();
   await run(setup, { strings: { reclama: "@everyone @here <@&999> intra pe serverul meu" } });
 
-  const payload = setup.sent[0] as { allowedMentions?: { parse?: string[]; users?: string[] } };
-  assert.deepEqual(payload.allowedMentions?.parse, [],
+  const payload = setup.sent[0];
+  assert.deepEqual(valueAt(payload, "allowedMentions", "parse"), [],
     "fara asta, orice utilizator ar putea face botul sa dea ping la @everyone printr-o comanda publica");
-  assert.deepEqual(payload.allowedMentions?.users, ["owner-1"], "doar ownerul e notificat, si acela explicit");
+  assert.deepEqual(valueAt(payload, "allowedMentions", "users"), ["owner-1"], "doar ownerul e notificat, si acela explicit");
 });
 
 test("mesajul catre owner arata solicitantul si atasamentul, nu doar textul", async () => {

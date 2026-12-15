@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "../../features/notifications/notificationCycle.js";
 import type { OutboundChannel, OutboundHistoryEntry } from "../../features/notifications/outboundChannel.js";
@@ -9,7 +10,7 @@ type LogLine = { level: string; context: string; message: string };
 function environment(log: LogLine[]): NotificationCycleEnvironment {
   return {
     logger: (level, context, message) => log.push({ level, context, message }),
-    isPermanentDiscordError: err => (err as { code?: unknown }).code === 50001,
+    isPermanentDiscordError: err => valueAt(err, "code") === 50001,
     transientErrorMessage: err => (err instanceof Error ? err.message : String(err)),
     sleepIfPositive: async () => undefined,
     maxEmbedsPerMessage: 10,
