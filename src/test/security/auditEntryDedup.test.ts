@@ -1,4 +1,5 @@
 import test from "node:test";
+import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
 import { AUDIT_CLAIM_TTL_MS, createAuditEntryClaim } from "../../features/command-security/auditEntryClaim.js";
@@ -15,7 +16,7 @@ function claimStore() {
       const id = String(filter._id);
       if (docs.has(id)) return { matchedCount: 1, modifiedCount: 0 };
       if (!options?.upsert || !update.$setOnInsert) return { matchedCount: 0, modifiedCount: 0 };
-      docs.set(id, update.$setOnInsert as Record<string, unknown>);
+      docs.set(id, recordOf(update.$setOnInsert));
       return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
     }
   };
@@ -81,7 +82,8 @@ test("revendicarea are TTL cel putin cat fereastra de corelare (F-23)", async ()
   await createAuditEntryClaim(store).claim("g1", "a1", new Date(NOW));
 
   const stored = store.docs.get("g1:a1");
-  const expiresAt = stored?.expiresAt as Date;
+  const expiresAt = stored?.expiresAt;
+  assert.ok(expiresAt instanceof Date, "claim-ul are expiresAt");
 
   assert.equal(expiresAt.getTime() - NOW, AUDIT_CLAIM_TTL_MS);
   assert.ok(AUDIT_CLAIM_TTL_MS > 60_000, "fereastra de corelare e de un minut, deci revendicarea trebuie sa o depaseasca");

@@ -1,30 +1,10 @@
 import test from "node:test";
-import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import assert from "node:assert/strict";
 
-import mongoose from "mongoose";
-import attachMongoModels from "../../infra/mongo/models.js";
-import type { MongoModelsContext } from "../../infra/mongo/models.js";
+import { testMongoModels } from "../mongoModelsTestKit.js";
 
-interface OutboxModelLike {
-  new (doc: Record<string, unknown>): { toObject(): Record<string, unknown> };
-  schema: { indexes(): Array<[Record<string, string | number>, Record<string, unknown>]> };
-}
-
-function getOutboxModel(): OutboxModelLike {
-  try {
-    const target: Record<string, unknown> = {
-      mongoose,
-      guildSettingsBus: createGuildSettingsEventBus(),
-      SUPPORTED_CURRENCIES: { USD: {} },
-      DEFAULT_CURRENCY: "USD",
-      ONE_DAY_MS: 86_400_000,
-      env: { GUILD_SEEN_DISCOUNT_TTL_DAYS: 60, NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24, NOTIFICATION_HISTORY_TTL_DAYS: 30, FEEDBACK_REPORT_TTL_DAYS: 90, NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: 7 }
-    };
-    Object.assign(target, attachMongoModels.buildFrom(target as MongoModelsContext));
-    if (target.NotificationOutboxModel) return target.NotificationOutboxModel as OutboxModelLike;
-  } catch {  }
-  return mongoose.model("NotificationOutbox");
+function getOutboxModel() {
+  return testMongoModels().NotificationOutboxModel;
 }
 
 test("notificationOutbox: schema persista recoveryVerify / dedupeKey / deliveries (strict mode nu le sterge)", () => {
