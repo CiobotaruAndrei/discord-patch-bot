@@ -1,3 +1,4 @@
+import { isRecord, listOf, recordOf } from "../../shared/unknownValues.js";
 import type { AdRequestModelLike } from "../../features/command-security/adProtectionRepository.js";
 
 type Doc = Record<string, unknown>;
@@ -7,18 +8,18 @@ export interface AdStore extends AdRequestModelLike {
 }
 
 function clauseMatches(actual: unknown, clause: Doc): boolean {
-  if ("$in" in clause) return (clause.$in as unknown[]).includes(actual);
-  if ("$gt" in clause) return actual instanceof Date && actual.getTime() > (clause.$gt as Date).getTime();
-  if ("$lte" in clause) return actual instanceof Date && actual.getTime() <= (clause.$lte as Date).getTime();
-  if ("$lt" in clause) return typeof actual === "number" && actual < (clause.$lt as number);
+  if ("$in" in clause) return listOf(clause.$in).includes(actual);
+  if ("$gt" in clause) return actual instanceof Date && clause.$gt instanceof Date && actual.getTime() > clause.$gt.getTime();
+  if ("$lte" in clause) return actual instanceof Date && clause.$lte instanceof Date && actual.getTime() <= clause.$lte.getTime();
+  if ("$lt" in clause) return typeof actual === "number" && typeof clause.$lt === "number" && actual < clause.$lt;
   return false;
 }
 
 function matches(record: Doc, filter: Doc): boolean {
   for (const [key, expected] of Object.entries(filter)) {
     const actual = record[key];
-    if (expected && typeof expected === "object" && !(expected instanceof Date)) {
-      if (!clauseMatches(actual, expected as Doc)) return false;
+    if (typeof expected === "object" && expected !== null && !(expected instanceof Date)) {
+      if (!clauseMatches(actual, recordOf(expected))) return false;
       continue;
     }
     if (actual !== expected) return false;
@@ -30,9 +31,9 @@ function applyPush(record: Doc, push: Doc): void {
   for (const [key, value] of Object.entries(push)) {
     const list = record[key];
     if (!Array.isArray(list)) continue;
-    if (value && typeof value === "object" && "$each" in (value as Doc)) {
-      list.push(...((value as Doc).$each as unknown[]));
-      const slice = (value as Doc).$slice;
+    if (isRecord(value) && "$each" in value) {
+      list.push(...listOf(value.$each));
+      const slice = value.$slice;
       if (typeof slice === "number" && slice < 0) record[key] = list.slice(slice);
       continue;
     }
@@ -58,19 +59,17 @@ export function adStore(records: Doc[] = []): AdStore {
     async updateOne(filter: Doc, update: Doc, options?: Doc) {
       const existing = records.find(record => matches(record, filter));
       if (!existing) {
-        if (options?.upsert && update.$setOnInsert) {
-          records.push(structuredClone(update.$setOnInsert as Doc));
+        if (options?.upsert && isRecord(update.$setOnInsert)) {
+          records.push(structuredClone(update.$setOnInsert));
           return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
         }
         return { matchedCount: 0, modifiedCount: 0 };
       }
-      if (update.$inc) {
-        for (const [key, delta] of Object.entries(update.$inc as Doc)) {
-          const current = typeof existing[key] === "number" ? (existing[key] as number) : 0;
-          existing[key] = current + (delta as number);
-        }
+      for (const [key, delta] of Object.entries(recordOf(update.$inc))) {
+        const current = existing[key];
+        existing[key] = (typeof current === "number" ? current : 0) + Number(delta);
       }
-      if (update.$push) applyPush(existing, update.$push as Doc);
+      if (isRecord(update.$push)) applyPush(existing, update.$push);
       if (update.$set) Object.assign(existing, update.$set);
       return { matchedCount: 1, modifiedCount: 1 };
     },

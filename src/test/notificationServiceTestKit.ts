@@ -1,12 +1,13 @@
-import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../domain/deals/filtersCore.js";
+import { normalizePendingDiscountArray, normalizePendingUpdateArray, toEntries } from "../domain/deals/filtersCore.js";
 import { createUpdateNotificationService } from "../features/notifications/updateNotificationService.js";
+import { recordOf, textOf } from "../shared/unknownValues.js";
 import type { ConcurrentRunResult } from "../shared/concurrencyPort.js";
 
 import { decodeUpdateFetchSnapshot as _vUpd, decodePendingDiscountSnapshot as _vDisc } from "../sources/fetchSnapshotDecoding.js";
 import type { GuildDeadLetterRecord } from "../features/notifications/deadLetterRepository.js";
 import { createDiscountNotificationService } from "../features/notifications/discountNotificationService.js";
 import type { GameConfig } from "../config/configTypes.js";
-import type { DealInfo } from "../sources/sourceTypes.js";
+import type { DealInfo, NormalizedUpdate } from "../sources/sourceTypes.js";
 import { makeNotificationDiscordClient } from "./typedTestBuilders.js";
 
 export type UpdateDeps = Parameters<typeof createUpdateNotificationService>[0];
@@ -20,6 +21,10 @@ export type DiscountDeals = Parameters<DiscountService["processGuildDiscounts"]>
 export type SentPayload = { embeds?: unknown; content?: string };
 export type SentMeta = { historyEntries?: Array<{ kind: string; gameKey?: string; title?: string; link?: string; itemId?: string }> } | undefined;
 
+
+export function normalizedUpdate(fields: Partial<NormalizedUpdate> & { id: string }): NormalizedUpdate {
+  return { title: "", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "", ...fields };
+}
 
 export const noopDiscordClient = makeNotificationDiscordClient();
 
@@ -80,7 +85,7 @@ export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
     isPermanentDiscordError: () => false,
     transientErrorMessage: messageOf,
     normalizePendingUpdateArray,
-    toEntries: (<K, V>(map: Map<K, V> | Record<string, V> | undefined): Array<[K, V]> => map instanceof Map ? Array.from(map.entries()) : (map ? Object.entries(map) as Array<[K, V]> : [])),
+    toEntries,
     rotateAfter: <T>(keys: T[], lastKey: T | null): T[] => {
       if (!lastKey) return keys;
       const idx = keys.indexOf(lastKey);
@@ -155,7 +160,7 @@ export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
     decodePendingDiscountSnapshot: _vDisc,
     normalizeCurrencyKey: (currency: unknown) => String(currency || "USD").toUpperCase(),
     dealPassesFilters: () => true,
-    dealHash: (deal: unknown) => (deal as { id?: string }).id || "h",
+    dealHash: (deal: unknown) => textOf(recordOf(deal).id) || "h",
     fetchDeals: async () => [{ id: "d1" }],
     getDealsCacheData: () => null,
     setDealsCache: () => undefined,

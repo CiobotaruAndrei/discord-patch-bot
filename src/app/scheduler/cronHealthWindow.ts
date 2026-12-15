@@ -8,7 +8,7 @@ interface HealthEntry {
   durationMs: number;
 }
 
-export function createCronHealthWindow(env: RuntimeEnv, logger: Logger) {
+export function createCronHealthWindow(env: Pick<RuntimeEnv, "GLOBAL_HEALTH_WINDOW" | "GLOBAL_HEALTH_MIN_RATIO">, logger: Logger) {
   const healthWindow: HealthEntry[] = [];
   let healthSkipScheduled = false;
 

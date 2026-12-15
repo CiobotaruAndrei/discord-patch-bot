@@ -1,22 +1,20 @@
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { fakeTimer } from "../fakeTimer.js";
 import { createHousekeeping } from "../../app/scheduler/housekeeping.js";
 
 test("housekeeping start is idempotent", async () => {
-  const originalSetInterval = globalThis.setInterval;
-  const originalClearInterval = globalThis.clearInterval;
   const handles: unknown[] = [];
   let cleared = 0;
 
-  globalThis.setInterval = ((handler: (...args: unknown[]) => void, timeout?: number, ...args: unknown[]) => {
+  mock.method(globalThis, "setInterval", (handler: (...args: unknown[]) => void, timeout?: number, ...args: unknown[]) => {
     const handle = { handler, timeout, args };
     handles.push(handle);
     return fakeTimer();
-  }) as typeof setInterval;
-  globalThis.clearInterval = ((handle?: ReturnType<typeof setInterval>) => {
+  });
+  mock.method(globalThis, "clearInterval", (handle?: ReturnType<typeof setInterval>) => {
     if (handle) cleared += 1;
-  }) as typeof clearInterval;
+  });
 
   try {
     const housekeeping = createHousekeeping({
@@ -36,7 +34,6 @@ test("housekeeping start is idempotent", async () => {
     await housekeeping.stop();
     assert.equal(cleared, 1);
   } finally {
-    globalThis.setInterval = originalSetInterval;
-    globalThis.clearInterval = originalClearInterval;
+    mock.restoreAll();
   }
 });

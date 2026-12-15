@@ -1,3 +1,4 @@
+import { isRecord, listOf, recordOf } from "../../shared/unknownValues.js";
 import type { RaidIncidentModelLike } from "../../features/command-security/antiRaidIncidentRepository.js";
 
 type Doc = Record<string, unknown>;
@@ -13,16 +14,16 @@ function pathValue(record: Doc, path: string): unknown {
   if (!Array.isArray(branch)) return undefined;
   const tail = rest.join(".");
   if (/^\d+$/.test(tail)) return branch[Number(tail)];
-  return branch.map(entry => (entry as Doc)[tail]);
+  return branch.map(entry => recordOf(entry)[tail]);
 }
 
 function elemMatches(actual: unknown, clause: Doc): boolean {
   if (!Array.isArray(actual)) return false;
-  return actual.some(item => matches(item as Doc, clause));
+  return actual.some(item => matches(recordOf(item), clause));
 }
 
 function clauseMatches(actual: unknown, clause: Doc): boolean {
-  if ("$elemMatch" in clause) return elemMatches(actual, clause.$elemMatch as Doc);
+  if ("$elemMatch" in clause) return elemMatches(actual, recordOf(clause.$elemMatch));
   if ("$ne" in clause) {
     const expected = clause.$ne;
     if (Array.isArray(actual)) return !actual.includes(expected);
@@ -35,8 +36,8 @@ function clauseMatches(actual: unknown, clause: Doc): boolean {
 function matches(record: Doc, filter: Doc): boolean {
   for (const [key, expected] of Object.entries(filter)) {
     const actual = pathValue(record, key);
-    if (expected && typeof expected === "object" && !(expected instanceof Date)) {
-      if (!clauseMatches(actual, expected as Doc)) return false;
+    if (typeof expected === "object" && expected !== null && !(expected instanceof Date)) {
+      if (!clauseMatches(actual, recordOf(expected))) return false;
       continue;
     }
     if (Array.isArray(actual)) {
@@ -52,9 +53,9 @@ function positionalIndex(record: Doc, filter: Doc): number {
   for (const [key, expected] of Object.entries(filter)) {
     const branch = record[key];
     if (!Array.isArray(branch)) continue;
-    const clause = expected as Doc | undefined;
-    if (!clause || typeof clause !== "object" || !("$elemMatch" in clause)) continue;
-    return branch.findIndex(item => matches(item as Doc, clause.$elemMatch as Doc));
+    if (!isRecord(expected) || !("$elemMatch" in expected)) continue;
+    const elemClause = recordOf(expected.$elemMatch);
+    return branch.findIndex(item => matches(recordOf(item), elemClause));
   }
   return -1;
 }
@@ -69,7 +70,8 @@ function applySet(record: Doc, set: Doc): void {
     const branch = record[head];
     if (!Array.isArray(branch)) continue;
     const index = Number(record.__positional ?? -1);
-    if (index >= 0 && branch[index]) (branch[index] as Doc)[field] = value;
+    const entry = index >= 0 ? branch[index] : undefined;
+    if (isRecord(entry)) entry[field] = value;
   }
 }
 
@@ -79,17 +81,18 @@ function applyPush(record: Doc, push: Doc): void {
       const [head, , field] = key.split(".");
       const branch = record[head];
       const index = Number(record.__positional ?? -1);
-      if (Array.isArray(branch) && index >= 0 && branch[index]) {
-        const target = (branch[index] as Doc)[field];
+      const entry = Array.isArray(branch) && index >= 0 ? branch[index] : undefined;
+      if (isRecord(entry)) {
+        const target = entry[field];
         if (Array.isArray(target)) target.push(value);
       }
       continue;
     }
     const list = record[key];
     if (!Array.isArray(list)) continue;
-    if (value && typeof value === "object" && "$each" in (value as Doc)) {
-      list.push(...((value as Doc).$each as unknown[]));
-      const slice = (value as Doc).$slice;
+    if (isRecord(value) && "$each" in value) {
+      list.push(...listOf(value.$each));
+      const slice = value.$slice;
       if (typeof slice === "number" && slice < 0) record[key] = list.slice(slice);
       continue;
     }
@@ -128,8 +131,8 @@ export function raidIncidentStore(records: Doc[] = []): RaidIncidentStore {
     async updateOne(filter: Doc, update: Doc, options?: Doc) {
       const existing = records.find(record => matches(record, filter));
       if (!existing) {
-        if (options?.upsert && update.$setOnInsert) {
-          const inserted = structuredClone(update.$setOnInsert as Doc);
+        if (options?.upsert && isRecord(update.$setOnInsert)) {
+          const inserted = structuredClone(update.$setOnInsert);
           const activeKey = indexedActiveKey(inserted);
           if (activeKey !== undefined && records.some(record => indexedActiveKey(record) === activeKey)) {
             throw new Error("E11000 duplicate key error collection: activeKey");
@@ -139,18 +142,18 @@ export function raidIncidentStore(records: Doc[] = []): RaidIncidentStore {
         }
         return { matchedCount: 0, modifiedCount: 0 };
       }
-      const nextActiveKey = (update.$set as Doc | undefined)?.activeKey;
+      const nextActiveKey = recordOf(update.$set).activeKey;
       if (nextActiveKey !== undefined && records.some(record => record !== existing && indexedActiveKey(record) === nextActiveKey)) {
         throw new Error("E11000 duplicate key error collection: activeKey");
       }
       existing.__positional = positionalIndex(existing, filter);
-      if (update.$push) applyPush(existing, update.$push as Doc);
-      if (update.$set) applySet(existing, update.$set as Doc);
-      if (update.$unset) for (const key of Object.keys(update.$unset as Doc)) delete existing[key];
-      if (update.$pull) {
-        for (const [key, value] of Object.entries(update.$pull as Doc)) {
+      if (isRecord(update.$push)) applyPush(existing, update.$push);
+      if (isRecord(update.$set)) applySet(existing, update.$set);
+      for (const key of Object.keys(recordOf(update.$unset))) delete existing[key];
+      if (isRecord(update.$pull)) {
+        for (const [key, value] of Object.entries(update.$pull)) {
           const list = existing[key];
-          if (Array.isArray(list)) existing[key] = list.filter(item => !matches(item as Doc, value as Doc));
+          if (Array.isArray(list)) existing[key] = list.filter(item => !(isRecord(value) ? matches(recordOf(item), value) : item === value));
         }
       }
       delete existing.__positional;

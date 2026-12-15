@@ -4,7 +4,6 @@ import attachCommandUi from "../features/command-presentation/commandPresentatio
 import { moduleContext } from "./moduleContextStub.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
 import { createRateLimiter, firstHeaderValue } from "../app/health/rateLimit.js";
 
 type RecordingEmbed = Record<string, unknown> & { _state: Record<string, unknown> };
@@ -174,7 +173,7 @@ function makeReq(opts: { xff?: string | string[]; remote?: string }) {
 }
 
 function makeRateLimiter(trustProxy: boolean, trustedProxyCount = 1) {
-  const env = { HTTP_RATE_LIMIT_REQ: 5, HTTP_RATE_LIMIT_WINDOW_MS: 60_000, TRUST_PROXY: trustProxy, TRUSTED_PROXY_COUNT: trustedProxyCount } as RuntimeEnv;
+  const env = { HTTP_RATE_LIMIT_REQ: 5, HTTP_RATE_LIMIT_WINDOW_MS: 60_000, TRUST_PROXY: trustProxy, TRUSTED_PROXY_COUNT: trustedProxyCount };
   const metrics = createMetrics();
   return { rl: createRateLimiter(env, createMetricRecorders(metrics).httpServer), metrics };
 }

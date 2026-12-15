@@ -58,8 +58,7 @@ function makeAdminAlertsContext(opts: {
     },
     async create(doc: CooldownDoc) {
       if (cooldownState && cooldownState._id === doc._id) {
-        const err = new Error("E11000 duplicate key") as Error & { code: number };
-        err.code = 11000;
+        const err = Object.assign(new Error("E11000 duplicate key"), { code: 11000 });
         throw err;
       }
       cooldownState = { ...doc };

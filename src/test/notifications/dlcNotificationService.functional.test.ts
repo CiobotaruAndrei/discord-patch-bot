@@ -10,6 +10,7 @@ import type { MongoWriteOutcome } from "../../types.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient } from "../../features/notifications/outboundChannel.js";
 import type { FetchGameDlcsOutcome } from "../../features/command-handlers/dlcSourceService.js";
+import { listOf, recordOf } from "../../shared/unknownValues.js";
 
 const GAMES: GameConfig[] = [
   { key: "cs2", name: "CS2", appId: "730" },
@@ -74,7 +75,7 @@ function makeHarness(opts?: {
     seedSeenDlcs: async (guildId, entries) => { seeded.push({ guildId, entries }); },
     disableDlcForChannelError: async (guildId): Promise<MongoWriteOutcome> => { disabled.push(guildId); return { matchedCount: 1 }; },
     isPermanentDiscordError: opts?.permanent ?? (() => false),
-    transientErrorMessage: (err) => String((err as { message?: unknown })?.message ?? err),
+    transientErrorMessage: (err) => String(recordOf(err).message ?? err),
     fetchGameDlcs: async (_deps, appId, currency) => {
       fetched.push({ appId: String(appId), currency: String(currency) });
       return outcomes[String(appId)] ?? { status: "unavailable" };
@@ -98,7 +99,7 @@ test("checkForDlcs: preia DLC per joc cu moneda implicita si trimite embed-uri p
   assert.deepEqual(h.fetched, [{ appId: "730", currency: "ro" }, { appId: "570", currency: "ro" }]);
   assert.deepEqual(h.claims.sort(), ["cs2:111", "dota:222"]);
   assert.equal(h.sends.length, 1);
-  assert.equal((h.sends[0].payload.embeds as unknown[]).length, 2);
+  assert.equal((listOf(h.sends[0].payload.embeds)).length, 2);
 });
 
 test("checkForDlcs: un server abonat fara linie de start o primeste in liniste, fara DLC-urile vechi", async () => {
@@ -130,7 +131,7 @@ test("checkForDlcs: DLC-urile deja vazute (claim 0) nu sunt trimise (audit, #12)
 test("checkForDlcs: esec permanent Discord la trimitere dezactiveaza canalul DLC (audit, #12)", async () => {
   const h = makeHarness({
     sendImpl: async () => { throw { code: 50001, message: "Missing Access" }; },
-    permanent: (err) => (err as { code?: number }).code === 50001
+    permanent: (err) => recordOf(err).code === 50001
   });
   const service = createDlcNotificationService(h.deps);
   await service.checkForDlcs(CLIENT, GAMES);

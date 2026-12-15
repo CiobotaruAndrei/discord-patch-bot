@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
+import type { RuntimeLimitsEnv } from "../../features/command-cache/runtimeLimits.js";
 import { createRuntimeLimits, COLORS } from "../../features/command-cache/runtimeLimits.js";
 import { createUserCooldowns } from "../../features/command-cache/userCooldowns.js";
 import { createCommandCaches, evictLRU } from "../../features/command-cache/commandCaches.js";
@@ -9,7 +9,7 @@ import { createUserErrorFormatting } from "../../features/command-cache/userErro
 
 import attachCommandCache from "../../features/command-cache/commandCache.js";
 
-function makeEnv(overrides: Partial<RuntimeEnv> = {}): RuntimeEnv {
+function makeEnv(overrides: Partial<RuntimeLimitsEnv> = {}): RuntimeLimitsEnv {
   const base = {
     CACHE_TTL_MS: 1000, ITEMS_PER_PAGE: 5, DLC_ITEMS_PER_PAGE: 5, COMMAND_OUTPUT_MAX_CHARS: 1900,
     DLC_CACHE_MAX_SIZE: 10, SINGLE_CACHE_MAX_SIZE: 10, DEALS_CURRENCY_CACHE_MAX_SIZE: 2,
@@ -21,7 +21,7 @@ function makeEnv(overrides: Partial<RuntimeEnv> = {}): RuntimeEnv {
     COLLECTOR_TIMEOUT_MS: 1000,
     ...overrides
   };
-  return base as RuntimeEnv;
+  return base;
 }
 
 test("runtimeLimits: mapeaza limitele din env si expune COLORS/OP_UPDATE_OPTS inghetate", () => {

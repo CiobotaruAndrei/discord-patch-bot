@@ -67,7 +67,7 @@ interface CreateCronControllerDeps {
   performance: PerformanceLike;
   crypto: CryptoLike;
   logger: Logger;
-  env: RuntimeEnv;
+  env: Pick<RuntimeEnv, "GLOBAL_HEALTH_WINDOW" | "GLOBAL_HEALTH_MIN_RATIO">;
   parseEnvNumber: ParseEnvNumber;
   acquireDbLock: AcquireDbLock;
   renewDbLock: RenewDbLock;

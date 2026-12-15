@@ -1,9 +1,8 @@
-import test from "node:test";
+import test, { mock } from "node:test";
 import { createMetrics } from "../../app/health/metrics.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import assert from "node:assert/strict";
 import { createCronController, computeCronDelay } from "../../app/scheduler/cron.js";
-import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import { fakeTimer } from "../fakeTimer.js";
 
 const IDLE_JOBS = {
@@ -25,11 +24,9 @@ test("computeCronDelay: jitterul ramane in [interval-jitter, interval+jitter] cu
 });
 
 test("cron cycle budget: un ciclu peste buget face urmatorul ciclu sa sara peste reduceri", async () => {
-  const originalSetTimeout = globalThis.setTimeout;
-  const originalClearTimeout = globalThis.clearTimeout;
-  globalThis.setTimeout = ((_handler: () => unknown) =>
-    (fakeTimer())) as typeof setTimeout;
-  globalThis.clearTimeout = (() => undefined) as typeof clearTimeout;
+  mock.method(globalThis, "setTimeout", (_handler: () => unknown) =>
+    (fakeTimer()));
+  mock.method(globalThis, "clearTimeout", () => undefined);
 
   try {
     let clock = 0;
@@ -42,7 +39,7 @@ test("cron cycle budget: un ciclu peste buget face urmatorul ciclu sa sara peste
       performance: { now: () => clock },
       crypto: { randomBytes: () => ({ toString: () => "abc123" }) },
       logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 5, GLOBAL_HEALTH_MIN_RATIO: 50 } as RuntimeEnv,
+      env: { GLOBAL_HEALTH_WINDOW: 5, GLOBAL_HEALTH_MIN_RATIO: 50 },
       parseEnvNumber: (name: string, def: number) =>
         name === "CRON_CYCLE_BUDGET_MS" ? 50 : name === "CRON_JITTER_MS" ? 0 : def,
       acquireDbLock: async () => "tok-budget",
@@ -74,25 +71,22 @@ test("cron cycle budget: un ciclu peste buget face urmatorul ciclu sa sara peste
     assert.equal(updatesCalls, 2, "update-urile ruleaza si in ciclul de recuperare");
     assert.equal(discountsCalls, 1, "al doilea ciclu sare peste reduceri (ciclul anterior a depasit bugetul)");
   } finally {
-    globalThis.setTimeout = originalSetTimeout;
-    globalThis.clearTimeout = originalClearTimeout;
+    mock.restoreAll();
   }
 });
 
 test("cron stop clears the scheduled timer handle", () => {
-  const originalSetTimeout = globalThis.setTimeout;
-  const originalClearTimeout = globalThis.clearTimeout;
   const handles: unknown[] = [];
   let cleared = 0;
 
-  globalThis.setTimeout = ((handler: (...args: unknown[]) => void, timeout?: number, ...args: unknown[]) => {
+  mock.method(globalThis, "setTimeout", (handler: (...args: unknown[]) => void, timeout?: number, ...args: unknown[]) => {
     const handle = { handler, timeout, args };
     handles.push(handle);
     return fakeTimer();
-  }) as typeof setTimeout;
-  globalThis.clearTimeout = ((handle?: ReturnType<typeof setTimeout>) => {
+  });
+  mock.method(globalThis, "clearTimeout", (handle?: ReturnType<typeof setTimeout>) => {
     if (handle) cleared += 1;
-  }) as typeof clearTimeout;
+  });
 
   try {
     const controller = createCronController({
@@ -100,7 +94,7 @@ test("cron stop clears the scheduled timer handle", () => {
       performance: { now: () => 0 },
       crypto: { randomBytes: () => ({ toString: () => "abc123" }) },
       logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 } as RuntimeEnv,
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 },
       parseEnvNumber: (_name, defaultValue) => defaultValue,
       acquireDbLock: async () => null,
       renewDbLock: async () => true,
@@ -130,18 +124,15 @@ test("cron stop clears the scheduled timer handle", () => {
     controller.stop();
     assert.equal(cleared, 1);
   } finally {
-    globalThis.setTimeout = originalSetTimeout;
-    globalThis.clearTimeout = originalClearTimeout;
+    mock.restoreAll();
   }
 });
 
 test("cron cycle waits for both jobs when one rejects (Promise.allSettled)", async () => {
-  const originalSetTimeout = globalThis.setTimeout;
-  const originalClearTimeout = globalThis.clearTimeout;
-  globalThis.setTimeout = ((_handler: (...args: unknown[]) => void) => {
+  mock.method(globalThis, "setTimeout", (_handler: (...args: unknown[]) => void) => {
     return fakeTimer();
-  }) as typeof setTimeout;
-  globalThis.clearTimeout = (() => undefined) as typeof clearTimeout;
+  });
+  mock.method(globalThis, "clearTimeout", () => undefined);
 
   try {
     let discountsResolved = false;
@@ -158,7 +149,7 @@ test("cron cycle waits for both jobs when one rejects (Promise.allSettled)", asy
       logger(level: string, _logContext: string, message: string, meta?: unknown) {
         if (level === "ERROR") loggedErrors.push({ message, meta });
       },
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 } as RuntimeEnv,
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 },
       parseEnvNumber: (_name: string, defaultValue: number) => defaultValue,
       acquireDbLock: async () => "token-abc",
       renewDbLock: async () => true,
@@ -182,8 +173,8 @@ test("cron cycle waits for both jobs when one rejects (Promise.allSettled)", asy
       config: { games: [], checkIntervalMinutes: 30 },
       metrics: createMetricRecorders(metrics).cron,
       lifecycle: { isShuttingDown: false },
-      errorMessage: (err: unknown) => (err as Error)?.message ?? String(err),
-      errorDetail: (err: unknown) => (err as Error)?.message ?? String(err),
+      errorMessage: (err: unknown) => err instanceof Error ? err.message : String(err),
+      errorDetail: (err: unknown) => err instanceof Error ? err.message : String(err),
       requestContext: { run: async (_store, callback) => callback() }
     });
 
@@ -192,7 +183,7 @@ test("cron cycle waits for both jobs when one rejects (Promise.allSettled)", asy
     assert.equal(discountsResolved, true, "discounts job must finish before the cycle returns");
     assert.notEqual(lockReleasedAt, null);
     assert.notEqual(discountsFinishedAt, null);
-    assert.ok(lockReleasedAt! >= discountsFinishedAt!,
+    assert.ok(lockReleasedAt !== null && discountsFinishedAt !== null && lockReleasedAt >= discountsFinishedAt,
       "lock must be released AFTER both jobs finish, not while discounts is still running");
     assert.equal(metrics.cronErrors, 1, "one cycle-level error counted regardless of how many jobs failed");
     assert.equal(metrics.cronAborted, 0);
@@ -200,21 +191,18 @@ test("cron cycle waits for both jobs when one rejects (Promise.allSettled)", asy
     assert.match(adminAlertCalls[0].body, /checkForUpdates: boom-updates/);
     assert.ok(loggedErrors.some(e => /checkForUpdates/.test(e.message)));
   } finally {
-    globalThis.setTimeout = originalSetTimeout;
-    globalThis.clearTimeout = originalClearTimeout;
+    mock.restoreAll();
   }
 });
 
 test("cron heartbeat tolerates one transient renew throw but aborts on the second", async () => {
-  const originalSetTimeout = globalThis.setTimeout;
-  const originalClearTimeout = globalThis.clearTimeout;
   const scheduledHandlers: Array<() => unknown> = [];
 
-  globalThis.setTimeout = ((handler: () => unknown) => {
+  mock.method(globalThis, "setTimeout", (handler: () => unknown) => {
     scheduledHandlers.push(handler);
     return fakeTimer();
-  }) as typeof setTimeout;
-  globalThis.clearTimeout = (() => undefined) as typeof clearTimeout;
+  });
+  mock.method(globalThis, "clearTimeout", () => undefined);
 
   try {
     let renewCallCount = 0;
@@ -225,7 +213,7 @@ test("cron heartbeat tolerates one transient renew throw but aborts on the secon
       performance: { now: () => Date.now() },
       crypto: { randomBytes: () => ({ toString: () => "ff00aa" }) },
       logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 } as RuntimeEnv,
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 },
       parseEnvNumber: (_name: string, defaultValue: number) => defaultValue,
       acquireDbLock: async () => "tok-heartbeat",
       renewDbLock: async () => {
@@ -254,8 +242,8 @@ test("cron heartbeat tolerates one transient renew throw but aborts on the secon
       config: { games: [], checkIntervalMinutes: 30 },
       metrics: createMetricRecorders(metrics).cron,
       lifecycle: { isShuttingDown: false },
-      errorMessage: (err: unknown) => (err as Error)?.message ?? String(err),
-      errorDetail: (err: unknown) => (err as Error)?.message ?? String(err),
+      errorMessage: (err: unknown) => err instanceof Error ? err.message : String(err),
+      errorDetail: (err: unknown) => err instanceof Error ? err.message : String(err),
       requestContext: { run: async (_store, callback) => callback() }
     });
 
@@ -268,21 +256,18 @@ test("cron heartbeat tolerates one transient renew throw but aborts on the secon
     assert.equal(metrics.cronErrors, 0,
       "transient heartbeat failures must not be counted as cycle-level errors");
   } finally {
-    globalThis.setTimeout = originalSetTimeout;
-    globalThis.clearTimeout = originalClearTimeout;
+    mock.restoreAll();
   }
 });
 
 test("cron heartbeat aborts immediately when renew returns false (lock genuinely lost)", async () => {
-  const originalSetTimeout = globalThis.setTimeout;
-  const originalClearTimeout = globalThis.clearTimeout;
   const scheduledHandlers: Array<() => unknown> = [];
 
-  globalThis.setTimeout = ((handler: () => unknown) => {
+  mock.method(globalThis, "setTimeout", (handler: () => unknown) => {
     scheduledHandlers.push(handler);
     return fakeTimer();
-  }) as typeof setTimeout;
-  globalThis.clearTimeout = (() => undefined) as typeof clearTimeout;
+  });
+  mock.method(globalThis, "clearTimeout", () => undefined);
 
   try {
     let renewCallCount = 0;
@@ -293,7 +278,7 @@ test("cron heartbeat aborts immediately when renew returns false (lock genuinely
       performance: { now: () => Date.now() },
       crypto: { randomBytes: () => ({ toString: () => "ff00bb" }) },
       logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 } as RuntimeEnv,
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 },
       parseEnvNumber: (_name: string, defaultValue: number) => defaultValue,
       acquireDbLock: async () => "tok-lost",
       renewDbLock: async () => {
@@ -320,8 +305,8 @@ test("cron heartbeat aborts immediately when renew returns false (lock genuinely
       config: { games: [], checkIntervalMinutes: 30 },
       metrics: createMetricRecorders(metrics).cron,
       lifecycle: { isShuttingDown: false },
-      errorMessage: (err: unknown) => (err as Error)?.message ?? String(err),
-      errorDetail: (err: unknown) => (err as Error)?.message ?? String(err),
+      errorMessage: (err: unknown) => err instanceof Error ? err.message : String(err),
+      errorDetail: (err: unknown) => err instanceof Error ? err.message : String(err),
       requestContext: { run: async (_store, callback) => callback() }
     });
 
@@ -331,21 +316,17 @@ test("cron heartbeat aborts immediately when renew returns false (lock genuinely
       "heartbeat must abort after a single `false` return (lock lost)");
     assert.equal(metrics.cronAborted, 1);
   } finally {
-    globalThis.setTimeout = originalSetTimeout;
-    globalThis.clearTimeout = originalClearTimeout;
+    mock.restoreAll();
   }
 });
 
 test("heartbeat tick care se reia in fereastra de release NU mai renew-uie lock-ul", async () => {
-
-  const originalSetTimeout = globalThis.setTimeout;
-  const originalClearTimeout = globalThis.clearTimeout;
   const scheduledHandlers: Array<() => unknown> = [];
-  globalThis.setTimeout = ((handler: () => unknown) => {
+  mock.method(globalThis, "setTimeout", (handler: () => unknown) => {
     scheduledHandlers.push(handler);
     return fakeTimer();
-  }) as typeof setTimeout;
-  globalThis.clearTimeout = (() => undefined) as typeof clearTimeout;
+  });
+  mock.method(globalThis, "clearTimeout", () => undefined);
 
   try {
     let renewTotal = 0;
@@ -356,7 +337,7 @@ test("heartbeat tick care se reia in fereastra de release NU mai renew-uie lock-
       performance: { now: () => Date.now() },
       crypto: { randomBytes: () => ({ toString: () => "ff00aa" }) },
       logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 } as RuntimeEnv,
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 },
       parseEnvNumber: (_name: string, defaultValue: number) => defaultValue,
       acquireDbLock: async () => "tok-release-race",
       renewDbLock: async () => { renewTotal++; return true; },
@@ -379,8 +360,8 @@ test("heartbeat tick care se reia in fereastra de release NU mai renew-uie lock-
       config: { games: [], checkIntervalMinutes: 30 },
       metrics: createMetricRecorders(metrics).cron,
       lifecycle: { isShuttingDown: false },
-      errorMessage: (err: unknown) => (err as Error)?.message ?? String(err),
-      errorDetail: (err: unknown) => (err as Error)?.message ?? String(err),
+      errorMessage: (err: unknown) => err instanceof Error ? err.message : String(err),
+      errorDetail: (err: unknown) => err instanceof Error ? err.message : String(err),
       requestContext: { run: async (_store, callback) => callback() }
     });
 
@@ -389,8 +370,7 @@ test("heartbeat tick care se reia in fereastra de release NU mai renew-uie lock-
     assert.equal(renewTotal, 0,
       `heartbeat-ul reluat in fereastra de release NU trebuie sa renew-uie (token deja null); got ${renewTotal}`);
   } finally {
-    globalThis.setTimeout = originalSetTimeout;
-    globalThis.clearTimeout = originalClearTimeout;
+    mock.restoreAll();
   }
 });
 
@@ -404,7 +384,7 @@ test("cron stop() anuleaza si asteapta ciclul in curs, inclusiv eliberarea lock-
     performance: { now: () => 0 },
     crypto: { randomBytes: () => ({ toString: () => "abc123" }) },
     logger() {},
-    env: { GLOBAL_HEALTH_WINDOW: 5, GLOBAL_HEALTH_MIN_RATIO: 50 } as RuntimeEnv,
+    env: { GLOBAL_HEALTH_WINDOW: 5, GLOBAL_HEALTH_MIN_RATIO: 50 },
     parseEnvNumber: (name: string, def: number) => name === "CRON_JITTER_MS" ? 0 : def,
     acquireDbLock: async () => "tok-stop",
     renewDbLock: async () => true,

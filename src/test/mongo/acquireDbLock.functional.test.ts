@@ -31,13 +31,11 @@ function makeLocksContext(opts: {
     async findOneAndUpdate(filter: LockQuery, update: LockUpdate) {
       findCalls.push({ filter, update });
       if (opts.findOneAndUpdateBehavior === "throw-duplicate") {
-        const err = new Error("E11000 duplicate key") as Error & { code: number };
-        err.code = 11000;
+        const err = Object.assign(new Error("E11000 duplicate key"), { code: 11000 });
         throw err;
       }
       if (opts.findOneAndUpdateBehavior === "throw-other") {
-        const err = new Error("MongoServerError: write concern timeout") as Error & { code: number };
-        err.code = 64;
+        const err = Object.assign(new Error("MongoServerError: write concern timeout"), { code: 64 });
         throw err;
       }
       const setUpd = update.$set;

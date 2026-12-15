@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createUpdateNotificationService } from "../../features/notifications/updateNotificationService.js";
-import { makeUpdateDeps, noopDiscordClient } from "../notificationServiceTestKit.js";
-import type { UpdateGuild, UpdateResults } from "../notificationServiceTestKit.js";
+import { makeUpdateDeps, noopDiscordClient, normalizedUpdate } from "../notificationServiceTestKit.js";
+import { isRecord, listOf, recordOf } from "../../shared/unknownValues.js";
+import type { UpdateDeps, UpdateGuild, UpdateResults } from "../notificationServiceTestKit.js";
 
 test("UpdateService: buildOptimizedGameList filtreaza la jocurile active pe macar un guild", () => {
   const { deps } = makeUpdateDeps();
@@ -29,7 +30,7 @@ test("UpdateService: buildOptimizedGameList returneaza toata lista cand un guild
 
 test("UpdateService: checkForUpdates scrie cache cand lista nu e filtrata (full list)", async () => {
   let cacheWrites = 0;
-  const guild = { _id: "g1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2, seen: {}, pendingUpdates: {}, enabledGames: [] };
+  const guild = { _id: "g1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2, pendingUpdates: {}, enabledGames: [] };
   const { deps } = makeUpdateDeps({
     GuildModel: { find: () => ({ lean: async () => [guild] }), updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }) },
     setUpdatesCache: () => { cacheWrites++; }
@@ -41,7 +42,7 @@ test("UpdateService: checkForUpdates scrie cache cand lista nu e filtrata (full 
 
 test("UpdateService: checkForUpdates NU scrie cache cand lista e filtrata (subset)", async () => {
   let cacheWrites = 0;
-  const guild = { _id: "g1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2, seen: {}, pendingUpdates: {}, enabledGames: ["cs2"] };
+  const guild = { _id: "g1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2, pendingUpdates: {}, enabledGames: ["cs2"] };
   const { deps } = makeUpdateDeps({
     GuildModel: { find: () => ({ lean: async () => [guild] }), updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }) },
     setUpdatesCache: () => { cacheWrites++; }
@@ -54,48 +55,47 @@ test("UpdateService: checkForUpdates NU scrie cache cand lista e filtrata (subse
 test("UpdateService: processGuildUpdates trimite update + ping rol pe prima trimitere", async () => {
   const { deps, sentPayloads, claims, updateOneCalls } = makeUpdateDeps();
   const svc = createUpdateNotificationService(deps);
-  const guild = {
+  const guild: UpdateGuild = {
     _id: "guild-1",
     subscribed: true,
     notificationChannelId: "channel-1",
     seenHashVersionUpdates: 2,
     notificationRoleId: "role-42",
     notificationMode: "detailed",
-    seen: {},
     pendingUpdates: {},
     enabledGames: []
-  } as UpdateGuild;
-  const latestResults = [
-    { game: { key: "cs2", name: "CS2" }, latest: { id: "u-cs2", title: "patch" } }
-  ] as UpdateResults;
+  };
+  const latestResults: UpdateResults = [
+    { game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-cs2", title: "patch" }), error: null }
+  ];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
   assert.equal(sentPayloads.length, 1);
   assert.equal(sentPayloads[0].content, "<@&role-42>", "rol ping pe prima trimitere");
   assert.equal(claims.length, 1);
   assert.deepEqual(claims[0], { guildId: "guild-1", gameKey: "cs2", updateId: "u-cs2" });
   const persist = updateOneCalls.find(c => {
-    const f = c.filter as { _id?: unknown; subscribed?: unknown };
-    return f && f._id === "guild-1" && f.subscribed === true;
+    const f = c.filter;
+    return isRecord(f) && f._id === "guild-1" && f.subscribed === true;
   });
   assert.ok(persist, "persista cu filtrul QueryFilter (mongoose 9): { _id, subscribed:true, notificationChannelId }");
-  assert.equal((persist!.filter as { notificationChannelId?: unknown }).notificationChannelId, "channel-1", "filtrul include canalul (guard impotriva scrierii pe guild gresit)");
+  assert.equal(recordOf(persist?.filter).notificationChannelId, "channel-1", "filtrul include canalul (guard impotriva scrierii pe guild gresit)");
 });
 
 test("UpdateService: mai multe update-uri sunt grupate intr-un singur mesaj cu mai multe embed-uri", async () => {
   const { deps, sentPayloads, claims } = makeUpdateDeps();
   const svc = createUpdateNotificationService(deps);
-  const guild = {
+  const guild: UpdateGuild = {
     _id: "guild-1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2,
-    notificationRoleId: "role-7", seen: {}, pendingUpdates: {}, enabledGames: []
-  } as UpdateGuild;
-  const latestResults = [
-    { game: { key: "cs2", name: "CS2" }, latest: { id: "u-cs2", title: "a" } },
-    { game: { key: "fortnite", name: "Fortnite" }, latest: { id: "u-fn", title: "b" } },
-    { game: { key: "dota2", name: "Dota2" }, latest: { id: "u-dota", title: "c" } }
-  ] as UpdateResults;
+    notificationRoleId: "role-7", pendingUpdates: {}, enabledGames: []
+  };
+  const latestResults: UpdateResults = [
+    { game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-cs2", title: "a" }), error: null },
+    { game: { key: "fortnite", name: "Fortnite" }, latest: normalizedUpdate({ id: "u-fn", title: "b" }), error: null },
+    { game: { key: "dota2", name: "Dota2" }, latest: normalizedUpdate({ id: "u-dota", title: "c" }), error: null }
+  ];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
   assert.equal(sentPayloads.length, 1, "3 update-uri intr-un singur mesaj batch");
-  assert.equal((sentPayloads[0].embeds as unknown[]).length, 3, "3 embed-uri in mesaj");
+  assert.equal(listOf(sentPayloads[0].embeds).length, 3, "3 embed-uri in mesaj");
   assert.equal(sentPayloads[0].content, "<@&role-7>", "ping rol pe mesajul batch");
   assert.equal(claims.length, 3, "fiecare update este claim-uit inainte de trimitere");
 });
@@ -103,13 +103,13 @@ test("UpdateService: mai multe update-uri sunt grupate intr-un singur mesaj cu m
 test("UpdateService: send-ul transmite meta.historyEntries pentru scrierea istoricului la livrare", async () => {
   const { deps, sentMetas } = makeUpdateDeps();
   const svc = createUpdateNotificationService(deps);
-  const guild = {
+  const guild: UpdateGuild = {
     _id: "guild-1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2,
-    seen: {}, pendingUpdates: {}, enabledGames: []
-  } as UpdateGuild;
-  const latestResults = [
-    { game: { key: "cs2", name: "CS2" }, latest: { id: "u-cs2", title: "Patch 1.5", link: "https://example.com/cs2" } }
-  ] as UpdateResults;
+    pendingUpdates: {}, enabledGames: []
+  };
+  const latestResults: UpdateResults = [
+    { game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-cs2", title: "Patch 1.5", link: "https://example.com/cs2" }), error: null }
+  ];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
   assert.equal(sentMetas.length, 1);
   assert.deepEqual(sentMetas[0]?.historyEntries, [
@@ -122,11 +122,11 @@ test("UpdateService: claim race (matchedCount=0) sare item-ul fara send sau roll
     claimSeenUpdate: async () => ({ matchedCount: 0, modifiedCount: 0 })
   });
   const svc = createUpdateNotificationService(deps);
-  const guild = {
+  const guild: UpdateGuild = {
     _id: "guild-1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2,
-    seen: {}, pendingUpdates: {}, enabledGames: []
-  } as UpdateGuild;
-  const latestResults = [{ game: { key: "cs2", name: "CS2" }, latest: { id: "u-1" } }] as UpdateResults;
+    pendingUpdates: {}, enabledGames: []
+  };
+  const latestResults: UpdateResults = [{ game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-1" }), error: null }];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
   assert.equal(sentPayloads.length, 0, "nu trebuie sa trimitem cand claim-ul nu ne-a aprins");
   assert.equal(rollbacks.length, 0, "nu rollback daca n-am claim-uit");
@@ -145,11 +145,11 @@ test("UpdateService: send fail (transient) rollback claim si retry next cycle", 
     resolveOutboundChannel: async () => ({ channel, abort: false })
   });
   const svc = createUpdateNotificationService(deps);
-  const guild = {
+  const guild: UpdateGuild = {
     _id: "guild-1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2,
-    seen: {}, pendingUpdates: {}, enabledGames: []
-  } as UpdateGuild;
-  const latestResults = [{ game: { key: "cs2", name: "CS2" }, latest: { id: "u-1" } }] as UpdateResults;
+    pendingUpdates: {}, enabledGames: []
+  };
+  const latestResults: UpdateResults = [{ game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-1" }), error: null }];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
   assert.equal(sendCallCount, 1);
   assert.equal(rollbacks.length, 1, "rollback obligatoriu pe transient fail");
@@ -164,11 +164,11 @@ test("UpdateService: buildUpdateEmbed care arunca da claim-ul inapoi si dead-let
     PENDING_UPDATE_MAX_ATTEMPTS: 2
   });
   const svc = createUpdateNotificationService(deps);
-  const guild = {
+  const guild: UpdateGuild = {
     _id: "guild-1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2,
-    seen: {}, pendingUpdates: {}, enabledGames: []
-  } as UpdateGuild;
-  const latestResults = [{ game: { key: "cs2", name: "CS2" }, latest: { id: "u-1", title: "patch" } }] as UpdateResults;
+    pendingUpdates: {}, enabledGames: []
+  };
+  const latestResults: UpdateResults = [{ game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-1", title: "patch" }), error: null }];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
   assert.equal(sendCalls, 0, "nimic trimis cand embed-ul crapa");
   assert.ok(rollbacks.length >= 1, "claim-ul e dat inapoi (regresie: update-ul ramanea marcat seen fara sa fie trimis vreodata)");
@@ -189,11 +189,11 @@ test("UpdateService: daca rollback-ul claim-ului esueaza dupa embed corupt incid
     PENDING_UPDATE_MAX_ATTEMPTS: 2
   });
   const svc = createUpdateNotificationService(deps);
-  const guild = {
+  const guild: UpdateGuild = {
     _id: "guild-1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2,
-    seen: {}, pendingUpdates: {}, enabledGames: []
-  } as UpdateGuild;
-  const latestResults = [{ game: { key: "cs2", name: "CS2" }, latest: { id: "u-1", title: "patch" } }] as UpdateResults;
+    pendingUpdates: {}, enabledGames: []
+  };
+  const latestResults: UpdateResults = [{ game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-1", title: "patch" }), error: null }];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
   assert.ok(
     logs.some(l => l.level === "WARN" && /rollback.*update.*cs2:u-1/i.test(l.msg)),
@@ -208,14 +208,14 @@ test("UpdateService: livrarea care epuizeaza retry-urile intra in dead-letter (d
     PENDING_UPDATE_MAX_ATTEMPTS: 1
   });
   const svc = createUpdateNotificationService(deps);
-  const guild = {
+  const guild: UpdateGuild = {
     _id: "guild-1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2,
-    seen: {}, pendingUpdates: {}, enabledGames: []
-  } as UpdateGuild;
-  const latestResults = [{ game: { key: "cs2", name: "CS2" }, latest: { id: "u-1", title: "patch" } }] as UpdateResults;
+    pendingUpdates: {}, enabledGames: []
+  };
+  const latestResults: UpdateResults = [{ game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-1", title: "patch" }), error: null }];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
   assert.equal(updateOneCalls.length, 1);
-  const update = updateOneCalls[0].update as { $push?: unknown };
+  const update = recordOf(updateOneCalls[0].update);
   assert.equal(update.$push, undefined, "scrierea pe guild ramane doar $set, fara $push de dead-letter");
   assert.equal(deadLetterDocs.length, 1, "un item epuizat -> un document dead-letter in colectia dedicata");
   assert.deepEqual(
@@ -231,13 +231,13 @@ test("UpdateService: un retry sub max NU scrie dead-letter (fara $push)", async 
     PENDING_UPDATE_MAX_ATTEMPTS: 5
   });
   const svc = createUpdateNotificationService(deps);
-  const guild = {
+  const guild: UpdateGuild = {
     _id: "guild-1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2,
-    seen: {}, pendingUpdates: {}, enabledGames: []
-  } as UpdateGuild;
-  const latestResults = [{ game: { key: "cs2", name: "CS2" }, latest: { id: "u-1" } }] as UpdateResults;
+    pendingUpdates: {}, enabledGames: []
+  };
+  const latestResults: UpdateResults = [{ game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-1" }), error: null }];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
-  const update = updateOneCalls[0].update as { $push?: unknown };
+  const update = recordOf(updateOneCalls[0].update);
   assert.equal(update.$push, undefined, "cat timp se mai poate reincerca, nu scriem dead-letter");
   assert.equal(deadLetterDocs.length, 0, "nicio intrare in colectia dedicata sub pragul de incercari");
 });
@@ -245,15 +245,15 @@ test("UpdateService: un retry sub max NU scrie dead-letter (fara $push)", async 
 test("UpdateService: enabledGames filter sare jocurile ne-active", async () => {
   const { deps, sentPayloads } = makeUpdateDeps();
   const svc = createUpdateNotificationService(deps);
-  const guild = {
+  const guild: UpdateGuild = {
     _id: "guild-1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2,
-    seen: {}, pendingUpdates: {},
+    pendingUpdates: {},
     enabledGames: ["cs2"]
-  } as UpdateGuild;
-  const latestResults = [
-    { game: { key: "cs2", name: "CS2" }, latest: { id: "u-cs2" } },
-    { game: { key: "fortnite", name: "Fortnite" }, latest: { id: "u-fn" } }
-  ] as UpdateResults;
+  };
+  const latestResults: UpdateResults = [
+    { game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-cs2" }), error: null },
+    { game: { key: "fortnite", name: "Fortnite" }, latest: normalizedUpdate({ id: "u-fn" }), error: null }
+  ];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
   assert.equal(sentPayloads.length, 1, "doar 1 update pentru cs2");
 });
@@ -268,14 +268,14 @@ test("UpdateService: re-baseline la hashVersion invechit seed-uieste update-uril
     }
   });
   const svc = createUpdateNotificationService(deps);
-  const guild = {
+  const guild: UpdateGuild = {
     _id: "guild-stale", subscribed: true, notificationChannelId: "channel-1",
     pendingUpdates: {}
-  } as UpdateGuild;
-  const latestResults = [
-    { game: { key: "cs2" }, latest: { id: "u-cs2" } },
-    { game: { key: "dota2" }, latest: { id: "u-dota2" } }
-  ] as UpdateResults;
+  };
+  const latestResults: UpdateResults = [
+    { game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-cs2" }), error: null },
+    { game: { key: "dota2", name: "Dota2" }, latest: normalizedUpdate({ id: "u-dota2" }), error: null }
+  ];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
   assert.equal(sentPayloads.length, 0, "re-baseline nu trimite notificari");
   assert.equal(claims.length, 0, "nu revendica nimic in ciclul de re-baseline");
@@ -337,7 +337,7 @@ test("UpdateService: esec PARTIAL pe guild-uri -> checkForUpdates NU arunca (deg
   await svc.checkForUpdates(noopDiscordClient, [{ key: "cs2", name: "CS2" }]);
 });
 
-function makeAllNullDeps(results: Array<{ key: string; error?: string; latest?: { id: string } | null }>, extra: Record<string, unknown> = {}) {
+function makeAllNullDeps(results: Array<{ key: string; error?: string; latest?: { id: string } | null }>, extra: Partial<UpdateDeps> = {}) {
   const persistCalls: string[] = [];
   const guild = { _id: "g1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2, pendingUpdates: {}, enabledGames: [] };
   const { deps } = makeUpdateDeps({

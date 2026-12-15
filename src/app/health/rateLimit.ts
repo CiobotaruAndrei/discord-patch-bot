@@ -7,7 +7,7 @@ function firstHeaderValue(value: string | string[] | undefined): string | null {
   return value || null;
 }
 
-function createRateLimiter(env: RuntimeEnv, metrics: HttpServerMetricRecorder): RateLimiter {
+function createRateLimiter(env: Pick<RuntimeEnv, "HTTP_RATE_LIMIT_REQ" | "HTTP_RATE_LIMIT_WINDOW_MS" | "TRUST_PROXY" | "TRUSTED_PROXY_COUNT">, metrics: HttpServerMetricRecorder): RateLimiter {
   const cap = env.HTTP_RATE_LIMIT_REQ;
   const windowMs = env.HTTP_RATE_LIMIT_WINDOW_MS;
   const refillPerMs = cap / windowMs;

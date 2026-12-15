@@ -7,8 +7,10 @@ import { createCronHealthWindow } from "../../app/scheduler/cronHealthWindow.js"
 import { resolveCronScheduleConfig } from "../../app/scheduler/cronScheduleConfig.js";
 import { buildCronCycleJobs, runCronJobs, type CronCommandsForJobs } from "../../app/scheduler/cronJobRunner.js";
 
-function makeEnv(overrides: Partial<RuntimeEnv> = {}): RuntimeEnv {
-  return { GLOBAL_HEALTH_WINDOW: 5, GLOBAL_HEALTH_MIN_RATIO: 40, ...overrides } as RuntimeEnv;
+type HealthEnv = Pick<RuntimeEnv, "GLOBAL_HEALTH_WINDOW" | "GLOBAL_HEALTH_MIN_RATIO">;
+
+function makeEnv(overrides: Partial<HealthEnv> = {}): HealthEnv {
+  return { GLOBAL_HEALTH_WINDOW: 5, GLOBAL_HEALTH_MIN_RATIO: 40, ...overrides };
 }
 
 test("cronHealthWindow: sub prag programeaza un skip de backoff o singura data, apoi reia", () => {
@@ -29,7 +31,7 @@ test("cronHealthWindow: peste prag nu skip-uieste si snapshot-ul raporteaza rati
 });
 
 test("cronHealthWindow: fereastra e marginita la GLOBAL_HEALTH_WINDOW", () => {
-  const health = createCronHealthWindow(makeEnv({ GLOBAL_HEALTH_WINDOW: 3 } as Partial<RuntimeEnv>), () => {});
+  const health = createCronHealthWindow(makeEnv({ GLOBAL_HEALTH_WINDOW: 3 }), () => {});
   for (let i = 0; i < 10; i++) health.recordHealth(true, 50);
   assert.equal(health.getHealthSnapshot().windowSize, 3);
 });

@@ -26,9 +26,7 @@ function buildEnv(overrides: Record<string, string | undefined>): RuntimeEnv {
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
   }
   try {
-    const target: Record<string, unknown> = { z, logger: () => undefined, parseEnvNumber, RAW_LOG_LEVEL: "INFO" };
-    attachEnv(target as object as Parameters<typeof attachEnv>[0]);
-    return target.env as RuntimeEnv;
+    return attachEnv.buildFrom({ z, logger: () => undefined, parseEnvNumber, RAW_LOG_LEVEL: "INFO" }).env;
   } finally {
     for (const [key, value] of Object.entries(saved)) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;

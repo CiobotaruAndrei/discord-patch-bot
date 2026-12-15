@@ -1,5 +1,4 @@
-import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
-import { createRuntimeLimits } from "./runtimeLimits.js";
+import { createRuntimeLimits, type RuntimeLimitsEnv } from "./runtimeLimits.js";
 import { createUserCooldowns } from "./userCooldowns.js";
 import { createCommandCaches } from "./commandCaches.js";
 import { createUserErrorFormatting } from "./userErrorFormatting.js";
@@ -20,7 +19,7 @@ interface CommandCacheDeps {
   PermissionsBitField: PermissionsBitFieldLike;
   logger: Logger;
   DEFAULT_CURRENCY: string;
-  env: RuntimeEnv;
+  env: RuntimeLimitsEnv;
 }
 
 function createCommandCache(deps: CommandCacheDeps) {

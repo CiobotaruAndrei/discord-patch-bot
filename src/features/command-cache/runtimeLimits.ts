@@ -12,7 +12,33 @@ export const COLORS = Object.freeze({
 
 export const OP_UPDATE_OPTS = Object.freeze({ strict: false });
 
-export function createRuntimeLimits(env: RuntimeEnv) {
+export type RuntimeLimitsEnv = Pick<RuntimeEnv,
+  "CACHE_TTL_MS"
+  | "ITEMS_PER_PAGE"
+  | "DLC_ITEMS_PER_PAGE"
+  | "COMMAND_OUTPUT_MAX_CHARS"
+  | "DLC_CACHE_MAX_SIZE"
+  | "SINGLE_CACHE_MAX_SIZE"
+  | "DEALS_CURRENCY_CACHE_MAX_SIZE"
+  | "DEALS_HISTORY_LIMIT"
+  | "SEEN_PER_GAME_LIMIT"
+  | "PENDING_UPDATES_PER_GAME_LIMIT"
+  | "PENDING_DISCOUNTS_LIMIT"
+  | "PENDING_UPDATE_MAX_AGE_MS"
+  | "PENDING_DISCOUNT_GRACE_CYCLES"
+  | "PRICE_ALERT_REARM_ABSENT_CYCLES"
+  | "PENDING_UPDATE_MAX_ATTEMPTS"
+  | "PENDING_DISCOUNT_MAX_ATTEMPTS"
+  | "MAX_UPDATES_PER_CYCLE"
+  | "MAX_DEALS_PER_CYCLE"
+  | "DISCORD_SEND_DELAY_MS"
+  | "GUILD_PROCESS_CONCURRENCY"
+  | "MAX_FUZZY_SEARCH_INPUT"
+  | "USER_COMMAND_COOLDOWN_MS"
+  | "COLLECTOR_TIMEOUT_MS"
+>;
+
+export function createRuntimeLimits(env: RuntimeLimitsEnv) {
   return {
     CACHE_TTL_MS: env.CACHE_TTL_MS,
     ITEMS_PER_PAGE: env.ITEMS_PER_PAGE,

@@ -22,7 +22,9 @@ test("fiecare test isi ia magistrala lui: un listener care arunca nu blocheaza p
   assert.deepEqual(seen, ["g1"], "listenerul sanatos ruleaza chiar daca primul arunca");
   assert.equal(reported.length, 1);
   assert.equal(reported[0].guildId, "g1");
-  assert.match(String((reported[0].error as Error).message), /listener stricat/);
+  const reportedError = reported[0].error;
+  assert.ok(reportedError instanceof Error);
+  assert.match(reportedError.message, /listener stricat/);
   un1(); un2();
   setGuildSettingsEventErrorReporter(() => undefined);
 });
