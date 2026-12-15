@@ -23,6 +23,14 @@ test("dependabot acopera npm, github-actions si cargo (crate-ul Rust)", () => {
   assert.match(text, /directory:\s*"\/src\/native"/, "cargo pointeaza catre crate-ul Rust din /src/native");
 });
 
+test("zxing-cpp 0.5.6 ramane exclus cat timp imaginea Docker compileaza cu GCC 12", () => {
+  const text = read(dependabotPath);
+  const dockerfile = read(path.join(repoRoot, "Dockerfile"));
+  if (!/rust:[^\s]*-bookworm/.test(dockerfile)) return;
+  assert.match(text, /dependency-name: "zxing-cpp"\s+versions: \["0\.5\.6"\]/,
+    "0.5.6 foloseste cod C++ pe care GCC 12 din Debian bookworm nu il compileaza, iar imaginea ar pica la build");
+});
+
 test("toate actions din workflow-uri sunt pinuite pe commit SHA (supply chain: tag-urile sunt mutabile)", () => {
   const workflowsDir = path.join(repoRoot, ".github", "workflows");
   const offenders: string[] = [];

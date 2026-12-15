@@ -1,5 +1,6 @@
 # Changelog
 
+- **Dependabot sare peste `zxing-cpp` 0.5.6.** Versiunea nu se compileaza cu GCC 12 din imaginea Docker (Debian bookworm), deci build-ul imaginii pica (PR #1046). Pe Ubuntu, cu GCC 13, compilarea reusea, asa ca problema se vedea doar la scanarea imaginii.
 - **Adaptoarele Discord verifica forma datelor, nu o presupun.** Serverul, canalul, rolul, membrul si jurnalul de audit intra ca `unknown` si se citesc prin `shared/objectMethods.ts` si `shared/discordGuildReading.ts`, in locul conversiilor nedovedite si al functiilor ajutatoare repetate in fiecare adaptor. O metoda Discord este chemata mereu pe obiectul ei. Plafoanele din `type-evidence-baseline.json` au scazut corespunzator.
 - **Codul nefolosit nu mai trece de compilare (A10).** `noUnusedLocals` si `noUnusedParameters` sunt pornite, dupa curatarea celor aproximativ 320 de importuri, tipuri si variabile moarte. Dovada ca un handler isi declara toate dependintele are o singura forma (`Proven<ExactKeys<...>>`), in locul a 47 de constante nefolosite.
 - **Imaginile de baza sunt fixate pe digest (A11).** Acelasi commit porneste mereu de la aceeasi baza, iar Dependabot propune saptamanal digest-ul nou. `target` si `lib` au trecut la `ES2024`, sustinut complet de Node 24.
