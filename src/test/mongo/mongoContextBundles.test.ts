@@ -1,4 +1,5 @@
 import test from "node:test";
+import { moduleContext } from "../moduleContextStub.js";
 import assert from "node:assert/strict";
 import {
   composeMongoContextBundles,
@@ -35,12 +36,12 @@ const bundlesAreDisjoint: [
 
 function contextStub(): MongoContextValue {
   const memo: Record<string, unknown> = {};
-  return new Proxy({}, {
+  return moduleContext<MongoContextValue>(new Proxy<Record<string, unknown>>({}, {
     get(_target, property: string) {
       memo[property] ??= { bundleKey: property };
       return memo[property];
     }
-  }) as MongoContextValue;
+  }));
 }
 
 test("mongoContext se descompune in bundle-uri coezive injectate din composition root (review nou, Mare #3)", () => {

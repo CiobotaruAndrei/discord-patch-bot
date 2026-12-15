@@ -4,21 +4,16 @@ import assert from "node:assert/strict";
 
 import attachSlashCommands from "../../features/command-definitions/slashCommandDefinitions.js";
 import type { CurrencyRegistry } from "../../types.js";
+import { isRecord, listOf } from "../../shared/unknownValues.js";
 import { PRICE_ALERT_MAX_THRESHOLD, PRICE_ALERT_MIN_THRESHOLD } from "../../features/notifications/priceAlertRepository.js";
 
 function asDefinitionNodes(value: unknown): Array<Record<string, unknown>> {
-  return Array.isArray(value)
-    ? value.filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null)
-    : [];
+  return listOf(value).filter(isRecord);
 }
 
 function findDefinitionByName(value: unknown, name: string): Record<string, unknown> | undefined {
   return asDefinitionNodes(value).find(node => node.name === name);
 }
-
-type SlashRuntime = {
-  registerSlashCommands: (token: string, clientId: string) => Promise<void>;
-};
 
 const TEST_CURRENCIES: CurrencyRegistry = {
   USD: { cc: "US", symbol: "$", placement: "prefix" },
@@ -30,7 +25,7 @@ const TEST_CURRENCIES: CurrencyRegistry = {
 function makeContext(devGuildId?: string) {
   const calls: Array<{ route: string; bodyLength: number }> = [];
   const logs: Array<{ level: string; context: string; msg: string }> = [];
-  const context: Parameters<typeof attachSlashCommands>[0] & Partial<SlashRuntime> = {
+  const context: Parameters<typeof attachSlashCommands>[0] = {
     SlashCommandBuilder,
     PermissionsBitField: { Flags: { Administrator: { toString: () => "8" } } },
     Routes: {
@@ -54,7 +49,7 @@ function makeContext(devGuildId?: string) {
   if (devGuildId !== undefined) {
     context.env = { DISCORD_DEV_GUILD_ID: devGuildId };
   }
-  return { context: context as Parameters<typeof attachSlashCommands>[0] & SlashRuntime, calls, logs };
+  return { context, calls, logs };
 }
 
 test("createSlashCommandDefinitions accepta builder-ul discord.js REAL fara cast (tip dep corect, nu Like scris de mana)", () => {
@@ -131,9 +126,9 @@ test("comenzile administrative (inclusiv /health) cer Administrator; cele public
 
 test("registerSlashCommands defaults to global registration when DISCORD_DEV_GUILD_ID is unset", async () => {
   const { context, calls, logs } = makeContext();
-  attachSlashCommands(context);
+  const slash = attachSlashCommands.createSlashCommandDefinitions(context);
 
-  await context.registerSlashCommands("test-token", "client-id-1");
+  await slash.registerSlashCommands("test-token", "client-id-1");
 
   assert.equal(calls.length, 1);
   assert.equal(calls[0].route, "/applications/client-id-1/commands");
@@ -144,9 +139,9 @@ test("registerSlashCommands defaults to global registration when DISCORD_DEV_GUI
 
 test("registerSlashCommands switches to guild-scoped when DISCORD_DEV_GUILD_ID is set", async () => {
   const { context, calls, logs } = makeContext("123456789012345678");
-  attachSlashCommands(context);
+  const slash = attachSlashCommands.createSlashCommandDefinitions(context);
 
-  await context.registerSlashCommands("test-token", "client-id-2");
+  await slash.registerSlashCommands("test-token", "client-id-2");
 
   assert.equal(calls.length, 1);
   assert.equal(calls[0].route, "/applications/client-id-2/guilds/123456789012345678/commands");
@@ -158,9 +153,9 @@ test("registerSlashCommands switches to guild-scoped when DISCORD_DEV_GUILD_ID i
 test("registerSlashCommands falls back to global when DISCORD_DEV_GUILD_ID is empty string", async () => {
 
   const { context, calls, logs } = makeContext("");
-  attachSlashCommands(context);
+  const slash = attachSlashCommands.createSlashCommandDefinitions(context);
 
-  await context.registerSlashCommands("test-token", "client-id-3");
+  await slash.registerSlashCommands("test-token", "client-id-3");
 
   assert.equal(calls.length, 1);
   assert.equal(calls[0].route, "/applications/client-id-3/commands");

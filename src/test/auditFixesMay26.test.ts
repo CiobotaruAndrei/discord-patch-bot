@@ -6,15 +6,10 @@ import { decodePendingDiscountSnapshot } from "../sources/fetchSnapshotDecoding.
 import * as cheerio from "cheerio";
 import type { ValidatedDealInfo } from "../sources/sourceTypes.js";
 
-type UpdatesRuntime = {
-  fetchListingBasedUpdate: (game: Record<string, unknown>) => Promise<unknown>;
-};
 
-import attachUpdates from "../sources/updates/index.js";
-import type { UpdatesDeps as UpdatesBuildContext } from "../sources/updates/updatesContracts.js";
-function asUpdatesContext(context: Record<string, unknown>): UpdatesBuildContext {
-  return context as Record<string, unknown> & UpdatesBuildContext;
-}
+import { createListingUpdates } from "../sources/updates/listingUpdates.js";
+import { createContentNormalization } from "../infra/http/contentNormalization.js";
+import attachUtilities from "../shared/utilities.js";
 
 class TestSchemaDriftError extends Error {
   source?: string;
@@ -25,18 +20,7 @@ class TestSchemaDriftError extends Error {
   }
 }
 
-function normalizeUpdate(data: Record<string, unknown>) {
-  return {
-    id: String(data.id || "id"),
-    title: String(data.title || "title"),
-    link: String(data.link || ""),
-    excerpt: String(data.excerpt || ""),
-    fullText: String(data.fullText || ""),
-    image: data.image || null,
-    thumbnail: data.thumbnail || null,
-    timestamp: String(data.timestamp || "")
-  };
-}
+const { normalizeUpdate, cleanText } = createContentNormalization({ cheerio, maxHtmlBytes: 1_000_000 });
 
 test("sources/updates: fetchListingBasedUpdate arunca plain Error (nu SchemaDriftError) cand articolele esueaza transient", async () => {
   const listingUrl = "https://example.com/news";
@@ -48,19 +32,14 @@ test("sources/updates: fetchListingBasedUpdate arunca plain Error (nu SchemaDrif
       throw new Error("transient network blip");
     },
     safeCheerioLoad: (html: unknown) => cheerio.load(String(html || "")),
-    cleanText: (value: unknown) => String(value || "").trim(),
+    cleanText,
     normalizeUpdate,
     logger: () => undefined,
     SchemaDriftError: TestSchemaDriftError,
-    runConcurrent: async (items: unknown[], _concurrency: number, fn: (item: unknown, index: number) => Promise<void>, opts?: { errorLogger?: (item: unknown, err: unknown) => void }) => {
-      for (let i = 0; i < items.length; i++) {
-        try { await fn(items[i], i); } catch (err) { opts?.errorLogger?.(items[i], err); }
-      }
-      return { processed: items.length, errors: [] };
-    },
+    runConcurrent: attachUtilities.runConcurrent,
+    FETCH_CONCURRENCY_LISTING: 2
   };
-  Object.assign(context, attachUpdates.createUpdates(asUpdatesContext(context)));
-  const runtime = context as typeof context & UpdatesRuntime;
+  const runtime = createListingUpdates(context);
 
   await assert.rejects(
     () => runtime.fetchListingBasedUpdate({

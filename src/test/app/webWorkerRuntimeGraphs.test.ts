@@ -138,8 +138,14 @@ function makeGraphHarness<R extends BotRole>(role: R) {
   } satisfies Omit<CombinedRuntimeDeps, "role">;
   return {
     deps: { ...deps, role }, factoryCalls, modelCalls,
-    getEventsOpts: () => eventsOpts!,
-    getShutdownOpts: () => shutdownOpts!
+    getEventsOpts: () => {
+      if (!eventsOpts) throw new Error("registerDiscordEvents nu a fost apelat");
+      return eventsOpts;
+    },
+    getShutdownOpts: () => {
+      if (!shutdownOpts) throw new Error("shutdown-ul nu a fost configurat");
+      return shutdownOpts;
+    }
   };
 }
 
