@@ -127,7 +127,7 @@ export async function liveReadinessGaps(
     if (channelId) {
       const channel = await guild.channels?.fetch(channelId).catch(() => null);
       const permissions = channel && guild.members?.me && channel.permissionsFor
-        ? channel.permissionsFor(guild.members.me)
+        ? channel.permissionsFor(guild.members.me.id)
         : null;
       if (!channel) missing.push("canalul configurat nu mai este accesibil");
       else if (!permissions) missing.push(...ALERT_CHANNEL_PERMISSIONS.map(entry => entry.label));

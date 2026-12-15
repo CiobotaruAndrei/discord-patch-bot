@@ -2,6 +2,8 @@
 
 import type { ModerationRecord } from "./moderationRecords.js";
 
+export type ModerationBotPermission = "ModerateMembers" | "KickMembers" | "BanMembers";
+
 export type ModerationCommand =
   | "timeout"
   | "mute"
@@ -27,7 +29,7 @@ export type ModerationOutcome =
   | { kind: "unbanned" }
   | { kind: "target-unavailable" }
   | { kind: "invalid-duration" }
-  | { kind: "bot-missing-permission"; permission: string }
+  | { kind: "bot-missing-permission"; permission: ModerationBotPermission }
   | { kind: "discord-action-unavailable"; action: "timeout" | "remove-timeout" | "kick" | "ban" }
   | { kind: "sanctioned"; command: "timeout" | "mute"; expiresAt: Date }
   | { kind: "conflicting-sanctions" }
@@ -77,7 +79,7 @@ export type WarningChannel =
 export type ModerationDeps = {
   validateReason: (raw: string | undefined) => string | null;
   discordReason: (reason: string | null) => string | undefined;
-  botHasPermission: (permission: string) => boolean;
+  botHasPermission: (permission: ModerationBotPermission) => boolean;
   resolveTarget: () => Promise<ModerationTarget | null>;
   unbanUser: ((reason: string | undefined) => Promise<unknown>) | null;
   setWarnBanLimit: (limit: number) => Promise<number>;

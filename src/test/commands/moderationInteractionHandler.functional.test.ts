@@ -14,10 +14,10 @@ type TestTarget = {
 
 type TestGuildExtra = {
   bans?: { remove(userId: string, reason?: string): Promise<unknown> };
-  channels?: { fetch(channelId: string): Promise<{ id?: string; send?: (payload: unknown) => Promise<unknown>; permissionsFor?: (member: TestTarget) => { has(permission: bigint): boolean } | null } | null> };
+  channels?: { fetch(channelId: string): Promise<{ id?: string; send?: (payload: unknown) => Promise<unknown>; permissionsFor?: (memberId: string) => { has(permission: bigint): boolean } | null } | null> };
 };
 
-function options(userId: string, reason: string | null = null, selectedChannel: { id: string; send(payload: unknown): Promise<unknown>; permissionsFor(member: TestTarget): { has(permission: bigint): boolean } } | null = null) {
+function options(userId: string, reason: string | null = null, selectedChannel: { id: string; send(payload: unknown): Promise<unknown>; permissionsFor(memberId: string): { has(permission: bigint): boolean } } | null = null) {
   return {
     getUser: () => ({ id: userId, username: "target" }),
     getString: () => reason,

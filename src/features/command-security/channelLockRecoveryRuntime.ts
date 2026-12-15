@@ -12,8 +12,8 @@ import {
 export type RecoveryOutcome = "converged" | "superseded" | "unavailable" | "discord-failed" | "persist-failed";
 
 export interface LockOverwriteEntry {
-  allow?: { has(flag: string): boolean };
-  deny?: { has(flag: string): boolean };
+  allow?: { has(flag: "SendMessages"): boolean };
+  deny?: { has(flag: "SendMessages"): boolean };
 }
 
 export interface LockOverwriteHolder {
@@ -32,7 +32,7 @@ export interface RecoveryChannel extends LockOverwriteHolder {
   guild?: { roles?: { everyone?: { id: string } | null } | null } | null;
   permissionOverwrites?: {
     cache?: { get(id: string): LockOverwriteEntry | undefined };
-    edit(target: object, permissions: { SendMessages: boolean | null }): Promise<unknown>;
+    edit(roleId: string, permissions: { SendMessages: boolean | null }): Promise<unknown>;
   };
 }
 
@@ -78,7 +78,7 @@ export function createChannelLockRecoveryRuntime(deps: ChannelLockRecoveryDeps) 
     }
 
     try {
-      await edit.call(channel.permissionOverwrites, everyone, { SendMessages: permissionValue(record.desiredState) });
+      await edit.call(channel.permissionOverwrites, everyone.id, { SendMessages: permissionValue(record.desiredState) });
     } catch (error) {
       await recordChannelLockRecoveryAttempt(deps.RecoveryModel, record.guildId, record.channelId, error instanceof Error ? error.message : "eroare Discord");
       return "discord-failed";

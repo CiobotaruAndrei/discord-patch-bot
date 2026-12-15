@@ -9,8 +9,9 @@ import { adFingerprint, extractInvite, extractLink, extractPromotedTarget, quote
 import { adAttemptLines, adRequestButtons, adRequestLines } from "../command-presentation/adProtectionMessages.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
 
-type Channel = { send?: (payload: unknown) => Promise<unknown> };
+type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
 type Guild = {
   id: string;
   ownerId?: string;
@@ -21,11 +22,10 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   customId?: string;
   user?: { id?: string } | null;
   isButton?: () => boolean;
-  update?: (payload: unknown) => Promise<unknown>;
+  update?(payload: DiscordReplyPayload): Promise<unknown>;
   deferReply?: (payload?: { ephemeral?: boolean }) => Promise<unknown>;
   editReply?: (payload: { content: string }) => Promise<unknown>;
   options?: StringOption & {
-    getSubcommand?: (required?: boolean) => string | null;
     getUser?: (name: string, required?: boolean) => { id?: string } | null;
     getAttachment?: (name: string, required?: boolean) => { url?: string; name?: string; size?: number } | null;
   };

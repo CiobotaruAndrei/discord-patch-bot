@@ -1,3 +1,4 @@
+import { ComponentType, TextInputStyle, type APIModalInteractionResponseCallbackData } from "discord.js";
 import { matchesCommand, readCommandRoute } from "../command-registry/commandMatch.js";
 import { requestedDurationLabel, validateRestrictionIsSubset } from "../command-security/approvalSubsetPolicy.js";
 
@@ -21,9 +22,10 @@ import {
 import { validatePermissionRequest } from "../command-security/permissionRequestValidation.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
 
-type Channel = { send?: (payload: unknown) => Promise<unknown> };
-type RequesterMember = { send?: (payload: unknown) => Promise<unknown> };
+type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
+type RequesterMember = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
 type Guild = {
   id: string;
   ownerId?: string;
@@ -45,8 +47,8 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
     getInteger?: (name: string, required?: boolean) => number | null;
   };
   isButton?: () => boolean;
-  update?: (payload: unknown) => Promise<unknown>;
-  showModal?: (modal: unknown) => Promise<unknown>;
+  update?(payload: DiscordReplyPayload): Promise<unknown>;
+  showModal?(modal: APIModalInteractionResponseCallbackData): Promise<unknown>;
   awaitModalSubmit?: (options: { time: number; filter: (submission: ModalSubmission) => boolean }) => Promise<ModalSubmission | null>;
 };
 
@@ -65,7 +67,7 @@ function isOwner(interaction: Interaction): boolean {
   return Boolean(interaction.guild?.ownerId && interaction.guild.ownerId === interaction.user?.id);
 }
 
-export function restrictionModal(record: PermissionRequestRecord, customId: string): unknown {
+export function restrictionModal(record: PermissionRequestRecord, customId: string): APIModalInteractionResponseCallbackData {
   const optional = [
     { field: "amount" as const, id: RESTRICTION_INPUT_IDS.amount, label: "Cantitate maxima (gol = cea ceruta)", value: record.amount != null ? String(record.amount) : "" },
     { field: "permissions" as const, id: RESTRICTION_INPUT_IDS.permissions, label: "Permisiuni (gol = cele cerute)", value: (record.permissions ?? []).join(", ") },
@@ -82,12 +84,12 @@ export function restrictionModal(record: PermissionRequestRecord, customId: stri
     custom_id: customId,
     title: "Aproba cererea (poti restrange)",
     components: rows.map(row => ({
-      type: 1,
+      type: ComponentType.ActionRow,
       components: [{
-        type: 4,
+        type: ComponentType.TextInput,
         custom_id: row.id,
         label: row.label.slice(0, 45),
-        style: 1,
+        style: TextInputStyle.Short,
         required: row.required,
         value: row.value.slice(0, 100),
         max_length: 100
