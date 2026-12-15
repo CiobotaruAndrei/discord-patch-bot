@@ -1,6 +1,7 @@
 "use strict";
 
-import { NOTIFICATION_DEAD_LETTER_LIMIT, type DeadLetterEntry, type DeadLetterKind } from "./deadLetter.js";
+import { NOTIFICATION_DEAD_LETTER_LIMIT, type DeadLetterEntry } from "./deadLetter.js";
+import type { DeadLetterKind } from "../../shared/notificationKinds.js";
 
 export interface GuildDeadLetterRecord {
   _id?: unknown;

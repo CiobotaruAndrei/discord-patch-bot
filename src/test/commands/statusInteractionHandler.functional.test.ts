@@ -1,5 +1,6 @@
 import test from "node:test";
-import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
+import { textOf } from "../../shared/unknownValues.js";
+import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 
@@ -26,9 +27,6 @@ function makeStatusInteraction(gameText: string | null = "cs2") {
 
 type GameLike = { key: string; name: string };
 type FindGameResult = { game: GameLike | null; suggestion: GameLike | null };
-type InteractionRuntime = {
-  handleInteraction: (interaction: unknown, games?: GameLike[]) => Promise<unknown>;
-};
 type StatusDeps = {
   MessageFlags: { Ephemeral: number };
   logger: (level: string, context: string, msg?: string, meta?: unknown) => void;
@@ -67,9 +65,9 @@ test("status handler factory replies with embed for a known game", async () => {
 
   await handlers.handleStatusInteraction(interaction, games);
 
-  const last = replies[replies.length - 1] as { content?: string; embeds?: unknown[] };
-  assert.match(String(last.content), /OK: Informatii preluate pentru \*\*Counter-Strike 2\*\*:/);
-  assert.deepEqual(last.embeds, [{ title: "Status" }]);
+  const last = replies[replies.length - 1];
+  assert.match(String(valueAt(last, "content")), /OK: Informatii preluate pentru \*\*Counter-Strike 2\*\*:/);
+  assert.deepEqual(valueAt(last, "embeds"), [{ title: "Status" }]);
 });
 
 test("status handler factory rejects empty gameText with ephemeral reply before cooldown/log/defer", async () => {
@@ -113,16 +111,12 @@ test("status installer intercepts only /status and delegates everything else", a
   const logs: Array<{ level: string; context: string }> = [];
   const { deps } = makeBaseDeps(replies, logs);
   const delegated: string[] = [];
-  const context = {
-    ...deps,
-    handleInteraction: async (handled: { commandName: string }) => {
-      delegated.push(handled.commandName);
+  const runtime = {
+    handleInteraction: routeThrough(statusHandler.buildCommandHandler(deps), async handled => {
+      delegated.push(textOf(valueAt(handled, "commandName")));
       return "delegated";
-    }
+    })
   };
-
-  installCommandChain(context, [statusHandler] as object as ChainableCommandModule[]);
-  const runtime = context as typeof context & InteractionRuntime;
   await runtime.handleInteraction(interaction, [{ key: "cs2", name: "Counter-Strike 2" }]);
   const result = await runtime.handleInteraction({
     commandName: "latest",
@@ -164,9 +158,9 @@ test("status watchlist izoleaza esecul unui joc si pastreaza lista publica", asy
     { key: "minecraft", name: "Minecraft", type: "minecraft" },
     { key: "roblox", name: "Roblox", type: "roblox" }
   ]);
-  const payload = replies[0] as { embeds: Array<{ description: string }> };
-  assert.match(payload.embeds[0].description, /Minecraft/);
-  assert.match(payload.embeds[0].description, /Online/);
-  assert.match(payload.embeds[0].description, /Roblox/);
-  assert.match(payload.embeds[0].description, /Necunoscut/);
+  const payload = replies[0];
+  assert.match(String(valueAt(payload, "embeds", 0, "description")), /Minecraft/);
+  assert.match(String(valueAt(payload, "embeds", 0, "description")), /Online/);
+  assert.match(String(valueAt(payload, "embeds", 0, "description")), /Roblox/);
+  assert.match(String(valueAt(payload, "embeds", 0, "description")), /Necunoscut/);
 });

@@ -1,5 +1,4 @@
 import test from "node:test";
-import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
@@ -12,11 +11,6 @@ type UpdateCall = {
   update: unknown;
   options?: unknown;
 };
-type Game = { key: string; name: string };
-type GameFilterRuntime = {
-  handleSetGames: (interaction: unknown, games: Game[], sub: string, guildId: string) => Promise<unknown>;
-  handleSetGamesInteraction: (interaction: unknown, games: Game[]) => Promise<unknown>;
-};
 
 import installGameFilterHandlers from "../../features/command-handlers/gameFilterHandlers.js";
 
@@ -28,7 +22,9 @@ const games = [
 function buildContext() {
   const calls: UpdateCall[] = [];
   const replies: unknown[] = [];
-  const context = {
+  const deps: Parameters<typeof installGameFilterHandlers.createGameFilterInteractionHandlers>[0] = {
+    MessageFlags: { Ephemeral: 64 },
+    logger: () => undefined,
     GuildModel: {
       updateOne: async (filter: unknown, update: unknown, options?: unknown) => {
         calls.push({ filter, update, options });
@@ -37,19 +33,20 @@ function buildContext() {
     },
     safeEdit: async (_interaction: unknown, payload: unknown) => {
       replies.push(payload);
-      return payload;
+      return null;
     },
     formatUserError: (_err: unknown, fallback: string) => fallback,
-    getGuildSettings: async () => ({ enabledGames: [] }),
+    getGuildSettings: async () => ({ _id: "guild-1", enabledGames: [] }),
     safeDefer: async () => undefined
   };
-  installCommandChain(context, [installGameFilterHandlers] as object as ChainableCommandModule[]);
-  return { context: context as typeof context & GameFilterRuntime, calls, replies };
+  return { context: installGameFilterHandlers.createGameFilterInteractionHandlers(deps), calls, replies };
 }
 
 function makeInteraction(gameKey: string | null) {
   return {
     options: {
+      getSubcommand: () => "add",
+      getSubcommandGroup: () => "games",
       getString: (name: string) => name === "joc" ? gameKey : null
     }
   };

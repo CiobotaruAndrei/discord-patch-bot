@@ -1,4 +1,5 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 import { recordOf } from "../../shared/unknownValues.js";
 
@@ -102,8 +103,8 @@ test("price alert: itemId-ul de history include momentul declansarii, ca re-arma
   await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(alert), deals);
   const after = Date.now();
 
-  const meta = sentMeta[0] as { historyEntries?: Array<{ itemId?: string }> } | undefined;
-  const itemId = String(meta?.historyEntries?.[0]?.itemId || "");
+  const meta = sentMeta[0];
+  const itemId = String(valueAt(meta, "historyEntries", 0, "itemId") || "");
   assert.match(itemId, /^price-alert:elden-ring:EUR:25:\d+$/, "itemId include sufixul cu momentul declansarii (gameKey:currency:price:triggeredAt)");
   const ts = Number(itemId.split(":").at(-1));
   assert.ok(ts >= before && ts <= after, "sufixul e timestamp-ul real al declansarii, deci doua re-armari la acelasi pret produc itemId-uri diferite (history nu le mai deduplica)");

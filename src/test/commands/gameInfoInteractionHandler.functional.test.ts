@@ -1,4 +1,6 @@
 import test from "node:test";
+import { listOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 import { load } from "cheerio";
 
@@ -81,8 +83,8 @@ test("/best deals under cauta in toate sursele, nu doar in watchlist-ul serverul
   await handler.handleGameInfo(makeInteraction("best", { buget: 5, currency: "EUR", numar: 5 }));
 
   assert.deepEqual(deferModes, [false]);
-  const payload = replies[0] as { embeds?: Array<{ fields?: Array<{ value: string }> }> };
-  const fieldValues = payload.embeds?.[0]?.fields?.map(field => field.value).join("\n") || "";
+  const payload = replies[0];
+  const fieldValues = listOf(valueAt(payload, "embeds", 0, "fields")).map(field => valueAt(field, "value")).join("\n") || "";
   assert.match(fieldValues, /Portal/);
   assert.doesNotMatch(fieldValues, /Expensive/);
 });
@@ -135,10 +137,10 @@ test("/player-count game afiseaza numarul curent de jucatori Steam", async () =>
 
   await handler.handleGameInfo(makeInteraction("player-count", { game: "Counter-Strike 2" }));
 
-  const payload = replies[0] as { embeds?: Array<{ description?: string; fields?: Array<{ value?: string }> }> };
-  assert.match(String(payload.embeds?.[0]?.description), /1,200,000/);
-  assert.match(String(payload.embeds?.[0]?.fields?.[0]?.value), /1,300,000/);
-  assert.equal(payload.embeds?.[0]?.fields?.[1]?.value, "in crestere");
+  const payload = replies[0];
+  assert.match(String(valueAt(payload, "embeds", 0, "description")), /1,200,000/);
+  assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "value")), /1,300,000/);
+  assert.equal(valueAt(payload, "embeds", 0, "fields", 1, "value"), "in crestere");
 });
 
 test("/player-count game nu inventeaza peak sau directie cand istoricul este insuficient", async () => {
@@ -150,9 +152,9 @@ test("/player-count game nu inventeaza peak sau directie cand istoricul este ins
 
   await handler.handleGameInfo(makeInteraction("player-count", { game: "Portal" }));
 
-  const payload = replies[0] as { embeds?: Array<{ fields?: Array<{ value?: string }> }> };
-  assert.equal(payload.embeds?.[0]?.fields?.[0]?.value, "indisponibil");
-  assert.equal(payload.embeds?.[0]?.fields?.[1]?.value, "indisponibila");
+  const payload = replies[0];
+  assert.equal(valueAt(payload, "embeds", 0, "fields", 0, "value"), "indisponibil");
+  assert.equal(valueAt(payload, "embeds", 0, "fields", 1, "value"), "indisponibila");
 });
 
 test("/top active games calculeaza global din jocurile botului, nu din watchlist-ul serverului", async () => {
@@ -166,9 +168,9 @@ test("/top active games calculeaza global din jocurile botului, nu din watchlist
     { key: "minecraft", name: "Minecraft" }
   ]);
 
-  const payload = replies[0] as { embeds?: Array<{ fields?: Array<{ name: string; value: string }> }> };
-  assert.match(String(payload.embeds?.[0]?.fields?.[0]?.name), /Counter-Strike 2/);
-  assert.match(String(payload.embeds?.[0]?.fields?.[0]?.value), /1,200,000/);
+  const payload = replies[0];
+  assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "name")), /Counter-Strike 2/);
+  assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "value")), /1,200,000/);
 });
 
 test("/top active games nu pica complet daca un request Steam esueaza: rezultate partiale + avertisment (R[P2] #1)", async () => {
@@ -185,12 +187,12 @@ test("/top active games nu pica complet daca un request Steam esueaza: rezultate
     { key: "cs2", name: "Counter-Strike 2", appId: "730" }
   ]);
 
-  const payload = replies[0] as { embeds?: Array<{ description?: string; fields?: Array<{ name: string; value: string }> }> };
-  const embed = payload.embeds?.[0];
+  const payload = replies[0];
+  const embed = valueAt(payload, "embeds", 0);
   assert.ok(embed, "comanda a raspuns cu un embed, nu a picat complet din cauza unui singur request esuat");
-  assert.equal(embed.fields?.length, 1, "jocul cu request reusit apare in top");
-  assert.match(String(embed.fields?.[0]?.name), /Counter-Strike 2/);
-  assert.match(String(embed.description), /nu au putut fi verificate/, "embed-ul avertizeaza ca un joc a fost omis");
+  assert.equal(listOf(valueAt(embed, "fields")).length, 1, "jocul cu request reusit apare in top");
+  assert.match(String(valueAt(embed, "fields", 0, "name")), /Counter-Strike 2/);
+  assert.match(String(valueAt(embed, "description")), /nu au putut fi verificate/, "embed-ul avertizeaza ca un joc a fost omis");
 });
 
 function freshSnapshot(playerCount: number) {
@@ -223,9 +225,9 @@ test("/top active games foloseste snapshot-urile proaspete din cron si nu mai ap
   ]);
 
   assert.equal(liveCalls, 0, "cu snapshot-uri proaspete pentru toate jocurile nu se face niciun request Steam la comanda");
-  const payload = replies[0] as { embeds?: Array<{ description?: string; fields?: Array<{ name: string }> }> };
-  assert.match(String(payload.embeds?.[0]?.fields?.[0]?.name), /Counter-Strike 2/, "topul e sortat dupa valorile din snapshot");
-  assert.doesNotMatch(String(payload.embeds?.[0]?.description), /nu au fost verificate/, "toate jocurile au fost acoperite");
+  const payload = replies[0];
+  assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "name")), /Counter-Strike 2/, "topul e sortat dupa valorile din snapshot");
+  assert.doesNotMatch(String(valueAt(payload, "embeds", 0, "description")), /nu au fost verificate/, "toate jocurile au fost acoperite");
 });
 
 test("/top active games cu snapshot-uri acopera si liste peste 25 de jocuri (cap-ul se aplica doar fetch-ului live) (R[Arh] #7)", async () => {
@@ -250,9 +252,9 @@ test("/top active games cu snapshot-uri acopera si liste peste 25 de jocuri (cap
   await handler.handleGameInfo(makeInteraction("top", { numar: 5 }), games);
 
   assert.equal(liveCalls, 0, "toate cele 30 de jocuri sunt acoperite din snapshot, fara fetch live");
-  const payload = replies[0] as { embeds?: Array<{ description?: string; fields?: Array<{ name: string }> }> };
-  assert.match(String(payload.embeds?.[0]?.fields?.[0]?.name), /Game 29/, "jocul cu cei mai multi jucatori (peste pozitia 25) intra in top");
-  assert.doesNotMatch(String(payload.embeds?.[0]?.description), /nu au fost verificate/, "nu mai exista subset nedeclarat");
+  const payload = replies[0];
+  assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "name")), /Game 29/, "jocul cu cei mai multi jucatori (peste pozitia 25) intra in top");
+  assert.doesNotMatch(String(valueAt(payload, "embeds", 0, "description")), /nu au fost verificate/, "nu mai exista subset nedeclarat");
 });
 
 test("/top active games: snapshot vechi (stale) => se face fetch live pentru jocul respectiv (R[Arh] #7)", async () => {
@@ -280,8 +282,8 @@ test("/top active games: snapshot vechi (stale) => se face fetch live pentru joc
   ]);
 
   assert.deepEqual(liveFor, ["10"], "doar jocul cu snapshot expirat e verificat live");
-  const payload = replies[0] as { embeds?: Array<{ fields?: Array<{ name: string; value: string }> }> };
-  assert.equal(payload.embeds?.[0]?.fields?.length, 2, "ambele jocuri apar in top (snapshot + live)");
+  const payload = replies[0];
+  assert.equal(listOf(valueAt(payload, "embeds", 0, "fields")).length, 2, "ambele jocuri apar in top (snapshot + live)");
 });
 
 test("/player-count foloseste snapshot-ul proaspat si sare peste fetch-ul live (R[Arh] #7)", async () => {
@@ -304,6 +306,6 @@ test("/player-count foloseste snapshot-ul proaspat si sare peste fetch-ul live (
   await handler.handleGameInfo(makeInteraction("player-count", { game: "Portal" }));
 
   assert.equal(liveCalls, 0, "snapshot proaspat => fara request live");
-  const payload = replies[0] as { embeds?: Array<{ description?: string }> };
-  assert.match(String(payload.embeds?.[0]?.description), /4,321/, "embed-ul afiseaza player count-ul din snapshot");
+  const payload = replies[0];
+  assert.match(String(valueAt(payload, "embeds", 0, "description")), /4,321/, "embed-ul afiseaza player count-ul din snapshot");
 });

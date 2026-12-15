@@ -1,96 +1,39 @@
 import test from "node:test";
-import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
 import installGameFilterHandlers from "../../features/command-handlers/gameFilterHandlers.js";
 import installStatusHandler from "../../features/command-handlers/statusInteractionHandler.js";
-import installSetHandler from "../../features/command-handlers/setInteractionHandler.js";
 
-function attachInteractions(context: Record<string, unknown>): void {
-
-  if (typeof context.handleInteraction !== "function") {
-    context.handleInteraction = async () => undefined;
-  }
-  installCommandChain(context, [installGameFilterHandlers, installSetHandler, installStatusHandler] as object as ChainableCommandModule[]);
+function attachInteractions(deps: ReturnType<typeof makeContext>) {
+  return {
+    ...installGameFilterHandlers.createGameFilterInteractionHandlers(deps),
+    ...installStatusHandler.createStatusInteractionHandler(deps)
+  };
 }
 
 type Game = { key: string; name: string };
-type InteractionRuntime = {
-  handleSetGames: (interaction: unknown, games: Game[], sub: string, guildId: string) => Promise<unknown>;
-  handleStatusInteraction: (interaction: unknown, games: Game[]) => Promise<unknown>;
-};
 
-function makeContext(replies: unknown[], mongoCalls: unknown[][], modifiedCount = 1) {
+type HandlerDeps = Parameters<typeof installGameFilterHandlers.createGameFilterInteractionHandlers>[0] & Parameters<typeof installStatusHandler.createStatusInteractionHandler>[0];
+
+function makeContext(replies: unknown[], mongoCalls: unknown[][], modifiedCount = 1): HandlerDeps {
   return {
-    EmbedBuilder: class {},
-    ActionRowBuilder: class {},
-    ButtonBuilder: class {},
-    ButtonStyle: {},
-    ComponentType: {},
     MessageFlags: { Ephemeral: 64 },
     logger: () => undefined,
-    COLORS: {},
-    truncate: (s: string) => s,
-    DEFAULT_CURRENCY: "USD",
-    formatPrice: (v: unknown) => String(v),
-    COLLECTOR_TIMEOUT_MS: 60_000,
-    MAX_FUZZY_SEARCH_INPUT: 100,
-    httpReq: async () => ({ data: {} }),
     GuildModel: {
       updateOne: async (...args: unknown[]) => {
         mongoCalls.push(args);
         return { matchedCount: 1, modifiedCount };
-      },
-      findById: () => ({ lean: async () => null })
+      }
     },
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
-    safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(payload); return payload; },
+    safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(payload); return null; },
     enforceCooldown: async () => true,
     startCommandLog: () => () => undefined,
     formatUserError: (_err: unknown, fallback: string) => fallback,
     findGameAndSuggestion: () => ({ game: null, suggestion: null }),
-    buildUpdateEmbed: () => ({}),
-    buildDealEmbed: () => ({}),
-    buildSteamPriceEmbed: () => ({}),
     handlePagination: async () => undefined,
-    dealPassesFilters: () => true,
-    canSendEmbeds: () => true,
-    missingChannelPermsMessage: () => "missing perms",
-    makeActivationId: () => "id",
-    smoothTime: () => 0,
-    fetchGameStatus: async () => ({}),
-    cache: { single: new Map<string, never>(), dlc: new Map<string, never>() },
-    cacheGetLRU: () => null,
-    cacheSetLRU: () => undefined,
-    getUpdatesCacheData: () => null,
-    setUpdatesCache: () => undefined,
-    getDealsCacheData: () => null,
-    setDealsCache: () => undefined,
-    getCurrencyConfig: () => ({ cc: "US", symbol: "$", placement: "prefix" }),
-    executeFetchWithCircuitBreaker: async () => ({ game: {}, latest: null, error: null }),
-    getLatestForAllGames: async () => [],
-    fetchDeals: async () => [],
-    enrichDealData: async (d: unknown) => d,
-    dealHash: () => "h",
-    searchSteamGameByName: async () => [],
-    chooseBestSteamMatch: () => null,
-    fetchSteamPriceDetails: async () => null,
-    extractSteamOfferEndDate: async () => null,
-    safeCheerioLoad: () => ({}),
-    getSystemTimes: async () => ({ all: 35000, single: 2000, reduceri: 10000 }),
-    saveSystemTime: async () => undefined,
-    saveSystemTimes: async () => undefined,
-    crypto: { randomBytes: () => ({ toString: () => "abc" }) },
-    MAX_DEALS: 10,
-    COMMAND_OUTPUT_MAX_CHARS: 1900,
-    DEALS_HISTORY_LIMIT: 300,
-    OP_UPDATE_OPTS: {},
-    CACHE_TTL_MS: 180_000,
-    SINGLE_CACHE_MAX_SIZE: 100,
-    DLC_CACHE_MAX_SIZE: 100,
-    ITEMS_PER_PAGE: 5,
-    DLC_ITEMS_PER_PAGE: 10
+    fetchGameStatus: async () => ({})
   };
 }
 
@@ -112,8 +55,7 @@ function makeSetGamesInteraction(sub: string, jocKey: string) {
 test("/set games remove accepts a stale key not in the current config", async () => {
   const replies: unknown[] = [];
   const mongoCalls: unknown[][] = [];
-  const context = makeContext(replies, mongoCalls,  1) as ReturnType<typeof makeContext> & InteractionRuntime;
-  attachInteractions(context);
+  const context = attachInteractions(makeContext(replies, mongoCalls,  1));
 
   const currentGames: Game[] = [{ key: "cs2", name: "Counter-Strike 2" }];
   await context.handleSetGames(
@@ -137,8 +79,7 @@ test("/set games remove reports 'nothing to remove' when key was not in enabledG
 
   const replies: unknown[] = [];
   const mongoCalls: unknown[][] = [];
-  const context = makeContext(replies, mongoCalls,  0) as ReturnType<typeof makeContext> & InteractionRuntime;
-  attachInteractions(context);
+  const context = attachInteractions(makeContext(replies, mongoCalls,  0));
 
   await context.handleSetGames(
     makeSetGamesInteraction("remove", "cs2"),
@@ -157,8 +98,7 @@ test("/set games add still rejects keys not in the current config", async () => 
 
   const replies: unknown[] = [];
   const mongoCalls: unknown[][] = [];
-  const context = makeContext(replies, mongoCalls) as ReturnType<typeof makeContext> & InteractionRuntime;
-  attachInteractions(context);
+  const context = attachInteractions(makeContext(replies, mongoCalls));
 
   await context.handleSetGames(
     makeSetGamesInteraction("add", "no-such-game"),
@@ -176,8 +116,7 @@ test("/set games add still rejects keys not in the current config", async () => 
 test("/status with empty joc replies with a friendly error before doing extra work", async () => {
   const replies: unknown[] = [];
   const mongoCalls: unknown[][] = [];
-  const context = makeContext(replies, mongoCalls) as ReturnType<typeof makeContext> & InteractionRuntime;
-  attachInteractions(context);
+  const context = attachInteractions(makeContext(replies, mongoCalls));
 
   let directReplyPayload: { content?: unknown } | null = null;
   const interaction = {

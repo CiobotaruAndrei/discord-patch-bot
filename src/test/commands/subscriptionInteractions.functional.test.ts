@@ -1,20 +1,14 @@
 import test from "node:test";
-import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
+import { valueAt } from "../recordedValuePath.js";
+import { textOf } from "../../shared/unknownValues.js";
+import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
-
-type SubscriptionModule = ChainableCommandModule & {
-  createSubscriptionInteractionHandlers: (deps: Record<string, unknown>) => {
-    handleStartInteraction: (interaction: Record<string, unknown>, games: Array<Record<string, unknown>>) => Promise<unknown>;
-    handleStopInteraction: (interaction: Record<string, unknown>) => Promise<unknown>;
-  };
-};
+import { normalizedUpdate } from "../notificationServiceTestKit.js";
+import type { DealInfo } from "../../sources/sourceTypes.js";
 
 import subscriptionInteractionsModule from "../../features/command-handlers/subscriptionNotificationHandlers.js";
-const subscriptionInteractions = subscriptionInteractionsModule as object as SubscriptionModule;
+const subscriptionInteractions = subscriptionInteractionsModule;
 
-type InteractionRuntime = {
-  handleInteraction: (interaction: unknown, games?: Array<Record<string, unknown>>) => Promise<unknown>;
-};
 type MongoCall = unknown[];
 
 function makeStartInteraction() {
@@ -42,19 +36,21 @@ function makeBaseContext(operations: MongoCall[], replies: unknown[]) {
       }
     },
     logger: (_level: string, _context: string, ..._args: unknown[]) => undefined,
-    getGuildSettings: async () => ({ currency: "USD" }),
+    getGuildSettings: async () => ({ _id: "guild-1", currency: "USD" }),
     DEFAULT_CURRENCY: "USD",
-    getLatestForAllGames: async () => [{ game: { key: "cs2" }, latest: { id: "update-1" } }],
+    getLatestForAllGames: async () => [{ game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "update-1" }), error: null }],
     fetchDeals: async () => [],
-    dealHash: (deal: { id: string }) => deal.id,
+    dealHash: (deal: DealInfo) => deal.id ?? "",
     seedSeenUpdates: async (guildId: string, entries: Array<{ gameKey: string; updateId: string }>) => { operations.push(["seedUpdates", guildId, entries]); },
     seedSeenDiscounts: async (guildId: string, hashes: string[]) => { operations.push(["seedDiscounts", guildId, hashes]); },
     DEALS_HISTORY_LIMIT: 50,
     OP_UPDATE_OPTS: {},
     setDealsCache: () => undefined,
-    safeDefer: async (interaction: Record<string, unknown>) => { interaction.deferred = true; },
+    safeDefer: async (interaction: { deferred?: boolean }) => { interaction.deferred = true; },
     safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(payload); return payload; },
     canSendEmbeds: () => true,
+    listMissingChannelPerms: () => null,
+    fetchSteamCurrentPlayers: async () => ({ playerCount: 0, success: false }),
     missingChannelPermsMessage: () => "Missing permissions",
     makeActivationId: () => "activation-1",
     formatUserError: (_err: unknown, fallback: string) => fallback
@@ -66,18 +62,18 @@ test("subscription interaction factory handles /start updates with explicit deps
   const replies: unknown[] = [];
   const handlers = subscriptionInteractions.createSubscriptionInteractionHandlers(makeBaseContext(operations, replies));
 
-  await handlers.handleStartInteraction(makeStartInteraction(), [{ key: "cs2" }]);
+  await handlers.handleStartInteraction(makeStartInteraction(), [{ key: "cs2", name: "CS2" }]);
 
   assert.equal(replies.at(-1), "OK: Update-uri automate activate.");
-  const firstFilter = operations[0][0] as { _id?: string };
-  const firstUpdate = operations[0][1] as { $set: { notificationChannelId: string } };
-  assert.equal(firstFilter._id, "guild-1");
-  assert.equal(firstUpdate.$set.notificationChannelId, "channel-1");
-  const seedCall = operations.find(op => Array.isArray(op) && op[0] === "seedUpdates") as ["seedUpdates", string, Array<{ gameKey: string; updateId: string }>];
+  const firstFilter = operations[0][0];
+  const firstUpdate = operations[0][1];
+  assert.equal(valueAt(firstFilter, "_id"), "guild-1");
+  assert.equal(valueAt(firstUpdate, "$set", "notificationChannelId"), "channel-1");
+  const seedCall = operations.find(op => Array.isArray(op) && op[0] === "seedUpdates");
   assert.ok(seedCall, "baseline-ul de update-uri e seed-uit in colectia dedicata, nu pe documentul guild");
   assert.equal(seedCall[1], "guild-1");
   assert.deepEqual(seedCall[2], [{ gameKey: "cs2", updateId: "update-1" }]);
-  const activation = operations.find(op => Array.isArray(op) && op[1] && (op[1] as { $set?: { updatesInitializing?: boolean } }).$set?.updatesInitializing === false) as unknown[];
+  const activation = operations.find(op => Array.isArray(op) && op[1] && valueAt(op[1], "$set", "updatesInitializing") === false);
   assert.ok(activation, "activarea seteaza doar updatesInitializing=false, fara payload seen pe guild");
 });
 
@@ -130,15 +126,13 @@ test("subscription installer intercepts start/stop and delegates other interacti
   const replies: unknown[] = [];
   const delegated: string[] = [];
   const context = makeBaseContext(operations, replies);
-  const runtimeContext = context as typeof context & Partial<InteractionRuntime>;
-  runtimeContext.handleInteraction = async (interaction: unknown) => {
-    delegated.push((interaction as { commandName: string }).commandName);
-    return "delegated";
+  const runtime = {
+    handleInteraction: routeThrough(subscriptionInteractions.buildCommandHandler(context), async interaction => {
+      delegated.push(textOf(valueAt(interaction, "commandName")));
+      return "delegated";
+    })
   };
-
-  installCommandChain(runtimeContext, [subscriptionInteractions] as object as ChainableCommandModule[]);
-  const runtime = runtimeContext as typeof context & InteractionRuntime;
-  await runtime.handleInteraction(makeStartInteraction(), [{ key: "cs2" }]);
+  await runtime.handleInteraction(makeStartInteraction(), [{ key: "cs2", name: "CS2" }]);
   const result = await runtime.handleInteraction({
     commandName: "latest",
     guild: { id: "guild-1" },

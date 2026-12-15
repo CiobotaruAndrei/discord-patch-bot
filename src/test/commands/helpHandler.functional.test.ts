@@ -1,11 +1,10 @@
 import test from "node:test";
+import { listOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
-import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
+import { routeThrough } from "../commandChainTestKit.js";
+import { textOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 import helpHandler from "../../features/command-handlers/helpInteractionHandler.js";
-
-type InteractionRuntime = {
-  handleInteraction: (interaction: unknown, games?: unknown[]) => Promise<unknown>;
-};
 
 function makeHelpInteraction(commandValue?: string | null) {
   const replies: unknown[] = [];
@@ -39,11 +38,11 @@ test("help handler replies ephemeral with command-specific details", async () =>
     MessageFlags: { Ephemeral: 64 }
   });
   await handlers.handleHelpInteraction(interaction);
-  const payload = replies[0] as { content: string; flags: number };
-  assert.equal(payload.flags, 64);
-  assert.match(payload.content, /\/set add games/);
-  assert.match(payload.content, /Permisiuni: Admin/);
-  assert.match(payload.content, /joc:cs2/);
+  const payload = replies[0];
+  assert.equal(valueAt(payload, "flags"), 64);
+  assert.match(String(valueAt(payload, "content")), /\/set add games/);
+  assert.match(String(valueAt(payload, "content")), /Permisiuni: Admin/);
+  assert.match(String(valueAt(payload, "content")), /joc:cs2/);
 });
 
 test("help handler reports unknown command values as ephemeral errors", async () => {
@@ -53,9 +52,9 @@ test("help handler reports unknown command values as ephemeral errors", async ()
     MessageFlags: { Ephemeral: 64 }
   });
   await handlers.handleHelpInteraction(interaction);
-  const payload = replies[0] as { content: string; flags: number };
-  assert.equal(payload.flags, 64);
-  assert.match(payload.content, /Nu am gasit comanda/);
+  const payload = replies[0];
+  assert.equal(valueAt(payload, "flags"), 64);
+  assert.match(String(valueAt(payload, "content")), /Nu am gasit comanda/);
 });
 
 test("help handler installer intercepts only /help", async () => {
@@ -64,14 +63,14 @@ test("help handler installer intercepts only /help", async () => {
   const context = {
     MessageFlags: { Ephemeral: 64 },
     logger: () => undefined,
-    buildHelpEmbed: () => ({ title: "Help" }),
-    handleInteraction: async (handledInteraction: { commandName: string }) => {
-      delegated.push(handledInteraction.commandName);
-      return "delegated";
-    }
+    buildHelpEmbed: () => ({ title: "Help" })
   };
-  installCommandChain(context, [helpHandler] as object as ChainableCommandModule[]);
-  const runtime = context as typeof context & InteractionRuntime;
+  const runtime = {
+    handleInteraction: routeThrough(helpHandler.buildCommandHandler(context), async handledInteraction => {
+      delegated.push(textOf(valueAt(handledInteraction, "commandName")));
+      return "delegated";
+    })
+  };
   await runtime.handleInteraction(interaction, []);
   const result = await runtime.handleInteraction({
     commandName: "latest",
@@ -103,11 +102,10 @@ test("help handler real listeaza suita noua si nu mai afiseaza comenzile elimina
     EmbedBuilder: CapturingEmbedBuilder,
     COLORS: { DARK: 0 }
   };
-  installCommandChain(context, [helpHandler] as object as ChainableCommandModule[]);
-  const runtime = context as typeof context & InteractionRuntime;
+  const runtime = { handleInteraction: routeThrough(helpHandler.buildCommandHandler(context)) };
   await runtime.handleInteraction(interaction, []);
-  const payload = replies[0] as { embeds: CapturingEmbedBuilder[] };
-  const text = payload.embeds[0].fields.map(field => `${field.name}\n${field.value}`).join("\n");
+  const payload = replies[0];
+  const text = listOf(valueAt(payload, "embeds", 0, "fields")).map(field => `${valueAt(field, "name")}\n${valueAt(field, "value")}`).join("\n");
   assert.match(text, /\/game overview/);
   assert.match(text, /\/template set/);
   assert.match(text, /\/report complaint/);

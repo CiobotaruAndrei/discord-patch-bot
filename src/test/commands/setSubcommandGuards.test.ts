@@ -1,18 +1,15 @@
 import test from "node:test";
-import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
+import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
 import installSetHandler from "../../features/command-handlers/setInteractionHandler.js";
 import installGameFilterHandlers from "../../features/command-handlers/gameFilterHandlers.js";
 import installRolePingHandlers from "../../features/command-handlers/rolePingHandlers.js";
 
-type InteractionRuntime = {
-  handleInteraction: (interaction: unknown, games?: Array<Record<string, unknown>>) => Promise<unknown>;
-};
 type SetUpdate = { $set: Record<string, unknown> };
 
 function makeContext(replies: unknown[], mongoCalls: unknown[][]) {
-  const context = {
+  const deps = {
     MessageFlags: { Ephemeral: 64 },
     logger: () => undefined,
     DEFAULT_CURRENCY: "USD",
@@ -26,12 +23,15 @@ function makeContext(replies: unknown[], mongoCalls: unknown[][]) {
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
     safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(payload); return payload; },
-    formatUserError: (_err: unknown, fallback: string) => fallback,
-    handleInteraction: async (_interaction?: unknown, _games?: Array<Record<string, unknown>>) => {  }
+    formatUserError: (_err: unknown, fallback: string) => fallback
   };
-
-  installCommandChain(context, [installGameFilterHandlers, installRolePingHandlers, installSetHandler] as object as ChainableCommandModule[]);
-  return context as typeof context & InteractionRuntime;
+  return {
+    handleInteraction: routeThrough([
+      installGameFilterHandlers.buildCommandHandler(deps),
+      installRolePingHandlers.buildCommandHandler(deps),
+      installSetHandler.buildCommandHandler(deps)
+    ])
+  };
 }
 
 function makeSetInteraction(opts: {

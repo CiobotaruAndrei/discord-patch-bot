@@ -1,23 +1,16 @@
 import test from "node:test";
-import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
+import { textOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
+import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
-type RolePingModule = ChainableCommandModule & {
-  createRolePingInteractionHandlers: (deps: Record<string, unknown>) => {
-    handleSetRole: (interaction: Record<string, unknown>, sub: string, guildId: string) => Promise<unknown>;
-    handleSetRoleInteraction: (interaction: Record<string, unknown>) => Promise<unknown>;
-  };
-};
 
 import rolePingInteractionsModule from "../../features/command-handlers/rolePingHandlers.js";
-const rolePingInteractions = rolePingInteractionsModule as object as RolePingModule;
+const rolePingInteractions = rolePingInteractionsModule;
 
-type InteractionRuntime = {
-  handleInteraction: (interaction: unknown, games?: unknown[]) => Promise<unknown>;
-};
 type MongoCall = unknown[];
 
-function makeSetRoleInteraction(sub: string, role: Record<string, unknown> | null = { id: "role-1" }) {
+function makeSetRoleInteraction(sub: string, role: { id: string } | null = { id: "role-1" }) {
   return {
     commandName: "set",
     guild: { id: "guild-1" },
@@ -44,7 +37,7 @@ function makeBaseContext(calls: MongoCall[], replies: unknown[]) {
       }
     },
     logger: (_level: string, _context: string, ..._args: unknown[]) => undefined,
-    safeDefer: async (interaction: Record<string, unknown>) => { interaction.deferred = true; },
+    safeDefer: async (interaction: { deferred?: boolean }) => { interaction.deferred = true; },
     safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(payload); return payload; },
     formatUserError: (_err: unknown, fallback: string) => fallback
   };
@@ -99,14 +92,12 @@ test("role ping installer intercepts only /set role commands", async () => {
   const replies: unknown[] = [];
   const delegated: string[] = [];
   const context = makeBaseContext(calls, replies);
-  const runtimeContext = context as typeof context & Partial<InteractionRuntime>;
-  runtimeContext.handleInteraction = async (interaction: unknown) => {
-    delegated.push((interaction as { commandName: string }).commandName);
-    return "delegated";
+  const runtime = {
+    handleInteraction: routeThrough(rolePingInteractions.buildCommandHandler(context), async interaction => {
+      delegated.push(textOf(valueAt(interaction, "commandName")));
+      return "delegated";
+    })
   };
-
-  installCommandChain(runtimeContext, [rolePingInteractions] as object as ChainableCommandModule[]);
-  const runtime = runtimeContext as typeof context & InteractionRuntime;
   await runtime.handleInteraction(makeSetRoleInteraction("updates"), []);
   const result = await runtime.handleInteraction({
     commandName: "latest",

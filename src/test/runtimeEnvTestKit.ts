@@ -1,0 +1,27 @@
+import { z } from "zod";
+import attachEnv from "../shared/env.js";
+import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
+
+const REQUIRED_ENV: Readonly<Record<string, string>> = {
+  MONGO_URI: "mongodb://localhost/test",
+  DISCORD_TOKEN: "test-token",
+  DISCORD_CLIENT_ID: "test-client"
+};
+
+function parseEnvNumber(name: string, defaultValue: number): number {
+  const raw = Number(process.env[name]);
+  return Number.isFinite(raw) ? raw : defaultValue;
+}
+
+export function testRuntimeEnv(overrides: Partial<RuntimeEnv> = {}): RuntimeEnv {
+  const saved = new Map(Object.keys(REQUIRED_ENV).map(key => [key, process.env[key]]));
+  for (const [key, value] of Object.entries(REQUIRED_ENV)) process.env[key] = value;
+  try {
+    return { ...attachEnv.buildFrom({ z, logger: () => undefined, parseEnvNumber, RAW_LOG_LEVEL: "INFO" }).env, ...overrides };
+  } finally {
+    for (const [key, value] of saved) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
