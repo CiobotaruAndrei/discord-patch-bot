@@ -101,7 +101,17 @@ export function makeSourceRegistryApi(overrides: Partial<SourceRegistryApi> = {}
     truncate: (value, maxLen) => String(value ?? "").slice(0, maxLen),
     normalizeTitleForDedupe: value => String(value ?? "").toLowerCase(),
     stableUpdateId: () => "stable-id",
-    normalizeUpdate: data => ({ id: "u-1", title: "", link: "", excerpt: "", thumbnail: null, image: null, timestamp: "", ...(data as Record<string, unknown>) }) as ReturnType<SourceRegistryApi["normalizeUpdate"]>,
+    normalizeUpdate: data => ({
+      ...emptyUpdate,
+      ...(data.id !== undefined ? { id: data.id } : {}),
+      ...(data.title !== undefined ? { title: data.title } : {}),
+      ...(data.link !== undefined ? { link: data.link } : {}),
+      ...(data.excerpt !== undefined ? { excerpt: data.excerpt } : {}),
+      ...(data.fullText !== undefined ? { fullText: data.fullText } : {}),
+      ...(data.timestamp !== undefined ? { timestamp: String(data.timestamp) } : {}),
+      ...(data.image !== undefined ? { image: data.image } : {}),
+      ...(data.thumbnail !== undefined ? { thumbnail: data.thumbnail } : {})
+    }),
     safeCheerioLoad: html => cheerioLoad(typeof html === "string" ? html : ""),
     levenshtein: () => 0,
     httpReq: async () => ({ data: "" }),

@@ -1,7 +1,6 @@
 import test from "node:test";
 import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import assert from "node:assert/strict";
-import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import { guildChangePublisher } from "../../infra/mongo/models.js";
 import type { GuildSettingsChangedListener } from "../../infra/mongo/guildSettingsEventBus.js";
 
@@ -25,13 +24,9 @@ test("hook-ul post-query al schemei guild publica GuildSettingsChanged dupa comm
   }
 });
 
-type GuildSettingsRuntime = {
-  getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
-  invalidateGuildCache: (guildId: string) => void;
-  getGuildCacheSize: () => number;
-};
+type GuildSettingsRuntime = ReturnType<typeof attachGuildSettings.buildFrom>;
 
-function makeContext(maxSize: number, fetchedIds: string[]): Parameters<typeof attachGuildSettings>[0] & Partial<GuildSettingsRuntime> {
+function makeContext(maxSize: number, fetchedIds: string[]): Parameters<typeof attachGuildSettings>[0] {
   return {
     guildSettingsBus: createGuildSettingsEventBus(),
     env: {
@@ -49,10 +44,6 @@ function makeContext(maxSize: number, fetchedIds: string[]): Parameters<typeof a
   };
 }
 
-function asGuildSettingsRuntime(context: ReturnType<typeof makeContext>): Parameters<typeof attachGuildSettings>[0] & GuildSettingsRuntime {
-  return context as Parameters<typeof attachGuildSettings>[0] & GuildSettingsRuntime;
-}
-
 function resetCacheFor(context: GuildSettingsRuntime, ids: string[]): void {
   for (const id of ids) context.invalidateGuildCache(id);
 }
@@ -60,8 +51,7 @@ function resetCacheFor(context: GuildSettingsRuntime, ids: string[]): void {
 test("guildSettingsCache evicts oldest entries past GUILD_CACHE_MAX_SIZE", async () => {
   const fetched: string[] = [];
   const target = makeContext(3, fetched);
-  const context = asGuildSettingsRuntime(target);
-  attachGuildSettings(context);
+  const context = attachGuildSettings.buildFrom(target);
   const ids = ["evict-g1", "evict-g2", "evict-g3", "evict-g4"];
   resetCacheFor(context, ids);
 
@@ -81,8 +71,7 @@ test("guildSettingsCache evicts oldest entries past GUILD_CACHE_MAX_SIZE", async
 test("touching an entry refreshes its LRU position", async () => {
   const fetched: string[] = [];
   const target = makeContext(3, fetched);
-  const context = asGuildSettingsRuntime(target);
-  attachGuildSettings(context);
+  const context = attachGuildSettings.buildFrom(target);
   const ids = ["touch-g1", "touch-g2", "touch-g3", "touch-g4"];
   resetCacheFor(context, ids);
 
@@ -105,8 +94,7 @@ test("touching an entry refreshes its LRU position", async () => {
 test("GuildSettingsChanged invalideaza intrarea si forteaza recitirea din Mongo", async () => {
   const fetched: string[] = [];
   const target = makeContext(3, fetched);
-  const context = asGuildSettingsRuntime(target);
-  attachGuildSettings(context);
+  const context = attachGuildSettings.buildFrom(target);
   const guildId = "changed-guild";
   context.invalidateGuildCache(guildId);
   await context.getGuildSettings(guildId);
@@ -119,8 +107,7 @@ test("GuildSettingsChanged invalideaza intrarea si forteaza recitirea din Mongo"
 test("o publicare pe alta magistrala nu invalideaza cache-ul acestui context", async () => {
   const fetched: string[] = [];
   const target = makeContext(3, fetched);
-  const context = asGuildSettingsRuntime(target);
-  attachGuildSettings(context);
+  const context = attachGuildSettings.buildFrom(target);
   const guildId = "isolated-guild";
   context.invalidateGuildCache(guildId);
   await context.getGuildSettings(guildId);
