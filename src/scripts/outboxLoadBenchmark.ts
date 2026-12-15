@@ -6,7 +6,7 @@ import { strictEnvInt } from "./benchmarkEnv.js";
 
 import mongoose from "mongoose";
 import attachMongoModels from "../infra/mongo/models.js";
-import type { MongoModelsContext } from "../infra/mongo/models.js";
+import { createGuildSettingsEventBus } from "../infra/mongo/guildSettingsEventBus.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-bench";
 
@@ -56,8 +56,8 @@ export async function runOutboxPhaseBreakdown(models: OutboxLoadModels, jobs: nu
       { guildId: marker, availableAt: { $lte: now }, $or: [{ lockedUntil: { $exists: false } }, { lockedUntil: null }, { lockedUntil: { $lte: now } }] },
       { $set: { lockedUntil: new Date(Date.now() + 60_000), lockedBy: marker }, $inc: { deliveries: 1 } },
       { sort: { availableAt: 1 }, returnDocument: "after" }
-    ) as { _id: unknown; dedupeKey: string } | null;
-    if (job) claimed.push({ _id: job._id, dedupeKey: job.dedupeKey });
+    );
+    if (job) claimed.push({ _id: job._id, dedupeKey: job.dedupeKey ?? "" });
   }
   const claimMs = elapsedMs(phaseStart);
 
@@ -117,11 +117,29 @@ async function main(): Promise<void> {
     console.log("MongoDB indisponibil; seteaza MONGO_URI catre un Mongo pornit pentru load test.");
     return;
   }
-  const target: Record<string, unknown> = { mongoose, SUPPORTED_CURRENCIES: { USD: {} }, DEFAULT_CURRENCY: "USD", ONE_DAY_MS: 86_400_000 };
-  try { Object.assign(target, attachMongoModels.buildFrom(target as MongoModelsContext)); } catch {  }
+  const built = attachMongoModels.buildFrom({
+    mongoose,
+    SUPPORTED_CURRENCIES: {
+      USD: { cc: "US", symbol: "$", placement: "prefix" },
+      EUR: { cc: "DE", symbol: "EUR", placement: "prefix" },
+      GBP: { cc: "GB", symbol: "GBP", placement: "prefix" },
+      RON: { cc: "RO", symbol: " lei", placement: "suffix" }
+    },
+    DEFAULT_CURRENCY: "USD",
+    ONE_DAY_MS: 86_400_000,
+    guildSettingsBus: createGuildSettingsEventBus(),
+    env: {
+      GUILD_SEEN_DISCOUNT_TTL_DAYS: 60,
+      GUILD_AUDIT_LOG_TTL_DAYS: 180,
+      NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24,
+      NOTIFICATION_HISTORY_TTL_DAYS: 30,
+      FEEDBACK_REPORT_TTL_DAYS: 90,
+      NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: 7
+    }
+  });
   const models: OutboxLoadModels = {
-    outboxModel: (target.NotificationOutboxModel ?? mongoose.model("NotificationOutbox")) as OutboxLoadModels["outboxModel"],
-    sentModel: (target.NotificationOutboxSentModel ?? mongoose.model("NotificationOutboxSent")) as OutboxLoadModels["sentModel"]
+    outboxModel: built.NotificationOutboxModel,
+    sentModel: built.NotificationOutboxSentModel
   };
   const sizes = (process.env.OUTBOX_BENCH_SIZES || "1000,5000,10000").split(",").map(s => Number(s.trim())).filter(n => n > 0);
   const fmt = (n: number) => Math.round(n).toLocaleString("en-US");

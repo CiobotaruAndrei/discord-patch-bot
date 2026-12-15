@@ -36,7 +36,7 @@ const models = attachMongoModels.buildFrom({
     NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: 7
   }
 });
-const GuildModel = routeGuildSliceWrites(models.GuildModel, guildSliceDefinitions<GuildSliceModel>(models));
+const GuildModel = routeGuildSliceWrites(models.GuildModel, guildSliceDefinitions<GuildSliceModel>(models), {});
 const reader = createFutureReleaseStateReader(models.GuildFutureReleaseModel, models.GuildModel);
 
 mongoose.set("updatePipeline", true);

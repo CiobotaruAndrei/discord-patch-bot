@@ -9,10 +9,18 @@ import { guildSliceDefinitions } from "./guildSliceDefinitions.js";
 import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 import { assertNoUndefinedExports } from "../../shared/assertCompleteExports.js";
 import { createDeferredTransactionRunner } from "./transactionRunner.js";
-import { routeGuildSliceWrites } from "./sliceRoutedGuildModel.js";
+import { routeGuildSliceWrites, type RoutedGuildWrites } from "./sliceRoutedGuildModel.js";
 import type { TransactionRunner } from "../../shared/transactionPort.js";
 
 export type MongoContextExports = MongoRuntimeContext;
+
+type BuiltGuildModel = ReturnType<typeof attachModelsModule.buildFrom>["GuildModel"];
+
+function unroutedGuildReads(model: BuiltGuildModel) {
+  return { find: model.find.bind(model), findById: model.findById.bind(model), db: model.db };
+}
+
+export type RoutedGuildModelPort = RoutedGuildWrites & ReturnType<typeof unroutedGuildReads>;
 
 type MongoRuntimeContext = {
   guildSettingsBus: GuildSettingsEventBus;
@@ -31,7 +39,7 @@ type MongoRuntimeContext = {
   isTransientMongoError: (err: unknown) => boolean;
   withMongoRetry: <T>(fn: () => Promise<T>, options?: { retries?: number; label?: string }) => Promise<T>;
   transactionRunner: TransactionRunner;
-  GuildModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildModel"];
+  GuildModel: RoutedGuildModelPort;
   GuildModerationModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildModerationModel"];
   GuildSecurityModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildSecurityModel"];
   GuildYoutubeStateModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildYoutubeStateModel"];
@@ -254,7 +262,7 @@ function createMongoContext(): MongoRuntimeContext {
   return assertNoUndefinedExports(buildMongoContextExports({
     ...withSourceHealth,
     env: requireBootEnv(withSourceHealth.env),
-    GuildModel: routeGuildSliceWrites(withSourceHealth.GuildModel, guildSliceDefinitions<GuildSliceModel>(withSourceHealth)),
+    GuildModel: routeGuildSliceWrites(withSourceHealth.GuildModel, guildSliceDefinitions<GuildSliceModel>(withSourceHealth), unroutedGuildReads(withSourceHealth.GuildModel)),
     transactionRunner: createDeferredTransactionRunner(withSourceHealth.mongoose, withSourceHealth.logger),
     raidIntervention,
     runRaidIntervention: raidIntervention.run,
