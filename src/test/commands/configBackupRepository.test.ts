@@ -2,7 +2,6 @@ import test from "node:test";
 import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import assert from "node:assert/strict";
 
-import type { CurrencyRegistry } from "../../types.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import {
   CONFIG_BACKUP_KEYS,
@@ -21,6 +20,10 @@ import {
 } from "../../features/admin-records/configBackupRepository.js";
 
 import mongoose from "mongoose";
+import attachDomain from "../../shared/domain.js";
+import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
+import { valueAt } from "../recordedValuePath.js";
+import { isRecord, recordOf, textsIn } from "../../shared/unknownValues.js";
 import attachModels from "../../infra/mongo/models.js";
 
 let cachedGuildFields: Set<string> | null = null;
@@ -29,18 +32,18 @@ function guildSchemaTopLevelFields(): Set<string> {
   if (cachedGuildFields) return cachedGuildFields;
   const built = attachModels.buildFrom({
     mongoose,
-    SUPPORTED_CURRENCIES: { USD: {}, EUR: {}, GBP: {}, RON: {} } as CurrencyRegistry,
+    SUPPORTED_CURRENCIES: attachDomain.buildFrom({}).SUPPORTED_CURRENCIES,
     DEFAULT_CURRENCY: "EUR",
     ONE_DAY_MS: 86_400_000,
     guildSettingsBus: createGuildSettingsEventBus(),
-    env: {
+    env: testRuntimeEnv({
       GUILD_SEEN_DISCOUNT_TTL_DAYS: 60,
       GUILD_AUDIT_LOG_TTL_DAYS: 180,
       NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24,
       NOTIFICATION_HISTORY_TTL_DAYS: 30,
       FEEDBACK_REPORT_TTL_DAYS: 90,
       NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: 7
-    }
+    })
   });
   const fields = new Set<string>();
   for (const path of [...Object.keys(built.GuildModel.schema.paths), ...Object.keys(built.GuildFutureReleaseModel.schema.paths)]) {
@@ -70,12 +73,22 @@ function makeGuildModel() {
   };
 }
 
+function backupFieldsOf(value: unknown): Partial<GuildConfigBackupRecord> {
+  const fields = recordOf(value);
+  const createdAt = fields.createdAt;
+  return {
+    ...(typeof fields.createdBy === "string" ? { createdBy: fields.createdBy } : {}),
+    ...(createdAt instanceof Date || typeof createdAt === "string" ? { createdAt } : {}),
+    ...(isRecord(fields.snapshot) ? { snapshot: fields.snapshot } : {})
+  };
+}
+
 function makeBackupModel(initial: GuildConfigBackupRecord[] = []) {
   const docs: GuildConfigBackupRecord[] = [...initial];
   const model = {
     updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => {
       const existing = docs.find(doc => doc.guildId === filter.guildId && doc.name === filter.name);
-      const set = (update.$set ?? {}) as Partial<GuildConfigBackupRecord>;
+      const set = backupFieldsOf(update.$set);
       if (existing) {
         Object.assign(existing, set);
         return { matchedCount: 1, modifiedCount: 1 };
@@ -93,7 +106,7 @@ function makeBackupModel(initial: GuildConfigBackupRecord[] = []) {
       return { deletedCount: 1 };
     },
     deleteMany: async (filter: Record<string, unknown>) => {
-      const names = (filter.name as { $in: string[] }).$in;
+      const names = textsIn(valueAt(filter, "name", "$in"));
       const before = docs.length;
       for (const name of names) {
         const index = docs.findIndex(doc => doc.guildId === filter.guildId && doc.name === name);
@@ -221,13 +234,10 @@ test("backup-ul nu include starea operationala tranzitorie (dlc/future-release i
     assert.equal(key in snapshot, false, `${key} e stare operationala tranzitorie, nu trebuie salvata in backup`);
   }
 
-  const update = buildConfigRestoreUpdate({ name: "v", createdBy: "u", createdAt: new Date(), snapshot }) as {
-    $set?: Record<string, unknown>;
-    $unset?: Record<string, string>;
-  };
+  const update = buildConfigRestoreUpdate({ name: "v", createdBy: "u", createdAt: new Date(), snapshot });
   for (const key of ["dlcInitializing", "dlcActivationId", "futureReleaseInitializing", "futureReleaseActivationId"]) {
-    assert.equal(key in (update.$set ?? {}), false, `restore nu seteaza ${key} (stare vie, nu se restaureaza)`);
-    assert.equal(key in (update.$unset ?? {}), false, `restore nu sterge ${key} (nu atinge starea operationala vie)`);
+    assert.equal(key in recordOf(update.$set), false, `restore nu seteaza ${key} (stare vie, nu se restaureaza)`);
+    assert.equal(key in recordOf(update.$unset), false, `restore nu sterge ${key} (nu atinge starea operationala vie)`);
   }
 });
 
@@ -251,9 +261,9 @@ test("find/list/newest citesc din colectia dedicata cu ordonare descendenta; loa
 
   assert.deepEqual(calls[0].filter, { _id: "guild-1" });
   assert.deepEqual(calls[0].options, { upsert: true });
-  const update = calls[0].update as { $set?: Record<string, unknown>; $unset?: Record<string, string> };
+  const update = calls[0].update;
   assert.deepEqual(update.$set, { subscribed: true }, "cheia din snapshot se seteaza");
-  assert.equal(update.$unset?.youtubeChannelRoutes, "", "cheile absente din snapshot se curata (restore complet, nu doar $set)");
+  assert.equal(valueAt(update, "$unset", "youtubeChannelRoutes"), "", "cheile absente din snapshot se curata (restore complet, nu doar $set)");
 });
 
 test("deleteConfigBackup sterge pe cheia naturala normalizata si intoarce false pentru nume inexistent", async () => {
@@ -273,12 +283,12 @@ test("buildConfigRestoreUpdate face $unset pentru cheile lipsa din snapshot, nu 
     createdBy: "user-1",
     createdAt: new Date(),
     snapshot: { subscribed: true, currency: "EUR" }
-  }) as { $set?: Record<string, unknown>; $unset?: Record<string, string> };
+  });
 
   assert.deepEqual(update.$set, { subscribed: true, currency: "EUR" }, "cheile din snapshot se seteaza");
   assert.ok(update.$unset, "exista $unset pentru cheile care lipsesc din snapshot");
   for (const key of ["youtubeChannelRoutes", "priceAlerts", "commandSnoozes", "enabledGames"]) {
-    assert.equal(update.$unset?.[key], "", `${key} (adaugat dupa backup) e curatat la restore, nu lasat activ`);
+    assert.equal(valueAt(update, "$unset", key), "", `${key} (adaugat dupa backup) e curatat la restore, nu lasat activ`);
   }
-  assert.equal("subscribed" in (update.$unset ?? {}), false, "o cheie din snapshot nu apare si in $unset");
+  assert.equal("subscribed" in recordOf(update.$unset), false, "o cheie din snapshot nu apare si in $unset");
 });
