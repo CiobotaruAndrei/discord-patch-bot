@@ -1,9 +1,8 @@
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { fakeTimer, makeFakeTimer } from "../fakeTimer.js";
 import { createShutdownController } from "../../app/lifecycle/shutdown.js";
 import type { LoggerFunction } from "../../types.js";
-import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 
 function makeBaseDeps() {
   const order: string[] = [];
@@ -12,7 +11,7 @@ function makeBaseDeps() {
     deps: {
       lifecycle: { isShuttingDown: false },
       logger: (() => undefined) as LoggerFunction,
-      env: { SHUTDOWN_DRAIN_MS: 0 } as RuntimeEnv,
+      env: { SHUTDOWN_DRAIN_MS: 0 },
       client: { destroy: async () => { order.push("client.destroy"); } },
       mongoose: { connection: { close: async () => { order.push("mongo.close"); } } },
       activeLocks: new Map<string, string>(),
@@ -28,21 +27,18 @@ function makeBaseDeps() {
 }
 
 function fakeTimers(opts: { fireMs?: number[] } = {}) {
-  const originalSetTimeout = globalThis.setTimeout;
-  const originalClearTimeout = globalThis.clearTimeout;
   const fired: number[] = [];
-  globalThis.setTimeout = ((fn: (...args: unknown[]) => void, ms?: number) => {
+  mock.method(globalThis, "setTimeout", (fn: (...args: unknown[]) => void, ms?: number) => {
     if (opts.fireMs && typeof ms === "number" && opts.fireMs.includes(ms)) {
       Promise.resolve().then(() => { fired.push(ms); fn(); });
     }
     return fakeTimer();
-  }) as typeof setTimeout;
-  globalThis.clearTimeout = (() => undefined) as typeof clearTimeout;
+  });
+  mock.method(globalThis, "clearTimeout", () => undefined);
   return {
     get fired() { return fired; },
     restore() {
-      globalThis.setTimeout = originalSetTimeout;
-      globalThis.clearTimeout = originalClearTimeout;
+      mock.restoreAll();
     }
   };
 }
@@ -81,24 +77,22 @@ test("shutdown waits for httpServer.close callback before continuing", async () 
 });
 
 test("handleFatalProcessError clears the alert-budget timer once adminAlert wins the race", async () => {
-  const originalSetTimeout = globalThis.setTimeout;
-  const originalClearTimeout = globalThis.clearTimeout;
 
   type Handle = { id: number; ms: number; unrefed: boolean };
   const timers: Handle[] = [];
   let nextId = 1;
   const cleared = new Set<number>();
 
-  globalThis.setTimeout = ((_fn: (...args: unknown[]) => void, ms?: number): NodeJS.Timeout => {
+  mock.method(globalThis, "setTimeout", (_fn: (...args: unknown[]) => void, ms?: number): NodeJS.Timeout => {
     const id = nextId++;
     const handle: Handle = { id, ms: typeof ms === "number" ? ms : 0, unrefed: false };
     timers.push(handle);
     return makeFakeTimer({ __id: id }, () => { handle.unrefed = true; });
-  }) as typeof setTimeout;
+  });
 
-  globalThis.clearTimeout = ((handle: { __id?: number } | undefined) => {
+  mock.method(globalThis, "clearTimeout", (handle: { __id?: number } | undefined) => {
     if (handle && typeof handle.__id === "number") cleared.add(handle.__id);
-  }) as typeof clearTimeout;
+  });
 
   try {
     const { deps } = makeBaseDeps();
@@ -131,8 +125,7 @@ test("handleFatalProcessError clears the alert-budget timer once adminAlert wins
     assert.equal(cleared.has(budgetTimer!.id), true,
       "budget timer must be clearTimeout'd by the race's .finally so it doesn't keep refing the loop");
   } finally {
-    globalThis.setTimeout = originalSetTimeout;
-    globalThis.clearTimeout = originalClearTimeout;
+    mock.restoreAll();
   }
 });
 

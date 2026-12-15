@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { sendEmbedBatch } from "../../features/notifications/notificationBatchExecutor.js";
 import type { OutboundHistoryEntry } from "../../features/notifications/outboundChannel.js";
+import { isRecord } from "../../shared/unknownValues.js";
 
 type Entry = { id: string; embed: { title: string } };
 
@@ -35,8 +36,8 @@ function makeHarness(sendImpl?: (call: number) => Promise<unknown>) {
     maxEmbedsPerMessage: 10,
     sendDelayMs: 5,
     sleepIfPositive: async ms => { sleeps.push(ms); },
-    isPermanentDiscordError: err => (err as { code?: number }).code === 50013,
-    transientErrorMessage: err => String((err as Error).message || err),
+    isPermanentDiscordError: err => isRecord(err) && err.code === 50013,
+    transientErrorMessage: err => String(err instanceof Error ? err.message || err : err),
     rollbackEntry: entry => {
       rollbacks.push(entry.id);
       return overrides.rollbackRejects ? Promise.reject(new Error("rollback boom")) : Promise.resolve({});

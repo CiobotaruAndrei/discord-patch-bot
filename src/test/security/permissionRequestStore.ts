@@ -1,3 +1,4 @@
+import { isRecord, listOf, recordOf } from "../../shared/unknownValues.js";
 import type { PermissionRequestModelLike } from "../../features/command-security/permissionRequestRepository.js";
 
 type Doc = Record<string, unknown>;
@@ -5,9 +6,9 @@ type Doc = Record<string, unknown>;
 function matches(record: Doc, filter: Doc): boolean {
   for (const [key, expected] of Object.entries(filter)) {
     const actual = record[key];
-    if (expected && typeof expected === "object" && !(expected instanceof Date)) {
-      const clause = expected as Doc;
-      if ("$in" in clause && !(clause.$in as unknown[]).includes(actual)) return false;
+    if (typeof expected === "object" && expected !== null && !(expected instanceof Date)) {
+      const clause = recordOf(expected);
+      if ("$in" in clause && !listOf(clause.$in).includes(actual)) return false;
       if ("$gt" in clause) {
         const bound = clause.$gt;
         const passes = actual instanceof Date && bound instanceof Date
@@ -15,7 +16,7 @@ function matches(record: Doc, filter: Doc): boolean {
           : typeof actual === "number" && typeof bound === "number" && actual > bound;
         if (!passes) return false;
       }
-      if ("$lte" in clause && !(actual instanceof Date && actual.getTime() <= (clause.$lte as Date).getTime())) return false;
+      if ("$lte" in clause && !(actual instanceof Date && clause.$lte instanceof Date && actual.getTime() <= clause.$lte.getTime())) return false;
       continue;
     }
     if (actual !== expected) return false;
@@ -41,25 +42,25 @@ export function permissionRequestStore(records: Doc[] = []): PermissionRequestSt
     async updateOne(filter: Doc, update: Doc, options?: Doc) {
       const existing = records.find(record => matches(record, filter));
       if (!existing) {
-        if (options?.upsert && update.$setOnInsert) {
-          records.push(update.$setOnInsert as Doc);
+        if (options?.upsert && isRecord(update.$setOnInsert)) {
+          records.push(update.$setOnInsert);
           return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
         }
         return { matchedCount: 0, modifiedCount: 0 };
       }
       if (update.$set) Object.assign(existing, update.$set);
-      for (const [field, delta] of Object.entries((update.$inc ?? {}) as Record<string, number>)) {
+      for (const [field, delta] of Object.entries(recordOf(update.$inc))) {
         const current = existing[field];
-        existing[field] = (typeof current === "number" ? current : 0) + delta;
+        existing[field] = (typeof current === "number" ? current : 0) + Number(delta);
       }
-      for (const field of Object.keys((update.$unset ?? {}) as Record<string, unknown>)) delete existing[field];
+      for (const field of Object.keys(recordOf(update.$unset))) delete existing[field];
       return { matchedCount: 1, modifiedCount: 1 };
     },
     async updateMany(filter: Doc, update: Doc) {
       const affected = records.filter(entry => matches(entry, filter));
       for (const record of affected) {
         if (update.$set) Object.assign(record, update.$set);
-        for (const field of Object.keys((update.$unset ?? {}) as Record<string, unknown>)) delete record[field];
+        for (const field of Object.keys(recordOf(update.$unset))) delete record[field];
       }
       return { matchedCount: affected.length, modifiedCount: affected.length };
     }

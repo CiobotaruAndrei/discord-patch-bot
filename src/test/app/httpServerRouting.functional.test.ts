@@ -51,7 +51,7 @@ function startServer(
   const deps = {
     mongoose: { connection: { readyState: 1 } },
     crypto: { timingSafeEqual: () => true },
-    env: { METRICS_PUBLIC: true, METRICS_TOKEN: "", isProd: false, ...envOverrides } as RuntimeEnv,
+    env: { METRICS_PUBLIC: true, METRICS_TOKEN: "", isProd: false, ...envOverrides },
     client: { isReady: () => true },
     metrics,
     logger: (level: string, context: string, message: string, meta?: unknown) => { logs.push({ level, context, message, meta }); },

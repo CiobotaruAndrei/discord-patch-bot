@@ -13,7 +13,7 @@ test("assertNoUndefinedExports: arunca si listeaza cheile cu valoare undefined",
   assert.throws(
     () => assertNoUndefinedExports(exportsObj, "mongoContext"),
     (err: unknown) => {
-      const message = (err as Error).message;
+      const message = err instanceof Error ? err.message : String(err);
       assert.match(message, /mongoContext/);
       assert.match(message, /lipsa1/);
       assert.match(message, /lipsa2/);

@@ -3,7 +3,6 @@ import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEven
 import assert from "node:assert/strict";
 
 import type { CurrencyRegistry } from "../../types.js";
-import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import {
   CONFIG_BACKUP_KEYS,
@@ -41,7 +40,7 @@ function guildSchemaTopLevelFields(): Set<string> {
       NOTIFICATION_HISTORY_TTL_DAYS: 30,
       FEEDBACK_REPORT_TTL_DAYS: 90,
       NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: 7
-    } as RuntimeEnv
+    }
   });
   const fields = new Set<string>();
   for (const path of [...Object.keys(built.GuildModel.schema.paths), ...Object.keys(built.GuildFutureReleaseModel.schema.paths)]) {
