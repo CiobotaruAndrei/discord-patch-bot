@@ -1,4 +1,5 @@
 import type { ProtectedResourceModelLike } from "../../features/command-security/protectedResourceRepository.js";
+import { isRecord } from "../../shared/unknownValues.js";
 
 type Doc = Record<string, unknown>;
 
@@ -24,8 +25,9 @@ export function protectedResourceStore(records: Doc[] = []): ProtectedResourceSt
     async updateOne(filter: Doc, update: Doc, options?: Doc) {
       const existing = records.find(record => matches(record, filter));
       if (!existing) {
-        if (options?.upsert && update.$setOnInsert) {
-          records.push(update.$setOnInsert as Doc);
+        const inserted = update.$setOnInsert;
+        if (options?.upsert && isRecord(inserted)) {
+          records.push(inserted);
           return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
         }
         return { matchedCount: 0, modifiedCount: 0 };

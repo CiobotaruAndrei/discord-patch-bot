@@ -1,4 +1,6 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
+import { textOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
 import {
@@ -109,7 +111,7 @@ test("observeConfirmedBotAction: cheie 'audit:<id>' confirmata + alerta de rafal
       const push = Reflect.get(update, "$push");
       const events = push && typeof push === "object" ? Reflect.get(push, "botObservations.$[entry].recentEvents") : null;
       const each = events && typeof events === "object" ? Reflect.get(events, "$each") : null;
-      if (Array.isArray(each) && each.length > 0) pushedEvents.push(each[0] as { key?: string; kind?: string; confirmed?: boolean });
+      if (Array.isArray(each) && each.length > 0) pushedEvents.push({ key: textOf(valueAt(each, 0, "key")), kind: textOf(valueAt(each, 0, "kind")), confirmed: valueAt(each, 0, "confirmed") === true });
       return { modifiedCount: 1 };
     }
   };

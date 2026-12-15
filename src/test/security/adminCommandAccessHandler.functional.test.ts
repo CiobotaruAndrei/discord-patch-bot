@@ -1,4 +1,5 @@
 import test from "node:test";
+import { modalCustomIdOf } from "../typedTestBuilders.js";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 
@@ -122,14 +123,9 @@ type ModalSubmit = {
   editReply: (payload: unknown) => Promise<void>;
 };
 
-function modalCustomId(modal: unknown): string {
-  const json = (modal as { toJSON?: () => { custom_id?: string } }).toJSON?.();
-  return String(json?.custom_id || "");
-}
-
 function attachAccessCodeModal(interaction: ModalCapableInteraction, code: string, replies: unknown[], edits: unknown[]): void {
   let customId = "";
-  interaction.showModal = async modal => { customId = modalCustomId(modal); };
+  interaction.showModal = async modal => { customId = modalCustomIdOf(modal); };
   interaction.awaitModalSubmit = async options => {
     const submit: ModalSubmit = {
       customId,

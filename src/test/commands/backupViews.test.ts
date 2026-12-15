@@ -32,7 +32,7 @@ test("renderBackupList: enumera numele, autorul si data fiecarui backup", () => 
 
 test("renderBackupPreview: marcheaza setarile schimbate si cele care se vor sterge", () => {
   const backup = makeBackup({ name: "prod", snapshot: { minDiscountPercent: 50 } });
-  const current: GuildSettings = { minDiscountPercent: 20, currency: "EUR" } as GuildSettings;
+  const current: GuildSettings = { _id: "guild-1", minDiscountPercent: 20, currency: "EUR" };
   const text = renderBackupPreview(backup, current);
   assert.match(text, /Preview backup `prod`/);
   assert.match(text, /minDiscountPercent/);

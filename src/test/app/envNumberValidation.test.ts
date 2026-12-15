@@ -1,4 +1,5 @@
 import attachLogging from "../../shared/logging.js";
+import { valueAt } from "../recordedValuePath.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -54,7 +55,8 @@ test("parseEnvNumber: o valoare numerica invalida opreste boot-ul cu process.exi
   try {
     execFileSync(process.execPath, ["--input-type=module", "-e", script], { stdio: "pipe" });
   } catch (err) {
-    exitCode = (err as { status?: number }).status ?? -1;
+    const status = valueAt(err, "status");
+    exitCode = typeof status === "number" ? status : -1;
   }
   assert.equal(exitCode, 1, "parseEnvNumber face process.exit(1) cand o variabila numerica are valoare invalida");
 });

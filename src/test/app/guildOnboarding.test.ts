@@ -17,7 +17,7 @@ function makeChannel(id: string, sendable: boolean, onSend?: (payload: unknown) 
   };
 }
 
-const canSend = (channel: LifecycleDiscordChannel, botId: string): boolean => botId === "bot" && (channel as FakeChannel)?.sendable === true;
+const canSend = (channel: LifecycleDiscordChannel, botId: string): boolean => botId === "bot" && valueAt(channel, "sendable") === true;
 
 function makeGuild(opts: { system?: FakeChannel | null; others?: FakeChannel[]; botId?: string | null }) {
   const others = opts.others || [];

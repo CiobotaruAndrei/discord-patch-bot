@@ -1,4 +1,6 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
+import { textOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
 import { paginateTextLines, sendPaginatedEdit, sendPaginatedEditFlags, sendTextPages } from "../../features/command-presentation/textPagination.js";
@@ -62,7 +64,7 @@ test("sendPaginatedEdit: o lista lunga NU e trunchiata - fiecare intrare apare p
   const lines = Array.from({ length: 40 }, (_unused, index) => `intrarea-numarul-${index}-` + "x".repeat(80));
 
   await sendPaginatedEdit(
-    { followUp: async payload => { followUps.push(payload as typeof followUps[number]); return payload; } },
+    { followUp: async payload => { followUps.push({ content: textOf(valueAt(payload, "content")), ephemeral: valueAt(payload, "ephemeral") === true, allowedMentions: valueAt(payload, "allowedMentions") }); return payload; } },
     async payload => { edits.push(payload); return payload; },
     lines,
     { ephemeral: true }
