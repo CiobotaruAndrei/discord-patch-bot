@@ -2,33 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as cheerio from "cheerio";
 
-import attachUpdates from "../../sources/updates/index.js";
+import { createSteamUpdates } from "../../sources/updates/steamUpdates.js";
+import { createContentNormalization } from "../../infra/http/contentNormalization.js";
+import type { NormalizedUpdate } from "../../sources/sourceTypes.js";
+import type { HttpReq } from "../../sources/deals/dealHelpers.js";
+import { createListingUpdates } from "../../sources/updates/listingUpdates.js";
 import attachDeals from "../../sources/deals/index.js";
 import attachSteam from "../../sources/steam/index.js";
+import attachUtilities from "../../shared/utilities.js";
 
-type UpdatesBuildContext = Parameters<typeof attachUpdates.createUpdates>[0];
-type DealsBuildContext = Parameters<typeof attachDeals.createDeals>[0];
-type SteamBuildContext = Parameters<typeof attachSteam.createSteamSource>[0];
-function asUpdatesContext(context: Record<string, unknown>): UpdatesBuildContext {
-  return context as Record<string, unknown> & UpdatesBuildContext;
-}
-function asDealsContext(context: Record<string, unknown>): DealsBuildContext {
-  return context as Record<string, unknown> & DealsBuildContext;
-}
-function asSteamContext(context: Record<string, unknown>): SteamBuildContext {
-  return context as Record<string, unknown> & SteamBuildContext;
-}
 
-type UpdatesRuntime = {
-  fetchSteamUpdate: (game: Record<string, unknown>) => Promise<unknown>;
-  fetchListingBasedUpdate: (game: Record<string, unknown>) => Promise<unknown>;
-};
-type DealsRuntime = {
-  fetchDeals: (options: { currency: string }) => Promise<Array<{ endDateStr?: string }>>;
-};
-type SteamRuntime = {
-  searchSteamGameByName: (query: string, currency: string) => Promise<unknown[]>;
-};
 
 class TestSchemaDriftError extends Error {
   source?: string;
@@ -39,22 +22,11 @@ class TestSchemaDriftError extends Error {
   }
 }
 
-function normalizeUpdate(data: Record<string, unknown>) {
-  return {
-    id: String(data.id || "id"),
-    title: String(data.title || "title"),
-    link: String(data.link || ""),
-    excerpt: String(data.excerpt || ""),
-    fullText: String(data.fullText || ""),
-    image: data.image || null,
-    thumbnail: data.thumbnail || null,
-    timestamp: String(data.timestamp || "")
-  };
-}
+const { normalizeUpdate, cleanText } = createContentNormalization({ cheerio, maxHtmlBytes: 1_000_000 });
 
 test("updates source rejects Steam newsitems without gid", async () => {
   const context = {
-    conditionalGet: async (_url: string, parse: (data: unknown) => unknown) => parse({
+    conditionalGet: async (_url: string, parse: (data: unknown) => NormalizedUpdate | Promise<NormalizedUpdate>) => parse({
       appnews: {
         newsitems: [{
           feed_type: 1,
@@ -66,18 +38,9 @@ test("updates source rejects Steam newsitems without gid", async () => {
       }
     }),
     normalizeUpdate,
-    cleanText: (value: unknown) => String(value || "").trim()
+    cleanText
   };
-  Object.assign(context, {
-    runConcurrent: async (items: unknown[], _concurrency: number, fn: (item: unknown, index: number) => Promise<void>, opts?: { errorLogger?: (item: unknown, err: unknown) => void }) => {
-      for (let i = 0; i < items.length; i++) {
-        try { await fn(items[i], i); } catch (err) { opts?.errorLogger?.(items[i], err); }
-      }
-      return { processed: items.length, errors: [] };
-    },
-  });
-  Object.assign(context, attachUpdates.createUpdates(asUpdatesContext(context)));
-  const runtime = context as typeof context & UpdatesRuntime;
+  const runtime = createSteamUpdates(context);
 
   await assert.rejects(
     () => runtime.fetchSteamUpdate({ key: "cs2", name: "Counter-Strike 2", appId: "730" }),
@@ -90,21 +53,12 @@ test("updates source reports schema drift when listing HTML has no valid anchors
   const context = {
     httpReq: async () => ({ data: "<html><body><main>No articles here</main></body></html>" }),
     safeCheerioLoad: (html: unknown) => cheerio.load(String(html || "")),
-    cleanText: (value: unknown) => String(value || "").trim(),
+    cleanText,
     normalizeUpdate,
     logger: (level: string, context: string, message: string) => logs.push({ level, context, message }),
     SchemaDriftError: TestSchemaDriftError
   };
-  Object.assign(context, {
-    runConcurrent: async (items: unknown[], _concurrency: number, fn: (item: unknown, index: number) => Promise<void>, opts?: { errorLogger?: (item: unknown, err: unknown) => void }) => {
-      for (let i = 0; i < items.length; i++) {
-        try { await fn(items[i], i); } catch (err) { opts?.errorLogger?.(items[i], err); }
-      }
-      return { processed: items.length, errors: [] };
-    },
-  });
-  Object.assign(context, attachUpdates.createUpdates(asUpdatesContext(context)));
-  const runtime = context as typeof context & UpdatesRuntime;
+  const runtime = createListingUpdates({ ...context, runConcurrent: attachUtilities.runConcurrent, FETCH_CONCURRENCY_LISTING: 2 });
 
   await assert.rejects(
     () => runtime.fetchListingBasedUpdate({
@@ -120,7 +74,7 @@ test("updates source reports schema drift when listing HTML has no valid anchors
   assert.equal(logs.length, 0);
 });
 
-function makeDealsContext(httpReq: (method: string, url: string, options?: unknown) => Promise<unknown>) {
+function makeDealsContext(httpReq: HttpReq) {
   const context = {
     logger() {},
     getCurrencyConfig: () => ({ cc: "US", symbol: "$", placement: "prefix" as const }),
@@ -142,8 +96,7 @@ function makeDealsContext(httpReq: (method: string, url: string, options?: unkno
     EPIC_SPECIALS_LIMIT: 10,
     MAX_DEALS: 10
   };
-  Object.assign(context, attachDeals.createDeals(asDealsContext(context)));
-  return context as typeof context & DealsRuntime;
+  return attachDeals.createDeals(context);
 }
 
 test("deals source rejects empty or malformed upstream deal shapes", async () => {
@@ -204,8 +157,7 @@ test("steam source tolerates storesearch JSON without items array", async () => 
     safeCheerioLoad: (html: unknown) => cheerio.load(String(html || "")),
     httpReq: async () => ({ data: { unexpected: true } })
   };
-  Object.assign(context, attachSteam.createSteamSource(asSteamContext(context)));
-  const runtime = context as typeof context & SteamRuntime;
+  const runtime = attachSteam.createSteamSource(context);
 
   const items = await runtime.searchSteamGameByName("Counter-Strike 2", "USD");
   assert.deepEqual(items, []);

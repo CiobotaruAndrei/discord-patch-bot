@@ -1,20 +1,8 @@
-import type { LookupFunction } from "node:net";
 import test from "node:test";
 import assert from "node:assert/strict";
 import attachHttpClient from "../../infra/http/client.js";
 
-
-type HttpClientDeps = Parameters<typeof attachHttpClient.buildFrom>[0];
-
-function stubHttpClientDeps(stub: Record<string, unknown>): HttpClientDeps & Record<string, unknown> {
-  return stub as HttpClientDeps & Record<string, unknown>;
-}
-
-const fakeDnsLookup: LookupFunction = (hostname, options, cb) => {
-  const address = hostname === "private.example" ? "127.0.0.1" : "93.184.216.34";
-  if (options.all) cb(null, [{ address, family: 4 }]);
-  else cb(null, address, 4);
-};
+import { fakeDnsLookup, stubHttpClientDeps } from "../httpClientTestKit.js";
 
 function createHttpClientTestContext() {
   const requestedUrls: string[] = [];

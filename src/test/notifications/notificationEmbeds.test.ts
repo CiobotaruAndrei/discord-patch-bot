@@ -45,11 +45,11 @@ test("buildUpdateEmbed compact trimite doar indicatia de titlu, detailed include
     timestamp: "2026-07-01T10:00:00.000Z"
   };
 
-  const compact = embeds.buildUpdateEmbed("Jocul Meu", latest, "compact") as FakeEmbed;
+  const compact = embeds.buildUpdateEmbed("Jocul Meu", latest, "compact");
   assert.equal(compact.description, "Apasa pe titlu pentru a citi patch-ul.");
   assert.equal(compact.image, undefined);
 
-  const detailed = embeds.buildUpdateEmbed("Jocul Meu", latest) as FakeEmbed;
+  const detailed = embeds.buildUpdateEmbed("Jocul Meu", latest);
   assert.equal(detailed.description, "Note de patch");
   assert.equal(detailed.image, "https://img.example/full.png");
   assert.equal(detailed.thumbnail, "https://img.example/thumb.png");
@@ -58,12 +58,12 @@ test("buildUpdateEmbed compact trimite doar indicatia de titlu, detailed include
 });
 
 test("buildDealEmbed marcheaza jocurile gratuite cu culoarea FREE si titlul Gratuit, reducerile cu ERROR", () => {
-  const freeDeal = embeds.buildDealEmbed({ title: "Joc Gratis", salePrice: "0", normalPrice: "10", store: "Epic", link: "https://x" }, "compact") as FakeEmbed;
+  const freeDeal = embeds.buildDealEmbed({ title: "Joc Gratis", salePrice: "0", normalPrice: "10", store: "Epic", link: "https://x" }, "compact");
   assert.equal(freeDeal.color, 3);
   assert.ok(String(freeDeal.title).startsWith("Gratuit: "));
   assert.ok(String(freeDeal.description).includes("GRATUIT"));
 
-  const discountDeal = embeds.buildDealEmbed({ title: "Joc Redus", salePrice: "5", normalPrice: "10", store: "Steam", link: "https://y", savings: 50 }) as FakeEmbed;
+  const discountDeal = embeds.buildDealEmbed({ title: "Joc Redus", salePrice: "5", normalPrice: "10", store: "Steam", link: "https://y", savings: 50 });
   assert.equal(discountDeal.color, 2);
   assert.ok(String(discountDeal.title).startsWith("Reducere: "));
   assert.ok(String(discountDeal.description).includes("50%"));
@@ -79,8 +79,8 @@ test("buildDealEmbed detailed plafoneaza savings la 0-100 si adauga extraDetails
     link: "https://z",
     savings: 250,
     extraDetails: "  editie deluxe  "
-  }) as FakeEmbed;
+  });
   assert.ok(String(weird.description).includes("100%"));
-  const detailsField = weird.fields.find(field => valueAt(field, "name") === "Detalii") as { value?: string };
-  assert.equal(detailsField?.value, "editie deluxe");
+  const detailsField = weird.fields.find(field => valueAt(field, "name") === "Detalii");
+  assert.equal(valueAt(detailsField, "value"), "editie deluxe");
 });

@@ -1,5 +1,4 @@
 import { asyncMethodOf } from "../../shared/objectMethods.js";
-import type { AxiosStatic } from "axios";
 import type { LoggerFunction } from "../../types.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import { errorMessage, errorCode, isDuplicateKeyError } from "../../shared/errors.js";
@@ -36,7 +35,7 @@ interface AdminAlertsContext {
     };
     updateOne(filter: Record<string, unknown>, update: Record<string, unknown>): Promise<unknown>;
   };
-  axios: AxiosStatic;
+  axios: { post(url: string, data: unknown, config?: { timeout?: number }): Promise<unknown> };
   logger: LoggerFunction;
   adminAlert?: typeof adminAlert;
   setAdminAlertDiscordClient?: typeof setAdminAlertDiscordClient;
