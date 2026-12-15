@@ -2,13 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runCpuBenchmark, levenshteinParityMismatches, runAreaBenchmarks, calibrateIterations } from "../../scripts/cpuBenchmark.js";
 import { runOutboxLoad, OutboxLoadModels } from "../../scripts/outboxLoadBenchmark.js";
-import type { OutboxJob } from "../../features/notifications/notificationOutbox.js";
+import { outboxJobDoc } from "../outboxJobTestKit.js";
+import type { OutboxJobDoc } from "../outboxJobTestKit.js";
 
-type JobDoc = OutboxJob & {
-  _id: string;
-  lockedUntil?: Date | null;
-  [key: string]: unknown;
-};
+type JobDoc = OutboxJobDoc;
 
 type OutboxLoadModel = OutboxLoadModels["outboxModel"];
 type OutboxSentLoadModel = OutboxLoadModels["sentModel"];
@@ -18,14 +15,14 @@ function makeInMemoryModels(): OutboxLoadModels & { jobs: JobDoc[] } {
   const sent = new Set<string>();
   let idCounter = 0;
   const outboxModel: OutboxLoadModel = {
-    create: async (doc: Record<string, unknown>) => { const job = { _id: `j-${++idCounter}`, ...doc } as JobDoc; jobs.push(job); return job; },
-    insertMany: async (docs: Record<string, unknown>[]) => { for (const d of docs) jobs.push({ _id: `j-${++idCounter}`, ...d } as JobDoc); return docs; },
+    create: async (doc: Record<string, unknown>) => { const job = outboxJobDoc(`j-${++idCounter}`, doc); jobs.push(job); return job; },
+    insertMany: async (docs: Record<string, unknown>[]) => { for (const d of docs) jobs.push(outboxJobDoc(`j-${++idCounter}`, d)); return docs; },
     findOneAndUpdate: async (filter: { availableAt?: { $lte?: Date } }, update: { $set?: Record<string, unknown>; $inc?: { deliveries?: number } }) => {
       const now = filter?.availableAt?.$lte ?? new Date();
       const job = jobs.find(j => !["delivered", "dead-lettered", "dropped"].includes(String(j.status ?? "")) && (!j.availableAt || j.availableAt.getTime() <= now.getTime()) && (!j.lockedUntil || j.lockedUntil.getTime() <= now.getTime()));
       if (!job) return null;
       if (update.$set) Object.assign(job, update.$set);
-      if (update.$inc?.deliveries) job.deliveries = ((job.deliveries as number) || 0) + update.$inc.deliveries;
+      if (update.$inc?.deliveries) job.deliveries = (job.deliveries || 0) + update.$inc.deliveries;
       return job;
     },
     find: () => ({ sort: () => ({ limit: () => ({ lean: async () => jobs.slice() }) }) }),
@@ -34,7 +31,7 @@ function makeInMemoryModels(): OutboxLoadModels & { jobs: JobDoc[] } {
     updateOne: async (filter: { _id?: string }, update: { $set?: Record<string, unknown>; $unset?: Record<string, string> }) => {
       const job = jobs.find(j => j._id === filter?._id);
       if (job && update.$set) Object.assign(job, update.$set);
-      if (job && update.$unset) for (const key of Object.keys(update.$unset)) delete (job as Record<string, unknown>)[key];
+      if (job && update.$unset) for (const key of Object.keys(update.$unset)) delete job[key];
       return { matchedCount: job ? 1 : 0, modifiedCount: job ? 1 : 0 };
     },
     countDocuments: async () => jobs.filter(j => !["delivered", "dead-lettered", "dropped"].includes(String(j.status ?? ""))).length

@@ -1,7 +1,6 @@
 import { createOutboundChannelResolver } from "../../features/notifications/outboundChannel.js";
-import { NOTIFICATION_KINDS } from "../../shared/notificationKinds.js";
-import { listOf, recordOf, textOf } from "../../shared/unknownValues.js";
-import { valueAt } from "../recordedValuePath.js";
+import { outboxJobDoc } from "../outboxJobTestKit.js";
+import type { OutboxJobDoc } from "../outboxJobTestKit.js";
 import type { OutboundHistoryEntry } from "../../features/notifications/outboundChannel.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -11,7 +10,6 @@ import {
   messageHasDedupeMarker,
   outboxDedupeMarker
 } from "../../features/notifications/notificationOutbox.js";
-import type { OutboxJob } from "../../features/notifications/notificationOutbox.js";
 import { createOutboxDelivery } from "../../features/notifications/outboxDelivery.js";
 type OutboxRuntimeDeps = Parameters<typeof createOutboxRuntime>[0];
 type OutboxModelMock = OutboxRuntimeDeps["NotificationOutboxModel"];
@@ -19,42 +17,6 @@ type OutboxSentModelMock = OutboxRuntimeDeps["NotificationOutboxSentModel"];
 import type { OutboxDeliveryClient } from "../../features/notifications/outboxDelivery.js";
 
 
-type OutboxJobDoc = OutboxJob & {
-  _id: string;
-  lockedUntil?: Date | null;
-  lockedBy?: string;
-  [key: string]: unknown;
-};
-
-function outboxJobDoc(id: string, doc: Record<string, unknown>): OutboxJobDoc {
-  const kind = NOTIFICATION_KINDS.find(candidate => candidate === doc.kind);
-  if (!kind) throw new Error(`kind necunoscut in outbox: ${String(doc.kind)}`);
-  const history = listOf(doc.history).flatMap(entry => {
-    const entryKind = NOTIFICATION_KINDS.find(candidate => candidate === valueAt(entry, "kind"));
-    if (!entryKind) return [];
-    const fields = recordOf(entry);
-    return [{
-      kind: entryKind,
-      ...(typeof fields.gameKey === "string" ? { gameKey: fields.gameKey } : {}),
-      ...(typeof fields.title === "string" ? { title: fields.title } : {}),
-      ...(typeof fields.link === "string" ? { link: fields.link } : {}),
-      ...(typeof fields.itemId === "string" ? { itemId: fields.itemId } : {})
-    }];
-  });
-  return {
-    ...doc,
-    _id: id,
-    kind,
-    guildId: textOf(doc.guildId),
-    channelId: textOf(doc.channelId),
-    payload: doc.payload,
-    attempts: Number(doc.attempts ?? 0),
-    ...(typeof doc.dedupeKey === "string" ? { dedupeKey: doc.dedupeKey } : {}),
-    ...(doc.availableAt instanceof Date ? { availableAt: doc.availableAt } : {}),
-    ...(doc.createdAt instanceof Date ? { createdAt: doc.createdAt } : {}),
-    ...("history" in doc ? { history } : {})
-  };
-}
 
 function makeInMemoryOutbox() {
   const jobs: OutboxJobDoc[] = [];
