@@ -67,7 +67,7 @@ export interface UpdateNotificationServiceDeps {
   mapToObject: <V>(map: Map<string, V>) => Record<string, V>;
 
   getLatestForAllGames: (games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<UpdateFetchResult[]>;
-  validateUpdateFetchSnapshot: (item: unknown) => boolean;
+  decodeUpdateFetchSnapshot: (item: unknown) => UpdateFetchResult | null;
   setUpdatesCache: (data: UpdateFetchResult[]) => void;
   persistFetchSnapshot?: (id: string, payload: unknown) => Promise<void>;
   loadFetchSnapshot?: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
@@ -95,7 +95,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
     claimSeenUpdate, rollbackSeenUpdate, seedSeenUpdates, setSeenHashVersion, disableUpdatesForChannelError, reportRollbackFailure,
     isPermanentDiscordError, transientErrorMessage,
     normalizePendingUpdateArray, toEntries, rotateAfter, mapToObject,
-    getLatestForAllGames, validateUpdateFetchSnapshot, setUpdatesCache, persistFetchSnapshot, loadFetchSnapshot, buildUpdateEmbed, sleepIfPositive,
+    getLatestForAllGames, decodeUpdateFetchSnapshot, setUpdatesCache, persistFetchSnapshot, loadFetchSnapshot, buildUpdateEmbed, sleepIfPositive,
     PENDING_UPDATE_MAX_AGE_MS, PENDING_UPDATE_MAX_ATTEMPTS,
     PENDING_UPDATES_PER_GAME_LIMIT, MAX_UPDATES_PER_CYCLE,
     DISCORD_SEND_DELAY_MS, GUILD_PROCESS_CONCURRENCY
@@ -234,7 +234,6 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
       logger("INFO", CRON_CONTEXT, `Lista optimizata: ${optimizedGames.length}/${games.length} jocuri folosite de guild-uri`);
     }
 
-    const isValidFetchResult = (item: unknown): item is UpdateFetchResult => validateUpdateFetchSnapshot(item);
     const latestResults = await loadNotificationFeed({
       snapshotId: "updates",
       fetchFresh: async () => {
@@ -246,7 +245,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
         }
         return results;
       },
-      validateItem: isValidFetchResult,
+      decodeItem: decodeUpdateFetchSnapshot,
       persistFresh: async results => {
         const allNull = results.length > 0 && results.every(result => result.latest == null);
         if (optimizedGames.length !== games.length || allNull) return;

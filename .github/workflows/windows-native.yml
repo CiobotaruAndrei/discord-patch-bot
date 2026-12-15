@@ -18,7 +18,7 @@ on:
       - ".github/workflows/windows-native.yml"
 
 concurrency:
-  group: windows-native-${{ github.ref }}
+  group: windows-native-${{ github.sha }}
   cancel-in-progress: false
 
 permissions:

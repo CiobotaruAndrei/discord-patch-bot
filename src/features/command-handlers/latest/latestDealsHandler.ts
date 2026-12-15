@@ -32,7 +32,7 @@ export interface LatestDealsHandlerDeps {
   setDealsCache: (currency: string, deals: DealInfo[]) => void;
   fetchDeals: (opts: { currency: string }) => Promise<DealInfo[]>;
   loadFetchSnapshot?: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
-  validatePendingDiscountSnapshot: (snapshot: unknown) => snapshot is ValidatedDealInfo;
+  decodePendingDiscountSnapshot: (snapshot: unknown) => ValidatedDealInfo | null;
   enrichDealData: (deal: DealInfo, currency: string) => Promise<DealInfo>;
   dealPassesFilters: (deal: DealInfo, guild: GuildSettingsLite | null) => boolean;
   getSystemTimes: () => Promise<{ reduceri?: number }>;
@@ -59,7 +59,7 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
   const liveFetchFailedAt = new Map<string, number>();
   const {
     logger, enforceCooldown, startCommandLog, safeDefer, safeEdit,
-    getDealsCacheData, setDealsCache, fetchDeals, loadFetchSnapshot, validatePendingDiscountSnapshot, enrichDealData, dealPassesFilters,
+    getDealsCacheData, setDealsCache, fetchDeals, loadFetchSnapshot, decodePendingDiscountSnapshot, enrichDealData, dealPassesFilters,
     getSystemTimes, saveSystemTime, smoothTime,
     getGuildSettings, formatUserError, buildDealEmbed, handlePagination,
     DEFAULT_CURRENCY, ITEMS_PER_PAGE, MAX_DEALS
@@ -82,7 +82,7 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
         const snapshot = loadFetchSnapshot ? await loadFetchSnapshot(`deals:${currency}`).catch(() => null) : null;
         const ageMs = snapshot ? Date.now() - new Date(snapshot.fetchedAt).getTime() : Number.POSITIVE_INFINITY;
         const validDeals = snapshot && Array.isArray(snapshot.payload) && ageMs <= SNAPSHOT_FALLBACK_MAX_AGE_MS
-          ? snapshot.payload.filter(validatePendingDiscountSnapshot)
+          ? snapshot.payload.flatMap(item => { const deal = decodePendingDiscountSnapshot(item); return deal ? [deal] : []; })
           : [];
         if (!validDeals.length) return null;
         return { deals: validDeals, ageMin: Math.max(1, Math.round(ageMs / 60000)) };

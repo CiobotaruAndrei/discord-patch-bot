@@ -1,7 +1,7 @@
 import latestHandlerModule from "../../features/command-handlers/latestInteractionHandler.js";
 import { moduleContext } from "../moduleContextStub.js";
 import test from "node:test";
-import { validateUpdateFetchSnapshot as _vUpd, validatePendingDiscountSnapshot as _vDisc } from "../../shared/utilities.js";
+import { decodeUpdateFetchSnapshot as _vUpd, decodePendingDiscountSnapshot as _vDisc } from "../../sources/fetchSnapshotDecoding.js";
 import assert from "node:assert/strict";
 
 import { makeDealInfo } from "../typedTestBuilders.js";
@@ -63,8 +63,8 @@ function makeContext(overrides: Partial<Record<string, unknown>> = {}) {
     fetchDeals: async (opts: unknown) => { log("fetchDeals", opts); return [{ id: "d1" }]; },
     enrichDealData: async (deal: unknown) => deal,
     dealPassesFilters: () => true,
-    validatePendingDiscountSnapshot: _vDisc,
-    validateUpdateFetchSnapshot: _vUpd,
+    decodePendingDiscountSnapshot: _vDisc,
+    decodeUpdateFetchSnapshot: _vUpd,
     findGameAndSuggestion: () => ({ game: { key: "cs2", name: "CS2" }, suggestion: null }),
     executeFetchWithCircuitBreaker: async (game: unknown) => {
       log("executeFetch", game);

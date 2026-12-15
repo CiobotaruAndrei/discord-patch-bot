@@ -2,11 +2,11 @@ import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../d
 import { createUpdateNotificationService } from "../features/notifications/updateNotificationService.js";
 import type { ConcurrentRunResult } from "../shared/concurrencyPort.js";
 
-import { validateUpdateFetchSnapshot as _vUpd, validatePendingDiscountSnapshot as _vDisc } from "../shared/utilities.js";
+import { decodeUpdateFetchSnapshot as _vUpd, decodePendingDiscountSnapshot as _vDisc } from "../sources/fetchSnapshotDecoding.js";
 import type { GuildDeadLetterRecord } from "../features/notifications/deadLetterRepository.js";
 import { createDiscountNotificationService } from "../features/notifications/discountNotificationService.js";
 import type { GameConfig } from "../config/configTypes.js";
-import type { DealInfo, ValidatedDealInfo } from "../sources/sourceTypes.js";
+import type { DealInfo } from "../sources/sourceTypes.js";
 import { makeNotificationDiscordClient } from "./typedTestBuilders.js";
 
 export type UpdateDeps = Parameters<typeof createUpdateNotificationService>[0];
@@ -89,7 +89,7 @@ export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
     },
     mapToObject: <V>(m: Map<string, V>): Record<string, V> => Object.fromEntries(m.entries()),
     getLatestForAllGames: async (games: readonly GameConfig[]) => games.map(game => ({ game, latest: { id: `u-${game.key}`, title: "", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "" }, error: null })),
-    validateUpdateFetchSnapshot: _vUpd,
+    decodeUpdateFetchSnapshot: _vUpd,
     setUpdatesCache: () => undefined,
     buildUpdateEmbed: (name: string) => ({ title: name }),
     sleepIfPositive: async () => undefined,
@@ -152,7 +152,7 @@ export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
     isPermanentDiscordError: () => false,
     transientErrorMessage: messageOf,
     normalizePendingDiscountArray,
-    validatePendingDiscountSnapshot: (snapshot: unknown): snapshot is ValidatedDealInfo => Boolean(snapshot),
+    decodePendingDiscountSnapshot: _vDisc,
     normalizeCurrencyKey: (currency: unknown) => String(currency || "USD").toUpperCase(),
     dealPassesFilters: () => true,
     dealHash: (deal: unknown) => (deal as { id?: string }).id || "h",

@@ -15,7 +15,7 @@ export function createUpdateNotificationRuntime(
 ) {
   const {
     GuildModel, GuildDeadLetterModel, logger, runConcurrent,
-    validateUpdateFetchSnapshot, getLatestForAllGames, buildUpdateEmbed, setUpdatesCache,
+    decodeUpdateFetchSnapshot, getLatestForAllGames, buildUpdateEmbed, setUpdatesCache,
     saveFetchSnapshot, loadFetchSnapshot,
     normalizePendingUpdateArray, toEntries, rotateAfter, mapToObject, sleepIfPositive,
     PENDING_UPDATE_MAX_AGE_MS, PENDING_UPDATE_MAX_ATTEMPTS, PENDING_UPDATES_PER_GAME_LIMIT,
@@ -29,7 +29,7 @@ export function createUpdateNotificationRuntime(
     claimSeenUpdate, rollbackSeenUpdate, seedSeenUpdates, setSeenHashVersion, disableUpdatesForChannelError, reportRollbackFailure,
     isPermanentDiscordError, transientErrorMessage,
     normalizePendingUpdateArray, toEntries, rotateAfter, mapToObject,
-    getLatestForAllGames, validateUpdateFetchSnapshot, setUpdatesCache, persistFetchSnapshot: saveFetchSnapshot, loadFetchSnapshot, buildUpdateEmbed, sleepIfPositive,
+    getLatestForAllGames, decodeUpdateFetchSnapshot, setUpdatesCache, persistFetchSnapshot: saveFetchSnapshot, loadFetchSnapshot, buildUpdateEmbed, sleepIfPositive,
     PENDING_UPDATE_MAX_AGE_MS, PENDING_UPDATE_MAX_ATTEMPTS,
     PENDING_UPDATES_PER_GAME_LIMIT, MAX_UPDATES_PER_CYCLE,
     DISCORD_SEND_DELAY_MS, GUILD_PROCESS_CONCURRENCY

@@ -1,10 +1,8 @@
 import { findGameKeys } from "../native/fuzzy.js";
-import ________shared_utilities from "../shared/utilities.js";
-import { moduleContext } from "./moduleContextStub.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { validatePendingDiscountSnapshot } = ________shared_utilities.buildFrom(moduleContext<Parameters<typeof ________shared_utilities.buildFrom>[0]>({}));
+import { decodePendingDiscountSnapshot } from "../sources/fetchSnapshotDecoding.js";
 import * as cheerio from "cheerio";
 import type { ValidatedDealInfo } from "../sources/sourceTypes.js";
 
@@ -95,41 +93,41 @@ test("native/fuzzy: findGameKeys trunchiaza input multi-codepoint (emoji) determ
   assert.deepEqual(first, second, "acelasi input → acelasi rezultat (codepoint-safe, fara crash)");
 });
 
-test("validatePendingDiscountSnapshot: accepta savings ca numar finit", () => {
+test("decodePendingDiscountSnapshot: accepta savings ca numar finit", () => {
   const base = { title: "Game", store: "Steam", link: "https://x", salePrice: "10", normalPrice: "20" };
 
-  assert.equal(validatePendingDiscountSnapshot({ ...base, savings: 50 }), true);
+  assert.notEqual(decodePendingDiscountSnapshot({ ...base, savings: 50 }), null);
 
-  assert.equal(validatePendingDiscountSnapshot({ ...base, savings: "33" }), true,
+  assert.notEqual(decodePendingDiscountSnapshot({ ...base, savings: "33" }), null,
     "string numeric-coercible nu mai trebuie respins");
-  assert.equal(validatePendingDiscountSnapshot({ ...base, savings: "0" }), true);
+  assert.notEqual(decodePendingDiscountSnapshot({ ...base, savings: "0" }), null);
 
-  assert.equal(validatePendingDiscountSnapshot({ ...base, savings: NaN }), false);
-  assert.equal(validatePendingDiscountSnapshot({ ...base, savings: "abc" }), false);
-  assert.equal(validatePendingDiscountSnapshot({ ...base, savings: undefined }), false);
-  assert.equal(validatePendingDiscountSnapshot({ ...base, savings: null }), false);
+  assert.equal(decodePendingDiscountSnapshot({ ...base, savings: NaN }), null);
+  assert.equal(decodePendingDiscountSnapshot({ ...base, savings: "abc" }), null);
+  assert.equal(decodePendingDiscountSnapshot({ ...base, savings: undefined }), null);
+  assert.equal(decodePendingDiscountSnapshot({ ...base, savings: null }), null);
 });
 
-test("validatePendingDiscountSnapshot: narrow-uie la deal validat cu savings numeric sau string", () => {
+test("decodePendingDiscountSnapshot: narrow-uie la deal validat cu savings numeric sau string", () => {
   const candidate: unknown = { title: "Game", store: "Steam", link: "https://x", salePrice: "10", normalPrice: "20", savings: "33" };
-  if (!validatePendingDiscountSnapshot(candidate)) throw new Error("snapshot invalid in fixture");
-  const validated: ValidatedDealInfo = candidate;
+  const validated: ValidatedDealInfo | null = decodePendingDiscountSnapshot(candidate);
+  if (!validated) throw new Error("snapshot invalid in fixture");
   assert.equal(validated.savings, "33");
   assert.equal(Number(validated.savings), 33);
 });
 
-test("validatePendingDiscountSnapshot: pastreaza restul validarilor stricte", () => {
+test("decodePendingDiscountSnapshot: pastreaza restul validarilor stricte", () => {
   const base = { title: "Game", store: "Steam", link: "https://x", salePrice: "10", normalPrice: "20", savings: 50 };
 
-  assert.equal(validatePendingDiscountSnapshot({ ...base, title: undefined }), false);
-  assert.equal(validatePendingDiscountSnapshot({ ...base, title: "" }), false);
-  assert.equal(validatePendingDiscountSnapshot({ ...base, store: undefined }), false);
-  assert.equal(validatePendingDiscountSnapshot({ ...base, link: undefined }), false);
+  assert.equal(decodePendingDiscountSnapshot({ ...base, title: undefined }), null);
+  assert.equal(decodePendingDiscountSnapshot({ ...base, title: "" }), null);
+  assert.equal(decodePendingDiscountSnapshot({ ...base, store: undefined }), null);
+  assert.equal(decodePendingDiscountSnapshot({ ...base, link: undefined }), null);
 
-  assert.equal(validatePendingDiscountSnapshot({ ...base, salePrice: {} }), false);
-  assert.equal(validatePendingDiscountSnapshot({ ...base, normalPrice: [] }), false);
+  assert.equal(decodePendingDiscountSnapshot({ ...base, salePrice: {} }), null);
+  assert.equal(decodePendingDiscountSnapshot({ ...base, normalPrice: [] }), null);
 
-  assert.equal(validatePendingDiscountSnapshot(null), false);
-  assert.equal(validatePendingDiscountSnapshot(undefined), false);
-  assert.equal(validatePendingDiscountSnapshot("not an object"), false);
+  assert.equal(decodePendingDiscountSnapshot(null), null);
+  assert.equal(decodePendingDiscountSnapshot(undefined), null);
+  assert.equal(decodePendingDiscountSnapshot("not an object"), null);
 });

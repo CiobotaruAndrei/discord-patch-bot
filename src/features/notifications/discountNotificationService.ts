@@ -61,7 +61,7 @@ export interface DiscountNotificationServiceDeps {
   transientErrorMessage: (err: unknown) => string;
 
   normalizePendingDiscountArray: (arr: unknown) => PendingDiscount[];
-  validatePendingDiscountSnapshot: (snapshot: unknown) => snapshot is ValidatedDealInfo;
+  decodePendingDiscountSnapshot: (snapshot: unknown) => ValidatedDealInfo | null;
   normalizeCurrencyKey: (currency: unknown) => string;
   dealPassesFilters: (deal: DealInfo | null | undefined, guild: GuildSettings | null) => boolean;
   dealHash: (deal: DealInfo) => string;
@@ -97,7 +97,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
     GuildModel, GuildDeadLetterModel, logger, runConcurrent, resolveOutboundChannel,
     claimSeenDiscount, rollbackSeenDiscount, loadSeenDiscountHashes, seedSeenDiscounts, setSeenHashVersion, disableDiscountsForChannelError, reportRollbackFailure,
     isPermanentDiscordError, transientErrorMessage,
-    normalizePendingDiscountArray, validatePendingDiscountSnapshot,
+    normalizePendingDiscountArray, decodePendingDiscountSnapshot,
     normalizeCurrencyKey, dealPassesFilters, dealHash,
     fetchDeals, getDealsCacheData, setDealsCache, persistFetchSnapshot, loadFetchSnapshot, enrichDealData, buildDealEmbed,
     sleepIfPositive, processGuildPriceAlerts,
@@ -154,7 +154,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       graceCycles: PENDING_DISCOUNT_GRACE_CYCLES,
       limit: PENDING_DISCOUNTS_LIMIT,
       passesFilters: deal => dealPassesFilters(deal, guild),
-      validateSnapshot: validatePendingDiscountSnapshot
+      decodeSnapshot: decodePendingDiscountSnapshot
     });
 
     const claimRetries: PendingDiscount[] = [];
@@ -232,7 +232,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       const loading = loadNotificationFeed({
           snapshotId: `deals:${cur}`,
           fetchFresh: () => fetchDeals({ currency: cur, fromCron: true }),
-          validateItem: validatePendingDiscountSnapshot,
+          decodeItem: decodePendingDiscountSnapshot,
           persistFresh: async deals => {
             setDealsCache(cur, deals);
             if (persistFetchSnapshot) await persistFetchSnapshot(`deals:${cur}`, deals).catch(() => undefined);

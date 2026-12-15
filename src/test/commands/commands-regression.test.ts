@@ -235,7 +235,6 @@ test("shared domain and utilities modules keep TypeScript contracts after build"
     defines("getCurrencyConfig"),
     defines("formatPrice"),
     defines("attachUtilities"),
-    defines("validatePendingDiscountSnapshot"),
     defines("isTransientMongoError"),
     defines("withMongoRetry")
   ]);

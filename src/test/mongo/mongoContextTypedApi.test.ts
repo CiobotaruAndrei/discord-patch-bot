@@ -39,7 +39,7 @@ const MODEL_KEYS = [
 ];
 
 const FUNCTION_KEYS = [
-  "parseEnvNumber", "runConcurrent", "waitForMongoReady", "validatePendingDiscountSnapshot",
+  "parseEnvNumber", "runConcurrent", "waitForMongoReady", "decodePendingDiscountSnapshot",
   "isTransientMongoError", "withMongoRetry", "saveFetchSnapshot", "loadFetchSnapshot",
   "loadDealsFetchSnapshots", "acquireDbLock", "renewDbLock", "releaseDbLock", "runMigrations",
   "getSystemTimes", "saveSystemTimes", "saveSystemTime", "getOutboxPaused", "setOutboxPaused",

@@ -1,3 +1,4 @@
+import { decodePendingDiscountSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import test from "node:test";
 import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
@@ -229,7 +230,7 @@ function buildContext(guild: GuildDoc, channel: { id: string; send(payload: Sent
       }
       return { processed, errors };
     },
-    validatePendingDiscountSnapshot: () => true,
+    decodePendingDiscountSnapshot,
     getLatestForAllGames: async () => {
       latestCallCount += 1;
       return [{ game: games[0], latest: latestCallCount === 1 ? oldUpdate : newUpdate }];

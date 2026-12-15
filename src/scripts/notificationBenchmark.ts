@@ -8,7 +8,8 @@ import { createUpdateNotificationService } from "../features/notifications/updat
 import { createDiscountNotificationService } from "../features/notifications/discountNotificationService.js";
 import type { GameConfig } from "../config/configTypes.js";
 import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.js";
-import type { DealInfo, ValidatedDealInfo } from "../sources/sourceTypes.js";
+import type { DealInfo } from "../sources/sourceTypes.js";
+import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../sources/fetchSnapshotDecoding.js";
 
 type UpdateDeps = Parameters<typeof createUpdateNotificationService>[0];
 type DiscountDeps = Parameters<typeof createDiscountNotificationService>[0];
@@ -109,7 +110,7 @@ function makeUpdateDeps(counters: Counters, guilds: Array<GuildSettings & Record
       counters.fetches += games.length;
       return games.map(game => ({ game, latest: { id: `u-${game.key}`, title: "patch", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "" }, error: null }));
     },
-    validateUpdateFetchSnapshot: () => true,
+    decodeUpdateFetchSnapshot,
     setUpdatesCache: () => undefined,
     buildUpdateEmbed: () => ({}),
     sleepIfPositive: async () => undefined,
@@ -139,7 +140,7 @@ function makeDiscountDeps(counters: Counters, guilds: Array<GuildSettings & Reco
     isPermanentDiscordError: () => false,
     transientErrorMessage: (err: unknown) => String(err),
     normalizePendingDiscountArray,
-    validatePendingDiscountSnapshot: (snapshot: unknown): snapshot is ValidatedDealInfo => Boolean(snapshot),
+    decodePendingDiscountSnapshot,
     normalizeCurrencyKey: (currency: unknown) => String(currency || "USD").toUpperCase(),
     dealPassesFilters: () => true,
     dealHash: (deal: unknown) => String((deal as { id?: unknown }).id || "h"),

@@ -6,7 +6,7 @@ export interface NotificationFeedSnapshot {
 interface NotificationFeedLoaderOptions<T> {
   snapshotId: string;
   fetchFresh: () => Promise<T[]>;
-  validateItem: (item: unknown) => item is T;
+  decodeItem: (item: unknown) => T | null;
   persistFresh?: (items: T[]) => Promise<void>;
   loadSnapshot?: (id: string) => Promise<NotificationFeedSnapshot | null>;
   maxSnapshotAgeMs: number;
@@ -30,18 +30,20 @@ export async function loadNotificationFeed<T>(options: NotificationFeedLoaderOpt
     const fresh = Number.isFinite(fetchedAt) && ageMs >= 0 && ageMs < options.maxSnapshotAgeMs;
     if (!fresh || !Array.isArray(snapshot?.payload)) throw options.createUnavailableError?.(error) ?? error;
     const invalidSnapshotItemPolicy = options.invalidSnapshotItemPolicy ?? "reject-snapshot";
-    const isValidSnapshotItem = (item: unknown): item is T => {
+    const decodeSnapshotItem = (item: unknown): T | null => {
       try {
-        return options.validateItem(item);
+        return options.decodeItem(item);
       } catch {
-        return false;
+        return null;
       }
     };
-    const invalidItems = snapshot.payload.filter(item => !isValidSnapshotItem(item));
-    if (invalidSnapshotItemPolicy === "reject-snapshot" && invalidItems.length > 0) {
+    const items = snapshot.payload.flatMap(item => {
+      const decoded = decodeSnapshotItem(item);
+      return decoded === null ? [] : [decoded];
+    });
+    if (invalidSnapshotItemPolicy === "reject-snapshot" && items.length < snapshot.payload.length) {
       throw options.createUnavailableError?.(error) ?? error;
     }
-    const items = snapshot.payload.filter(isValidSnapshotItem);
     if (snapshot.payload.length > 0 && items.length === 0) {
       throw options.createUnavailableError?.(error) ?? error;
     }

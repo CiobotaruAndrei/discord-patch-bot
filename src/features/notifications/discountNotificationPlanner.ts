@@ -32,11 +32,11 @@ export interface PlanPendingDiscountsInput {
   graceCycles: number;
   limit: number;
   passesFilters: (deal: DealInfo) => boolean;
-  validateSnapshot: (snapshot: unknown) => snapshot is ValidatedDealInfo;
+  decodeSnapshot: (snapshot: unknown) => ValidatedDealInfo | null;
 }
 
 export function planPendingDiscounts(input: PlanPendingDiscountsInput): PendingDiscount[] {
-  const { oldPending, orderedHashes, dealsByHash, seenSet, now, maxAttempts, graceCycles, limit, passesFilters, validateSnapshot } = input;
+  const { oldPending, orderedHashes, dealsByHash, seenSet, now, maxAttempts, graceCycles, limit, passesFilters, decodeSnapshot } = input;
   const pending: PendingDiscount[] = [];
   for (const old of oldPending) {
     if (seenSet.has(old.hash) || (old.attempts ?? 0) >= maxAttempts) continue;
@@ -45,10 +45,9 @@ export function planPendingDiscounts(input: PlanPendingDiscountsInput): PendingD
       if (passesFilters(fresh)) {
         pending.push({ hash: old.hash, snapshot: fresh, lastSeenAt: now, attempts: old.attempts || 0 });
       }
-    } else if ((old.attempts ?? 0) < graceCycles
-        && validateSnapshot(old.snapshot)
-        && passesFilters(old.snapshot)) {
-      pending.push({ ...old, attempts: (old.attempts || 0) + 1 });
+    } else if ((old.attempts ?? 0) < graceCycles) {
+      const snapshot = decodeSnapshot(old.snapshot);
+      if (snapshot && passesFilters(snapshot)) pending.push({ ...old, snapshot, attempts: (old.attempts || 0) + 1 });
     }
   }
 

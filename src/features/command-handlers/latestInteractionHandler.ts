@@ -91,8 +91,8 @@ function buildLatestCommandHandler(target: LatestContext) {
     setDealsCache: target.setDealsCache,
     fetchDeals: target.fetchDeals,
     loadFetchSnapshot: target.loadFetchSnapshot,
-    validatePendingDiscountSnapshot: target.validatePendingDiscountSnapshot,
-    validateUpdateFetchSnapshot: target.validateUpdateFetchSnapshot,
+    decodePendingDiscountSnapshot: target.decodePendingDiscountSnapshot,
+    decodeUpdateFetchSnapshot: target.decodeUpdateFetchSnapshot,
     enrichDealData: target.enrichDealData,
     dealPassesFilters: target.dealPassesFilters,
     buildDealEmbed: target.buildDealEmbed,
@@ -177,8 +177,8 @@ export const LATEST_HANDLER_KEYS = [
   "setUpdatesCache",
   "smoothTime",
   "startCommandLog",
-  "validatePendingDiscountSnapshot",
-  "validateUpdateFetchSnapshot"
+  "decodePendingDiscountSnapshot",
+  "decodeUpdateFetchSnapshot"
 ] as const;
 
 export type LatestKeysProof = Proven<ExactKeys<Parameters<typeof buildLatestCommandHandler>[0], typeof LATEST_HANDLER_KEYS>>;

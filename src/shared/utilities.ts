@@ -1,6 +1,6 @@
 import type { Mongoose } from "mongoose";
 import type { ConcurrentRunOptions, ConcurrentRunResult } from "../shared/concurrencyPort.js";
-import type { DealInfo, LoggerFunction, MaybePromise, ValidatedDealInfo } from "../types.js";
+import type { LoggerFunction, MaybePromise } from "../types.js";
 import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
 import { errorMessage } from "./errors.js";
 
@@ -15,8 +15,6 @@ interface UtilitiesContext {
   env: RuntimeEnv;
   runConcurrent?: typeof runConcurrent;
   waitForMongoReady?: typeof waitForMongoReady;
-  validatePendingDiscountSnapshot?: typeof validatePendingDiscountSnapshot;
-  validateUpdateFetchSnapshot?: typeof validateUpdateFetchSnapshot;
   isTransientMongoError?: typeof isTransientMongoError;
   withMongoRetry?: typeof withMongoRetry;
 }
@@ -109,41 +107,6 @@ async function waitForMongoReady(timeoutMs = 10000): Promise<boolean> {
   });
 }
 
-function validateUpdateFetchSnapshot(item: unknown): item is { game: { key: string; name: string }; latest: { id: string } | null } {
-  if (!item || typeof item !== "object") return false;
-  const entry = item as { game?: { key?: unknown; name?: unknown } | null; latest?: unknown };
-  if (!entry.game || typeof entry.game !== "object") return false;
-  if (typeof entry.game.key !== "string" || !entry.game.key) return false;
-  if (typeof entry.game.name !== "string") return false;
-  if (entry.latest === null) return true;
-  if (!entry.latest || typeof entry.latest !== "object") return false;
-  const id = (entry.latest as { id?: unknown }).id;
-  return typeof id === "string" && !!id;
-}
-
-function validatePendingDiscountSnapshot(snapshot: unknown): snapshot is ValidatedDealInfo {
-  if (!snapshot || typeof snapshot !== "object") return false;
-  const deal = snapshot as DealInfo;
-  if (typeof deal.title !== "string" || !deal.title) return false;
-  if (typeof deal.store !== "string" || !deal.store) return false;
-  if (typeof deal.link !== "string") return false;
-  const sp = deal.salePrice;
-  const np = deal.normalPrice;
-  if (typeof sp !== "string" && typeof sp !== "number") return false;
-  if (typeof np !== "string" && typeof np !== "number") return false;
-
-  const sav: unknown = deal.savings;
-  if (typeof sav === "number") {
-    if (!Number.isFinite(sav)) return false;
-  } else if (typeof sav === "string") {
-    if (!sav.trim()) return false;
-    const num = Number(sav);
-    if (!Number.isFinite(num)) return false;
-  } else {
-    return false;
-  }
-  return true;
-}
 
 const TRANSIENT_MONGO_CODES = new Set([
   112,
@@ -201,8 +164,6 @@ function buildUtilitiesFrom(context: UtilitiesContext) {
   return {
     runConcurrent,
     waitForMongoReady,
-    validatePendingDiscountSnapshot,
-    validateUpdateFetchSnapshot,
     isTransientMongoError,
     withMongoRetry
   };
@@ -215,13 +176,10 @@ function attachUtilities(target: UtilitiesContext): void {
 attachUtilities.buildFrom = buildUtilitiesFrom;
 
 Object.assign(attachUtilities, {
-  validatePendingDiscountSnapshot,
-  validateUpdateFetchSnapshot,
   isTransientMongoError
 });
 
 attachUtilities.runConcurrent = runConcurrent;
 attachUtilities.mapWithConcurrency = mapWithConcurrency;
 
-export { validateUpdateFetchSnapshot, validatePendingDiscountSnapshot };
 export default attachUtilities;
