@@ -172,7 +172,8 @@ test("/set remove games restricts pool to enabledGames + stale placeholders", as
   assert.ok(keys.includes("ghost_game_no_longer_in_config"), "cheia stale trebuie inclusa ca placeholder");
 
   const staleChoice = choices.find(c => c.value === "ghost_game_no_longer_in_config");
-  assert.match(staleChoice!.name, /cheie stale/);
+  assert.ok(staleChoice);
+  assert.match(staleChoice.name, /cheie stale/);
 
   assert.ok(!keys.includes("fortnite"));
   assert.ok(!keys.includes("dota2"));

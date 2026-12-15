@@ -21,7 +21,7 @@ const THIRTY_DAYS_MS = 30 * ONE_DAY_MS;
 function callFor(calls: Call[], name: string): Call {
   const found = calls.find(c => c.name === name);
   assert.ok(found, `parseEnvNumber nu a fost chemat pentru ${name}`);
-  return found!;
+  return found;
 }
 
 test("buildSourcesTuningEnv: cheile de fetch/deal/discord-send cu default-urile si limitele lor", () => {
