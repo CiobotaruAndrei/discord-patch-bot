@@ -484,7 +484,7 @@ Registrele de wiring compun explicit factory-urile si valideaza fail-fast export
 
 - Nu comita token-uri Discord, URI-uri MongoDB reale sau webhook-uri.
 - Foloseste `src/.env.example` ca sablon, nu `src/.env` real.
-- Verifica PR-urile Dependabot si lockfile-ul inainte de merge.
+- Verifica PR-urile Dependabot si lockfile-ul inainte de merge. `zxing-cpp` 0.5.6 este exclus din Dependabot: codul C++ al versiunii nu se compileaza cu GCC 12, compilatorul din imaginea `rust:*-bookworm`, deci imaginea Docker ar pica la build. Excluderea se scoate cand toolchain-ul trece pe o baza cu GCC 13 sau mai nou (de exemplu Debian trixie), iar gate-ul din `supplyChainConfig.test.ts` se dezactiveaza singur atunci.
 - Ruleaza `npm audit` si testele inainte de release.
 - Protectia bot-add identifica solicitantul din audit log, consuma atomic o aprobare one-time pentru perechea exacta bot + solicitant si elimina botii fara aprobare valida.
 - Protectia continutului inspecteaza linkurile, redirecturile si atasamentele dupa MIME si semnaturi. Sterge numai amenintarile confirmate; continutul incert ramane disponibil pentru verificare manuala, iar alerta nu reproduce payload-ul periculos.
