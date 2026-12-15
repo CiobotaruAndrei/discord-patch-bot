@@ -4,7 +4,7 @@ import type { ActiveLocks, CurrencyCode, CurrencyConfig, CurrencyRegistry, Logge
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
-import type { ValidatedDealInfo } from "../../sources/sourceTypes.js";
+import type { FetchResult, ValidatedDealInfo } from "../../sources/sourceTypes.js";
 import { guildSliceDefinitions } from "./guildSliceDefinitions.js";
 import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 import { assertNoUndefinedExports } from "../../shared/assertCompleteExports.js";
@@ -26,8 +26,8 @@ type MongoRuntimeContext = {
   parseEnvNumber: (name: string, defaultValue: number, limits?: { min?: number; max?: number }) => number;
   runConcurrent: RunConcurrent;
   waitForMongoReady: (timeoutMs?: number) => Promise<boolean>;
-  validatePendingDiscountSnapshot: (snapshot: unknown) => snapshot is ValidatedDealInfo;
-  validateUpdateFetchSnapshot: (item: unknown) => boolean;
+  decodePendingDiscountSnapshot: (snapshot: unknown) => ValidatedDealInfo | null;
+  decodeUpdateFetchSnapshot: (item: unknown) => FetchResult | null;
   isTransientMongoError: (err: unknown) => boolean;
   withMongoRetry: <T>(fn: () => Promise<T>, options?: { retries?: number; label?: string }) => Promise<T>;
   transactionRunner: TransactionRunner;
@@ -113,6 +113,7 @@ import attachLoggingModule from "../../shared/logging.js";
 import attachDomainModule from "../../shared/domain.js";
 import attachEnvModule from "../../shared/env.js";
 import attachUtilitiesModule from "../../shared/utilities.js";
+import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import attachModelsModule from "./models.js";
 import attachLocksModule from "./locks.js";
 import attachMigrationsModule from "./migrations.js";
@@ -140,8 +141,8 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     parseEnvNumber: context.parseEnvNumber,
     runConcurrent: context.runConcurrent,
     waitForMongoReady: context.waitForMongoReady,
-    validatePendingDiscountSnapshot: context.validatePendingDiscountSnapshot,
-    validateUpdateFetchSnapshot: context.validateUpdateFetchSnapshot,
+    decodePendingDiscountSnapshot: context.decodePendingDiscountSnapshot,
+    decodeUpdateFetchSnapshot: context.decodeUpdateFetchSnapshot,
     isTransientMongoError: context.isTransientMongoError,
     withMongoRetry: context.withMongoRetry,
     transactionRunner: context.transactionRunner,
@@ -237,7 +238,7 @@ function createMongoContext(): MongoRuntimeContext {
   const withLogging = { ...base, ...attachLoggingModule.buildFrom(base) };
   const withDomain = { ...withLogging, ...attachDomainModule.buildFrom({}) };
   const withEnv = { ...withDomain, ...attachEnvModule.buildFrom(withDomain) };
-  const withUtilities = { ...withEnv, ...attachUtilitiesModule.buildFrom(withEnv), guildSettingsBus };
+  const withUtilities = { ...withEnv, ...attachUtilitiesModule.buildFrom(withEnv), decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot, guildSettingsBus };
   const withModels = { ...withUtilities, ...attachModelsModule.buildFrom(withUtilities) };
   const withLocks = { ...withModels, ...attachLocksModule.buildFrom(withModels) };
   const withMigrations = { ...withLocks, ...attachMigrationsModule.buildFrom(withLocks) };

@@ -2,14 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadNotificationFeed } from "../../features/notifications/notificationFeedLoader.js";
 
-const validateNumber = (value: unknown): value is number => typeof value === "number";
+const decodeNumber = (value: unknown): number | null => typeof value === "number" ? value : null;
 
 test("notificationFeedLoader persista feed-ul proaspat", async () => {
   const persisted: number[][] = [];
   const result = await loadNotificationFeed({
     snapshotId: "feed",
     fetchFresh: async () => [1, 2],
-    validateItem: validateNumber,
+    decodeItem: decodeNumber,
     persistFresh: async items => { persisted.push(items); },
     maxSnapshotAgeMs: 1000,
     onFallback: () => assert.fail("fallback neasteptat")
@@ -22,7 +22,7 @@ test("notificationFeedLoader respinge implicit un snapshot partial corupt", asyn
   await assert.rejects(() => loadNotificationFeed({
     snapshotId: "feed",
     fetchFresh: async () => { throw new Error("offline"); },
-    validateItem: validateNumber,
+    decodeItem: decodeNumber,
     loadSnapshot: async () => ({ payload: [1, "invalid", 2], fetchedAt: new Date() }),
     maxSnapshotAgeMs: 1000,
     onFallback: () => assert.fail("snapshot corupt")
@@ -34,7 +34,7 @@ test("notificationFeedLoader elimina explicit elementele invalide cand politica 
   const result = await loadNotificationFeed({
     snapshotId: "feed",
     fetchFresh: async () => { throw new Error("offline"); },
-    validateItem: validateNumber,
+    decodeItem: decodeNumber,
     loadSnapshot: async () => ({ payload: [1, "invalid", 2], fetchedAt: new Date() }),
     maxSnapshotAgeMs: 1000,
     invalidSnapshotItemPolicy: "drop-invalid",
@@ -48,7 +48,7 @@ test("notificationFeedLoader nu transforma un snapshot complet invalid intr-un f
   await assert.rejects(() => loadNotificationFeed({
     snapshotId: "feed",
     fetchFresh: async () => { throw new Error("offline"); },
-    validateItem: validateNumber,
+    decodeItem: decodeNumber,
     loadSnapshot: async () => ({ payload: ["invalid"], fetchedAt: new Date() }),
     maxSnapshotAgeMs: 1000,
     invalidSnapshotItemPolicy: "drop-invalid",
@@ -61,7 +61,7 @@ test("notificationFeedLoader accepta un feed gol valid", async () => {
   const result = await loadNotificationFeed({
     snapshotId: "feed",
     fetchFresh: async () => { throw new Error("offline"); },
-    validateItem: validateNumber,
+    decodeItem: decodeNumber,
     loadSnapshot: async () => ({ payload: [], fetchedAt: new Date("2026-07-14T12:00:00Z") }),
     maxSnapshotAgeMs: 1000,
     now: () => new Date("2026-07-14T12:00:00.500Z").getTime(),
@@ -75,7 +75,7 @@ test("notificationFeedLoader respinge timestamp-urile din viitor", async () => {
   await assert.rejects(() => loadNotificationFeed({
     snapshotId: "feed",
     fetchFresh: async () => { throw new Error("offline"); },
-    validateItem: validateNumber,
+    decodeItem: decodeNumber,
     loadSnapshot: async () => ({ payload: [1], fetchedAt: new Date("2026-07-14T12:00:01Z") }),
     maxSnapshotAgeMs: 1000,
     now: () => new Date("2026-07-14T12:00:00Z").getTime(),
@@ -87,7 +87,7 @@ test("notificationFeedLoader respinge snapshot-ul expirat", async () => {
   await assert.rejects(() => loadNotificationFeed({
     snapshotId: "feed",
     fetchFresh: async () => { throw new Error("offline"); },
-    validateItem: validateNumber,
+    decodeItem: decodeNumber,
     loadSnapshot: async () => ({ payload: [1], fetchedAt: new Date(0) }),
     maxSnapshotAgeMs: 1000,
     onFallback: () => assert.fail("fallback expirat")
@@ -98,7 +98,7 @@ test("notificationFeedLoader poate transforma eroarea cand fallback-ul lipseste"
   await assert.rejects(() => loadNotificationFeed({
     snapshotId: "feed",
     fetchFresh: async () => { throw new Error("offline"); },
-    validateItem: validateNumber,
+    decodeItem: decodeNumber,
     loadSnapshot: async () => null,
     maxSnapshotAgeMs: 1000,
     onFallback: () => assert.fail("fallback lipsa"),

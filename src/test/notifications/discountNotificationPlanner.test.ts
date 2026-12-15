@@ -1,3 +1,4 @@
+import { decodePendingDiscountSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -17,7 +18,6 @@ function pendingItem(hash: string, snapshot: DealInfo | null, attempts = 0): Pen
 }
 
 const acceptAll = (deal: DealInfo | ValidatedDealInfo) => Boolean(deal);
-const validateAll = (snapshot: unknown): snapshot is ValidatedDealInfo => Boolean(snapshot);
 
 test("buildDealsHashIndex: deduplica pe hash si pastreaza ordinea primei aparitii", () => {
   const first = deal("A");
@@ -47,7 +47,7 @@ test("planPendingDiscounts: pending vechi — seen si max-attempts se arunca, fr
     graceCycles: 2,
     limit: 10,
     passesFilters: acceptAll,
-    validateSnapshot: validateAll
+    decodeSnapshot: decodePendingDiscountSnapshot
   });
   assert.deepEqual(pending.map(item => item.hash), ["fresh", "graced"]);
   assert.equal(pending[0].snapshot, freshDeal, "snapshotul e reimprospatat din feed");
@@ -68,7 +68,7 @@ test("planPendingDiscounts: hash-urile noi intra dupa cele vechi, doar daca trec
     graceCycles: 2,
     limit: 3,
     passesFilters: d => d.title !== "filtered",
-    validateSnapshot: validateAll
+    decodeSnapshot: decodePendingDiscountSnapshot
   });
   assert.deepEqual(pending.map(item => item.hash), ["old", "n1", "n2"], "limita opreste adaugarea, filtratul e sarit");
   assert.equal(pending[1].attempts, 0, "hash-urile noi pornesc de la 0 attempts");

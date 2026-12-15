@@ -16,7 +16,7 @@ export function createDiscountNotificationRuntime(
 ) {
   const {
     GuildModel, GuildDeadLetterModel, logger, DEFAULT_CURRENCY, runConcurrent,
-    validatePendingDiscountSnapshot, fetchDeals, enrichDealData, dealHash,
+    decodePendingDiscountSnapshot, fetchDeals, enrichDealData, dealHash,
     buildDealEmbed, getDealsCacheData, setDealsCache,
     saveFetchSnapshot, loadFetchSnapshot,
     normalizeCurrencyKey, normalizePendingDiscountArray, dealPassesFilters, sleepIfPositive,
@@ -47,7 +47,7 @@ export function createDiscountNotificationRuntime(
     GuildModel, GuildDeadLetterModel, logger, runConcurrent, resolveOutboundChannel,
     claimSeenDiscount, rollbackSeenDiscount, loadSeenDiscountHashes, seedSeenDiscounts, setSeenHashVersion, disableDiscountsForChannelError, reportRollbackFailure,
     isPermanentDiscordError, transientErrorMessage,
-    normalizePendingDiscountArray, validatePendingDiscountSnapshot,
+    normalizePendingDiscountArray, decodePendingDiscountSnapshot,
     normalizeCurrencyKey, dealPassesFilters, dealHash,
     fetchDeals, getDealsCacheData, setDealsCache, persistFetchSnapshot: saveFetchSnapshot, loadFetchSnapshot, enrichDealData, buildDealEmbed,
     sleepIfPositive, processGuildPriceAlerts: priceAlertService.processGuildPriceAlerts,

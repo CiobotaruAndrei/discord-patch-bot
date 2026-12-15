@@ -63,7 +63,7 @@ type CommandMongoKey =
   | "getGuildSettings" | "getGuildCacheSize" | "adminAlert" | "withMongoRetry"
   | "saveFetchSnapshot" | "loadFetchSnapshot" | "loadDealsFetchSnapshots" | "loadSourceHealth"
   | "getOutboxPaused" | "setOutboxPaused" | "getSystemTimes" | "saveSystemTime"
-  | "validateUpdateFetchSnapshot" | "validatePendingDiscountSnapshot"
+  | "decodeUpdateFetchSnapshot" | "decodePendingDiscountSnapshot"
   | "GuildModel" | "GuildAuditLogModel" | "GuildConfigBackupModel" | "GuildSuggestedCommandModel"
   | "GuildYoutubeErrorModel" | "GuildDeadLetterModel" | "PlayerCountSnapshotModel" | "PlayerCountHistoryModel"
   | "ReviewTrendSnapshotModel"
@@ -170,8 +170,8 @@ export function selectCommandMongoDependencies(source: MongoContextExports): Com
     setOutboxPaused: source.setOutboxPaused,
     getSystemTimes: source.getSystemTimes,
     saveSystemTime: source.saveSystemTime,
-    validateUpdateFetchSnapshot: source.validateUpdateFetchSnapshot,
-    validatePendingDiscountSnapshot: source.validatePendingDiscountSnapshot,
+    decodeUpdateFetchSnapshot: source.decodeUpdateFetchSnapshot,
+    decodePendingDiscountSnapshot: source.decodePendingDiscountSnapshot,
     runConcurrent: source.runConcurrent,
     GuildModel: source.GuildModel,
     GuildAuditLogModel: source.GuildAuditLogModel,

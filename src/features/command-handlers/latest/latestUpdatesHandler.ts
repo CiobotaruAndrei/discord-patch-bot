@@ -41,7 +41,7 @@ export interface LatestUpdatesHandlerDeps {
   setUpdatesCache: (data: UpdateRecord[]) => void;
   getLatestForAllGames: (games: readonly GameConfig[]) => Promise<UpdateRecord[]>;
   loadFetchSnapshot?: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
-  validateUpdateFetchSnapshot: (item: unknown) => boolean;
+  decodeUpdateFetchSnapshot: (item: unknown) => FetchResult | null;
   getSystemTimes: () => Promise<{ all?: number }>;
   saveSystemTime: (key: string, value: number) => Promise<unknown>;
   smoothTime: (estimate: number, actual: number) => number;
@@ -65,7 +65,7 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
     logger,
     enforceCooldown, startCommandLog, safeDefer, safeEdit,
     getUpdatesCacheData, setUpdatesCache, getLatestForAllGames,
-    loadFetchSnapshot, validateUpdateFetchSnapshot,
+    loadFetchSnapshot, decodeUpdateFetchSnapshot,
     getSystemTimes, saveSystemTime, smoothTime,
     getGuildSettings, formatUserError, buildUpdateEmbed, handlePagination,
     ITEMS_PER_PAGE
@@ -79,9 +79,8 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
     const tryLoadUpdatesSnapshot = async (): Promise<{ data: UpdateRecord[]; ageMin: number } | null> => {
       const snapshot = loadFetchSnapshot ? await loadFetchSnapshot("updates").catch(() => null) : null;
       const ageMs = snapshot ? Date.now() - new Date(snapshot.fetchedAt).getTime() : Number.POSITIVE_INFINITY;
-      const isValidUpdate = (item: unknown): item is UpdateRecord => validateUpdateFetchSnapshot(item);
       const valid = snapshot && Array.isArray(snapshot.payload) && ageMs <= SNAPSHOT_FALLBACK_MAX_AGE_MS
-        ? snapshot.payload.filter(isValidUpdate)
+        ? snapshot.payload.flatMap(item => { const result = decodeUpdateFetchSnapshot(item); return result ? [result] : []; })
         : [];
       if (!valid.length) return null;
       return { data: valid, ageMin: Math.max(1, Math.round(ageMs / 60000)) };

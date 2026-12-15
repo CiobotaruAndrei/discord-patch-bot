@@ -1,3 +1,4 @@
+import { decodePendingDiscountSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import test from "node:test";
 import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
@@ -231,7 +232,7 @@ function buildContext(guild: GuildDoc, channel: { id: string; send(payload: Sent
       }
       return { processed, errors };
     },
-    validatePendingDiscountSnapshot: (value: unknown) => isPlainRecord(value),
+    decodePendingDiscountSnapshot,
     getLatestForAllGames: async () => [],
     fetchDeals: async () => {
       fetchDealsCallCount += 1;
