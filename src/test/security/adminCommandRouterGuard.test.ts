@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { adminCommandGuard, attachAccessCodeModal, buildGuardedHandleInteraction, globalAccessCode, makeInteraction } from "../adminGuardTestKit.js";
 import type { TestGame, TestInteraction } from "../adminGuardTestKit.js";
 import { moduleContext } from "../moduleContextStub.js";
+import { valueAt } from "../recordedValuePath.js";
 
 type GuardInteraction = Parameters<typeof adminCommandGuard.isAdminProtectedCommand>[0];
 function asGuardInteraction(interaction: TestInteraction): GuardInteraction {
@@ -298,9 +299,8 @@ test("admin command guard refuza explicit comenzile admin in DM (fara guild) si 
   assert.deepEqual(delegated, [], "handler-ul NU ruleaza fara guild (fix bypass)");
   assert.equal(requireGuildAdminCalled, false, "refuzat inainte de verificarea de admin (in DM nu exista permisiuni de server)");
   assert.equal(replies.length, 1, "raspuns explicit de refuz");
-  const reply = replies[0] as { content: string; flags: number };
-  assert.match(reply.content, /doar pe servere/);
-  assert.equal(reply.flags, 64, "raspuns ephemeral");
+  assert.match(String(valueAt(replies, 0, "content")), /doar pe servere/);
+  assert.equal(valueAt(replies, 0, "flags"), 64, "raspuns ephemeral");
 });
 
 test("toate comenzile administrative sunt protejate runtime, iar comenzile publice nu", () => {
@@ -328,12 +328,12 @@ test("comenzile verb /add si /remove sunt protejate runtime, exceptie /add sugge
   for (const [cmd, sub] of adminCases) {
     const { interaction } = makeInteraction(false);
     interaction.commandName = cmd;
-    interaction.options!.getSubcommand = () => sub;
+    interaction.options = { ...interaction.options, getSubcommand: () => sub };
     assert.equal(adminCommandGuard.isAdminProtectedCommand(asGuardInteraction(interaction)), true, `/${cmd} ${sub} trece prin guard-ul de admin runtime`);
   }
   const { interaction: pub } = makeInteraction(false);
   pub.commandName = "add";
-  pub.options!.getSubcommand = () => "suggestion";
+  pub.options = { ...pub.options, getSubcommand: () => "suggestion" };
   assert.equal(adminCommandGuard.isAdminProtectedCommand(asGuardInteraction(pub)), false, "/add suggestion ramane public (oricine poate propune o comanda)");
 });
 

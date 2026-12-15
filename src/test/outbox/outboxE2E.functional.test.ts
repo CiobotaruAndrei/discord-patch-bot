@@ -1,5 +1,7 @@
 import { createOutboundChannelResolver } from "../../features/notifications/outboundChannel.js";
-import { moduleContext } from "../moduleContextStub.js";
+import { NOTIFICATION_KINDS } from "../../shared/notificationKinds.js";
+import { listOf, recordOf, textOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 import type { OutboundHistoryEntry } from "../../features/notifications/outboundChannel.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -24,6 +26,36 @@ type OutboxJobDoc = OutboxJob & {
   [key: string]: unknown;
 };
 
+function outboxJobDoc(id: string, doc: Record<string, unknown>): OutboxJobDoc {
+  const kind = NOTIFICATION_KINDS.find(candidate => candidate === doc.kind);
+  if (!kind) throw new Error(`kind necunoscut in outbox: ${String(doc.kind)}`);
+  const history = listOf(doc.history).flatMap(entry => {
+    const entryKind = NOTIFICATION_KINDS.find(candidate => candidate === valueAt(entry, "kind"));
+    if (!entryKind) return [];
+    const fields = recordOf(entry);
+    return [{
+      kind: entryKind,
+      ...(typeof fields.gameKey === "string" ? { gameKey: fields.gameKey } : {}),
+      ...(typeof fields.title === "string" ? { title: fields.title } : {}),
+      ...(typeof fields.link === "string" ? { link: fields.link } : {}),
+      ...(typeof fields.itemId === "string" ? { itemId: fields.itemId } : {})
+    }];
+  });
+  return {
+    ...doc,
+    _id: id,
+    kind,
+    guildId: textOf(doc.guildId),
+    channelId: textOf(doc.channelId),
+    payload: doc.payload,
+    attempts: Number(doc.attempts ?? 0),
+    ...(typeof doc.dedupeKey === "string" ? { dedupeKey: doc.dedupeKey } : {}),
+    ...(doc.availableAt instanceof Date ? { availableAt: doc.availableAt } : {}),
+    ...(doc.createdAt instanceof Date ? { createdAt: doc.createdAt } : {}),
+    ...("history" in doc ? { history } : {})
+  };
+}
+
 function makeInMemoryOutbox() {
   const jobs: OutboxJobDoc[] = [];
   const sent = new Set<string>();
@@ -39,7 +71,7 @@ const TERMINAL_E2E = ["delivered", "dead-lettered", "dropped"];
 
   const NotificationOutboxModel: OutboxModelMock = {
     create: async (doc: Record<string, unknown>) => {
-      const job = { _id: `job-${++idCounter}`, ...doc } as OutboxJobDoc;
+      const job = outboxJobDoc(`job-${++idCounter}`, doc);
       jobs.push(job);
       return job;
     },
@@ -85,11 +117,12 @@ test("E2E outbox: cron -> enqueue (cu recoveryVerify) -> drain -> delivery -> ma
     logger: () => undefined
   });
 
-  const resolveOutboundChannel = createOutboundChannelResolver(moduleContext<Parameters<typeof createOutboundChannelResolver>[0]>({
+  const resolveOutboundChannel = createOutboundChannelResolver({
     logger: () => undefined,
     canSendEmbeds: () => true,
+    acquireSendSlot: async () => { throw new Error("trimiterea directa nu face parte din fluxul outbox"); },
     enqueueOutbox: runtime.enqueueOutbox
-  }));
+  });
 
   const resolverClient = {
     user: { id: "bot-1" },
@@ -106,7 +139,7 @@ test("E2E outbox: cron -> enqueue (cu recoveryVerify) -> drain -> delivery -> ma
   assert.equal(resolved.abort, false, "canal rezolvat, fara abort");
   assert.ok(resolved.channel, "canal outbox returnat");
 
-  await resolved.channel!.send({ embeds: [{ title: "Patch 1.2", footer: { text: "joc" } }] });
+  await resolved.channel.send({ embeds: [{ title: "Patch 1.2", footer: { text: "joc" } }] });
 
   assert.equal(await store.NotificationOutboxModel.countDocuments(), 1, "send-ul a pus un job in coada");
   const dedupeKey = String(store.jobs[0].dedupeKey);
@@ -184,12 +217,13 @@ test("E2E outbox: istoricul nu se scrie la enqueue, ci abia dupa livrarea reala 
   const historyWrites: Array<{ guildId: string; entries: unknown }> = [];
   const recordSentHistory = async (guildId: string, entries: unknown) => { historyWrites.push({ guildId, entries }); };
 
-  const resolveOutboundChannel = createOutboundChannelResolver(moduleContext<Parameters<typeof createOutboundChannelResolver>[0]>({
+  const resolveOutboundChannel = createOutboundChannelResolver({
     logger: () => undefined,
     canSendEmbeds: () => true,
+    acquireSendSlot: async () => { throw new Error("trimiterea directa nu face parte din fluxul outbox"); },
     enqueueOutbox: runtime.enqueueOutbox,
     recordSentHistory
-  }));
+  });
 
   const resolverClient = {
     user: { id: "bot-1" },
@@ -203,8 +237,9 @@ test("E2E outbox: istoricul nu se scrie la enqueue, ci abia dupa livrarea reala 
     disableFn: async () => undefined
   });
 
-  const entries = [moduleContext<OutboundHistoryEntry>({ kind: "update", gameKey: "cs2", title: "Patch 1.3", link: "https://example.com/patch" })];
-  await resolved.channel!.send({ embeds: [{ title: "Patch 1.3" }] }, { historyEntries: entries });
+  const entries: OutboundHistoryEntry[] = [{ kind: "update", gameKey: "cs2", title: "Patch 1.3", link: "https://example.com/patch" }];
+  assert.ok(resolved.channel, "canal outbox returnat");
+  await resolved.channel.send({ embeds: [{ title: "Patch 1.3" }] }, { historyEntries: entries });
 
   assert.equal(historyWrites.length, 0, "enqueue NU scrie istoric");
   assert.equal(await store.NotificationOutboxModel.countDocuments(), 1);
