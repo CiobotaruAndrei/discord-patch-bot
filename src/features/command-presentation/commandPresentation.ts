@@ -70,7 +70,7 @@ type CommandUiInstaller = ((target: CommandUiContext) => void) & {
   createCommandPresentation: typeof createCommandPresentation;
 };
 
-const attachCommandUi = ((target: CommandUiContext): void => {
+const attachCommandUi: CommandUiInstaller = Object.assign((target: CommandUiContext): void => {
   const deps: CommandUiDeps = {
     crypto: target.crypto,
     EmbedBuilder: target.EmbedBuilder,
@@ -90,8 +90,6 @@ const attachCommandUi = ((target: CommandUiContext): void => {
     httpReq: target.httpReq
   };
   Object.assign(target, createCommandPresentation(deps));
-}) as CommandUiInstaller;
-
-attachCommandUi.createCommandPresentation = createCommandPresentation;
+}, { createCommandPresentation });
 
 export default attachCommandUi;

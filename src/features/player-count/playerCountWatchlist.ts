@@ -1,12 +1,14 @@
 "use strict";
 
-import { catalogFor } from "../../config/gameCatalog.js";
+import { normalizeGameKey } from "../../config/gameCatalog.js";
 
 export function resolveWatchedGames<G extends { key: string; name: string }>(
   enabledGames: readonly string[] | null | undefined,
   allGames: readonly G[]
 ): G[] {
-  return [...catalogFor(allGames).enabledSubset(enabledGames)];
+  if (!Array.isArray(enabledGames) || enabledGames.length === 0) return [...allGames];
+  const enabled = new Set(enabledGames.map(normalizeGameKey));
+  return allGames.filter(game => enabled.has(normalizeGameKey(game.key)));
 }
 
 export function watchlistGameFilter(gameKey: string): Record<string, unknown> {

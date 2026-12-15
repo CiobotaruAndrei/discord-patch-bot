@@ -1,5 +1,6 @@
 "use strict";
 
+import { memberOf } from "../../shared/unknownValues.js";
 import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
@@ -18,7 +19,7 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-type Period = "24h" | "7d" | "30d";
+const PERIODS = ["24h", "7d", "30d"] as const;
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption>;
 
@@ -87,7 +88,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
   async function trend(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const resolved = resolveGame(interaction, games, deps);
     if (!resolved.game) return deps.safeEdit(interaction, resolved.error);
-    const period = String(interaction.options.getString("period", true) || "24h") as Period;
+    const period = memberOf(PERIODS, interaction.options.getString("period", true)) ?? "24h";
     const to = new Date();
     const from = new Date(to.getTime() - periodMs(period));
     const points = await deps.readPlayerCountHistory([String(resolved.game.appId)], from);
@@ -135,7 +136,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
   }
 
   async function gainers(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
-    const period = String(interaction.options.getString("period", true) || "24h") as Period;
+    const period = memberOf(PERIODS, interaction.options.getString("period", true)) ?? "24h";
     const candidates = games.filter(game => Boolean(game.appId));
     const points = await deps.readPlayerCountHistory(candidates.map(game => String(game.appId)), new Date(Date.now() - periodMs(period)));
     const byAppId = new Map<string, PlayerCountHistoryPoint[]>();
@@ -162,7 +163,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
   async function peakTime(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const resolved = resolveGame(interaction, games, deps);
     if (!resolved.game) return deps.safeEdit(interaction, resolved.error);
-    const period = String(interaction.options.getString("period", true) || "7d") as Period;
+    const period = memberOf(PERIODS, interaction.options.getString("period", true)) ?? "7d";
     const points = await deps.readPlayerCountHistory([String(resolved.game.appId)], new Date(Date.now() - periodMs(period)));
     if (points.length < 6) return deps.safeEdit(interaction, `Nu exista suficiente date pentru intervalele de varf ale jocului **${resolved.game.name}**.`);
     const settings = interaction.guild?.id ? await deps.getGuildSettings(interaction.guild.id) : null;

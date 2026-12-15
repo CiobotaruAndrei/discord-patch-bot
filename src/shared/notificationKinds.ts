@@ -1,5 +1,8 @@
 "use strict";
 
+import { isOneOf } from "./unknownValues.js";
+import type { ExactKeys, Proven } from "./dependencyKeyContract.js";
+
 export interface DirectSubscriptionGate {
   mode: "direct";
   enabledField: string;
@@ -50,12 +53,14 @@ export const NOTIFICATION_KIND_REGISTRY = {
 
 export type NotificationKind = keyof typeof NOTIFICATION_KIND_REGISTRY;
 
-export const NOTIFICATION_KINDS = Object.keys(NOTIFICATION_KIND_REGISTRY) as readonly NotificationKind[];
+export const NOTIFICATION_KINDS = ["update", "discount", "youtube", "future-release", "dlc"] as const satisfies readonly NotificationKind[];
+
+export type NotificationKindsComplete = Proven<ExactKeys<typeof NOTIFICATION_KIND_REGISTRY, typeof NOTIFICATION_KINDS>>;
 
 export const DEFAULT_NOTIFICATION_KIND: NotificationKind = "update";
 
-export function isNotificationKind(value: unknown): value is NotificationKind {
-  return typeof value === "string" && Object.prototype.hasOwnProperty.call(NOTIFICATION_KIND_REGISTRY, value);
+export function isNotificationKind(value: unknown) {
+  return isOneOf(NOTIFICATION_KINDS, value);
 }
 
 export function notificationKindOr(value: unknown, fallback: NotificationKind = DEFAULT_NOTIFICATION_KIND): NotificationKind {

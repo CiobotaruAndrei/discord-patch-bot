@@ -21,7 +21,7 @@ import { escapeInlineText, NO_MENTIONS } from "../../shared/discordText.js";
 import { errorDetail } from "../../shared/errors.js";
 import defaultRequireGuildAdminModule from "../command-security/adminPermissionGuard.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-const defaultRequireGuildAdmin = defaultRequireGuildAdminModule as RequireGuildAdmin;
+const defaultRequireGuildAdmin: RequireGuildAdmin = defaultRequireGuildAdminModule;
 
 type InteractionPayload = DiscordReplyPayload;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;

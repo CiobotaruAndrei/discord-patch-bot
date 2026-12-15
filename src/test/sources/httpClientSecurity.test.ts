@@ -1,3 +1,4 @@
+import type { LookupFunction } from "node:net";
 import test from "node:test";
 import assert from "node:assert/strict";
 import attachHttpClient from "../../infra/http/client.js";
@@ -16,7 +17,7 @@ type HttpClientModule = typeof attachHttpClient & {
   resolveDefaultProxies: (nodeEnv: string | undefined, isProd: boolean, allowFlag: string | undefined) => string[];
   assertSafeRedirect: (options: { href?: string; protocol?: string; hostname?: string; host?: string }) => void;
 };
-type DnsLookup = (hostname: string, options: unknown, callback?: unknown) => void;
+type DnsLookup = LookupFunction;
 
 function stubHttpClientContext<T>(stub: Record<string, unknown>): Parameters<typeof attachHttpClient.buildFrom>[0] & T {
   return stub as Parameters<typeof attachHttpClient.buildFrom>[0] & T;
@@ -94,10 +95,7 @@ test("HTTP client rejects hostnames that resolve to private IP addresses", async
 test("agent DNS lookup rejects rebinding to private IP addresses", async () => {
   const httpClientModule = attachHttpClient as HttpClientModule;
   const guardedLookup = httpClientModule.createSafeDnsLookup(
-    (hostname: string, options: unknown, callback?: unknown) => {
-      const cb = typeof callback === "function"
-        ? callback as (err: Error | null, result: unknown, family?: number) => void
-        : options as (err: Error | null, result: unknown, family?: number) => void;
+    (hostname, _options, cb) => {
       cb(null, hostname === "private.example" ? "10.0.0.8" : "93.184.216.34", 4);
     }
   );
@@ -190,11 +188,8 @@ test("HTTP client rejects alternative IP encodings, mapped IPv6 si trailing-dot"
 test("HTTP client: redirect/rebinding catre IP privat e prins la nivel DNS (orice forma rezolvata privat)", async () => {
   const httpClientModule = attachHttpClient as HttpClientModule;
   const guardedLookup = httpClientModule.createSafeDnsLookup(
-    (_hostname: string, options: unknown, callback?: unknown) => {
-      const cb = typeof callback === "function"
-        ? callback as (err: Error | null, result: unknown, family?: number) => void
-        : options as (err: Error | null, result: unknown, family?: number) => void;
-      cb(null, [{ address: "169.254.169.254", family: 4 }]);
+    (_hostname, _options, cb) => {
+      cb(null, [{ address: "169.254.169.254", family: 4 }], 4);
     }
   );
   await new Promise<void>((resolve, reject) => {

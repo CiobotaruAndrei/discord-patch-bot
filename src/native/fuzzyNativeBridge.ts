@@ -252,9 +252,3 @@ export function getNativeFuzzy(): NativeFuzzyModule | null {
   return loadNativeFuzzy();
 }
 
-export function nativeStringFn(name: keyof NativeFuzzyModule, snakeName: keyof NativeFuzzyModule): ((...args: string[]) => string) | null {
-  const native = loadNativeFuzzy();
-  if (!native) return null;
-  const fn = typeof native[name] === "function" ? native[name] : native[snakeName];
-  return typeof fn === "function" ? fn.bind(native) as (...args: string[]) => string : null;
-}

@@ -1,5 +1,7 @@
 "use strict";
 
+import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
+
 export interface AntiRaidThresholds {
   identicalMessages: number;
   identicalWindowMs: number;
@@ -61,9 +63,12 @@ const DURATION_BOUNDS: Record<string, { min: number; max: number }> = {
 };
 
 export const ANTI_RAID_THRESHOLD_KEYS = [
-  ...Object.keys(COUNT_BOUNDS),
-  ...Object.keys(DURATION_BOUNDS)
-] as ReadonlyArray<keyof AntiRaidThresholds>;
+  "identicalMessages", "mentionCount", "inviteMessages", "linkMessages", "coordinatedActors", "structureChanges",
+  "identicalWindowMs", "mentionWindowMs", "inviteWindowMs", "linkWindowMs", "coordinatedWindowMs", "structureWindowMs",
+  "safetyPeriodMs", "muteDurationMs", "timeoutDurationMs", "maxLockdownMs"
+] as const;
+
+export type AntiRaidThresholdKeysComplete = Proven<ExactKeys<AntiRaidThresholds, typeof ANTI_RAID_THRESHOLD_KEYS>>;
 
 export function parseDuration(raw: string): number | null {
   const match = /^\s*(\d{1,6})\s*(s|m|h|d)\s*$/i.exec(raw);

@@ -1,3 +1,5 @@
+import { callMethod, hasMethod } from "./objectMethods.js";
+import { isRecord } from "./unknownValues.js";
 import { combineWriteCounts } from "./persistenceOutcome.js";
 import {
   conditionRoots,
@@ -27,10 +29,8 @@ export interface GuildSliceModel extends SliceUpdateModel {
 }
 
 export async function resolveLean(value: unknown): Promise<SliceDoc> {
-  if (value && typeof value === "object" && "lean" in value && typeof (value as { lean: unknown }).lean === "function") {
-    return await (value as { lean: () => Promise<SliceDoc> }).lean();
-  }
-  return (await value) as SliceDoc;
+  const document: unknown = hasMethod(value, "lean") ? await callMethod(value, "lean") : await value;
+  return isRecord(document) ? document : null;
 }
 
 export function sliceOf(fields: readonly string[], document: SliceDoc): Record<string, unknown> {

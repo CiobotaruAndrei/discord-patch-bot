@@ -26,6 +26,7 @@ interface LogEntry {
 }
 
 const LOG_LEVELS: Record<LogLevel, number> = { DEBUG: 10, INFO: 20, WARN: 30, ERROR: 40 };
+const LOG_LEVEL_BY_NAME: ReadonlyMap<string, number> = new Map(Object.entries(LOG_LEVELS));
 
 type EnvNumberResolution =
   | { kind: "ok"; value: number }
@@ -55,7 +56,7 @@ function buildLoggingFrom(context: LoggingContext) {
   const requestContext = new AsyncLocalStorage<RequestContextStore>();
 
   const RAW_LOG_LEVEL = (process.env.LOG_LEVEL || "INFO").toUpperCase();
-  const ACTIVE_LOG_LEVEL = LOG_LEVELS[RAW_LOG_LEVEL as LogLevel] ?? LOG_LEVELS.INFO;
+  const ACTIVE_LOG_LEVEL = LOG_LEVEL_BY_NAME.get(RAW_LOG_LEVEL) ?? LOG_LEVELS.INFO;
   const LOG_SAMPLE_RATE = (() => {
     const raw = process.env.LOG_SAMPLE_RATE;
     if (raw === undefined || raw === "") return 1;
@@ -71,7 +72,7 @@ function buildLoggingFrom(context: LoggingContext) {
 
   function logger(level: LogLevel | string, context: string, message: string, meta: unknown = ""): void {
     const lvlKey = String(level || "INFO").toUpperCase();
-    const lvl = LOG_LEVELS[lvlKey as LogLevel] ?? LOG_LEVELS.INFO;
+    const lvl = LOG_LEVEL_BY_NAME.get(lvlKey) ?? LOG_LEVELS.INFO;
     if (lvl < ACTIVE_LOG_LEVEL) return;
 
     if (LOG_SAMPLE_RATE > 1 && lvl < LOG_LEVELS.WARN) {

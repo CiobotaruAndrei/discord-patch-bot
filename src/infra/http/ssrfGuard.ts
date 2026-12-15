@@ -1,7 +1,8 @@
+import { recordOf } from "../../shared/unknownValues.js";
 import dns from "dns";
 import net from "net";
 
-type DnsLookup = typeof dns.lookup;
+type DnsLookup = net.LookupFunction;
 
 function parseIPv4(hostname: string): number[] | null {
   const parts = hostname.split(".").map(part => Number(part));
@@ -92,36 +93,27 @@ function assertSafeExternalUrl(rawUrl: unknown, label = "URL extern"): string {
 }
 
 function createSafeDnsLookup(baseLookup: DnsLookup = dns.lookup): DnsLookup {
-  return ((hostname: string, options: unknown, callback?: unknown) => {
-    const cb = typeof callback === "function" ? callback as (...args: unknown[]) => void : options as (...args: unknown[]) => void;
-    const lookupOptions = typeof callback === "function"
-      ? options as dns.LookupOneOptions | dns.LookupAllOptions
-      : undefined;
-
-    const handleLookupResult = (err: NodeJS.ErrnoException | null, address: unknown, family?: unknown): void => {
+  return (hostname, lookupOptions, cb) => {
+    const handleLookupResult = (err: NodeJS.ErrnoException | null, address: string | dns.LookupAddress[], family?: number): void => {
       if (err) {
         cb(err, address, family);
         return;
       }
 
       const addresses = Array.isArray(address)
-        ? address.map(item => String((item as { address?: unknown }).address || ""))
+        ? address.map(item => item.address)
         : [String(address || "")];
       const blocked = addresses.find(candidate => isBlockedIpAddress(candidate));
       if (blocked) {
-        cb(new Error(`DNS pentru ${hostname} pointeaza catre o adresa locala sau privata (${blocked}).`));
+        cb(new Error(`DNS pentru ${hostname} pointeaza catre o adresa locala sau privata (${blocked}).`), "", family);
         return;
       }
 
       cb(null, address, family);
     };
 
-    if (lookupOptions) {
-      baseLookup(hostname, lookupOptions, handleLookupResult);
-    } else {
-      baseLookup(hostname, handleLookupResult);
-    }
-  }) as DnsLookup;
+    baseLookup(hostname, lookupOptions, handleLookupResult);
+  };
 }
 
 async function assertSafeExternalDnsTarget(
@@ -135,13 +127,13 @@ async function assertSafeExternalDnsTarget(
   if (net.isIP(hostname)) return safeUrl;
 
   const addresses = await new Promise<string[]>((resolve, reject) => {
-    lookup(hostname, { all: true, verbatim: true }, (err: NodeJS.ErrnoException | null, result: unknown) => {
+    lookup(hostname, { all: true, verbatim: true }, (err, result) => {
       if (err) {
         reject(err);
         return;
       }
       const resolved = Array.isArray(result)
-        ? result.map(item => String((item as { address?: unknown }).address || "")).filter(Boolean)
+        ? result.map(item => String(recordOf(item).address || "")).filter(Boolean)
         : [String(result || "")].filter(Boolean);
       resolve(resolved);
     });

@@ -1,3 +1,5 @@
+import { hasMethod } from "../../shared/objectMethods.js";
+
 export interface PermissionsLike {
   has(permission: unknown): boolean;
 }
@@ -21,9 +23,7 @@ export interface RequiredChannelPerm {
 }
 
 export function isTextChannelLikeValue(channel: unknown): channel is TextChannelLike {
-  return Boolean(channel)
-    && typeof (channel as { isTextBased?: unknown }).isTextBased === "function"
-    && typeof (channel as { permissionsFor?: unknown }).permissionsFor === "function";
+  return hasMethod(channel, "isTextBased") && hasMethod(channel, "permissionsFor");
 }
 
 export function requiredNotifyPerms(PermissionsBitField: PermissionsBitFieldLike): RequiredChannelPerm[] {

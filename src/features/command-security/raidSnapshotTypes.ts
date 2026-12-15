@@ -1,5 +1,6 @@
 "use strict";
 
+import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
 export const RAID_SNAPSHOT_VERSION = 1;
 
 export interface RoleRemap {
@@ -73,6 +74,13 @@ export interface SnapshotProtections {
   adProtectionEnabled: boolean;
   newAccountAlertsEnabled: boolean;
 }
+
+export const SNAPSHOT_PROTECTION_KEYS = [
+  "moderationGuardEnabled", "antiRaidEnabled", "antiRaidDryRunEnabled",
+  "threatProtectionEnabled", "adProtectionEnabled", "newAccountAlertsEnabled"
+] as const;
+
+export type SnapshotProtectionKeysComplete = Proven<ExactKeys<SnapshotProtections, typeof SNAPSHOT_PROTECTION_KEYS>>;
 
 export interface RaidSnapshot {
   version: number;
@@ -249,8 +257,9 @@ export function planRecovery(
     operations.push({ kind: "restore-invite", resourceId: invite.code, label: invite.code, status: "pending", attempts: 0, detail: null });
   }
 
-  for (const [key, expected] of Object.entries(snapshot.protections)) {
-    const live = current.protections[key as keyof SnapshotProtections];
+  for (const key of SNAPSHOT_PROTECTION_KEYS) {
+    const expected = snapshot.protections[key];
+    const live = current.protections[key];
     if (live === expected) continue;
     operations.push({ kind: "restore-protection", resourceId: key, label: key, status: "pending", attempts: 0, detail: null });
   }

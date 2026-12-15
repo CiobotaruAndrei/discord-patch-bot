@@ -1,6 +1,7 @@
 
 import { dealPassesFilters as nativeDealPassesFilters } from "../../native/fuzzy.js";
-import { dateOrNull, isRecord, recordsIn, textOf } from "../../shared/unknownValues.js";
+import { dateOrNull, isRecord, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
+import { callMethod, hasMethod } from "../../shared/objectMethods.js";
 import type { DealInfo, GuildSettings, PendingDiscount, PendingUpdate } from "../../types.js";
 
 export type EntrySource = Map<string, unknown> | Record<string, unknown> | { toObject(): Record<string, unknown> } | null | undefined;
@@ -44,9 +45,7 @@ export function normalizePendingDiscountArray(arr: unknown): PendingDiscount[] {
 export function toEntries(value: EntrySource): Array<[string, unknown]> {
   if (!value) return [];
   if (value instanceof Map) return Array.from(value.entries());
-  if (typeof (value as { toObject?: unknown }).toObject === "function") {
-    return Object.entries((value as { toObject(): Record<string, unknown> }).toObject());
-  }
+  if (hasMethod(value, "toObject")) return Object.entries(recordOf(callMethod(value, "toObject")));
   return Object.entries(value);
 }
 

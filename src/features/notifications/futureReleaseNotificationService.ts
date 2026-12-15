@@ -1,5 +1,7 @@
 "use strict";
 
+import { isOneOf } from "../../shared/unknownValues.js";
+import { FUTURE_RELEASE_THRESHOLD_DAYS } from "./futureReleaseNotifications.js";
 import type { MongoWriteOutcome } from "../../types.js";
 import type { SteamSearchItem } from "../../sources/sourceTypes.js";
 import type { FutureReleaseGameEntry } from "../admin-records/adminRecordsTypes.js";
@@ -69,7 +71,7 @@ export interface FutureReleaseNotificationServiceDeps {
 
 function validThresholds(value: number[] | undefined): FutureReleaseThresholdDay[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((entry): entry is FutureReleaseThresholdDay => entry === 30 || entry === 7 || entry === 1);
+  return value.filter(entry => isOneOf(FUTURE_RELEASE_THRESHOLD_DAYS, entry));
 }
 
 function stateFromEntry(entry: FutureReleaseGameEntry): FutureReleaseGameState {

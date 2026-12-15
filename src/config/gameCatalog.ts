@@ -83,11 +83,11 @@ export function createGameCatalog<G extends CatalogGame>(games: readonly G[]): G
   };
 }
 
-const catalogsByGameList = new WeakMap<readonly CatalogGame[], GameCatalog<CatalogGame>>();
+const catalogsByGameList = new WeakMap<readonly GameConfig[], GameCatalog<GameConfig>>();
 
-export function catalogFor<G extends CatalogGame>(games: readonly G[]): GameCatalog<G> {
+export function catalogFor(games: readonly GameConfig[]): GameCatalog<GameConfig> {
   const cached = catalogsByGameList.get(games);
-  if (cached) return cached as GameCatalog<G>;
+  if (cached) return cached;
   const catalog = createGameCatalog(games);
   catalogsByGameList.set(games, catalog);
   return catalog;

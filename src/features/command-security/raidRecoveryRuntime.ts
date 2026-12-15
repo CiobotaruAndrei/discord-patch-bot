@@ -1,7 +1,8 @@
 "use strict";
 
 import { createRaidSnapshotRepository } from "./raidSnapshotRepository.js";
-import { describeRecovery, planRecovery, recoveryComplete, remapChannelId, remapOverwrites } from "./raidSnapshotTypes.js";
+import { memberOf } from "../../shared/unknownValues.js";
+import { describeRecovery, SNAPSHOT_PROTECTION_KEYS, planRecovery, recoveryComplete, remapChannelId, remapOverwrites } from "./raidSnapshotTypes.js";
 
 import type { RaidSnapshotModelLike } from "./raidSnapshotRepository.js";
 import { chooseIncidentSnapshot, describeBaselineChoice, needsRefresh } from "./raidBaselineSnapshot.js";
@@ -244,7 +245,8 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         : { status: "owner-intervention-required", detail: "invitatia nu a putut fi recreata" };
     }
 
-    const field = operation.resourceId as keyof SnapshotProtections;
+    const field = memberOf(SNAPSHOT_PROTECTION_KEYS, operation.resourceId);
+    if (field === null) return { status: "skipped", detail: "protectia nu mai exista" };
     const expected = snapshot.protections[field];
     if (expected === undefined) return { status: "skipped", detail: "protectia nu mai exista" };
     const restored = await guild.restoreProtection(field, expected);

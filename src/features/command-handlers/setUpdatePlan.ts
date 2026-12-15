@@ -114,8 +114,9 @@ export function buildSetUpdatePlan(
         return plan;
       }
     }
-    plan.updateDoc.enabledStores = Array.from(new Set(selected));
-    plan.confirmMsg = `OK: Store-uri active: **${(plan.updateDoc.enabledStores as string[]).join(", ")}**`;
+    const enabledStores = Array.from(new Set(selected));
+    plan.updateDoc.enabledStores = enabledStores;
+    plan.confirmMsg = `OK: Store-uri active: **${enabledStores.join(", ")}**`;
     plan.isFilterChange = true;
     return plan;
   }

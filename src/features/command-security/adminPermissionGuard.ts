@@ -30,6 +30,7 @@ type MemberLike = {
 };
 
 type GuildLike = {
+  id?: string;
   roles?: { cache?: RoleCacheLike | null } | null;
 };
 

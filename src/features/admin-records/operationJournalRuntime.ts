@@ -1,4 +1,4 @@
-import { isRecord } from "../../shared/unknownValues.js";
+import { isOneOf, isRecord } from "../../shared/unknownValues.js";
 import type { TransactionRunner } from "../../shared/transactionPort.js";
 import type { SliceUpdate } from "../../shared/guildDomainSliceStore.js";
 import type { CurrencyCode } from "../../types.js";
@@ -134,8 +134,8 @@ function resetPayload(value: unknown): ResetConfigPayload | null {
   return { guildId: candidate.guildId, defaultCurrency: candidate.defaultCurrency, audit };
 }
 
-function isCurrencyCode(value: unknown): value is CurrencyCode {
-  return value === "USD" || value === "EUR" || value === "GBP" || value === "RON";
+function isCurrencyCode(value: unknown) {
+  return isOneOf(["USD", "EUR", "GBP", "RON"] as const satisfies readonly CurrencyCode[], value);
 }
 
 function backupRecord(value: unknown): ConfigBackupRecord | null {

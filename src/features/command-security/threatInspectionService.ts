@@ -1,5 +1,6 @@
 "use strict";
 
+import { memberOf } from "../../shared/unknownValues.js";
 import type { DirectAttachment } from "../moderation/moderationInputPolicy.js";
 import { documentIndicators, inspectUntrustedContent } from "./passiveArchiveInspection.js";
 import { describeMismatches, inspectMagic, isZipContainerMime, MISMATCH_DISGUISED_EXECUTABLE, type DetectedKind } from "./contentTypeDetection.js";
@@ -256,7 +257,8 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
     if (!deps.reputationScan) return base;
     try {
       const verdict = await deps.reputationScan(input);
-      if (["malware", "phishing", "fraud", "data-theft", "exploit"].includes(verdict)) {
+      const confirmedVerdict = memberOf(["malware", "phishing", "fraud", "data-theft", "exploit"] as const, verdict);
+      if (confirmedVerdict !== null) {
         if (!input.complete) {
           return base.verdict === "safe"
             ? { verdict: "uncertain", reason: "motorul extern a semnalat continut periculos, dar numai fragmentul descarcat a fost analizat; obiectul complet nu poate fi confirmat local", source: base.source }
@@ -269,7 +271,7 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
           "data-theft": "furt de date",
           exploit: "exploit"
         };
-        return { verdict: "confirmed", reason: `${label[verdict as keyof typeof label]} confirmat de motorul extern de reputatie`, source: base.source };
+        return { verdict: "confirmed", reason: `${label[confirmedVerdict]} confirmat de motorul extern de reputatie`, source: base.source };
       }
     } catch {
       return base;

@@ -8,9 +8,17 @@ import {
   isRustFuzzyAvailable,
   loadNativeFuzzy,
   missingCriticalNativeExports,
-  nativeFallbackAllowed,
-  nativeStringFn
+  nativeFallbackAllowed
 } from "./fuzzyNativeBridge.js";
+
+function callNativeText<Args extends string[]>(
+  pick: (module: NativeFuzzyModule) => ((...args: Args) => string) | undefined,
+  ...args: Args
+): string | null {
+  const native = loadNativeFuzzy();
+  const fn = native ? pick(native) : undefined;
+  return fn ? fn.apply(native, args) : null;
+}
 import {
   NATIVE_FALLBACK_FUNCTIONS,
   getNativeFallbackTotal,
@@ -82,13 +90,11 @@ export function levenshtein(a: string, b: string): number {
 }
 
 export function normalizeTitleForDedupe(value: unknown): string {
-  const fn = nativeStringFn("normalizeTitleForDedupe", "normalize_title_for_dedupe");
-  return fn ? fn(String(value || "")) : normalizeTitleForDedupeFallback(value);
+  return callNativeText(native => native.normalizeTitleForDedupe ?? native.normalize_title_for_dedupe, String(value || "")) ?? normalizeTitleForDedupeFallback(value);
 }
 
 export function cleanText(value: unknown): string {
-  const fn = nativeStringFn("cleanText", "clean_text");
-  return fn ? fn(String(value || "")) : cleanTextFallback(value);
+  return callNativeText(native => native.cleanText ?? native.clean_text, String(value || "")) ?? cleanTextFallback(value);
 }
 
 export function classifyPatchNote(title: unknown, contents: unknown, tags: unknown): boolean {
@@ -246,16 +252,14 @@ export function dedupeAndRankDealsIndex(deals: Array<{ title?: unknown; populari
 }
 
 export function stableUpdateId(title: unknown, link: unknown): string {
-  const fn = nativeStringFn("stableUpdateId", "stable_update_id");
-  return fn ? fn(String(title || ""), String(link || "")) : stableUpdateIdFallback(title, link);
+  return callNativeText(native => native.stableUpdateId ?? native.stable_update_id, String(title || ""), String(link || "")) ?? stableUpdateIdFallback(title, link);
 }
 
 export function normalizeDealState(deal: DealInfo): string {
   const salePrice = String(deal.salePrice ?? "");
   const normalPrice = String(deal.normalPrice ?? "");
   const savings = String(deal.savings ?? "");
-  const fn = nativeStringFn("normalizeDealState", "normalize_deal_state");
-  return fn ? fn(salePrice, normalPrice, savings) : normalizeDealStateFallback(deal);
+  return callNativeText(native => native.normalizeDealState ?? native.normalize_deal_state, salePrice, normalPrice, savings) ?? normalizeDealStateFallback(deal);
 }
 
 export function dealPassesFilters(deal: DealInfo, guild: GuildSettings | null | undefined): boolean {
@@ -270,8 +274,7 @@ export function dealHash(deal: DealInfo): string {
   const salePrice = String(deal.salePrice ?? "");
   const normalPrice = String(deal.normalPrice ?? "");
   const savings = String(deal.savings ?? "");
-  const fn = nativeStringFn("dealHash", "deal_hash");
-  return fn ? fn(store, steamAppId, id, title, salePrice, normalPrice, savings) : dealHashFallback(deal);
+  return callNativeText(native => native.dealHash ?? native.deal_hash, store, steamAppId, id, title, salePrice, normalPrice, savings) ?? dealHashFallback(deal);
 }
 
 export function findGameKeys(text: unknown, games: readonly GameConfig[], maxInput: number): FuzzyMatchKeys {

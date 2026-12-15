@@ -150,12 +150,12 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
 
   async function list(interaction: DiscordInteraction, guildId: string, kind: "bugs" | "users"): Promise<unknown> {
     await deps.safeDefer(interaction, true);
-    const rows: Array<BugReportRecord | UserComplaintRecord> = kind === "bugs" ? await deps.listBugs(guildId) : await deps.listComplaints(guildId);
+    const rows: string[] = kind === "bugs" ? (await deps.listBugs(guildId)).map(bugLine) : (await deps.listComplaints(guildId)).map(complaintLine);
     if (!rows.length) return deps.safeEdit(interaction, kind === "bugs" ? "Nu exista rapoarte de bug." : "Nu exista reclamatii impotriva membrilor.");
     const render = (page: number, totalPages: number) => [{
       title: kind === "bugs" ? "Rapoarte de bug" : "Reclamatii impotriva membrilor",
       color: 0xe67e22,
-      description: rows.slice(page * REPORT_PAGE_SIZE, (page + 1) * REPORT_PAGE_SIZE).map(record => kind === "bugs" ? bugLine(record as BugReportRecord) : complaintLine(record as UserComplaintRecord)).join("\n\n"),
+      description: rows.slice(page * REPORT_PAGE_SIZE, (page + 1) * REPORT_PAGE_SIZE).join("\n\n"),
       footer: { text: `Pagina ${page + 1}/${totalPages}` }
     }];
     const message = await deps.safeEdit(interaction, { embeds: render(0, Math.ceil(rows.length / REPORT_PAGE_SIZE)) });

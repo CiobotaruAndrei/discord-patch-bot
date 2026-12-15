@@ -1,10 +1,11 @@
+import { memberOf } from "./unknownValues.js";
 import type { BotRole } from "../types.js";
 
-const BOT_ROLES: readonly BotRole[] = ["all", "web", "worker"];
+const BOT_ROLES = ["all", "web", "worker"] as const satisfies readonly BotRole[];
 
 function resolveBotRole(raw: string | undefined): BotRole {
   const normalized = String(raw ?? "").trim().toLowerCase();
-  return (BOT_ROLES as readonly string[]).includes(normalized) ? (normalized as BotRole) : "all";
+  return memberOf(BOT_ROLES, normalized) ?? "all";
 }
 
 function roleRunsSchedulers(role: BotRole): boolean {

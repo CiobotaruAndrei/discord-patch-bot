@@ -1,3 +1,4 @@
+import type { ConditionalGet } from "./updatesContracts.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { NormalizedUpdate, PatchUpdate } from "../sourceTypes.js";
@@ -7,7 +8,7 @@ import type { HttpReq, RssParserLike } from "./updateHelpers.js";
 interface DriverUpdatesDeps {
   fetchWithProxy: (targetUrl: string, options?: HttpRequestOptions) => Promise<string>;
   httpReq: HttpReq;
-  conditionalGet: <T>(url: string, parse: (data: unknown) => T | Promise<T>, options?: HttpRequestOptions) => Promise<T>;
+  conditionalGet: ConditionalGet;
   rssParser: RssParserLike;
   logger: (level: string, context: string, message: string, meta?: unknown) => void;
   normalizeUpdate: (data: PatchUpdate) => NormalizedUpdate;
@@ -71,7 +72,8 @@ function createDriverUpdates(deps: DriverUpdatesDeps) {
     } catch (rssErr) {
       logger("WARN", "SCRAPE", `Intel RSS (sursa primara) a esuat pentru ${game.key} — incerc pagina oficiala ca fallback`, errorMessage(rssErr));
     }
-    const rawContent = await fetchWithProxy(game.url as string);
+    if (!game.url) throw new Error(`Eșec Intel (${game.key}): RSS-ul primar a esuat si jocul nu are pagina oficiala configurata.`);
+    const rawContent = await fetchWithProxy(game.url);
     const match = rawContent.match(/\b(\d{2,3}\.\d+\.\d+\.\d+)\b/);
     if (!match) throw new Error(`Eșec Intel (${game.key}): RSS-ul primar a esuat, iar pagina oficiala nu expune versiunea in HTML static.`);
     return normalizeUpdate({

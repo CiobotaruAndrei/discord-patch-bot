@@ -1,5 +1,6 @@
 "use strict";
 
+import { memberOf } from "../../shared/unknownValues.js";
 import { getNativeFuzzy, recordNativeFallback } from "../../native/fuzzy.js";
 
 export const MISMATCH_EXTENSION = 1;
@@ -344,10 +345,10 @@ export function inspectMagicFallback(buffer: Buffer, filename: string, declaredM
   };
 }
 
-const DETECTED_KINDS = new Set<string>(["executable", "archive", "document", "script", "image", "media", "text", "other"]);
+const DETECTED_KINDS = ["executable", "archive", "document", "script", "image", "media", "text", "other"] as const satisfies readonly DetectedKind[];
 
 function toDetectedKind(value: unknown): DetectedKind | null {
-  return typeof value === "string" && DETECTED_KINDS.has(value) ? (value as DetectedKind) : null;
+  return memberOf(DETECTED_KINDS, value);
 }
 
 export function inspectMagic(buffer: Buffer, filename: string, declaredMime: string): MagicReport {

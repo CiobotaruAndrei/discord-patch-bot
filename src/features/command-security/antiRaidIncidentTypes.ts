@@ -1,5 +1,7 @@
 "use strict";
 
+import { isOneOf } from "../../shared/unknownValues.js";
+
 export const RAID_STAGES = ["suspected", "confirmed", "containment", "cleanup", "recovery", "resolved"] as const;
 export type RaidStage = (typeof RAID_STAGES)[number];
 
@@ -57,8 +59,8 @@ const STAGE_ORDER: Record<RaidStage, number> = {
   resolved: 5
 };
 
-export function isRaidStage(value: string): value is RaidStage {
-  return (RAID_STAGES as readonly string[]).includes(value);
+export function isRaidStage(value: string) {
+  return isOneOf(RAID_STAGES, value);
 }
 
 export function canAdvance(from: RaidStage, to: RaidStage): boolean {

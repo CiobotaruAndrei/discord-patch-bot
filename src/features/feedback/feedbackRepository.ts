@@ -142,7 +142,7 @@ type FeedbackInstaller = ((target: FeedbackRepositoryContext) => void) & {
   REPORT_TYPES: readonly ReportType[];
 };
 
-const attachFeedbackRepository = ((target: FeedbackRepositoryContext): void => {
+const attachFeedbackRepository: FeedbackInstaller = Object.assign((target: FeedbackRepositoryContext): void => {
   const repository = createFeedbackRepository({
     FeedbackReportModel: target.FeedbackReportModel,
     withMongoRetry: target.withMongoRetry,
@@ -153,11 +153,13 @@ const attachFeedbackRepository = ((target: FeedbackRepositoryContext): void => {
     getRecentFeedbackReports: repository.getRecent,
     resolveFeedbackReport: repository.resolveReport
   });
-}) as FeedbackInstaller;
-
-attachFeedbackRepository.createFeedbackRepository = createFeedbackRepository;
-attachFeedbackRepository.sanitizeReport = sanitizeReport;
-attachFeedbackRepository.normalizeReportType = normalizeReportType;
+}, {
+  createFeedbackRepository,
+  sanitizeReport,
+  normalizeReportType,
+  reportTypeLabel,
+  REPORT_TYPES
+});
 attachFeedbackRepository.reportTypeLabel = reportTypeLabel;
 attachFeedbackRepository.REPORT_TYPES = REPORT_TYPES;
 
