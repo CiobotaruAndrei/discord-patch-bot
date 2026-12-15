@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { createOutboxWorker } from "../../app/scheduler/outboxWorker.js";
 
 import attachSystemState from "../../infra/mongo/systemState.js";
+import { valueAt } from "../recordedValuePath.js";
 
 function makeSystemModel() {
   let doc: { _id: string; outboxPaused?: boolean } | null = null;
@@ -15,21 +16,21 @@ function makeSystemModel() {
     findById(id: string) {
       return { lean: async () => (doc && doc._id === id ? { ...doc } : null) };
     },
-    async findByIdAndUpdate(id: string, update: { $set?: Record<string, unknown> }) {
-      if (!doc) doc = { _id: id };
-      Object.assign(doc, update.$set || {});
+    findOneAndUpdate() {
+      return { lean: async () => { throw new Error("executionTimes nu face parte din fluxul de pauza"); } };
+    },
+    async findByIdAndUpdate(id: string, update: Record<string, unknown>) {
+      const current = doc ?? { _id: id };
+      const paused = valueAt(update, "$set", "outboxPaused");
+      doc = typeof paused === "boolean" ? { ...current, outboxPaused: paused } : current;
       return { ...doc };
     }
   };
 }
 
 function realState() {
-  const target: Record<string, unknown> = { SystemModel: makeSystemModel() };
-  attachSystemState(target as object as Parameters<typeof attachSystemState>[0]);
-  return {
-    getOutboxPaused: target.getOutboxPaused as () => Promise<boolean>,
-    setOutboxPaused: target.setOutboxPaused as (p: boolean) => Promise<void>
-  };
+  const { getOutboxPaused, setOutboxPaused } = attachSystemState.buildFrom({ SystemModel: makeSystemModel() });
+  return { getOutboxPaused, setOutboxPaused };
 }
 
 function zeroMetrics() {
@@ -77,12 +78,13 @@ test("P2.3: flux pause/resume end-to-end — starea persistata controleaza drena
 
 test("P2.3: NOTIFICATION_OUTBOX_ENABLED=true -> scheduler activeaza worker-ul si cableaza isPaused la starea reala", async () => {
   const { getOutboxPaused, setOutboxPaused } = realState();
-  let capturedIsPaused: (() => Promise<boolean>) | undefined;
+  let capturedIsPaused: () => Promise<boolean> = async () => { throw new Error("isPaused nu a fost cablat in worker"); };
+  let isPausedWired = false;
   const deps = {
     ports: stubRuntimePorts(),
     mongoose: {}, performance: { now: () => 0 }, crypto: {},
     createCronController: () => ({ scheduleNextCron() { }, runCronCycle: async () => { }, stop() { }, getHealthSnapshot() { return {}; } }),
-    createOutboxWorker: (opts: { isPaused: () => Promise<boolean> }) => { capturedIsPaused = opts.isPaused; return { start() { }, stop() { } }; },
+    createOutboxWorker: (opts: { isPaused: () => Promise<boolean> }) => { capturedIsPaused = opts.isPaused; isPausedWired = true; return { start() { }, stop() { } }; },
     createHousekeeping: () => ({ start() { }, stop: async () => { } }),
     scrapers: { cleanEnrichedCache() { }, getEnrichedCacheSize: () => 0 },
     errorMessage: (e: unknown) => String(e), errorDetail: (e: unknown) => String(e),
@@ -97,8 +99,8 @@ test("P2.3: NOTIFICATION_OUTBOX_ENABLED=true -> scheduler activeaza worker-ul si
 
   const schedulers = createSchedulers(moduleContext<Parameters<typeof createSchedulers>[0]>(deps), moduleContext<Parameters<typeof createSchedulers>[1]>(services));
   assert.equal(schedulers.outboxEnabled, true, "flag-ul (injectat in env) activeaza outbox-ul");
-  assert.equal(typeof capturedIsPaused, "function", "isPaused cablat in worker");
-  assert.equal(await capturedIsPaused!(), false, "initial nu e pe pauza");
+  assert.equal(isPausedWired, true, "isPaused cablat in worker");
+  assert.equal(await capturedIsPaused(), false, "initial nu e pe pauza");
   await setOutboxPaused(true);
-  assert.equal(await capturedIsPaused!(), true, "isPaused reflecta /outbox pause prin getOutboxPaused-ul real");
+  assert.equal(await capturedIsPaused(), true, "isPaused reflecta /outbox pause prin getOutboxPaused-ul real");
 });

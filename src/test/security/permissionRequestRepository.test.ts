@@ -4,16 +4,19 @@ import assert from "node:assert/strict";
 import { createPermissionRequestRepository } from "../../features/command-security/permissionRequestRepository.js";
 import { scopeMatchesApproval, stripInapplicableFields } from "../../features/command-security/permissionRequestTypes.js";
 import type { PermissionRequestRecord } from "../../features/command-security/permissionRequestTypes.js";
+import { decodePermissionRequest } from "../../features/command-security/securityRecordDecoders.js";
+import { listOf, recordOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 
 function collection(records: PermissionRequestRecord[] = []) {
   function matches(record: PermissionRequestRecord, filter: Record<string, unknown>): boolean {
     for (const [key, expected] of Object.entries(filter)) {
-      const actual = ({ ...record } as Record<string, unknown>)[key];
+      const actual = valueAt(record, key);
       if (expected && typeof expected === "object" && !(expected instanceof Date)) {
-        const clause = expected as Record<string, unknown>;
-        if ("$in" in clause && !(clause.$in as unknown[]).includes(actual)) return false;
-        if ("$gt" in clause && !(actual instanceof Date && actual.getTime() > (clause.$gt as Date).getTime())) return false;
-        if ("$lte" in clause && !(actual instanceof Date && actual.getTime() <= (clause.$lte as Date).getTime())) return false;
+        const clause = recordOf(expected);
+        if ("$in" in clause && !listOf(clause.$in).includes(actual)) return false;
+        if ("$gt" in clause && !(actual instanceof Date && clause.$gt instanceof Date && actual.getTime() > clause.$gt.getTime())) return false;
+        if ("$lte" in clause && !(actual instanceof Date && clause.$lte instanceof Date && actual.getTime() <= clause.$lte.getTime())) return false;
         continue;
       }
       if (actual !== expected) return false;
@@ -35,7 +38,9 @@ function collection(records: PermissionRequestRecord[] = []) {
       const existing = records.find(record => matches(record, filter));
       if (!existing) {
         if (options?.upsert && update.$setOnInsert) {
-          records.push(update.$setOnInsert as PermissionRequestRecord);
+          const inserted = decodePermissionRequest(recordOf(update.$setOnInsert));
+          if (!inserted) throw new Error("$setOnInsert nu e o cerere de permisiune valida");
+          records.push(inserted);
           return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
         }
         return { matchedCount: 0, modifiedCount: 0 };
