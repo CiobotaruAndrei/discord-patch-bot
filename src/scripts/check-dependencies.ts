@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { isRecord, jsonRecord } from "../shared/unknownValues.js";
+
 type DependencyField = "dependencies" | "devDependencies";
 
 type PackageJson = {
@@ -20,8 +22,53 @@ type PackageLock = {
   packages?: Record<string, LockPackage>;
 };
 
-function readJson<T>(filePath: string): T {
-  return JSON.parse(fs.readFileSync(filePath, "utf8")) as T;
+function readJson(filePath: string): Record<string, unknown> {
+  return jsonRecord(fs.readFileSync(filePath, "utf8"));
+}
+
+function textMapAt(owner: string, field: string, value: unknown): Record<string, string> | undefined {
+  if (value === undefined) return undefined;
+  if (!isRecord(value)) fail(`${owner}.${field} must be an object`);
+  const entries: [string, string][] = [];
+  for (const [name, spec] of Object.entries(value)) {
+    if (typeof spec !== "string") fail(`${owner}.${field}.${name} must be a string`);
+    entries.push([name, spec]);
+  }
+  return Object.fromEntries(entries);
+}
+
+function optionalTextAt(owner: string, field: string, value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string") fail(`${owner}.${field} must be a string`);
+  return value;
+}
+
+function decodePackageJson(raw: Record<string, unknown>): PackageJson {
+  return {
+    dependencies: textMapAt("package.json", "dependencies", raw.dependencies),
+    devDependencies: textMapAt("package.json", "devDependencies", raw.devDependencies)
+  };
+}
+
+function decodeLockPackage(owner: string, raw: unknown): LockPackage {
+  if (!isRecord(raw)) fail(`${owner} must be an object`);
+  return {
+    version: optionalTextAt(owner, "version", raw.version),
+    resolved: optionalTextAt(owner, "resolved", raw.resolved),
+    dependencies: textMapAt(owner, "dependencies", raw.dependencies),
+    devDependencies: textMapAt(owner, "devDependencies", raw.devDependencies)
+  };
+}
+
+function decodePackageLock(raw: Record<string, unknown>): PackageLock {
+  const packages = raw.packages;
+  if (packages !== undefined && !isRecord(packages)) fail("package-lock.json packages must be an object");
+  return {
+    lockfileVersion: typeof raw.lockfileVersion === "number" ? raw.lockfileVersion : undefined,
+    packages: packages === undefined
+      ? undefined
+      : Object.fromEntries(Object.entries(packages).map(([packagePath, entry]) => [packagePath, decodeLockPackage(`package-lock.json packages["${packagePath}"]`, entry)]))
+  };
 }
 
 function fail(message: string): never {
@@ -81,8 +128,8 @@ function assertDirectDependencies(
 }
 
 const rootDir = process.cwd();
-const packageJson = readJson<PackageJson>(path.join(rootDir, "package.json"));
-const packageLock = readJson<PackageLock>(path.join(rootDir, "package-lock.json"));
+const packageJson = decodePackageJson(readJson(path.join(rootDir, "package.json")));
+const packageLock = decodePackageLock(readJson(path.join(rootDir, "package-lock.json")));
 const lockRoot = packageLock.packages?.[""];
 
 if (!packageLock.packages || !lockRoot) {

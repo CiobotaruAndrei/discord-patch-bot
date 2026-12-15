@@ -56,9 +56,9 @@ function buildModels(): BuiltModels {
 }
 
 function routed(models: BuiltModels) {
-  return routeGuildSliceWrites<GuildSliceModel>(models.GuildModel, [
+  return routeGuildSliceWrites(models.GuildModel, [
     { domain: "security", fields: SECURITY_FIELDS, model: models.GuildSecurityModel }
-  ]);
+  ], {});
 }
 
 let connected = false;

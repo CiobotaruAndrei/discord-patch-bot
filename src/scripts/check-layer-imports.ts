@@ -2,6 +2,7 @@ import ts from "typescript";
 import { pathToFileURL as __pathToFileURL } from "node:url";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { isOneOf } from "../shared/unknownValues.js";
 "use strict";
 
 export type Layer = "app" | "features" | "domain" | "infra" | "sources" | "shared";
@@ -58,7 +59,7 @@ export function toPosix(relPath: string): string {
 
 export function layerOf(modulePath: string): Layer | null {
   const first = modulePath.split("/")[0];
-  return (RUNTIME_LAYERS as readonly string[]).includes(first) ? (first as Layer) : null;
+  return isOneOf(RUNTIME_LAYERS, first) ? first : null;
 }
 
 export function resolveRelativeImport(fromModule: string, specifier: string): string | null {

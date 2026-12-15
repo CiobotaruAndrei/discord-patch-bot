@@ -3,6 +3,7 @@ import Parser from "rss-parser";
 import type { CheerioAPI } from "cheerio";
 import type { YouTubeFilters, YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
 import type { HttpRequestOptions } from "../../sources/httpRequestTypes.js";
+import { recordOf } from "../../shared/unknownValues.js";
 
 type HttpReq = (
   method: string,
@@ -109,6 +110,20 @@ function extractChannelName(page: CheerioAPI, channelId: string): string {
   return raw.replace(/\s*-\s*YouTube\s*$/i, "").trim().slice(0, 100) || channelId;
 }
 
+function feedItemOf(raw: unknown): YouTubeFeedItem {
+  const item = recordOf(raw);
+  const text = (value: unknown): string | undefined => typeof value === "string" ? value : undefined;
+  return {
+    title: text(item.title),
+    link: text(item.link),
+    pubDate: text(item.pubDate),
+    isoDate: text(item.isoDate),
+    id: text(item.id),
+    guid: text(item.guid),
+    author: text(item.author)
+  };
+}
+
 function videoIdFromItem(item: YouTubeFeedItem): string | null {
   const direct = [item.id, item.guid]
     .map(value => String(value ?? "").trim())
@@ -184,7 +199,7 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
     const feed = await parser.parseString(String(response.data ?? ""));
     const videos: YouTubeVideo[] = [];
     for (const rawItem of feed.items || []) {
-      const item = rawItem as YouTubeFeedItem;
+      const item = feedItemOf(rawItem);
       const videoId = videoIdFromItem(item);
       if (!videoId) continue;
       videos.push({

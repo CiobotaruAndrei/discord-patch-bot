@@ -45,7 +45,7 @@ const GuildModel = routeGuildSliceWrites(models.GuildModel, [
   { domain: "moderation", fields: MODERATION_FIELDS, model: models.GuildModerationModel },
   { domain: "security", fields: SECURITY_FIELDS, model: models.GuildSecurityModel },
   { domain: "youtube", fields: YOUTUBE_FIELDS, model: models.GuildYoutubeStateModel }
-]);
+], {});
 const moderation = createModerationStore(GuildModel, models.GuildModerationModel);
 const settings = attachGuildSettings.buildFrom({
   env: { GUILD_CACHE_TTL_MS: 60_000, GUILD_CACHE_MAX_SIZE: 100 },

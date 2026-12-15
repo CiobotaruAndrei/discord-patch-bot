@@ -59,9 +59,9 @@ function buildModels(): BuiltModels {
 }
 
 function routed(models: BuiltModels) {
-  return routeGuildSliceWrites<GuildSliceModel>(models.GuildModel, [
+  return routeGuildSliceWrites(models.GuildModel, [
     { domain: "youtube", fields: YOUTUBE_FIELDS, model: models.GuildYoutubeStateModel }
-  ]);
+  ], {});
 }
 
 let connected = false;
@@ -115,10 +115,9 @@ test("real Mongo: outbox-ul vede abonarea YouTube si joburile nu mai sunt arunca
   if (!connected) { t.skip("MongoDB indisponibil"); return; }
   const { GuildModel, GuildYoutubeStateModel } = buildModels();
   const guildId = `yt-outbox-${Date.now()}`;
-  const guildModel = routeGuildSliceWrites<BuiltModels["GuildModel"] & GuildSliceModel>(
+  const guildModel = routeGuildSliceWrites(
     Object.assign(GuildModel, { findOne: GuildModel.findOne.bind(GuildModel) }),
-    [{ domain: "youtube", fields: YOUTUBE_FIELDS, model: GuildYoutubeStateModel }]
-  );
+    [{ domain: "youtube", fields: YOUTUBE_FIELDS, model: GuildYoutubeStateModel }], {});
   const isStillSubscribed = notifications.createIsStillSubscribed(guildModel);
   const job = { guildId, channelId: "c1", kind: "youtube" as const, payload: {} };
   try {

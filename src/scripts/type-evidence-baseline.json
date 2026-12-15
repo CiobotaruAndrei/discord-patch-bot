@@ -2,13 +2,6 @@
   "assertions": {
     "infra/mongo/migrations/m17_movePlayerCountWatchIntoCollection.ts": 1,
     "infra/mongo/migrations/m18_unifyPermissionRequests.ts": 1,
-    "scripts/check-dependencies.ts": 1,
-    "scripts/check-layer-imports.ts": 1,
-    "scripts/cpuBenchmark.ts": 12,
-    "scripts/notificationBenchmark.ts": 2,
-    "scripts/outboxLoadBenchmark.ts": 4,
-    "scripts/stagingDiscordSmoke.ts": 5,
-    "scripts/sync-agent-rules.ts": 1,
     "shared/dependencyKeyContract.ts": 1,
     "test/admin/operationCodec.test.ts": 1,
     "test/adminAlerts.functional.test.ts": 6,
@@ -241,7 +234,6 @@
     "features/command-handlers/youtubeInteractionHandler.ts": 1,
     "features/command-security/adminScopeIds.ts": 1,
     "native/fuzzyNativeBridge.ts": 1,
-    "scripts/stagingDiscordSmoke.ts": 1,
     "scripts/typeEvidenceAnalysis.ts": 1,
     "shared/unknownValues.ts": 2,
     "test/commands/backupInteractionHandler.functional.test.ts": 1,
@@ -253,7 +245,6 @@
     "test/security/serverEventLogRuntime.test.ts": 1
   },
   "indexLosses": {
-    "features/youtube/youtubeSource.ts": 1,
     "test/commands/configBackupRepository.test.ts": 3,
     "test/commands/futureReleaseGamesRepository.test.ts": 1,
     "test/commands/gameAliasCaps.functional.test.ts": 1,
@@ -297,7 +288,6 @@
     "test/sources/sourceFixtures.test.ts": 4
   },
   "writes": {
-    "infra/mongo/sliceRoutedGuildModel.ts": 1,
     "test/commands/backupInteractionHandler.functional.test.ts": 1,
     "test/commands/commandRouting.test.ts": 1,
     "test/commands/configBackupRepository.test.ts": 1,

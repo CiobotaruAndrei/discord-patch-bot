@@ -128,7 +128,7 @@ test("modelul rutat lasa neatinse restul metodelor si scrierile obisnuite", asyn
   });
   const routed = routeGuildSliceWrites({ ...base("guild"), countDocuments: async (_filter: Record<string, unknown>) => 7 }, [
     { domain: "security", fields: SECURITY_FIELDS, model: base("security") }
-  ]);
+  ], {});
 
   assert.equal(await routed.countDocuments({ _id: "g" }), 7);
   await routed.updateOne({ _id: "g" }, { $set: { timezone: "UTC" } });
@@ -153,7 +153,7 @@ test("numararea si existenta se verifica in colectia care detine campurile din c
   });
   const routed = routeGuildSliceWrites(base("guild"), [
     { domain: "security", fields: SECURITY_FIELDS, model: base("security") }
-  ]);
+  ], {});
 
   await routed.countDocuments({ _id: "g", $or: [{ purgeAmount: 5 }, { "botObservations.botId": "b" }] });
   await routed.exists({ _id: "g", purgeAmount: 5 });

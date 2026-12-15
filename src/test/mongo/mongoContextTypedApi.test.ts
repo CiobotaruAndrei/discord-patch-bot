@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Model } from "mongoose";
+import type { RoutedGuildWrites } from "../../infra/mongo/sliceRoutedGuildModel.js";
+import { isRecord } from "../../shared/unknownValues.js";
 
 process.env.MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/itest-mongo-ctx-api";
 process.env.DISCORD_TOKEN = process.env.DISCORD_TOKEN || "test-token";
@@ -9,12 +11,11 @@ process.env.DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || "test-client-id
 type Mod = typeof import("../../infra/mongo/mongoContext.js")["default"];
 type Expect<T extends true> = T;
 
-export type _GuildModelIsMongooseModel = Expect<
-  Mod["GuildModel"] extends Model<infer _Doc> ? true : false
->;
+export type _GuildModelIsRoutedPort = Expect<Mod["GuildModel"] extends RoutedGuildWrites ? true : false>;
+export type _GuildModelHasNoUnroutedBulkWrites = Expect<Extract<keyof Mod["GuildModel"], "updateMany" | "bulkWrite" | "deleteMany" | "replaceOne"> extends never ? true : false>;
 type IsAny<T> = 0 extends (1 & T) ? true : false;
 type ModelDoc<M> = M extends Model<infer D> ? D : never;
-export type _GuildDocNotAny = Expect<IsAny<ModelDoc<Mod["GuildModel"]>> extends false ? true : false>;
+export type _GuildModelNotAny = Expect<IsAny<Mod["GuildModel"]> extends false ? true : false>;
 export type _OutboxDocNotAny = Expect<IsAny<ModelDoc<Mod["NotificationOutboxModel"]>> extends false ? true : false>;
 export type _CacheSizeIsNumberFn = Expect<
   Mod["getGuildCacheSize"] extends () => number ? (number extends ReturnType<Mod["getGuildCacheSize"]> ? true : false) : false
@@ -32,7 +33,7 @@ export type _ActiveLocksIsMap = Expect<
 const mongoContext = (await import("../../infra/mongo/mongoContext.js")).default;
 
 const MODEL_KEYS = [
-  "GuildModel", "CircuitBreakerModel", "SystemModel", "JobLockModel", "AdminAlertCooldownModel",
+  "CircuitBreakerModel", "SystemModel", "JobLockModel", "AdminAlertCooldownModel",
   "FetchSnapshotModel", "GuildSeenDiscountModel", "GuildSeenUpdateModel", "NotificationOutboxModel",
   "NotificationOutboxSentModel", "NotificationHistoryModel", "FeedbackReportModel",
   "NotificationDeadLetterReplayModel"
@@ -47,7 +48,16 @@ const FUNCTION_KEYS = [
   "getCurrencyConfig", "formatPrice", "getAbortSignal"
 ];
 
-test("mongoContext expune cele 13 modele Mongoose ca obiecte/constructoare definite", () => {
+test("GuildModel e portul rutat pe felii: scrierile trec prin rutare, iar updateMany nu exista ca sa nu ocoleasca rutarea", () => {
+  const guildModel: unknown = Reflect.get(mongoContext, "GuildModel");
+  assert.ok(isRecord(guildModel), "GuildModel e un obiect");
+  for (const method of ["updateOne", "findOneAndUpdate", "findOne", "countDocuments", "exists", "find", "findById"]) {
+    assert.equal(typeof guildModel[method], "function", `GuildModel.${method}`);
+  }
+  assert.equal(guildModel.updateMany, undefined);
+});
+
+test("mongoContext expune cele 12 modele Mongoose ca obiecte/constructoare definite", () => {
   for (const key of MODEL_KEYS) {
     assert.notEqual((mongoContext as Record<string, unknown>)[key], undefined, `${key} definit`);
     assert.equal(typeof (mongoContext as Record<string, unknown>)[key], "function", `${key} e un model Mongoose (constructor)`);

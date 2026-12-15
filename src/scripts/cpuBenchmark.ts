@@ -16,10 +16,12 @@ import {
   chooseBestSteamMatchIndexFallback,
   dedupeAndRankDealsIndexFallback
 } from "../native/fuzzy.js";
+import type { NativeFuzzyModule } from "../native/fuzzyNativeBridge.js";
 import type { GameConfig } from "../config/configTypes.js";
 import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../sources/sourceTypes.js";
 import { strictEnvInt } from "./benchmarkEnv.js";
+import { recordOf } from "../shared/unknownValues.js";
 
 const SAMPLE_PAIRS: Array<[string, string]> = [
   ["counter strike 2", "counter-strike 2"],
@@ -266,34 +268,13 @@ function dealFilterNativeArgs(deal: DealInfo, guild: GuildSettings): [number, nu
 }
 
 function normalizeKeys(value: unknown): { gameKey: string | null; suggestionKey: string | null } {
-  const v = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const v = recordOf(value);
   const gameKey = typeof v.gameKey === "string" ? v.gameKey : typeof v.game_key === "string" ? v.game_key : null;
   const suggestionKey = typeof v.suggestionKey === "string" ? v.suggestionKey : typeof v.suggestion_key === "string" ? v.suggestion_key : null;
   return { gameKey, suggestionKey };
 }
 
-interface NativeFns {
-  findGameKeys?: (text: string, games: unknown[], maxInput: number) => unknown;
-  find_game_keys?: (text: string, games: unknown[], maxInput: number) => unknown;
-  dealHash?: (...args: string[]) => string;
-  deal_hash?: (...args: string[]) => string;
-  stableUpdateId?: (title: string, link: string) => string;
-  stable_update_id?: (title: string, link: string) => string;
-  buildAutocompleteChoices?: (...args: unknown[]) => Array<{ name: string; value: string }>;
-  build_autocomplete_choices?: (...args: unknown[]) => Array<{ name: string; value: string }>;
-  dealPassesFilters?: (...args: unknown[]) => boolean;
-  deal_passes_filters?: (...args: unknown[]) => boolean;
-  rankListingCandidates?: (candidates: Array<{ href: string; text: string; position: number }>, keywords: string[]) => number[];
-  rank_listing_candidates?: (candidates: Array<{ href: string; text: string; position: number }>, keywords: string[]) => number[];
-  extractAndRankListingCandidates?: (anchors: Array<{ href: string; rawText: string }>, keywords: string[], maxResults: number) => Array<{ href: string; text: string }>;
-  extract_and_rank_listing_candidates?: (anchors: Array<{ href: string; rawText: string }>, keywords: string[], maxResults: number) => Array<{ href: string; text: string }>;
-  selectLatestSteamPatchNote?: (items: unknown[]) => number | null;
-  select_latest_steam_patch_note?: (items: unknown[]) => number | null;
-  chooseBestSteamMatch?: (items: unknown[], query: string, forceGameOnly: boolean) => number | null;
-  choose_best_steam_match?: (items: unknown[], query: string, forceGameOnly: boolean) => number | null;
-  dedupeAndRankDeals?: (candidates: unknown[], maxDeals: number) => number[];
-  dedupe_and_rank_deals?: (candidates: unknown[], maxDeals: number) => number[];
-}
+type NativeFns = NativeFuzzyModule;
 
 interface AreaSpec {
   key: BenchmarkAreaKey;
@@ -314,7 +295,8 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
     ts: () => { for (const q of SAMPLE_QUERIES) findGameKeysFallback(q, SAMPLE_GAMES, MAX_FUZZY); },
     native: native && (native.findGameKeys || native.find_game_keys)
       ? (n: NativeFns) => {
-          const fn = (n.findGameKeys || n.find_game_keys) as (text: string, games: unknown[], maxInput: number) => unknown;
+          const fn = n.findGameKeys || n.find_game_keys;
+          if (!fn) return;
           for (const q of SAMPLE_QUERIES) fn(q, SAMPLE_GAME_CANDIDATES, MAX_FUZZY);
         }
       : null,
@@ -336,7 +318,8 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
     ts: () => { for (const deal of SAMPLE_DEALS) dealHashFallback(deal); },
     native: native && (native.dealHash || native.deal_hash)
       ? (n: NativeFns) => {
-          const fn = (n.dealHash || n.deal_hash) as (...args: string[]) => string;
+          const fn = n.dealHash || n.deal_hash;
+          if (!fn) return;
           for (const deal of SAMPLE_DEALS) fn(...dealHashNativeArgs(deal));
         }
       : null,
@@ -354,7 +337,8 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
     ts: () => { for (const [title, link] of SAMPLE_UPDATES) stableUpdateIdFallback(title, link); },
     native: native && (native.stableUpdateId || native.stable_update_id)
       ? (n: NativeFns) => {
-          const fn = (n.stableUpdateId || n.stable_update_id) as (title: string, link: string) => string;
+          const fn = n.stableUpdateId || n.stable_update_id;
+          if (!fn) return;
           for (const [title, link] of SAMPLE_UPDATES) fn(title, link);
         }
       : null,
@@ -372,7 +356,8 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
     ts: () => { for (const q of SAMPLE_QUERIES) buildAutocompleteChoicesFallback(SAMPLE_GAMES, q, false, 1, 25, 100, 100); },
     native: native && (native.buildAutocompleteChoices || native.build_autocomplete_choices)
       ? (n: NativeFns) => {
-          const fn = (n.buildAutocompleteChoices || n.build_autocomplete_choices) as (...args: unknown[]) => Array<{ name: string; value: string }>;
+          const fn = n.buildAutocompleteChoices || n.build_autocomplete_choices;
+          if (!fn) return;
           for (const q of SAMPLE_QUERIES) fn(SAMPLE_GAME_CANDIDATES, q, false, 1, 25, 100, 100);
         }
       : null,
@@ -394,7 +379,8 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
     ts: () => { for (const deal of SAMPLE_DEALS) dealPassesFiltersFallback(deal, SAMPLE_GUILD); },
     native: native && (native.dealPassesFilters || native.deal_passes_filters)
       ? (n: NativeFns) => {
-          const fn = (n.dealPassesFilters || n.deal_passes_filters) as (...args: unknown[]) => boolean;
+          const fn = n.dealPassesFilters || n.deal_passes_filters;
+          if (!fn) return;
           for (const deal of SAMPLE_DEALS) fn(...dealFilterNativeArgs(deal, SAMPLE_GUILD));
         }
       : null,
@@ -413,7 +399,8 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
     ts: () => { rankListingCandidatesFallback(SAMPLE_LISTING_CANDIDATES, SAMPLE_LISTING_KEYWORDS); },
     native: native && (native.rankListingCandidates || native.rank_listing_candidates)
       ? (n: NativeFns) => {
-          const fn = (n.rankListingCandidates || n.rank_listing_candidates) as (candidates: Array<{ href: string; text: string; position: number }>, keywords: string[]) => number[];
+          const fn = n.rankListingCandidates || n.rank_listing_candidates;
+          if (!fn) return;
           fn(listingPayload(), SAMPLE_LISTING_KEYWORDS);
         }
       : null,
@@ -435,7 +422,8 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
     ts: () => { extractAndRankListingCandidatesFallback(SAMPLE_LISTING_ANCHORS, SAMPLE_LISTING_KEYWORDS, SAMPLE_LISTING_MAX); },
     native: native && (native.extractAndRankListingCandidates || native.extract_and_rank_listing_candidates)
       ? (n: NativeFns) => {
-          const fn = (n.extractAndRankListingCandidates || n.extract_and_rank_listing_candidates) as (anchors: Array<{ href: string; rawText: string }>, keywords: string[], maxResults: number) => Array<{ href: string; text: string }>;
+          const fn = n.extractAndRankListingCandidates || n.extract_and_rank_listing_candidates;
+          if (!fn) return;
           fn(anchorsPayload(), SAMPLE_LISTING_KEYWORDS, SAMPLE_LISTING_MAX);
         }
       : null,
@@ -464,7 +452,8 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
     ts: () => { selectLatestSteamPatchNoteIndexFallback(SAMPLE_STEAM_ITEMS); },
     native: native && (native.selectLatestSteamPatchNote || native.select_latest_steam_patch_note)
       ? (n: NativeFns) => {
-          const fn = (n.selectLatestSteamPatchNote || n.select_latest_steam_patch_note) as (items: unknown[]) => number | null;
+          const fn = n.selectLatestSteamPatchNote || n.select_latest_steam_patch_note;
+          if (!fn) return;
           fn(steamNativePayload());
         }
       : null,
@@ -485,7 +474,8 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
     ts: () => { chooseBestSteamMatchIndexFallback(SAMPLE_STEAM_MATCH_ITEMS, SAMPLE_STEAM_MATCH_QUERY, true); },
     native: native && (native.chooseBestSteamMatch || native.choose_best_steam_match)
       ? (n: NativeFns) => {
-          const fn = (n.chooseBestSteamMatch || n.choose_best_steam_match) as (items: unknown[], query: string, forceGameOnly: boolean) => number | null;
+          const fn = n.chooseBestSteamMatch || n.choose_best_steam_match;
+          if (!fn) return;
           fn(steamMatchNativePayload(), SAMPLE_STEAM_MATCH_QUERY, true);
         }
       : null,
@@ -507,7 +497,8 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
     ts: () => { dedupeAndRankDealsIndexFallback(dealsFallbackPayload(), SAMPLE_DEAL_MAX); },
     native: native && (native.dedupeAndRankDeals || native.dedupe_and_rank_deals)
       ? (n: NativeFns) => {
-          const fn = (n.dedupeAndRankDeals || n.dedupe_and_rank_deals) as (candidates: unknown[], maxDeals: number) => number[];
+          const fn = n.dedupeAndRankDeals || n.dedupe_and_rank_deals;
+          if (!fn) return;
           fn(dealsNativePayload(), SAMPLE_DEAL_MAX);
         }
       : null,
@@ -527,7 +518,7 @@ export function runAreaBenchmarks(
   iterations = strictEnvInt("CPU_BENCH_ITER", 0),
   keys?: readonly BenchmarkAreaKey[]
 ): AreaBenchmarkResult[] {
-  const native = getNativeFuzzy() as NativeFns | null;
+  const native = getNativeFuzzy();
   const rustAvailable = isRustFuzzyAvailable();
   const budgetMs = benchmarkBudgetMs();
   const warmupMs = benchmarkWarmupMs();

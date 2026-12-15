@@ -10,6 +10,7 @@ import type { GameConfig } from "../config/configTypes.js";
 import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../sources/sourceTypes.js";
 import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../sources/fetchSnapshotDecoding.js";
+import { recordOf } from "../shared/unknownValues.js";
 
 type UpdateDeps = Parameters<typeof createUpdateNotificationService>[0];
 type DiscountDeps = Parameters<typeof createDiscountNotificationService>[0];
@@ -65,9 +66,9 @@ async function runConcurrent<T>(items: T[], concurrency: number, fn: (item: T, i
   return { processed, errors };
 }
 
-function entriesFrom<K, V>(map: Map<K, V> | Record<string, V> | undefined): Array<[K, V]> {
+function entriesFrom(map: Map<string, unknown> | Record<string, unknown> | undefined): Array<[string, unknown]> {
   if (map instanceof Map) return Array.from(map.entries());
-  if (map && typeof map === "object") return Object.entries(map) as Array<[K, V]>;
+  if (map && typeof map === "object") return Object.entries(map);
   return [];
 }
 
@@ -143,7 +144,7 @@ function makeDiscountDeps(counters: Counters, guilds: Array<GuildSettings & Reco
     decodePendingDiscountSnapshot,
     normalizeCurrencyKey: (currency: unknown) => String(currency || "USD").toUpperCase(),
     dealPassesFilters: () => true,
-    dealHash: (deal: unknown) => String((deal as { id?: unknown }).id || "h"),
+    dealHash: (deal: unknown) => String(recordOf(deal).id || "h"),
     fetchDeals: async () => { counters.fetches++; return Array.from({ length: 8 }, (_, i) => ({ id: `d${i}` })) as DealInfo[]; },
     getDealsCacheData: () => null,
     setDealsCache: () => undefined,

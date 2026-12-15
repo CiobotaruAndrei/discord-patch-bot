@@ -3,6 +3,8 @@ import { Client, GatewayIntentBits, REST, Routes, EmbedBuilder, SlashCommandBuil
 import { buildSmokeResult, writeSmokeResult } from "./smokeResult.js";
 import type { SmokeCheck } from "./smokeResult.js";
 import type { CurrencyRegistry } from "../types.js";
+import { callMethod, hasMethod } from "../shared/objectMethods.js";
+import { recordsIn, textOrNull } from "../shared/unknownValues.js";
 import attachSlashCommands from "../features/command-definitions/slashCommandDefinitions.js";
 
 interface NamedCommand { name?: string }
@@ -16,23 +18,16 @@ const SMOKE_CURRENCIES: CurrencyRegistry = {
   RON: { cc: "RO", symbol: " lei", placement: "suffix" }
 };
 
-interface SendableSmokeChannel {
-  isTextBased(): boolean;
-  send(payload: unknown): Promise<{ delete(): Promise<unknown> }>;
-}
-
-function isSendableSmokeChannel(channel: unknown): channel is SendableSmokeChannel {
-  return !!channel
-    && typeof (channel as { isTextBased?: unknown }).isTextBased === "function"
-    && (channel as { isTextBased: () => boolean }).isTextBased()
-    && typeof (channel as { send?: unknown }).send === "function";
+function isSendableSmokeChannel(channel: unknown): boolean {
+  return callMethod(channel, "isTextBased") === true && hasMethod(channel, "send");
 }
 
 function sendabilityFailureDetail(channel: unknown): string {
-  if (!channel || typeof (channel as { isTextBased?: unknown }).isTextBased !== "function" || !(channel as { isTextBased: () => boolean }).isTextBased()) {
-    return "canalul nu e text-based";
-  }
-  return "canalul nu are functia send";
+  return callMethod(channel, "isTextBased") === true ? "canalul nu are functia send" : "canalul nu e text-based";
+}
+
+function namedCommandsIn(value: unknown): NamedCommand[] {
+  return recordsIn(value).map(entry => ({ name: textOrNull(entry.name) ?? undefined }));
 }
 
 function expectedCommandNames(): string[] {
@@ -105,9 +100,9 @@ async function runDiscordSmoke(): Promise<number> {
 
     try {
       const rest = new REST({ version: "10" }).setToken(token);
-      const guildCmds = await rest.get(Routes.applicationGuildCommands(clientId, guildId)) as NamedCommand[];
-      const globalCmds = await rest.get(Routes.applicationCommands(clientId)) as NamedCommand[];
-      const all = [...(Array.isArray(guildCmds) ? guildCmds : []), ...(Array.isArray(globalCmds) ? globalCmds : [])];
+      const guildCmds = namedCommandsIn(await rest.get(Routes.applicationGuildCommands(clientId, guildId)));
+      const globalCmds = namedCommandsIn(await rest.get(Routes.applicationCommands(clientId)));
+      const all = [...guildCmds, ...globalCmds];
       const evalC = evaluateCommands(all);
       checks.push({ name: "commands", ok: evalC.ok, detail: evalC.ok ? `${evalC.count} inregistrate` : `inregistrate=${evalC.count}, lipsa=${evalC.missing.join(", ") || "(niciuna)"}` });
       if (!evalC.ok) {
@@ -124,9 +119,7 @@ async function runDiscordSmoke(): Promise<number> {
       const guild = await client.guilds.fetch(guildId);
       const channel = await guild.channels.fetch(channelId);
       const me = await guild.members.fetchMe();
-      const perms = channel && typeof (channel as { permissionsFor?: unknown }).permissionsFor === "function"
-        ? (channel as { permissionsFor: (m: unknown) => { toArray(): string[] } | null }).permissionsFor(me)
-        : null;
+      const perms = channel ? channel.permissionsFor(me) : null;
       const grantedNames = perms ? perms.toArray() : [];
       const evalP = evaluatePermissions(grantedNames);
       checks.push({ name: "permissions", ok: evalP.ok, detail: evalP.ok ? "toate prezente" : `lipsesc ${evalP.missing.join(", ")}` });
@@ -136,7 +129,7 @@ async function runDiscordSmoke(): Promise<number> {
         console.log("[discord-smoke] Permisiuni canal OK (ViewChannel/SendMessages/EmbedLinks/ReadMessageHistory).");
 
         if (sendTest) {
-          if (isSendableSmokeChannel(channel)) {
+          if (channel && isSendableSmokeChannel(channel) && channel.isSendable()) {
             try {
               const embed = new EmbedBuilder()
                 .setTitle("Staging smoke")
