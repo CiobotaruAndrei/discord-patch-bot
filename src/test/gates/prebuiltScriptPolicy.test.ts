@@ -1,4 +1,5 @@
 import test from "node:test";
+import { packageScripts } from "../packageJsonTestKit.js";
 import assert from "node:assert/strict";
 
 import fs from "node:fs";
@@ -8,13 +9,7 @@ const srcRoot = process.cwd();
 const repoRoot = path.resolve(srcRoot, "..");
 const workflowsDir = path.join(repoRoot, ".github", "workflows");
 
-interface PackageJson {
-  scripts: Record<string, string>;
-}
-
-const scripts: Record<string, string> = (
-  JSON.parse(fs.readFileSync(path.join(srcRoot, "package.json"), "utf8")) as PackageJson
-).scripts;
+const scripts: Record<string, string> = packageScripts(srcRoot);
 
 const BUILD_PREFIXES: readonly string[] = ["npm run build:ts && ", "npm run build && "];
 
