@@ -6,7 +6,7 @@ import { modifiedDocuments } from "../../shared/persistenceOutcome.js";
 
 export function createOutboxRepository({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry }: Omit<OutboxRuntimeDeps, "logger">) {
   async function alreadySent(dedupeKey: string): Promise<boolean> {
-    return Boolean(await NotificationOutboxSentModel.exists({ dedupeKey }).catch(() => null));
+    return Boolean(await withMongoRetry(() => NotificationOutboxSentModel.exists({ dedupeKey })));
   }
 
   async function insertJob(job: EnqueueOutboxJobInput, dedupeKey: string, at: Date): Promise<void> {

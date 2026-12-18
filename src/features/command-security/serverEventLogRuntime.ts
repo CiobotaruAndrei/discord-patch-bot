@@ -172,6 +172,9 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     const actorId = String(audit?.executor?.id ?? "");
     if (remember) rememberModeration(id, affectedId, { action: "server-ban-added", actorId, auditId: String(audit?.id ?? ""), at: now() });
     await record(id, action, actorId, affectedId, `actor=${labelUser(audit?.executor)}; tinta=${labelUser(source.user)}`, audit?.id);
+    if (action === "server-ban-added") {
+      await reportMassModeration(source, actorId, String(audit?.id ?? ""), affectedId, "ban");
+    }
   }
 
   async function reportMassModeration(

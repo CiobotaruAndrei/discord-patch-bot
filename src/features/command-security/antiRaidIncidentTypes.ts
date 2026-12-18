@@ -76,7 +76,9 @@ export function raidConfirmed(stage: RaidStage): boolean {
 }
 
 export function nextSanctionStep(participant: Pick<RaidParticipant, "bot" | "appliedSteps" | "failedSteps">): SanctionStep | null {
-  if (participant.bot) return participant.appliedSteps.includes("ban") ? null : "ban";
+  if (participant.bot) {
+    return participant.appliedSteps.includes("ban") || participant.failedSteps.includes("ban") ? null : "ban";
+  }
   for (const step of SANCTION_LADDER) {
     if (participant.appliedSteps.includes(step)) return null;
     if (!participant.failedSteps.includes(step)) return step;

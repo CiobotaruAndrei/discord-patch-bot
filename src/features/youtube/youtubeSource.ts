@@ -227,7 +227,7 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
     const isLive = !isPremiere && (parseBooleanProperty(html, "isLive") || isLiveContent);
     const isShort = parseBooleanProperty(html, "isShort")
       || /"webPageType"\s*:\s*"WEB_PAGE_TYPE_SHORTS"/i.test(html)
-      || (durationSeconds !== null && durationSeconds <= 60);
+      || (!isLive && !isPremiere && durationSeconds !== null && durationSeconds > 0 && durationSeconds <= 60);
     return { durationSeconds, isShort, isLive, isPremiere };
   }
 

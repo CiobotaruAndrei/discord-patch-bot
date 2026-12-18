@@ -49,7 +49,13 @@ export async function removeWarning(
                 in: {
                   $reverseArray: {
                     $concatArrays: [
-                      { $slice: ["$$reversed", 0, "$$index"] },
+                      {
+                        $cond: [
+                          { $eq: ["$$index", 0] },
+                          [],
+                          { $slice: ["$$reversed", 0, "$$index"] }
+                        ]
+                      },
                       {
                         $slice: [
                           "$$reversed",

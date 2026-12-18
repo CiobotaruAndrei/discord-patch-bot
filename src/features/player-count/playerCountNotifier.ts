@@ -34,6 +34,7 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
     playerCount: number,
     fetchedAt: Date
   ): Promise<void> {
+    if (!client) return;
     const guilds = await GuildModel.find({
       playerCountSubscribed: true,
       playerCountChannelId: { $ne: null },
@@ -42,7 +43,7 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
     const watched = await listWatched(guilds.map(guild => guild._id), game.key);
     await mapWithConcurrency(guilds, REFRESH_CONCURRENCY, async guild => {
       const change = await claimChange(guild, game, playerCount, fetchedAt, watched.get(guild._id));
-      if (!change || !client) return null;
+      if (!change) return null;
       let channel = null;
       try {
         channel = await client.channels.fetch(String(guild.playerCountChannelId || ""));
@@ -52,13 +53,17 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
       const target = sendTargetOf(channel);
       if (!target) return null;
       const sign = change.absoluteChange > 0 ? "+" : "";
-      await target.send({
-        embeds: [{
-          title: `Schimbare mare de player-count: ${game.name}`,
-          color: change.direction === "up" ? 0x2ecc71 : 0xe74c3c,
-          description: `Anterior: **${(playerCount - change.absoluteChange).toLocaleString("en-US")}**\nAcum: **${playerCount.toLocaleString("en-US")}**\nSchimbare: **${sign}${change.absoluteChange.toLocaleString("en-US")} (${sign}${change.percentChange.toFixed(1)}%)**`
-        }]
-      });
+      try {
+        await target.send({
+          embeds: [{
+            title: `Schimbare mare de player-count: ${game.name}`,
+            color: change.direction === "up" ? 0x2ecc71 : 0xe74c3c,
+            description: `Anterior: **${(playerCount - change.absoluteChange).toLocaleString("en-US")}**\nAcum: **${playerCount.toLocaleString("en-US")}**\nSchimbare: **${sign}${change.absoluteChange.toLocaleString("en-US")} (${sign}${change.percentChange.toFixed(1)}%)**`
+          }]
+        });
+      } catch (err) {
+        logger("WARN", "PLAYER_COUNT", `Nu am putut trimite alerta player-count in guild ${guild._id} (${game.key})`, errorMessage(err));
+      }
       return null;
     });
   }

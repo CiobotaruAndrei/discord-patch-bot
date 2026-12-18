@@ -37,7 +37,9 @@ type ModalSubmission = {
   customId?: string;
   user?: { id?: string } | null;
   fields?: { getTextInputValue?: (id: string) => string };
-  reply?: (payload: { content: string; ephemeral: boolean }) => Promise<unknown>;
+  isFromMessage?: () => boolean;
+  update?: (payload: DiscordReplyPayload) => Promise<unknown>;
+  reply?: (payload: DiscordReplyPayload) => Promise<unknown>;
 };
 
 type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
@@ -119,6 +121,7 @@ export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     }
 
     let restriction = {};
+    let modalSubmission: ModalSubmission | null = null;
     if (decision === "approve" && interaction.showModal && interaction.awaitModalSubmit) {
       const modalId = `permission-request-modal:${requestId}:${Date.now().toString(36)}`;
       await interaction.showModal(restrictionModal(pending, modalId));
@@ -127,6 +130,7 @@ export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
         filter: entry => entry.customId === modalId && entry.user?.id === ownerId
       }).catch(() => null);
       if (!submission) return undefined;
+      modalSubmission = submission;
       const read = (id: string): string => submission.fields?.getTextInputValue?.(id) ?? "";
       restriction = restrictionFromModal(pending, {
         target: read(RESTRICTION_INPUT_IDS.target),
@@ -146,10 +150,22 @@ export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       restriction = verdict.restriction;
     }
 
+    const respond = (payload: { content: string; allowedMentions?: { parse: readonly string[]; users: readonly string[] } }): Promise<unknown> | undefined => {
+      if (modalSubmission) {
+        if (modalSubmission.update && (modalSubmission.isFromMessage === undefined || modalSubmission.isFromMessage())) {
+          return modalSubmission.update({ ...payload, components: [] });
+        }
+        return modalSubmission.reply ? modalSubmission.reply({ ...payload, ephemeral: true }) : undefined;
+      }
+      return interaction.update
+        ? interaction.update({ ...payload, components: [] })
+        : interaction.reply({ ...payload, ephemeral: true });
+    };
+
     const record = await repository.resolve(guild.id, requestId, decision === "approve" ? "approved" : "rejected", ownerId, restriction);
     if (!record) {
       const notice = "Cererea nu mai este activa sau a expirat.";
-      return interaction.update ? interaction.update({ content: notice, components: [] }) : interaction.reply({ content: notice, ephemeral: true });
+      return respond({ content: notice });
     }
 
     const decided = decision === "approve" ? "Aprobata" : "Respinsa";
@@ -164,9 +180,7 @@ export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const content = `${decided}: ${displayPermissionRequest(record)}\n${comparison}<@${record.requesterId}> ${requesterNotice}\n`
       + (delivered ? "Notificare directa trimisa solicitantului." : "Notificarea directa nu a putut fi livrata; decizia ramane in acest canal.");
     const allowedMentions = { parse: [], users: [record.requesterId] };
-    return interaction.update
-      ? interaction.update({ content, components: [], allowedMentions })
-      : interaction.reply({ content, ephemeral: true, allowedMentions });
+    return respond({ content, allowedMentions });
   }
 
   async function listRequests(interaction: Interaction, guild: Guild): Promise<unknown> {

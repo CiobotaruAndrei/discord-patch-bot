@@ -93,7 +93,8 @@ function createOperationJournalStore(deps: OperationJournalStoreDeps) {
   async function supersededByNewerOperation(entry: OperationJournalDoc): Promise<boolean> {
     const newer = await JournalModel.findOne({
       resourceKey: entry.resourceKey,
-      resourceVersion: { $gt: entry.resourceVersion }
+      resourceVersion: { $gt: entry.resourceVersion },
+      status: { $ne: "failed" }
     }).lean();
     return Boolean(newer);
   }

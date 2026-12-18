@@ -103,10 +103,7 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
           false
         )).catch(() => null);
       }
-      if (cmd === "template" && focused.name === "command") {
-        return interaction.respond(buildCommandHelpChoices(focused.value)).catch(() => null);
-      }
-      if (cmd === "notification" && sub === "preview" && focused.name === "command") {
+      if ((cmd === "template" || (cmd === "notification" && sub === "preview")) && focused.name === "command") {
         const input = String(focused.value || "").toLocaleLowerCase("ro-RO");
         const choices = NOTIFICATION_TEMPLATE_SPECS
           .filter(spec => !input || spec.command.toLocaleLowerCase("ro-RO").includes(input))

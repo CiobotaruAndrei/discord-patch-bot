@@ -8,6 +8,7 @@ import type {
 import type { ReportRollbackFailure } from "../notifications/rollbackReporter.js";
 import {
   YOUTUBE_BATCH_DELAY_MS,
+  isFutureYouTubeVideo,
   isRecentYouTubeVideo,
   youtubeDestinationIds
 } from "./youtubeDeliveryPolicy.js";
@@ -125,7 +126,11 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
           await rollbackPolicy.rollbackClaimedItems(guildId, claimedPrepared);
           return;
         }
-        const recent = isRecentYouTubeVideo(video, now());
+        const currentTime = now();
+        if (isFutureYouTubeVideo(video, currentTime)) {
+          continue;
+        }
+        const recent = isRecentYouTubeVideo(video, currentTime);
         if (!recent) {
           await claimVideo(guildId, channel.channelId, video.videoId);
           continue;

@@ -86,7 +86,7 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
     if (threshold === null || !isValidPriceAlertThreshold(threshold)) {
       return safeEdit(interaction, `Eroare: \`price\` trebuie sa fie intre ${PRICE_ALERT_MIN_THRESHOLD} si ${PRICE_ALERT_MAX_THRESHOLD}.`);
     }
-    if (!currency || !(currency in SUPPORTED_CURRENCIES)) {
+    if (!currency || !Object.hasOwn(SUPPORTED_CURRENCIES, currency)) {
       return safeEdit(interaction, `Eroare: valuta trebuie sa fie una dintre ${Object.keys(SUPPORTED_CURRENCIES).join(", ")}.`);
     }
     const settings = await getGuildSettings(guildId);

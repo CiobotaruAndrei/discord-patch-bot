@@ -74,7 +74,7 @@ export function decodeUpdateFetchSnapshot(item: unknown): FetchResult | null {
   const game = snapshotGame(item.game);
   if (game === null) return null;
   const latest = item.latest === null || item.latest === undefined ? null : snapshotUpdate(item.latest);
-  if (latest === null && item.latest !== null) return null;
+  if (latest === null && item.latest !== null && item.latest !== undefined) return null;
   const outcome = memberOf(FETCH_OUTCOMES, item.outcome);
   return { game, latest, error: textOrNull(item.error), ...(outcome ? { outcome } : {}) };
 }
