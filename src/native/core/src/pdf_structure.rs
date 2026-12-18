@@ -161,6 +161,12 @@ mod engine {
         if !label.is_empty() && label != "/FlateDecode" {
           self.note(&format!("flux PDF cu filtru {label} decodat de qpdf"));
         }
+        if filter.get_type() == QPdfObjectType::Array && (label.contains(',') || label.contains(' ')) {
+          let message = "flux PDF cu filtre inlantuite; continutul nu a fost decomprimat";
+          self.note(message);
+          self.stop_reason = message.to_string();
+          return;
+        }
       }
       self.stream_count += 1;
       let raw = match stream.get_data(StreamDecodeLevel::None) {
@@ -176,7 +182,11 @@ mod engine {
       }
       match stream.get_data(StreamDecodeLevel::Generalized) {
         Ok(decoded) => {
-          self.decoded_bytes += decoded.len() as u64;
+          self.decoded_bytes = self.decoded_bytes.saturating_add(decoded.len() as u64);
+          if self.decoded_bytes > self.limits.max_decoded_bytes {
+            self.stop_reason = format!("PDF depaseste limita de {} bytes decodati", self.limits.max_decoded_bytes);
+            return;
+          }
           let name = format!("obiect {} 0 R", object.get_id());
           (self.on_stream)(&name, decoded.as_ref());
         }

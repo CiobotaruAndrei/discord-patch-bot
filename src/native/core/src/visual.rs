@@ -186,7 +186,11 @@ mod engine {
 
     for barcode in valid.iter().take(limits.max_codes) {
       let mut payload = barcode.text();
-      payload.truncate(limits.max_payload_bytes);
+      let mut end = payload.len().min(limits.max_payload_bytes);
+      while !payload.is_char_boundary(end) {
+        end -= 1;
+      }
+      payload.truncate(end);
       let looks_like_url = payload_looks_like_url(&payload);
       let symbology = describe_format(barcode.format());
       if looks_like_url {

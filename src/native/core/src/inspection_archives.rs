@@ -86,15 +86,29 @@ pub(crate) fn inspect_zip(bytes: &[u8], depth: u32, budget: &mut Budget) -> Find
       return uncertain("intrare ZIP trunchiata".to_string(), indicators);
     }
     let name = String::from_utf8_lossy(&bytes[offset + 30..offset + 30 + name_length]).to_string();
-    if !name.ends_with('/') {
-      if let Some(limit_failure) = enforce_budget(budget, compressed_size as u64, uncompressed_size) {
+    if name.ends_with('/') {
+      if let Some(limit_failure) = enforce_budget(budget, 0, 0) {
         return uncertain(limit_failure, indicators);
       }
-      let entry = match zip_entry_data(bytes, data_offset, compressed_size, uncompressed_size, method, budget.limits.max_expanded_bytes) {
+    } else {
+      let remaining = budget.limits.max_expanded_bytes.saturating_sub(budget.expanded_bytes);
+      if uncompressed_size == 0 && compressed_size > 0 && method == 0 {
+        return uncertain("dimensiunea decomprimata ZIP nu corespunde headerului".to_string(), indicators);
+      }
+      if uncompressed_size > 0 {
+        if let Some(limit_failure) = enforce_budget(budget, compressed_size as u64, uncompressed_size) {
+          return uncertain(limit_failure, indicators);
+        }
+      }
+      let entry = match zip_entry_data(bytes, data_offset, compressed_size, uncompressed_size, method, remaining) {
         Ok(value) => value,
         Err(message) => return uncertain(message, indicators),
       };
-      if uncompressed_size != 0 && entry.len() as u64 != uncompressed_size {
+      if uncompressed_size == 0 {
+        if let Some(limit_failure) = enforce_budget(budget, compressed_size as u64, entry.len() as u64) {
+          return uncertain(limit_failure, indicators);
+        }
+      } else if entry.len() as u64 != uncompressed_size {
         return uncertain("dimensiunea decomprimata ZIP nu corespunde headerului".to_string(), indicators);
       }
       indicators.extend(content_indicators(&name, &entry, budget));
@@ -538,7 +552,15 @@ pub(crate) fn inspect_native_container(bytes: &[u8], depth: u32, budget: &mut Bu
       indicators.push("link simbolic sau hard link in arhiva (nu este materializat)".to_string());
     }
     if entry.directory {
+      if let Some(failure) = enforce_budget(budget, 0, 0) {
+        stop_reason = Some(failure);
+        return false;
+      }
       return true;
+    }
+    if entry.truncated {
+      stop_reason = Some(format!("intrare {} depaseste limita de {} bytes decomprimati", format_label, budget.limits.max_expanded_bytes));
+      return false;
     }
     if let Some(failure) = enforce_budget(budget, 0, payload.len() as u64) {
       stop_reason = Some(failure);

@@ -5,6 +5,7 @@ pub struct NativeArchiveEntry {
   pub directory: bool,
   pub link: bool,
   pub unsafe_path: bool,
+  pub truncated: bool,
 }
 
 pub enum NativeArchiveOutcome {
@@ -111,13 +112,14 @@ mod engine {
       let encrypted = unsafe { sys::archive_entry_is_encrypted(entry) } != 0;
       let symlink = unsafe { !sys::archive_entry_symlink(entry).is_null() };
       let hardlink = unsafe { !sys::archive_entry_hardlink(entry).is_null() };
-      let descriptor = NativeArchiveEntry {
+      let mut descriptor = NativeArchiveEntry {
         unsafe_path: has_unsafe_path(&name),
         name,
         size: if declared > 0 { declared as u64 } else { 0 },
         encrypted,
         directory: filetype == 0o040000,
         link: symlink || hardlink,
+        truncated: false,
       };
 
       let mut payload: Vec<u8> = Vec::new();
@@ -135,6 +137,7 @@ mod engine {
           }
           let taken = read as usize;
           if payload.len() as u64 + taken as u64 > max_entry_bytes {
+            descriptor.truncated = true;
             payload.extend_from_slice(&chunk[..taken.min((max_entry_bytes as usize).saturating_sub(payload.len()))]);
             break;
           }

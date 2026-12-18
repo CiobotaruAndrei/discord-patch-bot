@@ -8,6 +8,15 @@
   - `outboxRepository.ts` + `outboxRuntimeFactory.ts`: `EXPIRABLE_STATUS_FILTER` exclude job-urile cu `deliveryAcceptedAt` setat; `recordOutboxDeadLetter` propaga eroarea de scriere audit dead-letter ca `recordDeadLetterOrKeep` sa pastreze job-ul.
   - `models.ts`: atasat hook-ul `post("deleteOne", publishChange)` pe toate cele 4 scheme slice pentru invalidarea `guildSettingsCache`.
   - `dealPriceHistoryService.ts`, `gameInfoEmbedPrimitives.ts`, `dealScoreInteractionHandler.ts`, `priceCheckComparison.ts`, `gameOverviewInteractionHandler.ts`: sirurile goale/doar spatii (si `null`/`undefined`) la `salePrice` nu mai sunt parsate ca `0`.
+- **Remedieri de siguranta si corectitudine in nucleul nativ Rust (audit lot 3).**
+  - `document_text.rs`: `find_url_hosts` feliaza `&lower[start..]` in loc de `&text[start..]` (elimina panic-ul UTF-8 si trunchierea gresita a host-ului pe caractere precum `İ` sau `K`).
+  - `visual.rs`: trunchierea payload-ului QR/barcode la `max_payload_bytes` se aliniaza la granita de caracter UTF-8 (`is_char_boundary`).
+  - `inspection_archives.rs`: `inspect_zip` taxeaza si directoarele (`name.ends_with('/')`) in `enforce_budget`, foloseste bugetul ramas (`remaining`) in `zip_entry_data`, respinge `uncompressed_size == 0` cu `compressed_size > 0` pe `method == 0` si verifica dimensiunea reala decomprimata pentru intrarile deflate cu `uncompressed_size == 0`.
+  - `native_archive.rs` + `inspection_archives.rs`: adaugat campul `truncated: bool` pe `NativeArchiveEntry` si marcare ca `uncertain` a intrarilor 7z/RAR trunchiate (plus taxarea directoarelor in buget).
+  - `pdf_structure.rs`: fluxurile cu filtre `/Filter` inlantuite sunt sarite cu `stop_reason` (marcand analiza ca incompleta), iar depasirea `max_decoded_bytes` opreste analiza inainte de apelul `on_stream`.
+  - `url_identity.rs`: `label_skeleton` se calculeaza pe forma Unicode decodata a domeniului inregistrat (nu pe Punycode `xn--...`), iar verificarea subdomeniului pastreaza domeniile legitime de brand (ex. `steampowered.com`) in timp ce prinde prefixele cu cratima (ex. `discord-phishing.com`).
+  - `pdf_vector.rs`: limita `max_rectangles` verifica `committed.len() + pending.len()`, iar rasterizarea impune un plafon de scrieri de pixeli (`max_pixel_writes`).
+  - `mspack_container.rs`: `sys_write` intoarce `-1` la overflow (opreste decompresia CAB/CHM), iar `decode_cabinet`/`decode_compiled_help` numara toate intrarile incercate (`attempted`) fata de `max_entries`.
 
 
 - **Scanarea containerului nu mai pica pe CVE-uri deja reparate in Debian.** PR-urile citesc cache-ul de layere construit pe `main`, deci stratul `apt-get upgrade` din runtime venea din cache si nu se mai executa. Trivy gasea astfel `login`/`passwd` vulnerabile la CVE-2026-150246, desi fix-ul (DLA-4990-1) era deja in `bookworm-security`, si bloca orice PR. Stratul primeste acum build-arg-ul `SECURITY_REFRESH_DATE` cu data zilei, deci se reface zilnic, iar compilarea nativa ramane in cache. Garda: `containerScanCost.test.ts`.

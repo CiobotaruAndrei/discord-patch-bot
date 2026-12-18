@@ -56,7 +56,7 @@ pub fn collect_filled_rectangles(content: &[u8], limits: &VectorRasterLimits) ->
     match token {
       "re" => {
         if let Some(values) = tail(&numbers, 4) {
-          if pending.len() < limits.max_rectangles {
+          if committed.len() + pending.len() < limits.max_rectangles {
             pending.push(Rectangle {
               x: values[0],
               y: values[1],
@@ -130,16 +130,27 @@ pub fn rasterize_filled_rectangles(content: &[u8], limits: &VectorRasterLimits) 
   }
 
   let mut samples = vec![255u8; (width as usize) * (height as usize)];
+  let max_pixel_writes = limits.max_pixels.saturating_mul(16).max(1_000_000);
+  let mut pixel_writes = 0u64;
   for (x, y, rect_width, rect_height, dark) in &rectangles {
     let left = ((x.min(x + rect_width) - min_x) * scale).floor().max(0.0) as u32;
     let right = ((x.max(x + rect_width) - min_x) * scale).ceil().max(0.0) as u32;
     let bottom = ((y.min(y + rect_height) - min_y) * scale).floor().max(0.0) as u32;
     let top = ((y.max(y + rect_height) - min_y) * scale).ceil().max(0.0) as u32;
+    let row_start = bottom.min(height);
+    let row_end = top.min(height);
+    let col_start = left.min(width);
+    let col_end = right.min(width);
+    let area = u64::from(row_end.saturating_sub(row_start)) * u64::from(col_end.saturating_sub(col_start));
+    pixel_writes = pixel_writes.saturating_add(area);
+    if pixel_writes > max_pixel_writes {
+      break;
+    }
     let value = if *dark { 0u8 } else { 255u8 };
-    for row in bottom.min(height)..top.min(height) {
+    for row in row_start..row_end {
       let flipped = height - 1 - row.min(height - 1);
       let start = (flipped as usize) * (width as usize);
-      for column in left.min(width)..right.min(width) {
+      for column in col_start..col_end {
         samples[start + column as usize] = value;
       }
     }

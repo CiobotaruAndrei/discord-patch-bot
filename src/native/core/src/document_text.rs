@@ -106,7 +106,7 @@ pub fn find_url_hosts(text: &str, limits: &DocumentTextLimits) -> Vec<String> {
       break;
     };
     let start = position + scheme.len();
-    if let Some(host) = host_din_url(&text[start.min(text.len())..]) {
+    if let Some(host) = host_din_url(&lower[start..]) {
       if !hosts.contains(&host) {
         hosts.push(host);
       }
@@ -160,5 +160,13 @@ mod tests {
     mare.extend_from_slice(&vec![b'a'; 4096]);
     mare.extend_from_slice(b") Tj");
     assert!(extract_pdf_text(&mare, &limits).len() <= 32);
+  }
+
+  #[test]
+  fn caractere_unicode_cu_lungime_variabila_la_lowercase_nu_panicheaza() {
+    let limits = DocumentTextLimits::default();
+    let _ = find_url_hosts("\u{0130}http://\u{00e9}", &limits);
+    assert_eq!(find_url_hosts("\u{0130}http://example.com/a", &limits), vec!["example.com"]);
+    assert_eq!(find_url_hosts("\u{212a}https://banca.test/x", &limits), vec!["banca.test"]);
   }
 }

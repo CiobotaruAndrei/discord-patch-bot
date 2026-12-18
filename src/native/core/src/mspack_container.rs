@@ -132,10 +132,11 @@ mod engine {
       owner.output.resize(start + stored, 0);
       ptr::copy_nonoverlapping(buffer as *const u8, owner.output.as_mut_ptr().add(start), stored);
     }
+    handle.position = owner.output.len();
     if stored < requested {
       owner.overflow = true;
+      return -1;
     }
-    handle.position = owner.output.len();
     bytes
   }
 
@@ -225,17 +226,19 @@ mod engine {
       }
 
       let mut total = 0usize;
+      let mut attempted = 0usize;
       let mut file = (*cabinet).files;
       while !file.is_null() {
-        if report.entries.len() >= limits.max_entries || total >= limits.max_total_bytes {
+        if attempted >= limits.max_entries || total >= limits.max_total_bytes {
           report.truncated = true;
           break;
         }
+        attempted += 1;
         memory.output.clear();
         memory.overflow = false;
         let status = extract(decompressor, file, OUTPUT_NAME.as_ptr() as *const c_char);
         let name = entry_name((*file).filename, limits.max_name_bytes);
-        if status == ffi::MSPACK_ERR_OK as c_int {
+        if status == ffi::MSPACK_ERR_OK as c_int || memory.overflow {
           total += memory.output.len();
           report.entries.push(DecodedEntry {
             name,
@@ -243,6 +246,10 @@ mod engine {
             bytes: std::mem::take(&mut memory.output),
             truncated: memory.overflow,
           });
+          if memory.overflow {
+            report.truncated = true;
+            break;
+          }
         } else {
           report.truncated = true;
         }
@@ -276,17 +283,19 @@ mod engine {
       }
 
       let mut total = 0usize;
+      let mut attempted = 0usize;
       let mut file = (*header).files;
       while !file.is_null() {
-        if report.entries.len() >= limits.max_entries || total >= limits.max_total_bytes {
+        if attempted >= limits.max_entries || total >= limits.max_total_bytes {
           report.truncated = true;
           break;
         }
+        attempted += 1;
         memory.output.clear();
         memory.overflow = false;
         let status = extract(decompressor, file, OUTPUT_NAME.as_ptr() as *const c_char);
         let name = entry_name((*file).filename, limits.max_name_bytes);
-        if status == ffi::MSPACK_ERR_OK as c_int {
+        if status == ffi::MSPACK_ERR_OK as c_int || memory.overflow {
           total += memory.output.len();
           report.entries.push(DecodedEntry {
             name,
@@ -294,6 +303,10 @@ mod engine {
             bytes: std::mem::take(&mut memory.output),
             truncated: memory.overflow,
           });
+          if memory.overflow {
+            report.truncated = true;
+            break;
+          }
         } else {
           report.truncated = true;
         }

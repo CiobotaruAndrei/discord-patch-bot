@@ -119,25 +119,40 @@ mod engine {
     }
 
     let (registrable_domain, public_suffix) = split_suffix(&punycode_host);
+    let (registrable_unicode, _) = idna::domain_to_unicode(&registrable_domain);
+    let registrable_label_ascii = registrable_domain
+      .split('.')
+      .next()
+      .unwrap_or_default()
+      .to_string();
+    let registrable_label_unicode = registrable_unicode
+      .split('.')
+      .next()
+      .unwrap_or_default()
+      .to_string();
+    let label_skeleton = skeleton(&registrable_label_unicode).collect::<String>();
 
     let mut brand_match = String::new();
     for brand in brands {
       let brand_lower = brand.to_lowercase();
       let brand_skeleton = skeleton(&brand_lower).collect::<String>();
-      let registrable_label = registrable_domain
-        .split('.')
-        .next()
-        .unwrap_or_default()
-        .to_string();
-      let label_skeleton = skeleton(&registrable_label).collect::<String>();
 
-      if !registrable_label.is_empty() && label_skeleton == brand_skeleton && registrable_label != brand_lower {
+      let is_brand_owned_label = registrable_label_ascii == brand_lower
+        || registrable_label_ascii
+          .strip_prefix(&brand_lower)
+          .is_some_and(|rest| !rest.starts_with('-'));
+      let is_confusable = !registrable_label_unicode.is_empty()
+        && label_skeleton == brand_skeleton
+        && registrable_label_ascii != brand_lower;
+      if is_confusable {
         brand_match = brand.clone();
         indicators.push(format!(
           "domeniul arata identic cu {brand} dar nu este {brand} (caractere confuzabile)"
         ));
-      }
-      if host_skeleton.contains(&brand_skeleton) && !registrable_domain.starts_with(&brand_lower) && !registrable_domain.is_empty() {
+      } else if host_skeleton.contains(&brand_skeleton)
+        && !is_brand_owned_label
+        && !registrable_domain.is_empty()
+      {
         if brand_match.is_empty() {
           brand_match = brand.clone();
         }
@@ -293,5 +308,22 @@ mod tests {
     let report = analyze_url_host("store.steampowered.com", &brands());
     assert_eq!(report.restriction_level, "doar ASCII");
     assert!(report.indicators.is_empty(), "{:?}", report.indicators);
+  }
+
+  #[test]
+  fn un_homograf_declanseaza_confuzabilitate_si_prefixul_cu_cratima_e_prins() {
+    load();
+    let homograph = analyze_url_host("dis\u{0441}ord.com", &brands());
+    assert!(
+      homograph.indicators.iter().any(|entry| entry.contains("confuzabile")),
+      "{:?}",
+      homograph.indicators
+    );
+    let phishing = analyze_url_host("login.discord-phishing.com", &brands());
+    assert!(
+      phishing.indicators.iter().any(|entry| entry.contains("subdomeniu")),
+      "{:?}",
+      phishing.indicators
+    );
   }
 }
