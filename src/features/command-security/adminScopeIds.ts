@@ -65,6 +65,8 @@ export const ADMIN_SCOPE_IDS: readonly AdminScopeId[] = Object.freeze(
 );
 
 export function parseAdminScopeId(value: string | null | undefined): AdminScopeId | null {
-  const canonical = canonicalAdminCommandAccessScope(String(value ?? ""));
+  const raw = String(value ?? "").trim();
+  if (raw.startsWith("/") && !isSettableAdminCommandPath(raw)) return null;
+  const canonical = canonicalAdminCommandAccessScope(raw);
   return isAdminScopeId(canonical) ? canonical : null;
 }

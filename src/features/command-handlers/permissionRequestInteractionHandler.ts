@@ -23,12 +23,14 @@ import { validatePermissionRequest } from "../command-security/permissionRequest
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
+import { isGuildOwnerOrGlobalCode } from "../command-security/adminAccessResolver.js";
 
 type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
 type RequesterMember = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
 type Guild = {
   id: string;
   ownerId?: string;
+  fetchOwner?: () => Promise<{ id?: string; user?: { id?: string } | null } | null>;
   channels?: { fetch?: (id: string) => Promise<Channel | null> };
   members?: { fetch?: (id: string) => Promise<RequesterMember | null> };
 };
@@ -45,6 +47,7 @@ type ModalSubmission = {
 type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   customId?: string;
   user?: { id?: string; username?: string } | null;
+  globalAccessCodeAuthorized?: boolean;
   options?: StringOption & {
     getInteger?: (name: string, required?: boolean) => number | null;
   };
@@ -65,8 +68,8 @@ function newRequestId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function isOwner(interaction: Interaction): boolean {
-  return Boolean(interaction.guild?.ownerId && interaction.guild.ownerId === interaction.user?.id);
+function isOwner(interaction: Interaction): Promise<boolean> {
+  return isGuildOwnerOrGlobalCode(interaction);
 }
 
 export function restrictionModal(record: PermissionRequestRecord, customId: string): APIModalInteractionResponseCallbackData {
@@ -110,7 +113,7 @@ export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   const repository = createPermissionRequestRepository(deps.PermissionRequestModel);
 
   async function decide(interaction: Interaction, guild: Guild, decision: "approve" | "reject", requestId: string): Promise<unknown> {
-    if (!isOwner(interaction)) {
+    if (!(await isOwner(interaction))) {
       return interaction.reply({ content: "Doar proprietarul serverului poate decide cererile de securitate.", ephemeral: true });
     }
     const ownerId = interaction.user?.id ?? "";
@@ -184,7 +187,7 @@ export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   async function listRequests(interaction: Interaction, guild: Guild): Promise<unknown> {
-    if (!isOwner(interaction)) {
+    if (!(await isOwner(interaction))) {
       return interaction.reply({ content: "Doar proprietarul serverului poate vedea lista cererilor de securitate.", ephemeral: true });
     }
     const statusOption = interaction.options?.getString("status", false)?.trim();

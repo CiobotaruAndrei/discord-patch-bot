@@ -6,9 +6,9 @@ const SECURITY_SET_SUBCOMMANDS = securitySetSubcommands();
 
 export const NOTIFICATIONS_COMMAND_ACCESS: readonly CommandAccessRule[] = [
   { command: "latest", access: "public", discordAdminPermissions: false },
-  { command: "watchlist-game", access: "public", discordAdminPermissions: false, adminRuntimeSubcommands: ["delete"] },
+  { command: "watchlist-game", access: "public", discordAdminPermissions: false, adminRuntimePaths: ["delete"] },
   { command: "start", access: "admin", discordAdminPermissions: true, sensitiveSubcommands: PROTECTION_SUBCOMMANDS },
-  { command: "stop", access: "admin", discordAdminPermissions: true, sensitiveSubcommands: PROTECTION_SUBCOMMANDS },
+  { command: "stop", access: "admin", discordAdminPermissions: true, ownerOnlySubcommands: ["anti-raid"], sensitiveSubcommands: PROTECTION_SUBCOMMANDS },
   { command: "set", access: "admin", discordAdminPermissions: true, ownerOnlySubcommands: ["admin-command-access"], sensitiveSubcommands: SECURITY_SET_SUBCOMMANDS },
   { command: "watchlist", access: "admin", discordAdminPermissions: true },
   { command: "price-alert", access: "admin", discordAdminPermissions: true },

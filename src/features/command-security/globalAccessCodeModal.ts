@@ -138,7 +138,16 @@ function answerThroughModal(granted: AdminGuardInteraction, submit: ModalSubmitL
       return result;
     } : undefined;
   granted.globalAccessCodeAuthorized = true;
-  granted.reply = relay(submit.reply?.bind(submit));
+  granted.reply = (payload: AdminGuardPayload): Promise<unknown> => {
+    const send = (submit.deferred || submit.replied) && submit.followUp
+      ? submit.followUp.bind(submit)
+      : submit.reply?.bind(submit);
+    if (!send) return Promise.resolve(undefined);
+    return send(payload).then(result => {
+      syncState();
+      return result;
+    });
+  };
   granted.followUp = relay(submit.followUp?.bind(submit));
   granted.deferReply = relay(submit.deferReply?.bind(submit));
   granted.editReply = relay(submit.editReply?.bind(submit));

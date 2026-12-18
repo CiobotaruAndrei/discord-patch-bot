@@ -9,7 +9,7 @@ export const CORE_COMMAND_ACCESS: readonly CommandAccessRule[] = [
   { command: "suggest-command", access: "public", discordAdminPermissions: false },
   { command: "list", access: "admin", discordAdminPermissions: true },
   { command: "add", access: "admin", discordAdminPermissions: false, publicSubcommands: ["suggestion", "watchlist-game"] },
-  { command: "remove", access: "admin", discordAdminPermissions: false },
+  { command: "remove", access: "admin", discordAdminPermissions: true },
   { command: "snooze", access: "admin", discordAdminPermissions: true },
   { command: "unsnooze", access: "admin", discordAdminPermissions: true },
   { command: "config", access: "admin", discordAdminPermissions: true },

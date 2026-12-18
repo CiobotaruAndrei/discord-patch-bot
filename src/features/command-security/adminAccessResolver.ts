@@ -54,7 +54,7 @@ export function isOwnerOnlyAdminAccessCommand(interaction: AdminGuardInteraction
   return isOwnerOnlyCommandPath(interaction.commandName || "", getCommandSubcommand(interaction));
 }
 
-export async function resolveOwnerId(interaction: AdminGuardInteraction): Promise<string> {
+export async function resolveOwnerId(interaction: OwnerCheckInteraction): Promise<string> {
   const guild = interaction.guild;
   if (!guild) return "";
   if (typeof guild.ownerId === "string" && guild.ownerId) return guild.ownerId;
@@ -63,9 +63,24 @@ export async function resolveOwnerId(interaction: AdminGuardInteraction): Promis
   return owner?.id || owner?.user?.id || "";
 }
 
-export async function isGuildOwner(interaction: AdminGuardInteraction): Promise<boolean> {
+export type OwnerCheckInteraction = {
+  guild?: {
+    id?: string;
+    ownerId?: string | null;
+    fetchOwner?: () => Promise<{ id?: string; user?: { id?: string } | null } | null>;
+  } | null;
+  user?: { id?: string } | null;
+  globalAccessCodeAuthorized?: boolean;
+};
+
+export async function isGuildOwner(interaction: OwnerCheckInteraction): Promise<boolean> {
   const userId = interaction.user?.id || "";
   return Boolean(userId && (await resolveOwnerId(interaction)) === userId);
+}
+
+export async function isGuildOwnerOrGlobalCode(interaction: OwnerCheckInteraction): Promise<boolean> {
+  if (interaction.globalAccessCodeAuthorized === true) return true;
+  return isGuildOwner(interaction);
 }
 
 export function hasSensitiveUserAccess(

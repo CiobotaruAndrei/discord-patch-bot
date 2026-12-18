@@ -24,12 +24,14 @@ import { isRecord, numberOrNull, recordOf, textOrNull } from "../../shared/unkno
 import { protectedResourceLines } from "../command-presentation/protectedResourceMessages.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { isGuildOwnerOrGlobalCode } from "../command-security/adminAccessResolver.js";
 
 const CATEGORY_CHANNEL_TYPE = 4;
 
 type Guild = {
   id: string;
   ownerId?: string;
+  fetchOwner?: () => Promise<{ id?: string; user?: { id?: string } | null } | null>;
   members?: { me?: unknown; cache?: { get?: (id: string) => unknown }; fetch?: (id: string) => Promise<unknown> };
   channels?: { cache?: { get?: (id: string) => unknown } };
   roles?: { cache?: { get?: (id: string) => unknown; values?: () => Iterable<unknown> } };
@@ -37,6 +39,7 @@ type Guild = {
 
 type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   user?: { id?: string } | null;
+  globalAccessCodeAuthorized?: boolean;
   options?: StringOption;
 };
 
@@ -212,7 +215,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       : "\nProtectie completa: prevenirea si restaurarea sunt posibile.";
     const preventionNote = prevention ? `\n${describePrevention(prevention)}` : "";
     return interaction.reply({
-      content: `Resursa \`${targetId}\` a fost adaugata, cu snapshot salvat. Aplicarea in afara raidurilor porneste doar cu \`/start moderation-guard\`.${suffix}${preventionNote}`,
+      content: `Resursa \`${targetId}\` a fost adaugata, cu snapshot salvat. Prevenirea pe canal (Manage Channels) se aplica imediat si se restaureaza la \`action:remove\`; aplicarea automata in afara raidurilor porneste cu \`/start moderation-guard\`.${suffix}${preventionNote}`,
       ephemeral: true
     });
   }
@@ -229,11 +232,18 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   async function removeResource(interaction: Interaction, guild: Guild): Promise<unknown> {
+    const rawType = (interaction.options?.getString?.("type", false) ?? "").trim();
+    if (rawType && !isProtectedResourceType(rawType)) {
+      return interaction.reply({ content: "Alege `type`: channel, category sau role.", ephemeral: true });
+    }
     const targetId = (interaction.options?.getString?.("target", false) ?? "").trim();
     if (!/^\d{17,20}$/.test(targetId)) {
       return interaction.reply({ content: "`target` trebuie sa fie ID-ul resursei, adica 17-20 de cifre.", ephemeral: true });
     }
     const record = await repository.read(guild.id, targetId).catch(() => null);
+    if (record && rawType && record.type !== rawType) {
+      return interaction.reply({ content: `Resursa \`${targetId}\` este protejata ca \`${record.type}\`, nu \`${rawType}\`.`, ephemeral: true });
+    }
     const restored = await undoPrevention(guild, targetId, record?.preventionTargets ?? []);
     const removed = await repository.remove(guild.id, targetId);
     const restoreNote = restored > 0
@@ -253,7 +263,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     if (!guild || !actorId) {
       return interaction.reply({ content: "Comanda este disponibila doar pe server.", ephemeral: true });
     }
-    if (!guild.ownerId || guild.ownerId !== actorId) {
+    if (!(await isGuildOwnerOrGlobalCode(interaction))) {
       return interaction.reply({ content: "Doar proprietarul serverului poate administra resursele protejate.", ephemeral: true });
     }
 

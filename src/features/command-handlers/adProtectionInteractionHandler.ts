@@ -10,17 +10,20 @@ import { adAttemptLines, adRequestButtons, adRequestLines } from "../command-pre
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
+import { isGuildOwnerOrGlobalCode } from "../command-security/adminAccessResolver.js";
 
 type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
 type Guild = {
   id: string;
   ownerId?: string;
+  fetchOwner?: () => Promise<{ id?: string; user?: { id?: string } | null } | null>;
   channels?: { fetch?: (id: string) => Promise<Channel | null> };
 };
 
 type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   customId?: string;
   user?: { id?: string } | null;
+  globalAccessCodeAuthorized?: boolean;
   isButton?: () => boolean;
   update?(payload: DiscordReplyPayload): Promise<unknown>;
   deferReply?: (payload?: { ephemeral?: boolean }) => Promise<unknown>;
@@ -51,8 +54,8 @@ function isAdInteraction(interaction: unknown): boolean {
   return route.kind === "command" && AD_COMMANDS.has(route.commandName);
 }
 
-function isOwner(interaction: Interaction): boolean {
-  return Boolean(interaction.guild?.ownerId && interaction.guild.ownerId === interaction.user?.id);
+function isOwner(interaction: Interaction): Promise<boolean> {
+  return isGuildOwnerOrGlobalCode(interaction);
 }
 
 function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
@@ -132,7 +135,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   async function decide(interaction: Interaction, guild: Guild, approve: boolean, requestId: string): Promise<unknown> {
-    if (!isOwner(interaction)) {
+    if (!(await isOwner(interaction))) {
       return interaction.reply({ content: "Doar proprietarul serverului poate decide cererile de reclama.", ephemeral: true });
     }
     const ownerId = interaction.user?.id ?? "";
@@ -150,7 +153,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   async function listRequests(interaction: Interaction, guild: Guild): Promise<unknown> {
-    if (!isOwner(interaction)) {
+    if (!(await isOwner(interaction))) {
       return interaction.reply({ content: "Doar proprietarul serverului poate vedea cererile de reclama.", ephemeral: true });
     }
     const records = await repository.listRequests(guild.id);

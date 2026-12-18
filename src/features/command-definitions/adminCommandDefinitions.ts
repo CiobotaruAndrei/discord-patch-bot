@@ -22,6 +22,7 @@ export function buildAdminCommandDefinitions({ SlashCommandBuilder, PermissionsB
     new SlashCommandBuilder()
       .setName("remove")
       .setDescription("Scoate ceva (alerta de pret, joc din watchlist)")
+      .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator.toString())
       .addSubcommand(subcommand => subcommand.setName("price-alert").setDescription("Sterge alertele de pret ale unui joc (admin)")
         .addStringOption(option => option.setName("joc").setDescription("Cheia jocului").setRequired(true).setAutocomplete(true)))
       .addSubcommand(subcommand => subcommand.setName("watchlist").setDescription("Scoate un joc din watchlist (admin)")

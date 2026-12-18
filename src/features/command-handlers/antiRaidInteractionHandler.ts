@@ -7,11 +7,13 @@ import { readThresholds } from "../command-security/antiRaidThresholds.js";
 import { participantLines, statusLines } from "../command-presentation/antiRaidMessages.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { isGuildOwnerOrGlobalCode } from "../command-security/adminAccessResolver.js";
 
-type Guild = { id: string; ownerId?: string };
+type Guild = { id: string; ownerId?: string; fetchOwner?: () => Promise<{ id?: string; user?: { id?: string } | null } | null> };
 
 type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   user?: { id?: string } | null;
+  globalAccessCodeAuthorized?: boolean;
   options?: StringOption & {
     getSubcommand?(required?: true): string;
     getUser?: (name: string, required?: boolean) => { id?: string; bot?: boolean } | null;
@@ -177,7 +179,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     }
 
     const subcommand = interaction.options?.getSubcommand?.() ?? "status";
-    if (OWNER_ONLY_SUBCOMMANDS.includes(subcommand) && guild.ownerId !== actorId) {
+    if (OWNER_ONLY_SUBCOMMANDS.includes(subcommand) && !(await isGuildOwnerOrGlobalCode(interaction))) {
       return interaction.reply({ content: "Doar proprietarul serverului poate folosi aceasta subcomanda.", ephemeral: true });
     }
 
