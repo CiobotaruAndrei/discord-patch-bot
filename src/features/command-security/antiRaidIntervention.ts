@@ -177,21 +177,23 @@ export function createRaidIntervention(deps: InterventionDeps) {
     return steps;
   }
 
-  async function restore(guild: RaidGuildPort, incident: RaidIncidentRecord): Promise<InterventionStep> {
+  async function restore(guild: RaidGuildPort, incident: RaidIncidentRecord): Promise<{ step: InterventionStep; failed: number }> {
     const restored: string[] = [];
+    let failed = 0;
     const pending = incident.lockedChannels.filter(entry => !entry.restoredAt);
-    for (const [index, entry] of pending.entries()) {
+    for (const entry of pending) {
       const done = await guild.unlockChannel(entry.channelId, entry.previousSendMessages).catch(() => false);
       if (done) {
         await incidents.markChannelRestored(incident._id, entry.channelId, new Date(now()));
         restored.push(entry.channelId);
       } else {
+        failed += 1;
         await incidents.recordError(incident._id, `Restaurarea canalului ${entry.channelId} a esuat`, new Date(now()));
       }
-      await incidents.setRestoreProgress(incident._id, ((index + 1) / pending.length) * 100);
+      await incidents.setRestoreProgress(incident._id, (restored.length / pending.length) * 100);
     }
     if (pending.length === 0) await incidents.setRestoreProgress(incident._id, 100);
-    return { kind: "restored", incidentId: incident._id, channelIds: restored };
+    return { step: { kind: "restored", incidentId: incident._id, channelIds: restored }, failed };
   }
 
   async function advanceIncident(guild: RaidGuildPort, channelIds: readonly string[] = []): Promise<InterventionStep[]> {
@@ -286,13 +288,17 @@ export function createRaidIntervention(deps: InterventionDeps) {
         const remainingMs = thresholds.safetyPeriodMs - (moment - new Date(current.lastActivityAt).getTime());
         return [{ kind: "waiting", incidentId: current._id, remainingMs }];
       }
-      steps.push(await restore(guild, current));
+      const restoredOutcome = await restore(guild, current);
+      steps.push(restoredOutcome.step);
       const structure = guild.restoreStructure
         ? await guild.restoreStructure(current._id).catch(() => ({ complete: false, blocked: 0 }))
         : { complete: true, blocked: 0 };
-      if (!structure.complete) {
+      if (restoredOutcome.failed > 0 || !structure.complete) {
+        const parts: string[] = [];
+        if (restoredOutcome.failed > 0) parts.push(`${restoredOutcome.failed} canale blocate`);
+        if (!structure.complete) parts.push(`${structure.blocked} operatiuni cer interventia ownerului`);
         await guild.alertOwner(
-          `Anti-raid ${current._id}: restaurarea structurii nu s-a incheiat (${structure.blocked} operatiuni cer interventia ownerului). Incidentul ramane in recovery pana cand sunt rezolvate.`
+          `Anti-raid ${current._id}: restaurarea nu s-a incheiat (${parts.join("; ")}). Incidentul ramane in recovery pana cand sunt rezolvate.`
         );
         return [...steps, { kind: "waiting", incidentId: current._id, remainingMs: 0 }];
       }

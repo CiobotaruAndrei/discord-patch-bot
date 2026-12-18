@@ -57,9 +57,11 @@ export function createIsolatedInspectionRouter(deps: IsolatedInspectionDeps): Is
   const binaryPath = deps.binaryPath;
   const clients: IsolatedInspectorClient[] = [];
   const idle: IsolatedInspectorClient[] = [];
-  const waiting: Array<(client: IsolatedInspectorClient) => void> = [];
+  const waiting: Array<(client: IsolatedInspectorClient | null) => void> = [];
+  let stopped = false;
 
-  function acquire(): Promise<IsolatedInspectorClient> {
+  function acquire(): Promise<IsolatedInspectorClient | null> {
+    if (stopped) return Promise.resolve(null);
     const free = idle.pop();
     if (free) return Promise.resolve(free);
     if (binaryPath && clients.length < deps.processCount) {
@@ -71,6 +73,7 @@ export function createIsolatedInspectionRouter(deps: IsolatedInspectionDeps): Is
   }
 
   function release(client: IsolatedInspectorClient): void {
+    if (stopped) return;
     const next = waiting.shift();
     if (next) next(client);
     else idle.push(client);
@@ -83,8 +86,9 @@ export function createIsolatedInspectionRouter(deps: IsolatedInspectionDeps): Is
     mode: string,
     limits: InspectionLimits
   ): Promise<InspectionReport | null> {
-    if (!decision.isolated) return null;
+    if (!decision.isolated || stopped) return null;
     const client = await acquire();
+    if (!client) return null;
     let outcome: { report: InspectionReport | null; failure: string };
     try {
       outcome = await client.inspect(content, filename, mime, mode, limits);
@@ -105,10 +109,11 @@ export function createIsolatedInspectionRouter(deps: IsolatedInspectionDeps): Is
   }
 
   function stop(): void {
+    stopped = true;
+    for (const resolve of waiting.splice(0)) resolve(null);
     for (const client of clients) client.stop();
     clients.length = 0;
     idle.length = 0;
-    waiting.length = 0;
   }
 
   return { isolated: decision.isolated, reason: decision.reason, inspect, stop };

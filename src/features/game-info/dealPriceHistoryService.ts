@@ -55,7 +55,9 @@ const HOUR_MS = 60 * 60_000;
 function numericPrice(value: PriceValue | undefined): number | null {
   if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
   if (typeof value === "string") {
-    const parsed = Number(value.replace(",", "."));
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const parsed = Number(trimmed.replace(",", "."));
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
   }
   return null;

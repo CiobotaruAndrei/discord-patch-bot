@@ -130,10 +130,15 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
         deps.logger("WARN", "AUDIT_LOG_BATCH", STOP_MESSAGES[reason], error === undefined
           ? { guildId, batchNumber }
           : { guildId, batchNumber, error: errorDetail(error) });
+      },
+      onCompleted: () => {
+        activeDeliveries.delete(key);
       }
     }, initialOffset);
 
-    activeDeliveries.set(key, delivery);
+    if (delivery.isActive()) {
+      activeDeliveries.set(key, delivery);
+    }
   }
 
   async function handleAuditLogInteraction(interaction: DiscordInteraction): Promise<unknown> {

@@ -71,14 +71,19 @@ export function createOutboxServices(deps: NotificationsRuntimeDeps) {
   });
 
   async function recordOutboxDeadLetter(job: OutboxJobShape, reason: string): Promise<void> {
+    let auditError: unknown = null;
     await recordDeadLetters(GuildDeadLetterModel, job.guildId, [buildDeadLetterEntry({
       kind: job.kind, itemId: String(job._id ?? ""), title: deadLetterTitleFromPayload(job.payload), channelId: job.channelId, dedupeKey: job.dedupeKey, reason, attempts: (job.attempts || 0) + 1
-    })]).catch((err: unknown) => logger("WARN", "OUTBOX", `Nu am putut scrie intrarea de audit dead-letter pentru guild ${job.guildId} (poate diverge de payload-ul de replay)`, err));
+    })]).catch((err: unknown) => {
+      auditError = err;
+      logger("WARN", "OUTBOX", `Nu am putut scrie intrarea de audit dead-letter pentru guild ${job.guildId} (poate diverge de payload-ul de replay)`, err);
+    });
     await deadLetterReplayRepository.recordPayload({
       guildId: job.guildId, kind: job.kind, channelId: job.channelId, payload: job.payload,
       dedupeKey: job.dedupeKey, recoveryVerify: job.recoveryVerify, reason, itemId: String(job._id ?? ""),
       history: job.history
     });
+    if (auditError !== null) throw auditError;
   }
 
   async function drainOutbox(client: OutboxDiscordClient, shouldAbort?: () => boolean): Promise<DrainOutboxWorkerResult> {

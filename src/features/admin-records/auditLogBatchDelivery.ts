@@ -20,9 +20,10 @@ export type AuditBatchDeliveryDeps = {
   sendFollowUp: ((content: string) => Promise<unknown>) | null;
   schedule: AuditBatchScheduler;
   onStopped: (reason: AuditBatchStop, batchNumber: number, error?: unknown) => void;
+  onCompleted?: () => void;
 };
 
-export type AuditBatchDelivery = { cancel(): boolean };
+export type AuditBatchDelivery = { cancel(): boolean; isActive(): boolean };
 
 export function batchStatusLine(
   batchNumber: number,
@@ -82,6 +83,7 @@ export async function deliverAuditBatches(
 
     if (!page.hasMore || reachedBudget) {
       pending = null;
+      deps.onCompleted?.();
       return;
     }
 
@@ -96,5 +98,5 @@ export async function deliverAuditBatches(
   }
 
   await deliver(1, initialOffset, true);
-  return { cancel };
+  return { cancel, isActive: () => pending !== null };
 }
