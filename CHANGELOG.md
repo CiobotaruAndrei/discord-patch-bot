@@ -23,6 +23,13 @@
   - `templateAndNotificationPreviewHandler.ts`: `/template set` afiseaza avertisment explicit cand textul este trunchiat peste `spec.maxLength` (in loc de `"OK"` tacut).
   - `maintenanceInteractionHandler.ts`: corectat mesajul inversat pentru `notificari` cand `anyModuleActive` este `false`.
   - `reportInteractionHandler.ts`: inlocuit indemnul catre atasamente inexistente cu text clar pentru descrierea fara linkuri.
+- **Sincronizare catalog, descrieri slash si documentatie cu comportamentul din cod (audit comenzi lot 3).**
+  - `notificationsCatalog.ts` + `README.md`: actualizate `/start player-count` si `/stop player-count` la API-ul curent (intregul watchlist, fara optiunea `game`), adaugat `Ban Members` la `/start anti-raid`, clarificat ca `/start dlc` e activ in runtime, si ca `/set mode` afecteaza atat `/latest updates` cat si `/latest reduceri`.
+  - `gameInfoCatalog.ts`: clarificat ca `/player-count game` cauta global pe Steam si ca `/player-count peak-time` foloseste `UTC` implicit (fara comanda de schimbare a fusului orar).
+  - `adminCatalog.ts`: documentata limita de `500` caractere la `/template set` (1000 pentru YouTube), marcat `ephemeral: true` pe `/permission-request`, `/ad-request`, `/timeout-list`, `/mute-list`, `/warn-list`, si clarificat ca `/timeout-list`/`/mute-list` citesc starea persistata a botului.
+  - `adminCommandDefinitions.ts` + `notificationCommandDefinitions.ts` + `README.md`: corectate descrierile `/lock-channel` si `/unlock-channel` („in canalul ales”) si marcat `/future-release list` ca public.
+  - `BENCHMARKS.md` + `docs/architecture/CONTEXT_REPO_CLEAN.md`: aliniata nota `NODE_COMPILE_CACHE` cu `ci-timings.md` si eliminate referintele vechi la `outboxAdmin*`/`outboxCommandDefinitions.ts`.
+  - Regenerat `docs/Referinta Comenzi.md`.
 
 - **Remedieri de bug-uri runtime, fail-closed, roluri si consistenta docs (audit lot 4).**
   - `shutdown.ts`: `shutdown` si `handleFatalProcessError` seteaza acum `process.exitCode` inainte de a astepta timer-ul `.unref()`, ca erorile fatale sa nu iasa cu cod `0` cand handle-urile se inchid curat.
