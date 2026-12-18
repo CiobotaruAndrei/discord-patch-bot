@@ -1,3 +1,4 @@
+import { parseNumericPrice } from "../../shared/priceParsing.js";
 import type { PriceValue } from "../../types.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -52,7 +53,6 @@ export interface DealPriceHistorySummary {
 
 const HOUR_MS = 60 * 60_000;
 
-import { parseNumericPrice } from "../../shared/priceParsing.js";
 
 function numericPrice(value: PriceValue | undefined): number | null {
   const parsed = parseNumericPrice(value);

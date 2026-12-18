@@ -1,4 +1,5 @@
 "use strict";
+import { parseNumericPrice as numericPrice } from "../../shared/priceParsing.js";
 
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
@@ -46,7 +47,6 @@ function normalizeTitle(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-import { parseNumericPrice as numericPrice } from "../../shared/priceParsing.js";
 
 function discountPercent(deal: DealInfo): number {
   if (typeof deal.discountPercent === "number" && Number.isFinite(deal.discountPercent)) return Math.max(0, Math.min(100, deal.discountPercent));

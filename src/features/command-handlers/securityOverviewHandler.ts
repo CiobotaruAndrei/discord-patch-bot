@@ -73,7 +73,9 @@ interface OverviewInteraction {
     getInteger?: (name: string, required?: boolean) => number | null;
   };
   isChatInputCommand?: () => boolean;
-  reply: (payload: { content: string; ephemeral: boolean }) => Promise<unknown>;
+  deferReply?: (payload?: { ephemeral?: boolean }) => Promise<unknown>;
+  editReply?: (payload: { content: string; allowedMentions?: { parse: readonly never[] } }) => Promise<unknown>;
+  reply: (payload: { content: string; ephemeral: boolean; allowedMentions?: { parse: readonly never[] } }) => Promise<unknown>;
 }
 
 const OVERVIEW_COMMANDS = ["security-log", "security-status"] as const;
@@ -202,14 +204,16 @@ export function buildCommandHandler(context: SecurityOverviewContext) {
     handle: async (interaction: OverviewInteraction): Promise<unknown> => {
       const request = readOverviewRequest(interaction);
       if (!request) return interaction.reply({ content: "Comanda este disponibila doar pe server.", ephemeral: true });
+      const canDefer = typeof interaction.deferReply === "function" && typeof interaction.editReply === "function";
+      if (canDefer) await interaction.deferReply?.({ ephemeral: true });
+      const send = (content: string): Promise<unknown> => (canDefer && interaction.editReply
+        ? interaction.editReply({ content, allowedMentions: { parse: [] } })
+        : interaction.reply({ content, ephemeral: true, allowedMentions: { parse: [] } }));
       try {
         const content = await runSecurityOverview(request, target);
-        return interaction.reply({ content, ephemeral: true });
+        return send(content);
       } catch {
-        return interaction.reply({
-          content: "Starea de securitate nu poate fi citita acum. Verifica MongoDB si incearca din nou.",
-          ephemeral: true
-        });
+        return send("Starea de securitate nu poate fi citita acum. Verifica MongoDB si incearca din nou.");
       }
     }
   };

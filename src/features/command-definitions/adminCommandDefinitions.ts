@@ -29,7 +29,7 @@ export function buildAdminCommandDefinitions({ SlashCommandBuilder, PermissionsB
         .addStringOption(option => option.setName("joc").setDescription("Cheia jocului").setRequired(true).setAutocomplete(true))),
     new SlashCommandBuilder()
       .setName("delete")
-      .setDescription("Sterge configurari owner-only ale botului")
+      .setDescription("Sterge configurari ale botului (admin-command-access e owner-only)")
       .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator.toString())
       .addSubcommand(subcommand => subcommand.setName("admin-command-access").setDescription("Sterge regula de rol pentru comenzile admin")
         .addBooleanOption(option => option.setName("confirm").setDescription("Confirma revenirea la accesul implicit").setRequired(true))
@@ -190,7 +190,7 @@ export function buildAdminCommandDefinitions({ SlashCommandBuilder, PermissionsB
       .setDescription("Blocheaza mesajele membrilor in canalul ales (admin)")
       .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator.toString())
       .addChannelOption(option => option.setName("canal").setDescription("Canalul de blocat").setRequired(true))
-      .addStringOption(option => option.setName("motiv").setDescription("Motivul blocarii").setRequired(false).setMaxLength(500))
+      .addStringOption(option => option.setName("motiv").setDescription("Motivul blocarii (obligatoriu fara atasament)").setRequired(false).setMaxLength(500))
       .addAttachmentOption(option => option.setName("atasament").setDescription("Atasament direct optional").setRequired(false)),
     new SlashCommandBuilder()
       .setName("unlock-channel")

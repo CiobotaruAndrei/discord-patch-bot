@@ -19,10 +19,11 @@ const UNAVAILABLE_ACTIONS: Record<"timeout" | "remove-timeout" | "kick" | "ban",
   ban: "Eroare: ban indisponibil."
 };
 
-const AUTO_BAN_SUFFIX: Record<"not-reached" | "applied" | "failed", string> = {
+const AUTO_BAN_SUFFIX: Record<"not-reached" | "applied" | "failed" | "skipped", string> = {
   "not-reached": "",
   applied: " Utilizatorul a fost banat automat dupa atingerea limitei.",
-  failed: " Avertismentul a fost salvat, dar auto-ban-ul a esuat si necesita interventie administrativa."
+  failed: " Avertismentul a fost salvat, dar auto-ban-ul a esuat si necesita interventie administrativa.",
+  skipped: " Limita de auto-ban a fost atinsa, dar ban-ul nu a putut fi aplicat (lipseste permisiunea Ban Members sau ierarhia Discord nu permite)."
 };
 
 export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: string): string {
@@ -57,6 +58,14 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
       return `Nu exista un ${SANCTION_LABELS[outcome.asked]} activ pentru ${subject}.`;
     case "sanction-removed":
       return `OK: sanctiunea a fost eliminata pentru ${subject}.`;
+    case "sanction-remove-partial":
+      if (outcome.restoreState === "restored") {
+        return `Atentie: inregistrarea ${SANCTION_LABELS[outcome.asked]} nu a putut fi stearsa din persistenta; timeout-ul Discord a fost restaurat pentru ${subject}.`;
+      }
+      if (outcome.restoreState === "expired") {
+        return `Atentie: timeout-ul Discord a fost ridicat (sau a expirat fara durata ramasa) pentru ${subject}, dar stergerea inregistrarii ${SANCTION_LABELS[outcome.asked]} din persistenta a esuat. Verifica manual /${LIFT_COMMANDS[outcome.asked]}.`;
+      }
+      return `Atentie: timeout-ul Discord a fost ridicat pentru ${subject}, dar stergerea din persistenta si restaurarea timeout-ului au esuat. Verifica manual /${LIFT_COMMANDS[outcome.asked]}.`;
     case "member-removed":
       return `OK: ${subject} a fost ${outcome.command === "kick" ? "eliminat" : "banat"}.`;
     case "warn-removed":

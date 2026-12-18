@@ -85,7 +85,7 @@ Total comenzi documentate: 175.
 | `/stop reduceri` | Admin, Ephemeral | Opreste alertele automate de reduceri pentru server. | `/stop reduceri` |
 | `/stop dlc` | Admin, Ephemeral | Opreste notificarile DLC si sterge canalul salvat pentru acest modul. | `/stop dlc` |
 | `/stop player-count` | Admin, Ephemeral | Opreste urmarirea player-count pentru intregul watchlist al serverului si curata starea pending. | `/stop player-count` |
-| `/set mode` | Admin, Ephemeral | Alege formatul embed-urilor pentru update-uri si reduceri (/latest updates si /latest reduceri): compact pentru mesaje scurte sau detailed pentru mai multe detalii. | `/set mode value:detailed` |
+| `/set mode` | Admin, Ephemeral | Alege formatul embed-urilor pentru update-uri si reduceri (/latest updates, /latest update si /latest reduceri): compact pentru mesaje scurte sau detailed pentru mai multe detalii. | `/set mode value:detailed` |
 | `/set mindiscount` | Admin, Ephemeral | Seteaza procentul minim de reducere acceptat pentru alertele de reduceri. | `/set mindiscount value:50` |
 | `/set maxprice` | Admin, Ephemeral | Seteaza pretul maxim acceptat pentru ofertele platite. Valoarea 0 dezactiveaza limita. | `/set maxprice value:100` |
 | `/set free` | Admin, Ephemeral | Porneste sau opreste afisarea jocurilor gratuite in alertele de reduceri. | `/set free value:on` |

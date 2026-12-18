@@ -1,4 +1,5 @@
 "use strict";
+import { parseNonNegativePrice } from "../../shared/priceParsing.js";
 
 import type { MongoWriteOutcome, PriceValue } from "../../types.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
@@ -48,7 +49,6 @@ interface TriggeredPriceAlert {
   embed: Record<string, unknown>;
 }
 
-import { parseNonNegativePrice } from "../../shared/priceParsing.js";
 
 function normalizeMatchValue(value: unknown): string {
   return String(value ?? "")

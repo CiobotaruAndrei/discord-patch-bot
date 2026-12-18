@@ -1,4 +1,5 @@
 "use strict";
+import { toEntryDate } from "../../shared/entryDate.js";
 
 import { NOTIFICATION_DEAD_LETTER_LIMIT, type DeadLetterEntry } from "./deadLetter.js";
 import type { DeadLetterKind } from "../../shared/notificationKinds.js";
@@ -30,7 +31,6 @@ export interface DeadLetterModelLike {
   find(filter: Record<string, unknown>): DeadLetterQueryLike;
 }
 
-import { toEntryDate } from "../../shared/entryDate.js";
 
 function toEntry(doc: GuildDeadLetterRecord): DeadLetterEntry {
   return {

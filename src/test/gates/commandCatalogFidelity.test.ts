@@ -9,7 +9,7 @@ test("catalogul reflecta API-ul curent pentru player-count, anti-raid si comenzi
   assert.equal(byCommand.get("/start player-count")?.example, "/start player-count");
   assert.equal(byCommand.get("/stop player-count")?.example, "/stop player-count");
   assert.match((byCommand.get("/start anti-raid")?.notes ?? []).join(" "), /Ban Members/);
-  assert.match(byCommand.get("/set mode")?.description ?? "", /reduceri/i);
+  assert.match(byCommand.get("/set mode")?.description ?? "", /\/latest update\b/);
   assert.match(byCommand.get("/template set")?.description ?? "", /500/);
 
   for (const command of ["/permission-request", "/ad-request", "/timeout-list", "/mute-list", "/warn-list"]) {

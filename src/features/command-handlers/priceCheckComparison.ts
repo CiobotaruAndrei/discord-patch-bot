@@ -1,4 +1,5 @@
 "use strict";
+import { parseNumericPrice as numericPrice } from "../../shared/priceParsing.js";
 
 import type { PriceValue } from "../../types.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
@@ -15,7 +16,6 @@ function normalizeTitle(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-import { parseNumericPrice as numericPrice } from "../../shared/priceParsing.js";
 
 function steamPriceLine(data: SteamPriceData, currency: string, formatPrice: FormatPrice): string {
   if (data.is_free) return "Steam [verde]: GRATUIT";

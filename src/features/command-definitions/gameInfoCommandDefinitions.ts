@@ -83,6 +83,7 @@ export function buildGameInfoCommandDefinitions({ SlashCommandBuilder, CURRENCY_
     new SlashCommandBuilder()
       .setName("dlc")
       .setDescription("Cauta DLC-urile pentru un joc pe Steam")
+      .setDMPermission(false)
       .addStringOption(option => option.setName("joc").setDescription("Numele jocului").setRequired(true).setAutocomplete(true)),
     new SlashCommandBuilder()
       .setName("status")

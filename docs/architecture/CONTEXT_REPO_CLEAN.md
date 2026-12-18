@@ -120,7 +120,6 @@ src/
       latestInteractionHandler.ts
       maintenanceInteractionHandler.ts
       reportInteractionHandler.ts
-      reportViews.ts
       rolePingHandlers.ts
       setInteractionHandler.ts
       setUpdatePlan.ts
@@ -295,7 +294,6 @@ Routing-ul interactiunilor e compus de `commandRegistry` ca o **lista tipata `Co
 - `playerCountAnalyticsHandler.ts` - trend, milestone, gainers si peak-time din istoricul player-count;
 - `templateAndNotificationPreviewHandler.ts` - administrarea unificata a template-urilor si preview fara efecte secundare;
 - `watchlistCoverageAndAliasHandler.ts` - acoperirea surselor din watchlist si aliasurile locale serverului;
-- `reportViews.ts` - functii pure de prezentare pentru `/report` (`buildReportConfirmEmbed`/`buildReportAlertBody`/`buildReportListEmbed`) + tipul `ReportRecord`, fara acces la Mongo/Discord;
 - `autocompleteInteractionHandler.ts` - autocomplete pentru optiuni (rutare + scoring de referinta + predicatul `acceptsGameOption`); construirea pool-urilor de alegeri care citesc setarile guild-ului e delegata factory-ului `autocompleteChoiceBuilders.ts`;
 - `autocompleteChoiceBuilders.ts` - factory `createAutocompleteChoiceBuilders({ logger, getGuildSettings })` cu cele cinci constructoare de alegeri dependente de setarile guild-ului (set-games remove pool, price-alert remove pool, canale/rute/cuvinte-titlu YouTube), best-effort cu fallback la eroare;
 - `fallbackInteractionHandler.ts` - fallback de final.
