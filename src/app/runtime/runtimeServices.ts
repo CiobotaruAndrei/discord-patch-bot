@@ -8,7 +8,7 @@ const { attachRedisMetrics } = ________infra_redis_redisMetrics;
 
 import { attachIsolatedInspection, isolatedInspectionStatus } from "../../features/command-security/isolatedInspection.js";
 
-function createRuntimeServices(deps: SharedRuntimeDeps): RuntimeServices {
+function createRuntimeServices(deps: SharedRuntimeDeps, role: SharedRuntimeDeps["mongo"]["env"]["BOT_ROLE"] = deps.mongo.env.BOT_ROLE): RuntimeServices {
   const { Client, GatewayIntentBits, loadConfig, createMetrics, createRateLimiter, scrapers, mongo } = deps;
   const { env, setAdminAlertDiscordClient, logger } = mongo;
   const { config, games } = loadConfig();
@@ -16,7 +16,7 @@ function createRuntimeServices(deps: SharedRuntimeDeps): RuntimeServices {
   scrapers.attachMetrics(metrics);
   attachRedisMetrics(metrics);
   mongo.guildSettingsBus.attachMetrics(metrics);
-  const client = new Client({ intents: intentNamesForRole(env.BOT_ROLE).map(name => GatewayIntentBits[name]) });
+  const client = new Client({ intents: intentNamesForRole(role).map(name => GatewayIntentBits[name]) });
   setAdminAlertDiscordClient(client);
   const lifecycle = { isShuttingDown: false };
   const ingress = createIngressActivityTracker();

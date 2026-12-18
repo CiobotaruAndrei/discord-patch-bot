@@ -16,7 +16,12 @@ export function createModerationGuardGate(deps: ModerationGuardGateDeps): Guarde
 
   return {
     async readSituation(guildId) {
-      const settings = await deps.readGuildSettings(guildId).catch(() => null);
+      let settings: { moderationGuardEnabled?: boolean } | null;
+      try {
+        settings = await deps.readGuildSettings(guildId);
+      } catch {
+        return { guardEnabled: false, raidConfirmed: false, unavailable: true };
+      }
       const raidConfirmed = deps.isRaidConfirmed ? await deps.isRaidConfirmed(guildId).catch(() => false) : false;
       return { guardEnabled: settings?.moderationGuardEnabled === true, raidConfirmed };
     },

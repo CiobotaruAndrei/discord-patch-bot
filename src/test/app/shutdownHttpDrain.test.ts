@@ -77,6 +77,7 @@ test("shutdown waits for httpServer.close callback before continuing", async () 
 });
 
 test("handleFatalProcessError clears the alert-budget timer once adminAlert wins the race", async () => {
+  const previousExitCode = process.exitCode;
 
   type Handle = { id: number; ms: number; unrefed: boolean };
   const timers: Handle[] = [];
@@ -125,6 +126,7 @@ test("handleFatalProcessError clears the alert-budget timer once adminAlert wins
     assert.equal(cleared.has(budgetTimer.id), true,
       "budget timer must be clearTimeout'd by the race's .finally so it doesn't keep refing the loop");
   } finally {
+    process.exitCode = previousExitCode;
     mock.restoreAll();
   }
 });

@@ -82,7 +82,7 @@ export function createOutboxServices(deps: NotificationsRuntimeDeps) {
       guildId: job.guildId, kind: job.kind, channelId: job.channelId, payload: job.payload,
       dedupeKey: job.dedupeKey, recoveryVerify: job.recoveryVerify, reason, itemId: String(job._id ?? ""),
       history: job.history
-    });
+    }, { throwOnError: true });
     if (auditError !== null) throw auditError;
   }
 

@@ -30,7 +30,7 @@ export interface WebhookGuardChannel {
 }
 
 export interface WebhookGuardGate {
-  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean }>;
+  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
   consumeApproval(guildId: string, actorId: string, channelId: string, action: string, webhookId: string): Promise<{ _id: string } | null>;
 }
 
@@ -47,6 +47,7 @@ export interface WebhookGuardDeps {
 
 export type WebhookGuardOutcome =
   | { kind: "guard-disabled" }
+  | { kind: "guard-unavailable" }
   | { kind: "raid-active" }
   | { kind: "no-change" }
   | { kind: "baseline-captured" }
@@ -168,7 +169,14 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       return { kind: "baseline-captured" };
     }
 
-    const situation = await deps.gate.readSituation(channel.guildId).catch(() => ({ guardEnabled: false, raidConfirmed: false }));
+    const situation = await deps.gate.readSituation(channel.guildId).catch(() => null);
+    if (!situation || situation.unavailable) {
+      deps.logger?.("WARN", "WEBHOOK_GUARD", "Setarile guard-ului nu au putut fi citite; snapshotul anterior se pastreaza", {
+        guildId: channel.guildId,
+        channelId: channel.channelId
+      });
+      return { kind: "guard-unavailable" };
+    }
     const changes = diffWebhooks(record.entries, current);
     const raidActive = situation.raidConfirmed;
 

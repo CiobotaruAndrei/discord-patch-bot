@@ -146,6 +146,17 @@ function videoIdFromItem(item: YouTubeFeedItem): string | null {
   }
 }
 
+function extractPlayerResponseScope(html: string): string {
+  const marker = html.indexOf("ytInitialPlayerResponse");
+  if (marker === -1) return html;
+  const scriptEnd = html.indexOf("</script>", marker);
+  const nextVar = html.indexOf(";var ", marker);
+  let end = html.length;
+  if (scriptEnd !== -1 && scriptEnd < end) end = scriptEnd;
+  if (nextVar !== -1 && nextVar < end) end = nextVar;
+  return html.slice(marker, end);
+}
+
 function parseBooleanProperty(html: string, property: string): boolean {
   return new RegExp(`"${property}"\\s*:\\s*true`, "i").test(html);
 }
@@ -221,12 +232,14 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
       headers: { "Accept-Language": "en-US,en;q=0.9" }
     });
     const html = String(response.data ?? "");
-    const durationSeconds = parseLengthSeconds(html);
-    const isPremiere = parseBooleanProperty(html, "isPremiere");
-    const isLiveContent = parseBooleanProperty(html, "isLiveContent");
-    const isLive = !isPremiere && (parseBooleanProperty(html, "isLive") || isLiveContent);
-    const isShort = parseBooleanProperty(html, "isShort")
-      || /"webPageType"\s*:\s*"WEB_PAGE_TYPE_SHORTS"/i.test(html)
+    const scope = extractPlayerResponseScope(html);
+    const durationSeconds = parseLengthSeconds(scope);
+    const isPremiere = parseBooleanProperty(scope, "isPremiere");
+    const isLiveContent = parseBooleanProperty(scope, "isLiveContent");
+    const isLive = !isPremiere && (parseBooleanProperty(scope, "isLive") || isLiveContent);
+    const isShort = parseBooleanProperty(scope, "isShort")
+      || (scope === html && /"webPageType"\s*:\s*"WEB_PAGE_TYPE_SHORTS"/i.test(html))
+      || /"webPageType"\s*:\s*"WEB_PAGE_TYPE_SHORTS"/i.test(scope)
       || (!isLive && !isPremiere && durationSeconds !== null && durationSeconds > 0 && durationSeconds <= 60);
     return { durationSeconds, isShort, isLive, isPremiere };
   }

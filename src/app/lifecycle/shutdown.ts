@@ -180,10 +180,12 @@ function createShutdownController({
     });
 
     logger("INFO", "SHUTDOWN", "Inchidere completa.");
+    process.exitCode = exitCode;
     setTimeout(() => process.exit(exitCode), 500).unref();
   }
 
   function handleFatalProcessError(kind: "uncaughtException" | "unhandledRejection", reason: unknown): void {
+    process.exitCode = 1;
     const detail = errorDetail(reason);
     logger("ERROR", "PROCESS", kind, detail);
 

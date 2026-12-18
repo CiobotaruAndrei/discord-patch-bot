@@ -58,7 +58,7 @@ export interface DeadLetterReplayRepositoryDeps {
 }
 
 export interface DeadLetterReplayRepository {
-  recordPayload(input: ReplayPayloadInput): Promise<void>;
+  recordPayload(input: ReplayPayloadInput, options?: { throwOnError?: boolean }): Promise<void>;
   listForGuild(guildId: string): Promise<ReplayPayloadDoc[]>;
   deleteReplayed(guildId: string, ids: unknown[]): Promise<void>;
   deleteAllForGuild(guildId: string): Promise<void>;
@@ -90,7 +90,7 @@ export function createDeadLetterReplayRepository(deps: DeadLetterReplayRepositor
   const { NotificationDeadLetterReplayModel, withMongoRetry, logger } = deps;
   const limit = Math.min(200, Math.max(1, deps.limit ?? DEFAULT_REPLAY_LIMIT));
 
-  async function recordPayload(input: ReplayPayloadInput): Promise<void> {
+  async function recordPayload(input: ReplayPayloadInput, options?: { throwOnError?: boolean }): Promise<void> {
     if (!isReplayableReason(input.reason)) return;
     if (input.payload === undefined || input.payload === null) return;
     if (!input.channelId) return;
@@ -119,6 +119,7 @@ export function createDeadLetterReplayRepository(deps: DeadLetterReplayRepositor
       }
     } catch (err) {
       logger("WARN", "OUTBOX", "Nu am putut salva payload-ul pentru replay dead-letter (best-effort)", err);
+      if (options?.throwOnError) throw err;
     }
   }
 
