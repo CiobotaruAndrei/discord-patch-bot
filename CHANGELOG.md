@@ -10,7 +10,6 @@
   - `ssrfGuard.ts`: `isPrivateIPv6` parseaza complet cei 8 hexteti canonici (inclusiv `::`, cozi IPv4 si zone ID), blocand forme necanonice (`0:0:0:0:0:ffff:127.0.0.1`, `0000::1`, `::0`), IPv4-compatible (`::/96`) si NAT64 (`64:ff9b::/96`).
   - `lockHeartbeat.ts` + `locks.ts`: re-verificare `activeToken === token` dupa `await renewDbLock` si in `catch`; `releaseDbLock` sterge din `activeLocks` doar daca token-ul inca apartine apelantului.
   - `guildSettings.ts`: contor monotonic de generatie (`guildCacheGeneration`) la invalidare pentru a preveni scrierea in cache a unei citiri vechi aflate in zbor.
-  - `backupInteractionHandler.ts`: rollback pe resursele Discord nou-create daca `operationJournal.runJournaled` esueaza la `/backup load`.
   - `playerCountNotifier.ts`: oprire devreme cand `client` lipseste (fara a consuma cooldown-ul) si `try/catch` per guild la `target.send` ca un esec izolat sa nu opreasca restul alertelor sau persistarea milestone-ului.
   - `outboxRepository.ts` + `outboxStateMachine.ts`: `alreadySent` nu mai inghite erorile Mongo (`fail-open`); `validateClaimedJob` intoarce `{ step: "retry", reason: "dedupe-check-failed" }` la eroare.
   - `youtubeDeliveryPolicy.ts` + `youtubeNotificationService.ts` + `youtubeSource.ts`: toleranta de skew de ceas (`YOUTUBE_FUTURE_SKEW_MS = 5m`) si sarirea clipurilor viitoare fara `claimVideo`; stream-urile live si premierele cu `lengthSeconds: "0"` nu mai sunt marcate ca Shorts prin regula `<= 60`.

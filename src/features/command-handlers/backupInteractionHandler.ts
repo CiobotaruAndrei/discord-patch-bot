@@ -158,30 +158,15 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
         : materialized.created.length > 0 ? ` Cele ${compensation.deleted} resurse nou-create au fost sterse.` : "";
       throw new Error(`Backup-ul nu poate fi incarcat deoarece au ramas referinte Discord invalide sau inexistente.${cleanup}`);
     }
-    try {
-      await operationJournal.runJournaled(operationKey(interaction, BACKUP_LOAD_KIND, backup.name), BACKUP_LOAD_KIND, {
-        guildId,
-        backup: remappedBackup,
-        audit: { userId: interaction.user?.id || "", action: "backup_load", details: `Loaded backup ${backup.name}` }
-      }, {
-        schemaVersion: OPERATION_PAYLOAD_SCHEMA_VERSION,
-        resourceKey: `guild-config:${guildId}`,
-        resourceVersion: journalResourceVersion(interaction.id)
-      });
-    } catch (err) {
-      if (materialized.created.length > 0) {
-        const compensation = await rollbackMaterializedResources(materialized.created).catch(() => ({
-          deleted: 0,
-          failed: materialized.created.length
-        }));
-        const reason = err instanceof Error ? err.message : String(err);
-        const cleanup = compensation.failed > 0
-          ? ` Resursele nou-create au fost sterse partial (${compensation.deleted} sterse, ${compensation.failed} necesita curatare manuala).`
-          : ` Cele ${compensation.deleted} resurse nou-create au fost sterse.`;
-        throw new Error(`${reason}${cleanup}`);
-      }
-      throw err;
-    }
+    await operationJournal.runJournaled(operationKey(interaction, BACKUP_LOAD_KIND, backup.name), BACKUP_LOAD_KIND, {
+      guildId,
+      backup: remappedBackup,
+      audit: { userId: interaction.user?.id || "", action: "backup_load", details: `Loaded backup ${backup.name}` }
+    }, {
+      schemaVersion: OPERATION_PAYLOAD_SCHEMA_VERSION,
+      resourceKey: `guild-config:${guildId}`,
+      resourceVersion: journalResourceVersion(interaction.id)
+    });
     return safeEdit(interaction, `OK: backup-ul \`${backup.name}\` a fost incarcat. Resurse Discord create: ${materialized.created.length}.`);
   }
 
