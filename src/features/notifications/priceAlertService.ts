@@ -48,6 +48,8 @@ interface TriggeredPriceAlert {
   embed: Record<string, unknown>;
 }
 
+import { parseNonNegativePrice } from "../../shared/priceParsing.js";
+
 function normalizeMatchValue(value: unknown): string {
   return String(value ?? "")
     .normalize("NFKD")
@@ -57,14 +59,7 @@ function normalizeMatchValue(value: unknown): string {
     .trim();
 }
 
-function numericPrice(value: PriceValue | null | undefined): number | null {
-  if (typeof value === "number") return Number.isFinite(value) && value >= 0 ? value : null;
-  if (typeof value !== "string") return null;
-  const normalized = value.trim().replace(",", ".").replace(/[^0-9.]/g, "");
-  if (!normalized) return null;
-  const parsed = Number(normalized);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-}
+const numericPrice = parseNonNegativePrice;
 
 function dealMatchesPriceAlert(deal: DealInfo, alert: PriceAlertRule): boolean {
   const alertAppId = String(alert.appId || "").trim();

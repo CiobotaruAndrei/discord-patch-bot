@@ -59,8 +59,7 @@ const PRIMITIVE_IMPORTABILE = new Set([
 const VERIFICA_BARRELUL: readonly string[] = ["test/gates/domainTypesLocality.test.ts"];
 
 const INVERSIUNE_DE_DEPENDINTA_NECESARA: readonly string[] = [
-  "domain/deals/filtersCore.ts",
-  "shared/utilities.ts"
+  "domain/deals/filtersCore.ts"
 ];
 
 test("nimeni nu mai trage contracte de domeniu prin barrel", () => {
@@ -86,7 +85,7 @@ test("nimeni nu mai trage contracte de domeniu prin barrel", () => {
   );
 });
 
-test("cele doua exceptii sunt exact modulele in care barrel-ul ascunde o incalcare de strat", () => {
+test("exceptia ramasa este exact modulul in care barrel-ul ascunde o incalcare de strat", () => {
   for (const relative of INVERSIUNE_DE_DEPENDINTA_NECESARA) {
     const sursa = fs.readFileSync(path.join(srcRoot, relative), "utf8");
     assert.match(
@@ -97,11 +96,9 @@ test("cele doua exceptii sunt exact modulele in care barrel-ul ascunde o incalca
   }
   assert.equal(
     INVERSIUNE_DE_DEPENDINTA_NECESARA.length,
-    2,
-    "lista poate doar sa scada. `domain/deals/filtersCore.ts` are nevoie de DealInfo/GuildSettings/PendingDiscount/PendingUpdate, " +
-      "iar `shared/utilities.ts` de DealInfo/ValidatedDealInfo. Ambele sunt straturi declarate PURE: daca importa direct din " +
-      "features/sources, `check-layer-imports` pica. Barrel-ul nu le rezolva problema, doar o ascunde de gate - iesirea reala e " +
-      "sa mute contractele in domain si ca features/sources sa depinda de domain, nu invers"
+    1,
+    "lista poate doar sa scada. `domain/deals/filtersCore.ts` are nevoie de DealInfo/GuildSettings/PendingDiscount/PendingUpdate. " +
+      "Este un strat declarat PURE: daca importa direct din features/sources, `check-layer-imports` pica."
   );
 });
 

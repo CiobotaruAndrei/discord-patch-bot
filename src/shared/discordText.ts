@@ -8,4 +8,8 @@ export function escapeInlineText(value: unknown, maxLength = 300): string {
   return escaped.slice(0, maxLength);
 }
 
+export function formatUserReference(userId: string): string {
+  return userId ? `<@${userId}>` : "user necunoscut";
+}
+
 export const NO_MENTIONS = { parse: [] as string[] };

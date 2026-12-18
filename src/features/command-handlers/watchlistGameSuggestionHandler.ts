@@ -16,7 +16,7 @@ import { clampJoinedList } from "../command-presentation/discordListLimit.js";
 import { deleteWatchlistGameSuggestion, listWatchlistGameSuggestions, saveWatchlistGameSuggestion } from "../admin-records/watchlistGameSuggestionsRepository.js";
 import { recordBotAuditEntry } from "../admin-records/auditLogRepository.js";
 import { requireGuildAdminAudited } from "../command-security/runtimeAdminAudit.js";
-import { escapeInlineText, NO_MENTIONS } from "../../shared/discordText.js";
+import { escapeInlineText, formatUserReference, NO_MENTIONS } from "../../shared/discordText.js";
 
 import { errorDetail } from "../../shared/errors.js";
 import defaultRequireGuildAdminModule from "../command-security/adminPermissionGuard.js";
@@ -47,10 +47,6 @@ type WatchlistGameSuggestionContext = Omit<WatchlistGameSuggestionDeps, "require
 
 function normalizeGameName(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLowerCase().slice(0, 100);
-}
-
-function formatUserReference(userId: string): string {
-  return userId ? `<@${userId}>` : "user necunoscut";
 }
 
 function renderWatchlistGameSuggestions(entries: WatchlistGameSuggestionEntry[]): string {

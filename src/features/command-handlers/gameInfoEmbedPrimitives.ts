@@ -34,15 +34,10 @@ export function normalizeText(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+import { parseNumericPrice } from "../../shared/priceParsing.js";
+
 export function numericPrice(value: PriceValue | undefined): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!trimmed) return null;
-    const parsed = Number(trimmed.replace(",", "."));
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
+  return parseNumericPrice(value);
 }
 
 export function clampResultLimit(value: number | null): number {

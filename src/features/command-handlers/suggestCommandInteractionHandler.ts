@@ -15,7 +15,7 @@ import { paginateTextLines } from "../command-presentation/textPagination.js";
 import { deleteSuggestedCommand, listSuggestedCommands, saveSuggestedCommand, MAX_SUGGESTED_COMMANDS, type SuggestedCommandModelLike } from "../admin-records/suggestedCommandsRepository.js";
 import { recordBotAuditEntry } from "../admin-records/auditLogRepository.js";
 import { requireGuildAdminAudited } from "../command-security/runtimeAdminAudit.js";
-import { escapeInlineText, NO_MENTIONS } from "../../shared/discordText.js";
+import { escapeInlineText, formatUserReference, NO_MENTIONS } from "../../shared/discordText.js";
 import { validateUserText } from "../command-security/userTextPolicy.js";
 
 import { errorDetail } from "../../shared/errors.js";
@@ -46,10 +46,6 @@ type SuggestCommandContext = Omit<SuggestCommandDeps, "requireGuildAdmin"> & {
 
 function normalizeCommandName(value: string): string {
   return value.trim().replace(/^\/+/, "").trim().replace(/\s+/g, " ").toLowerCase().slice(0, 80);
-}
-
-function formatUserReference(userId: string): string {
-  return userId ? `<@${userId}>` : "user necunoscut";
 }
 
 export function renderSuggestedCommandLines(entries: SuggestedCommandEntry[]): string[] {

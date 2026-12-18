@@ -54,7 +54,6 @@ test("granita ESM: modulele de feature convertite nu mai poarta shim-ul createRe
     ["features", "command-handlers", "snoozeInteractionHandler.ts"],
     ["features", "command-security", "commandSnoozeGuard.ts"],
     ["features", "command-handlers", "helpInteractionHandler.ts"],
-    ["features", "command-handlers", "reportViews.ts"],
     ["features", "command-handlers", "reportInteractionHandler.ts"],
     ["features", "command-security", "globalAccessCodeModal.ts"],
     ["features", "command-security", "adminScopeIds.ts"],

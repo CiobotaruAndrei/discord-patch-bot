@@ -46,16 +46,7 @@ function normalizeTitle(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-function numericPrice(value: PriceValue | undefined): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!trimmed) return null;
-    const parsed = Number(trimmed.replace(",", "."));
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
-}
+import { parseNumericPrice as numericPrice } from "../../shared/priceParsing.js";
 
 function discountPercent(deal: DealInfo): number {
   if (typeof deal.discountPercent === "number" && Number.isFinite(deal.discountPercent)) return Math.max(0, Math.min(100, deal.discountPercent));

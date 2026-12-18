@@ -1,3 +1,5 @@
+import { isRecord } from "./unknownValues.js";
+
 export type SliceUpdate = Record<string, unknown> | Record<string, unknown>[];
 export type WriteOptions = Record<string, unknown>;
 
@@ -192,5 +194,5 @@ export function planGuildWrite(
     primaries.push({ domain: null, filter: { _id: guildId }, update: { $unset: mirrors }, options: sessionOnly(options), role: "mirror" });
   }
   return primaries;
-}import { isRecord } from "./unknownValues.js";
+}
 

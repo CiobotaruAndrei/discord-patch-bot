@@ -27,10 +27,7 @@ export interface YoutubeErrorModelLike {
 
 export const YOUTUBE_ERROR_LIMIT = 20;
 
-function toEntryDate(value: Date | string | undefined): Date {
-  const date = value instanceof Date ? value : new Date(value ?? Number.NaN);
-  return Number.isNaN(date.getTime()) ? new Date(0) : date;
-}
+import { toEntryDate } from "../../shared/entryDate.js";
 
 function toEntry(doc: GuildYoutubeErrorRecord): YouTubeErrorEntry {
   return {

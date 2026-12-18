@@ -26,6 +26,7 @@ const checkedExtensions = new Set<string>([".ts", ".js", ".rs"]);
 const ALLOWED_COMMENTS: AllowedComment[] = [];
 
 function findCommentsTsLike(text: string, fileName: string): FoundComment[] {
+  if (!text.includes("//") && !text.includes("/*")) return [];
   const scriptKind = fileName.endsWith(".js") ? ts.ScriptKind.JS : ts.ScriptKind.TS;
   const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, scriptKind);
   const out: FoundComment[] = [];

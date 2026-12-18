@@ -5,6 +5,7 @@ import type { GuildConfigurationSettings, GuildSettings } from "../guild-config/
 import { clampJoinedList } from "../command-presentation/discordListLimit.js";
 import { CONFIG_BACKUP_KEYS } from "../admin-records/configBackupRepository.js";
 import type { BackupResourceRestorePlan } from "../admin-records/backupResourceRestorePlan.js";
+import { formatUserReference } from "../../shared/discordText.js";
 
 const RESOURCE_FIELDS: Array<{ key: keyof GuildConfigurationSettings; label: string; kind: "canal" | "rol" }> = [
   { key: "notificationChannelId", label: "canal update-uri", kind: "canal" },
@@ -19,10 +20,6 @@ function formatDate(value: Date | string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "data necunoscuta";
   return `<t:${Math.floor(date.getTime() / 1000)}:f>`;
-}
-
-function formatUserReference(userId: string): string {
-  return userId ? `<@${userId}>` : "user necunoscut";
 }
 
 export function renderBackupList(backups: ConfigBackupRecord[]): string {
