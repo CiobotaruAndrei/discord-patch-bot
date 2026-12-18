@@ -15,7 +15,7 @@ import type { SanctionRole } from "./elevatedRoleSanction.js";
 import type { SanctionOutcome } from "./elevatedRoleSanction.js";
 
 export interface ProtectedResourceGuardGate {
-  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean }>;
+  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
   consumeResourceApproval(
     guildId: string,
     requesterId: string,
@@ -54,6 +54,7 @@ export interface ProtectedResourceRuntimeDeps {
 export type EnforcementOutcome =
   | { kind: "not-protected" }
   | { kind: "guard-off" }
+  | { kind: "guard-unavailable" }
   | { kind: "raid-active"; corrected: boolean; restored: boolean }
   | { kind: "no-change" }
   | { kind: "allowed-owner" }
@@ -74,7 +75,8 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
 
   async function gateOpen(guildId: string): Promise<EnforcementOutcome | null> {
     const situation = await deps.guard.readSituation(guildId).catch(() => null);
-    if (!situation || !situation.guardEnabled) return { kind: "guard-off" };
+    if (!situation || situation.unavailable) return { kind: "guard-unavailable" };
+    if (!situation.guardEnabled) return { kind: "guard-off" };
     if (situation.raidConfirmed) return { kind: "raid-active", corrected: false, restored: false };
     return null;
   }
@@ -191,6 +193,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
 
     const blocked = await gateOpen(guild.id);
     if (blocked) {
+      if (blocked.kind === "guard-unavailable") return blocked;
       if (blocked.kind !== "raid-active") {
         await repository.refreshSnapshot(guild.id, resourceId, captureSnapshot(current), new Date(now())).catch(() => false);
         return blocked;
@@ -229,6 +232,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
 
     const blocked = await gateOpen(guild.id);
     if (blocked) {
+      if (blocked.kind === "guard-unavailable") return blocked;
       if (blocked.kind === "raid-active") {
         await repository.markDeletedDuringRaid(guild.id, resourceId, new Date(now())).catch(() => false);
         return { kind: "raid-active", corrected: false, restored: false };

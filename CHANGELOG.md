@@ -1,5 +1,15 @@
 # Changelog
 
+- **Remedieri de bug-uri runtime, fail-closed, roluri si consistenta docs (audit lot 4).**
+  - `shutdown.ts`: `shutdown` si `handleFatalProcessError` seteaza acum `process.exitCode` inainte de a astepta timer-ul `.unref()`, ca erorile fatale sa nu iasa cu cod `0` cand handle-urile se inchid curat.
+  - `runtimeServices.ts` + `appRuntime.ts`: `createRuntimeServices` calculeaza intent-urile Discord din rolul explicit `deps.role` in loc de `env.BOT_ROLE`.
+  - `moderationGuardGate.ts` + `permissionDelegationContext.ts` + `protectedResourceRuntime.ts` + `webhookGuardRuntime.ts`: erorile de citire a setarilor intorc acum `unavailable: true` / `guard-unavailable`, pastrand snapshot-urile baseline intacte in loc sa le suprascrie sau sa le stearga.
+  - `adminAccessPolicy.ts`: `decideAdminAccess` nu mai permite `discord-admin` sau `configured-role` pe `ownerOnlyCommand` fara codul global de acces.
+  - `deadLetterReplayRepository.ts` + `outboxRuntimeFactory.ts`: `recordPayload` accepta `{ throwOnError: true }`, folosit de `recordOutboxDeadLetter` ca esecurile de salvare replay sa pastreze job-ul in outbox.
+  - `youtubeSource.ts`: parsarea metadatelor YouTube se restrange la blocul `ytInitialPlayerResponse` cand acesta este prezent (evita fals pozitive din sidebar/navigatie).
+  - `docs/architecture/CONTEXT_REPO_CLEAN.md` + `docsClaimsMatchCode.test.ts`: eliminate cele doua bullet-uri duplicate/decalate (`25`/`17` -> `13`, `28`/`43` -> `1`) si corectat cititorul `declaredNumberBefore` ca gate-ul sa prinda drift-ul.
+
+
 - **Remedieri de bug-uri runtime, inspector nativ, outbox si prezentare (audit lot 2).**
   - `nativeInspectorProcess.ts` + `isolatedInspection.ts`: adaugat listener `error` pe `stdin` (previne crash `EPIPE`), plafon 16 MB pe buffer-ul `stdout` in `FrameReader`, erori explicite la `MAX_TEXT_BYTES` sau semnatura `DPBR` invalida, impunere `maxRestarts` in `start()`, si rezolvarea promisiunilor aflate in zbor/coada la `dispose()`/`stop()`.
   - `antiRaidIntervention.ts` + `antiRaidGuildAdapter.ts`: `restoreProgress` foloseste `restored.length / pending.length`, iar incidentul ramane in `recovery` (cu alerta catre owner) daca deblocarea vreunui canal esueaza; canalele sterse definitiv (`404` / cod Discord `10003` sau absente la `channels.fetch`) sunt considerate restaurate ca sa nu blocheze permanent inchiderea incidentului.

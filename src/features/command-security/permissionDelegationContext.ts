@@ -60,7 +60,7 @@ export type GuildLike = {
 export type DelegationMetrics = { permissionDelegationsReverted?: number };
 
 export interface GuardedDelegationGate {
-  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean }>;
+  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
   consumeApproval(guildId: string, requesterId: string, permissions: readonly string[], targetId: string): Promise<{ _id: string } | null>;
 }
 

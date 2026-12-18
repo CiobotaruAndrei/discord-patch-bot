@@ -172,7 +172,7 @@ function composeSchedulerTasks(
 }
 
 function createWebRuntime(deps: WebRuntimeDeps): AppRuntime {
-  const services = createRuntimeServices(deps);
+  const services = createRuntimeServices(deps, deps.role);
   return assembleAppRuntime(deps, services, {
     role: deps.role,
     gateway: composeGatewayFeatures(deps, services),
@@ -183,7 +183,7 @@ function createWebRuntime(deps: WebRuntimeDeps): AppRuntime {
 }
 
 function createWorkerRuntime(deps: WorkerRuntimeDeps): AppRuntime {
-  const services = createRuntimeServices(deps);
+  const services = createRuntimeServices(deps, deps.role);
   const moderationLifecycleRuntime = composeModerationLifecycle(deps);
   return assembleAppRuntime(deps, services, {
     role: deps.role,
@@ -195,7 +195,7 @@ function createWorkerRuntime(deps: WorkerRuntimeDeps): AppRuntime {
 }
 
 function createCombinedRuntime(deps: CombinedRuntimeDeps): AppRuntime {
-  const services = createRuntimeServices(deps);
+  const services = createRuntimeServices(deps, deps.role);
   const moderationLifecycleRuntime = composeModerationLifecycle(deps);
   return assembleAppRuntime(deps, services, {
     role: deps.role,

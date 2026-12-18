@@ -17,7 +17,9 @@ export type AdminAccessDecision =
 
 export function decideAdminAccess(facts: AdminAccessPolicyFacts): AdminAccessDecision {
   if (!facts.inGuild) return { outcome: "deny-outside-guild" };
-  if (facts.ownerOnlyCommand && facts.isGuildOwner) return { outcome: "allow", grantedBy: "guild-owner" };
+  if (facts.ownerOnlyCommand) {
+    return facts.isGuildOwner ? { outcome: "allow", grantedBy: "guild-owner" } : { outcome: "needs-global-code" };
+  }
   if (facts.isDiscordAdmin) return { outcome: "allow", grantedBy: "discord-admin" };
   if (facts.configuredRoleMatches) return { outcome: "allow", grantedBy: "configured-role" };
   return { outcome: "needs-global-code" };

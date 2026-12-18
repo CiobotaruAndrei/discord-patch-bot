@@ -18,6 +18,14 @@ function readDoc(file: string): string {
   return fs.readFileSync(file, "utf8");
 }
 
+function declaredNumberBefore(text: string, marker: string): number | null {
+  const at = text.indexOf(marker);
+  if (at < 0) return null;
+  const slice = text.slice(Math.max(0, at - 20), at);
+  const match = /(\d+)\s*$/.exec(slice);
+  return match ? Number(match[1]) : null;
+}
+
 function declaredNumberAfter(text: string, marker: string): number | null {
   const at = text.indexOf(marker);
   if (at < 0) return null;
@@ -70,10 +78,9 @@ test("numarul de fisiere de test cu incarcare legacy de module din documentatie 
   const esmDeclared = declaredNumberAfter(readDoc(ESM_DOC), "Au ramas ");
   assert.equal(esmDeclared, withRequire, `planul ESM declara cate fisiere de test mai folosesc ${LEGACY_LOADER}`);
 
-  const contextDeclared = declaredNumberAfter(readDoc(CONTEXT_DOC), "de fisiere din `src/test` folosesc `" + LEGACY_LOADER + "`");
-  if (contextDeclared !== null) {
-    assert.equal(contextDeclared, withRequire, "si zonele ramase de curatat citeaza acelasi numar");
-  }
+  const contextDeclared = declaredNumberBefore(readDoc(CONTEXT_DOC), "de fisiere din `src/test` folosesc `" + LEGACY_LOADER + "`");
+  assert.notEqual(contextDeclared, null, "zonele ramase de curatat trebuie sa citeze numarul real");
+  assert.equal(contextDeclared, withRequire, "si zonele ramase de curatat citeaza acelasi numar");
 });
 
 test("documentatia nu mai neaga un rol care exista in cod", () => {

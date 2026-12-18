@@ -52,7 +52,7 @@ test("compozitia runtime nu mai are lista de intents scrisa de mana", () => {
   );
   assert.match(
     services,
-    /intents: intentNamesForRole\(env\.BOT_ROLE\)\.map\(name => GatewayIntentBits\[name\]\)/,
+    /intents: intentNamesForRole\(role\)\.map\(name => GatewayIntentBits\[name\]\)/,
     "setul se deriva din rol; scris de mana, ar ramane in urma cand un rol capata sau pierde listeneri"
   );
   assert.ok(

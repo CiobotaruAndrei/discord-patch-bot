@@ -146,6 +146,41 @@ function videoIdFromItem(item: YouTubeFeedItem): string | null {
   }
 }
 
+function extractPlayerResponseScope(html: string): string {
+  const marker = html.indexOf("ytInitialPlayerResponse");
+  if (marker === -1) return html;
+  const openBrace = html.indexOf("{", marker);
+  if (openBrace === -1) return html;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = openBrace; index < html.length; index += 1) {
+    const ch = html[index];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === "\"") {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === "\"") {
+      inString = true;
+    } else if (ch === "{") {
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return html.slice(openBrace, index + 1);
+      }
+    }
+  }
+  const scriptEnd = html.indexOf("</script>", openBrace);
+  return scriptEnd === -1 ? html.slice(openBrace) : html.slice(openBrace, scriptEnd);
+}
+
 function parseBooleanProperty(html: string, property: string): boolean {
   return new RegExp(`"${property}"\\s*:\\s*true`, "i").test(html);
 }
@@ -221,12 +256,14 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
       headers: { "Accept-Language": "en-US,en;q=0.9" }
     });
     const html = String(response.data ?? "");
-    const durationSeconds = parseLengthSeconds(html);
-    const isPremiere = parseBooleanProperty(html, "isPremiere");
-    const isLiveContent = parseBooleanProperty(html, "isLiveContent");
-    const isLive = !isPremiere && (parseBooleanProperty(html, "isLive") || isLiveContent);
-    const isShort = parseBooleanProperty(html, "isShort")
-      || /"webPageType"\s*:\s*"WEB_PAGE_TYPE_SHORTS"/i.test(html)
+    const scope = extractPlayerResponseScope(html);
+    const durationSeconds = parseLengthSeconds(scope);
+    const isPremiere = parseBooleanProperty(scope, "isPremiere");
+    const isLiveContent = parseBooleanProperty(scope, "isLiveContent");
+    const isLive = !isPremiere && (parseBooleanProperty(scope, "isLive") || isLiveContent);
+    const isShort = parseBooleanProperty(scope, "isShort")
+      || (scope === html && /"webPageType"\s*:\s*"WEB_PAGE_TYPE_SHORTS"/i.test(html))
+      || /"webPageType"\s*:\s*"WEB_PAGE_TYPE_SHORTS"/i.test(scope)
       || (!isLive && !isPremiere && durationSeconds !== null && durationSeconds > 0 && durationSeconds <= 60);
     return { durationSeconds, isShort, isLive, isPremiere };
   }
