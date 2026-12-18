@@ -149,12 +149,36 @@ function videoIdFromItem(item: YouTubeFeedItem): string | null {
 function extractPlayerResponseScope(html: string): string {
   const marker = html.indexOf("ytInitialPlayerResponse");
   if (marker === -1) return html;
-  const scriptEnd = html.indexOf("</script>", marker);
-  const nextVar = html.indexOf(";var ", marker);
-  let end = html.length;
-  if (scriptEnd !== -1 && scriptEnd < end) end = scriptEnd;
-  if (nextVar !== -1 && nextVar < end) end = nextVar;
-  return html.slice(marker, end);
+  const openBrace = html.indexOf("{", marker);
+  if (openBrace === -1) return html;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = openBrace; index < html.length; index += 1) {
+    const ch = html[index];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === "\"") {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === "\"") {
+      inString = true;
+    } else if (ch === "{") {
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return html.slice(openBrace, index + 1);
+      }
+    }
+  }
+  const scriptEnd = html.indexOf("</script>", openBrace);
+  return scriptEnd === -1 ? html.slice(openBrace) : html.slice(openBrace, scriptEnd);
 }
 
 function parseBooleanProperty(html: string, property: string): boolean {
