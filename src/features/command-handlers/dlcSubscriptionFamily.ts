@@ -3,6 +3,7 @@
 import type { GameConfig } from "../../config/configTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { createSubscriptionService } from "../notifications/subscriptionService.js";
+import { resolveWatchedGames } from "../player-count/playerCountWatchlist.js";
 
 export function createDlcSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
   const { safeEdit, formatUserError } = deps;
@@ -10,8 +11,10 @@ export function createDlcSubscriptionFamily(deps: SubscriptionInteractionDeps): 
 
   async function start(interaction: SubscriptionInteraction, guildId: string, channel: DiscordChannel, games: readonly GameConfig[]) {
     try {
+      const settings = await deps.getGuildSettings(guildId);
+      const watched = resolveWatchedGames(settings?.enabledGames, games);
       const outcome = await service.startDlc(guildId, channel.id, async () => {
-        if (deps.seedBaselineDlc) await deps.seedBaselineDlc(guildId, games);
+        if (deps.seedBaselineDlc) await deps.seedBaselineDlc(guildId, watched);
       });
       if (outcome.status === "superseded") {
         return safeEdit(interaction, "Activarea DLC a fost intrerupta de o comanda stop/start mai noua. Ruleaza din nou /start dlc daca mai vrei activarea.");
@@ -19,7 +22,7 @@ export function createDlcSubscriptionFamily(deps: SubscriptionInteractionDeps): 
       if (outcome.status === "baseline-failed") {
         return safeEdit(interaction, formatUserError(outcome.error, "Nu am activat notificarile DLC fiindca baseline-ul initial nu a putut fi incarcat."));
       }
-      return safeEdit(interaction, "OK: notificarile DLC au fost activate. Motorul automat DLC foloseste lista jocurilor active cand este activ in runtime.");
+      return safeEdit(interaction, "OK: notificarile DLC au fost activate pentru jocurile active ale serverului.");
     } catch (err: unknown) {
       return safeEdit(interaction, formatUserError(err, "Eroare la configurarea notificarilor DLC."));
     }

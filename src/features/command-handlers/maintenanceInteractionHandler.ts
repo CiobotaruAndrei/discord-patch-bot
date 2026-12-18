@@ -143,7 +143,7 @@ async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string): P
     issueLine(paused !== true, "drenare outbox", paused === null ? "stare necunoscuta" : paused ? "pe pauza" : "activa"),
     issueLine(!backupsOld, "backup configuratie", backupsOld ? "lipseste sau e mai vechi de 30 zile" : "recent"),
     issueLine(missingChannels.length === 0, "canale notificari", channelsDetail),
-    issueLine(anyModuleActive, "notificari", "cel putin un modul de notificare este activ")
+    issueLine(anyModuleActive, "notificari", anyModuleActive ? "cel putin un modul de notificare este activ" : "niciun modul de notificare nu este activ")
   ];
   return lines.join("\n");
 }

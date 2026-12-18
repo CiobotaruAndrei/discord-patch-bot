@@ -70,12 +70,15 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
   const { logger, getGuildSettings } = deps;
   const builders = createAutocompleteChoiceBuilders({ logger, getGuildSettings });
 
+  const gameInfoAutocompleteCommands = new Set(["review-trend", "crossplay", "platforms", "co-op", "game-size"]);
+
   function acceptsGameOption(commandName: string | undefined, group: string | null, subcommand: string | null, optionName: string | undefined): boolean {
     if (optionName === "joc") return true;
     if (optionName !== "game") return false;
     if (commandName === "deal-score" || commandName === "player-count") return true;
-    if (commandName === "sources" && subcommand === "refresh") return true;
-    return (commandName === "start" || commandName === "stop") && subcommand === "player-count" && group === null;
+    if (commandName && gameInfoAutocompleteCommands.has(commandName) && subcommand === "game" && group === null) return true;
+    if (commandName === "system" && group === "requirements" && subcommand === "game") return true;
+    return commandName === "sources" && subcommand === "refresh";
   }
 
   async function handleAutocomplete(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
@@ -121,7 +124,13 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
         return interaction.respond([]).catch(() => null);
       }
       const input = String(focused.value || "").toLowerCase().trim().substring(0, MAX_AUTOCOMPLETE_INPUT_LEN);
-      const useNameAsValue = (cmd === "dlc") || (cmd === "deal-score") || (cmd === "player-count") || (cmd === "latest" && sub === "pret");
+      const useNameAsValue = (cmd === "dlc")
+        || (cmd === "deal-score")
+        || (cmd === "player-count")
+        || (cmd === "price-check")
+        || (cmd !== undefined && gameInfoAutocompleteCommands.has(cmd))
+        || (cmd === "system")
+        || (cmd === "latest" && sub === "pret");
 
       let pool = games;
       if ((cmd === "set" && group === "remove" && sub === "games") || (cmd === "watchlist" && sub === "remove") || (cmd === "remove" && sub === "watchlist")) {
