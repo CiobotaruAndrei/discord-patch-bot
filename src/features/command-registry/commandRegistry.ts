@@ -8,7 +8,9 @@ import type { DrainOutboxWorkerResult } from "../notifications/outboxTypes.js";
 import type { SlashCommandJson } from "../command-definitions/slashDefinitionTools.js";
 import type { FindGameResult } from "../command-presentation/gameLookupCache.js";
 import type { HelpEmbed } from "../command-handlers/helpInteractionHandler.js";
-import type { CommandHandler, CommandGame, RoutedDiscordInteraction } from "./commandHandler.js";
+import type { Interaction } from "discord.js";
+import type { CommandGame, InteractionRoute } from "./commandHandler.js";
+import { chatInputRoute } from "./commandHandler.js";
 import {
   dealPassesFilters,
   mapToObject,
@@ -38,7 +40,7 @@ interface CommandRegistryContext {
   buildOptimizedGameList?: <G extends { key: string }>(allGames: readonly G[], subscribedGuilds: readonly GuildGameFilter[]) => readonly G[];
   registerSlashCommands?: (token: string, clientId: string) => Promise<void>;
   buildSlashCommandDefinitions?: () => SlashCommandJson[];
-  handleInteraction?: (interaction: RoutedDiscordInteraction, games: readonly CommandGame[]) => Promise<unknown>;
+  handleInteraction?: (interaction: Interaction, games: readonly CommandGame[]) => Promise<unknown>;
   buildHelpEmbed?: () => HelpEmbed;
   findGameAndSuggestion?: (input: string, games: readonly GameConfig[]) => FindGameResult;
   getFindGameCacheSize?: () => number;
@@ -168,14 +170,14 @@ function createAppServices(
 
 export type CommandAppServices = ReturnType<typeof createAppServices>;
 
-function buildCommandHandlerList(ctx: ReturnType<typeof createAppServices>): { commandHandlers: CommandHandler[]; helpCommand: ReturnType<typeof attachHelpInteractionHandler.buildCommandHandler>; commandOwners: CommandOwnerCandidate[] } {
+function buildCommandHandlerList(ctx: ReturnType<typeof createAppServices>): { commandHandlers: InteractionRoute[]; helpCommand: ReturnType<typeof attachHelpInteractionHandler.buildCommandHandler>; commandOwners: CommandOwnerCandidate[] } {
   const helpCommand = attachHelpInteractionHandler.buildCommandHandler(ctx);
   const descriptors = createCommandHandlerDescriptors();
   const built = descriptors.map(descriptor => ({
     descriptor,
-    handler: descriptor.id === "help" ? helpCommand : descriptor.buildFrom(ctx)
+    handler: descriptor.id === "help" ? chatInputRoute(helpCommand) : descriptor.buildFrom(ctx)
   }));
-  const commandHandlers: CommandHandler[] = built.map(entry => entry.handler);
+  const commandHandlers: InteractionRoute[] = built.map(entry => entry.handler);
   const commandOwners: CommandOwnerCandidate[] = built.map(entry => ({
     id: entry.descriptor.id,
     domain: entry.descriptor.domain,
@@ -192,7 +194,7 @@ function createCommandRegistry(
   const { commandHandlers, helpCommand, commandOwners } = buildCommandHandlerList(ctx);
   assertExclusiveCommandOwnership(ctx.buildSlashCommandDefinitions(), commandOwners);
 
-  async function dispatchCommand(interaction: RoutedDiscordInteraction, games: readonly CommandGame[]): Promise<unknown> {
+  async function dispatchCommand(interaction: Interaction, games: readonly CommandGame[]): Promise<unknown> {
     let resolvedGames = games;
     const guildId = interaction.guild?.id;
     if (typeof guildId === "string") {
@@ -214,12 +216,14 @@ function createCommandRegistry(
     requireGuildAdmin: interaction => attachAdminCommandRouterGuard.requireGuildAdminWithConfiguredAccess(ctx, interaction)
   }, ctx);
 
-  async function dispatchWithSnoozeGuard(interaction: RoutedDiscordInteraction, games: readonly CommandGame[]): Promise<unknown> {
-    return snoozeGuard.handleSnoozedCommand(interaction, games, dispatchCommand);
+  async function dispatchWithSnoozeGuard(interaction: Interaction, games: readonly CommandGame[]): Promise<unknown> {
+    return interaction.isChatInputCommand()
+      ? snoozeGuard.handleSnoozedCommand(interaction, games, dispatchCommand)
+      : dispatchCommand(interaction, games);
   }
 
-  async function handleInteraction(interaction: RoutedDiscordInteraction, games: readonly CommandGame[]): Promise<unknown> {
-    if (attachAdminCommandRouterGuard.isAdminProtectedCommand(interaction)) {
+  async function handleInteraction(interaction: Interaction, games: readonly CommandGame[]): Promise<unknown> {
+    if (interaction.isChatInputCommand() && attachAdminCommandRouterGuard.isAdminProtectedCommand(interaction)) {
       return adminGuard.handleAdminProtectedCommand(interaction, games, dispatchWithSnoozeGuard);
     }
     return dispatchWithSnoozeGuard(interaction, games);

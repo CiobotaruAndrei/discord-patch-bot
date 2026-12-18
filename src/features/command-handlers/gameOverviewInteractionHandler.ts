@@ -150,7 +150,7 @@ function isGameOverview(interaction: unknown): boolean {
 function buildGameOverviewHandler(target: GameOverviewDeps) {
   const overview = createGameOverviewHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isGameOverview(interaction),
+    canHandle: (interaction: unknown): boolean => isGameOverview(interaction),
     handle: async (interaction, games) => {
       try {
         return await overview.handle(interaction, games);

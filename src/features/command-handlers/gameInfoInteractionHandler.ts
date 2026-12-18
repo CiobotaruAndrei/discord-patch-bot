@@ -197,7 +197,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
   return { handleGameInfo };
 }
 
-function isGameInfoCommand(interaction: Parameters<CommandHandler["canHandle"]>[0]): interaction is DiscordInteraction {
+function isGameInfoCommand(interaction: unknown): boolean {
   if (typeof interaction !== "object" || interaction === null) return false;
   const commandName = Reflect.get(interaction, "commandName");
   const isChatInputCommand = Reflect.get(interaction, "isChatInputCommand");

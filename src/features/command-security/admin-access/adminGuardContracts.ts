@@ -13,10 +13,10 @@ export type ModalSubmitLike = {
   deferred?: boolean;
   replied?: boolean;
   fields?: { getTextInputValue?: (customId: string) => string };
-  reply?: (payload: AdminGuardPayload) => Promise<unknown>;
-  followUp?: (payload: AdminGuardPayload) => Promise<unknown>;
-  deferReply?: (payload?: unknown) => Promise<unknown>;
-  editReply?: (payload: unknown) => Promise<unknown>;
+  reply?(payload: AdminGuardPayload): Promise<unknown>;
+  followUp?(payload: AdminGuardPayload): Promise<unknown>;
+  deferReply?(payload?: unknown): Promise<unknown>;
+  editReply?(payload: unknown): Promise<unknown>;
 };
 
 export type GuildOwnerMember = {
@@ -36,25 +36,25 @@ export type AdminGuardInteraction = {
   guild?: {
     id?: string;
     ownerId?: string | null;
-    fetchOwner?: () => Promise<GuildOwnerMember | null>;
+    fetchOwner?(): Promise<GuildOwnerMember | null>;
     roles?: { cache?: RoleCacheLike | null } | null;
   } | null;
   member?: { roles?: MemberRolesLike | null } | null;
-  memberPermissions?: { has: (permission: unknown) => boolean } | null;
+  memberPermissions?: { has(permission: bigint): boolean } | null;
   user?: { id?: string } | null;
   globalAccessCodeAuthorized?: boolean;
-  isChatInputCommand?: () => boolean;
+  isChatInputCommand?(): boolean;
   deferred?: boolean;
   replied?: boolean;
-  reply?: (payload: AdminGuardPayload) => Promise<unknown>;
-  followUp?: (payload: AdminGuardPayload) => Promise<unknown>;
-  deferReply?: (payload?: unknown) => Promise<unknown>;
-  editReply?: (payload: unknown) => Promise<unknown>;
-  showModal?: (modal: unknown) => Promise<unknown>;
-  awaitModalSubmit?: (options: { filter: (interaction: ModalSubmitLike) => boolean; time: number }) => Promise<ModalSubmitLike>;
+  reply?(payload: AdminGuardPayload): Promise<unknown>;
+  followUp?(payload: AdminGuardPayload): Promise<unknown>;
+  deferReply?(payload?: unknown): Promise<unknown>;
+  editReply?(payload: unknown): Promise<unknown>;
+  showModal?(modal: unknown): Promise<unknown>;
+  awaitModalSubmit?(options: { filter: (interaction: ModalSubmitLike) => boolean; time: number }): Promise<ModalSubmitLike>;
   options?: {
-    getSubcommand?: (required?: boolean) => string;
-    getSubcommandGroup?: (required?: boolean) => string | null;
+    getSubcommand?(required?: boolean): string;
+    getSubcommandGroup?(required?: boolean): string | null;
   };
 };
 

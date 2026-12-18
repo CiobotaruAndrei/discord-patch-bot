@@ -29,7 +29,7 @@ import type {
 import { MessageFlags } from "discord.js";
 
 import defaultRequireGuildAdminModule from "./adminPermissionGuard.js";
-const defaultRequireGuildAdmin = defaultRequireGuildAdminModule as DefaultRequireGuildAdmin;
+const defaultRequireGuildAdmin: DefaultRequireGuildAdmin = defaultRequireGuildAdminModule;
 const ADMIN_OUTSIDE_GUILD_MESSAGE = "Eroare: Comenzile administrative sunt disponibile doar pe servere, nu in mesaje directe.";
 const ADMIN_SENSITIVE_USER_MESSAGE = "Access denied.";
 

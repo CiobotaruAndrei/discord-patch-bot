@@ -69,7 +69,7 @@ function buildFallbackCommandHandler(target: RouterContext): CommandHandler<Disc
     logger: target.logger
   });
   return {
-    canHandle: (_interaction): _interaction is DiscordInteraction => true,
+    canHandle: (_interaction: unknown): boolean => true,
     handle: (interaction, games) => handleInteraction(interaction, games)
   };
 }

@@ -73,7 +73,7 @@ function buildConfigCommandHandler(target: ConfigContext) {
     MessageFlags: target.MessageFlags
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isConfigCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isConfigCommand(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

@@ -125,7 +125,7 @@ function isCoverageOrAlias(interaction: unknown): boolean {
 function buildCoverageAliasHandler(target: CoverageAliasDeps) {
   const suite = createCoverageAliasHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isCoverageOrAlias(interaction),
+    canHandle: (interaction: unknown): boolean => isCoverageOrAlias(interaction),
     handle: async (interaction, games) => {
       try {
         return await suite.handle(interaction, games);

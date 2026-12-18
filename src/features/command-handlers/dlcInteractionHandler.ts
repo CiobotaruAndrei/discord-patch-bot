@@ -217,7 +217,7 @@ function buildDlcCommandHandler(target: DlcContext) {
   });
 
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isDlcCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isDlcCommand(interaction),
     handle: async (interaction) => {
       const di = interaction;
       try {

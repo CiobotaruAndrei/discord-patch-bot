@@ -134,7 +134,7 @@ function isTemplateOrPreview(interaction: unknown): boolean {
 function buildTemplatePreviewHandler(target: TemplatePreviewDeps) {
   const suite = createTemplatePreviewHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isTemplateOrPreview(interaction),
+    canHandle: (interaction: unknown): boolean => isTemplateOrPreview(interaction),
     handle: async interaction => {
       try {
         return await suite.handle(interaction);

@@ -170,7 +170,7 @@ function isMaintenanceCommand(interaction: unknown): boolean {
 function buildMaintenanceCommandHandler(target: MaintenanceContext) {
   const handlers = createMaintenanceInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isMaintenanceCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isMaintenanceCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleMaintenance(interaction);
