@@ -88,7 +88,7 @@ test("remove-timeout: persistenta care nu confirma stergerea readuce sanctiunea 
       removeSanction: async () => false
     })
   );
-  assert.deepEqual(outcome, { kind: "sanction-remove-partial", asked: "timeout", restored: true });
+  assert.deepEqual(outcome, { kind: "sanction-remove-partial", asked: "timeout", restoreState: "restored" });
   assert.deepEqual(recorder.steps, ["resolve-target", "timeout:null", "timeout:120000"], "sanctiunea revine cu exact timpul ramas");
 });
 
@@ -232,7 +232,7 @@ const OUTCOME_SAMPLES: { [K in ModerationOutcome["kind"]]: Extract<ModerationOut
   "wrong-sanction-type": { kind: "wrong-sanction-type", has: "mute", asked: "timeout" },
   "no-active-sanction": { kind: "no-active-sanction", asked: "mute" },
   "sanction-removed": { kind: "sanction-removed" },
-  "sanction-remove-partial": { kind: "sanction-remove-partial", asked: "timeout", restored: true },
+  "sanction-remove-partial": { kind: "sanction-remove-partial", asked: "timeout", restoreState: "restored" },
   "member-removed": { kind: "member-removed", command: "ban" },
   "warn-removed": { kind: "warn-removed", remaining: 2 },
   "no-warnings": { kind: "no-warnings" },

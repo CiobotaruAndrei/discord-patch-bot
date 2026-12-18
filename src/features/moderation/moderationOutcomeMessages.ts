@@ -59,9 +59,13 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
     case "sanction-removed":
       return `OK: sanctiunea a fost eliminata pentru ${subject}.`;
     case "sanction-remove-partial":
-      return outcome.restored
-        ? `Atentie: inregistrarea ${SANCTION_LABELS[outcome.asked]} nu a putut fi stearsa din persistenta; timeout-ul Discord a fost restaurat pentru ${subject}.`
-        : `Atentie: timeout-ul Discord a fost ridicat pentru ${subject}, dar stergerea din persistenta si restaurarea timeout-ului au esuat. Verifica manual /${LIFT_COMMANDS[outcome.asked]}.`;
+      if (outcome.restoreState === "restored") {
+        return `Atentie: inregistrarea ${SANCTION_LABELS[outcome.asked]} nu a putut fi stearsa din persistenta; timeout-ul Discord a fost restaurat pentru ${subject}.`;
+      }
+      if (outcome.restoreState === "expired") {
+        return `Atentie: timeout-ul Discord a fost ridicat (sau a expirat fara durata ramasa) pentru ${subject}, dar stergerea inregistrarii ${SANCTION_LABELS[outcome.asked]} din persistenta a esuat. Verifica manual /${LIFT_COMMANDS[outcome.asked]}.`;
+      }
+      return `Atentie: timeout-ul Discord a fost ridicat pentru ${subject}, dar stergerea din persistenta si restaurarea timeout-ului au esuat. Verifica manual /${LIFT_COMMANDS[outcome.asked]}.`;
     case "member-removed":
       return `OK: ${subject} a fost ${outcome.command === "kick" ? "eliminat" : "banat"}.`;
     case "warn-removed":

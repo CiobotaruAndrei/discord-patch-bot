@@ -19,6 +19,7 @@ export type ModerationCommand =
 export type SanctionField = "moderationTimeouts" | "moderationMutes";
 
 export type AutoBanResult = "not-reached" | "applied" | "failed" | "skipped";
+export type TimeoutRestoreState = "restored" | "expired" | "failed";
 
 export type ModerationOutcome =
   | { kind: "invalid-reason"; message: string }
@@ -36,7 +37,7 @@ export type ModerationOutcome =
   | { kind: "wrong-sanction-type"; has: "timeout" | "mute"; asked: "timeout" | "mute" }
   | { kind: "no-active-sanction"; asked: "timeout" | "mute" }
   | { kind: "sanction-removed" }
-  | { kind: "sanction-remove-partial"; asked: "timeout" | "mute"; restored: boolean }
+  | { kind: "sanction-remove-partial"; asked: "timeout" | "mute"; restoreState: TimeoutRestoreState }
   | { kind: "member-removed"; command: "kick" | "ban" }
   | { kind: "warn-removed"; remaining: number }
   | { kind: "no-warnings" }
@@ -106,10 +107,12 @@ function pairedSanction(command: "remove-timeout" | "unmute"): { asked: "timeout
   return command === "remove-timeout" ? { asked: "timeout", opposite: "mute" } : { asked: "mute", opposite: "timeout" };
 }
 
-async function restoreTimeout(target: ModerationTarget, record: ModerationRecord | null, now: number): Promise<void> {
-  if (!record?.expiresAt) return;
+async function restoreTimeout(target: ModerationTarget, record: ModerationRecord | null, now: number): Promise<"restored" | "expired"> {
+  if (!record?.expiresAt) return "expired";
   const remaining = new Date(record.expiresAt).getTime() - now;
-  if (remaining > 0) await target.timeout(remaining, record.reason);
+  if (remaining <= 0) return "expired";
+  await target.timeout(remaining, record.reason);
+  return "restored";
 }
 
 async function applySanction(
@@ -165,8 +168,13 @@ async function liftSanction(
     const removed = await deps.removeSanction(SANCTION_FIELD[asked]);
     if (!removed) throw new Error("Sanctiunea nu a putut fi eliminata din persistenta.");
   } catch {
-    const restored = await restoreTimeout(target, active, deps.now()).then(() => true).catch(() => false);
-    return { kind: "sanction-remove-partial", asked, restored };
+    let restoreState: TimeoutRestoreState = "failed";
+    try {
+      restoreState = await restoreTimeout(target, active, deps.now());
+    } catch {
+      restoreState = "failed";
+    }
+    return { kind: "sanction-remove-partial", asked, restoreState };
   }
   return { kind: "sanction-removed" };
 }
