@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { promptGlobalAccessCode } from "../../features/command-security/globalAccessCodeModal.js";
+import globalAccessCode from "../../features/command-security/globalAccessCode.js";
+import { readCommandRoute } from "../../features/command-registry/commandMatch.js";
+import type { ModalSubmitLike } from "../../features/command-security/adminGuardContracts.js";
+import { recordOf, textOf } from "../../shared/unknownValues.js";
+
+const ACCESS_CODE = "test-access-code-123";
+
+class PrototypeModalSubmit implements ModalSubmitLike {
+  deferred = false;
+  replied = false;
+  readonly sent: unknown[] = [];
+  readonly user = { id: "user-1" };
+  readonly fields = { getTextInputValue: () => ACCESS_CODE };
+  constructor(readonly customId: string) {}
+  async reply(payload: unknown): Promise<void> { this.sent.push(payload); this.replied = true; }
+  async followUp(payload: unknown): Promise<void> { this.sent.push(payload); }
+  async deferReply(): Promise<void> { this.deferred = true; }
+  async editReply(payload: unknown): Promise<void> { this.sent.push(payload); }
+}
+
+class PrototypeChatInputInteraction {
+  readonly commandName = "set";
+  deferred = false;
+  replied = false;
+  readonly user = { id: "user-1" };
+  readonly options = { getSubcommand: () => "add", getSubcommandGroup: () => null };
+  submit: PrototypeModalSubmit | null = null;
+  globalAccessCodeAuthorized?: boolean;
+  readonly originalCalls: string[] = [];
+  get guild(): { id: string } { return { id: "guild-1" }; }
+  isChatInputCommand(): boolean { return true; }
+  async reply(): Promise<void> { this.originalCalls.push("reply"); this.replied = true; }
+  async deferReply(): Promise<void> { this.originalCalls.push("deferReply"); }
+  async editReply(_payload?: unknown): Promise<void> { this.originalCalls.push("editReply"); }
+  async showModal(modal: unknown): Promise<void> {
+    this.submit = new PrototypeModalSubmit(textOf(recordOf(recordOf(modal).data).custom_id));
+    this.replied = true;
+  }
+  async awaitModalSubmit(options: { filter: (interaction: ModalSubmitLike) => boolean }): Promise<ModalSubmitLike> {
+    const submit = this.submit;
+    if (!submit || !options.filter(submit)) throw new Error("modal neasteptat");
+    return submit;
+  }
+}
+
+test("dupa codul global, comanda autorizata ramane o comanda de server: metodele si getterii de pe prototip nu se pierd", async () => {
+  const interaction = new PrototypeChatInputInteraction();
+  const authorized = await promptGlobalAccessCode({ env: { BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
+  assert.ok(authorized, "codul corect autorizeaza comanda");
+  assert.equal(authorized.globalAccessCodeAuthorized, true);
+  const route = readCommandRoute(authorized);
+  assert.equal(route.kind, "command", "isChatInputCommand sta pe prototip in discord.js; o copie prin spread il pierdea si comanda nu mai ajungea la niciun handler");
+  assert.equal(route.inGuild, true, "guild e getter in discord.js; o copie prin spread il pierdea");
+  assert.equal(route.commandName, "set");
+  assert.equal(route.subcommand, "add");
+});
+
+test("dupa codul global, raspunsurile comenzii pleaca prin modal si starea deferred/replied o urmeaza", async () => {
+  const interaction = new PrototypeChatInputInteraction();
+  const authorized = await promptGlobalAccessCode({ env: { BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
+  assert.ok(authorized);
+  const submit = interaction.submit;
+  assert.ok(submit);
+  assert.equal(authorized.replied, true, "modalul a raspuns deja cu Access granted");
+  await authorized.deferReply?.();
+  assert.equal(authorized.deferred, true, "deferReply trimis prin modal se vede pe interactiunea autorizata");
+  await authorized.editReply?.({ content: "config ok" });
+  assert.deepEqual(submit.sent.at(-1), { content: "config ok" });
+  assert.deepEqual(interaction.originalCalls, [], "interactiunea originala a raspuns deja cu modalul, deci nu mai poate primi raspunsuri");
+});
