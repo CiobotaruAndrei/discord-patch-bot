@@ -84,10 +84,11 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     sendDelayMs: DISCORD_SEND_DELAY_MS
   };
 
-  async function fetchAllGameDlcs(games: readonly GameConfig[], options?: { shouldAbort?: (() => boolean) | null; requireAll?: boolean }): Promise<Map<string, GameDlc[]>> {
+  async function fetchAllGameDlcsWithStatus(games: readonly GameConfig[], options?: { shouldAbort?: (() => boolean) | null; requireAll?: boolean }): Promise<{ dlcsByGame: Map<string, GameDlc[]>; failedKeys: Set<string> }> {
     const dlcsByGame = new Map<string, GameDlc[]>();
+    const failedKeys = new Set<string>();
     const fetchable = games.filter(game => Boolean(game && game.key && game.appId != null && String(game.appId).trim()));
-    if (!fetchable.length) return dlcsByGame;
+    if (!fetchable.length) return { dlcsByGame, failedKeys };
     const country = currencyToSteamCountry(DEFAULT_CURRENCY);
     const failures: string[] = [];
     await runConcurrent(fetchable, Math.max(1, DLC_FETCH_CONCURRENCY), async (game) => {
@@ -96,11 +97,13 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
       if (outcome.status === "ok") {
         if (outcome.dlcs.length) dlcsByGame.set(String(game.key), outcome.dlcs);
       } else {
+        failedKeys.add(String(game.key));
         failures.push(`${game.key}:${outcome.status}`);
         logger("WARN", CRON_CONTEXT, `Sursa DLC pentru ${game.key} a raspuns cu status ${outcome.status}`);
       }
     }, {
       errorLogger: (game, err) => {
+        failedKeys.add(String(game.key));
         failures.push(`${game.key}:error`);
         logger("WARN", CRON_CONTEXT, `Eroare la preluarea DLC pentru ${game.key}`, transientErrorMessage(err));
       }
@@ -108,7 +111,11 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     if (options?.requireAll && failures.length > 0) {
       throw new Error(`baseline DLC incomplet: ${failures.length} surse obligatorii neconfirmate (${failures.slice(0, 5).join(", ")})`);
     }
-    return dlcsByGame;
+    return { dlcsByGame, failedKeys };
+  }
+
+  async function fetchAllGameDlcs(games: readonly GameConfig[], options?: { shouldAbort?: (() => boolean) | null; requireAll?: boolean }): Promise<Map<string, GameDlc[]>> {
+    return (await fetchAllGameDlcsWithStatus(games, options)).dlcsByGame;
   }
 
   async function processGuildDlcs(client: NotificationDiscordClient, guild: DlcGuildDoc, games: readonly GameConfig[], dlcsByGame: Map<string, GameDlc[]>): Promise<void> {
@@ -159,7 +166,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     }).lean();
     if (!guilds.length) return;
 
-    const dlcsByGame = await fetchAllGameDlcs(games, { shouldAbort });
+    const { dlcsByGame, failedKeys } = await fetchAllGameDlcsWithStatus(games, { shouldAbort });
     if (!dlcsByGame.size) return;
 
     await runConcurrent(guilds, GUILD_PROCESS_CONCURRENCY, async (guild) => {
@@ -167,8 +174,12 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
       const guildId = String(guild._id);
       const watched = resolveWatchedGames(guild.enabledGames, games);
       if ((await loadSeenDlcKeys(guildId)).length === 0) {
+        if (watched.some(game => failedKeys.has(String(game.key)))) {
+          throw new Error("baseline DLC incomplet: cel putin o sursa urmarita nu a fost confirmata");
+        }
         logger("INFO", CRON_CONTEXT, `Guild-ul ${guildId} nu are linie de start pentru DLC; o salvez fara sa trimit DLC-urile existente`);
-        await seedBaselineDlc(guildId, watched);
+        const entries = collectBaselineDlcEntries(watched, dlcsByGame);
+        if (entries.length) await seedSeenDlcs(guildId, entries);
         return;
       }
       await processGuildDlcs(client, guild, watched, dlcsByGame);

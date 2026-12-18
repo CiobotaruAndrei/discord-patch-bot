@@ -157,24 +157,20 @@ function createOutboxWorker({
       timer.schedule();
       return;
     }
-    if (isPaused) {
-      let paused: boolean;
-      try {
-        paused = await isPaused();
-      } catch (err) {
-        metrics.pauseCheckFailed();
-        logger("WARN", "OUTBOX", "Citirea flagului de pauza a esuat; skip cycle (fail-closed, nu drenez)", errorMessage(err));
-        timer.schedule();
-        return;
-      }
-      if (paused) {
-        timer.schedule();
-        return;
-      }
-    }
     draining = true;
     let token: string | null = null;
     try {
+      if (isPaused) {
+        let paused: boolean;
+        try {
+          paused = await isPaused();
+        } catch (err) {
+          metrics.pauseCheckFailed();
+          logger("WARN", "OUTBOX", "Citirea flagului de pauza a esuat; skip cycle (fail-closed, nu drenez)", errorMessage(err));
+          return;
+        }
+        if (paused) return;
+      }
       token = await acquireDbLock(OUTBOX_DRAIN_LOCK_NAME, lockTtlMs);
       if (!token) {
         metrics.lockAcquireFailed();

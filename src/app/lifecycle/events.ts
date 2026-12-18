@@ -129,6 +129,7 @@ function registerDiscordEvents({
         }
       }
     }
+    if (isShuttingDown?.()) return;
     if (runsSchedulers) {
       try {
         startHousekeeping?.();

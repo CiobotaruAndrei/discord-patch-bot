@@ -7,6 +7,17 @@
   - `antiRaidRuntime.ts`: `sanctionBotAdder` sare cand incidentul este in `dryRun` sau actorul este owner-ul serverului; `pruneDetectors` curata si `botActors`.
   - `gatewayFeatureRuntimes.ts` + `messageThreatRuntime.ts` + `events.ts`: semnalele de structura citesc `member.user.bot` din cache in loc de `false` hardcodat; `messageThreatRuntime` foloseste `shouldAutoDelete(result)` si pentru boti; `events.ts` sare peste mesajele proprii ale botului si decupleaza `webhookGuardRuntime` de `permissionDelegationRuntime`.
   - `rateLimit.ts`: `prune(1)` ruleaza inainte de inserarea unui IP nou cand harta a atins `mapMax`, prevenind eliminarea imediata a IP-ului nou-inserat (bypass).
+- **Remedieri de lifecycle, notificari, outbox si persistenta (audit runda 2, lot 2).**
+  - `events.ts`: handler-ul `ready` verifica `isShuttingDown?.()` inainte de a porni scheduler-ele.
+  - `bootstrap.ts`: `operationJournalRecovery` logheaza erorile prin `onResult` in loc sa le inghita tacut.
+  - `shutdown.ts`: `drainIngress()` ruleaza inainte de eliberarea `activeLocks`.
+  - `outboxWorker.ts`: `draining = true` este setat inainte de `await isPaused()` (evita doua `drainOnce()` concurente).
+  - `futureReleaseNotificationService.ts`: foloseste `continue` in loc de `return` cand un singur joc nu mai e livrabil/persistat (nu mai sare restul jocurilor din server), pastrand verificarea `canDeliverFutureRelease` inainte de fiecare mesaj.
+  - `dlcNotificationService.ts`: reutilizeaza `dlcsByGame` deja preluat la salvarea baseline-ului in `checkForDlcs` cand toate jocurile urmarite au fost confirmate (elimina re-fetch-ul N+1 fara a salva baseline-uri incomplete).
+  - `notificationOutbox.ts`: aliniat mesajul de log la `leaseLost` cu contractul existent (`sent++` ramane neconditionat deoarece mesajul a fost livrat extern).
+  - `priceAlertService.ts`: trateaza un feed gol `[]` ca neverificat (`continue`) in loc sa incrementeze `absentCycles`.
+  - `guildSettings.ts`: `repairSliceCopy` foloseste `$setOnInsert` in loc de `$set` la `upsert: true`.
+  - `locks.ts`: `renewDbLock` verifica `matchedDocument` (`matchedCount > 0`) in loc de `modifiedCount > 0` (reinoirea in aceeasi milisecunda nu mai pare pierdere de lock).
 
 - **Consolidare helperi duplicati, curatare cod mort, gate-uri si viteza `check-no-comments` (audit arhitectura lot 4).**
   - `src/shared/priceParsing.ts`: unificat `numericPrice` din cele 5 fisiere (`priceAlertService.ts`, `gameInfoEmbedPrimitives.ts`, `dealScoreInteractionHandler.ts`, `priceCheckComparison.ts`, `dealPriceHistoryService.ts`) si corectat bug-ul din `priceAlertService.ts` unde `"-5"` devenea `5` (`parseNonNegativePrice` respinge valorile negative).

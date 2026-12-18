@@ -136,6 +136,8 @@ function createShutdownController({
     ]);
     const unstopped = outcomes.filter(outcome => outcome.status !== "stopped");
 
+    await drainIngress();
+
     if (unstopped.length === 0) {
       for (const [jobName, token] of activeLocks.entries()) {
         try { await releaseDbLock(jobName, token); }
@@ -147,8 +149,6 @@ function createShutdownController({
         unstopped
       });
     }
-
-    await drainIngress();
 
     await stopWithDeadline("discord-client", () => client.destroy());
     await stopAll([

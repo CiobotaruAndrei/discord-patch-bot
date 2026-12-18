@@ -154,7 +154,7 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
           if (modified === 0) {
             leaseLost++;
             logger("WARN", "OUTBOX",
-              `Lease pierdut pentru jobul livrat ${String(lease._id)} inainte de finalizare; alt worker detine acum jobul, nu-l numar drept trimis si opresc drain-ul`);
+              `Lease pierdut pentru jobul livrat ${String(lease._id)} inainte de finalizare; alt worker detine acum jobul, mesajul a fost livrat extern si opresc drain-ul`);
             return "lease-lost";
           }
           return "finalized";

@@ -192,7 +192,7 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
     for (const alert of alerts) {
       const currency = String(alert.currency || "").toUpperCase();
       const deals = dealsByCurrency.get(currency);
-      if (!deals) continue;
+      if (!deals || deals.length === 0) continue;
       const selected = cheapestMatchingDeal(deals, alert);
       if (!selected) {
         if (alert.triggeredAt) {
