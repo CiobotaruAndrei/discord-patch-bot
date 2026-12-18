@@ -89,7 +89,7 @@ test("copia dedicata lipsa e raportata si refacuta din documentul vechi", async 
   assert.deepEqual(missing, [["security", "g3"]]);
   assert.equal(writes.length, 1);
   assert.deepEqual(writes[0].filter, { _id: "g3" });
-  assert.deepEqual(writes[0].update, { $set: { threatProtectionEnabled: true, purgeAmount: 25 } });
+  assert.deepEqual(writes[0].update, { $setOnInsert: { threatProtectionEnabled: true, purgeAmount: 25 } });
   assert.equal(writes[0].options?.upsert, true);
 });
 

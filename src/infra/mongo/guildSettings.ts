@@ -65,7 +65,7 @@ async function repairSliceCopy(source: GuildSliceSource, guildId: string, slice:
   runtimeContext.onSliceCopyMissing?.(source.domain, guildId);
   if (!source.model.updateOne) return;
   try {
-    await source.model.updateOne({ _id: guildId }, { $set: slice }, { upsert: true });
+    await source.model.updateOne({ _id: guildId }, { $setOnInsert: slice }, { upsert: true });
   } catch (error: unknown) {
     runtimeContext.onSliceRepairFailed?.(source.domain, guildId, error);
   }

@@ -54,7 +54,12 @@ const OPERATION_JOURNAL_RECOVERY_LIMIT = 100;
 const OPERATION_JOURNAL_RECOVERY_INTERVAL_MS = 60 * 1000;
 const operationJournalRecovery = createScheduledTaskRunner({
   intervalMs: OPERATION_JOURNAL_RECOVERY_INTERVAL_MS,
-  task: async () => { await operationJournal.recoverPending({ olderThanMs: OPERATION_JOURNAL_RECOVERY_MIN_AGE_MS, limit: OPERATION_JOURNAL_RECOVERY_LIMIT }); }
+  task: async () => { await operationJournal.recoverPending({ olderThanMs: OPERATION_JOURNAL_RECOVERY_MIN_AGE_MS, limit: OPERATION_JOURNAL_RECOVERY_LIMIT }); },
+  onResult: result => {
+    if (result.status === "failed") {
+      logger("ERROR", "OPERATION_JOURNAL", "Recuperarea operation journal a esuat", errorDetail(result.error));
+    }
+  }
 });
 
 const commands = commandRegistryFactories.createCommandRegistry(commandRuntimeInput);

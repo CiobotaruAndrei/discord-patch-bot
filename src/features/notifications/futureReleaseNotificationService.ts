@@ -197,10 +197,12 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
         continue;
       }
       const computed = computeFutureReleaseUpdate(observed.observation, stateFromEntry(entry), at.getTime());
+      let abortedEntry = false;
       for (const notification of computed.notifications) {
         if (!(await canDeliverFutureRelease(GuildModel, { guildId, activationId, channelId, gameName: entry.gameName }))) {
           logger("INFO", "CRON_FUTURE_RELEASE", `Abonarea s-a schimbat in timpul ciclului pentru guild ${guildId}; nu mai livrez ${entry.gameName}`);
-          return;
+          abortedEntry = true;
+          break;
         }
         const itemId = notificationItemId(notification);
         await resolved.channel.send(
@@ -215,6 +217,7 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
           }
         );
       }
+      if (abortedEntry) continue;
       const persisted = await persistFutureReleaseState(
         GuildModel,
         guildId,
@@ -228,7 +231,7 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
         },
         at
       );
-      if (!persisted) return;
+      if (!persisted) continue;
     }
 
     if (guild.futureReleaseInitializing && initializationComplete) {
