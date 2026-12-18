@@ -67,29 +67,67 @@ function declaredName(node: ts.Node): ts.Identifier | null {
 function createEvidenceReader(program: ts.Program) {
   const checker = program.getTypeChecker();
   const visiting = new Set<ts.Type>();
+  const packageTypeCache = new Map<ts.Type, boolean>();
+  const platformInterfaceCache = new Map<ts.Type, boolean>();
+  const stringIndexCache = new Map<ts.Type, boolean>();
+  const containsAnyCache: Array<Map<ts.Type, boolean>> = Array.from({ length: MAX_DEPTH + 1 }, () => new Map<ts.Type, boolean>());
 
   const isLibrary = (file: ts.SourceFile): boolean => program.isSourceFileDefaultLibrary(file) || file.fileName.includes("node_modules/");
   const declaringFiles = (type: ts.Type): ts.SourceFile[] => [type.aliasSymbol, type.getSymbol()]
     .flatMap(symbol => symbol?.declarations?.slice(0, 1) ?? [])
     .map(declaration => declaration.getSourceFile());
   const isPlatform = (file: ts.SourceFile): boolean => program.isSourceFileDefaultLibrary(file) || file.fileName.includes("node_modules/@types/node/");
-  const isPackageType = (type: ts.Type): boolean => declaringFiles(type).some(file => isLibrary(file) && !isPlatform(file));
-  const isPlatformInterface = (type: ts.Type): boolean => type.isClassOrInterface() && declaringFiles(type).some(isPlatform);
+  const isPackageType = (type: ts.Type): boolean => {
+    const cached = packageTypeCache.get(type);
+    if (cached !== undefined) return cached;
+    const result = declaringFiles(type).some(file => isLibrary(file) && !isPlatform(file));
+    packageTypeCache.set(type, result);
+    return result;
+  };
+  const isPlatformInterface = (type: ts.Type): boolean => {
+    const cached = platformInterfaceCache.get(type);
+    if (cached !== undefined) return cached;
+    const result = type.isClassOrInterface() && declaringFiles(type).some(isPlatform);
+    platformInterfaceCache.set(type, result);
+    return result;
+  };
   const argumentsOf = (type: ts.Type): readonly ts.Type[] => {
     const all = type.aliasTypeArguments ?? (isReference(type) ? checker.getTypeArguments(type) : []);
     return ITERATORS.test(type.aliasSymbol?.name ?? type.getSymbol()?.name ?? "") ? all.slice(0, 1) : all;
   };
   const isAny = (node: ts.Node): boolean => (checker.getTypeAtLocation(node).flags & ts.TypeFlags.Any) !== 0;
 
+  const PRIMITIVE_OR_SIMPLE = ts.TypeFlags.StringLike | ts.TypeFlags.NumberLike | ts.TypeFlags.BigIntLike
+    | ts.TypeFlags.BooleanLike | ts.TypeFlags.ESSymbolLike | ts.TypeFlags.VoidLike | ts.TypeFlags.Null
+    | ts.TypeFlags.Never | ts.TypeFlags.Unknown;
+
+  let cycleDepth = 0;
+
   const containsAny = (type: ts.Type, depth = 0): boolean => {
     if (depth > MAX_DEPTH) return false;
     if (type.flags & ts.TypeFlags.Any) return true;
-    if (visiting.has(type) || isPackageType(type)) return false;
+    if ((type.flags & PRIMITIVE_OR_SIMPLE) !== 0 && !type.isUnionOrIntersection()) return false;
+    const cacheForDepth = containsAnyCache[depth];
+    const cached = cacheForDepth?.get(type);
+    if (cached !== undefined) return cached;
+    if (isPackageType(type)) return false;
+    if (visiting.has(type)) {
+      cycleDepth += 1;
+      return false;
+    }
+    const cyclesBefore = cycleDepth;
     visiting.add(type);
     try {
-      if (type.isUnionOrIntersection()) return type.types.some(part => containsAny(part, depth + 1));
-      if (!isPlatformInterface(type) && checker.getSignaturesOfType(type, ts.SignatureKind.Call).some(signature => containsAny(checker.getReturnTypeOfSignature(signature), depth + 1))) return true;
-      return argumentsOf(type).some(part => containsAny(part, depth + 1));
+      let result = false;
+      if (type.isUnionOrIntersection()) {
+        result = type.types.some(part => containsAny(part, depth + 1));
+      } else if (!isPlatformInterface(type) && checker.getSignaturesOfType(type, ts.SignatureKind.Call).some(signature => containsAny(checker.getReturnTypeOfSignature(signature), depth + 1))) {
+        result = true;
+      } else {
+        result = argumentsOf(type).some(part => containsAny(part, depth + 1));
+      }
+      if (cycleDepth === cyclesBefore && cacheForDepth) cacheForDepth.set(type, result);
+      return result;
     } finally {
       visiting.delete(type);
     }
@@ -180,9 +218,17 @@ function createEvidenceReader(program: ts.Program) {
     return ts.isBinaryExpression(parent) && parent.left === node && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken ? null : node;
   };
   const optionalUnknown = (type: ts.Type): boolean => type.isUnion() && type.types.some(part => (part.flags & ts.TypeFlags.Unknown) !== 0);
-  const losesIndex = (source: ts.Type, target: ts.Type): boolean => {
+  const hasStringIndexAnyOrUnknown = (source: ts.Type): boolean => {
+    if ((source.flags & (ts.TypeFlags.Object | ts.TypeFlags.StructuredOrInstantiable)) === 0) return false;
+    const cached = stringIndexCache.get(source);
+    if (cached !== undefined) return cached;
     const index = checker.getIndexInfoOfType(source, ts.IndexKind.String);
-    if (!index || (index.type.flags & (ts.TypeFlags.Unknown | ts.TypeFlags.Any)) === 0) return false;
+    const result = Boolean(index && (index.type.flags & (ts.TypeFlags.Unknown | ts.TypeFlags.Any)) !== 0);
+    stringIndexCache.set(source, result);
+    return result;
+  };
+  const losesIndex = (source: ts.Type, target: ts.Type): boolean => {
+    if (!hasStringIndexAnyOrUnknown(source)) return false;
     const candidates = target.isUnion() ? target.types : [target];
     if (candidates.some(part => checker.getIndexInfoOfType(part, ts.IndexKind.String) || (part.flags & (ts.TypeFlags.Unknown | ts.TypeFlags.TypeParameter | ts.TypeFlags.NonPrimitive)) !== 0)) return false;
     return candidates.some(part => checker.getPropertiesOfType(part).some(property => (property.flags & ts.SymbolFlags.Optional) !== 0
@@ -214,24 +260,27 @@ function createEvidenceReader(program: ts.Program) {
       const name = declaredName(node);
       if (!name) return null;
       const type = checker.getTypeAtLocation(name);
+      if (!containsAny(type)) return null;
       const expected = ts.isPropertyAssignment(node) ? checker.getContextualType(node.initializer) : undefined;
-      return containsAny(type) && !(expected && !containsAny(expected)) ? { name, type } : null;
+      return !(expected && !containsAny(expected)) ? { name, type } : null;
     },
     expression(node: ts.Node): string | null {
       const root = anyRoot(node);
       if (root) return isSafeUse(root) ? null : "any";
       const value = usedValue(node);
-      if (!value || isAny(value)) return null;
+      if (!value) return null;
       const type = checker.getTypeAtLocation(value);
+      if ((type.flags & ts.TypeFlags.Any) !== 0 || !containsAny(type) || isEmptyContainer(value)) return null;
       const slot = isReturned(value) ? returnTypeOf(value) : checker.getContextualType(value);
-      if (!slot || !containsAny(type) || !claimsType(type, slot) || isEmptyContainer(value)) return null;
+      if (!slot || !claimsType(type, slot)) return null;
       return `${checker.typeToString(type)} -> ${checker.typeToString(slot)}`;
     },
     indexLoss(node: ts.Node): string | null {
       const value = usedValue(node);
       if (!value) return null;
-      const slot = isReturned(value) ? returnTypeOf(value) : checker.getContextualType(value);
       const type = checker.getTypeAtLocation(value);
+      if (!hasStringIndexAnyOrUnknown(type)) return null;
+      const slot = isReturned(value) ? returnTypeOf(value) : checker.getContextualType(value);
       return slot && losesIndex(type, slot) ? `${checker.typeToString(type)} -> ${checker.typeToString(slot)}` : null;
     },
     assertion(node: ts.Node): string | null {
@@ -294,9 +343,11 @@ export function analyzeTypeEvidence(root: string, program: ts.Program = createEv
       ts.forEachChild(node, visit);
     };
     visit(source);
-    for (const match of source.text.matchAll(DIRECTIVE)) {
-      const line = source.getLineAndCharacterOfPosition(match.index).line + 1;
-      evidence.directives.push({ file, line, subject: match[0], detail: "directiva" });
+    if (source.text.includes("@ts-")) {
+      for (const match of source.text.matchAll(DIRECTIVE)) {
+        const line = source.getLineAndCharacterOfPosition(match.index).line + 1;
+        evidence.directives.push({ file, line, subject: match[0], detail: "directiva" });
+      }
     }
   }
   return evidence;

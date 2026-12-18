@@ -59,6 +59,7 @@ export type ModuleQuery = {
 };
 
 const srcRoot = process.cwd();
+const moduleCache = new Map<string, ModuleQuery>();
 
 export function lineCount(query: ModuleQuery): number {
   return query.source.getLineStarts().length;
@@ -74,8 +75,12 @@ export function parseModule(label: string, text: string): ModuleQuery {
 
 export function loadModule(...segments: readonly string[]): ModuleQuery {
   const absolute = path.join(srcRoot, ...segments);
+  const cached = moduleCache.get(absolute);
+  if (cached) return cached;
   const relativePath = path.relative(srcRoot, absolute).split(path.sep).join("/");
-  return parseModule(relativePath, fs.readFileSync(absolute, "utf8"));
+  const parsed = parseModule(relativePath, fs.readFileSync(absolute, "utf8"));
+  moduleCache.set(absolute, parsed);
+  return parsed;
 }
 
 export function loadModulesIn(directory: readonly string[], filter: (name: string) => boolean): ModuleQuery[] {

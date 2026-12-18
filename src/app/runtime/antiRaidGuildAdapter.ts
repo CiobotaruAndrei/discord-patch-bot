@@ -91,7 +91,8 @@ export function adaptRaidGuild(
   guildId: string,
   readGuildSettings: (guildId: string) => Promise<{ antiRaidAlertChannelId?: string | null; permissionRequestChannelId?: string | null } | null>,
   logger?: Logger,
-  now: () => number = Date.now
+  now: () => number = Date.now,
+  wait: (ms: number) => Promise<void> = ms => new Promise<void>(resolve => setTimeout(resolve, ms))
 ): RaidGuildPort {
   function channel(channelId: string): unknown {
     return callMethod(fieldAt(guild, "channels", "cache"), "get", channelId);
@@ -249,7 +250,7 @@ export function adaptRaidGuild(
       if (!fetchAuditLogs) return null;
       const cutoff = now() - BOT_ADD_WINDOW_MS;
       for (const delayMs of BOT_ADD_RETRY_DELAYS_MS) {
-        if (delayMs > 0) await new Promise<void>(resolve => setTimeout(resolve, delayMs));
+        if (delayMs > 0) await wait(delayMs);
         const payload = await fetchAuditLogs({ type: BOT_ADD_AUDIT_EVENT, limit: 10 }).catch(() => null);
         const adder = auditEntriesIn(payload).find(entry =>
           entry.targetId === botId && entry.createdTimestamp >= cutoff && entry.executorId !== null);

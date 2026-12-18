@@ -8,6 +8,11 @@
   - `deadLetterReplayRepository.ts` + `outboxRuntimeFactory.ts`: `recordPayload` accepta `{ throwOnError: true }`, folosit de `recordOutboxDeadLetter` ca esecurile de salvare replay sa pastreze job-ul in outbox.
   - `youtubeSource.ts`: parsarea metadatelor YouTube se restrange la blocul `ytInitialPlayerResponse` cand acesta este prezent (evita fals pozitive din sidebar/navigatie).
   - `docs/architecture/CONTEXT_REPO_CLEAN.md` + `docsClaimsMatchCode.test.ts`: eliminate cele doua bullet-uri duplicate/decalate (`25`/`17` -> `13`, `28`/`43` -> `1`) si corectat cititorul `declaredNumberBefore` ca gate-ul sa prinda drift-ul.
+- **Optimizari de timp pentru teste, gate-uri si CI fara sacrificarea acoperirii.**
+  - `protectedResourceAuditCorrelation.test.ts` + `antiRaidGuildAdapter.ts` + `antiRaidSanctionLadder.test.ts`: injectare `wait` fara sleep real pentru retry-urile de audit (cele doua fisiere scad de la 6.807 ms + 6.798 ms la 691 ms impreuna).
+  - `sourceStructureQueries.ts`: cache in memorie per proces in `loadModule` pentru a nu re-parsa acelasi AST de mai multe ori.
+  - `typeEvidenceAnalysis.ts`: memoizare pentru `containsAny` (pe tipuri aciclice, pe toate adancimile), `isPackageType`, `isPlatformInterface` si `hasStringIndexAnyOrUnknown`, plus verificare inainte de `checker.getContextualType` si skip pe `matchAll(DIRECTIVE)` cand `@ts-` lipseste.
+  - `.github/workflows/ci.yml` + `ciJobTopology.test.ts`: eliminata rularea duplicata `lint:prebuilt` din jobul `gates` (deja in `run-gates.js`), `check` ruleaza `npm run test` in loc sa repete `run-gates.js` (gate-urile ruleaza deja in paralel in `gates`, iar agregatorul `ci` le cere pe ambele), si activat `NODE_COMPILE_CACHE` la nivel de workflow (Node 24).
 
 
 - **Remedieri de bug-uri runtime, inspector nativ, outbox si prezentare (audit lot 2).**
