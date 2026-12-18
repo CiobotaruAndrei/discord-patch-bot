@@ -2,7 +2,9 @@
 
 import type { BotAuditLogEntry, ServerAuditLogEntry } from "./adminRecordsTypes.js";
 import { clampJoinedList } from "../command-presentation/discordListLimit.js";
-import { escapeInlineText } from "../../shared/discordText.js";
+import { escapeInlineText, formatUserReference } from "../../shared/discordText.js";
+
+export { formatUserReference };
 
 const LIST_BUDGET = 1900;
 const MESSAGE_BUDGET = 1990;
@@ -11,10 +13,6 @@ export function formatAuditDate(value: Date | string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "data necunoscuta";
   return `<t:${Math.floor(date.getTime() / 1000)}:R>`;
-}
-
-export function formatUserReference(userId: string): string {
-  return userId ? `<@${userId}>` : "user necunoscut";
 }
 
 export function renderBotLog(entries: BotAuditLogEntry[]): string {

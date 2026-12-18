@@ -29,10 +29,7 @@ export interface SuggestedCommandModelLike {
 
 export const MAX_SUGGESTED_COMMANDS = 100;
 
-function toEntryDate(value: Date | string | undefined): Date {
-  const date = value instanceof Date ? value : new Date(value ?? Number.NaN);
-  return Number.isNaN(date.getTime()) ? new Date(0) : date;
-}
+import { toEntryDate } from "../../shared/entryDate.js";
 
 function toEntry(doc: GuildSuggestedCommandRecord): SuggestedCommandEntry {
   return {

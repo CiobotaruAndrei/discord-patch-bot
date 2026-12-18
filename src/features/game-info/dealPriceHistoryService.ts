@@ -52,15 +52,11 @@ export interface DealPriceHistorySummary {
 
 const HOUR_MS = 60 * 60_000;
 
+import { parseNumericPrice } from "../../shared/priceParsing.js";
+
 function numericPrice(value: PriceValue | undefined): number | null {
-  if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!trimmed) return null;
-    const parsed = Number(trimmed.replace(",", "."));
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-  }
-  return null;
+  const parsed = parseNumericPrice(value);
+  return parsed !== null && parsed >= 0 ? parsed : null;
 }
 
 function normalizeIdentity(value: string): string {

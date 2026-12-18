@@ -10,15 +10,6 @@ import {
   missingCriticalNativeExports,
   nativeFallbackAllowed
 } from "./fuzzyNativeBridge.js";
-
-function callNativeText<Args extends string[]>(
-  pick: (module: NativeFuzzyModule) => ((...args: Args) => string) | undefined,
-  ...args: Args
-): string | null {
-  const native = loadNativeFuzzy();
-  const fn = native ? pick(native) : undefined;
-  return fn ? fn.apply(native, args) : null;
-}
 import {
   NATIVE_FALLBACK_FUNCTIONS,
   getNativeFallbackTotal,
@@ -55,6 +46,15 @@ import {
   type SteamMatchItemInput,
   type SteamNewsItemInput
 } from "./fuzzyFallbacks.js";
+
+function callNativeText<Args extends string[]>(
+  pick: (module: NativeFuzzyModule) => ((...args: Args) => string) | undefined,
+  ...args: Args
+): string | null {
+  const native = loadNativeFuzzy();
+  const fn = native ? pick(native) : undefined;
+  return fn ? fn.apply(native, args) : null;
+}
 
 export {
   HASH_VERSION,

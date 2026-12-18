@@ -1,5 +1,14 @@
 # Changelog
 
+- **Consolidare helperi duplicati, curatare cod mort, gate-uri si viteza `check-no-comments` (audit arhitectura lot 4).**
+  - `src/shared/priceParsing.ts`: unificat `numericPrice` din cele 5 fisiere (`priceAlertService.ts`, `gameInfoEmbedPrimitives.ts`, `dealScoreInteractionHandler.ts`, `priceCheckComparison.ts`, `dealPriceHistoryService.ts`) si corectat bug-ul din `priceAlertService.ts` unde `"-5"` devenea `5` (`parseNonNegativePrice` respinge valorile negative).
+  - `src/shared/discordText.ts`: exportat `formatUserReference` si eliminat duplicatul din `auditLogView.ts`, `backupViews.ts`, `suggestCommandInteractionHandler.ts`, `watchlistGameSuggestionHandler.ts`.
+  - `src/shared/entryDate.ts`: unificat `toEntryDate` din `suggestedCommandsRepository.ts`, `deadLetterRepository.ts`, `youtubeErrorsRepository.ts`.
+  - `guildSliceWritePlan.ts` + `fuzzy.ts`: mutate `import { isRecord }` in capul fisierului si `callNativeText` sub blocul de importuri.
+  - `typesBarrelUsage.test.ts`: eliminata exceptia stale `shared/utilities.ts` din `INVERSIUNE_DE_DEPENDINTA_NECESARA` (plafon `2 -> 1`).
+  - `reportViews.ts` + `esmFeatureBoundaryImports.test.ts`: sters modulul mort/neimportat `reportViews.ts`.
+  - `check-no-comments.ts`: adaugat fast-path (`!text.includes("//") && !text.includes("/*")`) inainte de parsarea AST TypeScript.
+
 - **Remedieri de securitate, autorizare si fidelitate pe comenzi admin/owner (audit comenzi lot 1).**
   - `commandRegistry.ts` + `adminCommandRouterGuard.ts`: `createAppServices` injecteaza acum `requireGuildAdmin` cu suport pentru rolul configurat si codul global de acces (astfel `/list suggest-command`, `/delete suggest-command`, `/delete watchlist-game` nu mai cad pe `Administrator`-only), iar `authorizeGuildAdminWithConfiguredAccess` face short-circuit cand `globalAccessCodeAuthorized === true`.
   - `notificationsCatalog.ts`: mutat `/watchlist-game` de pe `adminRuntimeSubcommands` pe `adminRuntimePaths: ["delete"]` (trece prin router guard si e settable) si adaugat `"anti-raid"` in `ownerOnlySubcommands` pe `/stop`.
