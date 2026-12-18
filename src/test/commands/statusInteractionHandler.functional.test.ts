@@ -1,6 +1,7 @@
 import test from "node:test";
 import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 
 import statusHandler from "../../features/command-handlers/statusInteractionHandler.js";
@@ -87,7 +88,7 @@ test("status handler factory rejects empty gameText with ephemeral reply before 
   assert.equal(deferCalled, false, "safeDefer must NOT run for empty gameText");
   assert.equal(endCalls(), 0, "startCommandLog must NOT produce an endLog");
   assert.equal(replies.length, 1);
-  assert.match(String((replies[0] as { content?: string }).content), /Trebuie sa specifici un joc/);
+  assert.match(String(valueAt(replies[0], "content")), /Trebuie sa specifici un joc/);
 });
 
 test("status handler factory surfaces suggestion when game not found", async () => {
@@ -131,7 +132,7 @@ test("status installer intercepts only /status and delegates everything else", a
     options: { getString: () => null }
   }, []);
 
-  assert.match(String((replies[replies.length - 1] as { content?: string }).content), /Informatii preluate/);
+  assert.match(String(valueAt(replies[replies.length - 1], "content")), /Informatii preluate/);
   assert.deepEqual(delegated, ["latest"]);
   assert.equal(result, "delegated");
 });

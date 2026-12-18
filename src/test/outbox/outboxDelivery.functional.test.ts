@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createOutboxDelivery } from "../../features/notifications/outboxDelivery.js";
 import type { OutboxDeliveryClient } from "../../features/notifications/outboxDelivery.js";
 import { applyDedupeMarker, messageHasDedupeMarker, outboxDedupeMarker } from "../../features/notifications/notificationOutbox.js";
+import { valueAt } from "../recordedValuePath.js";
 
 interface SentPayload { embeds?: Array<{ footer?: { text?: string } }> }
 
@@ -134,6 +135,6 @@ test("outboxDelivery: strict mode + istoric citit fara marker -> trimite normal"
 test("outboxDelivery: override per-guild (job.recoveryVerify=true) activeaza verificarea desi global e off", async () => {
   const h = makeHarness({ recoveryVerify: false, history: "has" });
   const res = await h.delivery.deliver(h.client, { channelId: "c1", payload: { embeds: [{}] }, dedupeKey: h.dedupeKey, deliveries: 2, recoveryVerify: true });
-  assert.equal((res as { recoveryDuplicate?: boolean }).recoveryDuplicate, true, "flag-ul de pe job activeaza verificarea");
+  assert.equal(valueAt(res, "recoveryDuplicate"), true, "flag-ul de pe job activeaza verificarea");
   assert.equal(h.sent.length, 0);
 });

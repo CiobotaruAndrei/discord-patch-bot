@@ -2,6 +2,8 @@ import test from "node:test";
 import { ALL_MIGRATIONS as REGISTRY_MIGRATIONS } from "../../infra/mongo/migrations/registry.js";
 import assert from "node:assert/strict";
 import attachMigrations from "../../infra/mongo/migrations.js";
+import { listOf, recordOf, recordsIn } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 
 interface GuildDoc {
   _id: string;
@@ -89,11 +91,9 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
       updateManyCalls.push({ collection: "guilds", filter, update });
       if (Array.isArray(update)) {
         for (const stage of update) {
-          const setStage = (stage as { $set?: Record<string, unknown> }).$set;
-          if (!setStage || !setStage.seenDiscounts) continue;
-          const sliceOp = (setStage.seenDiscounts as { $slice?: unknown[] }).$slice;
+          const sliceOp = valueAt(stage, "$set", "seenDiscounts", "$slice");
           if (!Array.isArray(sliceOp)) continue;
-          const sliceCount = sliceOp[1] as number;
+          const sliceCount = Number(valueAt(sliceOp, 1));
           for (const guild of guilds) {
             if (Array.isArray(guild.seenDiscounts) && guild.seenDiscounts.length > 500) {
               guild.seenDiscounts = guild.seenDiscounts.slice(sliceCount);
@@ -141,7 +141,7 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
         };
       }
       if (filter && "$or" in filter) {
-        const clauses = Array.isArray(filter.$or) ? (filter.$or as Array<Record<string, unknown>>) : [];
+        const clauses = recordsIn(filter.$or);
         const clauseFields = clauses.flatMap(clause => Object.keys(clause));
         if (clauseFields.some(field => field.startsWith("youtube"))) {
           const matching = guilds.filter(guild => Array.isArray(guild.youtubeErrors) || guild.youtubeNotificationsEnabled !== undefined);
@@ -201,7 +201,7 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
         }
       };
     },
-    async updateOne(filter: { _id?: string }, update: { $set?: Partial<GuildDoc>; $unset?: Record<string, string> }) {
+    async updateOne(filter: { _id?: string }, update: { $set?: Partial<Omit<GuildDoc, "_id">>; $unset?: Record<string, string> }) {
       const doc = guilds.find(guild => guild._id === filter._id);
       if (doc && update.$set) Object.assign(doc, update.$set);
       if (doc && update.$unset) {
@@ -371,53 +371,53 @@ test("Mongo migrations apply pending migrations and release the lock", async () 
   assert.deepEqual(m4Call.filter, { "seenDiscounts.500": { $exists: true } });
   assert.ok(Array.isArray(m4Call.update), "m4 trebuie sa foloseasca aggregation pipeline (array)");
   assert.deepEqual(
-    (m4Call.update as Array<{ $set: { seenDiscounts: { $slice: unknown[] } } }>)[0].$set.seenDiscounts.$slice,
+    valueAt(m4Call.update, 0, "$set", "seenDiscounts", "$slice"),
     ["$seenDiscounts", -300]
   );
   assert.equal(fixture.guilds[0].seenDiscounts?.length, 300);
   assert.equal(fixture.guilds[0].seenDiscounts?.[0], "deal-220");
   assert.equal(fixture.seenDiscountBulkOps.length, 300, "m5 backfilleaza cele 300 hash-uri ramase in colectia dedicata");
-  const firstBackfill = fixture.seenDiscountBulkOps[0] as { updateOne: { filter: { guildId: string; dealHash: string }; upsert: boolean } };
-  assert.deepEqual(firstBackfill.updateOne.filter, { guildId: "guild-1", dealHash: "deal-220" });
-  assert.equal(firstBackfill.updateOne.upsert, true);
+  const firstBackfill = fixture.seenDiscountBulkOps[0];
+  assert.deepEqual(valueAt(firstBackfill, "updateOne", "filter"), { guildId: "guild-1", dealHash: "deal-220" });
+  assert.equal(valueAt(firstBackfill, "updateOne", "upsert"), true);
   assert.equal(fixture.seenUpdateBulkOps.length, 3, "m6 backfilleaza cele 3 perechi (gameKey, updateId) din map-ul seen");
-  const firstSeenUpdate = fixture.seenUpdateBulkOps[0] as { updateOne: { filter: { guildId: string; gameKey: string; updateId: string }; upsert: boolean } };
-  assert.deepEqual(firstSeenUpdate.updateOne.filter, { guildId: "guild-1", gameKey: "cs2", updateId: "u-1" });
-  assert.equal(firstSeenUpdate.updateOne.upsert, true);
+  const firstSeenUpdate = fixture.seenUpdateBulkOps[0];
+  assert.deepEqual(valueAt(firstSeenUpdate, "updateOne", "filter"), { guildId: "guild-1", gameKey: "cs2", updateId: "u-1" });
+  assert.equal(valueAt(firstSeenUpdate, "updateOne", "upsert"), true);
   const m7Call = fixture.updateManyCalls[4];
   assert.deepEqual(m7Call.filter, { $or: [{ seen: { $exists: true } }, { seenDiscounts: { $exists: true } }] });
   assert.deepEqual(m7Call.update, { $unset: { seen: "", seenDiscounts: "" } });
   assert.equal(fixture.auditBulkOps.length, 2, "m8 muta intrarea bot + intrarea server in colectia guildAuditLogs");
-  const auditOps = fixture.auditBulkOps as Array<{ updateOne: { filter: { guildId: string; kind: string }; upsert: boolean } }>;
-  assert.deepEqual(auditOps.map(op => op.updateOne.filter.kind).sort(), ["bot", "server"]);
-  assert.equal(auditOps[0].updateOne.filter.guildId, "guild-1");
-  assert.equal(auditOps[0].updateOne.upsert, true, "backfill-ul e idempotent (upsert pe continutul intrarii)");
+  const auditOps = listOf(fixture.auditBulkOps);
+  assert.deepEqual(auditOps.map(op => valueAt(op, "updateOne", "filter", "kind")).sort(), ["bot", "server"]);
+  assert.equal(valueAt(auditOps, 0, "updateOne", "filter", "guildId"), "guild-1");
+  assert.equal(valueAt(auditOps, 0, "updateOne", "upsert"), true, "backfill-ul e idempotent (upsert pe continutul intrarii)");
   assert.equal(fixture.guilds[0].botAuditLog, undefined, "m8 curata campul botAuditLog de pe documentul guild");
   assert.equal(fixture.guilds[0].serverAuditLog, undefined, "m8 curata campul serverAuditLog de pe documentul guild");
   assert.equal(fixture.backupBulkOps.length, 1, "m9 muta backup-ul valid in colectia guildConfigBackups si sare peste intrarea fara nume");
-  const backupOp = fixture.backupBulkOps[0] as { updateOne: { filter: { guildId: string; name: string }; update: { $setOnInsert: { snapshot: Record<string, unknown> } }; upsert: boolean } };
-  assert.deepEqual(backupOp.updateOne.filter, { guildId: "guild-1", name: "prod" }, "backfill-ul foloseste cheia naturala (guildId, name), aceeasi cu indexul unic");
-  assert.equal(backupOp.updateOne.upsert, true, "backfill-ul e idempotent (upsert pe cheia naturala)");
-  assert.deepEqual(backupOp.updateOne.update.$setOnInsert.snapshot, { subscribed: true });
+  const backupOp = fixture.backupBulkOps[0];
+  assert.deepEqual(valueAt(backupOp, "updateOne", "filter"), { guildId: "guild-1", name: "prod" }, "backfill-ul foloseste cheia naturala (guildId, name), aceeasi cu indexul unic");
+  assert.equal(valueAt(backupOp, "updateOne", "upsert"), true, "backfill-ul e idempotent (upsert pe cheia naturala)");
+  assert.deepEqual(valueAt(backupOp, "updateOne", "update", "$setOnInsert", "snapshot"), { subscribed: true });
   assert.equal(fixture.guilds[0].configBackups, undefined, "m9 curata campul configBackups de pe documentul guild");
   assert.equal(fixture.suggestedBulkOps.length, 1, "m10 muta sugestia valida in colectia guildSuggestedCommands si sare peste intrarea fara nume");
-  const suggestedOp = fixture.suggestedBulkOps[0] as { updateOne: { filter: { guildId: string; commandName: string }; update: { $setOnInsert: { description: string } }; upsert: boolean } };
-  assert.deepEqual(suggestedOp.updateOne.filter, { guildId: "guild-1", commandName: "calendar" }, "backfill-ul foloseste cheia naturala (guildId, commandName), aceeasi cu indexul unic");
-  assert.equal(suggestedOp.updateOne.upsert, true, "backfill-ul e idempotent (upsert pe cheia naturala)");
-  assert.equal(suggestedOp.updateOne.update.$setOnInsert.description, "arata calendarul");
+  const suggestedOp = fixture.suggestedBulkOps[0];
+  assert.deepEqual(valueAt(suggestedOp, "updateOne", "filter"), { guildId: "guild-1", commandName: "calendar" }, "backfill-ul foloseste cheia naturala (guildId, commandName), aceeasi cu indexul unic");
+  assert.equal(valueAt(suggestedOp, "updateOne", "upsert"), true, "backfill-ul e idempotent (upsert pe cheia naturala)");
+  assert.equal(valueAt(suggestedOp, "updateOne", "update", "$setOnInsert", "description"), "arata calendarul");
   assert.equal(fixture.guilds[0].suggestedCommands, undefined, "m10 curata campul suggestedCommands de pe documentul guild");
   assert.equal(fixture.youtubeErrorBulkOps.length, 1, "m11 muta eroarea YouTube in colectia guildYoutubeErrors");
-  const youtubeErrorOp = fixture.youtubeErrorBulkOps[0] as { updateOne: { filter: { guildId: string; message: string }; upsert: boolean } };
-  assert.equal(youtubeErrorOp.updateOne.filter.guildId, "guild-1");
-  assert.equal(youtubeErrorOp.updateOne.filter.message, "feed indisponibil");
-  assert.equal(youtubeErrorOp.updateOne.upsert, true, "backfill-ul e idempotent (upsert pe continutul intrarii)");
+  const youtubeErrorOp = fixture.youtubeErrorBulkOps[0];
+  assert.equal(valueAt(youtubeErrorOp, "updateOne", "filter", "guildId"), "guild-1");
+  assert.equal(valueAt(youtubeErrorOp, "updateOne", "filter", "message"), "feed indisponibil");
+  assert.equal(valueAt(youtubeErrorOp, "updateOne", "upsert"), true, "backfill-ul e idempotent (upsert pe continutul intrarii)");
   assert.equal(fixture.guilds[0].youtubeErrors, undefined, "m11 curata campul youtubeErrors de pe documentul guild");
   assert.equal(fixture.deadLetterBulkOps.length, 1, "m12 muta intrarea dead-letter valida si sare peste intrarea cu kind invalid");
-  const deadLetterOp = fixture.deadLetterBulkOps[0] as { updateOne: { filter: { guildId: string; kind: string; dedupeKey: string }; upsert: boolean } };
-  assert.equal(deadLetterOp.updateOne.filter.guildId, "guild-1");
-  assert.equal(deadLetterOp.updateOne.filter.kind, "update");
-  assert.equal(deadLetterOp.updateOne.filter.dedupeKey, "dk1");
-  assert.equal(deadLetterOp.updateOne.upsert, true, "backfill-ul e idempotent (upsert pe continutul intrarii)");
+  const deadLetterOp = fixture.deadLetterBulkOps[0];
+  assert.equal(valueAt(deadLetterOp, "updateOne", "filter", "guildId"), "guild-1");
+  assert.equal(valueAt(deadLetterOp, "updateOne", "filter", "kind"), "update");
+  assert.equal(valueAt(deadLetterOp, "updateOne", "filter", "dedupeKey"), "dk1");
+  assert.equal(valueAt(deadLetterOp, "updateOne", "upsert"), true, "backfill-ul e idempotent (upsert pe continutul intrarii)");
   assert.equal(fixture.guilds[0].notificationDeadLetter, undefined, "m12 curata campul notificationDeadLetter de pe documentul guild");
   assert.equal(fixture.migrationState?.lastApplied, LAST_MIGRATION_ID, "starea retine ultima migrare din registru");
   assert.equal(fixture.releaseCalls.length, 1);
@@ -441,7 +441,7 @@ test("Mongo migrations apply pending migrations and release the lock", async () 
   );
   const sliceUnsets = fixture.updateManyCalls.slice(5, 8);
   assert.deepEqual(
-    sliceUnsets.map(call => Object.keys((call.update as { $unset: Record<string, string> }).$unset).length),
+    sliceUnsets.map(call => Object.keys(recordOf(valueAt(call.update, "$unset"))).length),
     [4, 9, 8],
     "m16 scoate din documentul guild exact campurile celor trei domenii: moderare, securitate, YouTube"
   );

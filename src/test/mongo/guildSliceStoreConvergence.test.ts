@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 import { createGuildDomainSliceStore, sliceOf } from "../../shared/guildDomainSliceStore.js";
 import type { GuildSliceModel, SliceDoc } from "../../shared/guildDomainSliceStore.js";
@@ -14,13 +15,13 @@ function model(name: string, state: Recorded, store: Record<string, unknown>, fa
     findOneAndUpdate: async (_filter, update) => {
       state.order.push(`${name}.findOneAndUpdate`);
       if (failing) throw new Error(`${name} a picat`);
-      Object.assign(store, (update as { $set?: Record<string, unknown> }).$set ?? {});
+      Object.assign(store, valueAt(update, "$set") ?? {});
       return store;
     },
     updateOne: async (_filter, update) => {
       state.order.push(`${name}.updateOne`);
       if (failing) throw new Error(`${name} a picat`);
-      Object.assign(store, (update as { $set?: Record<string, unknown> }).$set ?? {});
+      Object.assign(store, valueAt(update, "$set") ?? {});
       return { matchedCount: 1, modifiedCount: 1 };
     },
     updateMany: async () => {

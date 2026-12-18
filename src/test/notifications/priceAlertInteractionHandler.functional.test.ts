@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { literalValue } from "../pipelineLiteralTestKit.js";
+import { appendedLiteral, priceAlertRuleOf } from "../pipelineLiteralTestKit.js";
+import { listOf } from "../../shared/unknownValues.js";
 
 import type { PriceAlertRule } from "../../features/notifications/notificationTypes.js";
 import { isHandledCommandError } from "../../features/command-security/commandOutcome.js";
@@ -15,17 +16,15 @@ type MongoCall = {
   options?: Record<string, unknown>;
 };
 
-function ruleFromPipeline(update: unknown): Record<string, unknown> {
-  const stage = (Array.isArray(update) ? update[0] : undefined) as { $set?: { priceAlerts?: { $let?: { in?: { $cond?: unknown[] } } } } } | undefined;
-  const cond = stage?.$set?.priceAlerts?.$let?.in?.$cond as Array<{ $concatArrays?: unknown[] }> | undefined;
-  const appended = cond?.[1]?.$concatArrays?.[1] as unknown[] | undefined;
-  return literalValue<Record<string, unknown>>(appended?.[0]) ?? {};
+function rulesFromPipeline(update: unknown): PriceAlertRule[] {
+  const rule = priceAlertRuleOf(appendedLiteral(update, "priceAlerts"));
+  return rule ? [rule] : [];
 }
 
 function makeHarness(settings: Record<string, unknown> = {}) {
   const calls: MongoCall[] = [];
   const replies: unknown[] = [];
-  const existing = Array.isArray((settings as { priceAlerts?: unknown[] }).priceAlerts) ? (settings as { priceAlerts: unknown[] }).priceAlerts : [];
+  const existing = listOf(settings.priceAlerts).flatMap(rule => priceAlertRuleOf(rule) ?? []);
   const handler = mod.createPriceAlertInteractionHandler({
     GuildModel: {
       updateOne: async (filter, update, options) => {
@@ -34,7 +33,7 @@ function makeHarness(settings: Record<string, unknown> = {}) {
       },
       findOneAndUpdate: async (filter, update, options) => {
         calls.push({ filter, update, options });
-        return { priceAlerts: [...existing, ruleFromPipeline(update)] } as { priceAlerts: PriceAlertRule[] };
+        return { priceAlerts: [...existing, ...rulesFromPipeline(update)] };
       }
     },
     getGuildSettings: async () => ({ _id: "guild-1", ...settings }),

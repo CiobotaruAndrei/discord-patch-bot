@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../features/admin-records/auditLogRepository.js";
+import { recordOf } from "../shared/unknownValues.js";
+import { valueAt } from "./recordedValuePath.js";
 
 import mod from "../features/command-handlers/guildConfigurationAdminHandler.js";
 import { createOperationJournalTestModel } from "./operationJournalTestModel.js";
@@ -65,7 +67,7 @@ test("/reset-config confirm:true reseteaza toate suprafetele de configurare", as
 
   await handler.handleGuildConfigurationAdmin(interaction("reset-config", "set", { confirm: true }));
 
-  const setDoc = calls[0].update.$set as Record<string, unknown>;
+  const setDoc = recordOf(calls[0].update.$set);
   assert.equal(setDoc.subscribed, false);
   assert.equal(setDoc.discountsSubscribed, false);
   assert.equal(setDoc.currency, "USD");
@@ -145,9 +147,9 @@ test("/reset-config scrie resetul pe guild si intrarea de audit reset_config in 
   const { handler, calls, auditDocs } = makeHarness();
   await handler.handleGuildConfigurationAdmin(interaction("reset-config", "set", { confirm: true }));
   assert.equal(calls.length, 1, "reset = un singur updateOne pe documentul guild");
-  const update = calls[0].update as { $set?: Record<string, unknown>; $push?: Record<string, unknown> };
-  assert.ok(update.$set, "reset-ul ramane in $set");
-  assert.equal(update.$push, undefined, "auditul nu mai e $push pe documentul guild");
+  const update = calls[0].update;
+  assert.ok(valueAt(update, "$set"), "reset-ul ramane in $set");
+  assert.equal(valueAt(update, "$push"), undefined, "auditul nu mai e $push pe documentul guild");
   assert.equal(auditDocs.length, 1);
   assert.match(String(auditDocs[0].action), /reset_config/);
 });

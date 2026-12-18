@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { listOf, recordOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 import { createSeenRepository, dlcSeenDedupKey } from "../../features/notifications/seenRepository.js";
 
 test("dlcSeenDedupKey: codificare structurala fara coliziuni pentru valori cu delimitatori obisnuiti; sursa ramane text (audit, #10)", () => {
@@ -10,24 +12,6 @@ test("dlcSeenDedupKey: codificare structurala fara coliziuni pentru valori cu de
 });
 
 type MongoCall = { filter: unknown; update: unknown; opts?: unknown };
-type SeenFilter = Record<string, unknown>;
-type SeenUpdate = {
-  $push?: Record<string, unknown>;
-  $pull?: Record<string, unknown>;
-  $set?: Record<string, unknown>;
-  $setOnInsert?: Record<string, unknown>;
-};
-type DisableErrorState = { message?: string; channelId?: string; at?: Date };
-type DisableUpdateSet = {
-  subscribed?: boolean;
-  notificationChannelId?: null;
-  updatesInitializing?: boolean;
-  updatesLastError?: DisableErrorState;
-  discountsSubscribed?: boolean;
-  discountChannelId?: null;
-  discountsInitializing?: boolean;
-  discountsLastError?: DisableErrorState;
-};
 
 function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: string[]; seenUpdateInserted?: boolean; guildSubscribed?: boolean; seenDlcInserted?: boolean; seenDlcKeys?: string[] }) {
   const calls: MongoCall[] = [];
@@ -72,9 +56,9 @@ function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: stri
       return {
         lean: async () => {
           const all = (opts?.seenHashes ?? []).map(dealHash => ({ dealHash }));
-          const dealHashCond = (filter as { dealHash?: { $in?: string[] } }).dealHash;
-          if (dealHashCond && Array.isArray(dealHashCond.$in)) {
-            const wanted = new Set(dealHashCond.$in);
+          const wantedHashes = valueAt(filter, "dealHash", "$in");
+          if (Array.isArray(wantedHashes)) {
+            const wanted = new Set(listOf(wantedHashes));
             return all.filter(doc => wanted.has(doc.dealHash));
           }
           return all;
@@ -188,16 +172,16 @@ test("claimSeenUpdate: guard read (exists) pe documentul guild + upsert ca singu
 
   assert.equal(calls.length, 0, "claim-ul nu mai scrie pe documentul guild (fara stare partiala)");
   assert.equal(existsCalls.length, 1, "guard-ul este un read (exists), nu un write");
-  const guard = existsCalls[0] as SeenFilter;
+  const guard = recordOf(existsCalls[0]);
   assert.equal(guard._id, "g1");
   assert.equal(guard.subscribed, true);
   assert.equal(guard.notificationChannelId, "ch1");
   assert.deepEqual(guard.updatesInitializing, { $ne: true });
 
   assert.equal(seenUpdateUpserts.length, 1, "seen-claim merge in colectia dedicata (singura scriere)");
-  const upsert = seenUpdateUpserts[0] as { filter: SeenFilter; opts?: { upsert?: boolean } };
+  const upsert = recordOf(seenUpdateUpserts[0]);
   assert.deepEqual(upsert.filter, { guildId: "g1", gameKey: "cs2", updateId: "u-99" });
-  assert.equal(upsert.opts?.upsert, true);
+  assert.equal(valueAt(upsert, "opts", "upsert"), true);
   assert.equal(result.matchedCount, 1, "upsertedCount=1 -> claim nou");
 });
 
@@ -231,16 +215,16 @@ test("claimSeenDiscount: guard read (exists) pe documentul guild + upsert ca sin
 
   assert.equal(calls.length, 0, "claim-ul nu mai scrie pe documentul guild (fara stare partiala)");
   assert.equal(existsCalls.length, 1, "guard-ul este un read (exists), nu un write");
-  const guard = existsCalls[0] as SeenFilter;
+  const guard = recordOf(existsCalls[0]);
   assert.equal(guard._id, "g1");
   assert.equal(guard.discountsSubscribed, true);
   assert.equal(guard.discountChannelId, "ch-d");
   assert.deepEqual(guard.discountsInitializing, { $ne: true });
 
   assert.equal(seenDiscountUpserts.length, 1, "seen-claim merge in colectia dedicata (singura scriere)");
-  const upsert = seenDiscountUpserts[0] as { filter: SeenFilter; update: SeenUpdate; opts?: { upsert?: boolean } };
+  const upsert = recordOf(seenDiscountUpserts[0]);
   assert.deepEqual(upsert.filter, { guildId: "g1", dealHash: "hash-abc" });
-  assert.equal(upsert.opts?.upsert, true);
+  assert.equal(valueAt(upsert, "opts", "upsert"), true);
   assert.equal(result.matchedCount, 1, "upsertedCount=1 -> claim nou");
 });
 
@@ -270,9 +254,9 @@ test("loadSeenDiscountHashes cu candidati margineste query-ul cu $in (nu mai cit
   const { repo, seenDiscountFinds } = makeFakeDeps({ seenHashes: ["h1", "h2", "h3"] });
   const hashes = await repo.loadSeenDiscountHashes("g1", ["h2", "h9", "h2", ""]);
   assert.deepEqual(hashes, ["h2"], "intoarce doar candidatii vazuti");
-  const filter = seenDiscountFinds[0] as { guildId: string; dealHash?: { $in?: string[] } };
+  const filter = recordOf(seenDiscountFinds[0]);
   assert.equal(filter.guildId, "g1");
-  assert.deepEqual(filter.dealHash?.$in, ["h2", "h9"], "query marginit la candidatii dedupati si nevizi (folosind indexul unic guildId+dealHash)");
+  assert.deepEqual(valueAt(filter, "dealHash", "$in"), ["h2", "h9"], "query marginit la candidatii dedupati si nevizi (folosind indexul unic guildId+dealHash)");
 });
 
 test("loadSeenDiscountHashes cu lista de candidati goala nu atinge colectia", async () => {
@@ -286,7 +270,7 @@ test("loadSeenDiscountHashes fara candidati pastreaza comportamentul vechi (tot 
   const { repo, seenDiscountFinds } = makeFakeDeps({ seenHashes: ["h1", "h2"] });
   const hashes = await repo.loadSeenDiscountHashes("g1");
   assert.deepEqual(hashes, ["h1", "h2"]);
-  const filter = seenDiscountFinds[0] as { dealHash?: unknown };
+  const filter = recordOf(seenDiscountFinds[0]);
   assert.equal(filter.dealHash, undefined, "fara conditie pe dealHash cand candidatii lipsesc");
 });
 
@@ -298,11 +282,11 @@ test("seedSeenUpdates face bulk upsert pentru baseline-ul abonarii (skip intrari
     { gameKey: "", updateId: "u-3" }
   ]);
   assert.equal(seenUpdateBulk.length, 1, "un singur bulkWrite");
-  const ops = seenUpdateBulk[0].ops as Array<{ updateOne: { filter: SeenFilter; update: SeenUpdate; upsert: boolean } }>;
+  const ops = listOf(seenUpdateBulk[0].ops);
   assert.equal(ops.length, 2, "intrarea cu gameKey gol e sarita");
-  assert.deepEqual(ops[0].updateOne.filter, { guildId: "g1", gameKey: "cs2", updateId: "u-1" });
-  assert.equal(ops[0].updateOne.upsert, true);
-  assert.ok((ops[0].updateOne.update.$setOnInsert as Record<string, unknown>).seenAt instanceof Date);
+  assert.deepEqual(valueAt(ops, 0, "updateOne", "filter"), { guildId: "g1", gameKey: "cs2", updateId: "u-1" });
+  assert.equal(valueAt(ops, 0, "updateOne", "upsert"), true);
+  assert.ok(valueAt(ops, 0, "updateOne", "update", "$setOnInsert", "seenAt") instanceof Date);
 });
 
 test("seedSeenUpdates fara intrari valide nu atinge colectia", async () => {
@@ -315,10 +299,10 @@ test("seedSeenDiscounts face bulk upsert si deduplica hash-urile", async () => {
   const { repo, seenDiscountBulk } = makeFakeDeps();
   await repo.seedSeenDiscounts("g1", ["h1", "h2", "h1", ""]);
   assert.equal(seenDiscountBulk.length, 1, "un singur bulkWrite");
-  const ops = seenDiscountBulk[0].ops as Array<{ updateOne: { filter: SeenFilter; upsert: boolean } }>;
+  const ops = listOf(seenDiscountBulk[0].ops);
   assert.equal(ops.length, 2, "hash duplicat si gol eliminate");
-  assert.deepEqual(ops[0].updateOne.filter, { guildId: "g1", dealHash: "h1" });
-  assert.equal(ops[0].updateOne.upsert, true);
+  assert.deepEqual(valueAt(ops, 0, "updateOne", "filter"), { guildId: "g1", dealHash: "h1" });
+  assert.equal(valueAt(ops, 0, "updateOne", "upsert"), true);
 });
 
 test("seedSeenDiscounts fara hash-uri valide nu atinge colectia", async () => {
@@ -334,14 +318,13 @@ test("disableUpdatesForChannelError writes the error metadata and clears subscri
   await repo.disableUpdatesForChannelError("g1", "ch1", "Missing Access");
 
   assert.equal(calls.length, 1);
-  const { update } = calls[0] as { update: SeenUpdate };
-  const setDoc = update.$set as DisableUpdateSet;
+  const setDoc = recordOf(valueAt(calls[0], "update", "$set"));
   assert.equal(setDoc.subscribed, false);
   assert.equal(setDoc.notificationChannelId, null);
   assert.equal(setDoc.updatesInitializing, false);
-  assert.equal(setDoc.updatesLastError?.message, "Missing Access");
-  assert.equal(setDoc.updatesLastError?.channelId, "ch1");
-  assert.ok(setDoc.updatesLastError?.at instanceof Date);
+  assert.equal(valueAt(setDoc, "updatesLastError", "message"), "Missing Access");
+  assert.equal(valueAt(setDoc, "updatesLastError", "channelId"), "ch1");
+  assert.ok(valueAt(setDoc, "updatesLastError", "at") instanceof Date);
   assert.equal(retryAttempts.length, 0, "disable path does NOT need withMongoRetry");
   assert.deepEqual(adminAlerts.map(alert => ({ kind: alert.kind, guildId: alert.guildId })), [
     { kind: "discord:updates-channel-disabled", guildId: "g1" }
@@ -354,12 +337,11 @@ test("disableDiscountsForChannelError mirrors disableUpdatesForChannelError on t
   await repo.disableDiscountsForChannelError("g1", "ch-d", "Unknown Channel");
 
   assert.equal(calls.length, 1);
-  const { update } = calls[0] as { update: SeenUpdate };
-  const setDoc = update.$set as DisableUpdateSet;
+  const setDoc = recordOf(valueAt(calls[0], "update", "$set"));
   assert.equal(setDoc.discountsSubscribed, false);
   assert.equal(setDoc.discountChannelId, null);
   assert.equal(setDoc.discountsInitializing, false);
-  assert.equal(setDoc.discountsLastError?.message, "Unknown Channel");
+  assert.equal(valueAt(setDoc, "discountsLastError", "message"), "Unknown Channel");
   assert.deepEqual(adminAlerts.map(alert => ({ kind: alert.kind, guildId: alert.guildId })), [
     { kind: "discord:discounts-channel-disabled", guildId: "g1" }
   ]);

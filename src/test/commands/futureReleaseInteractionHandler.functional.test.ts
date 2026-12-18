@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
-import { literalValue } from "../pipelineLiteralTestKit.js";
+import { appendedLiteral, futureReleaseEntryOf } from "../pipelineLiteralTestKit.js";
 
 import type { FutureReleaseGameEntry } from "../../features/admin-records/adminRecordsTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
@@ -15,10 +16,7 @@ type MongoCall = {
 };
 
 function recordFromPipeline(update: unknown): FutureReleaseGameEntry {
-  const stage = (Array.isArray(update) ? update[0] : undefined) as { $set?: { futureReleaseGames?: { $let?: { in?: { $cond?: unknown[] } } } } } | undefined;
-  const cond = stage?.$set?.futureReleaseGames?.$let?.in?.$cond as Array<{ $concatArrays?: unknown[] }> | undefined;
-  const appended = cond?.[1]?.$concatArrays?.[1] as unknown[] | undefined;
-  return literalValue<FutureReleaseGameEntry>(appended?.[0]) ?? { gameName: "", addedBy: "", addedAt: new Date() };
+  return futureReleaseEntryOf(appendedLiteral(update, "futureReleaseGames")) ?? { gameName: "", addedBy: "", addedAt: new Date() };
 }
 
 function makeInteraction(subcommand: string, values: { game?: string; releaseDate?: string; preorderPrice?: string } = {}) {
@@ -98,7 +96,7 @@ test("/future-release list afiseaza canalul cand modulul e activ", async () => {
   const games = [{ gameName: "silksong", addedBy: "admin", addedAt: new Date() }];
   const { handler, replies, deferModes } = makeHarness({ _id: "guild-1", futureReleaseGames: games, futureReleaseSubscribed: true, futureReleaseChannelId: "chan-9" });
   await handler.handleFutureRelease(makeInteraction("list"));
-  const content = String((replies[0] as { content?: string }).content ?? replies[0]);
+  const content = String(valueAt(replies[0], "content") ?? replies[0]);
   assert.match(content, /ON in <#chan-9>/);
   assert.deepEqual(deferModes, [false], "listarea publica nu este ephemeral");
 });
@@ -107,7 +105,7 @@ test("/future-release list semnaleaza canal lipsa cand modulul e activ fara cana
   const games = [{ gameName: "silksong", addedBy: "admin", addedAt: new Date() }];
   const { handler, replies } = makeHarness({ _id: "guild-1", futureReleaseGames: games, futureReleaseSubscribed: true });
   await handler.handleFutureRelease(makeInteraction("list"));
-  const content = String((replies[0] as { content?: string }).content ?? replies[0]);
+  const content = String(valueAt(replies[0], "content") ?? replies[0]);
   assert.doesNotMatch(content, /<#undefined>/, "nu afiseaza canal invalid");
   assert.match(content, /canalul lipseste/);
   assert.match(content, /\/future-release start/);
@@ -117,7 +115,7 @@ test("/future-release list arata OFF cand modulul e oprit", async () => {
   const games = [{ gameName: "silksong", addedBy: "admin", addedAt: new Date() }];
   const { handler, replies } = makeHarness({ _id: "guild-1", futureReleaseGames: games });
   await handler.handleFutureRelease(makeInteraction("list"));
-  const content = String((replies[0] as { content?: string }).content ?? replies[0]);
+  const content = String(valueAt(replies[0], "content") ?? replies[0]);
   assert.match(content, /Notificari: OFF/);
 });
 

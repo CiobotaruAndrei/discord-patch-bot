@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 import { persistGuildCycleState } from "../../features/notifications/notificationCycleRepository.js";
 import { buildDeadLetterEntry } from "../../features/notifications/deadLetter.js";
@@ -58,6 +59,6 @@ test("persistGuildCycleState fara dead-letter-e face doar scrierea principala", 
     { pendingUpdates: {}, lastProcessedGameKey: "cs2" }, []);
 
   assert.equal(writes.length, 1);
-  assert.deepEqual((writes[0].update as { $set: Record<string, unknown> }).$set.lastProcessedGameKey, "cs2");
+  assert.deepEqual(valueAt(writes[0].update, "$set", "lastProcessedGameKey"), "cs2");
   assert.equal(deadLetterDocs.length, 0);
 });

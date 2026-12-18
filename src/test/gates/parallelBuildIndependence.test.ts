@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 import { spawnSync } from "child_process";
 import fs from "fs";
@@ -13,7 +14,7 @@ function readPackageScripts(): Record<string, string> {
   if (typeof parsed !== "object" || parsed === null || !("scripts" in parsed)) {
     throw new Error("package.json nu are sectiunea scripts");
   }
-  const scripts = (parsed as { scripts: unknown }).scripts;
+  const scripts = valueAt(parsed, "scripts");
   if (typeof scripts !== "object" || scripts === null) throw new Error("scripts nu e un obiect");
   return scripts as Record<string, string>;
 }

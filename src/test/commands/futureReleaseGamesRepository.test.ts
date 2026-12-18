@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
-import { literalValue } from "../pipelineLiteralTestKit.js";
+import { appendedLiteral, futureReleaseEntryOf } from "../pipelineLiteralTestKit.js";
 
 import type { FutureReleaseGameEntry } from "../../features/admin-records/adminRecordsTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
@@ -36,9 +37,7 @@ function futureReleaseModel(existing: FutureReleaseGameEntry[]) {
     },
     findOneAndUpdate: async (_filter: Record<string, unknown>, update: unknown, options?: Record<string, unknown>): Promise<{ futureReleaseGames?: FutureReleaseGameEntry[] } | null> => {
       calls.push({ update, options });
-      const stage = (update as Array<{ $set?: { futureReleaseGames?: { $let?: { in?: { $cond?: unknown[] } } } } }>)[0];
-      const cond = stage.$set?.futureReleaseGames?.$let?.in?.$cond as Array<{ $concatArrays?: unknown[] }>;
-      const record = literalValue<FutureReleaseGameEntry>((cond[1].$concatArrays?.[1] as unknown[])[0]);
+      const record = futureReleaseEntryOf(appendedLiteral(update, "futureReleaseGames"));
       assert.ok(record, "intrarea e trimisa ca literal, deci un nume care incepe cu $ nu devine cale de camp");
       const kept = existing.filter(game => game.gameName !== record.gameName);
       const futureReleaseGames = kept.length < 20 ? [...kept, record] : kept;
@@ -85,12 +84,12 @@ test("startFutureReleaseNotifications: $set subscribe/canal/activare cu upsert (
   assert.equal(model.calls.length, 1);
   assert.deepEqual(model.calls[0].filter, { _id: "guild-1" });
   assert.ok(Array.isArray(model.calls[0].update));
-  const stage = model.calls[0].update[0] as { $set?: Record<string, unknown> };
-  assert.equal(stage.$set?.futureReleaseSubscribed, true);
-  assert.equal(stage.$set?.futureReleaseChannelId, "chan-9");
-  assert.equal(stage.$set?.futureReleaseInitializing, true);
-  assert.equal(stage.$set?.futureReleaseActivationId, "act-abc");
-  assert.ok(stage.$set?.futureReleaseGames, "pornirea reseteaza baseline-ul jocurilor in aceeasi scriere atomica");
+  const stage = model.calls[0].update[0];
+  assert.equal(valueAt(stage, "$set", "futureReleaseSubscribed"), true);
+  assert.equal(valueAt(stage, "$set", "futureReleaseChannelId"), "chan-9");
+  assert.equal(valueAt(stage, "$set", "futureReleaseInitializing"), true);
+  assert.equal(valueAt(stage, "$set", "futureReleaseActivationId"), "act-abc");
+  assert.ok(valueAt(stage, "$set", "futureReleaseGames"), "pornirea reseteaza baseline-ul jocurilor in aceeasi scriere atomica");
   assert.deepEqual(model.calls[0].options, { upsert: true });
 });
 

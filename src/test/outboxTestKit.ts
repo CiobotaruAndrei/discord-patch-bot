@@ -1,4 +1,14 @@
 import { createOutboxRuntime, OutboxJob } from "../features/notifications/notificationOutbox.js";
+import { recordOf } from "../shared/unknownValues.js";
+import { valueAt } from "./recordedValuePath.js";
+
+function textOrUndefined(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+function dueTime(job: OutboxJob): number {
+  return job.availableAt ? new Date(job.availableAt).getTime() : Number.NaN;
+}
 
 export type OutboxRuntimeDeps = Parameters<typeof createOutboxRuntime>[0];
 export type OutboxModelMock = OutboxRuntimeDeps["NotificationOutboxModel"];
@@ -24,8 +34,8 @@ export function makeFakeModel(jobs: OutboxJob[], initialSent: string[] = [], enf
       claims.push({ filter, update, options });
       const job = pending.shift();
       if (!job) return null;
-      const set = (update as { $set?: { lockedBy?: string; status?: string; lockedUntil?: Date } }).$set || {};
-      return { ...job, lockedBy: set.lockedBy, status: set.status, lockedUntil: set.lockedUntil, leaseVersion: (job.leaseVersion ?? 0) + 1 };
+      const set = recordOf(valueAt(update, "$set"));
+      return { ...job, lockedBy: textOrUndefined(set.lockedBy), status: textOrUndefined(set.status), lockedUntil: set.lockedUntil instanceof Date ? set.lockedUntil : undefined, leaseVersion: (job.leaseVersion ?? 0) + 1 };
     },
     find: (filter: unknown) => {
       finds.push(filter);
@@ -41,10 +51,10 @@ export function makeFakeModel(jobs: OutboxJob[], initialSent: string[] = [], enf
     countDocuments: async () => {
       const terminal = new Set(updated
         .filter(u => {
-          const status = (u.update as { $set?: { status?: string } }).$set?.status;
+          const status = valueAt(u.update, "$set", "status");
           return typeof status === "string" && ["delivered", "dead-lettered", "dropped"].includes(status);
         })
-        .map(u => (u.filter as { _id?: unknown })._id));
+        .map(u => valueAt(u.filter, "_id")));
       return jobs.length - deleted.length - terminal.size;
     }
   };
@@ -53,9 +63,9 @@ export function makeFakeModel(jobs: OutboxJob[], initialSent: string[] = [], enf
     updateOne: async (filter: { dedupeKey: string }) => { sentKeys.add(filter.dedupeKey); return { upsertedCount: 1 }; }
   };
   const finalized = (): Array<{ id: unknown; status: string }> => updated
-    .map(u => ({ u, set: (u.update as { $set?: { status?: string } }).$set }))
-    .filter(x => typeof x.set?.status === "string" && ["delivered", "dead-lettered", "dropped"].includes(String(x.set.status)))
-    .map(x => ({ id: (x.u.filter as { _id?: unknown })._id, status: String(x.set?.status) }));
+    .map(u => ({ u, status: valueAt(u.update, "$set", "status") }))
+    .filter(x => typeof x.status === "string" && ["delivered", "dead-lettered", "dropped"].includes(x.status))
+    .map(x => ({ id: valueAt(x.u.filter, "_id"), status: String(x.status) }));
   return { model, sentModel, created, deleted, updated, claims, finds, sentKeys, finalized };
 }
 
@@ -73,13 +83,13 @@ export function makeRuntime(jobs: OutboxJob[], initialSent: string[] = [], enfor
 export function leaseFreeMatches(filter: { $or?: Array<{ lockedUntil: unknown }>; $and?: Array<{ $or?: Array<{ lockedUntil: unknown }> }> }, job: { lockedUntil?: Date | null }): boolean {
   if (filter && Array.isArray(filter.$and)) {
     const leaseClause = filter.$and.find(part => Array.isArray(part.$or) && part.$or.some(c => "lockedUntil" in c));
-    if (leaseClause) return leaseFreeMatches(leaseClause as { $or: Array<{ lockedUntil: unknown }> }, job);
+    if (leaseClause) return leaseFreeMatches(leaseClause, job);
   }
   if (!filter || !Array.isArray(filter.$or)) return true;
   return filter.$or.some(clause => {
     if (clause.lockedUntil === null) return job.lockedUntil == null;
-    const lte = (clause.lockedUntil as { $lte?: Date } | undefined)?.$lte;
-    return lte ? Boolean(job.lockedUntil && job.lockedUntil <= lte) : false;
+    const lte = valueAt(clause.lockedUntil, "$lte");
+    return lte instanceof Date ? Boolean(job.lockedUntil && job.lockedUntil <= lte) : false;
   });
 }
 
@@ -119,7 +129,7 @@ export function makeMetricsModel(jobs: OutboxJob[]): OutboxModelMock {
       const due = lte
         ? jobs.filter(j => j.availableAt && new Date(j.availableAt).getTime() <= lte.getTime())
         : jobs.slice();
-      const sorted = due.slice().sort((a, b) => new Date(a.availableAt as Date).getTime() - new Date(b.availableAt as Date).getTime());
+      const sorted = due.slice().sort((a, b) => dueTime(a) - dueTime(b));
       return { sort: () => ({ limit: () => ({ lean: async () => sorted.slice(0, 1) }) }) };
     },
     deleteOne: async () => ({ deletedCount: 0 }),

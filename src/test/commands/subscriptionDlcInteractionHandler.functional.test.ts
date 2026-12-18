@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { recordOf } from "../../shared/unknownValues.js";
 
 import installSubscription from "../../features/command-handlers/subscriptionNotificationHandlers.js";
 
@@ -73,7 +74,7 @@ test("/start dlc activeaza modulul DLC prin ciclul de activare (activare + final
     dlcActivationId: "activation-dlc"
   });
   assert.deepEqual(calls[1].update.$set, { dlcInitializing: false });
-  assert.equal((calls[1].filter as Record<string, unknown>).dlcActivationId, "activation-dlc", "finalize conditionat de activation-id");
+  assert.equal(recordOf(calls[1].filter).dlcActivationId, "activation-dlc", "finalize conditionat de activation-id");
   assert.match(String(replies[0]), /DLC/);
 });
 
@@ -97,11 +98,11 @@ test("/start player-count activeaza intregul watchlist si salveaza baseline-ul e
     { key: "portal", name: "Portal" }
   ]);
 
-  assert.equal((calls[0].update.$set as Record<string, unknown>).playerCountSubscribed, false);
-  assert.equal((calls[0].update.$set as Record<string, unknown>).playerCountInitializing, true);
+  assert.equal(recordOf(calls[0].update.$set).playerCountSubscribed, false);
+  assert.equal(recordOf(calls[0].update.$set).playerCountInitializing, true);
   assert.equal(calls[1].filter.playerCountActivationId, "activation-dlc");
-  assert.equal((calls[1].update.$set as Record<string, unknown>).playerCountSubscribed, true);
-  const state = (calls[1].update.$set as Record<string, unknown>).playerCountWatchState as Array<Record<string, unknown>>;
+  assert.equal(recordOf(calls[1].update.$set).playerCountSubscribed, true);
+  const state = recordOf(calls[1].update.$set).playerCountWatchState as Array<Record<string, unknown>>;
   assert.equal(state.length, 1);
   assert.equal(state[0].gameKey, "cs2");
   assert.match(String(replies[0]), /watchlist/);

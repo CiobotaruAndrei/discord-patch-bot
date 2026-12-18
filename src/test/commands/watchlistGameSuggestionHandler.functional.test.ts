@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
+import { valueAt } from "../recordedValuePath.js";
 
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 
@@ -84,9 +85,9 @@ test("/watchlist-game list afiseaza propunerile fara mentiuni active", async () 
 
   await handler.handleWatchlistGameSuggestion(makeInteraction("list", { numar: 10 }));
 
-  const payload = replies[0] as { content?: string; allowedMentions?: unknown };
-  assert.match(String(payload.content ?? ""), /silksong/);
-  assert.deepEqual(payload.allowedMentions, { parse: [] });
+  const payload = replies[0];
+  assert.match(String(valueAt(payload, "content") ?? ""), /silksong/);
+  assert.deepEqual(valueAt(payload, "allowedMentions"), { parse: [] });
 });
 
 test("/watchlist-game delete cere admin runtime si sterge propunerea", async () => {
@@ -94,9 +95,9 @@ test("/watchlist-game delete cere admin runtime si sterge propunerea", async () 
 
   await handler.handleWatchlistGameSuggestion(makeInteraction("delete", { game: " Silksong " }));
 
-  const deleteUpdate = calls[0].update as { $pull?: Record<string, unknown>; $push?: Record<string, unknown> };
-  assert.deepEqual(deleteUpdate.$pull, { watchlistGameSuggestions: { gameName: "silksong" } });
-  assert.equal(deleteUpdate.$push, undefined, "auditul nu mai e $push pe documentul guild");
+  const deleteUpdate = calls[0].update;
+  assert.deepEqual(valueAt(deleteUpdate, "$pull"), { watchlistGameSuggestions: { gameName: "silksong" } });
+  assert.equal(valueAt(deleteUpdate, "$push"), undefined, "auditul nu mai e $push pe documentul guild");
   const serverAudit = auditDocs.find(doc => doc.kind === "server");
   assert.equal(serverAudit?.action, "watchlist_game_delete");
   const botAudit = auditDocs.find(doc => doc.kind === "bot" && String(doc.details || "").includes("stearsa"));

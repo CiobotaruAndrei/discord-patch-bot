@@ -3,6 +3,7 @@ import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { registerDiscordEvents } from "../../app/lifecycle/events.js";
+import { valueAt } from "../recordedValuePath.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -77,7 +78,7 @@ test("interactionCreate: eroare top-level => raspuns ephemeral generic catre use
   assert.equal(calls.reply, 1, "userul primeste un raspuns ephemeral cand handler-ul arunca");
   assert.equal(calls.followUp, 0);
   assert.equal(payloadFlags(calls.lastPayload), 64, "flag-ul ephemeral (MessageFlags.Ephemeral = 64)");
-  assert.match(String((calls.lastPayload as { content?: string }).content), /eroare/i);
+  assert.match(String(valueAt(calls.lastPayload, "content")), /eroare/i);
 });
 
 test("interactionCreate: eroare cand interactiunea e deja deferred => followUp, nu reply", async () => {
@@ -150,5 +151,5 @@ test("interactionCreate in timpul shutdown-ului: raspuns ephemeral explicit, com
   assert.equal(started, 0, "o comanda pornita acum ar fi taiata de inchiderea dependintelor");
   assert.equal(calls.reply, 1, "userul nu ramane fara raspuns pana la expirarea interactiunii");
   assert.equal(payloadFlags(calls.lastPayload), 64);
-  assert.match(String((calls.lastPayload as { content?: string }).content), /reporneste/);
+  assert.match(String(valueAt(calls.lastPayload, "content")), /reporneste/);
 });

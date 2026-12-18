@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 import type { LifecycleDiscordChannel } from "../../app/lifecycle/lifecycleContracts.js";
 
@@ -77,7 +78,7 @@ test("handleGuildCreate trimite embed-ul pe canalul ales si logheaza INFO", asyn
   const guild = makeGuild({ system: makeChannel("sys", true, payload => sent.push(payload)) });
   await onboarding.handleGuildCreate(guild);
   assert.equal(sent.length, 1);
-  assert.ok((sent[0] as { embeds?: unknown[] }).embeds, "trimite un payload cu embeds");
+  assert.ok(valueAt(sent[0], "embeds"), "trimite un payload cu embeds");
   assert.ok(logs.some(l => l.startsWith("INFO:") && /bun venit/.test(l)));
 });
 

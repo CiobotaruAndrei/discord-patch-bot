@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 import type { GuildConfigBackupRecord } from "../../features/admin-records/configBackupRepository.js";
+import { valueAt } from "../recordedValuePath.js";
 
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import { isHandledCommandError } from "../../features/command-security/commandOutcome.js";
@@ -213,10 +214,10 @@ test("/backup load cu confirmare restaureaza snapshot-ul pe guild si scrie serve
   await handler.handleBackupInteraction(makeInteraction("load", { name: "prod", confirm: true }));
 
   assert.equal(calls.length, 1, "restore-ul = un singur updateOne pe documentul guild");
-  const restore = calls[0].update as { $set?: Record<string, unknown>; $unset?: Record<string, string>; $push?: Record<string, unknown> };
-  assert.deepEqual(restore.$set, { subscribed: true, discountChannelId: "deals-channel" });
-  assert.equal(restore.$unset?.youtubeChannelRoutes, "", "restore-ul curata si cheile absente din snapshot");
-  assert.equal(restore.$push, undefined, "auditul nu mai e $push pe documentul guild");
+  const restore = calls[0].update;
+  assert.deepEqual(valueAt(restore, "$set"), { subscribed: true, discountChannelId: "deals-channel" });
+  assert.equal(valueAt(restore, "$unset", "youtubeChannelRoutes"), "", "restore-ul curata si cheile absente din snapshot");
+  assert.equal(valueAt(restore, "$push"), undefined, "auditul nu mai e $push pe documentul guild");
   assert.match(String(auditDocs[0].action), /backup_load/);
   assert.match(String(replies[0]), /incarcat/);
 });

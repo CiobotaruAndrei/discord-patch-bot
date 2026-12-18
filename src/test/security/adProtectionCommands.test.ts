@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 import attachAdHandler from "../../features/command-handlers/adProtectionInteractionHandler.js";
 import { createAdProtectionRepository } from "../../features/command-security/adProtectionRepository.js";
@@ -187,10 +188,10 @@ test("textul reclamei nu poate face botul sa mentioneze pe cineva", async () => 
   const setup = harness();
   await run(setup, { strings: { reclama: "@everyone @here <@&999> intra pe serverul meu" } });
 
-  const payload = setup.sent[0] as { allowedMentions?: { parse?: string[]; users?: string[] } };
-  assert.deepEqual(payload.allowedMentions?.parse, [],
+  const payload = setup.sent[0];
+  assert.deepEqual(valueAt(payload, "allowedMentions", "parse"), [],
     "fara asta, orice utilizator ar putea face botul sa dea ping la @everyone printr-o comanda publica");
-  assert.deepEqual(payload.allowedMentions?.users, ["owner-1"], "doar ownerul e notificat, si acela explicit");
+  assert.deepEqual(valueAt(payload, "allowedMentions", "users"), ["owner-1"], "doar ownerul e notificat, si acela explicit");
 });
 
 test("mesajul catre owner arata solicitantul si atasamentul, nu doar textul", async () => {
@@ -200,7 +201,7 @@ test("mesajul catre owner arata solicitantul si atasamentul, nu doar textul", as
     attachment: { url: "https://cdn.discordapp.com/x.png" }
   });
 
-  const content = String((setup.sent[0] as { content?: string }).content);
+  const content = String(valueAt(setup.sent[0], "content"));
   assert.match(content, /<@u1>/, "ownerul trebuie sa vada pe cine acopera aprobarea de unica folosinta");
   assert.match(content, /x\.png/, "si ce fisier aproba");
   assert.match(content, /> Intra pe serverul meu/, "textul netrusted e citat, nu interpretat");
