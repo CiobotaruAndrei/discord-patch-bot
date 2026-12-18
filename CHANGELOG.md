@@ -1,5 +1,13 @@
 # Changelog
 
+- **Remedieri de securitate, autorizare si fidelitate pe comenzi admin/owner (audit comenzi lot 1).**
+  - `commandRegistry.ts` + `adminCommandRouterGuard.ts`: `createAppServices` injecteaza acum `requireGuildAdmin` cu suport pentru rolul configurat si codul global de acces (astfel `/list suggest-command`, `/delete suggest-command`, `/delete watchlist-game` nu mai cad pe `Administrator`-only), iar `authorizeGuildAdminWithConfiguredAccess` face short-circuit cand `globalAccessCodeAuthorized === true`.
+  - `notificationsCatalog.ts`: mutat `/watchlist-game` de pe `adminRuntimeSubcommands` pe `adminRuntimePaths: ["delete"]` (trece prin router guard si e settable) si adaugat `"anti-raid"` in `ownerOnlySubcommands` pe `/stop`.
+  - `adminAccessResolver.ts` + `antiRaidInteractionHandler.ts` + `adProtectionInteractionHandler.ts` + `protectedResourceInteractionHandler.ts` + `permissionRequestInteractionHandler.ts`: verificarea de owner foloseste `isGuildOwnerOrGlobalCode` (respecta `globalAccessCodeAuthorized` si `guild.fetchOwner()`).
+  - `globalAccessCodeModal.ts`: dupa raspunsul `"Access granted."` la modal, `interaction.reply()` pe interactiunea autorizata face fallback la `submit.followUp()` cand modalul a raspuns deja (evita double-reply pe handlerele care apeleaza `reply()` direct).
+  - `adminCommandDefinitions.ts` + `coreCatalog.ts`: adaugat `setDefaultMemberPermissions(Administrator)` si `discordAdminPermissions: true` pe `/remove` (care contine doar subcomenzi admin).
+  - `protectedResourceInteractionHandler.ts` + `moderationCommandDefinitions.ts`: `removeResource` valideaza `type` cand este furnizat (marcat optional la remove in descriere), iar mesajul `addResource` clarifica faptul ca prevenirea `Manage Channels` pe canal se aplica imediat.
+
 - **Remedieri de bug-uri runtime, fail-closed, roluri si consistenta docs (audit lot 4).**
   - `shutdown.ts`: `shutdown` si `handleFatalProcessError` seteaza acum `process.exitCode` inainte de a astepta timer-ul `.unref()`, ca erorile fatale sa nu iasa cu cod `0` cand handle-urile se inchid curat.
   - `runtimeServices.ts` + `appRuntime.ts`: `createRuntimeServices` calculeaza intent-urile Discord din rolul explicit `deps.role` in loc de `env.BOT_ROLE`.

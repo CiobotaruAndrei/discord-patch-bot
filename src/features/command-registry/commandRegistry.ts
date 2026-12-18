@@ -158,7 +158,12 @@ function createAppServices(
     resolveFeedbackReport: feedbackRepository.resolveReport,
     ...reportRepository
   };
-  return { ...feedback, ...attachSlashCommandDefinitions.createSlashCommandDefinitions(pickDeclaredKeys(feedback, SLASH_DEFINITIONS_KEYS)) };
+  const services = { ...feedback, ...attachSlashCommandDefinitions.createSlashCommandDefinitions(pickDeclaredKeys(feedback, SLASH_DEFINITIONS_KEYS)) };
+  return {
+    ...services,
+    requireGuildAdmin: (interaction: Parameters<typeof attachAdminCommandRouterGuard.requireGuildAdminWithConfiguredAccess>[1]) =>
+      attachAdminCommandRouterGuard.requireGuildAdminWithConfiguredAccess(services, interaction)
+  };
 }
 
 export type CommandAppServices = ReturnType<typeof createAppServices>;

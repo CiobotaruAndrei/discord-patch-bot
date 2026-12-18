@@ -79,6 +79,7 @@ async function authorizeGuildAdminWithConfiguredAccess(
   target: AdminCommandGuardContext,
   interaction: AdminGuardInteraction
 ): Promise<AdminGuardInteraction | null> {
+  if (interaction.globalAccessCodeAuthorized === true) return interaction;
   const decision = decideAdminAccess(await gatherAdminAccessFacts(target, interaction));
   if (decision.outcome === "allow") return interaction;
   if (decision.outcome === "needs-global-code") return promptGlobalAccessCode(target, interaction);

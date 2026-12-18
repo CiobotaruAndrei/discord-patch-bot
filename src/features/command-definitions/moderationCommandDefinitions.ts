@@ -61,7 +61,7 @@ export function buildModerationCommandDefinitions({ SlashCommandBuilder, Permiss
           { name: "remove", value: "remove" },
           { name: "list", value: "list" }
         ))
-      .addStringOption(option => option.setName("type").setDescription("Tipul resursei (necesar la add si remove)").setRequired(false)
+      .addStringOption(option => option.setName("type").setDescription("Tipul resursei (necesar la add, optional la remove)").setRequired(false)
         .addChoices(
           { name: "channel", value: "channel" },
           { name: "category", value: "category" },

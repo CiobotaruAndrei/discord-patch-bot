@@ -13,11 +13,12 @@ class PrototypeModalSubmit implements ModalSubmitLike {
   deferred = false;
   replied = false;
   readonly sent: unknown[] = [];
+  readonly methods: string[] = [];
   readonly user = { id: "user-1" };
   readonly fields = { getTextInputValue: () => ACCESS_CODE };
   constructor(readonly customId: string) {}
-  async reply(payload: unknown): Promise<void> { this.sent.push(payload); this.replied = true; }
-  async followUp(payload: unknown): Promise<void> { this.sent.push(payload); }
+  async reply(payload: unknown): Promise<void> { this.methods.push("reply"); this.sent.push(payload); this.replied = true; }
+  async followUp(payload: unknown): Promise<void> { this.methods.push("followUp"); this.sent.push(payload); }
   async deferReply(): Promise<void> { this.deferred = true; }
   async editReply(payload: unknown): Promise<void> { this.sent.push(payload); }
 }
@@ -33,7 +34,7 @@ class PrototypeChatInputInteraction {
   readonly originalCalls: string[] = [];
   get guild(): { id: string } { return { id: "guild-1" }; }
   isChatInputCommand(): boolean { return true; }
-  async reply(): Promise<void> { this.originalCalls.push("reply"); this.replied = true; }
+  async reply(_payload?: unknown): Promise<void> { this.originalCalls.push("reply"); this.replied = true; }
   async deferReply(): Promise<void> { this.originalCalls.push("deferReply"); }
   async editReply(_payload?: unknown): Promise<void> { this.originalCalls.push("editReply"); }
   async showModal(modal: unknown): Promise<void> {
@@ -71,4 +72,15 @@ test("dupa codul global, raspunsurile comenzii pleaca prin modal si starea defer
   await authorized.editReply?.({ content: "config ok" });
   assert.deepEqual(submit.sent.at(-1), { content: "config ok" });
   assert.deepEqual(interaction.originalCalls, [], "interactiunea originala a raspuns deja cu modalul, deci nu mai poate primi raspunsuri");
+});
+
+test("dupa codul global, interaction.reply() face fallback la followUp() cand modalul a raspuns deja", async () => {
+  const interaction = new PrototypeChatInputInteraction();
+  const authorized = await promptGlobalAccessCode({ env: { BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
+  assert.ok(authorized);
+  const submit = interaction.submit;
+  assert.ok(submit);
+  await authorized.reply({ content: "ok-after-modal", flags: 64 });
+  assert.deepEqual(submit.methods, ["reply", "followUp"]);
+  assert.deepEqual(submit.sent.at(-1), { content: "ok-after-modal", flags: 64 });
 });
