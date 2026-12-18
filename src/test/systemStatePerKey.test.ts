@@ -26,8 +26,7 @@ function makeTarget() {
       findById: () => ({ lean: async () => ({ _id: "system_state", executionTimes: { all: 1, single: 1, reduceri: 1 } }) })
     }
   };
-  attachSystemState(target);
-  const runtime = target as SystemStateTarget & SystemStateRuntime;
+  const runtime = attachSystemState.buildFrom(target);
   return { runtime, writes };
 }
 
@@ -84,8 +83,7 @@ function makePauseTarget(stored: boolean | undefined) {
       findOneAndUpdate: () => ({ lean: async () => ({ _id: "system_state" }) })
     }
   };
-  attachSystemState(target);
-  return { runtime: target as PauseTarget & { getOutboxPaused: () => Promise<boolean>; setOutboxPaused: (paused: boolean) => Promise<void> }, writes };
+  return { runtime: attachSystemState.buildFrom(target), writes };
 }
 
 test("getOutboxPaused returns true only when the stored flag is exactly true", async () => {

@@ -1,40 +1,30 @@
-import attachSlashCommands from "../../features/command-definitions/slashCommandDefinitions.js";
-import { moduleContext } from "../moduleContextStub.js";
+import { realSlashCommandDefinitions } from "../slashDefinitionsTestKit.js";
+import { listOf, textOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
 import { COMMAND_HELP_ENTRIES, normalizeCommandHelpQuery, buildCommandHelpChoices, findCommandHelpEntry, renderCommandHelpEntry } from "../../features/command-help/commandHelpCatalog.js";
 
-import { SlashCommandBuilder, PermissionsBitField } from "discord.js";
 import fs from "fs";
 import path from "path";
 
-interface SlashJsonOption { type: number; name: string; options?: SlashJsonOption[] }
-interface SlashJsonCommand { name: string; options?: SlashJsonOption[] }
-
 function slashCommandPaths(): string[] {
-  const target: Record<string, unknown> = {
-    SlashCommandBuilder,
-    PermissionsBitField,
-    SUPPORTED_CURRENCIES: { USD: {}, EUR: {}, GBP: {}, RON: {} },
-    logger: () => undefined,
-    env: {}
-  };
-  attachSlashCommands(moduleContext<Parameters<typeof attachSlashCommands>[0]>(target));
-  const defs = (target.buildSlashCommandDefinitions as () => SlashJsonCommand[])();
+  const defs = realSlashCommandDefinitions();
   const paths: string[] = [];
   for (const command of defs) {
-    const options = command.options || [];
-    const nested = options.some(option => option.type === 1 || option.type === 2);
+    const options = listOf(command.options);
+    const nested = options.some(option => valueAt(option, "type") === 1 || valueAt(option, "type") === 2);
     if (!nested) {
       paths.push(`/${command.name}`);
       continue;
     }
     for (const option of options) {
-      if (option.type === 1) paths.push(`/${command.name} ${option.name}`);
-      if (option.type === 2) {
-        for (const subcommand of option.options || []) {
-          if (subcommand.type === 1) paths.push(`/${command.name} ${option.name} ${subcommand.name}`);
+      const optionName = textOf(valueAt(option, "name"));
+      if (valueAt(option, "type") === 1) paths.push(`/${command.name} ${optionName}`);
+      if (valueAt(option, "type") === 2) {
+        for (const subcommand of listOf(valueAt(option, "options"))) {
+          if (valueAt(subcommand, "type") === 1) paths.push(`/${command.name} ${optionName} ${textOf(valueAt(subcommand, "name"))}`);
         }
       }
     }
@@ -43,15 +33,7 @@ function slashCommandPaths(): string[] {
 }
 
 function adminTopLevelCommands(): Set<string> {
-  const target: Record<string, unknown> = {
-    SlashCommandBuilder,
-    PermissionsBitField,
-    SUPPORTED_CURRENCIES: { USD: {}, EUR: {}, GBP: {}, RON: {} },
-    logger: () => undefined,
-    env: {}
-  };
-  attachSlashCommands(moduleContext<Parameters<typeof attachSlashCommands>[0]>(target));
-  const defs = (target.buildSlashCommandDefinitions as () => Array<{ name: string; default_member_permissions?: string | number | null }>)();
+  const defs = realSlashCommandDefinitions();
   const admin = new Set<string>();
   for (const def of defs) {
     if (def.default_member_permissions != null) admin.add(def.name);
@@ -122,7 +104,7 @@ test("command help autocomplete filtreaza si pastreaza valori selectabile", () =
 test("command help catalog: descrierea /youtube notify channel mentioneaza si View Channel (codul + docs o cer) (R[Low] #4)", () => {
   const entry = COMMAND_HELP_ENTRIES.find(e => e.command === "/youtube notify channel");
   assert.ok(entry, "exista un entry pentru /youtube notify channel");
-  assert.match(entry!.description, /View Channel/, "handler-ul blocheaza configurarea fara View Channel, deci help-ul trebuie sa o listeze");
+  assert.match(entry.description, /View Channel/, "handler-ul blocheaza configurarea fara View Channel, deci help-ul trebuie sa o listeze");
 });
 
 test("command help catalog documenteaza suita noua fara rute eliminate", () => {

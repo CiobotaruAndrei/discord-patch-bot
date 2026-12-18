@@ -10,10 +10,17 @@ class FakeTimer {
 }
 
 export function makeFakeTimer<T extends object>(extra: T, onUnref?: () => void): NodeJS.Timeout & T {
-  const timer: NodeJS.Timeout & T = Object.assign(new FakeTimer(), extra);
-  if (onUnref) {
-    timer.unref = function unref() { onUnref(); return timer; };
-  }
+  const timer: NodeJS.Timeout & T = {
+    ...extra,
+    _onTimeout: () => undefined,
+    ref: () => timer,
+    unref: () => { onUnref?.(); return timer; },
+    hasRef: () => true,
+    refresh: () => timer,
+    close: () => timer,
+    [Symbol.toPrimitive]: () => 0,
+    [Symbol.dispose]: () => undefined
+  };
   return timer;
 }
 

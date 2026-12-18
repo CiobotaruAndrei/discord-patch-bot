@@ -1,4 +1,5 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 
 import type { YouTubeChannelSubscription, YouTubeVideo, YouTubeVideoMetadata } from "../../features/youtube/youtubeTypes.js";
@@ -77,33 +78,26 @@ test("sortedVideos trateaza datele neparsabile ca cele mai vechi", () => {
 });
 
 test("buildYouTubeEmbed formateaza durata in minute si secunde", () => {
-  const embed = buildYouTubeEmbed(makePrepared({ metadata: { durationSeconds: 125 } })) as {
-    title: string;
-    url: string;
-    description: string;
-    thumbnail: { url: string };
-    fields: Array<{ name: string; value: string; inline: boolean }>;
-    timestamp: string;
-  };
+  const embed = buildYouTubeEmbed(makePrepared({ metadata: { durationSeconds: 125 } }));
 
-  assert.equal(embed.title, "Titlu video");
-  assert.equal(embed.url, "https://youtu.be/vid-1");
-  assert.equal(embed.description, "Videoclip nou de la **Canal Test**");
-  assert.equal(embed.thumbnail.url, "https://img.youtube.com/vi/vid-1/hqdefault.jpg");
-  assert.equal(embed.fields[0]?.value, "2m 5s");
-  assert.equal(embed.fields[1]?.value, "[Canal Test](https://youtube.com/@canaltest)");
-  assert.equal(embed.timestamp, "2026-07-01T10:00:00.000Z");
+  assert.equal(valueAt(embed, "title"), "Titlu video");
+  assert.equal(valueAt(embed, "url"), "https://youtu.be/vid-1");
+  assert.equal(valueAt(embed, "description"), "Videoclip nou de la **Canal Test**");
+  assert.equal(valueAt(embed, "thumbnail", "url"), "https://img.youtube.com/vi/vid-1/hqdefault.jpg");
+  assert.equal(valueAt(embed, "fields", 0, "value"), "2m 5s");
+  assert.equal(valueAt(embed, "fields", 1, "value"), "[Canal Test](https://youtube.com/@canaltest)");
+  assert.equal(valueAt(embed, "timestamp"), "2026-07-01T10:00:00.000Z");
 });
 
 test("buildYouTubeEmbed marcheaza durata necunoscuta si completeaza timestamp lipsa", () => {
   const before = Date.now();
   const embed = buildYouTubeEmbed(
     makePrepared({ metadata: { durationSeconds: null }, video: { publishedAt: "" } })
-  ) as { fields: Array<{ value: string }>; timestamp: string };
+);
   const after = Date.now();
 
-  assert.equal(embed.fields[0]?.value, "necunoscuta");
-  const stamp = Date.parse(embed.timestamp);
+  assert.equal(valueAt(embed, "fields", 0, "value"), "necunoscuta");
+  const stamp = Date.parse(String(valueAt(embed, "timestamp")));
   assert.ok(stamp >= before && stamp <= after);
 });
 

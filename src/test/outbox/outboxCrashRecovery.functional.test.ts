@@ -1,4 +1,5 @@
 import { textOf } from "../../shared/unknownValues.js";
+import { outboxJobDoc } from "../outboxJobTestKit.js";
 import { valueAt } from "../recordedValuePath.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -10,17 +11,11 @@ import {
 } from "../../features/notifications/notificationOutbox.js";
 import { createOutboxDelivery } from "../../features/notifications/outboxDelivery.js";
 import type { OutboxDeliveryClient } from "../../features/notifications/outboxDelivery.js";
-import type { OutboxJob } from "../../features/notifications/notificationOutbox.js";
 type OutboxRuntimeDeps = Parameters<typeof createOutboxRuntime>[0];
 type OutboxModelMock = OutboxRuntimeDeps["NotificationOutboxModel"];
 type OutboxSentModelMock = OutboxRuntimeDeps["NotificationOutboxSentModel"];
 
-type OutboxJobDoc = OutboxJob & {
-  _id: string;
-  lockedUntil?: Date | null;
-  lockedBy?: string;
-  [key: string]: unknown;
-};
+type OutboxJobDoc = ReturnType<typeof outboxJobDoc>;
 
 function makeStore() {
   const jobs: OutboxJobDoc[] = [];
@@ -36,7 +31,7 @@ function makeStore() {
     return activeJob(job) && availableOk && lockOk;
   }
   const model: OutboxModelMock = {
-    create: async (doc: Record<string, unknown>) => { const job = { _id: `job-${++idCounter}`, ...doc } as OutboxJobDoc; jobs.push(job); return job; },
+    create: async (doc: Record<string, unknown>) => { const job = outboxJobDoc(`job-${++idCounter}`, doc); jobs.push(job); return job; },
     findOneAndUpdate: async (filter: { availableAt?: { $lte?: Date } }, update: { $set?: Record<string, unknown>; $inc?: { deliveries?: number } }) => {
       const now = filter?.availableAt?.$lte ?? new Date();
       const job = jobs.find(j => available(j, now));

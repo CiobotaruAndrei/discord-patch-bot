@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recordOf } from "../../shared/unknownValues.js";
+import { recordOf, textOf, textsIn } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 
 import { createPlayerCountWatchRepository } from "../../features/player-count/playerCountWatchRepository.js";
 import type { PlayerCountWatchRecord } from "../../features/player-count/playerCountWatchRepository.js";
@@ -11,10 +12,26 @@ interface Written {
   options?: Record<string, unknown>;
 }
 
+function watchRecordOf(value: unknown): PlayerCountWatchRecord {
+  const fields = recordOf(value);
+  const fetchedAt = fields.fetchedAt;
+  if (!(fetchedAt instanceof Date)) throw new Error("$setOnInsert fara fetchedAt");
+  const direction = fields.lastDirection;
+  return {
+    guildId: textOf(fields.guildId),
+    gameKey: textOf(fields.gameKey),
+    appId: textOf(fields.appId),
+    playerCount: Number(fields.playerCount),
+    fetchedAt,
+    ...(fields.lastNotifiedAt instanceof Date || fields.lastNotifiedAt === null ? { lastNotifiedAt: fields.lastNotifiedAt } : {}),
+    ...(direction === "up" || direction === "down" || direction === null ? { lastDirection: direction } : {})
+  };
+}
+
 function collection(records: PlayerCountWatchRecord[], writes: Written[] = []) {
   return {
     find(filter: Record<string, unknown>) {
-      const ids = (filter.guildId as { $in?: string[] } | undefined)?.$in ?? [];
+      const ids = textsIn(valueAt(filter, "guildId", "$in"));
       return {
         lean: async () => records.filter(record => ids.includes(record.guildId) && record.gameKey === filter.gameKey)
       };
@@ -24,12 +41,13 @@ function collection(records: PlayerCountWatchRecord[], writes: Written[] = []) {
       const existing = records.find(record => record.guildId === filter.guildId && record.gameKey === filter.gameKey);
       if (update.$setOnInsert) {
         if (existing) return { matchedCount: 1, modifiedCount: 0, upsertedCount: 0 };
-        records.push(update.$setOnInsert as PlayerCountWatchRecord);
+        records.push(watchRecordOf(update.$setOnInsert));
         return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
       }
       const stale = !existing
         || existing.playerCount !== filter.playerCount
-        || existing.fetchedAt.getTime() !== (filter.fetchedAt as Date).getTime();
+        || !(filter.fetchedAt instanceof Date)
+        || existing.fetchedAt.getTime() !== filter.fetchedAt.getTime();
       if (stale) return { matchedCount: 0, modifiedCount: 0 };
       Object.assign(existing, update.$set);
       return { matchedCount: 1, modifiedCount: 1 };

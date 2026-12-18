@@ -1,4 +1,5 @@
 import test from "node:test";
+import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import {
   createOperationJournal,
@@ -96,7 +97,7 @@ test("heartbeat-ul de lease e serializat: nu porneste o reinnoire noua cat timp 
   let renewals = 0;
   const baseUpdateOne = model.updateOne;
   model.updateOne = async (filter: JournalFilter, update: JournalUpdate, options?: JournalFilter) => {
-    const set = (update.$set ?? {}) as Record<string, unknown>;
+    const set = recordOf(update.$set);
     const isRenewal = "lockedUntil" in set && !("status" in set);
     if (!isRenewal) return baseUpdateOne(filter, update, options);
     renewals++;

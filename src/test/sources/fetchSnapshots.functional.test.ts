@@ -8,18 +8,13 @@ import { decodeUpdateFetchSnapshot as _vUpd, decodePendingDiscountSnapshot as _v
 const noopDiscordClient = makeNotificationDiscordClient();
 import { createUpdateNotificationService } from "../../features/notifications/updateNotificationService.js";
 import { createDiscountNotificationService } from "../../features/notifications/discountNotificationService.js";
+import { makeDiscountDeps, makeUpdateDeps } from "../notificationServiceTestKit.js";
 import attachFetchSnapshots from "../../infra/mongo/fetchSnapshots.js";
 import type { GameConfig } from "../../config/configTypes.js";
 
 type UpdateDeps = Parameters<typeof createUpdateNotificationService>[0];
 type DiscountDeps = Parameters<typeof createDiscountNotificationService>[0];
 const messageOf = (value: unknown) => value instanceof Error ? value.message : String(value);
-const updateDeps = (deps: Partial<UpdateDeps>): UpdateDeps => deps as UpdateDeps;
-const discountDeps = (deps: Partial<DiscountDeps>): DiscountDeps => ({
-  transientErrorMessage: messageOf,
-  processGuildPriceAlerts: async () => undefined,
-  ...deps
-}) as DiscountDeps;
 
 interface SnapshotDoc { _id: string; payload: unknown; fetchedAt: Date; }
 
@@ -134,7 +129,7 @@ test("UpdateService.checkForUpdates persista snapshot-ul 'updates' dupa fetch (l
     setUpdatesCache: () => undefined,
     persistFetchSnapshot: async (id: string, payload: unknown) => { persistCalls.push({ id, payload }); }
   } satisfies Partial<UpdateDeps>;
-  const svc = createUpdateNotificationService(updateDeps(deps));
+  const svc = createUpdateNotificationService(makeUpdateDeps(deps).deps);
   await svc.checkForUpdates(noopDiscordClient, [{ key: "cs2", name: "CS2" }, { key: "fortnite", name: "Fortnite" }]);
   assert.equal(persistCalls.length, 1, "exact un snapshot persistat");
   assert.equal(persistCalls[0].id, "updates");
@@ -167,7 +162,7 @@ test("DiscountService.checkForDiscounts persista snapshot-ul 'deals:<MONEDA>' du
     DEFAULT_CURRENCY: "USD",
     GUILD_PROCESS_CONCURRENCY: 1
   } satisfies Partial<DiscountDeps>;
-  const svc = createDiscountNotificationService(discountDeps(deps));
+  const svc = createDiscountNotificationService(makeDiscountDeps(deps).deps);
   await svc.checkForDiscounts(noopDiscordClient);
   assert.equal(persistCalls.length, 1, "exact un snapshot de reduceri persistat");
   assert.equal(persistCalls[0].id, "deals:USD");
@@ -196,7 +191,7 @@ test("UpdateService.checkForUpdates: fetch esuat foloseste snapshot-ul din event
     decodeUpdateFetchSnapshot: _vUpd,
     loadFetchSnapshot: async () => ({ payload: [{ game: { key: "cs2", name: "CS2" }, latest: { id: "u-cs2" } }], fetchedAt: new Date() })
   } satisfies Partial<UpdateDeps>;
-  const svc = createUpdateNotificationService(updateDeps(deps));
+  const svc = createUpdateNotificationService(makeUpdateDeps(deps).deps);
   await svc.checkForUpdates(noopDiscordClient, [{ key: "cs2", name: "CS2" }]);
   assert.equal(resolveCalls, 1, "dispatch-ul a continuat de pe snapshot dupa esecul fetch-ului");
 });
@@ -214,7 +209,7 @@ test("UpdateService.checkForUpdates: fetch esuat fara snapshot arunca (fara disp
     decodeUpdateFetchSnapshot: _vUpd,
     loadFetchSnapshot: async () => null
   } satisfies Partial<UpdateDeps>;
-  const svc = createUpdateNotificationService(updateDeps(deps));
+  const svc = createUpdateNotificationService(makeUpdateDeps(deps).deps);
   await assert.rejects(() => svc.checkForUpdates(noopDiscordClient, [{ key: "cs2", name: "CS2" }]), /snapshot de rezerva proaspat.*fetch down/);
   assert.equal(resolveCalls, 0, "fara snapshot, ciclul se opreste inainte de dispatch");
 });
@@ -236,7 +231,7 @@ test("DiscountService.checkForDiscounts: fetch esuat foloseste snapshot-ul de re
     DEFAULT_CURRENCY: "USD",
     GUILD_PROCESS_CONCURRENCY: 1
   } satisfies Partial<DiscountDeps>;
-  const svc = createDiscountNotificationService(discountDeps(deps));
+  const svc = createDiscountNotificationService(makeDiscountDeps(deps).deps);
   await svc.checkForDiscounts(noopDiscordClient);
   assert.equal(resolveCalls, 1, "dispatch-ul a continuat de pe snapshot dupa esecul fetch-ului de reduceri");
 });
@@ -258,7 +253,7 @@ test("DiscountService.checkForDiscounts: fetch esuat fara snapshot sare guild-ul
     DEFAULT_CURRENCY: "USD",
     GUILD_PROCESS_CONCURRENCY: 1
   } satisfies Partial<DiscountDeps>;
-  const svc = createDiscountNotificationService(discountDeps(deps));
+  const svc = createDiscountNotificationService(makeDiscountDeps(deps).deps);
   await assert.rejects(() => svc.checkForDiscounts(noopDiscordClient), /toate cele 1 guild-uri abonate.*deals down/);
   assert.equal(resolveCalls, 0, "fara snapshot, niciun dispatch");
 });
@@ -276,7 +271,7 @@ test("UpdateService.checkForUpdates: snapshot proaspat dar CORUPT nu trece de va
     decodeUpdateFetchSnapshot: _vUpd,
     loadFetchSnapshot: async () => ({ payload: [{ bogus: true }, 42, { game: { key: "cs2" } }], fetchedAt: new Date() })
   } satisfies Partial<UpdateDeps>;
-  const svc = createUpdateNotificationService(updateDeps(deps));
+  const svc = createUpdateNotificationService(makeUpdateDeps(deps).deps);
   await assert.rejects(() => svc.checkForUpdates(noopDiscordClient, [{ key: "cs2", name: "CS2" }]), /snapshot de rezerva proaspat/);
   assert.equal(resolveCalls, 0, "snapshot corupt = fallback invalid, niciun dispatch pe date neverificate");
 });
@@ -298,7 +293,7 @@ test("DiscountService.checkForDiscounts: snapshot proaspat dar CORUPT (itemii nu
     DEFAULT_CURRENCY: "USD",
     GUILD_PROCESS_CONCURRENCY: 1
   } satisfies Partial<DiscountDeps>;
-  const svc = createDiscountNotificationService(discountDeps(deps));
+  const svc = createDiscountNotificationService(makeDiscountDeps(deps).deps);
   await assert.rejects(() => svc.checkForDiscounts(noopDiscordClient), /deals down/);
   assert.equal(resolveCalls, 0, "snapshot corupt = fallback invalid, niciun dispatch pe date neverificate");
 });
@@ -318,7 +313,7 @@ test("UpdateService.checkForUpdates: snapshot vechi (>60min) NU este folosit ca 
     decodeUpdateFetchSnapshot: _vUpd,
     loadFetchSnapshot: async () => ({ payload: [{ game: { key: "cs2", name: "CS2" }, latest: { id: "u-cs2" } }], fetchedAt: STALE_FETCHED_AT })
   } satisfies Partial<UpdateDeps>;
-  const svc = createUpdateNotificationService(updateDeps(deps));
+  const svc = createUpdateNotificationService(makeUpdateDeps(deps).deps);
   await assert.rejects(() => svc.checkForUpdates(noopDiscordClient, [{ key: "cs2", name: "CS2" }]), /snapshot de rezerva proaspat/);
   assert.equal(resolveCalls, 0, "snapshot expirat -> ciclul se opreste, fara dispatch pe date vechi");
 });
@@ -340,7 +335,7 @@ test("DiscountService.checkForDiscounts: snapshot vechi (>60min) NU este folosit
     DEFAULT_CURRENCY: "USD",
     GUILD_PROCESS_CONCURRENCY: 1
   } satisfies Partial<DiscountDeps>;
-  const svc = createDiscountNotificationService(discountDeps(deps));
+  const svc = createDiscountNotificationService(makeDiscountDeps(deps).deps);
   await assert.rejects(() => svc.checkForDiscounts(noopDiscordClient), /toate cele 1 guild-uri abonate/);
   assert.equal(resolveCalls, 0, "snapshot expirat -> fara dispatch pe date vechi");
 });

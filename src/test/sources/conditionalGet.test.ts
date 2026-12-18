@@ -1,28 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import attachHttpClient from "../../infra/http/client.js";
+import { fakeDnsLookup, stubHttpClientDeps } from "../httpClientTestKit.js";
+import { normalizedUpdate } from "../notificationServiceTestKit.js";
 
 type FakeAxios = (config: { url: string; headers?: Record<string, string> }) => Promise<unknown>;
-type ConditionalGet = <T>(url: string, parse: (data: unknown) => T | Promise<T>, options?: unknown) => Promise<T>;
-
-function stubHttpClientContext<T>(stub: Record<string, unknown>): Parameters<typeof attachHttpClient.buildFrom>[0] & T {
-  return stub as Parameters<typeof attachHttpClient.buildFrom>[0] & T;
-}
 
 function buildClient(axiosClient: FakeAxios) {
-  const context = stubHttpClientContext<{ conditionalGet: ConditionalGet }>({
+  const deps = stubHttpClientDeps({
     axios: { create: () => axiosClient },
     cheerio: { load: (html: string) => ({ html }) },
     crypto: {},
-    dnsLookup(_hostname: string, options: unknown, callback?: unknown) {
-      const cb = typeof callback === "function"
-        ? callback as (err: Error | null, result: unknown, family?: number) => void
-        : options as (err: Error | null, result: unknown, family?: number) => void;
-      const opts = typeof callback === "function" ? options as { all?: boolean } : {};
-      const address = "93.184.216.34";
-      if (opts.all) cb(null, [{ address, family: 4 }]);
-      else cb(null, address, 4);
-    },
+    dnsLookup: fakeDnsLookup,
     logger() {},
     env: {
       FETCH_CONCURRENCY: 2, MAX_HTML_BYTES: 500_000, MAX_JSON_BYTES: 5_000_000, MAX_DEALS: 50,
@@ -33,8 +22,7 @@ function buildClient(axiosClient: FakeAxios) {
       PROXY_URLS: "", isProd: false
     }
   });
-  Object.assign(context, attachHttpClient.buildFrom(context));
-  return { conditionalGet: context.conditionalGet };
+  return { conditionalGet: attachHttpClient.buildFrom(deps).conditionalGet };
 }
 
 test("conditionalGet: parseaza la 200, trimite validatori si reuseaza rezultatul la 304", async () => {
@@ -50,14 +38,14 @@ test("conditionalGet: parseaza la 200, trimite validatori si reuseaza rezultatul
   };
   const context = buildClient(axiosClient);
   let parseCount = 0;
-  const parse = (data: unknown) => { parseCount++; return { id: "r", raw: data }; };
+  const parse = (data: unknown) => { parseCount++; return normalizedUpdate({ id: "r", excerpt: JSON.stringify(data) }); };
   const url = "https://example.com/feed";
 
   const r1 = await context.conditionalGet(url, parse);
   const r2 = await context.conditionalGet(url, parse);
 
   assert.equal(parseCount, 1, "parse ruleaza doar la 200, nu si la 304");
-  assert.deepEqual(r1, { id: "r", raw: { v: 1 } });
+  assert.deepEqual(r1, normalizedUpdate({ id: "r", excerpt: JSON.stringify({ v: 1 }) }));
   assert.deepEqual(r2, r1, "304 intoarce rezultatul cached");
   assert.equal(sentHeaders[0]["If-None-Match"], undefined, "prima cerere nu trimite validatori");
   assert.equal(sentHeaders[1]["If-None-Match"], '"abc"', "a doua cerere trimite If-None-Match");
@@ -74,7 +62,7 @@ test("conditionalGet: fara validatori de la server, parseaza de fiecare data (nu
   };
   const context = buildClient(axiosClient);
   let parseCount = 0;
-  const parse = (data: unknown) => { parseCount++; return data; };
+  const parse = (data: unknown) => { parseCount++; return normalizedUpdate({ id: JSON.stringify(data) }); };
   const url = "https://example.com/no-etag";
 
   await context.conditionalGet(url, parse);

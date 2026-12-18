@@ -97,7 +97,7 @@ test("findOneAndUpdate scrie felia in colectia dedicata si intoarce documentul e
   const { store, state } = harness();
   const result = await store.findOneAndUpdate({ _id: "g1" }, { $set: { warnBanLimit: 7 } });
   assert.deepEqual(state.order, ["dedicated.findOneAndUpdate"]);
-  assert.equal((result as Record<string, unknown>).warnBanLimit, 7);
+  assert.equal(valueAt(result, "warnBanLimit"), 7);
 });
 
 test("updateMany curata si documentul vechi, dar rezultatul vine din colectia dedicata", async () => {

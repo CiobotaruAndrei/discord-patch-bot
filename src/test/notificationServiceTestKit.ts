@@ -28,6 +28,17 @@ export function normalizedUpdate(fields: Partial<NormalizedUpdate> & { id: strin
 
 export const noopDiscordClient = makeNotificationDiscordClient();
 
+export function createDeadLetterCollection(deadLetterDocs: GuildDeadLetterRecord[] = []) {
+  return {
+    insertMany: async (batch: GuildDeadLetterRecord[]) => { for (const doc of batch) deadLetterDocs.push(doc); return batch; },
+    find: () => {
+      const chain = { sort: () => chain, skip: () => chain, limit: () => chain, lean: async () => [] };
+      return chain;
+    },
+    deleteMany: async () => ({ deletedCount: 0 })
+  };
+}
+
 export function messageOf(value: unknown): string {
   return value && typeof value === "object" && "message" in value
     ? String((value as { message?: unknown }).message || value)
@@ -53,14 +64,7 @@ export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
         return { matchedCount: 1, modifiedCount: 1 };
       }
     },
-    GuildDeadLetterModel: {
-      insertMany: async (batch: GuildDeadLetterRecord[]) => { for (const doc of batch) deadLetterDocs.push(doc); return batch; },
-      find: () => {
-        const chain = { sort: () => chain, skip: () => chain, limit: () => chain, lean: async () => [] };
-        return chain;
-      },
-      deleteMany: async () => ({ deletedCount: 0 })
-    },
+    GuildDeadLetterModel: createDeadLetterCollection(deadLetterDocs),
     logger: () => undefined,
     runConcurrent: async <T>(items: T[], _c: number, fn: (item: T, index: number) => unknown) => {
       let processed = 0;
@@ -127,14 +131,7 @@ export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
         return { matchedCount: 1, modifiedCount: 1 };
       }
     },
-    GuildDeadLetterModel: {
-      insertMany: async (batch: GuildDeadLetterRecord[]) => { for (const doc of batch) deadLetterDocs.push(doc); return batch; },
-      find: () => {
-        const chain = { sort: () => chain, skip: () => chain, limit: () => chain, lean: async () => [] };
-        return chain;
-      },
-      deleteMany: async () => ({ deletedCount: 0 })
-    },
+    GuildDeadLetterModel: createDeadLetterCollection(deadLetterDocs),
     logger: () => undefined,
     runConcurrent: async <T>(items: T[], _c: number, fn: (item: T, index: number) => unknown) => {
       let processed = 0;

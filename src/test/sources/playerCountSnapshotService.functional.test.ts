@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recordOf } from "../../shared/unknownValues.js";
+import { recordOf, textOf } from "../../shared/unknownValues.js";
 
 import attachPlayerCountSnapshots from "../../features/player-count/playerCountSnapshotService.js";
 import type { PlayerCountWatchRecord } from "../../features/player-count/playerCountWatchRepository.js";
@@ -185,20 +185,23 @@ test("notificarile player-count folosesc watchlist-ul, baseline persistent, cool
     }),
     updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
       const gameKey = String(filter.gameKey);
-      const inserted = (update.$setOnInsert as WatchState | undefined);
-      if (inserted) {
+      if (update.$setOnInsert) {
+        const insertedFields = recordOf(update.$setOnInsert);
+        const fetchedAt = insertedFields.fetchedAt;
+        if (!(fetchedAt instanceof Date)) throw new Error("$setOnInsert fara fetchedAt");
+        const inserted: WatchState = { gameKey: textOf(insertedFields.gameKey), appId: textOf(insertedFields.appId), playerCount: Number(insertedFields.playerCount), fetchedAt };
         if (state.some(entry => entry.gameKey === gameKey)) return { matchedCount: 1, modifiedCount: 0, upsertedCount: 0 };
         state.push({ ...inserted });
         return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
       }
-      const set = update.$set as Record<string, Date | number | string>;
+      const set = recordOf(update.$set);
       const entry = state.find(item => item.gameKey === gameKey);
       const sameCount = entry && entry.playerCount === Number(filter.playerCount);
-      const sameMoment = entry && entry.fetchedAt.getTime() === (filter.fetchedAt as Date).getTime();
+      const sameMoment = entry && filter.fetchedAt instanceof Date && entry.fetchedAt.getTime() === filter.fetchedAt.getTime();
       if (!entry || !sameCount || !sameMoment) return { matchedCount: 0, modifiedCount: 0 };
       entry.appId = String(set.appId);
       entry.playerCount = Number(set.playerCount);
-      entry.fetchedAt = set.fetchedAt as Date;
+      if (set.fetchedAt instanceof Date) entry.fetchedAt = set.fetchedAt;
       if (set.lastNotifiedAt instanceof Date) entry.lastNotifiedAt = set.lastNotifiedAt;
       if (set.lastDirection === "up" || set.lastDirection === "down") entry.lastDirection = set.lastDirection;
       return { matchedCount: 1, modifiedCount: 1 };

@@ -1,4 +1,6 @@
 import test from "node:test";
+import { backupFieldsOf } from "../configBackupTestKit.js";
+import { isRecord } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 import type { GuildConfigBackupRecord } from "../../features/admin-records/configBackupRepository.js";
@@ -20,10 +22,6 @@ type MongoCall = {
   update: Record<string, unknown> | Array<Record<string, unknown>>;
   options?: Record<string, unknown>;
 };
-
-function isRecord(value: object | null): value is Record<string, unknown> {
-  return value !== null && !Array.isArray(value);
-}
 
 function makeResourceManager(kind: "channel" | "role", ids: string[]): BackupDiscordResourceManager {
   const cache = new Map<string, BackupDiscordResource>();
@@ -85,9 +83,9 @@ function makeBackupModel(initial: GuildConfigBackupRecord[] = []) {
   const model = {
     updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => {
       const existing = docs.find(doc => doc.guildId === filter.guildId && doc.name === filter.name);
-      const set = (update.$set ?? {}) as Partial<GuildConfigBackupRecord>;
+      const set = backupFieldsOf(update.$set);
       if (existing) {
-        Object.assign(existing, set);
+        docs[docs.indexOf(existing)] = { ...existing, ...set };
         return { matchedCount: 1, modifiedCount: 1 };
       }
       if (options?.upsert === true) {

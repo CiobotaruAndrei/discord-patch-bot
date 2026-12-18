@@ -1,4 +1,6 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
+import { listOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import { recordOf } from "../../shared/unknownValues.js";
 
@@ -102,9 +104,9 @@ test("/start player-count activeaza intregul watchlist si salveaza baseline-ul e
   assert.equal(recordOf(calls[0].update.$set).playerCountInitializing, true);
   assert.equal(calls[1].filter.playerCountActivationId, "activation-dlc");
   assert.equal(recordOf(calls[1].update.$set).playerCountSubscribed, true);
-  const state = recordOf(calls[1].update.$set).playerCountWatchState as Array<Record<string, unknown>>;
+  const state = listOf(recordOf(calls[1].update.$set).playerCountWatchState);
   assert.equal(state.length, 1);
-  assert.equal(state[0].gameKey, "cs2");
+  assert.equal(valueAt(state, 0, "gameKey"), "cs2");
   assert.match(String(replies[0]), /watchlist/);
   assert.match(String(replies[0]), /fara Steam appId: 1/);
 });

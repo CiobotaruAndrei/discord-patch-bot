@@ -37,8 +37,10 @@ function guildWith(options: {
     cache: {
       has: (roleId: string) => state.roleIds.has(roleId),
       values: () => [...state.roleIds]
-        .map(id => roleById.get(id))
-        .filter((role): role is NonNullable<typeof role> => role !== undefined)
+        .flatMap(id => {
+          const role = roleById.get(id);
+          return role ? [role] : [];
+        })
         .map(role => ({
           id: role.id,
           name: role.name,

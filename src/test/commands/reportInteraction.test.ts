@@ -1,4 +1,5 @@
 import test from "node:test";
+import { modalCustomIdOf } from "../typedTestBuilders.js";
 import assert from "node:assert/strict";
 
 import reportModule from "../../features/command-handlers/reportInteractionHandler.js";
@@ -66,8 +67,7 @@ test("/report bug foloseste formularul si returneaza ID-ul raportului duplicat f
       getUser: () => null
     },
     showModal: async (modal: unknown) => {
-      const json = (modal as { toJSON(): { custom_id: string } }).toJSON();
-      modalCustomId = json.custom_id;
+      modalCustomId = modalCustomIdOf(modal);
     },
     awaitModalSubmit: async () => ({
       customId: modalCustomId,
@@ -101,7 +101,7 @@ test("/report bug refuza descrierea cu linkuri fara sa salveze (politica linkuri
       getString: (name: string) => name === "joc" ? "cs2" : name === "tip" ? "sursa-stricata" : null,
       getUser: () => null
     },
-    showModal: async (modal: unknown) => { modalCustomId = (modal as { toJSON(): { custom_id: string } }).toJSON().custom_id; },
+    showModal: async (modal: unknown) => { modalCustomId = modalCustomIdOf(modal); },
     awaitModalSubmit: async () => ({
       customId: modalCustomId,
       user: { id: "user-1" },

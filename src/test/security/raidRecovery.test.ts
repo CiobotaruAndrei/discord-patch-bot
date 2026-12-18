@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recordOf } from "../../shared/unknownValues.js";
+import { isRecord, listOf, recordOf, textOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 
 import { createRaidRecoveryRuntime } from "../../features/command-security/raidRecoveryRuntime.js";
 import { describeRecovery, emptyProtections, emptySnapshot, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, webhookAvatarUrl } from "../../features/command-security/raidSnapshotTypes.js";
@@ -25,7 +26,8 @@ function snapshotModel(): RaidSnapshotModelLike & { docs: Map<string, Record<str
       const id = String(filter._id);
       const existing = docs.get(id);
       if (!existing) {
-        const seed = (update.$setOnInsert ?? update.$set) as Record<string, unknown> | undefined;
+        const seedSource = update.$setOnInsert ?? update.$set;
+        const seed = isRecord(seedSource) ? seedSource : null;
         if (!options?.upsert || !seed) return { matchedCount: 0, modifiedCount: 0 };
         docs.set(id, { _id: id, ...seed });
         return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
@@ -37,7 +39,7 @@ function snapshotModel(): RaidSnapshotModelLike & { docs: Map<string, Record<str
           const clause = recordOf(expected);
           if ("$not" in clause) {
             const inner = recordOf(clause.$not);
-            const match = (inner.$elemMatch ?? {}) as Record<string, unknown>;
+            const match = recordOf(inner.$elemMatch);
             const present = (Array.isArray(actual) ? actual : []).some(item => {
               const entry = recordOf(item);
               return Object.entries(match).every(([key, value]) => entry[key] === value);
@@ -53,7 +55,7 @@ function snapshotModel(): RaidSnapshotModelLike & { docs: Map<string, Record<str
         if (actual !== expected) return { matchedCount: 0, modifiedCount: 0 };
       }
       if (update.$set) Object.assign(existing, update.$set);
-      for (const [field, value] of Object.entries((update.$push ?? {}) as Record<string, unknown>)) {
+      for (const [field, value] of Object.entries(recordOf(update.$push))) {
         const current = existing[field];
         existing[field] = [...(Array.isArray(current) ? current : []), value];
       }
@@ -1156,7 +1158,7 @@ test("daca operatiunea de pozitie nu poate fi persistata, recrearea ajunge la ow
 
   const original = model.updateOne;
   model.updateOne = async (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => {
-    if ((update.$push as Record<string, unknown> | undefined)?.operations) throw new Error("Mongo indisponibil");
+    if (valueAt(update, "$push", "operations")) throw new Error("Mongo indisponibil");
     return original(filter, update, options);
   };
 
@@ -1186,5 +1188,5 @@ test("o operatiune de pozitie deja prezenta nu e tratata ca esec de persistare (
 function model2Operations(model: ReturnType<typeof snapshotModel>): Array<{ kind: string; status: string }> {
   const doc = model.docs.get(INCIDENT);
   const operations = doc?.operations;
-  return Array.isArray(operations) ? operations as Array<{ kind: string; status: string }> : [];
+  return listOf(operations).map(entry => ({ kind: textOf(valueAt(entry, "kind")), status: textOf(valueAt(entry, "status")) }));
 }

@@ -1,3 +1,5 @@
+import type { DeadLetterKind } from "../../shared/notificationKinds.js";
+
 export interface GuildYoutubeErrorDoc {
   guildId: string;
   channelId?: string;
@@ -8,7 +10,7 @@ export interface GuildYoutubeErrorDoc {
 
 export interface GuildDeadLetterDoc {
   guildId: string;
-  kind: "update" | "discount" | "youtube" | "future-release";
+  kind: DeadLetterKind;
   itemId?: string;
   title?: string;
   channelId?: string;

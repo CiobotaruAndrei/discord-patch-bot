@@ -1,4 +1,5 @@
 import test from "node:test";
+import { valueAt } from "./recordedValuePath.js";
 import assert from "node:assert/strict";
 
 import {
@@ -20,11 +21,12 @@ function makeAuditModel(seed: GuildAuditLogRecord[] = []) {
     },
     find(filter: Record<string, unknown>) {
       let results = docs.filter(doc => doc.guildId === filter.guildId && doc.kind === filter.kind);
-      const range = filter.at as { $gte: Date; $lt: Date } | undefined;
-      if (range) {
+      const from = valueAt(filter, "at", "$gte");
+      const until = valueAt(filter, "at", "$lt");
+      if (from instanceof Date && until instanceof Date) {
         results = results.filter(doc => {
           const at = new Date(doc.at ?? 0).getTime();
-          return at >= range.$gte.getTime() && at < range.$lt.getTime();
+          return at >= from.getTime() && at < until.getTime();
         });
       }
       let skipCount = 0;

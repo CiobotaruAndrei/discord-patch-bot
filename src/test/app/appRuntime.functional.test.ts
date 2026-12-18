@@ -1,4 +1,5 @@
 import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
+import { testBootEnv } from "../runtimeEnvTestKit.js";
 import { stubRuntimePorts } from "./runtimePortStubs.js";
 import { createGameCatalog } from "../../config/gameCatalog.js";
 import { inertRuntimeModels } from "./inertRuntimeModels.js";
@@ -7,7 +8,6 @@ import assert from "node:assert/strict";
 import { GatewayIntentBits } from "discord.js";
 import { createAppRuntime, connectMongoWithRetry, hydrateStartupCaches } from "../../app/appRuntime.js";
 import type { AppRuntimeDeps } from "../../app/appRuntime.js";
-import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { CreateOutboxWorkerDeps } from "../../app/scheduler/outboxWorker.js";
 import type { RegisterDiscordEventsDeps } from "../../app/lifecycle/events.js";
 import { createMetrics } from "../../app/health/metrics.js";
@@ -85,7 +85,7 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
       ...inertRuntimeModels(),
       guildSettingsBus: createGuildSettingsEventBus(),
       logger: () => undefined,
-      env: { MONGO_URI: "mongodb://x", MONGO_MAX_POOL_SIZE: 5, PORT: "3000", DISCORD_TOKEN: "t" } as RuntimeEnv & { MONGO_URI: string; DISCORD_TOKEN: string },
+      env: testBootEnv({ MONGO_URI: "mongodb://x", MONGO_MAX_POOL_SIZE: 5, PORT: "3000", DISCORD_TOKEN: "t" }),
       parseEnvNumber: (_n: string, d: number) => d,
       acquireDbLock: async () => "tok",
       renewDbLock: async () => true,
@@ -129,7 +129,7 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
   };
   return {
     deps, order, updatesCache, dealsCache, shutdownCalls, registered,
-    getEventsOpts: () => eventsOpts!,
+    getEventsOpts: () => eventsOpts,
     getOutboxWorkerOpts: () => outboxWorkerOpts,
     getOutboxPausedCalls: () => getOutboxPausedCalls
   };
@@ -186,6 +186,7 @@ test("createAppRuntime: cableaza event-urile Discord (cron + housekeeping)", () 
   const h = makeDeps();
   createAppRuntime(h.deps);
   const opts = h.getEventsOpts();
+  assert.ok(opts, "registerDiscordEvents a primit optiunile");
   assert.equal(typeof opts.scheduleNextCron, "function", "scheduleNextCron este cablat in event-uri");
   assert.equal(typeof opts.startHousekeeping, "function", "startHousekeeping este cablat in event-uri");
 });
@@ -195,9 +196,9 @@ test("createAppRuntime: outboxWorker primeste isPaused cablat la getOutboxPaused
   createAppRuntime(h.deps);
   const opts = h.getOutboxWorkerOpts();
   assert.ok(opts, "createOutboxWorker a primit optiunile");
-  assert.equal(typeof opts!.isPaused, "function", "isPaused este cablat in optiunile worker-ului");
+  assert.equal(typeof opts.isPaused, "function", "isPaused este cablat in optiunile worker-ului");
   const before = h.getOutboxPausedCalls();
-  const result = await (opts!.isPaused as () => Promise<boolean>)();
+  const result = await opts.isPaused?.();
   assert.equal(h.getOutboxPausedCalls(), before + 1, "isPaused() deleaga la getOutboxPaused");
   assert.equal(result, false, "isPaused reflecta valoarea returnata de getOutboxPaused");
 });

@@ -2,9 +2,7 @@
 
 export const NOTIFICATION_DEAD_LETTER_LIMIT = 50;
 
-import type { NotificationKind } from "./notificationKinds.js";
-
-export type DeadLetterKind = NotificationKind;
+import type { DeadLetterKind } from "../../shared/notificationKinds.js";
 
 export interface DeadLetterEntry {
   kind: DeadLetterKind;

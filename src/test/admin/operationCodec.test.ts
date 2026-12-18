@@ -1,4 +1,5 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 
 import fs from "fs";
@@ -12,10 +13,10 @@ function tabel(executedInto: string[]) {
   return {
     alfa: {
       schemaVersion: 2,
-      decode: (value: unknown) =>
-        value && typeof value === "object" && typeof (value as { guildId?: unknown }).guildId === "string"
-          ? { guildId: (value as { guildId: string }).guildId }
-          : null,
+      decode: (value: unknown) => {
+        const guildId = valueAt(value, "guildId");
+        return typeof guildId === "string" ? { guildId } : null;
+      },
       execute: async (payload: { guildId: string }) => { executedInto.push(payload.guildId); },
       resourceKey: (payload: { guildId: string }) => payload.guildId
     },

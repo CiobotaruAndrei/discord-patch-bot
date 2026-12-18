@@ -1,6 +1,6 @@
 import test from "node:test";
+import { packageScripts } from "../packageJsonTestKit.js";
 import assert from "node:assert/strict";
-import { valueAt } from "../recordedValuePath.js";
 
 import { spawnSync } from "child_process";
 import fs from "fs";
@@ -9,14 +9,9 @@ import path from "path";
 const srcRoot = process.cwd();
 
 function readPackageScripts(): Record<string, string> {
-  const raw = fs.readFileSync(path.join(srcRoot, "package.json"), "utf8");
-  const parsed: unknown = JSON.parse(raw);
-  if (typeof parsed !== "object" || parsed === null || !("scripts" in parsed)) {
-    throw new Error("package.json nu are sectiunea scripts");
-  }
-  const scripts = valueAt(parsed, "scripts");
-  if (typeof scripts !== "object" || scripts === null) throw new Error("scripts nu e un obiect");
-  return scripts as Record<string, string>;
+  const scripts = packageScripts(srcRoot);
+  if (Object.keys(scripts).length === 0) throw new Error("package.json nu are sectiunea scripts");
+  return scripts;
 }
 
 function collectTypeScriptSources(dir: string, found: string[] = []): string[] {

@@ -1,4 +1,6 @@
 import attachDeals from "../../sources/deals/index.js";
+import { valueAt } from "../recordedValuePath.js";
+import { listOf, textOf } from "../../shared/unknownValues.js";
 import attachUpdates from "../../sources/updates/index.js";
 import { moduleContext } from "../moduleContextStub.js";
 import test from "node:test";
@@ -15,8 +17,8 @@ function fixtureText(name: string): string {
   return fs.readFileSync(path.join(fixturesDir, name), "utf8");
 }
 
-function fixtureJson<T>(name: string): T {
-  return JSON.parse(fixtureText(name)) as T;
+function fixtureJson(name: string): unknown {
+  return JSON.parse(fixtureText(name));
 }
 
 function normalizeUpdate(data: Record<string, unknown>): Record<string, unknown> {
@@ -57,38 +59,39 @@ function makeUpdatesDeps(overrides: Record<string, unknown> = {}): Record<string
 }
 
 test("fixture Steam ISteamNews real: fetchSteamUpdate extrage gid-ul si titlul primului patch note", async () => {
-  const fixture = fixtureJson<{ appnews: { newsitems: Array<{ gid: string; title: string; url: string }> } }>("steamNews.cs2.json");
+  const fixture = fixtureJson("steamNews.cs2.json");
   const deps = makeUpdatesDeps({
     conditionalGet: async <T>(_url: string, parse: (raw: unknown) => T | Promise<T>) => parse(fixture)
   });
   const api = attachUpdates.createUpdates(moduleContext<Parameters<typeof attachUpdates.createUpdates>[0]>(deps));
   const fetchSteamUpdate = api.fetchSteamUpdate;
   const update = await fetchSteamUpdate({ key: "cs2", name: "CS2", appId: "730" });
-  const fixtureGids = fixture.appnews.newsitems.map(item => item.gid);
+  const fixtureGids = listOf(valueAt(fixture, "appnews", "newsitems")).map(item => valueAt(item, "gid"));
   assert.ok(fixtureGids.includes(String(update.id)), `id-ul (${update.id}) provine dintr-un newsitem real din fixture`);
   assert.ok(String(update.title).length > 0, "titlul nu e gol");
   assert.match(String(update.link), /^https?:\/\//, "link-ul e URL absolut din raspunsul real");
 });
 
 test("fixture Minecraft piston-meta real: fetchMinecraftUpdate citeste latest.release", async () => {
-  const fixture = fixtureJson<{ latest: { release: string } }>("minecraftManifest.json");
+  const fixture = fixtureJson("minecraftManifest.json");
   const deps = makeUpdatesDeps({
     conditionalGet: async <T>(_url: string, parse: (raw: unknown) => T | Promise<T>) => parse(fixture)
   });
   const api = attachUpdates.createUpdates(moduleContext<Parameters<typeof attachUpdates.createUpdates>[0]>(deps));
   const update = await api.fetchMinecraftUpdate();
-  assert.equal(update.id, fixture.latest.release);
-  assert.equal(update.title, `Minecraft ${fixture.latest.release}`);
+  const release = textOf(valueAt(fixture, "latest", "release"));
+  assert.equal(update.id, release);
+  assert.equal(update.title, `Minecraft ${release}`);
 });
 
 test("fixture Roblox client-version real: fetchRobloxUpdate citeste clientVersionUpload", async () => {
-  const fixture = fixtureJson<{ clientVersionUpload: string }>("robloxClientVersion.json");
+  const fixture = fixtureJson("robloxClientVersion.json");
   const deps = makeUpdatesDeps({
     conditionalGet: async <T>(_url: string, parse: (raw: unknown) => T | Promise<T>) => parse(fixture)
   });
   const api = attachUpdates.createUpdates(moduleContext<Parameters<typeof attachUpdates.createUpdates>[0]>(deps));
   const update = await api.fetchRobloxUpdate();
-  assert.equal(update.id, fixture.clientVersionUpload);
+  assert.equal(update.id, valueAt(fixture, "clientVersionUpload"));
 });
 
 test("fixture Google News RSS real (NVIDIA): fetchNvidiaUpdate parseaza feed-ul cu rss-parser real", async () => {
@@ -166,9 +169,9 @@ test("driver Intel: RSS picat + pagina fara versiune -> eroare clara (ambele cai
 });
 
 test("fixture deals reale: fetchDeals combina Steam specials + Epic GraphQL si calculeaza corect preturile", async () => {
-  const featured = fixtureJson<{ specials: { items: Array<{ id: number; name: string; original_price: number; final_price: number; discount_percent: number }> } }>("steamFeaturedCategories.json");
-  const reviews = fixtureJson<Record<string, unknown>>("steamAppReviews.json");
-  const epic = fixtureJson<{ data: { Catalog: { searchStore: { elements: Array<{ id: string; title: string; price: { totalPrice: { discountPrice: number; originalPrice: number } } }> } } } }>("epicGraphqlSearchStore.json");
+  const featured = fixtureJson("steamFeaturedCategories.json");
+  const reviews = fixtureJson("steamAppReviews.json");
+  const epic = fixtureJson("epicGraphqlSearchStore.json");
 
   const deps = {
     logger: () => undefined,
@@ -194,16 +197,18 @@ test("fixture deals reale: fetchDeals combina Steam specials + Epic GraphQL si c
   const api = attachDeals.createDeals(moduleContext<Parameters<typeof attachDeals.createDeals>[0]>(deps));
   const deals = await api.fetchDeals({ currency: "USD" });
 
-  const firstSpecial = featured.specials.items[0];
-  const steamDeal = deals.find(deal => deal.id === `steam_${firstSpecial.id}`);
+  const firstSpecial = valueAt(featured, "specials", "items", 0);
+  const finalPrice = Number(valueAt(firstSpecial, "final_price"));
+  const steamDeal = deals.find(deal => deal.id === `steam_${valueAt(firstSpecial, "id")}`);
   assert.ok(steamDeal, "oferta Steam din fixture-ul real e prezenta");
-  assert.equal(steamDeal!.savings, firstSpecial.discount_percent);
-  assert.equal(steamDeal!.salePrice, (firstSpecial.final_price / 100).toFixed(2));
+  assert.equal(steamDeal.savings, valueAt(firstSpecial, "discount_percent"));
+  assert.equal(steamDeal.salePrice, (finalPrice / 100).toFixed(2));
 
-  const firstEpic = epic.data.Catalog.searchStore.elements[0];
-  const epicDeal = deals.find(deal => deal.id === `epic_${firstEpic.id}`);
+  const firstEpic = valueAt(epic, "data", "Catalog", "searchStore", "elements", 0);
+  const epicDeal = deals.find(deal => deal.id === `epic_${valueAt(firstEpic, "id")}`);
   assert.ok(epicDeal, "oferta Epic din fixture-ul real e prezenta");
-  const { originalPrice, discountPrice } = firstEpic.price.totalPrice;
-  assert.equal(epicDeal!.savings, Math.max(0, Math.round(((originalPrice - discountPrice) / originalPrice) * 100)));
-  assert.equal(epicDeal!.salePrice, (discountPrice / 100).toFixed(2));
+  const originalPrice = Number(valueAt(firstEpic, "price", "totalPrice", "originalPrice"));
+  const discountPrice = Number(valueAt(firstEpic, "price", "totalPrice", "discountPrice"));
+  assert.equal(epicDeal.savings, Math.max(0, Math.round(((originalPrice - discountPrice) / originalPrice) * 100)));
+  assert.equal(epicDeal.salePrice, (discountPrice / 100).toFixed(2));
 });

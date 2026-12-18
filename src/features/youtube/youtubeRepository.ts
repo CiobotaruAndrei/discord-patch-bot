@@ -24,7 +24,7 @@ type WithMongoRetry = <T>(
   options?: { label?: string; retries?: number }
 ) => Promise<T>;
 
-interface YouTubeRepositoryDeps {
+export interface YouTubeRepositoryDeps {
   GuildModel: GuildModelLike;
   GuildSeenYoutubeModel: SeenYoutubeModelLike;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "create" | "find" | "deleteMany">;

@@ -36,7 +36,8 @@ test("createSchedulers cu outbox activ (flag injectat in env): isPaused e cablat
   assert.equal(schedulers.outboxEnabled, true, "env.NOTIFICATION_OUTBOX_ENABLED=true -> outboxEnabled (citit din env injectat, nu din process.env)");
   const isPaused = getCaptured();
   assert.equal(typeof isPaused, "function", "isPaused este cablat in worker");
-  const result = await isPaused!();
+  assert.ok(isPaused);
+  const result = await isPaused();
   assert.equal(result, true, "isPaused deleaga corect la getOutboxPaused (nu crapa)");
 });
 
@@ -51,6 +52,7 @@ test("createSchedulers: fara getOutboxPaused in mongo, isPaused() arunca (clasa 
   createSchedulers(moduleContext<Parameters<typeof createSchedulers>[0]>(deps), moduleContext<Parameters<typeof createSchedulers>[1]>(services));
   const isPaused = getCaptured();
   assert.equal(typeof isPaused, "function");
-  await assert.rejects(async () => isPaused!(), /is not a function|getOutboxPaused/,
+  assert.ok(isPaused);
+  await assert.rejects(async () => isPaused(), /is not a function|getOutboxPaused/,
     "fara getOutboxPaused cablat, worker-ul ar crapa la verificarea de pauza — exact ce prinde acum satisfies AppRuntimeDeps in main.ts");
 });

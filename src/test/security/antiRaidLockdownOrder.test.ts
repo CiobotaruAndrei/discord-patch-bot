@@ -1,4 +1,5 @@
 import test from "node:test";
+import { isRecord } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
 import { createRaidIntervention } from "../../features/command-security/antiRaidIntervention.js";
@@ -111,8 +112,8 @@ test("un esec de persistenta la lockdown nu mai opreste sanctiunile (review PR #
   const failing = {
     ...model,
     updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => {
-      const push = update.$push as Record<string, unknown> | undefined;
-      if (push && "lockedChannels" in push) throw new Error("Mongo indisponibil");
+      const push = update.$push;
+      if (isRecord(push) && "lockedChannels" in push) throw new Error("Mongo indisponibil");
       return model.updateOne(filter, update, options);
     }
   };

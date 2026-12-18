@@ -1,12 +1,12 @@
 import { jsonRecord, recordOf, textOf } from "../../shared/unknownValues.js";
-import attachSlashCommands from "../../features/command-definitions/slashCommandDefinitions.js";
-import { moduleContext } from "../moduleContextStub.js";
+import { valueAt } from "../recordedValuePath.js";
+import { listOf } from "../../shared/unknownValues.js";
+import { realSlashCommandDefinitions } from "../slashDefinitionsTestKit.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
 import fs from "fs";
 import path from "path";
-import { SlashCommandBuilder, PermissionsBitField } from "discord.js";
 
 const srcRoot = process.cwd();
 const repoRoot = path.resolve(srcRoot, "..");
@@ -16,26 +16,19 @@ const packageScripts = Object.fromEntries(
   Object.entries(recordOf(jsonRecord(fs.readFileSync(path.join(srcRoot, "package.json"), "utf8")).scripts)).map(([name, command]) => [name, textOf(command)])
 );
 
-interface JsonOption { type: number; name: string; options?: JsonOption[] }
-interface JsonCommand { name: string; options?: JsonOption[] }
-
 function definedCommandPaths(): Set<string> {
-  const target: Record<string, unknown> = {
-    SlashCommandBuilder, PermissionsBitField,
-    SUPPORTED_CURRENCIES: { USD: {}, EUR: {}, GBP: {}, RON: {} },
-    logger: () => undefined, env: {}
-  };
-  attachSlashCommands(moduleContext<Parameters<typeof attachSlashCommands>[0]>(target));
-  const defs = (target.buildSlashCommandDefinitions as () => JsonCommand[])();
+  const defs = realSlashCommandDefinitions();
   const paths = new Set<string>();
   for (const cmd of defs) {
     paths.add(cmd.name);
-    for (const opt of cmd.options || []) {
-      if (opt.type === 1) paths.add(`${cmd.name} ${opt.name}`);
-      else if (opt.type === 2) {
-        paths.add(`${cmd.name} ${opt.name}`);
-        for (const sub of opt.options || []) {
-          if (sub.type === 1) paths.add(`${cmd.name} ${opt.name} ${sub.name}`);
+    for (const opt of listOf(valueAt(cmd, "options"))) {
+      const optName = textOf(valueAt(opt, "name"));
+      const optType = valueAt(opt, "type");
+      if (optType === 1) paths.add(`${cmd.name} ${optName}`);
+      else if (optType === 2) {
+        paths.add(`${cmd.name} ${optName}`);
+        for (const sub of listOf(valueAt(opt, "options"))) {
+          if (valueAt(sub, "type") === 1) paths.add(`${cmd.name} ${optName} ${textOf(valueAt(sub, "name"))}`);
         }
       }
     }

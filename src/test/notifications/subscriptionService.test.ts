@@ -1,4 +1,6 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
+import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import { createSubscriptionService } from "../../features/notifications/subscriptionService.js";
 
@@ -23,7 +25,7 @@ function makeHarness(input?: { finalizeMatchedCount?: number; rejectWrites?: boo
 }
 
 function setOf(write: RecordedWrite): Record<string, unknown> {
-  return write.update.$set as Record<string, unknown>;
+  return recordOf(write.update.$set);
 }
 
 test("startUpdates: activare + baseline + finalize cu gardul de activation-id, in aceasta ordine", async () => {
@@ -64,9 +66,9 @@ test("startUpdates: baseline esuat => rollback conditionat de activation-id + WA
   assert.deepEqual(writes[1].filter, { _id: "g1", updatesActivationId: "act-1" });
   assert.equal(setOf(writes[1]).subscribed, false);
   assert.equal(setOf(writes[1]).notificationChannelId, null);
-  const lastError = setOf(writes[1]).updatesLastError as { message: string; channelId: string };
-  assert.equal(lastError.message, "baseline boom");
-  assert.equal(lastError.channelId, "c1");
+  const lastError = setOf(writes[1]).updatesLastError;
+  assert.equal(valueAt(lastError, "message"), "baseline boom");
+  assert.equal(valueAt(lastError, "channelId"), "c1");
   assert.deepEqual(logs, [{ level: "WARN", context: "START_UPDATES", message: "Activat, dar baseline-ul initial a esuat" }]);
 });
 
@@ -126,9 +128,9 @@ test("startDlc: baseline esuat => rollback conditionat de activation-id + dlcLas
   assert.deepEqual(writes[1].filter, { _id: "g1", dlcActivationId: "act-1" });
   assert.equal(setOf(writes[1]).dlcSubscribed, false);
   assert.equal(setOf(writes[1]).dlcChannelId, null);
-  const lastError = setOf(writes[1]).dlcLastError as { message: string; channelId: string };
-  assert.equal(lastError.message, "dlc baseline boom");
-  assert.equal(lastError.channelId, "c1");
+  const lastError = setOf(writes[1]).dlcLastError;
+  assert.equal(valueAt(lastError, "message"), "dlc baseline boom");
+  assert.equal(valueAt(lastError, "channelId"), "c1");
   assert.deepEqual(logs, [{ level: "WARN", context: "START_DLC", message: "Activat, dar baseline-ul DLC a esuat" }]);
 });
 

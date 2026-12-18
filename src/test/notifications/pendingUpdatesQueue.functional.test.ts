@@ -3,27 +3,15 @@ import assert from "node:assert/strict";
 import {
   buildPendingUpdatesQueue,
   type BuildPendingUpdatesQueueDeps,
-  type BuildPendingUpdatesQueueInput,
-  type PendingUpdate,
-  type UpdateFetchResult
+  type BuildPendingUpdatesQueueInput
 } from "../../features/notifications/pendingUpdatesQueue.js";
-
-function normalizePendingItem(item: unknown): PendingUpdate {
-  const record = item && typeof item === "object" ? item as Record<string, unknown> : {};
-  return {
-    ...record,
-    id: String(record.id || ""),
-    createdAt: record.createdAt instanceof Date ? record.createdAt : new Date(record.createdAt as string | number | Date || Date.now()),
-    attempts: typeof record.attempts === "number" ? record.attempts : 0
-  };
-}
+import { normalizePendingUpdateArray, toEntries } from "../../domain/deals/filtersCore.js";
+import { normalizedUpdate } from "../notificationServiceTestKit.js";
 
 function makeDeps(overrides: Partial<BuildPendingUpdatesQueueDeps> = {}): BuildPendingUpdatesQueueDeps {
   return {
-    normalizePendingUpdateArray: (arr: unknown): PendingUpdate[] => Array.isArray(arr) ? arr.map(normalizePendingItem) : [],
-    toEntries: <K, V>(obj: Map<K, V> | Record<string, V> | undefined) =>
-      obj instanceof Map ? Array.from(obj.entries())
-        : obj ? Object.entries(obj) as Array<[K, V]> : [],
+    normalizePendingUpdateArray,
+    toEntries,
     PENDING_UPDATE_MAX_AGE_MS: 86_400_000,
     PENDING_UPDATE_MAX_ATTEMPTS: 5,
     PENDING_UPDATES_PER_GAME_LIMIT: 10,
@@ -39,9 +27,9 @@ test("buildPendingUpdatesQueue indexeaza latestResults dupa game.key", () => {
   const result = runQueue({
     guild: { _id: "g", pendingUpdates: {} },
     latestResults: [
-      { game: { key: "cs2", name: "CS2" }, latest: { id: "u1" } },
-      { game: { key: "fortnite", name: "Fortnite" }, latest: { id: "u2" } }
-    ] as UpdateFetchResult[]
+      { game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u1" }), error: null },
+      { game: { key: "fortnite", name: "Fortnite" }, latest: normalizedUpdate({ id: "u2" }), error: null }
+    ]
   });
   assert.equal(result.resultByGameKey.size, 2);
   assert.equal(result.resultByGameKey.get("cs2")?.latest?.id, "u1");
@@ -105,8 +93,8 @@ test("buildPendingUpdatesQueue adauga update-uri noi din latestResults", () => {
   const result = runQueue({
     guild: { _id: "g", pendingUpdates: {} },
     latestResults: [
-      { game: { key: "cs2", name: "CS2" }, latest: { id: "u-fresh" } }
-    ] as UpdateFetchResult[]
+      { game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-fresh" }), error: null }
+    ]
   });
   const queue = result.pendingByGame.get("cs2");
   assert.equal(queue?.length, 1);
@@ -120,8 +108,8 @@ test("buildPendingUpdatesQueue NU adauga update-uri deja in queue (dedupe)", () 
       pendingUpdates: { cs2: [{ id: "u1", createdAt: new Date(), attempts: 0 }] }
     },
     latestResults: [
-      { game: { key: "cs2", name: "CS2" }, latest: { id: "u1" } }
-    ] as UpdateFetchResult[]
+      { game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u1" }), error: null }
+    ]
   });
   const queue = result.pendingByGame.get("cs2");
   assert.equal(queue?.length, 1, "fara duplicate");
@@ -138,9 +126,9 @@ test("buildPendingUpdatesQueue respecta enabledGames filter — drops out-of-fil
       enabledGames: ["cs2"]
     },
     latestResults: [
-      { game: { key: "cs2", name: "CS2" }, latest: { id: "u-cs2-new" } },
-      { game: { key: "fortnite", name: "Fortnite" }, latest: { id: "u-fn-new" } }
-    ] as UpdateFetchResult[]
+      { game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-cs2-new" }), error: null },
+      { game: { key: "fortnite", name: "Fortnite" }, latest: normalizedUpdate({ id: "u-fn-new" }), error: null }
+    ]
   });
   assert.equal(result.pendingByGame.has("cs2"), true);
   assert.equal(result.pendingByGame.has("fortnite"), false, "fortnite filtered out");
@@ -152,9 +140,9 @@ test("buildPendingUpdatesQueue cu enabledGames gol = no filter (enabledSet === n
   const result = runQueue({
     guild: { _id: "g", pendingUpdates: {}, enabledGames: [] },
     latestResults: [
-      { game: { key: "cs2", name: "CS2" }, latest: { id: "u-cs2" } },
-      { game: { key: "fortnite", name: "Fortnite" }, latest: { id: "u-fn" } }
-    ] as UpdateFetchResult[]
+      { game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-cs2" }), error: null },
+      { game: { key: "fortnite", name: "Fortnite" }, latest: normalizedUpdate({ id: "u-fn" }), error: null }
+    ]
   });
   assert.equal(result.enabledSet, null);
   assert.equal(result.pendingByGame.size, 2, "fara filter, ambele jocuri raman");

@@ -34,8 +34,8 @@ test("modulele migrate chiar folosesc import, nu require deghizat", () => {
     assert.ok(query, `${relativePath} exista`);
     assert.ok(!buildsRequire(query), `${relativePath} a fost migrat si nu are voie sa revina la createRequire`);
     assert.ok(
-      calls(query).some(call => call.callee === "import"),
-      `${relativePath} incarca modulele prin import dinamic, deci tipurile reale ale modulului sunt verificate`
+      calls(query).some(call => call.callee === "import") || importedModules(query).some(module => module.startsWith(".")),
+      `${relativePath} incarca modulele prin import static sau dinamic, deci tipurile reale ale modulului sunt verificate`
     );
   }
 });

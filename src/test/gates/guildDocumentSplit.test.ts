@@ -16,8 +16,10 @@ const moderationStore = loadModule("features", "moderation", "moderationStore.ts
 test("fiecare domeniu scos din documentul Guild are colectia lui, pe un nume propriu", () => {
   const collections = calls(models)
     .filter(call => call.callee === "mongoose.model")
-    .map(call => call.args[2])
-    .filter((name): name is string => typeof name === "string");
+    .flatMap(call => {
+      const name = call.args[2];
+      return typeof name === "string" ? [name] : [];
+    });
   for (const collection of ['"guildModeration"', '"guildSecurity"']) {
     assert.ok(collections.includes(collection), `colectia ${collection} e declarata explicit, nu lasata pe pluralizarea implicita`);
   }

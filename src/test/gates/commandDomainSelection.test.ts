@@ -5,6 +5,7 @@ import { deriveCommandDomainKeys } from "../../features/command-registry/command
 import { selectHandlerDeps } from "../../features/command-registry/commandDomainSelection.js";
 import { createCommandHandlerDescriptors } from "../../features/command-registry/commandHandlerDescriptors.js";
 import { selectCommandMongoDependencies } from "../../features/command-runtime/commandRuntimeDependencies.js";
+import { everyKeyContext, moduleContext } from "../moduleContextStub.js";
 import type { CommandDomainDeps } from "../../features/command-registry/commandDomainDeps.js";
 
 const domainKeys = deriveCommandDomainKeys();
@@ -12,7 +13,11 @@ const domainKeys = deriveCommandDomainKeys();
 import { loadModule, loadModulesIn, calls, exportedConstNames, importedModules } from "./sourceStructureQueries.js";
 
 function asDomainDeps<D extends keyof CommandDomainDeps>(stub: Record<string, unknown>): Record<string, unknown> & CommandDomainDeps[D] {
-  return stub as Record<string, unknown> & CommandDomainDeps[D];
+  return moduleContext<CommandDomainDeps[D]>(stub);
+}
+
+function routingNeeds(): ReadonlyArray<keyof CommandDomainDeps["routing"]> {
+  return createCommandHandlerDescriptors().flatMap(descriptor => descriptor.domain === "routing" ? descriptor.needs : []);
 }
 
 function fields(value: object): Record<string, unknown> {
@@ -65,7 +70,7 @@ test("selectia da doar cheile domeniului, nu tot contextul", () => {
 
   const selected = selectHandlerDeps<"routing", keyof CommandDomainDeps["routing"]>(
     context,
-    domainKeys.routing as readonly (keyof CommandDomainDeps["routing"])[]
+    routingNeeds()
   );
   const keys = Object.keys(fields(selected)).sort();
   assert.deepEqual(keys, [...domainKeys.routing].sort());
@@ -96,7 +101,7 @@ test("selectia per handler da strict mai putin decat domeniul", () => {
 });
 
 test("selectia nu inventeaza chei care lipsesc din context", () => {
-  const selected = selectHandlerDeps<"routing", keyof CommandDomainDeps["routing"]>(asDomainDeps<"routing">({}), domainKeys.routing as readonly (keyof CommandDomainDeps["routing"])[]);
+  const selected = selectHandlerDeps<"routing", keyof CommandDomainDeps["routing"]>(asDomainDeps<"routing">({}), routingNeeds());
   assert.deepEqual(Object.keys(fields(selected)), []);
 });
 
@@ -150,7 +155,7 @@ test("domeniile nu isi imprumuta cheile intre ele fara sa se vada", () => {
 });
 
 test("fiecare model Mongo cerut de un handler e furnizat de contextul de comenzi", () => {
-  const source = new Proxy({}, { get: (_target, key) => String(key), has: () => true }) as Parameters<typeof selectCommandMongoDependencies>[0];
+  const source = everyKeyContext<Parameters<typeof selectCommandMongoDependencies>[0]>(key => key);
   const provided = new Set(Object.keys(selectCommandMongoDependencies(source)));
   const missing = Object.entries(domainKeys).flatMap(([domain, keys]) => keys
     .filter(key => key.endsWith("Model") || key === "transactionRunner")

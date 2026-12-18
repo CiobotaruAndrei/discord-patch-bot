@@ -1,24 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const attachLocks = (await import("../../infra/mongo/locks.js")).default as
-  (target: LocksTarget) => void;
+import attachLocks from "../../infra/mongo/locks.js";
 
 type LockQuery = { _id: string };
 type LockUpdate = { $set: { lockedUntil: Date; ownerToken: string } };
-type LockRuntime = {
-  acquireDbLock: (jobName: string, ttlMs?: number) => Promise<string | null>;
-  activeLocks: Map<string, string>;
-};
-type LocksTarget = {
-  crypto: { randomUUID: () => string };
-  JobLockModel: {
-    findOneAndUpdate: (filter: LockQuery, update: LockUpdate) => Promise<{ _id: string; lockedUntil: Date; ownerToken: string }>;
-    deleteOne: () => Promise<{ deletedCount: number }>;
-    updateOne: () => Promise<{ matchedCount: number; modifiedCount: number }>;
-  };
-  logger: (level: string, context: string, msg: string) => void;
-} & Partial<LockRuntime>;
 
 function makeLocksContext(opts: {
   findOneAndUpdateBehavior: "ok" | "throw-duplicate" | "throw-other";
@@ -49,13 +35,11 @@ function makeLocksContext(opts: {
     async updateOne() { return { matchedCount: 1, modifiedCount: 1 }; }
   };
 
-  const target: LocksTarget = {
+  const runtime = attachLocks.buildFrom({
     crypto: { randomUUID: () => "test-token-fixed" },
     JobLockModel,
     logger: (level: string, context: string, msg: string) => { logs.push({ level, context, msg }); }
-  };
-  attachLocks(target);
-  const runtime = target as LocksTarget & LockRuntime;
+  });
   return {
     acquireDbLock: runtime.acquireDbLock,
     activeLocks: runtime.activeLocks,

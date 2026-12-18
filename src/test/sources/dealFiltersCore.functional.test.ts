@@ -11,6 +11,11 @@ import {
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 
+function dateOf(value: unknown): Date {
+  assert.ok(value instanceof Date, `asteptam un Date, am primit ${String(value)}`);
+  return value;
+}
+
 const baseDeal: DealInfo = {
   id: "deal-1",
   title: "Example Game",
@@ -104,13 +109,13 @@ test("normalizePendingUpdateArray coerces invalid createdAt to a fresh Date", ()
 
   assert.equal(items.length, 7);
   for (const item of items.slice(0, 5)) {
-    const ts = (item.createdAt as Date).getTime();
+    const ts = dateOf(item.createdAt).getTime();
     assert.ok(!Number.isNaN(ts), `${item.id}: createdAt trebuie sa fie un Date valid`);
     assert.ok(ts >= before && ts <= after, `${item.id}: createdAt invalid trebuie inlocuit cu now`);
   }
 
-  assert.equal((items[5].createdAt as Date).getTime(), 0, "1970-01-01 trebuie pastrat");
-  assert.equal((items[6].createdAt as Date).toISOString(), "2024-01-01T00:00:00.000Z");
+  assert.equal(dateOf(items[5].createdAt).getTime(), 0, "1970-01-01 trebuie pastrat");
+  assert.equal(dateOf(items[6].createdAt).toISOString(), "2024-01-01T00:00:00.000Z");
 });
 
 test("normalizePendingDiscountArray coerces invalid lastSeenAt to a fresh Date", () => {
@@ -125,7 +130,7 @@ test("normalizePendingDiscountArray coerces invalid lastSeenAt to a fresh Date",
 
   assert.equal(items.length, 3);
   for (const item of items) {
-    const ts = (item.lastSeenAt as Date).getTime();
+    const ts = dateOf(item.lastSeenAt).getTime();
     assert.ok(!Number.isNaN(ts), `${item.hash}: lastSeenAt trebuie sa fie Date valid`);
     assert.ok(ts >= before && ts <= after);
   }

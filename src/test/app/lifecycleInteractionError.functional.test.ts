@@ -1,26 +1,21 @@
 import { createMetrics } from "../../app/health/metrics.js";
+import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { registerDiscordEvents } from "../../app/lifecycle/events.js";
 import { valueAt } from "../recordedValuePath.js";
+import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
+import { numberOrNull } from "../../shared/unknownValues.js";
+import type { LifecycleDiscordInteraction } from "../../app/lifecycle/lifecycleContracts.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
 process.env.DISCORD_CLIENT_ID ||= "test_discord_client_id";
 process.env.METRICS_PUBLIC ||= "true";
 
-type InteractionListener = (interaction: unknown) => unknown;
-
 function makeHarness(handleInteraction: (interaction: unknown) => Promise<unknown> | unknown) {
-  let interactionListener: InteractionListener | null = null;
-  const client: Parameters<typeof registerDiscordEvents>[0]["client"] = {
-    user: { id: "bot-1", tag: "bot#0001" },
-    once: () => undefined,
-    on: (event, listener) => {
-      if (event === "interactionCreate") interactionListener = listener as InteractionListener;
-    }
-  };
+  const { client, emit } = recordingLifecycleClient();
   registerDiscordEvents({
     client,
     logger: () => undefined,
@@ -30,7 +25,7 @@ function makeHarness(handleInteraction: (interaction: unknown) => Promise<unknow
       handleInteraction: (interaction) => handleInteraction(interaction),
       canSendEmbeds: () => true
     },
-    env: { DISCORD_TOKEN: "t", DISCORD_CLIENT_ID: "c" } as Parameters<typeof registerDiscordEvents>[0]["env"],
+    env: testRuntimeEnv({ DISCORD_TOKEN: "t", DISCORD_CLIENT_ID: "c" }),
     adminAlert: async () => undefined,
     requestContext: { run: <T>(_store: { requestId: string }, cb: () => T) => cb() },
     games: [],
@@ -41,8 +36,8 @@ function makeHarness(handleInteraction: (interaction: unknown) => Promise<unknow
     scheduleNextCron: () => undefined
   });
   return {
-    fire: async (interaction: unknown) => {
-      if (interactionListener) await interactionListener(interaction);
+    fire: async (interaction: LifecycleDiscordInteraction) => {
+      await emit("interactionCreate", interaction);
     }
   };
 }
@@ -56,7 +51,7 @@ interface FakeInteraction {
 }
 
 function makeInteraction(opts: { repliable: boolean; deferred?: boolean; replied?: boolean }) {
-  const calls = { reply: 0, followUp: 0, lastPayload: undefined as unknown };
+  const calls: { reply: number; followUp: number; lastPayload: unknown } = { reply: 0, followUp: 0, lastPayload: undefined };
   const interaction: FakeInteraction = {
     isRepliable: () => opts.repliable,
     deferred: opts.deferred ?? false,
@@ -67,8 +62,8 @@ function makeInteraction(opts: { repliable: boolean; deferred?: boolean; replied
   return { interaction, calls };
 }
 
-function payloadFlags(payload: unknown): number | undefined {
-  return (payload as { flags?: number } | undefined)?.flags;
+function payloadFlags(payload: unknown): number | null {
+  return numberOrNull(valueAt(payload, "flags"));
 }
 
 test("interactionCreate: eroare top-level => raspuns ephemeral generic catre user (reply)", async () => {
@@ -122,18 +117,13 @@ test("interactionCreate: un reply care esueaza nu propaga eroarea (best-effort)"
 test("interactionCreate in timpul shutdown-ului: raspuns ephemeral explicit, comanda nu porneste (B01)", async () => {
   let started = 0;
   let shuttingDown = false;
-  let listener: InteractionListener | null = null;
-  const client: Parameters<typeof registerDiscordEvents>[0]["client"] = {
-    user: { id: "bot-1", tag: "bot#0001" },
-    once: () => undefined,
-    on: (event, registered) => { if (event === "interactionCreate") listener = registered as InteractionListener; }
-  };
+  const { client, emit } = recordingLifecycleClient();
   registerDiscordEvents({
     client,
     logger: () => undefined,
     metrics: createMetricRecorders(createMetrics()),
     commands: { registerSlashCommands: async () => undefined, handleInteraction: async () => { started++; }, canSendEmbeds: () => true },
-    env: { DISCORD_TOKEN: "t", DISCORD_CLIENT_ID: "c" } as Parameters<typeof registerDiscordEvents>[0]["env"],
+    env: testRuntimeEnv({ DISCORD_TOKEN: "t", DISCORD_CLIENT_ID: "c" }),
     adminAlert: async () => undefined,
     requestContext: { run: <T>(_store: { requestId: string }, cb: () => T) => cb() },
     games: [],
@@ -142,7 +132,7 @@ test("interactionCreate in timpul shutdown-ului: raspuns ephemeral explicit, com
     errorDetail: (err: unknown) => String(err),
     isShuttingDown: () => shuttingDown
   });
-  const fire = async (interaction: unknown) => { if (listener) await listener(interaction); };
+  const fire = async (interaction: LifecycleDiscordInteraction) => { await emit("interactionCreate", interaction); };
 
   shuttingDown = true;
   const { interaction, calls } = makeInteraction({ repliable: true });

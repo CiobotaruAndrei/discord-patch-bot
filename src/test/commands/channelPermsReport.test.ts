@@ -9,7 +9,7 @@ const PermissionsBitField = { Flags: { ViewChannel: "VIEW", SendMessages: "SEND"
 function makeChannel(granted: Set<string> | null, opts: { textBased?: boolean } = {}) {
   return {
     isTextBased: () => opts.textBased !== false,
-    permissionsFor: (_botId: string) => granted === null ? null : { has: (flag: unknown) => granted.has(flag as string) }
+    permissionsFor: (_botId: string) => granted === null ? null : { has: (flag: unknown) => granted.has(String(flag)) }
   };
 }
 

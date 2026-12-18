@@ -1,4 +1,5 @@
 import test from "node:test";
+import { packageScripts } from "../packageJsonTestKit.js";
 import assert from "node:assert/strict";
 
 import fs from "fs";
@@ -47,11 +48,8 @@ test("pre-compilarea foloseste tripletul gazda, acelasi pe care il foloseste nap
 });
 
 test("check:native trece prin scriptul care aliniaza tripletul cu napi", () => {
-  const scripts = JSON.parse(fs.readFileSync(path.join(process.cwd(), "package.json"), "utf8")) as {
-    scripts: Record<string, string>;
-  };
   assert.equal(
-    scripts.scripts["check:native"],
+    packageScripts()["check:native"],
     "node scripts/check-native.ts",
     "cargo fara --target scrie in target/release, iar napi build in target/<triplet>/release; " +
       "cele patru librarii C/C++ s-ar compila de doua ori per rulare, in CI, pe Windows si la release"

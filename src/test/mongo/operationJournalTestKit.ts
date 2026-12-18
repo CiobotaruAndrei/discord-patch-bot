@@ -1,4 +1,7 @@
 import type { OperationJournalDoc } from "../../shared/operationJournalEngine.js";
+import { listOf, recordOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
+import { withFields } from "../operationJournalTestModel.js";
 
 export type JournalFilter = Record<string, unknown>;
 export type JournalUpdate = Record<string, unknown>;
@@ -8,7 +11,7 @@ type Update = JournalUpdate;
 
 export function valueMatches(value: unknown, condition: unknown): boolean {
   if (!condition || typeof condition !== "object" || Array.isArray(condition)) return value === condition;
-  const operators = condition as Record<string, unknown>;
+  const operators = recordOf(condition);
   if ("$ne" in operators && value === operators.$ne) return false;
   if ("$lte" in operators) {
     if (!(value instanceof Date) || !(operators.$lte instanceof Date) || value > operators.$lte) return false;
@@ -22,25 +25,23 @@ export function valueMatches(value: unknown, condition: unknown): boolean {
 function matches(doc: OperationJournalDoc, filter: Filter): boolean {
   for (const [key, condition] of Object.entries(filter)) {
     if (key === "$or") {
-      const alternatives = Array.isArray(condition) ? condition as Filter[] : [];
+      const alternatives = listOf(condition).map(recordOf);
       if (!alternatives.some(alternative => matches(doc, alternative))) return false;
       continue;
     }
-    if (!valueMatches(doc[key as keyof OperationJournalDoc], condition)) return false;
+    if (!valueMatches(valueAt(doc, key), condition)) return false;
   }
   return true;
 }
 
 function applyUpdate(doc: OperationJournalDoc, update: Update, inserted: boolean): OperationJournalDoc {
-  const set = (update.$set ?? {}) as Partial<OperationJournalDoc>;
-  const setOnInsert = inserted ? (update.$setOnInsert ?? {}) as Partial<OperationJournalDoc> : {};
-  const inc = (update.$inc ?? {}) as { attempts?: number; leaseVersion?: number };
+  const afterInsert = inserted ? withFields(doc, recordOf(update.$setOnInsert)) : doc;
+  const updated = withFields(afterInsert, recordOf(update.$set));
+  const inc = recordOf(update.$inc);
   return {
-    ...doc,
-    ...setOnInsert,
-    ...set,
-    attempts: (doc.attempts ?? 0) + (inc.attempts ?? 0),
-    leaseVersion: (doc.leaseVersion ?? 0) + (inc.leaseVersion ?? 0)
+    ...updated,
+    attempts: (doc.attempts ?? 0) + Number(inc.attempts ?? 0),
+    leaseVersion: (doc.leaseVersion ?? 0) + Number(inc.leaseVersion ?? 0)
   };
 }
 

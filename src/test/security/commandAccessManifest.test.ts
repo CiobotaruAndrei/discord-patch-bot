@@ -1,5 +1,4 @@
-import attachSlashCommands from "../../features/command-definitions/slashCommandDefinitions.js";
-import { moduleContext } from "../moduleContextStub.js";
+import { realSlashCommandDefinitions } from "../slashDefinitionsTestKit.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -12,19 +11,9 @@ import {
 } from "../../features/command-security/commandAccessManifest.js";
 import { COMMAND_HELP_ENTRIES } from "../../features/command-help/commandHelpCatalog.js";
 
-import { SlashCommandBuilder, PermissionsBitField } from "discord.js";
 
 function slashTopLevelCommands(): Array<{ name: string; hasDiscordPerms: boolean }> {
-  const target: Record<string, unknown> = {
-    SlashCommandBuilder,
-    PermissionsBitField,
-    SUPPORTED_CURRENCIES: { USD: {}, EUR: {}, GBP: {}, RON: {} },
-    logger: () => undefined,
-    env: {}
-  };
-  attachSlashCommands(moduleContext<Parameters<typeof attachSlashCommands>[0]>(target));
-  const defs = (target.buildSlashCommandDefinitions as () => Array<{ name: string; default_member_permissions?: string | number | null }>)();
-  return defs.map(def => ({ name: def.name, hasDiscordPerms: def.default_member_permissions != null }));
+  return realSlashCommandDefinitions().map(def => ({ name: def.name, hasDiscordPerms: def.default_member_permissions != null }));
 }
 
 function pathParts(command: string): { name: string; group: string; sub: string } {

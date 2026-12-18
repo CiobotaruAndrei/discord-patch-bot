@@ -1,10 +1,12 @@
 "use strict";
 
+import type { DeadLetterKind } from "../../shared/notificationKinds.js";
+
 export type RollbackLogger = (level: "WARN", context: string, message: string, meta?: unknown) => void;
 
 export interface RollbackFailureContext {
   guildId: string;
-  kind: string;
+  kind: DeadLetterKind;
   itemId: string;
 }
 

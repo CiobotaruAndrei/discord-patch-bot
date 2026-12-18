@@ -1,4 +1,5 @@
 import type * as Mongoose from "mongoose";
+import { DEAD_LETTER_KINDS } from "../../shared/notificationKinds.js";
 
 export interface DeadLetterLogSchemasDeps {
   mongoose: typeof Mongoose;
@@ -7,7 +8,7 @@ export interface DeadLetterLogSchemasDeps {
 export function buildDeadLetterLogSchemas({ mongoose }: DeadLetterLogSchemasDeps) {
   const guildDeadLetterSchema = new mongoose.Schema({
     guildId: { type: String, required: true },
-    kind: { type: String, enum: ["update", "discount", "youtube", "future-release"], required: true },
+    kind: { type: String, enum: [...DEAD_LETTER_KINDS], required: true },
     itemId: { type: String, default: "" },
     title: { type: String, default: "" },
     channelId: { type: String, default: "" },

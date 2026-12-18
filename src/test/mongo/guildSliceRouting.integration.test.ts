@@ -21,6 +21,8 @@ import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
 import attachDomain from "../../shared/domain.js";
 import type { MongoModelsContext } from "../../infra/mongo/models.js";
 
+type RawSliceDoc = { _id: string } & Record<string, unknown>;
+
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 
 const domain = attachDomain.buildFrom({});
@@ -153,31 +155,31 @@ test("real Mongo: migrarea 20 aduce starea scrisa de comenzi in documentul vechi
   if (!await ready) { t.skip("MongoDB indisponibil"); return; }
   const guildId = await freshGuild();
   const { connection } = mongoose;
-  await connection.collection<{ _id: string }>("guilds").insertOne({
+  await connection.collection<RawSliceDoc>("guilds").insertOne({
     _id: guildId,
     threatProtectionEnabled: false,
     moderationWarnings: [warning("w1")],
     youtubeChannels: [{ channelId: "dezabonat" }],
     timezone: "UTC"
-  } as { _id: string });
-  await connection.collection<{ _id: string }>("guildSecurity").insertOne({ _id: guildId, threatProtectionEnabled: true, purgeAmount: 9 } as { _id: string });
-  await connection.collection<{ _id: string }>("guildYoutubeState").insertOne({
+  });
+  await connection.collection<RawSliceDoc>("guildSecurity").insertOne({ _id: guildId, threatProtectionEnabled: true, purgeAmount: 9 });
+  await connection.collection<RawSliceDoc>("guildYoutubeState").insertOne({
     _id: guildId, youtubeChannels: [{ channelId: "activ", subscribedAt: "2026-08-01T10:00:00.000Z" }]
-  } as { _id: string });
+  });
 
   await m20_reconcileSliceFieldsWrittenToGuilds.up(connection);
   await m20_reconcileSliceFieldsWrittenToGuilds.up(connection);
 
-  const security = await connection.collection<{ _id: string }>("guildSecurity").findOne({ _id: guildId });
+  const security = await connection.collection<RawSliceDoc>("guildSecurity").findOne({ _id: guildId });
   assert.deepEqual(security, { _id: guildId, threatProtectionEnabled: false, purgeAmount: 9 }, "comanda era ultima scriere, deci valoarea ei castiga");
   assert.equal((await getModerationState(moderation, guildId)).moderationWarnings?.length, 1);
-  const youtube = await connection.collection<{ _id: string }>("guildYoutubeState").findOne({ _id: guildId });
+  const youtube = await connection.collection<RawSliceDoc>("guildYoutubeState").findOne({ _id: guildId });
   assert.deepEqual(
     youtube,
     { _id: guildId, youtubeChannels: [{ channelId: "activ", subscribedAt: new Date("2026-08-01T10:00:00.000Z") }] },
     "la YouTube colectia dedicata era la zi, deci un canal dezabonat nu reapare"
   );
-  assert.deepEqual(await connection.collection<{ _id: string }>("guilds").findOne({ _id: guildId }), { _id: guildId, timezone: "UTC" });
+  assert.deepEqual(await connection.collection<RawSliceDoc>("guilds").findOne({ _id: guildId }), { _id: guildId, timezone: "UTC" });
 });
 
 test("baza de test se sterge si conexiunea se inchide", async () => {

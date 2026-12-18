@@ -30,11 +30,11 @@ function sliceModel(
   };
 }
 
-function guildModel(documents: Record<string, Record<string, unknown>>, reads: string[] = []) {
+function guildModel(documents: Record<string, GuildSettings & Record<string, unknown>>, reads: string[] = []) {
   return {
     findById(id: string) {
       reads.push(id);
-      return { lean: async () => (documents[id] ?? null) as (GuildSettings & Record<string, unknown>) | null };
+      return { lean: async (): Promise<(GuildSettings & Record<string, unknown>) | null> => documents[id] ?? null };
     }
   };
 }

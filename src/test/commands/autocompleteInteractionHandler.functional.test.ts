@@ -1,13 +1,11 @@
 import test from "node:test";
+import { textOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 import installAutocomplete from "../../features/command-handlers/autocompleteInteractionHandler.js";
-import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
+import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
-type TestGame = { key: string; name: string; aliases: string[] };
 type AutocompleteChoice = { name: string; value: string };
-type InteractionRuntime = {
-  handleInteraction: (interaction: unknown, games?: TestGame[]) => Promise<unknown>;
-};
 
 const GAMES = [
   { key: "cs2", name: "Counter-Strike 2", aliases: ["cs", "counter strike"] },
@@ -44,17 +42,18 @@ function makeInteraction(opts: {
   };
 }
 
-function makeContext(overrides: Partial<Record<string, unknown>> = {}) {
+function makeContext(overrides: Partial<Parameters<typeof installAutocomplete.buildCommandHandler>[0]> = {}) {
   const logs: Array<{ level: string; context: string; msg: string }> = [];
   const delegated: string[] = [];
-  const context = {
+  const deps = {
     logger: (level: string, c: string, msg: string) => { logs.push({ level, context: c, msg }); },
     getGuildSettings: async (_id: string) => null,
-    handleInteraction: async (interaction: { commandName: string }) => { delegated.push(interaction.commandName); },
     ...overrides
   };
-  installCommandChain(context, [installAutocomplete] as object as ChainableCommandModule[]);
-  return { context: context as typeof context & InteractionRuntime, logs, delegated };
+  const context = {
+    handleInteraction: routeThrough(installAutocomplete.buildCommandHandler(deps), async interaction => { delegated.push(textOf(valueAt(interaction, "commandName"))); })
+  };
+  return { context, logs, delegated };
 }
 
 test("autocomplete returns empty when focused option is not `joc`", async () => {
@@ -173,7 +172,8 @@ test("/set remove games restricts pool to enabledGames + stale placeholders", as
   assert.ok(keys.includes("ghost_game_no_longer_in_config"), "cheia stale trebuie inclusa ca placeholder");
 
   const staleChoice = choices.find(c => c.value === "ghost_game_no_longer_in_config");
-  assert.match(staleChoice!.name, /cheie stale/);
+  assert.ok(staleChoice);
+  assert.match(staleChoice.name, /cheie stale/);
 
   assert.ok(!keys.includes("fortnite"));
   assert.ok(!keys.includes("dota2"));

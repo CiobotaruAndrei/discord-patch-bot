@@ -1,13 +1,9 @@
 import test from "node:test";
 import installSetHandler from "../../features/command-handlers/setInteractionHandler.js";
-import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
+import { routeThrough, type InteractionRoute } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
-
-type SetInteractionRuntime = {
-  handleInteraction: (interaction: unknown, games?: unknown[]) => Promise<unknown>;
-};
 
 function makeOptions(opts: {
   group: string | null;
@@ -43,7 +39,7 @@ function makeInteraction(opts: {
 }
 
 function makeContext(opts: {
-  prevDelegated?: (interaction: unknown, games: unknown[]) => Promise<unknown>;
+  prevDelegated?: InteractionRoute;
   updateOneResult?: { matchedCount: number; modifiedCount: number };
   updateOneThrows?: Error;
   guildSettings?: { notificationChannelId?: string | null; discountChannelId?: string | null };
@@ -54,7 +50,7 @@ function makeContext(opts: {
   const delegateCalls: Array<{ commandName: string }> = [];
   const logs: Array<{ level: string; context: string; msg: string }> = [];
 
-  const context = {
+  const deps = {
     GuildModel: {
       updateOne: async (filter: unknown, update: unknown, options?: unknown) => {
         updateCalls.push({ filter, update, opts: options });
@@ -69,14 +65,13 @@ function makeContext(opts: {
     SUPPORTED_CURRENCIES: { USD: {}, EUR: {}, GBP: {}, RON: {} },
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => opts.guildSettings ?? null,
-    checkReadMessageHistory: async (_interaction: unknown, channelId: string) => (opts.readHistory ? opts.readHistory(channelId) : null),
-    handleInteraction: opts.prevDelegated || (async (interaction: unknown) => {
-      delegateCalls.push({ commandName: textOf(valueAt(interaction, "commandName")) });
-    })
+    checkReadMessageHistory: async (_interaction: unknown, channelId: string) => (opts.readHistory ? opts.readHistory(channelId) : null)
   };
-
-  installCommandChain(context, [installSetHandler] as object as ChainableCommandModule[]);
-  return { context: context as typeof context & SetInteractionRuntime, updateCalls, replies, delegateCalls, logs };
+  const delegate: InteractionRoute = opts.prevDelegated ?? (async interaction => {
+    delegateCalls.push({ commandName: textOf(valueAt(interaction, "commandName")) });
+  });
+  const context = { handleInteraction: routeThrough(installSetHandler.buildCommandHandler(deps), delegate) };
+  return { context, updateCalls, replies, delegateCalls, logs };
 }
 
 test("handles /set mode and writes notificationMode + confirms", async () => {

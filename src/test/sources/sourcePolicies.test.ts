@@ -6,8 +6,7 @@ import {
   DEFAULT_SOURCE_RETRY_DELAY_MS,
   DEFAULT_SOURCE_TIMEOUT_MS,
   SOURCE_POLICIES,
-  requestOptionsFor,
-  type SourcePolicyId
+  requestOptionsFor
 } from "../../sources/sourcePolicies.js";
 
 import fs from "fs";
@@ -24,10 +23,9 @@ const POLICY_WIRED_FETCHERS = [
 ];
 
 test("politicile per sursa sunt marginite si complete (R7 #10)", () => {
-  const ids = Object.keys(SOURCE_POLICIES);
-  assert.ok(ids.length >= 10, "toate sursele externe au politica explicita");
-  for (const id of ids) {
-    const policy = SOURCE_POLICIES[id as SourcePolicyId];
+  const entries = Object.entries(SOURCE_POLICIES);
+  assert.ok(entries.length >= 10, "toate sursele externe au politica explicita");
+  for (const [id, policy] of entries) {
     assert.ok(policy.timeoutMs >= 1000 && policy.timeoutMs <= 30000, `${id}: timeout marginit (${policy.timeoutMs}ms)`);
     assert.ok(policy.retries >= 0 && policy.retries <= 5, `${id}: retries marginit`);
     assert.ok(policy.retryDelayMs >= 100, `${id}: retry delay rezonabil`);
@@ -43,7 +41,7 @@ test("politicile pastreaza valorile decise anterior: enrichment/articolul de lis
   assert.equal(SOURCE_POLICIES["steam-reviews"].retries, 3);
   assert.equal(SOURCE_POLICIES["steam-reviews"].retryDelayMs, 800);
   assert.equal(SOURCE_POLICIES["steam-reviews"].failMode, "fail-open", "reviews degradeaza la success:false, nu opreste sursa");
-  const proxied = (Object.keys(SOURCE_POLICIES) as SourcePolicyId[]).filter(id => SOURCE_POLICIES[id].viaProxy);
+  const proxied = Object.entries(SOURCE_POLICIES).filter(([, policy]) => policy.viaProxy).map(([id]) => id);
   assert.deepEqual(proxied, ["platform-fortnite-blog"], "singura sursa prin proxy e blogul Fortnite");
   assert.equal(SOURCE_POLICIES["deal-enrichment-appdetails"].failMode, "fail-open", "enrichment-ul esuat pastreaza deal-ul de baza");
   assert.equal(SOURCE_POLICIES["listing-index"].failMode, "fail-closed", "esecul index-ului de listing se propaga la circuit breaker");

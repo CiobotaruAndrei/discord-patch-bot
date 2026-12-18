@@ -1,4 +1,6 @@
 import test from "node:test";
+import { listOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 import overviewHandler from "../../features/command-handlers/gameOverviewInteractionHandler.js";
 import type { PriceValue } from "../../types.js";
@@ -36,11 +38,11 @@ test("game overview pastreaza rezultatele utile cand sursele independente esueaz
     guild: { id: "guild-1" },
     options: { getString: () => "cs2" }
   }, [game]);
-  const payload = edits[0] as { embeds: Array<{ fields: Array<{ name: string; value: string }> }> };
-  const fields = new Map(payload.embeds[0].fields.map(field => [field.name, field.value]));
+  const payload = edits[0];
+  const fields = new Map(listOf(valueAt(payload, "embeds", 0, "fields")).map(field => [valueAt(field, "name"), valueAt(field, "value")]));
   assert.match(String(fields.get("Ultimul update")), /Patch 2.0/);
   assert.match(String(fields.get("Server status")), /Online/);
   assert.match(String(fields.get("Cea mai buna oferta")), /Fara oferta/);
   assert.match(String(fields.get("Player count")), /indisponibil/i);
-  assert.equal(payload.embeds[0].fields.length, 7);
+  assert.equal(listOf(valueAt(payload, "embeds", 0, "fields")).length, 7);
 });

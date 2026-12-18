@@ -1,4 +1,5 @@
 import test from "node:test";
+import { type GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import assert from "node:assert/strict";
 
 import { appendedLiteral, priceAlertRuleOf } from "../pipelineLiteralTestKit.js";
@@ -21,7 +22,7 @@ function rulesFromPipeline(update: unknown): PriceAlertRule[] {
   return rule ? [rule] : [];
 }
 
-function makeHarness(settings: Record<string, unknown> = {}) {
+function makeHarness(settings: Partial<GuildSettings> = {}) {
   const calls: MongoCall[] = [];
   const replies: unknown[] = [];
   const existing = listOf(settings.priceAlerts).flatMap(rule => priceAlertRuleOf(rule) ?? []);

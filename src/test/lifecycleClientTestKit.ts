@@ -1,0 +1,75 @@
+import type {
+  LifecycleDiscordDeletedChannel,
+  LifecycleDiscordGuild,
+  LifecycleDiscordGuildMember,
+  LifecycleDiscordInteraction,
+  LifecycleDiscordMessage,
+  LifecycleDiscordRole,
+  LifecycleEventClient
+} from "../app/lifecycle/lifecycleContracts.js";
+
+type LifecycleEventArgs = {
+  ready: [];
+  interactionCreate: [interaction: LifecycleDiscordInteraction];
+  guildCreate: [guild: LifecycleDiscordGuild];
+  guildMemberAdd: [member: LifecycleDiscordGuildMember];
+  messageCreate: [message: LifecycleDiscordMessage];
+  roleUpdate: [previous: LifecycleDiscordRole, next?: LifecycleDiscordRole];
+  roleCreate: [role: LifecycleDiscordRole];
+  roleDelete: [role: LifecycleDiscordRole];
+  guildMemberUpdate: [previous: LifecycleDiscordGuildMember, next?: LifecycleDiscordGuildMember];
+  guildMemberRemove: [member: LifecycleDiscordGuildMember];
+  guildBanAdd: [ban: LifecycleDiscordGuildMember];
+  guildBanRemove: [ban: LifecycleDiscordGuildMember];
+  channelCreate: [channel: LifecycleDiscordDeletedChannel];
+  channelDelete: [channel: LifecycleDiscordDeletedChannel];
+  channelUpdate: [previous: LifecycleDiscordDeletedChannel, next?: LifecycleDiscordDeletedChannel];
+  webhookUpdate: [channel: LifecycleDiscordDeletedChannel];
+  error: [err: unknown];
+  shardError: [err: unknown];
+  warn: [message: string];
+};
+
+export type LifecycleEventName = keyof LifecycleEventArgs;
+type Listener<E extends LifecycleEventName> = (...args: LifecycleEventArgs[E]) => unknown;
+type ListenerBuckets = { [E in LifecycleEventName]: Array<Listener<E>> };
+
+function bucketOf<E extends LifecycleEventName>(listeners: ListenerBuckets, event: E): Array<Listener<E>> {
+  return listeners[event];
+}
+
+export function recordingLifecycleClient(user: LifecycleEventClient["user"] = { id: "bot-1", tag: "bot#0001" }) {
+  const listeners: ListenerBuckets = {
+    ready: [],
+    interactionCreate: [],
+    guildCreate: [],
+    guildMemberAdd: [],
+    messageCreate: [],
+    roleUpdate: [],
+    roleCreate: [],
+    roleDelete: [],
+    guildMemberUpdate: [],
+    guildMemberRemove: [],
+    guildBanAdd: [],
+    guildBanRemove: [],
+    channelCreate: [],
+    channelDelete: [],
+    channelUpdate: [],
+    webhookUpdate: [],
+    error: [],
+    shardError: [],
+    warn: []
+  };
+  const order: LifecycleEventName[] = [];
+  function add<E extends LifecycleEventName>(event: E, listener: Listener<E>): void {
+    const bucket: Array<Listener<E>> = listeners[event];
+    bucket.push(listener);
+    order.push(event);
+  }
+  const client: LifecycleEventClient = { user, once: add, on: add };
+  return {
+    client,
+    registeredEvents: order,
+    emit: <E extends LifecycleEventName>(event: E, ...args: LifecycleEventArgs[E]) => Promise.all(bucketOf(listeners, event).map(listener => listener(...args)))
+  };
+}

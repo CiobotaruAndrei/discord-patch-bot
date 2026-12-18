@@ -39,9 +39,10 @@ test("policy: Administrator Discord trece; regula de rol configurata trece; altf
 });
 
 test("policy: precedenta grant-urilor este owner > discord-admin > configured-role", () => {
+  const ownerFirst = decideAdminAccess(facts({ ownerOnlyCommand: true, isGuildOwner: true, isDiscordAdmin: true }));
   assert.equal(
     decideAdminAccess(facts({ ownerOnlyCommand: true, isGuildOwner: true, isDiscordAdmin: true, configuredRoleMatches: true })).outcome === "allow"
-      && (decideAdminAccess(facts({ ownerOnlyCommand: true, isGuildOwner: true, isDiscordAdmin: true })) as { grantedBy: string }).grantedBy,
+      && ownerFirst.outcome === "allow" && ownerFirst.grantedBy,
     "guild-owner"
   );
   assert.deepEqual(

@@ -10,6 +10,12 @@ import {
 } from "../../scripts/canarySources.js";
 import type { CanaryGameResult } from "../../scripts/canarySources.js";
 
+function typeSummary(out: ReturnType<typeof summarizeCanary>, type: string): ReturnType<typeof summarizeCanary>["byType"][number] {
+  const found = out.byType.find(entry => entry.type === type);
+  assert.ok(found, `tipul ${type} lipseste din rezumat`);
+  return found;
+}
+
 const r = (key: string, type: string, ok: boolean): CanaryGameResult => ({ key, type, ok });
 
 test("filterCanaryGames: include toate API-urile JSON fiabile (steam implicit, minecraft, roblox), nu doar steam", () => {
@@ -41,7 +47,7 @@ test("summarizeDealsByStore: numara ofertele per store si semnaleaza lipsa total
 
 test("summarizeCanary: o sursa cu cel putin un joc OK NU e considerata rupta (esec partial = tranzitoriu)", () => {
   const out = summarizeCanary([r("a", "steam", true), r("b", "steam", false)], true, 12);
-  const steam = out.byType.find(t => t.type === "steam")!;
+  const steam = typeSummary(out, "steam");
   assert.equal(steam.ok, 1);
   assert.equal(steam.failed, 1);
   assert.equal(steam.brokenSource, false);
@@ -51,7 +57,7 @@ test("summarizeCanary: o sursa cu cel putin un joc OK NU e considerata rupta (es
 
 test("summarizeCanary: o sursa cu 0 jocuri OK e marcata rupta si pica", () => {
   const out = summarizeCanary([r("x", "listing_based", false), r("y", "listing_based", false)], true, 5);
-  const listing = out.byType.find(t => t.type === "listing_based")!;
+  const listing = typeSummary(out, "listing_based");
   assert.equal(listing.brokenSource, true);
   assert.equal(out.pass, false);
   assert.match(out.failures[0], /listing_based/);
@@ -59,7 +65,7 @@ test("summarizeCanary: o sursa cu 0 jocuri OK e marcata rupta si pica", () => {
 
 test("summarizeCanary: tip cu un singur joc esuat e considerat rupt (canary alerteaza, non-blocking)", () => {
   const out = summarizeCanary([r("fortnite", "epic_games", false)], true, 8);
-  assert.equal(out.byType.find(t => t.type === "epic_games")!.brokenSource, true);
+  assert.equal(typeSummary(out, "epic_games").brokenSource, true);
   assert.equal(out.pass, false);
 });
 
@@ -79,7 +85,7 @@ test("summarizeCanary: toate sursele OK + deals OK -> pass, fara failures", () =
 
 test("summarizeCanary: agrega corect mai multe jocuri per tip", () => {
   const out = summarizeCanary([r("a", "steam", true), r("b", "steam", true), r("c", "steam", false)], true, 3);
-  const steam = out.byType.find(t => t.type === "steam")!;
+  const steam = typeSummary(out, "steam");
   assert.equal(steam.total, 3);
   assert.equal(steam.ok, 2);
   assert.equal(steam.failed, 1);

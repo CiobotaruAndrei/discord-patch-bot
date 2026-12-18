@@ -1,4 +1,5 @@
 import test from "node:test";
+import { unusedCircuitBreakerStore } from "../typedTestBuilders.js";
 import assert from "node:assert/strict";
 import * as crypto from "crypto";
 import { load as cheerioLoad } from "cheerio";
@@ -29,7 +30,7 @@ function makeUpdatesContext() {
   const runCalls: RunCall[] = [];
   const context: UpdatesContext = {
     rssParser: { parseString: async () => ({ items: [] }) },
-    circuitBreakerStore: {} as UpdatesContext["circuitBreakerStore"],
+    circuitBreakerStore: unusedCircuitBreakerStore(),
     logger: () => undefined,
     adminAlert: async () => undefined,
     runConcurrent: async (items, concurrency, fn) => {
