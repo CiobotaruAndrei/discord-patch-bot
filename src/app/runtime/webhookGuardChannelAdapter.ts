@@ -11,8 +11,6 @@ import type { WebhookSnapshotEntry } from "../../features/command-security/webho
 const AUDIT_WINDOW_MS = 60_000;
 const AUDIT_RETRY_DELAYS_MS = [0, 1_000, 2_000] as const;
 const WEBHOOK_AUDIT_EVENTS = [50, 51, 52];
-const MAX_PROCESSED_AUDIT_ENTRIES = 500;
-const processedWebhookAuditEntries = new Set<string>();
 
 export function adaptWebhookGuardChannel(
   channel: unknown,
@@ -59,25 +57,17 @@ export function adaptWebhookGuardChannel(
       for (const delayMs of AUDIT_RETRY_DELAYS_MS) {
         if (delayMs > 0) await wait(delayMs);
         const cutoff = now() - AUDIT_WINDOW_MS;
-        const candidates: Array<{ id: string | null; executorId: string; createdTimestamp: number }> = [];
+        const candidates: Array<{ executorId: string; createdTimestamp: number }> = [];
         for (const type of WEBHOOK_AUDIT_EVENTS) {
           const payload = await fetchAuditLogs({ type, limit: 6 }).catch(() => null);
           for (const entry of auditEntriesIn(payload)) {
             if (!entry.executorId || entry.createdTimestamp < cutoff) continue;
             if (targetSet && entry.targetId !== null && !targetSet.has(entry.targetId)) continue;
-            if (entry.id !== null && processedWebhookAuditEntries.has(entry.id)) continue;
-            candidates.push({ id: entry.id, executorId: entry.executorId, createdTimestamp: entry.createdTimestamp });
+            candidates.push({ executorId: entry.executorId, createdTimestamp: entry.createdTimestamp });
           }
         }
         candidates.sort((left, right) => right.createdTimestamp - left.createdTimestamp);
-        if (candidates.length > 0) {
-          const chosen = candidates[0];
-          if (chosen.id !== null) {
-            if (processedWebhookAuditEntries.size >= MAX_PROCESSED_AUDIT_ENTRIES) processedWebhookAuditEntries.clear();
-            processedWebhookAuditEntries.add(chosen.id);
-          }
-          return chosen.executorId;
-        }
+        if (candidates.length > 0) return candidates[0].executorId;
       }
       return null;
     },

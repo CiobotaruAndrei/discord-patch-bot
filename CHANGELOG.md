@@ -2,7 +2,7 @@
 
 - **Remedieri de securitate pe guard-urile runtime si rate limiter-ul HTTP (audit runda 2, lot 1).**
   - `webhookGuardRuntime.ts`: `handleWebhookUpdate` verifica `gate.readSituation` inainte de captarea baseline-ului, nu mai inghite erorile `snapshots.read` (returneaza `guard-unavailable` fara sa suprascrie baseline-ul), nu captureaza baseline in timpul raidurilor sau cand guard-ul e oprit, si excepteaza `selfBotId`.
-  - `webhookGuardChannelAdapter.ts`: `findAuditActor` filtreaza intrarile dupa `targetId` (cand `targetWebhookIds` sunt furnizate) si deduplica ID-urile de audit procesate; populeaza `selfBotId`.
+  - `webhookGuardChannelAdapter.ts`: `findAuditActor` filtreaza intrarile dupa `targetId` (cand `targetWebhookIds` sunt furnizate) fara sa consume intrarea inainte de reusita corectiei (pastreaza atribuirea la retry); populeaza `selfBotId`.
   - `serverStructureGuardRuntime.ts` + `serverStructureGuildAdapter.ts` + `protectedResourceRuntime.ts` + `protectedResourceGuildAdapter.ts`: adaugat `unavailable` (fail-closed cu logging) pe `StructureGuardGate` si exceptat `selfBotId` (propriul bot) la rollback/autorizare.
   - `antiRaidRuntime.ts`: `sanctionBotAdder` sare cand incidentul este in `dryRun` sau actorul este owner-ul serverului; `pruneDetectors` curata si `botActors`.
   - `gatewayFeatureRuntimes.ts` + `messageThreatRuntime.ts` + `events.ts`: semnalele de structura citesc `member.user.bot` din cache in loc de `false` hardcodat; `messageThreatRuntime` foloseste `shouldAutoDelete(result)` si pentru boti; `events.ts` sare peste mesajele proprii ale botului si decupleaza `webhookGuardRuntime` de `permissionDelegationRuntime`.

@@ -70,18 +70,18 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     return ANTI_RAID_THRESHOLD_KEYS.every(key => left[key] === right[key]);
   }
 
-  function pruneDetectors(): void {
+  function pruneDetectors(keepGuildId?: string): void {
     const cutoff = now() - DETECTOR_IDLE_MS;
     for (const [guildId, entry] of detectors) {
       if (entry.touchedAt < cutoff) {
         detectors.delete(guildId);
-        botActors.delete(guildId);
+        if (guildId !== keepGuildId) botActors.delete(guildId);
       }
     }
   }
 
   async function detectorFor(guildId: string): Promise<RaidDetector> {
-    pruneDetectors();
+    pruneDetectors(guildId);
     const thresholds = await thresholdsFor(guildId).catch(() => DEFAULT_ANTI_RAID_THRESHOLDS);
     const existing = detectors.get(guildId);
     if (existing && sameThresholds(existing.thresholds, thresholds)) {
