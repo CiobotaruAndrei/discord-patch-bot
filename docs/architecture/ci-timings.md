@@ -61,3 +61,26 @@ Jobul `gates` e chiar despartirea care se plateste: da feedback in 30s pe cea ma
 de esec (gate-uri structurale, tipare, comentarii, straturi) si **nu plateste** costul fix mare,
 fiindca nu are nevoie nici de toolchain-ul Rust, nici de librariile C, nici de Mongo. Asta e
 criteriul: un job paralel merita cand poate sari peste costul fix, nu cand il duplica.
+
+## Optimizari aplicate fara sacrificarea acoperirii (2026-12-18)
+
+Pe baza run-ului `50354888236` (`check`: 3m17s, din care `npm run check`: 73s; `gates`: 30s, din care
+`Structural gates + lint`: 17s) si a `npm run profile:tests:prebuilt` (468 fisiere, suma 213s):
+
+1. **Eliminarea duplicarii `lint:prebuilt` in `gates`:** toate cele 4 scripturi din `lint:prebuilt`
+   (`check-syntax`, `check-no-comments`, `check-no-nul-bytes`, `check-no-weakening-types`) sunt deja
+   incluse si rulate in paralel in `run-gates.js` (`check:gates:prebuilt`).
+2. **Eliminarea duplicarii `run-gates.js` in `check`:** `check` ruleaza `npm run test` (`build:ts` +
+   `build:rust` in paralel + suita completa `node --test`), deoarece `gates` ruleaza deja toate cele
+   13 gate-uri in paralel pe acelasi commit, iar agregatorul `ci` cere ambele joburi (`if: always()`).
+   `npm run check` ramane neschimbat pentru rulari locale.
+3. **`NODE_COMPILE_CACHE` la nivel de workflow in `ci.yml`:** Node 24 partajeaza cache-ul V8 bytecode
+   intre toate procesele copil pornite de `node --test` si `run-gates.js`, pastrand izolarea per proces.
+   Masurat local pe cele 98 de fisiere din `test/gates`: 6.053 ms -> 3.947 ms (-34,8%).
+4. **Injectarea `wait` in cele doua teste de 6s:** `protectedResourceAuditCorrelation.test.ts` (6.807 ms)
+   si `antiRaidSanctionLadder.test.ts` (6.798 ms) asteptau `setTimeout`-uri reale de retry audit
+   (`1000 + 2000 ms` x 2). Cu `wait` fara asteptare, ambele ruleaza impreuna in **691 ms** (~19,7x mai rapid).
+5. **Memoizare AST & `typeEvidenceAnalysis`:** `sourceStructureQueries.ts` cache-uieste modulele parsate
+   in `loadModule`; `typeEvidenceAnalysis.ts` memoizeaza `containsAny` (fara cicluri), `isPackageType`,
+   `isPlatformInterface` si `hasStringIndexAnyOrUnknown`, si verifica `containsAny`/indexul inainte de
+   `checker.getContextualType`.

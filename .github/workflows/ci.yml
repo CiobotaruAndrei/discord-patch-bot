@@ -15,6 +15,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  NODE_COMPILE_CACHE: ${{ runner.temp }}/node-compile-cache
+
 jobs:
   # Jobul rapid, fara Rust. Ruleaza in paralel cu `check` si da feedback in ~40s pe cea mai
   # frecventa clasa de esec: gate-uri structurale, tipare, comentarii, straturi.
@@ -48,8 +51,8 @@ jobs:
       - name: Compile TypeScript
         run: npm run build:ts
 
-      - name: Structural gates + lint
-        run: npm run check:gates:prebuilt && npm run lint:prebuilt
+      - name: Structural gates (include syntax, comentarii, NUL, tipare slabita)
+        run: npm run check:gates:prebuilt
 
   check:
     timeout-minutes: 30
@@ -149,13 +152,13 @@ jobs:
       - name: Validate Rust (clippy + tests, profil release - partajeaza target cache cu napi build din check)
         run: npm run check:native
 
-      - name: Run project checks
+      - name: Build and run full test suite (gate-urile structurale ruleaza deja in paralel in jobul gates)
         env:
           MONGO_URI: mongodb://localhost:27017/discord-patch-bot-test
           DISCORD_TOKEN: test_discord_token
           DISCORD_CLIENT_ID: test_discord_client_id
           METRICS_PUBLIC: "true"
-        run: npm run check
+        run: npm run test
 
       - name: Benchmark hot-path guard (BENCHMARKS.md)
         env:

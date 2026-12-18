@@ -51,7 +51,7 @@ test("jobul rapid nu plateste pregatirea scumpa a jobului complet", () => {
 
 test("jobul complet ramane cel care are Rust, Mongo si testele", () => {
   const check = jobBlock("check");
-  for (const fragment of ["rust-toolchain", "rust-cache", "mongodb", "npm run check"]) {
+  for (const fragment of ["rust-toolchain", "rust-cache", "mongodb", "npm run test"]) {
     assert.ok(check.includes(fragment), `jobul complet pastreaza ${fragment}`);
   }
 });
