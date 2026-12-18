@@ -380,3 +380,34 @@ test("scoreGameAgainstInput: exact > prefix > contains > none", () => {
 
   assert.equal(score({ key: "cs2", name: "Counter-Strike 2", aliases: ["cs"] }, ""), 0);
 });
+
+test("autocomplete accepta optiunea game si trimite game.name pe comenzile game-info si /price-check", async () => {
+  const { context } = makeContext();
+  for (const command of ["review-trend", "crossplay", "platforms", "co-op", "game-size"]) {
+    const { interaction, responses } = makeInteraction({
+      command,
+      sub: "game",
+      focused: { name: "game", value: "cs" }
+    });
+    await context.handleInteraction(interaction, GAMES);
+    assert.ok(responses[0].length > 0, `${command} trebuie sa returneze optiuni`);
+    assert.equal(responses[0][0].value, "Counter-Strike 2");
+  }
+  const sys = makeInteraction({
+    command: "system",
+    group: "requirements",
+    sub: "game",
+    focused: { name: "game", value: "cs" }
+  });
+  await context.handleInteraction(sys.interaction, GAMES);
+  assert.ok(sys.responses[0].length > 0);
+  assert.equal(sys.responses[0][0].value, "Counter-Strike 2");
+
+  const price = makeInteraction({
+    command: "price-check",
+    focused: { name: "joc", value: "cs" }
+  });
+  await context.handleInteraction(price.interaction, GAMES);
+  assert.ok(price.responses[0].length > 0);
+  assert.equal(price.responses[0][0].value, "Counter-Strike 2");
+});

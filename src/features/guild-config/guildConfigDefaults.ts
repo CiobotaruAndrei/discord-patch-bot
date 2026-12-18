@@ -28,6 +28,8 @@ export function buildResetConfiguration(defaultCurrency: CurrencyCode): Record<s
     discountsActivationId: null,
     discountsLastError: { message: "", channelId: null, at: null },
     enabledGames: [],
+    gameAliases: {},
+    timezone: "UTC",
     commandSnoozes: {},
     enabledStores: [],
     maxAbsolutePrice: 0,
@@ -66,6 +68,7 @@ export function buildResetConfiguration(defaultCurrency: CurrencyCode): Record<s
     dlcChannelId: null,
     dlcInitializing: false,
     dlcActivationId: null,
+    dlcLastError: { message: "", channelId: null, at: null },
     newAccountAlertChannelId: null,
     newAccountAlertsEnabled: false,
     threatAlertChannelId: null,
@@ -81,6 +84,11 @@ export function buildResetConfiguration(defaultCurrency: CurrencyCode): Record<s
     warningChannelId: null,
     purgeAmount: 50,
     lockedChannelIds: [],
-    lockedChannelPermissions: []
+    lockedChannelPermissions: [],
+    botObservations: [],
+    moderationWarnBanLimit: 0,
+    moderationTimeouts: [],
+    moderationMutes: [],
+    moderationWarnings: []
   };
 }

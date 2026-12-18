@@ -10,6 +10,7 @@ import { planDlcCandidates, buildDlcEmbed, collectBaselineDlcEntries, type DlcCa
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "./notificationCycle.js";
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
+import { resolveWatchedGames } from "../player-count/playerCountWatchlist.js";
 
 const NOTIFICATION_KIND: NotificationKind = "dlc";
 const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
@@ -22,6 +23,7 @@ type MongoWriteResult = MongoWriteOutcome;
 interface DlcGuildDoc {
   _id: string | number;
   dlcChannelId?: string | null;
+  enabledGames?: readonly string[] | null;
 }
 
 interface GuildModelLike {
@@ -121,7 +123,8 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     if (resolved.abort) return;
     const channel = resolved.channel;
 
-    const candidates = planDlcCandidates(games, dlcsByGame, CANDIDATE_SAFETY_LIMIT);
+    const watched = resolveWatchedGames(guild.enabledGames, games);
+    const candidates = planDlcCandidates(watched, dlcsByGame, CANDIDATE_SAFETY_LIMIT);
     if (!candidates.length) return;
 
     await runGuildNotificationCycle<DlcCandidate>(cycleEnvironment, {
@@ -162,12 +165,13 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     await runConcurrent(guilds, GUILD_PROCESS_CONCURRENCY, async (guild) => {
       if (shouldAbort?.()) return;
       const guildId = String(guild._id);
+      const watched = resolveWatchedGames(guild.enabledGames, games);
       if ((await loadSeenDlcKeys(guildId)).length === 0) {
         logger("INFO", CRON_CONTEXT, `Guild-ul ${guildId} nu are linie de start pentru DLC; o salvez fara sa trimit DLC-urile existente`);
-        await seedBaselineDlc(guildId, games);
+        await seedBaselineDlc(guildId, watched);
         return;
       }
-      await processGuildDlcs(client, guild, games, dlcsByGame);
+      await processGuildDlcs(client, guild, watched, dlcsByGame);
     }, {
       errorLogger: (guild, err) => logger("WARN", CRON_CONTEXT, `Eroare la procesarea guild-ului ${guild._id}`, transientErrorMessage(err))
     });

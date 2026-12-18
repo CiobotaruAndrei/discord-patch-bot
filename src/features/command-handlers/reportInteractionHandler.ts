@@ -130,7 +130,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     if (!game) return interaction.reply?.({ content: suggestion ? `Nu am gasit jocul. Te refereai la **${suggestion.name}**?` : "Nu am gasit jocul.", flags: deps.MessageFlags.Ephemeral });
     const modal = await awaitDescription(interaction, "Raport de bug", "Descrie problema", deps.MessageFlags.Ephemeral);
     if (!modal) return undefined;
-    if (containsExternalLink(modal.description)) return replyModal(modal.submit, "Descrierea nu poate contine linkuri. Incarca dovezile ca atasament direct.", deps.MessageFlags.Ephemeral);
+    if (containsExternalLink(modal.description)) return replyModal(modal.submit, "Descrierea nu poate contine linkuri. Descrie problema in text fara linkuri.", deps.MessageFlags.Ephemeral);
     const result = await deps.saveBug({
       guildId,
       reportType: String(interaction.options.getString("tip", true) || "altceva"),
@@ -151,7 +151,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     if (target.bot) return interaction.reply?.({ content: "Eroare: botii nu pot fi reclamati prin aceasta comanda.", flags: deps.MessageFlags.Ephemeral });
     const modal = await awaitDescription(interaction, "Reclamatie membru", "Motivul reclamatiei", deps.MessageFlags.Ephemeral);
     if (!modal) return undefined;
-    if (containsExternalLink(modal.description)) return replyModal(modal.submit, "Motivul reclamatiei nu poate contine linkuri. Incarca dovezile ca atasament direct.", deps.MessageFlags.Ephemeral);
+    if (containsExternalLink(modal.description)) return replyModal(modal.submit, "Motivul reclamatiei nu poate contine linkuri. Descrie motivul in text fara linkuri.", deps.MessageFlags.Ephemeral);
     const result = await deps.saveComplaint({ guildId, reporterId: interaction.user?.id || "", targetId: target.id, reason: modal.description });
     if (!result.created) return replyModal(modal.submit, `Reclamatia exista deja. ID: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
     deps.adminAlert("report:complaint", `Reclamatie noua impotriva ${target.username || target.id}`, `${result.record.reason}\nID: ${result.record.id}`, guildId).catch(() => undefined);

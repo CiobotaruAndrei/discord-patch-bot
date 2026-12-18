@@ -7,6 +7,13 @@
   - `globalAccessCodeModal.ts`: dupa raspunsul `"Access granted."` la modal, `interaction.reply()` pe interactiunea autorizata face fallback la `submit.followUp()` cand modalul a raspuns deja (evita double-reply pe handlerele care apeleaza `reply()` direct).
   - `adminCommandDefinitions.ts` + `coreCatalog.ts`: adaugat `setDefaultMemberPermissions(Administrator)` si `discordAdminPermissions: true` pe `/remove` (care contine doar subcomenzi admin).
   - `protectedResourceInteractionHandler.ts` + `moderationCommandDefinitions.ts`: `removeResource` valideaza `type` cand este furnizat (marcat optional la remove in descriere), iar mesajul `addResource` clarifica faptul ca prevenirea `Manage Channels` pe canal se aplica imediat.
+- **Remedieri de comportament runtime, autocomplete si reset-config (audit comenzi lot 2).**
+  - `dlcNotificationService.ts` + `dlcSubscriptionFamily.ts`: `processGuildDlcs`, `checkForDlcs` si `/start dlc` filtreaza acum jocurile dupa `enabledGames` ale serverului prin `resolveWatchedGames` (in loc sa evalueze tot catalogul global).
+  - `autocompleteInteractionHandler.ts`: activat autocomplete pentru cele 6 comenzi `game-info` (`/review-trend`, `/crossplay`, `/platforms`, `/co-op`, `/system requirements`, `/game-size`), eliminata ramura moarta pentru `start`/`stop player-count`, si adaugate `price-check` si comenzile `game-info` in `useNameAsValue` (trimit `game.name` in loc de cheia interna).
+  - `guildConfigDefaults.ts`: adaugate cele 8 campuri omise de `/reset-config` (`gameAliases`, `timezone`, `dlcLastError`, `botObservations`, `moderationWarnBanLimit`, `moderationTimeouts`, `moderationMutes`, `moderationWarnings`).
+  - `templateAndNotificationPreviewHandler.ts`: `/template set` afiseaza avertisment explicit cand textul este trunchiat peste `spec.maxLength` (in loc de `"OK"` tacut).
+  - `maintenanceInteractionHandler.ts`: corectat mesajul inversat pentru `notificari` cand `anyModuleActive` este `false`.
+  - `reportInteractionHandler.ts`: inlocuit indemnul catre atasamente inexistente cu text clar pentru descrierea fara linkuri.
 
 - **Remedieri de bug-uri runtime, fail-closed, roluri si consistenta docs (audit lot 4).**
   - `shutdown.ts`: `shutdown` si `handleFatalProcessError` seteaza acum `process.exitCode` inainte de a astepta timer-ul `.unref()`, ca erorile fatale sa nu iasa cu cod `0` cand handle-urile se inchid curat.

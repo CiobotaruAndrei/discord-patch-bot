@@ -193,3 +193,14 @@ test("checkForDlcs converteste moneda implicita in cod de tara Steam pentru fetc
   await service.checkForDlcs(CLIENT, GAMES);
   assert.deepEqual(h.fetched.map(f => f.currency), ["de", "de"], "EUR -> de (cod de tara), nu 'EUR' in cc=");
 });
+
+test("processGuildDlcs filtreaza DLC-urile dupa enabledGames ale serverului", async () => {
+  const h = makeHarness({ seenKeys: ["cs2:000"] });
+  const service = createDlcNotificationService(h.deps);
+  const dlcsByGame = new Map([
+    ["cs2", [{ dlcKey: "111", name: "Prime", price: "$15" }]],
+    ["dota", [{ dlcKey: "222", name: "Pass", price: "$2" }]]
+  ]);
+  await service.processGuildDlcs(CLIENT, { _id: "g1", dlcChannelId: "chan1", enabledGames: ["dota"] }, GAMES, dlcsByGame);
+  assert.deepEqual(h.claims, ["dota:222"]);
+});
