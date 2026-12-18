@@ -187,14 +187,14 @@ export function buildAdminCommandDefinitions({ SlashCommandBuilder, PermissionsB
           .addRoleOption(option => option.setName("value").setDescription("Rolul de mentionat (gol = oprit)").setRequired(false)))),
     new SlashCommandBuilder()
       .setName("lock-channel")
-      .setDescription("Blocheaza mesajele membrilor in canalul curent (admin)")
+      .setDescription("Blocheaza mesajele membrilor in canalul ales (admin)")
       .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator.toString())
       .addChannelOption(option => option.setName("canal").setDescription("Canalul de blocat").setRequired(true))
       .addStringOption(option => option.setName("motiv").setDescription("Motivul blocarii").setRequired(false).setMaxLength(500))
       .addAttachmentOption(option => option.setName("atasament").setDescription("Atasament direct optional").setRequired(false)),
     new SlashCommandBuilder()
       .setName("unlock-channel")
-      .setDescription("Deblocheaza mesajele membrilor in canalul curent (admin)")
+      .setDescription("Deblocheaza mesajele membrilor in canalul ales (admin)")
       .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator.toString())
       .addChannelOption(option => option.setName("canal").setDescription("Canalul de deblocat").setRequired(true)),
     new SlashCommandBuilder()

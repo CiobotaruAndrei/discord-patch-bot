@@ -856,7 +856,7 @@ Ce s-a masurat si respins in aceasta runda:
   importul bibliotecilor grele (discord.js 434ms, mongoose 339ms, cheerio 242ms, axios 159ms, zod
   117ms). Cu cache-ul incalzit in prealabil: 8,06s fata de 7,43s, adica **8% mai lent**, pentru 17 MB si
   2833 de fisiere de cache. La 313 procese, citirea bytecode-ului de pe disc costa mai mult decat
-  recompilarea.
+  recompilarea. *(Nota ulterioara: pe suita mai mica `test/gates` din CI cu Node 24, `NODE_COMPILE_CACHE` a redus timpul de la 6.053 ms la 3.947 ms, -34.8% — vezi `docs/architecture/ci-timings.md` — si este activat doar in CI, nu pentru rularea locala completa.)*
 - **Concurenta runner-ului**: implicit e numarul de nuclee (16 aici). Fortat pe 8 -> 9,72s, pe 24 ->
   7,37s, pe 32 -> 7,24s fata de 7,32s la 16. Peste numarul de nuclee, diferenta e zgomot.
 

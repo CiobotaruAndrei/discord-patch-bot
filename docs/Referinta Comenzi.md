@@ -40,11 +40,11 @@ Total comenzi documentate: 175.
 | `/co-op game` | Public | Afiseaza modurile detectate in Steam pentru joc: single-player, online co-op, local/split-screen co-op, PvP sau MMO. | `/co-op game game:elden-ring` |
 | `/system requirements game` | Public | Afiseaza cerintele minime si recomandate returnate de Steam pentru joc. | `/system requirements game game:elden-ring` |
 | `/game-size game` | Public | Extrage dimensiunea aproximativa de instalare din cerintele de sistem Steam, cand informatia este disponibila. | `/game-size game game:elden-ring` |
-| `/player-count game` | Public | Afiseaza numarul curent de jucatori activi pe Steam pentru jocul ales, cand jocul are Steam appId configurat. | `/player-count game game:Counter-Strike 2` |
+| `/player-count game` | Public | Afiseaza numarul curent de jucatori activi pe Steam cautand jocul global pe Steam. (Cerinta de Steam appId configurat se aplica la trend, milestone, peak-time, gainers si /top active games.) | `/player-count game game:Counter-Strike 2` |
 | `/player-count trend` | Public | Afiseaza evolutia player-count, minimul, maximul, media, valoarea recenta si un grafic compact pentru 24h, 7d sau 30d. | `/player-count trend joc:cs2 period:7d` |
 | `/player-count milestone` | Public | Afiseaza recordul istoric, data recordului, valoarea curenta si diferenta fata de record. | `/player-count milestone joc:cs2` |
 | `/player-count gainers` | Public | Ordoneaza jocurile dupa cea mai mare crestere numerica de player-count in perioada selectata. | `/player-count gainers period:24h` |
-| `/player-count peak-time` | Public | Calculeaza zilele si intervalele orare cu cea mai mare medie de jucatori in fusul orar al serverului. | `/player-count peak-time joc:cs2 period:7d` |
+| `/player-count peak-time` | Public | Calculeaza zilele si intervalele orare cu cea mai mare medie de jucatori in UTC (implicit; nu exista inca o comanda de schimbare a fusului orar). | `/player-count peak-time joc:cs2 period:7d` |
 | `/game overview` | Public | Combina ultimul update, oferta, deal score, player-count, server status, DLC-uri recente si prezenta in watchlist, fara ca esecul unei surse sa ascunda restul. | `/game overview joc:cs2` |
 | `/top active games` | Public | Afiseaza topul global al jocurilor cunoscute de bot care au Steam appId, sortat dupa player-count Steam. Nu este limitat de watchlist-ul sau filtrul de jocuri al serverului. | `/top active games numar:5` |
 | `/dlc` | Public | Cauta DLC-uri pentru un joc. | `/dlc joc:Counter-Strike 2` |
@@ -63,7 +63,7 @@ Total comenzi documentate: 175.
 | `/start ad-protection` | Admin, Ephemeral | Porneste protectia impotriva reclamelor neaprobate de owner, inclusiv reclamele fara link: promovarea altor servere, comunitati, servicii, produse, pagini sau conturi. | `/start ad-protection` |
 | `/stop ad-protection` | Admin, Ephemeral | Opreste protectia si transforma toate cererile si aprobarile active neexpirate in cancelled. Istoricul tentativelor, warn-urile si canalul configurat raman salvate. | `/stop ad-protection` |
 | `/set warn-channel` | Admin, Ephemeral | Alege canalul dedicat in care sunt publicate warn-urile si dovezile directe. | `/set warn-channel canal:#moderation` |
-| `/start anti-raid` | Admin, Ephemeral | Porneste protectia anti-raid. Refuza activarea daca botul nu poate sanctiona sau bloca canale. Nota: Necesita View Audit Log, Moderate Members, Mute Members, Manage Channels, Manage Roles si un rol deasupra @everyone. Nota: Fara activare explicita detectorul nu acumuleaza semnale. Nota: La pornire se salveaza un baseline al structurii serverului, folosit de recovery ca referinta curata; el se reimprospateaza periodic si se ingheata cand se deschide un incident. | `/start anti-raid` |
+| `/start anti-raid` | Admin, Ephemeral | Porneste protectia anti-raid. Refuza activarea daca botul nu poate sanctiona sau bloca canale. Nota: Necesita View Audit Log, Moderate Members, Mute Members, Ban Members, Manage Channels, Manage Roles si un rol deasupra @everyone. Nota: Fara activare explicita detectorul nu acumuleaza semnale. Nota: La pornire se salveaza un baseline al structurii serverului, folosit de recovery ca referinta curata; el se reimprospateaza periodic si se ingheata cand se deschide un incident. | `/start anti-raid` |
 | `/start moderation-guard` | Admin, Ephemeral | Porneste unitar protectiile administrative bazate pe aprobare din afara raidurilor: bot-add, permission-grant, moderation-mass, webhook, server-structure si protected-resource-change. | `/start moderation-guard` |
 | `/stop anti-raid` | Admin top-level, owner-only runtime, Ephemeral | Opreste modulul anti-raid; owner-only, cu confirmare obligatorie si doar cand exista un incident intr-o etapa de interventie. Nota: Este alta operatiune decat /anti-raid force-stop, care doar incheie un incident in curs. Nota: Etapele care permit oprirea sunt confirmed, containment, cleanup si recovery; fara raid tratat comanda refuza si spune de ce. Nota: Dupa oprire serverul ramane fara detectie de raid. | `/stop anti-raid confirm:true` |
 | `/stop moderation-guard` | Admin, Ephemeral | Opreste protectiile administrative din afara raidurilor si anuleaza cererile si aprobarile nefolosite pentru cele sase tipuri; istoricul si canalul raman salvate. | `/stop moderation-guard` |
@@ -79,13 +79,13 @@ Total comenzi documentate: 175.
 | `/future-release stop` | Admin runtime, Ephemeral | Opreste notificarile future-release si sterge canalul salvat pentru acest modul. | `/future-release stop` |
 | `/start updates` | Admin, Ephemeral | Porneste notificarile automate de update-uri pe canalul curent si face baseline, ca botul sa nu trimita retroactiv toate update-urile vechi. | `/start updates` |
 | `/start reduceri` | Admin, Ephemeral | Porneste alertele automate de reduceri pe canalul curent si face baseline, ca botul sa trimita doar reducerile noi gasite dupa activare. | `/start reduceri` |
-| `/start dlc` | Admin, Ephemeral | Configureaza canalul curent pentru notificarile DLC ale jocurilor active. Motorul automat DLC foloseste aceasta configuratie cand este activ in runtime. | `/start dlc` |
-| `/start player-count` | Admin, Ephemeral | Adauga un joc cu Steam appId in lista de jocuri urmarite pentru topurile player-count ale serverului si salveaza canalul curent pentru acest modul. | `/start player-count game:cs2` |
+| `/start dlc` | Admin, Ephemeral | Activeaza notificarile DLC automate pe canalul curent pentru jocurile active ale serverului. | `/start dlc` |
+| `/start player-count` | Admin, Ephemeral | Porneste urmarirea player-count pentru intregul watchlist eligibil (jocuri cu Steam appId) si salveaza canalul curent. | `/start player-count` |
 | `/stop updates` | Admin, Ephemeral | Opreste notificarile automate de update-uri pentru server. | `/stop updates` |
 | `/stop reduceri` | Admin, Ephemeral | Opreste alertele automate de reduceri pentru server. | `/stop reduceri` |
 | `/stop dlc` | Admin, Ephemeral | Opreste notificarile DLC si sterge canalul salvat pentru acest modul. | `/stop dlc` |
-| `/stop player-count` | Admin, Ephemeral | Scoate un joc din lista de player-count a serverului. Daca nu mai ramane niciun joc, modulul player-count este oprit pentru server. | `/stop player-count game:cs2` |
-| `/set mode` | Admin, Ephemeral | Alege formatul embed-urilor de update: compact pentru mesaje scurte sau detailed pentru mai multe detalii. | `/set mode value:detailed` |
+| `/stop player-count` | Admin, Ephemeral | Opreste urmarirea player-count pentru intregul watchlist al serverului si curata starea pending. | `/stop player-count` |
+| `/set mode` | Admin, Ephemeral | Alege formatul embed-urilor pentru update-uri si reduceri (/latest updates si /latest reduceri): compact pentru mesaje scurte sau detailed pentru mai multe detalii. | `/set mode value:detailed` |
 | `/set mindiscount` | Admin, Ephemeral | Seteaza procentul minim de reducere acceptat pentru alertele de reduceri. | `/set mindiscount value:50` |
 | `/set maxprice` | Admin, Ephemeral | Seteaza pretul maxim acceptat pentru ofertele platite. Valoarea 0 dezactiveaza limita. | `/set maxprice value:100` |
 | `/set free` | Admin, Ephemeral | Porneste sau opreste afisarea jocurilor gratuite in alertele de reduceri. | `/set free value:on` |
@@ -143,7 +143,7 @@ Total comenzi documentate: 175.
 | `/delete suggest-command` | Admin, Ephemeral | Sterge o comanda sugerata din lista serverului impreuna cu descrierea ei. | `/delete suggest-command name:calendar` |
 | `/delete watchlist-game` | Admin, Ephemeral | Sterge un joc din lista propunerilor pentru watchlist; foloseste aceeasi logica precum /watchlist-game delete. | `/delete watchlist-game game:silksong` |
 | `/maintenance` | Admin, Ephemeral | Afiseaza zonele operationale care trebuie verificate: surse cu erori, outbox, dead-letter, backup vechi, canale lipsa si notificari oprite. | `/maintenance` |
-| `/template set` | Admin, Ephemeral | Seteaza template-ul unei comenzi si valideaza placeholder-ele acceptate. | `/template set command:/start updates text:{count} update-uri noi` |
+| `/template set` | Admin, Ephemeral | Seteaza template-ul unei comenzi si valideaza placeholder-ele acceptate. Limita este de 500 caractere pentru updates/reduceri si 1000 pentru YouTube. | `/template set command:/start updates text:{count} update-uri noi` |
 | `/template reset` | Admin, Ephemeral | Sterge template-ul personalizat si revine la valoarea implicita. | `/template reset command:/start updates` |
 | `/template status` | Admin, Ephemeral | Afiseaza template-ul activ, valoarea implicita si placeholder-ele disponibile. | `/template status command:/youtube notify on` |
 | `/game-alias add` | Admin, Ephemeral | Adauga un nume alternativ unic pentru un joc pe server. | `/game-alias add joc:counter-strike-2 alias:cs2` |
@@ -156,22 +156,22 @@ Total comenzi documentate: 175.
 | `/purge-amount` | Admin, Ephemeral | Sterge pana la numarul indicat de mesaje recente si raporteaza mesajele omise. | `/purge-amount numar:50` |
 | `/timeout` | Admin, Ephemeral | Aplica timeout atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct. | `/timeout utilizator:@user durata:30m` |
 | `/remove-timeout` | Admin, Ephemeral | Elimina timeout-ul unui membru. | `/remove-timeout utilizator:@user` |
-| `/timeout-list` | Public | Afiseaza timeout-urile active. | `/timeout-list` |
+| `/timeout-list` | Public, Ephemeral | Afiseaza timeout-urile active din starea persistata a botului (nu reconciliaza live cu Discord). | `/timeout-list` |
 | `/mute` | Admin, Ephemeral | Aplica mute atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct. | `/mute utilizator:@user durata:1h` |
 | `/unmute` | Admin, Ephemeral | Elimina mute-ul unui membru. | `/unmute utilizator:@user` |
-| `/mute-list` | Public | Afiseaza mute-urile active. | `/mute-list` |
+| `/mute-list` | Public, Ephemeral | Afiseaza mute-urile active din starea persistata a botului (nu reconciliaza live cu Discord). | `/mute-list` |
 | `/kick` | Admin, Ephemeral | Elimina un membru de pe server. | `/kick utilizator:@user` |
 | `/ban` | Admin, Ephemeral | Baneaza un membru. | `/ban utilizator:@user` |
 | `/unban` | Admin, Ephemeral | Debaneaza utilizatorul prin API-ul guild.bans.remove. | `/unban utilizator:@user` |
 | `/warn` | Admin, Ephemeral | Publica dovada intr-un canal dedicat, persista doar metadatele si poate declansa auto-ban. | `/warn utilizator:@user motiv:spam` |
 | `/remove-warn` | Admin, Ephemeral | Elimina cel mai recent avertisment. | `/remove-warn utilizator:@user` |
-| `/warn-list` | Public | Afiseaza sumarul avertismentelor grupat pe utilizator: totalul de warn-uri active, sortat descrescator, cu data ultimului warn. | `/warn-list` |
+| `/warn-list` | Public, Ephemeral | Afiseaza sumarul avertismentelor grupat pe utilizator: totalul de warn-uri active, sortat descrescator, cu data ultimului warn. | `/warn-list` |
 | `/warn-ban-limit` | Admin, Ephemeral | Seteaza limita de avertismente pentru ban automat. | `/warn-ban-limit numar:3` |
 | `/security-log` | Admin, Ephemeral | Afiseaza paginat cronologia incidentelor tuturor protectiilor, cu date periculoase redactate. | `/security-log sursa:anti-raid pagina:2` |
 | `/security-status` | Admin, Ephemeral | Arata pornit/oprit/incomplet/degradat pentru fiecare protectie si pentru cele sase subprotectii moderation-guard. | `/security-status` |
-| `/permission-request` | Public | Cere aprobarea ownerului pentru o operatiune de securitate: bot-add, permission-grant, moderation-mass, webhook, server-structure sau protected-resource-change. | `/permission-request type:webhook target:#anunturi action:create reason:integrare RSS` |
+| `/permission-request` | Public, Ephemeral | Cere aprobarea ownerului pentru o operatiune de securitate: bot-add, permission-grant, moderation-mass, webhook, server-structure sau protected-resource-change. | `/permission-request type:webhook target:#anunturi action:create reason:integrare RSS` |
 | `/permission-requests list` | Admin top-level, owner-only runtime, Ephemeral | Listeaza cererile de aprobare de securitate, cu filtre optionale dupa status si tip; cele active apar inaintea istoricului. | `/permission-requests list status:pending` |
-| `/ad-request` | Public | Cere aprobarea proprietarului inainte sa publici o reclama. Cererea salveaza utilizatorul, textul exact, linkul, invitatia si atasamentul; aprobarea e legata de reclama si utilizatorul exacte, se foloseste o singura data si expira. | `/ad-request reclama:Intra pe serverul meu` |
+| `/ad-request` | Public, Ephemeral | Cere aprobarea proprietarului inainte sa publici o reclama. Cererea salveaza utilizatorul, textul exact, linkul, invitatia si atasamentul; aprobarea e legata de reclama si utilizatorul exacte, se foloseste o singura data si expira. | `/ad-request reclama:Intra pe serverul meu` |
 | `/ad-permissions list` | Admin top-level, owner-only runtime, Ephemeral | Afiseaza cererile si aprobarile pentru reclame, cu ID, utilizator, rezumatul reclamei, status, data solicitarii, decizia ownerului, expirarea si folosirea. Cererile active apar inaintea istoricului. | `/ad-permissions list` |
 | `/ad-attempts list` | Admin, Ephemeral | Afiseaza tentativele active 0/3, 1/3 sau 2/3 ale unui membru, totalul reclamelor sterse, warn-urile automate, ultima tentativa, canalul si istoricul grupurilor de trei tentative. | `/ad-attempts list utilizator:@membru` |
 | `/anti-raid status` | Admin, Ephemeral | Arata incidentul anti-raid activ sau ultimul: ID, etapa, canalele blocate acum, participantii opriti si cei ramasi, durata lockdown-ului, timpul ramas din perioada de siguranta, progresul restaurarii, operatiunile ramase si erorile. | `/anti-raid status` |

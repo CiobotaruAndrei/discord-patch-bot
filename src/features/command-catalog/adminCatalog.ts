@@ -58,7 +58,7 @@ export const ADMIN_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   { command: "/delete suggest-command", description: "Sterge o comanda sugerata din lista serverului impreuna cu descrierea ei.", example: "/delete suggest-command name:calendar" },
   { command: "/delete watchlist-game", description: "Sterge un joc din lista propunerilor pentru watchlist; foloseste aceeasi logica precum /watchlist-game delete.", example: "/delete watchlist-game game:silksong" },
   { command: "/maintenance", description: "Afiseaza zonele operationale care trebuie verificate: surse cu erori, outbox, dead-letter, backup vechi, canale lipsa si notificari oprite.", example: "/maintenance" },
-  { command: "/template set", description: "Seteaza template-ul unei comenzi si valideaza placeholder-ele acceptate.", example: "/template set command:/start updates text:{count} update-uri noi" },
+  { command: "/template set", description: "Seteaza template-ul unei comenzi si valideaza placeholder-ele acceptate. Limita este de 500 caractere pentru updates/reduceri si 1000 pentru YouTube.", example: "/template set command:/start updates text:{count} update-uri noi" },
   { command: "/template reset", description: "Sterge template-ul personalizat si revine la valoarea implicita.", example: "/template reset command:/start updates" },
   { command: "/template status", description: "Afiseaza template-ul activ, valoarea implicita si placeholder-ele disponibile.", example: "/template status command:/youtube notify on" },
   { command: "/game-alias add", description: "Adauga un nume alternativ unic pentru un joc pe server.", example: "/game-alias add joc:counter-strike-2 alias:cs2" },
@@ -71,22 +71,22 @@ export const ADMIN_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   ,{ command: "/purge-amount", description: "Sterge pana la numarul indicat de mesaje recente si raporteaza mesajele omise.", example: "/purge-amount numar:50" }
   ,{ command: "/timeout", description: "Aplica timeout atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct.", example: "/timeout utilizator:@user durata:30m" }
   ,{ command: "/remove-timeout", description: "Elimina timeout-ul unui membru.", example: "/remove-timeout utilizator:@user" }
-  ,{ command: "/timeout-list", description: "Afiseaza timeout-urile active.", example: "/timeout-list" }
+  ,{ command: "/timeout-list", ephemeral: true, description: "Afiseaza timeout-urile active din starea persistata a botului (nu reconciliaza live cu Discord).", example: "/timeout-list" }
   ,{ command: "/mute", description: "Aplica mute atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct.", example: "/mute utilizator:@user durata:1h" }
   ,{ command: "/unmute", description: "Elimina mute-ul unui membru.", example: "/unmute utilizator:@user" }
-  ,{ command: "/mute-list", description: "Afiseaza mute-urile active.", example: "/mute-list" }
+  ,{ command: "/mute-list", ephemeral: true, description: "Afiseaza mute-urile active din starea persistata a botului (nu reconciliaza live cu Discord).", example: "/mute-list" }
   ,{ command: "/kick", description: "Elimina un membru de pe server.", example: "/kick utilizator:@user" }
   ,{ command: "/ban", description: "Baneaza un membru.", example: "/ban utilizator:@user" }
   ,{ command: "/unban", description: "Debaneaza utilizatorul prin API-ul guild.bans.remove.", example: "/unban utilizator:@user" }
   ,{ command: "/warn", description: "Publica dovada intr-un canal dedicat, persista doar metadatele si poate declansa auto-ban.", example: "/warn utilizator:@user motiv:spam" }
   ,{ command: "/remove-warn", description: "Elimina cel mai recent avertisment.", example: "/remove-warn utilizator:@user" }
-  ,{ command: "/warn-list", description: "Afiseaza sumarul avertismentelor grupat pe utilizator: totalul de warn-uri active, sortat descrescator, cu data ultimului warn.", example: "/warn-list" }
+  ,{ command: "/warn-list", ephemeral: true, description: "Afiseaza sumarul avertismentelor grupat pe utilizator: totalul de warn-uri active, sortat descrescator, cu data ultimului warn.", example: "/warn-list" }
   ,{ command: "/warn-ban-limit", description: "Seteaza limita de avertismente pentru ban automat.", example: "/warn-ban-limit numar:3" }
   ,{ command: "/security-log", description: "Afiseaza paginat cronologia incidentelor tuturor protectiilor, cu date periculoase redactate.", example: "/security-log sursa:anti-raid pagina:2" }
   ,{ command: "/security-status", description: "Arata pornit/oprit/incomplet/degradat pentru fiecare protectie si pentru cele sase subprotectii moderation-guard.", example: "/security-status" }
-  ,{ command: "/permission-request", description: "Cere aprobarea ownerului pentru o operatiune de securitate: bot-add, permission-grant, moderation-mass, webhook, server-structure sau protected-resource-change.", example: "/permission-request type:webhook target:#anunturi action:create reason:integrare RSS" }
+  ,{ command: "/permission-request", ephemeral: true, description: "Cere aprobarea ownerului pentru o operatiune de securitate: bot-add, permission-grant, moderation-mass, webhook, server-structure sau protected-resource-change.", example: "/permission-request type:webhook target:#anunturi action:create reason:integrare RSS" }
   ,{ command: "/permission-requests list", description: "Listeaza cererile de aprobare de securitate, cu filtre optionale dupa status si tip; cele active apar inaintea istoricului.", example: "/permission-requests list status:pending" }
-  ,{ command: "/ad-request", description: "Cere aprobarea proprietarului inainte sa publici o reclama. Cererea salveaza utilizatorul, textul exact, linkul, invitatia si atasamentul; aprobarea e legata de reclama si utilizatorul exacte, se foloseste o singura data si expira.", example: "/ad-request reclama:Intra pe serverul meu" }
+  ,{ command: "/ad-request", ephemeral: true, description: "Cere aprobarea proprietarului inainte sa publici o reclama. Cererea salveaza utilizatorul, textul exact, linkul, invitatia si atasamentul; aprobarea e legata de reclama si utilizatorul exacte, se foloseste o singura data si expira.", example: "/ad-request reclama:Intra pe serverul meu" }
   ,{ command: "/ad-permissions list", description: "Afiseaza cererile si aprobarile pentru reclame, cu ID, utilizator, rezumatul reclamei, status, data solicitarii, decizia ownerului, expirarea si folosirea. Cererile active apar inaintea istoricului.", example: "/ad-permissions list" }
   ,{ command: "/ad-attempts list", description: "Afiseaza tentativele active 0/3, 1/3 sau 2/3 ale unui membru, totalul reclamelor sterse, warn-urile automate, ultima tentativa, canalul si istoricul grupurilor de trei tentative.", example: "/ad-attempts list utilizator:@membru" }
   ,{ command: "/anti-raid status", description: "Arata incidentul anti-raid activ sau ultimul: ID, etapa, canalele blocate acum, participantii opriti si cei ramasi, durata lockdown-ului, timpul ramas din perioada de siguranta, progresul restaurarii, operatiunile ramase si erorile.", example: "/anti-raid status" }

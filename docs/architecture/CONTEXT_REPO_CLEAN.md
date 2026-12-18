@@ -94,7 +94,6 @@ src/
       dealsCommandDefinitions.ts
       gameInfoCommandDefinitions.ts
       youtubeCommandDefinitions.ts
-      outboxCommandDefinitions.ts
     command-handlers/
       auditLogInteractionHandler.ts
       autocompleteChoiceBuilders.ts
@@ -120,10 +119,6 @@ src/
       helpInteractionHandler.ts
       latestInteractionHandler.ts
       maintenanceInteractionHandler.ts
-      outboxAdminContracts.ts
-      outboxAdminHandler.ts
-      outboxAdminOperations.ts
-      outboxAdminViews.ts
       reportInteractionHandler.ts
       reportViews.ts
       rolePingHandlers.ts
