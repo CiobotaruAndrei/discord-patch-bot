@@ -81,16 +81,14 @@ test("timeout: daca persistenta cade, sanctiunea aplicata pe Discord e ridicata 
 test("remove-timeout: persistenta care nu confirma stergerea readuce sanctiunea cu timpul ramas", async () => {
   const recorder: Recorder = { steps: [] };
   const active = { userId: "u1", username: "Ana", moderatorId: "m1", appliedAt: new Date(NOW - 1000), expiresAt: new Date(NOW + 120_000), reason: "spam" };
-  await assert.rejects(
-    () => applyModerationCommand(
-      input({ command: "remove-timeout" }),
-      deps(recorder, {
-        findSanctionsForUser: async () => ({ timeout: active, mute: null }),
-        removeSanction: async () => false
-      })
-    ),
-    /nu a putut fi eliminata/
+  const outcome = await applyModerationCommand(
+    input({ command: "remove-timeout" }),
+    deps(recorder, {
+      findSanctionsForUser: async () => ({ timeout: active, mute: null }),
+      removeSanction: async () => false
+    })
   );
+  assert.deepEqual(outcome, { kind: "sanction-remove-partial", asked: "timeout", restored: true });
   assert.deepEqual(recorder.steps, ["resolve-target", "timeout:null", "timeout:120000"], "sanctiunea revine cu exact timpul ramas");
 });
 
@@ -234,6 +232,7 @@ const OUTCOME_SAMPLES: { [K in ModerationOutcome["kind"]]: Extract<ModerationOut
   "wrong-sanction-type": { kind: "wrong-sanction-type", has: "mute", asked: "timeout" },
   "no-active-sanction": { kind: "no-active-sanction", asked: "mute" },
   "sanction-removed": { kind: "sanction-removed" },
+  "sanction-remove-partial": { kind: "sanction-remove-partial", asked: "timeout", restored: true },
   "member-removed": { kind: "member-removed", command: "ban" },
   "warn-removed": { kind: "warn-removed", remaining: 2 },
   "no-warnings": { kind: "no-warnings" },

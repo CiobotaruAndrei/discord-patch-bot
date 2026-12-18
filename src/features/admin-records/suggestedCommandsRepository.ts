@@ -1,4 +1,5 @@
 "use strict";
+import { toEntryDate } from "../../shared/entryDate.js";
 
 import type { MongoWriteOutcome } from "../../types.js";
 import type { ServerAuditLogEntry, SuggestedCommandEntry } from "./adminRecordsTypes.js";
@@ -29,7 +30,6 @@ export interface SuggestedCommandModelLike {
 
 export const MAX_SUGGESTED_COMMANDS = 100;
 
-import { toEntryDate } from "../../shared/entryDate.js";
 
 function toEntry(doc: GuildSuggestedCommandRecord): SuggestedCommandEntry {
   return {

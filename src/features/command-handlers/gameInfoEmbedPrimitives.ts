@@ -1,4 +1,5 @@
 "use strict";
+import { parseNumericPrice } from "../../shared/priceParsing.js";
 
 import { recordOf } from "../../shared/unknownValues.js";
 import type { CheerioAPI } from "cheerio";
@@ -34,7 +35,6 @@ export function normalizeText(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-import { parseNumericPrice } from "../../shared/priceParsing.js";
 
 export function numericPrice(value: PriceValue | undefined): number | null {
   return parseNumericPrice(value);

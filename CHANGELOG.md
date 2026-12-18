@@ -18,6 +18,12 @@
   - `priceAlertService.ts`: trateaza un feed gol `[]` ca neverificat (`continue`) in loc sa incrementeze `absentCycles`.
   - `guildSettings.ts`: `repairSliceCopy` foloseste `$setOnInsert` in loc de `$set` la `upsert: true`.
   - `locks.ts`: `renewDbLock` verifica `matchedDocument` (`matchedCount > 0`) in loc de `modifiedCount > 0` (reinoirea in aceeasi milisecunda nu mai pare pierdere de lock).
+- **Remedieri de fidelitate UX pe moderare/securitate, sincronizare `Comenzi Functionalitate.md` si curatare importuri (audit runda 2, lot 3).**
+  - `moderationSanctionUseCase.ts` + `moderationOutcomeMessages.ts`: `/warn` semnaleaza explicit `autoBan: "skipped"` cand limita e atinsa dar lipseste `Ban Members` sau ierarhia nu permite; `liftSanction` (`/remove-timeout`, `/unmute`) intoarce `sanction-remove-partial` cu starea exacta a restaurarii timeout-ului cand `removeSanction` esueaza.
+  - `securityOverviewHandler.ts`: adaugat `deferReply({ ephemeral: true })` (cand disponibil) inainte de query-urile paralele si `allowedMentions: NO_MENTIONS` pe raspunsurile `/security-log` si `/security-status`.
+  - `adminCommandDefinitions.ts` + `gameInfoCommandDefinitions.ts` + `notificationsCatalog.ts`: clarificate descrierile `/delete` si `/lock-channel` (`motiv` obligatoriu fara atasament), adaugat `.setDMPermission(false)` pe `/dlc`, si inclus `/latest update` in descrierea `/set mode`.
+  - `docs/Comenzi Functionalitate.md` + `docs/Referinta Comenzi.md` + `docs/architecture/CONTEXT_REPO_CLEAN.md`: sincronizate cele 7+ comenzi ramase in urma (`/start dlc`, `/start`/`/stop player-count`, `/player-count peak-time` fara `24h`, `gainers`/`trend`, `/timeout-list`/`/mute-list`/`/warn-list` ephemeral + stare persistata, `/mute` ca Discord timeout max 28d, `/start anti-raid` cu `Ban Members`, `/warn` optiunea `canal`, `/lock-channel` anunt public, `/remove-warn` & `/stop new-account-alerts`/`threat-protection` ephemeral) si eliminate referintele reziduale la `reportViews.ts`.
+  - Mutate in capul fisierului cele 8 `import`-uri plasate la mijloc in PR `#1073`.
 
 - **Consolidare helperi duplicati, curatare cod mort, gate-uri si viteza `check-no-comments` (audit arhitectura lot 4).**
   - `src/shared/priceParsing.ts`: unificat `numericPrice` din cele 5 fisiere (`priceAlertService.ts`, `gameInfoEmbedPrimitives.ts`, `dealScoreInteractionHandler.ts`, `priceCheckComparison.ts`, `dealPriceHistoryService.ts`) si corectat bug-ul din `priceAlertService.ts` unde `"-5"` devenea `5` (`parseNonNegativePrice` respinge valorile negative).

@@ -1,4 +1,5 @@
 "use strict";
+import { toEntryDate } from "../../shared/entryDate.js";
 
 import type { YouTubeErrorEntry } from "./youtubeTypes.js";
 
@@ -27,7 +28,6 @@ export interface YoutubeErrorModelLike {
 
 export const YOUTUBE_ERROR_LIMIT = 20;
 
-import { toEntryDate } from "../../shared/entryDate.js";
 
 function toEntry(doc: GuildYoutubeErrorRecord): YouTubeErrorEntry {
   return {
