@@ -179,6 +179,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
 
   guildModerationStateSchema.post("updateOne", publishChange);
   guildModerationStateSchema.post("findOneAndUpdate", publishChange);
+  guildModerationStateSchema.post("deleteOne", publishChange);
 
   const GuildModel = mongoose.model("Guild", guildSchema);
   const GuildModerationModel = mongoose.model("GuildModeration", guildModerationStateSchema, "guildModeration");
@@ -188,16 +189,19 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
   });
   guildSecurityStateSchema.post("updateOne", publishChange);
   guildSecurityStateSchema.post("findOneAndUpdate", publishChange);
+  guildSecurityStateSchema.post("deleteOne", publishChange);
   const GuildSecurityModel = mongoose.model("GuildSecurity", guildSecurityStateSchema, "guildSecurity");
 
   const { guildYoutubeStateSchema } = buildGuildYoutubeStateSchemas({ mongoose, youtubeChannelSchema, youtubeChannelRouteSchema });
   guildYoutubeStateSchema.post("updateOne", publishChange);
   guildYoutubeStateSchema.post("findOneAndUpdate", publishChange);
+  guildYoutubeStateSchema.post("deleteOne", publishChange);
   const GuildYoutubeStateModel = mongoose.model("GuildYoutubeState", guildYoutubeStateSchema, "guildYoutubeState");
 
   const { guildFutureReleaseStateSchema } = buildGuildFutureReleaseSchemas({ mongoose, futureReleaseGameSchema });
   guildFutureReleaseStateSchema.post("updateOne", publishChange);
   guildFutureReleaseStateSchema.post("findOneAndUpdate", publishChange);
+  guildFutureReleaseStateSchema.post("deleteOne", publishChange);
   const GuildFutureReleaseModel = mongoose.model("GuildFutureReleaseState", guildFutureReleaseStateSchema, "guildFutureReleaseState");
 
   const {

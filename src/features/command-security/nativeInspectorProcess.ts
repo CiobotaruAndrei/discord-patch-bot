@@ -16,7 +16,11 @@ export interface InspectorStream {
 export interface InspectorChild {
   stdout: InspectorStream;
   stderr: InspectorStream;
-  stdin: { write(chunk: Buffer): unknown };
+  stdin: {
+    write(chunk: Buffer): unknown;
+    on?(event: "error", listener: (error: Error) => void): unknown;
+    removeAllListeners?(): unknown;
+  };
   on(event: "error", listener: (error: Error) => void): unknown;
   on(event: "exit", listener: (code: number | null, signal: string | null) => void): unknown;
   removeAllListeners(): unknown;
@@ -44,6 +48,7 @@ const PROTOCOL_VERSION = 2;
 const DEFAULT_REQUEST_TIMEOUT_MS = 5_000;
 const DEFAULT_MAX_RESTARTS = 5;
 const MAX_TEXT_BYTES = 4096;
+const MAX_FRAME_BUFFER_BYTES = 16 * 1024 * 1024;
 
 function encodeText(value: string): Buffer {
   const raw = Buffer.from(value, "utf8").subarray(0, MAX_TEXT_BYTES);
@@ -86,7 +91,14 @@ class FrameReader {
   private offset = 0;
 
   append(chunk: Buffer): void {
-    this.buffer = Buffer.concat([this.buffer, chunk]);
+    const unread = this.buffer.length - this.offset;
+    if (unread + chunk.length > MAX_FRAME_BUFFER_BYTES) {
+      throw new Error(`buffer stdout inspector depaseste limita de ${MAX_FRAME_BUFFER_BYTES} octeti`);
+    }
+    this.buffer = this.offset > 0
+      ? Buffer.concat([this.buffer.subarray(this.offset), chunk])
+      : Buffer.concat([this.buffer, chunk]);
+    this.offset = 0;
   }
 
   private available(bytes: number): boolean {
@@ -96,7 +108,10 @@ class FrameReader {
   private text(): string | null {
     if (!this.available(4)) return null;
     const length = this.buffer.readUInt32LE(this.offset);
-    if (length > MAX_TEXT_BYTES || !this.available(4 + length)) return null;
+    if (length > MAX_TEXT_BYTES) {
+      throw new Error(`camp text inspector depaseste limita de ${MAX_TEXT_BYTES} octeti`);
+    }
+    if (!this.available(4 + length)) return null;
     const value = this.buffer.subarray(this.offset + 4, this.offset + 4 + length).toString("utf8");
     this.offset += 4 + length;
     return value;
@@ -104,7 +119,9 @@ class FrameReader {
 
   readReady(): boolean | null {
     if (!this.available(5)) return null;
-    if (this.buffer.subarray(this.offset, this.offset + 4).toString("ascii") !== "DPBR") return null;
+    if (this.buffer.subarray(this.offset, this.offset + 4).toString("ascii") !== "DPBR") {
+      throw new Error("mesaj ready fara semnatura DPBR");
+    }
     const sandboxed = this.buffer[this.offset + 4] !== 0;
     this.offset += 5;
     this.compact();
@@ -193,6 +210,8 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
   let busy = false;
   let ready: Promise<boolean> | null = null;
   let onReady: ((state: boolean) => void) | null = null;
+  let onStartFailed: ((error: Error) => void) | null = null;
+  let startTimer: ReturnType<typeof setTimeout> | null = null;
   let onFrame: ((decoded: { report: InspectionReport; sandboxed: boolean }) => void) | null = null;
   let onBroken: ((failure: string) => void) | null = null;
 
@@ -200,29 +219,65 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
     deps.logger?.(level, "NATIVE-INSPECTOR", message, meta);
   };
 
+  const failActive = (failure: string): void => {
+    if (startTimer) {
+      clearTimeout(startTimer);
+      startTimer = null;
+    }
+    const rejectStart = onStartFailed;
+    const broken = onBroken;
+    onReady = null;
+    onStartFailed = null;
+    onFrame = null;
+    onBroken = null;
+    if (broken) {
+      broken(failure);
+    } else if (rejectStart) {
+      rejectStart(new Error(failure));
+    }
+  };
+
   const dispose = (): void => {
+    if (startTimer) {
+      clearTimeout(startTimer);
+      startTimer = null;
+    }
+    const rejectStart = onStartFailed;
+    const broken = onBroken;
+    onReady = null;
+    onStartFailed = null;
+    onFrame = null;
+    onBroken = null;
     if (child) {
       child.removeAllListeners();
       child.stdout.removeAllListeners();
       child.stderr.removeAllListeners();
+      child.stdin.removeAllListeners?.();
       child.kill("SIGKILL");
       child = null;
     }
     reader = new FrameReader();
     ready = null;
-    onReady = null;
-    onFrame = null;
-    onBroken = null;
+    if (broken) {
+      broken("procesul de inspectie a fost oprit");
+    } else if (rejectStart) {
+      rejectStart(new Error("procesul de inspectie a fost oprit"));
+    }
   };
 
   const pump = (chunk: Buffer): void => {
-    reader.append(chunk);
-    if (onReady) {
-      const state = reader.readReady();
-      if (state === null) return;
-      const notify = onReady;
-      onReady = null;
-      notify(state);
+    try {
+      reader.append(chunk);
+      if (onReady) {
+        const state = reader.readReady();
+        if (state === null) return;
+        const notify = onReady;
+        onReady = null;
+        notify(state);
+      }
+    } catch (error) {
+      failActive(error instanceof Error ? error.message : String(error));
+      return;
     }
     while (onFrame) {
       let decoded: { report: InspectionReport; sandboxed: boolean } | null;
@@ -243,15 +298,40 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
   };
 
   const start = (): Promise<boolean> => {
+    if (restarts > maxRestarts) {
+      return Promise.reject(new Error(`procesul de inspectie a depasit limita de ${maxRestarts} reporniri`));
+    }
     if (ready) return ready;
     ready = new Promise<boolean>((resolve, reject) => {
+      let startSettled = false;
+      const resolveStart = (state: boolean): void => {
+        if (startSettled) return;
+        startSettled = true;
+        if (startTimer) {
+          clearTimeout(startTimer);
+          startTimer = null;
+        }
+        onStartFailed = null;
+        resolve(state);
+      };
+      const rejectStart = (error: Error): void => {
+        if (startSettled) return;
+        startSettled = true;
+        if (startTimer) {
+          clearTimeout(startTimer);
+          startTimer = null;
+        }
+        onReady = null;
+        onStartFailed = null;
+        reject(error);
+      };
       const spawned = spawnProcess(deps.binaryPath, [], { stdio: ["pipe", "pipe", "pipe"] });
       child = spawned;
-      const timer = setTimeout(() => {
-        reject(new Error("procesul de inspectie nu a raportat starea sandbox-ului la timp"));
+      onStartFailed = rejectStart;
+      startTimer = setTimeout(() => {
+        rejectStart(new Error("procesul de inspectie nu a raportat starea sandbox-ului la timp"));
       }, requestTimeoutMs);
       onReady = (state: boolean): void => {
-        clearTimeout(timer);
         sandboxed = state;
         if (state) {
           deps.metrics?.sandboxApplied(true);
@@ -259,25 +339,24 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
           log("WARN", "Procesul de inspectie ruleaza FARA filtru de syscall pe aceasta platforma");
           deps.metrics?.sandboxApplied(false);
         }
-        resolve(state);
+        resolveStart(state);
       };
       spawned.stdout.on("data", pump);
       spawned.stderr.on("data", chunk => { log("INFO", String(chunk).trim()); });
-      spawned.on("error", error => { clearTimeout(timer); reject(error); });
+      spawned.stdin.on?.("error", error => {
+        failActive(`eroare stdin inspector: ${error instanceof Error ? error.message : String(error)}`);
+      });
+      spawned.on("error", error => { rejectStart(error); });
       spawned.on("exit", (code, signal) => {
-        clearTimeout(timer);
         if (onBroken) {
           deps.metrics?.processKilled();
           log("ERROR", "Procesul de inspectie a fost oprit in timpul unui job; verdictul ramane neconfirmat", { code, signal });
-          const broken = onBroken;
-          onFrame = null;
-          onBroken = null;
-          broken(`procesul de inspectie s-a oprit (cod ${code}, semnal ${signal})`);
+          failActive(`procesul de inspectie s-a oprit (cod ${code}, semnal ${signal})`);
           return;
         }
         child = null;
         ready = null;
-        reject(new Error(`procesul de inspectie a iesit inainte sa fie gata (cod ${code}, semnal ${signal})`));
+        rejectStart(new Error(`procesul de inspectie a iesit inainte sa fie gata (cod ${code}, semnal ${signal})`));
       });
     });
     return ready;
@@ -310,7 +389,10 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
         resolve(outcome);
       };
       const restart = (failure: string): void => {
+        if (settled) return;
         const current = sandboxed;
+        onFrame = null;
+        onBroken = null;
         dispose();
         restarts += 1;
         deps.metrics?.processRestarted(restarts);

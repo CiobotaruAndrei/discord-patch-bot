@@ -65,6 +65,7 @@ interface ReportDeclaredKeysDeps {
 }
 
 const REPORT_PAGE_SIZE = 8;
+const MAX_REPORT_PAGE_CHARS = 3800;
 const MODAL_TIMEOUT_MS = 120_000;
 const DESCRIPTION_INPUT_ID = "description";
 
@@ -84,7 +85,12 @@ function modalFor(customId: string, title: string, label: string): InstanceType<
   return new ModalBuilder().setCustomId(customId).setTitle(title).addComponents(row);
 }
 
-async function awaitDescription(interaction: DiscordInteraction, title: string, label: string): Promise<{ submit: ModalSubmit; description: string } | null> {
+async function awaitDescription(
+  interaction: DiscordInteraction,
+  title: string,
+  label: string,
+  ephemeralFlag: number
+): Promise<{ submit: ModalSubmit; description: string } | null> {
   if (!interaction.showModal || !interaction.awaitModalSubmit || !interaction.user?.id) return null;
   const customId = `report:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
   await interaction.showModal(modalFor(customId, title, label));
@@ -94,7 +100,11 @@ async function awaitDescription(interaction: DiscordInteraction, title: string, 
   }).catch(() => null);
   if (!submit) return null;
   const description = submit.fields.getTextInputValue(DESCRIPTION_INPUT_ID).replace(/\s+/g, " ").trim();
-  return description ? { submit, description } : null;
+  if (!description) {
+    await replyModal(submit, "Descrierea nu poate fi goala.", ephemeralFlag).catch(() => undefined);
+    return null;
+  }
+  return { submit, description };
 }
 
 async function replyModal(submit: ModalSubmit, payload: DiscordReplyPayload, flags: number): Promise<unknown> {
@@ -118,7 +128,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     const query = String(interaction.options.getString("joc", true) || "").trim();
     const { game, suggestion } = deps.findGameAndSuggestion(query, games);
     if (!game) return interaction.reply?.({ content: suggestion ? `Nu am gasit jocul. Te refereai la **${suggestion.name}**?` : "Nu am gasit jocul.", flags: deps.MessageFlags.Ephemeral });
-    const modal = await awaitDescription(interaction, "Raport de bug", "Descrie problema");
+    const modal = await awaitDescription(interaction, "Raport de bug", "Descrie problema", deps.MessageFlags.Ephemeral);
     if (!modal) return undefined;
     if (containsExternalLink(modal.description)) return replyModal(modal.submit, "Descrierea nu poate contine linkuri. Incarca dovezile ca atasament direct.", deps.MessageFlags.Ephemeral);
     const result = await deps.saveBug({
@@ -139,7 +149,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     if (!target) return interaction.reply?.({ content: "Eroare: selecteaza un membru.", flags: deps.MessageFlags.Ephemeral });
     if (target.id === interaction.user?.id) return interaction.reply?.({ content: "Eroare: nu te poti reclama pe tine.", flags: deps.MessageFlags.Ephemeral });
     if (target.bot) return interaction.reply?.({ content: "Eroare: botii nu pot fi reclamati prin aceasta comanda.", flags: deps.MessageFlags.Ephemeral });
-    const modal = await awaitDescription(interaction, "Reclamatie membru", "Motivul reclamatiei");
+    const modal = await awaitDescription(interaction, "Reclamatie membru", "Motivul reclamatiei", deps.MessageFlags.Ephemeral);
     if (!modal) return undefined;
     if (containsExternalLink(modal.description)) return replyModal(modal.submit, "Motivul reclamatiei nu poate contine linkuri. Incarca dovezile ca atasament direct.", deps.MessageFlags.Ephemeral);
     const result = await deps.saveComplaint({ guildId, reporterId: interaction.user?.id || "", targetId: target.id, reason: modal.description });
@@ -152,14 +162,30 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     await deps.safeDefer(interaction, true);
     const rows: string[] = kind === "bugs" ? (await deps.listBugs(guildId)).map(bugLine) : (await deps.listComplaints(guildId)).map(complaintLine);
     if (!rows.length) return deps.safeEdit(interaction, kind === "bugs" ? "Nu exista rapoarte de bug." : "Nu exista reclamatii impotriva membrilor.");
+    const pages: string[] = [];
+    let current: string[] = [];
+    let currentLength = 0;
+    for (const rawRow of rows) {
+      const row = rawRow.length > MAX_REPORT_PAGE_CHARS ? `${rawRow.slice(0, MAX_REPORT_PAGE_CHARS - 3)}...` : rawRow;
+      const separator = current.length > 0 ? 2 : 0;
+      if (current.length > 0 && (current.length >= REPORT_PAGE_SIZE || currentLength + separator + row.length > MAX_REPORT_PAGE_CHARS)) {
+        pages.push(current.join("\n\n"));
+        current = [row];
+        currentLength = row.length;
+      } else {
+        current.push(row);
+        currentLength += separator + row.length;
+      }
+    }
+    if (current.length > 0) pages.push(current.join("\n\n"));
     const render = (page: number, totalPages: number) => [{
       title: kind === "bugs" ? "Rapoarte de bug" : "Reclamatii impotriva membrilor",
       color: 0xe67e22,
-      description: rows.slice(page * REPORT_PAGE_SIZE, (page + 1) * REPORT_PAGE_SIZE).join("\n\n"),
+      description: pages[page] ?? "",
       footer: { text: `Pagina ${page + 1}/${totalPages}` }
     }];
-    const message = await deps.safeEdit(interaction, { embeds: render(0, Math.ceil(rows.length / REPORT_PAGE_SIZE)) });
-    if (message && interaction.user?.id) await deps.handlePagination(message, interaction.user.id, `report_${kind}`, rows, REPORT_PAGE_SIZE, render);
+    const message = await deps.safeEdit(interaction, { embeds: render(0, pages.length) });
+    if (message && interaction.user?.id) await deps.handlePagination(message, interaction.user.id, `report_${kind}`, pages, 1, render);
     return message;
   }
 

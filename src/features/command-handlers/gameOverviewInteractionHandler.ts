@@ -45,8 +45,16 @@ function unavailable(reason = "Indisponibil"): string {
 }
 
 function dealPrice(deal: DealInfo, deps: GameOverviewDeps, currency: string): string {
-  const numeric = Number(deal.salePrice);
-  return Number.isFinite(numeric) ? deps.formatPrice(numeric, String(deal.currency || currency)) : String(deal.salePrice || "indisponibil");
+  const raw = deal.salePrice;
+  if (raw === null || raw === undefined) return "indisponibil";
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return "indisponibil";
+    const numeric = Number(trimmed.replace(",", "."));
+    return Number.isFinite(numeric) ? deps.formatPrice(numeric, String(deal.currency || currency)) : trimmed;
+  }
+  const numeric = Number(raw);
+  return Number.isFinite(numeric) ? deps.formatPrice(numeric, String(deal.currency || currency)) : "indisponibil";
 }
 
 function createGameOverviewHandler(deps: GameOverviewDeps) {

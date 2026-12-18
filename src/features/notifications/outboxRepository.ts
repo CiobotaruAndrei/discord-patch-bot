@@ -49,6 +49,7 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
 
   const ACTIVE_STATUS_FILTER = { $or: [{ status: { $in: ["queued", "leased", "delivered-pending"] } }, { status: { $exists: false } }] };
   const EXPIRABLE_STATUS_FILTER = { $or: [{ status: { $in: ["queued", "leased"] } }, { status: { $exists: false } }] };
+  const UNACCEPTED_DELIVERY_FILTER = { $or: [{ deliveryAcceptedAt: { $exists: false } }, { deliveryAcceptedAt: null }] };
 
   function claimNextJob(now: Date, leaseMs: number, workerId: string, busyChannelIds: readonly string[] = []): Promise<OutboxJob | null> {
     return NotificationOutboxModel.findOneAndUpdate(
@@ -131,13 +132,19 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
   }
 
   async function findStaleJobs(cutoff: Date, sweepNow: Date, limit: number): Promise<OutboxJob[]> {
-    const staleJobs = await NotificationOutboxModel.find({ createdAt: { $lte: cutoff }, $and: [EXPIRABLE_STATUS_FILTER, leaseFreeFilter(sweepNow)] })
+    const staleJobs = await NotificationOutboxModel.find({
+      createdAt: { $lte: cutoff },
+      $and: [EXPIRABLE_STATUS_FILTER, leaseFreeFilter(sweepNow), UNACCEPTED_DELIVERY_FILTER]
+    })
       .sort({ createdAt: 1 }).limit(limit).lean().catch(() => [] as OutboxJob[]);
     return Array.isArray(staleJobs) ? staleJobs : [];
   }
 
   async function deleteStaleJobIfLeaseFree(id: unknown, sweepNow: Date): Promise<number> {
-    const del = await NotificationOutboxModel.deleteOne({ _id: id, $and: [EXPIRABLE_STATUS_FILTER, leaseFreeFilter(sweepNow)] });
+    const del = await NotificationOutboxModel.deleteOne({
+      _id: id,
+      $and: [EXPIRABLE_STATUS_FILTER, leaseFreeFilter(sweepNow), UNACCEPTED_DELIVERY_FILTER]
+    });
     return (del as { deletedCount?: number })?.deletedCount ?? 0;
   }
 

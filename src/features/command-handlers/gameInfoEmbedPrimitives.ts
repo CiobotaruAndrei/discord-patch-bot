@@ -37,7 +37,9 @@ export function normalizeText(value: string): string {
 export function numericPrice(value: PriceValue | undefined): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string") {
-    const parsed = Number(value.replace(",", "."));
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const parsed = Number(trimmed.replace(",", "."));
     return Number.isFinite(parsed) ? parsed : null;
   }
   return null;
