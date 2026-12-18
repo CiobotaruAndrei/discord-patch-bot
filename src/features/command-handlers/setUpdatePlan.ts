@@ -85,7 +85,7 @@ export function buildSetUpdatePlan(
 
   if (sub === "currency") {
     const value = interaction.options.getString("value");
-    if (typeof value !== "string" || !value || !(value in supportedCurrencies)) {
+    if (typeof value !== "string" || !value || !Object.hasOwn(supportedCurrencies, value)) {
       const supported = Object.keys(supportedCurrencies).join(", ");
       plan.earlyReply = `Eroare: \`currency\` trebuie sa fie una dintre: ${supported}.`;
       return plan;
@@ -105,6 +105,12 @@ export function buildSetUpdatePlan(
       return plan;
     }
     const tokens = raw.split(",").map(s => s.trim()).filter(Boolean);
+    if (tokens.length === 0) {
+      plan.updateDoc.enabledStores = [];
+      plan.confirmMsg = "OK: Filtru store-uri resetat (toate active).";
+      plan.isFilterChange = true;
+      return plan;
+    }
     const selected: string[] = [];
     for (const t of tokens) {
       if (t === "steam") selected.push("Steam");

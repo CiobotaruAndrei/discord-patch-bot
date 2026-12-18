@@ -28,8 +28,19 @@ export interface OutboxStateMachineDeps {
 
 export function createOutboxStateMachine({ alreadySent, isStillSubscribed, maxAgeMs, now, logger }: OutboxStateMachineDeps) {
   async function validateClaimedJob(job: OutboxJob): Promise<OutboxJobVerdict> {
-    if (job.dedupeKey && await alreadySent(job.dedupeKey)) {
-      return { step: "drop-duplicate" };
+    if (job.dedupeKey) {
+      let sent: boolean;
+      try {
+        sent = await alreadySent(job.dedupeKey);
+      } catch (err) {
+        logger("WARN", "OUTBOX",
+          `Verificarea deduplicarii pentru jobul ${String(job._id)} a esuat; aman livrarea ca sa evit un duplicat`,
+          err instanceof Error ? err.message : String(err));
+        return { step: "retry", reason: "dedupe-check-failed" };
+      }
+      if (sent) {
+        return { step: "drop-duplicate" };
+      }
     }
     if (maxAgeMs > 0 && job.createdAt && new Date(job.createdAt).getTime() <= now().getTime() - maxAgeMs) {
       return { step: "expire" };

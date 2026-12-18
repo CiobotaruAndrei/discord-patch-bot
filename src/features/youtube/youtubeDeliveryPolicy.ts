@@ -54,11 +54,19 @@ export function videoPassesYouTubeTitleFilter(video: YouTubeVideo, words: string
   return activeWords.some(word => title.includes(word));
 }
 
+export const YOUTUBE_FUTURE_SKEW_MS = 5 * 60 * 1000;
+
+export function isFutureYouTubeVideo(video: YouTubeVideo, now: Date): boolean {
+  const publishedAt = Date.parse(video.publishedAt);
+  if (!Number.isFinite(publishedAt)) return false;
+  return publishedAt - now.getTime() > YOUTUBE_FUTURE_SKEW_MS;
+}
+
 export function isRecentYouTubeVideo(video: YouTubeVideo, now: Date): boolean {
   const publishedAt = Date.parse(video.publishedAt);
   if (!Number.isFinite(publishedAt)) return false;
   const age = now.getTime() - publishedAt;
-  return age >= 0 && age <= YOUTUBE_RECENT_WINDOW_MS;
+  return age >= -YOUTUBE_FUTURE_SKEW_MS && age <= YOUTUBE_RECENT_WINDOW_MS;
 }
 
 export function parseDiscordChannelReference(value: string): string | null {

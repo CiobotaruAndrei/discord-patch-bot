@@ -78,7 +78,9 @@ function buildLocksFrom(context: LocksContext) {
     } catch (err) {
       logger("WARN", "DB_LOCK", "Eroare la eliberare lock", errorMessage(err));
     } finally {
-      activeLocks.delete(jobName);
+      if (activeLocks.get(jobName) === token) {
+        activeLocks.delete(jobName);
+      }
     }
   }
 

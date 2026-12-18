@@ -43,6 +43,7 @@ function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeat {
       if (isShuttingDown() || activeToken !== token) return;
       try {
         const renewed = await renewDbLock(lockName, token, lockTtlMs);
+        if (isShuttingDown() || activeToken !== token) return;
         if (!renewed) {
           logger("WARN", logContext, `Lock-ul ${lockName} nu a putut fi reinnoit, anulez ciclul`);
           onLost();
@@ -50,6 +51,7 @@ function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeat {
         }
         consecutiveErrors = 0;
       } catch (err) {
+        if (isShuttingDown() || activeToken !== token) return;
         consecutiveErrors++;
         if (consecutiveErrors >= abortAt) {
           logger("WARN", logContext, `Reinnoire lock ${lockName} esuata ${consecutiveErrors} ticks consecutiv, anulez ciclul`, errorMessage(err));

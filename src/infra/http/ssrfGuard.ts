@@ -26,21 +26,68 @@ function isPrivateIPv4(hostname: string): boolean {
     || (a >= 224);
 }
 
-function isPrivateIPv6(hostname: string): boolean {
-  const normalized = hostname.toLowerCase();
-  if (normalized.startsWith("::ffff:")) {
-    const mappedIpv4 = normalized.slice("::ffff:".length);
-    return !net.isIP(mappedIpv4) || isPrivateIPv4(mappedIpv4);
+function parseIPv6Hextets(hostname: string): number[] | null {
+  let working = hostname.toLowerCase();
+  const zoneIndex = working.indexOf("%");
+  if (zoneIndex !== -1) working = working.slice(0, zoneIndex);
+  if (working.includes(".")) {
+    const lastColon = working.lastIndexOf(":");
+    if (lastColon === -1) return null;
+    const ipv4Parts = parseIPv4(working.slice(lastColon + 1));
+    if (!ipv4Parts) return null;
+    const high = ((ipv4Parts[0] << 8) | ipv4Parts[1]).toString(16);
+    const low = ((ipv4Parts[2] << 8) | ipv4Parts[3]).toString(16);
+    working = `${working.slice(0, lastColon + 1)}${high}:${low}`;
   }
-  const firstHextet = parseInt(normalized.split(":").find(Boolean) || "0", 16);
-  return normalized === "::"
-    || normalized === "::1"
-    || normalized === "0:0:0:0:0:0:0:0"
-    || normalized === "0:0:0:0:0:0:0:1"
-    || normalized.startsWith("2001:db8:")
-    || ((firstHextet & 0xfe00) === 0xfc00)
-    || ((firstHextet & 0xffc0) === 0xfe80)
-    || ((firstHextet & 0xff00) === 0xff00);
+  const halves = working.split("::");
+  if (halves.length > 2) return null;
+  const parsePart = (part: string): number[] | null => {
+    if (!part) return [];
+    const tokens = part.split(":");
+    const values: number[] = [];
+    for (const token of tokens) {
+      if (!/^[0-9a-f]{1,4}$/.test(token)) return null;
+      values.push(parseInt(token, 16));
+    }
+    return values;
+  };
+  const left = parsePart(halves[0]);
+  if (!left) return null;
+  if (halves.length === 1) {
+    return left.length === 8 ? left : null;
+  }
+  const right = parsePart(halves[1]);
+  if (!right) return null;
+  const missing = 8 - (left.length + right.length);
+  if (missing <= 0) return null;
+  return [...left, ...new Array<number>(missing).fill(0), ...right];
+}
+
+function embeddedIPv4FromHextets(high: number, low: number): string {
+  return `${high >> 8}.${high & 0xff}.${low >> 8}.${low & 0xff}`;
+}
+
+function isPrivateIPv6(hostname: string): boolean {
+  const hextets = parseIPv6Hextets(hostname);
+  if (!hextets) return true;
+  const [h0, h1, h2, h3, h4, h5, h6, h7] = hextets;
+  const isZeroPrefix5 = h0 === 0 && h1 === 0 && h2 === 0 && h3 === 0 && h4 === 0;
+  if (isZeroPrefix5 && h5 === 0) return true;
+  if (isZeroPrefix5 && h5 === 0xffff) {
+    return isPrivateIPv4(embeddedIPv4FromHextets(h6, h7));
+  }
+  if (h0 === 0 && h1 === 0 && h2 === 0 && h3 === 0 && h4 === 0xffff && h5 === 0) {
+    return isPrivateIPv4(embeddedIPv4FromHextets(h6, h7));
+  }
+  if (h0 === 0x0064 && h1 === 0xff9b && h2 === 0 && h3 === 0 && h4 === 0 && h5 === 0) {
+    return isPrivateIPv4(embeddedIPv4FromHextets(h6, h7));
+  }
+  if (h0 === 0x2001 && h1 === 0x0db8) return true;
+  if ((h0 & 0xfe00) === 0xfc00) return true;
+  if ((h0 & 0xffc0) === 0xfe80) return true;
+  if ((h0 & 0xffc0) === 0xfec0) return true;
+  if ((h0 & 0xff00) === 0xff00) return true;
+  return false;
 }
 
 function normalizeHostname(hostname: string): string {

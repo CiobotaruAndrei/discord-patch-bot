@@ -92,6 +92,8 @@ async function loadWithSlices(guildId: string): Promise<(GuildSettings & Record<
   return merged;
 }
 
+let guildCacheGeneration = 0;
+
 async function getGuildSettings(guildId: string): Promise<GuildSettings | null> {
   const now = Date.now();
   const cached = guildSettingsCache.get(guildId);
@@ -99,7 +101,11 @@ async function getGuildSettings(guildId: string): Promise<GuildSettings | null> 
     touchEntry(guildId, cached);
     return cached.data;
   }
+  const generationBeforeLoad = guildCacheGeneration;
   const fresh = await loadWithSlices(guildId);
+  if (guildCacheGeneration !== generationBeforeLoad) {
+    return fresh;
+  }
   const entry = { data: fresh, expiresAt: now + runtimeContext.env.GUILD_CACHE_TTL_MS };
   guildSettingsCache.delete(guildId);
   guildSettingsCache.set(guildId, entry);
@@ -108,6 +114,7 @@ async function getGuildSettings(guildId: string): Promise<GuildSettings | null> 
 }
 
 function invalidateGuildCache(guildId: string): void {
+  guildCacheGeneration += 1;
   guildSettingsCache.delete(guildId);
 }
 
