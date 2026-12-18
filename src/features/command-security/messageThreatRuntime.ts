@@ -47,7 +47,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     if (observation.duplicate) return;
     const channel = await alertChannel(deps, channelId);
     const owner = ownerMention(message.guild?.ownerId);
-    if (result.verdict === "confirmed") {
+    if (shouldAutoDelete(result)) {
       const deletedNote = await deleteThreatMessage(message, deps.metrics);
       await channel.send({
         content: `${owner.prefix}:rotating_light: INCIDENT CRITIC: botul <@${authorId}> a postat continut confirmat periculos. Motiv: ${result.reason}. Rezultat: ${deletedNote}. Interventie urgenta: verifica si elimina manual botul daca e necesar.`,

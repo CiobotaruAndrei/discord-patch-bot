@@ -1,7 +1,7 @@
 "use strict";
 
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
-import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
+import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import { channelCreatePayload, roleEditPayload } from "../../features/command-security/resourceSnapshotPayload.js";
 
@@ -34,6 +34,7 @@ export function adaptStructureGuardGuild(
   return {
     id,
     ownerId: identifierAt(guild, "ownerId"),
+    selfBotId: identifier(fieldAt(guild, "members", "me", "id")),
     botHighestRolePosition: botHighestRolePosition(guild),
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     async findStructureActor(kind, resourceId) {

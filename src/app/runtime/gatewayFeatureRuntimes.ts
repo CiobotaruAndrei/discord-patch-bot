@@ -14,8 +14,8 @@ import { createServerStructureGuardRuntime } from "../../features/command-securi
 import { createAuditEntryClaim } from "../../features/command-security/auditEntryClaim.js";
 import type { AuditEntryClaim } from "../../features/command-security/auditEntryClaim.js";
 import type { ServerStructureGuardRuntime } from "../../features/command-security/serverStructureGuardRuntime.js";
-import { cachedGuild, identifierAt } from "../../shared/discordGuildReading.js";
-import { asyncMethodOf } from "../../shared/objectMethods.js";
+import { cachedGuild, fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
+import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { createAntiRaidRuntime } from "../../features/command-security/antiRaidRuntime.js";
 import { createAdProtectionRuntime } from "../../features/command-security/adProtectionRuntime.js";
@@ -343,12 +343,17 @@ async function applyWarnBan(
     recordAudit: async (guildId, entry) => {
       await recordServerAuditEntry(auditLogModel, guildId, entry);
     },
-    signalAntiRaid: (guildId, resourceId, change) => antiRaidRuntime.observeStructureChange(
-      guildId,
-      resourceId,
-      change.actorId ? { id: change.actorId, bot: false } : null,
-      { surface: change.surface, action: change.action, approvalChecked: change.approvalChecked }
-    ),
+    signalAntiRaid: (guildId, resourceId, change) => {
+      const rawGuild = change.actorId ? cachedGuild(client, guildId) : null;
+      const member = change.actorId ? callMethod(fieldAt(rawGuild, "members", "cache"), "get", change.actorId) : null;
+      const isBot = fieldAt(member, "user", "bot") === true;
+      return antiRaidRuntime.observeStructureChange(
+        guildId,
+        resourceId,
+        change.actorId ? { id: change.actorId, bot: isBot } : null,
+        { surface: change.surface, action: change.action, approvalChecked: change.approvalChecked }
+      );
+    },
     logger
   });
 

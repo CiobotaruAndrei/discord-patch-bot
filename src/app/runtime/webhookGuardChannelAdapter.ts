@@ -2,7 +2,7 @@
 
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, recordsInCollection } from "../../shared/objectMethods.js";
-import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, identifier, identifierAt } from "../../shared/discordGuildReading.js";
+import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 
 import type { WebhookGuardChannel } from "../../features/command-security/webhookGuardRuntime.js";
@@ -11,6 +11,8 @@ import type { WebhookSnapshotEntry } from "../../features/command-security/webho
 const AUDIT_WINDOW_MS = 60_000;
 const AUDIT_RETRY_DELAYS_MS = [0, 1_000, 2_000] as const;
 const WEBHOOK_AUDIT_EVENTS = [50, 51, 52];
+const MAX_PROCESSED_AUDIT_ENTRIES = 500;
+const processedWebhookAuditEntries = new Set<string>();
 
 export function adaptWebhookGuardChannel(
   channel: unknown,
@@ -46,24 +48,36 @@ export function adaptWebhookGuardChannel(
     channelId,
     channelName: identifierAt(channel, "name") ?? channelId,
     ownerId: identifierAt(guild, "ownerId"),
+    selfBotId: identifier(fieldAt(guild, "members", "me", "id")),
     botHighestRolePosition: botHighestRolePosition(guild),
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     listWebhooks: () => listWebhooks(channelId),
-    async findAuditActor() {
+    async findAuditActor(targetWebhookIds) {
       const fetchAuditLogs = asyncMethodOf(guild, "fetchAuditLogs");
       if (!fetchAuditLogs) return null;
+      const targetSet = targetWebhookIds && targetWebhookIds.length > 0 ? new Set(targetWebhookIds) : null;
       for (const delayMs of AUDIT_RETRY_DELAYS_MS) {
         if (delayMs > 0) await wait(delayMs);
         const cutoff = now() - AUDIT_WINDOW_MS;
-        const candidates: Array<{ executorId: string; createdTimestamp: number }> = [];
+        const candidates: Array<{ id: string | null; executorId: string; createdTimestamp: number }> = [];
         for (const type of WEBHOOK_AUDIT_EVENTS) {
           const payload = await fetchAuditLogs({ type, limit: 6 }).catch(() => null);
-          for (const { executorId, createdTimestamp } of auditEntriesIn(payload)) {
-            if (executorId && createdTimestamp >= cutoff) candidates.push({ executorId, createdTimestamp });
+          for (const entry of auditEntriesIn(payload)) {
+            if (!entry.executorId || entry.createdTimestamp < cutoff) continue;
+            if (targetSet && entry.targetId !== null && !targetSet.has(entry.targetId)) continue;
+            if (entry.id !== null && processedWebhookAuditEntries.has(entry.id)) continue;
+            candidates.push({ id: entry.id, executorId: entry.executorId, createdTimestamp: entry.createdTimestamp });
           }
         }
         candidates.sort((left, right) => right.createdTimestamp - left.createdTimestamp);
-        if (candidates.length > 0) return candidates[0].executorId;
+        if (candidates.length > 0) {
+          const chosen = candidates[0];
+          if (chosen.id !== null) {
+            if (processedWebhookAuditEntries.size >= MAX_PROCESSED_AUDIT_ENTRIES) processedWebhookAuditEntries.clear();
+            processedWebhookAuditEntries.add(chosen.id);
+          }
+          return chosen.executorId;
+        }
       }
       return null;
     },

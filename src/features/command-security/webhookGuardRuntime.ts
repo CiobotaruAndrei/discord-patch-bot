@@ -19,10 +19,11 @@ export interface WebhookGuardChannel {
   channelId: string;
   channelName: string;
   ownerId: string | null;
+  selfBotId?: string | null;
   botHighestRolePosition: number | null;
   everyoneRoleId: string;
   listWebhooks(): Promise<WebhookSnapshotEntry[]>;
-  findAuditActor(): Promise<string | null>;
+  findAuditActor(targetWebhookIds?: readonly string[]): Promise<string | null>;
   deleteWebhook(webhookId: string, reason: string): Promise<void>;
   editWebhook(webhookId: string, patch: { name: string; avatar: string | null }, reason: string): Promise<void>;
   recreateWebhook(entry: WebhookSnapshotEntry, reason: string): Promise<string | null>;
@@ -160,15 +161,6 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
   }
 
   async function handleWebhookUpdate(channel: WebhookGuardChannel): Promise<WebhookGuardOutcome> {
-    const record = await snapshots.read(channel.guildId, channel.channelId).catch(() => null);
-    const current = await channel.listWebhooks().catch(() => null);
-    if (!current) return { kind: "no-change" };
-
-    if (!record) {
-      await capture(channel, current);
-      return { kind: "baseline-captured" };
-    }
-
     const situation = await deps.gate.readSituation(channel.guildId).catch(() => null);
     if (!situation || situation.unavailable) {
       deps.logger?.("WARN", "WEBHOOK_GUARD", "Setarile guard-ului nu au putut fi citite; snapshotul anterior se pastreaza", {
@@ -176,6 +168,27 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
         channelId: channel.channelId
       });
       return { kind: "guard-unavailable" };
+    }
+
+    let record: Awaited<ReturnType<typeof snapshots.read>> = null;
+    try {
+      record = await snapshots.read(channel.guildId, channel.channelId);
+    } catch {
+      deps.logger?.("WARN", "WEBHOOK_GUARD", "Snapshotul webhook nu a putut fi citit; starea curenta nu suprascrie baseline-ul", {
+        guildId: channel.guildId,
+        channelId: channel.channelId
+      });
+      return { kind: "guard-unavailable" };
+    }
+
+    const current = await channel.listWebhooks().catch(() => null);
+    if (!current) return { kind: "no-change" };
+
+    if (!record) {
+      if (!situation.guardEnabled) return { kind: "guard-disabled" };
+      if (situation.raidConfirmed) return { kind: "no-change" };
+      await capture(channel, current);
+      return { kind: "baseline-captured" };
     }
     const changes = diffWebhooks(record.entries, current);
     const raidActive = situation.raidConfirmed;
@@ -189,7 +202,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
 
     if (changes.length === 0) return { kind: "no-change" };
 
-    const actorId = await channel.findAuditActor().catch(() => null);
+    const actorId = await channel.findAuditActor(changes.map(change => change.webhookId)).catch(() => null);
     if (!actorId) {
       const firstReport = await snapshots
         .markOwnerIntervention(channel.guildId, channel.channelId, new Date(now()))
@@ -210,7 +223,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       }
       return { kind: "actor-unknown", changes };
     }
-    if (channel.ownerId && actorId === channel.ownerId) {
+    if ((channel.ownerId && actorId === channel.ownerId) || (channel.selfBotId && actorId === channel.selfBotId)) {
       await capture(channel, current);
       return { kind: "allowed-owner" };
     }

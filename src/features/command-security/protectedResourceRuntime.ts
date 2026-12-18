@@ -33,6 +33,7 @@ export interface ProtectedActor {
 export interface ProtectedResourceGuild {
   id: string;
   ownerId?: string | null;
+  selfBotId?: string | null;
   everyoneRoleId: string;
   botHighestRolePosition: number | null;
   resolveActor(actorId: string): Promise<ProtectedActor | null>;
@@ -90,7 +91,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       .findAuditActor(record.resourceId, auditEventsFor(record.type, resourceActions(actions)))
       .catch(() => null);
     if (!actorId) return { actorId: null };
-    if (guild.ownerId && actorId === guild.ownerId) return { outcome: { kind: "allowed-owner" } };
+    if ((guild.ownerId && actorId === guild.ownerId) || (guild.selfBotId && actorId === guild.selfBotId)) {
+      return { outcome: { kind: "allowed-owner" } };
+    }
 
     const requested = actions.length > 0 ? actions : ["permissions"];
     const approvals = await deps.guard
