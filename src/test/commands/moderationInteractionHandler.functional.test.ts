@@ -87,10 +87,8 @@ test("remove-timeout restaureaza sanctiunea Discord daca persistenta nu confirma
     safeEdit: async (_value, payload) => payload
   });
 
-  await assert.rejects(
-    handler.handle(interaction("remove-timeout", guildWithTarget(target))),
-    /persistenta/
-  );
+  const reply = await handler.handle(interaction("remove-timeout", guildWithTarget(target)));
+  assert.match(String(reply), /persistenta.*restaurat/i);
 
   assert.equal(timeoutCalls[0], null);
   assert.equal(typeof timeoutCalls[1], "number");

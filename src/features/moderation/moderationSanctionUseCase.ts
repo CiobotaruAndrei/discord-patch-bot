@@ -168,7 +168,7 @@ async function liftSanction(
     const removed = await deps.removeSanction(SANCTION_FIELD[asked]);
     if (!removed) throw new Error("Sanctiunea nu a putut fi eliminata din persistenta.");
   } catch {
-    let restoreState: TimeoutRestoreState = "failed";
+    let restoreState: TimeoutRestoreState;
     try {
       restoreState = await restoreTimeout(target, active, deps.now());
     } catch {
