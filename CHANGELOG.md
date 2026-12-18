@@ -2,7 +2,7 @@
 
 - **Remedieri de bug-uri runtime, inspector nativ, outbox si prezentare (audit lot 2).**
   - `nativeInspectorProcess.ts` + `isolatedInspection.ts`: adaugat listener `error` pe `stdin` (previne crash `EPIPE`), plafon 16 MB pe buffer-ul `stdout` in `FrameReader`, erori explicite la `MAX_TEXT_BYTES` sau semnatura `DPBR` invalida, impunere `maxRestarts` in `start()`, si rezolvarea promisiunilor aflate in zbor/coada la `dispose()`/`stop()`.
-  - `antiRaidIntervention.ts`: `restoreProgress` foloseste `restored.length / pending.length`, iar incidentul ramane in `recovery` (cu alerta catre owner) daca deblocarea vreunui canal esueaza.
+  - `antiRaidIntervention.ts` + `antiRaidGuildAdapter.ts`: `restoreProgress` foloseste `restored.length / pending.length`, iar incidentul ramane in `recovery` (cu alerta catre owner) daca deblocarea vreunui canal esueaza; canalele sterse definitiv (`404` / cod Discord `10003` sau absente la `channels.fetch`) sunt considerate restaurate ca sa nu blocheze permanent inchiderea incidentului.
   - `reportInteractionHandler.ts`: paginare dupa buget de caractere (3800/pagina, maxim 8 intrari) la `/report list` pentru a evita depasirea limitei Discord de 4096 caractere, plus raspuns ephemeral cand modalul e trimis doar cu spatii.
   - `auditLogBatchDelivery.ts` + `auditLogInteractionHandler.ts`: adaugat `onCompleted` si `isActive()`, astfel incat `activeDeliveries` nu mai retine la nesfarsit livrarile finalizate normal.
   - `outboxRepository.ts` + `outboxRuntimeFactory.ts`: `EXPIRABLE_STATUS_FILTER` exclude job-urile cu `deliveryAcceptedAt` setat; `recordOutboxDeadLetter` propaga eroarea de scriere audit dead-letter ca `recordDeadLetterOrKeep` sa pastreze job-ul.

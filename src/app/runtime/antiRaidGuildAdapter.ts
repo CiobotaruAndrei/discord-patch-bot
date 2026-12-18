@@ -51,6 +51,11 @@ function errorCode(error: unknown): number | null {
   return numberOrNull(status) ?? numberOrNull(httpStatus);
 }
 
+function isUnknownChannelError(error: unknown): boolean {
+  const code = numberOrNull(recordOf(error).code);
+  return code === 10003 || errorCode(error) === 404;
+}
+
 function isRetryable(error: unknown): boolean {
   const code = errorCode(error);
   if (code !== null) return RETRYABLE_CODES.has(code);
@@ -151,15 +156,31 @@ export function adaptRaidGuild(
     },
 
     async unlockChannel(channelId, previousSendMessages) {
-      const edit = asyncMethodOf(recordOf(channel(channelId)).permissionOverwrites, "edit");
+      let target = channel(channelId);
+      if (!target) {
+        const fetchChannel = asyncMethodOf(fieldAt(guild, "channels"), "fetch");
+        if (!fetchChannel) return false;
+        try {
+          target = await fetchChannel(channelId);
+        } catch (error) {
+          return isUnknownChannelError(error);
+        }
+        if (!target) return true;
+      }
+      const edit = asyncMethodOf(recordOf(target).permissionOverwrites, "edit");
       const everyoneId = everyoneRoleId(guild);
       if (!edit || !everyoneId) return false;
-      await edit(
-        everyoneId,
-        { SendMessages: previousSendMessages },
-        { reason: "Anti-raid: ridicarea lockdown-ului" }
-      );
-      return true;
+      try {
+        await edit(
+          everyoneId,
+          { SendMessages: previousSendMessages },
+          { reason: "Anti-raid: ridicarea lockdown-ului" }
+        );
+        return true;
+      } catch (error) {
+        if (isUnknownChannelError(error)) return true;
+        throw error;
+      }
     },
 
     async applySanction(userId: string, step: SanctionStep, durationMs: number, reason: string) {
