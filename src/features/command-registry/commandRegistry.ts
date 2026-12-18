@@ -211,8 +211,7 @@ function createCommandRegistry(
     logger: ctx.logger
   });
   const adminGuard = attachAdminCommandRouterGuard.createAdminCommandGuard({
-    requireGuildAdmin: interaction => attachAdminCommandRouterGuard.requireGuildAdminWithConfiguredAccess(ctx, interaction),
-    authorizeGuildAdmin: interaction => attachAdminCommandRouterGuard.authorizeGuildAdminWithConfiguredAccess(ctx, interaction)
+    requireGuildAdmin: interaction => attachAdminCommandRouterGuard.requireGuildAdminWithConfiguredAccess(ctx, interaction)
   }, ctx);
 
   async function dispatchWithSnoozeGuard(interaction: RoutedDiscordInteraction, games: readonly CommandGame[]): Promise<unknown> {

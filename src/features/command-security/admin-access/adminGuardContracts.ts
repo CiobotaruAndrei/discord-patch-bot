@@ -29,7 +29,7 @@ export type RoleCacheLike = {
   has: (roleId: string) => boolean;
   get?: (roleId: string) => RoleLike | undefined;
 };
-export type MemberRolesLike = RoleCacheLike | { cache?: RoleCacheLike | null; highest?: RoleLike | null };
+export type MemberRolesLike = RoleCacheLike | { cache?: RoleCacheLike | null; highest?: RoleLike | null } | readonly string[];
 
 export type AdminGuardInteraction = {
   commandName?: string;
@@ -58,7 +58,7 @@ export type AdminGuardInteraction = {
   };
 };
 
-export type NextInteractionHandler = (interaction: AdminGuardInteraction, games: readonly AdminGuardGameConfig[]) => MaybePromise<unknown>;
+export type NextInteractionHandler<I extends AdminGuardInteraction = AdminGuardInteraction, G = AdminGuardGameConfig> = (interaction: I, games: readonly G[]) => MaybePromise<unknown>;
 export type RequireGuildAdmin = (interaction: AdminGuardInteraction) => Promise<boolean>;
 
 export type GuildAdminAccessDoc = {
@@ -76,7 +76,6 @@ export type AdminGuardAuditModel = GuildAuditLogModelLike & { db?: { readyState?
 
 export type AdminCommandGuardDeps = {
   requireGuildAdmin: RequireGuildAdmin;
-  authorizeGuildAdmin?: (interaction: AdminGuardInteraction) => Promise<AdminGuardInteraction | null>;
 };
 
 export type SecurityEnvSlice = {
