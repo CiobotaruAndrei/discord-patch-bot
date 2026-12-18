@@ -64,8 +64,10 @@ FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4f
 
 WORKDIR /app/src
 ENV NODE_ENV=production
+ARG SECURITY_REFRESH_DATE=local
 
-RUN apt-get update \
+RUN echo "pachete de rulare actualizate la $SECURITY_REFRESH_DATE" \
+  && apt-get update \
   && apt-get upgrade -y \
   && apt-get install -y --no-install-recommends libssl3 libseccomp2 libmagic1 libmspack0 zlib1g libbz2-1.0 liblzma5 libzstd1 liblz4-1 libxml2 libacl1 \
   && rm -rf /var/lib/apt/lists/*
