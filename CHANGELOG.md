@@ -10,7 +10,7 @@
 - **Remedieri de comportament runtime, autocomplete si reset-config (audit comenzi lot 2).**
   - `dlcNotificationService.ts` + `dlcSubscriptionFamily.ts`: `processGuildDlcs`, `checkForDlcs` si `/start dlc` filtreaza acum jocurile dupa `enabledGames` ale serverului prin `resolveWatchedGames` (in loc sa evalueze tot catalogul global).
   - `autocompleteInteractionHandler.ts`: activat autocomplete pentru cele 6 comenzi `game-info` (`/review-trend`, `/crossplay`, `/platforms`, `/co-op`, `/system requirements`, `/game-size`), eliminata ramura moarta pentru `start`/`stop player-count`, si adaugate `price-check` si comenzile `game-info` in `useNameAsValue` (trimit `game.name` in loc de cheia interna).
-  - `guildConfigDefaults.ts`: adaugate cele 8 campuri omise de `/reset-config` (`gameAliases`, `timezone`, `dlcLastError`, `botObservations`, `moderationWarnBanLimit`, `moderationTimeouts`, `moderationMutes`, `moderationWarnings`).
+  - `guildConfigDefaults.ts`: adaugate cele 6 campuri omise de `/reset-config` (`gameAliases`, `timezone`, `dlcLastError`, `botObservations`, `moderationWarnBanLimit`, `moderationWarnings`); `moderationTimeouts` si `moderationMutes` sunt pastrate pentru a nu lasa sanctiuni Discord active blocate fara `/remove-timeout` sau `/unmute`.
   - `templateAndNotificationPreviewHandler.ts`: `/template set` afiseaza avertisment explicit cand textul este trunchiat peste `spec.maxLength` (in loc de `"OK"` tacut).
   - `maintenanceInteractionHandler.ts`: corectat mesajul inversat pentru `notificari` cand `anyModuleActive` este `false`.
   - `reportInteractionHandler.ts`: inlocuit indemnul catre atasamente inexistente cu text clar pentru descrierea fara linkuri.
