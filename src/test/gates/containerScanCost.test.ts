@@ -84,3 +84,14 @@ test("rularea programata isi pastreaza build-ul fara cache, iar exportul e compr
     );
   }
 });
+
+test("stratul apt din runtime se reface zilnic, ca un PR sa nu scaneze pachete vechi din cache", () => {
+  const dockerfile = fs.readFileSync(path.join(repoRoot, "Dockerfile"), "utf8");
+  const runtime = dockerfile.slice(dockerfile.lastIndexOf("AS runtime"));
+  const declarat = runtime.indexOf("ARG SECURITY_REFRESH_DATE");
+  const upgrade = runtime.indexOf("apt-get upgrade -y");
+  assert.ok(declarat >= 0 && upgrade > declarat, "ARG-ul e declarat in stage-ul de runtime, inaintea lui apt-get upgrade");
+  assert.match(runtime.slice(declarat, upgrade), /\$SECURITY_REFRESH_DATE/, "RUN-ul cu apt-get upgrade foloseste data, deci valoarea noua invalideaza stratul");
+  assert.match(workflow, /date=\$\(date -u \+%Y-%m-%d\)/, "workflow-ul calculeaza data zilei");
+  assert.match(workflow, /SECURITY_REFRESH_DATE=\$\{\{ steps\.refresh\.outputs\.date \}\}/, "build-ul primeste data ca build-arg");
+});

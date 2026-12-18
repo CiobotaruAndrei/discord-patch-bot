@@ -37,6 +37,14 @@ jobs:
       # imaginea de baza; cu layere din cache, `apt-get upgrade` din stage-ul de runtime nu s-ar
       # mai executa si Trivy ar scana o imagine veche, raportand curat pe baza unor pachete pe
       # care productia nu le mai are.
+      # Data zilei intra in stratul apt din runtime. Fara ea, un PR citea din cache stratul
+      # `apt-get upgrade` construit pe main zile in urma, iar Trivy cadea pe CVE-uri deja reparate
+      # in bookworm-security (ex. CVE-2026-150246 in login/passwd, reparat prin DLA-4990-1).
+      # Se invalideaza doar stratul de pachete si ce urmeaza dupa el; compilarea nativa ramane in cache.
+      - name: Data de improspatare a pachetelor de securitate
+        id: refresh
+        run: echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
       - name: Build image (local, fara push)
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
         with:
@@ -45,6 +53,8 @@ jobs:
           push: false
           load: true
           tags: discord-patch-bot:scan
+          build-args: |
+            SECURITY_REFRESH_DATE=${{ steps.refresh.outputs.date }}
           no-cache: ${{ github.event_name == 'schedule' }}
           cache-from: type=gha
           # zstd in loc de gzip la exportul de cache. Exportul e al doilea cost al jobului dupa
