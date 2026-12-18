@@ -4,18 +4,19 @@ import type { NotificationMode } from "../notifications/notificationTypes.js";
 import type { DealInfo, EmbeddableUpdate } from "../../sources/sourceTypes.js";
 import type { ChainableEmbed } from "./presentationContracts.js";
 
-export interface NotificationEmbedsDeps {
-  EmbedBuilder: new () => ChainableEmbed;
+export interface NotificationEmbedsDeps<E extends ChainableEmbed = ChainableEmbed> {
+  EmbedBuilder: new () => E;
   COLORS: Record<string, number>;
   truncate(value: unknown, maxLen: number): string;
   DEFAULT_CURRENCY: string;
   formatPrice(value: unknown, currencyCode?: string): string;
 }
 
-export function createNotificationEmbeds({ EmbedBuilder, COLORS, truncate, DEFAULT_CURRENCY, formatPrice }: NotificationEmbedsDeps) {
-  function buildUpdateEmbed(gameName: string, latest: EmbeddableUpdate, mode: NotificationMode = "detailed"): ChainableEmbed {
+export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilder, COLORS, truncate, DEFAULT_CURRENCY, formatPrice }: NotificationEmbedsDeps<E>) {
+  function buildUpdateEmbed(gameName: string, latest: EmbeddableUpdate, mode: NotificationMode = "detailed"): E {
     const isCompact = mode === "compact";
-    const embed = new EmbedBuilder()
+    const embed = new EmbedBuilder();
+    embed
       .setColor(COLORS.SUCCESS)
       .setTitle(truncate(latest.title, 256))
       .setFooter({ text: truncate(gameName, 2048) });
@@ -34,11 +35,12 @@ export function createNotificationEmbeds({ EmbedBuilder, COLORS, truncate, DEFAU
     return embed;
   }
 
-  function buildDealEmbed(deal: DealInfo, mode: NotificationMode = "detailed", currency?: string): ChainableEmbed {
+  function buildDealEmbed(deal: DealInfo, mode: NotificationMode = "detailed", currency?: string): E {
     const cur = currency || deal.currency || DEFAULT_CURRENCY;
     const isFree = parseFloat(String(deal.salePrice)) === 0;
     const isCompact = mode === "compact";
-    const embed = new EmbedBuilder()
+    const embed = new EmbedBuilder();
+    embed
       .setColor(isFree ? COLORS.FREE : COLORS.ERROR)
       .setTitle(truncate(`${isFree ? "Gratuit: " : "Reducere: "}${deal.title}`, 256));
     if (deal.link) embed.setURL(deal.link);

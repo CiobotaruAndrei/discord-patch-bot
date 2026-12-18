@@ -55,6 +55,10 @@ export type NotificationKind = keyof typeof NOTIFICATION_KIND_REGISTRY;
 
 export const NOTIFICATION_KINDS = ["update", "discount", "youtube", "future-release", "dlc"] as const satisfies readonly NotificationKind[];
 
+export const DEAD_LETTER_KINDS = [...NOTIFICATION_KINDS, "price-alert"] as const;
+
+export type DeadLetterKind = (typeof DEAD_LETTER_KINDS)[number];
+
 export type NotificationKindsComplete = Proven<ExactKeys<typeof NOTIFICATION_KIND_REGISTRY, typeof NOTIFICATION_KINDS>>;
 
 export const DEFAULT_NOTIFICATION_KIND: NotificationKind = "update";

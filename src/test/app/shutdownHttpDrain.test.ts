@@ -114,15 +114,15 @@ test("handleFatalProcessError clears the alert-budget timer once adminAlert wins
 
     const budgetTimer = timers.find(t => t.ms === 2000);
     assert.ok(budgetTimer, "budget timer must be scheduled");
-    assert.equal(budgetTimer!.unrefed, true, "budget timer must be unref'd so it doesn't keep the loop alive");
-    assert.equal(cleared.has(budgetTimer!.id), false, "budget timer not cleared yet — race still pending");
+    assert.equal(budgetTimer.unrefed, true, "budget timer must be unref'd so it doesn't keep the loop alive");
+    assert.equal(cleared.has(budgetTimer.id), false, "budget timer not cleared yet — race still pending");
 
     adminAlertResolve();
 
     await new Promise(resolve => setImmediate(resolve));
     await new Promise(resolve => setImmediate(resolve));
 
-    assert.equal(cleared.has(budgetTimer!.id), true,
+    assert.equal(cleared.has(budgetTimer.id), true,
       "budget timer must be clearTimeout'd by the race's .finally so it doesn't keep refing the loop");
   } finally {
     mock.restoreAll();

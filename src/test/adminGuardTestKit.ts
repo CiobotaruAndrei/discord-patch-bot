@@ -1,4 +1,6 @@
 import requireGuildAdmin from "../features/command-security/adminPermissionGuard.js";
+import { valueAt } from "./recordedValuePath.js";
+import { modalCustomIdOf } from "./typedTestBuilders.js";
 import { moduleContext } from "./moduleContextStub.js";
 import adminCommandGuard from "../features/command-security/adminCommandRouterGuard.js";
 import assert from "node:assert/strict";
@@ -75,18 +77,38 @@ type GuardInteraction = Parameters<typeof adminCommandGuard.isAdminProtectedComm
 type GuardGames = Parameters<ReturnType<typeof adminCommandGuard.createAdminCommandGuard>["handleAdminProtectedCommand"]>[1];
 type GuardNext = NonNullable<Parameters<ReturnType<typeof adminCommandGuard.createAdminCommandGuard>["handleAdminProtectedCommand"]>[2]>;
 
+function replyMethod(source: unknown, name: string): ((payload?: unknown) => Promise<void>) | undefined {
+  const method = valueAt(source, name);
+  if (typeof method !== "function") return undefined;
+  return async payload => { await Reflect.apply(method, source, [payload]); };
+}
+
+function authorizedTestInteraction(original: TestInteraction, authorized: unknown): TestInteraction {
+  return {
+    ...original,
+    globalAccessCodeAuthorized: valueAt(authorized, "globalAccessCodeAuthorized") === true,
+    deferred: valueAt(authorized, "deferred") === true,
+    replied: valueAt(authorized, "replied") === true,
+    reply: replyMethod(authorized, "reply") ?? original.reply,
+    followUp: replyMethod(authorized, "followUp") ?? original.followUp,
+    deferReply: replyMethod(authorized, "deferReply"),
+    editReply: replyMethod(authorized, "editReply")
+  };
+}
+
 export function buildGuardedHandleInteraction(target: GuardedTarget) {
   const next = target.handleInteraction;
-  const guardedNext: GuardNext = (interaction, games) => next(interaction as TestInteraction, games as readonly TestGame[]);
   const context = moduleContext<NonNullable<GuardContext>>(target as Record<string, unknown>);
   const guard = adminCommandGuard.createAdminCommandGuard({
     requireGuildAdmin: interaction => adminCommandGuard.requireGuildAdminWithConfiguredAccess(context, interaction),
     authorizeGuildAdmin: interaction => adminCommandGuard.authorizeGuildAdminWithConfiguredAccess(context, interaction)
   }, context);
-  return async (interaction: TestInteraction, games: readonly TestGame[]) =>
-    adminCommandGuard.isAdminProtectedCommand(moduleContext<GuardInteraction>(interaction as Record<string, unknown>))
+  return async (interaction: TestInteraction, games: readonly TestGame[]) => {
+    const guardedNext: GuardNext = authorized => next(authorizedTestInteraction(interaction, authorized), games);
+    return adminCommandGuard.isAdminProtectedCommand(moduleContext<GuardInteraction>(interaction as Record<string, unknown>))
       ? guard.handleAdminProtectedCommand(moduleContext<GuardInteraction>(interaction as Record<string, unknown>), games.map(game => moduleContext<GuardGames[number]>(game as Record<string, unknown>)), guardedNext)
       : next(interaction, games);
+  };
 }
 export { default as globalAccessCode } from "../features/command-security/globalAccessCode.js";
 
@@ -115,15 +137,11 @@ export function makeInteraction(isAdmin: boolean, deferred = false): { interacti
   };
 }
 
-function modalCustomId(modal: unknown): string {
-  const json = (modal as { toJSON?: () => { custom_id?: string } }).toJSON?.();
-  return String(json?.custom_id || "");
-}
 
 
 export function attachAccessCodeModal(interaction: TestInteraction, code: string, modalReplies: unknown[], modalEdits: unknown[]): void {
   let customId = "";
-  interaction.showModal = async modal => { customId = modalCustomId(modal); };
+  interaction.showModal = async modal => { customId = modalCustomIdOf(modal); };
   interaction.awaitModalSubmit = async options => {
     const submit: TestModalSubmit = {
       customId,

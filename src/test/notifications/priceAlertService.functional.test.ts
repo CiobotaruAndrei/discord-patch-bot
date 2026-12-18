@@ -1,4 +1,5 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 import { recordOf } from "../../shared/unknownValues.js";
 
@@ -102,8 +103,8 @@ test("price alert: itemId-ul de history include momentul declansarii, ca re-arma
   await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(alert), deals);
   const after = Date.now();
 
-  const meta = sentMeta[0] as { historyEntries?: Array<{ itemId?: string }> } | undefined;
-  const itemId = String(meta?.historyEntries?.[0]?.itemId || "");
+  const meta = sentMeta[0];
+  const itemId = String(valueAt(meta, "historyEntries", 0, "itemId") || "");
   assert.match(itemId, /^price-alert:elden-ring:EUR:25:\d+$/, "itemId include sufixul cu momentul declansarii (gameKey:currency:price:triggeredAt)");
   const ts = Number(itemId.split(":").at(-1));
   assert.ok(ts >= before && ts <= after, "sufixul e timestamp-ul real al declansarii, deci doua re-armari la acelasi pret produc itemId-uri diferite (history nu le mai deduplica)");
@@ -159,8 +160,8 @@ test("price alert service rearmeaza alerta dupa ce pretul urca peste prag", asyn
 
   assert.equal(sent.length, 0);
   assert.ok(updates.some(call => {
-    const setDoc = call.update.$set as Record<string, unknown> | undefined;
-    return setDoc?.["priceAlerts.$[alert].triggeredAt"] === null;
+    const setDoc = recordOf(call.update.$set);
+    return setDoc["priceAlerts.$[alert].triggeredAt"] === null;
   }));
 });
 
@@ -173,8 +174,8 @@ test("price alert service rearmeaza dupa N cicluri in care jocul lipseste din fe
 
   assert.equal(sent.length, 0);
   const rearm = updates.find(call => {
-    const setDoc = call.update.$set as Record<string, unknown> | undefined;
-    return setDoc?.["priceAlerts.$[alert].triggeredAt"] === null;
+    const setDoc = recordOf(call.update.$set);
+    return setDoc["priceAlerts.$[alert].triggeredAt"] === null;
   });
   assert.ok(rearm, "alerta s-a rearmat la al doilea ciclu de absenta (absentCycles 1 -> 2 >= prag)");
   assert.equal(recordOf(rearm.update.$set)["priceAlerts.$[alert].absentCycles"], 0, "contorul de absenta se reseteaza la rearmare");
@@ -213,7 +214,7 @@ test("price alert service reseteaza contorul de absenta cand jocul reapare in fe
   await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(observed), deals);
 
   assert.ok(updates.some(call => {
-    const setDoc = call.update.$set as Record<string, unknown> | undefined;
-    return setDoc?.["priceAlerts.$[alert].absentCycles"] === 0;
+    const setDoc = recordOf(call.update.$set);
+    return setDoc["priceAlerts.$[alert].absentCycles"] === 0;
   }), "observarea jocului reseteaza absentCycles la 0");
 });

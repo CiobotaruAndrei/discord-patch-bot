@@ -1,6 +1,7 @@
 import test from "node:test";
+import { listOf, recordOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
-import { recordOf } from "../../shared/unknownValues.js";
 
 import * as mod from "../../features/notifications/historyRepository.js";
 const { sanitizeHistoryDocs, clampHistoryLimit, createHistoryRepository, buildHistoryDedupeKey } = mod;
@@ -91,12 +92,13 @@ test("recordSent: intrarile cu identitate (link/title) sunt scrise idempotent pr
     logger: noopLogger
   });
   await repo.recordSent("g1", [{ kind: "update", gameKey: "cs2", title: "Patch", link: "https://x/y", itemId: "u-123" }]);
-  const ops = captured as Array<{ updateOne: { filter: Record<string, unknown>; update: Record<string, unknown>; upsert: boolean } }> | null;
-  assert.ok(ops && ops.length === 1, "o operatie de upsert per intrare cu identitate");
-  assert.equal(ops![0].updateOne.upsert, true, "upsert: true -> idempotent la re-livrare (crash recovery)");
-  assert.deepEqual(ops![0].updateOne.filter, { guildId: "g1", dedupeKey: buildHistoryDedupeKey("update", "cs2", "https://x/y", "Patch", "u-123") }, "filtrul de dedup e (guildId, dedupeKey) cu cheie hash stabila");
-  assert.match(String(ops![0].updateOne.filter.dedupeKey), /^history:v1:[0-9a-f]{64}$/, "dedupeKey e un hash sha256 cu prefix de versiune (rezistent la coliziuni de separator)");
-  assert.ok("$setOnInsert" in ops![0].updateOne.update, "scrie doar la insert (nu suprascrie la re-livrare)");
+  const ops = listOf(captured);
+  assert.equal(ops.length, 1, "o operatie de upsert per intrare cu identitate");
+  const upsert = valueAt(ops, 0, "updateOne");
+  assert.equal(valueAt(upsert, "upsert"), true, "upsert: true -> idempotent la re-livrare (crash recovery)");
+  assert.deepEqual(valueAt(upsert, "filter"), { guildId: "g1", dedupeKey: buildHistoryDedupeKey("update", "cs2", "https://x/y", "Patch", "u-123") }, "filtrul de dedup e (guildId, dedupeKey) cu cheie hash stabila");
+  assert.match(String(valueAt(upsert, "filter", "dedupeKey")), /^history:v1:[0-9a-f]{64}$/, "dedupeKey e un hash sha256 cu prefix de versiune (rezistent la coliziuni de separator)");
+  assert.ok("$setOnInsert" in recordOf(valueAt(upsert, "update")), "scrie doar la insert (nu suprascrie la re-livrare)");
 });
 
 test("buildHistoryDedupeKey: hash determinist, distinct per identitate, gol cand nu exista identitate", () => {

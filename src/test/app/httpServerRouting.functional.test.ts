@@ -3,7 +3,6 @@ import test from "node:test";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import assert from "node:assert/strict";
 import { request as httpRequest } from "node:http";
-import { AddressInfo } from "node:net";
 import { createHttpServer } from "../../app/health/httpServer.js";
 import type { CreateHttpServerDeps } from "../../app/health/httpServer.js";
 
@@ -68,7 +67,8 @@ function startServer(
   const server = createHttpServer(deps);
   return new Promise<{ server: typeof server; port: number; close: () => Promise<void>; metrics: typeof metrics; logs: typeof logs }>((resolve) => {
     server.listen(0, "127.0.0.1", () => {
-      const port = (server.address() as AddressInfo).port;
+      const address = server.address();
+      const port = typeof address === "object" && address ? address.port : 0;
       resolve({
         server,
         port,
@@ -142,8 +142,8 @@ test("handler care arunca in render: raspunde 500, incrementeaza bot_http_handle
     assert.equal(metrics.httpHandlerErrors, 1, "bot_http_handler_errors creste, nu mai e o eroare invizibila");
     const errLog = logs.find(l => l.level === "ERROR" && l.context === "HTTP");
     assert.ok(errLog, "eroarea e logata cu logger-ul injectat");
-    assert.match(errLog!.message, /\/metrics/, "mesajul de log indica ruta care a aruncat");
-    assert.match(String(errLog!.meta), /cache render boom/, "cauza erorii ajunge in meta-ul log-ului");
+    assert.match(errLog.message, /\/metrics/, "mesajul de log indica ruta care a aruncat");
+    assert.match(String(errLog.meta), /cache render boom/, "cauza erorii ajunge in meta-ul log-ului");
   } finally { await close(); }
 });
 

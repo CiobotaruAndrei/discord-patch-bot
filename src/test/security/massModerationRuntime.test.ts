@@ -1,4 +1,5 @@
 import test from "node:test";
+import { listOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import { recordOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
@@ -32,7 +33,7 @@ function windowModel(): MassModerationModelLike & { docs: Map<string, Record<str
         return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
       }
       if (filter.$or) {
-        const clauses = filter.$or as Array<Record<string, unknown>>;
+        const clauses = listOf(filter.$or).map(recordOf);
         const sanctionedAt = existing.sanctionedAt;
         const allowed = clauses.some(clause => {
           if ("sanctionedAt" in clause && clause.sanctionedAt === null) return sanctionedAt === null || sanctionedAt === undefined;

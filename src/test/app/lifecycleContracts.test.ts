@@ -1,4 +1,5 @@
 import test from "node:test";
+import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
 import assert from "node:assert/strict";
 
 import type {
@@ -32,15 +33,7 @@ test("contractele lifecycle nu mai expun unknown pentru interactiune, canal si c
 });
 
 test("un client discord.js-like satisface structural LifecycleEventClient, iar listener-ele primesc tipurile dedicate", async () => {
-  const listeners = new Map<string, (payload: never) => unknown>();
-  const client: LifecycleEventClient = {
-    user: { id: "bot-1", tag: "bot#0001" },
-    once: (_event, _listener) => undefined,
-    on: (event: string, listener: (payload: never) => unknown) => {
-      listeners.set(event, listener);
-      return undefined;
-    }
-  };
+  const { client, emit } = recordingLifecycleClient();
 
   const replies: unknown[] = [];
   client.on("interactionCreate", async (interaction: LifecycleDiscordInteraction) => {
@@ -52,10 +45,8 @@ test("un client discord.js-like satisface structural LifecycleEventClient, iar l
     replies.push(guild.id);
   });
 
-  const interactionListener = listeners.get("interactionCreate") as (interaction: LifecycleDiscordInteraction) => Promise<unknown>;
-  await interactionListener({ reply: async payload => payload });
-  const guildListener = listeners.get("guildCreate") as (guild: LifecycleDiscordGuild) => unknown;
-  guildListener({ id: "guild-1" });
+  await emit("interactionCreate", { reply: async payload => payload });
+  await emit("guildCreate", { id: "guild-1" });
 
   assert.deepEqual(replies, [{ content: "pong" }, "guild-1"]);
 });

@@ -1,64 +1,28 @@
 import test from "node:test";
-import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import assert from "node:assert/strict";
 
 import mongoose from "mongoose";
 import notifications from "../../features/notifications/index.js";
-import attachMongoModels from "../../infra/mongo/models.js";
-import type { MongoModelsContext } from "../../infra/mongo/models.js";
+import { testMongoModels } from "../mongoModelsTestKit.js";
+import type { TestMongoModels } from "../mongoModelsTestKit.js";
+import { recordOf } from "../../shared/unknownValues.js";
 import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
 import { routeGuildSliceWrites } from "../../infra/mongo/sliceRoutedGuildModel.js";
 import { m15_moveYoutubeStateIntoCollection } from "../../infra/mongo/migrations/m15_moveYoutubeStateIntoCollection.js";
-import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
-
-type Cleanable = {
-  deleteMany(filter: Record<string, unknown>): Promise<unknown>;
-  countDocuments(filter: Record<string, unknown>): Promise<number>;
-  create(doc: Record<string, unknown>): Promise<unknown>;
-  findOne(filter: Record<string, unknown>): { lean(): Promise<Record<string, unknown> | null> };
-};
-
-interface BuiltModels {
-  GuildModel: Omit<GuildSliceModel, "findOne"> & Cleanable;
-  GuildYoutubeStateModel: Omit<GuildSliceModel, "findOne"> & Cleanable;
-}
-
-function asBuiltModels(target: Record<string, unknown>): Record<string, unknown> & BuiltModels {
-  return target as Record<string, unknown> & BuiltModels;
-}
 
 function schemaPaths(model: object): Record<string, unknown> {
   const schema = Reflect.get(model, "schema");
   const paths = schema && typeof schema === "object" ? Reflect.get(schema, "paths") : null;
-  return paths && typeof paths === "object" ? paths as Record<string, unknown> : {};
+  return recordOf(paths);
 }
 
-let built: BuiltModels | null = null;
-
-function buildModels(): BuiltModels {
-  if (built) return built;
-  const target: Record<string, unknown> = {
-    mongoose,
-    guildSettingsBus: createGuildSettingsEventBus(),
-    SUPPORTED_CURRENCIES: { USD: {} },
-    DEFAULT_CURRENCY: "USD",
-    ONE_DAY_MS: 86_400_000,
-    env: {
-      GUILD_SEEN_DISCOUNT_TTL_DAYS: 60,
-      NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24,
-      NOTIFICATION_HISTORY_TTL_DAYS: 30,
-      FEEDBACK_REPORT_TTL_DAYS: 90,
-      NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: 7
-    }
-  };
-  Object.assign(target, attachMongoModels.buildFrom(target as MongoModelsContext));
-  built = asBuiltModels(target);
-  return built;
+function buildModels(): TestMongoModels {
+  return testMongoModels();
 }
 
-function routed(models: BuiltModels) {
+function routed(models: TestMongoModels) {
   return routeGuildSliceWrites(models.GuildModel, [
     { domain: "youtube", fields: YOUTUBE_FIELDS, model: models.GuildYoutubeStateModel }
   ], {});

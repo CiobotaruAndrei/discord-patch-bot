@@ -129,7 +129,7 @@ test("buildMaintenanceReport acopera player-count, alerte cont nou, amenintari s
 test("MAINTENANCE_MODULES include modulele de protectie ca sa nu poata fi uitate la extindere (audit 154 #9)", () => {
   const enabledFields = installMaintenance.MAINTENANCE_MODULES.map(module => module.enabledField);
   for (const field of ["playerCountSubscribed", "newAccountAlertsEnabled", "threatProtectionEnabled"]) {
-    assert.ok(enabledFields.includes(field as (typeof enabledFields)[number]), `inventarul de mentenanta trebuie sa contina ${field}`);
+    assert.ok(enabledFields.some(enabled => enabled === field), `inventarul de mentenanta trebuie sa contina ${field}`);
   }
 });
 

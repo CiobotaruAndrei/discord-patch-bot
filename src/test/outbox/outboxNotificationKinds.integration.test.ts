@@ -1,53 +1,15 @@
 import test from "node:test";
-import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import assert from "node:assert/strict";
 
 import mongoose from "mongoose";
-import attachMongoModels from "../../infra/mongo/models.js";
-import type { MongoModelsContext } from "../../infra/mongo/models.js";
+import { testMongoModels } from "../mongoModelsTestKit.js";
 import { NOTIFICATION_KINDS, subscriptionFilterFor } from "../../shared/notificationKinds.js";
 import { outboxSubscriptionFilter } from "../../features/notifications/outboxRuntimeFactory.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 
-interface WritableModel {
-  create(doc: Record<string, unknown>): Promise<unknown>;
-  countDocuments(filter: Record<string, unknown>): Promise<number>;
-  deleteMany(filter: Record<string, unknown>): Promise<unknown>;
-}
-
-interface BuiltModels {
-  NotificationOutboxModel: WritableModel;
-  NotificationHistoryModel: WritableModel;
-  NotificationDeadLetterReplayModel: WritableModel;
-  GuildModel: WritableModel;
-}
-
-function asBuiltModels(target: Record<string, unknown>): Record<string, unknown> & BuiltModels {
-  return target as Record<string, unknown> & BuiltModels;
-}
-
-let builtModels: BuiltModels | null = null;
-
-function buildModels(): BuiltModels {
-  if (builtModels) return builtModels;
-  const target: Record<string, unknown> = {
-    mongoose,
-    guildSettingsBus: createGuildSettingsEventBus(),
-    SUPPORTED_CURRENCIES: { USD: {} },
-    DEFAULT_CURRENCY: "USD",
-    ONE_DAY_MS: 86_400_000,
-    env: {
-      GUILD_SEEN_DISCOUNT_TTL_DAYS: 60,
-      NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24,
-      NOTIFICATION_HISTORY_TTL_DAYS: 30,
-      FEEDBACK_REPORT_TTL_DAYS: 90,
-      NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: 7
-    }
-  };
-  Object.assign(target, attachMongoModels.buildFrom(target as MongoModelsContext));
-  builtModels = asBuiltModels(target);
-  return builtModels;
+function buildModels() {
+  return testMongoModels();
 }
 
 let connected = false;
@@ -95,7 +57,7 @@ test("real Mongo: istoricul si replay-ul accepta acelasi set de kind-uri ca outb
   await NotificationDeadLetterReplayModel.deleteMany({ guildId });
 
   for (const kind of NOTIFICATION_KINDS) {
-    await NotificationHistoryModel.create({ guildId, channelId: "channel-1", kind, title: `t ${kind}` });
+    await NotificationHistoryModel.create({ guildId, kind, title: `t ${kind}` });
     await NotificationDeadLetterReplayModel.create({
       guildId,
       channelId: "channel-1",

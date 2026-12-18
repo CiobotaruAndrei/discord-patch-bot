@@ -1,4 +1,7 @@
 import test from "node:test";
+import { listOf } from "../shared/unknownValues.js";
+import { valueAt } from "./recordedValuePath.js";
+import { readJsonFile } from "./packageJsonTestKit.js";
 import assert from "node:assert/strict";
 
 import fs from "fs";
@@ -29,9 +32,9 @@ test("monitoring: fisierele de alerte si dashboard exista", () => {
 });
 
 test("monitoring: dashboard-ul Grafana e JSON valid cu panouri", () => {
-  const dash = JSON.parse(fs.readFileSync(dashboardPath, "utf8")) as { panels?: unknown[]; title?: string };
-  assert.equal(typeof dash.title, "string");
-  assert.ok(Array.isArray(dash.panels) && dash.panels.length > 0, "are panouri");
+  const dash = readJsonFile(dashboardPath);
+  assert.equal(typeof valueAt(dash, "title"), "string");
+  assert.ok(listOf(valueAt(dash, "panels")).length > 0, "are panouri");
 });
 
 test("monitoring: alertele Prometheus refera doar metrici emise de httpServer", () => {

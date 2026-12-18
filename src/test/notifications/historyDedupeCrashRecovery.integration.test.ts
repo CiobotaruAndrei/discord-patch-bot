@@ -1,37 +1,14 @@
 import test from "node:test";
-import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import assert from "node:assert/strict";
 
 import mongoose from "mongoose";
-import attachMongoModels from "../../infra/mongo/models.js";
-import type { MongoModelsContext } from "../../infra/mongo/models.js";
+import { testMongoModels } from "../mongoModelsTestKit.js";
 import { createHistoryRepository } from "../../features/notifications/historyRepository.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 
-interface HistoryModel {
-  syncIndexes(): Promise<unknown>;
-  countDocuments(filter: Record<string, unknown>): Promise<number>;
-  deleteMany(filter: Record<string, unknown>): Promise<unknown>;
-  insertMany(docs: unknown[], opts?: unknown): Promise<unknown>;
-  bulkWrite(ops: unknown[], opts?: unknown): Promise<unknown>;
-  find(filter: unknown, projection?: unknown): { sort(spec: unknown): { limit(count: number): { lean(): Promise<Array<Record<string, unknown>>> } } };
-}
-
-function getHistoryModel(): HistoryModel {
-  try {
-    const target: Record<string, unknown> = {
-      mongoose,
-      guildSettingsBus: createGuildSettingsEventBus(),
-      SUPPORTED_CURRENCIES: { USD: {} },
-      DEFAULT_CURRENCY: "USD",
-      ONE_DAY_MS: 86_400_000,
-      env: { GUILD_SEEN_DISCOUNT_TTL_DAYS: 60, NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24, NOTIFICATION_HISTORY_TTL_DAYS: 30, FEEDBACK_REPORT_TTL_DAYS: 90, NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: 7 }
-    };
-    Object.assign(target, attachMongoModels.buildFrom(target as MongoModelsContext));
-    if (target.NotificationHistoryModel) return target.NotificationHistoryModel as HistoryModel;
-  } catch {  }
-  return mongoose.model("NotificationHistory") as HistoryModel;
+function getHistoryModel() {
+  return testMongoModels().NotificationHistoryModel;
 }
 
 let connected = false;

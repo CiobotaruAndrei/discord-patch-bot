@@ -1,4 +1,5 @@
 import test from "node:test";
+import { isRecord, recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import * as crypto from "crypto";
 import { load as cheerioLoad } from "cheerio";
@@ -21,20 +22,31 @@ function makeUpdate(id: string): NormalizedUpdate {
   return { id, title: "", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "" };
 }
 
+function applyCircuitFields(doc: CircuitBreakerDoc & { fails: number; schemaDriftFails: number }, set: Record<string, unknown>): void {
+  if (typeof set.fails === "number") doc.fails = set.fails;
+  if (typeof set.schemaDriftFails === "number") doc.schemaDriftFails = set.schemaDriftFails;
+  if (typeof set.alertSent === "boolean") doc.alertSent = set.alertSent;
+  if (typeof set.schemaDriftAlertSent === "boolean") doc.schemaDriftAlertSent = set.schemaDriftAlertSent;
+  const cooldown = set.cooldownUntil;
+  if (cooldown === null || cooldown instanceof Date || typeof cooldown === "string") doc.cooldownUntil = cooldown;
+}
+
 function makeCbModel(initial: Partial<CircuitBreakerDoc> = {}) {
   const doc: CircuitBreakerDoc & { fails: number; schemaDriftFails: number } = { _id: "g", fails: 0, cooldownUntil: null, alertSent: false, schemaDriftFails: 0, schemaDriftAlertSent: false, ...initial };
   const updates: Array<Record<string, unknown>> = [];
-  const model = Object.assign({} as CircuitBreakerModelLike, {
-    findOneAndUpdate: async (_filter: unknown, update: { $inc?: Record<string, number> }) => {
-      if (update.$inc?.fails) doc.fails += update.$inc.fails;
-      if (update.$inc?.schemaDriftFails) doc.schemaDriftFails += update.$inc.schemaDriftFails;
+  const model: CircuitBreakerModelLike = {
+    findOneAndUpdate: async (_filter, update) => {
+      const inc = recordOf(update.$inc);
+      if (typeof inc.fails === "number") doc.fails += inc.fails;
+      if (typeof inc.schemaDriftFails === "number") doc.schemaDriftFails += inc.schemaDriftFails;
       return { ...doc };
     },
-    updateOne: async (_filter: unknown, update: { $set?: Record<string, unknown> }) => {
-      if (update.$set) { Object.assign(doc, update.$set); updates.push(update.$set); }
+    updateOne: async (_filter, update) => {
+      const set = update.$set;
+      if (isRecord(set)) { applyCircuitFields(doc, set); updates.push(set); }
       return { matchedCount: 1 };
     }
-  });
+  };
   return { model, doc, updates };
 }
 

@@ -12,7 +12,7 @@ function makeFakeCache() {
   const store = new Map<string, unknown>();
   const calls = { getJson: 0, setJson: 0, lastSet: null as { key: string; value: unknown; ttl: number } | null };
   const cache = {
-    getJson: async <T>(key: string): Promise<T | null> => { calls.getJson++; return store.has(key) ? (store.get(key) as T) : null; },
+    getJson: async <T>(key: string, decode: (value: unknown) => T | null): Promise<T | null> => { calls.getJson++; return store.has(key) ? decode(store.get(key)) : null; },
     setJson: async (key: string, value: unknown, ttlSeconds: number): Promise<void> => { calls.setJson++; calls.lastSet = { key, value, ttl: ttlSeconds }; store.set(key, value); }
   };
   return { cache, store, calls };

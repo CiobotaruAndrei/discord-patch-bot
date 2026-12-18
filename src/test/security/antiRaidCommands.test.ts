@@ -12,9 +12,15 @@ import type { RaidIncidentRecord } from "../../features/command-security/antiRai
 
 const T0 = Date.parse("2026-08-01T12:00:00.000Z");
 
-function interaction(subcommand: string, overrides: Record<string, unknown> = {}) {
+interface OptionFixture {
+  strings?: Record<string, string>;
+  booleans?: Record<string, boolean>;
+  target?: { id: string; bot?: boolean } | null;
+}
+
+function interaction(subcommand: string, overrides: OptionFixture & Record<string, unknown> = {}) {
   const replies: Record<string, unknown>[] = [];
-  const strings = (overrides.strings ?? {}) as Record<string, string>;
+  const strings = overrides.strings ?? {};
   return {
     replies,
     guild: { id: "g1", ownerId: "owner-1" },
@@ -26,8 +32,8 @@ function interaction(subcommand: string, overrides: Record<string, unknown> = {}
     options: {
       getSubcommand: () => subcommand,
       getString: (name: string) => strings[name] ?? null,
-      getBoolean: (name: string) => (overrides.booleans as Record<string, boolean> | undefined)?.[name] ?? null,
-      getUser: () => (overrides.target as { id: string; bot?: boolean } | undefined) ?? null
+      getBoolean: (name: string) => overrides.booleans?.[name] ?? null,
+      getUser: () => overrides.target ?? null
     },
     ...overrides
   };

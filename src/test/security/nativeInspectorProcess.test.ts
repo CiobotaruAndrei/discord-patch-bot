@@ -75,7 +75,7 @@ class FakeChild extends EventEmitter {
   }
 }
 
-function clientWith(child: FakeChild, overrides: Record<string, unknown> = {}) {
+function clientWith(child: FakeChild, overrides: Partial<Parameters<typeof createNativeInspectorClient>[0]> = {}) {
   const collected = metrics();
   const spawnProcess: SpawnInspector = () => {
     queueMicrotask(() => child.ready(true));

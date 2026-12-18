@@ -1,4 +1,5 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 
 import type { PriceValue } from "../../types.js";
@@ -99,11 +100,11 @@ test("/deal-score foloseste ofertele din cache si afiseaza scorul potrivit", asy
   await handler.handleDealScore(makeInteraction("elden ring"));
 
   assert.deepEqual(logs, ["ok"]);
-  const payload = replies[0] as { embeds?: Array<{ title?: string; description?: string; fields?: Array<{ value?: string }> }> };
-  assert.match(String(payload.embeds?.[0]?.title ?? ""), /Elden Ring Deluxe/);
-  assert.match(String(payload.embeds?.[0]?.description ?? ""), /Scor:/);
-  assert.match(String(payload.embeds?.[0]?.fields?.[0]?.value ?? ""), /reducere 67%/);
-  assert.match(String(payload.embeds?.[0]?.fields?.[0]?.value ?? ""), /istoric insuficient/);
+  const payload = replies[0];
+  assert.match(String(valueAt(payload, "embeds", 0, "title") ?? ""), /Elden Ring Deluxe/);
+  assert.match(String(valueAt(payload, "embeds", 0, "description") ?? ""), /Scor:/);
+  assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "value") ?? ""), /reducere 67%/);
+  assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "value") ?? ""), /istoric insuficient/);
 });
 
 test("/deal-score foloseste numai seria istorica furnizata pentru oferta selectata", async () => {
@@ -113,7 +114,7 @@ test("/deal-score foloseste numai seria istorica furnizata pentru oferta selecta
   const history: DealPricePoint[] = [20, 28, 34].map((price, index) => ({ price, at: new Date(2026, 0, index + 1) }));
   const { handler, replies } = makeHarness({ _id: "guild-1", currency: "EUR" }, deals, history);
   await handler.handleDealScore(makeInteraction("Elden Ring"));
-  const payload = replies[0] as { embeds?: Array<{ fields?: Array<{ value?: string }> }> };
-  assert.match(String(payload.embeds?.[0]?.fields?.[0]?.value ?? ""), /minim istoric 20/);
-  assert.match(String(payload.embeds?.[0]?.fields?.[0]?.value ?? ""), /incredere medium/);
+  const payload = replies[0];
+  assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "value") ?? ""), /minim istoric 20/);
+  assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "value") ?? ""), /incredere medium/);
 });

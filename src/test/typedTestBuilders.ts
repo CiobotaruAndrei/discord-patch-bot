@@ -3,7 +3,9 @@ import type { NotificationDiscordClient, OutboxDiscordClient } from "../features
 import type { DealInfo, NormalizedUpdate } from "../sources/sourceTypes.js";
 import type { GuildDoc } from "../infra/mongo/modelTypes.js";
 import type { SourceRegistryApi } from "../sources/sourceRegistry.js";
+import type { ComponentCollector, InteractionMessage } from "../features/command-presentation/paginationTypes.js";
 import { valueAt } from "./recordedValuePath.js";
+import type { CircuitBreakerStore } from "../sources/updates/circuitBreakerStore.js";
 
 export function makeNotificationDiscordClient(overrides: Partial<NotificationDiscordClient> = {}): NotificationDiscordClient {
   return {
@@ -100,7 +102,17 @@ export function makeSourceRegistryApi(overrides: Partial<SourceRegistryApi> = {}
     truncate: (value, maxLen) => String(value ?? "").slice(0, maxLen),
     normalizeTitleForDedupe: value => String(value ?? "").toLowerCase(),
     stableUpdateId: () => "stable-id",
-    normalizeUpdate: data => ({ id: "u-1", title: "", link: "", excerpt: "", thumbnail: null, image: null, timestamp: "", ...(data as Record<string, unknown>) }) as ReturnType<SourceRegistryApi["normalizeUpdate"]>,
+    normalizeUpdate: data => ({
+      ...emptyUpdate,
+      ...(data.id !== undefined ? { id: data.id } : {}),
+      ...(data.title !== undefined ? { title: data.title } : {}),
+      ...(data.link !== undefined ? { link: data.link } : {}),
+      ...(data.excerpt !== undefined ? { excerpt: data.excerpt } : {}),
+      ...(data.fullText !== undefined ? { fullText: data.fullText } : {}),
+      ...(data.timestamp !== undefined ? { timestamp: String(data.timestamp) } : {}),
+      ...(data.image !== undefined ? { image: data.image } : {}),
+      ...(data.thumbnail !== undefined ? { thumbnail: data.thumbnail } : {})
+    }),
     safeCheerioLoad: html => cheerioLoad(typeof html === "string" ? html : ""),
     levenshtein: () => 0,
     httpReq: async () => ({ data: "" }),
@@ -124,5 +136,37 @@ export function makeSourceRegistryApi(overrides: Partial<SourceRegistryApi> = {}
     getEnrichedCacheSize: () => 0,
     formatPrice: value => `$${String(value ?? 0)}`,
     ...overrides
+  };
+}
+
+class IdleComponentCollector implements ComponentCollector {
+  on(): this {
+    return this;
+  }
+
+  stop(): void {}
+}
+
+export function idleInteractionMessage(): InteractionMessage {
+  return {
+    edit: async () => undefined,
+    createMessageComponentCollector: () => new IdleComponentCollector()
+  };
+}
+
+export function modalCustomIdOf(modal: unknown): string {
+  return String(valueAt(modal, "data", "custom_id") ?? "");
+}
+
+export function unusedCircuitBreakerStore(): CircuitBreakerStore {
+  const unused = async (): Promise<never> => { throw new Error("circuitBreakerStore nu e folosit in acest test"); };
+  return {
+    getOrCreate: unused,
+    reset: unused,
+    registerFailure: unused,
+    registerSchemaDrift: unused,
+    openCircuit: unused,
+    markAlertSent: unused,
+    markSchemaDriftAlertSent: unused
   };
 }

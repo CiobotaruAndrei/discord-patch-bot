@@ -63,7 +63,7 @@ test("redisMetrics: redisCache.getJson incrementeaza hit / miss / errors prin re
   const client: RedisCacheClient = {
     get: async key => {
       if (key === "k-throw") throw new Error("get boom");
-      return store.has(key) ? store.get(key)! : null;
+      return store.get(key) ?? null;
     },
     set: async () => "OK",
     del: async () => 0

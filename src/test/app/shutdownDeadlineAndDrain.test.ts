@@ -1,4 +1,4 @@
-import test, { after, before } from "node:test";
+import test, { after, before, mock } from "node:test";
 import assert from "node:assert/strict";
 
 import { createShutdownController } from "../../app/lifecycle/shutdown.js";
@@ -6,13 +6,12 @@ import { createIngressActivityTracker } from "../../app/lifecycle/ingressActivit
 import type { CreateShutdownControllerDeps } from "../../app/lifecycle/shutdown.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 
-const realExit = process.exit;
 const exitCodes: Array<string | number | null | undefined> = [];
 before(() => {
-  process.exit = ((code?: string | number | null) => { exitCodes.push(code); }) as typeof process.exit;
+  mock.method(process, "exit", (code?: string | number | null) => { exitCodes.push(code); });
 });
 after(() => {
-  process.exit = realExit;
+  mock.restoreAll();
 });
 
 interface LogLine {

@@ -1,4 +1,6 @@
 import test from "node:test";
+import { recordOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 
 import fs from "fs";
@@ -20,7 +22,7 @@ function read(file: string): string {
 }
 
 test("native/package.json foloseste campurile N-API curente (binaryName), nu cele deprecate name/triples (review manual P3 #4)", () => {
-  const napi = (JSON.parse(read(nativePackageJsonPath)) as { napi?: Record<string, unknown> }).napi || {};
+  const napi = recordOf(valueAt(JSON.parse(read(nativePackageJsonPath)), "napi"));
   assert.equal(napi.binaryName, "discord_patch_bot_core", "napi.binaryName seteaza numele binarului .node (acelasi nume ca inainte, fara warning de build)");
   assert.ok(!("name" in napi), "napi.name (deprecat) a fost scos");
   assert.ok(!("triples" in napi), "napi.triples (deprecat) a fost scos");

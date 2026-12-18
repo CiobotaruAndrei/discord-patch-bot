@@ -26,9 +26,15 @@ function harness(settings: Record<string, unknown> = { adProtectionEnabled: true
   return { requests, attempts, sent, handler, repo: createAdProtectionRepository(requests, attempts) };
 }
 
-function interaction(overrides: Record<string, unknown> = {}, sent: Record<string, unknown>[] = []) {
+interface OptionFixture {
+  strings?: Record<string, string>;
+  target?: { id: string } | null;
+  attachment?: { url: string } | null;
+}
+
+function interaction(overrides: OptionFixture & Record<string, unknown> = {}, sent: Record<string, unknown>[] = []) {
   const replies: Record<string, unknown>[] = [];
-  const strings = (overrides.strings ?? {}) as Record<string, string>;
+  const strings = overrides.strings ?? {};
   return {
     replies,
     guild: {
@@ -46,8 +52,8 @@ function interaction(overrides: Record<string, unknown> = {}, sent: Record<strin
     options: {
       getSubcommand: () => "list",
       getString: (name: string) => strings[name] ?? null,
-      getUser: () => (overrides.target as { id: string } | undefined) ?? null,
-      getAttachment: () => (overrides.attachment as { url: string } | undefined) ?? null
+      getUser: () => overrides.target ?? null,
+      getAttachment: () => overrides.attachment ?? null
     },
     ...overrides
   };

@@ -1,21 +1,10 @@
 import test from "node:test";
 import attachDeals from "../../sources/deals/index.js";
 import assert from "node:assert/strict";
+import { makeDealInfo } from "../typedTestBuilders.js";
 
 interface FakeCurrencyConfig { cc: string; symbol: string; placement: "prefix" | "suffix" }
 interface FakeHttpResponse { data: unknown }
-interface DealInfoShape {
-  id?: string;
-  title?: string;
-  store?: string;
-  steamAppID?: string | number | null;
-  link?: string;
-  endDateStr?: string | null;
-  extraDetails?: string;
-  enriched?: boolean;
-  popularityScore?: number;
-  [key: string]: unknown;
-}
 interface DealsDepsShape {
   logger: (level: string, context: string, message: string, meta?: unknown) => void;
   getCurrencyConfig: (code?: string | null) => FakeCurrencyConfig;
@@ -80,7 +69,7 @@ test("createDeals enrich cache: set/get round-trip izolat pe moneda", () => {
   const { deps } = makeDeps();
   const api = attachDeals.createDeals(deps);
   const before = api.getEnrichedCacheSize();
-  const enriched: DealInfoShape = { id: "func-test-deal-1", store: "Steam", enriched: true, title: "X" };
+  const enriched = makeDealInfo({ id: "func-test-deal-1", store: "Steam", title: "X" });
   api.enrichCacheSet("func-test-deal-1", enriched, "USD");
   const got = api.enrichCacheGet("func-test-deal-1", "USD");
   assert.equal(got?.id, "func-test-deal-1", "get returneaza dealul cache-uit");
@@ -191,7 +180,8 @@ test("createDeals: coalescing-ul inflight e per instanta, nu partajat intre inst
   const timeout = new Promise<"timeout">(resolve => { setTimeout(() => resolve("timeout"), 500).unref(); });
   const raced = await Promise.race([apiB.fetchDeals({ currency: "USD" }), timeout]);
   assert.notEqual(raced, "timeout", "instanta B nu trebuie sa astepte promisiunea inflight (blocata) a instantei A");
-  const deals = raced as Array<{ id: string }>;
+  assert.ok(raced !== "timeout");
+  const deals = raced;
   assert.equal(deals[0]?.id, "steam_42", "B isi produce propriile rezultate");
   assert.ok(callsB.length >= 1);
 });

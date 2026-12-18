@@ -1,4 +1,5 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 
 import fs from "fs";
@@ -17,8 +18,8 @@ test("politica oficiala Node 24.x e sincronizata: badge, cerinte README, engines
   assert.match(readme, /Node\.js 24\.x/, "sectiunea de cerinte README indica Node.js 24.x");
   assert.doesNotMatch(readme, /badge\/node-(?!24\.x)/, "badge-ul nu ramane pe alta versiune");
 
-  const packageJson = JSON.parse(read(path.join("src", "package.json"))) as { engines?: { node?: string } };
-  assert.equal(packageJson.engines?.node, ">=24", "engines.node cere cel putin versiunea oficiala");
+  const packageJson: unknown = JSON.parse(read(path.join("src", "package.json")));
+  assert.equal(valueAt(packageJson, "engines", "node"), ">=24", "engines.node cere cel putin versiunea oficiala");
 
   const dockerfile = read("Dockerfile");
   const dockerNodeImages = dockerfile.match(/FROM node:[^\s]+/g) ?? [];

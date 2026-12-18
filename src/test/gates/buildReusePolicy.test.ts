@@ -1,4 +1,5 @@
 import test from "node:test";
+import { packageScripts } from "../packageJsonTestKit.js";
 import assert from "node:assert/strict";
 
 import fs from "fs";
@@ -112,9 +113,7 @@ test("comenzile cargo din workflow-uri poarta tripletul, ca sa nu compileze para
 });
 
 test("scripturile npm nu cheama cargo direct, ca alinierea tripletului sa nu poata fi ocolita", () => {
-  const packageJson = fs.readFileSync(path.join(process.cwd(), "package.json"), "utf8");
-  const parsed = JSON.parse(packageJson) as { scripts: Record<string, string> };
-  const offenders = Object.entries(parsed.scripts)
+  const offenders = Object.entries(packageScripts())
     .filter(([, value]) => /cargo\s+(build|test|clippy)\b/.test(value))
     .map(([name]) => name);
   assert.deepEqual(

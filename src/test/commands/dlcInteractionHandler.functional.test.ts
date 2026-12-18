@@ -1,26 +1,14 @@
 import test from "node:test";
-import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
+import { textOf } from "../../shared/unknownValues.js";
+import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
+import { load, type CheerioAPI } from "cheerio";
+import { cacheGetLRU, cacheSetLRU } from "../../features/command-cache/commandCaches.js";
 import { valueAt } from "../recordedValuePath.js";
 
-type DlcModule = ChainableCommandModule & {
-  createDlcInteractionHandler: (deps: Record<string, unknown>) => {
-    handleDlcInteraction: (interaction: Record<string, unknown>) => Promise<unknown>;
-  };
-};
-type InteractionRuntime = {
-  handleInteraction: (interaction: unknown, games?: unknown[]) => Promise<unknown>;
-};
-type CacheEntry = { data: unknown; expiresAt: number };
-type FakeCheerioSelection = {
-  length?: number;
-  each?: (cb: (index: number, el: unknown) => void) => void;
-  find?: (selector: string) => { text: () => string };
-  attr?: (name: string) => string | null;
-};
 
 import dlcHandlerModule from "../../features/command-handlers/dlcInteractionHandler.js";
-const dlcHandler = dlcHandlerModule as object as DlcModule;
+const dlcHandler = dlcHandlerModule;
 
 function makeDlcInteraction(gameText: string | null = "cs2") {
   const replies: unknown[] = [];
@@ -40,65 +28,38 @@ function makeDlcInteraction(gameText: string | null = "cs2") {
   };
 }
 
-function makeFakeCheerioLoad(htmlMarkers: { hasAgeGate?: boolean; dlcRows?: Array<{ name: string; price: string; appId?: string }>; hasPurchaseGame?: boolean }) {
-  return ((_html: unknown) => {
-    return function $(selector: unknown): FakeCheerioSelection {
-      if (selector === "#agegate_box" || selector === ".agegate_text_container") {
-        return { length: htmlMarkers.hasAgeGate ? 1 : 0 };
-      }
-      if (selector === ".game_area_purchase_game") {
-        return { length: htmlMarkers.hasPurchaseGame ? 1 : 0 };
-      }
-      if (selector === ".game_area_dlc_row") {
-        const rows = htmlMarkers.dlcRows || [];
-        return {
-          each(cb: (i: number, el: unknown) => void) {
-            rows.forEach((row, i) => cb(i, row));
-          }
-        };
-      }
-      if (typeof selector === "object" && selector !== null) {
-        const el = selector as { name: string; price: string; appId?: string };
-        return {
-          find(sub: string) {
-            if (sub === ".game_area_dlc_name") return { text: () => el.name };
-            if (sub === ".game_area_dlc_price") return { text: () => el.price };
-            return { text: () => "" };
-          },
-          attr: (name: string) => name === "data-ds-appid" ? (el.appId || null) : null
-        };
-      }
-      return { length: 0, each: () => undefined };
-    };
-  });
+function steamPageLoad(markers: { hasAgeGate?: boolean; dlcRows?: Array<{ name: string; price: string; appId?: string }>; hasPurchaseGame?: boolean }): () => CheerioAPI {
+  const rows = (markers.dlcRows ?? []).map(row => {
+    const appId = row.appId === undefined ? "" : ` data-ds-appid="${row.appId}"`;
+    return `<div class="game_area_dlc_row"${appId}><div class="game_area_dlc_name">${row.name}</div><div class="game_area_dlc_price">${row.price}</div></div>`;
+  }).join("");
+  const ageGate = markers.hasAgeGate ? "<div id=\"agegate_box\"></div>" : "";
+  const purchase = markers.hasPurchaseGame ? "<div class=\"game_area_purchase_game\"></div>" : "";
+  const html = `<html><body>${ageGate}${purchase}${rows}</body></html>`;
+  return () => load(html);
 }
 
-function makeBaseDeps(replies: unknown[], cacheMap: Map<string, CacheEntry>) {
+type DlcCache = Parameters<typeof dlcHandler.createDlcInteractionHandler>[0]["cache"]["dlc"];
+
+function makeBaseDeps(replies: unknown[], cacheMap: DlcCache) {
   return {
     MessageFlags: { Ephemeral: 64 },
     logger: () => undefined,
     enforceCooldown: async () => true,
     startCommandLog: () => () => undefined,
     safeDefer: async () => undefined,
-    safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(payload); return payload; },
+    safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(payload); return null; },
     getGuildSettings: async () => ({ currency: "USD" }),
     DEFAULT_CURRENCY: "USD",
     searchSteamGameByName: async () => [{ id: "730", name: "Counter-Strike 2", type: "game" }],
-    chooseBestSteamMatch: (items: Array<{ id: string }>) => items[0] || null,
+    chooseBestSteamMatch: <T>(items: T[]) => items[0] ?? null,
     fetchSteamPriceDetails: async () => ({ header_image: "https://example.test/cs2.jpg" }),
     getCurrencyConfig: () => ({ cc: "US", symbol: "$" }),
     httpReq: async () => ({ data: "<html></html>" }),
-    safeCheerioLoad: makeFakeCheerioLoad({ dlcRows: [{ name: "Operation A", price: "$9.99", appId: "1" }] }),
+    safeCheerioLoad: steamPageLoad({ dlcRows: [{ name: "Operation A", price: "$9.99", appId: "1" }] }),
     cache: { dlc: cacheMap },
-    cacheGetLRU: (map: Map<string, CacheEntry>, key: string) => {
-      const entry = map.get(key);
-      if (!entry) return null;
-      if (entry.expiresAt <= Date.now()) { map.delete(key); return null; }
-      return entry.data;
-    },
-    cacheSetLRU: (map: Map<string, CacheEntry>, key: string, data: unknown, ttlMs: number) => {
-      map.set(key, { data, expiresAt: Date.now() + ttlMs });
-    },
+    cacheGetLRU,
+    cacheSetLRU,
     CACHE_TTL_MS: 60_000,
     DLC_CACHE_MAX_SIZE: 100,
     DLC_ITEMS_PER_PAGE: 10,
@@ -118,7 +79,7 @@ function makeBaseDeps(replies: unknown[], cacheMap: Map<string, CacheEntry>) {
 
 test("dlc handler factory rejects empty gameText before cooldown/defer/Steam call", async () => {
   const { interaction, replies } = makeDlcInteraction(null);
-  const cacheMap = new Map<string, never>();
+  const cacheMap: DlcCache = new Map();
   const deps = makeBaseDeps(replies, cacheMap);
   let cooldownCalled = false;
   let searchCalled = false;
@@ -148,7 +109,7 @@ test("dlc handler factory reports not-found when Steam search returns empty", as
 test("dlc handler factory detects age-gate via cheerio selectors", async () => {
   const { interaction, replies } = makeDlcInteraction("nsfw-game");
   const deps = makeBaseDeps(replies, new Map());
-  deps.safeCheerioLoad = makeFakeCheerioLoad({ hasAgeGate: true });
+  deps.safeCheerioLoad = steamPageLoad({ hasAgeGate: true });
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
   await handlers.handleDlcInteraction(interaction);
@@ -160,7 +121,7 @@ test("dlc handler factory falls back to schema-drift message when no DLC rows AN
 
   const { interaction, replies } = makeDlcInteraction("cs2");
   const deps = makeBaseDeps(replies, new Map());
-  deps.safeCheerioLoad = makeFakeCheerioLoad({ dlcRows: [], hasPurchaseGame: false });
+  deps.safeCheerioLoad = steamPageLoad({ dlcRows: [], hasPurchaseGame: false });
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
   await handlers.handleDlcInteraction(interaction);
@@ -171,7 +132,7 @@ test("dlc handler factory falls back to schema-drift message when no DLC rows AN
 test("dlc handler factory reports no-DLC when purchase block exists but rows are empty", async () => {
   const { interaction, replies } = makeDlcInteraction("cs2");
   const deps = makeBaseDeps(replies, new Map());
-  deps.safeCheerioLoad = makeFakeCheerioLoad({ dlcRows: [], hasPurchaseGame: true });
+  deps.safeCheerioLoad = steamPageLoad({ dlcRows: [], hasPurchaseGame: true });
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
   await handlers.handleDlcInteraction(interaction);
@@ -181,19 +142,15 @@ test("dlc handler factory reports no-DLC when purchase block exists but rows are
 
 test("dlc installer intercepts only /dlc and delegates everything else", async () => {
   const { interaction, replies } = makeDlcInteraction("cs2");
-  const cacheMap = new Map<string, never>();
+  const cacheMap: DlcCache = new Map();
   const deps = makeBaseDeps(replies, cacheMap);
   const delegated: string[] = [];
-  const context = {
-    ...deps,
-    handleInteraction: async (handled: { commandName: string }) => {
-      delegated.push(handled.commandName);
+  const runtime = {
+    handleInteraction: routeThrough(dlcHandler.buildCommandHandler(deps), async handled => {
+      delegated.push(textOf(valueAt(handled, "commandName")));
       return "delegated";
-    }
+    })
   };
-
-  installCommandChain(context, [dlcHandler] as object as ChainableCommandModule[]);
-  const runtime = context as typeof context & InteractionRuntime;
   await runtime.handleInteraction(interaction, []);
   const result = await runtime.handleInteraction({
     commandName: "status",

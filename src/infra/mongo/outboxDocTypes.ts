@@ -1,5 +1,7 @@
+import type { NotificationKind } from "../../shared/notificationKinds.js";
+
 export interface OutboxHistoryEntry {
-  kind: "update" | "discount" | "youtube" | "future-release";
+  kind: NotificationKind;
   gameKey?: string;
   title?: string;
   link?: string;
@@ -8,7 +10,7 @@ export interface OutboxHistoryEntry {
 export interface NotificationOutboxDoc {
   guildId: string;
   channelId: string;
-  kind: "update" | "discount" | "youtube" | "future-release";
+  kind: NotificationKind;
   payload: unknown;
   attempts?: number;
   deliveries?: number;
@@ -31,7 +33,7 @@ export interface NotificationOutboxSentDoc {
 
 export interface NotificationHistoryDoc {
   guildId: string;
-  kind: "update" | "discount" | "youtube" | "future-release";
+  kind: NotificationKind;
   gameKey?: string;
   title?: string;
   link?: string;
@@ -40,7 +42,7 @@ export interface NotificationHistoryDoc {
 
 export interface NotificationDeadLetterReplayDoc {
   guildId: string;
-  kind: "update" | "discount" | "youtube" | "future-release";
+  kind: NotificationKind;
   channelId: string;
   payload: unknown;
   dedupeKey?: string;

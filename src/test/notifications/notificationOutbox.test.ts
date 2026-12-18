@@ -1,4 +1,7 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
+import { moduleContext } from "../moduleContextStub.js";
+import type { EnqueueOutboxJobInput } from "../../features/notifications/outboxTypes.js";
 import assert from "node:assert/strict";
 import { createOutboxRuntime, OutboxJob, DeliverResult, applyDedupeMarker, isDeliverableOutboxPayload, messageHasDedupeMarker, outboxDedupeMarker } from "../../features/notifications/notificationOutbox.js";
 import { makeRuntime, type OutboxModelMock, type OutboxSentModelMock } from "../outboxTestKit.js";
@@ -46,13 +49,14 @@ test("enqueueOutbox: indexul unique pe dedupeKey previne duplicatul in-flight la
 test("applyDedupeMarker: adauga un marker dedupeKey in footer-ul ultimului embed (idempotent)", () => {
   const payload = { embeds: [{ title: "A" }, { title: "B", footer: { text: "deal" } }] };
   const dedupeKey = "abcdef0123456789ffff";
-  const marked = applyDedupeMarker(payload, dedupeKey) as { embeds: Array<{ footer?: { text?: string } }> };
+  const marked = applyDedupeMarker(payload, dedupeKey);
   const marker = outboxDedupeMarker(dedupeKey);
-  assert.ok(marked.embeds[1].footer?.text?.includes(marker), "marker pus in footer-ul ultimului embed");
-  assert.ok(marked.embeds[1].footer?.text?.includes("deal"), "footer-ul existent e pastrat");
-  assert.equal(marked.embeds[0].footer, undefined, "embed-urile anterioare raman neatinse");
-  const again = applyDedupeMarker(marked, dedupeKey) as { embeds: Array<{ footer?: { text?: string } }> };
-  const count = (again.embeds[1].footer?.text?.match(/id:/g) || []).length;
+  const lastFooter = String(valueAt(marked, "embeds", 1, "footer", "text"));
+  assert.ok(lastFooter.includes(marker), "marker pus in footer-ul ultimului embed");
+  assert.ok(lastFooter.includes("deal"), "footer-ul existent e pastrat");
+  assert.equal(valueAt(marked, "embeds", 0, "footer"), undefined, "embed-urile anterioare raman neatinse");
+  const again = applyDedupeMarker(marked, dedupeKey);
+  const count = (String(valueAt(again, "embeds", 1, "footer", "text")).match(/id:/g) || []).length;
   assert.equal(count, 1, "nu dubleaza marker-ul daca e deja prezent");
 });
 
@@ -161,7 +165,7 @@ test("enqueueOutbox refuza payload-urile nelivrabile (corupte la serializare) in
   const corruptPayloads: unknown[] = ["text-corupt", 42, null, [{ content: "x" }]];
   for (const payload of corruptPayloads) {
     await assert.rejects(
-      () => runtime.enqueueOutbox({ guildId: "g1", channelId: "c1", kind: "youtube", payload: payload as import("../../features/notifications/outboxTypes.js").OutboxMessagePayload }),
+      () => runtime.enqueueOutbox(moduleContext<EnqueueOutboxJobInput>({ guildId: "g1", channelId: "c1", kind: "youtube", payload })),
       /nelivrabil/,
       `payload-ul ${JSON.stringify(payload)} trebuie refuzat la enqueue`
     );

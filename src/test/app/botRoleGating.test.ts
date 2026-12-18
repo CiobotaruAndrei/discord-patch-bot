@@ -1,10 +1,12 @@
 import test from "node:test";
+import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import assert from "node:assert/strict";
 import { registerDiscordEvents } from "../../app/lifecycle/events.js";
 import { resolveBotRole, roleRunsSchedulers, roleRunsInteractions } from "../../shared/botRole.js";
 import { createMetrics } from "../../app/health/metrics.js";
 import type { BotRole } from "../../types.js";
+import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -12,14 +14,7 @@ process.env.DISCORD_CLIENT_ID ||= "test_discord_client_id";
 
 function makeRoleHarness(role: BotRole | undefined) {
   const calls = { registerSlashCommands: 0, startHousekeeping: 0, scheduleNextCron: 0, startOutboxWorker: 0 };
-  const registeredEvents: string[] = [];
-  let readyListener: (() => Promise<void> | void) | null = null;
-
-  const client: Parameters<typeof registerDiscordEvents>[0]["client"] = {
-    user: { id: "bot-1", tag: "bot#0001" },
-    once: (event, listener) => { if (event === "ready") readyListener = listener as () => Promise<void> | void; },
-    on: (event) => { registeredEvents.push(event); }
-  };
+  const { client, emit, registeredEvents } = recordingLifecycleClient();
 
   registerDiscordEvents({
     client,
@@ -30,7 +25,7 @@ function makeRoleHarness(role: BotRole | undefined) {
       handleInteraction: () => undefined,
       canSendEmbeds: () => true
     },
-    env: { DISCORD_TOKEN: "t", DISCORD_CLIENT_ID: "c" } as Parameters<typeof registerDiscordEvents>[0]["env"],
+    env: testRuntimeEnv({ DISCORD_TOKEN: "t", DISCORD_CLIENT_ID: "c" }),
     adminAlert: async () => undefined,
     requestContext: { run: <T>(_store: { requestId: string }, cb: () => T) => cb() },
     games: [],
@@ -46,7 +41,7 @@ function makeRoleHarness(role: BotRole | undefined) {
   return {
     calls,
     registeredEvents,
-    fireReady: async () => { if (readyListener) await readyListener(); }
+    fireReady: async () => { await emit("ready"); }
   };
 }
 

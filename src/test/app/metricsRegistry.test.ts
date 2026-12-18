@@ -65,5 +65,5 @@ test("renderPrometheusMetrics: uptime deriva din startedAt (secunde intregi >= 0
   const body = renderPrometheusMetrics({ metrics: makeMetrics({ startedAt: Date.now() - 12_000 }), ...baseInput });
   const match = body.match(/\nbot_uptime_seconds (\d+)/);
   assert.ok(match, "bot_uptime_seconds prezent");
-  assert.ok(Number(match![1]) >= 12, "uptime reflecta startedAt");
+  assert.ok(Number(match[1]) >= 12, "uptime reflecta startedAt");
 });

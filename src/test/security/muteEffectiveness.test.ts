@@ -1,4 +1,6 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
+import { textOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
 import { PermissionFlagsBits } from "discord.js";
@@ -28,7 +30,7 @@ function guildWith(options: {
     permissionsIn: options.withoutPermissionsIn
       ? undefined
       : (channel: unknown) => {
-        const id = (channel as { id?: string }).id ?? "";
+        const id = textOf(valueAt(channel, "id"));
         if (options.unreadable) return null;
         const hidden = (options.hiddenChannels ?? []).includes(id);
         return {

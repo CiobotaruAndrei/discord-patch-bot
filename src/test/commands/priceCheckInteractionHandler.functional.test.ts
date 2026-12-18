@@ -1,10 +1,16 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
+import { listOf, textOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { buildPriceCheckEmbed, findComparableDeals, titlesComparable } from "../../features/command-handlers/priceCheckComparison.js";
 
 import installPriceCheck from "../../features/command-handlers/priceCheckInteractionHandler.js";
+
+function fieldsOf(value: unknown): Array<{ name: string; value: string }> {
+  return listOf(value).map(field => ({ name: textOf(valueAt(field, "name")), value: textOf(valueAt(field, "value")) }));
+}
 
 function makeInteraction(query: string) {
   return {
@@ -54,9 +60,8 @@ test("/price-check compara Steam cu sursele externe si ignora Steam/entry-uri fa
   await handler.handlePriceCheck(makeInteraction("elden ring"));
 
   assert.match(String(replies[0]), /Se incarca/);
-  const payload = replies[1] as { embeds?: Array<{ color?: number; fields?: Array<{ name: string; value: string }> }> };
-  assert.equal(payload.embeds?.[0]?.color, 0x2ecc71);
-  const fields = payload.embeds?.[0]?.fields || [];
+  assert.equal(valueAt(replies, 1, "embeds", 0, "color"), 0x2ecc71);
+  const fields = fieldsOf(valueAt(replies, 1, "embeds", 0, "fields"));
   assert.ok(fields.some(field => field.name === "Steam" && /Steam \[verde\]/.test(field.value)));
   assert.ok(fields.some(field => field.name === "Humble" && /29.99 EUR/.test(field.value)));
   assert.ok(!fields.some(field => field.name === "External Empty"));
@@ -74,7 +79,7 @@ test("/price-check embed explica lipsa surselor externe cand fetch-ul pica", () 
     "Nu am putut incarca sursele externe acum: timeout"
   );
 
-  const fields = embed.fields as Array<{ name: string; value: string }>;
+  const fields = fieldsOf(embed.fields);
   assert.equal(embed.color, 0x2ecc71);
   assert.ok(fields.some(field => field.name === "Alte surse" && /timeout/.test(field.value)));
 });

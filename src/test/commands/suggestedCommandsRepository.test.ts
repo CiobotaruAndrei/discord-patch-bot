@@ -1,4 +1,6 @@
 import test from "node:test";
+import { valueAt } from "../recordedValuePath.js";
+import { textsIn } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 
@@ -30,7 +32,7 @@ function makeSuggestedCommandModel(initial: GuildSuggestedCommandRecord[] = []) 
       return { deletedCount: 1 };
     },
     deleteMany: async (filter: Record<string, unknown>) => {
-      const names = (filter.commandName as { $in: string[] }).$in;
+      const names = textsIn(valueAt(filter, "commandName", "$in"));
       const before = docs.length;
       for (const name of names) {
         const index = docs.findIndex(doc => doc.guildId === filter.guildId && doc.commandName === name);

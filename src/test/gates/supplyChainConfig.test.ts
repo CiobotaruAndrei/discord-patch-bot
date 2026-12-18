@@ -1,4 +1,6 @@
 import { load } from "cheerio";
+import { isRecord } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -99,7 +101,7 @@ test("Dockerfile nu instaleaza rustup prin curl | sh; toolchain-ul vine din imag
   const toolchainToml = read(path.join(repoRoot, "src", "native", "rust-toolchain.toml"));
   const channelMatch = toolchainToml.match(/channel = "(\d+\.\d+\.\d+)"/);
   assert.ok(channelMatch, "rust-toolchain.toml are channel pinuit");
-  assert.equal(imageMatch![1], channelMatch![1],
+  assert.equal(imageMatch[1], channelMatch[1],
     "versiunea imaginii rust din Dockerfile trebuie sa ramana sincronizata cu channel-ul din rust-toolchain.toml");
 });
 
@@ -135,18 +137,15 @@ test("pragul de versiune patch-uita accepta bump-uri si refuza coborarile sau in
 });
 
 test("package.json pinuieste prin overrides versiunile patch-uite ale dep-urilor tranzitive cu CVE (form-data, ws, undici, css-what)", () => {
-  const pkg = JSON.parse(read(path.join(srcRoot, "package.json"))) as {
-    overrides?: Record<string, string | Record<string, string>>;
-  };
-  const overrides = pkg.overrides;
-  assert.ok(overrides, "exista un camp overrides pentru pin-urile de securitate ale dep-urilor tranzitive");
+  const overrides = valueAt(JSON.parse(read(path.join(srcRoot, "package.json"))), "overrides");
+  assert.ok(isRecord(overrides), "exista un camp overrides pentru pin-urile de securitate ale dep-urilor tranzitive");
   const direct = (name: string): string | undefined => {
     const value = overrides[name];
     return typeof value === "string" ? value : undefined;
   };
   const nested = (parent: string, name: string): string | undefined => {
-    const value = overrides[parent];
-    return typeof value === "object" ? value[name] : undefined;
+    const value = valueAt(overrides, parent, name);
+    return typeof value === "string" ? value : undefined;
   };
   assert.ok(coversPatchedVersion(direct("form-data"), [4, 0, 6]), "form-data pinuit la >=4.0.6 (CVE-2026-12143)");
   assert.ok(coversPatchedVersion(direct("ws"), [8, 23, 0]), "ws pinuit la >=8.23.0 (CVE-2026-140009, DoS prin raspunsuri Pong nelimitate)");

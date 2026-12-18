@@ -10,7 +10,7 @@ function makeStoreClient() {
   const store = new Map<string, string>();
   const calls = { get: 0, set: 0, del: 0, lastSetOptions: null as { EX?: number } | null };
   const client: RedisCacheClient = {
-    get: async key => { calls.get++; return store.has(key) ? store.get(key)! : null; },
+    get: async key => { calls.get++; return store.get(key) ?? null; },
     set: async (key, value, options) => { calls.set++; calls.lastSetOptions = options ?? null; store.set(key, value); return "OK"; },
     del: async key => { calls.del++; const had = store.delete(key); return had ? 1 : 0; }
   };

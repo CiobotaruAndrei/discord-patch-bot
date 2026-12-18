@@ -1,4 +1,5 @@
 import { createMetrics } from "../../app/health/metrics.js";
+import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -28,7 +29,7 @@ function makeHarness(startOutboxWorker?: () => void) {
       handleInteraction: () => undefined,
       canSendEmbeds: () => true
     },
-    env: { DISCORD_TOKEN: "t", DISCORD_CLIENT_ID: "c" } as Parameters<typeof registerDiscordEvents>[0]["env"],
+    env: testRuntimeEnv({ DISCORD_TOKEN: "t", DISCORD_CLIENT_ID: "c" }),
     adminAlert: async () => undefined,
     requestContext: { run: <T>(_store: { requestId: string }, cb: () => T) => cb() },
     games: [],

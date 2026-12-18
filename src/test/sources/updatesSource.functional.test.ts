@@ -3,6 +3,7 @@ import type { UpdatesDeps } from "../../sources/updates/updatesContracts.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NormalizedUpdate } from "../../sources/sourceTypes.js";
 import { moduleContext } from "../moduleContextStub.js";
+import type { ConcurrentRunOptions } from "../../shared/concurrencyPort.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -19,7 +20,7 @@ interface UpdatesDepsShape {
     items: Array<{ game: GameShape; idx: number }>,
     concurrency: number,
     fn: (item: { game: GameShape; idx: number }, index: number) => Promise<void>,
-    options?: unknown
+    options?: ConcurrentRunOptions<{ game: GameShape; idx: number }>
   ) => Promise<{ errors: unknown[] }>;
   FETCH_CONCURRENCY: number;
   FETCH_CONCURRENCY_STEAM: number;
@@ -54,9 +55,8 @@ function makeDeps(overrides: Partial<UpdatesDepsShape> = {}): { deps: UpdatesDep
     },
     runConcurrent: async (items, concurrency, fn, options) => {
       runCalls.push({ count: items.length, concurrency });
-      const opts = options as { errorLogger?: (item: unknown, err: unknown) => void } | undefined;
       for (let i = 0; i < items.length; i++) {
-        try { await fn(items[i], i); } catch (err) { opts?.errorLogger?.(items[i], err); }
+        try { await fn(items[i], i); } catch (err) { options?.errorLogger?.(items[i], err); }
       }
       return { errors: [] };
     },
@@ -140,8 +140,7 @@ type FallbackGame = RssGame;
 test("createUpdates.applyFallbackSource suprascrie sursa pastrand identitatea jocului", () => {
   const { deps } = makeDeps();
   const api = attachUpdates.createUpdates(deps);
-  const applyFallbackSource = api.applyFallbackSource as (game: FallbackGame, fb: { type: string; url?: string }) => FallbackGame;
-  const merged = applyFallbackSource({ key: "wow", name: "WoW", type: "steam", url: "https://primary" }, { type: "rss", url: "https://fb" });
+  const merged = api.applyFallbackSource({ key: "wow", name: "WoW", type: "steam", url: "https://primary" }, { type: "rss", url: "https://fb" });
   assert.equal(merged.key, "wow");
   assert.equal(merged.name, "WoW");
   assert.equal(merged.type, "rss");

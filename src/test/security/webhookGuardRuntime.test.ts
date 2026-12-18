@@ -1,4 +1,5 @@
 import test from "node:test";
+import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 
@@ -49,7 +50,7 @@ function snapshotModel(seeded: readonly WebhookSnapshotEntry[] | null): WebhookS
       const set = (update.$set ?? {}) as { entries?: WebhookSnapshotEntry[]; ownerInterventionAt?: Date };
       if (set.entries !== undefined) state.stored = [...set.entries];
       if (set.ownerInterventionAt !== undefined) state.ownerInterventionAt = set.ownerInterventionAt;
-      const unset = (update.$unset ?? {}) as Record<string, unknown>;
+      const unset = recordOf(update.$unset);
       if ("ownerInterventionAt" in unset) state.ownerInterventionAt = null;
       return { matchedCount: 1, modifiedCount: 1 };
     },

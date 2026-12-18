@@ -1,22 +1,13 @@
 import test from "node:test";
-import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
+import { textOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
+import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
-type GameFilterModule = ChainableCommandModule & {
-  createGameFilterInteractionHandlers: (deps: Record<string, unknown>) => {
-    handleGameFilterOperation: (interaction: Record<string, unknown>, games: Array<Record<string, unknown>>, sub: string, guildId: string, surface: "set-games" | "watchlist") => Promise<unknown>;
-    handleSetGames: (interaction: Record<string, unknown>, games: Array<Record<string, unknown>>, sub: string, guildId: string) => Promise<unknown>;
-    handleSetGamesInteraction: (interaction: Record<string, unknown>, games: Array<Record<string, unknown>>) => Promise<unknown>;
-    handleWatchlistInteraction: (interaction: Record<string, unknown>, games: Array<Record<string, unknown>>) => Promise<unknown>;
-  };
-};
 
 import gameFilterInteractionsModule from "../../features/command-handlers/gameFilterHandlers.js";
-const gameFilterInteractions = gameFilterInteractionsModule as object as GameFilterModule;
+const gameFilterInteractions = gameFilterInteractionsModule;
 
-type InteractionRuntime = {
-  handleInteraction: (interaction: unknown, games?: Array<Record<string, unknown>>) => Promise<unknown>;
-};
 type MongoCall = unknown[];
 
 const games = [
@@ -68,8 +59,8 @@ function makeBaseContext(calls: MongoCall[], replies: unknown[]) {
       }
     },
     logger: (_level: string, _context: string, ..._args: unknown[]) => undefined,
-    getGuildSettings: async () => ({ enabledGames: ["cs2"] }),
-    safeDefer: async (interaction: Record<string, unknown>) => { interaction.deferred = true; },
+    getGuildSettings: async () => ({ _id: "guild-1", enabledGames: ["cs2"] }),
+    safeDefer: async (interaction: { deferred?: boolean }) => { interaction.deferred = true; },
     safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(payload); return payload; },
     formatUserError: (_err: unknown, fallback: string) => fallback
   };
@@ -163,14 +154,12 @@ test("game filter installer intercepts /set games si /watchlist commands", async
   const replies: unknown[] = [];
   const delegated: string[] = [];
   const context = makeBaseContext(calls, replies);
-  const runtimeContext = context as typeof context & Partial<InteractionRuntime>;
-  runtimeContext.handleInteraction = async (interaction: unknown) => {
-    delegated.push((interaction as { commandName: string }).commandName);
-    return "delegated";
+  const runtime = {
+    handleInteraction: routeThrough(gameFilterInteractions.buildCommandHandler(context), async interaction => {
+      delegated.push(textOf(valueAt(interaction, "commandName")));
+      return "delegated";
+    })
   };
-
-  installCommandChain(runtimeContext, [gameFilterInteractions] as object as ChainableCommandModule[]);
-  const runtime = runtimeContext as typeof context & InteractionRuntime;
   await runtime.handleInteraction(makeSetGamesInteraction("remove", "fortnite"), games);
   await runtime.handleInteraction(makeWatchlistInteraction("add", "cs2"), games);
   const result = await runtime.handleInteraction({

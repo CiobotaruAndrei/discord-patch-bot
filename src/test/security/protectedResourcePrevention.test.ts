@@ -12,7 +12,13 @@ import {
   restoreChannelPrevention
 } from "../../features/command-security/protectedResourcePrevention.js";
 
-import type { PreventionTarget } from "../../features/command-security/protectedResourcePrevention.js";
+import type { PreventionPort, PreventionTarget } from "../../features/command-security/protectedResourcePrevention.js";
+
+function portFor(channel: unknown): PreventionPort {
+  const port = adaptPreventionPort(channel);
+  if (!port) throw new Error("canalul de test nu expune permissionOverwrites.edit");
+  return port;
+}
 
 function target(id: string, name: string, administrator = false, kind: "role" | "member" = "role"): PreventionTarget {
   return { id, name, kind, administrator };
@@ -65,7 +71,7 @@ test("prevenirea chiar scrie overwrite-ul, nu doar declara ca e posibila (F-19)"
   const overwrites: Overwrite[] = [];
   const outcome = await applyChannelPrevention(
     planChannelPrevention([target("r-mod", "Moderatori")]),
-    adaptPreventionPort(channel(overwrites))!
+    portFor(channel(overwrites))
   );
 
   assert.deepEqual(outcome.applied.map(entry => entry.id), ["r-mod"]);
@@ -79,7 +85,7 @@ test("rolurile cu Administrator sunt raportate ca imposibil de prevenit, nu igno
   assert.deepEqual(plan.blocked.map(entry => entry.id), ["r-admin"]);
   assert.deepEqual(plan.deny.map(entry => entry.id), ["r-mod"]);
 
-  const outcome = await applyChannelPrevention(plan, adaptPreventionPort(channel([]))!);
+  const outcome = await applyChannelPrevention(plan, portFor(channel([])));
 
   assert.equal(preventionHolds(outcome), false, "cat timp un Administrator poate administra canalul, prevenirea nu e completa");
   assert.match(describePrevention(outcome), /au Administrator si ignora overwrite-urile/);
@@ -89,7 +95,7 @@ test("daca scrierea esueaza, verificarea de dupa o prinde si nu raporteaza preve
   const overwrites: Overwrite[] = [];
   const outcome = await applyChannelPrevention(
     planChannelPrevention([target("r-mod", "Moderatori"), target("r-helper", "Ajutoare")]),
-    adaptPreventionPort(channel(overwrites, { editFails: ["r-mod"] }))!
+    portFor(channel(overwrites, { editFails: ["r-mod"] }))
   );
 
   assert.deepEqual(outcome.applied.map(entry => entry.id), ["r-helper"]);
@@ -130,7 +136,7 @@ test("scoaterea protectiei restaureaza exact starea anterioara a fiecarei tinte 
     { id: "r-allow", type: 0, denied: new Set(), allowed: new Set(["ManageChannels"]) },
     { id: "r-inherit", type: 0, denied: new Set(), allowed: new Set() }
   ];
-  const port = adaptPreventionPort(channel(overwrites))!;
+  const port = portFor(channel(overwrites));
 
   const outcome = await applyChannelPrevention(
     planChannelPrevention([target("r-allow", "Cu acces"), target("r-inherit", "Mostenit")]),
@@ -153,7 +159,7 @@ test("scoaterea protectiei restaureaza exact starea anterioara a fiecarei tinte 
 test("o prevenire care nu s-a aplicat produce motive de degradare, nu tacere (review PR #952)", async () => {
   const outcome = await applyChannelPrevention(
     planChannelPrevention([target("r-admin", "Admin", true), target("r-mod", "Moderatori")]),
-    adaptPreventionPort(channel([], { editFails: ["r-mod"] }))!
+    portFor(channel([], { editFails: ["r-mod"] }))
   );
 
   const gaps = preventionGaps(outcome);

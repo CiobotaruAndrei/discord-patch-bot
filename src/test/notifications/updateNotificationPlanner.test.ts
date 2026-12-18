@@ -22,8 +22,8 @@ function pending(id: string, attempts = 0): PendingUpdate {
 
 test("planRebaselineEntries: deriva perechile gameKey/updateId doar din rezultatele cu latest", () => {
   const results = new Map<string, UpdateFetchResult>([
-    ["cs2", { game: { key: "cs2", name: "CS2" }, latest: { id: "u1" }, error: null } as UpdateFetchResult],
-    ["dota", { game: { key: "dota", name: "Dota" }, latest: null, error: "boom" } as UpdateFetchResult]
+    ["cs2", { game: { key: "cs2", name: "CS2" }, latest: { id: "u1", title: "", link: "", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "" }, error: null }],
+    ["dota", { game: { key: "dota", name: "Dota" }, latest: null, error: "boom" }]
   ]);
   assert.deepEqual(planRebaselineEntries(results), [{ gameKey: "cs2", updateId: "u1" }]);
 });

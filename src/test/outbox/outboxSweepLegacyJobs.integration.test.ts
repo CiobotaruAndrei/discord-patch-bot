@@ -1,37 +1,16 @@
 import test from "node:test";
-import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import assert from "node:assert/strict";
 import { createOutboxRuntime } from "../../features/notifications/notificationOutbox.js";
 import type { OutboxJob } from "../../features/notifications/notificationOutbox.js";
-import type { Model } from "mongoose";
 
 import mongoose from "mongoose";
-import attachMongoModels from "../../infra/mongo/models.js";
-import type { MongoModelsContext } from "../../infra/mongo/models.js";
+import { testMongoModels } from "../mongoModelsTestKit.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 
-type SweepTestModel = Model<Record<string, unknown>>;
-
-function getModels(): { outbox: SweepTestModel; sent: SweepTestModel } {
-  try {
-    const target: Record<string, unknown> = {
-      mongoose,
-      guildSettingsBus: createGuildSettingsEventBus(),
-      SUPPORTED_CURRENCIES: { USD: {} },
-      DEFAULT_CURRENCY: "USD",
-      ONE_DAY_MS: 86_400_000,
-      env: { GUILD_SEEN_DISCOUNT_TTL_DAYS: 60, NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24, NOTIFICATION_HISTORY_TTL_DAYS: 30, FEEDBACK_REPORT_TTL_DAYS: 90, NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: 7 }
-    };
-    Object.assign(target, attachMongoModels.buildFrom(target as MongoModelsContext));
-    if (target.NotificationOutboxModel) {
-      return { outbox: target.NotificationOutboxModel as SweepTestModel, sent: target.NotificationOutboxSentModel as SweepTestModel };
-    }
-  } catch {  }
-  return {
-    outbox: mongoose.model("NotificationOutbox") as SweepTestModel,
-    sent: mongoose.model("NotificationOutboxSent") as SweepTestModel
-  };
+function getModels() {
+  const models = testMongoModels();
+  return { outbox: models.NotificationOutboxModel, sent: models.NotificationOutboxSentModel };
 }
 
 let connected = false;

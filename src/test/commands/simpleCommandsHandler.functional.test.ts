@@ -1,12 +1,11 @@
 import test from "node:test";
-import { installCommandChain, type ChainableCommandModule } from "../commandChainTestKit.js";
+import { textOf } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
+import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
 import installSimpleHandlers from "../../features/command-handlers/simpleCommandsHandler.js";
 
-type InteractionRuntime = {
-  handleInteraction: (interaction: unknown, games?: unknown[]) => Promise<unknown>;
-};
 
 function makeInteraction(opts: {
   command?: string;
@@ -33,14 +32,15 @@ function makeInteraction(opts: {
 function makeContext(opts: { maxChars?: number } = {}) {
   const delegated: string[] = [];
   const logs: Array<{ level: string; context: string; msg: string }> = [];
-  const context = {
+  const deps = {
     COMMAND_OUTPUT_MAX_CHARS: opts.maxChars ?? 1900,
     MessageFlags: { Ephemeral: 64 },
-    logger: (level: string, c: string, msg: string) => { logs.push({ level, context: c, msg }); },
-    handleInteraction: async (interaction: { commandName: string }) => { delegated.push(interaction.commandName); }
+    logger: (level: string, c: string, msg: string) => { logs.push({ level, context: c, msg }); }
   };
-  installCommandChain(context, [installSimpleHandlers] as object as ChainableCommandModule[]);
-  return { context: context as typeof context & InteractionRuntime, delegated, logs };
+  const context = {
+    handleInteraction: routeThrough(installSimpleHandlers.buildCommandHandler(deps), async interaction => { delegated.push(textOf(valueAt(interaction, "commandName"))); })
+  };
+  return { context, delegated, logs };
 }
 
 test("/ping replies with `Pong!` without trailing whitespace", async () => {

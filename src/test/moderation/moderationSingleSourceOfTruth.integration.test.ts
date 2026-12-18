@@ -1,61 +1,25 @@
 import test from "node:test";
-import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import assert from "node:assert/strict";
 
 import mongoose from "mongoose";
-import attachMongoModels from "../../infra/mongo/models.js";
-import type { MongoModelsContext } from "../../infra/mongo/models.js";
+import { testMongoModels } from "../mongoModelsTestKit.js";
+import type { TestMongoModels } from "../mongoModelsTestKit.js";
+import { resolveDocument } from "../../features/moderation/moderationModel.js";
+import type { ModerationGuildModel } from "../../features/moderation/moderationModel.js";
+import { listOf } from "../../shared/unknownValues.js";
 import { createModerationStore } from "../../features/moderation/moderationStore.js";
 import { createModerationLifecycleRuntime } from "../../features/moderation/moderationLifecycleRuntime.js";
 import { getModerationState } from "../../features/moderation/moderationStateReader.js";
 import { m14_moveModerationStateIntoCollection } from "../../infra/mongo/migrations/m14_moveModerationStateIntoCollection.js";
-import type { ModerationGuildModel } from "../../features/moderation/moderationModel.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 
-type Cleanable = {
-  deleteMany(filter: Record<string, unknown>): Promise<unknown>;
-  create(doc: Record<string, unknown>): Promise<unknown>;
-};
-
 async function readDoc(model: ModerationGuildModel, guildId: string): Promise<Record<string, unknown> | null> {
-  const found = model.findOne({ _id: guildId });
-  if (found && typeof found === "object" && "lean" in found) {
-    return await (found as { lean(): Promise<Record<string, unknown> | null> }).lean();
-  }
-  return await found;
+  return resolveDocument(model.findOne({ _id: guildId }));
 }
 
-interface BuiltModels {
-  GuildModel: ModerationGuildModel & Cleanable;
-  GuildModerationModel: ModerationGuildModel & Cleanable;
-}
-
-function asBuiltModels(target: Record<string, unknown>): Record<string, unknown> & BuiltModels {
-  return target as Record<string, unknown> & BuiltModels;
-}
-
-let built: BuiltModels | null = null;
-
-function buildModels(): BuiltModels {
-  if (built) return built;
-  const target: Record<string, unknown> = {
-    mongoose,
-    guildSettingsBus: createGuildSettingsEventBus(),
-    SUPPORTED_CURRENCIES: { USD: {} },
-    DEFAULT_CURRENCY: "USD",
-    ONE_DAY_MS: 86_400_000,
-    env: {
-      GUILD_SEEN_DISCOUNT_TTL_DAYS: 60,
-      NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24,
-      NOTIFICATION_HISTORY_TTL_DAYS: 30,
-      FEEDBACK_REPORT_TTL_DAYS: 90,
-      NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: 7
-    }
-  };
-  Object.assign(target, attachMongoModels.buildFrom(target as MongoModelsContext));
-  built = asBuiltModels(target);
-  return built;
+function buildModels(): TestMongoModels {
+  return testMongoModels();
 }
 
 let connected = false;
@@ -68,7 +32,7 @@ const ready = (async () => {
   }
 })();
 
-function expiredTimeout(userId: string): Record<string, unknown> {
+function expiredTimeout(userId: string) {
   return {
     userId,
     username: userId,
@@ -97,7 +61,7 @@ test("real Mongo: curatarea periodica prin model brut lasa sanctiunea expirata i
   assert.deepEqual(legacyDoc?.moderationTimeouts, [], "documentul vechi a fost curatat");
   const dedicated = await readDoc(GuildModerationModel, guildId);
   assert.equal(
-    (dedicated?.moderationTimeouts as unknown[] | undefined)?.length,
+    listOf(dedicated?.moderationTimeouts).length,
     1,
     "exact divergenta raportata: colectia dedicata pastreaza sanctiunea expirata, deci ea reapare la urmatoarea citire"
   );
@@ -175,7 +139,7 @@ test("real Mongo: migrarea 14 muta starea si scoate campurile vechi din Guild", 
 
   const moved = await readDoc(GuildModerationModel, guildId);
   assert.equal(moved?.moderationWarnBanLimit, 3, "starea a ajuns in colectia dedicata");
-  assert.equal((moved?.moderationTimeouts as unknown[] | undefined)?.length, 1, "si listele au fost mutate");
+  assert.equal(listOf(moved?.moderationTimeouts).length, 1, "si listele au fost mutate");
 
   const legacy = await readDoc(GuildModel, guildId);
   assert.equal(legacy?.moderationWarnBanLimit, undefined, "campul vechi a fost scos din Guild");

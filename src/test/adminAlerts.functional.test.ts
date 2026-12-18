@@ -1,5 +1,6 @@
 import attachAdminAlerts from "../infra/mongo/adminAlerts.js";
-import { moduleContext } from "./moduleContextStub.js";
+import { valueAt } from "./recordedValuePath.js";
+import { testRuntimeEnv } from "./runtimeEnvTestKit.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -7,27 +8,7 @@ import assert from "node:assert/strict";
 type CooldownDoc = { _id: string; lastSentAt: Date };
 type CooldownFilter = { _id: string; lastSentAt?: { $lte: Date } };
 type CooldownUpdate = { $set: { lastSentAt: Date } };
-type AdminAlertsRuntime = {
-  adminAlert: (kind: string, title: string, body: unknown, guildId?: string) => Promise<void>;
-  setAdminAlertDiscordClient: (client: {
-    user?: { id?: string } | null;
-    channels: { fetch(channelId: string): Promise<unknown> | unknown };
-  } | null) => void;
-};
-type AdminAlertsTarget = {
-  env: { ADMIN_WEBHOOK_URL: string; ADMIN_ALERT_COOLDOWN_MS: number };
-  AdminAlertCooldownModel: {
-    findOneAndUpdate: (filter: CooldownFilter, update: CooldownUpdate) => Promise<CooldownDoc | null>;
-    create: (doc: CooldownDoc) => Promise<CooldownDoc>;
-    updateOne: (filter: Pick<CooldownDoc, "_id">, update: CooldownUpdate) => Promise<{ matchedCount: number; modifiedCount: number }>;
-  };
-  GuildModel: {
-    find: (filter: Record<string, unknown>) => { lean: () => Promise<Array<{ _id: string; adminAlertChannelId?: string | null }>> };
-    updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => Promise<unknown>;
-  };
-  axios: { post: (url: string, payload: unknown) => Promise<{ status: number }> };
-  logger: (level: string, context: string, msg: string) => void;
-} & Partial<AdminAlertsRuntime>;
+type AdminAlertsTarget = Parameters<typeof attachAdminAlerts.buildFrom>[0];
 
 function makeAdminAlertsContext(opts: {
   axiosPostFails?: boolean;
@@ -85,7 +66,7 @@ function makeAdminAlertsContext(opts: {
   };
 
   const target: AdminAlertsTarget = {
-    env: { ADMIN_WEBHOOK_URL: opts.webhookUrl ?? "https://discord.example/webhook", ADMIN_ALERT_COOLDOWN_MS: 60_000 },
+    env: testRuntimeEnv({ ADMIN_WEBHOOK_URL: opts.webhookUrl ?? "https://discord.example/webhook", ADMIN_ALERT_COOLDOWN_MS: 60_000 }),
     AdminAlertCooldownModel,
     GuildModel: {
       find: () => ({ lean: async () => opts.guilds || [] }),
@@ -94,8 +75,7 @@ function makeAdminAlertsContext(opts: {
     axios,
     logger: (level: string, context: string, msg: string) => { logs.push({ level, context, msg }); }
   };
-  attachAdminAlerts(moduleContext<Parameters<typeof attachAdminAlerts>[0]>(target));
-  const runtime = target as AdminAlertsTarget & AdminAlertsRuntime;
+  const runtime = attachAdminAlerts.buildFrom(target);
   return {
     adminAlert: runtime.adminAlert,
     setAdminAlertDiscordClient: runtime.setAdminAlertDiscordClient,
@@ -114,9 +94,9 @@ test("adminAlert resets cooldown when webhook POST fails (transient 5xx / timeou
 
   assert.equal(posts.length, 1, "webhook trebuie sa fie incercat");
 
-  const resetCall = updates.find(u => (u.update as CooldownUpdate).$set.lastSentAt.getTime() === 0);
+  const resetCall = updates.find(u => Number(valueAt(u.update, "$set", "lastSentAt")) === 0);
   assert.ok(resetCall, "cooldown trebuie resetat la epoch dupa webhook fail");
-  assert.equal((resetCall!.filter as Pick<CooldownDoc, "_id">)._id, "cron:fatal");
+  assert.equal(valueAt(resetCall.filter, "_id"), "cron:fatal");
 
   assert.ok(logs.some(l => l.level === "WARN" && /webhook/i.test(l.msg)),
     "trebuie sa loghez WARN pe esec webhook");
@@ -135,7 +115,7 @@ test("adminAlert does NOT reset cooldown when webhook succeeds", async () => {
   await adminAlert("boot:fatal", "Boot esuat", "config invalid");
 
   assert.equal(posts.length, 1);
-  const resetCall = updates.find(u => (u.update as CooldownUpdate).$set.lastSentAt.getTime() === 0);
+  const resetCall = updates.find(u => Number(valueAt(u.update, "$set", "lastSentAt")) === 0);
   assert.equal(resetCall, undefined, "pe success NU resetam cooldown-ul");
   const state = getCooldownState();
   assert.ok(state && state.lastSentAt.getTime() > 0,
@@ -144,7 +124,7 @@ test("adminAlert does NOT reset cooldown when webhook succeeds", async () => {
 
 test("adminAlert skip when ADMIN_WEBHOOK_URL is empty", async () => {
   const target: AdminAlertsTarget = {
-    env: { ADMIN_WEBHOOK_URL: "", ADMIN_ALERT_COOLDOWN_MS: 60_000 },
+    env: testRuntimeEnv({ ADMIN_WEBHOOK_URL: "", ADMIN_ALERT_COOLDOWN_MS: 60_000 }),
     AdminAlertCooldownModel: {
       findOneAndUpdate: async () => { throw new Error("trebuie sa nu fie apelat"); },
       create: async () => { throw new Error("trebuie sa nu fie apelat"); },
@@ -157,8 +137,7 @@ test("adminAlert skip when ADMIN_WEBHOOK_URL is empty", async () => {
     axios: { post: async () => { throw new Error("trebuie sa nu fie apelat"); } },
     logger: () => undefined
   };
-  attachAdminAlerts(moduleContext<Parameters<typeof attachAdminAlerts>[0]>(target));
-  const runtime = target as AdminAlertsTarget & AdminAlertsRuntime;
+  const runtime = attachAdminAlerts.buildFrom(target);
 
   await runtime.adminAlert("test", "test", "test");
 });

@@ -1,6 +1,5 @@
 "use strict";
 
-import type { Model } from "mongoose";
 import type { PriceValue } from "../../types.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { SeenRepositoryDeps } from "./seenRepository.js";
@@ -10,7 +9,7 @@ import type { OutboxRuntimeDeps } from "./notificationOutbox.js";
 import type { HistoryRepositoryDeps } from "./historyRepository.js";
 import type { DeadLetterReplayRepositoryDeps } from "./deadLetterReplayRepository.js";
 import type { SourceRegistryApi } from "../../sources/sourceRegistry.js";
-import type { GuildDeadLetterDoc, GuildSeenYoutubeDoc, GuildYoutubeErrorDoc } from "../../infra/mongo/modelTypes.js";
+import type { YouTubeRepositoryDeps } from "../youtube/youtubeRepository.js";
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
 import type { FutureReleaseStateModel } from "./futureReleaseStateReader.js";
 import type { FutureReleaseGuildDoc } from "./futureReleaseNotificationService.js";
@@ -61,11 +60,11 @@ export type NotificationsRuntimeDeps = SeenRepositoryDeps
     NotificationOutboxSentModel: OutboxRuntimeDeps["NotificationOutboxSentModel"];
     NotificationHistoryModel: HistoryRepositoryDeps["NotificationHistoryModel"];
     NotificationDeadLetterReplayModel: DeadLetterReplayRepositoryDeps["NotificationDeadLetterReplayModel"];
-    GuildSeenYoutubeModel: Model<GuildSeenYoutubeDoc>;
+    GuildSeenYoutubeModel: YouTubeRepositoryDeps["GuildSeenYoutubeModel"];
     GuildFutureReleaseModel: FutureReleaseStateModel;
     GuildYoutubeStateModel: YoutubeSliceReaderModel;
-    GuildYoutubeErrorModel: Model<GuildYoutubeErrorDoc>;
-    GuildDeadLetterModel: Model<GuildDeadLetterDoc>;
+    GuildYoutubeErrorModel: YouTubeRepositoryDeps["GuildYoutubeErrorModel"];
+    GuildDeadLetterModel: UpdateNotificationServiceDeps["GuildDeadLetterModel"];
     httpReq: SourceRegistryApi["httpReq"];
     safeCheerioLoad: SourceRegistryApi["safeCheerioLoad"];
     searchSteamGameByName: SourceRegistryApi["searchSteamGameByName"];
@@ -76,7 +75,7 @@ export type NotificationsRuntimeDeps = SeenRepositoryDeps
     adminAlert?: (kind: string, title: string, body: unknown, guildId?: string) => Promise<unknown>;
   };
 
-export function createReportRollbackFailure(deps: NotificationsRuntimeDeps): ReportRollbackFailure {
+export function createReportRollbackFailure(deps: Pick<NotificationsRuntimeDeps, "GuildDeadLetterModel" | "logger" | "adminAlert">): ReportRollbackFailure {
   return async (context, error) => {
     const message = error instanceof Error ? error.message : String(error);
     await deps.GuildDeadLetterModel.insertMany([{
