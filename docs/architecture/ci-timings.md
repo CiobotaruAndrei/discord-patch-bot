@@ -74,7 +74,7 @@ Pe baza run-ului `50354888236` (`check`: 3m17s, din care `npm run check`: 73s; `
    `build:rust` in paralel + suita completa `node --test`), deoarece `gates` ruleaza deja toate cele
    13 gate-uri in paralel pe acelasi commit, iar agregatorul `ci` cere ambele joburi (`if: always()`).
    `npm run check` ramane neschimbat pentru rulari locale.
-3. **`NODE_COMPILE_CACHE` la nivel de workflow in `ci.yml`:** Node 24 partajeaza cache-ul V8 bytecode
+3. **`NODE_COMPILE_CACHE` (`/tmp/node-compile-cache`) pe joburile `gates` si `check` in `ci.yml`:** Node 24 partajeaza cache-ul V8 bytecode
    intre toate procesele copil pornite de `node --test` si `run-gates.js`, pastrand izolarea per proces.
    Masurat local pe cele 98 de fisiere din `test/gates`: 6.053 ms -> 3.947 ms (-34,8%).
 4. **Injectarea `wait` in cele doua teste de 6s:** `protectedResourceAuditCorrelation.test.ts` (6.807 ms)

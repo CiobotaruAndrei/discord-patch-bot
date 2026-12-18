@@ -15,9 +15,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  NODE_COMPILE_CACHE: ${{ runner.temp }}/node-compile-cache
-
 jobs:
   # Jobul rapid, fara Rust. Ruleaza in paralel cu `check` si da feedback in ~40s pe cea mai
   # frecventa clasa de esec: gate-uri structurale, tipare, comentarii, straturi.
@@ -33,6 +30,8 @@ jobs:
   gates:
     timeout-minutes: 15
     runs-on: ubuntu-latest
+    env:
+      NODE_COMPILE_CACHE: /tmp/node-compile-cache
     defaults:
       run:
         working-directory: src
@@ -57,6 +56,8 @@ jobs:
   check:
     timeout-minutes: 30
     runs-on: ubuntu-latest
+    env:
+      NODE_COMPILE_CACHE: /tmp/node-compile-cache
     defaults:
       run:
         working-directory: src
