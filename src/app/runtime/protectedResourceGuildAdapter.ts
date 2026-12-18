@@ -3,7 +3,7 @@
 import type { ProtectedResourceGuild } from "../../features/command-security/protectedResourceRuntime.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
-import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifierAt, type AuditEntry } from "../../shared/discordGuildReading.js";
+import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt, type AuditEntry } from "../../shared/discordGuildReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import { channelCreatePayload, channelEditPayload, roleEditPayload } from "../../features/command-security/resourceSnapshotPayload.js";
 
@@ -80,6 +80,7 @@ export function adaptProtectedResourceGuild(
   return {
     id: guildId,
     ownerId: identifierAt(guild, "ownerId"),
+    selfBotId: identifier(fieldAt(guild, "members", "me", "id")),
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     botHighestRolePosition: botHighestRolePosition(guild),
     findAuditActor,

@@ -30,13 +30,13 @@ function createRateLimiter(env: Pick<RuntimeEnv, "HTTP_RATE_LIMIT_REQ" | "HTTP_R
     return req.socket?.remoteAddress || "unknown";
   }
 
-  function prune(): void {
+  function prune(reserve = 0): void {
     const now = Date.now();
     for (const [ip, entry] of buckets.entries()) {
       if (now - entry.lastRefill > windowMs * 2 && entry.tokens >= cap * 0.95) buckets.delete(ip);
     }
-    if (buckets.size > mapMax) {
-      let excess = buckets.size - mapMax;
+    if (buckets.size + reserve > mapMax) {
+      let excess = buckets.size + reserve - mapMax;
 
       for (const [ip, entry] of buckets.entries()) {
         if (excess <= 0) break;
@@ -57,6 +57,7 @@ function createRateLimiter(env: Pick<RuntimeEnv, "HTTP_RATE_LIMIT_REQ" | "HTTP_R
     const now = Date.now();
     let entry = buckets.get(ip);
     if (!entry) {
+      if (buckets.size >= mapMax) prune(1);
       entry = { tokens: cap, lastRefill: now };
       buckets.set(ip, entry);
     } else {
@@ -68,7 +69,6 @@ function createRateLimiter(env: Pick<RuntimeEnv, "HTTP_RATE_LIMIT_REQ" | "HTTP_R
       buckets.delete(ip);
       buckets.set(ip, entry);
     }
-    if (buckets.size > mapMax) prune();
     if (entry.tokens < 1) {
       metrics.rateLimitDropped();
       return false;

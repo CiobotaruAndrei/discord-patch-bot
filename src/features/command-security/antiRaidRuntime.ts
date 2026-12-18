@@ -70,13 +70,18 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     return ANTI_RAID_THRESHOLD_KEYS.every(key => left[key] === right[key]);
   }
 
-  function pruneDetectors(): void {
+  function pruneDetectors(keepGuildId?: string): void {
     const cutoff = now() - DETECTOR_IDLE_MS;
-    for (const [guildId, entry] of detectors) if (entry.touchedAt < cutoff) detectors.delete(guildId);
+    for (const [guildId, entry] of detectors) {
+      if (entry.touchedAt < cutoff) {
+        detectors.delete(guildId);
+        if (guildId !== keepGuildId) botActors.delete(guildId);
+      }
+    }
   }
 
   async function detectorFor(guildId: string): Promise<RaidDetector> {
-    pruneDetectors();
+    pruneDetectors(guildId);
     const thresholds = await thresholdsFor(guildId).catch(() => DEFAULT_ANTI_RAID_THRESHOLDS);
     const existing = detectors.get(guildId);
     if (existing && sameThresholds(existing.thresholds, thresholds)) {
@@ -235,16 +240,18 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
 
     rememberActor(guildId, botId, true);
     await incidents.addParticipant(active._id, botId, true, new Date(now())).catch(() => false);
-    await sanctionBotAdder(guildId, botId, active._id);
+    await sanctionBotAdder(guildId, botId, active._id, active.dryRun === true);
     await runIntervention(guildId, []);
     return { kind: "existing", incidentId: active._id };
   }
 
-  async function sanctionBotAdder(guildId: string, botId: string, incidentId: string): Promise<void> {
+  async function sanctionBotAdder(guildId: string, botId: string, incidentId: string, dryRun: boolean): Promise<void> {
+    if (dryRun) return;
     const guild = await deps.resolveGuild(guildId).catch(() => null);
     if (!guild?.findBotAdder) return;
     const adderId = await guild.findBotAdder(botId).catch(() => null);
     if (!adderId || adderId === botId) return;
+    if (await deps.isGuildOwner?.(guildId, adderId).catch(() => false)) return;
 
     rememberActor(guildId, adderId, false);
     const added = await incidents.addParticipant(incidentId, adderId, false, new Date(now())).catch(() => false);

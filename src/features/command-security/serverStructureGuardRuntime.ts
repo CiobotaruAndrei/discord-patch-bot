@@ -28,6 +28,7 @@ export interface StructureGuardActor {
 export interface StructureGuardGuild extends StructureRollbackPort {
   id: string;
   ownerId: string | null;
+  selfBotId?: string | null;
   botHighestRolePosition: number | null;
   everyoneRoleId: string;
   findStructureActor(kind: StructureChangeKind, resourceId: string): Promise<string | null>;
@@ -35,7 +36,7 @@ export interface StructureGuardGuild extends StructureRollbackPort {
 }
 
 export interface StructureGuardGate {
-  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean }>;
+  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
   consumeApproval(
     guildId: string,
     actorId: string,
@@ -60,6 +61,7 @@ export interface ServerStructureGuardDeps {
 export type StructureGuardOutcome =
   | { kind: "allowed-owner" }
   | { kind: "allowed-approval"; requestId: string }
+  | { kind: "guard-unavailable" }
   | { kind: "signalled"; actorId: string | null; rollback: StructureRollbackOutcome | null }
   | { kind: "sanctioned"; actorId: string; rollback: StructureRollbackOutcome };
 
@@ -133,10 +135,19 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     resourceId: string,
     snapshot: ProtectedResourceSnapshot | null = null
   ): Promise<StructureGuardOutcome> {
-    const situation = await deps.gate.readSituation(guild.id).catch(() => ({ guardEnabled: false, raidConfirmed: false }));
+    const situation = await deps.gate.readSituation(guild.id).catch(err => {
+      deps.logger?.("WARN", "SERVER_STRUCTURE_GUARD", "Setarile guard-ului nu au putut fi citite", {
+        guildId: guild.id,
+        error: err instanceof Error ? err.message : String(err)
+      });
+      return null;
+    });
+    if (!situation || situation.unavailable) return { kind: "guard-unavailable" };
     const actorId = await guild.findStructureActor(kind, resourceId).catch(() => null);
 
-    if (actorId && guild.ownerId && actorId === guild.ownerId) return { kind: "allowed-owner" };
+    if (actorId && ((guild.ownerId && actorId === guild.ownerId) || (guild.selfBotId && actorId === guild.selfBotId))) {
+      return { kind: "allowed-owner" };
+    }
 
     if (situation.guardEnabled && !situation.raidConfirmed && actorId) {
       const approval = await deps.gate

@@ -191,6 +191,7 @@ function registerDiscordEvents({
         track("handleGuildMemberAdd", securityRuntime.handleGuildMemberAdd(member)).catch(err => reportSecurityFailure("guild-member-add", member.guild?.id, err));
       });
       client.on("messageCreate", (message: LifecycleDiscordMessage) => {
+        if (client.user?.id && message.author?.id === client.user.id) return;
         track("handleMessageCreate", securityRuntime.handleMessageCreate(message)).catch(err => reportSecurityFailure("message-create", message.guild?.id, err));
       });
       client.on("channelDelete", (channel: LifecycleDiscordDeletedChannel) => {
@@ -235,7 +236,11 @@ function registerDiscordEvents({
           logger("ERROR", "PERMISSION_DELEGATION", "webhookUpdate a esuat", errorDetail(err));
           adminAlert("security:webhook-update", "Monitorizarea webhook-urilor a esuat", errorMessage(err), channel.guild?.id ?? undefined).catch(() => null);
         });
-        if (webhookGuardRuntime) track("webhookGuard", webhookGuardRuntime.handleWebhookUpdate(channel)).catch(err => {
+      });
+    }
+    if (webhookGuardRuntime) {
+      client.on("webhookUpdate", (channel: LifecycleDiscordDeletedChannel) => {
+        track("webhookGuard", webhookGuardRuntime.handleWebhookUpdate(channel)).catch(err => {
           metrics.security.runtimeErrored();
           logger("ERROR", "WEBHOOK_GUARD", "protectia webhook-urilor a esuat", errorDetail(err));
           adminAlert("security:webhook-guard", "Protectia webhook-urilor a esuat", errorMessage(err), channel.guild?.id ?? undefined).catch(() => null);
@@ -299,7 +304,7 @@ function registerDiscordEvents({
       client.on("messageCreate", (message: LifecycleDiscordMessage) => {
         const guildId = message.guild?.id;
         const actorId = message.author?.id;
-        if (!guildId || !actorId) return;
+        if (!guildId || !actorId || (client.user?.id && actorId === client.user.id)) return;
         const mentions = message.mentions;
         const mentionCount = (mentions?.users?.size ?? 0)
           + (mentions?.roles?.size ?? 0)
