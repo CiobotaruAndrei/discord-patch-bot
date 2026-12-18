@@ -122,14 +122,25 @@ export async function promptGlobalAccessCode<T extends AdminGuardInteraction>(ta
   }
   clearAccessCodeFailures(interaction);
   await replyEphemeral(submit, "Access granted.");
-  return {
-    ...interaction,
-    globalAccessCodeAuthorized: true,
-    deferred: submit.deferred,
-    replied: submit.replied,
-    reply: submit.reply?.bind(submit),
-    followUp: submit.followUp?.bind(submit),
-    deferReply: submit.deferReply?.bind(submit),
-    editReply: submit.editReply?.bind(submit)
+  answerThroughModal(interaction, submit);
+  return interaction;
+}
+
+function answerThroughModal(granted: AdminGuardInteraction, submit: ModalSubmitLike): void {
+  const syncState = (): void => {
+    granted.deferred = submit.deferred;
+    granted.replied = submit.replied;
   };
+  const relay = <A extends unknown[]>(send: ((...args: A) => Promise<unknown>) | undefined) =>
+    send ? async (...args: A): Promise<unknown> => {
+      const result = await send(...args);
+      syncState();
+      return result;
+    } : undefined;
+  granted.globalAccessCodeAuthorized = true;
+  granted.reply = relay(submit.reply?.bind(submit));
+  granted.followUp = relay(submit.followUp?.bind(submit));
+  granted.deferReply = relay(submit.deferReply?.bind(submit));
+  granted.editReply = relay(submit.editReply?.bind(submit));
+  syncState();
 }
