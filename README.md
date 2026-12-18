@@ -25,12 +25,12 @@ La adaugarea botului pe un server nou, acesta trimite automat un mesaj de bun ve
 
 - `/start updates` - activeaza notificarile de update-uri pentru server.
 - `/start reduceri` - activeaza notificarile de reduceri pentru server.
-- `/start dlc` - configureaza canalul pentru notificarile DLC cand motorul DLC ruleaza in runtime.
-- `/start player-count` - (admin) adauga un joc cu Steam appId in lista de player-count a serverului.
+- `/start dlc` - (admin) activeaza notificarile DLC automate pentru jocurile active ale serverului.
+- `/start player-count` - (admin) porneste urmarirea player-count pentru intregul watchlist eligibil (cu Steam appId).
 - `/stop updates` - dezactiveaza notificarile de update-uri.
 - `/stop reduceri` - dezactiveaza notificarile de reduceri.
 - `/stop dlc` - opreste notificarile DLC si curata canalul salvat.
-- `/stop player-count` - (admin) scoate jocul ales din lista de player-count si opreste modulul cand lista ramane goala.
+- `/stop player-count` - (admin) opreste urmarirea player-count pentru intregul watchlist al serverului.
 - `/watchlist show | reset` - (admin) afiseaza si reseteaza jocurile urmarite explicit pe server; `reset` revine la toate jocurile configurate. Adaugarea/scoaterea unui joc se face cu `/add watchlist` si `/remove watchlist`.
 - `/set add games`, `/set remove games`, `/set games reset` - (admin) gestioneaza acelasi filtru per-joc prin suprafata veche, fara listare; pentru afisare foloseste `/watchlist show`.
 - `/set mode | mindiscount | maxprice | free | paid | currency | stores` - (admin) configurari de afisare si filtrare per-server.
@@ -50,12 +50,12 @@ La adaugarea botului pe un server nou, acesta trimite automat un mesaj de bun ve
 - `/youtube status` si `/youtube clear-errors` - (admin) ofera diagnoza si curata erorile memorate pentru monitorizarea YouTube.
 - `/latest updates` / `/latest reduceri` - cele mai recente update-uri / reduceri pentru server; `/latest update` si `/latest pret` pentru un joc anume (cu optiunea `joc`).
 - `/dlc` - afiseaza DLC-uri cunoscute.
-- `/start dlc` / `/stop dlc` - (admin) configureaza sau opreste canalul salvat pentru notificarile DLC automate cand motorul DLC ruleaza in runtime.
+- `/start dlc` / `/stop dlc` - (admin) activeaza sau opreste notificarile DLC automate pentru server.
 - `/game overview`, `/status game` si `/status watchlist` - agrega informatiile principale despre joc si verifica starea serverelor individual sau pentru watchlist, cu esecuri izolate pe surse.
 - `/report bug`, `/report complaint`, `/report list bugs`, `/report list users`, `/report remove bug` si `/report remove user` - foloseste formulare pentru bug-uri si reclamatii, colectii separate, deduplicare si administrare separata.
 - `/suggest-command`, `/list suggest-command` si `/delete suggest-command` - utilizatorii pot propune comenzi noi, iar adminii pot lista sau sterge propunerile salvate pe server; `/add suggestion` ramane alias compatibil.
 - `/watchlist-game add`, `/watchlist-game list` si `/watchlist-game delete` - utilizatorii pot propune jocuri noi pentru bot, iar adminii pot curata lista de propuneri.
-- `/future-release add`, `/future-release list`, `/future-release delete`, `/future-release start` si `/future-release stop` - (admin) gestioneaza lista de maxim 20 jocuri care urmeaza sa apara si canalul folosit pentru notificarile future-release.
+- `/future-release list` (public) si `/future-release add | delete | start | stop` (admin) - afiseaza si gestioneaza lista de maxim 20 jocuri care urmeaza sa apara si canalul folosit pentru notificarile future-release.
 - `/deal-score` - calculeaza un scor 1-10 pentru o oferta activa folosind reducerea, pretul, semnalele de calitate/popularitate si magazinul.
 - `/player-count game | trend | milestone | gainers | peak-time` si `/top active games` - afiseaza valoarea curenta, istoric, recorduri, cresteri si ore de varf pentru jocurile cu Steam appId.
 - `/watchlist coverage` si `/game-alias add | remove | list` - (admin) verifica acoperirea surselor si gestioneaza aliasurile locale serverului.
