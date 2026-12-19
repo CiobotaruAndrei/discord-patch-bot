@@ -3,6 +3,9 @@
 - **Eliminare 22 campuri legacy din `guildSchema` si `GuildDoc` (stocate exclusiv in colectiile slice dedicate).**
   - `src/infra/mongo/models.ts` + `src/infra/mongo/guildSettingsDocTypes.ts`: eliminate campurile migrate in `guildModeration` (`MODERATION_FIELDS`), `guildSecurity` (`SECURITY_FIELDS`), `guildYoutubeState` (`YOUTUBE_FIELDS`, inclusiv indexul redundant `youtubeNotificationsEnabled`) si `guildPlayerCountWatch` (`playerCountWatchState`).
   - `src/test/gates/mongoSchemaDomains.test.ts`: adaugat test anti-regresie ca niciun camp migrat sa nu revina in `guildSchema`; actualizate testele de integrare slice pentru documente raw legacy.
+- **Index unic partial pe `notificationOutbox.dedupeKey` (doar joburi active) + migrare `m22`.**
+  - `src/infra/mongo/outboxSchemas.ts`: inlocuit indexul global `{ dedupeKey: 1, unique: true, sparse: true }` cu un index unic partial pe `dedupeKey: { $gt: "" }` si `status: { $in: ["queued", "leased", "delivered-pending"] }`, astfel incat joburile terminale (`delivered`, `dead-lettered`, `dropped`) nu mai blocheaza re-enqueue/replay-ul pana la expirarea TTL.
+  - `src/infra/mongo/migrations/m22_scopeOutboxDedupeIndexToActive.ts` + `registry.ts` + `migrationManifest.ts`: migrare idempotenta care inlocuieste indexul legacy `dedupeKey_1` cu indexul partial activ.
 
 - **Invalidare cache guild la `updateMany`, pastrare `delivered-pending` in outbox si logging decodare Epic GraphQL.**
   - `src/infra/mongo/models.ts`: `guildChangePublisher` suporta atat `_id: string` cat si `_id: { $in: string[] }`, si este inregistrat ca hook `post("updateMany")` pe `guildSchema` si cele 4 scheme slice (`guildModeration`, `guildSecurity`, `guildYoutubeState`, `guildFutureReleaseState`).

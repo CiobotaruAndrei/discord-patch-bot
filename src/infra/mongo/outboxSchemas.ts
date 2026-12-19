@@ -54,7 +54,17 @@ export function buildOutboxSchemas({ mongoose, ONE_DAY_MS, env }: OutboxSchemasD
       partialFilterExpression: { status: { $in: ["delivered", "dead-lettered", "dropped"] } }
     }
   );
-  notificationOutboxSchema.index({ dedupeKey: 1 }, { unique: true, sparse: true, background: true });
+  notificationOutboxSchema.index(
+    { dedupeKey: 1 },
+    {
+      unique: true,
+      background: true,
+      partialFilterExpression: {
+        dedupeKey: { $gt: "" },
+        status: { $in: ["queued", "leased", "delivered-pending"] }
+      }
+    }
+  );
 
   const OUTBOX_SENT_TTL_HOURS = env.NOTIFICATION_OUTBOX_SENT_TTL_HOURS;
   const notificationOutboxSentSchema = new mongoose.Schema({
