@@ -133,7 +133,7 @@ Modulul YouTube urmareste canale publice pentru serverul Discord. Nu se autentif
 | --- | --- | --- |
 | `/youtube subscribe canal:<link|handle|id>` | Admin, Ephemeral | Adauga un canal YouTube in lista urmarita. Accepta un link `youtube.com`, un handle precum `@numeCanal` sau un channel ID care incepe cu `UC`. Videoclipurile mai vechi de o luna sunt memorate ca baseline; cele recente pot fi livrate la prima activare. |
 | `/youtube unsubscribe canal:<canal>` | Admin, Autocomplete, Ephemeral | Scoate canalul ales din lista urmarita si elimina deduplicarea persistata pentru acel canal. Autocomplete-ul sugereaza numai canalele deja salvate pe server. |
-| `/youtube list` | Admin, Ephemeral | Listeaza canalele urmarite, linkul fiecaruia, ultima verificare reusita si ultima eroare cunoscuta. |
+| `/youtube list` | Admin, Ephemeral | Listeaza canalele urmarite, ID-ul/linkul fiecaruia, ultima verificare reusita si ultima eroare cunoscuta. |
 | `/youtube notify channel channel:<canal>` | Admin, Ephemeral | Seteaza canalul Discord in care vor fi postate videoclipurile noi. Inainte de salvare verifica `View Channel`, `Send Messages` si `Embed Links`. |
 | `/youtube notify on` | Admin, Ephemeral | Porneste postarile automate. Necesita cel putin un canal YouTube urmarit si un canal Discord configurat. |
 | `/youtube notify off` | Admin, Ephemeral | Opreste postarile automate fara sa stearga lista canalelor YouTube sau filtrele. Dupa prima activare, videoclipurile aparute in pauza sunt memorate fara livrare, ca reactivarea sa nu produca un val retroactiv. |
@@ -166,7 +166,7 @@ Pentru configurarea initiala: ruleaza `/youtube notify channel`, adauga unul sau
 | `/add watchlist joc:<key>` | Admin, Autocomplete, Ephemeral | Adauga un joc in watchlist-ul serverului. |
 | `/remove watchlist joc:<key>` | Admin, Autocomplete, Ephemeral | Scoate un joc din watchlist-ul serverului. |
 | `/watchlist reset` | Admin, Ephemeral | Reseteaza watchlist-ul. Dupa reset, toate jocurile configurate sunt active. |
-| `/watchlist coverage` | Admin, Ephemeral | Arata pentru fiecare joc din watchlist ce capabilitati sunt disponibile: update, pret, player-count, status, DLC si review-uri. Rezultatele sunt paginate. |
+| `/watchlist coverage` | Admin, Ephemeral | Arata pentru fiecare joc din watchlist ce capabilitati sunt disponibile: update, pret, player-count, status si DLC. Rezultatele sunt paginate. |
 | `/game-alias add joc:<key> alias:<text>` | Admin, Autocomplete, Ephemeral | Adauga un alias local serverului pentru jocul ales si respinge aliasurile deja detinute de alt joc. |
 | `/game-alias remove joc:<key> alias:<text>` | Admin, Ephemeral | Sterge aliasul local normalizat pentru jocul selectat. |
 | `/game-alias list joc:<key>` | Admin, Ephemeral | Listeaza paginat aliasurile locale salvate pentru jocul selectat. |
@@ -202,9 +202,9 @@ Concepte utile pentru admini:
 | `/latest update joc:<name/key>` | Public, Autocomplete | Cauta ultimul update pentru un joc anume. Foloseste cache per joc si sugereaza o potrivire apropiata cand jocul nu este gasit. |
 | `/latest pret joc:<name>` | Public, Autocomplete | Cauta pretul curent al unui joc pe Steam in valuta serverului si afiseaza detaliile de pret intr-un embed. |
 | `/dlc joc:<name>` | Public, Autocomplete, Guild-only | Cauta DLC-urile disponibile pentru un joc pe Steam si le afiseaza paginat. |
-| `/game overview joc:<name/key>` | Public, Autocomplete | Agrega ultimul update, cea mai buna oferta, scorul ofertei, player-count, statusul serverelor, DLC-urile si prezenta in watchlist. Sursele sunt izolate, astfel incat un esec partial nu anuleaza restul rezultatului. |
+| `/game overview joc:<name/key>` | Public, Autocomplete | Agrega ultimul update, cea mai buna oferta, scorul ofertei (inclusiv istoricul de preturi), player-count, statusul serverelor, DLC-urile si prezenta in watchlist. Sursele sunt izolate, astfel incat un esec partial nu anuleaza restul rezultatului. |
 | `/status game joc:<name/key>` | Public, Autocomplete | Afiseaza starea online, mentenanta, degradata sau necunoscuta si momentul ultimei verificari. |
-| `/status watchlist` | Public | Verifica independent jocurile compatibile din watchlist si pagineaza rezultatele, pastrand stare necunoscuta pentru sursele care esueaza. |
+| `/status watchlist` | Public | Verifica independent jocurile din watchlist cu sursa live de status (`epic_games`, `roblox`) si pagineaza rezultatele, pastrand stare necunoscuta pentru sursele care esueaza. |
 | `/review-trend game game:<name>` | Public, Autocomplete | Afiseaza trendul real din snapshot-uri Steam persistente: procent pozitiv, volum, delta fata de esantionul anterior si interpretare. Esantioanele sunt ordonate temporal si perioadele cu volum mic sunt marcate drept semnal slab, ca sa nu supraevalueze review-bombing-ul. |
 | `/crossplay game game:<name>` | Public, Autocomplete | Verifica metadatele Steam pentru semnale de crossplay si cross-save. Cand Steam nu confirma informatia, raspunsul spune explicit ca nu este detectata in sursa curenta. |
 | `/platforms game game:<name>` | Public, Autocomplete | Afiseaza platformele Steam detectate si magazinele externe gasite in sursele de reduceri pentru jocul cautat. |

@@ -93,11 +93,6 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
 
   const newAccountAlertModel = mongo.NewAccountAlertDeliveryModel;
   const newAccountDelivery = createNewAccountAlertDelivery(newAccountAlertModel, () => crypto.randomBytes(16).toString("hex"));
-  void reconcileStuckNewAccountSends(newAccountAlertModel).then(closed => {
-    if (closed > 0) {
-      logger("WARN", "NEW_ACCOUNT_ALERT", "Alerte de cont nou ramase in starea de trimitere au fost inchise la pornire ca sent-unconfirmed; NU au fost retrimise", { closed });
-    }
-  });
 
   const securityRuntime = createSecurityRuntime({
     getGuildSettings: mongo.getGuildSettings,
@@ -393,6 +388,17 @@ async function applyWarnBan(
     securityRuntime, permissionDelegationRuntime, serverEventLogRuntime, protectedResourceRuntime,
     antiRaidRuntime, adProtectionRuntime, webhookGuardRuntime, serverStructureGuardRuntime, auditEntryClaim
   };
+}
+
+export async function reconcileNewAccountAlertsOnBoot(mongo: GatewayMongoContext): Promise<void> {
+  try {
+    const closed = await reconcileStuckNewAccountSends(mongo.NewAccountAlertDeliveryModel);
+    if (closed > 0) {
+      mongo.logger("WARN", "NEW_ACCOUNT_ALERT", "Alerte de cont nou ramase in starea de trimitere au fost inchise la pornire ca sent-unconfirmed; NU au fost retrimise", { closed });
+    }
+  } catch (err) {
+    mongo.logger("WARN", "NEW_ACCOUNT_ALERT", "Reconcilierea alertelor de cont nou la pornire a esuat", err);
+  }
 }
 
 export function createInactiveGatewayFeatureRuntimes(recorders: ThreatSurfaceMetricRecorder): GatewayFeatureRuntimes {

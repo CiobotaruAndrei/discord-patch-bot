@@ -80,11 +80,11 @@ test("registerDiscordEvents fara rol => implicit 'all' (compatibil cu comportame
   assert.ok(h.registeredEvents.includes("interactionCreate"));
 });
 
-test("registerDiscordEvents rol 'web': interactiuni + slash commands, DAR fara schedulere de fundal", async () => {
+test("registerDiscordEvents rol 'web': interactiuni + slash commands + housekeeping, DAR fara cron/outbox", async () => {
   const h = makeRoleHarness("web");
   await h.fireReady();
   assert.equal(h.calls.registerSlashCommands, 1, "web inregistreaza slash commands");
-  assert.equal(h.calls.startHousekeeping, 0, "web NU porneste housekeeping");
+  assert.equal(h.calls.startHousekeeping, 1, "web porneste housekeeping pentru cache-urile locale");
   assert.equal(h.calls.scheduleNextCron, 0, "web NU porneste cron");
   assert.equal(h.calls.startOutboxWorker, 0, "web NU porneste worker-ul outbox");
   assert.ok(h.registeredEvents.includes("interactionCreate"), "web trateaza interactiuni");
