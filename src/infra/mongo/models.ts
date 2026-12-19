@@ -19,11 +19,18 @@ import { buildSuggestedCommandSchemas } from "./suggestedCommandSchemas.js";
 import { buildYoutubeErrorLogSchemas } from "./youtubeErrorLogSchemas.js";
 import { buildDeadLetterLogSchemas } from "./deadLetterLogSchemas.js";
 import type { GuildSettingsEventBus } from "./guildSettingsEventBus.js";
+import { listOf, recordOf } from "../../shared/unknownValues.js";
 
 export function guildChangePublisher(bus: GuildSettingsEventBus) {
   return function publishChangedGuild(this: { getFilter(): { _id?: unknown } }): void {
     const guildId = this.getFilter()._id;
-    if (typeof guildId === "string") bus.publish(guildId);
+    if (typeof guildId === "string") {
+      bus.publish(guildId);
+      return;
+    }
+    for (const entry of listOf(recordOf(guildId).$in)) {
+      if (typeof entry === "string") bus.publish(entry);
+    }
   };
 }
 
@@ -174,10 +181,12 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
 
   const publishChange = guildChangePublisher(context.guildSettingsBus);
   guildSchema.post("updateOne", publishChange);
+  guildSchema.post("updateMany", publishChange);
   guildSchema.post("findOneAndUpdate", publishChange);
   guildSchema.post("deleteOne", publishChange);
 
   guildModerationStateSchema.post("updateOne", publishChange);
+  guildModerationStateSchema.post("updateMany", publishChange);
   guildModerationStateSchema.post("findOneAndUpdate", publishChange);
   guildModerationStateSchema.post("deleteOne", publishChange);
 
@@ -188,18 +197,21 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     mongoose, botObservationSchema, lockedChannelPermissionSchema
   });
   guildSecurityStateSchema.post("updateOne", publishChange);
+  guildSecurityStateSchema.post("updateMany", publishChange);
   guildSecurityStateSchema.post("findOneAndUpdate", publishChange);
   guildSecurityStateSchema.post("deleteOne", publishChange);
   const GuildSecurityModel = mongoose.model("GuildSecurity", guildSecurityStateSchema, "guildSecurity");
 
   const { guildYoutubeStateSchema } = buildGuildYoutubeStateSchemas({ mongoose, youtubeChannelSchema, youtubeChannelRouteSchema });
   guildYoutubeStateSchema.post("updateOne", publishChange);
+  guildYoutubeStateSchema.post("updateMany", publishChange);
   guildYoutubeStateSchema.post("findOneAndUpdate", publishChange);
   guildYoutubeStateSchema.post("deleteOne", publishChange);
   const GuildYoutubeStateModel = mongoose.model("GuildYoutubeState", guildYoutubeStateSchema, "guildYoutubeState");
 
   const { guildFutureReleaseStateSchema } = buildGuildFutureReleaseSchemas({ mongoose, futureReleaseGameSchema });
   guildFutureReleaseStateSchema.post("updateOne", publishChange);
+  guildFutureReleaseStateSchema.post("updateMany", publishChange);
   guildFutureReleaseStateSchema.post("findOneAndUpdate", publishChange);
   guildFutureReleaseStateSchema.post("deleteOne", publishChange);
   const GuildFutureReleaseModel = mongoose.model("GuildFutureReleaseState", guildFutureReleaseStateSchema, "guildFutureReleaseState");
