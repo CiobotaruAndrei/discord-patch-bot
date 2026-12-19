@@ -59,6 +59,7 @@ export type SecurityInteraction = {
   options: SecurityOptions;
   user?: { id?: string } | null;
   isChatInputCommand?: () => boolean;
+  globalAccessCodeAuthorized?: boolean;
   deferred?: boolean;
   replied?: boolean;
 };

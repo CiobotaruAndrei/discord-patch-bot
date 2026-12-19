@@ -140,7 +140,7 @@ async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string): P
           ? "fara divergente in asteptare"
           : `${lockRecoveries} canale cu divergenta Discord/persistenta, reincercate automat pana la convergenta`
     ),
-    issueLine(paused !== true, "drenare outbox", paused === null ? "stare necunoscuta" : paused ? "pe pauza" : "activa"),
+    issueLine(paused === false, "drenare outbox", paused === null ? "stare necunoscuta" : paused ? "pe pauza" : "activa"),
     issueLine(!backupsOld, "backup configuratie", backupsOld ? "lipseste sau e mai vechi de 30 zile" : "recent"),
     issueLine(missingChannels.length === 0, "canale notificari", channelsDetail),
     issueLine(anyModuleActive, "notificari", anyModuleActive ? "cel putin un modul de notificare este activ" : "niciun modul de notificare nu este activ")
