@@ -6,6 +6,12 @@
   - `src/features/command-security/threat-inspection/nativeInspectorProcess.ts`: `spawned.stdin.write` si `pump` sunt protejate cu `try/catch` care apeleaza `restart(...)`, eliminand leak-ul de timer si handlere pe throw sincron.
   - `src/features/moderation/sanctionRepository.ts` + `src/shared/guildDomainSliceStore.ts`: `cleanupExpiredModeration` citeste intai `_id`-urile afectate si apeleaza `updateMany({ _id: { $in: ids }, ... })`, declansand invalidarea `guildSettingsCache`.
   - `src/infra/mongo/sliceRoutedGuildModel.ts`: `findOne` foloseste `conditionOwner` pentru fail-fast (`UnroutableSliceWriteError`) pe filtre cross-slice, aliniat cu `countDocuments`/`exists`.
+- **Fiabilitate notificari YouTube, future-release, DLC si player-count (audit runda 4, lot A2).**
+  - `src/features/youtube/youtubeDeliveryExecutor.ts` + `youtubeNotificationService.ts`: adaugat `succeededDestinations` in `DeliveryState`; la esec partial multi-destinatie nu se mai face rollback la claim-ul `seen` (evita re-livrarea duplicata la infinit pe destinatiile reusite) si se logheaza explicit `WARN`.
+  - `src/features/youtube/youtubeMetadataResolver.ts`: promisiunile respinse sunt eliminate imediat din cache-ul per-rulare.
+  - `src/features/notifications/futureReleaseNotificationService.ts`: livrarea si persistenta sunt izolate in `try/catch` per joc cu persistenta incrementala a notificarilor deja livrate, astfel incat un esec pe un joc nu mai opreste restul jocurilor din server.
+  - `src/features/notifications/dlcNotificationService.ts` + `models.ts` + `guildSettingsDocTypes.ts` + `configBackupRepository.ts`: adaugat flag explicit `dlcBaselineSeeded`, astfel incat primul DLC aparut pe jocuri care aveau 0 DLC-uri la abonare nu mai este pierdut ca baseline.
+  - `src/features/player-count/playerCountNotifier.ts`: validarea canalului ruleaza inainte de `claimChange`, iar erorile Discord permanente (`10003`/`50001`/`50013`) dezactiveaza automat abonarea `playerCountSubscribed`.
 
 - **Eliminare 22 campuri legacy din `guildSchema` si `GuildDoc` (stocate exclusiv in colectiile slice dedicate).**
   - `src/infra/mongo/models.ts` + `src/infra/mongo/guildSettingsDocTypes.ts`: eliminate campurile migrate in `guildModeration` (`MODERATION_FIELDS`), `guildSecurity` (`SECURITY_FIELDS`), `guildYoutubeState` (`YOUTUBE_FIELDS`, inclusiv indexul redundant `youtubeNotificationsEnabled`) si `guildPlayerCountWatch` (`playerCountWatchState`).

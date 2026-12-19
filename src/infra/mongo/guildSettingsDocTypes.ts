@@ -109,6 +109,7 @@ export interface GuildDoc {
   dlcChannelId?: string | null;
   dlcInitializing?: boolean;
   dlcActivationId?: string | null;
+  dlcBaselineSeeded?: boolean;
   dlcLastError?: NotificationLastError;
   permissionRequestChannelId?: string | null;
   antiRaidAlertChannelId?: string | null;

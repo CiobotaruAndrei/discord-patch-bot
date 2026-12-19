@@ -16,6 +16,9 @@ export function createYouTubeMetadataResolver(deps: YouTubeMetadataResolverDeps)
       if (cached) return cached;
       const pending = deps.fetchYouTubeVideoMetadata(video);
       cache.set(video.videoId, pending);
+      void pending.catch(() => {
+        if (cache.get(video.videoId) === pending) cache.delete(video.videoId);
+      });
       return pending;
     };
   }

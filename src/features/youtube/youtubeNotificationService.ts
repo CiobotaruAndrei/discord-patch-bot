@@ -158,7 +158,7 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
       return;
     }
     const delivery = await deliverPrepared(client, guild, prepared, false, shouldAbort);
-    const failed = delivery.states.filter(state => !state.successful).map(state => state.item);
+    const failed = delivery.states.filter(state => !state.successful && state.succeededDestinations === 0).map(state => state.item);
     await rollbackPolicy.rollbackClaimedItems(guildId, failed);
   }
 
@@ -218,7 +218,7 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
     if (batch.claimed) {
       const guildId = String(guild._id);
       for (const state of delivery.states) {
-        if (!state.successful) {
+        if (!state.successful && state.succeededDestinations === 0) {
           await rollbackPolicy.rollbackClaimedVideo(guildId, state.item.channel.channelId, state.item.video.videoId);
         }
       }

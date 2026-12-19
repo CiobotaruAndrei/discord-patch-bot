@@ -58,6 +58,7 @@ export interface GuildConfigurationSettings {
   futureReleaseChannelId?: string | null;
   dlcSubscribed?: boolean;
   dlcChannelId?: string | null;
+  dlcBaselineSeeded?: boolean;
   newAccountAlertChannelId?: string | null;
   newAccountAlertsEnabled?: boolean;
   threatAlertChannelId?: string | null;

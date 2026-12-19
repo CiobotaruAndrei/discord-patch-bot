@@ -196,8 +196,15 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
         logger("WARN", "CRON_FUTURE_RELEASE", `Sursa future-release nu a returnat date pentru ${entry.gameName}`);
         continue;
       }
-      const computed = computeFutureReleaseUpdate(observed.observation, stateFromEntry(entry), at.getTime());
+      const previousState = stateFromEntry(entry);
+      const computed = computeFutureReleaseUpdate(observed.observation, previousState, at.getTime());
       let abortedEntry = false;
+      let sendFailed = false;
+      const deliveredThresholds = new Set<FutureReleaseThresholdDay>(previousState.notifiedThresholdDays);
+      let deliveredPreorder = previousState.preorderSeen;
+      let deliveredPreorderPrice = previousState.observedPreorderPrice;
+      let deliveredCount = 0;
+
       for (const notification of computed.notifications) {
         if (!(await canDeliverFutureRelease(GuildModel, { guildId, activationId, channelId, gameName: entry.gameName }))) {
           logger("INFO", "CRON_FUTURE_RELEASE", `Abonarea s-a schimbat in timpul ciclului pentru guild ${guildId}; nu mai livrez ${entry.gameName}`);
@@ -205,33 +212,70 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
           break;
         }
         const itemId = notificationItemId(notification);
-        await resolved.channel.send(
-          { embeds: [notificationEmbed(notification)] },
-          {
-            historyEntries: [{
-              kind: "future-release",
-              gameKey: entry.gameName,
-              title: String(notificationEmbed(notification).title || "Future release"),
-              itemId
-            }]
+        try {
+          await resolved.channel.send(
+            { embeds: [notificationEmbed(notification)] },
+            {
+              historyEntries: [{
+                kind: "future-release",
+                gameKey: entry.gameName,
+                title: String(notificationEmbed(notification).title || "Future release"),
+                itemId
+              }]
+            }
+          );
+          deliveredCount += 1;
+          if (notification.kind === "threshold") {
+            for (const day of computed.nextState.notifiedThresholdDays) deliveredThresholds.add(day);
+          } else if (notification.kind === "preorder-available") {
+            deliveredPreorder = true;
+            deliveredPreorderPrice = notification.price;
+          } else if (notification.kind === "price-changed") {
+            deliveredPreorder = true;
+            deliveredPreorderPrice = notification.to;
+          } else if (notification.kind === "preorder-removed") {
+            deliveredPreorder = false;
+            deliveredPreorderPrice = null;
           }
-        );
+        } catch (error) {
+          sendFailed = true;
+          initializationComplete = initializationComplete && entry.baselineDone === true;
+          logger("WARN", "CRON_FUTURE_RELEASE", `Livrarea future-release a esuat pentru ${entry.gameName} in guild ${guildId}`, error);
+          break;
+        }
       }
       if (abortedEntry) continue;
-      const persisted = await persistFutureReleaseState(
-        GuildModel,
-        guildId,
-        activationId,
-        entry.gameName,
-        {
-          ...computed.nextState,
-          sourceAppId: observed.sourceAppId,
-          releaseDate: observed.observation.releaseDate,
-          preorderPrice: observed.observation.preorderPrice
-        },
-        at
-      );
-      if (!persisted) continue;
+      if (sendFailed && deliveredCount === 0) continue;
+
+      const stateToPersist: FutureReleaseGameState = sendFailed
+        ? {
+            baselineDone: previousState.baselineDone,
+            notifiedThresholdDays: [...deliveredThresholds],
+            preorderSeen: deliveredPreorder,
+            observedPreorderPrice: deliveredPreorderPrice
+          }
+        : computed.nextState;
+
+      try {
+        const persisted = await persistFutureReleaseState(
+          GuildModel,
+          guildId,
+          activationId,
+          entry.gameName,
+          {
+            ...stateToPersist,
+            sourceAppId: observed.sourceAppId,
+            releaseDate: observed.observation.releaseDate,
+            preorderPrice: observed.observation.preorderPrice
+          },
+          at
+        );
+        if (!persisted) continue;
+      } catch (error) {
+        initializationComplete = initializationComplete && entry.baselineDone === true;
+        logger("WARN", "CRON_FUTURE_RELEASE", `Persistenta future-release a esuat pentru ${entry.gameName} in guild ${guildId}`, error);
+        continue;
+      }
     }
 
     if (guild.futureReleaseInitializing && initializationComplete) {
