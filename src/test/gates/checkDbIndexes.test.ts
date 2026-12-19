@@ -76,7 +76,6 @@ test("gate real: index-urile reale din models.ts sunt valide si documentate in O
   const outboxDedupe = indexes.find(i => i.collection === "notificationOutbox" && i.key.dedupeKey === 1);
   assert.ok(outboxDedupe, "indexul dedupeKey pe notificationOutbox exista");
   assert.equal(outboxDedupe?.unique, true);
-  assert.equal(outboxDedupe?.sparse, true);
 
   const repoRoot = path.resolve(process.cwd(), "..");
   const operationsText = fs.readFileSync(path.join(repoRoot, "OPERATIONS.md"), "utf8");

@@ -26,7 +26,8 @@ const MIGRATION_MANIFEST: MigrationManifest = {
   18: { checksum: "c98026ce128c04abb939a065ab67b112", equivalentTo: ["56ce63df694bf7b85c4d25ffee08db87"] },
   19: { checksum: "a53b082b2b83ee6a19d301ad05498dc4" },
   20: { checksum: "9ba2259339d8fade04082dde26e2d12f" },
-  21: { checksum: "eae62d01c3c4d90fdd7dd0040a7635b6" }
+  21: { checksum: "eae62d01c3c4d90fdd7dd0040a7635b6" },
+  22: { checksum: "006eb9f438022799838ee15b09219158" }
 };
 
 export { MIGRATION_MANIFEST };

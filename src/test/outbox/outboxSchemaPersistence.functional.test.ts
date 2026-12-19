@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { testMongoModels } from "../mongoModelsTestKit.js";
+import { m22_scopeOutboxDedupeIndexToActive } from "../../infra/mongo/migrations/m22_scopeOutboxDedupeIndexToActive.js";
 
 function getOutboxModel() {
   return testMongoModels().NotificationOutboxModel;
@@ -32,6 +33,55 @@ test("notificationOutbox: TTL-ul createdAt exclude delivered-pending", () => {
   const ttl = OutboxModel.schema.indexes().find(([keys, options]) => keys.createdAt === 1 && typeof options.expireAfterSeconds === "number");
   assert.ok(ttl, "exista TTL pentru joburile active expirabile");
   assert.deepEqual(ttl?.[1].partialFilterExpression, { status: { $in: ["queued", "leased"] } });
+});
+
+test("notificationOutbox: indexul unic dedupeKey este partial doar pe statusurile active", () => {
+  const OutboxModel = getOutboxModel();
+  const dedupe = OutboxModel.schema.indexes().find(([keys]) => keys.dedupeKey === 1);
+  assert.ok(dedupe, "exista indexul dedupeKey");
+  assert.equal(dedupe?.[1].unique, true);
+  assert.deepEqual(dedupe?.[1].partialFilterExpression, {
+    dedupeKey: { $gt: "" },
+    status: { $in: ["queued", "leased", "delivered-pending", "delivered"] }
+  });
+});
+
+test("m22 inlocuieste indexul legacy dedupeKey_1 cu index partial activ si ramane idempotenta", async () => {
+  const dropped: string[] = [];
+  const created: Array<{ spec: unknown; options?: Record<string, unknown> }> = [];
+  const legacyDb = {
+    collection: () => ({
+      findOne: async () => null,
+      find: () => ({ [Symbol.asyncIterator]: async function* () {} }),
+      updateOne: async () => undefined,
+      updateMany: async () => undefined,
+      bulkWrite: async () => undefined,
+      indexes: async () => [{ name: "dedupeKey_1" }],
+      dropIndex: async (name: string) => { dropped.push(name); },
+      createIndex: async (spec: unknown, options?: Record<string, unknown>) => { created.push({ spec, options }); }
+    })
+  };
+  await m22_scopeOutboxDedupeIndexToActive.up(legacyDb);
+  assert.deepEqual(dropped, ["dedupeKey_1"]);
+  assert.equal(created.length, 1);
+  assert.deepEqual(created[0]?.options?.partialFilterExpression, {
+    dedupeKey: { $gt: "" },
+    status: { $in: ["queued", "leased", "delivered-pending", "delivered"] }
+  });
+
+  const alreadyScopedDb = {
+    collection: () => ({
+      findOne: async () => null,
+      find: () => ({ [Symbol.asyncIterator]: async function* () {} }),
+      updateOne: async () => undefined,
+      updateMany: async () => undefined,
+      bulkWrite: async () => undefined,
+      indexes: async () => [{ name: "dedupeKey_1", partialFilterExpression: { dedupeKey: { $gt: "" }, status: { $in: ["queued", "leased", "delivered-pending", "delivered"] } } }],
+      dropIndex: async () => { throw new Error("nu trebuie sters cand e deja partial"); },
+      createIndex: async () => { throw new Error("nu trebuie recreat cand e deja partial"); }
+    })
+  };
+  await m22_scopeOutboxDedupeIndexToActive.up(alreadyScopedDb);
 });
 
 test("notificationOutbox: campurile necunoscute sunt eliminate de strict mode (confirma ca testul de mai sus e relevant)", () => {
