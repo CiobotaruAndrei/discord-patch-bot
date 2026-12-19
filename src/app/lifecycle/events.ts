@@ -130,13 +130,15 @@ function registerDiscordEvents({
       }
     }
     if (isShuttingDown?.()) return;
-    if (runsSchedulers) {
+    if (startHousekeeping) {
       try {
-        startHousekeeping?.();
+        startHousekeeping();
       } catch (err) {
         logger("ERROR", "BOOT", "startHousekeeping a esuat in handler-ul ready", errorDetail(err));
         adminAlert("boot:housekeeping", "Housekeeping nu a pornit", errorMessage(err)).catch(() => null);
       }
+    }
+    if (runsSchedulers) {
       try {
         scheduleNextCron?.();
       } catch (err) {

@@ -9,6 +9,7 @@ import { GatewayIntentBits } from "discord.js";
 import { createAppRuntime, createWebRuntime, createWorkerRuntime } from "../../app/appRuntime.js";
 import type { AppRuntimeDeps, CombinedRuntimeDeps } from "../../app/appRuntime.js";
 import { createShutdownController } from "../../app/lifecycle/shutdown.js";
+import { registerDiscordEvents } from "../../app/lifecycle/events.js";
 import type { BotRole } from "../../types.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { RegisterDiscordEventsDeps } from "../../app/lifecycle/events.js";
@@ -300,4 +301,34 @@ test("rolurile cu interactiuni construiesc toate protectiile, nu doar pe cele cu
     "adProtectionRuntime", "webhookGuardRuntime", "serverStructureGuardRuntime", "auditEntryClaim"
   ] as const;
   assert.deepEqual(protections.filter(name => events[name] === undefined), []);
+});
+
+test("createWebRuntime cu registerDiscordEvents real porneste housekeeping la ready fara cron/outbox", async () => {
+  const h = makeGraphHarness("web");
+  let readyHandler: (() => Promise<void> | void) | undefined;
+  let housekeepingStarted = 0;
+  class ReadyCaptureClient {
+    user = { tag: "bot#0001" };
+    channels = { fetch: async () => null };
+    login = async () => "ok";
+    destroy = () => undefined;
+    isReady = () => true;
+    once = (event: string, listener: (...args: unknown[]) => unknown) => {
+      if (event === "ready") readyHandler = () => { void listener(); };
+    };
+    on = () => undefined;
+  }
+  createWebRuntime({
+    ...h.deps,
+    Client: ReadyCaptureClient,
+    createHousekeeping: () => ({
+      start: () => { housekeepingStarted++; },
+      stop: async () => undefined
+    }),
+    registerDiscordEvents
+  });
+  assert.equal(typeof readyHandler, "function", "ready handler inregistrat");
+  readyHandler?.();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(housekeepingStarted, 1, "housekeeping.start() a rulat efectiv la ready pe BOT_ROLE=web");
 });
