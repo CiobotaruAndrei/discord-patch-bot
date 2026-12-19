@@ -408,8 +408,12 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
 
       onFrame = decoded => { finish({ report: decoded.report, sandboxed: decoded.sandboxed, failure: "" }); };
       onBroken = failure => { restart(failure); };
-      spawned.stdin.write(encodeRequest(content, filename, mime, mode, limits));
-      pump(Buffer.alloc(0));
+      try {
+        spawned.stdin.write(encodeRequest(content, filename, mime, mode, limits));
+        pump(Buffer.alloc(0));
+      } catch (error) {
+        restart(error instanceof Error ? error.message : String(error));
+      }
     });
   };
 

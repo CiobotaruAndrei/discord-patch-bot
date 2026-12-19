@@ -172,8 +172,15 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
       { guildId, triggerReason: verdict.reason, dryRun: await dryRunFor(guildId) },
       new Date(now())
     );
-    if (!incident) return { kind: "quiet" };
-    if (!active) await freezeBaselineFor(guildId);
+    if (!incident) {
+      const existing = await incidents.active(guildId).catch(() => null);
+      if (!existing) return { kind: "quiet" };
+      await touchIfAssociated(existing, observation.actorId, verdict.actorIds);
+      await registerParticipants(guildId, existing._id, verdict.actorIds);
+      await runIntervention(guildId, verdict.channelIds);
+      return { kind: "existing", incidentId: existing._id };
+    }
+    await freezeBaselineFor(guildId);
 
     await registerParticipants(guildId, incident._id, verdict.actorIds);
     await runIntervention(guildId, verdict.channelIds);
@@ -213,12 +220,24 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
 
     const active = await incidents.active(guildId).catch(() => null);
     if (active) await touchIfAssociated(active, actorId, verdict.actorIds);
-    const incident = active ?? await incidents.open(
-      { guildId, triggerReason: verdict.reason, dryRun: await dryRunFor(guildId) },
-      new Date(now())
-    );
-    if (!incident) return { kind: "quiet" };
-    if (!active) await freezeBaselineFor(guildId);
+    let openedNew = false;
+    let incident = active;
+    if (!incident) {
+      const created = await incidents.open(
+        { guildId, triggerReason: verdict.reason, dryRun: await dryRunFor(guildId) },
+        new Date(now())
+      );
+      if (created) {
+        incident = created;
+        openedNew = true;
+      } else {
+        const concurrent = await incidents.active(guildId).catch(() => null);
+        if (!concurrent) return { kind: "quiet" };
+        await touchIfAssociated(concurrent, actorId, verdict.actorIds);
+        incident = concurrent;
+      }
+    }
+    if (openedNew) await freezeBaselineFor(guildId);
 
     if ((change.action ?? "create") === "create") {
       await incidents
@@ -228,9 +247,9 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
 
     await registerParticipants(guildId, incident._id, verdict.actorIds);
     await runIntervention(guildId, verdict.channelIds);
-    return active
-      ? { kind: "existing", incidentId: incident._id }
-      : { kind: "opened", incidentId: incident._id, reason: verdict.reason, participants: [...verdict.actorIds] };
+    return openedNew
+      ? { kind: "opened", incidentId: incident._id, reason: verdict.reason, participants: [...verdict.actorIds] }
+      : { kind: "existing", incidentId: incident._id };
   }
 
   async function observeBotJoin(guildId: string, botId: string): Promise<ObserveOutcome> {

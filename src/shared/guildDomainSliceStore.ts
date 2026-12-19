@@ -21,6 +21,7 @@ export interface SliceUpdateModel {
 }
 
 export interface GuildSliceModel extends SliceUpdateModel {
+  find?(filter: Record<string, unknown>, projection?: Record<string, unknown>): unknown;
   findOne(filter: Record<string, unknown>): unknown;
   findOneAndUpdate(filter: Record<string, unknown>, update: SliceUpdate, options?: Record<string, unknown>): unknown;
   updateMany?(filter: Record<string, unknown>, update: SliceUpdate): PromiseLike<WriteCounts | null | undefined>;
@@ -81,6 +82,14 @@ export function createGuildDomainSliceStore(
   const modelOf = (domain: string | null): GuildSliceModel => domain === DOMAIN ? dedicatedModel : legacyModel;
 
   return {
+    async find(filter: Record<string, unknown>, projection?: Record<string, unknown>): Promise<Array<Record<string, unknown>>> {
+      const target = conditionRoots(filter).some(root => fields.includes(root)) ? dedicatedModel : legacyModel;
+      if (!target.find) return [];
+      const raw: unknown = target.find(filter, projection);
+      const resolved: unknown = hasMethod(raw, "lean") ? await callMethod(raw, "lean") : await raw;
+      return Array.isArray(resolved) ? resolved.filter(isRecord) : [];
+    },
+
     async findOne(filter: Record<string, unknown>): Promise<SliceDoc> {
       if (conditionRoots(filter).some(root => fields.includes(root))) return resolveLean(dedicatedModel.findOne(filter));
       const dedicated = await resolveLean(dedicatedModel.findOne(filter));

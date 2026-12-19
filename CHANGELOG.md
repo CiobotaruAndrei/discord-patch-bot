@@ -1,5 +1,12 @@
 # Changelog
 
+- **Remedieri de securitate, concurenta si invalidare cache (audit runda 4, lot A1).**
+  - `src/features/command-security/anti-raid/antiRaidRuntime.ts`: cand `incidents.open()` pierde o cursa concurenta (`null`), runtime-ul reciteste `incidents.active(guildId)` si ataseaza actorii, resursele create in raid si interventia la incidentul activ in loc sa le piarda.
+  - `src/features/command-security/admin-access/globalAccessCodeModal.ts`: lockout-ul pentru `BOT_GLOBAL_ACCESS_CODE` este aplicat global per `userId` (nu per `(guildId, userId)`), mapa `accessCodeFailures` are curatare si plafon `1000`, iar `isAccessCodeLocked` compara `lockedUntil > Date.now()`.
+  - `src/features/command-security/threat-inspection/nativeInspectorProcess.ts`: `spawned.stdin.write` si `pump` sunt protejate cu `try/catch` care apeleaza `restart(...)`, eliminand leak-ul de timer si handlere pe throw sincron.
+  - `src/features/moderation/sanctionRepository.ts` + `src/shared/guildDomainSliceStore.ts`: `cleanupExpiredModeration` citeste intai `_id`-urile afectate si apeleaza `updateMany({ _id: { $in: ids }, ... })`, declansand invalidarea `guildSettingsCache`.
+  - `src/infra/mongo/sliceRoutedGuildModel.ts`: `findOne` foloseste `conditionOwner` pentru fail-fast (`UnroutableSliceWriteError`) pe filtre cross-slice, aliniat cu `countDocuments`/`exists`.
+
 - **Eliminare 22 campuri legacy din `guildSchema` si `GuildDoc` (stocate exclusiv in colectiile slice dedicate).**
   - `src/infra/mongo/models.ts` + `src/infra/mongo/guildSettingsDocTypes.ts`: eliminate campurile migrate in `guildModeration` (`MODERATION_FIELDS`), `guildSecurity` (`SECURITY_FIELDS`), `guildYoutubeState` (`YOUTUBE_FIELDS`, inclusiv indexul redundant `youtubeNotificationsEnabled`) si `guildPlayerCountWatch` (`playerCountWatchState`).
   - `src/test/gates/mongoSchemaDomains.test.ts`: adaugat test anti-regresie ca niciun camp migrat sa nu revina in `guildSchema`; actualizate testele de integrare slice pentru documente raw legacy.

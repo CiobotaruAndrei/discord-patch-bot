@@ -1,5 +1,5 @@
 import { isRecord } from "../../shared/unknownValues.js";
-import { conditionOwner, planGuildWrite, conditionRoots } from "../../shared/guildSliceWritePlan.js";
+import { conditionOwner, planGuildWrite } from "../../shared/guildSliceWritePlan.js";
 import { resolveLean, runPlannedFindAndUpdates, runPlannedUpdates } from "../../shared/guildDomainSliceStore.js";
 
 import type { GuildSliceModel, SliceDoc, SliceUpdate } from "../../shared/guildDomainSliceStore.js";
@@ -42,9 +42,8 @@ export function routeGuildSliceWrites<Reads extends object>(
       return withLean(plan ? runPlannedFindAndUpdates(plan, modelOf) : resolveLean(guildModel.findOneAndUpdate(filter, update, options)));
     },
     findOne(filter) {
-      const conditions = conditionRoots(filter ?? {});
-      const owner = slices.find(slice => conditions.length > 0 && conditions.every(root => slice.fields.includes(root)));
-      return withLean(resolveLean((owner?.model ?? guildModel).findOne(filter)));
+      const model = conditionOwner(slices, filter ?? {})?.model ?? guildModel;
+      return withLean(resolveLean(model.findOne(filter)));
     },
     async countDocuments(filter = {}) {
       const model = conditionOwner(slices, filter)?.model ?? guildModel;
