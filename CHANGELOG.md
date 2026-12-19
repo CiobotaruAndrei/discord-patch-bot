@@ -1,5 +1,12 @@
 # Changelog
 
+- **Remedieri surse de reduceri, `/ending deals`, fallback `/latest updates`, default `mindiscount` si `/status watchlist` (audit runda 3).**
+  - `responseDecoders.ts`: campurile nullable din `EpicElementSchema` si `SteamSpecialItemSchema` accepta acum `.nullable().optional()` (un singur camp `null` din Epic GraphQL nu mai invalideaza toata lista de oferte).
+  - `epicDeals.ts` + `dealsEmbeds.ts`: `epicDeals` populeaza `endsAt` (ISO), iar `buildEndingDealsEmbed` parseaza atat `endsAt` cat si `endDateStr` (`DD.MM.YYYY`), sortand efectiv ofertele dupa expirare.
+  - `latestUpdatesHandler.ts`: cand toate sursele live returneaza `latest: null` fara sa arunce, comanda incearca acum fallback-ul din `tryLoadUpdatesSnapshot()`.
+  - `latestDealsHandler.ts`: cand serverul nu are document `GuildSettings` persistat, foloseste default-ul `{ minDiscountPercent: 70 }` (aliniat cu `models.ts`, `guildConfigDefaults.ts` si `/config`).
+  - `statusInteractionHandler.ts` + `watchlistCoverageAndAliasHandler.ts`: `supportsServerStatus` si `capabilityLine` marcheaza status live doar pentru `epic_games` si `roblox` (jocurile cu fetcher live real in `gameStatusEmbeds.ts`).
+
 - **Migrare `check-type-evidence` pe API-ul nativ `@typescript/native/sync` (`typescript@7.1.2`, Go).**
   - `src/package.json` + `src/package-lock.json`: actualizat `@typescript/native` la `npm:typescript@7.1.2` (versiune exacta, cu API-ul programatic stabil `./sync`, `./ast`, `./ast/is`).
   - `src/scripts/typeEvidenceAnalysis.ts` + `src/scripts/type-evidence-baseline.json`: migrat complet pe `@typescript/native/sync` cu pre-incarcare batch `checker.getTypeAtLocation(nodes)` per fisier si eliberare determinista `snapshot.dispose()` + `api.close()`; scade timpul `dovezi de tip` de la ~8,6–9,0s la ~6,4s local, cu 0 drift pe cele 1.113 fisiere si plafon `predicates` redus `45 -> 44`.

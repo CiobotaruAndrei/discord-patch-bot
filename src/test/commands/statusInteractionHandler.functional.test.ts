@@ -146,7 +146,7 @@ test("status watchlist izoleaza esecul unui joc si pastreaza lista publica", asy
       if (game.key === "roblox") throw new Error("offline");
       return { state: "online", label: "Online", detail: "OK", checkedAt: new Date(), statusUrl: "" };
     },
-    getGuildSettings: async () => ({ _id: "guild-1", enabledGames: ["minecraft", "roblox"] })
+    getGuildSettings: async () => ({ _id: "guild-1", enabledGames: ["fortnite", "roblox"] })
   });
   await handlers.handleStatusInteraction({
     commandName: "status",
@@ -155,11 +155,11 @@ test("status watchlist izoleaza esecul unui joc si pastreaza lista publica", asy
     options: { getSubcommand: () => "watchlist", getString: () => null },
     reply: async () => undefined
   }, [
-    { key: "minecraft", name: "Minecraft", type: "minecraft" },
+    { key: "fortnite", name: "Fortnite", type: "epic_games" },
     { key: "roblox", name: "Roblox", type: "roblox" }
   ]);
   const payload = replies[0];
-  assert.match(String(valueAt(payload, "embeds", 0, "description")), /Minecraft/);
+  assert.match(String(valueAt(payload, "embeds", 0, "description")), /Fortnite/);
   assert.match(String(valueAt(payload, "embeds", 0, "description")), /Online/);
   assert.match(String(valueAt(payload, "embeds", 0, "description")), /Roblox/);
   assert.match(String(valueAt(payload, "embeds", 0, "description")), /Necunoscut/);

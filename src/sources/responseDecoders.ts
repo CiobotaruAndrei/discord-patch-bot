@@ -35,27 +35,27 @@ export function decodeSteamDetailsResponse(value: unknown): Record<string, { dat
 }
 
 export interface EpicStoreElement {
-  id?: string; title?: string; urlSlug?: string;
-  keyImages?: Array<{ type?: string; url?: string }>;
-  price?: { totalPrice?: { discountPrice?: number; originalPrice?: number } };
-  promotions?: { promotionalOffers?: Array<{ promotionalOffers?: Array<{ endDate?: string }> }> };
+  id?: string | null; title?: string | null; urlSlug?: string | null;
+  keyImages?: Array<{ type?: string | null; url?: string | null }> | null;
+  price?: { totalPrice?: { discountPrice?: number | null; originalPrice?: number | null } | null } | null;
+  promotions?: { promotionalOffers?: Array<{ promotionalOffers?: Array<{ endDate?: string | null }> | null }> | null } | null;
 }
 
 export interface EpicGraphqlResponse {
-  data?: { Catalog?: { searchStore?: { elements?: EpicStoreElement[] } } };
+  data?: { Catalog?: { searchStore?: { elements?: EpicStoreElement[] | null } | null } | null } | null;
 }
 
 export interface FortnitePost { slug?: string; title?: string; shareDescription?: string; date?: string; }
 export interface FortniteBlogResponse { blogList?: FortnitePost[]; }
 
 const EpicElementSchema = z.object({
-  id: z.string().optional(), title: z.string().optional(), urlSlug: z.string().optional(),
-  keyImages: z.array(z.object({ type: z.string().optional(), url: z.string().optional() })).optional(),
-  price: z.object({ totalPrice: z.object({ discountPrice: z.number().optional(), originalPrice: z.number().optional() }).optional() }).optional(),
-  promotions: z.object({ promotionalOffers: z.array(z.object({ promotionalOffers: z.array(z.object({ endDate: z.string().optional() })).optional() })).optional() }).optional()
+  id: z.string().nullable().optional(), title: z.string().nullable().optional(), urlSlug: z.string().nullable().optional(),
+  keyImages: z.array(z.object({ type: z.string().nullable().optional(), url: z.string().nullable().optional() })).nullable().optional(),
+  price: z.object({ totalPrice: z.object({ discountPrice: z.number().nullable().optional(), originalPrice: z.number().nullable().optional() }).nullable().optional() }).nullable().optional(),
+  promotions: z.object({ promotionalOffers: z.array(z.object({ promotionalOffers: z.array(z.object({ endDate: z.string().nullable().optional() })).nullable().optional() })).nullable().optional() }).nullable().optional()
 }).passthrough();
 
-const EpicGraphqlResponseSchema = z.object({ data: z.object({ Catalog: z.object({ searchStore: z.object({ elements: z.array(EpicElementSchema).optional() }).optional() }).optional() }).optional() }).passthrough();
+const EpicGraphqlResponseSchema = z.object({ data: z.object({ Catalog: z.object({ searchStore: z.object({ elements: z.array(EpicElementSchema).nullable().optional() }).nullable().optional() }).nullable().optional() }).nullable().optional() }).passthrough();
 
 export function decodeEpicGraphqlResponse(value: unknown): EpicGraphqlResponse {
   const parsed = EpicGraphqlResponseSchema.safeParse(value);
@@ -78,10 +78,10 @@ const SteamReviewSchema = z.object({
 
 const SteamSpecialItemSchema = z.object({
   id: z.union([z.string(), z.number()]),
-  name: z.string().optional(),
-  original_price: z.number().optional(),
-  final_price: z.number().optional(),
-  discount_percent: z.number().optional(),
+  name: z.string().nullable().optional(),
+  original_price: z.number().nullable().optional(),
+  final_price: z.number().nullable().optional(),
+  discount_percent: z.number().nullable().optional(),
   header_image: z.string().nullable().optional()
 }).passthrough();
 

@@ -43,7 +43,7 @@ type StatusDeclaredKeysDeps = {
 const STATUS_PAGE_SIZE = 10;
 
 function supportsServerStatus(game: GameConfig): boolean {
-  return game.type === "epic_games" || ["roblox", "valorant", "lol", "minecraft"].includes(game.key);
+  return game.type === "epic_games" || game.key === "roblox";
 }
 
 function stateIcon(state: GameServerStatus["state"]): string {

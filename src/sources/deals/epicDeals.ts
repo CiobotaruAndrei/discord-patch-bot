@@ -37,9 +37,17 @@ export function createEpicDeals(deps: EpicDealsDeps) {
       const epicElements = decodeEpicGraphqlResponse(epicRes.data).data?.Catalog?.searchStore?.elements || [];
       for (const item of epicElements) {
         const priceInfo = item.price?.totalPrice;
-        if (!priceInfo) continue;
-        const originalPrice = priceInfo.originalPrice || 0;
-        const discountPrice = priceInfo.discountPrice || 0;
+        if (
+          !priceInfo ||
+          typeof priceInfo.originalPrice !== "number" ||
+          !Number.isFinite(priceInfo.originalPrice) ||
+          typeof priceInfo.discountPrice !== "number" ||
+          !Number.isFinite(priceInfo.discountPrice)
+        ) {
+          continue;
+        }
+        const originalPrice = priceInfo.originalPrice;
+        const discountPrice = priceInfo.discountPrice;
         const normalPrice = (originalPrice / 100).toFixed(2);
         const salePrice = (discountPrice / 100).toFixed(2);
         let savings = 0;
@@ -54,11 +62,13 @@ export function createEpicDeals(deps: EpicDealsDeps) {
           if (img?.url) thumb = img.url;
         }
         let endDate = "Nespecificat";
+        let endsAt: string | undefined;
         const promos = item.promotions?.promotionalOffers?.[0]?.promotionalOffers?.[0];
         if (promos && promos.endDate) {
           const parsed = new Date(promos.endDate);
           if (!Number.isNaN(parsed.getTime())) {
             endDate = parsed.toLocaleDateString("ro-RO");
+            endsAt = parsed.toISOString();
           }
         }
         const urlSlug = item.urlSlug || item.id;
@@ -66,7 +76,7 @@ export function createEpicDeals(deps: EpicDealsDeps) {
         deals.push({
           id: `epic_${item.id}`,
           steamAppID: null,
-          title: item.title,
+          title: item.title ?? undefined,
           salePrice, normalPrice, savings,
           store: "Epic Games",
           link: `https://store.epicgames.com/en-US/p/${urlSlug}`,
@@ -74,6 +84,7 @@ export function createEpicDeals(deps: EpicDealsDeps) {
           totalReviews: 0,
           qualityScore: 80,
           endDateStr: endDate,
+          endsAt,
           extraDetails: "",
           enriched: true,
           thumbnail: thumb,

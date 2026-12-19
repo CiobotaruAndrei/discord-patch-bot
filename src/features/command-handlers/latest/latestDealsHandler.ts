@@ -119,7 +119,8 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
         }
       }
     }
-    const top = deals.filter(d => dealPassesFilters(d, guild)).slice(0, MAX_DEALS);
+    const filterGuild: GuildSettings = guild ?? { _id: guildId || "", minDiscountPercent: 70 };
+    const top = deals.filter(d => dealPassesFilters(d, filterGuild)).slice(0, MAX_DEALS);
     if (!top.length) {
       endLog("no_data");
       return safeEdit(interaction, "Eroare: Nu am gasit oferte care sa corespunda setarilor serverului.");
