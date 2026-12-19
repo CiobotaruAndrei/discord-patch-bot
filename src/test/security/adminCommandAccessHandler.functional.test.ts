@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 
 import attachAdminCommandAccess from "../../features/command-handlers/adminCommandAccessHandler.js";
-import globalAccessCode from "../../features/command-security/globalAccessCode.js";
+import globalAccessCode from "../../features/command-security/admin-access/globalAccessCode.js";
 import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 
 type StoredAccess = {

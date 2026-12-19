@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { MODERATION_GUARD_TYPES } from "../../features/command-security/moderationGuardDecision.js";
-import { READINESS_EFFECTS, requirementsCoverEffects } from "../../features/command-security/moderationGuardReadiness.js";
-import { MODERATION_GUARD_ENFORCERS } from "../../features/command-security/moderationGuardEnforcers.js";
+import { MODERATION_GUARD_TYPES } from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
+import { READINESS_EFFECTS, requirementsCoverEffects } from "../../features/command-security/permissions-and-delegation/moderationGuardReadiness.js";
+import { MODERATION_GUARD_ENFORCERS } from "../../features/command-security/permissions-and-delegation/moderationGuardEnforcers.js";
 import { calls, loadModule } from "./sourceStructureQueries.js";
 
 const EFFECT_CALLS: Readonly<Record<string, readonly string[]>> = {

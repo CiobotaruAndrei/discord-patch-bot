@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
 
 import { createSecurityRuntime } from "../../features/command-security/securityRuntime.js";
-import { createPermissionRequestRepository } from "../../features/command-security/permissionRequestRepository.js";
+import { createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
 import { permissionRequestStore, type PermissionRequestStore } from "./permissionRequestStore.js";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 

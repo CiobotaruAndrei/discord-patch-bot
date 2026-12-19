@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { REQUEST_SCHEMAS, validatePermissionRequest } from "../../features/command-security/permissionRequestValidation.js";
-import { MODERATION_GUARD_TYPES } from "../../features/command-security/moderationGuardDecision.js";
-import { scopeFingerprint, scopeMatchesApproval } from "../../features/command-security/permissionRequestTypes.js";
-import { restrictionFromModal } from "../../features/command-security/permissionRequestApproval.js";
-import { DEFAULT_APPROVED_TTL_MS, validateRestrictionIsSubset } from "../../features/command-security/approvalSubsetPolicy.js";
-import type { PermissionRequestRecord } from "../../features/command-security/permissionRequestTypes.js";
+import { REQUEST_SCHEMAS, validatePermissionRequest } from "../../features/command-security/permissions-and-delegation/permissionRequestValidation.js";
+import { MODERATION_GUARD_TYPES } from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
+import { scopeFingerprint, scopeMatchesApproval } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
+import { restrictionFromModal } from "../../features/command-security/permissions-and-delegation/permissionRequestApproval.js";
+import { DEFAULT_APPROVED_TTL_MS, validateRestrictionIsSubset } from "../../features/command-security/permissions-and-delegation/approvalSubsetPolicy.js";
+import type { PermissionRequestRecord } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
 
-import type { PermissionRequestInput } from "../../features/command-security/permissionRequestValidation.js";
+import type { PermissionRequestInput } from "../../features/command-security/permissions-and-delegation/permissionRequestValidation.js";
 
 function input(overrides: Partial<PermissionRequestInput> = {}): PermissionRequestInput {
   return {

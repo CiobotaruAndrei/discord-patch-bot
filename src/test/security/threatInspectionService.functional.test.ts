@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createThreatInspectionService, reputationEngineConfigured, describeResponseCompleteness, passiveDocumentIndicators } from "../../features/command-security/threatInspectionService.js";
-import { hasObfuscatedPdfActionName, inspectCompoundFileBinary } from "../../features/command-security/passiveArchiveInspection.js";
-import { isRecentAccount, recentAccountCutoff } from "../../features/command-security/recentAccountPolicy.js";
+import { createThreatInspectionService, reputationEngineConfigured, describeResponseCompleteness, passiveDocumentIndicators } from "../../features/command-security/threat-inspection/threatInspectionService.js";
+import { hasObfuscatedPdfActionName, inspectCompoundFileBinary } from "../../features/command-security/threat-inspection/passiveArchiveInspection.js";
+import { isRecentAccount, recentAccountCutoff } from "../../features/command-security/bot-and-account-security/recentAccountPolicy.js";
 
 function storedZip(entries: Array<{ name: string; data: Buffer; declaredSize?: number }>): Buffer {
   return Buffer.concat(entries.map(({ name, data, declaredSize }) => {

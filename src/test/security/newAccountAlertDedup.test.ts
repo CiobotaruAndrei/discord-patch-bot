@@ -6,7 +6,7 @@ import {
   deliverNewAccountAlert,
   reconcileStuckNewAccountSends,
   countUnresolvedNewAccountSends
-} from "../../features/command-security/newAccountAlertDedup.js";
+} from "../../features/command-security/bot-and-account-security/newAccountAlertDedup.js";
 
 const FIXED_NOW = Date.parse("2026-07-18T12:00:00.000Z");
 

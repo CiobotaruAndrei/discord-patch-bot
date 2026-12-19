@@ -1,13 +1,13 @@
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { createRaidIncidentRepository } from "../command-security/antiRaidIncidentRepository.js";
-import type { RaidIncidentModelLike } from "../command-security/antiRaidIncidentRepository.js";
-import { readThresholds } from "../command-security/antiRaidThresholds.js";
+import { createRaidIncidentRepository } from "../command-security/anti-raid/antiRaidIncidentRepository.js";
+import type { RaidIncidentModelLike } from "../command-security/anti-raid/antiRaidIncidentRepository.js";
+import { readThresholds } from "../command-security/anti-raid/antiRaidThresholds.js";
 import { participantLines, statusLines } from "../command-presentation/antiRaidMessages.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { isGuildOwnerOrGlobalCode } from "../command-security/adminAccessResolver.js";
+import { isGuildOwnerOrGlobalCode } from "../command-security/admin-access/adminAccessResolver.js";
 
 type Guild = { id: string; ownerId?: string; fetchOwner?: () => Promise<{ id?: string; user?: { id?: string } | null } | null> };
 

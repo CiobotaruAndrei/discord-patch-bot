@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
-import { loadAdminAccessDoc, saveAdminAccessRule, deleteAdminAccessRule } from "../../features/command-security/adminAccessRepository.js";
-import { parseAdminScopeId } from "../../features/command-security/adminScopeIds.js";
+import { loadAdminAccessDoc, saveAdminAccessRule, deleteAdminAccessRule } from "../../features/command-security/admin-access/adminAccessRepository.js";
+import { parseAdminScopeId } from "../../features/command-security/admin-access/adminScopeIds.js";
 import { upsertPriceAlert, removePriceAlertsForGame, buildPriceAlertRule, MAX_PRICE_ALERTS_PER_GUILD } from "../../features/notifications/priceAlertRepository.js";
 import {
   resetGuildConfigurationWithAudit,

@@ -10,9 +10,9 @@ import {
   preventionGaps,
   preventionHolds,
   restoreChannelPrevention
-} from "../../features/command-security/protectedResourcePrevention.js";
+} from "../../features/command-security/guards/protectedResourcePrevention.js";
 
-import type { PreventionPort, PreventionTarget } from "../../features/command-security/protectedResourcePrevention.js";
+import type { PreventionPort, PreventionTarget } from "../../features/command-security/guards/protectedResourcePrevention.js";
 
 function portFor(channel: unknown): PreventionPort {
   const port = adaptPreventionPort(channel);

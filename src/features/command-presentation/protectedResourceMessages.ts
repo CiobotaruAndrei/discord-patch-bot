@@ -1,6 +1,6 @@
 "use strict";
 
-import type { ProtectedResourceRecord } from "../command-security/protectedResourceTypes.js";
+import type { ProtectedResourceRecord } from "../command-security/guards/protectedResourceTypes.js";
 
 const TYPE_LABELS: Record<string, string> = {
   channel: "Canal",

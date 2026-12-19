@@ -24,7 +24,7 @@ import {
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 
-import { handledCommandError } from "../command-security/commandOutcome.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import { findGameByKey } from "../../config/gameCatalog.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";

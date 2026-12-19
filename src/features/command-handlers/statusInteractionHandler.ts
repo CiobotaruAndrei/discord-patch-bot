@@ -13,7 +13,7 @@ import type { InteractionMessage } from "../command-presentation/paginationTypes
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { GameServerStatus } from "../command-presentation/gameStatusEmbeds.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { handledCommandError } from "../command-security/commandOutcome.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorMessage, errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 

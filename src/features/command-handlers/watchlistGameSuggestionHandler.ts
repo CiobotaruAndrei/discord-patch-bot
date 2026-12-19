@@ -15,11 +15,11 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { clampJoinedList } from "../command-presentation/discordListLimit.js";
 import { deleteWatchlistGameSuggestion, listWatchlistGameSuggestions, saveWatchlistGameSuggestion } from "../admin-records/watchlistGameSuggestionsRepository.js";
 import { recordBotAuditEntry } from "../admin-records/auditLogRepository.js";
-import { requireGuildAdminAudited } from "../command-security/runtimeAdminAudit.js";
+import { requireGuildAdminAudited } from "../command-security/admin-access/runtimeAdminAudit.js";
 import { escapeInlineText, formatUserReference, NO_MENTIONS } from "../../shared/discordText.js";
 
 import { errorDetail } from "../../shared/errors.js";
-import defaultRequireGuildAdminModule from "../command-security/adminPermissionGuard.js";
+import defaultRequireGuildAdminModule from "../command-security/admin-access/adminPermissionGuard.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 const defaultRequireGuildAdmin: RequireGuildAdmin = defaultRequireGuildAdminModule;
 

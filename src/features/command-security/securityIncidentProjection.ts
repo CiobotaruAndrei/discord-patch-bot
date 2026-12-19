@@ -4,9 +4,9 @@ import { securityIncident } from "./securityIncidentContract.js";
 
 import type { SecurityIncident, SecuritySeverity } from "./securityIncidentContract.js";
 import type { ServerAuditLogEntry } from "../admin-records/adminRecordsTypes.js";
-import type { RaidIncidentRecord } from "./antiRaidIncidentTypes.js";
-import type { PermissionRequestRecord } from "./permissionRequestTypes.js";
-import type { AdRequestRecord, AdAttemptRecord } from "./adRequestTypes.js";
+import type { RaidIncidentRecord } from "./anti-raid/antiRaidIncidentTypes.js";
+import type { PermissionRequestRecord } from "./permissions-and-delegation/permissionRequestTypes.js";
+import type { AdRequestRecord, AdAttemptRecord } from "./guards/adRequestTypes.js";
 
 const CRITICAL_AUDIT_MARKERS = ["owner-intervention", "reverted", "sanctioned", "raid"];
 

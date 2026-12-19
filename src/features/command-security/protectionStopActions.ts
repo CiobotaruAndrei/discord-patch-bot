@@ -1,11 +1,11 @@
 "use strict";
 
-import { MODERATION_GUARD_TYPES } from "./moderationGuardDecision.js";
-import { decideAntiRaidStop, describeAntiRaidStopRefusal } from "./antiRaidStopPolicy.js";
+import { MODERATION_GUARD_TYPES } from "./permissions-and-delegation/moderationGuardDecision.js";
+import { decideAntiRaidStop, describeAntiRaidStopRefusal } from "./anti-raid/antiRaidStopPolicy.js";
 
-import type { AdProtectionRepository } from "./adProtectionRepository.js";
-import type { PermissionRequestRepository } from "./permissionRequestRepository.js";
-import type { RaidIncidentRepository } from "./antiRaidIncidentRepository.js";
+import type { AdProtectionRepository } from "./guards/adProtectionRepository.js";
+import type { PermissionRequestRepository } from "./permissions-and-delegation/permissionRequestRepository.js";
+import type { RaidIncidentRepository } from "./anti-raid/antiRaidIncidentRepository.js";
 
 export interface ProtectionStopDeps {
   guardRequests?: PermissionRequestRepository;

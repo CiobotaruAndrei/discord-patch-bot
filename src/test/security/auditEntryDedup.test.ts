@@ -2,7 +2,7 @@ import test from "node:test";
 import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
-import { AUDIT_CLAIM_TTL_MS, createAuditEntryClaim } from "../../features/command-security/auditEntryClaim.js";
+import { AUDIT_CLAIM_TTL_MS, createAuditEntryClaim } from "../../features/command-security/bot-and-account-security/auditEntryClaim.js";
 import { adaptProtectedResourceGuild } from "../../app/runtime/protectedResourceGuildAdapter.js";
 import { moduleContext } from "../moduleContextStub.js";
 

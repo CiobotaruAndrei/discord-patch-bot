@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { scopeMatchesApproval } from "../../features/command-security/permissionRequestTypes.js";
+import { scopeMatchesApproval } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
 import { moduleContext } from "../moduleContextStub.js";
-import type { PermissionRequestRecord, PermissionRequestScope } from "../../features/command-security/permissionRequestTypes.js";
+import type { PermissionRequestRecord, PermissionRequestScope } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
 
 function approval(overrides: Partial<PermissionRequestRecord> = {}): PermissionRequestRecord {
   return moduleContext<PermissionRequestRecord>({

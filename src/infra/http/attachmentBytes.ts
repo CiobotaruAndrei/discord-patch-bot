@@ -1,8 +1,8 @@
 "use strict";
 
-import { MAX_HASHED_ATTACHMENT_BYTES } from "../../features/command-security/adAttachmentHash.js";
+import { MAX_HASHED_ATTACHMENT_BYTES } from "../../features/command-security/guards/adAttachmentHash.js";
 
-import type { FetchAttachmentBytes } from "../../features/command-security/adAttachmentHash.js";
+import type { FetchAttachmentBytes } from "../../features/command-security/guards/adAttachmentHash.js";
 
 async function readBounded(body: ReadableStream<Uint8Array> | null): Promise<Uint8Array | null> {
   if (!body) return null;

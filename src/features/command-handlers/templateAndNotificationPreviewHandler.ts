@@ -13,7 +13,7 @@ import { renderYouTubeMessageTemplate } from "../youtube/youtubeDeliveryPolicy.j
 import { invalidTemplatePlaceholders, templateSpecFor } from "../notifications/templateCatalog.js";
 import { errorDetail } from "../../shared/errors.js";
 import { applyGuildConfigUpdate, type GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
-import { validateUserText } from "../command-security/userTextPolicy.js";
+import { validateUserText } from "../command-security/threat-inspection/userTextPolicy.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption>;

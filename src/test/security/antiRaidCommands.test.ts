@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import attachAntiRaidHandler from "../../features/command-handlers/antiRaidInteractionHandler.js";
-import { createRaidIncidentRepository } from "../../features/command-security/antiRaidIncidentRepository.js";
+import { createRaidIncidentRepository } from "../../features/command-security/anti-raid/antiRaidIncidentRepository.js";
 import { statusLines, participantLines } from "../../features/command-presentation/antiRaidMessages.js";
-import { DEFAULT_ANTI_RAID_THRESHOLDS } from "../../features/command-security/antiRaidThresholds.js";
+import { DEFAULT_ANTI_RAID_THRESHOLDS } from "../../features/command-security/anti-raid/antiRaidThresholds.js";
 import { raidIncidentStore } from "./raidIncidentStore.js";
 import { moduleContext } from "../moduleContextStub.js";
 
-import type { RaidIncidentRecord } from "../../features/command-security/antiRaidIncidentTypes.js";
+import type { RaidIncidentRecord } from "../../features/command-security/anti-raid/antiRaidIncidentTypes.js";
 
 const T0 = Date.parse("2026-08-01T12:00:00.000Z");
 

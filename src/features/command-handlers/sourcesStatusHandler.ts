@@ -18,7 +18,7 @@ import {
   type SourcesStatusEmbed
 } from "./sourcesStatusView.js";
 
-import { handledCommandError } from "../command-security/commandOutcome.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 

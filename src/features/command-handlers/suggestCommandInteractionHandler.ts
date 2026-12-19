@@ -14,12 +14,12 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { paginateTextLines } from "../command-presentation/textPagination.js";
 import { deleteSuggestedCommand, listSuggestedCommands, saveSuggestedCommand, MAX_SUGGESTED_COMMANDS, type SuggestedCommandModelLike } from "../admin-records/suggestedCommandsRepository.js";
 import { recordBotAuditEntry } from "../admin-records/auditLogRepository.js";
-import { requireGuildAdminAudited } from "../command-security/runtimeAdminAudit.js";
+import { requireGuildAdminAudited } from "../command-security/admin-access/runtimeAdminAudit.js";
 import { escapeInlineText, formatUserReference, NO_MENTIONS } from "../../shared/discordText.js";
-import { validateUserText } from "../command-security/userTextPolicy.js";
+import { validateUserText } from "../command-security/threat-inspection/userTextPolicy.js";
 
 import { errorDetail } from "../../shared/errors.js";
-import defaultRequireGuildAdminModule from "../command-security/adminPermissionGuard.js";
+import defaultRequireGuildAdminModule from "../command-security/admin-access/adminPermissionGuard.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 const defaultRequireGuildAdmin: RequireGuildAdmin = defaultRequireGuildAdminModule;
 

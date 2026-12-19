@@ -14,7 +14,7 @@ import type {
 } from "./discordInteractionPorts.js";
 import { randomUUID } from "node:crypto";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { handledCommandError } from "../command-security/commandOutcome.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { ModerationGuildModel } from "../moderation/moderationModel.js";
 import { getModerationState } from "../moderation/moderationStateReader.js";

@@ -9,6 +9,12 @@ const FEATURE_DIRS: ReadonlyArray<readonly string[]> = [
   ["features", "notifications"],
   ["features", "command-handlers"],
   ["features", "command-security"],
+  ["features", "command-security", "admin-access"],
+  ["features", "command-security", "anti-raid"],
+  ["features", "command-security", "bot-and-account-security"],
+  ["features", "command-security", "guards"],
+  ["features", "command-security", "permissions-and-delegation"],
+  ["features", "command-security", "threat-inspection"],
   ["features", "command-registry"],
   ["features", "command-runtime"],
   ["features", "command-presentation"],
@@ -52,11 +58,11 @@ test("granita ESM: modulele de feature convertite nu mai poarta shim-ul createRe
     ["features", "notifications", "index.ts"],
     ["features", "notifications", "outboxRuntimeFactory.ts"],
     ["features", "command-handlers", "snoozeInteractionHandler.ts"],
-    ["features", "command-security", "commandSnoozeGuard.ts"],
+    ["features", "command-security", "admin-access", "commandSnoozeGuard.ts"],
     ["features", "command-handlers", "helpInteractionHandler.ts"],
     ["features", "command-handlers", "reportInteractionHandler.ts"],
-    ["features", "command-security", "globalAccessCodeModal.ts"],
-    ["features", "command-security", "adminScopeIds.ts"],
+    ["features", "command-security", "admin-access", "globalAccessCodeModal.ts"],
+    ["features", "command-security", "admin-access", "adminScopeIds.ts"],
     ["features", "command-handlers", "adminCommandAccessHandler.ts"]
   ];
   for (const segments of converted) {

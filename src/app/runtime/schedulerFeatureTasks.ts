@@ -1,6 +1,6 @@
 import { createModerationCleanupTask } from "../scheduler/moderationCleanupTask.js";
 import { createChannelLockRecoveryTask } from "../scheduler/channelLockRecoveryTask.js";
-import { createChannelLockRecoveryRuntime } from "../../features/command-security/channelLockRecoveryRuntime.js";
+import { createChannelLockRecoveryRuntime } from "../../features/command-security/guards/channelLockRecoveryRuntime.js";
 import { setLockedChannelPermissionState } from "../../features/guild-config/guildConfigRepository.js";
 
 import type { ScheduledTaskRunner } from "../scheduler/scheduledTaskRunner.js";

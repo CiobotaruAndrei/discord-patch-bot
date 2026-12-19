@@ -10,16 +10,16 @@ import {
   textOrNull,
   textsIn
 } from "../../shared/unknownValues.js";
-import { AD_REQUEST_STATUSES } from "./adRequestTypes.js";
-import { PARTICIPANT_STATES, RAID_STAGES, SANCTION_LADDER } from "./antiRaidIncidentTypes.js";
-import { PERMISSION_REQUEST_STATUSES, PERMISSION_REQUEST_TYPES } from "./permissionRequestTypes.js";
-import { PREVIOUS_ACCESS } from "./protectedResourcePrevention.js";
-import { PROTECTED_RESOURCE_TYPES } from "./protectedResourceTypes.js";
+import { AD_REQUEST_STATUSES } from "./guards/adRequestTypes.js";
+import { PARTICIPANT_STATES, RAID_STAGES, SANCTION_LADDER } from "./anti-raid/antiRaidIncidentTypes.js";
+import { PERMISSION_REQUEST_STATUSES, PERMISSION_REQUEST_TYPES } from "./permissions-and-delegation/permissionRequestTypes.js";
+import { PREVIOUS_ACCESS } from "./guards/protectedResourcePrevention.js";
+import { PROTECTED_RESOURCE_TYPES } from "./guards/protectedResourceTypes.js";
 
-import type { AdAttemptRecord, AdRequestRecord } from "./adRequestTypes.js";
-import type { LockedChannel, RaidIncidentRecord, RaidParticipant, SanctionStep } from "./antiRaidIncidentTypes.js";
-import type { PermissionRequestRecord } from "./permissionRequestTypes.js";
-import type { ProtectedOverwrite, ProtectedResourceRecord, ProtectedResourceSnapshot } from "./protectedResourceTypes.js";
+import type { AdAttemptRecord, AdRequestRecord } from "./guards/adRequestTypes.js";
+import type { LockedChannel, RaidIncidentRecord, RaidParticipant, SanctionStep } from "./anti-raid/antiRaidIncidentTypes.js";
+import type { PermissionRequestRecord } from "./permissions-and-delegation/permissionRequestTypes.js";
+import type { ProtectedOverwrite, ProtectedResourceRecord, ProtectedResourceSnapshot } from "./guards/protectedResourceTypes.js";
 
 type StoredDocument = Record<string, unknown> | null;
 

@@ -2,11 +2,11 @@
 
 import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
 import type { DirectAttachment } from "../moderation/moderationInputPolicy.js";
-import type { NewAccountAlertClaim, NewAccountAlertDeliveryModelLike } from "./newAccountAlertDedup.js";
-import type { PermissionRequestModelLike } from "./permissionRequestRepository.js";
-import type { RaidIncidentModelLike } from "./antiRaidIncidentRepository.js";
-import type { AdRequestModelLike, AdAttemptModelLike } from "./adProtectionRepository.js";
-import type { ChannelLockRecoveryModelLike } from "./channelLockRecoveryRepository.js";
+import type { NewAccountAlertClaim, NewAccountAlertDeliveryModelLike } from "./bot-and-account-security/newAccountAlertDedup.js";
+import type { PermissionRequestModelLike } from "./permissions-and-delegation/permissionRequestRepository.js";
+import type { RaidIncidentModelLike } from "./anti-raid/antiRaidIncidentRepository.js";
+import type { AdRequestModelLike, AdAttemptModelLike } from "./guards/adProtectionRepository.js";
+import type { ChannelLockRecoveryModelLike } from "./guards/channelLockRecoveryRepository.js";
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
 import type { GuildSettingsLike } from "./securitySettingsContracts.js";
 import type { DiscordReplyPayload } from "../command-handlers/discordInteractionPorts.js";

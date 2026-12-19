@@ -31,7 +31,7 @@ import {
   journalResourceVersion,
   OPERATION_PAYLOAD_SCHEMA_VERSION
 } from "../admin-records/operationJournalRuntime.js";
-import { handledCommandError } from "../command-security/commandOutcome.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { renderBackupList, renderBackupPreview } from "./backupViews.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import {

@@ -1,4 +1,4 @@
-import { createRaidInterventionSeam } from "../../features/command-security/antiRaidInterventionSeam.js";
+import { createRaidInterventionSeam } from "../../features/command-security/anti-raid/antiRaidInterventionSeam.js";
 
 import type { GatewayMongoContext, SchedulerMongoContext } from "../../app/appRuntimeContracts.js";
 

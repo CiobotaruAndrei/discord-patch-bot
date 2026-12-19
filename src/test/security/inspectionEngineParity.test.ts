@@ -7,7 +7,7 @@ import {
   inspectUntrustedContentFallback,
   DEFAULT_INSPECTION_LIMITS,
   type InspectionReport
-} from "../../features/command-security/passiveArchiveInspection.js";
+} from "../../features/command-security/threat-inspection/passiveArchiveInspection.js";
 import { buildInspectionFixtures, buildHeavyFixture, inspectionParityMismatches } from "../../scripts/inspectionBenchmark.js";
 import { isRustFuzzyAvailable } from "../../native/fuzzy.js";
 

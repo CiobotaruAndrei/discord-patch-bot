@@ -3,10 +3,10 @@
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
 import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
-import { channelCreatePayload, roleEditPayload } from "../../features/command-security/resourceSnapshotPayload.js";
+import { channelCreatePayload, roleEditPayload } from "../../features/command-security/anti-raid/resourceSnapshotPayload.js";
 
-import type { StructureGuardGuild } from "../../features/command-security/serverStructureGuardRuntime.js";
-import type { StructureChangeKind } from "../../features/command-security/serverStructureActions.js";
+import type { StructureGuardGuild } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
+import type { StructureChangeKind } from "../../features/command-security/guards/serverStructureActions.js";
 
 const AUDIT_WINDOW_MS = 60_000;
 const AUDIT_RETRY_DELAYS_MS = [0, 1_000, 2_000] as const;

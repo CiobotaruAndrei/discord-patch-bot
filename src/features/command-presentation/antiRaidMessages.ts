@@ -1,8 +1,8 @@
 "use strict";
 
-import { formatDuration } from "../command-security/antiRaidThresholds.js";
+import { formatDuration } from "../command-security/anti-raid/antiRaidThresholds.js";
 
-import type { RaidIncidentRecord, RaidParticipant } from "../command-security/antiRaidIncidentTypes.js";
+import type { RaidIncidentRecord, RaidParticipant } from "../command-security/anti-raid/antiRaidIncidentTypes.js";
 
 const STAGE_LABELS: Record<string, string> = {
   suspected: "suspectat",

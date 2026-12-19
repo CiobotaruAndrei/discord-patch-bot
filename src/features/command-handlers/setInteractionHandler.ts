@@ -16,7 +16,7 @@ type MongoQueryOptions = Record<string, unknown>;
 import { buildSetUpdatePlan } from "./setUpdatePlan.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 
-import { handledCommandError } from "../command-security/commandOutcome.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { isSecuritySetSubcommand } from "../command-security/securityCommandFields.js";

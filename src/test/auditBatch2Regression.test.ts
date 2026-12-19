@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { __testing as inspectorTesting, createNativeInspectorClient } from "../features/command-security/nativeInspectorProcess.js";
-import { DEFAULT_INSPECTION_LIMITS } from "../features/command-security/passiveArchiveInspection.js";
+import { __testing as inspectorTesting, createNativeInspectorClient } from "../features/command-security/threat-inspection/nativeInspectorProcess.js";
+import { DEFAULT_INSPECTION_LIMITS } from "../features/command-security/threat-inspection/passiveArchiveInspection.js";
 import { deliverAuditBatches } from "../features/admin-records/auditLogBatchDelivery.js";
 import { numericPrice } from "../features/command-handlers/gameInfoEmbedPrimitives.js";
 

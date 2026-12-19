@@ -5,8 +5,8 @@ import { asyncMethodOf, recordsInCollection } from "../../shared/objectMethods.j
 import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 
-import type { WebhookGuardChannel } from "../../features/command-security/webhookGuardRuntime.js";
-import type { WebhookSnapshotEntry } from "../../features/command-security/webhookGuardTypes.js";
+import type { WebhookGuardChannel } from "../../features/command-security/guards/webhookGuardRuntime.js";
+import type { WebhookSnapshotEntry } from "../../features/command-security/guards/webhookGuardTypes.js";
 
 const AUDIT_WINDOW_MS = 60_000;
 const AUDIT_RETRY_DELAYS_MS = [0, 1_000, 2_000] as const;

@@ -6,8 +6,8 @@ import {
   listScopedAdminCommandAccess,
   readAdminCommandAccessForScope,
   type AdminCommandAccessByCommand
-} from "../command-security/adminCommandAccessScope.js";
-import { listSettableAdminScopePaths } from "../command-security/adminScopeIds.js";
+} from "../command-security/admin-access/adminCommandAccessScope.js";
+import { listSettableAdminScopePaths } from "../command-security/admin-access/adminScopeIds.js";
 
 export type AdminAccessMode = "role" | "role-or-higher";
 

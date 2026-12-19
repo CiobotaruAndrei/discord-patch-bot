@@ -12,7 +12,7 @@ import {
   MISMATCH_TRUNCATED,
   type MagicReport,
   type DetectedKind
-} from "../../features/command-security/contentTypeDetection.js";
+} from "../../features/command-security/threat-inspection/contentTypeDetection.js";
 import { isRustFuzzyAvailable } from "../../native/fuzzy.js";
 
 function peBytes(): Buffer {

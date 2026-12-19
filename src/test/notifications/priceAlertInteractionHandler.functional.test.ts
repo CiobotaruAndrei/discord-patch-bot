@@ -6,7 +6,7 @@ import { appendedLiteral, priceAlertRuleOf } from "../pipelineLiteralTestKit.js"
 import { listOf } from "../../shared/unknownValues.js";
 
 import type { PriceAlertRule } from "../../features/notifications/notificationTypes.js";
-import { isHandledCommandError } from "../../features/command-security/commandOutcome.js";
+import { isHandledCommandError } from "../../features/command-security/admin-access/commandOutcome.js";
 
 import mod from "../../features/command-handlers/priceAlertInteractionHandler.js";
 import { PRICE_ALERT_MAX_THRESHOLD, PRICE_ALERT_MIN_THRESHOLD } from "../../features/notifications/priceAlertRepository.js";

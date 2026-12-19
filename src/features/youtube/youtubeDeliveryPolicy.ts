@@ -1,6 +1,6 @@
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { YouTubeChannelSubscription, YouTubeVideo } from "./youtubeTypes.js";
-import { validateUserText } from "../command-security/userTextPolicy.js";
+import { validateUserText } from "../command-security/threat-inspection/userTextPolicy.js";
 
 export const DEFAULT_YOUTUBE_MESSAGE_TEMPLATE = "Videoclip nou de la {channel}: {title}\n{url}";
 export const YOUTUBE_BATCH_SIZE = 5;

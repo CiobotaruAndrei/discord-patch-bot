@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { loadModule, functionNames, importedModules } from "./sourceStructureQueries.js";
 
-const entry = loadModule("features", "command-security", "passiveArchiveInspection.ts");
+const entry = loadModule("features", "command-security", "threat-inspection", "passiveArchiveInspection.ts");
 
 const FORMAT_MODULES: ReadonlyArray<readonly [string, string]> = [
   ["pdfInspection.ts", "pdfStructuralIndicators"],
@@ -16,7 +16,7 @@ const FORMAT_MODULES: ReadonlyArray<readonly [string, string]> = [
 
 test("fiecare format are modulul lui, cu functia care il parseaza", () => {
   for (const [file, expected] of FORMAT_MODULES) {
-    const query = loadModule("features", "command-security", file);
+    const query = loadModule("features", "command-security", "threat-inspection", file);
     assert.ok(
       functionNames(query).includes(expected),
       `${file} contine ${expected}; daca dispare, parsarea formatului s-a intors in fisierul de rutare`
@@ -50,7 +50,7 @@ test("fisierul de intrare ruteaza, nu parseaza", () => {
       `rutarea cere ${module} in loc sa reimplementeze formatul`
     );
   }
-  const indicators = loadModule("features", "command-security", "archiveContentIndicators.ts");
+  const indicators = loadModule("features", "command-security", "threat-inspection", "archiveContentIndicators.ts");
   assert.ok(
     importedModules(indicators).some(module => module.endsWith("ooxmlInspection.js")),
     "OOXML se atinge prin indicatorii de continut, nu direct din rutare: relatiile OOXML se citesc doar cand intrarea e un document"
@@ -61,7 +61,7 @@ test("bugetul de inspectie e un singur loc, folosit de toate formatele", () => {
   const budget = "archiveInspectionBudget.js";
   const users = ["pdfInspection.ts", "rarSevenZipHeaders.ts", "archiveContentIndicators.ts"];
   for (const file of users) {
-    const query = loadModule("features", "command-security", file);
+    const query = loadModule("features", "command-security", "threat-inspection", file);
     assert.ok(
       importedModules(query).some(module => module.endsWith(budget)),
       `${file} foloseste bugetul comun; doua bugete paralele ar insemna doua praguri de zip bomb care pot devia`

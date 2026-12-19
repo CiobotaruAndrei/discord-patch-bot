@@ -5,7 +5,7 @@ import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { botHighestRolePosition, everyoneRoleId, identifierAt } from "../../shared/discordGuildReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 
-import type { MassModerationGuild } from "../../features/command-security/massModerationRuntime.js";
+import type { MassModerationGuild } from "../../features/command-security/guards/massModerationRuntime.js";
 
 export function adaptMassModerationGuild(guild: unknown): MassModerationGuild | null {
   const id = identifierAt(guild, "id");

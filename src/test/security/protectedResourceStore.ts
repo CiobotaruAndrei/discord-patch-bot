@@ -1,4 +1,4 @@
-import type { ProtectedResourceModelLike } from "../../features/command-security/protectedResourceRepository.js";
+import type { ProtectedResourceModelLike } from "../../features/command-security/guards/protectedResourceRepository.js";
 import { isRecord } from "../../shared/unknownValues.js";
 
 type Doc = Record<string, unknown>;

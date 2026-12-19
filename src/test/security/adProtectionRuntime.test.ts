@@ -2,14 +2,14 @@ import test from "node:test";
 import { createHash } from "crypto";
 import assert from "node:assert/strict";
 
-import { createAdProtectionRuntime } from "../../features/command-security/adProtectionRuntime.js";
-import { createAdProtectionRepository } from "../../features/command-security/adProtectionRepository.js";
-import { adFingerprint } from "../../features/command-security/adRequestTypes.js";
+import { createAdProtectionRuntime } from "../../features/command-security/guards/adProtectionRuntime.js";
+import { createAdProtectionRepository } from "../../features/command-security/guards/adProtectionRepository.js";
+import { adFingerprint } from "../../features/command-security/guards/adRequestTypes.js";
 import { adStore } from "./adStore.js";
 import { protectionStopActions } from "../../features/command-security/protectionStopActions.js";
 import { moduleContext } from "../moduleContextStub.js";
 
-import type { AdMessage } from "../../features/command-security/adProtectionRuntime.js";
+import type { AdMessage } from "../../features/command-security/guards/adProtectionRuntime.js";
 
 const T0 = Date.parse("2026-08-01T12:00:00.000Z");
 

@@ -89,8 +89,8 @@ import { createReportRepository, REPORT_REPOSITORY_KEYS } from "../feedback/repo
 import { mergeGuildGameAliases } from "../guild-config/gameAliasService.js";
 import attachSlashCommandDefinitions, { SLASH_DEFINITIONS_KEYS } from "../command-definitions/slashCommandDefinitions.js";
 import attachHelpInteractionHandler from "../command-handlers/helpInteractionHandler.js";
-import attachCommandSnoozeGuard from "../command-security/commandSnoozeGuard.js";
-import attachAdminCommandRouterGuard from "../command-security/adminCommandRouterGuard.js";
+import attachCommandSnoozeGuard from "../command-security/admin-access/commandSnoozeGuard.js";
+import attachAdminCommandRouterGuard from "../command-security/admin-access/adminCommandRouterGuard.js";
 import { createCommandHandlerDescriptors } from "./commandHandlerDescriptors.js";
 import { assertExclusiveCommandOwnership } from "./commandOwnership.js";
 import type { CommandOwnerCandidate } from "./commandOwnership.js";

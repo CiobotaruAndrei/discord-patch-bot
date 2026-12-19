@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { promptGlobalAccessCode } from "../../features/command-security/globalAccessCodeModal.js";
-import globalAccessCode from "../../features/command-security/globalAccessCode.js";
+import { promptGlobalAccessCode } from "../../features/command-security/admin-access/globalAccessCodeModal.js";
+import globalAccessCode from "../../features/command-security/admin-access/globalAccessCode.js";
 import { readCommandRoute } from "../../features/command-registry/commandMatch.js";
-import type { ModalSubmitLike } from "../../features/command-security/adminGuardContracts.js";
+import type { ModalSubmitLike } from "../../features/command-security/admin-access/adminGuardContracts.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 
 const ACCESS_CODE = "test-access-code-123";

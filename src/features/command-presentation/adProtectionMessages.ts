@@ -1,8 +1,8 @@
 "use strict";
 
-import { AD_STRIKE_LIMIT } from "../command-security/adRequestTypes.js";
+import { AD_STRIKE_LIMIT } from "../command-security/guards/adRequestTypes.js";
 
-import type { AdAttemptRecord, AdRequestRecord } from "../command-security/adRequestTypes.js";
+import type { AdAttemptRecord, AdRequestRecord } from "../command-security/guards/adRequestTypes.js";
 
 const STATUS_ORDER: Record<string, number> = {
   pending: 0, approved: 1, rejected: 2, used: 3, expired: 4, cancelled: 5

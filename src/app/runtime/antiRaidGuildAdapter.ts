@@ -7,13 +7,13 @@ import { asyncMethodOf, callMethod, hasMethod, recordsInCollection } from "../..
 import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 
 import { resolveProtectionChannel } from "../../features/command-security/securityChannelResolution.js";
-import { assessMuteEffect, describeMuteEffect, resolveWriteProbe } from "../../features/command-security/muteEffectiveness.js";
+import { assessMuteEffect, describeMuteEffect, resolveWriteProbe } from "../../features/command-security/permissions-and-delegation/muteEffectiveness.js";
 
-import type { WritableChannelProbe } from "../../features/command-security/muteEffectiveness.js";
+import type { WritableChannelProbe } from "../../features/command-security/permissions-and-delegation/muteEffectiveness.js";
 
-import type { RaidGuildPort, SanctionOutcome } from "../../features/command-security/antiRaidIntervention.js";
-import type { SanctionStep } from "../../features/command-security/antiRaidIncidentTypes.js";
-import { ELEVATED_PERMISSION_FLAGS } from "../../features/command-security/elevatedPermissions.js";
+import type { RaidGuildPort, SanctionOutcome } from "../../features/command-security/anti-raid/antiRaidIntervention.js";
+import type { SanctionStep } from "../../features/command-security/anti-raid/antiRaidIncidentTypes.js";
+import { ELEVATED_PERMISSION_FLAGS } from "../../features/command-security/permissions-and-delegation/elevatedPermissions.js";
 
 const PURGE_BATCH = 100;
 const PURGE_MAX_PAGES = 50;

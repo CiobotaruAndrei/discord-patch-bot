@@ -2,7 +2,7 @@
 
 import { PermissionFlagsBits } from "discord.js";
 
-import { blockingGaps, describeGuardReadiness, moderationGuardReadiness } from "./moderationGuardReadiness.js";
+import { blockingGaps, describeGuardReadiness, moderationGuardReadiness } from "./permissions-and-delegation/moderationGuardReadiness.js";
 
 import type { SecurityInteraction } from "./securityInteractionContracts.js";
 

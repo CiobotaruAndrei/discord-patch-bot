@@ -8,6 +8,9 @@
 - **Index unic partial pe `notificationOutbox.dedupeKey` (joburi active + `delivered`) + migrare `m22`.**
   - `src/infra/mongo/outboxSchemas.ts`: inlocuit indexul global `{ dedupeKey: 1, unique: true, sparse: true }` cu un index unic partial pe `dedupeKey: { $gt: "" }` si `status: { $in: ["queued", "leased", "delivered-pending", "delivered"] }`, pastrand protectia de deduplicare inclusiv pentru livrarile confirmate cand `markSent` esueaza, in timp ce joburile `dead-lettered` si `dropped` nu mai blocheaza re-enqueue/replay-ul.
   - `src/infra/mongo/migrations/m22_scopeOutboxDedupeIndexToActive.ts` + `registry.ts` + `migrationManifest.ts`: migrare idempotenta care inlocuieste indexul legacy `dedupeKey_1` cu indexul partial activ.
+- **Reorganizare `src/features/command-security/` pe 6 subfoldere de domeniu.**
+  - Mutate 102 module din radacina `src/features/command-security/` in subfoldere coezive: `admin-access/` (16), `anti-raid/` (20), `bot-and-account-security/` (8), `guards/` (24), `permissions-and-delegation/` (17), `threat-inspection/` (17), pastrand in radacina doar contractele/orchestrarea de varf (`securityRuntime.ts`, use-case-uri, adaptoare, contracte).
+  - Actualizate importurile relative, `src/scripts/type-evidence-baseline.json` si testele structurale de gate (`archiveInspectionSplitByFormat`, `esmFeatureBoundaryImports`, `guardReadinessEffects`, `isolatedInspectionIsWired`, `moderationGuardCoverage`, `securityHandlerLayering`, `securityRuntimesSplitByEvent`).
 
 - **Invalidare cache guild la `updateMany`, pastrare `delivered-pending` in outbox si logging decodare Epic GraphQL.**
   - `src/infra/mongo/models.ts`: `guildChangePublisher` suporta atat `_id: string` cat si `_id: { $in: string[] }`, si este inregistrat ca hook `post("updateMany")` pe `guildSchema` si cele 4 scheme slice (`guildModeration`, `guildSecurity`, `guildYoutubeState`, `guildFutureReleaseState`).

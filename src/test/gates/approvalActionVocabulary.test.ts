@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { REQUEST_SCHEMAS } from "../../features/command-security/permissionRequestValidation.js";
+import { REQUEST_SCHEMAS } from "../../features/command-security/permissions-and-delegation/permissionRequestValidation.js";
 import { calls, loadModule } from "./sourceStructureQueries.js";
 
 const CONSUME_SITES: ReadonlyArray<{ type: keyof typeof REQUEST_SCHEMAS; literals: readonly string[] }> = [

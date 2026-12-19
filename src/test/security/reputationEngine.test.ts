@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
-import { createReputationEngine, resolveReputationEngineStatus } from "../../features/command-security/reputationEngine.js";
+import { createReputationEngine, resolveReputationEngineStatus } from "../../features/command-security/threat-inspection/reputationEngine.js";
 import { valueAt } from "../recordedValuePath.js";
 
 function configuredEngine(deps: Parameters<typeof createReputationEngine>[0]) {

@@ -8,8 +8,8 @@ import {
   hasSensitiveUserAccess,
   isGuildOwner,
   parseIdList
-} from "../../features/command-security/adminAccessResolver.js";
-import type { GuildModelLike } from "../../features/command-security/adminGuardContracts.js";
+} from "../../features/command-security/admin-access/adminAccessResolver.js";
+import type { GuildModelLike } from "../../features/command-security/admin-access/adminGuardContracts.js";
 
 test("parseIdList imparte pe virgula, taie spatiile si arunca intrarile goale", () => {
   assert.deepEqual(parseIdList(" 1 , 2 ,, 3 "), ["1", "2", "3"]);

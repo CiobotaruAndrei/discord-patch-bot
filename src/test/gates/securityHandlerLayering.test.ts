@@ -9,7 +9,7 @@ import ts from "typescript";
 const handler = loadModule("features", "command-handlers", "securityInteractionHandler.ts");
 const messages = loadModule("features", "command-presentation", "securityCommandMessages.ts");
 
-const USE_CASES = ["channelLockUseCase.ts", "purgeMessagesUseCase.ts", "toggleProtectionUseCase.ts", "setSecurityChannelUseCase.ts"];
+const USE_CASES = ["guards/channelLockUseCase.ts", "purgeMessagesUseCase.ts", "toggleProtectionUseCase.ts", "setSecurityChannelUseCase.ts"];
 
 const LINE_CAPS: ReadonlyArray<readonly [readonly string[], number]> = [
   [["features", "command-handlers", "securityInteractionHandler.ts"], 280],

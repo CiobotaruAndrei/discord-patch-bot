@@ -9,7 +9,7 @@ import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEven
 import { routeGuildSliceWrites } from "../../infra/mongo/sliceRoutedGuildModel.js";
 import { m20_reconcileSliceFieldsWrittenToGuilds } from "../../infra/mongo/migrations/m20_reconcileSliceFieldsWrittenToGuilds.js";
 import { applyGuildConfigUpdate } from "../../features/guild-config/guildConfigRepository.js";
-import { recordBotObservationEvent, startBotObservation } from "../../features/command-security/botObservationRepository.js";
+import { recordBotObservationEvent, startBotObservation } from "../../features/command-security/bot-and-account-security/botObservationRepository.js";
 import { createModerationStore } from "../../features/moderation/moderationStore.js";
 import { addYouTubeChannelSubscription } from "../../features/youtube/youtubeGuildConfigRepository.js";
 import { getModerationState } from "../../features/moderation/moderationStateReader.js";

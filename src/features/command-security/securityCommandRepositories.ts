@@ -1,12 +1,12 @@
 "use strict";
 
-import { createAdProtectionRepository } from "./adProtectionRepository.js";
-import { createPermissionRequestRepository } from "./permissionRequestRepository.js";
-import { createRaidIncidentRepository } from "./antiRaidIncidentRepository.js";
+import { createAdProtectionRepository } from "./guards/adProtectionRepository.js";
+import { createPermissionRequestRepository } from "./permissions-and-delegation/permissionRequestRepository.js";
+import { createRaidIncidentRepository } from "./anti-raid/antiRaidIncidentRepository.js";
 
-import type { AdProtectionRepository } from "./adProtectionRepository.js";
-import type { PermissionRequestRepository } from "./permissionRequestRepository.js";
-import type { RaidIncidentRepository } from "./antiRaidIncidentRepository.js";
+import type { AdProtectionRepository } from "./guards/adProtectionRepository.js";
+import type { PermissionRequestRepository } from "./permissions-and-delegation/permissionRequestRepository.js";
+import type { RaidIncidentRepository } from "./anti-raid/antiRaidIncidentRepository.js";
 import type { SecurityDeps } from "./securityInteractionContracts.js";
 
 export interface SecurityRepositories {

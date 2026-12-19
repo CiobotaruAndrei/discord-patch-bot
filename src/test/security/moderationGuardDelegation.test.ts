@@ -2,17 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
 
-import { createPermissionDelegationRuntime } from "../../features/command-security/permissionDelegationRuntime.js";
+import { createPermissionDelegationRuntime } from "../../features/command-security/permissions-and-delegation/permissionDelegationRuntime.js";
 import { AuditLogEvent } from "discord.js";
-import { createModerationGuardGate } from "../../features/command-security/moderationGuardGate.js";
-import { MODERATION_GUARD_TYPES } from "../../features/command-security/moderationGuardDecision.js";
-import { createPermissionRequestRepository } from "../../features/command-security/permissionRequestRepository.js";
+import { createModerationGuardGate } from "../../features/command-security/permissions-and-delegation/moderationGuardGate.js";
+import { MODERATION_GUARD_TYPES } from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
+import { createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
 import { isSubscriptionStartStop } from "../../features/command-handlers/subscriptionNotificationHandlers.js";
 import { START_STOP_TOGGLE_FIELDS } from "../../features/command-security/securityCommandFields.js";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
-import type { GuardedDelegationGate } from "../../features/command-security/permissionDelegationContext.js";
-import type { SanctionRole } from "../../features/command-security/elevatedRoleSanction.js";
+import type { GuardedDelegationGate } from "../../features/command-security/permissions-and-delegation/permissionDelegationContext.js";
+import type { SanctionRole } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
 
 const NOW = Date.parse("2026-08-01T10:00:00.000Z");
 

@@ -7,8 +7,8 @@ import {
   requiresCorrection,
   requiresOwnerIntervention,
   shouldEvaluate
-} from "../../features/command-security/moderationGuardDecision.js";
-import { PERMISSION_REQUEST_TYPES, normalizePermissionName, scopeMatchesApproval } from "../../features/command-security/permissionRequestTypes.js";
+} from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
+import { PERMISSION_REQUEST_TYPES, normalizePermissionName, scopeMatchesApproval } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
 
 const ATTEMPT = { target: "rol-1", action: "grant", permissions: ["BanMembers"] };
 

@@ -1,5 +1,5 @@
 import { isRecord, listOf, recordOf } from "../../shared/unknownValues.js";
-import type { AdRequestModelLike } from "../../features/command-security/adProtectionRepository.js";
+import type { AdRequestModelLike } from "../../features/command-security/guards/adProtectionRepository.js";
 
 type Doc = Record<string, unknown>;
 

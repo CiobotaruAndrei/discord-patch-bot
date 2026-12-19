@@ -10,8 +10,8 @@ import {
   yaraIndicators,
   yaraRulesetInfo,
   type YaraScanReport
-} from "../../features/command-security/yaraRuleset.js";
-import { createThreatInspectionService } from "../../features/command-security/threatInspectionService.js";
+} from "../../features/command-security/threat-inspection/yaraRuleset.js";
+import { createThreatInspectionService } from "../../features/command-security/threat-inspection/threatInspectionService.js";
 
 const RULES = `
 rule packer_cunoscut : packer {

@@ -1,9 +1,9 @@
 import type * as Mongoose from "mongoose";
 import type { MongoModelEnv } from "./mongoModelEnv.js";
-import { PERMISSION_REQUEST_STATUSES, PERMISSION_REQUEST_TYPES } from "../../features/command-security/permissionRequestTypes.js";
-import { PROTECTED_RESOURCE_TYPES } from "../../features/command-security/protectedResourceTypes.js";
-import { RAID_STAGES } from "../../features/command-security/antiRaidIncidentTypes.js";
-import { AD_REQUEST_STATUSES } from "../../features/command-security/adRequestTypes.js";
+import { PERMISSION_REQUEST_STATUSES, PERMISSION_REQUEST_TYPES } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
+import { PROTECTED_RESOURCE_TYPES } from "../../features/command-security/guards/protectedResourceTypes.js";
+import { RAID_STAGES } from "../../features/command-security/anti-raid/antiRaidIncidentTypes.js";
+import { AD_REQUEST_STATUSES } from "../../features/command-security/guards/adRequestTypes.js";
 
 export interface OperationalSchemasDeps {
   mongoose: typeof Mongoose;

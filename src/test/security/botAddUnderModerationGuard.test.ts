@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createBotAddSecurityRuntime } from "../../features/command-security/botAddSecurityRuntime.js";
-import { createPermissionRequestRepository } from "../../features/command-security/permissionRequestRepository.js";
+import { createBotAddSecurityRuntime } from "../../features/command-security/bot-and-account-security/botAddSecurityRuntime.js";
+import { createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
 import { permissionRequestStore, type PermissionRequestStore } from "./permissionRequestStore.js";
 import { m19_dropLegacyBotAddFields } from "../../infra/mongo/migrations/m19_dropLegacyBotAddFields.js";
 import { moduleContext } from "../moduleContextStub.js";

@@ -1,29 +1,29 @@
 import { ComponentType, TextInputStyle, type APIModalInteractionResponseCallbackData } from "discord.js";
 import { matchesCommand, readCommandRoute } from "../command-registry/commandMatch.js";
-import { requestedDurationLabel, validateRestrictionIsSubset } from "../command-security/approvalSubsetPolicy.js";
+import { requestedDurationLabel, validateRestrictionIsSubset } from "../command-security/permissions-and-delegation/approvalSubsetPolicy.js";
 
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { createPermissionRequestRepository } from "../command-security/permissionRequestRepository.js";
-import type { PermissionRequestModelLike } from "../command-security/permissionRequestRepository.js";
-import { appliesToType, isPermissionRequestStatus, isPermissionRequestType } from "../command-security/permissionRequestTypes.js";
-import type { PermissionRequestRecord, PermissionRequestStatus, PermissionRequestType } from "../command-security/permissionRequestTypes.js";
+import { createPermissionRequestRepository } from "../command-security/permissions-and-delegation/permissionRequestRepository.js";
+import type { PermissionRequestModelLike } from "../command-security/permissions-and-delegation/permissionRequestRepository.js";
+import { appliesToType, isPermissionRequestStatus, isPermissionRequestType } from "../command-security/permissions-and-delegation/permissionRequestTypes.js";
+import type { PermissionRequestRecord, PermissionRequestStatus, PermissionRequestType } from "../command-security/permissions-and-delegation/permissionRequestTypes.js";
 import {
   RESTRICTION_INPUT_IDS,
   parsePermissionList,
   restrictionFromModal,
   compareRequestedApproved
-} from "../command-security/permissionRequestApproval.js";
+} from "../command-security/permissions-and-delegation/permissionRequestApproval.js";
 import {
   displayPermissionRequest,
   orderPermissionRequests,
   permissionRequestButtons
 } from "../command-presentation/permissionRequestMessages.js";
-import { validatePermissionRequest } from "../command-security/permissionRequestValidation.js";
+import { validatePermissionRequest } from "../command-security/permissions-and-delegation/permissionRequestValidation.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
-import { isGuildOwnerOrGlobalCode } from "../command-security/adminAccessResolver.js";
+import { isGuildOwnerOrGlobalCode } from "../command-security/admin-access/adminAccessResolver.js";
 
 type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
 type RequesterMember = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };

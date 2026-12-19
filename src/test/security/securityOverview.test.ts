@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { buildSecurityStatus, renderSecurityStatus } from "../../features/command-security/securityStatusModel.js";
 import { mergeSecurityLog, pageCount, pageOf, redact, renderSecurityLog, SECURITY_LOG_MAX_LENGTH, SECURITY_LOG_PAGE_SIZE } from "../../features/command-security/securityLogModel.js";
 import { buildCommandHandler, composeSecurityOverviewDeps, runSecurityOverview } from "../../features/command-handlers/securityOverviewHandler.js";
-import { MODERATION_GUARD_TYPES } from "../../features/command-security/moderationGuardDecision.js";
+import { MODERATION_GUARD_TYPES } from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { adStore } from "./adStore.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";

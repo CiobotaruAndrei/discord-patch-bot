@@ -1,8 +1,8 @@
 "use strict";
 
-import { createBotAddSecurityRuntime } from "./botAddSecurityRuntime.js";
-import { createMessageThreatRuntime } from "./messageThreatRuntime.js";
-import { createChannelLockCleanupRuntime } from "./channelLockCleanupRuntime.js";
+import { createBotAddSecurityRuntime } from "./bot-and-account-security/botAddSecurityRuntime.js";
+import { createMessageThreatRuntime } from "./threat-inspection/messageThreatRuntime.js";
+import { createChannelLockCleanupRuntime } from "./guards/channelLockCleanupRuntime.js";
 
 import type { SecurityRuntimeDeps } from "./securityEventContext.js";
 

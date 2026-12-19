@@ -1,5 +1,5 @@
 import { isRecord, listOf, recordOf } from "../../shared/unknownValues.js";
-import type { PermissionRequestModelLike } from "../../features/command-security/permissionRequestRepository.js";
+import type { PermissionRequestModelLike } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
 
 type Doc = Record<string, unknown>;
 

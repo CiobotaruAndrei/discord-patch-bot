@@ -25,7 +25,7 @@ import {
 import { errorMessage, errorDetail } from "../../shared/errors.js";
 import { buildAutocompleteChoices } from "../../native/fuzzy.js";
 import { buildCommandHelpChoices } from "../command-help/commandHelpCatalog.js";
-import { buildSettableAdminScopeChoices } from "../command-security/adminSettableScopeCatalog.js";
+import { buildSettableAdminScopeChoices } from "../command-security/admin-access/adminSettableScopeCatalog.js";
 import { NOTIFICATION_TEMPLATE_SPECS } from "../notifications/templateCatalog.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 

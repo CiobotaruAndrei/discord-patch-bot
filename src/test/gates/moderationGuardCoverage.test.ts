@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { MODERATION_GUARD_TYPES } from "../../features/command-security/moderationGuardDecision.js";
-import { MODERATION_GUARD_ENFORCERS, enforcerFor, typesWithoutEnforcer } from "../../features/command-security/moderationGuardEnforcers.js";
-import { createDelegationAuthorizer } from "../../features/command-security/delegationAuthorization.js";
+import { MODERATION_GUARD_TYPES } from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
+import { MODERATION_GUARD_ENFORCERS, enforcerFor, typesWithoutEnforcer } from "../../features/command-security/permissions-and-delegation/moderationGuardEnforcers.js";
+import { createDelegationAuthorizer } from "../../features/command-security/permissions-and-delegation/delegationAuthorization.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { calls, loadModule } from "./sourceStructureQueries.js";
-import type { PermissionDelegationRuntimeDeps } from "../../features/command-security/permissionDelegationContext.js";
+import type { PermissionDelegationRuntimeDeps } from "../../features/command-security/permissions-and-delegation/permissionDelegationContext.js";
 
 test("fiecare tip din MODERATION_GUARD_TYPES are un enforcer real, nu doar o valoare in enum", () => {
   assert.deepEqual(
@@ -90,7 +90,7 @@ test("toate cele sase subprotectii sanctioneaza autorul (audit F-45)", () => {
 });
 
 test("flag-ul sanctionsAuthor corespunde codului: enforcerul declarat chiar apeleaza executorul verificat", () => {
-  const shared = calls(loadModule("features", "command-security", "delegationAuthorization.ts"))
+  const shared = calls(loadModule("features", "command-security", "permissions-and-delegation", "delegationAuthorization.ts"))
     .some(call => call.callee === "executeElevatedRoleSanction");
   assert.ok(shared, "helperul comun de sanctionare a delegarii nu mai foloseste executorul verificat");
 

@@ -1,17 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createIsolatedInspectionRouter } from "../../features/command-security/isolatedInspection.js";
-import type { IsolatedInspectorClient } from "../../features/command-security/isolatedInspection.js";
+import { createIsolatedInspectionRouter } from "../../features/command-security/threat-inspection/isolatedInspection.js";
+import type { IsolatedInspectorClient } from "../../features/command-security/threat-inspection/isolatedInspection.js";
 import {
   decideIsolation,
   findInspectorBinary,
   inspectorBinaryCandidates,
   readIsolationSetting,
   readProcessCount
-} from "../../features/command-security/nativeInspectorRouting.js";
-import { DEFAULT_INSPECTION_LIMITS } from "../../features/command-security/passiveArchiveInspection.js";
-import type { InspectionReport } from "../../features/command-security/passiveArchiveInspection.js";
+} from "../../features/command-security/threat-inspection/nativeInspectorRouting.js";
+import { DEFAULT_INSPECTION_LIMITS } from "../../features/command-security/threat-inspection/passiveArchiveInspection.js";
+import type { InspectionReport } from "../../features/command-security/threat-inspection/passiveArchiveInspection.js";
 
 const BINARY = "/app/src/native/native-inspector";
 

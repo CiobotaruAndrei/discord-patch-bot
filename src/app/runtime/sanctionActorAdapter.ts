@@ -3,11 +3,11 @@
 import { numberOrNull, recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier } from "../../shared/discordGuildReading.js";
-import { ELEVATED_PERMISSION_FLAGS } from "../../features/command-security/elevatedPermissions.js";
+import { ELEVATED_PERMISSION_FLAGS } from "../../features/command-security/permissions-and-delegation/elevatedPermissions.js";
 
-import type { SanctionRole } from "../../features/command-security/elevatedRoleSanction.js";
-import type { SanctionActorLike } from "../../features/command-security/elevatedRoleSanction.js";
-import type { DelegationSanctionContext } from "../../features/command-security/permissionDelegationContext.js";
+import type { SanctionRole } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
+import type { SanctionActorLike } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
+import type { DelegationSanctionContext } from "../../features/command-security/permissions-and-delegation/permissionDelegationContext.js";
 
 function elevated(holder: Record<string, unknown>): boolean {
   return ELEVATED_PERMISSION_FLAGS.some(flag => callMethod(holder.permissions, "has", flag) === true);
