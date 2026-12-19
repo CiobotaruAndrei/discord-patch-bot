@@ -168,6 +168,7 @@ export interface SharedRuntimeDeps {
   loadConfig: () => ConfigLoadResult;
   createMetrics: () => BotMetrics;
   createRateLimiter: (env: RuntimeEnv, metrics: HttpServerMetricRecorder) => RateLimiter;
+  createHousekeeping: (opts: CreateHousekeepingDeps) => HousekeepingController;
   ports: RuntimePorts;
   createHttpServer: (opts: CreateHttpServerDeps) => HttpServerLike;
   registerDiscordEvents: (opts: RegisterDiscordEventsDeps) => void;
@@ -190,7 +191,6 @@ export interface GatewayCapabilities {
 
 export interface SchedulerCapabilities {
   performance: PerformanceLike;
-  createHousekeeping: (opts: CreateHousekeepingDeps) => HousekeepingController;
   createCronController: (opts: CreateCronControllerDeps) => CronController;
   createOutboxWorker: (opts: CreateOutboxWorkerDeps) => OutboxWorker;
   mongo: SchedulerMongoContext;
@@ -217,7 +217,6 @@ export interface Schedulers {
   cronController: CronController;
   outboxWorker: OutboxWorker;
   outboxEnabled: boolean;
-  housekeeping: HousekeepingController;
 }
 
 export interface AppRuntime {

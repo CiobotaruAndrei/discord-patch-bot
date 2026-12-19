@@ -6,6 +6,11 @@
   - `latestUpdatesHandler.ts`: cand toate sursele live returneaza `latest: null` fara sa arunce, comanda incearca acum fallback-ul din `tryLoadUpdatesSnapshot()`.
   - `latestDealsHandler.ts`: cand serverul nu are document `GuildSettings` persistat, foloseste default-ul `{ minDiscountPercent: 70 }` (aliniat cu `models.ts`, `guildConfigDefaults.ts` si `/config`).
   - `statusInteractionHandler.ts` + `watchlistCoverageAndAliasHandler.ts`: `supportsServerStatus` si `capabilityLine` marcheaza status live doar pentru `epic_games` si `roblox` (jocurile cu fetcher live real in `gameStatusEmbeds.ts`).
+- **Housekeeping pe `BOT_ROLE=web`, reconciliere post-boot si istoric de preturi in `/game overview`.**
+  - `src/app/appRuntimeContracts.ts` + `src/app/appRuntime.ts` + `src/app/runtime/runtimeSchedulers.ts`: `housekeeping` a fost mutat in stratul comun `SharedRuntimeDeps`, astfel incat si procesele `BOT_ROLE=web` isi curata periodic cache-urile in-memory (`commands.cleanCache`, `guildConfig.sweepExpired`, `deals.sweepEnrichedCache`, `rateLimiter.prune`).
+  - `src/app/runtime/gatewayFeatureRuntimes.ts` + `src/app/appRuntime.ts`: `reconcileStuckNewAccountSends` ruleaza acum asincron in `start()` dupa `bootStart()` (dupa conectarea MongoDB) cu tratare explicita a erorilor, in loc de apel fire-and-forget sincron la constructie.
+  - `src/features/command-handlers/gameOverviewInteractionHandler.ts`: `/game overview` citeste istoricul de preturi (`readDealPriceHistory`) si il trimite catre `scoreDeal(deal, history)`, aliniind scorul cu `/deal-score`.
+  - `docs/Comenzi Functionalitate.md`: sincronizate descrierile pentru `/youtube list`, `/watchlist coverage`, `/game overview` si `/status watchlist`.
 
 - **Migrare `check-type-evidence` pe API-ul nativ `@typescript/native/sync` (`typescript@7.1.2`, Go).**
   - `src/package.json` + `src/package-lock.json`: actualizat `@typescript/native` la `npm:typescript@7.1.2` (versiune exacta, cu API-ul programatic stabil `./sync`, `./ast`, `./ast/is`).

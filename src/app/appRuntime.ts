@@ -58,6 +58,15 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
   const { gateway, tasks, schedulers, moderationLifecycleRuntime } = composition;
 
   const { client, metrics, lifecycle, ingress, rateLimiter } = services;
+  const housekeeping = deps.createHousekeeping({
+    commands: deps.commands,
+    guildConfig: deps.ports.mongo.guildConfig,
+    deals: deps.ports.sources.deals,
+    rateLimiter,
+    logger,
+    env,
+    errorMessage
+  });
 
   const httpServer = createHttpServer({
     mongoose, crypto, env, client, metrics, recorders: services.recorders.httpServer, logger, commands: deps.commands,
@@ -69,7 +78,7 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
     client, logger, commands: deps.commands, metrics: services.recorders, env, adminAlert, requestContext, games: services.games, crypto,
     ingress, isShuttingDown: () => lifecycle.isShuttingDown,
     errorMessage, errorDetail,
-    startHousekeeping: schedulers?.housekeeping.start,
+    startHousekeeping: housekeeping.start,
     scheduleNextCron: schedulers?.cronController.scheduleNextCron,
     startOutboxWorker: schedulers?.outboxEnabled === true ? schedulers.outboxWorker.start : undefined,
     role: composition.role,
@@ -95,7 +104,7 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
 
   const shutdownController = createShutdownController({
     lifecycle, logger, env, client, mongoose, httpServer, activeLocks, ingress,
-    releaseDbLock, cronController: schedulers?.cronController, outboxWorker: schedulers?.outboxWorker, housekeeping: schedulers?.housekeeping, adminAlert,
+    releaseDbLock, cronController: schedulers?.cronController, outboxWorker: schedulers?.outboxWorker, housekeeping, adminAlert,
     redis: deps.redis, guildInvalidationChannel, stopOperationJournalRecovery: deps.stopOperationJournalRecovery,
     stopModerationCleanup: tasks.moderationCleanup ? tasks.moderationCleanup.stop : undefined,
     stopChannelLockRecovery: tasks.channelLockRecovery ? tasks.channelLockRecovery.stop : undefined,
@@ -113,6 +122,7 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
   });
   async function start(): Promise<void> {
     await bootStart();
+    await gateway.reconcileNewAccountAlerts?.();
     await moderationLifecycleRuntime.reconcileClient(client);
     tasks.moderationCleanup?.start();
     tasks.channelLockRecovery?.start();

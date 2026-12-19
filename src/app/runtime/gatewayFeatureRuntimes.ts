@@ -56,6 +56,7 @@ export type ActiveGatewayFeatureRuntimes = {
   readonly webhookGuardRuntime: WebhookGuardRuntime<unknown>;
   readonly serverStructureGuardRuntime: ServerStructureGuardRuntime;
   readonly auditEntryClaim: AuditEntryClaim;
+  readonly reconcileNewAccountAlerts: () => Promise<void>;
 };
 
 export type GatewayFeatureRuntimes = Partial<ActiveGatewayFeatureRuntimes>;
@@ -93,11 +94,16 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
 
   const newAccountAlertModel = mongo.NewAccountAlertDeliveryModel;
   const newAccountDelivery = createNewAccountAlertDelivery(newAccountAlertModel, () => crypto.randomBytes(16).toString("hex"));
-  void reconcileStuckNewAccountSends(newAccountAlertModel).then(closed => {
-    if (closed > 0) {
-      logger("WARN", "NEW_ACCOUNT_ALERT", "Alerte de cont nou ramase in starea de trimitere au fost inchise la pornire ca sent-unconfirmed; NU au fost retrimise", { closed });
+  const reconcileNewAccountAlerts = async (): Promise<void> => {
+    try {
+      const closed = await reconcileStuckNewAccountSends(newAccountAlertModel);
+      if (closed > 0) {
+        logger("WARN", "NEW_ACCOUNT_ALERT", "Alerte de cont nou ramase in starea de trimitere au fost inchise la pornire ca sent-unconfirmed; NU au fost retrimise", { closed });
+      }
+    } catch (err) {
+      logger("WARN", "NEW_ACCOUNT_ALERT", "Reconcilierea alertelor de cont nou la pornire a esuat", err);
     }
-  });
+  };
 
   const securityRuntime = createSecurityRuntime({
     getGuildSettings: mongo.getGuildSettings,
@@ -391,7 +397,8 @@ async function applyWarnBan(
 
   return {
     securityRuntime, permissionDelegationRuntime, serverEventLogRuntime, protectedResourceRuntime,
-    antiRaidRuntime, adProtectionRuntime, webhookGuardRuntime, serverStructureGuardRuntime, auditEntryClaim
+    antiRaidRuntime, adProtectionRuntime, webhookGuardRuntime, serverStructureGuardRuntime, auditEntryClaim,
+    reconcileNewAccountAlerts
   };
 }
 

@@ -149,21 +149,21 @@ function makeGraphHarness<R extends BotRole>(role: R) {
   };
 }
 
-test("createWebRuntime: graful web NU construieste cron/outbox/housekeeping (review nou, Mare #4)", () => {
+test("createWebRuntime: graful web NU construieste cron/outbox, dar porneste housekeeping pentru cache-urile locale", () => {
   const h = makeGraphHarness("web");
   const app = createWebRuntime(h.deps);
-  assert.deepEqual(h.factoryCalls, { cron: 0, outbox: 0, housekeeping: 0, httpServer: 1 }, "web construieste doar partea comuna (http server), fara subgraful de schedulere");
+  assert.deepEqual(h.factoryCalls, { cron: 0, outbox: 0, housekeeping: 1, httpServer: 1 }, "web construieste partea comuna (http server + housekeeping), fara cron/outbox");
   assert.equal(app.cronController, null, "runtime-ul web nu expune cronController");
   assert.equal(app.outboxWorker, null, "runtime-ul web nu expune outboxWorker");
   const events = h.getEventsOpts();
   assert.equal(events.role, "web");
-  assert.equal(events.startHousekeeping, undefined, "web nu primeste hook de housekeeping");
+  assert.equal(typeof events.startHousekeeping, "function", "web primeste hook de housekeeping pentru cache-urile in-memory");
   assert.equal(events.scheduleNextCron, undefined, "web nu primeste hook de cron");
   assert.equal(events.startOutboxWorker, undefined, "web nu primeste hook de outbox");
   const shutdown = h.getShutdownOpts();
   assert.equal(shutdown.cronController, undefined, "shutdown-ul web nu are cron de oprit");
   assert.equal(shutdown.outboxWorker, undefined, "shutdown-ul web nu are outbox de oprit");
-  assert.equal(shutdown.housekeeping, undefined, "shutdown-ul web nu are housekeeping de oprit");
+  assert.equal(typeof shutdown.housekeeping?.stop, "function", "shutdown-ul web opreste housekeeping-ul");
 });
 
 test("createWorkerRuntime: graful worker construieste subgraful complet de schedulere (review nou, Mare #4)", () => {
@@ -184,7 +184,7 @@ test("createWorkerRuntime: graful worker construieste subgraful complet de sched
 test("createAppRuntime dispatch pe rol: 'web' -> graf web, 'worker' -> graf worker, 'all' -> graf complet", () => {
   const web = makeGraphHarness("web");
   createAppRuntime(web.deps);
-  assert.deepEqual(web.factoryCalls, { cron: 0, outbox: 0, housekeeping: 0, httpServer: 1 });
+  assert.deepEqual(web.factoryCalls, { cron: 0, outbox: 0, housekeeping: 1, httpServer: 1 });
 
   const worker = makeGraphHarness("worker");
   createAppRuntime(worker.deps);
@@ -248,15 +248,17 @@ test("worker-ul nu incarca YARA si nu raporteaza un motor pe care nu il folosest
   assert.equal(workerApp.metrics.threatReputationEngineConfigured, 0, "motorul de reputatie serveste doar cai de interactiune");
 });
 
-test("reconcilierea alertelor de cont nou ruleaza doar unde alertele se trimit", async () => {
+test("reconcilierea alertelor de cont nou ruleaza doar la start() dupa boot si doar unde alertele se trimit", async () => {
   const web = makeGraphHarness("web");
-  createWebRuntime(web.deps);
+  const webApp = createWebRuntime(web.deps);
   await Promise.resolve();
-  assert.equal(web.modelCalls.newAccountReconcile, 1, "web reconciliaza trimiterile blocate la pornire");
+  assert.equal(web.modelCalls.newAccountReconcile, 0, "nu ruleaza sincron inainte de conectarea la Mongo");
+  await webApp.start();
+  assert.equal(web.modelCalls.newAccountReconcile, 1, "web reconciliaza trimiterile blocate dupa bootStart()");
 
   const worker = makeGraphHarness("worker");
-  createWorkerRuntime(worker.deps);
-  await Promise.resolve();
+  const workerApp = createWorkerRuntime(worker.deps);
+  await workerApp.start();
   assert.equal(
     worker.modelCalls.newAccountReconcile,
     0,
@@ -281,11 +283,11 @@ test("task-urile de fundal apartin rolului cu schedulere, nu celui cu interactiu
 test("rolul 'all' pastreaza comportamentul dinainte: ambele jumatati sunt construite", async () => {
   const combined = makeGraphHarness("all");
   const app = createAppRuntime(combined.deps);
-  await Promise.resolve();
+  await app.start();
   const events = combined.getEventsOpts();
   assert.notEqual(events.securityRuntime, undefined, "'all' ruleaza si interactiunile");
   assert.equal(typeof combined.getShutdownOpts().stopModerationCleanup, "function", "'all' ruleaza si schedulerele");
-  assert.equal(combined.modelCalls.newAccountReconcile, 1, "'all' reconciliaza o singura data");
+  assert.equal(combined.modelCalls.newAccountReconcile, 1, "'all' reconciliaza o singura data dupa boot");
   assert.notEqual(app.cronController, null);
 });
 

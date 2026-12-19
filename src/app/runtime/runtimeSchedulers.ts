@@ -1,9 +1,9 @@
 import type { RuntimeServices, SchedulerCapabilities, Schedulers, SharedRuntimeDeps } from "../appRuntimeContracts.js";
 
 function createSchedulers(deps: SharedRuntimeDeps & SchedulerCapabilities, services: RuntimeServices): Schedulers {
-  const { mongoose, performance, crypto, createCronController, createOutboxWorker, createHousekeeping, errorMessage, errorDetail, commands, mongo } = deps;
+  const { mongoose, performance, crypto, createCronController, createOutboxWorker, errorMessage, errorDetail, commands, mongo } = deps;
   const { logger, env, parseEnvNumber, acquireDbLock, renewDbLock, releaseDbLock, adminAlert, requestContext, getOutboxPaused } = mongo;
-  const { client, recorders, lifecycle, config, games, rateLimiter } = services;
+  const { client, recorders, lifecycle, config, games } = services;
   const cronController = createCronController({
     mongoose, performance, crypto, logger, env, parseEnvNumber,
     acquireDbLock, renewDbLock, releaseDbLock, commands, adminAlert,
@@ -18,10 +18,7 @@ function createSchedulers(deps: SharedRuntimeDeps & SchedulerCapabilities, servi
     lifecycle, metrics: recorders.outbox, errorMessage, adminAlert, isPaused: () => getOutboxPaused(),
     drainLimit: outboxDrainLimit, perJobBudgetMs: outboxPerJobBudgetMs
   });
-  const housekeeping = createHousekeeping({
-    commands, guildConfig: deps.ports.mongo.guildConfig, deals: deps.ports.sources.deals, rateLimiter, logger, env, errorMessage
-  });
-  return { cronController, outboxWorker, outboxEnabled, housekeeping };
+  return { cronController, outboxWorker, outboxEnabled };
 }
 
 export { createSchedulers };
