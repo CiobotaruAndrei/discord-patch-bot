@@ -1,5 +1,11 @@
 # Changelog
 
+- **Fidelitate comenzi si sincronizare documentatie (audit runda 4, sectiunea B).**
+  - `src/features/command-security/protectionReadiness.ts` + `securityInteractionContracts.ts`: `/stop anti-raid` accepta acum `globalAccessCodeAuthorized === true`, aliniat cu politica owner-only a celorlalte comenzi.
+  - `src/features/command-handlers/maintenanceInteractionHandler.ts`: cand `getOutboxPaused()` esueaza (`null`), `/maintenance` raporteaza `ATENTIE: drenare outbox - stare necunoscuta` in loc de `OK`.
+  - `src/features/command-definitions/dealsCommandDefinitions.ts` + `gameInfoCommandDefinitions.ts`: adaugat `.setDMPermission(false)` pe comenzile guild-only `/best`, `/ending`, `/review-trend`, `/crossplay`, `/platforms`, `/co-op`, `/system`, `/game-size`, `/top` si regenerat `docs/Referinta Comenzi.md`.
+  - `docs/Comenzi Functionalitate.md`: clarificate `/warn` (`canal`), `/backup load` (`operationJournal`), `/protected-resource action:add` (overwrite-uri preventive imediate) si sincronizate etichetele `Admin` vs `Admin runtime`.
+
 - **Remedieri de securitate, concurenta si invalidare cache (audit runda 4, lot A1).**
   - `src/features/command-security/anti-raid/antiRaidRuntime.ts`: cand `incidents.open()` pierde o cursa concurenta (`null`), runtime-ul reciteste `incidents.active(guildId)` si ataseaza actorii, resursele create in raid si interventia la incidentul activ in loc sa le piarda.
   - `src/features/command-security/admin-access/globalAccessCodeModal.ts`: lockout-ul pentru `BOT_GLOBAL_ACCESS_CODE` este aplicat global per `userId` (nu per `(guildId, userId)`), mapa `accessCodeFailures` are curatare si plafon `1000`, iar `isAccessCodeLocked` compara `lockedUntil > Date.now()`.

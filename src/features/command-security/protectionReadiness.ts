@@ -32,7 +32,7 @@ export function protectionToggleGate(interaction: SecurityInteraction, subcomman
   const ownerId = interaction.guild?.ownerId;
   return {
     ownerOnly: subcommand === "anti-raid",
-    isOwner: ownerId !== undefined && ownerId === interaction.user?.id,
+    isOwner: interaction.globalAccessCodeAuthorized === true || (ownerId !== undefined && ownerId === interaction.user?.id),
     confirmed: interaction.options.getBoolean?.("confirm", false) === true,
     needsReadinessCheck: subcommand === "moderation-guard" || subcommand === "anti-raid",
     readinessGaps: () => (subcommand === "anti-raid"
