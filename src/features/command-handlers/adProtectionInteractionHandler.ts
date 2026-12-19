@@ -1,16 +1,16 @@
 import { readCommandRoute } from "../command-registry/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
-import { hashAttachment } from "../command-security/adAttachmentHash.js";
-import type { FetchAttachmentBytes } from "../command-security/adAttachmentHash.js";
+import { hashAttachment } from "../command-security/guards/adAttachmentHash.js";
+import type { FetchAttachmentBytes } from "../command-security/guards/adAttachmentHash.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { createAdProtectionRepository } from "../command-security/adProtectionRepository.js";
-import type { AdAttemptModelLike, AdRequestModelLike } from "../command-security/adProtectionRepository.js";
-import { adFingerprint, extractInvite, extractLink, extractPromotedTarget, quoteUntrusted } from "../command-security/adRequestTypes.js";
+import { createAdProtectionRepository } from "../command-security/guards/adProtectionRepository.js";
+import type { AdAttemptModelLike, AdRequestModelLike } from "../command-security/guards/adProtectionRepository.js";
+import { adFingerprint, extractInvite, extractLink, extractPromotedTarget, quoteUntrusted } from "../command-security/guards/adRequestTypes.js";
 import { adAttemptLines, adRequestButtons, adRequestLines } from "../command-presentation/adProtectionMessages.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
-import { isGuildOwnerOrGlobalCode } from "../command-security/adminAccessResolver.js";
+import { isGuildOwnerOrGlobalCode } from "../command-security/admin-access/adminAccessResolver.js";
 
 type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
 type Guild = {

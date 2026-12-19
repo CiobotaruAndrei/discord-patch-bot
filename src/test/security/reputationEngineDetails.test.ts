@@ -6,7 +6,7 @@ import {
   createReputationEngine,
   readEngineText,
   type ReputationEngineDetails
-} from "../../features/command-security/reputationEngine.js";
+} from "../../features/command-security/threat-inspection/reputationEngine.js";
 
 const ENV = { THREAT_REPUTATION_URL: "https://gateway.example.test/scan", THREAT_REPUTATION_TOKEN: "token-suficient" };
 

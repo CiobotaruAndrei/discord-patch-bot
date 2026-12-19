@@ -9,7 +9,7 @@ import {
   formatDuration,
   parseDuration,
   readThresholds
-} from "../../features/command-security/antiRaidThresholds.js";
+} from "../../features/command-security/anti-raid/antiRaidThresholds.js";
 import {
   RAID_STAGES,
   canAdvance,
@@ -18,8 +18,8 @@ import {
   participantSettled,
   raidConfirmed,
   safetyPeriodElapsed
-} from "../../features/command-security/antiRaidIncidentTypes.js";
-import { createRaidIncidentRepository } from "../../features/command-security/antiRaidIncidentRepository.js";
+} from "../../features/command-security/anti-raid/antiRaidIncidentTypes.js";
+import { createRaidIncidentRepository } from "../../features/command-security/anti-raid/antiRaidIncidentRepository.js";
 import { raidIncidentStore } from "./raidIncidentStore.js";
 import { START_STOP_TOGGLE_FIELDS } from "../../features/command-security/securityCommandFields.js";
 

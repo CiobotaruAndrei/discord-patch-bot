@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasSensitiveUserAccess } from "../../features/command-security/adminAccessResolver.js";
+import { hasSensitiveUserAccess } from "../../features/command-security/admin-access/adminAccessResolver.js";
 
 import { z } from "zod";
 import attachEnv from "../../shared/env.js";
-import globalAccessCode from "../../features/command-security/globalAccessCode.js";
+import globalAccessCode from "../../features/command-security/admin-access/globalAccessCode.js";
 import { adminCommandGuard as adminCommandRouterGuard } from "../adminGuardTestKit.js";
 
 function makeEnvContext(): Parameters<typeof attachEnv.buildFrom>[0] {

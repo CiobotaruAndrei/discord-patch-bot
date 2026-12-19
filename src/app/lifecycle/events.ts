@@ -11,14 +11,14 @@ import { adaptProtectedResourceGuild } from "../runtime/protectedResourceGuildAd
 import { identifierAt } from "../../shared/discordGuildReading.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
 import { numberOrNull, recordOf, textOrNull } from "../../shared/unknownValues.js";
-import { captureSnapshot } from "../../features/command-security/protectedResourceTypes.js";
-import type { ProtectedResourceRuntime } from "../../features/command-security/protectedResourceRuntime.js";
-import type { AntiRaidRuntime } from "../../features/command-security/antiRaidRuntime.js";
-import type { AdProtectionRuntime } from "../../features/command-security/adProtectionRuntime.js";
-import type { WebhookGuardRuntime } from "../../features/command-security/webhookGuardRuntime.js";
-import type { ServerStructureGuardRuntime } from "../../features/command-security/serverStructureGuardRuntime.js";
-import type { AuditEntryClaim } from "../../features/command-security/auditEntryClaim.js";
-import type { StructureChangeKind } from "../../features/command-security/serverStructureActions.js";
+import { captureSnapshot } from "../../features/command-security/guards/protectedResourceTypes.js";
+import type { ProtectedResourceRuntime } from "../../features/command-security/guards/protectedResourceRuntime.js";
+import type { AntiRaidRuntime } from "../../features/command-security/anti-raid/antiRaidRuntime.js";
+import type { AdProtectionRuntime } from "../../features/command-security/guards/adProtectionRuntime.js";
+import type { WebhookGuardRuntime } from "../../features/command-security/guards/webhookGuardRuntime.js";
+import type { ServerStructureGuardRuntime } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
+import type { AuditEntryClaim } from "../../features/command-security/bot-and-account-security/auditEntryClaim.js";
+import type { StructureChangeKind } from "../../features/command-security/guards/serverStructureActions.js";
 import { adaptStructureGuardGuild } from "../runtime/serverStructureGuildAdapter.js";
 
 type LifecycleLogger = (level: "INFO" | "WARN" | "ERROR", context: string, message: string, meta?: unknown) => void;

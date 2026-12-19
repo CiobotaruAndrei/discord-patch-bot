@@ -1,6 +1,6 @@
 "use strict";
 
-import type { PermissionRequestRecord, PermissionRequestStatus } from "../command-security/permissionRequestTypes.js";
+import type { PermissionRequestRecord, PermissionRequestStatus } from "../command-security/permissions-and-delegation/permissionRequestTypes.js";
 
 const STATUS_LABELS: Record<PermissionRequestStatus, string> = {
   pending: "in asteptare",

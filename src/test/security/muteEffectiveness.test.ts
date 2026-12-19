@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 import { PermissionFlagsBits } from "discord.js";
 
-import { assessMuteEffect, describeMuteEffect, resolveWriteProbe } from "../../features/command-security/muteEffectiveness.js";
+import { assessMuteEffect, describeMuteEffect, resolveWriteProbe } from "../../features/command-security/permissions-and-delegation/muteEffectiveness.js";
 import { adaptRaidGuild } from "../../app/runtime/antiRaidGuildAdapter.js";
 import { moduleContext } from "../moduleContextStub.js";
 

@@ -26,19 +26,19 @@ import type { RedisRuntime } from "../infra/redis/redisClient.js";
 import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.js";
 
 import type { GuildAuditLogModelLike } from "../features/admin-records/auditLogRepository.js";
-import type { PermissionRequestModelLike } from "../features/command-security/permissionRequestRepository.js";
-import type { ProtectedResourceModelLike } from "../features/command-security/protectedResourceRepository.js";
-import type { RaidIncidentModelLike } from "../features/command-security/antiRaidIncidentRepository.js";
-import type { AdRequestModelLike, AdAttemptModelLike } from "../features/command-security/adProtectionRepository.js";
-import type { RaidInterventionSeam } from "../features/command-security/antiRaidInterventionSeam.js";
+import type { PermissionRequestModelLike } from "../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
+import type { ProtectedResourceModelLike } from "../features/command-security/guards/protectedResourceRepository.js";
+import type { RaidIncidentModelLike } from "../features/command-security/anti-raid/antiRaidIncidentRepository.js";
+import type { AdRequestModelLike, AdAttemptModelLike } from "../features/command-security/guards/adProtectionRepository.js";
+import type { RaidInterventionSeam } from "../features/command-security/anti-raid/antiRaidInterventionSeam.js";
 import type { ModerationGuildModel } from "../features/moderation/moderationModel.js";
 import type { GuildConfigWriteModelLike } from "../features/guild-config/guildConfigRepository.js";
-import type { NewAccountAlertDeliveryModelLike } from "../features/command-security/newAccountAlertDedup.js";
-import type { ChannelLockRecoveryModelLike } from "../features/command-security/channelLockRecoveryRepository.js";
-import type { WebhookSnapshotModelLike } from "../features/command-security/webhookSnapshotRepository.js";
-import type { MassModerationModelLike } from "../features/command-security/massModerationRepository.js";
-import type { AuditEntryClaimModelLike } from "../features/command-security/auditEntryClaim.js";
-import type { RaidSnapshotModelLike } from "../features/command-security/raidSnapshotRepository.js";
+import type { NewAccountAlertDeliveryModelLike } from "../features/command-security/bot-and-account-security/newAccountAlertDedup.js";
+import type { ChannelLockRecoveryModelLike } from "../features/command-security/guards/channelLockRecoveryRepository.js";
+import type { WebhookSnapshotModelLike } from "../features/command-security/guards/webhookSnapshotRepository.js";
+import type { MassModerationModelLike } from "../features/command-security/guards/massModerationRepository.js";
+import type { AuditEntryClaimModelLike } from "../features/command-security/bot-and-account-security/auditEntryClaim.js";
+import type { RaidSnapshotModelLike } from "../features/command-security/anti-raid/raidSnapshotRepository.js";
 
 export interface CommandRuntime {
   cleanCache(): void;

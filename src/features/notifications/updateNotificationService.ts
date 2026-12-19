@@ -2,8 +2,8 @@
 
 import type { GameConfig } from "../../config/configTypes.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
-import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
-import type { NotificationMode } from "../../features/notifications/notificationTypes.js";
+import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
+import type { NotificationMode } from "./notificationTypes.js";
 import type { EmbeddableUpdate } from "../../sources/sourceTypes.js";
 type MongoUpdate = Record<string, unknown>;
 import type { MongoWriteOutcome } from "../../types.js";

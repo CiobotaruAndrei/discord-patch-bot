@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { isPrivateIPv6, isBlockedIpAddress, assertSafeExternalUrl } from "../infra/http/ssrfGuard.js";
-import { nextSanctionStep, participantSettled } from "../features/command-security/antiRaidIncidentTypes.js";
+import { nextSanctionStep, participantSettled } from "../features/command-security/anti-raid/antiRaidIncidentTypes.js";
 import { decodeUpdateFetchSnapshot } from "../sources/fetchSnapshotDecoding.js";
 import { createLockHeartbeat } from "../app/scheduler/lockHeartbeat.js";
 import { buildSetUpdatePlan } from "../features/command-handlers/setUpdatePlan.js";

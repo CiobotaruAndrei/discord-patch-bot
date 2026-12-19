@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { AuditLogEvent } from "discord.js";
 
 import { adaptProtectedResourceGuild } from "../../app/runtime/protectedResourceGuildAdapter.js";
-import { auditEventsFor } from "../../features/command-security/protectedResourceAuditEvents.js";
+import { auditEventsFor } from "../../features/command-security/guards/protectedResourceAuditEvents.js";
 import { moduleContext } from "../moduleContextStub.js";
 
 

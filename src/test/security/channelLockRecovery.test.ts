@@ -7,14 +7,14 @@ import {
   countChannelLockRecoveries,
   type ChannelLockCommand,
   type ChannelLockRecoveryRecord
-} from "../../features/command-security/channelLockRecoveryRepository.js";
+} from "../../features/command-security/guards/channelLockRecoveryRepository.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 import {
   createChannelLockRecoveryRuntime,
   readLockedChannelPermissionState,
   type RecoveryChannel
-} from "../../features/command-security/channelLockRecoveryRuntime.js";
+} from "../../features/command-security/guards/channelLockRecoveryRuntime.js";
 import type { LockedChannelPermissionState } from "../../features/guild-config/guildConfigRepository.js";
 
 const PERMISSION_STATES: readonly LockedChannelPermissionState[] = ["allow", "deny", "inherit"];

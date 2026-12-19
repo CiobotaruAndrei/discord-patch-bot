@@ -133,8 +133,8 @@ import attachFetchSnapshotsModule from "./fetchSnapshots.js";
 import attachSourceHealthModule from "./sourceHealth.js";
 import { createGuildSettingsEventBus } from "./guildSettingsEventBus.js";
 import type { GuildSettingsEventBus } from "./guildSettingsEventBus.js";
-import { createRaidInterventionSeam } from "../../features/command-security/antiRaidInterventionSeam.js";
-import type { RaidInterventionSeam } from "../../features/command-security/antiRaidInterventionSeam.js";
+import { createRaidInterventionSeam } from "../../features/command-security/anti-raid/antiRaidInterventionSeam.js";
+import type { RaidInterventionSeam } from "../../features/command-security/anti-raid/antiRaidInterventionSeam.js";
 
 function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeContext {
   return {

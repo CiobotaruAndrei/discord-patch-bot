@@ -3,15 +3,15 @@ import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 
-import { createWebhookGuardRuntime } from "../../features/command-security/webhookGuardRuntime.js";
-import { diffWebhooks } from "../../features/command-security/webhookGuardTypes.js";
-import { createPermissionRequestRepository } from "../../features/command-security/permissionRequestRepository.js";
+import { createWebhookGuardRuntime } from "../../features/command-security/guards/webhookGuardRuntime.js";
+import { diffWebhooks } from "../../features/command-security/guards/webhookGuardTypes.js";
+import { createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { adaptWebhookGuardChannel } from "../../app/runtime/webhookGuardChannelAdapter.js";
-import type { WebhookGuardChannel, WebhookGuardDeps } from "../../features/command-security/webhookGuardRuntime.js";
-import type { WebhookSnapshotEntry } from "../../features/command-security/webhookGuardTypes.js";
-import type { WebhookSnapshotModelLike } from "../../features/command-security/webhookSnapshotRepository.js";
+import type { WebhookGuardChannel, WebhookGuardDeps } from "../../features/command-security/guards/webhookGuardRuntime.js";
+import type { WebhookSnapshotEntry } from "../../features/command-security/guards/webhookGuardTypes.js";
+import type { WebhookSnapshotModelLike } from "../../features/command-security/guards/webhookSnapshotRepository.js";
 
 const NOW = Date.parse("2026-08-02T11:00:00.000Z");
 

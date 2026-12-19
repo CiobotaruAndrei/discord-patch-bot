@@ -11,8 +11,8 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { findNewestConfigBackup, type ConfigBackupModelLike } from "../admin-records/configBackupRepository.js";
 import { countYoutubeErrors, type YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
 import { countDeadLetters, type DeadLetterModelLike } from "../notifications/deadLetterRepository.js";
-import { countUnresolvedNewAccountSends, type NewAccountAlertDeliveryModelLike } from "../command-security/newAccountAlertDedup.js";
-import { countChannelLockRecoveries, type ChannelLockRecoveryModelLike } from "../command-security/channelLockRecoveryRepository.js";
+import { countUnresolvedNewAccountSends, type NewAccountAlertDeliveryModelLike } from "../command-security/bot-and-account-security/newAccountAlertDedup.js";
+import { countChannelLockRecoveries, type ChannelLockRecoveryModelLike } from "../command-security/guards/channelLockRecoveryRepository.js";
 
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";

@@ -32,15 +32,15 @@ import { createRuntimeServices } from "./runtime/runtimeServices.js";
 import { createSchedulers } from "./runtime/runtimeSchedulers.js";
 import { createBootSequence, connectMongoWithRetry, hydrateStartupCaches } from "./runtime/bootSequence.js";
 import { createGuildSettingsInvalidationChannel } from "../infra/redis/guildSettingsInvalidationChannel.js";
-import { createThreatEngineMonitor } from "../features/command-security/threatEngineMonitor.js";
-import { stopIsolatedInspection } from "../features/command-security/isolatedInspection.js";
+import { createThreatEngineMonitor } from "../features/command-security/threat-inspection/threatEngineMonitor.js";
+import { stopIsolatedInspection } from "../features/command-security/threat-inspection/isolatedInspection.js";
 import { createModerationLifecycleRuntime } from "../features/moderation/moderationLifecycleRuntime.js";
 import { createModerationStore } from "../features/moderation/moderationStore.js";
 import { createGatewayFeatureRuntimes, createInactiveGatewayFeatureRuntimes, reconcileNewAccountAlertsOnBoot } from "./runtime/gatewayFeatureRuntimes.js";
 import { createIdleSchedulerFeatureTasks, createSchedulerFeatureTasks } from "./runtime/schedulerFeatureTasks.js";
 import type { ActiveGatewayFeatureRuntimes, GatewayFeatureRuntimes } from "./runtime/gatewayFeatureRuntimes.js";
 import type { SchedulerFeatureTasks } from "./runtime/schedulerFeatureTasks.js";
-import { createAntiRaidSweepTask } from "../features/command-security/antiRaidSweepTask.js";
+import { createAntiRaidSweepTask } from "../features/command-security/anti-raid/antiRaidSweepTask.js";
 
 type ModerationLifecycle = ReturnType<typeof createModerationLifecycleRuntime>;
 

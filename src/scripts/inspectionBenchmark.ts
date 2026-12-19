@@ -8,7 +8,7 @@ import {
   inspectUntrustedContentFallback,
   type InspectionMode,
   type InspectionReport
-} from "../features/command-security/passiveArchiveInspection.js";
+} from "../features/command-security/threat-inspection/passiveArchiveInspection.js";
 import { isRustFuzzyAvailable } from "../native/fuzzy.js";
 import { strictEnvInt } from "./benchmarkEnv.js";
 

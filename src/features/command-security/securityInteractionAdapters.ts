@@ -3,12 +3,12 @@
 
 import { readGuildCommand } from "../command-registry/commandMatch.js";
 
-import { readLockedChannelPermissionState } from "./channelLockRecoveryRuntime.js";
+import { readLockedChannelPermissionState } from "./guards/channelLockRecoveryRuntime.js";
 import { isSecuritySetSubcommand, START_STOP_TOGGLE_FIELDS } from "./securityCommandFields.js";
 
 import type { LockedChannelPermissionState } from "../guild-config/guildConfigRepository.js";
-import { accountAgeLabel, isRecentAccount } from "./recentAccountPolicy.js";
-import { deliverNewAccountAlert } from "./newAccountAlertDedup.js";
+import { accountAgeLabel, isRecentAccount } from "./bot-and-account-security/recentAccountPolicy.js";
+import { deliverNewAccountAlert } from "./bot-and-account-security/newAccountAlertDedup.js";
 
 import type {
   AccountAlertClaimFn,

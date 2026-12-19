@@ -1,7 +1,7 @@
 import type { WatchlistGameSuggestionEntry, FutureReleaseGameEntry } from "../admin-records/adminRecordsTypes.js";
 import type { NotificationMode, PendingUpdate, PendingDiscount, LastErrorInfo, PriceAlertRule } from "../notifications/notificationTypes.js";
 import type { YouTubeChannelSubscription, YouTubeFilters, YouTubeChannelRoute } from "../youtube/youtubeTypes.js";
-import type { AdminCommandAccessByCommand, AdminCommandAccessConfig } from "../command-security/adminCommandAccessScope.js";
+import type { AdminCommandAccessByCommand, AdminCommandAccessConfig } from "../command-security/admin-access/adminCommandAccessScope.js";
 import type { CurrencyCode } from "../../types.js";
 
 export interface GuildSettingsIdentity {

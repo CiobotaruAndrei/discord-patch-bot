@@ -1,5 +1,5 @@
 import test from "node:test";
-import snoozeGuard from "../../features/command-security/commandSnoozeGuard.js";
+import snoozeGuard from "../../features/command-security/admin-access/commandSnoozeGuard.js";
 import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { createAttachmentBytesReader } from "../../infra/http/attachmentBytes.js";
-import { MAX_HASHED_ATTACHMENT_BYTES } from "../../features/command-security/adAttachmentHash.js";
+import { MAX_HASHED_ATTACHMENT_BYTES } from "../../features/command-security/guards/adAttachmentHash.js";
 
 function streamOf(chunks: readonly Uint8Array[]): ReadableStream<Uint8Array> {
   let index = 0;

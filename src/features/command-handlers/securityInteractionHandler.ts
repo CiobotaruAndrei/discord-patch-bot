@@ -8,8 +8,8 @@ import {
   setLockedChannelPermissionState
 } from "../guild-config/guildConfigRepository.js";
 import { validateModerationText } from "../moderation/moderationInputPolicy.js";
-import { createNewAccountAlertDelivery } from "../command-security/newAccountAlertDedup.js";
-import { recordChannelLockDivergence } from "../command-security/channelLockRecoveryRepository.js";
+import { createNewAccountAlertDelivery } from "../command-security/bot-and-account-security/newAccountAlertDedup.js";
+import { recordChannelLockDivergence } from "../command-security/guards/channelLockRecoveryRepository.js";
 import { randomUUID } from "node:crypto";
 import { setSecurityChannel } from "../command-security/setSecurityChannelUseCase.js";
 import { protectionToggleGate } from "../command-security/protectionReadiness.js";
@@ -28,7 +28,7 @@ import {
 import { securityRepositories } from "../command-security/securityCommandRepositories.js";
 import { SET_CHANNEL_FIELDS, START_STOP_TOGGLE_FIELDS } from "../command-security/securityCommandFields.js";
 import { protectionStopActions } from "../command-security/protectionStopActions.js";
-import { captureBaselineOnStart } from "../command-security/antiRaidBaselineTrigger.js";
+import { captureBaselineOnStart } from "../command-security/anti-raid/antiRaidBaselineTrigger.js";
 import { resolveProtectionChannel } from "../command-security/securityChannelResolution.js";
 import type {
   AccountAlertClaimFn,
@@ -36,7 +36,7 @@ import type {
   SecurityDeps,
   SecurityInteraction
 } from "../command-security/securityInteractionContracts.js";
-import { applyChannelLock, type ChannelLockOutcome } from "../command-security/channelLockUseCase.js";
+import { applyChannelLock, type ChannelLockOutcome } from "../command-security/guards/channelLockUseCase.js";
 import { purgeMessages } from "../command-security/purgeMessagesUseCase.js";
 import { toggleProtection } from "../command-security/toggleProtectionUseCase.js";
 import {

@@ -8,14 +8,14 @@ import {
   describeGuardReadiness,
   moderationGuardReadiness,
   readinessGapsByProtection
-} from "../../features/command-security/moderationGuardReadiness.js";
-import { MODERATION_GUARD_TYPES } from "../../features/command-security/moderationGuardDecision.js";
+} from "../../features/command-security/permissions-and-delegation/moderationGuardReadiness.js";
+import { MODERATION_GUARD_TYPES } from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
 import { protectionToggleGate } from "../../features/command-security/protectionReadiness.js";
 import { buildSecurityStatus } from "../../features/command-security/securityStatusModel.js";
 import type { GuildSettingsLike } from "../../features/command-security/securitySettingsContracts.js";
 import { moduleContext } from "../moduleContextStub.js";
 
-import type { PermissionHolder } from "../../features/command-security/moderationGuardReadiness.js";
+import type { PermissionHolder } from "../../features/command-security/permissions-and-delegation/moderationGuardReadiness.js";
 import type { SecurityInteraction } from "../../features/command-security/securityInteractionContracts.js";
 
 const EVERY_PERMISSION = [

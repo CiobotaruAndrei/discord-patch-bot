@@ -9,9 +9,9 @@ import { deleteConfigBackupWithAudit, loadConfigBackupWithAudit, saveConfigBacku
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "./auditLogRepository.js";
 import type { YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
 import type { DeadLetterModelLike } from "../notifications/deadLetterRepository.js";
-import { deleteAdminAccessRule, saveAdminAccessRule } from "../command-security/adminAccessRepository.js";
-import type { AdminCommandAccessConfig } from "../command-security/adminCommandAccessScope.js";
-import { isAdminScopeId, type AdminScopeId } from "../command-security/adminScopeIds.js";
+import { deleteAdminAccessRule, saveAdminAccessRule } from "../command-security/admin-access/adminAccessRepository.js";
+import type { AdminCommandAccessConfig } from "../command-security/admin-access/adminCommandAccessScope.js";
+import { isAdminScopeId, type AdminScopeId } from "../command-security/admin-access/adminScopeIds.js";
 import { executorsFrom, schemaVersionsFrom, type OperationCodecTable } from "./operationCodec.js";
 
 type JournalLogger = (level: string, context: string, message: string, meta?: unknown) => void;

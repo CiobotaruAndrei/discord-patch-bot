@@ -1,5 +1,5 @@
 import { isRecord, listOf, recordOf } from "../../shared/unknownValues.js";
-import type { RaidIncidentModelLike } from "../../features/command-security/antiRaidIncidentRepository.js";
+import type { RaidIncidentModelLike } from "../../features/command-security/anti-raid/antiRaidIncidentRepository.js";
 
 type Doc = Record<string, unknown>;
 

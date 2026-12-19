@@ -4,8 +4,8 @@
     "test/moduleContextStub.ts": 1
   },
   "predicates": {
-    "features/command-handlers/adProtectionInteractionHandler.ts": 1,
     "features/command-handlers/adminCommandAccessHandler.ts": 1,
+    "features/command-handlers/adProtectionInteractionHandler.ts": 1,
     "features/command-handlers/antiRaidInteractionHandler.ts": 1,
     "features/command-handlers/auditLogInteractionHandler.ts": 1,
     "features/command-handlers/autocompleteInteractionHandler.ts": 1,
@@ -44,7 +44,7 @@
     "features/command-handlers/watchlistCoverageAndAliasHandler.ts": 1,
     "features/command-handlers/watchlistGameSuggestionHandler.ts": 1,
     "features/command-handlers/youtubeInteractionHandler.ts": 1,
-    "features/command-security/adminScopeIds.ts": 1,
+    "features/command-security/admin-access/adminScopeIds.ts": 1,
     "native/fuzzyNativeBridge.ts": 1,
     "shared/unknownValues.ts": 2
   },

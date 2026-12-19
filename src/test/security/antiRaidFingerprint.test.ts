@@ -7,11 +7,11 @@ import {
   fingerprintDistance,
   fingerprintFor,
   nearIdentical
-} from "../../features/command-security/antiRaidFingerprint.js";
-import { MAX_CLUSTER_SCAN, createRaidDetector, normalizeMessageText, signalsFromMessage } from "../../features/command-security/antiRaidDetection.js";
-import { DEFAULT_ANTI_RAID_THRESHOLDS } from "../../features/command-security/antiRaidThresholds.js";
+} from "../../features/command-security/anti-raid/antiRaidFingerprint.js";
+import { MAX_CLUSTER_SCAN, createRaidDetector, normalizeMessageText, signalsFromMessage } from "../../features/command-security/anti-raid/antiRaidDetection.js";
+import { DEFAULT_ANTI_RAID_THRESHOLDS } from "../../features/command-security/anti-raid/antiRaidThresholds.js";
 
-import type { RaidDetectionVerdict } from "../../features/command-security/antiRaidDetection.js";
+import type { RaidDetectionVerdict } from "../../features/command-security/anti-raid/antiRaidDetection.js";
 
 function print(text: string): string {
   return fingerprintFor(normalizeMessageText(text));

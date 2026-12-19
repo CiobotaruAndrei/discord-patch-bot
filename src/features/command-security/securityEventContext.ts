@@ -4,15 +4,15 @@ import type { SecurityMetricRecorder } from "../../shared/metricRecorderPorts.js
 import { AuditLogEvent } from "discord.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
-import { type BotRiskRoleLike } from "./botRiskPolicy.js";
-import { createThreatInspectionService } from "./threatInspectionService.js";
+import { type BotRiskRoleLike } from "./bot-and-account-security/botRiskPolicy.js";
+import { createThreatInspectionService } from "./threat-inspection/threatInspectionService.js";
 import type { DirectAttachment } from "../moderation/moderationInputPolicy.js";
 import {
   type BotObservationModelLike
-} from "./botObservationRepository.js";
-import { type NewAccountAlertClaim } from "./newAccountAlertDedup.js";
-import type { PermissionRequestModelLike } from "./permissionRequestRepository.js";
-import type { DelegationSanctionContext } from "./permissionDelegationContext.js";
+} from "./bot-and-account-security/botObservationRepository.js";
+import { type NewAccountAlertClaim } from "./bot-and-account-security/newAccountAlertDedup.js";
+import type { PermissionRequestModelLike } from "./permissions-and-delegation/permissionRequestRepository.js";
+import type { DelegationSanctionContext } from "./permissions-and-delegation/permissionDelegationContext.js";
 
 export type SecurityChannel = { id?: string; send?(payload: unknown): Promise<unknown> };
 export type SendableSecurityChannel = SecurityChannel & { send(payload: unknown): Promise<unknown> };

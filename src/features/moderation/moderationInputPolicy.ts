@@ -8,7 +8,7 @@ export interface DirectAttachment {
   size?: number;
 }
 
-import { containsExternalLink, validateUserText } from "../command-security/userTextPolicy.js";
+import { containsExternalLink, validateUserText } from "../command-security/threat-inspection/userTextPolicy.js";
 export { containsExternalLink };
 
 export function attachmentLabel(attachment: DirectAttachment | null | undefined): string {

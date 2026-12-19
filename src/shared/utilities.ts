@@ -1,5 +1,5 @@
 import type { Mongoose } from "mongoose";
-import type { ConcurrentRunOptions, ConcurrentRunResult } from "../shared/concurrencyPort.js";
+import type { ConcurrentRunOptions, ConcurrentRunResult } from "./concurrencyPort.js";
 import type { LoggerFunction, MaybePromise } from "../types.js";
 import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
 import { errorMessage } from "./errors.js";

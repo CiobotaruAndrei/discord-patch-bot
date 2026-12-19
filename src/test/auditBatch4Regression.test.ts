@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { decideAdminAccess } from "../features/command-security/adminAccessPolicy.js";
-import { createModerationGuardGate } from "../features/command-security/moderationGuardGate.js";
+import { decideAdminAccess } from "../features/command-security/admin-access/adminAccessPolicy.js";
+import { createModerationGuardGate } from "../features/command-security/permissions-and-delegation/moderationGuardGate.js";
 
 test("decideAdminAccess nu permite discord-admin sau rol configurat pe comenzi owner-only", () => {
   assert.deepEqual(

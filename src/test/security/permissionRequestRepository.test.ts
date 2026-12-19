@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createPermissionRequestRepository } from "../../features/command-security/permissionRequestRepository.js";
-import { scopeMatchesApproval, stripInapplicableFields } from "../../features/command-security/permissionRequestTypes.js";
-import type { PermissionRequestRecord } from "../../features/command-security/permissionRequestTypes.js";
+import { createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
+import { scopeMatchesApproval, stripInapplicableFields } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
+import type { PermissionRequestRecord } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
 import { decodePermissionRequest } from "../../features/command-security/securityRecordDecoders.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";

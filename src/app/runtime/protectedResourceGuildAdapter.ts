@@ -1,11 +1,11 @@
 "use strict";
 
-import type { ProtectedResourceGuild } from "../../features/command-security/protectedResourceRuntime.js";
+import type { ProtectedResourceGuild } from "../../features/command-security/guards/protectedResourceRuntime.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
 import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt, type AuditEntry } from "../../shared/discordGuildReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
-import { channelCreatePayload, channelEditPayload, roleEditPayload } from "../../features/command-security/resourceSnapshotPayload.js";
+import { channelCreatePayload, channelEditPayload, roleEditPayload } from "../../features/command-security/anti-raid/resourceSnapshotPayload.js";
 
 const AUDIT_WINDOW_MS = 60_000;
 const AUDIT_AMBIGUITY_MS = 2_000;

@@ -1,6 +1,6 @@
 "use strict";
 
-import type { ChannelLockOutcome } from "../command-security/channelLockUseCase.js";
+import type { ChannelLockOutcome } from "../command-security/guards/channelLockUseCase.js";
 import type { PurgeOutcome } from "../command-security/purgeMessagesUseCase.js";
 import type { SetSecurityChannelOutcome } from "../command-security/setSecurityChannelUseCase.js";
 import type { ToggleProtectionOutcome } from "../command-security/toggleProtectionUseCase.js";

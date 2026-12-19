@@ -6,8 +6,8 @@ import {
   createNativeInspectorClient,
   encodeRequest,
   type SpawnInspector
-} from "../../features/command-security/nativeInspectorProcess.js";
-import { DEFAULT_INSPECTION_LIMITS } from "../../features/command-security/passiveArchiveInspection.js";
+} from "../../features/command-security/threat-inspection/nativeInspectorProcess.js";
+import { DEFAULT_INSPECTION_LIMITS } from "../../features/command-security/threat-inspection/passiveArchiveInspection.js";
 import { createMetrics } from "../../app/health/metrics.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import type { BotMetrics } from "../../app/health/metricsTypes.js";

@@ -6,8 +6,8 @@ import {
   normalizeMessageText,
   signalsFromMessage,
   structureSignal
-} from "../../features/command-security/antiRaidDetection.js";
-import { DEFAULT_ANTI_RAID_THRESHOLDS } from "../../features/command-security/antiRaidThresholds.js";
+} from "../../features/command-security/anti-raid/antiRaidDetection.js";
+import { DEFAULT_ANTI_RAID_THRESHOLDS } from "../../features/command-security/anti-raid/antiRaidThresholds.js";
 
 const T0 = 1_000_000;
 

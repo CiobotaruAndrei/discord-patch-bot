@@ -2,7 +2,7 @@
 
 import type { DiscordReplyPayload } from "../../types.js";
 import type { GameConfig } from "../../config/configTypes.js";
-import type { InteractionMessage } from "../../features/command-presentation/paginationTypes.js";
+import type { InteractionMessage } from "../command-presentation/paginationTypes.js";
 import type {
   ChatInputInteraction,
   StringOption,

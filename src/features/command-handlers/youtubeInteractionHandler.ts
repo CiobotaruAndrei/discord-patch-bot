@@ -9,7 +9,7 @@ import { createYouTubeFilterCommands } from "./youtube/youtubeFilterCommands.js"
 import { YOUTUBE_LIST_EMPTY, formatYouTubeStatus, sendYouTubePages, youTubeListLines } from "./youtube/youtubePresentation.js";
 import { countYoutubeErrors } from "../youtube/youtubeErrorsRepository.js";
 
-import { handledCommandError } from "../command-security/commandOutcome.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 

@@ -4,18 +4,18 @@ import assert from "node:assert/strict";
 import { loadModule, functionNames, importedModules } from "./sourceStructureQueries.js";
 
 const security = loadModule("features", "command-security", "securityRuntime.ts");
-const delegation = loadModule("features", "command-security", "permissionDelegationRuntime.ts");
+const delegation = loadModule("features", "command-security", "permissions-and-delegation", "permissionDelegationRuntime.ts");
 
 const SECURITY_EVENTS: ReadonlyArray<readonly [string, string]> = [
-  ["botAddSecurityRuntime.ts", "createBotAddSecurityRuntime"],
-  ["messageThreatRuntime.ts", "createMessageThreatRuntime"],
-  ["channelLockCleanupRuntime.ts", "createChannelLockCleanupRuntime"]
+  ["bot-and-account-security/botAddSecurityRuntime.ts", "createBotAddSecurityRuntime"],
+  ["threat-inspection/messageThreatRuntime.ts", "createMessageThreatRuntime"],
+  ["guards/channelLockCleanupRuntime.ts", "createChannelLockCleanupRuntime"]
 ];
 
 const DELEGATION_EVENTS: ReadonlyArray<readonly [string, string]> = [
-  ["roleDelegationRuntime.ts", "createRoleDelegationRuntime"],
-  ["channelDelegationRuntime.ts", "createChannelDelegationRuntime"],
-  ["sensitiveActionObserver.ts", "createSensitiveActionObserver"]
+  ["permissions-and-delegation/roleDelegationRuntime.ts", "createRoleDelegationRuntime"],
+  ["permissions-and-delegation/channelDelegationRuntime.ts", "createChannelDelegationRuntime"],
+  ["bot-and-account-security/sensitiveActionObserver.ts", "createSensitiveActionObserver"]
 ];
 
 test("fiecare eveniment de securitate are runtime-ul lui", () => {
@@ -44,7 +44,7 @@ test("fisierele de compunere doar cableaza, nu mai contin handlere", () => {
 
 test("dedublarea actiunilor sensibile ramane un singur observator, partajat", () => {
   const observer = "sensitiveActionObserver.js";
-  for (const file of ["roleDelegationRuntime.ts", "channelDelegationRuntime.ts"]) {
+  for (const file of ["permissions-and-delegation/roleDelegationRuntime.ts", "permissions-and-delegation/channelDelegationRuntime.ts"]) {
     const query = loadModule("features", "command-security", file);
     assert.ok(
       importedModules(query).some(module => module.endsWith(observer)),

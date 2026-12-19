@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 
 import { resetGuildConfigurationWithAudit } from "../../features/guild-config/guildConfigRepository.js";
 import { loadConfigBackupWithAudit } from "../../features/admin-records/configBackupRepository.js";
-import { saveAdminAccessRule, deleteAdminAccessRule } from "../../features/command-security/adminAccessRepository.js";
+import { saveAdminAccessRule, deleteAdminAccessRule } from "../../features/command-security/admin-access/adminAccessRepository.js";
 import type { TransactionRunner, TransactionSession } from "../../shared/transactionPort.js";
-import { GLOBAL_ADMIN_SCOPE_ID } from "../../features/command-security/adminScopeIds.js";
+import { GLOBAL_ADMIN_SCOPE_ID } from "../../features/command-security/admin-access/adminScopeIds.js";
 
 type Step = { step: string; session: string | null };
 

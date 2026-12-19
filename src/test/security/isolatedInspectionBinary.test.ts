@@ -2,16 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-import { createNativeInspectorClient } from "../../features/command-security/nativeInspectorProcess.js";
-import { createIsolatedInspectionRouter } from "../../features/command-security/isolatedInspection.js";
+import { createNativeInspectorClient } from "../../features/command-security/threat-inspection/nativeInspectorProcess.js";
+import { createIsolatedInspectionRouter } from "../../features/command-security/threat-inspection/isolatedInspection.js";
 import {
   findInspectorBinary,
   inspectorBinaryCandidates
-} from "../../features/command-security/nativeInspectorRouting.js";
+} from "../../features/command-security/threat-inspection/nativeInspectorRouting.js";
 import {
   DEFAULT_INSPECTION_LIMITS,
   inspectUntrustedContentFallback
-} from "../../features/command-security/passiveArchiveInspection.js";
+} from "../../features/command-security/threat-inspection/passiveArchiveInspection.js";
 
 const binary = findInspectorBinary(inspectorBinaryCandidates(import.meta.url, process.env.NATIVE_INSPECTOR_BINARY), fs.existsSync);
 const missing = binary === null;

@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createProtectedResourceRuntime } from "../../features/command-security/protectedResourceRuntime.js";
-import { createProtectedResourceRepository } from "../../features/command-security/protectedResourceRepository.js";
-import { captureSnapshot } from "../../features/command-security/protectedResourceTypes.js";
-import { renderIncident } from "../../features/command-security/protectedResourceSanction.js";
-import { planRoleSanction } from "../../features/command-security/elevatedRoleSanction.js";
+import { createProtectedResourceRuntime } from "../../features/command-security/guards/protectedResourceRuntime.js";
+import { createProtectedResourceRepository } from "../../features/command-security/guards/protectedResourceRepository.js";
+import { captureSnapshot } from "../../features/command-security/guards/protectedResourceTypes.js";
+import { renderIncident } from "../../features/command-security/guards/protectedResourceSanction.js";
+import { planRoleSanction } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
 import { protectedResourceStore } from "./protectedResourceStore.js";
 
-import type { ProtectedResourceGuild } from "../../features/command-security/protectedResourceRuntime.js";
-import type { SanctionRole } from "../../features/command-security/elevatedRoleSanction.js";
+import type { ProtectedResourceGuild } from "../../features/command-security/guards/protectedResourceRuntime.js";
+import type { SanctionRole } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
 
 const NOW = Date.parse("2026-08-01T12:00:00.000Z");
 

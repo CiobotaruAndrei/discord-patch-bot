@@ -16,7 +16,7 @@ import {
   listServerAuditEntriesInRange,
   type GuildAuditLogModelLike
 } from "../admin-records/auditLogRepository.js";
-import { handledCommandError } from "../command-security/commandOutcome.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { NO_MENTIONS } from "../../shared/discordText.js";
 import { errorDetail } from "../../shared/errors.js";
 import { renderBotLog, renderServerLog } from "../admin-records/auditLogView.js";

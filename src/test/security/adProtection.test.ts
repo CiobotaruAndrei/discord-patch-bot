@@ -12,8 +12,8 @@ import {
   extractPromotedTarget,
   normalizeAdText,
   strikeOutcome
-} from "../../features/command-security/adRequestTypes.js";
-import { createAdProtectionRepository } from "../../features/command-security/adProtectionRepository.js";
+} from "../../features/command-security/guards/adRequestTypes.js";
+import { createAdProtectionRepository } from "../../features/command-security/guards/adProtectionRepository.js";
 import { adStore } from "./adStore.js";
 
 const T0 = new Date("2026-08-01T12:00:00.000Z");

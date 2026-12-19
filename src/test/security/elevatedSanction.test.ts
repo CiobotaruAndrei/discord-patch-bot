@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
 
-import { ELEVATED_PERMISSIONS, elevatedOn } from "../../features/command-security/elevatedPermissions.js";
-import { CHANNEL_PROTECTED_PERMISSIONS, PROTECTED_PERMISSIONS } from "../../features/command-security/permissionDelegationContext.js";
-import { describeSanctionOutcome, executeElevatedRoleSanction } from "../../features/command-security/elevatedRoleSanction.js";
-import { MODERATION_GUARD_ENFORCERS } from "../../features/command-security/moderationGuardEnforcers.js";
+import { ELEVATED_PERMISSIONS, elevatedOn } from "../../features/command-security/permissions-and-delegation/elevatedPermissions.js";
+import { CHANNEL_PROTECTED_PERMISSIONS, PROTECTED_PERMISSIONS } from "../../features/command-security/permissions-and-delegation/permissionDelegationContext.js";
+import { describeSanctionOutcome, executeElevatedRoleSanction } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
+import { MODERATION_GUARD_ENFORCERS } from "../../features/command-security/permissions-and-delegation/moderationGuardEnforcers.js";
 import { resolveSanctionActor } from "../../app/runtime/sanctionActorAdapter.js";
 
-import type { SanctionActorLike, SanctionRole } from "../../features/command-security/elevatedRoleSanction.js";
+import type { SanctionActorLike, SanctionRole } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
 
 function role(id: string, name: string, position: number, elevated: boolean, managed = false): SanctionRole {
   return { id, name, position, managed, elevated };
@@ -140,7 +140,7 @@ test("calea de overwrite de canal sanctioneaza autorul, ca si cea de rol (review
 
   assert.deepEqual(
     [...(grant?.modules ?? [])].sort(),
-    ["channelDelegationRuntime", "roleDelegationRuntime"],
+    ["permissions-and-delegation/channelDelegationRuntime", "permissions-and-delegation/roleDelegationRuntime"],
     "un atacator care acorda permisiuni prin overwrite nu are voie sa scape de sanctiune"
   );
 });

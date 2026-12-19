@@ -1,4 +1,4 @@
-import { handledCommandError } from "../../features/command-security/commandOutcome.js";
+import { handledCommandError } from "../../features/command-security/admin-access/commandOutcome.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { adminCommandGuard, attachAccessCodeModal, buildGuardedHandleInteraction, globalAccessCode, makeInteraction } from "../adminGuardTestKit.js";
@@ -338,7 +338,7 @@ test("comenzile verb /add si /remove sunt protejate runtime, exceptie /add sugge
 });
 
 test("guard: handler care intoarce handledCommandError e auditat ca 'Command error.', nu 'Access granted.' (R[P2] audit onest)", async () => {
-  const mod = (await import("../../features/command-security/adminCommandRouterGuard.js")).default;
+  const mod = (await import("../../features/command-security/admin-access/adminCommandRouterGuard.js")).default;
 
   const audits: string[] = [];
   const target = {

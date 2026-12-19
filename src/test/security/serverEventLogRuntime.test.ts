@@ -3,7 +3,7 @@ import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import { AuditLogEvent } from "discord.js";
 
-import { createServerEventLogRuntime } from "../../features/command-security/serverEventLogRuntime.js";
+import { createServerEventLogRuntime } from "../../features/command-security/bot-and-account-security/serverEventLogRuntime.js";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 
 interface FakeAuditEntry {

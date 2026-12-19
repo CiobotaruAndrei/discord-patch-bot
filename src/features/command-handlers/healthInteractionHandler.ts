@@ -11,7 +11,7 @@ import type {
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import type { RedisStatus } from "../../infra/redis/redisClient.js";
 
-import { handledCommandError } from "../command-security/commandOutcome.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 

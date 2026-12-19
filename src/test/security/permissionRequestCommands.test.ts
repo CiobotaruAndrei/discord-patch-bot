@@ -4,14 +4,14 @@ import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 
 import attachPermissionRequestHandler, { restrictionModal } from "../../features/command-handlers/permissionRequestInteractionHandler.js";
-import { CLAIM_RECOVERY_MS, DELIVERY_FAILED_REASON, createPermissionRequestRepository } from "../../features/command-security/permissionRequestRepository.js";
-import { RESTRICTION_INPUT_IDS, compareRequestedApproved, parseDurationMs, restrictionFromModal } from "../../features/command-security/permissionRequestApproval.js";
-import { PERMISSION_REQUEST_TYPES } from "../../features/command-security/permissionRequestTypes.js";
+import { CLAIM_RECOVERY_MS, DELIVERY_FAILED_REASON, createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
+import { RESTRICTION_INPUT_IDS, compareRequestedApproved, parseDurationMs, restrictionFromModal } from "../../features/command-security/permissions-and-delegation/permissionRequestApproval.js";
+import { PERMISSION_REQUEST_TYPES } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
 import { calls, loadModule } from "../gates/sourceStructureQueries.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
-import { requestedDurationLabel, validateRestrictionIsSubset } from "../../features/command-security/approvalSubsetPolicy.js";
-import type { PermissionRequestRecord } from "../../features/command-security/permissionRequestTypes.js";
+import { requestedDurationLabel, validateRestrictionIsSubset } from "../../features/command-security/permissions-and-delegation/approvalSubsetPolicy.js";
+import type { PermissionRequestRecord } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
 
 function interaction(overrides: Record<string, unknown> = {}) {
   const replies: Record<string, unknown>[] = [];

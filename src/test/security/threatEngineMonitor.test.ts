@@ -3,8 +3,8 @@ import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createThreatEngineMonitor } from "../../features/command-security/threatEngineMonitor.js";
-import type { ReputationEngineDetails } from "../../features/command-security/reputationEngine.js";
+import { createThreatEngineMonitor } from "../../features/command-security/threat-inspection/threatEngineMonitor.js";
+import type { ReputationEngineDetails } from "../../features/command-security/threat-inspection/reputationEngine.js";
 
 
 function details(overrides: Partial<ReputationEngineDetails> = {}): ReputationEngineDetails {

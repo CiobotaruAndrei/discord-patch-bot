@@ -2,8 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decideAdminAccess, decideSensitiveAccess, isSensitiveUserAllowed } from "../../features/command-security/adminAccessPolicy.js";
-import type { AdminAccessPolicyFacts } from "../../features/command-security/adminAccessPolicy.js";
+import { decideAdminAccess, decideSensitiveAccess, isSensitiveUserAllowed } from "../../features/command-security/admin-access/adminAccessPolicy.js";
+import type { AdminAccessPolicyFacts } from "../../features/command-security/admin-access/adminAccessPolicy.js";
 
 function facts(overrides: Partial<AdminAccessPolicyFacts> = {}): AdminAccessPolicyFacts {
   return {
@@ -63,7 +63,7 @@ test("policy sensitive: cu allowlist configurat, doar userii din lista trec pe c
 });
 
 test("policy: modulul e pur — fara dependinte de discord.js sau de interaction", () => {
-  const source = fs.readFileSync(path.join(process.cwd(), "features", "command-security", "adminAccessPolicy.ts"), "utf8");
+  const source = fs.readFileSync(path.join(process.cwd(), "features", "command-security", "admin-access", "adminAccessPolicy.ts"), "utf8");
   assert.ok(!source.includes("discord.js"), "fara import discord.js");
   assert.ok(!/[Ii]nteraction/.test(source), "fara tipuri de interaction — motorul primeste doar fapte");
   assert.ok(!source.includes("require("), "fara require-uri runtime — modul pur de decizie");

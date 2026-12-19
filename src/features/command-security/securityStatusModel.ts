@@ -1,6 +1,6 @@
 "use strict";
 
-import { MODERATION_GUARD_TYPES } from "./moderationGuardDecision.js";
+import { MODERATION_GUARD_TYPES } from "./permissions-and-delegation/moderationGuardDecision.js";
 import { describeChannelSource, resolveProtectionChannel } from "./securityChannelResolution.js";
 
 import type { GuildSettingsLike, ProtectionEnabledField } from "./securitySettingsContracts.js";

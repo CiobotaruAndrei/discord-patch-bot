@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 
 import attachAdHandler from "../../features/command-handlers/adProtectionInteractionHandler.js";
-import { createAdProtectionRepository } from "../../features/command-security/adProtectionRepository.js";
-import { adFingerprint } from "../../features/command-security/adRequestTypes.js";
+import { createAdProtectionRepository } from "../../features/command-security/guards/adProtectionRepository.js";
+import { adFingerprint } from "../../features/command-security/guards/adRequestTypes.js";
 import { adAttemptLines, adRequestLines, orderAdRequests } from "../../features/command-presentation/adProtectionMessages.js";
 import { START_STOP_TOGGLE_FIELDS, SET_CHANNEL_FIELDS } from "../../features/command-security/securityCommandFields.js";
 import { adStore } from "./adStore.js";
 import { moduleContext } from "../moduleContextStub.js";
 
-import type { AdRequestRecord } from "../../features/command-security/adRequestTypes.js";
+import type { AdRequestRecord } from "../../features/command-security/guards/adRequestTypes.js";
 
 const T0 = new Date("2026-08-01T12:00:00.000Z");
 

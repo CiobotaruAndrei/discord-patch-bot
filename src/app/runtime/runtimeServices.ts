@@ -6,7 +6,7 @@ import { createIngressActivityTracker } from "../lifecycle/ingressActivityTracke
 import ________infra_redis_redisMetrics from "../../infra/redis/redisMetrics.js";
 const { attachRedisMetrics } = ________infra_redis_redisMetrics;
 
-import { attachIsolatedInspection, isolatedInspectionStatus } from "../../features/command-security/isolatedInspection.js";
+import { attachIsolatedInspection, isolatedInspectionStatus } from "../../features/command-security/threat-inspection/isolatedInspection.js";
 
 function createRuntimeServices(deps: SharedRuntimeDeps, role: SharedRuntimeDeps["mongo"]["env"]["BOT_ROLE"] = deps.mongo.env.BOT_ROLE): RuntimeServices {
   const { Client, GatewayIntentBits, loadConfig, createMetrics, createRateLimiter, scrapers, mongo } = deps;
