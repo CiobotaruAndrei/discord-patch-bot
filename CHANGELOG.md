@@ -1,5 +1,10 @@
 # Changelog
 
+- **Migrare `check-type-evidence` pe API-ul nativ `@typescript/native/sync` (`typescript@7.1.2`, Go).**
+  - `src/package.json` + `src/package-lock.json`: actualizat `@typescript/native` la `npm:typescript@7.1.2` (versiune exacta, cu API-ul programatic stabil `./sync`, `./ast`, `./ast/is`).
+  - `src/scripts/typeEvidenceAnalysis.ts` + `src/scripts/type-evidence-baseline.json`: migrat complet pe `@typescript/native/sync` cu pre-incarcare batch `checker.getTypeAtLocation(nodes)` per fisier si eliberare determinista `snapshot.dispose()` + `api.close()`; scade timpul `dovezi de tip` de la ~8,6–9,0s la ~6,4s local, cu 0 drift pe cele 1.113 fisiere si plafon `predicates` redus `45 -> 44`.
+  - `src/test/gates/typeEvidence.test.ts` + `docs/architecture/ci-timings.md`: adaugate cazuri de test pentru functii `async` (`any-async-return` / `unknown-async-return`) si actualizate masuratorile.
+
 - **Remedieri de securitate pe guard-urile runtime si rate limiter-ul HTTP (audit runda 2, lot 1).**
   - `webhookGuardRuntime.ts`: `handleWebhookUpdate` verifica `gate.readSituation` inainte de captarea baseline-ului, nu mai inghite erorile `snapshots.read` (returneaza `guard-unavailable` fara sa suprascrie baseline-ul), nu captureaza baseline in timpul raidurilor sau cand guard-ul e oprit, si excepteaza `selfBotId`.
   - `webhookGuardChannelAdapter.ts`: `findAuditActor` filtreaza intrarile dupa `targetId` (cand `targetWebhookIds` sunt furnizate) fara sa consume intrarea inainte de reusita corectiei (pastreaza atribuirea la retry); populeaza `selfBotId`.

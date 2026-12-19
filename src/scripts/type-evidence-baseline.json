@@ -48,7 +48,6 @@
     "features/command-handlers/youtubeInteractionHandler.ts": 1,
     "features/command-security/adminScopeIds.ts": 1,
     "native/fuzzyNativeBridge.ts": 1,
-    "scripts/typeEvidenceAnalysis.ts": 1,
     "shared/unknownValues.ts": 2
   },
   "indexLosses": {},

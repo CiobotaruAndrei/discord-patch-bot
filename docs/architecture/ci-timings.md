@@ -80,7 +80,7 @@ Pe baza run-ului `50354888236` (`check`: 3m17s, din care `npm run check`: 73s; `
 4. **Injectarea `wait` in cele doua teste de 6s:** `protectedResourceAuditCorrelation.test.ts` (6.807 ms)
    si `antiRaidSanctionLadder.test.ts` (6.798 ms) asteptau `setTimeout`-uri reale de retry audit
    (`1000 + 2000 ms` x 2). Cu `wait` fara asteptare, ambele ruleaza impreuna in **691 ms** (~19,7x mai rapid).
-5. **Memoizare AST & `typeEvidenceAnalysis`:** `sourceStructureQueries.ts` cache-uieste modulele parsate
-   in `loadModule`; `typeEvidenceAnalysis.ts` memoizeaza `containsAny` (fara cicluri), `isPackageType`,
-   `isPlatformInterface` si `hasStringIndexAnyOrUnknown`, si verifica `containsAny`/indexul inainte de
-   `checker.getContextualType`.
+5. **Memoizare AST & migrare `typeEvidenceAnalysis` pe `@typescript/native` (`typescript@7.1.2`, Go):** `sourceStructureQueries.ts` cache-uieste modulele parsate
+   in `loadModule`; `typeEvidenceAnalysis.ts` foloseste API-ul sincron nativ `@typescript/native/sync`
+   (`tsgo` 7.1.2) cu batching `getTypeAtLocation(nodes)` per fisier, scazand `check-type-evidence.js`
+   de la ~8,6–9,0s la ~6,4s local (cu 0 drift pe cele 1.113 fisiere si plafon `predicates` redus `45 -> 44`).
