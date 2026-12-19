@@ -5,7 +5,7 @@ import { loadModule, calls, callsWithin, importedModules, membersOf, allMembers 
 
 const composition = loadModule("app", "runtimeComposition.ts");
 const bootstrap = loadModule("app", "bootstrap.ts");
-const schedulers = loadModule("app", "runtime", "runtimeSchedulers.ts");
+const appRuntime = loadModule("app", "appRuntime.ts");
 const contracts = loadModule("app", "appRuntimeContracts.ts");
 
 test("composition root-ul construieste porturile, nu doar contextele brute", () => {
@@ -40,8 +40,10 @@ test("boot-ul injecteaza exact porturile din composition root", () => {
 });
 
 test("consumatorii cer portul, nu isi fabrica un obiect cu forma lui", () => {
-  const housekeepingCall = callsWithin(schedulers, "createSchedulers").find(call => call.callee === "createHousekeeping");
-  assert.ok(housekeepingCall, "schedulerele construiesc housekeeping");
+  const housekeepingCall = callsWithin(appRuntime, "assembleAppRuntime").find(
+    call => call.callee === "deps.createHousekeeping" || call.callee === "createHousekeeping"
+  );
+  assert.ok(housekeepingCall, "runtime-ul comun construieste housekeeping pentru toate rolurile");
   const argument = housekeepingCall?.args[0] ?? "";
   assert.ok(
     argument.includes("deps.ports.mongo.guildConfig"),

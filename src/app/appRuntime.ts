@@ -36,7 +36,7 @@ import { createThreatEngineMonitor } from "../features/command-security/threatEn
 import { stopIsolatedInspection } from "../features/command-security/isolatedInspection.js";
 import { createModerationLifecycleRuntime } from "../features/moderation/moderationLifecycleRuntime.js";
 import { createModerationStore } from "../features/moderation/moderationStore.js";
-import { createGatewayFeatureRuntimes, createInactiveGatewayFeatureRuntimes } from "./runtime/gatewayFeatureRuntimes.js";
+import { createGatewayFeatureRuntimes, createInactiveGatewayFeatureRuntimes, reconcileNewAccountAlertsOnBoot } from "./runtime/gatewayFeatureRuntimes.js";
 import { createIdleSchedulerFeatureTasks, createSchedulerFeatureTasks } from "./runtime/schedulerFeatureTasks.js";
 import type { ActiveGatewayFeatureRuntimes, GatewayFeatureRuntimes } from "./runtime/gatewayFeatureRuntimes.js";
 import type { SchedulerFeatureTasks } from "./runtime/schedulerFeatureTasks.js";
@@ -50,6 +50,7 @@ type RuntimeComposition = {
   readonly tasks: SchedulerFeatureTasks;
   readonly schedulers: Schedulers | null;
   readonly moderationLifecycleRuntime: ModerationLifecycle;
+  readonly reconcileNewAccountAlerts?: () => Promise<void>;
 };
 
 function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, composition: RuntimeComposition): AppRuntime {
@@ -122,7 +123,7 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
   });
   async function start(): Promise<void> {
     await bootStart();
-    await gateway.reconcileNewAccountAlerts?.();
+    await composition.reconcileNewAccountAlerts?.();
     await moderationLifecycleRuntime.reconcileClient(client);
     tasks.moderationCleanup?.start();
     tasks.channelLockRecovery?.start();
@@ -188,7 +189,8 @@ function createWebRuntime(deps: WebRuntimeDeps): AppRuntime {
     gateway: composeGatewayFeatures(deps, services),
     tasks: createIdleSchedulerFeatureTasks(),
     schedulers: null,
-    moderationLifecycleRuntime: composeModerationLifecycle(deps)
+    moderationLifecycleRuntime: composeModerationLifecycle(deps),
+    reconcileNewAccountAlerts: () => reconcileNewAccountAlertsOnBoot(deps.mongo)
   });
 }
 
@@ -212,7 +214,8 @@ function createCombinedRuntime(deps: CombinedRuntimeDeps): AppRuntime {
     gateway: composeGatewayFeatures(deps, services),
     tasks: composeSchedulerTasks(deps, services, moderationLifecycleRuntime),
     schedulers: createSchedulers(deps, services),
-    moderationLifecycleRuntime
+    moderationLifecycleRuntime,
+    reconcileNewAccountAlerts: () => reconcileNewAccountAlertsOnBoot(deps.mongo)
   });
 }
 
