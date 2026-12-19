@@ -51,7 +51,9 @@ test("real Mongo: prima citire migreaza starea din Guild in colectia dedicata", 
   const guildId = `mod-backfill-${Date.now()}`;
   await GuildModel.deleteMany({ _id: guildId });
   await GuildModerationModel.deleteMany({ _id: guildId });
-  await GuildModel.create({ _id: guildId, moderationWarnBanLimit: 5 });
+  const db = mongoose.connection.db;
+  assert.ok(db, "conexiunea are o baza de date");
+  await db.collection<{ _id: string } & Record<string, unknown>>("guilds").insertOne({ _id: guildId, moderationWarnBanLimit: 5 });
 
   const backfilled: string[] = [];
   const store = createModerationStore(GuildModel, GuildModerationModel, id => backfilled.push(id));

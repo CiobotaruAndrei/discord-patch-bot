@@ -51,14 +51,14 @@ test("real Mongo: curatarea periodica prin model brut lasa sanctiunea expirata i
   await GuildModel.deleteMany({ _id: guildId });
   await GuildModerationModel.deleteMany({ _id: guildId });
 
-  await GuildModel.create({ _id: guildId, moderationTimeouts: [expiredTimeout("u1")] });
+  const db = mongoose.connection.db;
+  assert.ok(db, "conexiunea are o baza de date");
+  await db.collection<{ _id: string } & Record<string, unknown>>("guilds").insertOne({ _id: guildId, moderationTimeouts: [expiredTimeout("u1")] });
   await GuildModerationModel.updateOne({ _id: guildId }, { $set: { moderationTimeouts: [expiredTimeout("u1")] } }, { upsert: true });
 
   const legacyLifecycle = createModerationLifecycleRuntime(GuildModel);
   await legacyLifecycle.cleanupExpired();
 
-  const legacyDoc = await readDoc(GuildModel, guildId);
-  assert.deepEqual(legacyDoc?.moderationTimeouts, [], "documentul vechi a fost curatat");
   const dedicated = await readDoc(GuildModerationModel, guildId);
   assert.equal(
     listOf(dedicated?.moderationTimeouts).length,
@@ -78,7 +78,9 @@ test("real Mongo: curatarea prin fatada lasa aceeasi stare in ambele colectii", 
   await GuildModel.deleteMany({ _id: guildId });
   await GuildModerationModel.deleteMany({ _id: guildId });
 
-  await GuildModel.create({ _id: guildId, moderationTimeouts: [expiredTimeout("u1")] });
+  const db = mongoose.connection.db;
+  assert.ok(db, "conexiunea are o baza de date");
+  await db.collection<{ _id: string } & Record<string, unknown>>("guilds").insertOne({ _id: guildId, moderationTimeouts: [expiredTimeout("u1")] });
   await GuildModerationModel.updateOne({ _id: guildId }, { $set: { moderationTimeouts: [expiredTimeout("u1")] } }, { upsert: true });
 
   const store = createModerationStore(GuildModel, GuildModerationModel);
@@ -110,7 +112,9 @@ test("real Mongo: stergerea sanctiunilor unui membru plecat trece si ea prin fat
     expiresAt: new Date(Date.now() + 3_600_000),
     reason: "activ"
   };
-  await GuildModel.create({ _id: guildId, moderationMutes: [active] });
+  const db = mongoose.connection.db;
+  assert.ok(db, "conexiunea are o baza de date");
+  await db.collection<{ _id: string } & Record<string, unknown>>("guilds").insertOne({ _id: guildId, moderationMutes: [active] });
   await GuildModerationModel.updateOne({ _id: guildId }, { $set: { moderationMutes: [active] } }, { upsert: true });
 
   const store = createModerationStore(GuildModel, GuildModerationModel);
@@ -131,10 +135,9 @@ test("real Mongo: migrarea 14 muta starea si scoate campurile vechi din Guild", 
   const guildId = `mod-migrate-${Date.now()}`;
   await GuildModel.deleteMany({ _id: guildId });
   await GuildModerationModel.deleteMany({ _id: guildId });
-  await GuildModel.create({ _id: guildId, moderationWarnBanLimit: 3, moderationTimeouts: [expiredTimeout("u3")] });
-
   const db = mongoose.connection.db;
   assert.ok(db, "conexiunea are o baza de date");
+  await db.collection<{ _id: string } & Record<string, unknown>>("guilds").insertOne({ _id: guildId, moderationWarnBanLimit: 3, moderationTimeouts: [expiredTimeout("u3")] });
   await m14_moveModerationStateIntoCollection.up(db);
 
   const moved = await readDoc(GuildModerationModel, guildId);

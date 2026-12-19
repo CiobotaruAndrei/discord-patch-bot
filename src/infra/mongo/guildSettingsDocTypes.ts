@@ -95,73 +95,14 @@ export interface GuildDoc {
     lastObservedAt?: Date | null;
     absentCycles?: number;
   }>;
-  youtubeChannels?: Array<{
-    channelId: string;
-    channelName: string;
-    channelUrl: string;
-    subscribedAt: Date;
-    lastCheckedAt?: Date | null;
-    lastVideoId?: string;
-    lastError?: NotificationLastError;
-  }>;
-  youtubeNotificationChannelId?: string | null;
-  youtubeNotificationsEnabled?: boolean;
-  youtubeHasActivated?: boolean;
-  youtubeFilters?: {
-    excludeShorts?: boolean;
-    excludeLives?: boolean;
-    excludePremieres?: boolean;
-    minDurationSeconds?: number;
-  };
-  youtubeMessageTemplate?: string | null;
-  youtubeChannelRoutes?: Array<{
-    channelId: string;
-    discordChannelIds: string[];
-  }>;
-  youtubeTitleIncludeWords?: string[];
   watchlistGameSuggestions?: WatchlistGameSuggestionEntry[];
   adminCommandAccess?: AdminCommandAccessConfig | null;
   adminCommandAccessByCommand?: Record<string, AdminCommandAccessConfig | null | undefined>;
-  moderationTimeouts?: Array<{
-    schemaVersion?: number;
-    userId: string;
-    username: string;
-    moderatorId: string;
-    appliedAt: Date;
-    expiresAt?: Date | null;
-    reason?: string;
-  }>;
-  moderationMutes?: Array<{
-    schemaVersion?: number;
-    userId: string;
-    username: string;
-    moderatorId: string;
-    appliedAt: Date;
-    expiresAt?: Date | null;
-    reason?: string;
-  }>;
-  moderationWarnings?: Array<{
-    schemaVersion?: number;
-    warningId?: string;
-    userId: string;
-    username: string;
-    moderatorId: string;
-    warnedAt: Date;
-  }>;
-  moderationWarnBanLimit?: number;
   playerCountSubscribed?: boolean;
   playerCountChannelId?: string | null;
   playerCountGames?: string[];
   playerCountInitializing?: boolean;
   playerCountActivationId?: string | null;
-  playerCountWatchState?: Array<{
-    gameKey: string;
-    appId: string;
-    playerCount: number;
-    fetchedAt: Date;
-    lastNotifiedAt?: Date | null;
-    lastDirection?: "up" | "down" | null;
-  }>;
   gameAliases?: Map<string, string[]> | Record<string, string[]>;
   timezone?: string;
   dlcSubscribed?: boolean;
@@ -169,10 +110,6 @@ export interface GuildDoc {
   dlcInitializing?: boolean;
   dlcActivationId?: string | null;
   dlcLastError?: NotificationLastError;
-  newAccountAlertChannelId?: string | null;
-  newAccountAlertsEnabled?: boolean;
-  threatAlertChannelId?: string | null;
-  threatProtectionEnabled?: boolean;
   permissionRequestChannelId?: string | null;
   antiRaidAlertChannelId?: string | null;
   antiRaidThresholds?: Record<string, unknown> | null;
@@ -181,23 +118,4 @@ export interface GuildDoc {
   adAlertChannelId?: string | null;
   adProtectionEnabled?: boolean;
   moderationGuardEnabled?: boolean;
-  botObservations?: Array<{
-    botId: string;
-    requesterId: string;
-    approval: "owner" | "one-time" | "unapproved-removal-failed";
-    initialRisk: "normal" | "suspicious" | "dangerous";
-    joinedAt: Date;
-    observeUntil: Date;
-    lastActivityAt: Date;
-    eventKeys: string[];
-    recentEvents: Array<{ key: string; kind: string; at: Date; confirmed: boolean }>;
-    lastBurstAlertAt?: Date | null;
-  }>;
-  warningChannelId?: string | null;
-  purgeAmount?: number;
-  lockedChannelIds?: string[];
-  lockedChannelPermissions?: Array<{
-    channelId: string;
-    sendMessages: "allow" | "deny" | "inherit";
-  }>;
 }

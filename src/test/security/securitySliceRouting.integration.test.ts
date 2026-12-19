@@ -58,9 +58,9 @@ test("real Mongo: o scriere de securitate ajunge doar in colectia dedicata", asy
   await store.updateOne({ _id: guildId }, { $set: { threatProtectionEnabled: true, threatAlertChannelId: "c1" } }, { upsert: true });
 
   assert.equal(await GuildSecurityModel.countDocuments({ _id: guildId, threatProtectionEnabled: true }), 1);
-  const legacy = await GuildModel.findOne({ _id: guildId }).lean();
+  const legacy = recordOf(await GuildModel.findOne({ _id: guildId }).lean());
   assert.equal(
-    legacy?.threatProtectionEnabled,
+    legacy.threatProtectionEnabled,
     undefined,
     "colectia dedicata detine campul, iar migrarea 16 il scoate din documentul vechi; o scriere acolo l-ar reinvia"
   );

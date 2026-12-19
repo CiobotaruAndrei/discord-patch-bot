@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { MODERATION_FIELDS } from "../../shared/guildModerationFields.js";
+import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
+import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
 import {
   loadModule,
   calls,
@@ -67,6 +70,13 @@ test("GuildDoc e aliniat 1:1 cu campurile top-level din guildSchema (anti-drift)
   assert.deepEqual(missingInDoc, [], `campuri din guildSchema fara pereche in GuildDoc: ${missingInDoc.join(", ")}`);
   const missingInSchema = docFields.filter(field => !schemaFields.includes(field) && field !== "_id");
   assert.deepEqual(missingInSchema, [], `campuri din GuildDoc fara pereche in guildSchema: ${missingInSchema.join(", ")}`);
+});
+
+test("guildSchema nu mai redeclara campurile migrate in colectiile slice dedicate", () => {
+  const schemaFields = new Set(constructorArgumentProperties(models, "guildSchema"));
+  const migrated = [...MODERATION_FIELDS, ...SECURITY_FIELDS, ...YOUTUBE_FIELDS, "playerCountWatchState"];
+  const leaked = migrated.filter(field => schemaFields.has(field));
+  assert.deepEqual(leaked, [], `campurile migrate apartin colectiilor dedicate, nu guildSchema: ${leaked.join(", ")}`);
 });
 
 test("campurile aliniate tarziu raman declarate in tip, nu doar in schema", () => {
