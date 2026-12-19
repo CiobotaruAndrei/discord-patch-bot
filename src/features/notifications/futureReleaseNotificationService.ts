@@ -226,7 +226,7 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
           );
           deliveredCount += 1;
           if (notification.kind === "threshold") {
-            deliveredThresholds.add(notification.days);
+            for (const day of computed.nextState.notifiedThresholdDays) deliveredThresholds.add(day);
           } else if (notification.kind === "preorder-available") {
             deliveredPreorder = true;
             deliveredPreorderPrice = notification.price;

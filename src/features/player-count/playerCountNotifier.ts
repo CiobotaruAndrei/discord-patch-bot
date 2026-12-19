@@ -28,11 +28,11 @@ export interface PlayerCountNotifierDeps {
 export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
   const { GuildModel, logger, concurrency: REFRESH_CONCURRENCY, listWatched, claimChange } = deps;
 
-  async function disableOnPermanentError(guildId: string, err: unknown, context: string): Promise<void> {
-    if (!isPermanentDiscordError(err) || !GuildModel.updateOne) return;
+  async function disableOnPermanentError(guildId: string, channelId: string, err: unknown, context: string): Promise<void> {
+    if (!isPermanentDiscordError(err) || !GuildModel.updateOne || !channelId) return;
     logger("WARN", context, `Dezactivez player-count pentru guild ${guildId} (eroare Discord permanenta)`, errorMessage(err));
     await GuildModel.updateOne(
-      { _id: guildId },
+      { _id: guildId, playerCountChannelId: channelId },
       { $set: { playerCountSubscribed: false, playerCountChannelId: null, playerCountInitializing: false, playerCountActivationId: null } }
     ).catch(() => undefined);
   }
@@ -51,11 +51,12 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
     }).lean();
     const watched = await listWatched(guilds.map(guild => guild._id), game.key);
     await mapWithConcurrency(guilds, REFRESH_CONCURRENCY, async guild => {
+      const channelId = String(guild.playerCountChannelId || "");
       let channel = null;
       try {
-        channel = await client.channels.fetch(String(guild.playerCountChannelId || ""));
+        channel = await client.channels.fetch(channelId);
       } catch (err) {
-        await disableOnPermanentError(guild._id, err, "PLAYER_COUNT");
+        await disableOnPermanentError(guild._id, channelId, err, "PLAYER_COUNT");
         return null;
       }
       const target = sendTargetOf(channel);
@@ -72,7 +73,7 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
           }]
         });
       } catch (err) {
-        await disableOnPermanentError(guild._id, err, "PLAYER_COUNT");
+        await disableOnPermanentError(guild._id, channelId, err, "PLAYER_COUNT");
         logger("WARN", "PLAYER_COUNT", `Nu am putut trimite alerta player-count in guild ${guild._id} (${game.key})`, errorMessage(err));
       }
       return null;
@@ -100,7 +101,7 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
           }]
         });
       } catch (err: unknown) {
-        await disableOnPermanentError(guild._id, err, "PLAYER_COUNT_MILESTONE");
+        await disableOnPermanentError(guild._id, channelId, err, "PLAYER_COUNT_MILESTONE");
         logger("WARN", "PLAYER_COUNT_MILESTONE", `Notificarea milestone a esuat pentru guild ${guild._id}`, errorMessage(err));
       }
       return null;

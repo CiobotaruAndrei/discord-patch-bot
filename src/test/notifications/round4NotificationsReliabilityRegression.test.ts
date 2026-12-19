@@ -115,12 +115,12 @@ test("dlcNotificationService: un server cu dlcBaselineSeeded=true notifica primu
 
 test("playerCountNotifier: dezactiveaza abonarea pe eroare Discord permanenta (10003) fara a consuma claimChange", async () => {
   let claimed = 0;
-  const updates: Array<Record<string, unknown>> = [];
+  const updateFilters: Array<Record<string, unknown>> = [];
   const notifier = createPlayerCountNotifier({
     GuildModel: {
       find: () => ({ lean: async () => [{ _id: "g-pc", playerCountChannelId: "dead-ch", playerCountSubscribed: true }] }),
-      updateOne: async (_filter, update) => {
-        updates.push(update);
+      updateOne: async (filter, _update) => {
+        updateFilters.push(filter);
         return { modifiedCount: 1 };
       }
     },
@@ -147,5 +147,5 @@ test("playerCountNotifier: dezactiveaza abonarea pe eroare Discord permanenta (1
   );
 
   assert.equal(claimed, 0);
-  assert.equal(updates.length, 1);
+  assert.deepEqual(updateFilters, [{ _id: "g-pc", playerCountChannelId: "dead-ch" }]);
 });
