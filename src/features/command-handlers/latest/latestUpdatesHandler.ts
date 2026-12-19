@@ -98,6 +98,13 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
         if (hasAnyData) {
           setUpdatesCache(data);
           await saveSystemTime("all", smoothTime(estMs, Date.now() - startTime));
+        } else {
+          const fromSnapshot = await tryLoadUpdatesSnapshot();
+          if (fromSnapshot) {
+            logger("WARN", "LATEST_UPDATES", "Nicio sursa live nu a returnat date, folosesc snapshot-ul persistat pentru update-uri");
+            snapshotAgeMin = fromSnapshot.ageMin;
+            data = fromSnapshot.data;
+          }
         }
       } catch (err: unknown) {
         const fromSnapshot = await tryLoadUpdatesSnapshot();

@@ -54,11 +54,13 @@ export function createEpicDeals(deps: EpicDealsDeps) {
           if (img?.url) thumb = img.url;
         }
         let endDate = "Nespecificat";
+        let endsAt: string | undefined;
         const promos = item.promotions?.promotionalOffers?.[0]?.promotionalOffers?.[0];
         if (promos && promos.endDate) {
           const parsed = new Date(promos.endDate);
           if (!Number.isNaN(parsed.getTime())) {
             endDate = parsed.toLocaleDateString("ro-RO");
+            endsAt = parsed.toISOString();
           }
         }
         const urlSlug = item.urlSlug || item.id;
@@ -66,7 +68,7 @@ export function createEpicDeals(deps: EpicDealsDeps) {
         deals.push({
           id: `epic_${item.id}`,
           steamAppID: null,
-          title: item.title,
+          title: item.title ?? undefined,
           salePrice, normalPrice, savings,
           store: "Epic Games",
           link: `https://store.epicgames.com/en-US/p/${urlSlug}`,
@@ -74,6 +76,7 @@ export function createEpicDeals(deps: EpicDealsDeps) {
           totalReviews: 0,
           qualityScore: 80,
           endDateStr: endDate,
+          endsAt,
           extraDetails: "",
           enriched: true,
           thumbnail: thumb,

@@ -81,10 +81,23 @@ export function buildBestDealsEmbed(deals: DealInfo[], budget: number, currency:
   };
 }
 
+function parseEndDateMs(deal: DealInfo): number | null {
+  const direct = parseDateMs(deal.endsAt);
+  if (direct !== null) return direct;
+  const raw = typeof deal.endDateStr === "string" ? deal.endDateStr.trim() : "";
+  if (!raw || raw.toLowerCase() === "nespecificat") return null;
+  const dmy = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(raw);
+  if (dmy) {
+    const ms = Date.UTC(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+    return Number.isFinite(ms) ? ms : null;
+  }
+  return parseDateMs(raw);
+}
+
 export async function buildEndingDealsEmbed(deps: EndingDealsEmbedDeps, deals: DealInfo[], currency: string, limit: number): Promise<DiscordEmbed> {
   const enriched = await Promise.all(deals.slice(0, 30).map(deal => deps.enrichDealData(deal, currency).catch(() => deal)));
   const ending = enriched
-    .map(deal => ({ deal, endMs: parseDateMs(deal.endsAt), text: endText(deal) }))
+    .map(deal => ({ deal, endMs: parseEndDateMs(deal), text: endText(deal) }))
     .filter(item => item.endMs !== null || item.text !== "termen necunoscut")
     .sort((left, right) => (left.endMs ?? Number.MAX_SAFE_INTEGER) - (right.endMs ?? Number.MAX_SAFE_INTEGER))
     .slice(0, limit);

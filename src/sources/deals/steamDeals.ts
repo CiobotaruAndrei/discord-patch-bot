@@ -84,7 +84,7 @@ export function createSteamDeals(deps: SteamDealsDeps) {
         deals.push({
           id: `steam_${item.id}`,
           steamAppID: item.id,
-          title: item.name,
+          title: item.name ?? undefined,
           salePrice, normalPrice, savings,
           store: "Steam",
           link: `https://store.steampowered.com/app/${item.id}`,

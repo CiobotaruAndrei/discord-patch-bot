@@ -40,7 +40,7 @@ function yes(value: boolean): string {
 function capabilityLine(game: GameConfig): string {
   const updates = Boolean(game.type || game.url || game.listingUrl || game.listingUrls?.length);
   const discounts = Boolean(game.appId || game.type === "epic_games");
-  const status = game.type === "epic_games" || ["roblox", "valorant", "lol", "minecraft"].includes(game.key);
+  const status = game.type === "epic_games" || game.key === "roblox";
   const players = Boolean(game.appId);
   const dlc = Boolean(game.appId);
   const sources = [game.type, ...(game.fallbacks || []).map(source => source.type)].filter(Boolean);
