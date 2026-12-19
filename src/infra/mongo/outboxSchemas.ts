@@ -61,7 +61,7 @@ export function buildOutboxSchemas({ mongoose, ONE_DAY_MS, env }: OutboxSchemasD
       background: true,
       partialFilterExpression: {
         dedupeKey: { $gt: "" },
-        status: { $in: ["queued", "leased", "delivered-pending"] }
+        status: { $in: ["queued", "leased", "delivered-pending", "delivered"] }
       }
     }
   );

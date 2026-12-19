@@ -42,7 +42,7 @@ test("notificationOutbox: indexul unic dedupeKey este partial doar pe statusuril
   assert.equal(dedupe?.[1].unique, true);
   assert.deepEqual(dedupe?.[1].partialFilterExpression, {
     dedupeKey: { $gt: "" },
-    status: { $in: ["queued", "leased", "delivered-pending"] }
+    status: { $in: ["queued", "leased", "delivered-pending", "delivered"] }
   });
 });
 
@@ -66,7 +66,7 @@ test("m22 inlocuieste indexul legacy dedupeKey_1 cu index partial activ si raman
   assert.equal(created.length, 1);
   assert.deepEqual(created[0]?.options?.partialFilterExpression, {
     dedupeKey: { $gt: "" },
-    status: { $in: ["queued", "leased", "delivered-pending"] }
+    status: { $in: ["queued", "leased", "delivered-pending", "delivered"] }
   });
 
   const alreadyScopedDb = {
@@ -76,7 +76,7 @@ test("m22 inlocuieste indexul legacy dedupeKey_1 cu index partial activ si raman
       updateOne: async () => undefined,
       updateMany: async () => undefined,
       bulkWrite: async () => undefined,
-      indexes: async () => [{ name: "dedupeKey_1", partialFilterExpression: { dedupeKey: { $gt: "" }, status: { $in: ["queued", "leased", "delivered-pending"] } } }],
+      indexes: async () => [{ name: "dedupeKey_1", partialFilterExpression: { dedupeKey: { $gt: "" }, status: { $in: ["queued", "leased", "delivered-pending", "delivered"] } } }],
       dropIndex: async () => { throw new Error("nu trebuie sters cand e deja partial"); },
       createIndex: async () => { throw new Error("nu trebuie recreat cand e deja partial"); }
     })

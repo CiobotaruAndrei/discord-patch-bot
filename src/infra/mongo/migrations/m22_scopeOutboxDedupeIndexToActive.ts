@@ -1,7 +1,7 @@
 import { recordOf } from "../../../shared/unknownValues.js";
 import type { Migration } from "./migrationTypes.js";
 
-const ACTIVE_OUTBOX_STATUSES = ["queued", "leased", "delivered-pending"];
+const DEDUPED_OUTBOX_STATUSES = ["queued", "leased", "delivered-pending", "delivered"];
 
 function isNamespaceMissing(error: unknown): boolean {
   const err = recordOf(error);
@@ -38,7 +38,7 @@ const m22_scopeOutboxDedupeIndexToActive: Migration = {
         background: true,
         partialFilterExpression: {
           dedupeKey: { $gt: "" },
-          status: { $in: ACTIVE_OUTBOX_STATUSES }
+          status: { $in: DEDUPED_OUTBOX_STATUSES }
         }
       }
     );

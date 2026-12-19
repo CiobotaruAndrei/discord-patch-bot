@@ -5,6 +5,8 @@
   - `src/test/gates/mongoSchemaDomains.test.ts`: adaugat test anti-regresie ca niciun camp migrat sa nu revina in `guildSchema`; actualizate testele de integrare slice pentru documente raw legacy.
 - **Index unic partial pe `notificationOutbox.dedupeKey` (doar joburi active) + migrare `m22`.**
   - `src/infra/mongo/outboxSchemas.ts`: inlocuit indexul global `{ dedupeKey: 1, unique: true, sparse: true }` cu un index unic partial pe `dedupeKey: { $gt: "" }` si `status: { $in: ["queued", "leased", "delivered-pending"] }`, astfel incat joburile terminale (`delivered`, `dead-lettered`, `dropped`) nu mai blocheaza re-enqueue/replay-ul pana la expirarea TTL.
+- **Index unic partial pe `notificationOutbox.dedupeKey` (joburi active + `delivered`) + migrare `m22`.**
+  - `src/infra/mongo/outboxSchemas.ts`: inlocuit indexul global `{ dedupeKey: 1, unique: true, sparse: true }` cu un index unic partial pe `dedupeKey: { $gt: "" }` si `status: { $in: ["queued", "leased", "delivered-pending", "delivered"] }`, pastrand protectia de deduplicare inclusiv pentru livrarile confirmate cand `markSent` esueaza, in timp ce joburile `dead-lettered` si `dropped` nu mai blocheaza re-enqueue/replay-ul.
   - `src/infra/mongo/migrations/m22_scopeOutboxDedupeIndexToActive.ts` + `registry.ts` + `migrationManifest.ts`: migrare idempotenta care inlocuieste indexul legacy `dedupeKey_1` cu indexul partial activ.
 
 - **Invalidare cache guild la `updateMany`, pastrare `delivered-pending` in outbox si logging decodare Epic GraphQL.**
