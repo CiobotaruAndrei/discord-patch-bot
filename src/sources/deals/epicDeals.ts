@@ -37,9 +37,17 @@ export function createEpicDeals(deps: EpicDealsDeps) {
       const epicElements = decodeEpicGraphqlResponse(epicRes.data).data?.Catalog?.searchStore?.elements || [];
       for (const item of epicElements) {
         const priceInfo = item.price?.totalPrice;
-        if (!priceInfo) continue;
-        const originalPrice = priceInfo.originalPrice || 0;
-        const discountPrice = priceInfo.discountPrice || 0;
+        if (
+          !priceInfo ||
+          typeof priceInfo.originalPrice !== "number" ||
+          !Number.isFinite(priceInfo.originalPrice) ||
+          typeof priceInfo.discountPrice !== "number" ||
+          !Number.isFinite(priceInfo.discountPrice)
+        ) {
+          continue;
+        }
+        const originalPrice = priceInfo.originalPrice;
+        const discountPrice = priceInfo.discountPrice;
         const normalPrice = (originalPrice / 100).toFixed(2);
         const salePrice = (discountPrice / 100).toFixed(2);
         let savings = 0;

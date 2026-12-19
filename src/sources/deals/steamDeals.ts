@@ -48,7 +48,15 @@ export function createSteamDeals(deps: SteamDealsDeps) {
       const steamRes = await httpReq("GET",
         `https://store.steampowered.com/api/featuredcategories/?cc=${cc}&l=english`,
         requestOptionsFor("steam-featured-deals"));
-      const steamSpecials = (decodeSteamFeaturedCategories(steamRes.data).specials?.items || []).slice(0, STEAM_SPECIALS_LIMIT);
+      const steamSpecials = (decodeSteamFeaturedCategories(steamRes.data).specials?.items || [])
+        .filter(
+          item =>
+            typeof item.original_price === "number" &&
+            Number.isFinite(item.original_price) &&
+            typeof item.final_price === "number" &&
+            Number.isFinite(item.final_price)
+        )
+        .slice(0, STEAM_SPECIALS_LIMIT);
 
       const reviewsData: SteamReviewData[] = [];
       for (let i = 0; i < steamSpecials.length; i += STEAM_REVIEW_BATCH_SIZE) {
@@ -65,8 +73,16 @@ export function createSteamDeals(deps: SteamDealsDeps) {
       for (let i = 0; i < steamSpecials.length; i++) {
         const item = steamSpecials[i];
         const revData = reviewsData[i];
-        const originalCents = item.original_price || 0;
-        const finalCents = item.final_price || 0;
+        if (
+          typeof item.original_price !== "number" ||
+          !Number.isFinite(item.original_price) ||
+          typeof item.final_price !== "number" ||
+          !Number.isFinite(item.final_price)
+        ) {
+          continue;
+        }
+        const originalCents = item.original_price;
+        const finalCents = item.final_price;
         const normalPrice = (originalCents / 100).toFixed(2);
         const salePrice = (finalCents / 100).toFixed(2);
 
