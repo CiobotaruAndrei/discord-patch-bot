@@ -1,4 +1,5 @@
 "use strict";
+import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
@@ -29,12 +30,6 @@ export function isSubscriptionStartStop(interaction: unknown): boolean {
   return !Object.hasOwn(START_STOP_TOGGLE_FIELDS, route.subcommand ?? "");
 }
 
-function createInteractionErrorPayload(MessageFlags: { Ephemeral: number }) {
-  return {
-    content: "Eroare: Eroare neasteptata la procesarea comenzii.",
-    flags: MessageFlags.Ephemeral
-  };
-}
 
 function buildSubscriptionCommandHandler(target: SubscriptionContext) {
   const handlers = createSubscriptionInteractionHandlers({

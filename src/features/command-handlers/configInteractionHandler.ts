@@ -1,4 +1,5 @@
 "use strict";
+import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
@@ -58,9 +59,6 @@ function isConfigCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["config"] });
 }
 
-function createInteractionErrorPayload(MessageFlags: { Ephemeral: number }): InteractionPayload {
-  return { content: "Eroare: Eroare neasteptata la procesarea comenzii.", flags: MessageFlags.Ephemeral };
-}
 
 
 function buildConfigCommandHandler(target: ConfigContext) {

@@ -1,13 +1,5 @@
 import type { Migration } from "./migrationTypes.js";
-
-interface WatchEntry {
-  gameKey?: unknown;
-  appId?: unknown;
-  playerCount?: unknown;
-  fetchedAt?: unknown;
-  lastNotifiedAt?: unknown;
-  lastDirection?: unknown;
-}
+import { listOf, recordOf } from "../../../shared/unknownValues.js";
 
 function validDate(value: unknown): Date | null {
   if (value === undefined || value === null) return null;
@@ -29,8 +21,9 @@ const m17_movePlayerCountWatchIntoCollection: Migration = {
 
     const cursor = guilds.find({ "playerCountWatchState.0": { $exists: true } }, { projection: { playerCountWatchState: 1 } });
     for await (const guild of cursor) {
-      const entries = Array.isArray(guild.playerCountWatchState) ? guild.playerCountWatchState : [];
-      for (const raw of entries as WatchEntry[]) {
+      const entries = listOf(guild.playerCountWatchState);
+      for (const entry of entries) {
+        const raw = recordOf(entry);
         const gameKey = typeof raw.gameKey === "string" ? raw.gameKey : null;
         const playerCount = validCount(raw.playerCount);
         const fetchedAt = validDate(raw.fetchedAt);

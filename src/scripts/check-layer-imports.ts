@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { isOneOf } from "../shared/unknownValues.js";
 "use strict";
 
-export type Layer = "app" | "features" | "domain" | "infra" | "sources" | "shared";
+export type Layer = "app" | "features" | "domain" | "infra" | "sources" | "shared" | "config" | "native";
 
 export interface ModuleImport {
   from: string;
@@ -26,7 +26,7 @@ export interface LayerReport {
   pass: boolean;
 }
 
-const RUNTIME_LAYERS: readonly Layer[] = ["app", "features", "domain", "infra", "sources", "shared"];
+const RUNTIME_LAYERS: readonly Layer[] = ["app", "features", "domain", "infra", "sources", "shared", "config", "native"];
 
 const FORBIDDEN_LAYER_EDGES: ReadonlyArray<{ from: Layer; to: Layer; rule: string }> = [
   {
@@ -49,7 +49,16 @@ const FORBIDDEN_LAYER_EDGES: ReadonlyArray<{ from: Layer; to: Layer; rule: strin
   { from: "shared", to: "features", rule: "shared e frunza: fara dependinte spre features" },
   { from: "shared", to: "infra", rule: "shared e frunza: fara dependinte spre infra" },
   { from: "shared", to: "sources", rule: "shared e frunza: fara dependinte spre sources" },
-  { from: "shared", to: "domain", rule: "shared e frunza: fara dependinte spre domain" }
+  { from: "shared", to: "domain", rule: "shared e frunza: fara dependinte spre domain" },
+  { from: "config", to: "app", rule: "config e strat de baza: fara dependinte spre app" },
+  { from: "config", to: "features", rule: "config e strat de baza: fara dependinte spre features" },
+  { from: "config", to: "infra", rule: "config e strat de baza: fara dependinte spre infra" },
+  { from: "config", to: "sources", rule: "config e strat de baza: fara dependinte spre sources" },
+  { from: "config", to: "domain", rule: "config e strat de baza: fara dependinte spre domain" },
+  { from: "config", to: "native", rule: "config e strat de baza: fara dependinte spre native" },
+  { from: "native", to: "app", rule: "native e bridge izolat: fara dependinte spre app" },
+  { from: "native", to: "infra", rule: "native e bridge izolat: fara dependinte spre infra" },
+  { from: "native", to: "domain", rule: "native e bridge izolat: fara dependinte spre domain" }
 ];
 
 
@@ -145,6 +154,17 @@ export function findLayerViolations(imports: readonly ModuleImport[]): LayerViol
     ) {
       violations.push({
         rule: "features acceseaza Mongo doar prin repositories/DI, nu prin importuri de valori din infra/mongo (importurile de tip raman permise)",
+        from: moduleImport.from,
+        to: moduleImport.to
+      });
+    }
+    if (
+      fromLayer === "native"
+      && !moduleImport.typeOnly
+      && (toLayer === "features" || toLayer === "sources" || toLayer === "config")
+    ) {
+      violations.push({
+        rule: "native nu face importuri de valori din features/sources/config (doar importuri de tip permise)",
         from: moduleImport.from,
         to: moduleImport.to
       });

@@ -1,4 +1,5 @@
 "use strict";
+import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
@@ -186,12 +187,6 @@ function isDlcCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["dlc"] });
 }
 
-function createInteractionErrorPayload(MessageFlags: { Ephemeral: number }) {
-  return {
-    content: "Eroare: Eroare neasteptata la procesarea comenzii.",
-    flags: MessageFlags.Ephemeral
-  };
-}
 
 function buildDlcCommandHandler(target: DlcContext) {
   const handlers = createDlcInteractionHandler({

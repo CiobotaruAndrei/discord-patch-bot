@@ -1,4 +1,5 @@
 "use strict";
+import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
@@ -67,12 +68,6 @@ function isSimpleCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["ping", "games"] });
 }
 
-function createInteractionErrorPayload(MessageFlags: { Ephemeral: number }) {
-  return {
-    content: "Eroare: Eroare neasteptata la procesarea comenzii.",
-    flags: MessageFlags.Ephemeral
-  };
-}
 
 function buildSimpleCommandsCommandHandler(target: SimpleCommandsContext) {
   const handlers = createSimpleCommandsHandler({
