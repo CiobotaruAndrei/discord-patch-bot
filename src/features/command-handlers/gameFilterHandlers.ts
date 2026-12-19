@@ -1,4 +1,5 @@
 "use strict";
+import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
@@ -141,12 +142,6 @@ function isWatchlistCommand(interaction: unknown): boolean {
   return (route.commandName === "add" || route.commandName === "remove") && route.subcommand === "watchlist";
 }
 
-function createInteractionErrorPayload(MessageFlags: { Ephemeral: number }) {
-  return {
-    content: "Eroare: Eroare neasteptata la procesarea comenzii.",
-    flags: MessageFlags.Ephemeral
-  };
-}
 
 function buildGameFilterCommandHandler(target: GameFilterContext) {
   const handlers = createGameFilterInteractionHandlers({

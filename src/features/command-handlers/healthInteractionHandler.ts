@@ -1,4 +1,5 @@
 "use strict";
+import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
@@ -116,9 +117,6 @@ function isHealthCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["health"], requireGuild: false });
 }
 
-function createInteractionErrorPayload(MessageFlags: { Ephemeral: number }) {
-  return { content: "Eroare: Eroare neasteptata la procesarea comenzii.", flags: MessageFlags.Ephemeral };
-}
 
 type HealthContextWithDb = HealthContext & {
   GuildModel?: { db?: { readyState?: number } };

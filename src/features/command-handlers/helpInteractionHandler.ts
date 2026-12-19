@@ -1,4 +1,5 @@
 "use strict";
+import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
@@ -142,12 +143,6 @@ function isHelpCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["help"] });
 }
 
-function createInteractionErrorPayload(MessageFlags: { Ephemeral: number }) {
-  return {
-    content: "Eroare: Eroare neasteptata la procesarea comenzii.",
-    flags: MessageFlags.Ephemeral
-  };
-}
 
 function resolveHelpEmbedBuilder(target: HelpContext): () => HelpEmbed {
   if (typeof target.buildHelpEmbed === "function") return target.buildHelpEmbed;

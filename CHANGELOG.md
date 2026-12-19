@@ -4,6 +4,10 @@
   - `src/infra/mongo/models.ts`: `guildChangePublisher` suporta atat `_id: string` cat si `_id: { $in: string[] }`, si este inregistrat ca hook `post("updateMany")` pe `guildSchema` si cele 4 scheme slice (`guildModeration`, `guildSecurity`, `guildYoutubeState`, `guildFutureReleaseState`).
   - `src/features/notifications/outboxRepository.ts`: `claimNextJob` revendica mai intai joburile `status: "delivered-pending"` pastrandu-le statusul `"delivered-pending"` (nu le mai retrogradeaza la `"leased"` la re-claim), apoi joburile `queued`/`leased`/legacy.
   - `src/sources/responseDecoders.ts` + `src/sources/deals/epicDeals.ts`: `decodeEpicGraphqlResponse` accepta callback `onInvalid`, iar `fetchEpicSpecials` logheaza explicit `WARN` cand schema raspunsului GraphQL esueaza validarea.
+- **Consolidare `createInteractionErrorPayload`, extindere gate `check-layer-imports` (`config`/`native`) si reducere baseline `type-evidence` (`assertions` 4 -> 2).**
+  - `src/features/command-handlers/interactionErrorPayload.ts` + 11 handlere: eliminate cele 11 copii identice ale `createInteractionErrorPayload` intr-un singur helper partajat.
+  - `src/infra/mongo/migrations/m17_movePlayerCountWatchIntoCollection.ts` + `m18_unifyPermissionRequests.ts` + `src/scripts/type-evidence-baseline.json`: eliminate cele 2 cast-uri `as` folosind `listOf`/`recordOf`, reducand plafonul `assertions` de la `4` la `2`.
+  - `src/scripts/check-layer-imports.ts`: adaugate straturile `config` si `native` in `RUNTIME_LAYERS`, interzicand dependentele inverse din `config` si importurile de valori din `native` spre `features`/`sources`/`config`.
 
 - **Remedieri surse de reduceri, `/ending deals`, fallback `/latest updates`, default `mindiscount` si `/status watchlist` (audit runda 3).**
   - `responseDecoders.ts`: campurile nullable din `EpicElementSchema` si `SteamSpecialItemSchema` accepta acum `.nullable().optional()` (un singur camp `null` din Epic GraphQL nu mai invalideaza toata lista de oferte).

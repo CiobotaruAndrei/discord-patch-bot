@@ -1,7 +1,5 @@
 {
   "assertions": {
-    "infra/mongo/migrations/m17_movePlayerCountWatchIntoCollection.ts": 1,
-    "infra/mongo/migrations/m18_unifyPermissionRequests.ts": 1,
     "shared/dependencyKeyContract.ts": 1,
     "test/moduleContextStub.ts": 1
   },

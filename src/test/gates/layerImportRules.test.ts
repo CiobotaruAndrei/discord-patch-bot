@@ -78,6 +78,25 @@ test("ciclurile de importuri runtime sunt detectate; muchiile type-only nu creea
   assert.ok(cycles[0].includes("features/a.ts") && cycles[0].includes("features/c.ts"));
 });
 
+test("config si native sunt monitorizate de gate: config nu depinde de straturi superioare, native nu face importuri de valori din features/sources/config", () => {
+  assert.equal(layerOf("config/configLoader.ts"), "config");
+  assert.equal(layerOf("native/fuzzy.ts"), "native");
+  const violations = findLayerViolations([
+    { from: "config/configLoader.ts", to: "features/a.ts", typeOnly: true },
+    { from: "native/fuzzy.ts", to: "features/guild-config/guildSettingsTypes.ts", typeOnly: true },
+    { from: "native/fuzzy.ts", to: "features/guild-config/guildSettings.ts", typeOnly: false },
+    { from: "native/fuzzy.ts", to: "infra/mongo/models.ts", typeOnly: true }
+  ]);
+  assert.deepEqual(
+    violations.map(v => `${v.from}->${v.to}`),
+    [
+      "config/configLoader.ts->features/a.ts",
+      "native/fuzzy.ts->features/guild-config/guildSettings.ts",
+      "native/fuzzy.ts->infra/mongo/models.ts"
+    ]
+  );
+});
+
 test("codul REAL respecta regulile de dependinte intre straturi (gard viu, review nou #23)", () => {
   const report = buildLayerReport(process.cwd());
   assert.deepEqual(report.violations, [], "fara incalcari noi de strat (datoria cunoscuta e in allowlist explicit)");

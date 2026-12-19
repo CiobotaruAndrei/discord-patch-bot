@@ -1,4 +1,5 @@
 "use strict";
+import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
@@ -62,12 +63,6 @@ function isLatestCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["latest"] });
 }
 
-function createInteractionErrorPayload(MessageFlags: { Ephemeral: number }) {
-  return {
-    content: "Eroare: Eroare neasteptata la procesarea comenzii.",
-    flags: MessageFlags.Ephemeral
-  };
-}
 
 function buildLatestCommandHandler(target: LatestContext) {
   const handlers = createLatestInteractionHandler({

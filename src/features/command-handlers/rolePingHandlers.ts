@@ -1,4 +1,5 @@
 "use strict";
+import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
@@ -79,12 +80,6 @@ function isSetRoleCommand(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["set"], group: "role" });
 }
 
-function createInteractionErrorPayload(MessageFlags: { Ephemeral: number }) {
-  return {
-    content: "Eroare: Eroare neasteptata la procesarea comenzii.",
-    flags: MessageFlags.Ephemeral
-  };
-}
 
 function buildRolePingCommandHandler(target: RolePingContext) {
   const handlers = createRolePingInteractionHandlers({
