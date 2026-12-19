@@ -128,7 +128,6 @@ export const GUILD_SETTINGS_FIELD_ROLES: Readonly<Record<string, GuildSettingsFi
   futureReleaseActivationId: "operational",
   playerCountInitializing: "operational",
   playerCountActivationId: "operational",
-  playerCountWatchState: "operational",
   botObservations: "operational"
 });
 

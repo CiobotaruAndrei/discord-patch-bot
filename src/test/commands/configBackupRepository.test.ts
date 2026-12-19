@@ -47,7 +47,13 @@ function guildSchemaTopLevelFields(): Set<string> {
     })
   });
   const fields = new Set<string>();
-  for (const path of [...Object.keys(built.GuildModel.schema.paths), ...Object.keys(built.GuildFutureReleaseModel.schema.paths)]) {
+  for (const path of [
+    ...Object.keys(built.GuildModel.schema.paths),
+    ...Object.keys(built.GuildModerationModel.schema.paths),
+    ...Object.keys(built.GuildSecurityModel.schema.paths),
+    ...Object.keys(built.GuildYoutubeStateModel.schema.paths),
+    ...Object.keys(built.GuildFutureReleaseModel.schema.paths)
+  ]) {
     const field = path.split(".")[0];
     if (!["_id", "__v", "schemaVersion", "createdAt", "updatedAt"].includes(field)) fields.add(field);
   }
