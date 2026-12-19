@@ -57,9 +57,14 @@ const EpicElementSchema = z.object({
 
 const EpicGraphqlResponseSchema = z.object({ data: z.object({ Catalog: z.object({ searchStore: z.object({ elements: z.array(EpicElementSchema).nullable().optional() }).nullable().optional() }).nullable().optional() }).nullable().optional() }).passthrough();
 
-export function decodeEpicGraphqlResponse(value: unknown): EpicGraphqlResponse {
+export function decodeEpicGraphqlResponse(value: unknown, onInvalid?: (issues: string) => void): EpicGraphqlResponse {
   const parsed = EpicGraphqlResponseSchema.safeParse(value);
-  return parsed.success ? parsed.data : {};
+  if (parsed.success) return parsed.data;
+  if (onInvalid) {
+    const summary = parsed.error.issues.slice(0, 3).map(issue => `${issue.path.join(".") || "<root>"}: ${issue.message}`).join("; ");
+    onInvalid(summary);
+  }
+  return {};
 }
 
 const FortniteBlogResponseSchema = z.object({ blogList: z.array(z.object({ slug: z.string().optional(), title: z.string().optional(), shareDescription: z.string().optional(), date: z.string().optional() }).passthrough()).optional() }).passthrough();

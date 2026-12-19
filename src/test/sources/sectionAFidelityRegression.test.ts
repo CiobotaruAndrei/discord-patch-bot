@@ -139,3 +139,15 @@ test("fetchSteamSpecials omite ofertele cu final_price sau original_price null",
   assert.equal(deals[0]?.salePrice, "5.00");
   assert.equal(reviewCalls, 1);
 });
+
+test("fetchEpicSpecials logheaza explicit WARN cand raspunsul GraphQL esueaza decodarea", async () => {
+  const warnings: Array<{ level: string; context: string; message: string }> = [];
+  const { fetchEpicSpecials } = createEpicDeals({
+    EPIC_SPECIALS_LIMIT: 10,
+    logger: (level, context, message) => { warnings.push({ level, context, message }); },
+    httpReq: async () => ({ data: { data: { Catalog: { searchStore: { elements: "not-an-array" } } } } })
+  });
+  const deals = await fetchEpicSpecials("US", "USD");
+  assert.deepEqual(deals, []);
+  assert.ok(warnings.some(w => w.level === "WARN" && w.context === "DEALS_FETCH" && /invalid la decodare/i.test(w.message)));
+});

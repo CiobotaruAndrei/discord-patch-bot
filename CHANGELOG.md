@@ -1,5 +1,10 @@
 # Changelog
 
+- **Invalidare cache guild la `updateMany`, pastrare `delivered-pending` in outbox si logging decodare Epic GraphQL.**
+  - `src/infra/mongo/models.ts`: `guildChangePublisher` suporta atat `_id: string` cat si `_id: { $in: string[] }`, si este inregistrat ca hook `post("updateMany")` pe `guildSchema` si cele 4 scheme slice (`guildModeration`, `guildSecurity`, `guildYoutubeState`, `guildFutureReleaseState`).
+  - `src/features/notifications/outboxRepository.ts`: `claimNextJob` revendica mai intai joburile `status: "delivered-pending"` pastrandu-le statusul `"delivered-pending"` (nu le mai retrogradeaza la `"leased"` la re-claim), apoi joburile `queued`/`leased`/legacy.
+  - `src/sources/responseDecoders.ts` + `src/sources/deals/epicDeals.ts`: `decodeEpicGraphqlResponse` accepta callback `onInvalid`, iar `fetchEpicSpecials` logheaza explicit `WARN` cand schema raspunsului GraphQL esueaza validarea.
+
 - **Remedieri surse de reduceri, `/ending deals`, fallback `/latest updates`, default `mindiscount` si `/status watchlist` (audit runda 3).**
   - `responseDecoders.ts`: campurile nullable din `EpicElementSchema` si `SteamSpecialItemSchema` accepta acum `.nullable().optional()` (un singur camp `null` din Epic GraphQL nu mai invalideaza toata lista de oferte).
   - `epicDeals.ts` + `dealsEmbeds.ts`: `epicDeals` populeaza `endsAt` (ISO), iar `buildEndingDealsEmbed` parseaza atat `endsAt` cat si `endDateStr` (`DD.MM.YYYY`), sortand efectiv ofertele dupa expirare.

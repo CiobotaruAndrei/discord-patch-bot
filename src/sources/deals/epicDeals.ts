@@ -34,7 +34,9 @@ export function createEpicDeals(deps: EpicDealsDeps) {
         }
       });
 
-      const epicElements = decodeEpicGraphqlResponse(epicRes.data).data?.Catalog?.searchStore?.elements || [];
+      const epicElements = decodeEpicGraphqlResponse(epicRes.data, issues => {
+        logger("WARN", "DEALS_FETCH", "Raspuns Epic GraphQL invalid la decodare", { issues });
+      }).data?.Catalog?.searchStore?.elements || [];
       for (const item of epicElements) {
         const priceInfo = item.price?.totalPrice;
         if (

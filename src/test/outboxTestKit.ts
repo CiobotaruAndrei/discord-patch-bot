@@ -32,7 +32,13 @@ export function makeFakeModel(jobs: OutboxJob[], initialSent: string[] = [], enf
     },
     findOneAndUpdate: async (filter: unknown, update: unknown, options?: unknown) => {
       claims.push({ filter, update, options });
-      const job = pending.shift();
+      const andClauses = valueAt(filter, "$and");
+      const requiresDeliveredPending = Array.isArray(andClauses) && andClauses.some(clause => recordOf(clause).status === "delivered-pending");
+      const idx = requiresDeliveredPending
+        ? pending.findIndex(candidate => candidate.status === "delivered-pending")
+        : 0;
+      if (idx < 0 || idx >= pending.length) return null;
+      const [job] = pending.splice(idx, 1);
       if (!job) return null;
       const set = recordOf(valueAt(update, "$set"));
       return { ...job, lockedBy: textOrUndefined(set.lockedBy), status: textOrUndefined(set.status), lockedUntil: set.lockedUntil instanceof Date ? set.lockedUntil : undefined, leaseVersion: (job.leaseVersion ?? 0) + 1 };

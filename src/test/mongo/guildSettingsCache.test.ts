@@ -11,14 +11,14 @@ const publishChangedGuild = guildChangePublisher(cacheBus);
 
 import attachGuildSettings from "../../infra/mongo/guildSettings.js";
 
-test("hook-ul post-query al schemei guild publica GuildSettingsChanged dupa commit, doar pentru _id-uri de guild reale (review nou, Mediu #16)", () => {
+test("hook-ul post-query al schemei guild publica GuildSettingsChanged pentru _id string si _id.$in (inclusiv updateMany)", () => {
   const published: string[] = [];
   const unsubscribe = subscribeGuildSettingsChanged((guildId: string) => { published.push(guildId); });
   try {
     publishChangedGuild.call({ getFilter: () => ({ _id: "guild-hook-1" }) });
     publishChangedGuild.call({ getFilter: () => ({ _id: { $in: ["a", "b"] } }) });
     publishChangedGuild.call({ getFilter: () => ({}) });
-    assert.deepEqual(published, ["guild-hook-1"], "publica exact o data pentru filtrul cu _id string; filtrele fara _id de guild nu emit nimic");
+    assert.deepEqual(published, ["guild-hook-1", "a", "b"], "publica pentru _id string si _id.$in; filtrele fara _id nu emit nimic");
   } finally {
     unsubscribe();
   }

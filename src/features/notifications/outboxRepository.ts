@@ -51,18 +51,33 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
   const EXPIRABLE_STATUS_FILTER = { $or: [{ status: { $in: ["queued", "leased"] } }, { status: { $exists: false } }] };
   const UNACCEPTED_DELIVERY_FILTER = { $or: [{ deliveryAcceptedAt: { $exists: false } }, { deliveryAcceptedAt: null }] };
 
-  function claimNextJob(now: Date, leaseMs: number, workerId: string, busyChannelIds: readonly string[] = []): Promise<OutboxJob | null> {
+  async function claimNextJob(now: Date, leaseMs: number, workerId: string, busyChannelIds: readonly string[] = []): Promise<OutboxJob | null> {
+    const channelFilter = busyChannelIds.length > 0 ? { channelId: { $nin: [...busyChannelIds] } } : {};
+    const leaseFree = { $or: [{ lockedUntil: { $exists: false } }, { lockedUntil: null }, { lockedUntil: { $lte: now } }] };
+    const nextLeaseUntil = new Date(now.getTime() + leaseMs);
+
+    const deliveredPending = await NotificationOutboxModel.findOneAndUpdate(
+      {
+        availableAt: { $lte: now },
+        ...channelFilter,
+        $and: [{ status: "delivered-pending" }, leaseFree]
+      },
+      {
+        $set: { lockedUntil: nextLeaseUntil, lockedBy: workerId, status: "delivered-pending", statusChangedAt: now },
+        $inc: { deliveries: 1, leaseVersion: 1 }
+      },
+      { sort: { availableAt: 1 }, returnDocument: "after" }
+    );
+    if (deliveredPending) return deliveredPending;
+
     return NotificationOutboxModel.findOneAndUpdate(
       {
         availableAt: { $lte: now },
-        ...(busyChannelIds.length > 0 ? { channelId: { $nin: [...busyChannelIds] } } : {}),
-        $and: [
-          ACTIVE_STATUS_FILTER,
-          { $or: [{ lockedUntil: { $exists: false } }, { lockedUntil: null }, { lockedUntil: { $lte: now } }] }
-        ]
+        ...channelFilter,
+        $and: [EXPIRABLE_STATUS_FILTER, leaseFree]
       },
       {
-        $set: { lockedUntil: new Date(now.getTime() + leaseMs), lockedBy: workerId, status: "leased", statusChangedAt: now },
+        $set: { lockedUntil: nextLeaseUntil, lockedBy: workerId, status: "leased", statusChangedAt: now },
         $inc: { deliveries: 1, leaseVersion: 1 }
       },
       { sort: { status: 1, availableAt: 1 }, returnDocument: "after" }
