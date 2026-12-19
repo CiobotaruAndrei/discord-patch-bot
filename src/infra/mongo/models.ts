@@ -53,7 +53,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     pendingDiscountSchema,
     priceAlertSchema
   } = buildGuildNotificationSchemas({ mongoose, SUPPORTED_CURRENCIES });
-  const { moderationRecordSchema, warningRecordSchema, lockedChannelPermissionSchema, botObservationSchema, guildModerationStateSchema } = buildGuildModerationSchemas({ mongoose });
+  const { lockedChannelPermissionSchema, botObservationSchema, guildModerationStateSchema } = buildGuildModerationSchemas({ mongoose });
   const {
     youtubeChannelSchema,
     youtubeChannelRouteSchema
@@ -107,42 +107,14 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     discountRoleId: { type: String, default: null },
     adminAlertChannelId: { type: String, default: null },
     priceAlerts: { type: [priceAlertSchema], default: [] },
-    youtubeChannels: { type: [youtubeChannelSchema], default: [] },
-    youtubeNotificationChannelId: { type: String, default: null },
-    youtubeNotificationsEnabled: { type: Boolean, default: false },
-    youtubeHasActivated: { type: Boolean, default: false },
-    youtubeFilters: {
-      excludeShorts: { type: Boolean, default: true },
-      excludeLives: { type: Boolean, default: true },
-      excludePremieres: { type: Boolean, default: true },
-      minDurationSeconds: { type: Number, default: 0, min: 0, max: 86400 }
-    },
-    youtubeMessageTemplate: { type: String, default: null, maxlength: 1000 },
-    youtubeChannelRoutes: { type: [youtubeChannelRouteSchema], default: [] },
-    youtubeTitleIncludeWords: { type: [String], default: [] },
     watchlistGameSuggestions: { type: [watchlistGameSuggestionSchema], default: [] },
     adminCommandAccess: { type: adminCommandAccessSchema, default: null },
     adminCommandAccessByCommand: { type: Map, of: adminCommandAccessSchema, default: {} },
-    moderationTimeouts: { type: [moderationRecordSchema], default: [] },
-    moderationMutes: { type: [moderationRecordSchema], default: [] },
-    moderationWarnings: { type: [warningRecordSchema], default: [] },
-    moderationWarnBanLimit: { type: Number, default: 0, min: 0 },
     playerCountSubscribed: { type: Boolean, default: false },
     playerCountChannelId: { type: String, default: null },
     playerCountGames: { type: [String], default: [] },
     playerCountInitializing: { type: Boolean, default: false },
     playerCountActivationId: { type: String, default: null },
-    playerCountWatchState: {
-      type: [{
-        gameKey: { type: String, required: true },
-        appId: { type: String, required: true },
-        playerCount: { type: Number, required: true, min: 0 },
-        fetchedAt: { type: Date, required: true },
-        lastNotifiedAt: { type: Date, default: null },
-        lastDirection: { type: String, enum: ["up", "down"], default: null }
-      }],
-      default: []
-    },
     gameAliases: { type: Map, of: [String], default: {} },
     timezone: { type: String, default: "UTC", maxlength: 100 },
     dlcSubscribed: { type: Boolean, default: false },
@@ -154,10 +126,6 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
       channelId: { type: String, default: null },
       at: { type: Date, default: null }
     },
-    newAccountAlertChannelId: { type: String, default: null },
-    newAccountAlertsEnabled: { type: Boolean, default: false },
-    threatAlertChannelId: { type: String, default: null },
-    threatProtectionEnabled: { type: Boolean, default: false },
     permissionRequestChannelId: { type: String, default: null },
     antiRaidAlertChannelId: { type: String, default: null },
     antiRaidThresholds: { type: Object, default: null },
@@ -165,17 +133,11 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     antiRaidDryRunEnabled: { type: Boolean, default: false },
     adAlertChannelId: { type: String, default: null },
     adProtectionEnabled: { type: Boolean, default: false },
-    moderationGuardEnabled: { type: Boolean, default: false },
-    warningChannelId: { type: String, default: null },
-    botObservations: { type: [botObservationSchema], default: [] },
-    purgeAmount: { type: Number, default: 50, min: 1, max: 100 },
-    lockedChannelIds: { type: [String], default: [] },
-    lockedChannelPermissions: { type: [lockedChannelPermissionSchema], default: [] }
+    moderationGuardEnabled: { type: Boolean, default: false }
   }, { minimize: false });
 
   guildSchema.index({ subscribed: 1, notificationChannelId: 1 }, { background: true });
   guildSchema.index({ discountsSubscribed: 1, discountChannelId: 1 }, { background: true });
-  guildSchema.index({ youtubeNotificationsEnabled: 1, youtubeNotificationChannelId: 1 }, { background: true });
   guildSchema.index({ dlcSubscribed: 1, dlcChannelId: 1 }, { background: true });
   guildSchema.index({ playerCountSubscribed: 1, playerCountChannelId: 1 }, { background: true });
 

@@ -1,5 +1,9 @@
 # Changelog
 
+- **Eliminare 22 campuri legacy din `guildSchema` si `GuildDoc` (stocate exclusiv in colectiile slice dedicate).**
+  - `src/infra/mongo/models.ts` + `src/infra/mongo/guildSettingsDocTypes.ts`: eliminate campurile migrate in `guildModeration` (`MODERATION_FIELDS`), `guildSecurity` (`SECURITY_FIELDS`), `guildYoutubeState` (`YOUTUBE_FIELDS`, inclusiv indexul redundant `youtubeNotificationsEnabled`) si `guildPlayerCountWatch` (`playerCountWatchState`).
+  - `src/test/gates/mongoSchemaDomains.test.ts`: adaugat test anti-regresie ca niciun camp migrat sa nu revina in `guildSchema`; actualizate testele de integrare slice pentru documente raw legacy.
+
 - **Invalidare cache guild la `updateMany`, pastrare `delivered-pending` in outbox si logging decodare Epic GraphQL.**
   - `src/infra/mongo/models.ts`: `guildChangePublisher` suporta atat `_id: string` cat si `_id: { $in: string[] }`, si este inregistrat ca hook `post("updateMany")` pe `guildSchema` si cele 4 scheme slice (`guildModeration`, `guildSecurity`, `guildYoutubeState`, `guildFutureReleaseState`).
   - `src/features/notifications/outboxRepository.ts`: `claimNextJob` revendica mai intai joburile `status: "delivered-pending"` pastrandu-le statusul `"delivered-pending"` (nu le mai retrogradeaza la `"leased"` la re-claim), apoi joburile `queued`/`leased`/legacy.

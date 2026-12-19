@@ -61,9 +61,9 @@ test("real Mongo: o scriere YouTube ajunge doar in colectia dedicata", async (t)
   await store.updateOne({ _id: guildId }, { $set: { youtubeNotificationsEnabled: true, youtubeNotificationChannelId: "c1" } }, { upsert: true });
 
   assert.equal(await GuildYoutubeStateModel.countDocuments({ _id: guildId, youtubeNotificationsEnabled: true }), 1);
-  const legacy = await GuildModel.findOne({ _id: guildId }).lean();
+  const legacy = recordOf(await GuildModel.findOne({ _id: guildId }).lean());
   assert.equal(
-    legacy?.youtubeNotificationsEnabled,
+    legacy.youtubeNotificationsEnabled,
     undefined,
     "colectia dedicata detine campul; o scriere in documentul vechi ar reinvia exact campurile scoase de migrarea 16"
   );
@@ -150,21 +150,21 @@ test("real Mongo: migrarea 15 copiaza starea YouTube in colectia dedicata", asyn
   const guildId = `yt-migrate-${Date.now()}`;
   await GuildModel.deleteMany({ _id: guildId });
   await GuildYoutubeStateModel.deleteMany({ _id: guildId });
-  await GuildModel.create({ _id: guildId, youtubeNotificationsEnabled: true, youtubeMessageTemplate: "vechi" });
-
   const db = mongoose.connection.db;
   assert.ok(db, "conexiunea are o baza de date");
+  const guildsRaw = db.collection<{ _id: string } & Record<string, unknown>>("guilds");
+  await guildsRaw.insertOne({ _id: guildId, youtubeNotificationsEnabled: true, youtubeMessageTemplate: "vechi" });
   await m15_moveYoutubeStateIntoCollection.up(db);
 
   const moved = await GuildYoutubeStateModel.findOne({ _id: guildId }).lean();
   assert.equal(moved?.youtubeNotificationsEnabled, true, "starea a ajuns in colectia dedicata");
   assert.equal(moved?.youtubeMessageTemplate, "vechi", "si sablonul de mesaj");
 
-  const legacy = await GuildModel.findOne({ _id: guildId }).lean();
+  const legacy = recordOf(await guildsRaw.findOne({ _id: guildId }));
   assert.equal(
-    legacy?.youtubeNotificationsEnabled,
+    legacy.youtubeNotificationsEnabled,
     true,
-    "campurile vechi raman pe Guild: enumerarea din dispatch inca le citeste, deci nu pot fi scoase in acest pas"
+    "migrarea 15 copiaza fara a sterge din documentul raw (curatarea e in migrarea 16)"
   );
 
   await GuildModel.deleteMany({ _id: guildId });
