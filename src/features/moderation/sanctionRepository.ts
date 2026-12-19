@@ -4,13 +4,25 @@ import { getModerationState } from "./moderationStateReader.js";
 
 export async function cleanupExpiredModeration(model: ModerationGuildModel, now = new Date()): Promise<void> {
   if (!model.updateMany) return;
+  const expiredFilter: Record<string, unknown> = {
+    $or: [
+      { "moderationTimeouts.expiresAt": { $lte: now } },
+      { "moderationMutes.expiresAt": { $lte: now } }
+    ]
+  };
+  let targetFilter: Record<string, unknown> = expiredFilter;
+  if (model.find) {
+    const query = model.find(expiredFilter, { _id: 1 });
+    const matched = "lean" in query ? await query.lean() : await query;
+    const ids: string[] = [];
+    for (const doc of matched) {
+      if (typeof doc._id === "string" && doc._id.length > 0) ids.push(doc._id);
+    }
+    if (ids.length === 0) return;
+    targetFilter = { _id: { $in: ids }, ...expiredFilter };
+  }
   await model.updateMany(
-    {
-      $or: [
-        { "moderationTimeouts.expiresAt": { $lte: now } },
-        { "moderationMutes.expiresAt": { $lte: now } }
-      ]
-    },
+    targetFilter,
     {
       $pull: {
         moderationTimeouts: { expiresAt: { $ne: null, $lte: now } },

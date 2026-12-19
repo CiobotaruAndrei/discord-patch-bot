@@ -2,7 +2,10 @@ import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 
 type LeanQuery = { lean(): Promise<Record<string, unknown> | null> };
 
+type LeanListQuery = { lean(): Promise<ReadonlyArray<Record<string, unknown>>> };
+
 export type ModerationGuildModel = {
+  find?(filter: Record<string, unknown>, projection?: Record<string, unknown>): LeanListQuery | Promise<ReadonlyArray<Record<string, unknown>>>;
   findOne(filter: Record<string, unknown>): LeanQuery | Promise<Record<string, unknown> | null>;
   findOneAndUpdate(
     filter: Record<string, unknown>,
