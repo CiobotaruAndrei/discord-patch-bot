@@ -121,6 +121,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     dlcChannelId: { type: String, default: null },
     dlcInitializing: { type: Boolean, default: false },
     dlcActivationId: { type: String, default: null },
+    dlcBaselineSeeded: { type: Boolean, default: false },
     dlcLastError: {
       message: { type: String, default: "" },
       channelId: { type: String, default: null },

@@ -123,6 +123,7 @@ export const GUILD_SETTINGS_FIELD_ROLES: Readonly<Record<string, GuildSettingsFi
   discountsLastError: "operational",
   dlcInitializing: "operational",
   dlcActivationId: "operational",
+  dlcBaselineSeeded: "operational",
   dlcLastError: "operational",
   futureReleaseInitializing: "operational",
   futureReleaseActivationId: "operational",
