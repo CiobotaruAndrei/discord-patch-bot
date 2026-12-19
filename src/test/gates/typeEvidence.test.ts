@@ -17,6 +17,7 @@ const CAUGHT: Record<string, { category: keyof Omit<TypeEvidence, "files">; code
   "catch-reason": { category: "declarations", code: "export const run = (p: Promise<void>) => p.catch(reason => { throw reason; });" },
   "any-argument": { category: "expressions", code: "declare function keep(deal: Deal): void;\nkeep(load());" },
   "any-return": { category: "expressions", code: "export function read(): Deal { return load(); }" },
+  "any-async-return": { category: "expressions", code: "export async function read(): Promise<Deal> { return load(); }" },
   "any-member": { category: "expressions", code: "export const id: string = load().id;" },
   "map-without-types": { category: "expressions", code: "export function read(m: Map<string, ReturnType<typeof JSON.parse>>): Map<string, Deal> { return m; }" },
   "assertion-from-unknown": { category: "assertions", code: "export const read = (value: unknown) => value as Deal;" },
@@ -39,7 +40,8 @@ const ALLOWED: Record<string, string> = {
   "to-string": "export const text = String(load());",
   "typed-map": "export const deals = new Map<string, Deal>();",
   "proven-assign": "export const write = (deal: Deal) => Object.assign(deal, { price: 3 });",
-  "unknown-index": "export function read(row: Record<string, unknown>): { price?: unknown } { return row; }"
+  "unknown-index": "export function read(row: Record<string, unknown>): { price?: unknown } { return row; }",
+  "unknown-async-return": "export async function read(): Promise<unknown> { return load(); }"
 };
 
 function analyzeSamples(): TypeEvidence {

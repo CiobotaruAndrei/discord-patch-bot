@@ -1,5 +1,67 @@
 import path from "node:path";
-import ts from "typescript";
+import {
+  API,
+  SignatureKind,
+  SymbolFlags,
+  TypeFlags,
+  type Checker,
+  type Project,
+  type Type
+} from "@typescript/native/sync";
+import {
+  SyntaxKind,
+  type CallExpression,
+  type Expression,
+  type FunctionLikeDeclaration,
+  type Identifier,
+  type NewExpression,
+  type Node,
+  type PathKey,
+  type SourceFile,
+  type TypeNode,
+  type VariableDeclaration
+} from "@typescript/native/ast";
+import {
+  isArrayLiteralExpression,
+  isArrowFunction,
+  isAsExpression,
+  isAwaitExpression,
+  isBinaryExpression,
+  isBindingElement,
+  isCallExpression,
+  isCatchClause,
+  isConditionalExpression,
+  isElementAccessExpression,
+  isExpressionStatement,
+  isForInStatement,
+  isForOfStatement,
+  isFunctionDeclaration,
+  isFunctionLikeDeclaration,
+  isIdentifier,
+  isIfStatement,
+  isMethodDeclaration,
+  isNewExpression,
+  isNonNullExpression,
+  isObjectLiteralExpression,
+  isParameterDeclaration,
+  isParenthesizedExpression,
+  isPrefixUnaryExpression,
+  isPropertyAccessExpression,
+  isPropertyAssignment,
+  isPropertyDeclaration,
+  isReturnStatement,
+  isShorthandPropertyAssignment,
+  isSpreadElement,
+  isTemplateSpan,
+  isThrowStatement,
+  isTypeAssertion,
+  isTypeOfExpression,
+  isTypePredicateNode,
+  isTypeReferenceNode,
+  isVariableDeclaration,
+  isVoidExpression,
+  isWhileStatement
+} from "@typescript/native/ast/is";
 
 export interface TypeFinding {
   file: string;
@@ -21,92 +83,174 @@ export interface TypeEvidence {
 }
 
 const ITERATORS = /^(Iterable|Iterator|IterableIterator|AsyncIterable|AsyncIterator|AsyncIterableIterator|Generator|AsyncGenerator|IteratorObject|ArrayIterator|SetIterator|MapIterator)$/;
+const PROMISES = /^(Promise|PromiseLike)$/;
 const READERS = /^(String|Number|Boolean|Object|JSON\.stringify|console\.\w+|Array\.isArray|ArrayBuffer\.isView|Buffer\.isBuffer|Object\.(is|isFrozen|isSealed|isExtensible|getPrototypeOf|getOwnPropertyDescriptor|getOwnPropertyNames|getOwnPropertySymbols|hasOwn|keys))$/;
 const WRITERS = /^(Reflect\.(set|defineProperty|setPrototypeOf|construct)|Object\.(assign|defineProperty|defineProperties|setPrototypeOf))$/;
 const DIRECTIVE = /@ts-(?:ignore|nocheck|expect-error)\b/g;
 const MAX_DEPTH = 4;
-const TRANSPARENT_OPERATORS: ReadonlySet<ts.SyntaxKind> = new Set([ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.AmpersandAmpersandToken]);
-const COMPARISONS: ReadonlySet<ts.SyntaxKind> = new Set([
-  ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken,
-  ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken,
-  ts.SyntaxKind.InstanceOfKeyword, ts.SyntaxKind.InKeyword
+const TRANSPARENT_OPERATORS: ReadonlySet<SyntaxKind> = new Set([SyntaxKind.QuestionQuestionToken, SyntaxKind.BarBarToken, SyntaxKind.AmpersandAmpersandToken]);
+const COMPARISONS: ReadonlySet<SyntaxKind> = new Set([
+  SyntaxKind.EqualsEqualsEqualsToken, SyntaxKind.ExclamationEqualsEqualsToken,
+  SyntaxKind.EqualsEqualsToken, SyntaxKind.ExclamationEqualsToken,
+  SyntaxKind.InstanceOfKeyword, SyntaxKind.InKeyword
 ]);
+const PRIMITIVE_OR_SIMPLE = TypeFlags.StringLike | TypeFlags.NumberLike | TypeFlags.BigIntLike
+  | TypeFlags.BooleanLike | TypeFlags.ESSymbolLike | TypeFlags.VoidLike | TypeFlags.Null
+  | TypeFlags.Never | TypeFlags.Unknown;
 
-function isReference(type: ts.Type): type is ts.TypeReference {
-  return (type.flags & ts.TypeFlags.Object) !== 0
-    && "objectFlags" in type && typeof type.objectFlags === "number"
-    && (type.objectFlags & ts.ObjectFlags.Reference) !== 0;
-}
-
-function calleeName(callee: ts.Expression): string {
-  if (ts.isIdentifier(callee)) return callee.text;
-  return ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression)
+function calleeName(callee: Expression): string {
+  if (isIdentifier(callee)) return callee.text;
+  return isPropertyAccessExpression(callee) && isIdentifier(callee.expression)
     ? `${callee.expression.text}.${callee.name.text}`
     : "";
 }
 
-function isEvolving(declaration: ts.VariableDeclaration): boolean {
-  const statement = declaration.parent.parent;
-  if (statement && (ts.isForOfStatement(statement) || ts.isForInStatement(statement))) return false;
+function isEvolving(declaration: VariableDeclaration): boolean {
+  const statement = declaration.parent?.parent;
+  if (statement && (isForOfStatement(statement) || isForInStatement(statement))) return false;
   if (declaration.type) return false;
   const value = declaration.initializer;
-  return !value || value.kind === ts.SyntaxKind.NullKeyword || (ts.isArrayLiteralExpression(value) && value.elements.length === 0);
+  return !value || value.kind === SyntaxKind.NullKeyword || (isArrayLiteralExpression(value) && value.elements.length === 0);
 }
 
-function declaredName(node: ts.Node): ts.Identifier | null {
-  if (ts.isVariableDeclaration(node)) {
-    return ts.isIdentifier(node.name) && !ts.isCatchClause(node.parent) && !isEvolving(node) ? node.name : null;
+function declaredName(node: Node): Identifier | null {
+  if (isVariableDeclaration(node)) {
+    return isIdentifier(node.name) && (!node.parent || !isCatchClause(node.parent)) && !isEvolving(node) ? node.name : null;
   }
-  if (ts.isParameter(node) || ts.isBindingElement(node)) return ts.isIdentifier(node.name) ? node.name : null;
-  if (ts.isPropertyAssignment(node) || ts.isPropertyDeclaration(node) || ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node)) {
-    return node.name && ts.isIdentifier(node.name) ? node.name : null;
+  if (isParameterDeclaration(node) || isBindingElement(node)) return node.name && isIdentifier(node.name) ? node.name : null;
+  if (isPropertyAssignment(node) || isPropertyDeclaration(node) || isFunctionDeclaration(node) || isMethodDeclaration(node)) {
+    return node.name && isIdentifier(node.name) ? node.name : null;
   }
   return null;
 }
 
-function createEvidenceReader(program: ts.Program) {
-  const checker = program.getTypeChecker();
-  const visiting = new Set<ts.Type>();
-  const packageTypeCache = new Map<ts.Type, boolean>();
-  const platformInterfaceCache = new Map<ts.Type, boolean>();
-  const stringIndexCache = new Map<ts.Type, boolean>();
-  const containsAnyCache: Array<Map<ts.Type, boolean>> = Array.from({ length: MAX_DEPTH + 1 }, () => new Map<ts.Type, boolean>());
+function isConstTypeReference(typeNode: TypeNode): boolean {
+  return isTypeReferenceNode(typeNode)
+    && isIdentifier(typeNode.typeName)
+    && typeNode.typeName.text === "const"
+    && (!typeNode.typeArguments || typeNode.typeArguments.length === 0);
+}
 
-  const isLibrary = (file: ts.SourceFile): boolean => program.isSourceFileDefaultLibrary(file) || file.fileName.includes("node_modules/");
-  const declaringFiles = (type: ts.Type): ts.SourceFile[] => [type.aliasSymbol, type.getSymbol()]
-    .flatMap(symbol => symbol?.declarations?.slice(0, 1) ?? [])
-    .map(declaration => declaration.getSourceFile());
-  const isPlatform = (file: ts.SourceFile): boolean => program.isSourceFileDefaultLibrary(file) || file.fileName.includes("node_modules/@types/node/");
-  const isPackageType = (type: ts.Type): boolean => {
+function findEnclosingFunction(node: Node): FunctionLikeDeclaration | undefined {
+  let current: Node | undefined = node.parent;
+  while (current) {
+    if (isFunctionLikeDeclaration(current)) return current;
+    current = current.parent;
+  }
+  return undefined;
+}
+
+function buildLineStarts(text: string): number[] {
+  const starts = [0];
+  for (let i = 0; i < text.length; i += 1) {
+    if (text.charCodeAt(i) === 10) starts.push(i + 1);
+  }
+  return starts;
+}
+
+function lineNumberAt(starts: readonly number[], pos: number): number {
+  let low = 0;
+  let high = starts.length - 1;
+  while (low < high) {
+    const mid = (low + high + 1) >> 1;
+    if (starts[mid] <= pos) low = mid;
+    else high = mid - 1;
+  }
+  return low + 1;
+}
+
+function nodeStartPos(text: string, node: Node): number {
+  let pos = node.pos;
+  while (pos < node.end) {
+    const ch = text.charCodeAt(pos);
+    if (ch === 32 || ch === 9 || ch === 10 || ch === 13) {
+      pos += 1;
+      continue;
+    }
+    if (ch === 47 && text.charCodeAt(pos + 1) === 47) {
+      const nl = text.indexOf("\n", pos + 2);
+      pos = nl === -1 ? node.end : nl + 1;
+      continue;
+    }
+    if (ch === 47 && text.charCodeAt(pos + 1) === 42) {
+      const endComment = text.indexOf("*/", pos + 2);
+      pos = endComment === -1 ? node.end : endComment + 2;
+      continue;
+    }
+    break;
+  }
+  return pos;
+}
+
+function nodeText(text: string, node: Node): string {
+  return text.slice(nodeStartPos(text, node), node.end).trim();
+}
+
+function createEvidenceReader(project: Project, checker: Checker) {
+  const program = project.program;
+  const visiting = new Set<Type>();
+  const packageTypeCache = new Map<Type, boolean>();
+  const platformInterfaceCache = new Map<Type, boolean>();
+  const stringIndexCache = new Map<Type, boolean>();
+  const containsAnyCache: Array<Map<Type, boolean>> = Array.from({ length: MAX_DEPTH + 1 }, () => new Map<Type, boolean>());
+  const typeCache = new Map<Node, Type | undefined>();
+
+  const typeOf = (node: Node): Type | undefined => {
+    if (typeCache.has(node)) return typeCache.get(node);
+    const resolved = checker.getTypeAtLocation(node);
+    typeCache.set(node, resolved);
+    return resolved;
+  };
+
+  const primeTypes = (nodes: readonly Node[]): void => {
+    typeCache.clear();
+    if (nodes.length === 0) return;
+    const types = checker.getTypeAtLocation(nodes);
+    for (let i = 0; i < nodes.length; i += 1) {
+      typeCache.set(nodes[i], types[i]);
+    }
+  };
+
+  const isLibraryPath = (filePath: PathKey): boolean => {
+    const meta = program.getSourceFileMetadataByPath(filePath);
+    return Boolean(meta?.isDefaultLibrary) || filePath.includes("node_modules/");
+  };
+  const isPlatformPath = (filePath: PathKey): boolean => {
+    const meta = program.getSourceFileMetadataByPath(filePath);
+    return Boolean(meta?.isDefaultLibrary) || filePath.includes("node_modules/@types/node/");
+  };
+  const declaringPaths = (type: Type): PathKey[] => [type.getAliasSymbol(), type.getSymbol()]
+    .flatMap(symbol => symbol?.declarations.slice(0, 1) ?? [])
+    .map(handle => handle.path);
+
+  const isPackageType = (type: Type): boolean => {
     const cached = packageTypeCache.get(type);
     if (cached !== undefined) return cached;
-    const result = declaringFiles(type).some(file => isLibrary(file) && !isPlatform(file));
+    const result = declaringPaths(type).some(filePath => isLibraryPath(filePath) && !isPlatformPath(filePath));
     packageTypeCache.set(type, result);
     return result;
   };
-  const isPlatformInterface = (type: ts.Type): boolean => {
+  const isPlatformInterface = (type: Type): boolean => {
     const cached = platformInterfaceCache.get(type);
     if (cached !== undefined) return cached;
-    const result = type.isClassOrInterface() && declaringFiles(type).some(isPlatform);
+    const result = type.isClassOrInterface() && declaringPaths(type).some(isPlatformPath);
     platformInterfaceCache.set(type, result);
     return result;
   };
-  const argumentsOf = (type: ts.Type): readonly ts.Type[] => {
-    const all = type.aliasTypeArguments ?? (isReference(type) ? checker.getTypeArguments(type) : []);
-    return ITERATORS.test(type.aliasSymbol?.name ?? type.getSymbol()?.name ?? "") ? all.slice(0, 1) : all;
+  const argumentsOf = (type: Type): readonly Type[] => {
+    const aliasArgs = type.getAliasTypeArguments();
+    const all = aliasArgs.length > 0 ? aliasArgs : (type.isTypeReference() ? checker.getTypeArguments(type) : []);
+    return ITERATORS.test(type.getAliasSymbol()?.name ?? type.getSymbol()?.name ?? "") ? all.slice(0, 1) : all;
   };
-  const isAny = (node: ts.Node): boolean => (checker.getTypeAtLocation(node).flags & ts.TypeFlags.Any) !== 0;
-
-  const PRIMITIVE_OR_SIMPLE = ts.TypeFlags.StringLike | ts.TypeFlags.NumberLike | ts.TypeFlags.BigIntLike
-    | ts.TypeFlags.BooleanLike | ts.TypeFlags.ESSymbolLike | ts.TypeFlags.VoidLike | ts.TypeFlags.Null
-    | ts.TypeFlags.Never | ts.TypeFlags.Unknown;
+  const isAny = (node: Node): boolean => ((typeOf(node)?.flags ?? 0) & TypeFlags.Any) !== 0;
 
   let cycleDepth = 0;
 
-  const containsAny = (type: ts.Type, depth = 0): boolean => {
-    if (depth > MAX_DEPTH) return false;
-    if (type.flags & ts.TypeFlags.Any) return true;
-    if ((type.flags & PRIMITIVE_OR_SIMPLE) !== 0 && !type.isUnionOrIntersection()) return false;
+  const containsAny = (type: Type | undefined, depth = 0): boolean => {
+    if (!type || depth > MAX_DEPTH) return false;
+    if ((type.flags & TypeFlags.Any) !== 0) return true;
+    const isUnionOrIntersection = type.isUnionType() || type.isIntersectionType();
+    if ((type.flags & PRIMITIVE_OR_SIMPLE) !== 0 && !isUnionOrIntersection) return false;
     const cacheForDepth = containsAnyCache[depth];
     const cached = cacheForDepth?.get(type);
     if (cached !== undefined) return cached;
@@ -119,9 +263,9 @@ function createEvidenceReader(program: ts.Program) {
     visiting.add(type);
     try {
       let result = false;
-      if (type.isUnionOrIntersection()) {
-        result = type.types.some(part => containsAny(part, depth + 1));
-      } else if (!isPlatformInterface(type) && checker.getSignaturesOfType(type, ts.SignatureKind.Call).some(signature => containsAny(checker.getReturnTypeOfSignature(signature), depth + 1))) {
+      if (type.isUnionType() || type.isIntersectionType()) {
+        result = type.getTypes().some(part => containsAny(part, depth + 1));
+      } else if (!isPlatformInterface(type) && checker.getSignaturesOfType(type, SignatureKind.Call).some(signature => containsAny(checker.getReturnTypeOfSignature(signature), depth + 1))) {
         result = true;
       } else {
         result = argumentsOf(type).some(part => containsAny(part, depth + 1));
@@ -133,17 +277,17 @@ function createEvidenceReader(program: ts.Program) {
     }
   };
 
-  const sameShape = (left: ts.Type, right: ts.Type): boolean => {
-    if (!isReference(left) || !isReference(right)) return false;
-    const isList = (type: ts.Type) => /^(Readonly)?Array$/.test(type.getSymbol()?.name ?? "");
-    return left.getSymbol() === right.getSymbol() || (isList(left) && isList(right));
+  const sameShape = (left: Type, right: Type): boolean => {
+    if (!left.isTypeReference() || !right.isTypeReference()) return false;
+    const isList = (type: Type) => /^(Readonly)?Array$/.test(type.getSymbol()?.name ?? "");
+    return left.getSymbol()?.id === right.getSymbol()?.id || (isList(left) && isList(right));
   };
-  const claimsType = (source: ts.Type, target: ts.Type, depth = 0): boolean => {
-    if (depth > MAX_DEPTH || (target.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) !== 0) return false;
-    if (source.flags & ts.TypeFlags.Any) return true;
-    if (source.isUnion()) return source.types.some(part => claimsType(part, target, depth + 1));
-    if (target.isUnion()) {
-      const matching = target.types.filter(part => sameShape(source, part));
+  const claimsType = (source: Type, target: Type, depth = 0): boolean => {
+    if (depth > MAX_DEPTH || (target.flags & (TypeFlags.Any | TypeFlags.Unknown)) !== 0) return false;
+    if ((source.flags & TypeFlags.Any) !== 0) return true;
+    if (source.isUnionType()) return source.getTypes().some(part => claimsType(part, target, depth + 1));
+    if (target.isUnionType()) {
+      const matching = target.getTypes().filter(part => sameShape(source, part));
       return matching.length > 0 && matching.every(part => claimsType(source, part, depth + 1));
     }
     if (!sameShape(source, target)) return false;
@@ -154,99 +298,123 @@ function createEvidenceReader(program: ts.Program) {
     });
   };
 
-  const isReadOnlyArgument = (call: ts.CallExpression | ts.NewExpression, argument: ts.Expression): boolean => {
+  const isReadOnlyArgument = (call: CallExpression | NewExpression, argument: Expression): boolean => {
     const signature = checker.getResolvedSignature(call);
-    const declaration = signature?.getDeclaration();
+    const declaration = signature?.declaration;
     if (!signature || !declaration) return false;
     const index = (call.arguments ?? []).findIndex(candidate => candidate === argument);
     const parameters = signature.getParameters();
     const parameter = parameters[Math.min(index, parameters.length - 1)];
     if (!parameter) return false;
     let type = checker.getTypeOfSymbolAtLocation(parameter, call);
-    const declared = parameter.valueDeclaration;
-    if (declared && ts.isParameter(declared) && declared.dotDotDotToken && isReference(type)) type = checker.getTypeArguments(type)[0] ?? type;
-    if (type.flags & ts.TypeFlags.Unknown) return true;
-    return (type.flags & ts.TypeFlags.Any) !== 0
-      && isLibrary(declaration.getSourceFile())
+    const declared = parameter.valueDeclaration?.resolve(project);
+    if (declared && isParameterDeclaration(declared) && declared.dotDotDotToken && type.isTypeReference()) {
+      type = checker.getTypeArguments(type)[0] ?? type;
+    }
+    if ((type.flags & TypeFlags.Unknown) !== 0) return true;
+    return (type.flags & TypeFlags.Any) !== 0
+      && isLibraryPath(declaration.path)
       && (READERS.test(calleeName(call.expression)) || parameter.name === "reason");
   };
 
-  const returnTypeOf = (expression: ts.Expression): ts.Type | undefined => {
+  const unwrapAwaited = (type: Type | undefined, depth = 0): Type | undefined => {
+    if (!type || depth > MAX_DEPTH) return type;
+    if (type.isTypeReference() && PROMISES.test(type.getSymbol()?.name ?? "")) {
+      const inner = checker.getTypeArguments(type)[0];
+      return inner ? unwrapAwaited(inner, depth + 1) : type;
+    }
+    return type;
+  };
+
+  const returnTypeOf = (expression: Expression): Type | undefined => {
     const parent = expression.parent;
-    const owner = ts.isReturnStatement(parent) ? ts.findAncestor(parent, ts.isFunctionLike) : parent;
-    if (!owner || !ts.isFunctionLike(owner)) return undefined;
+    if (!parent) return undefined;
+    const owner = isReturnStatement(parent) ? findEnclosingFunction(parent) : (isFunctionLikeDeclaration(parent) ? parent : undefined);
+    if (!owner) return undefined;
     const signature = checker.getSignatureFromDeclaration(owner);
     if (!signature) return undefined;
     const result = checker.getReturnTypeOfSignature(signature);
-    const isAsync = ts.canHaveModifiers(owner) && (ts.getModifiers(owner)?.some(modifier => modifier.kind === ts.SyntaxKind.AsyncKeyword) ?? false);
-    return isAsync ? checker.getAwaitedType(result) : result;
+    const isAsync = owner.modifiers?.some(modifier => modifier.kind === SyntaxKind.AsyncKeyword) ?? false;
+    return isAsync ? unwrapAwaited(result) : result;
   };
-  const isReturned = (expression: ts.Expression): boolean => ts.isReturnStatement(expression.parent)
-    || (ts.isArrowFunction(expression.parent) && expression.parent.body === expression);
-
-  const isSafeUse = (expression: ts.Expression): boolean => {
+  const isReturned = (expression: Expression): boolean => {
     const parent = expression.parent;
-    if (ts.isExpressionStatement(parent) || ts.isVoidExpression(parent) || ts.isThrowStatement(parent) || ts.isTemplateSpan(parent)) return true;
-    if (ts.isParenthesizedExpression(parent) || ts.isAwaitExpression(parent)) return isSafeUse(parent);
-    if ((ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent)) && parent.expression === expression && isAny(parent)) return isSafeUse(parent);
-    if (ts.isBinaryExpression(parent) && TRANSPARENT_OPERATORS.has(parent.operatorToken.kind) && isAny(parent)) return isSafeUse(parent);
-    if (isReturned(expression)) return ((returnTypeOf(expression)?.flags ?? 0) & ts.TypeFlags.Unknown) !== 0;
-    if ((ts.isCallExpression(parent) || ts.isNewExpression(parent)) && parent.expression !== expression) return isReadOnlyArgument(parent, expression);
-    if (ts.isAsExpression(parent) && parent.type.kind === ts.SyntaxKind.UnknownKeyword) return true;
+    return Boolean(parent && (isReturnStatement(parent) || (isArrowFunction(parent) && parent.body === expression)));
+  };
+
+  const isSafeUse = (expression: Expression): boolean => {
+    const parent = expression.parent;
+    if (!parent) return false;
+    if (isExpressionStatement(parent) || isVoidExpression(parent) || isThrowStatement(parent) || isTemplateSpan(parent)) return true;
+    if (isParenthesizedExpression(parent) || isAwaitExpression(parent)) return isSafeUse(parent);
+    if ((isPropertyAccessExpression(parent) || isElementAccessExpression(parent)) && parent.expression === expression && isAny(parent)) return isSafeUse(parent);
+    if (isBinaryExpression(parent) && TRANSPARENT_OPERATORS.has(parent.operatorToken.kind) && isAny(parent)) return isSafeUse(parent);
+    if (isReturned(expression)) return ((returnTypeOf(expression)?.flags ?? 0) & TypeFlags.Unknown) !== 0;
+    if ((isCallExpression(parent) || isNewExpression(parent)) && parent.expression !== expression) return isReadOnlyArgument(parent, expression);
+    if (isAsExpression(parent) && parent.type.kind === SyntaxKind.UnknownKeyword) return true;
     const expected = checker.getContextualType(expression);
-    if (expected && (expected.flags & (ts.TypeFlags.Unknown | ts.TypeFlags.Any)) !== 0) return true;
-    if (ts.isTypeOfExpression(parent) || ts.isPrefixUnaryExpression(parent)) return true;
-    if ((ts.isIfStatement(parent) || ts.isWhileStatement(parent)) && parent.expression === expression) return true;
-    if (ts.isBinaryExpression(parent) && COMPARISONS.has(parent.operatorToken.kind)) return true;
-    if (ts.isConditionalExpression(parent)) return parent.condition === expression || (isAny(parent) && isSafeUse(parent));
+    if (expected && (expected.flags & (TypeFlags.Unknown | TypeFlags.Any)) !== 0) return true;
+    if (isTypeOfExpression(parent) || isPrefixUnaryExpression(parent)) return true;
+    if ((isIfStatement(parent) || isWhileStatement(parent)) && parent.expression === expression) return true;
+    if (isBinaryExpression(parent) && COMPARISONS.has(parent.operatorToken.kind)) return true;
+    if (isConditionalExpression(parent)) return parent.condition === expression || (isAny(parent) && isSafeUse(parent));
     return false;
   };
 
-  const anyRoot = (node: ts.Node): ts.Expression | null => {
-    if (ts.isCallExpression(node) || ts.isNewExpression(node)) return isAny(node) ? node : null;
-    if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node) && !ts.isAwaitExpression(node)) return null;
-    if (ts.isBinaryExpression(node.parent) && node.parent.left === node && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken) return null;
+  const anyRoot = (node: Node): Expression | null => {
+    if (isCallExpression(node) || isNewExpression(node)) return isAny(node) ? node : null;
+    if (!isPropertyAccessExpression(node) && !isElementAccessExpression(node) && !isAwaitExpression(node)) return null;
+    const parent = node.parent;
+    if (parent && isBinaryExpression(parent) && parent.left === node && parent.operatorToken.kind === SyntaxKind.EqualsToken) return null;
     return isAny(node) && !isAny(node.expression) ? node : null;
   };
-  const usedValue = (node: ts.Node): ts.Expression | null => {
-    if (!ts.isCallExpression(node) && !ts.isNewExpression(node) && !ts.isIdentifier(node)
-      && !ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node) && !ts.isAwaitExpression(node)) return null;
+  const usedValue = (node: Node): Expression | null => {
+    if (!isCallExpression(node) && !isNewExpression(node) && !isIdentifier(node)
+      && !isPropertyAccessExpression(node) && !isElementAccessExpression(node) && !isAwaitExpression(node)) return null;
     const parent = node.parent;
-    if (ts.isShorthandPropertyAssignment(parent)) return null;
+    if (!parent || isShorthandPropertyAssignment(parent)) return null;
     if ("name" in parent && parent.name === node) return null;
     if ("propertyName" in parent && parent.propertyName === node) return null;
-    return ts.isBinaryExpression(parent) && parent.left === node && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken ? null : node;
+    return isBinaryExpression(parent) && parent.left === node && parent.operatorToken.kind === SyntaxKind.EqualsToken ? null : node;
   };
-  const optionalUnknown = (type: ts.Type): boolean => type.isUnion() && type.types.some(part => (part.flags & ts.TypeFlags.Unknown) !== 0);
-  const hasStringIndexAnyOrUnknown = (source: ts.Type): boolean => {
-    if ((source.flags & (ts.TypeFlags.Object | ts.TypeFlags.StructuredOrInstantiable)) === 0) return false;
+
+  const stringIndexOf = (type: Type): Type | undefined =>
+    checker.getIndexInfosOfType(type).find(info => (info.keyType.flags & TypeFlags.String) !== 0)?.valueType;
+
+  const optionalUnknown = (type: Type | undefined): boolean =>
+    Boolean(type && type.isUnionType() && type.getTypes().some(part => (part.flags & TypeFlags.Unknown) !== 0));
+
+  const hasStringIndexAnyOrUnknown = (source: Type): boolean => {
+    if ((source.flags & (TypeFlags.Object | TypeFlags.StructuredOrInstantiable)) === 0) return false;
     const cached = stringIndexCache.get(source);
     if (cached !== undefined) return cached;
-    const index = checker.getIndexInfoOfType(source, ts.IndexKind.String);
-    const result = Boolean(index && (index.type.flags & (ts.TypeFlags.Unknown | ts.TypeFlags.Any)) !== 0);
+    const valueType = stringIndexOf(source);
+    const result = Boolean(valueType && (valueType.flags & (TypeFlags.Unknown | TypeFlags.Any)) !== 0);
     stringIndexCache.set(source, result);
     return result;
   };
-  const losesIndex = (source: ts.Type, target: ts.Type): boolean => {
+  const losesIndex = (source: Type, target: Type): boolean => {
     if (!hasStringIndexAnyOrUnknown(source)) return false;
-    const candidates = target.isUnion() ? target.types : [target];
-    if (candidates.some(part => checker.getIndexInfoOfType(part, ts.IndexKind.String) || (part.flags & (ts.TypeFlags.Unknown | ts.TypeFlags.TypeParameter | ts.TypeFlags.NonPrimitive)) !== 0)) return false;
-    return candidates.some(part => checker.getPropertiesOfType(part).some(property => (property.flags & ts.SymbolFlags.Optional) !== 0
-      && !checker.getPropertyOfType(source, property.name)
-      && (checker.getTypeOfSymbol(property).flags & ts.TypeFlags.Unknown) === 0
-      && !optionalUnknown(checker.getTypeOfSymbol(property))));
+    const candidates = target.isUnionType() ? target.getTypes() : [target];
+    if (candidates.some(part => stringIndexOf(part) !== undefined || (part.flags & (TypeFlags.Unknown | TypeFlags.TypeParameter | TypeFlags.NonPrimitive)) !== 0)) return false;
+    return candidates.some(part => checker.getPropertiesOfType(part).some(property => {
+      if ((property.flags & SymbolFlags.Optional) === 0 || checker.getPropertyOfType(source, property.name)) return false;
+      const propType = checker.getTypeOfSymbol(property);
+      return Boolean(propType && (propType.flags & TypeFlags.Unknown) === 0 && !optionalUnknown(propType));
+    }));
   };
-  const isEmptyContainer = (expression: ts.Expression): boolean => ts.isNewExpression(expression) && (expression.arguments ?? []).length === 0;
+  const isEmptyContainer = (expression: Expression): boolean => isNewExpression(expression) && (expression.arguments ?? []).length === 0;
 
-  const isProvenAssign = (call: ts.CallExpression): boolean => {
+  const isProvenAssign = (call: CallExpression): boolean => {
     const [target, ...sources] = call.arguments;
     if (!target) return false;
-    const targetType = checker.getTypeAtLocation(target);
-    const isFresh = ts.isObjectLiteralExpression(target) && target.properties.length === 0;
+    const targetType = typeOf(target);
+    if (!targetType) return false;
+    const isFresh = isObjectLiteralExpression(target) && target.properties.length === 0;
     return sources.every(source => {
-      if (ts.isSpreadElement(source)) return false;
-      const type = checker.getTypeAtLocation(source);
-      if (containsAny(type) || (type.flags & ts.TypeFlags.TypeParameter) !== 0) return false;
+      if (isSpreadElement(source)) return false;
+      const type = typeOf(source);
+      if (!type || containsAny(type) || (type.flags & TypeFlags.TypeParameter) !== 0) return false;
       if (isFresh) return sources.length === 1;
       return checker.getPropertiesOfType(type).every(property => {
         const slot = checker.getPropertyOfType(targetType, property.name);
@@ -256,99 +424,142 @@ function createEvidenceReader(program: ts.Program) {
   };
 
   return {
-    declaration(node: ts.Node): { name: ts.Identifier; type: ts.Type } | null {
+    primeTypes,
+    declaration(node: Node): { name: Identifier; type: Type } | null {
       const name = declaredName(node);
       if (!name) return null;
-      const type = checker.getTypeAtLocation(name);
-      if (!containsAny(type)) return null;
-      const expected = ts.isPropertyAssignment(node) ? checker.getContextualType(node.initializer) : undefined;
+      const type = typeOf(name);
+      if (!type || !containsAny(type)) return null;
+      const expected = isPropertyAssignment(node) ? checker.getContextualType(node.initializer) : undefined;
       return !(expected && !containsAny(expected)) ? { name, type } : null;
     },
-    expression(node: ts.Node): string | null {
+    expression(node: Node): string | null {
       const root = anyRoot(node);
       if (root) return isSafeUse(root) ? null : "any";
       const value = usedValue(node);
       if (!value) return null;
-      const type = checker.getTypeAtLocation(value);
-      if ((type.flags & ts.TypeFlags.Any) !== 0 || !containsAny(type) || isEmptyContainer(value)) return null;
+      const type = typeOf(value);
+      if (!type || (type.flags & TypeFlags.Any) !== 0 || !containsAny(type) || isEmptyContainer(value)) return null;
       const slot = isReturned(value) ? returnTypeOf(value) : checker.getContextualType(value);
       if (!slot || !claimsType(type, slot)) return null;
       return `${checker.typeToString(type)} -> ${checker.typeToString(slot)}`;
     },
-    indexLoss(node: ts.Node): string | null {
+    indexLoss(node: Node): string | null {
       const value = usedValue(node);
       if (!value) return null;
-      const type = checker.getTypeAtLocation(value);
-      if (!hasStringIndexAnyOrUnknown(type)) return null;
+      const type = typeOf(value);
+      if (!type || !hasStringIndexAnyOrUnknown(type)) return null;
       const slot = isReturned(value) ? returnTypeOf(value) : checker.getContextualType(value);
       return slot && losesIndex(type, slot) ? `${checker.typeToString(type)} -> ${checker.typeToString(slot)}` : null;
     },
-    assertion(node: ts.Node): string | null {
-      if (!(ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) || ts.isConstTypeReference(node.type)) return null;
+    assertion(node: Node, sourceText: string): string | null {
+      if (!(isAsExpression(node) || isTypeAssertion(node)) || isConstTypeReference(node.type)) return null;
       const target = checker.getTypeFromTypeNode(node.type);
-      if (target.flags & ts.TypeFlags.Unknown) return null;
-      const source = checker.getTypeAtLocation(node.expression);
-      const isProven = (source.flags & ts.TypeFlags.Any) === 0 && !containsAny(source) && checker.isTypeAssignableTo(source, target);
-      return isProven ? null : `${checker.typeToString(source)} -> ${node.type.getText()}`;
+      if (!target || (target.flags & TypeFlags.Unknown) !== 0) return null;
+      const source = typeOf(node.expression);
+      if (!source) return null;
+      const isProven = (source.flags & TypeFlags.Any) === 0 && !containsAny(source) && checker.isTypeAssignableTo(source, target);
+      return isProven ? null : `${checker.typeToString(source)} -> ${nodeText(sourceText, node.type)}`;
     },
-    write(node: ts.Node): string | null {
-      if (ts.isNewExpression(node)) return calleeName(node.expression) === "Proxy" ? "Proxy" : null;
-      if (!ts.isCallExpression(node)) return null;
+    write(node: Node): string | null {
+      if (isNewExpression(node)) return calleeName(node.expression) === "Proxy" ? "Proxy" : null;
+      if (!isCallExpression(node)) return null;
       const name = calleeName(node.expression);
       return WRITERS.test(name) && !(name === "Object.assign" && isProvenAssign(node)) ? name : null;
     },
-    typeText: (type: ts.Type) => checker.typeToString(type)
+    typeText: (type: Type) => checker.typeToString(type)
   };
 }
 
-export function createEvidenceProgram(root: string, tsconfig = "tsconfig.json"): ts.Program {
-  const config = ts.getParsedCommandLineOfConfigFile(path.join(root, tsconfig), { noEmit: true }, {
-    ...ts.sys,
-    onUnRecoverableConfigFileDiagnostic(diagnostic) {
-      throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
+function collectBatchTargets(source: SourceFile): Node[] {
+  const seen = new Set<Node>();
+  const add = (node: Node): void => {
+    if (!seen.has(node)) seen.add(node);
+  };
+  const visit = (node: Node): void => {
+    const name = declaredName(node);
+    if (name) add(name);
+    if (isCallExpression(node) || isNewExpression(node)) {
+      add(node);
+      if (isCallExpression(node) && calleeName(node.expression) === "Object.assign") {
+        for (const arg of node.arguments) add(arg);
+      }
+    } else if (isPropertyAccessExpression(node) || isElementAccessExpression(node) || isAwaitExpression(node)) {
+      add(node);
+      add(node.expression);
+    } else if (isIdentifier(node)) {
+      const parent = node.parent;
+      if (parent && !isShorthandPropertyAssignment(parent)
+        && !("name" in parent && parent.name === node)
+        && !("propertyName" in parent && parent.propertyName === node)) {
+        add(node);
+      }
+    } else if (isAsExpression(node) || isTypeAssertion(node)) {
+      add(node.expression);
     }
-  });
-  if (!config) throw new Error(`Configuratia ${tsconfig} nu s-a putut citi`);
-  return ts.createProgram(config.fileNames, config.options);
+    node.forEachChild(visit);
+  };
+  visit(source);
+  return [...seen];
 }
 
-export function analyzeTypeEvidence(root: string, program: ts.Program = createEvidenceProgram(root)): TypeEvidence {
-  const reader = createEvidenceReader(program);
-  const prefix = `${path.resolve(root).replaceAll("\\", "/")}/`;
-  const evidence: TypeEvidence = { files: 0, declarations: [], expressions: [], assertions: [], predicates: [], indexLosses: [], nonNull: [], writes: [], directives: [] };
+export function analyzeTypeEvidence(root: string, tsconfig = "tsconfig.json"): TypeEvidence {
+  const resolvedRoot = path.resolve(root);
+  const tsconfigPath = path.join(resolvedRoot, tsconfig);
+  const api = new API({ cwd: resolvedRoot });
+  const snapshot = api.createSnapshot({ openProjects: [tsconfigPath] });
+  try {
+    const project = snapshot.getProjects()[0];
+    if (!project) throw new Error(`Configuratia ${tsconfig} nu s-a putut citi`);
+    const reader = createEvidenceReader(project, project.checker);
+    const evidence: TypeEvidence = { files: 0, declarations: [], expressions: [], assertions: [], predicates: [], indexLosses: [], nonNull: [], writes: [], directives: [] };
 
-  for (const source of program.getSourceFiles()) {
-    const file = source.fileName.slice(prefix.length);
-    if (!source.fileName.startsWith(prefix) || file.includes("node_modules/") || file.endsWith(".d.ts")) continue;
-    evidence.files += 1;
-    const finding = (node: ts.Node, subject: string, detail: string): TypeFinding => ({
-      file,
-      line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
-      subject: subject.replace(/\s+/g, " ").slice(0, 70),
-      detail: detail.replace(/\s+/g, " ").slice(0, 140)
-    });
-    const visit = (node: ts.Node): void => {
-      const declared = reader.declaration(node);
-      if (declared) evidence.declarations.push(finding(node, declared.name.text, reader.typeText(declared.type)));
-      const used = reader.expression(node);
-      if (used) evidence.expressions.push(finding(node, node.getText(source), used));
-      const loss = reader.indexLoss(node);
-      if (loss) evidence.indexLosses.push(finding(node, node.getText(source), loss));
-      const asserted = reader.assertion(node);
-      if (asserted) evidence.assertions.push(finding(node, node.getText(source), asserted));
-      const write = reader.write(node);
-      if (write) evidence.writes.push(finding(node, node.getText(source), write));
-      if (ts.isTypePredicateNode(node) && "body" in node.parent && node.parent.body) evidence.predicates.push(finding(node, node.getText(source), node.assertsModifier ? "asserts" : "is"));
-      if (ts.isNonNullExpression(node)) evidence.nonNull.push(finding(node, node.getText(source), "!"));
-      ts.forEachChild(node, visit);
-    };
-    visit(source);
-    if (source.text.includes("@ts-")) {
-      for (const match of source.text.matchAll(DIRECTIVE)) {
-        const line = source.getLineAndCharacterOfPosition(match.index).line + 1;
-        evidence.directives.push({ file, line, subject: match[0], detail: "directiva" });
+    for (const fileName of project.program.getSourceFileNames()) {
+      const relative = path.relative(resolvedRoot, fileName).replaceAll("\\", "/");
+      if (!relative || relative.startsWith("../") || relative.includes("node_modules/") || relative.endsWith(".d.ts")) continue;
+      const source = project.program.getSourceFile(fileName);
+      if (!source) continue;
+      evidence.files += 1;
+      const text = source.text;
+      const lineStarts = buildLineStarts(text);
+      reader.primeTypes(collectBatchTargets(source));
+
+      const finding = (node: Node, subject: string, detail: string): TypeFinding => ({
+        file: relative,
+        line: lineNumberAt(lineStarts, nodeStartPos(text, node)),
+        subject: subject.replace(/\s+/g, " ").slice(0, 70),
+        detail: detail.replace(/\s+/g, " ").slice(0, 140)
+      });
+
+      const visit = (node: Node): void => {
+        const declared = reader.declaration(node);
+        if (declared) evidence.declarations.push(finding(node, declared.name.text, reader.typeText(declared.type)));
+        const used = reader.expression(node);
+        if (used) evidence.expressions.push(finding(node, nodeText(text, node), used));
+        const loss = reader.indexLoss(node);
+        if (loss) evidence.indexLosses.push(finding(node, nodeText(text, node), loss));
+        const asserted = reader.assertion(node, text);
+        if (asserted) evidence.assertions.push(finding(node, nodeText(text, node), asserted));
+        const write = reader.write(node);
+        if (write) evidence.writes.push(finding(node, nodeText(text, node), write));
+        if (isTypePredicateNode(node) && node.parent && "body" in node.parent && node.parent.body) {
+          evidence.predicates.push(finding(node, nodeText(text, node), node.assertsModifier ? "asserts" : "is"));
+        }
+        if (isNonNullExpression(node)) evidence.nonNull.push(finding(node, nodeText(text, node), "!"));
+        node.forEachChild(visit);
+      };
+      visit(source);
+
+      if (text.includes("@ts-")) {
+        for (const match of text.matchAll(DIRECTIVE)) {
+          const line = lineNumberAt(lineStarts, match.index ?? 0);
+          evidence.directives.push({ file: relative, line, subject: match[0], detail: "directiva" });
+        }
       }
     }
+    return evidence;
+  } finally {
+    snapshot.dispose();
+    api.close();
   }
-  return evidence;
 }
