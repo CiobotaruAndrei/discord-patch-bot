@@ -23,11 +23,13 @@ type MongoWriteResult = MongoWriteOutcome;
 interface DlcGuildDoc {
   _id: string | number;
   dlcChannelId?: string | null;
+  dlcBaselineSeeded?: boolean;
   enabledGames?: readonly string[] | null;
 }
 
 interface GuildModelLike {
   find(filter: Record<string, unknown>): { lean(): Promise<DlcGuildDoc[]> };
+  updateOne?(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
 }
 
 type ResolveOutboundChannel = (opts: {
@@ -173,13 +175,14 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
       if (shouldAbort?.()) return;
       const guildId = String(guild._id);
       const watched = resolveWatchedGames(guild.enabledGames, games);
-      if ((await loadSeenDlcKeys(guildId)).length === 0) {
+      if (guild.dlcBaselineSeeded !== true && (await loadSeenDlcKeys(guildId)).length === 0) {
         if (watched.some(game => failedKeys.has(String(game.key)))) {
           throw new Error("baseline DLC incomplet: cel putin o sursa urmarita nu a fost confirmata");
         }
         logger("INFO", CRON_CONTEXT, `Guild-ul ${guildId} nu are linie de start pentru DLC; o salvez fara sa trimit DLC-urile existente`);
         const entries = collectBaselineDlcEntries(watched, dlcsByGame);
         if (entries.length) await seedSeenDlcs(guildId, entries);
+        await GuildModel.updateOne?.({ _id: guildId }, { $set: { dlcBaselineSeeded: true } });
         return;
       }
       await processGuildDlcs(client, guild, watched, dlcsByGame);
@@ -192,6 +195,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     const dlcsByGame = await fetchAllGameDlcs(games, { requireAll: true });
     const entries = collectBaselineDlcEntries(games, dlcsByGame);
     if (entries.length) await seedSeenDlcs(guildId, entries);
+    await GuildModel.updateOne?.({ _id: guildId }, { $set: { dlcBaselineSeeded: true } });
   }
 
   return { processGuildDlcs, checkForDlcs, seedBaselineDlc };

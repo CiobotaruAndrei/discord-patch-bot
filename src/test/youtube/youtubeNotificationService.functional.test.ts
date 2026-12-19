@@ -192,7 +192,7 @@ test("YouTube cron face rollback daca pierde lock-ul dupa claim si inainte de li
   assert.equal(sends, 0);
 });
 
-test("YouTube cron face rollback la un videoclip livrat partial pe rute (A reuseste, B esueaza) ca sa reincerce ruta esuata", async () => {
+test("YouTube cron NU face rollback la un videoclip livrat partial pe rute (A reuseste, B esueaza) ca sa nu re-livreze duplicat pe A", async () => {
   const rolledBack: string[] = [];
   const sentTo: string[] = [];
   const service = createYouTubeNotificationService({
@@ -239,7 +239,7 @@ test("YouTube cron face rollback la un videoclip livrat partial pe rute (A reuse
     () => false
   );
   assert.deepEqual(sentTo, ["discord-A"], "ruta A a primit livrarea");
-  assert.deepEqual(rolledBack, [video.videoId], "videoclipul livrat doar partial (A da, B nu) e rollback-uit ca sa reincerce ruta B");
+  assert.deepEqual(rolledBack, [], "videoclipul livrat partial (A da, B nu) pastreaza claim-ul seen ca sa nu spameze infinit ruta A");
 });
 
 test("YouTube cron imparte embed-urile si dupa bugetul Discord de caractere", async () => {
