@@ -19,7 +19,7 @@ fuzzy = ["dep:tlsh-sys"]
 
 [dependencies]
 sha2 = "0.11"
-magic = { version = "0.16", optional = true }
+magic = { version = "0.17", optional = true }
 yara = { version = "0.32", optional = true, default-features = false, features = ["vendored", "bundled-4_5_5"] }
 libarchive2-sys = { version = "0.2", optional = true }
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
