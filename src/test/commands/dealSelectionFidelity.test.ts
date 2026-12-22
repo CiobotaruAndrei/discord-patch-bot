@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { closestTitleMatches, matchDealTitle } from "../../features/game-info/dealTitleMatching.js";
 import { closestDealCandidates, findBestDeal } from "../../features/command-handlers/dealScoreInteractionHandler.js";
 import { findComparableDeals } from "../../features/command-handlers/priceCheckComparison.js";
-import { buildEndingDealsEmbed } from "../../features/command-handlers/dealsEmbeds.js";
+import { buildEndingDealsEmbed, findExternalStores } from "../../features/command-handlers/dealsEmbeds.js";
 import { makeDealInfo } from "../typedTestBuilders.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 
@@ -80,4 +80,22 @@ test("ending deals exclude ofertele expirate, trateaza data fara ora ca sfarsitu
   assert.equal(enriched.length, 30, "doar ofertele fara termen cunoscut sunt imbogatite, iar plafonul ramane");
   assert.ok(!enriched.includes("today") && !enriched.includes("expired"));
   assert.match(embed.fields?.[1]?.value ?? "", /Expira: <t:\d+:f> \(<t:\d+:R>\)/);
+});
+
+test("platforms listeaza magazinele aceluiasi joc pe cuvinte intregi, nu pe subsiruri de caractere", () => {
+  const deals: DealInfo[] = [
+    makeDealInfo({ id: "knights", title: "Portal Knights", store: "Fanatical" }),
+    makeDealInfo({ id: "sequel", title: "Portal 2", store: "GOG" }),
+    makeDealInfo({ id: "exact", title: "Portal", store: "GreenManGaming" }),
+    makeDealInfo({ id: "steam", title: "Portal", store: "Steam" }),
+    makeDealInfo({ id: "app", title: "Portal PC", store: "Humble", appId: "400" }),
+    makeDealInfo({ id: "dup", title: "PORTAL", store: "GreenManGaming" })
+  ];
+  assert.deepEqual(findExternalStores(deals, "portal", "Portal", "400"), ["GreenManGaming", "Humble"]);
+  assert.deepEqual(
+    findExternalStores(deals.filter(deal => deal.id === "knights"), "portal", "Portal", "400"),
+    ["Fanatical"],
+    "fara potrivire exacta sau pe appId raman titlurile care contin cautarea"
+  );
+  assert.deepEqual(findExternalStores([makeDealInfo({ title: "Doom", store: "GOG" })], "doom eternal", "DOOM Eternal", ""), [], "un titlu mai scurt nu e jocul cautat");
 });

@@ -1,6 +1,7 @@
 "use strict";
 
 import type { DealInfo } from "../../sources/sourceTypes.js";
+import { matchDealTitle } from "../game-info/dealTitleMatching.js";
 import {
   DEAL_COLOR,
   WARNING_COLOR,
@@ -135,18 +136,25 @@ export async function buildEndingDealsEmbed(deps: EndingDealsEmbedDeps, deals: D
   };
 }
 
+const MAX_EXTERNAL_STORES = 6;
+
+function storeMatchStrength(deal: DealInfo, targets: readonly string[], appId: string): "same-game" | "edition" | null {
+  if (appId && String(deal.appId || deal.steamAppID || "") === appId) return "same-game";
+  const ranks = targets.map(target => matchDealTitle(target, String(deal.title || ""))?.rank ?? 0);
+  if (ranks.some(rank => rank === 3)) return "same-game";
+  return ranks.some(rank => rank === 2) ? "edition" : null;
+}
+
 export function findExternalStores(deals: DealInfo[], query: string, steamName: string, appId: string | number): string[] {
-  const appIdStr = String(appId);
-  const queryNorm = normalizeText(query);
-  const steamNorm = normalizeText(steamName);
-  const stores: string[] = [];
+  const targets = [query, steamName].filter(target => normalizeText(target));
+  const sameGame: string[] = [];
+  const editions: string[] = [];
   for (const deal of deals) {
     const store = String(deal.store || "").trim();
     if (!store || normalizeText(store).includes("steam")) continue;
-    const title = normalizeText(String(deal.title || ""));
-    const sameApp = String(deal.appId || deal.steamAppID || "") === appIdStr;
-    const sameTitle = title && (title === queryNorm || title === steamNorm || title.includes(steamNorm) || steamNorm.includes(title));
-    if ((sameApp || sameTitle) && !stores.includes(store)) stores.push(store);
+    const strength = storeMatchStrength(deal, targets, String(appId ?? "").trim());
+    const bucket = strength === "same-game" ? sameGame : strength === "edition" ? editions : null;
+    if (bucket && !bucket.includes(store)) bucket.push(store);
   }
-  return stores.slice(0, 6);
+  return (sameGame.length ? sameGame : editions).slice(0, MAX_EXTERNAL_STORES);
 }
