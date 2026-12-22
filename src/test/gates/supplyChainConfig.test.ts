@@ -136,7 +136,7 @@ test("pragul de versiune patch-uita accepta bump-uri si refuza coborarile sau in
   assert.equal(coversPatchedVersion(undefined, [8, 23, 0]), false);
 });
 
-test("package.json pinuieste prin overrides versiunile patch-uite ale dep-urilor tranzitive cu CVE (form-data, ws, undici, css-what)", () => {
+test("package.json pinuieste prin overrides versiunile patch-uite ale dep-urilor tranzitive cu CVE (form-data, ws, undici, css-what, parse5)", () => {
   const overrides = valueAt(JSON.parse(read(path.join(srcRoot, "package.json"))), "overrides");
   assert.ok(isRecord(overrides), "exista un camp overrides pentru pin-urile de securitate ale dep-urilor tranzitive");
   const direct = (name: string): string | undefined => {
@@ -152,6 +152,9 @@ test("package.json pinuieste prin overrides versiunile patch-uite ale dep-urilor
   assert.ok(coversPatchedVersion(nested("discord.js", "undici"), [6, 27, 0]), "undici sub discord.js pinuit pe linia 6.x patch-uita (>=6.27.0, CVE-2026-12151) ca sa nu fortam discord.js pe 7.x");
   assert.ok(coversPatchedVersion(nested("cheerio", "undici"), [7, 28, 0]), "undici sub cheerio pinuit la >=7.28.0 (CVE-2026-12151 + CVE-2026-6734 + CVE-2026-9697)");
   assert.ok(coversPatchedVersion(nested("cheerio", "css-what"), [8, 1, 0]), "css-what sub cheerio pinuit la >=8.1.0 (GHSA-4x64-245j-54h4 + GHSA-2xp8-p559-r942 + GHSA-9j36-46c5-8qff)");
+  assert.ok(coversPatchedVersion(nested("cheerio", "parse5"), [8, 1, 1]), "parse5 sub cheerio pinuit la >=8.1.1 (GHSA-wp8c-jm64-5g84, DoS prin perechi de surogate gresite); seria 7 nu are fix");
+  assert.ok(coversPatchedVersion(nested("cheerio", "parse5-htmlparser2-tree-adapter"), [8, 0, 2]), "adaptorul htmlparser2 urca odata cu parse5 8, altfel ar trage din nou parse5 7");
+  assert.ok(coversPatchedVersion(nested("cheerio", "parse5-parser-stream"), [8, 1, 1]), "parser-stream urca odata cu parse5 8, altfel ar trage din nou parse5 7");
 });
 
 test("selectoarele cheerio raman functionale cu css-what 8 fortat sub css-select 5", () => {
@@ -159,6 +162,13 @@ test("selectoarele cheerio raman functionale cu css-what 8 fortat sub css-select
   for (const selector of ['div.b > a[href*="/app/"]', "p:contains(q)", 'a ~ span[data-k="v" i]', "div:has(> a) p:first-of-type"]) {
     assert.equal($(selector).length, 1, selector);
   }
+});
+
+test("cheerio parseaza documente complete si surogate izolate cu parse5 8 fortat sub el", () => {
+  const $ = load("<!doctype html><html><body><table><tr><td>x</td></tr></table><p>a\uD800b</p></body></html>");
+  assert.equal($("td").text(), "x");
+  assert.equal($("p").text().length, 3);
+  assert.match($.html(), /<tbody>/, "arborele e construit de parse5 (tbody implicit), nu de htmlparser2");
 });
 
 test("CHANGELOG-ul foloseste strategia de merge union ca sa nu mai produca conflicte intre PR-uri append-only", () => {
