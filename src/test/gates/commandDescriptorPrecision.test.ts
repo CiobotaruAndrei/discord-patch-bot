@@ -20,7 +20,7 @@ test("descriptorul isi pastreaza domeniul in tip, nu il pierde printr-un cast", 
   );
   assert.match(
     descriptors,
-    /build\(context: CommandDomainDeps\[D\]\): CommandHandler;/,
+    /build\(context: CommandDomainDeps\[D\]\): InteractionRoute;/,
     "semnatura lui build trebuie sa fie cea ingusta a domeniului, nu contextul global"
   );
   assert.ok(

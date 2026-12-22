@@ -1,49 +1,11 @@
 "use strict";
 
 import { MessageFlags, PermissionsBitField } from "discord.js";
+import type { AdminGuardInteraction as ContractInteraction, MemberRolesLike, RoleCacheLike } from "./adminGuardContracts.js";
 
 const ADMIN_REQUIRED_MESSAGE = "Access denied.";
 
-type AdminGuardPayload = {
-  content: string;
-  flags: number;
-};
-
-type PermissionSetLike = {
-  has: (permission: unknown) => boolean;
-};
-
-type RoleCacheLike = {
-  has: (roleId: string) => boolean;
-  get?: (roleId: string) => RoleLike | undefined;
-};
-
-type RoleLike = {
-  id?: string;
-  position?: number;
-};
-
-type MemberRolesLike = RoleCacheLike | { cache?: RoleCacheLike | null; highest?: RoleLike | null } | readonly string[];
-
-type MemberLike = {
-  roles?: MemberRolesLike | null;
-};
-
-type GuildLike = {
-  id?: string;
-  roles?: { cache?: RoleCacheLike | null } | null;
-};
-
-type AdminGuardInteraction = {
-  memberPermissions?: PermissionSetLike | null;
-  member?: MemberLike | null;
-  guild?: GuildLike | null;
-  user?: { id?: string } | null;
-  deferred?: boolean;
-  replied?: boolean;
-  reply?: (payload: AdminGuardPayload) => Promise<unknown>;
-  followUp?: (payload: AdminGuardPayload) => Promise<unknown>;
-};
+type AdminGuardInteraction = Pick<ContractInteraction, "memberPermissions" | "member" | "guild" | "user" | "deferred" | "replied" | "reply" | "followUp">;
 
 type AdminRoleAccessMode = "role" | "role-or-higher";
 

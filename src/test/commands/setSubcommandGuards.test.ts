@@ -26,7 +26,7 @@ function makeContext(replies: unknown[], mongoCalls: unknown[][]) {
     formatUserError: (_err: unknown, fallback: string) => fallback
   };
   return {
-    handleInteraction: routeThrough([
+    handleInteraction: routeThrough<ReturnType<typeof makeSetInteraction>>([
       installGameFilterHandlers.buildCommandHandler(deps),
       installRolePingHandlers.buildCommandHandler(deps),
       installSetHandler.buildCommandHandler(deps)
@@ -37,7 +37,9 @@ function makeContext(replies: unknown[], mongoCalls: unknown[][]) {
 function makeSetInteraction(opts: {
   group: string | null;
   sub: string;
-  optionGetter?: (name: string, type: "string" | "integer" | "role") => unknown;
+  text?: (name: string) => string | null;
+  integer?: (name: string) => number | null;
+  role?: (name: string) => { id: string } | null;
 }) {
   return {
     commandName: "set",
@@ -46,9 +48,9 @@ function makeSetInteraction(opts: {
     options: {
       getSubcommandGroup: () => opts.group,
       getSubcommand: () => opts.sub,
-      getString: (name: string) => opts.optionGetter?.(name, "string") ?? null,
-      getInteger: (name: string) => opts.optionGetter?.(name, "integer") ?? null,
-      getRole: (name: string) => opts.optionGetter?.(name, "role") ?? null
+      getString: (name: string) => opts.text?.(name) ?? null,
+      getInteger: (name: string) => opts.integer?.(name) ?? null,
+      getRole: (name: string) => opts.role?.(name) ?? null
     },
     deferred: false,
     replied: false,
@@ -83,7 +85,7 @@ test("/set games with unknown sub replies to the user instead of leaving the int
     makeSetInteraction({
       group: "games",
       sub: "experimental",
-      optionGetter: (name) => name === "joc" ? "cs2" : null
+      text: name => name === "joc" ? "cs2" : null
     }),
     [{ key: "cs2", name: "Counter-Strike 2" }]
   );
@@ -104,7 +106,7 @@ test("/set role with unknown sub does not silently target discountRoleId", async
     makeSetInteraction({
       group: "role",
       sub: "alerts",
-      optionGetter: (_name, type) => type === "role" ? { id: "role-999" } : null
+      role: () => ({ id: "role-999" })
     }),
     []
   );
@@ -125,7 +127,7 @@ test("/set role with known sub still works (regression for the new guard)", asyn
     makeSetInteraction({
       group: "role",
       sub: "updates",
-      optionGetter: (_name, type) => type === "role" ? { id: "role-42" } : null
+      role: () => ({ id: "role-42" })
     }),
     []
   );
@@ -142,7 +144,7 @@ test("/set mode rejects null/unknown values instead of persisting null", async (
   const context = makeContext(replies, mongoCalls);
 
   await context.handleInteraction(
-    makeSetInteraction({ group: null, sub: "mode", optionGetter: () => null }),
+    makeSetInteraction({ group: null, sub: "mode" }),
     []
   );
   assert.equal(mongoCalls.length, 0, "no write on null mode");
@@ -150,7 +152,7 @@ test("/set mode rejects null/unknown values instead of persisting null", async (
 
   replies.length = 0;
   await context.handleInteraction(
-    makeSetInteraction({ group: null, sub: "mode", optionGetter: () => "future-mode" }),
+    makeSetInteraction({ group: null, sub: "mode", text: () => "future-mode" }),
     []
   );
   assert.equal(mongoCalls.length, 0, "no write on unknown mode value");
@@ -165,7 +167,7 @@ test("/set mindiscount rejects null and out-of-range integers", async () => {
   for (const value of [null, -1, 101, NaN]) {
     replies.length = 0;
     await context.handleInteraction(
-      makeSetInteraction({ group: null, sub: "mindiscount", optionGetter: () => value }),
+      makeSetInteraction({ group: null, sub: "mindiscount", integer: () => value }),
       []
     );
     assert.match(String(replies[0]), /intreg intre 0 si 100/, `value=${value} trebuie respinsa`);
@@ -173,7 +175,7 @@ test("/set mindiscount rejects null and out-of-range integers", async () => {
   assert.equal(mongoCalls.length, 0, "no write on invalid mindiscount");
 
   await context.handleInteraction(
-    makeSetInteraction({ group: null, sub: "mindiscount", optionGetter: () => 50 }),
+    makeSetInteraction({ group: null, sub: "mindiscount", integer: () => 50 }),
     []
   );
   assert.equal(mongoCalls.length, 1, "mindiscount=50 trebuie persistat");
@@ -187,7 +189,7 @@ test("/set maxprice rejects null and out-of-range integers", async () => {
   for (const value of [null, -5, 10001]) {
     replies.length = 0;
     await context.handleInteraction(
-      makeSetInteraction({ group: null, sub: "maxprice", optionGetter: () => value }),
+      makeSetInteraction({ group: null, sub: "maxprice", integer: () => value }),
       []
     );
     assert.match(String(replies[0]), /intreg intre 0 si 10000/, `value=${value} trebuie respinsa`);
@@ -203,7 +205,7 @@ test("/set currency rejects null and unsupported codes", async () => {
   for (const value of [null, "", "XYZ", "usd"]) {
     replies.length = 0;
     await context.handleInteraction(
-      makeSetInteraction({ group: null, sub: "currency", optionGetter: () => value }),
+      makeSetInteraction({ group: null, sub: "currency", text: () => value }),
       []
     );
     assert.match(String(replies[0]), /USD, EUR, GBP, RON/, `value=${JSON.stringify(value)} trebuie respinsa`);
@@ -211,7 +213,7 @@ test("/set currency rejects null and unsupported codes", async () => {
   assert.equal(mongoCalls.length, 0, "no write on invalid currency");
 
   await context.handleInteraction(
-    makeSetInteraction({ group: null, sub: "currency", optionGetter: () => "EUR" }),
+    makeSetInteraction({ group: null, sub: "currency", text: () => "EUR" }),
     []
   );
   assert.equal(mongoCalls.length, 1, "currency=EUR trebuie persistat");
@@ -226,7 +228,7 @@ test("/set free rejects null/invalid values instead of mis-reporting them", asyn
   for (const value of [null, "", "maybe", "ON"]) {
     replies.length = 0;
     await context.handleInteraction(
-      makeSetInteraction({ group: null, sub: "free", optionGetter: () => value }),
+      makeSetInteraction({ group: null, sub: "free", text: () => value }),
       []
     );
     assert.match(String(replies[0]), /`free` accepta doar `on` sau `off`/, `value=${JSON.stringify(value)} trebuie respinsa`);
@@ -236,7 +238,7 @@ test("/set free rejects null/invalid values instead of mis-reporting them", asyn
   for (const [value, expected] of [["on", true], ["off", false]] as Array<[string, boolean]>) {
     mongoCalls.length = 0;
     await context.handleInteraction(
-      makeSetInteraction({ group: null, sub: "free", optionGetter: () => value }),
+      makeSetInteraction({ group: null, sub: "free", text: () => value }),
       []
     );
     assert.equal(mongoCalls.length, 1, `free=${value} trebuie persistat`);
@@ -252,7 +254,7 @@ test("/set paid rejects null/invalid values instead of mis-reporting them", asyn
   for (const value of [null, "", "maybe", "OFF"]) {
     replies.length = 0;
     await context.handleInteraction(
-      makeSetInteraction({ group: null, sub: "paid", optionGetter: () => value }),
+      makeSetInteraction({ group: null, sub: "paid", text: () => value }),
       []
     );
     assert.match(String(replies[0]), /`paid` accepta doar `on` sau `off`/, `value=${JSON.stringify(value)} trebuie respinsa`);
@@ -262,7 +264,7 @@ test("/set paid rejects null/invalid values instead of mis-reporting them", asyn
   for (const [value, expected] of [["on", true], ["off", false]] as Array<[string, boolean]>) {
     mongoCalls.length = 0;
     await context.handleInteraction(
-      makeSetInteraction({ group: null, sub: "paid", optionGetter: () => value }),
+      makeSetInteraction({ group: null, sub: "paid", text: () => value }),
       []
     );
     assert.equal(mongoCalls.length, 1, `paid=${value} trebuie persistat`);

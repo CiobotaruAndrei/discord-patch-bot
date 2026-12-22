@@ -4,6 +4,7 @@ import { PRICE_ALERT_HANDLER_KEYS } from "../../command-handlers/priceAlertInter
 import { SUBSCRIPTION_HANDLER_KEYS } from "../../command-handlers/subscriptionNotificationHandlers.js";
 import { TEMPLATE_PREVIEW_HANDLER_KEYS } from "../../command-handlers/templateAndNotificationPreviewHandler.js";
 import { YOUTUBE_HANDLER_KEYS } from "../../command-handlers/youtubeInteractionHandler.js";
+import { chatInputRoute } from "../commandHandler.js";
 import type { DefineDescriptor, AnyCommandHandlerDescriptor } from "../commandHandlerDescriptors.js";
 import attachDlcInteractionHandler from "../../command-handlers/dlcInteractionHandler.js";
 import attachFutureReleaseInteractionHandler from "../../command-handlers/futureReleaseInteractionHandler.js";
@@ -16,11 +17,11 @@ export function notificationsDescriptors(
   define: DefineDescriptor
 ): readonly AnyCommandHandlerDescriptor[] {
   return [
-    define({ id: "template-preview", needs: TEMPLATE_PREVIEW_HANDLER_KEYS, domain: "notifications", help: ["template preview", "notification preview"], build: context => attachTemplatePreviewHandler.buildCommandHandler(context) }),
-    define({ id: "dlc", needs: DLC_HANDLER_KEYS, domain: "notifications", help: ["dlc"], build: context => attachDlcInteractionHandler.buildCommandHandler(context) }),
-    define({ id: "price-alert", needs: PRICE_ALERT_HANDLER_KEYS, domain: "notifications", help: ["price-alert"], build: context => attachPriceAlertInteractionHandler.buildCommandHandler(context) }),
-    define({ id: "future-release", needs: FUTURE_RELEASE_HANDLER_KEYS, domain: "notifications", help: ["future-release"], build: context => attachFutureReleaseInteractionHandler.buildCommandHandler(context) }),
-    define({ id: "youtube", needs: YOUTUBE_HANDLER_KEYS, domain: "youtube", help: ["youtube"], build: context => attachYouTubeInteractionHandler.buildCommandHandler(context) }),
-    define({ id: "subscription", needs: SUBSCRIPTION_HANDLER_KEYS, domain: "notifications", help: ["start", "stop"], build: context => attachSubscriptionNotificationHandlers.buildCommandHandler(context) }),
+    define({ id: "template-preview", needs: TEMPLATE_PREVIEW_HANDLER_KEYS, domain: "notifications", help: ["template preview", "notification preview"], build: context => chatInputRoute(attachTemplatePreviewHandler.buildCommandHandler(context)) }),
+    define({ id: "dlc", needs: DLC_HANDLER_KEYS, domain: "notifications", help: ["dlc"], build: context => chatInputRoute(attachDlcInteractionHandler.buildCommandHandler(context)) }),
+    define({ id: "price-alert", needs: PRICE_ALERT_HANDLER_KEYS, domain: "notifications", help: ["price-alert"], build: context => chatInputRoute(attachPriceAlertInteractionHandler.buildCommandHandler(context)) }),
+    define({ id: "future-release", needs: FUTURE_RELEASE_HANDLER_KEYS, domain: "notifications", help: ["future-release"], build: context => chatInputRoute(attachFutureReleaseInteractionHandler.buildCommandHandler(context)) }),
+    define({ id: "youtube", needs: YOUTUBE_HANDLER_KEYS, domain: "youtube", help: ["youtube"], build: context => chatInputRoute(attachYouTubeInteractionHandler.buildCommandHandler(context)) }),
+    define({ id: "subscription", needs: SUBSCRIPTION_HANDLER_KEYS, domain: "notifications", help: ["start", "stop"], build: context => chatInputRoute(attachSubscriptionNotificationHandlers.buildCommandHandler(context)) }),
   ];
 }

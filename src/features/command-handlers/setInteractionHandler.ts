@@ -126,7 +126,7 @@ function buildSetCommandHandler(target: SetContext) {
   });
 
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isDirectSetCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isDirectSetCommand(interaction),
     handle: async (interaction) => {
       const di = interaction;
       try {

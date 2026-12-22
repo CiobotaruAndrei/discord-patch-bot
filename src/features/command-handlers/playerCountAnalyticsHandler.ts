@@ -217,7 +217,7 @@ function isAnalyticsCommand(interaction: unknown): boolean {
 function buildPlayerCountAnalyticsHandler(target: PlayerCountAnalyticsDeps) {
   const analytics = createPlayerCountAnalyticsHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isAnalyticsCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isAnalyticsCommand(interaction),
     handle: async (interaction, games) => {
       try {
         return await analytics.handle(interaction, games);

@@ -134,7 +134,7 @@ function isStatusCommand(interaction: unknown): boolean {
 function buildStatusCommandHandler(target: StatusDeclaredKeysDeps) {
   const handlers = createStatusInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isStatusCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isStatusCommand(interaction),
     handle: async (interaction, games) => {
       try {
         return await handlers.handleStatusInteraction(interaction, games);

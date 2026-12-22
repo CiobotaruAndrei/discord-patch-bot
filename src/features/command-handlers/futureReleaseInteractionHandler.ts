@@ -162,7 +162,7 @@ function isFutureReleaseCommand(interaction: unknown): boolean {
 function buildFutureReleaseCommandHandler(target: FutureReleaseContext) {
   const handlers = createFutureReleaseInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isFutureReleaseCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isFutureReleaseCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleFutureRelease(interaction);

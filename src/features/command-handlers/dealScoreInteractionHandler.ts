@@ -195,7 +195,7 @@ function isDealScoreCommand(interaction: unknown): boolean {
 function buildDealScoreCommandHandler(target: DealScoreContext) {
   const handlers = createDealScoreInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isDealScoreCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isDealScoreCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleDealScore(interaction);

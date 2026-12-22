@@ -158,7 +158,7 @@ function buildHelpCommandHandler(target: HelpContext): CommandHandler<DiscordInt
   const resolvedBuildHelpEmbed = resolveHelpEmbedBuilder(target);
   const handlers = createHelpHandler({ buildHelpEmbed: resolvedBuildHelpEmbed, MessageFlags: target.MessageFlags });
   return {
-    canHandle: (interaction): interaction is DiscordInteraction => isHelpCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isHelpCommand(interaction),
     handle: async (interaction) => {
       const di = interaction;
       try {

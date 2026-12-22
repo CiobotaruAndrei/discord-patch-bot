@@ -155,7 +155,7 @@ function buildGameFilterCommandHandler(target: GameFilterContext) {
   });
 
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => Boolean(
+    canHandle: (interaction: unknown): boolean => Boolean(
       isSetGamesCommand(interaction) || isWatchlistCommand(interaction)
     ),
     handle: async (interaction, games) => {

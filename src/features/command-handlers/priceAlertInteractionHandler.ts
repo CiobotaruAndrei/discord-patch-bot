@@ -159,7 +159,7 @@ function isPriceAlertCommand(interaction: unknown): boolean {
 function buildPriceAlertCommandHandler(target: PriceAlertContext) {
   const handlers = createPriceAlertInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isPriceAlertCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isPriceAlertCommand(interaction),
     handle: async (interaction, games) => {
       try {
         return await handlers.handlePriceAlertInteraction(interaction, games);

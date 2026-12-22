@@ -112,7 +112,7 @@ function isPriceCheckCommand(interaction: unknown): boolean {
 function buildPriceCheckCommandHandler(target: PriceCheckContext) {
   const handlers = createPriceCheckInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isPriceCheckCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isPriceCheckCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handlePriceCheck(interaction);
