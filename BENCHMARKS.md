@@ -630,7 +630,9 @@ propriile componente — libyara, libarchive si qpdf sunt invizibile in raportul
 codul care parseaza continut ostil.
 
 `npm run sbom:native` citeste `native/Cargo.lock` si emite versiunile exacte, tipul legarii si sursa
-C/C++ vendorata:| Crate | Versiune | Tip | Sursa C/C++ | Rol |
+C/C++ vendorata:
+
+| Crate | Versiune | Tip | Sursa C/C++ | Rol |
 | --- | --- | --- | --- | --- |
 | `magic` | 0.16.7 | c-system | libmagic de sistem (file 5.x) | detectie tip real + MIME + encoding |
 | `magic-sys` | 0.3.0 | c-system | libmagic de sistem (file 5.x) | legaturi FFI pentru libmagic |
@@ -651,7 +653,7 @@ C/C++ vendorata:| Crate | Versiune | Tip | Sursa C/C++ | Rol |
 | `unicode-security` | 0.1.2 | rust | - | UTS#39, confusables |
 | `publicsuffix` | 2.3.0 | rust | - | eTLD+1 |
 | `image` | 0.25.10 | rust | - | decodare imagini |
-| `msi` | 0.10.0 | rust | - | citirea randurilor din baza de date MSI |
+| `msi` | 0.11.1 | rust | - | citirea randurilor din baza de date MSI |
 | `flate2` | 1.1.10 | rust | - | inflate pentru fluxuri PDF si ZIP |
 | `sha2` | 0.11.0 | rust | - | hash de continut |
 
