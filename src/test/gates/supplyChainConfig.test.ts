@@ -176,3 +176,17 @@ test("CHANGELOG-ul foloseste strategia de merge union ca sa nu mai produca confl
   assert.match(gitattributes, /^CHANGELOG\.md\s+merge=union\s*$/m,
     ".gitattributes mapeaza CHANGELOG.md pe merge=union (PR-urile doar adauga randuri in varful aceleiasi sectiuni)");
 });
+
+test("typescript 6 ramane pinuit pentru Compiler API cat timp verificatoarele il importa, iar Dependabot nu propune major-ul", () => {
+  const manifest: unknown = JSON.parse(read(path.join(repoRoot, "src", "package.json")));
+  const pinned = valueAt(manifest, "devDependencies", "typescript");
+  const usesCompilerApi = fs.readdirSync(path.join(repoRoot, "src", "scripts"))
+    .filter((file: string) => file.endsWith(".ts"))
+    .some((file: string) => read(path.join(repoRoot, "src", "scripts", file)).includes("from \"typescript\""));
+  if (!usesCompilerApi || typeof pinned !== "string" || !pinned.startsWith("6.")) return;
+  assert.match(
+    read(dependabotPath),
+    /dependency-name: "typescript"\s+update-types: \["version-update:semver-major"\]/,
+    "pachetul typescript 7 nu mai exporta Compiler API-ul (createSourceFile, SyntaxKind), deci un bump major rupe verificatoarele AST; compilatorul 7 vine separat prin @typescript/native"
+  );
+});
