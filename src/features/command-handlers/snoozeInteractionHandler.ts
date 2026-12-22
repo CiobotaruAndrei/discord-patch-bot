@@ -113,7 +113,7 @@ function buildSnoozeCommandHandler(target: SnoozeContext) {
   });
 
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isSnoozeCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isSnoozeCommand(interaction),
     handle: async (interaction) => {
       const di = interaction;
       try {

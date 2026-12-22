@@ -192,7 +192,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   return {
-    canHandle: (interaction: unknown): interaction is Interaction => isAntiRaidInteraction(interaction),
+    canHandle: (interaction: unknown): boolean => isAntiRaidInteraction(interaction),
     handle
   };
 }

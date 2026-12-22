@@ -169,7 +169,7 @@ function buildAutocompleteCommandHandler(target: AutocompleteContext) {
     getGuildSettings: target.getGuildSettings
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isAutocompleteInteraction(interaction),
+    canHandle: (interaction: unknown): boolean => isAutocompleteInteraction(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

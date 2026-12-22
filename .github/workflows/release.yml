@@ -105,7 +105,7 @@ jobs:
             core.setFailed(`Release blocat: nicio rulare Staging Smoke reusita (${freshCount} verificate, cu paginare) nu a testat EXACT commit-ul tag-ului (artifact asteptat: '${expectedArtifact}'). Numele artifactului poarta SHA-ul rezolvat din checkout (git rev-parse HEAD), deci o rulare pe alt branch/ref nu poate trece gate-ul. Ruleaza Staging Smoke cu input-ul ref='${tagRef}' (RELEASING.md).`);
 
       - name: Download staging smoke result
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: ${{ steps.smoke.outputs.artifact_name }}
           run-id: ${{ steps.smoke.outputs.run_id }}

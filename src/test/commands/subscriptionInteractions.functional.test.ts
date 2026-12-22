@@ -136,7 +136,8 @@ test("subscription installer intercepts start/stop and delegates other interacti
   const result = await runtime.handleInteraction({
     commandName: "latest",
     guild: { id: "guild-1" },
-    isChatInputCommand: () => true
+    isChatInputCommand: () => true,
+    options: { getSubcommand: () => "" }
   }, []);
 
   assert.equal(replies.at(-1), "OK: Update-uri automate activate.");

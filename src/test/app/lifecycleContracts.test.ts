@@ -1,4 +1,5 @@
 import test from "node:test";
+import { moduleContext } from "../moduleContextStub.js";
 import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
 import assert from "node:assert/strict";
 
@@ -37,7 +38,7 @@ test("un client discord.js-like satisface structural LifecycleEventClient, iar l
 
   const replies: unknown[] = [];
   client.on("interactionCreate", async (interaction: LifecycleDiscordInteraction) => {
-    if (typeof interaction.reply === "function") {
+    if (interaction.isRepliable()) {
       replies.push(await interaction.reply({ content: "pong" }));
     }
   });
@@ -45,7 +46,7 @@ test("un client discord.js-like satisface structural LifecycleEventClient, iar l
     replies.push(guild.id);
   });
 
-  await emit("interactionCreate", { reply: async payload => payload });
+  await emit("interactionCreate", moduleContext<LifecycleDiscordInteraction>({ isRepliable: () => true, reply: async (payload: unknown) => payload }));
   await emit("guildCreate", { id: "guild-1" });
 
   assert.deepEqual(replies, [{ content: "pong" }, "guild-1"]);

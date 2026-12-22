@@ -1,4 +1,4 @@
-import type { CommandHandler } from "./commandHandler.js";
+import type { InteractionRoute } from "./commandHandler.js";
 import type { CommandDomainDeps } from "./commandDomainDeps.js";
 import { selectHandlerDeps } from "./commandDomainSelection.js";
 import { coreDescriptors } from "./descriptors/coreDescriptors.js";
@@ -17,8 +17,8 @@ export interface CommandHandlerDescriptor<D extends CommandHandlerDomain = Comma
   help: readonly string[];
   autocomplete: readonly string[];
   needs: readonly (keyof CommandDomainDeps[D])[];
-  build(context: CommandDomainDeps[D]): CommandHandler;
-  buildFrom(context: CommandDomainDeps[D]): CommandHandler;
+  build(context: CommandDomainDeps[D]): InteractionRoute;
+  buildFrom(context: CommandDomainDeps[D]): InteractionRoute;
 }
 
 export type AnyCommandHandlerDescriptor = {
@@ -30,7 +30,7 @@ export type DefineDescriptor = <D extends CommandHandlerDomain, K extends keyof 
     id: string;
     domain: D;
     needs: readonly K[];
-    build: (context: Pick<CommandDomainDeps[D], K>) => CommandHandler;
+    build: (context: Pick<CommandDomainDeps[D], K>) => InteractionRoute;
   }
     & Partial<Pick<CommandHandlerDescriptor<D>, "scope" | "access" | "help" | "autocomplete">>
 ) => CommandHandlerDescriptor<D>;
@@ -41,7 +41,7 @@ export function createCommandHandlerDescriptors(): readonly AnyCommandHandlerDes
       id: string;
       domain: D;
       needs: readonly K[];
-      build: (context: Pick<CommandDomainDeps[D], K>) => CommandHandler;
+      build: (context: Pick<CommandDomainDeps[D], K>) => InteractionRoute;
     }
       & Partial<Pick<CommandHandlerDescriptor<D>, "scope" | "access" | "help" | "autocomplete">>
   ): CommandHandlerDescriptor<D> {

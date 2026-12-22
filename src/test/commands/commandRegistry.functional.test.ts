@@ -1,4 +1,6 @@
 import test from "node:test";
+import type { Interaction } from "discord.js";
+import { moduleContext } from "../moduleContextStub.js";
 import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 
@@ -76,7 +78,7 @@ test("dispatcher: /help este rutat catre handler-ul de help prin canHandle loop"
     reply: async (payload: Record<string, unknown>) => { captured = payload; return payload; }
   };
 
-  await registry.handleInteraction(interaction, []);
+  await registry.handleInteraction(moduleContext<Interaction>(interaction), []);
 
   const reply = captured as Record<string, unknown> | null;
   assert.ok(reply, "handler-ul de help a apelat reply()");
@@ -96,7 +98,7 @@ test("dispatcher: o comanda necunoscuta cade pe fallback (canHandle mereu true, 
     reply: async (payload: { content?: string }) => { captured.push(payload); return payload; }
   };
 
-  await registry.handleInteraction(interaction, []);
+  await registry.handleInteraction(moduleContext<Interaction>(interaction), []);
 
   const reply = captured.at(0);
   assert.ok(reply, "fallback a apelat reply()");
@@ -117,7 +119,7 @@ test("dispatcher: comanda admin de la non-admin e blocata de pre-check inainte d
     reply: async (payload: { content?: string }) => { captured.push(payload); return payload; }
   };
 
-  await registry.handleInteraction(interaction, []);
+  await registry.handleInteraction(moduleContext<Interaction>(interaction), []);
 
   const reply = captured.at(0);
   assert.ok(reply, "pre-check-ul admin a apelat reply() de respingere");
@@ -152,7 +154,7 @@ test("dispatcher: toate comenzile admin de la non-admin sunt blocate de pre-chec
     "backup", "bot-log", "server-log", "future-release", "maintenance", "admin-command-access", "delete"
   ]) {
     const { interaction, captured } = makeChatInput(command, { admin: false });
-    await registry.handleInteraction(interaction, []);
+    await registry.handleInteraction(moduleContext<Interaction>(interaction), []);
     const payload = captured.payload;
     assert.ok(payload, `/${command} a primit un raspuns (pre-check-ul admin a rulat in dispatcher)`);
     assert.equal(String(valueAt(payload, "content") ?? ""), "Access denied.", `/${command} blocat de pre-check inainte de handler`);
@@ -164,7 +166,7 @@ test("dispatcher: /ping si /games sunt rutate prin registry catre handler-ul lor
   const games = [{ key: "cs2", name: "CS2" }];
   for (const command of ["ping", "games"]) {
     const { interaction, captured } = makeChatInput(command);
-    await registry.handleInteraction(interaction, games);
+    await registry.handleInteraction(moduleContext<Interaction>(interaction), games);
     assert.ok(captured.payload, `/${command} a fost rutat la handler-ul sau si a raspuns (dispatchCommand -> handle)`);
   }
 });

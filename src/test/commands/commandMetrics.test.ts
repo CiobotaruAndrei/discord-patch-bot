@@ -1,4 +1,5 @@
 import test from "node:test";
+import { moduleContext } from "../moduleContextStub.js";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import assert from "node:assert/strict";
@@ -36,8 +37,8 @@ function makeHarness(handleInteraction: (interaction: unknown) => Promise<unknow
   });
   return {
     metrics,
-    fire: async (interaction: LifecycleDiscordInteraction) => {
-      await emit("interactionCreate", interaction);
+    fire: async (interaction: Record<string, unknown>) => {
+      await emit("interactionCreate", moduleContext<LifecycleDiscordInteraction>(interaction));
     }
   };
 }
