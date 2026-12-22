@@ -225,7 +225,7 @@ function isAdminCommandAccessCommand(interaction: unknown): boolean {
 function buildAdminCommandAccessCommandHandler(target: AdminCommandAccessContext) {
   const handlers = createAdminCommandAccessHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isAdminCommandAccessCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isAdminCommandAccessCommand(interaction),
     handle: async interaction => {
       try {
         return await handlers.handleAdminCommandAccess(interaction);

@@ -109,7 +109,7 @@ function buildLatestCommandHandler(target: LatestContext) {
   });
 
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isLatestCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isLatestCommand(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

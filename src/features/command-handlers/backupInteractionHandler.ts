@@ -219,7 +219,7 @@ function isBackupCommand(interaction: unknown): boolean {
 function buildBackupCommandHandler(target: BackupContext) {
   const handlers = createBackupInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isBackupCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isBackupCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleBackupInteraction(interaction);

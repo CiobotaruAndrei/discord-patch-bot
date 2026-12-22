@@ -1,7 +1,6 @@
 "use strict";
 
 import type { LoggerFunction } from "../../../types.js";
-import type { GameConfig } from "../../../config/configTypes.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 
 import {
@@ -19,11 +18,11 @@ type DiscordInteraction = {
   isChatInputCommand?: () => boolean;
   options?: {
     getSubcommandGroup?(required: false): string | null;
-    getSubcommand?(required?: false): string | null;
+    getSubcommand?(required: false): string | null;
   };
   reply?: (payload: InteractionPayload) => Promise<unknown>;
 };
-type NextInteractionHandler = (interaction: DiscordInteraction, games: readonly GameConfig[]) => MaybePromise<unknown>;
+type NextInteractionHandler<I extends DiscordInteraction, G> = (interaction: I, games: readonly G[]) => MaybePromise<unknown>;
 
 type CommandSnoozeGuardDeps = {
   getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
@@ -42,10 +41,10 @@ function isSnoozeEligibleInteraction(interaction: DiscordInteraction): boolean {
 }
 
 function createCommandSnoozeGuard(deps: CommandSnoozeGuardDeps) {
-  async function handleSnoozedCommand(
-    interaction: DiscordInteraction,
-    games: readonly GameConfig[],
-    next?: NextInteractionHandler
+  async function handleSnoozedCommand<I extends DiscordInteraction, G>(
+    interaction: I,
+    games: readonly G[],
+    next?: NextInteractionHandler<I, G>
   ): Promise<unknown> {
     if (!isSnoozeEligibleInteraction(interaction)) {
       if (typeof next === "function") return next(interaction, games);

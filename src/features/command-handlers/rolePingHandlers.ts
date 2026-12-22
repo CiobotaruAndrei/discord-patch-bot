@@ -92,7 +92,7 @@ function buildRolePingCommandHandler(target: RolePingContext) {
   });
 
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isSetRoleCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isSetRoleCommand(interaction),
     handle: async (interaction) => {
       const di = interaction;
       try {

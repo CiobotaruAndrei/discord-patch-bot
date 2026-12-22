@@ -80,7 +80,7 @@ function buildSourcesStatusCommandHandler(target: SourcesStatusContext) {
     MessageFlags: target.MessageFlags
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isSourcesStatusCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isSourcesStatusCommand(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

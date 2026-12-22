@@ -90,7 +90,11 @@ Build-ul si typecheck-ul ruleaza compilatorul nativ TypeScript 7 din
 `@typescript/native`. Pachetul `typescript@6.0.3` ramane separat pentru
 Compiler API-ul folosit de verificatoarele AST si de testele de contract; TypeScript
 7 nu exporta inca acel API. Ambele versiuni sunt pinuite exact si verificate prin
-`check:dependencies`, inclusiv aliasul npm al compilatorului nativ.
+`check:dependencies`, inclusiv aliasul npm al compilatorului nativ. Dependabot ignora
+versiunile majore ale pachetului `typescript` (`.github/dependabot.yml`), fiindca `typescript@7`
+nu exporta Compiler API-ul si ar rupe verificatoarele; regula e pazita de `supplyChainConfig.test.ts`
+cat timp scripturile importa `typescript`. Compilatorul 7 se actualizeaza in continuare prin aliasul
+`@typescript/native`.
 
 ## Stadiu istoric: Faza A EXECUTATA (branch `refactor/esm-migration`)
 

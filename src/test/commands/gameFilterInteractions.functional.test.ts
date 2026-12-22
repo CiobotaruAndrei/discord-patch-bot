@@ -166,7 +166,7 @@ test("game filter installer intercepts /set games si /watchlist commands", async
     commandName: "latest",
     guild: { id: "guild-1" },
     isChatInputCommand: () => true,
-    options: { getSubcommandGroup: () => null }
+    options: { getSubcommandGroup: () => null, getSubcommand: () => "", getString: () => null }
   }, []);
 
   assert.deepEqual(calls[0][1], { $pull: { enabledGames: "fortnite" } });

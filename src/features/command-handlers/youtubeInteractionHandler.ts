@@ -60,7 +60,7 @@ function buildYouTubeCommandHandler(target: YouTubeContext) {
     { ...target, outboxEnabled: target.env?.NOTIFICATION_OUTBOX_ENABLED === true }
   );
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isYouTubeCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isYouTubeCommand(interaction),
     handle: async interaction => {
       try {
         return await handlers.handleYouTubeInteraction(interaction);
