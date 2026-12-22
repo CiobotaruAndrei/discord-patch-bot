@@ -269,7 +269,7 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS, env }: Operation
     pendingActions: { type: [String], default: [] },
     errors: { type: [String], default: [] },
     restoreProgress: { type: Number, default: 0 }
-  }, { minimize: false, _id: false });
+  }, { minimize: false, _id: false, suppressReservedKeysWarning: true });
   raidIncidentSchema.index({ activeKey: 1 }, { unique: true, sparse: true });
   raidIncidentSchema.index({ guildId: 1, stage: 1, startedAt: -1 });
   raidIncidentSchema.index({ guildId: 1, startedAt: -1 });
