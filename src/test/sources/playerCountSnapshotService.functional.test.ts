@@ -139,7 +139,7 @@ test("refreshPlayerCountSnapshots salveaza istoricul si anunta automat un record
     PlayerCountSnapshotModel: model,
     PlayerCountHistoryModel: {
       create: async doc => { history.push(doc); return doc; },
-      find: () => ({ sort: () => ({ lean: async () => [] }) })
+      find: () => ({ sort: () => ({ lean: async () => [], limit: () => ({ lean: async () => [] }) }) })
     },
     PlayerCountRecordModel: {
       findById: () => ({ lean: async () => ({ _id: "10", gameKey: "cs2", playerCount: 100, reachedAt: new Date("2026-01-01") }) }),
@@ -221,7 +221,7 @@ test("notificarile player-count folosesc watchlist-ul, baseline persistent, cool
   const buildService = () => attachPlayerCountSnapshots.createPlayerCountSnapshotService({
     PlayerCountWatchModel: watchModel,
     PlayerCountSnapshotModel: makeModel().model,
-    PlayerCountHistoryModel: { create: async doc => doc, find: () => ({ sort: () => ({ lean: async () => [] }) }) },
+    PlayerCountHistoryModel: { create: async doc => doc, find: () => ({ sort: () => ({ lean: async () => [], limit: () => ({ lean: async () => [] }) }) }) },
     PlayerCountRecordModel: {
       findById: () => ({ lean: async () => ({ _id: "10", gameKey: "cs2", playerCount: 999999, reachedAt: new Date() }) }),
       find: () => ({ lean: async () => [] }),
@@ -268,7 +268,7 @@ test("interogarile player-count selecteaza si guild-urile cu watchlist implicit 
   const service = attachPlayerCountSnapshots.createPlayerCountSnapshotService({
     PlayerCountWatchModel: watchModelStub(),
     PlayerCountSnapshotModel: makeModel().model,
-    PlayerCountHistoryModel: { create: async doc => doc, find: () => ({ sort: () => ({ lean: async () => [] }) }) },
+    PlayerCountHistoryModel: { create: async doc => doc, find: () => ({ sort: () => ({ lean: async () => [], limit: () => ({ lean: async () => [] }) }) }) },
     PlayerCountRecordModel: { findById: () => ({ lean: async () => null }), find: () => ({ lean: async () => [] }), updateOne: async () => ({}) },
     GuildModel: guildModel,
     fetchSteamCurrentPlayers: async appId => ({ appId: String(appId), playerCount: 500, success: true }),

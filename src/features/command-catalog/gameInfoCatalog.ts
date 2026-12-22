@@ -18,10 +18,10 @@ export const GAME_INFO_COMMAND_ACCESS: readonly CommandAccessRule[] = [
 ];
 
 export const GAME_INFO_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
-  { command: "/price-check", description: "Cauta pretul jocului pe Steam si il compara cu ofertele comparabile din sursele externe de reduceri folosite de bot. Pretul Steam este afisat in embed verde.", example: "/price-check joc:elden-ring" },
-  { command: "/deal-score", description: "Calculeaza un scor 1-10 pentru oferta activa a unui joc pe baza reducerii, pretului curent, semnalelor de calitate/popularitate si magazinului.", example: "/deal-score game:elden-ring" },
+  { command: "/price-check", description: "Cauta pretul jocului pe Steam si il compara cu ofertele comparabile din sursele externe de reduceri folosite de bot. Cand exista oferte pentru acelasi joc (acelasi appId sau titlu identic), editiile si DLC-urile nu mai apar. Pretul Steam este afisat in embed verde.", example: "/price-check joc:elden-ring" },
+  { command: "/deal-score", description: "Calculeaza un scor 1-10 pentru oferta activa a unui joc pe baza reducerii, pretului curent, semnalelor de calitate/popularitate si magazinului. Alege titlul cel mai apropiat de cautare (exact inaintea editiilor si DLC-urilor), apoi cea mai buna oferta dintre magazinele acelui titlu.", example: "/deal-score game:elden-ring" },
   { command: "/best deals under", description: "Cauta cele mai bune reduceri sub bugetul ales in toate sursele de deals active, nu doar in watchlist-ul serverului.", example: "/best deals under buget:50 currency:EUR numar:5" },
-  { command: "/ending deals", description: "Afiseaza ofertele care au termen de expirare detectat si le sorteaza dupa cat de aproape este expirarea.", example: "/ending deals currency:EUR numar:5" },
+  { command: "/ending deals", description: "Afiseaza ofertele inca active care au termen de expirare detectat si le sorteaza dupa cat de aproape este expirarea; ofertele deja expirate nu apar.", example: "/ending deals currency:EUR numar:5" },
   { command: "/review-trend game", description: "Afiseaza semnalul curent al review-urilor Steam pentru joc: procent pozitiv, numar de review-uri si interpretare operationala.", example: "/review-trend game game:elden-ring" },
   { command: "/crossplay game", description: "Verifica metadatele Steam pentru semnale de crossplay si cross-save. Daca sursa nu confirma, raspunsul spune explicit ca nu este detectat.", example: "/crossplay game game:elden-ring" },
   { command: "/platforms game", description: "Afiseaza platformele Steam detectate si magazinele externe gasite in sursele de reduceri pentru jocul cautat.", example: "/platforms game game:elden-ring" },

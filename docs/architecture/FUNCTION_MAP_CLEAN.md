@@ -329,6 +329,8 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 ### `src/features/command-handlers/gameInfoInteractionHandler.ts` (+ `gameInfoLookupService.ts`, `gameInfoEmbeds.ts` = barrel peste `gameInfoEmbedPrimitives`/`dealsEmbeds`/`comparisonEmbeds`/`steamMetadataEmbeds`/`playerCountEmbeds`)
 
 - Gestioneaza comenzile de informatii joc: `/best deals under`, `/ending deals`, `/review-trend`, `/crossplay`, `/platforms`, `/co-op`, `/system requirements`, `/game-size`, `/player-count`, `/top active games`; topul active games este calculat global din jocurile cunoscute de bot cu Steam appId, nu din watchlist-ul serverului.
+- `/ending deals` (`dealsEmbeds.ts`) exclude ofertele al caror termen a trecut, trateaza o data `dd.mm.yyyy` ca sfarsitul zilei, ia in calcul toate ofertele care au deja termen si imbogateste din retea cel mult 30 dintre cele fara termen; termenul apare ca timestamp Discord.
+- `/player-count gainers` (`playerCountAnalyticsHandler.ts`) citeste prin `readPlayerCountEndpoints` (`playerCountQueryService.ts`) doar primul si ultimul punct din perioada pentru fiecare appId unic — doua citiri `sort` + `limit(1)` pe indexul `{ appId, fetchedAt }`, in loturi de 10 — in loc sa incarce tot istoricul tuturor jocurilor si sa il regrupeze cu copieri de array la fiecare punct.
 - Handler-ul e orchestratorul (cooldown + defer + rutare + izolare de erori). Datele vin din lookup-ul Steam/deals, snapshot-urile player-count, istoricul persistent de review-uri si istoricul de pret. `steamMetadataEmbeds.ts` separa dimensiunea de instalare de marimea ultimului update; aceasta din urma este acceptata numai cand feed-ul oficial Steam News contine o valoare explicita KB/MB/GB/TB. `comparisonEmbeds.ts` foloseste snapshot-uri review ordonate si marcheaza volumul mic. `playerCountEmbeds.ts` afiseaza valoarea curenta reala, recordul si directia fata de esantionul anterior. Builder-ele raman pure si sunt gardate de testele de module si testele functionale ale handler-ului.
 - Contractul public al modulului e neschimbat (`createGameInfoInteractionHandler`, `buildCommandHandler`, builder-ele re-exportate). Acoperit de `gameInfoInteractionHandler.functional.test.ts` si `gameInfoLookupService.test.ts`.
 
@@ -607,12 +609,14 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 ### `src/features/command-handlers/priceCheckComparison.ts`
 
-- Functii pure de comparatie si prezentare pentru `/price-check`: `titlesComparable` (potrivire de titluri prin token overlap + Jaccard), `findComparableDeals` (filtreaza ofertele externe comparabile, exclude Steam, potrivire sigura pe appId), `buildPriceCheckEmbed` (embed-ul de comparatie) + helperele `normalizeTitle`/`numericPrice`/`steamPriceLine`/`titleTokens` si tipul `SteamPriceData`.
+- Functii pure de comparatie si prezentare pentru `/price-check`: `titlesComparable` (potrivire de titluri prin token overlap + Jaccard), `findComparableDeals` (filtreaza ofertele externe comparabile, exclude Steam; le ordoneaza dupa apropiere — acelasi appId, titlu identic, titlu care contine cautarea cu cele mai putine cuvinte in plus — si, cand exista o potrivire sigura pe appId sau titlu identic, pastreaza doar ofertele acelui joc, fara editii sau DLC-uri), `buildPriceCheckEmbed` (embed-ul de comparatie) + helperele `normalizeTitle`/`numericPrice`/`steamPriceLine`/`titleTokens` si tipul `SteamPriceData`.
 - Fara acces la retea/DI; `formatPrice` primit ca parametru. Testabil izolat.
 
 ### `src/features/command-handlers/dealScoreInteractionHandler.ts`
 
 - Gestioneaza `/deal-score`.
+- Alegerea ofertei trece prin `features/game-info/dealTitleMatching.ts` (`matchDealTitle`/`closestTitleMatches`): rang 3 titlu identic, rang 2 titlul contine toate cuvintele cautarii (ultimul poate fi prefix doar intr-o cautare de mai multe cuvinte), rang 1 acoperire de 75% din cuvinte; se pastreaza doar cel mai bun rang cu cele mai putine cuvinte in plus, apoi castiga cea mai buna oferta dintre magazinele acelui titlu. Inainte, o cautare ca `elden ring` putea primi scorul unui DLC sau soundtrack mai redus, iar `/game overview` (`findBestDeal`) mostenea aceeasi alegere.
+- Istoricul de pret se citeste, iar snapshot-ul curent se scrie, doar pentru cel mult 10 candidati finali; `fetchDeals` din `commandRegistry` salveaza deja snapshot-urile tuturor ofertelor la preluare.
 - `dealPriceHistoryService.ts` persista snapshot-uri deduplicate si calculeaza minimul/distributia istorica; scorul 1-10 combina istoricul real cu reducerea, pretul, calitatea/popularitatea si magazinul. Lipsa unui esantion suficient este declarata, nu mascata drept minim istoric.
 
 ### `src/features/command-handlers/suggestCommandInteractionHandler.ts`

@@ -9,6 +9,11 @@ export interface PlayerCountSnapshot {
 
 export interface PlayerCountHistoryPoint extends PlayerCountSnapshot {}
 
+export interface PlayerCountEndpoints {
+  first: PlayerCountHistoryPoint;
+  last: PlayerCountHistoryPoint;
+}
+
 export interface PlayerCountRecord {
   appId: string;
   gameKey: string;
@@ -44,7 +49,12 @@ export interface PlayerCountSnapshotModelLike {
 
 export interface PlayerCountHistoryModelLike {
   create(doc: Record<string, unknown>): Promise<unknown>;
-  find(filter: Record<string, unknown>): { sort(spec: Record<string, 1 | -1>): { lean(): Promise<PlayerCountHistoryLeanDoc[]> } };
+  find(filter: Record<string, unknown>): { sort(spec: Record<string, 1 | -1>): PlayerCountHistoryQuery };
+}
+
+export interface PlayerCountHistoryQuery {
+  lean(): Promise<PlayerCountHistoryLeanDoc[]>;
+  limit(count: number): { lean(): Promise<PlayerCountHistoryLeanDoc[]> };
 }
 
 export interface PlayerCountRecordModelLike {

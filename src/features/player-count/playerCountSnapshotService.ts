@@ -1,6 +1,6 @@
 "use strict";
 
-export type { PlayerCountSnapshot, PlayerCountHistoryPoint, PlayerCountRecord } from "./playerCountTypes.js";
+export type { PlayerCountSnapshot, PlayerCountHistoryPoint, PlayerCountRecord, PlayerCountEndpoints } from "./playerCountTypes.js";
 
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient } from "../notifications/outboundChannel.js";
@@ -54,7 +54,7 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
   const watchRepository = createPlayerCountWatchRepository(deps.PlayerCountWatchModel);
   const PlayerCountHistoryModel: PlayerCountHistoryModelLike = deps.PlayerCountHistoryModel || {
     create: async () => undefined,
-    find: () => ({ sort: () => ({ lean: async () => [] }) })
+    find: () => ({ sort: () => ({ lean: async () => [], limit: () => ({ lean: async () => [] }) }) })
   };
   const PlayerCountRecordModel: PlayerCountRecordModelLike = deps.PlayerCountRecordModel || {
     findById: () => ({ lean: async () => null }),
@@ -162,9 +162,9 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
     PlayerCountHistoryModel,
     PlayerCountRecordModel
   });
-  const { readPlayerCountSnapshots, readPlayerCountHistory, readPlayerCountRecords } = queries;
+  const { readPlayerCountSnapshots, readPlayerCountHistory, readPlayerCountEndpoints, readPlayerCountRecords } = queries;
 
-  return { refreshPlayerCountSnapshots, readPlayerCountSnapshots, readPlayerCountHistory, readPlayerCountRecords };
+  return { refreshPlayerCountSnapshots, readPlayerCountSnapshots, readPlayerCountHistory, readPlayerCountEndpoints, readPlayerCountRecords };
 }
 
 const playerCountSnapshotModule = { createPlayerCountSnapshotService };

@@ -15,6 +15,7 @@ import {
   type DealPriceHistorySummary,
   type DealPricePoint
 } from "../game-info/dealPriceHistoryService.js";
+import { closestTitleMatches } from "../game-info/dealTitleMatching.js";
 
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -43,9 +44,7 @@ interface DealScoreDeps {
 
 type DealScoreContext = DealScoreDeps;
 
-function normalizeTitle(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-}
+const MAX_SCORED_CANDIDATES = 10;
 
 
 function discountPercent(deal: DealInfo): number {
@@ -58,16 +57,8 @@ function discountPercent(deal: DealInfo): number {
   return 0;
 }
 
-function titleMatches(query: string, title: string): boolean {
-  const q = normalizeTitle(query);
-  const t = normalizeTitle(title);
-  if (!q || !t) return false;
-  if (q === t || t.includes(q) || q.includes(t)) return true;
-  const queryTokens = q.split(" ").filter(token => token.length >= 2);
-  const titleTokens = new Set(t.split(" ").filter(token => token.length >= 2));
-  if (!queryTokens.length || !titleTokens.size) return false;
-  const shared = queryTokens.filter(token => titleTokens.has(token)).length;
-  return shared / queryTokens.length >= 0.75;
+export function closestDealCandidates(deals: readonly DealInfo[], query: string): DealInfo[] {
+  return closestTitleMatches(deals, query, deal => String(deal.title || "")).slice(0, MAX_SCORED_CANDIDATES);
 }
 
 export function scoreDeal(deal: DealInfo, history: DealPriceHistorySummary = summarizeDealPriceHistory([])): { score: number; reasons: string[]; confidence: "low" | "medium" | "high" } {
@@ -109,7 +100,7 @@ export function scoreDeal(deal: DealInfo, history: DealPriceHistorySummary = sum
 }
 
 export function findBestDeal(deals: DealInfo[], query: string): DealInfo | null {
-  const matches = deals.filter(deal => titleMatches(query, String(deal.title || "")));
+  const matches = closestDealCandidates(deals, query);
   if (!matches.length) return null;
   return matches
     .map(deal => ({ deal, scored: scoreDeal(deal) }))
@@ -147,15 +138,15 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
       endLog("source_error", { errorMsg: loaded.error });
       return safeEdit(interaction, `Eroare: nu am putut incarca ofertele pentru scor acum: ${loaded.error}`);
     }
-    if (deps.recordDealPriceSnapshots) {
-      await deps.recordDealPriceSnapshots(loaded.deals, currency).catch(error => {
-        deps.logger("WARN", "DEAL_PRICE_HISTORY", "Snapshot-urile curente nu au putut fi salvate", error);
-      });
-    }
-    const matches = loaded.deals.filter(deal => titleMatches(query, String(deal.title || "")));
+    const matches = closestDealCandidates(loaded.deals, query);
     if (!matches.length) {
       endLog("not_found");
       return safeEdit(interaction, `Nu am gasit o oferta activa comparabila pentru \`${query}\`.`);
+    }
+    if (deps.recordDealPriceSnapshots) {
+      await deps.recordDealPriceSnapshots(matches, currency).catch(error => {
+        deps.logger("WARN", "DEAL_PRICE_HISTORY", "Snapshot-urile curente nu au putut fi salvate", error);
+      });
     }
     const candidates = await Promise.all(matches.map(async deal => {
       let history = summarizeDealPriceHistory([]);

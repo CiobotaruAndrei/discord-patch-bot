@@ -58,7 +58,8 @@ test("buildEndingDealsEmbed sorteaza ofertele dupa endsAt si dupa endDateStr DD.
       { id: "mid", title: "Middle Deal", salePrice: "8", normalPrice: "20", savings: 60, store: "Steam", link: "https://example.com/3", endDateStr: "12.05.2026" }
     ],
     "EUR",
-    5
+    5,
+    Date.parse("2026-04-01T00:00:00.000Z")
   );
   const titles = (embed.fields ?? []).map(field => field.name);
   assert.deepEqual(titles, ["1. Sooner Deal", "2. Middle Deal", "3. Later Deal"]);
