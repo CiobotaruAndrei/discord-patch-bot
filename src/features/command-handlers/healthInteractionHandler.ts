@@ -151,7 +151,7 @@ function buildHealthCommandHandler(target: HealthContextWithDb) {
     MessageFlags: target.MessageFlags
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isHealthCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isHealthCommand(interaction),
     handle: async (interaction) => {
       const di = interaction;
       try {

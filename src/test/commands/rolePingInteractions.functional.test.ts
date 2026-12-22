@@ -103,7 +103,7 @@ test("role ping installer intercepts only /set role commands", async () => {
     commandName: "latest",
     guild: { id: "guild-1" },
     isChatInputCommand: () => true,
-    options: { getSubcommandGroup: () => null }
+    options: { getSubcommandGroup: () => null, getSubcommand: () => "", getRole: () => null }
   }, []);
 
   assert.deepEqual(calls[0][1], { $set: { notificationRoleId: "role-1" } });

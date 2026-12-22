@@ -1,15 +1,8 @@
 "use strict";
 
-export interface LifecycleDiscordInteraction {
-  isRepliable?(): boolean;
-  isChatInputCommand?(): boolean;
-  isAutocomplete?(): boolean;
-  commandName?: string;
-  deferred?: boolean;
-  replied?: boolean;
-  reply?(payload: unknown): Promise<unknown>;
-  followUp?(payload: unknown): Promise<unknown>;
-}
+import type { Interaction } from "discord.js";
+
+export type LifecycleDiscordInteraction = Interaction;
 
 export interface LifecycleDiscordChannel {
   id?: string;

@@ -19,7 +19,7 @@ import {
 } from "discord.js";
 
 import defaultRequireGuildAdminModule from "./adminPermissionGuard.js";
-const defaultRequireGuildAdmin = defaultRequireGuildAdminModule as DefaultRequireGuildAdmin;
+const defaultRequireGuildAdmin: DefaultRequireGuildAdmin = defaultRequireGuildAdminModule;
 
 const ACCESS_CODE_MODAL_INPUT_ID = "access-code";
 const ACCESS_CODE_MODAL_TIMEOUT_MS = 60_000;

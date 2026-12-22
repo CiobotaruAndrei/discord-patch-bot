@@ -74,7 +74,7 @@ function buildSimpleCommandsCommandHandler(target: SimpleCommandsContext) {
     COMMAND_OUTPUT_MAX_CHARS: target.COMMAND_OUTPUT_MAX_CHARS
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isSimpleCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isSimpleCommand(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

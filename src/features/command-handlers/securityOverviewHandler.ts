@@ -199,7 +199,7 @@ export function composeSecurityOverviewDeps(target: SecurityOverviewContext): Se
 export function buildCommandHandler(context: SecurityOverviewContext) {
   const target = composeSecurityOverviewDeps(context);
   return {
-    canHandle: (interaction: unknown): interaction is OverviewInteraction =>
+    canHandle: (interaction: unknown): boolean =>
       isSecurityOverviewInteraction(interaction),
     handle: async (interaction: OverviewInteraction): Promise<unknown> => {
       const request = readOverviewRequest(interaction);

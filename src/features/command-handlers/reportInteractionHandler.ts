@@ -212,7 +212,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
 function buildReportCommandHandler(target: ReportDeclaredKeysDeps) {
   const reports = createReportInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => matchesCommand(interaction, { commandNames: ["report"] }),
+    canHandle: (interaction: unknown): boolean => matchesCommand(interaction, { commandNames: ["report"] }),
     handle: async (interaction, games) => {
       try {
         return await reports.handle(interaction, games);

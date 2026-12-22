@@ -57,7 +57,7 @@ function buildSubscriptionCommandHandler(target: SubscriptionContext) {
   });
 
   const command: CommandHandler<SubscriptionInteraction> = {
-    canHandle: (interaction): interaction is SubscriptionInteraction => isSubscriptionStartStop(interaction),
+    canHandle: (interaction: unknown): boolean => isSubscriptionStartStop(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
       try {

@@ -1,5 +1,4 @@
 import requireGuildAdmin from "../features/command-security/admin-access/adminPermissionGuard.js";
-import { valueAt } from "./recordedValuePath.js";
 import { modalCustomIdOf } from "./typedTestBuilders.js";
 import { moduleContext } from "./moduleContextStub.js";
 import adminCommandGuard from "../features/command-security/admin-access/adminCommandRouterGuard.js";
@@ -51,7 +50,7 @@ export type AdminGuardModule = ((interaction: TestInteraction) => Promise<boolea
 };
 
 export type AdminCommandGuardModule = {
-  createAdminCommandGuard: (deps: { requireGuildAdmin: (interaction: TestInteraction) => Promise<boolean>; authorizeGuildAdmin?: (interaction: TestInteraction) => Promise<TestInteraction | null> }, target?: Record<string, unknown>) => {
+  createAdminCommandGuard: (deps: { requireGuildAdmin: (interaction: TestInteraction) => Promise<boolean>}, target?: Record<string, unknown>) => {
     handleAdminProtectedCommand: (
       interaction: TestInteraction,
       games: readonly TestGame[],
@@ -59,7 +58,6 @@ export type AdminCommandGuardModule = {
     ) => Promise<unknown>;
   };
   requireGuildAdminWithConfiguredAccess: (target: Record<string, unknown>, interaction: TestInteraction) => Promise<boolean>;
-  authorizeGuildAdminWithConfiguredAccess: (target: Record<string, unknown>, interaction: TestInteraction) => Promise<TestInteraction | null>;
   isAdminProtectedCommand: (interaction: TestInteraction) => boolean;
   isSensitiveAdminCommand: (interaction: TestInteraction) => boolean;
   hasSensitiveUserAccess: (interaction: TestInteraction) => boolean;
@@ -73,42 +71,16 @@ type GuardedTarget = Record<string, unknown> & {
 };
 
 type GuardContext = Parameters<typeof adminCommandGuard.createAdminCommandGuard>[1];
-type GuardInteraction = Parameters<typeof adminCommandGuard.isAdminProtectedCommand>[0];
-type GuardGames = Parameters<ReturnType<typeof adminCommandGuard.createAdminCommandGuard>["handleAdminProtectedCommand"]>[1];
-type GuardNext = NonNullable<Parameters<ReturnType<typeof adminCommandGuard.createAdminCommandGuard>["handleAdminProtectedCommand"]>[2]>;
-
-function replyMethod(source: unknown, name: string): ((payload?: unknown) => Promise<void>) | undefined {
-  const method = valueAt(source, name);
-  if (typeof method !== "function") return undefined;
-  return async payload => { await Reflect.apply(method, source, [payload]); };
-}
-
-function authorizedTestInteraction(original: TestInteraction, authorized: unknown): TestInteraction {
-  return {
-    ...original,
-    globalAccessCodeAuthorized: valueAt(authorized, "globalAccessCodeAuthorized") === true,
-    deferred: valueAt(authorized, "deferred") === true,
-    replied: valueAt(authorized, "replied") === true,
-    reply: replyMethod(authorized, "reply") ?? original.reply,
-    followUp: replyMethod(authorized, "followUp") ?? original.followUp,
-    deferReply: replyMethod(authorized, "deferReply"),
-    editReply: replyMethod(authorized, "editReply")
-  };
-}
-
 export function buildGuardedHandleInteraction(target: GuardedTarget) {
   const next = target.handleInteraction;
   const context = moduleContext<NonNullable<GuardContext>>(target as Record<string, unknown>);
   const guard = adminCommandGuard.createAdminCommandGuard({
-    requireGuildAdmin: interaction => adminCommandGuard.requireGuildAdminWithConfiguredAccess(context, interaction),
-    authorizeGuildAdmin: interaction => adminCommandGuard.authorizeGuildAdminWithConfiguredAccess(context, interaction)
+    requireGuildAdmin: interaction => adminCommandGuard.requireGuildAdminWithConfiguredAccess(context, interaction)
   }, context);
-  return async (interaction: TestInteraction, games: readonly TestGame[]) => {
-    const guardedNext: GuardNext = authorized => next(authorizedTestInteraction(interaction, authorized), games);
-    return adminCommandGuard.isAdminProtectedCommand(moduleContext<GuardInteraction>(interaction as Record<string, unknown>))
-      ? guard.handleAdminProtectedCommand(moduleContext<GuardInteraction>(interaction as Record<string, unknown>), games.map(game => moduleContext<GuardGames[number]>(game as Record<string, unknown>)), guardedNext)
+  return async (interaction: TestInteraction, games: readonly TestGame[]) =>
+    adminCommandGuard.isAdminProtectedCommand(interaction)
+      ? guard.handleAdminProtectedCommand(interaction, games, next)
       : next(interaction, games);
-  };
 }
 export { default as globalAccessCode } from "../features/command-security/admin-access/globalAccessCode.js";
 
