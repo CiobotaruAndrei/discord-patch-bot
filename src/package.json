@@ -132,7 +132,10 @@
     },
     "cheerio": {
       "undici": ">=7.28.0 <8",
-      "css-what": ">=8.1.0 <9"
+      "css-what": ">=8.1.0 <9",
+      "parse5": ">=8.1.1 <9",
+      "parse5-htmlparser2-tree-adapter": ">=8.0.2 <9",
+      "parse5-parser-stream": ">=8.1.1 <9"
     }
   },
   "type": "module"
