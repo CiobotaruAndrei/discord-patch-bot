@@ -186,7 +186,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   return {
-    canHandle: (interaction: unknown): interaction is Interaction => isAdInteraction(interaction),
+    canHandle: (interaction: unknown): boolean => isAdInteraction(interaction),
     handle
   };
 }

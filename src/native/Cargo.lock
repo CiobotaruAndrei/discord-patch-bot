@@ -768,9 +768,9 @@ checksum = "0ceec5bc11778974d1bcb055b18002eba7f4b3518b6a0081b3af5f21666da9ad"
 
 [[package]]
 name = "magic"
-version = "0.16.7"
+version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "50ecbc2953846d9a3f8f6ed0700e66e49e5ad696eefb4e17fbaebbf457e1e752"
+checksum = "e62384b6d418facf4c49135ce70d492e550acd5de6e425e380a5d21e8a3c3817"
 dependencies = [
  "bitflags",
  "magic-sys",
@@ -778,11 +778,11 @@ dependencies = [
 
 [[package]]
 name = "magic-sys"
-version = "0.3.0"
+version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eff86ae08895140d628119d407d568f3b657145ee8c265878064f717534bb3bc"
+checksum = "9a7813c89073ddea0d1979d29786cfb5bd5c8bfe19fdede15a9e6e27fe919b23"
 dependencies = [
- "libc",
+ "pkg-config",
  "vcpkg",
 ]
 

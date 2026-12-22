@@ -104,7 +104,7 @@ test("DI-ul handler-elor e verificat de TypeScript, nu simulat printr-un Proxy p
     "CommandDomainDeps[D]",
     "descriptorul e generic pe domeniu, deci build cere exact dependintele domeniului lui: ingustarea nu se mai pierde la granita"
   );
-  assert.equal(build?.returnType, "CommandHandler", "build intoarce un CommandHandler");
+  assert.equal(build?.returnType, "InteractionRoute", "build intoarce o ruta care ingusteaza Interaction din discord.js prin garzile bibliotecii");
 });
 
 test("contextele de handler tipeaza logger canonic (LoggerFunction), nu loose", () => {
@@ -339,7 +339,7 @@ test("commandRegistry compune explicit din input injectat, cu tip de retur inchi
   assert.deepEqual(
     contextCasts,
     [],
-    "marginea e tipata (RoutedDiscordInteraction / factory-uri tipate), nu obtinuta prin cast pe context sau interaction"
+    "marginea e tipata (Interaction din discord.js / factory-uri tipate), nu obtinuta prin cast pe context sau interaction"
   );
 });
 
@@ -351,8 +351,8 @@ test("commandRegistry ruteaza prin descriptori si guard-uri construite ca factor
   assert.ok(dispatch?.async, "commandRegistry ruteaza prin dispatchCommand asincron (loop canHandle/handle), nu prin lant de installX");
   assert.equal(
     dispatch?.params[0]?.type,
-    "RoutedDiscordInteraction",
-    "dispatcher-ul primeste contractul ingust de margine, nu unknown"
+    "Interaction",
+    "dispatcher-ul primeste Interaction din discord.js, nu un port larg sau unknown"
   );
   for (const factory of ["createCommandSnoozeGuard", "createAdminCommandGuard"]) {
     assert.ok(
@@ -570,11 +570,17 @@ test("boot-ul (app/bootstrap.ts) importa static si tipat, ca satisfies AppRuntim
   assert.ok(delegation?.named.includes("startFromEnv"), "main.ts e un entry subtire care deleaga catre bootstrap-ul tipat");
 });
 
-test("contractul CommandHandler e generic cu type predicate: canHandle ingusteaza, handle primeste tipul validat", () => {
+test("contractul CommandHandler decide prin boolean, iar rutele ingusteaza cu garzile discord.js, fara predicate proprii", () => {
   const query = loadModule("features", "command-registry", "commandHandler.ts");
   const canHandle = findMember(query, "CommandHandler", "canHandle");
   assert.equal(canHandle?.params[0]?.type, "unknown", "canHandle primeste unknown la intrare");
-  assert.equal(canHandle?.returnType, "interaction is I", "canHandle e un type guard, nu doar boolean");
+  assert.equal(canHandle?.returnType, "boolean", "canHandle doar decide cine raspunde; un predicat propriu ar pretinde ca potrivirea pe nume dovedeste forma obiectului");
+  for (const [route, accepted] of [["chatInputRoute", "CommandHandler<ChatInputCommandInteraction>"], ["chatInputOrButtonRoute", "CommandHandler<ChatInputCommandInteraction | ButtonInteraction>"], ["autocompleteRoute", "CommandHandler<AutocompleteInteraction>"], ["anyInteractionRoute", "CommandHandler<Interaction>"]]) {
+    const fn = findFunction(query, route);
+    assert.equal(fn?.params[0]?.type, accepted, route + " cere un handler care accepta tipul real din discord.js: dovada ca portul handler-ului se potriveste e verificata de tsc");
+    assert.equal(fn?.returnType, "InteractionRoute", route + " intoarce o ruta pe Interaction");
+  }
+  assert.equal(findMember(query, "InteractionRoute", "handle")?.params[0]?.type, "Interaction", "ruta primeste Interaction si il ingusteaza singura");
   const handle = findMember(query, "CommandHandler", "handle");
   assert.equal(handle?.params[0]?.type, "I", "handle primeste interactiunea deja ingustata la I, fara cast intern");
   assert.equal(handle?.params[1]?.type, "readonly CommandGame[]", "games e tipat onest CommandGame, nu Array<{ key }>");

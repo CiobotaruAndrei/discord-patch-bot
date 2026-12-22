@@ -135,7 +135,7 @@ function buildWatchlistGameSuggestionCommandHandler(target: WatchlistGameSuggest
     MessageFlags: target.MessageFlags
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isWatchlistGameSuggestionCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isWatchlistGameSuggestionCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleWatchlistGameSuggestion(interaction);

@@ -2,6 +2,7 @@ import { createMetrics } from "../../app/health/metrics.js";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import test from "node:test";
+import { moduleContext } from "../moduleContextStub.js";
 import assert from "node:assert/strict";
 import { registerDiscordEvents } from "../../app/lifecycle/events.js";
 import { valueAt } from "../recordedValuePath.js";
@@ -36,19 +37,19 @@ function makeHarness(handleInteraction: (interaction: unknown) => Promise<unknow
     scheduleNextCron: () => undefined
   });
   return {
-    fire: async (interaction: LifecycleDiscordInteraction) => {
-      await emit("interactionCreate", interaction);
+    fire: async (interaction: Record<string, unknown>) => {
+      await emit("interactionCreate", moduleContext<LifecycleDiscordInteraction>(interaction));
     }
   };
 }
 
-interface FakeInteraction {
+type FakeInteraction = {
   isRepliable: () => boolean;
   deferred: boolean;
   replied: boolean;
   reply: (payload: unknown) => Promise<unknown>;
   followUp: (payload: unknown) => Promise<unknown>;
-}
+};
 
 function makeInteraction(opts: { repliable: boolean; deferred?: boolean; replied?: boolean }) {
   const calls: { reply: number; followUp: number; lastPayload: unknown } = { reply: 0, followUp: 0, lastPayload: undefined };
@@ -132,7 +133,7 @@ test("interactionCreate in timpul shutdown-ului: raspuns ephemeral explicit, com
     errorDetail: (err: unknown) => String(err),
     isShuttingDown: () => shuttingDown
   });
-  const fire = async (interaction: LifecycleDiscordInteraction) => { await emit("interactionCreate", interaction); };
+  const fire = async (interaction: Record<string, unknown>) => { await emit("interactionCreate", moduleContext<LifecycleDiscordInteraction>(interaction)); };
 
   shuttingDown = true;
   const { interaction, calls } = makeInteraction({ repliable: true });

@@ -20,7 +20,6 @@ import { recordAdminAudit } from "./adminAuditRecorder.js";
 import type {
   AdminCommandGuardContext,
   AdminCommandGuardDeps,
-  AdminGuardGameConfig,
   AdminGuardInteraction,
   AdminGuardPayload,
   DefaultRequireGuildAdmin,
@@ -30,7 +29,7 @@ import type {
 import { MessageFlags } from "discord.js";
 
 import defaultRequireGuildAdminModule from "./adminPermissionGuard.js";
-const defaultRequireGuildAdmin = defaultRequireGuildAdminModule as DefaultRequireGuildAdmin;
+const defaultRequireGuildAdmin: DefaultRequireGuildAdmin = defaultRequireGuildAdminModule;
 const ADMIN_OUTSIDE_GUILD_MESSAGE = "Eroare: Comenzile administrative sunt disponibile doar pe servere, nu in mesaje directe.";
 const ADMIN_SENSITIVE_USER_MESSAGE = "Access denied.";
 
@@ -75,66 +74,56 @@ async function gatherAdminAccessFacts(
   };
 }
 
-async function authorizeGuildAdminWithConfiguredAccess(
-  target: AdminCommandGuardContext,
-  interaction: AdminGuardInteraction
-): Promise<AdminGuardInteraction | null> {
-  if (interaction.globalAccessCodeAuthorized === true) return interaction;
-  const decision = decideAdminAccess(await gatherAdminAccessFacts(target, interaction));
-  if (decision.outcome === "allow") return interaction;
-  if (decision.outcome === "needs-global-code") return promptGlobalAccessCode(target, interaction);
-  return null;
-}
-
 async function requireGuildAdminWithConfiguredAccess(
   target: AdminCommandGuardContext,
   interaction: AdminGuardInteraction
 ): Promise<boolean> {
-  return Boolean(await authorizeGuildAdminWithConfiguredAccess(target, interaction));
+  if (interaction.globalAccessCodeAuthorized === true) return true;
+  const decision = decideAdminAccess(await gatherAdminAccessFacts(target, interaction));
+  if (decision.outcome === "allow") return true;
+  if (decision.outcome === "needs-global-code") return (await promptGlobalAccessCode(target, interaction)) !== null;
+  return false;
 }
 
 function createAdminCommandGuard(
   deps: AdminCommandGuardDeps = { requireGuildAdmin: defaultRequireGuildAdmin },
   target?: AdminCommandGuardContext
 ) {
-  async function handleAdminProtectedCommand(
-    interaction: AdminGuardInteraction,
-    games: readonly AdminGuardGameConfig[],
-    next?: NextInteractionHandler
+  async function handleAdminProtectedCommand<I extends AdminGuardInteraction, G>(
+    interaction: I,
+    games: readonly G[],
+    next?: NextInteractionHandler<I, G>
   ): Promise<unknown> {
     if (!interaction.guild) {
       await rejectOutsideGuild(interaction);
       return undefined;
     }
-    const authorizedInteraction = deps.authorizeGuildAdmin
-      ? await deps.authorizeGuildAdmin(interaction)
-      : await deps.requireGuildAdmin(interaction) ? interaction : null;
-    if (!authorizedInteraction) {
+    if (!(await deps.requireGuildAdmin(interaction))) {
       await recordAdminAudit(target, interaction, "Access denied.");
       return undefined;
     }
     const sensitiveDecision = decideSensitiveAccess({
-      sensitiveCommand: isSensitiveAdminCommand(authorizedInteraction),
+      sensitiveCommand: isSensitiveAdminCommand(interaction),
       allowlist: target?.env?.BOT_SENSITIVE_USER_IDS ?? parseIdList(process.env.BOT_SENSITIVE_USER_IDS),
-      userId: authorizedInteraction.user?.id || ""
+      userId: interaction.user?.id || ""
     });
     if (sensitiveDecision.blocked) {
-      await rejectSensitiveUser(authorizedInteraction);
-      await recordAdminAudit(target, authorizedInteraction, "Access denied.");
+      await rejectSensitiveUser(interaction);
+      await recordAdminAudit(target, interaction, "Access denied.");
       return undefined;
     }
     if (typeof next === "function") {
       try {
-        const result = await next(authorizedInteraction, games);
+        const result = await next(interaction, games);
         const commandError = handledCommandErrorOf(result);
         if (commandError) {
-          await recordAdminAudit(target, authorizedInteraction, "Command error.", commandError.reason);
+          await recordAdminAudit(target, interaction, "Command error.", commandError.reason);
         } else {
-          await recordAdminAudit(target, authorizedInteraction, "Access granted.");
+          await recordAdminAudit(target, interaction, "Access granted.");
         }
         return result;
       } catch (err: unknown) {
-        await recordAdminAudit(target, authorizedInteraction, "Error.", String(err instanceof Error ? err.message : err));
+        await recordAdminAudit(target, interaction, "Error.", String(err instanceof Error ? err.message : err));
         throw err;
       }
     }
@@ -154,8 +143,7 @@ const adminCommandRouterGuardModule = Object.freeze({
   loadAdminCommandAccessConfig,
   loadAdminAccessDoc,
   promptGlobalAccessCode,
-  requireGuildAdminWithConfiguredAccess,
-  authorizeGuildAdminWithConfiguredAccess
+  requireGuildAdminWithConfiguredAccess
 });
 
 export default adminCommandRouterGuardModule;

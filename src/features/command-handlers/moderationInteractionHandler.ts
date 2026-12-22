@@ -196,7 +196,7 @@ function isModerationCommand(interaction: unknown): boolean {
 function buildModerationCommandHandler(target: Deps) {
   const handlers = createModerationInteractionHandler(target);
   const command: CommandHandler<Interaction> = {
-    canHandle: (interaction): interaction is Interaction => isModerationCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isModerationCommand(interaction),
     handle: async interaction => {
       try { return await handlers.handle(interaction); }
       catch (err: unknown) {

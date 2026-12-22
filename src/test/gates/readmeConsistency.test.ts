@@ -145,7 +145,7 @@ test("docs sync: /status e descris ca status server pentru un joc (nu starea bot
 
   const interactionsExists = ["interactions.ts", path.join("features", "interactions.ts")]
     .some(rel => fs.existsSync(path.join(srcRoot, rel)));
-  assert.ok(!interactionsExists, "interactions.ts nu exista (routing-ul e lista tipata CommandHandler[] + dispatchCommand din commandRegistry)");
+  assert.ok(!interactionsExists, "interactions.ts nu exista (routing-ul e lista tipata InteractionRoute[] + dispatchCommand din commandRegistry)");
 
   const context = fs.readFileSync(path.join(repoRoot, "docs", "architecture", "CONTEXT_REPO_CLEAN.md"), "utf8");
   const staleRouterClaim = /`interactions\.ts` (este|trebuie tratat ca)[^\n]*(router|routing|wiring|delega)/;
@@ -153,12 +153,12 @@ test("docs sync: /status e descris ca status server pentru un joc (nu starea bot
   assert.ok(!staleRouterClaim.test(context), "CONTEXT_REPO_CLEAN.md nu mai revendica `interactions.ts` ca strat de routing activ");
 });
 
-test("docs sync: FUNCTION_MAP_CLEAN si CONTEXT_REPO_CLEAN descriu routing-ul nou (lista tipata CommandHandler[] + dispatchCommand), nu lantul vechi de attachX", () => {
+test("docs sync: FUNCTION_MAP_CLEAN si CONTEXT_REPO_CLEAN descriu routing-ul nou (lista tipata InteractionRoute[] + dispatchCommand), nu lantul vechi de attachX", () => {
   const functionMap = fs.readFileSync(path.join(repoRoot, "docs", "architecture", "FUNCTION_MAP_CLEAN.md"), "utf8");
   const context = fs.readFileSync(path.join(repoRoot, "docs", "architecture", "CONTEXT_REPO_CLEAN.md"), "utf8");
 
   for (const [name, doc] of [["FUNCTION_MAP_CLEAN.md", functionMap], ["CONTEXT_REPO_CLEAN.md", context]] as const) {
-    assert.match(doc, /CommandHandler\[\]/, `${name} descrie routing-ul ca lista tipata CommandHandler[]`);
+    assert.match(doc, /InteractionRoute\[\]/, `${name} descrie routing-ul ca lista tipata InteractionRoute[]`);
     assert.match(doc, /dispatchCommand/, `${name} mentioneaza dispatcher-ul dispatchCommand (loop canHandle/handle)`);
     assert.ok(!/attachX\(ctx\)[^\n]*(in lant|impacheteaza)/.test(doc),
       `${name} nu mai descrie routing-ul ca lant de attachX(ctx) care impacheteaza handleInteraction`);

@@ -169,7 +169,7 @@ function isAuditLogCommand(interaction: unknown): boolean {
 function buildAuditLogCommandHandler(target: AuditLogContext) {
   const handlers = createAuditLogInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isAuditLogCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isAuditLogCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleAuditLogInteraction(interaction);

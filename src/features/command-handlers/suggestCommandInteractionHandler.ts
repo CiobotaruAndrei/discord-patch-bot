@@ -148,7 +148,7 @@ function buildSuggestCommandHandler(target: SuggestCommandContext) {
     MessageFlags: target.MessageFlags
   });
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isSuggestCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isSuggestCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleSuggestCommandInteraction(interaction);

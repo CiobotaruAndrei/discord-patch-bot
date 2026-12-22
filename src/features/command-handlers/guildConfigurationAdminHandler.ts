@@ -141,7 +141,7 @@ function isGuildConfigurationAdminCommand(interaction: unknown): boolean {
 function buildGuildConfigurationAdminCommandHandler(target: GuildConfigurationAdminContext) {
   const handlers = createGuildConfigurationAdminHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction): interaction is DiscordInteraction => isGuildConfigurationAdminCommand(interaction),
+    canHandle: (interaction: unknown): boolean => isGuildConfigurationAdminCommand(interaction),
     handle: async (interaction) => {
       try {
         return await handlers.handleGuildConfigurationAdmin(interaction);
