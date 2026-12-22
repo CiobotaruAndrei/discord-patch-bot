@@ -653,7 +653,7 @@ C/C++ vendorata:
 | `unicode-security` | 0.1.2 | rust | - | UTS#39, confusables |
 | `publicsuffix` | 2.3.0 | rust | - | eTLD+1 |
 | `image` | 0.25.10 | rust | - | decodare imagini |
-| `msi` | 0.10.0 | rust | - | citirea randurilor din baza de date MSI |
+| `msi` | 0.11.1 | rust | - | citirea randurilor din baza de date MSI |
 | `flate2` | 1.1.10 | rust | - | inflate pentru fluxuri PDF si ZIP |
 | `sha2` | 0.11.0 | rust | - | hash de continut |
 
