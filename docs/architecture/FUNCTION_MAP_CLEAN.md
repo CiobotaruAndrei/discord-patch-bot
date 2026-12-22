@@ -574,6 +574,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 - Gestioneaza `/reset-config` si `/admin-alerts`.
 - Resetarea cere `confirm:true` si revine la valorile implicite fara sa stearga istoricul; configurarea canalului administrativ verifica permisiunile de trimitere si embed inainte de persistenta.
+- `buildResetConfiguration` (`guildConfigDefaults.ts`) atinge doar setari. Starea actiunilor inca active pe Discord ramane: `moderationTimeouts`, `moderationMutes`, `lockedChannelIds` si `lockedChannelPermissions`. Fara starea de blocare, `/unlock-channel` raspundea „canalul nu e blocat” pentru un canal blocat inainte de reset, iar permisiunea exacta de dinainte se pierdea (`resetConfigKeepsChannelLocks.test.ts`).
 
 ### `src/features/command-handlers/priceAlertInteractionHandler.ts`
 
