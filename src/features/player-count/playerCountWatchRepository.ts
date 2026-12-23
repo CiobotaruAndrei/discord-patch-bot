@@ -2,6 +2,7 @@
 
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 
+import { isDuplicateKeyError } from "../../shared/errors.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 
 export interface PlayerCountWatchRecord {
@@ -67,6 +68,21 @@ export function createPlayerCountWatchRepository(model: PlayerCountWatchModelLik
     return createdDocument(result);
   }
 
+  async function seedMeasurement(record: PlayerCountWatchRecord): Promise<boolean> {
+    const { guildId, gameKey, appId, playerCount, fetchedAt } = record;
+    try {
+      await model.updateOne(
+        { guildId, gameKey, fetchedAt: { $lt: fetchedAt } },
+        { $set: { appId, playerCount, fetchedAt, lastNotifiedAt: null, lastDirection: null } },
+        { upsert: true }
+      );
+      return true;
+    } catch (error: unknown) {
+      if (isDuplicateKeyError(error)) return false;
+      throw error;
+    }
+  }
+
   async function claimObservation(
     guildId: string,
     gameKey: string,
@@ -89,7 +105,7 @@ export function createPlayerCountWatchRepository(model: PlayerCountWatchModelLik
     return updatedDocument(result);
   }
 
-  return { listForGuilds, startWatching, claimObservation };
+  return { listForGuilds, startWatching, seedMeasurement, claimObservation };
 }
 
 export type PlayerCountWatchRepository = ReturnType<typeof createPlayerCountWatchRepository>;

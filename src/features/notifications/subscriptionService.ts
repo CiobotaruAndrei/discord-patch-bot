@@ -176,7 +176,7 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
 
   async function savePlayerCountBaseline(guildId: string, baseline: readonly PlayerCountBaseline[]): Promise<void> {
     try {
-      await Promise.all(baseline.map(entry => playerCountWatch.startWatching({ guildId, ...entry })));
+      await Promise.all(baseline.map(entry => playerCountWatch.seedMeasurement({ guildId, ...entry })));
     } catch (error: unknown) {
       logger("WARN", "START_PLAYER_COUNT", "Linia de start player-count nu a fost salvata; o va seta prima verificare", errorMessage(error));
     }

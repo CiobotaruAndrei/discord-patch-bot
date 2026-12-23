@@ -3,6 +3,7 @@ import test from "node:test";
 import { valueAt } from "../recordedValuePath.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
+import { createPlayerCountWatchRepository } from "../../features/player-count/playerCountWatchRepository.js";
 import { createSubscriptionService } from "../../features/notifications/subscriptionService.js";
 
 type RecordedWrite = { filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> };
@@ -167,4 +168,18 @@ test("player-count: o activare inlocuita intre timp nu scrie linia de start", as
   const baseline = [{ gameKey: "cs2", appId: "730", playerCount: 1000, fetchedAt: new Date() }];
   assert.deepEqual(await service.startPlayerCount("g1", "c1", async () => baseline), { status: "superseded" });
   assert.deepEqual(watch.records(), []);
+});
+
+test("player-count: doua porniri suprapuse raman cu masuratoarea noua, in orice ordine ajung scrierile (review PR #1104)", async () => {
+  const older = { gameKey: "cs2", appId: "730", playerCount: 1000, fetchedAt: new Date("2026-12-23T10:00:00Z") };
+  const newer = { ...older, playerCount: 4000, fetchedAt: new Date("2026-12-23T10:00:05Z") };
+
+  for (const order of [[older, newer], [newer, older]]) {
+    const { watch, logs } = makeHarness();
+    const repository = createPlayerCountWatchRepository(watch);
+    await watch.deleteMany({ guildId: "g1" });
+    for (const entry of order) await repository.seedMeasurement({ guildId: "g1", ...entry });
+    assert.deepEqual(watch.records(), [{ guildId: "g1", ...newer }], "cifra veche ar porni o alerta falsa la prima verificare");
+    assert.deepEqual(logs, []);
+  }
 });

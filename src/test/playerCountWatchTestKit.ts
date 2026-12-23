@@ -1,5 +1,6 @@
 import type { PlayerCountWatchRecord } from "../features/player-count/playerCountWatchRepository.js";
 import { recordOf } from "../shared/unknownValues.js";
+import { valueAt } from "./recordedValuePath.js";
 
 function watchRecord(value: unknown): PlayerCountWatchRecord {
   const raw = recordOf(value);
@@ -18,8 +19,15 @@ export function createPlayerCountWatchCollection(initial: readonly PlayerCountWa
     records: () => records,
     find: () => ({ lean: async () => records }),
     updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
-      if (records.some(entry => entry.guildId === filter.guildId && entry.gameKey === filter.gameKey)) return { matchedCount: 1, upsertedCount: 0 };
-      records.push(watchRecord(update.$setOnInsert));
+      const index = records.findIndex(entry => entry.guildId === filter.guildId && entry.gameKey === filter.gameKey);
+      const olderThan = valueAt(filter, "fetchedAt", "$lt");
+      if (index >= 0 && olderThan instanceof Date) {
+        if (records[index].fetchedAt >= olderThan) throw Object.assign(new Error("E11000 duplicate key"), { code: 11000 });
+        records[index] = watchRecord({ ...filter, ...recordOf(update.$set) });
+        return { matchedCount: 1, upsertedCount: 0 };
+      }
+      if (index >= 0) return { matchedCount: 1, upsertedCount: 0 };
+      records.push(watchRecord({ ...filter, ...recordOf(update.$set), ...recordOf(update.$setOnInsert) }));
       return { matchedCount: 0, upsertedCount: 1 };
     },
     deleteMany: async (filter: Record<string, unknown>) => {
