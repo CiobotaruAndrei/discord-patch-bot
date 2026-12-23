@@ -112,6 +112,7 @@
     "axios": "1.22.0",
     "cheerio": "1.2.0",
     "discord.js": "14.28.1",
+    "domutils": "file:vendor/domutils-compat",
     "mongoose": "9.13.6",
     "redis": "6.4.0",
     "rss-parser": "3.13.0",
@@ -133,6 +134,7 @@
     "cheerio": {
       "undici": ">=7.28.0 <8",
       "css-what": ">=8.1.0 <9",
+      "domutils": "$domutils",
       "parse5": ">=8.1.1 <9",
       "parse5-htmlparser2-tree-adapter": ">=8.0.2 <9",
       "parse5-parser-stream": ">=8.1.1 <9"

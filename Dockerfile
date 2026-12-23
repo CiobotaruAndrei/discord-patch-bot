@@ -47,6 +47,7 @@ RUN TARGET="$(rustc -vV | sed -n 's/^host: //p')" \
   && rm -rf native/src native/core/src native/inspector/src native/mspack-sys/src native/tlsh-sys/src
 
 COPY src/package.json src/package-lock.json ./
+COPY src/vendor/ ./vendor/
 RUN npm ci
 
 COPY src/native/ ./native/
@@ -73,6 +74,7 @@ RUN echo "pachete de rulare actualizate la $SECURITY_REFRESH_DATE" \
   && rm -rf /var/lib/apt/lists/*
 
 COPY src/package.json src/package-lock.json ./
+COPY src/vendor/ ./vendor/
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=build /app/src/dist ./dist

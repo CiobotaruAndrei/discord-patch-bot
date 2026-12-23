@@ -1,5 +1,5 @@
 import { load } from "cheerio";
-import { isRecord } from "../../shared/unknownValues.js";
+import { isRecord, recordOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -161,6 +161,23 @@ test("selectoarele cheerio raman functionale cu css-what 8 fortat sub css-select
   const $ = load('<div class="b"><a href="/x/app/12">t</a><p>q</p><span data-k="V">s</span></div>');
   for (const selector of ['div.b > a[href*="/app/"]', "p:contains(q)", 'a ~ span[data-k="v" i]', "div:has(> a) p:first-of-type"]) {
     assert.equal($(selector).length, 1, selector);
+  }
+});
+
+test("domutils sub cheerio este seria 4 patch-uita, cu exporturile din seria 3 pastrate de pachetul local", async () => {
+  const manifest = JSON.parse(read(path.join(srcRoot, "package.json")));
+  assert.equal(valueAt(manifest, "overrides", "cheerio", "domutils"), "$domutils", "seria 3 nu are fix pentru CVE-2026-145164 si CVE-2026-145165");
+  assert.equal(valueAt(manifest, "dependencies", "domutils"), "file:vendor/domutils-compat");
+  const patched = String(valueAt(JSON.parse(read(path.join(srcRoot, "vendor", "domutils-compat", "package.json"))), "dependencies", "domutils-patched"));
+  assert.match(patched, /^npm:domutils@4\.(?:[1-9]|\d{2,})\.\d+$/, "domutils ramane pe >=4.1.0");
+  const lock: unknown = JSON.parse(read(path.join(srcRoot, "package-lock.json")));
+  const vulnerable = Object.entries(recordOf(valueAt(lock, "packages")))
+    .filter(([name, entry]) => /(^|\/)domutils$/.test(name) && valueAt(entry, "link") !== true);
+  assert.deepEqual(vulnerable.map(([name]) => name), [], "nicio copie domutils 3 nu ramane in lockfile");
+
+  const exported: unknown = await import(String("domutils"));
+  for (const name of ["isTag", "isCDATA", "isText", "isComment", "isDocument", "hasChildren", "removeSubsets", "findOne"]) {
+    assert.equal(typeof valueAt(exported, name), "function", `cheerio-select si css-select cer ${name}`);
   }
 });
 
