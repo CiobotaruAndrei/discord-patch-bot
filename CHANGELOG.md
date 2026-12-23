@@ -1,5 +1,17 @@
 # Changelog
 
+- **Sursele externe au fost verificate una cate una pe internet, iar cele stricate repara notificarile si comenzile (runda 6).**
+  - `config.json`: Marvel Rivals avea appId-ul altui joc (Starward), deci update-urile, jucatorii, pretul si DLC-urile erau ale lui. Migrarea 23 marcheaza DLC-urile deja existente ca vazute, iar player-count porneste o masuratoare noua cand se schimba appId-ul.
+  - Ultimul update Steam era ales dupa cuvinte din textul stirii: Dead by Daylight anunta o felicitare de sarbatori, iar PUBG un turneu. Conteaza acum doar titlul si eticheta oficiala; un sezon nou este ales numai cand nu exista niciun patch. Regula se afla intr-un singur loc (`steamPatchNotes.ts`), fara copia Rust nefolosita in productie.
+  - Un joc fara patch note recent (Battlefront II) nu mai este tratat ca sursa stricata: nu mai opreste sursa si nu mai alerteaza.
+  - Textul update-urilor Steam pastreaza titlurile de sectiune si listele.
+  - `/add youtube-channel` si filtrele YouTube nu mai functionau: paginile YouTube au 1,5-3 MB, peste limita de 500 KB. Un raspuns prea mare nu mai este descarcat de trei ori.
+  - Steam a retras adresa recenziilor; scorurile si trendul veneau goale. Se foloseste serviciul nou, oficial.
+  - `/start dlc` esua cand era urmarit Rocket League, care nu se mai vinde pe Steam.
+  - Statusul serverelor Roblox era mereu „Necunoscut”; update-ul Roblox arata acum versiunea si notele ei.
+  - Update-urile Minecraft, VALORANT si League of Legends au data publicarii, deci sunt ordonate corect in `/latest updates`.
+  - Data de expirare a unei oferte nu mai lipseste ore intregi dupa o singura cerere esuata.
+  - `canary:sources` verifica zilnic si ca numele din `config.json` se potriveste cu jocul de pe Steam, si recenziile.
 - **Preturile, notificarile si raspunsurile comenzilor corespund realitatii (audit comenzi, runda 5).** Sursele au fost verificate pe internet.
   - Steam vinde in euro in Romania, dar botul scria aceleasi cifre ca „lei”. Acum afiseaza pretul real si echivalentul aproximativ dupa cursul BCE; filtrele, `/best deals` si alertele compara echivalentul.
   - Alertele de pret citesc pretul Steam al fiecarui joc urmarit; inainte porneau doar daca jocul aparea in lista de reduceri. O alerta trimisa nu se rearmeaza cat timp un magazin nu raspunde.

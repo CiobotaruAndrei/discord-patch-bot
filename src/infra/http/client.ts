@@ -127,10 +127,10 @@ function buildHttpClientFrom(target: HttpClientDeps) {
     let contentLimit = options.maxContentLength;
     let bodyLimit = options.maxBodyLength;
     if (contentLimit === undefined) {
-      contentLimit = options.largeJson ? MAX_JSON_BYTES : MAX_HTML_BYTES;
+      contentLimit = options.largeBody ? MAX_JSON_BYTES : MAX_HTML_BYTES;
     }
     if (bodyLimit === undefined) {
-      bodyLimit = options.largeJson ? MAX_JSON_BYTES : MAX_HTML_BYTES;
+      bodyLimit = options.largeBody ? MAX_JSON_BYTES : MAX_HTML_BYTES;
     }
 
     const callerHeaders = options.headers || {};
@@ -172,6 +172,7 @@ function buildHttpClientFrom(target: HttpClientDeps) {
           throw err;
         }
         const status = numberOrNull(response.status) || "N/A";
+        if (/maxContentLength size of \d+ exceeded/.test(errorMessage(err))) throw err;
         const { isRateLimit, isRetryable4xx, is5xx, isNetworkErr, shouldRetry } = classifyHttpFailure(status, isIdempotent);
         if (!shouldRetry) {
           throw err;

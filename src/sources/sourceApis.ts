@@ -89,7 +89,6 @@ export interface UpdatesApi {
   isGoodSteamArticleUrl: (url: unknown) => boolean;
   extractDateScore: (url: string) => number;
   scoreCandidate: (candidate: ListingCandidate, keywords: string[]) => number;
-  isLikelyPatchNote: (item: Record<string, unknown>) => boolean;
   fetchSteamUpdate: (game: GameConfig) => Promise<NormalizedUpdate>;
   fetchListingBasedUpdate: (game: GameConfig) => Promise<NormalizedUpdate>;
   fetchFortniteUpdate: () => Promise<NormalizedUpdate>;

@@ -34,17 +34,6 @@ pub struct RankedListingResult {
 }
 
 #[napi(object)]
-pub struct SteamNewsItem {
-  pub title: String,
-  pub url: String,
-  pub contents: String,
-  pub tags: Vec<String>,
-  pub feed_type: f64,
-  pub feedname: String,
-  pub date: f64,
-}
-
-#[napi(object)]
 pub struct SteamMatchItem {
   pub name: String,
   pub item_type: String,

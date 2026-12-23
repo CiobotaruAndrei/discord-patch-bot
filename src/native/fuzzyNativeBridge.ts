@@ -29,8 +29,6 @@ export interface NativeFuzzyModule {
   deal_hash?(store: string, steamAppId: string, id: string, title: string, salePrice: string, normalPrice: string, savings: string): string;
   cleanText?(text: string): string;
   clean_text?(text: string): string;
-  classifyPatchNote?(title: string, contents: string, tags: string[]): boolean;
-  classify_patch_note?(title: string, contents: string, tags: string[]): boolean;
   scoreListingCandidate?(href: string, text: string, keywords: string[]): number;
   score_listing_candidate?(href: string, text: string, keywords: string[]): number;
   isGoodSteamArticleUrl?(url: string): boolean;
@@ -41,8 +39,6 @@ export interface NativeFuzzyModule {
   rank_listing_candidates?(candidates: Array<{ href: string; text: string; position: number }>, keywords: string[]): number[];
   extractAndRankListingCandidates?(anchors: Array<{ href: string; rawText: string }>, keywords: string[], maxResults: number): Array<{ href: string; text: string }>;
   extract_and_rank_listing_candidates?(anchors: Array<{ href: string; rawText: string }>, keywords: string[], maxResults: number): Array<{ href: string; text: string }>;
-  selectLatestSteamPatchNote?(items: Array<{ title: string; url: string; contents: string; tags: string[]; feedType: number; feedname: string; date: number }>): number | null;
-  select_latest_steam_patch_note?(items: Array<{ title: string; url: string; contents: string; tags: string[]; feedType: number; feedname: string; date: number }>): number | null;
   chooseBestSteamMatch?(items: Array<{ name: string; itemType: string }>, query: string, forceGameOnly: boolean): number | null;
   choose_best_steam_match?(items: Array<{ name: string; itemType: string }>, query: string, forceGameOnly: boolean): number | null;
   dedupeAndRankDeals?(candidates: Array<{ title: string; popularityScore: number; fallbackId: string }>, maxDeals: number): number[];

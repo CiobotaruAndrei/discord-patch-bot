@@ -62,7 +62,7 @@ test("cpuBenchmark: runCpuBenchmark intoarce metrici valide", () => {
 test("cpuBenchmark: runAreaBenchmarks acopera fuzzy/hashing/deal-filters cu paritate native==TS", () => {
   const results = runAreaBenchmarks(200);
   const areas = results.map(r => r.area);
-  for (const expected of ["fuzzy-match (findGameKeys)", "hashing (dealHash)", "deal-filters (dealPassesFilters)", "listing-batch (extractAndRankListingCandidates)", "steam-patch (selectLatestSteamPatchNote)", "steam-match (chooseBestSteamMatch)", "deals-dedupe (dedupeAndRankDeals)"]) {
+  for (const expected of ["fuzzy-match (findGameKeys)", "hashing (dealHash)", "deal-filters (dealPassesFilters)", "listing-batch (extractAndRankListingCandidates)", "steam-match (chooseBestSteamMatch)", "deals-dedupe (dedupeAndRankDeals)"]) {
     assert.ok(areas.includes(expected), `acopera zona ${expected}`);
   }
   for (const r of results) {

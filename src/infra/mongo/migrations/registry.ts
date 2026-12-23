@@ -21,6 +21,7 @@ import { m19_dropLegacyBotAddFields } from "./m19_dropLegacyBotAddFields.js";
 import { m21_moveFutureReleaseStateIntoCollection } from "./m21_moveFutureReleaseStateIntoCollection.js";
 import { m20_reconcileSliceFieldsWrittenToGuilds } from "./m20_reconcileSliceFieldsWrittenToGuilds.js";
 import { m22_scopeOutboxDedupeIndexToActive } from "./m22_scopeOutboxDedupeIndexToActive.js";
+import { m23_seedCorrectedMarvelDlc } from "./m23_seedCorrectedMarvelDlc.js";
 
 const ALL_MIGRATIONS: Migration[] = [
   m1_addEnabledStores,
@@ -44,7 +45,8 @@ const ALL_MIGRATIONS: Migration[] = [
   m19_dropLegacyBotAddFields,
   m20_reconcileSliceFieldsWrittenToGuilds,
   m21_moveFutureReleaseStateIntoCollection,
-  m22_scopeOutboxDedupeIndexToActive
+  m22_scopeOutboxDedupeIndexToActive,
+  m23_seedCorrectedMarvelDlc
 ];
 
 export { ALL_MIGRATIONS };

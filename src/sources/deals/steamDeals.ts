@@ -17,13 +17,19 @@ export interface SteamDealsDeps {
 }
 
 export function createSteamDeals(deps: SteamDealsDeps) {
+  function steamReviewsUrl(appId: string | number): string {
+    const url = new URL("https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/");
+    url.searchParams.set("input_json", JSON.stringify({ appid: Number(appId), languages: ["all"], num_per_page: 1 }));
+    return url.href;
+  }
+
   async function fetchSteamReviewData(appId: string | number): Promise<SteamReviewData> {
     const { httpReq, logger } = deps;
     try {
       const res = await httpReq("GET",
-        `https://store.steampowered.com/appreviews/${appId}?json=1&language=all&num_per_page=0`,
+        steamReviewsUrl(appId),
         requestOptionsFor("steam-reviews"), SOURCE_POLICIES["steam-reviews"].retries, SOURCE_POLICIES["steam-reviews"].retryDelayMs);
-      const summary = decodeSteamReviewResponse(res.data).query_summary;
+      const summary = decodeSteamReviewResponse(res.data).response?.query_summary;
       if (summary) {
         const totalReviews = summary.total_reviews || 0;
         const positiveReviews = summary.total_positive || 0;

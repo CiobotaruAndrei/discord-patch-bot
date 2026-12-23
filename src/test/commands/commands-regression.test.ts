@@ -297,7 +297,6 @@ test("deal and update source modules keep TypeScript contracts after build", () 
     defines("enrichDealData"),
     defines("fetchDeals"),
     defines("absoluteUrl"),
-    defines("isLikelyPatchNote"),
     defines("fetchSteamUpdate"),
     defines("fetchListingBasedUpdate"),
     defines("executeFetchWithCircuitBreaker"),

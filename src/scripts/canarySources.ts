@@ -3,6 +3,9 @@ import { pathToFileURL as __pathToFileURL } from "node:url";
 "use strict";
 
 import type { SourceRegistryApi } from "../sources/sourceRegistry.js";
+import type { GameConfig } from "../config/configTypes.js";
+import type { FetchResult } from "../sources/sourceTypes.js";
+import { normalizeGameTitle } from "../shared/gameTitleMatching.js";
 
 export interface CanaryGameResult {
   key: string;
@@ -77,7 +80,8 @@ export function summarizeCanary(
   gameResults: CanaryGameResult[],
   dealsOk: boolean,
   dealsCount: number,
-  crashes: CanaryCrashes = {}
+  crashes: CanaryCrashes = {},
+  steamFailures: readonly string[] = []
 ): CanarySummary {
   const byType = summarizeByType(gameResults);
   const failures: string[] = [];
@@ -94,7 +98,41 @@ export function summarizeCanary(
   } else if (!dealsOk) {
     failures.push("sursa de reduceri (fetchDeals) nu a intors date valide");
   }
+  failures.push(...steamFailures);
   return { byType, dealsOk, dealsCount, failures, pass: failures.length === 0 };
+}
+
+export function canaryResultOf(result: FetchResult): CanaryGameResult {
+  return {
+    key: String(result.game.key),
+    type: String(result.game.type || "steam"),
+    ok: result.latest != null || result.outcome === "no-update",
+    error: result.error || undefined
+  };
+}
+
+function shareSignificantWord(left: string, right: string): boolean {
+  const words = new Set(normalizeGameTitle(left).split(" ").filter(word => word.length >= 3));
+  return normalizeGameTitle(right).split(" ").some(word => words.has(word));
+}
+
+export async function findSteamFailures(
+  games: readonly GameConfig[],
+  sources: Pick<SourceRegistryApi, "fetchSteamPriceDetails" | "fetchSteamReviewData">
+): Promise<string[]> {
+  const failures: string[] = [];
+  const steamGames = games.filter(game => game.appId);
+  for (const game of steamGames) {
+    const details = await sources.fetchSteamPriceDetails(String(game.appId)).catch(() => null);
+    if (details?.name && !shareSignificantWord(game.name, details.name)) {
+      failures.push(`config.json: ${game.key} are appId ${game.appId}, care pe Steam este "${details.name}", nu "${game.name}"`);
+    }
+  }
+  if (steamGames.length > 0) {
+    const reviews = await sources.fetchSteamReviewData(String(steamGames[0].appId));
+    if (!reviews.success) failures.push(`recenziile Steam nu se mai pot citi (verificat pe ${steamGames[0].key})`);
+  }
+  return failures;
 }
 
 export function buildFragileWarnings(gameResults: CanaryGameResult[]): string[] {
@@ -107,7 +145,7 @@ export function buildFragileWarnings(gameResults: CanaryGameResult[]): string[] 
   return warnings;
 }
 
-type CanarySources = Pick<SourceRegistryApi, "getLatestForAllGames" | "fetchDeals">;
+type CanarySources = Pick<SourceRegistryApi, "getLatestForAllGames" | "fetchDeals" | "fetchSteamPriceDetails" | "fetchSteamReviewData">;
 
 async function main(): Promise<void> {
   process.env.MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-canary";
@@ -134,12 +172,7 @@ async function main(): Promise<void> {
   let gameResults: CanaryGameResult[] = [];
   try {
     const results = await sources.getLatestForAllGames(canaryGames);
-    gameResults = results.map(result => ({
-      key: String(result.game.key),
-      type: String(result.game.type || "steam"),
-      ok: result.latest != null,
-      error: result.error || undefined
-    }));
+    gameResults = results.map(canaryResultOf);
   } catch (err) {
     if (allowNetworkSkip) {
       console.log(`[CANARY] getLatestForAllGames sarit explicit (ALLOW_CANARY_NETWORK_SKIP=true): ${errorMessage(err)}`);
@@ -166,7 +199,8 @@ async function main(): Promise<void> {
     }
   }
 
-  const summary = summarizeCanary(gameResults, dealsOk, dealsCount, crashes);
+  const steamFailures = allowNetworkSkip ? [] : await findSteamFailures(canaryGames, sources);
+  const summary = summarizeCanary(gameResults, dealsOk, dealsCount, crashes, steamFailures);
   console.log("Canary surse — verificare live (date din src/config.json):");
   for (const type of summary.byType) {
     console.log(`- ${type.type}: ${type.ok}/${type.total} OK${type.brokenSource ? "  [SURSA RUPTA]" : ""}`);
@@ -186,12 +220,7 @@ async function main(): Promise<void> {
     let fragileResults: CanaryGameResult[] = [];
     try {
       const results = await sources.getLatestForAllGames(fragileGames);
-      fragileResults = results.map(result => ({
-        key: String(result.game.key),
-        type: String(result.game.type || "steam"),
-        ok: result.latest != null,
-        error: result.error || undefined
-      }));
+      fragileResults = results.map(canaryResultOf);
     } catch (err) {
       console.warn(`::warning::[canary-sources] verificarea surselor fragile a crapat complet (warning-only): ${errorMessage(err)}`);
     }

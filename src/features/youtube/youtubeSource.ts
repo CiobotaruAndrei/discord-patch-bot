@@ -84,6 +84,10 @@ function normalizeYouTubeInput(value: unknown): { directChannelId: string | null
   };
 }
 
+function pageMetadata(html: string): string {
+  return (html.match(/<(?:meta|link)\b[^>]*>|<title>[^<]*<\/title>/gi) ?? []).join("");
+}
+
 function extractChannelId(html: string, page: CheerioAPI): string | null {
   const candidates = [
     page('meta[itemprop="channelId"]').attr("content"),
@@ -219,7 +223,7 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
       headers: { "Accept-Language": "en-US,en;q=0.9" }
     });
     const html = String(response.data ?? "");
-    const page = safeCheerioLoad(html);
+    const page = safeCheerioLoad(pageMetadata(html));
     const channelId = normalized.directChannelId || extractChannelId(html, page);
     if (!channelId) {
       throw new Error("Nu am putut identifica channel ID-ul YouTube din pagina indicata.");

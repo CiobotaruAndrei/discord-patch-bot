@@ -159,3 +159,23 @@ test("/player-count peak-time alege ziua si ora cu cea mai mare medie, in UTC", 
   assert.match(description, /Media: \*\*1,000\*\*/);
   assert.match(String(valueAt(embed, "fields", 0, "value")), /luni, 20:00-21:00: 800 medie/i);
 });
+
+test("statusul Roblox este citit din pagina lui oficiala, inclusiv mentenanta si problemele", async () => {
+  const labels: string[] = [];
+  const urls: string[] = [];
+  for (const code of [100, 200, 300, 500, undefined]) {
+    const embeds = createGameStatusEmbeds(moduleContext<GameStatusEmbedsDeps>({
+      COLORS: {},
+      logger: () => undefined,
+      httpReq: async (_method: string, url: string) => {
+        urls.push(url);
+        return { data: { result: { status_overall: { status: "stare", status_code: code } } } };
+      }
+    }));
+    labels.push((await embeds.fetchGameStatusSummary({ key: "roblox", name: "Roblox", type: "roblox" })).label);
+  }
+  assert.deepEqual(labels, ["Online", "In mentenanta", "Degradat", "Degradat", "Necunoscut"]);
+  const statusUrl = new URL(urls[0]);
+  assert.equal(statusUrl.hostname, "4277980205320394.hostedstatus.com");
+  assert.ok(statusUrl.pathname.startsWith("/1.0/status/"));
+});

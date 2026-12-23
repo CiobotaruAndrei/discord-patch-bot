@@ -1,6 +1,6 @@
 "use strict";
 
-import { decodeStatusPageResponse } from "../../sources/responseDecoders.js";
+import { decodeHostedStatusResponse, decodeStatusPageResponse } from "../../sources/responseDecoders.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { ChainableEmbed, PresentationLogger } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
@@ -59,13 +59,32 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
     return "Necunoscut";
   }
 
-  async function loadStatusPage(apiUrl: string, statusUrl: string): Promise<GameServerStatus> {
+  function classifyHostedStatus(code: number | undefined): GameServerState {
+    if (code === undefined) return "unknown";
+    if (code === 100) return "online";
+    return code === 200 ? "maintenance" : "degraded";
+  }
+
+  function readStatusPage(raw: unknown): { state: GameServerState; description?: string } {
+    const { status } = decodeStatusPageResponse(raw);
+    return { state: classifyIndicator(String(status?.indicator || "")), description: status?.description };
+  }
+
+  function readHostedStatus(raw: unknown): { state: GameServerState; description?: string } {
+    const overall = decodeHostedStatusResponse(raw);
+    return { state: classifyHostedStatus(overall.status_code), description: overall.status };
+  }
+
+  async function loadStatus(
+    apiUrl: string,
+    statusUrl: string,
+    read: (raw: unknown) => { state: GameServerState; description?: string }
+  ): Promise<GameServerStatus> {
     const checkedAt = new Date();
     try {
       const response = await httpReq("GET", apiUrl);
-      const data = decodeStatusPageResponse(response.data);
-      const state = classifyIndicator(String(data.status?.indicator || ""));
-      return { state, label: labelFor(state), detail: String(data.status?.description || labelFor(state)), checkedAt, statusUrl };
+      const { state, description } = read(response.data);
+      return { state, label: labelFor(state), detail: description || labelFor(state), checkedAt, statusUrl };
     } catch (err: unknown) {
       logger("WARN", "STATUS", `Esec la verificarea ${apiUrl}`, errorMessage(err));
       return { state: "unknown", label: labelFor("unknown"), detail: "Sursa de status nu a putut fi verificata.", checkedAt, statusUrl };
@@ -74,10 +93,10 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
 
   async function fetchGameStatusSummary(game: GameConfig): Promise<GameServerStatus> {
     if (game.type === "epic_games") {
-      return loadStatusPage("https://status.epicgames.com/api/v2/status.json", "https://status.epicgames.com/");
+      return loadStatus("https://status.epicgames.com/api/v2/status.json", "https://status.epicgames.com/", readStatusPage);
     }
     if (game.key === "roblox") {
-      return loadStatusPage("https://status.roblox.com/api/v2/status.json", "https://status.roblox.com/");
+      return loadStatus("https://4277980205320394.hostedstatus.com/1.0/status/59db90dbcdeb2f04dadcf16d", "https://status.roblox.com/", readHostedStatus);
     }
     const statusUrl = game.key === "valorant" || game.key === "lol"
       ? "https://status.riotgames.com/"

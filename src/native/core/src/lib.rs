@@ -78,12 +78,10 @@ pub use pdf_structure::{
   count_revisions, inspect_pdf_structure, needs_structural_escalation, qpdf_available,
   PdfStructureLimits, PdfStructureOutcome, PdfStructureReport,
 };
-pub use steam::{
-  choose_best_steam_match, select_latest_steam_patch_note, SteamMatchItemData, SteamNewsItemData,
-};
+pub use steam::{choose_best_steam_match, SteamMatchItemData};
 pub use text::{clean_text, levenshtein, normalize_title_for_dedupe};
 pub use types::{FuzzyMatch, GameCandidateData, ListingCandidateData};
-pub use updates::{classify_patch_note, extract_date_score, is_good_steam_article_url};
+pub use updates::{extract_date_score, is_good_steam_article_url};
 pub use pdf_vector::{collect_filled_rectangles, rasterize_filled_rectangles, VectorRaster, VectorRasterLimits};
 pub use visual::{
   embedded_jpeg_preview, iso_bmff_image_brand, looks_like_image, payload_looks_like_url, png_from_samples, scan_visual_codes, visual_analysis_available, VisualCode,
@@ -188,15 +186,6 @@ mod tests {
   }
 
   #[test]
-  fn classify_patch_note_rules() {
-    assert!(classify_patch_note("Patch 1.2 notes", "", &[]));
-    assert!(!classify_patch_note("Summer Sale", "patch", &[]));
-    assert!(classify_patch_note("Ceva", "", &["PatchNotes".to_string()]));
-    assert!(classify_patch_note("Ceva", "contine update inauntru", &[]));
-    assert!(!classify_patch_note("Ceva", "nimic relevant", &[]));
-  }
-
-  #[test]
   fn is_good_steam_article_url_rules() {
     assert!(is_good_steam_article_url("https://store.steampowered.com/news/1"));
     assert!(!is_good_steam_article_url(""));
@@ -277,54 +266,6 @@ mod tests {
     let ranked = extract_and_rank_listing_candidates(&anchors, &["patch".to_string()], 0);
     assert_eq!(ranked.len(), 1);
     assert_eq!(ranked[0].href, "https://x.com/patch");
-  }
-
-  fn news(title: &str, url: &str, feed_type: f64, feedname: &str, date: f64) -> SteamNewsItemData {
-    SteamNewsItemData {
-      title: title.to_string(),
-      url: url.to_string(),
-      contents: String::new(),
-      tags: Vec::new(),
-      feed_type,
-      feedname: feedname.to_string(),
-      date,
-    }
-  }
-
-  #[test]
-  fn select_latest_steam_patch_note_picks_newest_valid() {
-    let items = vec![
-      news("Summer Sale", "https://store.steampowered.com/news/1", 1.0, "", 300.0),
-      news("Patch 1.2 notes", "https://store.steampowered.com/news/2", 1.0, "", 100.0),
-      news("Hotfix build", "https://store.steampowered.com/news/3", 1.0, "", 200.0),
-    ];
-    assert_eq!(select_latest_steam_patch_note(&items), Some(2), "cel mai nou patch note valid (sale-ul e respins de clasificare)");
-  }
-
-  #[test]
-  fn select_latest_steam_patch_note_requires_feed_and_url() {
-    let items = vec![
-      news("Patch notes", "https://cdn.steamstatic.com/img.png", 1.0, "", 100.0),
-      news("Patch notes", "https://store.steampowered.com/news/2", 7.0, "other_feed", 200.0),
-      news("Patch notes", "https://store.steampowered.com/news/3", 7.0, "steam_community_announcements", 150.0),
-    ];
-    assert_eq!(select_latest_steam_patch_note(&items), Some(2), "URL CDN respins; feed_type gresit fara feedname respins; ramane anuntul comunitatii");
-  }
-
-  #[test]
-  fn select_latest_steam_patch_note_ties_keep_first_occurrence() {
-    let items = vec![
-      news("Patch A", "https://store.steampowered.com/news/a", 1.0, "", 500.0),
-      news("Patch B", "https://store.steampowered.com/news/b", 1.0, "", 500.0),
-    ];
-    assert_eq!(select_latest_steam_patch_note(&items), Some(0), "la data egala se pastreaza prima aparitie (sort stabil desc + [0])");
-  }
-
-  #[test]
-  fn select_latest_steam_patch_note_none_when_no_valid() {
-    let items = vec![news("Community giveaway", "https://store.steampowered.com/news/1", 1.0, "", 100.0)];
-    assert_eq!(select_latest_steam_patch_note(&items), None);
-    assert_eq!(select_latest_steam_patch_note(&[]), None);
   }
 
   fn match_item(name: &str, item_type: &str) -> SteamMatchItemData {

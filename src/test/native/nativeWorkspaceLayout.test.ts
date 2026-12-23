@@ -81,5 +81,5 @@ test("crate-ul core pur e organizat pe module pe responsabilitate, iar lib.rs do
   }
   assert.match(lib, /pub use fuzzy::find_game_keys;/, "lib.rs re-exporta find_game_keys din modulul fuzzy");
   assert.match(lib, /pub use hashing::\{[^}]*deal_hash[^}]*\};/, "lib.rs re-exporta deal_hash din modulul hashing");
-  assert.ok(!/\npub fn (levenshtein|deal_hash|find_game_keys|classify_patch_note)\(/.test(lib), "logica nu mai e definita inline in lib.rs (mutata in module), doar re-exportata");
+  assert.ok(!/\npub fn (levenshtein|deal_hash|find_game_keys)\(/.test(lib), "logica nu mai e definita inline in lib.rs (mutata in module), doar re-exportata");
 });

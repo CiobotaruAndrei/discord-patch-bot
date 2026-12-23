@@ -5,7 +5,7 @@ export interface HttpRequestOptions {
   headers?: Record<string, string>;
   data?: unknown;
   responseType?: "arraybuffer" | "json" | "text";
-  largeJson?: boolean;
+  largeBody?: boolean;
   maxContentLength?: number;
   maxBodyLength?: number;
   signal?: AbortSignal;

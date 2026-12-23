@@ -55,6 +55,8 @@ test("fetchGameDlcs: age-gate, parse-error si pagina fara DLC sunt distinse (aud
   const noDlc = await fetchGameDlcs(deps('<div class="game_area_purchase_game"></div>'), 1);
   assert.equal(noDlc.status, "ok");
   assert.deepEqual(noDlc.status === "ok" ? noDlc.dlcs : null, [], "pagina de magazin fara DLC => lista goala, nu eroare");
+  const notForSale = await fetchGameDlcs(deps('<div id="appHubAppName" class="apphub_AppName">Rocket League</div>'), 252950);
+  assert.deepEqual(notForSale, { status: "ok", dlcs: [] }, "un joc care nu se mai vinde pe Steam nu are DLC-uri, dar pagina lui este valida");
 });
 
 test("fetchGameDlcs: esec de retea => unavailable, fara aruncare (audit, #12)", async () => {

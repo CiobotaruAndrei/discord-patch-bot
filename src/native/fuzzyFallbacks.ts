@@ -41,18 +41,6 @@ export function normalizeTitleForDedupeFallback(value: unknown): string {
     .trim();
 }
 
-const PATCH_NOTE_BAD_IN_TITLE = ["community", "sale", "store", "merch", "tournament", "esports", "giveaway", "teaser", "trailer", "preview", "announce", "announcement"];
-const PATCH_NOTE_GOOD_WORDS = ["update", "patch", "hotfix", "version", "release", "bugfix", "bug fix", "fixes", "fix", "notes", "patch notes", "changelog", "maintenance", "build", "client update", "title update", "release notes", "season", "chapter", "rework", "balance", "content update", "launch"];
-
-export function classifyPatchNoteFallback(title: unknown, contents: unknown, tags: unknown): boolean {
-  const titleLc = String(title || "").toLowerCase();
-  if (PATCH_NOTE_BAD_IN_TITLE.some(w => titleLc.includes(w))) return false;
-  const tagList = Array.isArray(tags) ? tags.map(t => String(t).toLowerCase()) : [];
-  if (tagList.includes("patchnotes") || tagList.includes("update")) return true;
-  const contentsLc = String(contents || "").toLowerCase();
-  return PATCH_NOTE_GOOD_WORDS.some(w => titleLc.includes(w) || contentsLc.includes(w));
-}
-
 export function scoreListingCandidateFallback(href: unknown, text: unknown, keywords: unknown): number {
   if (!Array.isArray(keywords) || keywords.length === 0) return 0;
   const haystack = `${String(href || "")} ${String(text || "")}`.toLowerCase();
@@ -265,35 +253,6 @@ export function extractAndRankListingCandidatesFallback(
   });
   const limit = maxResults > 0 ? maxResults : scored.length;
   return scored.slice(0, limit).map(entry => ({ href: entry.href, text: entry.text }));
-}
-
-export interface SteamNewsItemInput {
-  gid?: unknown;
-  title?: unknown;
-  url?: unknown;
-  contents?: unknown;
-  tags?: unknown;
-  feed_type?: unknown;
-  feedname?: unknown;
-  date?: unknown;
-}
-
-export function selectLatestSteamPatchNoteIndexFallback(items: SteamNewsItemInput[]): number {
-  let bestIndex = -1;
-  let bestDate = 0;
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i];
-    const passes = (item?.feed_type === 1 || item?.feedname === "steam_community_announcements")
-      && isGoodSteamArticleUrlFallback(item?.url)
-      && classifyPatchNoteFallback(item?.title, item?.contents, item?.tags);
-    if (!passes) continue;
-    const date = Number(item?.date) || 0;
-    if (bestIndex === -1 || date > bestDate) {
-      bestIndex = i;
-      bestDate = date;
-    }
-  }
-  return bestIndex;
 }
 
 export interface SteamMatchItemInput {

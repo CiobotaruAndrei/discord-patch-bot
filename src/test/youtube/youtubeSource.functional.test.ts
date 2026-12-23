@@ -124,3 +124,16 @@ test("un Short mai lung de un minut ramane Short, dupa linkul din feed", async (
   assert.equal(metadata.isShort, true);
   assert.equal(videoPassesYouTubeFilters(metadata, { excludeShorts: true }), false);
 });
+
+test("YouTube source citeste canalul si dintr-o pagina mult mai mare decat limita de parsare HTML", async () => {
+  const requested: unknown[] = [];
+  const page = `<html><head><script>${"x".repeat(900_000)}</script><title>Canal Mare - YouTube</title>`
+    + `<link rel="canonical" href="https://www.youtube.com/channel/${channelId}"><meta property="og:title" content="Canal Mare"></head></html>`;
+  const source = createYouTubeSource({
+    httpReq: async (_method, _url, options) => { requested.push(options?.largeBody); return { data: page }; },
+    safeCheerioLoad: html => cheerioLoad(String(html).slice(0, 500_000))
+  });
+  const resolved = await source.resolveYouTubeChannel("@canal-mare");
+  assert.deepEqual({ id: resolved.channelId, name: resolved.channelName }, { id: channelId, name: "Canal Mare" });
+  assert.deepEqual(requested, [true], "pagina are 2-3 MB, deci cere limita mare");
+});

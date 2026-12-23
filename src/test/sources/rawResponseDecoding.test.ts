@@ -13,7 +13,7 @@ import {
 } from "../../sources/responseDecoders.js";
 
 test("un raspuns cu forma gresita nu mai devine tacit un obiect intern", () => {
-  assert.deepEqual(decodeSteamReviewResponse({ query_summary: "nu e obiect" }), {});
+  assert.deepEqual(decodeSteamReviewResponse({ response: { query_summary: "nu e obiect" } }), {});
   assert.deepEqual(decodeMinecraftManifest({ latest: 42 }), {});
   assert.deepEqual(decodeRobloxVersion({ clientVersionUpload: 7 }), {});
   assert.deepEqual(decodeSteamNewsResponse({ appnews: { newsitems: "nu e lista" } }), {});
@@ -22,8 +22,8 @@ test("un raspuns cu forma gresita nu mai devine tacit un obiect intern", () => {
 });
 
 test("un raspuns valid isi pastreaza campurile, inclusiv cele necunoscute", () => {
-  const review = decodeSteamReviewResponse({ query_summary: { total_reviews: 10, total_positive: 8 }, extra: 1 });
-  assert.equal(review.query_summary?.total_reviews, 10);
+  const review = decodeSteamReviewResponse({ response: { query_summary: { total_reviews: 10, total_positive: 8 } }, extra: 1 });
+  assert.equal(review.response?.query_summary?.total_reviews, 10);
 
   const specials = decodeSteamFeaturedCategories({ specials: { items: [{ id: 570, name: "Dota", discount_percent: 50 }] } });
   assert.equal(specials.specials?.items?.[0].discount_percent, 50);

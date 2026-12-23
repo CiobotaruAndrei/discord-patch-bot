@@ -1,7 +1,10 @@
 import type { ConditionalGet } from "./updatesContracts.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NormalizedUpdate, PatchUpdate } from "../sourceTypes.js";
-import { selectLatestSteamPatchNoteIndex } from "../../native/fuzzy.js";
+import { selectLatestSteamPatchNote } from "./steamPatchNotes.js";
+import { steamNewsText } from "./steamNewsText.js";
+import { NoUpdateAvailableError } from "../sourceOutcome.js";
+import { requestOptionsFor } from "../sourcePolicies.js";
 import { decodeSteamNewsResponse } from "../responseDecoders.js";
 
 
@@ -18,23 +21,23 @@ function createSteamUpdates(deps: SteamUpdatesDeps) {
     return conditionalGet(url, (raw) => {
       const data = decodeSteamNewsResponse(raw);
       const newsitems = data.appnews?.newsitems || [];
-      const latestIndex = selectLatestSteamPatchNoteIndex(newsitems);
-      if (latestIndex < 0) throw new Error("Lipsă patch notes Steam valabile.");
-      const latest = newsitems[latestIndex];
+      if (newsitems.length === 0) throw new Error("Feed-ul de stiri Steam este gol.");
+      const latest = selectLatestSteamPatchNote(newsitems);
+      if (!latest) throw new NoUpdateAvailableError(`Niciun patch note Steam in ultimele ${newsitems.length} stiri pentru ${game.key}.`);
       if (latest.gid === undefined || latest.gid === null || latest.gid === "") {
         throw new Error("Steam newsitem fără gid — posibil schema drift în feed-ul ISteamNews.");
       }
-      const rawContents = String(latest.contents || "").replace(/https?:\/\/[^\s]+/gi, "").replace(/\[.*?\]/g, " ");
+      const text = steamNewsText(latest.contents);
       const timestamp = computeSteamTimestamp(latest.date);
       return normalizeUpdate({
         id: String(latest.gid),
         title: cleanText(latest.title),
         link: String(latest.url),
-        excerpt: rawContents,
-        fullText: rawContents,
+        excerpt: text,
+        fullText: text,
         timestamp
       });
-    }, { largeJson: true });
+    }, requestOptionsFor("steam-updates-feed"));
   }
 
   function computeSteamTimestamp(rawDate: unknown): string {

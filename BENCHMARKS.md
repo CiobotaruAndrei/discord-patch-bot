@@ -46,7 +46,7 @@ Masuratoare reprezentativa (100.000 iteratii; cifrele difera intre masini, conte
 | `dealPassesFilters` | ~37M | ~3,1M | ~0.08x (Rust mai lent) | OK |
 | `rankListingCandidates` (listing-rank) | ~24k | ~30k | **~1.25x** (Rust mai rapid) | OK |
 | `extractAndRankListingCandidates` (listing-batch) | ~16k | ~37k | **~2.3x** (Rust mai rapid) | OK |
-| `selectLatestSteamPatchNote` (steam-patch) | ~270k | ~21k | ~0.08x (Rust mai lent) | OK |
+| `selectLatestSteamPatchNote` (steam-patch, varianta Rust scoasa 23.12) | ~270k | ~21k | ~0.08x (Rust mai lent) | OK |
 | `chooseBestSteamMatch` (steam-match) | ~33k | ~83k | **~2.5x** (Rust mai rapid) | OK |
 | `dedupeAndRankDeals` (deals-dedupe, 200 oferte) | ~40k | ~10k | ~0.26x (Rust mai lent) | OK |
 
@@ -91,8 +91,7 @@ cazuri overhead-ul apelului nativ depaseste castigul, deci Rust e mai lent decat
   avantajul masurat e clar.
 - `buildAutocompleteChoices` a fost scoasa din Rust si din benchmark: pierdea de ~11 ori, iar autocomplete foloseste acum
   regula unica de titluri din `shared/gameTitleMatching.ts` (vezi `gameAutocompleteChoices.ts`).
-- `findGameKeys`, `dealPassesFilters`, `selectLatestSteamPatchNote`,
-  `dedupeAndRankDeals` sunt acum
+- `findGameKeys`, `dealPassesFilters`, `dedupeAndRankDeals` sunt acum
   **TS-primary**: wrapper-ele publice din `native/fuzzy.ts` apeleaza direct implementarea TypeScript
   (masurat mai rapida — Rust pierde pe marshaling-ul NAPI al array-urilor de candidati / calcul trivial),
   iar rezultatul e identic (paritate verificata). Functiile native raman expuse prin `getNativeFuzzy()`
@@ -114,7 +113,8 @@ cazuri overhead-ul apelului nativ depaseste castigul, deci Rust e mai lent decat
   trivial, deci pierde masiv (~0.08x) fata de o singura trecere pur-TS. Castigul real fata de **productia
   veche** vine totusi din consolidare: `steamUpdates.ts` nu mai apeleaza `isGoodSteamArticleUrl` +
   `classifyPatchNote` per stire (~100 apeluri native per feed), ci o singura functie TS
-  (`selectLatestSteamPatchNoteIndex`) care face totul intr-o singura trecere, fara nicio traversare NAPI.
+  care face totul intr-o singura trecere, fara nicio traversare NAPI.
+  Varianta Rust, nefolosita in productie, a fost scoasa: regula traieste doar in `sources/updates/steamPatchNotes.ts`.
   Deci Prioritatea 2 se livreaza ca **batch TS**, nu Rust — exact ce cere metodologia PDF-ului: candidatul
   intra in productie doar daca benchmark-ul arata avantaj, iar aici avantajul e al TS-ului.
 

@@ -46,5 +46,5 @@ export function parseDlcRows($: CheerioAPI): DlcRow[] {
 }
 
 export function dlcPageLooksLikeStorePage($: CheerioAPI): boolean {
-  return $(".game_area_purchase_game").length > 0;
+  return $(".game_area_purchase_game").length > 0 || $(".apphub_AppName").length > 0;
 }

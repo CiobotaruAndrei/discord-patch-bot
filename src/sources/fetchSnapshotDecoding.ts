@@ -4,7 +4,7 @@ import type { FetchResult, NormalizedUpdate, SourceFetchOutcome, ValidatedDealIn
 import { isRecord, memberOf, textOrNull } from "../shared/unknownValues.js";
 
 const GAME_TYPES = ["steam", "minecraft", "epic_games", "roblox", "listing_based", "nvidia", "amd", "intel", "rss"] as const satisfies readonly GameType[];
-const FETCH_OUTCOMES = ["ok", "transient-error", "permanent-error", "schema-drift", "rate-limited"] as const satisfies readonly SourceFetchOutcome[];
+const FETCH_OUTCOMES = ["ok", "no-update", "transient-error", "permanent-error", "schema-drift", "rate-limited"] as const satisfies readonly SourceFetchOutcome[];
 
 function nonEmptyText(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;

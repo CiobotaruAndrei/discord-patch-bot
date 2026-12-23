@@ -30,7 +30,7 @@ test("politicile per sursa sunt marginite si complete (R7 #10)", () => {
     assert.ok(policy.retries >= 0 && policy.retries <= 5, `${id}: retries marginit`);
     assert.ok(policy.retryDelayMs >= 100, `${id}: retry delay rezonabil`);
     assert.ok(["fail-open", "fail-closed"].includes(policy.failMode), `${id}: failMode definit`);
-    assert.ok(["html", "json-large"].includes(policy.contentBudget), `${id}: buget de continut definit`);
+    assert.ok(["html", "html-large", "json-large"].includes(policy.contentBudget), `${id}: buget de continut definit`);
   }
 });
 
@@ -48,9 +48,9 @@ test("politicile pastreaza valorile decise anterior: enrichment/articolul de lis
 });
 
 test("requestOptionsFor deriva optiunile httpReq din politica (timeout + bugetul de continut)", () => {
-  assert.deepEqual(requestOptionsFor("steam-appdetails"), { timeout: DEFAULT_SOURCE_TIMEOUT_MS, largeJson: true });
+  assert.deepEqual(requestOptionsFor("steam-appdetails"), { timeout: DEFAULT_SOURCE_TIMEOUT_MS, largeBody: true });
   assert.deepEqual(requestOptionsFor("listing-article"), { timeout: 8000 });
-  assert.deepEqual(requestOptionsFor("deal-enrichment-appdetails"), { timeout: 5000, largeJson: true });
+  assert.deepEqual(requestOptionsFor("deal-enrichment-appdetails"), { timeout: 5000, largeBody: true });
   assert.equal(DEFAULT_SOURCE_RETRIES, 2);
   assert.equal(DEFAULT_SOURCE_RETRY_DELAY_MS, 1000);
 });
@@ -61,6 +61,6 @@ test("gard: fetcher-ele folosesc politicile centralizate, fara timeout-uri sau b
     const source = fs.readFileSync(path.join(srcRoot, rel), "utf8");
     assert.ok(source.includes("requestOptionsFor("), `${rel} isi ia optiunile de request din sourcePolicies`);
     assert.ok(!/timeout:\s*\d/.test(source), `${rel} nu mai are timeout numeric hardcodat`);
-    assert.ok(!source.includes("largeJson: true"), `${rel} nu mai seteaza manual bugetul de continut`);
+    assert.ok(!source.includes("largeBody: true"), `${rel} nu mai seteaza manual bugetul de continut`);
   }
 });
