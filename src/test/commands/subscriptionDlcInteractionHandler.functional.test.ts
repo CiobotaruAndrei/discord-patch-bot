@@ -29,7 +29,7 @@ function makeInteraction(commandName: "start" | "stop", subcommand: string) {
   };
 }
 
-function makeDeps() {
+function makeDeps(pendingDlcGames: readonly string[] = []) {
   const calls: MongoCall[] = [];
   const replies: unknown[] = [];
   const watch = createPlayerCountWatchCollection();
@@ -49,6 +49,7 @@ function makeDeps() {
     dealHash: () => "deal-hash",
     seedSeenUpdates: async () => undefined,
     seedSeenDiscounts: async () => undefined,
+    seedBaselineDlc: async () => pendingDlcGames,
     fetchSteamCurrentPlayers: async appId => ({ appId: String(appId), playerCount: 1000, success: true }),
     DEALS_HISTORY_LIMIT: 10,
     OP_UPDATE_OPTS: {},
@@ -79,6 +80,12 @@ test("/start dlc activeaza modulul DLC prin ciclul de activare (activare + final
   assert.deepEqual(calls[1].update.$set, { dlcInitializing: false });
   assert.equal(recordOf(calls[1].filter).dlcActivationId, "activation-dlc", "finalize conditionat de activation-id");
   assert.match(String(replies[0]), /DLC/);
+});
+
+test("/start dlc porneste si numeste jocurile pentru care Steam nu a raspuns", async () => {
+  const { handlers, replies } = makeDeps(["Portal"]);
+  await handlers.handleStartInteraction(makeInteraction("start", "dlc"), []);
+  assert.match(String(replies[0]), /^OK: .*\nSteam nu a raspuns acum pentru: Portal\./);
 });
 
 test("/stop dlc opreste modulul si curata activarea", async () => {

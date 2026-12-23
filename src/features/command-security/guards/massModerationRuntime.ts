@@ -41,7 +41,7 @@ export interface MassModerationGate {
 export interface MassModerationDeps {
   MassModerationModel: MassModerationModelLike;
   gate: MassModerationGate;
-  publish: (guildId: string, message: string) => Promise<void>;
+  publish: (guildId: string, message: string) => Promise<unknown>;
   recordAudit: (guildId: string, entry: { userId: string; action: string; details: string }) => Promise<void>;
   logger?: (level: LogLevel, scope: string, message: string, meta?: Record<string, unknown>) => void;
   now?: () => number;

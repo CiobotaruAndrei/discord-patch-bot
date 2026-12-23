@@ -118,14 +118,15 @@ test("checkForDlcs: un server abonat fara linie de start o primeste in liniste, 
   assert.equal(h.seeded[0].entries.length, 2);
 });
 
-test("checkForDlcs: o linie de start incompleta nu se salveaza, ca DLC-urile vechi sa nu para noi mai tarziu", async () => {
+test("checkForDlcs: linia de start lasa deoparte jocul fara raspuns, ca DLC-urile lui vechi sa nu para noi mai tarziu", async () => {
   const h = makeHarness({ seenKeys: [], dlcsByGame: {
     "730": { status: "unavailable" },
     "570": { status: "ok", dlcs: [{ dlcKey: "222", name: "Pass", price: "$2" }] }
   } });
   await createDlcNotificationService(h.deps).checkForDlcs(CLIENT, GAMES);
   assert.equal(h.sends.length, 0);
-  assert.equal(h.seeded.length, 0);
+  assert.deepEqual(h.seeded, [{ guildId: "g1", entries: [{ gameKey: "dota", dlcKey: "222" }] }]);
+  assert.deepEqual(h.guildWrites, [{ dlcBaselineSeeded: true, dlcBaselinedGames: ["dota"] }]);
 });
 
 test("checkForDlcs: DLC-urile deja vazute (claim 0) nu sunt trimise (audit, #12)", async () => {
@@ -181,7 +182,7 @@ test("checkForDlcs: sursa DLC indisponibila pentru un joc => acel joc e sarit, r
   assert.equal(h.sends.length, 1);
 });
 
-test("seedBaselineDlc: o singura sursa esuata impiedica baseline-ul partial (arunca, nu face seed) (audit, #2)", async () => {
+test("seedBaselineDlc: un joc fara raspuns nu blocheaza pornirea, iar DLC-urile lui vechi intra in liniste mai tarziu", async () => {
   const h = makeHarness({
     dlcsByGame: {
       "730": { status: "unavailable" },
@@ -189,8 +190,20 @@ test("seedBaselineDlc: o singura sursa esuata impiedica baseline-ul partial (aru
     }
   });
   const service = createDlcNotificationService(h.deps);
-  await assert.rejects(() => service.seedBaselineDlc("g1", GAMES), /baseline DLC incomplet/);
-  assert.equal(h.seeded.length, 0, "nu se face un baseline partial care ar anunta ulterior DLC-uri vechi ca noi");
+  assert.deepEqual(await service.seedBaselineDlc("g1", GAMES), [GAMES[0].name]);
+  assert.deepEqual(h.seeded, [{ guildId: "g1", entries: [{ gameKey: "dota", dlcKey: "222" }] }]);
+  assert.deepEqual(h.guildWrites, [{ dlcBaselineSeeded: true, dlcBaselinedGames: ["dota"] }]);
+
+  const later = makeHarness({ guild: { dlcBaselineSeeded: true, dlcBaselinedGames: ["dota"] }, seenKeys: ["dota:222"] });
+  await createDlcNotificationService(later.deps).checkForDlcs(CLIENT, GAMES);
+  assert.equal(later.sends.length, 0);
+  assert.deepEqual(later.seeded, [{ guildId: "g1", entries: [{ gameKey: "cs2", dlcKey: "111" }] }]);
+});
+
+test("seedBaselineDlc: fara niciun raspuns de la Steam pornirea esueaza si nu salveaza nimic", async () => {
+  const h = makeHarness({ dlcsByGame: { "730": { status: "unavailable" }, "570": { status: "age-gate" } } });
+  await assert.rejects(() => createDlcNotificationService(h.deps).seedBaselineDlc("g1", GAMES), /nicio sursa nu a raspuns/);
+  assert.deepEqual([h.seeded, h.guildWrites], [[], []]);
 });
 
 test("checkForDlcs converteste moneda implicita in cod de tara Steam pentru fetch (audit, #2)", async () => {

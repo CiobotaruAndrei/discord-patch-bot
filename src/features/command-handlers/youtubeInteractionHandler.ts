@@ -56,9 +56,7 @@ function isYouTubeCommand(interaction: unknown): boolean {
 }
 
 function buildYouTubeCommandHandler(target: YouTubeContext) {
-  const handlers = createYouTubeInteractionHandler(
-    { ...target, outboxEnabled: target.env?.NOTIFICATION_OUTBOX_ENABLED === true }
-  );
+  const handlers = createYouTubeInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isYouTubeCommand(interaction),
     handle: async interaction => {
@@ -98,14 +96,11 @@ export const YOUTUBE_HANDLER_KEYS = [
   "MessageFlags",
   "checkChannelPermissions",
   "clearYouTubeErrors",
-  "deliverManualYouTubeVideos",
   "env",
   "fetchYouTubeFeed",
   "formatUserError",
   "getGuildSettings",
   "logger",
-  "outboxEnabled",
-  "prepareManualYouTubeVideos",
   "removeSeenChannel",
   "resolveYouTubeChannel",
   "safeDefer",

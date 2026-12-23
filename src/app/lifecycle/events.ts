@@ -21,9 +21,11 @@ import type { AuditEntryClaim } from "../../features/command-security/bot-and-ac
 import type { StructureChangeKind } from "../../features/command-security/guards/serverStructureActions.js";
 import { adaptStructureGuardGuild } from "../runtime/serverStructureGuildAdapter.js";
 
+const FRESH_EDIT_WINDOW_MS = 5 * 60_000;
+
 function memberEditedContent(previous: LifecycleDiscordMessage, next: LifecycleDiscordMessage): boolean {
   if (next.author?.bot === true) return false;
-  if (previous.partial === true) return typeof next.editedTimestamp === "number";
+  if (previous.partial === true) return typeof next.editedTimestamp === "number" && Date.now() - next.editedTimestamp <= FRESH_EDIT_WINDOW_MS;
   return (previous.content ?? "") !== (next.content ?? "");
 }
 

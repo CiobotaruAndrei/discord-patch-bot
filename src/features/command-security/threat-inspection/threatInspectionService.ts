@@ -203,9 +203,25 @@ async function classifyResource(mime: string, buffer: Buffer | null, filename = 
   return { verdict: "safe", reason: "nu au fost identificate semnaturi periculoase", source: "attachment", kind: magic };
 }
 
+const TRAILING_PUNCTUATION = new Set(".,;:!?'\"*|]}`");
+
+function withoutTrailingPunctuation(value: string): string {
+  let end = value.length;
+  while (end > 0 && TRAILING_PUNCTUATION.has(value[end - 1])) end -= 1;
+  return value.slice(0, end);
+}
+
 function extractUrls(content: string): string[] {
-  const raw = content.match(/\bhttps?:\/\/[^\s<>()]+|\bwww\.[^\s<>()]+/gi) ?? [];
-  return [...new Set(raw.map(value => value.startsWith("www.") ? `https://${value}` : value))];
+  const raw = (content.match(/\bhttps?:\/\/[^\s<>()]+|\bwww\.[^\s<>()]+/gi) ?? []).map(withoutTrailingPunctuation);
+  return [...new Set(raw.map(value => /^www\./i.test(value) ? `https://${value}` : value))];
+}
+
+export function resourceFilename(url: string): string {
+  try {
+    return decodeURIComponent(new URL(url).pathname.split("/").pop() ?? "");
+  } catch {
+    return "";
+  }
 }
 
 function policyThreats(content: string): ThreatInspectionResult[] {
@@ -279,7 +295,7 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
     return base;
   }
 
-  async function classifyUrl(url: string): Promise<ClassifiedResource> {
+  async function classifyUrl(url: string, filename = resourceFilename(url)): Promise<ClassifiedResource> {
     if (!deps.httpReq) return { base: { verdict: "uncertain", reason: "serviciul de inspectie HTTP nu este disponibil", source: "link" }, scan: null };
     try {
       const response = await deps.httpReq("GET", url, {
@@ -292,7 +308,7 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
       const mime = contentType(response.headers);
       const buffer = toBuffer(response.data);
       const { complete, totalLength } = describeResponseCompleteness(response.status, response.headers, buffer?.length ?? 0, LOCAL_INSPECTION_MAX_BYTES);
-      const { kind, ...result } = await classifyResource(mime, buffer, url);
+      const { kind, ...result } = await classifyResource(mime, buffer, filename);
       const base: ThreatInspectionResult = !complete && result.verdict === "safe"
         ? { verdict: "uncertain", reason: "resursa depaseste limita locala de inspectie; a fost verificat doar primul fragment", source: "link" }
         : { ...result, source: "link" };
@@ -312,7 +328,7 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
         : { ...declaredResult, source: "attachment" };
       return { base, scan: declaredScan };
     }
-    const remote = await classifyUrl(attachment.url);
+    const remote = await classifyUrl(attachment.url, attachment.name || resourceFilename(attachment.url));
     if (remote.base.verdict !== "safe") {
       return { base: { ...remote.base, source: "attachment" }, scan: remote.scan ?? declaredScan };
     }

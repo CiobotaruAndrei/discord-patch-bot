@@ -47,17 +47,13 @@ type HarnessOverrides = {
   removeSeenChannel?: (guildId: string, channelId: string) => Promise<void>;
 };
 
-export function createHarness(settingsOverrides: object = {}, preparedCount = 3, outboxEnabled = false, skippedCount = 0, overrides: HarnessOverrides = {}) {
+export function createHarness(settingsOverrides: object = {}, overrides: HarnessOverrides = {}) {
   const findOneAndUpdateOverride = overrides.findOneAndUpdate;
   const replies: unknown[] = [];
   const writes: Array<{ filter: object; update: object; options?: object }> = [];
   const seeded: string[][] = [];
   const removed: string[] = [];
   const invalidated: string[] = [];
-  const manualShows: string[] = [];
-  const manualDeliveries: number[] = [];
-  const manualBypassOutbox: boolean[] = [];
-  const manualClaimed: boolean[] = [];
   let cleared = 0;
   const settings = {
     _id: "guild-1",
@@ -144,24 +140,6 @@ export function createHarness(settingsOverrides: object = {}, preparedCount = 3,
     seedSeenVideos: async (_guildId, _channelId, videos) => { seeded.push(videos.map(video => video.videoId)); },
     removeSeenChannel: overrides.removeSeenChannel || (async (_guildId, channelId) => { removed.push(channelId); }),
     clearYouTubeErrors: async () => { cleared++; },
-    prepareManualYouTubeVideos: async (_guild, selectedChannelId, force = false) => {
-      manualShows.push(selectedChannelId);
-      return {
-        deliverable: Array.from({ length: preparedCount }, (_unused, index) => ({
-          channel: { channelId: `UC${index}`, channelName: "x", channelUrl: "https://www.youtube.com/x", subscribedAt: new Date() },
-          video: { videoId: `v${index}`, channelId: `UC${index}`, channelName: "x", title: "t", link: "https://www.youtube.com/watch?v=x", publishedAt: HARNESS_RECENT_PUBLISHED_AT, thumbnail: "" },
-          metadata: { durationSeconds: 120, isShort: false, isLive: false, isPremiere: false }
-        })),
-        skipped: skippedCount,
-        claimed: !force
-      };
-    },
-    deliverManualYouTubeVideos: async (_client, _guild, batch, bypassOutbox = true) => {
-      manualDeliveries.push(batch.items.length);
-      manualBypassOutbox.push(bypassOutbox);
-      manualClaimed.push(batch.claimed);
-      return { videos: batch.items.length, batches: 1, destinations: 1 };
-    },
     checkChannelPermissions: overrides.checkChannelPermissions || (async () => ({
       viewChannel: true,
       sendMessages: true,
@@ -172,8 +150,7 @@ export function createHarness(settingsOverrides: object = {}, preparedCount = 3,
     safeEdit: async (_interaction, payload) => { replies.push(payload); return {}; },
     formatUserError: (_error, fallback) => fallback,
     logger: () => undefined,
-    MessageFlags: { Ephemeral: 64 },
-    outboxEnabled
+    MessageFlags: { Ephemeral: 64 }
   } satisfies HandlerDeps;
   return {
     handler: installYouTube.createYouTubeInteractionHandler(deps),
@@ -182,10 +159,6 @@ export function createHarness(settingsOverrides: object = {}, preparedCount = 3,
     seeded,
     removed,
     invalidated,
-    manualShows,
-    manualDeliveries,
-    manualClaimed,
-    manualBypassOutbox,
     getCleared: () => cleared
   };
 }

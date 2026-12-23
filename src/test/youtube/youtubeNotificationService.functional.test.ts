@@ -47,11 +47,11 @@ test("YouTube cron descarca un feed comun o singura data si livreaza per guild c
         send: async (payload, meta) => { sent.push({ payload, meta }); return {}; }
       }
     }),
-    sleepIfPositive: async () => undefined,
     transientErrorMessage: error => String(error),
     removeRouteForChannelError: async () => ({}),
     youtubeBatchDelayMs: 0,
     now: () => new Date("2026-06-25T06:00:00.000Z"),
+    sleepIfPositive: async () => undefined,
     GUILD_PROCESS_CONCURRENCY: 2,
     FETCH_CONCURRENCY: 2
   } satisfies ServiceDeps);
@@ -89,12 +89,12 @@ test("YouTube cron descarca metadata HTML a unui videoclip o singura data per ci
       abort: false,
       channel: { id: "discord", send: async () => ({}) }
     }),
-    sleepIfPositive: async () => undefined,
     transientErrorMessage: error => String(error),
     removeRouteForChannelError: async () => ({}),
     youtubeBatchDelayMs: 0,
     now: () => new Date("2026-06-25T06:00:00.000Z"),
     GUILD_PROCESS_CONCURRENCY: 3,
+    sleepIfPositive: async () => undefined,
     FETCH_CONCURRENCY: 3
   } satisfies ServiceDeps);
   await service.checkForYouTube({ user: { id: "bot" }, channels: { fetch: async () => null } });
@@ -128,11 +128,11 @@ test("YouTube cron marcheaza videoclipurile vazute fara livrare cand notificaril
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
     resolveOutboundChannel: async () => { resolves++; return { abort: true, channel: null }; },
-    sleepIfPositive: async () => undefined,
     transientErrorMessage: error => String(error),
     removeRouteForChannelError: async () => ({}),
     youtubeBatchDelayMs: 0,
     now: () => new Date("2026-06-25T06:00:00.000Z"),
+    sleepIfPositive: async () => undefined,
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1
   } satisfies ServiceDeps);
@@ -169,11 +169,11 @@ test("YouTube cron face rollback daca pierde lock-ul dupa claim si inainte de li
         send: async () => { sends++; return {}; }
       }
     }),
-    sleepIfPositive: async () => undefined,
     transientErrorMessage: error => String(error),
     removeRouteForChannelError: async () => ({}),
     youtubeBatchDelayMs: 0,
     now: () => new Date("2026-06-25T06:00:00.000Z"),
+    sleepIfPositive: async () => undefined,
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1
   } satisfies ServiceDeps);
@@ -218,11 +218,11 @@ test("YouTube cron NU face rollback la un videoclip livrat partial pe rute (A re
         }
       }
     }),
-    sleepIfPositive: async () => undefined,
     transientErrorMessage: error => String(error),
     removeRouteForChannelError: async () => ({}),
     youtubeBatchDelayMs: 0,
     now: () => new Date("2026-06-25T06:00:00.000Z"),
+    sleepIfPositive: async () => undefined,
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1
   } satisfies ServiceDeps);
@@ -282,11 +282,11 @@ test("YouTube cron imparte embed-urile si dupa bugetul Discord de caractere", as
         }
       }
     }),
-    sleepIfPositive: async () => undefined,
     transientErrorMessage: error => String(error),
     removeRouteForChannelError: async () => ({}),
     youtubeBatchDelayMs: 0,
     now: () => new Date("2026-06-25T06:00:00.000Z"),
+    sleepIfPositive: async () => undefined,
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1
   } satisfies ServiceDeps);
@@ -333,8 +333,8 @@ test("YouTube cron pastreaza videoclipurile recente nevazute pana la prima activ
     disableNotificationsForChannelError: async () => ({}),
     removeRouteForChannelError: async () => ({}),
     resolveOutboundChannel: async () => ({ abort: true, channel: null }),
-    sleepIfPositive: async () => undefined,
     transientErrorMessage: error => String(error),
+    sleepIfPositive: async () => undefined,
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1,
     youtubeBatchDelayMs: 0,
@@ -375,8 +375,8 @@ test("YouTube cron foloseste exclusiv rutele speciale si sablonul personalizat",
         }
       };
     },
-    sleepIfPositive: async () => undefined,
     transientErrorMessage: error => String(error),
+    sleepIfPositive: async () => undefined,
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1,
     youtubeBatchDelayMs: 0,
@@ -428,8 +428,8 @@ test("YouTube cron aplica filtrul inclusiv de titlu", async () => {
       abort: false,
       channel: { id: "main", send: async () => { sends++; return {}; } }
     }),
-    sleepIfPositive: async () => undefined,
     transientErrorMessage: error => String(error),
+    sleepIfPositive: async () => undefined,
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1,
     youtubeBatchDelayMs: 0,
@@ -469,8 +469,8 @@ test("YouTube cron: NU revendica si NU descarca metadata pentru un canal recent 
     disableNotificationsForChannelError: async () => ({}),
     removeRouteForChannelError: async () => ({}),
     resolveOutboundChannel: async () => ({ abort: false, channel: { id: "x", send: async () => { sends++; return {}; } } }),
-    sleepIfPositive: async () => undefined,
     transientErrorMessage: error => String(error),
+    sleepIfPositive: async () => undefined,
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1,
     youtubeBatchDelayMs: 0,

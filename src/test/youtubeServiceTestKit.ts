@@ -4,16 +4,6 @@ export { createYouTubeNotificationService } from "../features/youtube/youtubeNot
 export type ServiceDeps = Parameters<typeof createYouTubeNotificationService>[0];
 export type YouTubeService = ReturnType<typeof createYouTubeNotificationService>;
 
-export async function manualShow(
-  service: YouTubeService,
-  client: Parameters<YouTubeService["deliverManualVideos"]>[0],
-  guild: Parameters<YouTubeService["prepareManualVideos"]>[0],
-  selectedChannelId: string
-) {
-  const prepared = await service.prepareManualVideos(guild, selectedChannelId);
-  return service.deliverManualVideos(client, guild, { items: prepared.deliverable, claimed: prepared.claimed }, true);
-}
-
 export const channel = {
   channelId: "UC1234567890123456789012",
   channelName: "Canal Test",
@@ -48,20 +38,5 @@ export function sequentialRunConcurrent<T>(
       }
     }
     return { processed, errors };
-  })();
-}
-
-export function parallelRunConcurrent<T>(
-  items: T[],
-  _concurrency: number,
-  fn: (item: T) => Promise<unknown>
-): Promise<{ processed: number; errors: Array<{ error: unknown }> }> {
-  return (async () => {
-    const errors: Array<{ error: unknown }> = [];
-    await Promise.all(items.map(async item => {
-      try { await fn(item); }
-      catch (error) { errors.push({ error }); }
-    }));
-    return { processed: items.length - errors.length, errors };
   })();
 }

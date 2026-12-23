@@ -34,7 +34,7 @@ test("/youtube subscribe pastreaza nevazute videoclipurile recente si salveaza a
 
 test("/youtube subscribe: limita atinsa CONCURENT => baseline-ul seen abia scris e curatat (rollback, R[Arh] #6)", async () => {
   const fullChannels = Array.from({ length: 25 }, (_v, index) => ({ channelId: `UCalt${index}` }));
-  const harness = createHarness({}, 3, false, 0, {
+  const harness = createHarness({}, {
     findOneAndUpdate: async () => ({ youtubeChannels: fullChannels })
   });
 
@@ -49,7 +49,7 @@ test("/youtube subscribe: limita atinsa CONCURENT => baseline-ul seen abia scris
 });
 
 test("/youtube subscribe: salvarea abonarii arunca => baseline-ul seen e curatat si eroarea se propaga (R[Arh] #6)", async () => {
-  const harness = createHarness({}, 3, false, 0, {
+  const harness = createHarness({}, {
     findOneAndUpdate: async () => { throw new Error("mongo indisponibil la salvare"); }
   });
 
@@ -65,7 +65,7 @@ test("/youtube subscribe: salvarea abonarii arunca => baseline-ul seen e curatat
 });
 
 test("/youtube subscribe: esecul rollback-ului nu mascheaza eroarea originala de salvare (best-effort + log)", async () => {
-  const harness = createHarness({}, 3, false, 0, {
+  const harness = createHarness({}, {
     findOneAndUpdate: async () => { throw new Error("mongo indisponibil la salvare"); },
     removeSeenChannel: async () => { throw new Error("si colectia seen e indisponibila"); }
   });
@@ -102,7 +102,7 @@ test("/youtube subscribe salveaza atomic si refuza la limita atinsa concurent (R
   await ok.handler.handleYouTubeInteraction(makeInteraction({ subcommand: "subscribe", strings: { canal: "https://www.youtube.com/@x" } }));
   assert.ok(Array.isArray(ok.writes[0].update), "subscribe salveaza printr-un aggregation pipeline atomic, nu $push neprotejat");
 
-  const full = createHarness({ youtubeChannels: [] }, 3, false, 0, {
+  const full = createHarness({ youtubeChannels: [] }, {
     findOneAndUpdate: async () => ({ youtubeChannels: Array.from({ length: 25 }, (_unused, index) => ({ channelId: `UC${index}` })) })
   });
   await full.handler.handleYouTubeInteraction(makeInteraction({ subcommand: "subscribe", strings: { canal: "https://www.youtube.com/@x" } }));
@@ -113,7 +113,7 @@ test("/youtube unsubscribe invalideaza cache-ul chiar daca curatarea seen esueaz
   const youtubeChannelId = "UC1234567890123456789012";
   const harness = createHarness({
     youtubeChannels: [{ channelId: youtubeChannelId, channelName: "Canal Test", channelUrl: `https://www.youtube.com/channel/${youtubeChannelId}`, subscribedAt: new Date() }]
-  }, 3, false, 0, {
+  }, {
     removeSeenChannel: async () => { throw new Error("colectia seen indisponibila"); }
   });
   await harness.handler.handleYouTubeInteraction(makeInteraction({ subcommand: "unsubscribe", strings: { canal: youtubeChannelId } }));

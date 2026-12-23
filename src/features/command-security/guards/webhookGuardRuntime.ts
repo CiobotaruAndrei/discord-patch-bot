@@ -45,7 +45,7 @@ export interface WebhookGuardGate {
 export interface WebhookGuardDeps {
   WebhookSnapshotModel: WebhookSnapshotModelLike;
   gate: WebhookGuardGate;
-  publish: (guildId: string, message: string) => Promise<void>;
+  publish: (guildId: string, message: string) => Promise<unknown>;
   recordAudit: (guildId: string, entry: { userId: string; action: string; details: string }) => Promise<void>;
   reportRaidActor?: (guildId: string, actorId: string, surface: string) => Promise<unknown>;
   reportRaidWebhook?: (guildId: string, webhookId: string) => Promise<unknown>;

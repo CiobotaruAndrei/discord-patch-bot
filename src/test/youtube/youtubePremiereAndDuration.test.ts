@@ -36,10 +36,10 @@ function harness(pages: YouTubeVideoMetadata[], titleWords: string[] = []) {
     disableNotificationsForChannelError: async () => ({}),
     removeRouteForChannelError: async () => ({}),
     resolveOutboundChannel: async () => ({ abort: false, channel: { id: "discord", send: async () => { sent++; return {}; } } }),
-    sleepIfPositive: async () => undefined,
     transientErrorMessage: error => String(error),
     youtubeBatchDelayMs: 0,
     now: () => new Date("2026-06-25T06:00:00.000Z"),
+    sleepIfPositive: async () => undefined,
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1
   } satisfies ServiceDeps);

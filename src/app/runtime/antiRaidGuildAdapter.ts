@@ -6,6 +6,7 @@ import { numberOrNull, recordOf, textOf, textOrNull } from "../../shared/unknown
 import { asyncMethodOf, callMethod, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 
+import { sendInPages } from "../../features/command-presentation/textPagination.js";
 import { resolveProtectionChannel } from "../../features/command-security/securityChannelResolution.js";
 import { assessMuteEffect, describeMuteEffect, resolveWriteProbe } from "../../features/command-security/permissions-and-delegation/muteEffectiveness.js";
 
@@ -102,7 +103,8 @@ export function adaptRaidGuild(
   async function sendAlert(content: string): Promise<unknown> {
     const settings = await readGuildSettings(guildId).catch(() => null);
     const channelId = identifier(resolveProtectionChannel("anti-raid", settings));
-    return channelId ? asyncMethodOf(channel(channelId), "send")?.({ content }) : undefined;
+    const send = channelId ? asyncMethodOf(channel(channelId), "send") : undefined;
+    return send ? sendInPages(send, { content }) : undefined;
   }
 
   async function keepAlertChannelWritable(channelId: string, edit: (...args: unknown[]) => Promise<unknown>): Promise<void> {

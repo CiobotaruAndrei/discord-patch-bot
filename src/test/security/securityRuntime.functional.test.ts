@@ -755,3 +755,25 @@ test("alerta pentru o amenintare confirmata ajunge pe canal chiar daca baza de d
     assert.match(sent[0]?.content ?? "", bot ? /INCIDENT CRITIC/ : /confirmed/);
   }
 });
+
+test("o alerta mai lunga decat un mesaj Discord ajunge intreaga, pe mai multe pagini", async () => {
+  const sent: string[] = [];
+  const hosts = Array.from({ length: 32 }, (_, index) => `https://${"subdomeniu-lung-".repeat(3)}${index}.example.net/x`);
+  const runtime = createSecurityRuntime({
+    getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "alerte" }),
+    client: { channels: { fetch: async () => ({
+      send: async (payload: { content?: string }) => {
+        if ((payload.content ?? "").length > 2000) throw new Error("Invalid Form Body");
+        sent.push(payload.content ?? "");
+      }
+    }) } },
+    GuildModel: emptyGuildModel(),
+    GuildAuditLogModel: auditModel([]),
+    httpReq: async () => ({ status: 200, headers: { "content-type": "application/pdf" }, data: Buffer.from(`%PDF-1.7\n${hosts.join("\n")}\n%%EOF`) })
+  });
+  await runtime.handleMessageCreate({
+    id: "m1", guild: { id: "guild-1" }, author: { id: "u1", bot: false }, channel: { id: "c1" }, content: "https://files.example.org/raport.pdf"
+  });
+  assert.ok(sent.length > 1);
+  assert.match(sent.join("\n"), /Rezultat: mesaj pastrat/);
+});

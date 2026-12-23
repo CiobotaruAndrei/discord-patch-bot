@@ -75,7 +75,13 @@ type LocalPriceCache = Map<string, Promise<string | null>>;
 export interface DlcNotificationService {
   processGuildDlcs(client: NotificationDiscordClient, guild: DlcGuildDoc, games: readonly GameConfig[], dlcsByGame: Map<string, GameDlc[]>, seen?: readonly SeenDlcEntry[], localPrices?: LocalPriceCache): Promise<void>;
   checkForDlcs(client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort?: (() => boolean) | null): Promise<void>;
-  seedBaselineDlc(guildId: string, games: readonly GameConfig[]): Promise<void>;
+  seedBaselineDlc(guildId: string, games: readonly GameConfig[]): Promise<readonly string[]>;
+}
+
+interface FetchedDlcs {
+  dlcsByGame: Map<string, GameDlc[]>;
+  confirmedKeys: Set<string>;
+  failedKeys: Set<string>;
 }
 
 export function createDlcNotificationService(deps: DlcNotificationServiceDeps): DlcNotificationService {
@@ -94,14 +100,13 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     sendDelayMs: DISCORD_SEND_DELAY_MS
   };
 
-  async function fetchAllGameDlcsWithStatus(games: readonly GameConfig[], options?: { shouldAbort?: (() => boolean) | null; requireAll?: boolean }): Promise<{ dlcsByGame: Map<string, GameDlc[]>; confirmedKeys: Set<string>; failedKeys: Set<string> }> {
+  async function fetchAllGameDlcsWithStatus(games: readonly GameConfig[], options?: { shouldAbort?: (() => boolean) | null }): Promise<FetchedDlcs> {
     const dlcsByGame = new Map<string, GameDlc[]>();
     const confirmedKeys = new Set<string>();
     const failedKeys = new Set<string>();
     const fetchable = games.filter(game => Boolean(game && game.key && game.appId != null && String(game.appId).trim()));
     if (!fetchable.length) return { dlcsByGame, confirmedKeys, failedKeys };
     const country = currencyToSteamCountry(DEFAULT_CURRENCY);
-    const failures: string[] = [];
     await runConcurrent(fetchable, Math.max(1, DLC_FETCH_CONCURRENCY), async (game) => {
       if (options?.shouldAbort?.()) return;
       const outcome = await fetchGameDlcs(dlcSource, String(game.appId), country);
@@ -110,24 +115,27 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
         if (outcome.dlcs.length) dlcsByGame.set(String(game.key), outcome.dlcs);
       } else {
         failedKeys.add(String(game.key));
-        failures.push(`${game.key}:${outcome.status}`);
         logger("WARN", CRON_CONTEXT, `Sursa DLC pentru ${game.key} a raspuns cu status ${outcome.status}`);
       }
     }, {
       errorLogger: (game, err) => {
         failedKeys.add(String(game.key));
-        failures.push(`${game.key}:error`);
         logger("WARN", CRON_CONTEXT, `Eroare la preluarea DLC pentru ${game.key}`, transientErrorMessage(err));
       }
     });
-    if (options?.requireAll && failures.length > 0) {
-      throw new Error(`baseline DLC incomplet: ${failures.length} surse obligatorii neconfirmate (${failures.slice(0, 5).join(", ")})`);
-    }
     return { dlcsByGame, confirmedKeys, failedKeys };
   }
 
-  async function fetchAllGameDlcs(games: readonly GameConfig[], options?: { shouldAbort?: (() => boolean) | null; requireAll?: boolean }): Promise<Map<string, GameDlc[]>> {
-    return (await fetchAllGameDlcsWithStatus(games, options)).dlcsByGame;
+  async function saveStartLine(guildId: string, games: readonly GameConfig[], fetched: FetchedDlcs): Promise<readonly string[]> {
+    const pending = games.filter(game => fetched.failedKeys.has(String(game.key)));
+    const settled = games.filter(game => fetched.confirmedKeys.has(String(game.key)));
+    if (pending.length > 0 && settled.length === 0) {
+      throw new Error(`baseline DLC imposibil: nicio sursa nu a raspuns (${pending.slice(0, 5).map(game => game.key).join(", ")})`);
+    }
+    const entries = collectBaselineDlcEntries(settled, fetched.dlcsByGame);
+    if (entries.length) await seedSeenDlcs(guildId, entries);
+    await GuildModel.updateOne?.({ _id: guildId }, { $set: { dlcBaselineSeeded: true, dlcBaselinedGames: settled.map(game => String(game.key)) } });
+    return pending.map(game => game.name);
   }
 
   async function readLocalPrice(dlcKey: string, currency: string): Promise<string | null> {
@@ -203,7 +211,8 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     }).lean();
     if (!guilds.length) return;
 
-    const { dlcsByGame, confirmedKeys, failedKeys } = await fetchAllGameDlcsWithStatus(games, { shouldAbort });
+    const fetched = await fetchAllGameDlcsWithStatus(games, { shouldAbort });
+    const { dlcsByGame, confirmedKeys } = fetched;
     if (!confirmedKeys.size) return;
     const localPrices: LocalPriceCache = new Map();
 
@@ -214,13 +223,8 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
       const watchedKeys = watched.map(game => String(game.key));
       const seen = await loadSeenDlcs(guildId);
       if (guild.dlcBaselineSeeded !== true && seen.length === 0) {
-        if (watched.some(game => failedKeys.has(String(game.key)))) {
-          throw new Error("baseline DLC incomplet: cel putin o sursa urmarita nu a fost confirmata");
-        }
         logger("INFO", CRON_CONTEXT, `Guild-ul ${guildId} nu are linie de start pentru DLC; o salvez fara sa trimit DLC-urile existente`);
-        const entries = collectBaselineDlcEntries(watched, dlcsByGame);
-        if (entries.length) await seedSeenDlcs(guildId, entries);
-        await GuildModel.updateOne?.({ _id: guildId }, { $set: { dlcBaselineSeeded: true, dlcBaselinedGames: watchedKeys } });
+        await saveStartLine(guildId, watched, fetched);
         return;
       }
       const baseline = planActiveGameBaseline(guild.dlcBaselinedGames, watchedKeys, confirmedKeys);
@@ -233,11 +237,8 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     });
   }
 
-  async function seedBaselineDlc(guildId: string, games: readonly GameConfig[]): Promise<void> {
-    const dlcsByGame = await fetchAllGameDlcs(games, { requireAll: true });
-    const entries = collectBaselineDlcEntries(games, dlcsByGame);
-    if (entries.length) await seedSeenDlcs(guildId, entries);
-    await GuildModel.updateOne?.({ _id: guildId }, { $set: { dlcBaselineSeeded: true, dlcBaselinedGames: games.map(game => String(game.key)) } });
+  async function seedBaselineDlc(guildId: string, games: readonly GameConfig[]): Promise<readonly string[]> {
+    return saveStartLine(guildId, games, await fetchAllGameDlcsWithStatus(games));
   }
 
   return { processGuildDlcs, checkForDlcs, seedBaselineDlc };

@@ -3,7 +3,8 @@ import { valueAt } from "../recordedValuePath.js";
 import { textOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
-import { paginateTextLines, sendPaginatedEdit, sendPaginatedEditFlags, sendTextPages } from "../../features/command-presentation/textPagination.js";
+import { paginateTextLines, sendInPages, sendPaginatedEdit, sendPaginatedEditFlags, sendTextPages } from "../../features/command-presentation/textPagination.js";
+import { recordOf } from "../../shared/unknownValues.js";
 
 test("paginateTextLines: o intrare individuala mai lunga decat bugetul e SPARTA in segmente, nu trunchiata (audit #3, 154)", () => {
   const giant = "x".repeat(2500);
@@ -95,4 +96,23 @@ test("sendPaginatedEdit: lista goala afiseaza mesajul gol, allowedMentions e pro
   assert.equal(followUps.length, 0, "o lista goala e o singura pagina, fara followUp");
   assert.equal(edits[0].content, "nimic de afisat");
   assert.equal(edits[0].allowedMentions, marker, "allowedMentions (public) e trimis pe prima pagina");
+});
+
+test("sendInPages imparte un mesaj peste limita Discord si pastreaza mentiunile doar pe prima pagina", async () => {
+  const sent: Array<Record<string, unknown>> = [];
+  const send = async (payload: unknown) => { sent.push(recordOf(payload)); return sent.length; };
+  const mentions = { parse: [], users: ["owner"] };
+  const lines = Array.from({ length: 60 }, (_, index) => `linia ${index} ${"x".repeat(60)}`);
+  assert.equal(await sendInPages(send, { content: lines.join("\n"), allowedMentions: mentions }), 1);
+  assert.ok(sent.length > 1);
+  assert.ok(sent.every(page => String(page.content).length <= 2000));
+  assert.equal(sent.map(page => page.content).join("\n"), lines.join("\n"));
+  assert.deepEqual(sent.map(page => page.allowedMentions), [mentions, ...sent.slice(1).map(() => ({ parse: [] }))]);
+});
+
+test("sendInPages lasa neatins un mesaj care incape", async () => {
+  const sent: unknown[] = [];
+  const payload = { content: "a".repeat(2000) };
+  await sendInPages(async page => { sent.push(page); }, payload);
+  assert.deepEqual(sent, [payload]);
 });
