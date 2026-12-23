@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createOutboundChannelResolver } from "../../features/notifications/outboundChannel.js";
 import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps } from "../youtubeServiceTestKit.js";
 
 const client = { user: { id: "bot" }, channels: { fetch: async () => null } };
@@ -30,6 +31,7 @@ function deliveryHarness(overrides: Partial<ServiceDeps> = {}) {
     transientErrorMessage: error => String(error),
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1,
+    sleepIfPositive: async () => undefined,
     youtubeBatchDelayMs: 0,
     now: () => new Date("2026-06-25T06:00:00.000Z"),
     ...overrides
@@ -101,6 +103,7 @@ test("YouTube livreaza automat cel mult 5 videoclipuri per lot, esalonate prin c
       abort: false,
       channel: {
         id: "main",
+        honorsAvailableAt: true,
         send: async (payload, meta) => {
           counts.push(payload.embeds?.length ?? 0);
           availableAt.push(meta?.availableAt?.getTime());
@@ -111,6 +114,7 @@ test("YouTube livreaza automat cel mult 5 videoclipuri per lot, esalonate prin c
     transientErrorMessage: error => String(error),
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1,
+    sleepIfPositive: async () => { throw new Error("prin coada nu se asteapta in ciclul cron"); },
     youtubeBatchDelayMs: 600000,
     now: () => now
   } satisfies ServiceDeps);
@@ -127,4 +131,40 @@ test("YouTube livreaza automat cel mult 5 videoclipuri per lot, esalonate prin c
   );
   assert.deepEqual(counts, [5, 5, 1]);
   assert.deepEqual(availableAt, [0, 1, 2].map(index => now.getTime() + index * 600000));
+});
+
+function directDelivery(onSleep: () => void) {
+  const steps: string[] = [];
+  const videos = Array.from({ length: 11 }, (_, index) => ({ ...video, videoId: `${String(index).padStart(10, "0")}x` }));
+  const resolveOutboundChannel = createOutboundChannelResolver({
+    logger: () => undefined,
+    canSendEmbeds: () => true,
+    acquireSendSlot: async () => undefined
+  });
+  const { service, rolledBack } = deliveryHarness({
+    fetchYouTubeFeed: async () => videos,
+    resolveOutboundChannel,
+    youtubeBatchDelayMs: 600000,
+    sleepIfPositive: async ms => { steps.push(`pauza ${ms}`); onSleep(); }
+  });
+  const discord = {
+    user: { id: "bot" },
+    channels: { fetch: async () => ({ id: "main", send: async (payload: { embeds?: unknown[] }) => { steps.push(`lot ${payload.embeds?.length ?? 0}`); return {}; } }) }
+  };
+  return { steps, videos, rolledBack, run: (shouldAbort: () => boolean) => service.processGuild(discord, guild, new Map([[channel.channelId, { videos, error: "" }]]), shouldAbort) };
+}
+
+test("YouTube fara coada de trimitere: loturile trimise direct pastreaza pauza dintre ele", async () => {
+  const { steps, rolledBack, run } = directDelivery(() => undefined);
+  await run(() => false);
+  assert.deepEqual(steps, ["lot 5", "pauza 600000", "lot 5", "pauza 600000", "lot 1"]);
+  assert.deepEqual(rolledBack, []);
+});
+
+test("YouTube fara coada de trimitere: oprirea ceruta in timpul pauzei elibereaza videoclipurile netrimise", async () => {
+  let stopping = false;
+  const { steps, videos, rolledBack, run } = directDelivery(() => { stopping = true; });
+  await run(() => stopping);
+  assert.deepEqual(steps, ["lot 5", "pauza 600000"]);
+  assert.equal(rolledBack.length, videos.length - 5);
 });

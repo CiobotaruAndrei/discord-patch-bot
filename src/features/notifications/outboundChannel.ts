@@ -49,6 +49,7 @@ export interface OutboundSendMeta {
 
 export interface OutboundChannel {
   id: string;
+  honorsAvailableAt?: boolean;
   send(payload: OutboxMessagePayload, meta?: OutboundSendMeta): Promise<unknown>;
 }
 
@@ -88,6 +89,7 @@ function rateLimitedChannel(channel: { id?: unknown; send: (payload: unknown) =>
 function outboxChannel(channelId: string, guildId: string, kind: NotificationKind, enqueueOutbox: EnqueueOutbox, recoveryVerify?: boolean, manual?: boolean): OutboundChannel {
   return {
     id: channelId,
+    honorsAvailableAt: true,
     send: async (payload: OutboxMessagePayload, meta?: OutboundSendMeta) =>
       enqueueOutbox({ guildId, channelId, kind, payload, recoveryVerify, manual, history: meta?.historyEntries, availableAt: meta?.availableAt })
   };

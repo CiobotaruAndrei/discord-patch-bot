@@ -36,7 +36,7 @@
   - Fara addon-ul Rust, fisierele obisnuite (`.json`, `.csv`, `.md`, `.mov`, `.gz`) nu mai sunt semnalate ca avand alt tip decat cel declarat.
   - O alerta de securitate mai lunga de 2000 de caractere era refuzata de Discord si nu ajungea nicaieri; pleaca acum pe mai multe mesaje.
   - Un mesaj vechi, absent din memoria botului, este reverificat doar daca tocmai a fost editat; un pin sau o previzualizare de link nu mai porneste verificarea.
-  - Verificarea YouTube nu mai asteapta 10 minute intre loturi in ciclul cron: esalonarea se face prin coada de trimitere, iar celelalte notificari si oprirea botului nu mai sunt tinute pe loc. Cu coada dezactivata, loturile pleaca unul dupa altul.
+  - Verificarea YouTube nu mai asteapta 10 minute intre loturi in ciclul cron: esalonarea se face prin coada de trimitere, iar celelalte notificari si oprirea botului nu mai sunt tinute pe loc. Cu coada dezactivata, trimiterea directa pastreaza pauza de 10 minute dintre loturi.
   - `/start dlc` porneste si cand Steam nu raspunde pentru un joc; raspunsul spune care, iar linia lui de start se salveaza in liniste la urmatoarea verificare.
   - Scoasa calea manuala de livrare YouTube, pe care nicio comanda nu o mai folosea.
 - **Moderarea deosebeste o eroare Discord de o situatie reala (runda 9).**

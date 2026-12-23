@@ -21,6 +21,7 @@ test("youtubeDeliveryExecutor: livrarea partiala multi-destinatie raporteaza suc
     }),
     disableNotificationsForChannelError: async () => ({}),
     removeRouteForChannelError: async () => ({}),
+    sleepIfPositive: async () => undefined,
     batchDelayMs: 0,
     now: () => new Date("2026-07-01T00:00:00Z")
   });
