@@ -1,5 +1,6 @@
 # Changelog
 
+- **Verificarile de pe GitHub nu mai compileaza Rust inaintea testelor.** Validarea Rust are jobul ei (`native`), in paralel; suita foloseste addon-ul compilat din exact aceleasi surse, luat din cache. Aceleasi teste, plus o verificare ca addon-ul chiar se incarca; bibliotecile de sistem care lipsesc de pe runner se instaleaza si cand addon-ul vine din cache. Masuratori: `docs/architecture/ci-timings.md`.
 - **O citire esuata nu mai este tratata ca „nu exista” (runda 8).**
   - Recuperarea dupa raid nu mai porneste daca planul nu a fost salvat sau incidentul nu poate fi citit: inainte putea raporta restaurare completa desi operatiuni esuasera, ori lasa in urma canalele create de atacator. Un canal sau rol deja recreat nu se mai recreeaza la reincercare.
   - `/lock-channel`, `/unlock-channel`, `/start`/`/stop` pentru protectii, `/ad-request`, cererile de aprobare si `/anti-raid status` raporteaza eroarea cand setarile nu pot fi citite. Inainte le tratau ca lipsa: un canal deja blocat putea fi blocat din nou, iar deblocarea il lasa inchis.

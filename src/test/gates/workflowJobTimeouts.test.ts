@@ -100,8 +100,8 @@ test("instalarea de pachete apt nu poate astepta la nesfarsit lock-ul dpkg", () 
 
 test("pasul de apt are propriul timeout si reia incercarea", () => {
   const content = readWorkflow("ci.yml");
-  const step = content.slice(content.indexOf("- name: Install native library dependencies"));
-  const body = step.slice(0, step.indexOf("- name: Setup Rust"));
+  const step = content.slice(content.indexOf("name: Install native library dependencies"));
+  const body = step.slice(0, step.indexOf("name: Setup Rust"));
   assert.match(body, /timeout-minutes: \d+/, "pasul isi declara propriul timeout, ca sa pice inaintea jobului intreg");
   assert.match(body, /for attempt in/, "o retea sau un mirror cu sughit nu trebuie sa pice tot jobul din prima");
   assert.match(body, /unattended-upgrades/, "procesul care tine lock-ul dpkg e oprit inainte de instalare");
