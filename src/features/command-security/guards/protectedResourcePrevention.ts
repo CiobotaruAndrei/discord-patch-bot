@@ -166,8 +166,12 @@ export function adaptPreventionPort(channel: unknown): PreventionPort | null {
       return "inherit";
     },
     setManageChannels: (targetId, value, reason) => edit(targetId, { ManageChannels: value }, { reason }),
-    readDeniedTargets: async () => overwriteEntries(channel)
-      .filter(entry => managesChannels(entry.deny))
-      .map(entry => entry.id)
+    readDeniedTargets: async () => {
+      const refresh = asyncMethodOf(channel, "fetch");
+      if (refresh) await refresh(true);
+      return overwriteEntries(channel)
+        .filter(entry => managesChannels(entry.deny))
+        .map(entry => entry.id);
+    }
   };
 }

@@ -29,6 +29,7 @@ import { securityRepositories } from "../command-security/securityCommandReposit
 import { SET_CHANNEL_FIELDS, START_STOP_TOGGLE_FIELDS } from "../command-security/securityCommandFields.js";
 import { protectionStopActions } from "../command-security/protectionStopActions.js";
 import { captureBaselineOnStart } from "../command-security/anti-raid/antiRaidBaselineTrigger.js";
+import { webhookBaselineNoteOnStart } from "../command-security/guards/webhookBaselineTrigger.js";
 import { resolveProtectionChannel } from "../command-security/securityChannelResolution.js";
 import type {
   AccountAlertClaimFn,
@@ -127,8 +128,9 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
         target.logger?.("WARN", "SECURITY_COMMAND", "Anularea aprobarilor bot-add active a esuat", errorDetail(outcome.error));
       }
       await captureBaselineOnStart(outcome, command, sub, guildId, { ...target, errorDetail });
+      const webhookNote = await webhookBaselineNoteOnStart(outcome, command, sub, guildId, target);
       const message = renderToggleProtectionOutcome(outcome);
-      return message === null ? undefined : respond(interaction, message);
+      return message === null ? undefined : respond(interaction, webhookNote ? `${message}\n${webhookNote}` : message);
     }
     if (command === "lock-channel" || command === "unlock-channel") {
       const channel = interaction.options.getChannel("canal", false) ?? interaction.options.getChannel("channel", true);

@@ -123,9 +123,9 @@ export interface RecoveryOperation {
 export interface CurrentServerState {
   channelIds: readonly string[];
   roleIds: readonly string[];
-  webhookIds: readonly string[];
-  inviteCodes: readonly string[];
-  protections: SnapshotProtections;
+  webhookIds: readonly string[] | null;
+  inviteCodes: readonly string[] | null;
+  protections: SnapshotProtections | null;
   channels?: readonly SnapshotChannel[];
   roles?: readonly SnapshotRole[];
 }
@@ -203,8 +203,8 @@ export function planRecovery(
   const operations: RecoveryOperation[] = [];
   const liveChannels = new Set(current.channelIds);
   const liveRoles = new Set(current.roleIds);
-  const liveWebhooks = new Set(current.webhookIds);
-  const liveInvites = new Set(current.inviteCodes);
+  const liveWebhooks = current.webhookIds ? new Set(current.webhookIds) : null;
+  const liveInvites = current.inviteCodes ? new Set(current.inviteCodes) : null;
 
   for (const role of snapshot.roles) {
     if (liveRoles.has(role.roleId) || role.managed) continue;
@@ -217,7 +217,7 @@ export function planRecovery(
   }
 
   for (const webhook of snapshot.webhooks) {
-    if (liveWebhooks.has(webhook.webhookId)) continue;
+    if (liveWebhooks?.has(webhook.webhookId)) continue;
     operations.push({ kind: "recreate-webhook", resourceId: webhook.webhookId, label: webhook.name, status: "pending", attempts: 0, detail: null });
   }
 
@@ -253,18 +253,26 @@ export function planRecovery(
   }
 
   for (const invite of snapshot.invites) {
-    if (liveInvites.has(invite.code)) continue;
+    if (liveInvites?.has(invite.code)) continue;
     operations.push({ kind: "restore-invite", resourceId: invite.code, label: invite.code, status: "pending", attempts: 0, detail: null });
   }
 
   for (const key of SNAPSHOT_PROTECTION_KEYS) {
-    const expected = snapshot.protections[key];
-    const live = current.protections[key];
-    if (live === expected) continue;
+    if (current.protections?.[key] || !snapshot.protections[key]) continue;
     operations.push({ kind: "restore-protection", resourceId: key, label: key, status: "pending", attempts: 0, detail: null });
   }
 
   return operations;
+}
+
+export const UNREADABLE_STATE_DETAIL = "starea curenta nu a putut fi citita";
+
+export function unreadableRecoveryKinds(current: CurrentServerState): ReadonlySet<RecoveryOperationKind> {
+  const kinds = new Set<RecoveryOperationKind>();
+  if (!current.webhookIds) kinds.add("recreate-webhook");
+  if (!current.inviteCodes) kinds.add("restore-invite");
+  if (!current.protections) kinds.add("restore-protection");
+  return kinds;
 }
 
 export function recoveryComplete(operations: readonly RecoveryOperation[]): boolean {
@@ -279,6 +287,8 @@ export function describeRecovery(operations: readonly RecoveryOperation[]): stri
 
   const parts = [`${done} din ${operations.length} operatiuni de restaurare au reusit.`];
   if (skipped > 0) parts.push(`${skipped} nu mai erau necesare.`);
+  const unread = operations.filter(operation => operation.status === "pending" && operation.detail === UNREADABLE_STATE_DETAIL).length;
+  if (unread > 0) parts.push(`${unread} nu au putut fi verificate inca si se reincearca.`);
   if (blocked.length > 0) {
     parts.push(
       `Cer interventia ownerului: ${blocked.map(operation => `${operation.label} (${operation.detail ?? "motiv necunoscut"})`).join(", ")}.`

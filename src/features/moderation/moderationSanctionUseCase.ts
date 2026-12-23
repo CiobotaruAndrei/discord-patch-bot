@@ -1,5 +1,7 @@
 "use strict";
 
+import { attributeReason } from "./moderationAttribution.js";
+
 import type { ModerationRecord } from "./moderationRecords.js";
 
 export type ModerationBotPermission = "ModerateMembers" | "KickMembers" | "BanMembers";
@@ -276,7 +278,7 @@ export async function applyModerationCommand(input: ModerationInput, deps: Moder
       return liftSanction(input.command, deps, target);
     case "kick":
     case "ban":
-      return removeMember(input.command, deps, target, discordReason);
+      return removeMember(input.command, deps, target, attributeReason(discordReason, input.moderatorId));
     case "remove-warn": {
       const result = await deps.removeWarning();
       return result.removed ? { kind: "warn-removed", remaining: result.remaining } : { kind: "no-warnings" };

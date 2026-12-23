@@ -5,7 +5,7 @@ import type {
   BaseChatInputInteraction
 } from "./discordInteractionPorts.js";
 import type { ConfigBackupRecord } from "../admin-records/adminRecordsTypes.js";
-import type { GuildConfigurationSettings, GuildOperationalSettings, GuildSettings } from "../guild-config/guildSettingsTypes.js";
+import type { GuildConfigurationSettings, GuildOperationalSettings, GuildSecuritySettings, GuildSettings } from "../guild-config/guildSettingsTypes.js";
 type MongoFilter = Record<string, unknown>;
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { findNewestConfigBackup, type ConfigBackupModelLike } from "../admin-records/configBackupRepository.js";
@@ -20,7 +20,14 @@ import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, extra?: Record<string, unknown>) => void;
 
-type DiscordInteraction = BaseChatInputInteraction;
+interface MaintenanceGuild {
+  id: string;
+  channels?: { cache?: { has?(id: string): boolean } };
+}
+
+type ChannelExists = (channelId: string) => boolean;
+
+type DiscordInteraction = BaseChatInputInteraction<MaintenanceGuild>;
 
 interface CountModel {
   countDocuments(filter?: MongoFilter): Promise<number>;
@@ -47,8 +54,8 @@ type MaintenanceContext = MaintenanceDeps;
 
 interface MaintenanceModule {
   label: string;
-  enabledField: keyof GuildConfigurationSettings;
-  channelField: keyof GuildConfigurationSettings;
+  enabledField: keyof (GuildConfigurationSettings & GuildSecuritySettings);
+  channelField: keyof (GuildConfigurationSettings & GuildSecuritySettings);
   lastErrorField?: keyof GuildOperationalSettings;
 }
 
@@ -60,7 +67,10 @@ const MAINTENANCE_MODULES: readonly MaintenanceModule[] = [
   { label: "DLC", enabledField: "dlcSubscribed", channelField: "dlcChannelId", lastErrorField: "dlcLastError" },
   { label: "player-count", enabledField: "playerCountSubscribed", channelField: "playerCountChannelId" },
   { label: "alerte cont nou", enabledField: "newAccountAlertsEnabled", channelField: "newAccountAlertChannelId" },
-  { label: "protectie amenintari", enabledField: "threatProtectionEnabled", channelField: "threatAlertChannelId" }
+  { label: "protectie amenintari", enabledField: "threatProtectionEnabled", channelField: "threatAlertChannelId" },
+  { label: "anti-raid", enabledField: "antiRaidEnabled", channelField: "antiRaidAlertChannelId" },
+  { label: "moderation-guard", enabledField: "moderationGuardEnabled", channelField: "permissionRequestChannelId" },
+  { label: "protectie reclame", enabledField: "adProtectionEnabled", channelField: "adAlertChannelId" }
 ];
 
 function isOldBackup(newestBackup: ConfigBackupRecord | null, now: number): boolean {
@@ -82,6 +92,13 @@ function isModuleChannelConfigured(settings: GuildSettings | null, module: Maint
   return Boolean(settings?.[module.channelField]);
 }
 
+function isModuleChannelDeleted(settings: GuildSettings | null, module: MaintenanceModule, channelExists: ChannelExists): boolean {
+  const channelId = settings?.[module.channelField];
+  return typeof channelId === "string" && channelId.length > 0 && !channelExists(channelId);
+}
+
+const MAX_ERROR_DETAIL_CHARS = 200;
+
 function readLastErrorMessage(value: unknown): string {
   if (value && typeof value === "object" && "message" in value) {
     const message = (value as { message?: unknown }).message;
@@ -90,7 +107,7 @@ function readLastErrorMessage(value: unknown): string {
   return "";
 }
 
-async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string): Promise<string> {
+async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, channelExists: ChannelExists = () => true): Promise<string> {
   const [settings, queued, paused, newestBackup, youtubeErrors, deadLetters, unresolvedAlertSends, lockRecoveries] = await Promise.all([
     deps.getGuildSettings(guildId),
     deps.NotificationOutboxModel.countDocuments({ guildId }).catch(() => -1),
@@ -106,15 +123,22 @@ async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string): P
   const missingChannels = MAINTENANCE_MODULES
     .filter(module => isModuleEnabled(settings, module) && !isModuleChannelConfigured(settings, module))
     .map(module => module.label);
-  const channelsDetail = missingChannels.length === 0
+  const deletedChannels = MAINTENANCE_MODULES
+    .filter(module => isModuleEnabled(settings, module) && isModuleChannelDeleted(settings, module, channelExists))
+    .map(module => module.label);
+  const channelProblems = [
+    missingChannels.length > 0 ? `lipseste canalul pentru: ${missingChannels.join(", ")}` : "",
+    deletedChannels.length > 0 ? `canalul configurat nu mai este accesibil botului pentru: ${deletedChannels.join(", ")}` : ""
+  ].filter(Boolean);
+  const channelsDetail = channelProblems.length === 0
     ? "toate modulele active au canalul configurat"
-    : `lipseste canalul pentru: ${missingChannels.join(", ")}`;
+    : channelProblems.join("; ");
   const anyModuleActive = MAINTENANCE_MODULES.some(module => isModuleEnabled(settings, module));
   const moduleErrorLines = MAINTENANCE_MODULES.flatMap(module => {
     const field = module.lastErrorField;
     if (!field) return [];
     const message = readLastErrorMessage(settings?.[field]);
-    return [issueLine(!message, module.label, message || "fara ultima eroare salvata")];
+    return [issueLine(!message, module.label, message.slice(0, MAX_ERROR_DETAIL_CHARS) || "fara ultima eroare salvata")];
   });
   const lines = [
     "**Maintenance check**",
@@ -142,7 +166,7 @@ async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string): P
     ),
     issueLine(paused === false, "drenare outbox", paused === null ? "stare necunoscuta" : paused ? "pe pauza" : "activa"),
     issueLine(!backupsOld, "backup configuratie", backupsOld ? "lipseste sau e mai vechi de 30 zile" : "recent"),
-    issueLine(missingChannels.length === 0, "canale notificari", channelsDetail),
+    issueLine(channelProblems.length === 0, "canale notificari", channelsDetail),
     issueLine(anyModuleActive, "notificari", anyModuleActive ? "cel putin un modul de notificare este activ" : "niciun modul de notificare nu este activ")
   ];
   return lines.join("\n");
@@ -155,7 +179,8 @@ function createMaintenanceInteractionHandler(deps: MaintenanceDeps) {
     if (!(await deps.enforceCooldown(interaction, "maintenance"))) return undefined;
     const endLog = deps.startCommandLog(interaction, "maintenance");
     await deps.safeDefer(interaction, true);
-    const report = await buildMaintenanceReport(deps, guildId);
+    const cache = interaction.guild?.channels?.cache;
+    const report = await buildMaintenanceReport(deps, guildId, channelId => cache?.has?.(channelId) ?? true);
     endLog("ok");
     return deps.safeEdit(interaction, report);
   }

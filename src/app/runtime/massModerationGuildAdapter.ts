@@ -2,7 +2,7 @@
 
 import { recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
-import { botHighestRolePosition, everyoneRoleId, identifierAt } from "../../shared/discordGuildReading.js";
+import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 
 import type { MassModerationGuild } from "../../features/command-security/guards/massModerationRuntime.js";
@@ -14,6 +14,7 @@ export function adaptMassModerationGuild(guild: unknown): MassModerationGuild | 
   return {
     id,
     ownerId: identifierAt(guild, "ownerId"),
+    selfBotId: identifier(fieldAt(guild, "members", "me", "id")),
     botHighestRolePosition: botHighestRolePosition(guild),
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     async resolveActor(actorId) {

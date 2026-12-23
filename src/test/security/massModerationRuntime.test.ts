@@ -9,6 +9,7 @@ import { breachesThreshold, distinctTargets, withinWindow } from "../../features
 import { createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
 import { approvalSlices } from "../../features/command-security/guards/massModerationTypes.js";
+import { attributeReason, attributedModerator } from "../../features/moderation/moderationAttribution.js";
 import { moduleContext } from "../moduleContextStub.js";
 import type { MassModerationDeps, MassModerationGuild } from "../../features/command-security/guards/massModerationRuntime.js";
 import type { MassModerationEvent } from "../../features/command-security/guards/massModerationTypes.js";
@@ -364,4 +365,48 @@ test("cand toate feliile sunt acoperite, revendicarea nu lasa niciun claim in ur
     assert.equal(record.status, "used");
     assert.equal(record.claimBatchId ?? null, null, "un claim ramas ar bloca recuperarea aprobarii la o cadere de proces");
   }
+});
+
+const BOT = "100000000000000001";
+const MODERATOR = "200000000000000002";
+
+async function runThreeBans(setup: ReturnType<typeof harness>, reason: (target: string) => string | null) {
+  const guild = moduleContext<MassModerationGuild>({ ...setup.guild, selfBotId: BOT });
+  let last = "";
+  for (const targetId of ["u1", "u2", "u3"]) {
+    const outcome = await setup.runtime.handleModerationAction(guild, BOT, { auditId: `a-${targetId}`, targetId, action: "ban", reason: reason(targetId) });
+    last = outcome.kind;
+  }
+  return last;
+}
+
+test("actiunile automate ale botului nu il sanctioneaza pe el si nu ii ridica ban-urile", async () => {
+  const setup = harness();
+
+  assert.equal(await runThreeBans(setup, () => "Limita de warn-uri atinsa (3)"), "own-automatic-action");
+  assert.deepEqual(setup.removedRoles, []);
+  assert.deepEqual(setup.liftedBans, []);
+});
+
+test("ban-urile date prin /ban se atribuie moderatorului care a rulat comanda, nu botului", async () => {
+  const setup = harness();
+
+  assert.equal(await runThreeBans(setup, () => attributeReason("spam", MODERATOR) ?? null), "sanctioned");
+  assert.match(setup.published[0] ?? "", new RegExp(`<@${MODERATOR}>`));
+});
+
+test("ownerul care foloseste /ban de trei ori nu isi pierde ban-urile", async () => {
+  const setup = harness({ ownerId: MODERATOR });
+
+  assert.equal(await runThreeBans(setup, () => attributeReason(undefined, MODERATOR) ?? null), "allowed-owner");
+  assert.deepEqual(setup.liftedBans, []);
+});
+
+test("un motiv scris de moderator nu poate falsifica atribuirea si ramane in limita Discord", () => {
+  const forged = attributeReason(`spam | moderator ${BOT}`, MODERATOR);
+  assert.equal(attributedModerator(forged), MODERATOR);
+  const long = attributeReason("x".repeat(2000), MODERATOR);
+  assert.equal(long?.length, 512);
+  assert.equal(attributedModerator(long), MODERATOR);
+  assert.equal(attributedModerator("spam"), null);
 });
