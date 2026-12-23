@@ -8,7 +8,6 @@ import {
   findGameKeysFallback,
   dealHashFallback,
   stableUpdateIdFallback,
-  buildAutocompleteChoicesFallback,
   dealPassesFiltersFallback,
   rankListingCandidatesFallback,
   extractAndRankListingCandidatesFallback,
@@ -52,7 +51,6 @@ export type BenchmarkAreaKey =
   | "findGameKeys"
   | "dealHash"
   | "stableUpdateId"
-  | "buildAutocompleteChoices"
   | "dealPassesFilters"
   | "rankListingCandidates"
   | "extractAndRankListingCandidates"
@@ -346,29 +344,6 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
       const fn = n.stableUpdateId || n.stable_update_id;
       if (!fn) return true;
       return SAMPLE_UPDATES.every(([title, link]) => fn(title, link) === stableUpdateIdFallback(title, link));
-    }
-  });
-
-  specs.push({
-    key: "buildAutocompleteChoices",
-    area: "autocomplete (buildAutocompleteChoices)",
-    callsPerIteration: SAMPLE_QUERIES.length,
-    ts: () => { for (const q of SAMPLE_QUERIES) buildAutocompleteChoicesFallback(SAMPLE_GAMES, q, false, 1, 25, 100, 100); },
-    native: native && (native.buildAutocompleteChoices || native.build_autocomplete_choices)
-      ? (n: NativeFns) => {
-          const fn = n.buildAutocompleteChoices || n.build_autocomplete_choices;
-          if (!fn) return;
-          for (const q of SAMPLE_QUERIES) fn(SAMPLE_GAME_CANDIDATES, q, false, 1, 25, 100, 100);
-        }
-      : null,
-    parityOk: (n: NativeFns) => {
-      const fn = n.buildAutocompleteChoices || n.build_autocomplete_choices;
-      if (!fn) return true;
-      return SAMPLE_QUERIES.every(q => {
-        const nativeChoices = fn(SAMPLE_GAME_CANDIDATES, q, false, 1, 25, 100, 100).map(c => String(c.value));
-        const tsChoices = buildAutocompleteChoicesFallback(SAMPLE_GAMES, q, false, 1, 25, 100, 100).map(c => String(c.value));
-        return JSON.stringify(nativeChoices) === JSON.stringify(tsChoices);
-      });
     }
   });
 

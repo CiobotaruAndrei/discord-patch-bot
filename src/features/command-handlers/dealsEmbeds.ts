@@ -1,7 +1,7 @@
 "use strict";
 
 import type { DealInfo } from "../../sources/sourceTypes.js";
-import { matchDealTitle } from "../game-info/dealTitleMatching.js";
+import { matchGameTitle } from "../../shared/gameTitleMatching.js";
 import {
   DEAL_COLOR,
   WARNING_COLOR,
@@ -140,7 +140,7 @@ const MAX_EXTERNAL_STORES = 6;
 
 function storeMatchStrength(deal: DealInfo, targets: readonly string[], appId: string): "same-game" | "edition" | null {
   if (appId && String(deal.appId || deal.steamAppID || "") === appId) return "same-game";
-  const ranks = targets.map(target => matchDealTitle(target, String(deal.title || ""))?.rank ?? 0);
+  const ranks = targets.map(target => matchGameTitle(target, String(deal.title || ""))?.rank ?? 0);
   if (ranks.some(rank => rank === 3)) return "same-game";
   return ranks.some(rank => rank === 2) ? "edition" : null;
 }

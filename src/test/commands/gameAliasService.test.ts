@@ -28,3 +28,11 @@ test("countTotalGameAliases numara aliasurile din toate jocurile (audit #5, 154)
   assert.equal(countTotalGameAliases({ cs2: ["a", "b"], dota2: ["c"] }), 3);
   assert.ok(MAX_ALIASES_PER_GAME > 0 && MAX_TOTAL_GAME_ALIASES >= MAX_ALIASES_PER_GAME, "limitele sunt pozitive si coerente");
 });
+
+test("un alias care difera doar prin punctuatie sau diacritice apartine deja jocului existent", () => {
+  const games = [{ key: "cs2", name: "Counter-Strike 2" }, { key: "bg3", name: "Baldur's Gate 3" }];
+  assert.equal(aliasOwner("counter strike 2", games, {}), "cs2");
+  assert.equal(aliasOwner("baldurs gate 3", games, {}), "bg3");
+  assert.equal(aliasOwner("c.s", games, { cs2: ["c s"] }), "cs2");
+  assert.equal(aliasOwner("alt joc", games, {}), null);
+});

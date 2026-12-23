@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { closestTitleMatches, matchDealTitle } from "../../features/game-info/dealTitleMatching.js";
+import { closestTitleMatches, matchGameTitle } from "../../shared/gameTitleMatching.js";
 import { closestDealCandidates, findBestDeal } from "../../features/command-handlers/dealScoreInteractionHandler.js";
 import { findComparableDeals } from "../../features/command-handlers/priceCheckComparison.js";
 import { buildEndingDealsEmbed, findExternalStores } from "../../features/command-handlers/dealsEmbeds.js";
@@ -9,17 +9,27 @@ import { makeDealInfo } from "../typedTestBuilders.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 
 test("potrivirea titlului claseaza exact peste titlurile mai lungi si peste potrivirile aproximative", () => {
-  assert.deepEqual(matchDealTitle("Elden Ring", "ELDEN RING"), { rank: 3, extraTokens: 0 });
-  assert.deepEqual(matchDealTitle("elden ring", "Elden Ring Shadow of the Erdtree"), { rank: 2, extraTokens: 4 });
-  assert.equal(matchDealTitle("elden rin", "Elden Ring")?.rank, 2, "ultimul cuvant poate fi un prefix");
-  assert.equal(matchDealTitle("ri", "Elden Ring"), null, "un prefix prea scurt nu potriveste");
-  assert.equal(matchDealTitle("counter strike global offensive", "Counter Strike Global")?.rank, 1);
-  assert.equal(matchDealTitle("elden ring nightreign", "Elden Ring"), null, "un titlu mai scurt decat cautarea nu e acelasi joc");
-  assert.equal(matchDealTitle("doom", "Little Doomsday"), null, "subsirul din mijlocul unui cuvant nu mai potriveste");
+  assert.deepEqual(matchGameTitle("Elden Ring", "ELDEN RING"), { rank: 3, extraTokens: 0 });
+  assert.deepEqual(matchGameTitle("elden ring", "Elden Ring Shadow of the Erdtree"), { rank: 2, extraTokens: 4 });
+  assert.equal(matchGameTitle("elden rin", "Elden Ring")?.rank, 2, "ultimul cuvant poate fi un prefix");
+  assert.equal(matchGameTitle("ri", "Elden Ring"), null, "un prefix prea scurt nu potriveste");
+  assert.equal(matchGameTitle("counter strike global offensive", "Counter Strike Global")?.rank, 1);
+  assert.equal(matchGameTitle("elden ring nightreign", "Elden Ring"), null, "un titlu mai scurt decat cautarea nu e acelasi joc");
+  assert.equal(matchGameTitle("doom", "Little Doomsday"), null, "subsirul din mijlocul unui cuvant nu mai potriveste");
   assert.deepEqual(
     closestTitleMatches(["Doom Eternal", "DOOM", "Doom 3", "Doom"], "doom", title => title),
     ["DOOM", "Doom"]
   );
+});
+
+test("potrivirea aproximativa nu trece la alta continuare sau la alt joc din serie (review PR #1105)", () => {
+  assert.equal(matchGameTitle("Borderlands 3 Deluxe Edition", "Borderlands 2"), null);
+  assert.equal(matchGameTitle("Borderlands Deluxe Edition", "Borderlands 2"), null);
+  assert.equal(matchGameTitle("Final Fantasy X Deluxe Edition", "Final Fantasy"), null);
+  assert.equal(matchGameTitle("call of duty vanguard", "Call of Duty Ghosts"), null);
+  assert.equal(matchGameTitle("Borderlands 3 Deluxe Edition", "Borderlands 3")?.rank, 1);
+  assert.equal(matchGameTitle("Borderlands III Deluxe Edition", "Borderlands 3")?.rank, 1);
+  assert.equal(matchGameTitle("grand theft auto san andreaz", "Grand Theft Auto San Andreas")?.rank, 1, "o greseala de tastare ramane acceptata");
 });
 
 test("deal-score si game overview puncteaza jocul cautat, nu DLC-ul mai ieftin cu reducere mai mare", () => {

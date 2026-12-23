@@ -15,12 +15,6 @@ pub struct FuzzyMatchResult {
 }
 
 #[napi(object)]
-pub struct AutocompleteChoice {
-  pub name: String,
-  pub value: String,
-}
-
-#[napi(object)]
 pub struct ListingCandidate {
   pub href: String,
   pub text: String,

@@ -14,8 +14,6 @@ import {
   createAutocompleteChoiceBuilders,
   MAX_AUTOCOMPLETE_INPUT_LEN,
   MAX_AUTOCOMPLETE_CHOICES,
-  MAX_CHOICE_NAME_LEN,
-  MAX_CHOICE_VALUE_LEN,
   type AutocompleteChoice,
   type GameConfig,
   type GuildSettingsLite,
@@ -23,7 +21,7 @@ import {
 } from "./autocompleteChoiceBuilders.js";
 
 import { errorMessage, errorDetail } from "../../shared/errors.js";
-import { buildAutocompleteChoices } from "../../native/fuzzy.js";
+import { buildGameChoices } from "./gameAutocompleteChoices.js";
 import { buildCommandHelpChoices } from "../command-help/commandHelpCatalog.js";
 import { buildSettableAdminScopeChoices } from "../command-security/admin-access/adminSettableScopeCatalog.js";
 import { NOTIFICATION_TEMPLATE_SPECS } from "../notifications/templateCatalog.js";
@@ -44,27 +42,6 @@ type AutocompleteDeclaredKeysDeps = {
 };
 
 type AutocompleteContext = AutocompleteDeclaredKeysDeps;
-
-const MIN_RELEVANT_SCORE = 20;
-const SCORE_EXACT = 100;
-const SCORE_PREFIX = 50;
-const SCORE_CONTAINS = 20;
-
-function scoreGameAgainstInput(game: GameConfig, input: string): number {
-  const haystack = [
-    String(game.name || "").toLowerCase(),
-    String(game.key || "").toLowerCase(),
-    ...(Array.isArray(game.aliases) ? game.aliases.map((a: unknown) => String(a).toLowerCase()) : [])
-  ];
-  let score = -1;
-  for (const h of haystack) {
-    if (!input) { score = Math.max(score, 0); continue; }
-    if (h === input) score = Math.max(score, SCORE_EXACT);
-    else if (h.startsWith(input)) score = Math.max(score, SCORE_PREFIX);
-    else if (h.includes(input)) score = Math.max(score, SCORE_CONTAINS);
-  }
-  return score;
-}
 
 function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
   const { logger, getGuildSettings } = deps;
@@ -123,7 +100,7 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
       if (!acceptsGameOption(cmd, group, sub, focused.name)) {
         return interaction.respond([]).catch(() => null);
       }
-      const input = String(focused.value || "").toLowerCase().trim().substring(0, MAX_AUTOCOMPLETE_INPUT_LEN);
+      const input = String(focused.value || "").trim().substring(0, MAX_AUTOCOMPLETE_INPUT_LEN);
       const useNameAsValue = (cmd === "dlc")
         || (cmd === "deal-score")
         || (cmd === "player-count")
@@ -140,15 +117,7 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
         pool = await builders.buildPriceAlertRemovePool(interaction, games);
       }
 
-      const choices: AutocompleteChoice[] = buildAutocompleteChoices(
-        pool,
-        input,
-        useNameAsValue,
-        MIN_RELEVANT_SCORE,
-        MAX_AUTOCOMPLETE_CHOICES,
-        MAX_CHOICE_NAME_LEN,
-        MAX_CHOICE_VALUE_LEN
-      );
+      const choices: AutocompleteChoice[] = buildGameChoices(pool, input, useNameAsValue);
       await interaction.respond(choices).catch(() => null);
     } catch (err: unknown) {
       logger("WARN", "AUTOCOMPLETE", "Eroare in handler", errorMessage(err));
@@ -156,7 +125,7 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
     }
   }
 
-  return { handleAutocomplete, scoreGameAgainstInput };
+  return { handleAutocomplete };
 }
 
 function isAutocompleteInteraction(interaction: unknown): boolean {
@@ -185,7 +154,7 @@ function buildAutocompleteCommandHandler(target: AutocompleteContext) {
   return { handlers, ...command };
 }
 
-export default { createAutocompleteHandler, scoreGameAgainstInput, buildCommandHandler: buildAutocompleteCommandHandler };
+export default { createAutocompleteHandler, buildCommandHandler: buildAutocompleteCommandHandler };
 
 export const AUTOCOMPLETE_HANDLER_KEYS = [
   "getGuildSettings",

@@ -157,10 +157,3 @@ pub fn normalize_command_text(value: &str) -> String {
     .trim()
     .to_string()
 }
-
-pub fn truncate_chars(value: &str, max_len: usize) -> String {
-  if value.chars().count() <= max_len {
-    return value.to_string();
-  }
-  value.chars().take(max_len).collect()
-}

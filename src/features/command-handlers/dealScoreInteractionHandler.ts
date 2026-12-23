@@ -15,7 +15,7 @@ import {
   type DealPriceHistorySummary,
   type DealPricePoint
 } from "../game-info/dealPriceHistoryService.js";
-import { closestTitleMatches } from "../game-info/dealTitleMatching.js";
+import { closestTitleMatches } from "../../shared/gameTitleMatching.js";
 
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";

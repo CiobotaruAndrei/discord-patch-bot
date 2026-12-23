@@ -42,7 +42,7 @@ Masuratoare reprezentativa (100.000 iteratii; cifrele difera intre masini, conte
 | `levenshtein` | ~1,27M | ~2,40M | **~1.9x** (Rust mai rapid) | OK |
 | `dealHash` (hashing) | ~1,11M | ~1,70M | **~1.5x** (Rust mai rapid) | OK |
 | `findGameKeys` (fuzzy-match) | ~107k | ~76k | ~0.7x (Rust mai lent) | OK |
-| `buildAutocompleteChoices` | ~1,15M | ~99k | ~0.09x (Rust mai lent) | OK |
+| `buildAutocompleteChoices` (varianta Rust scoasa 23.12) | ~1,15M | ~99k | ~0.09x (Rust mai lent) | OK |
 | `dealPassesFilters` | ~37M | ~3,1M | ~0.08x (Rust mai lent) | OK |
 | `rankListingCandidates` (listing-rank) | ~24k | ~30k | **~1.25x** (Rust mai rapid) | OK |
 | `extractAndRankListingCandidates` (listing-batch) | ~16k | ~37k | **~2.3x** (Rust mai rapid) | OK |
@@ -89,7 +89,9 @@ cazuri overhead-ul apelului nativ depaseste castigul, deci Rust e mai lent decat
   DLC/demo/music) se fac intr-un **singur** apel batch care intoarce doar indexul castigatorului
   (`steam/index.ts` reconstruieste `items[index]`). Pragul de warn e mai ridicat (`1.3x`) fiindca
   avantajul masurat e clar.
-- `findGameKeys`, `buildAutocompleteChoices`, `dealPassesFilters`, `selectLatestSteamPatchNote`,
+- `buildAutocompleteChoices` a fost scoasa din Rust si din benchmark: pierdea de ~11 ori, iar autocomplete foloseste acum
+  regula unica de titluri din `shared/gameTitleMatching.ts` (vezi `gameAutocompleteChoices.ts`).
+- `findGameKeys`, `dealPassesFilters`, `selectLatestSteamPatchNote`,
   `dedupeAndRankDeals` sunt acum
   **TS-primary**: wrapper-ele publice din `native/fuzzy.ts` apeleaza direct implementarea TypeScript
   (masurat mai rapida — Rust pierde pe marshaling-ul NAPI al array-urilor de candidati / calcul trivial),
@@ -1193,7 +1195,7 @@ decisi cu date in sectiunea 1: dedupe-ul de oferte (`dealHash`) si ranking-ul
 (`rankListingCandidates`) ruleaza in crate-ul Rust (cu praguri in `benchmarkGuard`),
 normalizarea de string (`normalize_title_for_dedupe`/`clean_text`) si fuzzy matching-ul
 (`find_game_keys`/`levenshtein`) la fel, iar scoring-ul suplimentar de autocomplete
-(`buildAutocompleteChoices`) a iesit ~0.09x in Rust si a ramas intentionat TS-primary.
+(`buildAutocompleteChoices`) a iesit ~0.09x in Rust si a fost apoi scos din crate.
 Singurul candidat numit si nemasurat — "packing de loturi mari" (gruparea embed-urilor in
 mesaje batch si a joburilor de outbox) — nu e un hot-path CPU: gruparea e slicing liniar pe
 liste mici (max 10 embed-uri/mesaj), iar costul real e I/O-ul Discord (sectiunea 2, ~98.7%

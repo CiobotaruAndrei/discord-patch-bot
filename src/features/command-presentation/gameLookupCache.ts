@@ -2,6 +2,7 @@
 
 import type { GameConfig } from "../../config/configTypes.js";
 import { findGameKeys } from "../../native/fuzzy.js";
+import { catalogFor } from "../../config/gameCatalog.js";
 
 export type FindGameResult = {
   game: GameConfig | null;
@@ -55,6 +56,9 @@ export function createGameLookupCache({ MAX_FUZZY_SEARCH_INPUT }: GameLookupCach
       findGameCache.set(cacheKey, cached);
       return cached;
     }
+
+    const sameTitle = catalogFor(games).byKeyOrAlias(search);
+    if (sameTitle) return rememberFindGameResult(cacheKey, { game: sameTitle, suggestion: null });
 
     const { gameKey, suggestionKey } = findGameKeys(text, games, MAX_FUZZY_SEARCH_INPUT);
     const lookup = findGameCacheGuard.gamesByKey;

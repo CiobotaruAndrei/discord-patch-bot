@@ -370,17 +370,6 @@ test("respond rejection is swallowed (Discord side closed connection)", async ()
   await context.handleInteraction(interaction, GAMES);
 });
 
-test("scoreGameAgainstInput: exact > prefix > contains > none", () => {
-  const score = installAutocomplete.scoreGameAgainstInput;
-  assert.ok(score, "scoreGameAgainstInput trebuie exportat pentru teste");
-  assert.equal(score({ key: "cs2", name: "Counter-Strike 2", aliases: ["cs"] }, "cs2"), 100);
-  assert.equal(score({ key: "cs2", name: "Counter-Strike 2", aliases: ["cs"] }, "counter"), 50);
-  assert.equal(score({ key: "cs2", name: "Counter-Strike 2", aliases: ["cs"] }, "strike"), 20);
-  assert.equal(score({ key: "cs2", name: "Counter-Strike 2", aliases: ["cs"] }, "xyz"), -1);
-
-  assert.equal(score({ key: "cs2", name: "Counter-Strike 2", aliases: ["cs"] }, ""), 0);
-});
-
 test("autocomplete accepta optiunea game si trimite game.name pe comenzile game-info si /price-check", async () => {
   const { context } = makeContext();
   for (const command of ["review-trend", "crossplay", "platforms", "co-op", "game-size"]) {

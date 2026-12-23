@@ -9,7 +9,6 @@ import * as metrics from "../../native/fuzzyFallbackMetrics.js";
 test("API-ul public din fuzzy re-exporta exact implementarile din modulele de domeniu (aceeasi referinta)", () => {
   assert.equal(fuzzy.HASH_VERSION, fallbacks.HASH_VERSION);
   assert.equal(fuzzy.levenshteinFallback, fallbacks.levenshteinFallback);
-  assert.equal(fuzzy.buildAutocompleteChoicesFallback, fallbacks.buildAutocompleteChoicesFallback);
   assert.equal(fuzzy.stableUpdateIdFallback, fallbacks.stableUpdateIdFallback);
   assert.equal(fuzzy.dealPassesFiltersFallback, fallbacks.dealPassesFiltersFallback);
   assert.equal(fuzzy.dealHashFallback, fallbacks.dealHashFallback);
