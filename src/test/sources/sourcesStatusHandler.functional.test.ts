@@ -112,3 +112,16 @@ test("buildSourcesStatusEmbed arata OK pentru o sursa care raspunde, dar nu are 
   }, []);
   assert.match(embed.description, /Update feed Battlefront II: OK \(niciun patch note recent\)/);
 });
+
+test("/sources status nu prezinta un joc neurmarit drept sursa cu probleme", () => {
+  const now = new Date("2026-06-23T15:00:00.000Z");
+  const embed = buildSourcesStatusEmbed(
+    [{ key: "cs2", name: "CS2" }, { key: "dota2", name: "Dota 2" }],
+    { fetchedAt: now, payload: [{ game: { key: "cs2" }, latest: { id: "u1" }, error: null }] },
+    [{ currency: "USD", fetchedAt: now, payload: [{ store: "Steam" }, { store: "Epic Games" }] }],
+    null,
+    now
+  );
+  assert.match(embed.description, /Update feed Dota 2: neverificata \(niciun server abonat nu urmareste jocul\)/);
+  assert.equal(embed.color, 0x2ecc71);
+});
