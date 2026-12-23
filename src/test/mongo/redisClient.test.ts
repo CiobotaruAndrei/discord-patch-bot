@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import * as mod from "../../infra/redis/redisClient.js";
-import type { RedisClientLike, RedisClientFactory } from "../../infra/redis/redisClient.js";
+import type { RedisClientLike, RedisClientFactory, RedisClientOptions } from "../../infra/redis/redisClient.js";
 import type { LoggerFunction } from "../../types.js";
 
-function makeFakeClient(opts: { isOpen?: boolean } = {}) {
-  const calls = { connect: 0, quit: 0, errorListeners: [] as Array<(err: unknown) => void> };
+function makeFakeClient(opts: { isOpen?: boolean; isReady?: boolean } = {}) {
+  const calls = { connect: 0, quit: 0, destroy: 0, errorListeners: [] as Array<(err: unknown) => void> };
   let open = opts.isOpen ?? false;
   const client: RedisClientLike = {
     on(event, listener) { if (event === "error") calls.errorListeners.push(listener); return client; },
@@ -16,7 +16,9 @@ function makeFakeClient(opts: { isOpen?: boolean } = {}) {
     get: async () => null,
     set: async () => "OK",
     del: async () => 0,
-    get isOpen() { return open; }
+    destroy: () => { calls.destroy++; open = false; },
+    get isOpen() { return open; },
+    get isReady() { return open && (opts.isReady ?? true); }
   };
   return { client, calls };
 }
@@ -41,7 +43,7 @@ test("createRedisRuntime: fara REDIS_URL -> dezactivat, connect/close no-op fara
 });
 
 test("createRedisRuntime: cu REDIS_URL creeaza clientul din URL-ul de env si connect() il conecteaza", async () => {
-  const seenOptions: Array<{ url: string }> = [];
+  const seenOptions: RedisClientOptions[] = [];
   const { client, calls } = makeFakeClient();
   const factory: RedisClientFactory = options => { seenOptions.push(options); return client; };
   const messages: string[] = [];
@@ -50,7 +52,7 @@ test("createRedisRuntime: cu REDIS_URL creeaza clientul din URL-ul de env si con
   const runtime = mod.createRedisRuntime({ REDIS_URL: "redis://user:pass@host:6380" }, logger, factory);
 
   assert.equal(runtime.enabled, true, "cu REDIS_URL Redis e activat");
-  assert.deepEqual(seenOptions, [{ url: "redis://user:pass@host:6380" }], "clientul primeste exact URL-ul din env");
+  assert.deepEqual(seenOptions.map(options => options.url), ["redis://user:pass@host:6380"], "clientul primeste exact URL-ul din env");
   assert.equal(runtime.getClient(), client, "getClient() expune clientul creat");
   await runtime.connect();
   assert.equal(calls.connect, 1, "connect() cheama client.connect() o data");
