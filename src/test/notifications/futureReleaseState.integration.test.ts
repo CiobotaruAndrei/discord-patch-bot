@@ -77,6 +77,13 @@ test("real Mongo: starea future-release traieste doar in colectia ei, de la coma
   const state = { baselineDone: true, notifiedThresholdDays: [30], preorderSeen: false, observedPreorderPrice: null };
   assert.equal(await persistFutureReleaseState(GuildModel, "g1", "a1", "silksong", state, new Date()), true);
 
+  const priced = { ...state, preorderSeen: true, observedPreorderPrice: "$59.99", preorderPrice: "$59.99", releaseDate: "$data" };
+  assert.equal(await persistFutureReleaseState(GuildModel, "g1", "a1", "silksong", priced, new Date()), true);
+  const [stored] = await reader.listSubscribedGuilds();
+  assert.equal(stored.futureReleaseGames?.[0]?.observedPreorderPrice, "$59.99", "un pret in dolari ramane text, nu nume de camp Mongo");
+  assert.equal(stored.futureReleaseGames?.[0]?.preorderPrice, "$59.99");
+  assert.equal(stored.futureReleaseGames?.[0]?.releaseDate, "$data");
+
   await stopFutureReleaseNotifications(GuildModel, "g1");
   assert.equal(await canDeliverFutureRelease(GuildModel, target), false);
   assert.deepEqual(await reader.listSubscribedGuilds(), []);

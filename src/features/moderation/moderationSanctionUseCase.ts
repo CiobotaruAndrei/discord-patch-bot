@@ -117,6 +117,12 @@ async function restoreTimeout(target: ModerationTarget, record: ModerationRecord
   return "restored";
 }
 
+async function undoUnsavedTimeout(deps: ModerationDeps, target: ModerationTarget): Promise<void> {
+  const previous = await deps.findSanctionsForUser().catch(() => ({ timeout: null, mute: null }));
+  const restored = await restoreTimeout(target, previous.timeout ?? previous.mute, deps.now()).catch(() => "expired");
+  if (restored === "expired") await target.timeout(null);
+}
+
 async function applySanction(
   command: "timeout" | "mute",
   input: ModerationInput,
@@ -142,7 +148,7 @@ async function applySanction(
   try {
     await deps.saveSanction(command, record);
   } catch (error: unknown) {
-    await target.timeout(null).catch(() => undefined);
+    await undoUnsavedTimeout(deps, target).catch(() => undefined);
     throw error;
   }
   return { kind: "sanctioned", command, expiresAt };

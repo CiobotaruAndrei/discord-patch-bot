@@ -60,10 +60,12 @@ function normalizeYouTubeInput(value: unknown): { directChannelId: string | null
     };
   }
   const normalizedUrl = /^https?:\/\//i.test(input)
-    ? input
-    : input.startsWith("@")
-      ? `https://www.youtube.com/${input}`
-      : `https://www.youtube.com/@${input}`;
+    ? input.replace(/^http:/i, "https:")
+    : /^(?:www\.|m\.)?youtube\.com\//i.test(input)
+      ? `https://${input}`
+      : input.startsWith("@")
+        ? `https://www.youtube.com/${input}`
+        : `https://www.youtube.com/@${input}`;
   let url: URL;
   try {
     url = new URL(normalizedUrl);
@@ -144,6 +146,10 @@ function videoIdFromItem(item: YouTubeFeedItem): string | null {
   } catch {
     return null;
   }
+}
+
+function isShortsLink(link: string | undefined): boolean {
+  return link !== undefined && /^https:\/\/(?:www\.|m\.)?youtube\.com\/shorts\//i.test(link);
 }
 
 function extractPlayerResponseScope(html: string): string {
@@ -244,7 +250,8 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
         title: String(item.title || "Videoclip nou").slice(0, 250),
         link: `https://www.youtube.com/watch?v=${videoId}`,
         publishedAt: String(item.isoDate || item.pubDate || ""),
-        thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
+        thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        ...(isShortsLink(item.link) ? { isShort: true } : {})
       });
     }
     return videos;
@@ -261,7 +268,8 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
     const isPremiere = parseBooleanProperty(scope, "isPremiere");
     const isLiveContent = parseBooleanProperty(scope, "isLiveContent");
     const isLive = !isPremiere && (parseBooleanProperty(scope, "isLive") || isLiveContent);
-    const isShort = parseBooleanProperty(scope, "isShort")
+    const isShort = video.isShort === true
+      || parseBooleanProperty(scope, "isShort")
       || (scope === html && /"webPageType"\s*:\s*"WEB_PAGE_TYPE_SHORTS"/i.test(html))
       || /"webPageType"\s*:\s*"WEB_PAGE_TYPE_SHORTS"/i.test(scope)
       || (!isLive && !isPremiere && durationSeconds !== null && durationSeconds > 0 && durationSeconds <= 60);

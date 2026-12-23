@@ -151,6 +151,10 @@ export interface FutureReleaseStateUpdate {
   preorderPrice?: string | null;
 }
 
+function literalOr(value: string | null | undefined, existingField: string): string | { $literal: string } {
+  return typeof value === "string" ? { $literal: value } : existingField;
+}
+
 export async function persistFutureReleaseState(
   GuildModel: GuildModelLike,
   guildId: string,
@@ -174,16 +178,16 @@ export async function persistFutureReleaseState(
             as: "game",
             in: {
               $cond: [
-                { $eq: ["$$game.gameName", gameName] },
+                { $eq: ["$$game.gameName", { $literal: gameName }] },
                 {
                   $mergeObjects: ["$$game", {
                     baselineDone: state.baselineDone,
                     notifiedThresholdDays: state.notifiedThresholdDays,
                     preorderSeen: state.preorderSeen,
-                    observedPreorderPrice: state.observedPreorderPrice,
-                    sourceAppId: state.sourceAppId ?? "$$game.sourceAppId",
-                    releaseDate: state.releaseDate ?? "$$game.releaseDate",
-                    preorderPrice: state.preorderPrice ?? "",
+                    observedPreorderPrice: { $literal: state.observedPreorderPrice },
+                    sourceAppId: literalOr(state.sourceAppId, "$$game.sourceAppId"),
+                    releaseDate: literalOr(state.releaseDate, "$$game.releaseDate"),
+                    preorderPrice: { $literal: state.preorderPrice ?? "" },
                     stateRevision: { $add: [{ $ifNull: ["$$game.stateRevision", 0] }, 1] },
                     lastCheckedAt: checkedAt
                   }]

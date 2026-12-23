@@ -17,6 +17,15 @@
   - `/price-check` nu mai compara `Elden Ring Nightreign` cu „Elden Ring”. O cautare cu „Deluxe Edition” gaseste si jocul de baza, dar niciodata alta continuare (`Borderlands 3 Deluxe Edition` nu mai cade pe „Borderlands 2”).
   - `/game-alias add` refuza si un alias care difera doar prin punctuatie de unul existent.
   - `buildAutocompleteChoices` a fost scoasa din Rust: era de ~11 ori mai lenta decat TypeScript si nu rula in productie.
+- **Notificarile si sanctiunile fac ce promit (vanatoare de bug-uri 23.12).**
+  - Pretul de precomanda in dolari disparea la salvare: pipeline-ul Mongo citea `$59.99` ca nume de camp, deci schimbarea de pret nu era anuntata niciodata. Valorile trec acum prin `$literal`.
+  - Schimbarea valutei serverului nu mai este anuntata ca schimbare de pret.
+  - Lansarile anuntate fara zi („Fall 2027”) erau citite ca 1 ianuarie si porneau pragurile gresit. O lansare amanata isi reia pragurile 30/7/1.
+  - Alerta de pret pentru „Portal” pornea la „Portal 2”. Foloseste acum `isSameGameOrEdition` si nu mai accepta alt appId.
+  - Preturile cu separator de mii („1.299,99”) nu mai sunt ignorate.
+  - Shorts intre 1 si 3 minute treceau de filtru; feed-ul YouTube le marcheaza prin `/shorts/`.
+  - `youtube.com/@canal`, scris fara `https://`, este acceptat; inainte ducea la o adresa inexistenta.
+  - Daca un `/timeout` sau `/mute` nu poate fi salvat, sanctiunea dinainte a membrului revine cu timpul ramas, in loc sa fie anulata.
 - **`npm audit` si scanarea containerului sunt din nou curate: `domutils` sub `cheerio` urca pe 4.1.2 (CVE-2026-145164, CVE-2026-145165, HIGH).** Seria 3 nu are fix, iar `cheerio` 1.2.0 (ultima versiune) cere functii pe care `domutils` 4 nu le mai reexporta (`isTag`, `isText` s.a.), deci un simplu `override` strica orice selector. `src/vendor/domutils-compat` reexporta `domutils` 4.1.2 plus acele functii din `domhandler`; Dockerfile il copiaza inainte de `npm ci`. Se scoate cand `cheerio` publica o versiune pe `domutils` 4.
 - **Protectiile, recovery-ul si rapoartele fac ce spun comenzile (audit comenzi, runda 3).**
   - `/ban` si `/kick` scriu moderatorul in motivul din Audit Log (`moderationAttribution.ts`), iar `moderation-mass` il numara pe el. Inainte, trei ban-uri date prin bot in 5 minute erau puse pe seama botului: isi pierdea rolurile eliminabile si ridica ban-urile, chiar si pe cele date de owner. Actiunile automate ale botului (limita de warn-uri) nu se mai numara.

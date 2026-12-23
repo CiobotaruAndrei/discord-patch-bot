@@ -104,7 +104,7 @@ function manualObservation(entry: FutureReleaseGameEntry): FutureReleaseObservat
 function notificationEmbed(notification: FutureReleaseNotification): Record<string, unknown> {
   if (notification.kind === "threshold") {
     return {
-      title: `${notification.gameName}: lansare in ${notification.days} zile`,
+      title: `${notification.gameName}: lansare in ${notification.days === 1 ? "o zi" : `${notification.days} zile`}`,
       description: `Data de lansare urmarita: ${notification.releaseDate}`,
       color: 0x5865f2
     };
