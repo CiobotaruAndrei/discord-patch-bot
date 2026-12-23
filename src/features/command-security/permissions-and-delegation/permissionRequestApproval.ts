@@ -53,6 +53,18 @@ export function parseRequestType(value: string | undefined): PermissionRequestTy
   return isPermissionRequestType(value) ? value : null;
 }
 
+export function unreadableRestriction(raw: { amount?: string; duration?: string }): string | null {
+  const amountText = String(raw.amount ?? "").trim();
+  if (amountText && !(Number.isInteger(Number(amountText)) && Number(amountText) > 0)) {
+    return `Cantitatea \`${amountText}\` nu este valida: scrie un numar intreg mai mare ca zero sau lasa campul gol.`;
+  }
+  const durationText = String(raw.duration ?? "").trim();
+  if (durationText && parseDurationMs(durationText) === null) {
+    return `Valabilitatea \`${durationText}\` nu este valida: foloseste un format ca 30m, 2h sau 1d.`;
+  }
+  return null;
+}
+
 export function restrictionFromModal(
   record: PermissionRequestRecord,
   raw: { target?: string; action?: string; amount?: string; permissions?: string; botId?: string; duration?: string }

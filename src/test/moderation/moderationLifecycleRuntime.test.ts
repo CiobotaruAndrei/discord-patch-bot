@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { createModerationLifecycleRuntime } from "../../features/moderation/moderationLifecycleRuntime.js";
 
-test("lifecycle-ul curata sanctiunile expirate si datele membrului plecat", async () => {
+test("lifecycle-ul curata doar sanctiunile expirate", async () => {
   const calls: Array<{ kind: string; filter: Record<string, unknown>; update: Record<string, unknown> | readonly Record<string, unknown>[] }> = [];
   const runtime = createModerationLifecycleRuntime({
     findOne: async () => null,
@@ -19,12 +19,10 @@ test("lifecycle-ul curata sanctiunile expirate si datele membrului plecat", asyn
   });
 
   await runtime.cleanupExpired();
-  await runtime.handleGuildMemberRemove({ id: "user-1", guild: { id: "guild-1" } });
 
   assert.equal(calls[0].kind, "many");
   assert.match(JSON.stringify(calls[0].update), /expiresAt/);
-  assert.deepEqual(calls[1].filter, { _id: "guild-1" });
-  assert.match(JSON.stringify(calls[1].update), /user-1/);
+  assert.equal(calls.length, 1);
 });
 
 test("reconcilierea pastreaza sanctiunea Discord activa, elimina stale si rezolva dublura dupa cea mai recenta", async () => {
@@ -43,6 +41,7 @@ test("reconcilierea pastreaza sanctiunea Discord activa, elimina stale si rezolv
   const members = [
     { id: "both", communicationDisabledUntil: new Date(now + 60_000) },
     { id: "valid", communicationDisabledUntil: new Date(now + 60_000) },
+    { id: "stale", communicationDisabledUntil: null },
     { id: "discord-only", communicationDisabledUntil: new Date(now + 60_000) }
   ];
 
@@ -67,11 +66,25 @@ test("reconcilierea continua cu celelalte servere daca fetch-ul unui guild esuea
   }, (_level, _context, _message, meta) => { if (meta) warnings.push(meta); });
   const guilds = [
     { id: "bad", members: { fetch: async () => { throw new Error("missing members intent"); } } },
-    { id: "good", members: { fetch: async () => ({ values: () => [][Symbol.iterator]() }) } }
+    { id: "good", members: { fetch: async () => ({ values: () => [{ id: "stale", communicationDisabledUntil: null }].values() }) } }
   ];
 
   await runtime.reconcileClient({ guilds: { cache: { values: () => guilds.values() } } });
 
   assert.equal(warnings.length, 1);
   assert.match(JSON.stringify(writes), /stale/);
+});
+
+test("un membru sanctionat care paraseste serverul ramane in evidenta, fiindca timeout-ul Discord il asteapta la revenire", async () => {
+  const writes: unknown[] = [];
+  const active = { userId: "plecat", username: "u", moderatorId: "m", appliedAt: new Date(), expiresAt: new Date(Date.now() + 60_000) };
+  const runtime = createModerationLifecycleRuntime({
+    findOne: async () => ({ moderationTimeouts: [active], moderationMutes: [] }),
+    findOneAndUpdate: async () => null,
+    updateOne: async (_filter, update) => { writes.push(update); return { modifiedCount: 1 }; }
+  });
+  const guild = { id: "guild-1", members: { fetch: async () => ({ values: () => [{ id: "altcineva", communicationDisabledUntil: null }].values() }) } };
+
+  assert.equal(await runtime.reconcileClient({ guilds: { cache: { values: () => [guild].values() } } }), 0);
+  assert.doesNotMatch(JSON.stringify(writes), /plecat/, "/remove-timeout trebuie sa il gaseasca dupa ce revine");
 });

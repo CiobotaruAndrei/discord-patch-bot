@@ -170,3 +170,13 @@ test("cantitatea aprobata e un plafon, nu o valoare exacta", () => {
   assert.equal(scopeMatchesApproval(record, { target: "membri", action: "ban", amount: 3 }), true);
   assert.equal(scopeMatchesApproval(record, { target: "membri", action: "ban", amount: 4 }), false, "peste plafon nu e acoperit");
 });
+
+test("fara valabilitate scrisa la aprobare se pastreaza cea ceruta, nu una mai lunga", async () => {
+  const repository = createPermissionRequestRepository(collection());
+  await repository.create({
+    requestId: "scurta", guildId: "g1", type: "bot-add", requesterId: "u1",
+    target: "bot-1", action: "add", reason: "test", ttlMs: 10 * 60_000
+  }, AT);
+  const approved = await repository.resolve("g1", "scurta", "approved", "owner-1", {}, AT);
+  assert.equal(approved?.expiresAt?.getTime(), AT.getTime() + 10 * 60_000);
+});

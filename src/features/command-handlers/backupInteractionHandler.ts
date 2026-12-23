@@ -15,6 +15,7 @@ import {
   buildConfigSnapshot,
   findConfigBackup,
   listConfigBackups,
+  MAX_CONFIG_BACKUPS,
   normalizeBackupName,
   type ConfigBackupModelLike
 } from "../admin-records/configBackupRepository.js";
@@ -106,9 +107,14 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
   async function handleAdd(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     const name = backupName(interaction);
     if (!name) return safeEdit(interaction, "Eroare: trebuie sa dai un nume pentru backup.");
+    const normalizedName = normalizeBackupName(name);
+    const existing = await listConfigBackups(GuildConfigBackupModel, guildId);
+    if (existing.length >= MAX_CONFIG_BACKUPS && !existing.some(backup => backup.name === normalizedName)) {
+      return safeEdit(interaction, `Eroare: serverul are deja ${MAX_CONFIG_BACKUPS} backup-uri, limita maxima. Sterge unul cu \`/backup delete\` sau refoloseste numele unuia existent; niciun backup nu a fost modificat.`);
+    }
     const settings = await getGuildSettings(guildId);
     const backup = {
-      name: normalizeBackupName(name),
+      name: normalizedName,
       createdBy: interaction.user?.id || "",
       createdAt: new Date(),
       snapshot: buildConfigSnapshot(settings)

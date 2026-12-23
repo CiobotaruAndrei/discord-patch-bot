@@ -158,7 +158,7 @@ export function buildConfigSnapshot(settings: GuildSettings | Readonly<Record<st
   const snapshot: Record<string, unknown> = {};
   for (const key of CONFIG_BACKUP_KEYS) {
     const value: unknown = Reflect.get(source, key);
-    if (value !== undefined) snapshot[key] = value;
+    if (value !== undefined) snapshot[key] = value instanceof Map ? Object.fromEntries(value) : value;
   }
   return cloneRecord(snapshot);
 }

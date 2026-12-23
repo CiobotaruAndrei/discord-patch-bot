@@ -9,14 +9,14 @@ const { attachRedisMetrics } = ________infra_redis_redisMetrics;
 import { attachIsolatedInspection, isolatedInspectionStatus } from "../../features/command-security/threat-inspection/isolatedInspection.js";
 
 function createRuntimeServices(deps: SharedRuntimeDeps, role: SharedRuntimeDeps["mongo"]["env"]["BOT_ROLE"] = deps.mongo.env.BOT_ROLE): RuntimeServices {
-  const { Client, GatewayIntentBits, loadConfig, createMetrics, createRateLimiter, scrapers, mongo } = deps;
+  const { Client, GatewayIntentBits, Partials, loadConfig, createMetrics, createRateLimiter, scrapers, mongo } = deps;
   const { env, setAdminAlertDiscordClient, logger } = mongo;
   const { config, games } = loadConfig();
   const metrics = createMetrics();
   scrapers.attachMetrics(metrics);
   attachRedisMetrics(metrics);
   mongo.guildSettingsBus.attachMetrics(metrics);
-  const client = new Client({ intents: intentNamesForRole(role).map(name => GatewayIntentBits[name]) });
+  const client = new Client({ intents: intentNamesForRole(role).map(name => GatewayIntentBits[name]), partials: [Partials.Message] });
   setAdminAlertDiscordClient(client);
   const lifecycle = { isShuttingDown: false };
   const ingress = createIngressActivityTracker();

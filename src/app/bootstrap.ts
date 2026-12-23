@@ -3,7 +3,7 @@
 import mongoose from "mongoose";
 import crypto from "crypto";
 import { performance } from "perf_hooks";
-import { Client, GatewayIntentBits } from "discord.js";
+import { Client, GatewayIntentBits, Partials } from "discord.js";
 import { loadConfig } from "../config/configLoader.js";
 import { createMetrics } from "./health/metrics.js";
 import { createRateLimiter } from "./health/rateLimit.js";
@@ -41,6 +41,7 @@ const operationJournal = createOperationJournalRuntime({
   GuildDeadLetterModel: repositories.GuildDeadLetterModel,
   NotificationDeadLetterReplayModel: repositories.NotificationDeadLetterReplayModel,
   PlayerCountWatchModel: repositories.PlayerCountWatchModel,
+  approvalModels: [repositories.PermissionRequestModel, repositories.AdRequestModel],
   guildSliceModels: {
     moderation: repositories.GuildModerationModel,
     security: repositories.GuildSecurityModel,
@@ -67,7 +68,7 @@ const commands = commandRegistryFactories.createCommandRegistry(commandRuntimeIn
 
 function buildAppRuntime(role: BotRole): AppRuntime {
   const deps = {
-    mongoose, crypto, performance, Client, GatewayIntentBits,
+    mongoose, crypto, performance, Client, GatewayIntentBits, Partials,
     ports: { mongo: mongoPorts, sources: sourcePorts },
     loadConfig, createMetrics, createRateLimiter, createHousekeeping,
     createCronController, createOutboxWorker, createHttpServer,

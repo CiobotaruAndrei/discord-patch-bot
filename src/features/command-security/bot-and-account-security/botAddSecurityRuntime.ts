@@ -90,7 +90,22 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
   }
 
   async function handleBotAdd(member: GuildMemberEvent, settings: GuildSettings, botId: string): Promise<void> {
-    if (!settings.moderationGuardEnabled || !settings.permissionRequestChannelId || !approvals) return;
+    const channelId = settings.permissionRequestChannelId;
+    if (!settings.moderationGuardEnabled || !channelId) return;
+    const failures: unknown[] = [];
+    await enforceBotAdd(member, botId, async payload => {
+      try {
+        const channel = await alertChannel(deps, channelId);
+        await channel.send(payload);
+      } catch (error: unknown) {
+        failures.push(error);
+      }
+    });
+    if (failures.length > 0) throw failures[0];
+  }
+
+  async function enforceBotAdd(member: GuildMemberEvent, botId: string, notify: (payload: unknown) => Promise<void>): Promise<void> {
+    if (!approvals) return;
     const guildId = String(member.guild?.id ?? "");
     if (deps.isRaidConfirmed && await deps.isRaidConfirmed(guildId).catch(() => false)) return;
 
@@ -104,7 +119,6 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
         .catch(() => null)
       : null;
     const approved = addedByOwner || Boolean(permission);
-    const channel = await alertChannel(deps, settings.permissionRequestChannelId);
     const owner = ownerMention(ownerId);
     const tag = member.user?.tag ?? botId;
     const risk = assessBotRisk({
@@ -115,7 +129,7 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
       guildRoleCount: member.guild?.roles?.cache?.size ?? 0
     }, currentTime);
     if (addedByOwner) {
-      await channel.send({
+      await notify({
         content: `${owner.prefix}:white_check_mark: Bot adaugat direct de ownerul serverului. Bot: ${tag} (${botId}). Ownerul nu are nevoie de aprobare one-time.`,
         allowedMentions: owner.allowedMentions
       });
@@ -140,7 +154,7 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
 
       if (!removed) {
         await beginBotObservation(member, botId, requesterId, "unapproved-removal-failed", risk.level, currentTime);
-        await channel.send({
+        await notify({
           content: `${owner.prefix}:rotating_light: INCIDENT CRITIC: botul neaprobat ${tag} (${botId}) NU a putut fi eliminat (rolul botului de securitate e sub rolul botului adaugat sau lipseste Kick Members). Muta botul de securitate mai sus in ierarhie sau elimina manual botul. Solicitant audit: ${requesterId ? `<@${requesterId}>` : "nedetectat dupa reincercari"}.\n${sanctionLine}`,
           allowedMentions: owner.allowedMentions
         });
@@ -152,7 +166,7 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
         return;
       }
       deps.metrics?.botAddBlocked();
-      await channel.send({
+      await notify({
         content: `${owner.prefix}:shield: Bot neaprobat eliminat. Bot: ${tag} (${botId}). Solicitant audit: ${requesterId ? `<@${requesterId}>` : "nedetectat dupa reincercari"}.\n${sanctionLine}`,
         allowedMentions: owner.allowedMentions
       });
@@ -162,7 +176,7 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
         details: `botId=${botId}; requesterId=${requesterId ?? "unknown"}; result=kicked; ${sanctionDetail}`
       });
     } else {
-      await channel.send({
+      await notify({
         content: `${owner.prefix}:white_check_mark: Bot aprobat adaugat. Bot: ${tag} (${botId}). Solicitant audit: <@${requesterId}>. Aprobarea one-time a fost consumata.`,
         allowedMentions: owner.allowedMentions
       });
@@ -180,11 +194,11 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
       const classification = risk.level === "dangerous"
         ? `${owner.prefix}:rotating_light: Bot cu risc ridicat detectat (scor ${risk.score}). Bot: ${tag} (${botId}). Semnale: ${risk.signals.join("; ")}.`
         : `${owner.prefix}:warning: Bot suspect detectat (scor ${risk.score}). Bot: ${tag} (${botId}). Semnale: ${risk.signals.join("; ")}. Varsta cont: ${accountAgeLabel(member.user?.createdTimestamp, currentTime)}.`;
-      await channel.send({ content: classification, allowedMentions: owner.allowedMentions });
+      await notify({ content: classification, allowedMentions: owner.allowedMentions });
       const action = risk.level === "dangerous"
         ? `${owner.prefix}:shield: Actiune recomandata pentru bot cu risc ridicat: ${approved ? "monitorizare owner necesara — verifica permisiunile si activitatea botului." : "botul a fost eliminat automat; verifica cine a incercat sa il adauge."} Aprobare: ${approvalLabel}.`
         : `${owner.prefix}:shield: Actiune recomandata pentru bot suspect: verifica manual permisiunile, rolurile si comportamentul botului si retrage accesul daca nu il recunosti. Aprobare: ${approvalLabel}.`;
-      await channel.send({ content: action, allowedMentions: owner.allowedMentions });
+      await notify({ content: action, allowedMentions: owner.allowedMentions });
     }
   }
 

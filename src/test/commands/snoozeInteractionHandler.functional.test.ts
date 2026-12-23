@@ -10,7 +10,7 @@ type UpdateCall = {
 };
 
 
-function makeContext() {
+function makeContext(modifiedCount = 1) {
   const calls: UpdateCall[] = [];
   const replies: unknown[] = [];
   const edits: unknown[] = [];
@@ -19,7 +19,7 @@ function makeContext() {
     GuildModel: {
       updateOne: async (filter: unknown, update: unknown, options?: unknown) => {
         calls.push({ filter, update, options });
-        return { matchedCount: 1, modifiedCount: 1 };
+        return { matchedCount: modifiedCount, modifiedCount };
       }
     },
     safeDefer: async (interaction: { deferred?: boolean }) => { interaction.deferred = true; },
@@ -77,9 +77,17 @@ test("/unsnooze sterge pauza pentru comanda aleasa", async () => {
 
   await runtime.handleSnoozeInteraction(interaction);
 
-  assert.deepEqual(calls[0].filter, { _id: "guild-1" });
+  assert.equal(valueAt(calls[0].filter, "_id"), "guild-1");
+  assert.ok(valueAt(calls[0].filter, "commandSnoozes.latest__updates", "$gt") instanceof Date);
   assert.deepEqual(calls[0].update, { $unset: { "commandSnoozes.latest__updates": "" } });
   assert.match(String(edits[0]), /nu mai este in pauza/);
+});
+
+test("/unsnooze spune adevarul cand comanda nu era in pauza", async () => {
+  const { runtime, edits } = makeContext(0);
+  await runtime.handleSnoozeInteraction(makeInteraction("unsnooze", "/latest updates").interaction);
+  assert.match(String(edits[0]), /nu era in pauza/);
+  assert.doesNotMatch(String(edits[0]), /^OK/);
 });
 
 test("/snooze respinge comenzi inexistente sau comenzi de control", async () => {

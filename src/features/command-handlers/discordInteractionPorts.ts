@@ -5,6 +5,7 @@ export type { DiscordReplyPayload };
 
 export interface InteractionGuildRef {
   id: string;
+  channels?: { cache?: { get(channelId: string): { name?: string } | null | undefined } };
 }
 
 export interface PartialInteractionGuildRef {

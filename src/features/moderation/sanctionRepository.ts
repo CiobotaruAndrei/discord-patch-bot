@@ -104,18 +104,6 @@ export async function removeModeration(
   return document !== null;
 }
 
-export async function removeAllModerationForUser(model: ModerationGuildModel, guildId: string, userId: string): Promise<void> {
-  await model.updateOne(
-    { _id: guildId },
-    {
-      $pull: {
-        moderationTimeouts: { userId },
-        moderationMutes: { userId }
-      }
-    }
-  );
-}
-
 export async function pullModerationRecords(
   model: ModerationGuildModel,
   guildId: string,

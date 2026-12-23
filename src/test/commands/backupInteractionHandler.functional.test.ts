@@ -355,3 +355,14 @@ test("/add backup (verb in fata) ruteaza la handleAdd si scrie in colectia guild
   assert.match(String(auditDocs[0].action), /backup_add/);
   assert.match(String(replies[0]), /prod-backup/);
 });
+
+test("/backup add refuza al 21-lea backup in loc sa il stearga pe cel mai vechi, dar accepta suprascrierea", async () => {
+  const full = Array.from({ length: 20 }, (_, index) => ({ ...PROD_BACKUP, name: `b${index}` }));
+  const { handler, replies, backupDocs } = makeHarness({ _id: "guild-1" }, full);
+  await handler.handleBackupInteraction(makeInteraction("add", { name: "nou" }));
+  assert.match(String(replies[0]), /are deja 20 de|are deja 20 backup-uri/);
+  assert.equal(backupDocs.length, 20);
+  assert.ok(!backupDocs.some(backup => backup.name === "nou"));
+  await handler.handleBackupInteraction(makeInteraction("add", { name: "b3" }));
+  assert.match(String(replies[1]), /OK: backup-ul/);
+});

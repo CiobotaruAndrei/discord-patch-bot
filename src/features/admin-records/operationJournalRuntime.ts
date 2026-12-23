@@ -4,7 +4,7 @@ import type { SliceUpdate } from "../../shared/guildDomainSliceStore.js";
 import type { CurrencyCode } from "../../types.js";
 import type { ConfigBackupRecord, ServerAuditLogEntry } from "./adminRecordsTypes.js";
 import { createOperationJournal, type OperationJournal, type OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
-import { resetGuildConfigurationWithAudit, type GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import { resetGuildConfigurationWithAudit, type ApprovalCancellationModel, type GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
 import { deleteConfigBackupWithAudit, loadConfigBackupWithAudit, saveConfigBackupRecord, type ConfigBackupModelLike } from "./configBackupRepository.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "./auditLogRepository.js";
 import type { YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
@@ -109,6 +109,7 @@ export interface OperationJournalRuntimeDeps {
   GuildDeadLetterModel?: Pick<DeadLetterModelLike, "deleteMany">;
   NotificationDeadLetterReplayModel?: GuildRecordsCleanupModelLike;
   PlayerCountWatchModel?: GuildRecordsCleanupModelLike;
+  approvalModels?: readonly ApprovalCancellationModel[];
   guildSliceModels?: Readonly<Record<string, GuildSliceCopyModelLike>>;
   transactionRunner?: TransactionRunner;
   logger: JournalLogger;
@@ -246,7 +247,8 @@ export function createOperationJournalRuntime(deps: OperationJournalRuntimeDeps)
         await resetGuildConfigurationWithAudit(
           deps.GuildModel, deps.GuildAuditLogModel, requiredYoutubeErrorModel(deps.GuildYoutubeErrorModel), requiredDeadLetterModel(deps.GuildDeadLetterModel),
           payload.guildId, payload.defaultCurrency, payload.audit, operationId, deps.transactionRunner,
-          deps.NotificationDeadLetterReplayModel, requiredPlayerCountWatchModel(deps.PlayerCountWatchModel)
+          deps.NotificationDeadLetterReplayModel, requiredPlayerCountWatchModel(deps.PlayerCountWatchModel),
+          deps.approvalModels
         );
 
       }

@@ -19,8 +19,10 @@ function lockDeps(overrides: Partial<ChannelLockDeps> = {}): { deps: ChannelLock
     persistState: async (previous, locked) => { log.push(`persist:${previous}:${locked}`); },
     revertOverwrite: async locked => { log.push(`revert-overwrite:${locked}`); return true; },
     recordDivergence: async () => { log.push("record-divergence"); return true; },
-    sendNotice: async reason => { log.push(`notice:${reason ?? ""}`); },
-    revertPersistence: async () => { log.push("revert-persistence"); return true; },
+    sendNotice: async reason => {
+      log.push(`notice:${reason ?? ""}`);
+      return async () => { log.push("retract-notice"); };
+    },
     ...overrides
   };
   return { deps, log };
@@ -53,7 +55,7 @@ test("lock: blocarea fara motiv si fara atasament e refuzata, cu atasament trece
   const { deps, log } = lockDeps();
   const accepted = await applyChannelLock({ command: "lock-channel", rawReason: null, hasAttachment: true, isLocked: false }, deps);
   assert.equal(accepted.kind, "applied");
-  assert.deepEqual(log, ["overwrite:true", "persist:allow:true", "notice:"]);
+  assert.deepEqual(log, ["notice:", "overwrite:true", "persist:allow:true"], "anuntul pleaca inainte ca @everyone sa piarda dreptul de scriere, pe care il pierde si botul");
 });
 
 test("lock: un motiv invalid e raportat inainte de orice scriere", async () => {
@@ -71,7 +73,7 @@ test("lock: persistenta esuata cu rollback reusit propaga eroarea, nu raporteaza
   });
   const outcome = await applyChannelLock({ command: "lock-channel", rawReason: "m", hasAttachment: false, isLocked: false }, deps);
   assert.equal(outcome.kind, "failed", "rollback-ul reusit inseamna ca operatia a eșuat curat");
-  assert.deepEqual(log, ["overwrite:true", "revert-overwrite:false"], "permisiunea Discord a fost readusa la starea deblocata");
+  assert.deepEqual(log, ["notice:m", "overwrite:true", "revert-overwrite:false", "retract-notice"], "permisiunea Discord a fost readusa la starea deblocata, iar anuntul fals a fost sters");
 });
 
 test("lock: persistenta esuata SI rollback esuat inregistreaza divergenta", async () => {
@@ -94,22 +96,13 @@ test("unlock: rollback-ul dupa persistenta esuata readuce canalul in starea bloc
   assert.deepEqual(log, ["overwrite:false", "revert-overwrite:true"], "deblocarea se anuleaza reblocand canalul");
 });
 
-test("lock: mesajul de blocare esuat cu compensare completa propaga eroarea", async () => {
+test("lock: mesajul de blocare esuat opreste operatia inainte de a atinge permisiunile", async () => {
   const { deps, log } = lockDeps({
     sendNotice: async () => { throw new Error("no perms"); }
   });
   const outcome = await applyChannelLock({ command: "lock-channel", rawReason: "m", hasAttachment: false, isLocked: false }, deps);
-  assert.equal(outcome.kind, "failed");
-  assert.deepEqual(log, ["overwrite:true", "persist:allow:true", "revert-persistence", "revert-overwrite:false"]);
-});
-
-test("lock: compensare partiala dupa mesaj esuat raporteaza exact ce a revenit", async () => {
-  const { deps } = lockDeps({
-    sendNotice: async () => { throw new Error("no perms"); },
-    revertPersistence: async () => false
-  });
-  const outcome = await applyChannelLock({ command: "lock-channel", rawReason: "m", hasAttachment: false, isLocked: false }, deps);
-  assert.deepEqual(outcome, { kind: "notice-failed", persistenceReverted: false, discordReverted: true });
+  assert.equal(outcome.kind, "notice-failed");
+  assert.deepEqual(log, [], "canalul ramane exact cum era");
 });
 
 test("purge: limitele si permisiunile sunt verificate inainte de stergere", async () => {

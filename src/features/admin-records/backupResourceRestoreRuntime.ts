@@ -12,15 +12,31 @@ export interface BackupDiscordResource {
   delete(reason?: string): Promise<unknown>;
 }
 
+export interface ResourceOverwrite {
+  id: string;
+  allow?: PermissionName[];
+  deny?: PermissionName[];
+}
+
+type PermissionName = "ViewChannel" | "SendMessages" | "EmbedLinks";
+
+const PRIVATE_CHANNEL_REFERENCES = new Set(["adminAlertChannelId"]);
+
 export interface BackupDiscordResourceManager {
   cache: { values(): Iterable<BackupDiscordResource> };
-  create(options: { name: string; permissions?: never[]; reason: string }): Promise<BackupDiscordResource>;
+  create(options: {
+    name: string;
+    permissions?: never[];
+    permissionOverwrites?: ResourceOverwrite[];
+    reason: string;
+  }): Promise<BackupDiscordResource>;
 }
 
 export interface BackupDiscordGuild {
   id: string;
   channels: BackupDiscordResourceManager;
   roles: BackupDiscordResourceManager;
+  members?: { me?: { id: string } | null };
 }
 
 export interface MaterializedBackupResources {
@@ -36,6 +52,14 @@ function resources(manager: BackupDiscordResourceManager): BackupDiscordResource
 
 function managerFor(guild: BackupDiscordGuild, kind: BackupResourceKind): BackupDiscordResourceManager {
   return kind === "channel" ? guild.channels : guild.roles;
+}
+
+function privateOverwrites(guild: BackupDiscordGuild): ResourceOverwrite[] {
+  const botId = guild.members?.me?.id;
+  return [
+    { id: guild.id, deny: ["ViewChannel"] },
+    ...(botId ? [{ id: botId, allow: ["ViewChannel", "SendMessages", "EmbedLinks"] } satisfies ResourceOverwrite] : [])
+  ];
 }
 
 export async function rollbackMaterializedResources(resourcesToDelete: readonly BackupDiscordResource[]): Promise<{ deleted: number; failed: number }> {
@@ -76,6 +100,9 @@ export async function materializeBackupResources(
         resource = await manager.create({
           name: entry.createName,
           permissions: entry.kind === "role" ? [] : undefined,
+          permissionOverwrites: entry.kind === "channel" && entry.references.some(reference => PRIVATE_CHANNEL_REFERENCES.has(reference.path))
+            ? privateOverwrites(guild)
+            : undefined,
           reason: `Restaurare backup: ${entry.references.map(reference => reference.path).join(", ")}`
         });
         current.push(resource);

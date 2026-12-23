@@ -46,6 +46,16 @@ test("un mesaj nevinovat editat intr-o reclama trece din nou prin ambele protect
   assert.equal(ads[0].channelId, "c1");
 });
 
+test("editarea unui mesaj necunoscut din cache este verificata, dar simpla previzualizare a unui link nu", async () => {
+  const { emit, scanned, ads, post } = harness();
+  const uncached = { partial: true, guild: { id: "g1" }, channel: { id: "c1" }, content: null };
+  await emit("messageUpdate", uncached, { ...post("discord.gg/abcd"), editedTimestamp: null });
+  assert.deepEqual(scanned, []);
+  await emit("messageUpdate", uncached, { ...post("discord.gg/abcd"), editedTimestamp: 1_700_000_000_000 });
+  assert.deepEqual(scanned, ["discord.gg/abcd"]);
+  assert.equal(ads.length, 1);
+});
+
 test("actualizarile fara text schimbat (previzualizarea unui link) si editarile botilor nu consuma alta tentativa", async () => {
   const { emit, scanned, ads, post } = harness();
   await emit("messageUpdate", post("discord.gg/abcd"), post("discord.gg/abcd"));

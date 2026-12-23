@@ -22,7 +22,9 @@ import type { StructureChangeKind } from "../../features/command-security/guards
 import { adaptStructureGuardGuild } from "../runtime/serverStructureGuildAdapter.js";
 
 function memberEditedContent(previous: LifecycleDiscordMessage, next: LifecycleDiscordMessage): boolean {
-  return next.author?.bot !== true && (previous.content ?? "") !== (next.content ?? "");
+  if (next.author?.bot === true) return false;
+  if (previous.partial === true) return typeof next.editedTimestamp === "number";
+  return (previous.content ?? "") !== (next.content ?? "");
 }
 
 type LifecycleLogger = (level: "INFO" | "WARN" | "ERROR", context: string, message: string, meta?: unknown) => void;
@@ -255,15 +257,6 @@ function registerDiscordEvents({
           metrics.security.runtimeErrored();
           logger("ERROR", "WEBHOOK_GUARD", "protectia webhook-urilor a esuat", errorDetail(err));
           adminAlert("security:webhook-guard", "Protectia webhook-urilor a esuat", errorMessage(err), channel.guild?.id ?? undefined).catch(() => null);
-        });
-      });
-    }
-    if (moderationLifecycleRuntime) {
-      client.on("guildMemberRemove", (member: LifecycleDiscordGuildMember) => {
-        track("handleGuildMemberRemove", moderationLifecycleRuntime.handleGuildMemberRemove(member)).catch(err => {
-          metrics.security.runtimeErrored();
-          logger("ERROR", "MODERATION_LIFECYCLE", "guildMemberRemove a esuat", errorDetail(err));
-          adminAlert("moderation:member-cleanup", "Curatarea sanctiunilor membrului a esuat", errorMessage(err), member.guild?.id).catch(() => null);
         });
       });
     }

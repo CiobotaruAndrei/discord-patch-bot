@@ -7,6 +7,7 @@ import {
   applyGuildConfigUpdate,
   setLockedChannelPermissionState
 } from "../guild-config/guildConfigRepository.js";
+import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { validateModerationText } from "../moderation/moderationInputPolicy.js";
 import { createNewAccountAlertDelivery } from "../command-security/bot-and-account-security/newAccountAlertDedup.js";
 import { recordChannelLockDivergence } from "../command-security/guards/channelLockRecoveryRepository.js";
@@ -198,14 +199,13 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
           sendNotice: async reason => {
             const send = channel.send;
             if (typeof send !== "function") throw new Error("Canalul nu mai poate primi mesajul de blocare.");
-            await send.call(channel, {
+            const notice = await send.call(channel, {
               content: ":lock: Canal blocat de <@" + (interaction.user?.id ?? "administrator") + ">. Motiv: " + (reason ?? "atasament direct") + ".",
               files: attachment?.url ? [attachment.url] : [],
               allowedMentions: { parse: [] }
             });
-          },
-          revertPersistence: previousState =>
-            setLockedChannelPermissionState(target.GuildModel, guildId, channelId, previousState, false).then(() => true).catch(() => false)
+            return async () => { await asyncMethodOf(notice, "delete")?.(); };
+          }
         }
       );
 

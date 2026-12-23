@@ -78,3 +78,16 @@ test("steamMetadataEmbeds: game-size extrage dimensiunea din cerinte, altfel mes
   assert.equal(unavailable.fields?.[0]?.value, "indisponibil");
   assert.equal(unavailable.fields?.[1]?.value, "indisponibil");
 });
+
+test("steamMetadataEmbeds: HTML-ul real Steam da o cerinta pe linie, iar dimensiunea se opreste la GB", () => {
+  const load = (html: string) => cheerio.load(String(html || ""));
+  const section = (title: string) => `<strong>${title}:</strong><br><ul class="bb_ul"><li>Requires a 64-bit processor and operating system<br></li><li><strong>OS:</strong> Windows 10<br></li><li><strong>Storage:</strong> 60 GB available space<br></li><li><strong>Sound Card:</strong> Windows Compatible Audio Device<br></li><li><strong>Additional Notes:</strong> </li></ul>`;
+  const details = { name: "ELDEN RING", pc_requirements: { minimum: section("Minimum"), recommended: section("Recommended") } };
+  assert.equal(steamMetadata.buildGameSizeEmbed("q", 1, details, load).fields?.[0]?.value, "Aproximativ **60 GB**");
+  assert.equal(steamMetadata.buildSystemRequirementsEmbed("q", 1, details, load).fields?.[0]?.value, [
+    "Requires a 64-bit processor and operating system",
+    "OS: Windows 10",
+    "Storage: 60 GB available space",
+    "Sound Card: Windows Compatible Audio Device"
+  ].join("\n"));
+});

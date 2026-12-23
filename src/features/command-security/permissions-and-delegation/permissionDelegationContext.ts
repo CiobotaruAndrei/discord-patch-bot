@@ -1,5 +1,6 @@
 "use strict";
 
+import { fieldAt, identifier } from "../../../shared/discordGuildReading.js";
 import type { PermissionDelegationMetricRecorder } from "../../../shared/metricRecorderPorts.js";
 import { AuditLogEvent } from "discord.js";
 import { elevatedOn } from "./elevatedPermissions.js";
@@ -99,6 +100,11 @@ export const PROTECTED_PERMISSIONS: readonly ProtectedPermission[] = elevatedOn(
 
 export const CHANNEL_PROTECTED_PERMISSIONS: readonly ChannelProtectedPermission[] = elevatedOn("overwrite")
   .map(({ flag, label, name }) => ({ flag, label, option: name }));
+
+export function isTrustedActor(guild: GuildLike, actorId: string | null): boolean {
+  if (!actorId) return false;
+  return actorId === guild.ownerId || actorId === identifier(fieldAt(guild, "members", "me", "id"));
+}
 
 export function explicitlyHas(bits: bigint, flag: bigint): boolean {
   return (bits & flag) === flag;

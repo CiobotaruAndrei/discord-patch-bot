@@ -52,3 +52,10 @@ test("renderBackupPreview: backup fara canale/roluri -> mesaj explicit", () => {
   const text = renderBackupPreview(makeBackup({ snapshot: {} }), null);
   assert.match(text, /nu contine canale sau roluri configurate/);
 });
+
+test("renderBackupPreview: aceleasi valori in alta forma (Map, Date, ordinea cheilor) nu sunt diferente", () => {
+  const until = new Date("2026-12-24T10:00:00.000Z");
+  const backup = makeBackup({ snapshot: { commandSnoozes: { deals: until.toISOString(), latest: until.toISOString() }, gameAliases: { cs2: ["csgo"] } } });
+  const current: GuildSettings = { _id: "guild-1", commandSnoozes: new Map([["latest", until], ["deals", until]]), gameAliases: { cs2: ["csgo"] } };
+  assert.match(renderBackupPreview(backup, current), /nicio diferenta detectata/);
+});

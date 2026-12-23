@@ -13,6 +13,7 @@ type Guild = { id: string; ownerId?: string; fetchOwner?: () => Promise<{ id?: s
 
 type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   user?: { id?: string } | null;
+  client?: { user?: { id?: string } | null };
   globalAccessCodeAuthorized?: boolean;
   deferReply?: (payload?: { ephemeral?: boolean }) => Promise<unknown>;
   editReply?: (payload: { content: string }) => Promise<unknown>;
@@ -146,6 +147,10 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     }
     if (guild.ownerId && target.id === guild.ownerId) {
       return interaction.reply({ content: "Proprietarul serverului nu poate fi adaugat ca participant.", ephemeral: true });
+    }
+
+    if (interaction.client?.user?.id === target.id) {
+      return interaction.reply({ content: "Botul care aplica sanctiunile nu poate fi adaugat ca participant.", ephemeral: true });
     }
 
     const added = await incidents.addParticipant(incident._id, target.id, target.bot === true);

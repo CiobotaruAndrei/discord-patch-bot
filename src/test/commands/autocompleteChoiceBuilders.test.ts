@@ -93,6 +93,18 @@ test("buildYouTubeRouteChoices: ruta dupa canal + optiunea 'toate rutele'", asyn
   assert.deepEqual(out.slice(1).map(c => c.value), ["d1", "d2"]);
 });
 
+test("buildYouTubeRouteChoices arata numele canalelor si cauta dupa ele, nu dupa ID-uri brute", async () => {
+  const { builders } = makeBuilders({ youtubeChannelRoutes: [{ channelId: "c1", discordChannelIds: ["d1", "d2"] }] });
+  const names: Record<string, { name: string }> = { d1: { name: "Anunturi" } };
+  const guild = { ...GUILD, channels: { cache: { get: (id: string) => names[id] } } };
+  const options = { getString: () => "c1" };
+  assert.deepEqual((await builders.buildYouTubeRouteChoices({ guild, options }, "")).slice(1), [
+    { name: "#Anunturi", value: "d1" },
+    { name: "Canal inaccesibil (d2)", value: "d2" }
+  ]);
+  assert.deepEqual((await builders.buildYouTubeRouteChoices({ guild, options }, "anun")).slice(1).map(choice => choice.value), ["d1"]);
+});
+
 test("buildYouTubeTitleWordChoices: filtreaza cuvintele dupa input", async () => {
   const { builders } = makeBuilders({ youtubeTitleIncludeWords: ["update", "patch", "news"] });
   const out = await builders.buildYouTubeTitleWordChoices({ guild: GUILD, options: { getString: () => null } }, "pa");

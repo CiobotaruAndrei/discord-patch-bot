@@ -163,8 +163,9 @@ export interface RuntimePorts {
 export interface SharedRuntimeDeps {
   mongoose: MongooseLike;
   crypto: CryptoLike;
-  Client: new (opts: { intents: number[] }) => DiscordClientLike;
+  Client: new (opts: { intents: number[]; partials?: number[] }) => DiscordClientLike;
   GatewayIntentBits: typeof import("discord.js").GatewayIntentBits;
+  Partials: typeof import("discord.js").Partials;
   loadConfig: () => ConfigLoadResult;
   createMetrics: () => BotMetrics;
   createRateLimiter: (env: RuntimeEnv, metrics: HttpServerMetricRecorder) => RateLimiter;

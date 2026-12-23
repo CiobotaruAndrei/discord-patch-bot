@@ -54,6 +54,9 @@ function createRolePingInteractionHandlers(deps: RolePingInteractionDeps) {
     const { field, label } = knownSub;
     try {
       if (role) {
+        if (role.id === guildId) {
+          return safeEdit(interaction, `Eroare: @everyone nu poate fi folosit ca rol pentru ${label}. Alege un rol creat pe server.`);
+        }
         await applyGuildConfigUpdate(GuildModel, guildId, { [field]: role.id });
         return safeEdit(interaction, `OK: Rol pentru ${label}: <@&${role.id}> *(ping doar la prima notificare per ciclu)*`);
       }

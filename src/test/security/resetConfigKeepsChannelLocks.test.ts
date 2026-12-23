@@ -15,8 +15,7 @@ function unlockDeps(): ChannelLockDeps {
     persistState: async () => undefined,
     revertOverwrite: async () => true,
     recordDivergence: async () => false,
-    sendNotice: async () => undefined,
-    revertPersistence: async () => true
+    sendNotice: async () => async () => undefined
   };
 }
 

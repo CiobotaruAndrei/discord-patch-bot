@@ -1,6 +1,7 @@
 import latestHandlerModule from "../../features/command-handlers/latestInteractionHandler.js";
 import { routeThrough } from "../commandChainTestKit.js";
 import { valueAt } from "../recordedValuePath.js";
+import { listOf } from "../../shared/unknownValues.js";
 import test from "node:test";
 import { decodeUpdateFetchSnapshot as _vUpd, decodePendingDiscountSnapshot as _vDisc } from "../../sources/fetchSnapshotDecoding.js";
 import assert from "node:assert/strict";
@@ -105,6 +106,20 @@ test("/latest updates loads + paginates", async () => {
   );
   assert.ok(calls.some(c => c.name === "getLatestForAllGames"));
   assert.ok(calls.some(c => c.name === "handlePagination"));
+});
+
+test("/latest updates arata intai update-ul cel mai recent, nu ordinea din catalog", async () => {
+  const published: Record<string, string> = { vechi: "2026-01-01T00:00:00.000Z", nedatat: "", nou: "2026-12-01T00:00:00.000Z" };
+  let order: string[] = [];
+  const rememberOrder = async (...args: readonly unknown[]): Promise<void> => {
+    order = listOf(args[3]).map(item => String(valueAt(item, "game", "key")));
+  };
+  const { context } = makeContext({
+    getLatestForAllGames: async games => games.map(game => ({ game, latest: normalizedUpdate({ id: game.key, title: "x", timestamp: published[game.key] }), error: null })),
+    handlePagination: rememberOrder
+  });
+  await context.handleInteraction(makeInteraction({ sub: "updates" }), Object.keys(published).map(key => ({ key, name: key })));
+  assert.deepEqual(order, ["nou", "vechi", "nedatat"]);
 });
 
 test("/latest updates: fetch live picat + snapshot proaspat -> update-urile vin din snapshot, cu banner vizibil (review #449 #1)", async () => {

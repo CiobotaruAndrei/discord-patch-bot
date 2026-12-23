@@ -17,10 +17,25 @@ export const USER_TEXT_FIELD_POLICIES = Object.freeze({
 
 export type UserTextField = keyof typeof USER_TEXT_FIELD_POLICIES;
 
-const LINK_PATTERN = /(?:\b[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\bdiscord(?:app)?\.com\/invite\/|\bdiscord\.gg\/|\b[a-z0-9-]+(?:\.[a-z0-9-]+)+\/?)/i;
+const LINK_PATTERN = /\b[a-z][a-z0-9+.-]*:\/\/|\bwww\./i;
+const IP_ADDRESS_WITH_PATH = /\b\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?\//;
+const DOTTED_WORDS = /[a-z0-9-]+(?:\.[a-z0-9-]+)+\/?/gi;
+const TOP_LEVEL_DOMAIN = /^[a-z][a-z0-9-]*[a-z0-9]$/i;
+const FILE_EXTENSIONS = new Set([
+  "exe", "dll", "sys", "bat", "msi", "txt", "log", "ini", "cfg", "json", "xml", "csv", "pdf", "doc", "docx",
+  "png", "jpg", "jpeg", "gif", "webp", "mp3", "mp4", "wav", "rar", "sav", "bak", "dmp", "jar", "apk", "iso"
+]);
+
+function looksLikeDomain(candidate: string): boolean {
+  const hasPath = candidate.endsWith("/");
+  const lastLabel = candidate.replace(/\/$/, "").split(".").at(-1) ?? "";
+  if (!TOP_LEVEL_DOMAIN.test(lastLabel)) return false;
+  return hasPath || !FILE_EXTENSIONS.has(lastLabel.toLowerCase());
+}
 
 export function containsExternalLink(value: string): boolean {
-  return LINK_PATTERN.test(value);
+  if (LINK_PATTERN.test(value) || IP_ADDRESS_WITH_PATH.test(value)) return true;
+  return (value.match(DOTTED_WORDS) ?? []).some(looksLikeDomain);
 }
 
 export function validateUserText(field: UserTextField, value: string): string {
