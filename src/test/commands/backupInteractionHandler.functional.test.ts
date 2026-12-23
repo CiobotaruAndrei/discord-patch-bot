@@ -311,6 +311,16 @@ test("/backup delete sterge documentul din colectia guildConfigBackups si scrie 
   assert.match(String(replies[0]), /sters/);
 });
 
+test("/backup delete cere confirmarea si nu sterge nimic fara ea", async () => {
+  const { handler, replies, auditDocs, backupDocs } = makeHarness({ _id: "guild-1" }, [PROD_BACKUP]);
+
+  await handler.handleBackupInteraction(makeInteraction("delete", { name: "prod", confirm: false }));
+
+  assert.equal(backupDocs.length, 1);
+  assert.equal(auditDocs.length, 0);
+  assert.match(String(replies[0]), /confirm:true/);
+});
+
 test("/backup delete pentru un backup inexistent raspunde 'Nu exista' pe baza deletedCount, fara audit fantoma", async () => {
   const { handler, replies, auditDocs } = makeHarness({ _id: "guild-1" });
 
