@@ -25,9 +25,12 @@ const CURRENCY_CODES = ["USD", "EUR", "GBP", "RON"] as const satisfies readonly 
 
 export type CurrencyCodesComplete = Proven<ExactKeys<CurrencyRegistry, typeof CURRENCY_CODES>>;
 
+export function resolveCurrencyCode(code?: string | null): CurrencyCode {
+  return memberOf(CURRENCY_CODES, String(code || "").toUpperCase()) ?? DEFAULT_CURRENCY;
+}
+
 function getCurrencyConfig(code?: CurrencyCode | string | null): CurrencyConfig {
-  const normalized = memberOf(CURRENCY_CODES, String(code || "").toUpperCase());
-  return SUPPORTED_CURRENCIES[normalized ?? DEFAULT_CURRENCY];
+  return SUPPORTED_CURRENCIES[resolveCurrencyCode(code)];
 }
 
 function formatPrice(value: PriceValue, currencyCode?: CurrencyCode | string | null): string {

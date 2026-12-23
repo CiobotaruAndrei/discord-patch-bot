@@ -14,6 +14,7 @@
   - O alerta player-count netrimisa din cauza unei erori temporare Discord se reincearca la ciclul urmator.
   - Un template cu `@everyone` notifica tot serverul cand nu era ales un rol; acum este notificat numai rolul ales cu `/set role`.
   - Cand toate serverele aveau watchlist, rezultatele update-urilor nu se mai salvau: `/sources status` ramanea cu date vechi, iar `/latest updates` fara rezerva. Se salveaza acum, iar jocurile neurmarite apar ca „neverificata”.
+  - `/deal-score` si `/game overview` comparau pretul cu aceleasi praguri in orice valuta, deci o oferta in lei primea un scor mai mic decat aceeasi oferta in dolari. Pragurile tin cont acum de valuta, iar motivele o afiseaza.
   - `/snooze` accepta si `1 ora` sau `1 minut`.
   - `/dlc`: paginile Steam cu multe DLC-uri (Train Simulator, 494 KB) erau la un pas de limita de 500 KB; au acum limita mare.
   - `/game-size`: campul despre update spune ca este ultimul update cu dimensiune publicata, care poate fi mai vechi decat ultimul update.

@@ -41,9 +41,9 @@ test("deal-score si game overview puncteaza jocul cautat, nu DLC-ul mai ieftin c
     makeDealInfo({ id: "game-steam", title: "Elden Ring", salePrice: "36.00", normalPrice: "60.00", savings: 40, store: "Steam" })
   ];
   assert.deepEqual(closestDealCandidates(deals, "elden ring").map(deal => deal.id), ["game-gmg", "game-steam"]);
-  assert.equal(findBestDeal(deals, "elden ring")?.id, "game-gmg", "intre ofertele aceluiasi joc castiga cea mai buna");
-  assert.equal(findBestDeal(deals, "shadow of the erdtree")?.id, "dlc");
-  assert.equal(findBestDeal(deals, "hollow knight"), null);
+  assert.equal(findBestDeal(deals, "elden ring", "USD")?.id, "game-gmg", "intre ofertele aceluiasi joc castiga cea mai buna");
+  assert.equal(findBestDeal(deals, "shadow of the erdtree", "USD")?.id, "dlc");
+  assert.equal(findBestDeal(deals, "hollow knight", "USD"), null);
 });
 
 test("deal-score citeste istoric doar pentru un numar marginit de candidati", () => {

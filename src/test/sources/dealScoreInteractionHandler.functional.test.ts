@@ -55,7 +55,7 @@ test("scoreDeal acorda scor mare reducerilor puternice cu semnale bune", () => {
     discountPercent: 67,
     qualityScore: 95,
     popularityScore: 90
-  });
+  }, "USD");
 
   assert.ok(scored.score >= 6);
   assert.ok(scored.reasons.some(reason => reason.includes("67%")));
@@ -63,13 +63,13 @@ test("scoreDeal acorda scor mare reducerilor puternice cu semnale bune", () => {
 
 test("scoreDeal diferentiaza doua reduceri egale prin pozitia fata de istoricul real", () => {
   const deal: DealInfo = { title: "Game", store: "Steam", currency: "EUR", normalPrice: 60, salePrice: 20, discountPercent: 67 };
-  const atMinimum = installDealScore.scoreDeal(deal, {
+  const atMinimum = installDealScore.scoreDeal(deal, "EUR", {
     sampleCount: 4,
     historicalMin: 20,
     recentMedian: 32,
     confidence: "medium"
   });
-  const aboveUsual = installDealScore.scoreDeal(deal, {
+  const aboveUsual = installDealScore.scoreDeal(deal, "EUR", {
     sampleCount: 4,
     historicalMin: 8,
     recentMedian: 14,
@@ -80,7 +80,7 @@ test("scoreDeal diferentiaza doua reduceri egale prin pozitia fata de istoricul 
 });
 
 test("scoreDeal declara incredere redusa cand istoricul este insuficient", () => {
-  const scored = installDealScore.scoreDeal({ title: "Game", store: "Epic", salePrice: 10, discountPercent: 50 }, {
+  const scored = installDealScore.scoreDeal({ title: "Game", store: "Epic", salePrice: 10, discountPercent: 50 }, "USD", {
     sampleCount: 2,
     historicalMin: 9,
     recentMedian: 9.5,
@@ -117,4 +117,16 @@ test("/deal-score foloseste numai seria istorica furnizata pentru oferta selecta
   const payload = replies[0];
   assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "value") ?? ""), /minim istoric 20/);
   assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "value") ?? ""), /incredere medium/);
+});
+
+test("scoreDeal da acelasi scor aceleiasi oferte, indiferent de valuta serverului", () => {
+  const inDollars = installDealScore.scoreDeal({ title: "Game", store: "Steam", currency: "USD", normalPrice: 20, salePrice: 5, discountPercent: 75 }, "USD");
+  const inLei = installDealScore.scoreDeal({ title: "Game", store: "Steam", currency: "RON", normalPrice: 100, salePrice: 25, discountPercent: 75 }, "RON");
+  assert.equal(inLei.score, inDollars.score);
+  assert.match(inLei.reasons.join(" "), /pret curent 25 RON/);
+});
+
+test("scoreDeal foloseste valuta serverului cand oferta nu isi declara valuta", () => {
+  const deal: DealInfo = { title: "Game", store: "Epic", salePrice: 25, discountPercent: 75 };
+  assert.ok(installDealScore.scoreDeal(deal, "RON").score > installDealScore.scoreDeal(deal, "USD").score);
 });
