@@ -5,19 +5,25 @@ import { adaptWebhookGuardChannel, readGuildWebhookBaseline } from "../../app/ru
 import { createWebhookGuardRuntime } from "../../features/command-security/guards/webhookGuardRuntime.js";
 import { webhookBaselineNoteOnStart } from "../../features/command-security/guards/webhookBaselineTrigger.js";
 import { moduleContext } from "../moduleContextStub.js";
-import { recordOf } from "../../shared/unknownValues.js";
+import { recordOf, textsIn } from "../../shared/unknownValues.js";
+import { valueAt } from "../recordedValuePath.js";
 import type { WebhookGuardDeps } from "../../features/command-security/guards/webhookGuardRuntime.js";
 
-function runtimeWith(raidConfirmed = false) {
+function runtimeWith(raidConfirmed = false, failingChannelId = "") {
   const documents = new Map<string, unknown>([["g1:sters", ["vechi"]]]);
   const runtime = createWebhookGuardRuntime(moduleContext<WebhookGuardDeps>({
     WebhookSnapshotModel: {
       findOne: () => ({ lean: async () => null }),
       updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
+        if (failingChannelId && filter._id === `g1:${failingChannelId}`) throw new Error("mongo cazut");
         documents.set(String(filter._id), recordOf(update.$set).entries);
         return { matchedCount: 0, upsertedCount: 1 };
       },
-      deleteMany: async () => { documents.clear(); return { deletedCount: 1 }; }
+      deleteMany: async (filter: Record<string, unknown>) => {
+        const kept = textsIn(valueAt(filter, "channelId", "$nin"));
+        for (const id of [...documents.keys()]) if (!kept.includes(id.replace("g1:", ""))) documents.delete(id);
+        return { deletedCount: 1 };
+      }
     },
     gate: { readSituation: async () => ({ guardEnabled: true, raidConfirmed }) }
   }));
@@ -53,6 +59,15 @@ test("baseline-ul nu se schimba cand webhook-urile nu pot fi citite sau raidul e
   const inRaid = runtimeWith(true);
   assert.equal(await inRaid.runtime.captureGuildBaseline("g1", await readGuildWebhookBaseline(GUILD)), false);
   assert.deepEqual([...inRaid.documents.keys()], ["g1:sters"]);
+});
+
+test("o scriere esuata la recapturare pastreaza baseline-ul vechi al canalelor inca nescrise (review PR #1103)", async () => {
+  const { runtime, documents } = runtimeWith(false, "c2");
+  documents.set("g1:c1", ["c1 vechi"]).set("g1:c2", ["c2 vechi"]);
+
+  assert.equal(await runtime.captureGuildBaseline("g1", await readGuildWebhookBaseline(GUILD)), false);
+  assert.deepEqual(documents.get("g1:c2"), ["c2 vechi"], "fara baseline, urmatoarea modificare ar fi acceptata fara verificare");
+  assert.deepEqual(documents.get("g1:sters"), ["vechi"], "curatarea ruleaza doar dupa ce toate scrierile au reusit");
 });
 
 test("doar /start moderation-guard recaptureaza baseline-ul si spune daca nu a reusit", async () => {

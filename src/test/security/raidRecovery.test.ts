@@ -1200,12 +1200,14 @@ test("recovery nu opreste o protectie pornita dupa baseline", () => {
   assert.deepEqual(operations, []);
 });
 
-test("webhook-urile, invitatiile si protectiile necitibile nu se considera distruse", async () => {
-  const snapshot = snapshotWith({
-    webhooks: [{ webhookId: "w1", channelId: "c1", name: "anunturi", avatar: null }],
-    invites: [{ code: "abc", channelId: "c1", inviterId: null, maxAge: null, maxUses: null, temporary: false }],
-    protections: { ...emptyProtections(), antiRaidEnabled: true }
-  });
+const UNREADABLE_SNAPSHOT = snapshotWith({
+  webhooks: [{ webhookId: "w1", channelId: "c1", name: "anunturi", avatar: null }],
+  invites: [{ code: "abc", channelId: "c1", inviterId: null, maxAge: null, maxUses: null, temporary: false }],
+  protections: { ...emptyProtections(), antiRaidEnabled: true }
+});
+const UNREADABLE_STATE = { webhookIds: null, inviteCodes: null, protections: null };
+
+test("adaptorul de recovery raporteaza ca necunoscute resursele pe care nu le poate citi", async () => {
   const port = adaptRecoveryGuild(
     { id: "g1", fetchWebhooks: async () => { throw new Error("Discord 500"); }, invites: { fetch: async () => { throw new Error("Discord 500"); } } },
     async () => { throw new Error("mongo cazut"); },
@@ -1217,7 +1219,34 @@ test("webhook-urile, invitatiile si protectiile necitibile nu se considera distr
   const current = await port.readCurrentState();
 
   assert.deepEqual([current.webhookIds, current.inviteCodes, current.protections], [null, null, null]);
-  assert.deepEqual(planRecovery(snapshot, current), [], "o eroare de citire nu are voie sa dubleze webhook-urile existente");
+});
+
+test("o stare necitibila tine recovery-ul incomplet, fara sa dubleze sau sa piarda resurse (review PR #1103)", async () => {
+  const setup = harness({ snapshot: UNREADABLE_SNAPSHOT, current: UNREADABLE_STATE });
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
+
+  const blind = await setup.runtime.restore(setup.guild, INCIDENT);
+  assert.equal(blind.kind === "restored" && blind.complete, false, "incidentul nu se inchide cu webhook-uri sterse neverificate");
+  assert.deepEqual([setup.created, setup.protections], [[], []]);
+  assert.match(setup.published[0] ?? "", /3 nu au putut fi verificate inca/);
+
+  const readable = { ...setup.guild, readCurrentState: async () => ({
+    channelIds: [], roleIds: [], webhookIds: ["w1"], inviteCodes: [], protections: { ...emptyProtections(), antiRaidEnabled: true }
+  }) };
+  const seen = await setup.runtime.restore(readable, INCIDENT);
+  assert.equal(seen.kind === "restored" && seen.complete, true);
+  assert.deepEqual(setup.created, ["invite:abc"], "doar ce lipseste cu adevarat se recreeaza");
+  assert.deepEqual(setup.protections, []);
+});
+
+test("o stare care nu poate fi citita deloc ajunge la owner dupa trei incercari (review PR #1103)", async () => {
+  const setup = harness({ snapshot: UNREADABLE_SNAPSHOT, current: UNREADABLE_STATE });
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
+  for (let attempt = 0; attempt < 3; attempt += 1) await setup.runtime.restore(setup.guild, INCIDENT);
+
+  const last = await setup.runtime.restore(setup.guild, INCIDENT);
+  assert.ok(last.kind === "restored");
+  assert.deepEqual(last.operations.map(operation => operation.status), Array(3).fill("owner-intervention-required"));
 });
 
 test("un canal mutat afara fiindca i s-a sters categoria revine in categoria recreata", async () => {

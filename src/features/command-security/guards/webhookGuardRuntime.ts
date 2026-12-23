@@ -281,8 +281,8 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     if (!situation || situation.unavailable || situation.raidConfirmed) return false;
     const at = new Date(now());
     try {
-      await snapshots.clear(guildId);
       for (const channel of channels) await snapshots.write(guildId, channel.channelId, channel.entries, at);
+      await snapshots.removeOtherChannels(guildId, channels.map(channel => channel.channelId));
       return true;
     } catch (error: unknown) {
       deps.logger?.("WARN", "WEBHOOK_GUARD", "Baseline-ul webhook al serverului nu a putut fi salvat", {
