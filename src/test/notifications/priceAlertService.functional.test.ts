@@ -32,7 +32,19 @@ test("price alert matcher prefera appId si selecteaza cea mai ieftina oferta", (
   assert.equal(dealMatchesPriceAlert(deals[0], alert), true);
   assert.equal(dealMatchesPriceAlert(deals[2], alert), false);
   assert.equal(numericPrice("EUR 24,50"), 24.5);
+  for (const text of ["1.299,99 lei", "$1,299.99", "1 299,99"]) assert.equal(numericPrice(text), 1299.99, text);
+  assert.equal(numericPrice("1.234.567"), 1234567);
   assert.equal(cheapestMatchingDeal(deals, alert)?.price, 24.5);
+});
+
+test("alerta de pret nu porneste pentru alt joc din serie, DLC sau alt appId", () => {
+  const portal: PriceAlertRule = { ...alert, gameKey: "portal", gameName: "Portal", appId: "400", aliases: [] };
+  assert.equal(dealMatchesPriceAlert({ title: "Portal 2" }, portal), false);
+  assert.equal(dealMatchesPriceAlert({ title: "Portal", appId: "620" }, portal), false);
+  assert.equal(dealMatchesPriceAlert({ title: "Elden Ring Nightreign" }, alert), false);
+  for (const title of ["ELDEN RING™", "Elden Ring - Game of the Year Edition", "Elden Ring GOTY", "Elden Ring: Special Edition"]) {
+    assert.equal(dealMatchesPriceAlert({ title }, alert), true, title);
+  }
 });
 
 function makeService(claimMatched = true, rearmAbsentCycles = 3) {

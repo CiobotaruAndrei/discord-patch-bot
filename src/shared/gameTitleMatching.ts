@@ -10,7 +10,8 @@ export interface TitleMatch {
 const FUZZY_TOKEN_COVERAGE = 0.75;
 const PREFIX_MIN_LENGTH = 3;
 
-const EDITION_SUFFIX = /(?: (?:standard|digital|deluxe|premium|ultimate|definitive|complete|gold|enhanced|anniversary|collectors|game of the year|goty))* edition$/;
+const EDITION_WORDS = "standard|digital|deluxe|premium|ultimate|definitive|complete|gold|enhanced|anniversary|collectors|game of the year|goty|special|legendary|limited|launch|royal";
+const EDITION_SUFFIX = new RegExp(`(?:(?: (?:${EDITION_WORDS}))* edition| game of the year| goty)$`);
 
 export function normalizeGameTitle(value: string): string {
   return value
@@ -20,6 +21,12 @@ export function normalizeGameTitle(value: string): string {
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
+}
+
+export function isSameGameOrEdition(game: string, title: string): boolean {
+  const wanted = normalizeGameTitle(game);
+  const offered = normalizeGameTitle(title);
+  return wanted !== "" && (offered === wanted || offered.replace(EDITION_SUFFIX, "") === wanted);
 }
 
 function coversQuery(queryTokens: readonly string[], titleTokens: readonly string[]): boolean {

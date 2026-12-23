@@ -28,9 +28,14 @@ export function initialFutureReleaseState(): FutureReleaseGameState {
   return { baselineDone: false, notifiedThresholdDays: [], preorderSeen: false, observedPreorderPrice: null };
 }
 
+function namesExactDay(value: string): boolean {
+  const numbers = value.match(/\b\d+/g) ?? [];
+  return numbers.length >= (/[a-z]{3}/i.test(value) ? 2 : 3);
+}
+
 export function parseReleaseTimestamp(value: string | null | undefined): number | null {
   if (!value) return null;
-  if (/^\d{4}$/.test(value.trim())) return null;
+  if (!namesExactDay(value)) return null;
   const parsed = Date.parse(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
@@ -49,6 +54,16 @@ function crossedThresholds(releaseTs: number | null, now: number): FutureRelease
 function normalizePrice(value: string | null | undefined): string | null {
   const trimmed = (value ?? "").trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+function currencyMark(price: string): string {
+  return price.replace(/[\d\s.,]/g, "");
+}
+
+function stillCrossed(state: FutureReleaseGameState, releaseTs: number | null, now: number): FutureReleaseThresholdDay[] {
+  if (releaseTs === null || releaseTs < now) return state.notifiedThresholdDays;
+  const remaining = daysUntil(releaseTs, now);
+  return state.notifiedThresholdDays.filter(threshold => remaining <= threshold);
 }
 
 export function computeFutureReleaseUpdate(
@@ -72,7 +87,7 @@ export function computeFutureReleaseUpdate(
   }
 
   const notifications: FutureReleaseNotification[] = [];
-  const notified = new Set<FutureReleaseThresholdDay>(state.notifiedThresholdDays);
+  const notified = new Set<FutureReleaseThresholdDay>(stillCrossed(state, releaseTs, now));
 
   if (releaseTs !== null && observation.releaseDate) {
     const pending = crossedThresholds(releaseTs, now).filter(threshold => !notified.has(threshold));
@@ -94,8 +109,10 @@ export function computeFutureReleaseUpdate(
     preorderSeen = false;
     observedPreorderPrice = null;
     notifications.push({ kind: "preorder-removed", gameName: observation.gameName });
-  } else if (state.preorderSeen && currentPreorder !== null && state.observedPreorderPrice !== null && currentPreorder !== state.observedPreorderPrice) {
-    notifications.push({ kind: "price-changed", gameName: observation.gameName, from: state.observedPreorderPrice, to: currentPreorder });
+  } else if (currentPreorder !== null && currentPreorder !== state.observedPreorderPrice) {
+    if (state.observedPreorderPrice !== null && currencyMark(currentPreorder) === currencyMark(state.observedPreorderPrice)) {
+      notifications.push({ kind: "price-changed", gameName: observation.gameName, from: state.observedPreorderPrice, to: currentPreorder });
+    }
     observedPreorderPrice = currentPreorder;
   }
 

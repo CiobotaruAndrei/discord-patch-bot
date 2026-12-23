@@ -7,6 +7,7 @@ import type { PriceAlertRule } from "./notificationTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./outboundChannel.js";
 import { rollbackOrReport, type ReportRollbackFailure } from "./rollbackReporter.js";
+import { isSameGameOrEdition, normalizeGameTitle } from "../../shared/gameTitleMatching.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -50,27 +51,17 @@ interface TriggeredPriceAlert {
 }
 
 
-function normalizeMatchValue(value: unknown): string {
-  return String(value ?? "")
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
 const numericPrice = parseNonNegativePrice;
 
 function dealMatchesPriceAlert(deal: DealInfo, alert: PriceAlertRule): boolean {
   const alertAppId = String(alert.appId || "").trim();
   const dealAppId = String(deal.appId || deal.steamAppID || "").trim();
-  if (alertAppId && dealAppId && alertAppId === dealAppId) return true;
-  const title = normalizeMatchValue(deal.title);
-  if (!title) return false;
+  if (alertAppId && dealAppId) return alertAppId === dealAppId;
+  const title = String(deal.title ?? "");
   const terms = [alert.gameName, alert.gameKey, ...(alert.aliases || [])]
-    .map(normalizeMatchValue)
-    .filter(term => term.length >= 3);
-  return terms.some(term => title === term || title.startsWith(`${term} `));
+    .map(term => String(term ?? ""))
+    .filter(term => normalizeGameTitle(term).length >= 3);
+  return terms.some(term => isSameGameOrEdition(term, title));
 }
 
 function cheapestMatchingDeal(deals: DealInfo[], alert: PriceAlertRule): { deal: DealInfo; price: number } | null {
@@ -260,4 +251,4 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
   return { processGuildPriceAlerts, claimTrigger, updateObservedPrice };
 }
 
-export { normalizeMatchValue, numericPrice, dealMatchesPriceAlert, cheapestMatchingDeal, buildPriceAlertEmbed };
+export { numericPrice, dealMatchesPriceAlert, cheapestMatchingDeal, buildPriceAlertEmbed };
