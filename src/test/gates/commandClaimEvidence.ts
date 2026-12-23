@@ -669,6 +669,8 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "/reset-config confirm:true reseteaza toate suprafetele de configurare"],
     ["Istoricul rapoartelor si al notificarilor ramane pastrat, la fel timeout-urile, mute-urile si canalele blocate active, ca sa poata fi ridicate dupa reset cu /remove-timeout, /unmute si /unlock-channel.",
       "reset-config nu sterge starea canalelor blocate, deci /unlock-channel le poate restaura exact"],
+    ["Avertismentele membrilor raman si ele in /warn-list, dar canalul lor si limita din /warn-ban-limit se reseteaza, deci banul automat ramane oprit pana setezi din nou o limita.",
+      "/reset-config pastreaza avertismentele membrilor si reseteaza doar canalul si limita lor"],
     ["Resetarea ruleaza numai cand confirm este true.",
       "/reset-config refuza operatia fara confirm:true (nu sterge payload-urile de replay)"]
   ],
