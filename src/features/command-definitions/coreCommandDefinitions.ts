@@ -26,7 +26,7 @@ export function buildCoreCommandDefinitions({ SlashCommandBuilder, PermissionsBi
       .addSubcommand(subcommand => subcommand.setName("list").setDescription("Listeaza jocurile propuse")
         .addIntegerOption(option => option.setName("numar").setDescription("Cate propuneri (1-25, implicit 10)").setRequired(false).setMinValue(1).setMaxValue(25)))
       .addSubcommand(subcommand => subcommand.setName("delete").setDescription("Sterge un joc propus (admin)")
-        .addStringOption(option => option.setName("game").setDescription("Numele jocului propus").setRequired(true).setMaxLength(100))),
+        .addStringOption(option => option.setName("game").setDescription("Numele jocului propus").setRequired(true).setMaxLength(100).setAutocomplete(true))),
     new SlashCommandBuilder()
       .setName("report")
       .setDescription("Raporteaza buguri sau reclamatii si gestioneaza listele")

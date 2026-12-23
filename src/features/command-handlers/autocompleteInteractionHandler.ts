@@ -17,7 +17,8 @@ import {
   type AutocompleteChoice,
   type GameConfig,
   type GuildSettingsLite,
-  type Logger
+  type Logger,
+  type StoredValueKind
 } from "./autocompleteChoiceBuilders.js";
 
 import { errorMessage, errorDetail } from "../../shared/errors.js";
@@ -42,6 +43,14 @@ type AutocompleteDeclaredKeysDeps = {
 };
 
 type AutocompleteContext = AutocompleteDeclaredKeysDeps;
+
+function storedValueKind(command: string | undefined, subcommand: string | null, option: string | undefined): StoredValueKind | null {
+  if (command === "game-alias" && subcommand === "remove" && option === "alias") return "game-alias";
+  if (command === "future-release" && subcommand === "delete" && option === "game") return "future-release";
+  if (command === "watchlist-game" && subcommand === "delete" && option === "game") return "watchlist-game";
+  if (command === "delete" && subcommand === "watchlist-game" && option === "game") return "watchlist-game";
+  return null;
+}
 
 function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
   const { logger, getGuildSettings } = deps;
@@ -96,6 +105,10 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
       }
       if (cmd === "youtube" && group === "remove" && sub === "title-filter" && focused.name === "word") {
         return interaction.respond(await builders.buildYouTubeTitleWordChoices(interaction, focused.value)).catch(() => null);
+      }
+      const stored = storedValueKind(cmd, sub, focused.name);
+      if (stored) {
+        return interaction.respond(await builders.buildStoredValueChoices(interaction, stored, focused.value, games)).catch(() => null);
       }
       if (!acceptsGameOption(cmd, group, sub, focused.name)) {
         return interaction.respond([]).catch(() => null);

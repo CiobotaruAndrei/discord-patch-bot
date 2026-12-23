@@ -5,6 +5,7 @@ import type {
   StringOption
 } from "./discordInteractionPorts.js";
 import { errorMessage } from "../../shared/errors.js";
+import { gameAliasRecord } from "../guild-config/gameAliasService.js";
 
 export type GameConfig = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
 export type AutocompleteChoice = { name: string; value: string };
@@ -15,7 +16,12 @@ export type GuildSettingsLite = {
   youtubeChannels?: Array<{ channelId?: string; channelName?: string }>;
   youtubeChannelRoutes?: Array<{ channelId?: string; discordChannelIds?: string[] }>;
   youtubeTitleIncludeWords?: string[];
+  gameAliases?: Map<string, string[]> | Record<string, string[]>;
+  futureReleaseGames?: Array<{ gameName?: string }>;
+  watchlistGameSuggestions?: Array<{ gameName?: string }>;
 };
+
+export type StoredValueKind = "game-alias" | "future-release" | "watchlist-game";
 
 export type ChoiceBuilderInteraction = { guild?: InteractionGuildRef | null; options: StringOption };
 
@@ -28,6 +34,15 @@ export const MAX_AUTOCOMPLETE_INPUT_LEN = 100;
 export const MAX_AUTOCOMPLETE_CHOICES = 25;
 export const MAX_CHOICE_NAME_LEN = 100;
 export const MAX_CHOICE_VALUE_LEN = 100;
+
+function storedValues(kind: StoredValueKind, settings: GuildSettingsLite | null, gameQuery: string, games: readonly GameConfig[]): string[] {
+  if (kind === "future-release") return (settings?.futureReleaseGames ?? []).map(entry => String(entry.gameName ?? ""));
+  if (kind === "watchlist-game") return (settings?.watchlistGameSuggestions ?? []).map(entry => String(entry.gameName ?? ""));
+  const aliases = gameAliasRecord(settings?.gameAliases);
+  const wanted = gameQuery.trim().toLowerCase();
+  const game = games.find(entry => entry.key.toLowerCase() === wanted || entry.name.toLowerCase() === wanted);
+  return game ? aliases[game.key] ?? [] : [];
+}
 
 export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilderDeps) {
   const { logger, getGuildSettings } = deps;
@@ -138,7 +153,30 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
     }
   }
 
+  async function buildStoredValueChoices(
+    interaction: ChoiceBuilderInteraction,
+    kind: StoredValueKind,
+    inputValue: unknown,
+    games: readonly GameConfig[]
+  ): Promise<AutocompleteChoice[]> {
+    if (!interaction.guild) return [];
+    try {
+      const settings = await getGuildSettings(interaction.guild.id);
+      const input = String(inputValue ?? "").toLowerCase().trim().slice(0, MAX_AUTOCOMPLETE_INPUT_LEN);
+      const gameQuery = kind === "game-alias" ? interaction.options.getString("joc", false) ?? "" : "";
+      return [...new Set(storedValues(kind, settings, gameQuery, games))]
+        .filter(value => value.length > 0 && value.length <= MAX_CHOICE_VALUE_LEN && value.toLowerCase().includes(input))
+        .sort((left, right) => left.localeCompare(right, "ro-RO"))
+        .slice(0, MAX_AUTOCOMPLETE_CHOICES)
+        .map(value => ({ name: value, value }));
+    } catch (err: unknown) {
+      logger("WARN", "AUTOCOMPLETE", "Nu am putut citi listele salvate ale guild-ului", errorMessage(err));
+      return [];
+    }
+  }
+
   return {
+    buildStoredValueChoices,
     buildSetGamesRemovePool,
     buildPriceAlertRemovePool,
     buildYouTubeChannelChoices,

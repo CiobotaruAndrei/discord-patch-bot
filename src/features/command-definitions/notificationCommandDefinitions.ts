@@ -16,7 +16,7 @@ export function buildNotificationCommandDefinitions({ SlashCommandBuilder, Permi
         .addStringOption(option => option.setName("preorder-price").setDescription("Pret preorder, daca este cunoscut").setRequired(false).setMaxLength(80)))
       .addSubcommand(subcommand => subcommand.setName("list").setDescription("Listeaza jocurile future-release"))
       .addSubcommand(subcommand => subcommand.setName("delete").setDescription("Sterge un joc future-release")
-        .addStringOption(option => option.setName("game").setDescription("Numele jocului").setRequired(true).setMaxLength(120)))
+        .addStringOption(option => option.setName("game").setDescription("Numele jocului").setRequired(true).setMaxLength(120).setAutocomplete(true)))
       .addSubcommand(subcommand => subcommand.setName("start").setDescription("Porneste canalul pentru notificarile future-release"))
       .addSubcommand(subcommand => subcommand.setName("stop").setDescription("Opreste notificarile future-release")),
     new SlashCommandBuilder()
