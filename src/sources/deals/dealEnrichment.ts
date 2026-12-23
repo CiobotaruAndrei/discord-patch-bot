@@ -136,7 +136,7 @@ export function createDealEnrichment(deps: DealEnrichmentDeps) {
                 : platformLine;
             }
           }
-          if (htmlRes?.data) {
+          if (htmlRes?.data && !enriched.endsAt) {
             const end = extractOfferEndFromHtml(String(htmlRes.data));
             if (end) enriched.endDateStr = end;
           }

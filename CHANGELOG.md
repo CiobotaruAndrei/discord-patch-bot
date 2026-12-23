@@ -1,5 +1,16 @@
 # Changelog
 
+- **Comenzi comparate cu datele reale si protectii care ramaneau oprite (runda 7).**
+  - `/ending deals` nu arata nicio oferta Steam: Steam scrie „4 January”, fara an, iar botul il citea ca 2001. Foloseste acum momentul exact publicat de Steam; textul fara an ramane rezerva si trece corect peste Anul Nou (`domain/deals/dealEndDate.ts`). Cand se stie doar ziua, se arata doar ziua.
+  - `/co-op` spunea doar „Single-player” pentru jocuri cu co-op neprecizat de Steam (Monster Hunter: World) si nimic pentru cele doar multiplayer (Counter-Strike 2). Arata acum si co-op LAN.
+  - `/player-count milestone` prezenta o masuratoare veche drept valoarea curenta; cere acum valoarea de la Steam si foloseste masuratoarea veche doar daca Steam nu raspunde.
+  - Lansarea unui joc future-release nu mai este anuntata ca „precomanda nu mai este disponibila”.
+  - `/dlc`: paginile Steam cu multe DLC-uri (Train Simulator, 494 KB) erau la un pas de limita de 500 KB; au acum limita mare.
+  - `/game-size`: campul despre update spune ca este ultimul update cu dimensiune publicata, care poate fi mai vechi decat ultimul update.
+  - YouTube: pierderea canalului principal oprea si rutele speciale valide; acum se scoate doar canalul principal. Un canal inexistent primeste un mesaj clar in loc de „status code 404”.
+  - Inspectia atasamentelor se oprea definitiv dupa cateva reporniri adunate in timp; limita se aplica acum pe 10 minute.
+  - Fara permisiunea View Audit Log, cererea nu mai este repetata de trei ori la fiecare eveniment. Memoria sanctiunilor recente nu mai creste nelimitat.
+  - O eroare DNS temporara este reincercata, ca orice alta eroare de retea.
 - **Sursele externe au fost verificate una cate una pe internet, iar cele stricate repara notificarile si comenzile (runda 6).**
   - `config.json`: Marvel Rivals avea appId-ul altui joc (Starward), deci update-urile, jucatorii, pretul si DLC-urile erau ale lui. Migrarea 23 marcheaza DLC-urile deja existente ca vazute, iar player-count porneste o masuratoare noua cand se schimba appId-ul.
   - Ultimul update Steam era ales dupa cuvinte din textul stirii: Dead by Daylight anunta o felicitare de sarbatori, iar PUBG un turneu. Conteaza acum doar titlul si eticheta oficiala; un sezon nou este ales numai cand nu exista niciun patch. Regula se afla intr-un singur loc (`steamPatchNotes.ts`), fara copia Rust nefolosita in productie.

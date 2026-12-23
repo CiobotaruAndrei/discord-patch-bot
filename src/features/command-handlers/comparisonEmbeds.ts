@@ -7,6 +7,7 @@ import {
   INFO_COLOR,
   WARNING_COLOR,
   hasCategory,
+  normalizeText,
   platformList,
   type DiscordEmbed
 } from "./gameInfoEmbedPrimitives.js";
@@ -76,14 +77,28 @@ export function buildPlatformsEmbed(query: string, appId: string | number, detai
   };
 }
 
-export function buildCoopEmbed(query: string, appId: string | number, details: SteamAppDetailsSummary): DiscordEmbed {
+function hasExactCategory(details: SteamAppDetailsSummary, name: string): boolean {
+  return (details.categories || []).some(category => normalizeText(String(category.description || "")) === normalizeText(name));
+}
+
+function cooperativeModes(details: SteamAppDetailsSummary): string[] {
   const modes = [
-    hasCategory(details, "Single-player") ? "Single-player" : "",
     hasCategory(details, "Online Co-op") ? "Online co-op" : "",
-    hasCategory(details, "Shared/Split Screen Co-op") ? "Local/split-screen co-op" : "",
+    hasCategory(details, "LAN Co-op") ? "LAN co-op" : "",
+    hasCategory(details, "Shared/Split Screen Co-op") ? "Local/split-screen co-op" : ""
+  ].filter(Boolean);
+  if (modes.length > 0) return modes;
+  return hasExactCategory(details, "Co-op") ? ["Co-op (Steam nu precizeaza daca este online sau local)"] : [];
+}
+
+export function buildCoopEmbed(query: string, appId: string | number, details: SteamAppDetailsSummary): DiscordEmbed {
+  const modes: string[] = [
+    hasCategory(details, "Single-player") ? "Single-player" : "",
+    ...cooperativeModes(details),
     hasCategory(details, "PvP") ? "PvP" : "",
     hasCategory(details, "MMO") ? "MMO" : ""
   ].filter(Boolean);
+  if (!modes.some(mode => mode !== "Single-player") && hasCategory(details, "Multi-player")) modes.push("Multiplayer");
   return {
     title: `Co-op: ${details.name || query}`,
     url: `https://store.steampowered.com/app/${appId}`,

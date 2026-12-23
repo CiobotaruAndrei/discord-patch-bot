@@ -872,6 +872,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 - `createExchangeRates(deps)`: cursul oficial BCE, pastrat 12 ore, reincercat dupa 15 minute la esec si refuzat daca e mai vechi de 7 zile. `parseEuroRates`, `convertAmount`.
 - `src/domain/deals/comparablePrice.ts`: `comparableDealPrice` (pretul in valuta ceruta sau `null`), `dealPriceText` (pretul real plus aproximarea).
+- `src/domain/deals/dealEndDate.ts`: `parseDealEnd` (data de expirare din textul magazinului, inclusiv „4 January” fara an; spune daca se cunoaste doar ziua).
 - `src/features/notifications/activeGameBaseline.ts`: `planActiveGameBaseline` separa jocurile active deja initializate de cele adaugate dupa pornire; pentru cele noi, ce exista deja este marcat ca vazut, fara mesaj. `seenDlcKeys.ts`: cheile de deduplicare DLC.
 
 ### `src/sources/deals/` (split pe functionalitate)

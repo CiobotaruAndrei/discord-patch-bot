@@ -137,3 +137,15 @@ test("YouTube source citeste canalul si dintr-o pagina mult mai mare decat limit
   assert.deepEqual({ id: resolved.channelId, name: resolved.channelName }, { id: channelId, name: "Canal Mare" });
   assert.deepEqual(requested, [true], "pagina are 2-3 MB, deci cere limita mare");
 });
+
+test("un canal YouTube inexistent primeste un mesaj clar, iar alte erori raman neschimbate", async () => {
+  const sourceFailingWith = (error: Error) => createYouTubeSource({
+    httpReq: async () => { throw error; },
+    safeCheerioLoad: html => cheerioLoad(String(html))
+  });
+  await assert.rejects(
+    sourceFailingWith(Object.assign(new Error("Request failed with status code 404"), { response: { status: 404 } })).resolveYouTubeChannel("@nu-exista"),
+    /Canalul YouTube nu exista/
+  );
+  await assert.rejects(sourceFailingWith(new Error("timeout")).resolveYouTubeChannel("@canal"), /timeout/);
+});

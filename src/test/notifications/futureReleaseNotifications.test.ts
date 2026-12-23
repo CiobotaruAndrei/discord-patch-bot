@@ -133,3 +133,10 @@ test("pretul lipsa sau in alta valuta devine noul reper, fara o falsa schimbare 
     assert.equal(result.nextState.observedPreorderPrice, "$59.99");
   }
 });
+
+test("lansarea jocului nu este anuntata ca precomanda retrasa", () => {
+  const state: FutureReleaseGameState = { baselineDone: true, notifiedThresholdDays: [30, 7, 1], preorderSeen: true, observedPreorderPrice: "35 EUR" };
+  const launched = computeFutureReleaseUpdate({ gameName: "G", releaseDate: iso(-1), preorderPrice: null, released: true }, state, NOW);
+  assert.deepEqual(launched.notifications, []);
+  assert.equal(launched.nextState.preorderSeen, false);
+});

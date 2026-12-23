@@ -154,18 +154,21 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     channelId: string,
     message: string
   ): Promise<MongoWriteResult> {
-    const result = await GuildModel.updateOne(
+    const onlyMainChannelLost = await GuildModel.updateOne(
       {
         _id: guildId,
-        youtubeNotificationChannelId: channelId
+        youtubeNotificationChannelId: channelId,
+        youtubeChannelRoutes: { $elemMatch: { "discordChannelIds.0": { $exists: true } } }
       },
-      {
-        $set: {
-          youtubeNotificationsEnabled: false,
-          youtubeNotificationChannelId: null
-        }
-      }
+      { $set: { youtubeNotificationChannelId: null } }
     );
+    const routesRemain = matchedDocument(onlyMainChannelLost);
+    const result = routesRemain
+      ? onlyMainChannelLost
+      : await GuildModel.updateOne(
+        { _id: guildId, youtubeNotificationChannelId: channelId },
+        { $set: { youtubeNotificationsEnabled: false, youtubeNotificationChannelId: null } }
+      );
     if (matchedDocument(result)) {
       await recordYoutubeError(GuildYoutubeErrorModel, guildId, {
         channelId: "",
@@ -175,7 +178,9 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     }
     adminAlert(
       "discord:youtube-channel",
-      "Notificarile YouTube au fost oprite",
+      routesRemain
+        ? "Canalul principal YouTube a fost scos; raman active doar rutele speciale"
+        : "Notificarile YouTube au fost oprite",
       message,
       guildId
     ).catch(error => logger("WARN", "YOUTUBE", "Alerta de canal YouTube a esuat", error));

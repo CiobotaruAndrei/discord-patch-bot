@@ -56,7 +56,8 @@ test("YouTube repository scrie erorile in colectia dedicata si dezactiveaza cana
     GuildModel: {
       updateOne: async (filter, update, options) => {
         writes.push({ filter, update, options });
-        return { matchedCount: 1, modifiedCount: 1 };
+        const matched = "youtubeChannelRoutes" in filter ? 0 : 1;
+        return { matchedCount: matched, modifiedCount: matched };
       }
     },
     GuildYoutubeErrorModel: {
@@ -81,11 +82,11 @@ test("YouTube repository scrie erorile in colectia dedicata si dezactiveaza cana
     subscribedAt: new Date()
   }, "feed indisponibil");
   await repository.disableNotificationsForChannelError("g1", "discord-1", "Missing Access");
-  assert.equal(writes.length, 2);
+  assert.equal(writes.length, 3);
   assert.deepEqual(alerts, ["youtube:source", "discord:youtube-channel"]);
   assert.doesNotMatch(JSON.stringify(writes[0].update), /youtubeErrors/, "eroarea nu se mai impinge pe documentul guild");
   assert.match(JSON.stringify(writes[0].update), /lastError/, "ultima eroare per canal ramane pe subdocumentul youtubeChannels");
-  assert.match(JSON.stringify(writes[1].update), /youtubeNotificationsEnabled/);
+  assert.match(JSON.stringify(writes[2].update), /youtubeNotificationsEnabled/);
   assert.equal(errorDocs.length, 2, "ambele erori ajung ca documente in colectia guildYoutubeErrors");
   assert.equal(errorDocs[0].guildId, "g1");
   assert.match(String(errorDocs[0].message), /feed indisponibil/);

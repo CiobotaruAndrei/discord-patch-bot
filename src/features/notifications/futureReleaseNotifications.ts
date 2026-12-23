@@ -9,6 +9,7 @@ export interface FutureReleaseObservation {
   gameName: string;
   releaseDate?: string | null;
   preorderPrice?: string | null;
+  released?: boolean;
 }
 
 export interface FutureReleaseGameState {
@@ -108,7 +109,7 @@ export function computeFutureReleaseUpdate(
   } else if (state.preorderSeen && currentPreorder === null) {
     preorderSeen = false;
     observedPreorderPrice = null;
-    notifications.push({ kind: "preorder-removed", gameName: observation.gameName });
+    if (observation.released !== true) notifications.push({ kind: "preorder-removed", gameName: observation.gameName });
   } else if (currentPreorder !== null && currentPreorder !== state.observedPreorderPrice) {
     if (state.observedPreorderPrice !== null && currencyMark(currentPreorder) === currencyMark(state.observedPreorderPrice)) {
       notifications.push({ kind: "price-changed", gameName: observation.gameName, from: state.observedPreorderPrice, to: currentPreorder });

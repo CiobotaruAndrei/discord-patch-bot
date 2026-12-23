@@ -127,17 +127,17 @@ function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
       const $ = safeCheerioLoad(html);
       const cdText = $(".game_purchase_discount_countdown").first().text().trim();
       if (cdText) {
-        const match = cdText.match(/(?:Offer|Sale|Special\s+promotion)\s+ends\s+([^<\n]+)/i)
-          || cdText.match(/Daily\s+Deal!?\s*Offer\s+ends\s+([^<\n]+)/i);
+        const match = cdText.match(/(?:Offer|Sale|Special\s+promotion)\s+ends\s+(?!\s*in\b)([^<\n]+)/i)
+          || cdText.match(/Daily\s+Deal!?\s*Offer\s+ends\s+(?!\s*in\b)([^<\n]+)/i);
         if (match && match[1]) return match[1].trim().slice(0, 200).replace(/\s{2,}/g, " ");
       }
 
       const scopedText = $(".game_area_purchase, .game_purchase_action, .discount_block").text();
       const candidates = [
-        /Offer ends\s+([^<\n]+)/i,
-        /Sale ends\s+([^<\n]+)/i,
-        /Special promotion ends\s+([^<\n]+)/i,
-        /Daily Deal!?\s*Offer ends\s+([^<\n]+)/i
+        /Offer ends\s+(?!\s*in\b)([^<\n]+)/i,
+        /Sale ends\s+(?!\s*in\b)([^<\n]+)/i,
+        /Special promotion ends\s+(?!\s*in\b)([^<\n]+)/i,
+        /Daily Deal!?\s*Offer ends\s+(?!\s*in\b)([^<\n]+)/i
       ];
       for (const re of candidates) {
         const match = scopedText.match(re);
@@ -150,10 +150,10 @@ function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
     if (!cheerioThrew) return null;
     const rawText = String(html || "");
     const rawCandidates = [
-      /Offer ends\s+([^<\n]+)/i,
-      /Sale ends\s+([^<\n]+)/i,
-      /Special promotion ends\s+([^<\n]+)/i,
-      /Daily Deal!?\s*Offer ends\s+([^<\n]+)/i
+      /Offer ends\s+(?!\s*in\b)([^<\n]+)/i,
+      /Sale ends\s+(?!\s*in\b)([^<\n]+)/i,
+      /Special promotion ends\s+(?!\s*in\b)([^<\n]+)/i,
+      /Daily Deal!?\s*Offer ends\s+(?!\s*in\b)([^<\n]+)/i
     ];
     for (const re of rawCandidates) {
       const match = rawText.match(re);

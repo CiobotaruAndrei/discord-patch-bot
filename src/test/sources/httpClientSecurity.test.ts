@@ -205,3 +205,21 @@ test("un raspuns peste limita de marime nu este descarcat din nou", async () => 
   await assert.rejects(() => context.httpReq("GET", "https://example.com/mare", {}, 2, 1), /maxContentLength/);
   assert.equal(calls, 1);
 });
+
+test("o eroare DNS temporara este reincercata, una definitiva nu", async () => {
+  const attempts = { temporara: 0, definitiva: 0 };
+  const { deps } = createHttpClientTestContext();
+  const context = attachHttpClient.buildFrom({
+    ...deps,
+    dnsLookup: (hostname, _options, cb) => {
+      const kind = hostname === "temporar.example" ? "temporara" : "definitiva";
+      attempts[kind]++;
+      if (kind === "temporara" && attempts.temporara > 1) return cb(null, [{ address: "93.184.216.34", family: 4 }]);
+      return cb(Object.assign(new Error("dns"), { code: kind === "temporara" ? "EAI_AGAIN" : "ENOTFOUND" }), []);
+    }
+  });
+  await context.httpReq("GET", "https://temporar.example/", {}, 1, 1);
+  assert.equal(attempts.temporara, 2);
+  await assert.rejects(context.httpReq("GET", "https://lipsa.example/", {}, 1, 1), /dns/);
+  assert.equal(attempts.definitiva, 1);
+});

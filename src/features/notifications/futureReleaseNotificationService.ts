@@ -158,7 +158,8 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
       observation: {
         gameName: details.name?.trim() || entry.gameName,
         releaseDate,
-        preorderPrice: isFuture ? displaySteamPrice(details, currency) : null
+        preorderPrice: isFuture ? displaySteamPrice(details, currency) : null,
+        released: !isFuture && details.release_date?.coming_soon === false
       }
     };
   }

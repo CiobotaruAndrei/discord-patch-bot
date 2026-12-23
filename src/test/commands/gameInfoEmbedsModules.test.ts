@@ -91,3 +91,10 @@ test("steamMetadataEmbeds: HTML-ul real Steam da o cerinta pe linie, iar dimensi
     "Sound Card: Windows Compatible Audio Device"
   ].join("\n"));
 });
+
+test("co-op numeste si modurile pe care Steam le da generic sau doar in LAN", () => {
+  const modes = (...names: string[]) => comparison.buildCoopEmbed("q", 1, { name: "Joc", categories: names.map(description => ({ description })) }).description;
+  assert.equal(modes("Single-player", "Multi-player", "Co-op"), "Single-player, Co-op (Steam nu precizeaza daca este online sau local)", "Monster Hunter: World");
+  assert.equal(modes("Single-player", "Co-op", "Online Co-op", "LAN Co-op"), "Single-player, Online co-op, LAN co-op");
+  assert.equal(modes("Multi-player", "Cross-Platform Multiplayer"), "Multiplayer", "Counter-Strike 2");
+});

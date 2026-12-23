@@ -19,7 +19,8 @@ const POLICY_WIRED_FETCHERS = [
   "sources/deals/dealEnrichment.ts",
   "sources/updates/listingUpdates.ts",
   "sources/updates/platformUpdates.ts",
-  "features/youtube/youtubeSource.ts"
+  "features/youtube/youtubeSource.ts",
+  "features/command-handlers/dlcSourceService.ts"
 ];
 
 test("politicile per sursa sunt marginite si complete (R7 #10)", () => {
@@ -50,6 +51,9 @@ test("politicile pastreaza valorile decise anterior: enrichment/articolul de lis
 test("requestOptionsFor deriva optiunile httpReq din politica (timeout + bugetul de continut)", () => {
   assert.deepEqual(requestOptionsFor("steam-appdetails"), { timeout: DEFAULT_SOURCE_TIMEOUT_MS, largeBody: true });
   assert.deepEqual(requestOptionsFor("listing-article"), { timeout: 8000 });
+  for (const page of ["steam-dlc-page", "steam-offer-end-html", "deal-enrichment-store-html"] as const) {
+    assert.equal(requestOptionsFor(page).largeBody, true, `${page}: paginile de magazin cu multe DLC-uri ajung la 500 KB`);
+  }
   assert.deepEqual(requestOptionsFor("deal-enrichment-appdetails"), { timeout: 5000, largeBody: true });
   assert.equal(DEFAULT_SOURCE_RETRIES, 2);
   assert.equal(DEFAULT_SOURCE_RETRY_DELAY_MS, 1000);

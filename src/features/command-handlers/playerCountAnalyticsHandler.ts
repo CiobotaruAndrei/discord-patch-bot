@@ -15,6 +15,7 @@ import {
   playerCountDirectionLabel,
   type PlayerCountStats
 } from "../player-count/playerCountTimeAnalysis.js";
+import { PLAYER_COUNT_SNAPSHOT_FRESH_MS } from "./gameInfoLookupService.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -121,11 +122,10 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     ]);
     const record = records.get(appId);
     if (!record) return deps.safeEdit(interaction, `Nu exista inca un record istoric pentru **${resolved.game.name}**.`);
-    let current = snapshots.get(appId)?.playerCount;
-    if (current === undefined) {
-      const live = await deps.fetchSteamCurrentPlayers(appId);
-      if (live.success) current = live.playerCount;
-    }
+    const snapshot = snapshots.get(appId);
+    const fresh = snapshot !== undefined && Date.now() - snapshot.fetchedAt.getTime() <= PLAYER_COUNT_SNAPSHOT_FRESH_MS;
+    const live = fresh ? null : await deps.fetchSteamCurrentPlayers(appId).catch(() => null);
+    const current = live?.success ? live.playerCount : snapshot?.playerCount;
     const difference = current === undefined ? null : current - record.playerCount;
     return deps.safeEdit(interaction, {
       embeds: [{

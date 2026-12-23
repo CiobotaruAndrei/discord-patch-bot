@@ -36,6 +36,7 @@ export interface InspectorDeps {
   metrics?: InspectorMetricRecorder;
   requestTimeoutMs?: number;
   maxRestarts?: number;
+  now?: () => number;
 }
 
 export interface InspectorOutcome {
@@ -47,6 +48,7 @@ export interface InspectorOutcome {
 const PROTOCOL_VERSION = 2;
 const DEFAULT_REQUEST_TIMEOUT_MS = 5_000;
 const DEFAULT_MAX_RESTARTS = 5;
+const RESTART_WINDOW_MS = 10 * 60_000;
 const MAX_TEXT_BYTES = 4096;
 const MAX_FRAME_BUFFER_BYTES = 16 * 1024 * 1024;
 
@@ -206,7 +208,13 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
   let child: InspectorChild | null = null;
   let reader = new FrameReader();
   let sandboxed = false;
+  const now = deps.now ?? Date.now;
   let restarts = 0;
+  let recentRestarts: number[] = [];
+  const restartBudgetSpent = (): boolean => {
+    recentRestarts = recentRestarts.filter(at => now() - at < RESTART_WINDOW_MS);
+    return recentRestarts.length > maxRestarts;
+  };
   let busy = false;
   let ready: Promise<boolean> | null = null;
   let onReady: ((state: boolean) => void) | null = null;
@@ -298,8 +306,8 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
   };
 
   const start = (): Promise<boolean> => {
-    if (restarts > maxRestarts) {
-      return Promise.reject(new Error(`procesul de inspectie a depasit limita de ${maxRestarts} reporniri`));
+    if (restartBudgetSpent()) {
+      return Promise.reject(new Error(`procesul de inspectie a depasit limita de ${maxRestarts} reporniri in 10 minute`));
     }
     if (ready) return ready;
     ready = new Promise<boolean>((resolve, reject) => {
@@ -395,8 +403,9 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
         onBroken = null;
         dispose();
         restarts += 1;
+        recentRestarts.push(now());
         deps.metrics?.processRestarted(restarts);
-        if (restarts > maxRestarts) {
+        if (restartBudgetSpent()) {
           log("ERROR", "Procesul de inspectie a fost repornit prea des; verdictul ramane neconfirmat", { restarts });
         }
         finish({ report: null, sandboxed: current, failure });

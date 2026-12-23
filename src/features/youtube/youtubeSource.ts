@@ -221,6 +221,9 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
     const response = await httpReq("GET", normalized.pageUrl, {
       ...requestOptionsFor("youtube-channel-page"),
       headers: { "Accept-Language": "en-US,en;q=0.9" }
+    }).catch((error: unknown) => {
+      if (recordOf(recordOf(error).response).status !== 404) throw error;
+      throw new Error("Canalul YouTube nu exista. Verifica linkul, handle-ul @nume sau channel ID-ul.");
     });
     const html = String(response.data ?? "");
     const page = safeCheerioLoad(pageMetadata(html));

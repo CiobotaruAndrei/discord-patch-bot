@@ -141,3 +141,7 @@ test("raw fallback returneaza null cand nimic nu matchuieste, chiar daca cheerio
   const result = context.extractOfferEndFromHtml(html);
   assert.equal(result, null);
 });
+
+test("un cronometru fara data nu devine data de expirare", () => {
+  assert.equal(extractOfferEndFromHtml('<p class="game_purchase_discount_countdown">Daily Deal! Offer ends in  <span></span></p>'), null);
+});
