@@ -239,7 +239,7 @@ test("lockdown-ul canalului de alerte ii pastreaza botului dreptul de a scrie ac
   ]);
 });
 
-function mutedGuild(options: { roles?: string[]; fetchError?: { code: number } } = {}) {
+function mutedGuild(options: { roles?: string[]; fetchError?: { code: number }; voice?: Record<string, unknown> } = {}) {
   const removed: string[] = [];
   const held = new Set(options.roles ?? ["muted-role"]);
   return {
@@ -249,7 +249,7 @@ function mutedGuild(options: { roles?: string[]; fetchError?: { code: number } }
       members: {
         fetch: async () => {
           if (options.fetchError) throw Object.assign(new Error("Discord"), options.fetchError);
-          return { roles: { cache: held, remove: async (roleId: string) => { removed.push(roleId); } } };
+          return { voice: options.voice, roles: { cache: held, remove: async (roleId: string) => { removed.push(roleId); } } };
         }
       }
     }
@@ -267,4 +267,13 @@ test("un membru plecat nu mai are ce mute sa piarda, dar o eroare Discord cere r
   const outage = mutedGuild({ fetchError: { code: 500 } });
   assert.equal(await adaptRaidGuild(gone.guild, "g1", async () => null).liftMute?.("u1", "expirat"), true);
   assert.equal(await adaptRaidGuild(outage.guild, "g1", async () => null).liftMute?.("u1", "expirat"), false);
+});
+
+test("un mute de voce care nu poate fi scos cere reincercare, nu se considera ridicat", async () => {
+  const refused = mutedGuild({ voice: { serverMute: true, setMute: async () => { throw new Error("Missing Permissions"); } } });
+  const calls: unknown[] = [];
+  const accepted = mutedGuild({ voice: { serverMute: true, setMute: async (...args: unknown[]) => { calls.push(args); } } });
+  assert.equal(await adaptRaidGuild(refused.guild, "g1", async () => null).liftMute?.("u1", "expirat"), false);
+  assert.equal(await adaptRaidGuild(accepted.guild, "g1", async () => null).liftMute?.("u1", "expirat"), true);
+  assert.deepEqual(calls, [[false, "expirat"]]);
 });

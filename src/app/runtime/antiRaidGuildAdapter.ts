@@ -212,10 +212,9 @@ export function adaptRaidGuild(
         if (!removeRole) return false;
         await removeRole(role.id, reason);
       }
-      if (fieldAt(target, "voice", "serverMute") === true) {
-        await asyncMethodOf(recordOf(target).voice, "setMute")?.(false, reason).catch(() => undefined);
-      }
-      return true;
+      if (fieldAt(target, "voice", "serverMute") !== true) return true;
+      const setVoiceMute = asyncMethodOf(recordOf(target).voice, "setMute");
+      return setVoiceMute ? setVoiceMute(false, reason).then(() => true, () => false) : false;
     },
 
     async applySanction(userId: string, step: SanctionStep, durationMs: number, reason: string) {

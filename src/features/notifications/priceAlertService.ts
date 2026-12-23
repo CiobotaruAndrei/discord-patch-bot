@@ -205,6 +205,7 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
         continue;
       }
       if (selected.price > alert.threshold) {
+        if (alert.triggeredAt && incompleteCurrencies.has(currency)) continue;
         await updateObservedPrice(guildId, alert, selected.price, Boolean(alert.triggeredAt));
         continue;
       }

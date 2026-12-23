@@ -33,6 +33,7 @@ function clauseMatches(actual: unknown, clause: Doc): boolean {
     const limit = Number(clause.$lte);
     return Array.isArray(actual) ? actual.some(item => Number(item) <= limit) : Number(actual) <= limit;
   }
+  if ("$gt" in clause) return Number(actual) > Number(clause.$gt);
   if ("$exists" in clause) return (actual !== undefined) === clause.$exists;
   return false;
 }

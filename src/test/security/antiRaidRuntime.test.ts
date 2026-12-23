@@ -649,7 +649,7 @@ test("un mute care nu poate fi ridicat se reincearca, iar proprietarul e anuntat
   await setup.runtime.sweep();
 
   assert.equal(attempts, 2);
-  assert.equal(setup.published.filter(entry => entry.includes("rolul nu a putut fi scos")).length, 1);
+  assert.equal(setup.published.filter(entry => entry.includes("nu a putut fi ridicat complet")).length, 1);
 });
 
 test("o restaurare blocata nu alerteaza la fiecare minut", async () => {
@@ -690,4 +690,26 @@ test("proprietarul poate inchide un incident ramas blocat in restaurare", async 
 
   assert.equal((await setup.incidents.read(id))?.stage, "resolved");
   assert.match(setup.published.at(-1) ?? "", /inchis de proprietar, cu restaurarea incompleta/);
+});
+
+test("expirarea unui mute vechi nu scoate mute-ul aplicat de un incident mai nou", async () => {
+  const setup = harness();
+  const lifted: string[] = [];
+  setup.guildPort.liftMute = async userId => { lifted.push(userId); return true; };
+  const muteIn = async (hours: number) => {
+    const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
+    await setup.incidents.rememberTemporaryMute(incident?._id ?? "", "u1", new Date(T0 + hours * 3_600_000));
+    await setup.incidents.advance(incident?._id ?? "", "containment", "resolved", new Date(T0));
+  };
+  await muteIn(24);
+  await muteIn(47);
+
+  setup.advance(25 * 3_600_000);
+  await setup.runtime.sweep();
+  assert.deepEqual(lifted, [], "al doilea mute mai are 22 de ore");
+
+  setup.advance(23 * 3_600_000);
+  await setup.runtime.sweep();
+  await setup.runtime.sweep();
+  assert.deepEqual(lifted, ["u1"]);
 });

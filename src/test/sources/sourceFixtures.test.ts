@@ -126,7 +126,7 @@ function intelApi(page: string | null) {
   const deps = makeUpdatesDeps({
     conditionalGet: async <T>(url: string, parse: (raw: unknown) => T | Promise<T>) => {
       urls.push(url);
-      if (!url.includes("intel.com/")) return parse(fixtureText("googleNewsIntel.rss.xml"));
+      if (new URL(url).hostname !== "www.intel.com") return parse(fixtureText("googleNewsIntel.rss.xml"));
       if (page === null) throw new Error("HTTP 403");
       return parse(page);
     }

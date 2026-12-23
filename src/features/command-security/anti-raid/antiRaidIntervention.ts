@@ -105,6 +105,11 @@ export function createRaidIntervention(deps: InterventionDeps) {
   async function liftExpiredMute(guild: RaidGuildPort, mute: ExpiredMute): Promise<boolean> {
     if (!guild.liftMute) return false;
     const key = `${mute.incidentId}:mute:${mute.userId}`;
+    if (await incidents.hasUnexpiredMute(mute.guildId, mute.userId, new Date(now()))) {
+      alertedAt.delete(key);
+      await incidents.forgetTemporaryMute(mute.incidentId, mute.userId);
+      return false;
+    }
     const lifted = await guild.liftMute(mute.userId, `Anti-raid ${mute.incidentId}: mute-ul a expirat`).catch(() => false);
     if (lifted) {
       alertedAt.delete(key);
@@ -115,7 +120,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
       guild,
       key,
       MUTE_LIFT_ALERT_MS,
-      `Anti-raid ${mute.incidentId}: mute-ul lui <@${mute.userId}> a expirat, dar rolul nu a putut fi scos. Se reincearca automat; verifica rolul botului si permisiunea Manage Roles.`
+      `Anti-raid ${mute.incidentId}: mute-ul lui <@${mute.userId}> a expirat, dar nu a putut fi ridicat complet (rolul Muted sau mute-ul de voce). Se reincearca automat; verifica rolul botului si permisiunile Manage Roles si Mute Members.`
     ).catch(() => undefined);
     return false;
   }

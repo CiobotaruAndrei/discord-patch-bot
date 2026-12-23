@@ -254,3 +254,15 @@ test("alerta declansata nu se rearmeaza cat timp pretul nu a putut fi verificat"
   await complete.service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild, new Map([["EUR", otherDeal]]));
   assert.equal(complete.updates.length, 1);
 });
+
+test("un pret peste prag citit doar din unele magazine nu rearmeaza alerta declansata", async () => {
+  const triggered: PriceAlertRule = { ...alert, triggeredAt: new Date(), absentCycles: 0 };
+  const guild: GuildSettings = { _id: "g1", priceAlerts: [triggered] };
+  const steamOnly = [{ title: "Elden Ring", appId: "1245620", salePrice: 40, store: "Steam" }];
+  const partial = makeService();
+  await partial.service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild, new Map([["EUR", steamOnly]]), new Set(["EUR"]));
+  assert.equal(partial.updates.length, 0, "oferta mai ieftina poate fi inca activa in magazinul care nu a raspuns");
+  const complete = makeService();
+  await complete.service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild, new Map([["EUR", steamOnly]]));
+  assert.equal(complete.updates.length, 1);
+});

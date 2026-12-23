@@ -202,6 +202,13 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     });
   }
 
+  async function hasUnexpiredMute(guildId: string, userId: string, now: Date): Promise<boolean> {
+    return await model.findOne(
+      { guildId, temporaryMutes: { $elemMatch: { userId, expiresAt: { $gt: now } } } },
+      { _id: 1 }
+    ).lean() !== null;
+  }
+
   async function forgetTemporaryMute(incidentId: string, userId: string): Promise<boolean> {
     return updatedDocument(await model.updateOne({ _id: incidentId }, { $pull: { temporaryMutes: { userId } } }));
   }
@@ -294,6 +301,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     recordSanction,
     rememberTemporaryMute,
     expiredMutes,
+    hasUnexpiredMute,
     forgetTemporaryMute,
     postponeTemporaryMute,
     requestClose,
