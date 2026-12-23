@@ -25,7 +25,7 @@ function jobBlock(name: string): string {
 
 test("CI are un job rapid separat de jobul complet", () => {
   const names = jobNames();
-  for (const name of ["gates", "check", "ci"]) {
+  for (const name of ["gates", "native", "check", "ci"]) {
     assert.ok(names.includes(name), `jobul ${name} exista in workflow`);
   }
 });
@@ -49,16 +49,59 @@ test("jobul rapid nu plateste pregatirea scumpa a jobului complet", () => {
   assert.ok(gates.includes("check:gates:prebuilt"), "jobul rapid ruleaza gate-urile structurale");
 });
 
-test("jobul complet ramane cel care are Rust, Mongo si testele", () => {
+test("validarea Rust ruleaza in jobul ei, iar suita completa in jobul cu Mongo", () => {
+  const native = jobBlock("native");
+  for (const fragment of ["rust-toolchain", "rust-cache", "npm run check:native", "npm run build:rust"]) {
+    assert.ok(native.includes(fragment), `jobul nativ pastreaza ${fragment}`);
+  }
+  assert.ok(!native.includes("services:"), "validarea Rust nu are nevoie de MongoDB");
   const check = jobBlock("check");
-  for (const fragment of ["rust-toolchain", "rust-cache", "mongodb", "npm run test"]) {
+  for (const fragment of ["mongodb", "npm run test:prebuilt", "npm run benchmark:guard:prebuilt", "npm run test:e2e:prebuilt"]) {
     assert.ok(check.includes(fragment), `jobul complet pastreaza ${fragment}`);
   }
 });
 
+test("suita foloseste addon-ul din cache doar daca vine din aceleasi surse si chiar se incarca", () => {
+  const native = jobBlock("native");
+  const check = jobBlock("check");
+  const key = /hashFiles\(([^)]*)\)/.exec(native.slice(native.indexOf("id: addon-key")))?.[1] ?? "";
+  for (const input of ["src/native/**", "src/package.json", "src/package-lock.json", "native-apt-packages.txt"]) {
+    assert.ok(key.includes(input), `cheia addon-ului contine ${input}; altfel suita ar testa un binar vechi`);
+  }
+  assert.ok(native.indexOf("id: addon-key") < native.indexOf("npm run check:native"),
+    "cheia se calculeaza inainte de compilare, ca src/native/target sa nu intre in hash");
+  assert.ok(!check.includes("restore-keys"), "o potrivire partiala ar aduce un addon din alte surse");
+  assert.match(check, /if: steps\.addon\.outputs\.cache-hit != 'true'\n {8}run: npm run build:rust/,
+    "la cache gol, jobul isi compileaza singur addon-ul");
+  const loads = check.indexOf("isRustFuzzyAvailable");
+  assert.ok(loads > 0 && loads < check.indexOf("npm run test:prebuilt"),
+    "un addon care nu se incarca pica jobul inainte de teste, nu trece tacut pe varianta TypeScript");
+});
+
+test("un addon din cache primeste bibliotecile de sistem care lipsesc de pe runner", () => {
+  const check = jobBlock("check");
+  const verify = check.indexOf("id: runtime-libs");
+  assert.ok(verify > check.indexOf("id: addon\n") && verify < check.indexOf("*instaleaza-apt"),
+    "bibliotecile se verifica dupa restaurarea addon-ului si inainte de instalarea pachetelor");
+  assert.match(check.slice(verify), /cache-hit == 'true'[\s\S]*?ldd native\/\*\.node[\s\S]*?missing=true/);
+  const native = jobBlock("native");
+  for (const anchor of ["&restaureaza-apt", "&instaleaza-apt"]) {
+    const step = native.slice(native.indexOf(anchor)).slice(0, 300);
+    assert.match(step, /cache-hit != 'true' \|\| steps\.runtime-libs\.outputs\.missing == 'true'/,
+      `${anchor}: addon-ul leaga dinamic libmspack, deci instalarea nu se sare cand biblioteca lipseste`);
+  }
+});
+
+test("jobul nativ salveaza addon-ul doar dupa ce Rust a trecut", () => {
+  const native = jobBlock("native");
+  assert.ok(native.indexOf("npm run check:native") < native.indexOf("name: Salveaza addon-ul nativ"));
+  const keys = [...workflow.matchAll(/key: \$\{\{ steps\.addon-key\.outputs\.key \}\}/g)];
+  assert.equal(keys.length, 3, "verificarea, salvarea si restaurarea folosesc aceeasi cheie");
+});
+
 test("un singur check agregat decide rezultatul, si nu poate fi sarit tacut", () => {
   const ci = jobBlock("ci");
-  assert.match(ci, /needs: \[gates, check\]/, "agregatorul depinde de ambele joburi");
+  assert.match(ci, /needs: \[gates, native, check\]/, "agregatorul depinde de toate joburile");
   assert.match(
     ci,
     /if: always\(\)/,
@@ -66,7 +109,7 @@ test("un singur check agregat decide rezultatul, si nu poate fi sarit tacut", ()
       "ar vedea o stare care nu e nici succes, nici esec"
   );
   assert.match(ci, /exit 1/, "agregatorul chiar esueaza cand un dependinte nu a reusit");
-  for (const result of ["needs.gates.result", "needs.check.result"]) {
+  for (const result of ["needs.gates.result", "needs.native.result", "needs.check.result"]) {
     assert.ok(ci.includes(result), `agregatorul citeste rezultatul lui ${result.split(".")[1]}`);
   }
 });
