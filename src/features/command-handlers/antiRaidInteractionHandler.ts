@@ -52,7 +52,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   async function thresholdsFor(guildId: string) {
-    const settings = await deps.getGuildSettings(guildId).catch(() => null);
+    const settings = await deps.getGuildSettings(guildId);
     return readThresholds(settings?.antiRaidThresholds);
   }
 

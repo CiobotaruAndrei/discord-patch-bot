@@ -67,7 +67,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       return interaction.reply({ content: "Textul reclamei este prea scurt.", ephemeral: true });
     }
 
-    const settings = await deps.getGuildSettings(guild.id).catch(() => null);
+    const settings = await deps.getGuildSettings(guild.id);
     if (settings?.adProtectionEnabled !== true) {
       return interaction.reply({
         content: "Protectia impotriva reclamelor nu este pornita pe acest server, deci nu e nevoie de aprobare.",

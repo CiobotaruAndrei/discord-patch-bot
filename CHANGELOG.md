@@ -19,6 +19,8 @@
   - `/future-release add` intelege datele romanesti (`25.12.2026`, `3/4/2027`, `12 iunie 2027`): pana acum erau ignorate sau citite luna-zi. Data scrisa de admin nu se mai pierde cand Steam afiseaza doar "Coming soon" (`manualReleaseDate`), iar o data fara zi exacta este semnalata in raspuns.
   - `/backup load` reporneste cu adevarat notificarile future-release dupa un stop sau `/reset-config`: pana acum lista arata ON, dar serverul era sarit fiindca lipsea identificatorul activarii.
   - Recuperarea dupa raid nu mai porneste daca planul nu a fost salvat sau incidentul nu poate fi citit: inainte putea raporta restaurare completa desi operatiuni esuasera, ori lasa in urma canalele create de atacator. Un canal sau rol deja recreat nu se mai recreeaza la reincercare.
+  - `/lock-channel`, `/unlock-channel`, `/start`/`/stop` pentru protectii, `/ad-request`, cererile de aprobare si `/anti-raid status` raporteaza eroarea cand setarile nu pot fi citite. Inainte le tratau ca lipsa: un canal deja blocat putea fi blocat din nou, iar deblocarea il lasa inchis.
+  - Baseline-ul anti-raid pastreaza webhook-urile si invitatiile cunoscute cand Discord nu le poate citi la reimprospatare; inainte lista goala le inlocuia si nu mai puteau fi refacute dupa raid.
   - `/snooze` accepta si `1 ora` sau `1 minut`.
   - `/dlc`: paginile Steam cu multe DLC-uri (Train Simulator, 494 KB) erau la un pas de limita de 500 KB; au acum limita mare.
   - `/game-size`: campul despre update spune ca este ultimul update cu dimensiune publicata, care poate fi mai vechi decat ultimul update.

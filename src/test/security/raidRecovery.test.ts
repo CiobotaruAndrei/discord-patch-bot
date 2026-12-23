@@ -1326,3 +1326,34 @@ test("un canal recreat al carui rezultat nu s-a notat nu este recreat a doua oar
   assert.equal(second.kind === "restored" && second.complete, true);
   assert.deepEqual(setup.created, ["channel:c1"]);
 });
+
+test("baseline-ul pastreaza webhook-urile si invitatiile cunoscute cand Discord nu le poate citi la reimprospatare", async () => {
+  let clock = NOW;
+  let available = true;
+  const readOr = <T>(value: T) => async (): Promise<T> => {
+    if (!available) throw new Error("discord indisponibil");
+    return value;
+  };
+  const guild = moduleContext<Parameters<typeof adaptRecoveryGuild>[0]>({
+    id: "g1",
+    channels: { cache: new Map() },
+    roles: { cache: new Map() },
+    fetchWebhooks: readOr(new Map([["w1", { id: "w1", channelId: "c1", name: "anunturi" }]])),
+    invites: { fetch: readOr(new Map([["abc", { code: "abc", channelId: "c1" }]])) }
+  });
+  const port = adaptRecoveryGuild(guild, async () => ({}), async () => true, async () => undefined);
+  assert.ok(port);
+  const model = snapshotModel();
+  const runtime = createRaidRecoveryRuntime({ RaidSnapshotModel: model, now: () => clock });
+  const stored = () => recordOf(model.docs.get("baseline:g1")?.snapshot);
+
+  assert.equal(await runtime.refreshBaseline(port), true);
+  assert.deepEqual(listOf(stored().webhooks).map(hook => recordOf(hook).webhookId), ["w1"]);
+
+  clock += 7 * 60 * 60 * 1000;
+  available = false;
+  assert.equal(await runtime.refreshBaseline(port), true);
+
+  assert.deepEqual(listOf(stored().webhooks).map(hook => recordOf(hook).webhookId), ["w1"]);
+  assert.deepEqual(listOf(stored().invites).map(invite => recordOf(invite).code), ["abc"]);
+});

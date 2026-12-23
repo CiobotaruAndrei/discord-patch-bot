@@ -28,7 +28,7 @@ import type { LogLevel } from "../../../shared/logging.js";
 
 export interface RecoveryGuildPort {
   id: string;
-  captureSnapshot(): Promise<RaidSnapshot>;
+  captureSnapshot(previous?: RaidSnapshot | null): Promise<RaidSnapshot>;
   readCurrentState(): Promise<CurrentServerState>;
   recreateChannel(channel: SnapshotChannel): Promise<string | null>;
   recreateRole(role: SnapshotRole): Promise<RoleRecreation>;
@@ -70,9 +70,11 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
   const now = deps.now ?? Date.now;
 
   async function refreshBaseline(guild: RecoveryGuildPort): Promise<boolean> {
-    const baseline = await snapshots.readBaseline(guild.id).catch(() => null);
+    const lookup = await snapshots.readBaseline(guild.id).then(found => ({ found })).catch(() => null);
+    if (!lookup) return false;
+    const baseline = lookup.found;
     if (!needsRefresh(baseline, now())) return false;
-    const snapshot = await guild.captureSnapshot().catch(() => null);
+    const snapshot = await guild.captureSnapshot(baseline?.snapshot ?? null).catch(() => null);
     if (!snapshot) return false;
     return snapshots.writeBaseline(guild.id, { ...snapshot, capturedAt: new Date(now()) }).catch(() => false);
   }

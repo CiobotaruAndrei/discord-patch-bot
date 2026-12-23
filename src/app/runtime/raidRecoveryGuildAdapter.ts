@@ -139,15 +139,15 @@ export function adaptRecoveryGuild(
   return {
     id,
 
-    async captureSnapshot(): Promise<RaidSnapshot> {
+    async captureSnapshot(previous: RaidSnapshot | null = null): Promise<RaidSnapshot> {
       const settings = await readGuildSettings(id);
       return {
         version: RAID_SNAPSHOT_VERSION,
         capturedAt: new Date(),
         channels: readChannels(guild),
         roles: readRoles(guild),
-        webhooks: await readWebhooks() ?? [],
-        invites: await readInvites() ?? [],
+        webhooks: await readWebhooks() ?? previous?.webhooks ?? [],
+        invites: await readInvites() ?? previous?.invites ?? [],
         protections: readProtections(settings)
       };
     },
