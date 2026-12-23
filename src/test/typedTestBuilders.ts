@@ -1,8 +1,6 @@
-import { load as cheerioLoad } from "cheerio";
 import type { NotificationDiscordClient, OutboxDiscordClient } from "../features/notifications/outboundChannel.js";
-import type { DealInfo, NormalizedUpdate } from "../sources/sourceTypes.js";
+import type { DealInfo } from "../sources/sourceTypes.js";
 import type { GuildDoc } from "../infra/mongo/modelTypes.js";
-import type { SourceRegistryApi } from "../sources/sourceRegistry.js";
 import type { ComponentCollector, InteractionMessage } from "../features/command-presentation/paginationTypes.js";
 import { valueAt } from "./recordedValuePath.js";
 import type { CircuitBreakerStore } from "../sources/updates/circuitBreakerStore.js";
@@ -77,64 +75,6 @@ export function makeDiscordInteraction(overrides: Partial<Omit<DiscordInteractio
     editReply: capture,
     deferReply: async () => undefined,
     replies,
-    ...overrides
-  };
-}
-
-export function makeSourceRegistryApi(overrides: Partial<SourceRegistryApi> = {}): SourceRegistryApi {
-  const emptyUpdate: NormalizedUpdate = {
-    id: "u-1",
-    title: "",
-    link: "",
-    excerpt: "",
-    fullText: "",
-    image: null,
-    thumbnail: null,
-    timestamp: ""
-  };
-  return {
-    USER_AGENTS: ["test-agent"],
-    MAX_HTML_BYTES: 1024,
-    MAX_JSON_BYTES: 2048,
-    MAX_DEALS: 3,
-    FETCH_CONCURRENCY: 2,
-    cleanText: value => String(value ?? "").trim(),
-    truncate: (value, maxLen) => String(value ?? "").slice(0, maxLen),
-    normalizeTitleForDedupe: value => String(value ?? "").toLowerCase(),
-    stableUpdateId: () => "stable-id",
-    normalizeUpdate: data => ({
-      ...emptyUpdate,
-      ...(data.id !== undefined ? { id: data.id } : {}),
-      ...(data.title !== undefined ? { title: data.title } : {}),
-      ...(data.link !== undefined ? { link: data.link } : {}),
-      ...(data.excerpt !== undefined ? { excerpt: data.excerpt } : {}),
-      ...(data.fullText !== undefined ? { fullText: data.fullText } : {}),
-      ...(data.timestamp !== undefined ? { timestamp: String(data.timestamp) } : {}),
-      ...(data.image !== undefined ? { image: data.image } : {}),
-      ...(data.thumbnail !== undefined ? { thumbnail: data.thumbnail } : {})
-    }),
-    safeCheerioLoad: html => cheerioLoad(typeof html === "string" ? html : ""),
-    levenshtein: () => 0,
-    httpReq: async () => ({ data: "" }),
-    fetchWithProxy: async () => "",
-    dealHash: deal => String(valueAt(deal, "id") ?? "hash"),
-    attachMetrics: () => undefined,
-    fetchGameUpdate: async () => emptyUpdate,
-    executeFetchWithCircuitBreaker: async game => ({ game, latest: null, error: null }),
-    getLatestForAllGames: async () => [],
-    fetchSteamReviewData: async () => ({ totalReviews: 0, qualityPercent: 0, success: false }),
-    enrichDealData: async deal => deal,
-    fetchDeals: async () => [],
-    searchSteamGameByName: async () => [],
-    chooseBestSteamMatch: () => null,
-    fetchSteamPriceDetails: async () => null,
-    fetchSteamCurrentPlayers: async appId => ({ appId: String(appId), playerCount: 0, success: false }),
-    fetchSteamLatestUpdateSize: async () => ({ size: null, title: null, publishedAt: null, sourceUrl: null }),
-    extractOfferEndFromHtml: () => null,
-    extractSteamOfferEndDate: async () => null,
-    cleanEnrichedCache: () => undefined,
-    getEnrichedCacheSize: () => 0,
-    formatPrice: value => `$${String(value ?? 0)}`,
     ...overrides
   };
 }

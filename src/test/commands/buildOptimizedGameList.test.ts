@@ -1,16 +1,9 @@
-
-"use strict";
-
-process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
-process.env.DISCORD_TOKEN ||= "test_discord_token";
-process.env.DISCORD_CLIENT_ID ||= "test_discord_client_id";
-process.env.METRICS_PUBLIC ||= "true";
-
 import test from "node:test";
 import assert from "node:assert/strict";
-const commandRegistryFactories = (await import("../../features/command-registry/commandRegistry.js")).default;
-const { commandRuntimeInput } = await import("./commandTestInput.js");
-const { buildOptimizedGameList } = commandRegistryFactories.createCommandRegistry(commandRuntimeInput);
+import { createUpdateNotificationService } from "../../features/notifications/updateNotificationService.js";
+import { makeUpdateDeps } from "../notificationServiceTestKit.js";
+
+const { buildOptimizedGameList } = createUpdateNotificationService(makeUpdateDeps().deps);
 
 type TestGame = { key: string; name: string; type: string; appId?: string };
 type TestGuild = { _id: string; subscribed: boolean; notificationChannelId: string; enabledGames: string[] };
@@ -82,5 +75,3 @@ test("cheile sunt tratate case-insensitive", () => {
   assert.equal(result.length, 2);
   assert.deepEqual(result.map((game: TestGame) => game.key).sort(), ["cs2", "minecraft"]);
 });
-
-export {};

@@ -70,8 +70,14 @@ export interface TypeFinding {
   detail: string;
 }
 
+export interface AnalysisShard {
+  index: number;
+  count: number;
+}
+
 export interface TypeEvidence {
   files: number;
+  discovered: number;
   declarations: TypeFinding[];
   expressions: TypeFinding[];
   assertions: TypeFinding[];
@@ -503,7 +509,11 @@ function collectBatchTargets(source: SourceFile): Node[] {
   return [...seen];
 }
 
-export function analyzeTypeEvidence(root: string, tsconfig = "tsconfig.json"): TypeEvidence {
+export function emptyEvidence(): TypeEvidence {
+  return { files: 0, discovered: 0, declarations: [], expressions: [], assertions: [], predicates: [], indexLosses: [], nonNull: [], writes: [], directives: [] };
+}
+
+export function analyzeTypeEvidence(root: string, tsconfig = "tsconfig.json", shard: AnalysisShard = { index: 0, count: 1 }): TypeEvidence {
   const resolvedRoot = path.resolve(root);
   const tsconfigPath = path.join(resolvedRoot, tsconfig);
   const api = new API({ cwd: resolvedRoot });
@@ -512,11 +522,13 @@ export function analyzeTypeEvidence(root: string, tsconfig = "tsconfig.json"): T
     const project = snapshot.getProjects()[0];
     if (!project) throw new Error(`Configuratia ${tsconfig} nu s-a putut citi`);
     const reader = createEvidenceReader(project, project.checker);
-    const evidence: TypeEvidence = { files: 0, declarations: [], expressions: [], assertions: [], predicates: [], indexLosses: [], nonNull: [], writes: [], directives: [] };
+    const evidence = emptyEvidence();
 
     for (const fileName of project.program.getSourceFileNames()) {
       const relative = path.relative(resolvedRoot, fileName).replaceAll("\\", "/");
       if (!relative || relative.startsWith("../") || relative.includes("node_modules/") || relative.endsWith(".d.ts")) continue;
+      evidence.discovered += 1;
+      if (evidence.discovered % shard.count !== shard.index) continue;
       const source = project.program.getSourceFile(fileName);
       if (!source) continue;
       evidence.files += 1;

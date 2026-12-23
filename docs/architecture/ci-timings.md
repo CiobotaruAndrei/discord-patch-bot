@@ -84,3 +84,19 @@ Pe baza run-ului `50354888236` (`check`: 3m17s, din care `npm run check`: 73s; `
    in `loadModule`; `typeEvidenceAnalysis.ts` foloseste API-ul sincron nativ `@typescript/native/sync`
    (`tsgo` 7.1.2) cu batching `getTypeAtLocation(nodes)` per fisier, scazand `check-type-evidence.js`
    de la ~8,6–9,0s la ~6,4s local (cu 0 drift pe cele 1.113 fisiere si plafon `predicates` redus `45 -> 44`).
+
+## Optimizari locale si de pregatire (2026-12-23)
+
+Masurat pe Windows, 16 fire, mai multe rulari alternate:
+
+| Ce | Inainte | Dupa |
+|---|---|---|
+| `check-type-evidence.js` | 6,8 s | 4,2 s |
+| Suita `node --test` | 14,3 s | 13,2 s |
+
+- **Unde se duce timpul suitei:** testele insele insumeaza ~21 s de calcul, impartit pe nuclee. 485 de fisiere goale
+  dureaza 2,7 s; restul e incarcare de module. De aceea conteaza ca un test sa importe modulul verificat, nu tot botul.
+- **`NODE_COMPILE_CACHE` nu se foloseste local:** pe Windows a facut suita mai lenta in 5 rulari din 5 (14,4 s -> 18,3 s).
+- **`--test-isolation=none` nu se foloseste:** procesul comun a iesit cu codul 0 fara raport, deci ar ascunde teste.
+- **Constantele Discord raman importate din `discord.js`:** importul direct din `discord-api-types` castiga ~0,7 s, dar
+  cere o dependinta in plus, tinuta la aceeasi versiune.

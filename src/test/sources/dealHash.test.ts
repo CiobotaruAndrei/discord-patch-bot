@@ -1,14 +1,10 @@
-
-"use strict";
-
-process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
-process.env.DISCORD_TOKEN ||= "test_discord_token";
-process.env.DISCORD_CLIENT_ID ||= "test_discord_client_id";
-process.env.METRICS_PUBLIC ||= "true";
-
 import test from "node:test";
 import assert from "node:assert/strict";
-const { dealHash } = (await import("../../app/runtimeComposition.js")).sourceRegistry;
+import * as cheerio from "cheerio";
+
+import { createContentNormalization } from "../../infra/http/contentNormalization.js";
+
+const { dealHash } = createContentNormalization({ cheerio, maxHtmlBytes: 1_000_000 });
 
 function steamDeal() {
   return {
@@ -122,5 +118,3 @@ test("dealHash se schimba cand normalPrice difera", () => {
   b.normalPrice = "29.99";
   assert.notEqual(dealHash(a), dealHash(b));
 });
-
-export {};

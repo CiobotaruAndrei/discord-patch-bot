@@ -56,8 +56,6 @@ jobs:
   check:
     timeout-minutes: 30
     runs-on: ubuntu-latest
-    env:
-      NODE_COMPILE_CACHE: /tmp/node-compile-cache
     defaults:
       run:
         working-directory: src
@@ -68,9 +66,9 @@ jobs:
           - 27017:27017
         options: >-
           --health-cmd "mongosh --quiet --eval \"db.adminCommand('ping').ok\""
-          --health-interval 10s
+          --health-interval 2s
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 50
     steps:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -100,6 +98,14 @@ jobs:
         run: |
           sudo systemctl stop apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service 2>/dev/null || true
           packages="$(paste -sd' ' "$GITHUB_WORKSPACE/.github/workflows/native-apt-packages.txt")"
+          # La cache hit arhivele contin deja toata lista, deci se instaleaza local, fara `apt-get update`.
+          # apt rezolva dependintele inainte sa atinga sistemul: daca o arhiva nu se mai potriveste cu
+          # imaginea runner-ului, comanda esueaza fara urmari si se continua cu instalarea din retea.
+          if ls ~/apt-archives/*.deb >/dev/null 2>&1 \
+            && sudo apt-get -o DPkg::Lock::Timeout=120 install -y --no-install-recommends --no-download ~/apt-archives/*.deb; then
+            echo "pachete instalate din cache"
+            exit 0
+          fi
           if [ -d ~/apt-archives ]; then
             sudo mkdir -p /var/cache/apt/archives
             sudo cp -n ~/apt-archives/*.deb /var/cache/apt/archives/ 2>/dev/null || true

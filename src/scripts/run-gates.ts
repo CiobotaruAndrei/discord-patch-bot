@@ -57,16 +57,17 @@ export function summarize(outcomes: readonly GateOutcome[]): { failed: GateOutco
   return { failed, report: lines.join("\n") };
 }
 
-if (process.argv[1] !== undefined && process.argv[1].endsWith("run-gates.js")) {
-  const outcomes = await runGates();
+export function reportGates(outcomes: readonly GateOutcome[]): boolean {
   const { failed, report } = summarize(outcomes);
   console.log(report);
   for (const outcome of failed) {
     console.log(`\n----- ${outcome.name} -----`);
     console.log(outcome.output.trimEnd());
   }
-  if (failed.length > 0) {
-    console.error(`\n${failed.length} gate-uri au picat: ${failed.map(outcome => outcome.name).join(", ")}`);
-    process.exit(1);
-  }
+  if (failed.length > 0) console.error(`\n${failed.length} gate-uri au picat: ${failed.map(outcome => outcome.name).join(", ")}`);
+  return failed.length === 0;
+}
+
+if (process.argv[1] !== undefined && process.argv[1].endsWith("run-gates.js")) {
+  if (!reportGates(await runGates())) process.exit(1);
 }

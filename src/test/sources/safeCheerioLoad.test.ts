@@ -1,14 +1,11 @@
-
-"use strict";
-
-process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
-process.env.DISCORD_TOKEN ||= "test_discord_token";
-process.env.DISCORD_CLIENT_ID ||= "test_discord_client_id";
-process.env.METRICS_PUBLIC ||= "true";
-
 import test from "node:test";
 import assert from "node:assert/strict";
-const { safeCheerioLoad, MAX_HTML_BYTES } = (await import("../../app/runtimeComposition.js")).sourceRegistry;
+import * as cheerio from "cheerio";
+
+import { createContentNormalization } from "../../infra/http/contentNormalization.js";
+
+const MAX_HTML_BYTES = 500_000;
+const { safeCheerioLoad } = createContentNormalization({ cheerio, maxHtmlBytes: MAX_HTML_BYTES });
 
 test("nu sparge codepoint-uri UTF-8 la limita maxima", () => {
   const filler = "<p>x</p>".repeat(Math.floor(MAX_HTML_BYTES / 8) - 10);
@@ -53,5 +50,3 @@ test("conversie din number la string", () => {
   const $ = safeCheerioLoad(42);
   assert.equal($("body").text(), "42");
 });
-
-export {};
