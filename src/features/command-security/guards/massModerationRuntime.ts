@@ -7,6 +7,7 @@ import { type SanctionRole } from "../permissions-and-delegation/elevatedRoleSan
 import { describeSanctionOutcome, executeElevatedRoleSanction } from "../permissions-and-delegation/elevatedRoleSanction.js";
 
 import { attributedModerator } from "../../moderation/moderationAttribution.js";
+import { createKeyedSerial } from "../../../shared/keyedSerial.js";
 
 import type { MassModerationModelLike } from "./massModerationRepository.js";
 import type { MassModerationAction, MassModerationEvent } from "./massModerationTypes.js";
@@ -53,7 +54,7 @@ export type MassModerationOutcome =
   | { kind: "own-automatic-action" }
   | { kind: "allowed-approval"; requestId: string }
   | { kind: "approval-unreadable" }
-  | { kind: "already-sanctioned" }
+  | { kind: "already-sanctioned"; liftedBan: boolean }
   | { kind: "sanctioned"; targets: readonly string[]; liftedBans: number; failedBans: number };
 
 const REASON = "Protectie moderation-guard: moderare in masa fara aprobare de tip moderation-mass";
@@ -61,6 +62,7 @@ const REASON = "Protectie moderation-guard: moderare in masa fara aprobare de ti
 export function createMassModerationRuntime(deps: MassModerationDeps) {
   const windows = createMassModerationRepository(deps.MassModerationModel);
   const now = deps.now ?? Date.now;
+  const inOrder = createKeyedSerial();
 
   async function rollbackBans(
     guild: MassModerationGuild,
@@ -122,6 +124,25 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     return { kind: "sanctioned", targets, liftedBans: bans.lifted, failedBans: bans.failed };
   }
 
+  async function rejectFurtherAction(
+    guild: MassModerationGuild,
+    actorId: string,
+    input: { targetId: string; action: MassModerationAction }
+  ): Promise<MassModerationOutcome> {
+    if (input.action !== "ban") return { kind: "already-sanctioned", liftedBan: false };
+    const liftedBan = await guild.liftBan(input.targetId, REASON).catch(() => false);
+    await deps.recordAudit(guild.id, {
+      userId: actorId,
+      action: "mass-moderation-ban-after-sanction",
+      details: `tinta=${input.targetId}; banRidicat=${liftedBan ? "da" : "nu"}`
+    }).catch(() => undefined);
+    await deps.publish(guild.id, liftedBan
+      ? `<@${actorId}> a mai dat un ban dupa sanctiunea pentru moderare in masa. Banul lui <@${input.targetId}> a fost ridicat; membrul trebuie reinvitat manual.`
+      : `<@${actorId}> a mai dat un ban dupa sanctiunea pentru moderare in masa. Banul lui <@${input.targetId}> NU a putut fi ridicat; verificare manuala necesara.`
+    ).catch(() => undefined);
+    return { kind: "already-sanctioned", liftedBan };
+  }
+
   async function handleModerationAction(
     guild: MassModerationGuild,
     executorId: string,
@@ -135,6 +156,15 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     if (!actorId) return { kind: "own-automatic-action" };
     if (guild.ownerId && actorId === guild.ownerId) return { kind: "allowed-owner" };
 
+    return inOrder(`${guild.id}:${actorId}`, () => judge(guild, actorId, input, current));
+  }
+
+  async function judge(
+    guild: MassModerationGuild,
+    actorId: string,
+    input: { auditId: string; targetId: string; action: MassModerationAction },
+    current: Date
+  ): Promise<MassModerationOutcome> {
     const window = await windows.record(
       guild.id,
       actorId,
@@ -167,7 +197,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     });
 
     const claimed = await windows.claimSanction(guild.id, actorId, current).catch(() => false);
-    if (!claimed) return { kind: "already-sanctioned" };
+    if (!claimed) return rejectFurtherAction(guild, actorId, input);
 
     return sanction(guild, actorId, events);
   }

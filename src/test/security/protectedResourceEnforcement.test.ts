@@ -416,3 +416,33 @@ test("in raid, un acces nou dat altcuiva pe canalul protejat este in continuare 
 
   assert.deepEqual(setup.restoredSnapshots[0]?.overwrites.map(entry => entry.id), ["everyone"]);
 });
+
+test("o modificare aprobata care produce doua evenimente nu ajunge anulata de al doilea", async () => {
+  const approvedActions = ["rename"];
+  const setup = harness({ approvedActions });
+  await protect(setup);
+  const changed = channel({ name: "redenumit" });
+  setup.guild.findAuditActor = async () => {
+    await new Promise(resolve => setImmediate(resolve));
+    if (setup.consumeRequests.length > 0) approvedActions.length = 0;
+    return "mod-1";
+  };
+
+  const outcomes = await Promise.all([
+    setup.runtime.handleResourceUpdate(setup.guild, "c1", changed),
+    setup.runtime.handleResourceUpdate(setup.guild, "c1", changed)
+  ]);
+
+  assert.deepEqual(outcomes.map(outcome => outcome.kind), ["allowed-approval", "no-change"]);
+  assert.deepEqual(setup.restored, []);
+  assert.deepEqual(setup.removedRoles, []);
+});
+
+test("o resursa a carei protectie nu poate fi citita nu este raportata ca neprotejata", async () => {
+  const setup = harness();
+  await protect(setup);
+  setup.model.findOne = () => { throw new Error("Mongo indisponibil"); };
+
+  assert.deepEqual(await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ name: "altul" })), { kind: "guard-unavailable" });
+  assert.deepEqual(await setup.runtime.handleResourceDelete(setup.guild, "c1"), { kind: "guard-unavailable" });
+});

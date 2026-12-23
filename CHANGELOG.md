@@ -12,6 +12,10 @@
   - In raid, protectia resurselor anula lockdown-ul pus chiar de bot pe canalele protejate, adica tocmai pe cele importante. Lockdown-ul ramane acum, iar celelalte modificari sunt anulate in continuare.
   - Mesajul de bun venit de pe un server nou trimitea la `/set games add`, o comanda care nu exista; arata acum `/set add games`.
   - In raid, mai multe mesaje simultane puteau porni interventia de mai multe ori in paralel: anunturi duble, iar un canal deja blocat putea fi retinut ca „blocat dinainte” si ramanea inchis dupa raid. Interventiile unui server ruleaza acum pe rand.
+  - Moderarea in masa: banurile date aproape simultan de acelasi moderator se numara toate (inainte se puteau suprascrie si pragul nu mai era atins), iar un ban dat imediat dupa sanctiune este si el ridicat.
+  - Evenimentele aceluiasi canal sau rol sunt evaluate pe rand: doua evenimente apropiate nu mai recreeaza un webhook de doua ori, iar o modificare aprobata a unei resurse protejate nu mai este anulata de al doilea eveniment.
+  - O reclama a carei aprobare nu poate fi citita este oprita, dar nu mai costa membrul o tentativa spre warn.
+  - Detectia raidului retine toti autorii care trec singuri un prag; inainte il retinea doar pe primul, iar un al doilea cu un singur mesaj cu mentiuni in masa scapa.
   - `/maintenance` spune ca nu a putut citi backup-urile, in loc sa anunte ca lipsesc.
 - **Comenzi comparate cu datele reale si protectii care ramaneau oprite (runda 7).**
   - `/ending deals` nu arata nicio oferta Steam: Steam scrie „4 January”, fara an, iar botul il citea ca 2001. Foloseste acum momentul exact publicat de Steam; textul fara an ramane rezerva si trece corect peste Anul Nou (`domain/deals/dealEndDate.ts`). Cand se stie doar ziua, se arata doar ziua.

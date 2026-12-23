@@ -471,3 +471,13 @@ test("cand aprobarea nu poate fi citita, webhook-ul este corectat fara sanctiune
   assert.deepEqual(setup.removedRoles, []);
   assert.match(setup.published[0] ?? "", /nu a putut fi verificata/);
 });
+
+test("doua evenimente apropiate pe acelasi canal nu recreeaza webhook-ul de doua ori", async () => {
+  const setup = harness({ before: [hook("w1", "anunturi"), hook("w2", "stiri")], after: [] });
+
+  const outcomes = await Promise.all([setup.runtime.handleWebhookUpdate(setup.channel), setup.runtime.handleWebhookUpdate(setup.channel)]);
+
+  assert.deepEqual(outcomes.map(outcome => outcome.kind), ["reverted", "no-change"]);
+  assert.deepEqual([...setup.recreated].sort(), ["w1", "w2"]);
+  assert.equal(setup.published.length, 1);
+});

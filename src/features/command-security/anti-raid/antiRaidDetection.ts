@@ -152,16 +152,10 @@ export function createRaidDetector(options: DetectorOptions) {
       const bucket = buckets.get(signal.actorId);
       if (bucket) bucket.push(signal); else buckets.set(signal.actorId, [signal]);
     }
-    for (const bucket of buckets.values()) {
-      if (kind === "identical") {
-        const cluster = clusterNearIdentical(bucket, count);
-        if (cluster.length > 0) return cluster;
-        continue;
-      }
-      const total = bucket.reduce((sum, signal) => sum + signal.weight, 0);
-      if (total >= count) return bucket;
-    }
-    return [];
+    return [...buckets.values()].flatMap(bucket => {
+      if (kind === "identical") return clusterNearIdentical(bucket, count);
+      return bucket.reduce((sum, signal) => sum + signal.weight, 0) >= count ? bucket : [];
+    });
   }
 
   function evaluate(now: number): RaidDetectionVerdict {

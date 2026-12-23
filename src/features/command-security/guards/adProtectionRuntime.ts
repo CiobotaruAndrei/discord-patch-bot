@@ -2,6 +2,7 @@
 
 import { createAdProtectionRepository } from "./adProtectionRepository.js";
 import { hashAttachment } from "./adAttachmentHash.js";
+import { lookupApproval } from "../permissions-and-delegation/approvalLookup.js";
 import type { FetchAttachmentBytes } from "./adAttachmentHash.js";
 import { adFingerprint, describeStrike, detectAd } from "./adRequestTypes.js";
 
@@ -41,6 +42,7 @@ export type AdOutcome =
   | { kind: "not-an-ad" }
   | { kind: "allowed-owner" }
   | { kind: "allowed-approval"; requestId: string }
+  | { kind: "approval-unreadable"; deleteFailed: boolean }
   | { kind: "deleted"; outcome: StrikeOutcome; warned: boolean; deleteFailed: boolean };
 
 export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
@@ -72,10 +74,9 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
       }
       : null;
     const fingerprint = adFingerprint(message.content, attachment);
-    const approval = await repository
-      .consumeApproval(message.guildId, message.authorId, fingerprint, new Date(now()))
-      .catch(() => null);
-    if (approval) return { kind: "allowed-approval", requestId: approval._id };
+    const lookup = await lookupApproval(() => repository
+      .consumeApproval(message.guildId, message.authorId, fingerprint, new Date(now())));
+    if (lookup.approval) return { kind: "allowed-approval", requestId: lookup.approval._id };
 
     let deleteFailed = false;
     await message.deleteMessage().catch(error => {
@@ -86,6 +87,18 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
         error: error instanceof Error ? error.message : String(error)
       });
     });
+
+    const suffix = deleteFailed ? " Verificare manuala necesara: mesajul e inca pe server." : "";
+    if (!lookup.readable) {
+      await deps
+        .publish(
+          message.guildId,
+          `<@${message.authorId}> — Aprobarea reclamei nu a putut fi verificata, asa ca mesajul ${deleteFailed ? "trebuia sters" : "a fost sters"}, `
+            + `dar tentativa nu se numara. Daca reclama este aprobata, poate fi trimisa din nou. Motiv: ${detection.reasons.join("; ")}.${suffix}`
+        )
+        .catch(() => undefined);
+      return { kind: "approval-unreadable", deleteFailed };
+    }
 
     const outcome = await repository.recordAttempt(
       message.guildId,
@@ -120,7 +133,6 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
       }
     }
 
-    const suffix = deleteFailed ? " Verificare manuala necesara: mesajul e inca pe server." : "";
     const warnNote = outcome.kind === "warn-issued" && !warned
       ? " Warn-ul automat NU a putut fi emis; verificare manuala necesara."
       : banNote;

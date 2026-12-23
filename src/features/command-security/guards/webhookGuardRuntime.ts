@@ -1,5 +1,6 @@
 "use strict";
 
+import { createKeyedSerial } from "../../../shared/keyedSerial.js";
 import { lookupApproval } from "../permissions-and-delegation/approvalLookup.js";
 import { createWebhookSnapshotRepository } from "./webhookSnapshotRepository.js";
 import { describeChanges, diffWebhooks } from "./webhookGuardTypes.js";
@@ -68,6 +69,7 @@ const REASON = "Protectie moderation-guard: webhook modificat fara aprobare de t
 export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
   const snapshots = createWebhookSnapshotRepository(deps.WebhookSnapshotModel);
   const now = deps.now ?? Date.now;
+  const inOrder = createKeyedSerial();
 
   async function capture(channel: WebhookGuardChannel, entries: readonly WebhookSnapshotEntry[]): Promise<void> {
     await snapshots.write(channel.guildId, channel.channelId, entries, new Date(now())).catch(error => {
@@ -169,7 +171,11 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     }
   }
 
-  async function handleWebhookUpdate(channel: WebhookGuardChannel): Promise<WebhookGuardOutcome> {
+  function handleWebhookUpdate(channel: WebhookGuardChannel): Promise<WebhookGuardOutcome> {
+    return inOrder(`${channel.guildId}:${channel.channelId}`, () => reviewWebhooks(channel));
+  }
+
+  async function reviewWebhooks(channel: WebhookGuardChannel): Promise<WebhookGuardOutcome> {
     const situation = await deps.gate.readSituation(channel.guildId).catch(() => null);
     if (!situation || situation.unavailable) {
       deps.logger?.("WARN", "WEBHOOK_GUARD", "Setarile guard-ului nu au putut fi citite; snapshotul anterior se pastreaza", {

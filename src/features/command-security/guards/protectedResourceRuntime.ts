@@ -1,5 +1,6 @@
 "use strict";
 
+import { createKeyedSerial } from "../../../shared/keyedSerial.js";
 import { lookupApproval } from "../permissions-and-delegation/approvalLookup.js";
 import { memberOf } from "../../../shared/unknownValues.js";
 import { createProtectedResourceRepository } from "./protectedResourceRepository.js";
@@ -75,6 +76,23 @@ function resourceActions(actions: readonly string[]): ResourceChangeAction[] {
 export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDeps) {
   const repository = createProtectedResourceRepository(deps.ProtectedResourceModel);
   const now = deps.now ?? Date.now;
+  const inOrder = createKeyedSerial();
+
+  async function readRecord(
+    guildId: string,
+    resourceId: string
+  ): Promise<{ record: ProtectedResourceRecord | null; unreadable: boolean }> {
+    try {
+      return { record: await repository.read(guildId, resourceId), unreadable: false };
+    } catch (error: unknown) {
+      deps.logger?.("WARN", "PROTECTED_RESOURCE", "Nu s-a putut verifica daca resursa este protejata; modificarea nu a fost evaluata", {
+        guildId,
+        resourceId,
+        error: error instanceof Error ? error.message : String(error)
+      });
+      return { record: null, unreadable: true };
+    }
+  }
 
   async function gateOpen(guildId: string): Promise<EnforcementOutcome | null> {
     const situation = await deps.guard.readSituation(guildId).catch(() => null);
@@ -191,12 +209,25 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     return { kind: "raid-active", corrected: true, restored };
   }
 
-  async function handleResourceUpdate(
+  function handleResourceUpdate(
     guild: ProtectedResourceGuild,
     resourceId: string,
     current: unknown
   ): Promise<EnforcementOutcome> {
-    const record = await repository.read(guild.id, resourceId).catch(() => null);
+    return inOrder(`${guild.id}:${resourceId}`, () => reviewUpdate(guild, resourceId, current));
+  }
+
+  function handleResourceDelete(guild: ProtectedResourceGuild, resourceId: string): Promise<EnforcementOutcome> {
+    return inOrder(`${guild.id}:${resourceId}`, () => reviewDelete(guild, resourceId));
+  }
+
+  async function reviewUpdate(
+    guild: ProtectedResourceGuild,
+    resourceId: string,
+    current: unknown
+  ): Promise<EnforcementOutcome> {
+    const { record, unreadable } = await readRecord(guild.id, resourceId);
+    if (unreadable) return { kind: "guard-unavailable" };
     if (!record) return { kind: "not-protected" };
 
     const blocked = await gateOpen(guild.id);
@@ -234,8 +265,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     return { kind: "corrected", actions, restored, recreatedId: null };
   }
 
-  async function handleResourceDelete(guild: ProtectedResourceGuild, resourceId: string): Promise<EnforcementOutcome> {
-    const record = await repository.read(guild.id, resourceId).catch(() => null);
+  async function reviewDelete(guild: ProtectedResourceGuild, resourceId: string): Promise<EnforcementOutcome> {
+    const { record, unreadable } = await readRecord(guild.id, resourceId);
+    if (unreadable) return { kind: "guard-unavailable" };
     if (!record) return { kind: "not-protected" };
 
     const blocked = await gateOpen(guild.id);
