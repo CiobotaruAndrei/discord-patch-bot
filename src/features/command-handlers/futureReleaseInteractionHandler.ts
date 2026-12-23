@@ -14,6 +14,7 @@ import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import { deleteFutureReleaseGame, listFutureReleaseGames, saveFutureReleaseGame, startFutureReleaseNotifications, stopFutureReleaseNotifications } from "../admin-records/futureReleaseGamesRepository.js";
+import { parseReleaseTimestamp } from "../notifications/futureReleaseNotifications.js";
 import { escapeInlineText, NO_MENTIONS } from "../../shared/discordText.js";
 
 import { errorDetail } from "../../shared/errors.js";
@@ -58,6 +59,11 @@ function normalizeGameName(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLowerCase().slice(0, 120);
 }
 
+function releaseDateNote(writtenDate: string): string {
+  if (!writtenDate || parseReleaseTimestamp(writtenDate) !== null) return "";
+  return " Data scrisa nu contine o zi exacta (de exemplu `25.12.2026`), deci alertele cu 30, 7 si 1 zi inainte pornesc abia cand Steam anunta ziua lansarii.";
+}
+
 function futureReleaseStateLine(settings?: GuildSettings | null): string {
   if (!settings?.futureReleaseSubscribed) return "Notificari: OFF";
   if (!settings.futureReleaseChannelId) {
@@ -93,16 +99,18 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
     if (!previous && existing.length >= 20) {
       return safeEdit(interaction, "Eroare: lista future-release poate avea maxim 20 de jocuri.");
     }
+    const writtenDate = String(interaction.options.getString("release-date") || "").trim().slice(0, 40);
     const { record, saved } = await saveFutureReleaseGame(GuildModel, guildId, {
       gameName,
-      releaseDate: String(interaction.options.getString("release-date") || previous?.releaseDate || "").trim().slice(0, 40),
+      releaseDate: writtenDate || previous?.releaseDate || "",
+      manualReleaseDate: writtenDate || previous?.manualReleaseDate || "",
       preorderPrice: String(interaction.options.getString("preorder-price") || previous?.preorderPrice || "").trim().slice(0, 80),
       addedBy: interaction.user?.id || ""
     });
     if (!saved) {
       return safeEdit(interaction, "Eroare: lista future-release poate avea maxim 20 de jocuri (o comanda concurenta a ocupat ultimul loc).");
     }
-    return safeEdit(interaction, `OK: \`${record.gameName}\` a fost adaugat in lista future-release.`);
+    return safeEdit(interaction, `OK: \`${record.gameName}\` a fost adaugat in lista future-release.${releaseDateNote(writtenDate)}`);
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {

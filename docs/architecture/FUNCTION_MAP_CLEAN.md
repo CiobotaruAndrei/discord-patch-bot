@@ -645,7 +645,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 ### `src/features/command-handlers/futureReleaseInteractionHandler.ts`
 
-- Gestioneaza `/future-release add`, `/future-release list`, `/future-release delete`, `/future-release start` si `/future-release stop`.
+- Gestioneaza `/future-release add`, `/future-release list`, `/future-release delete`, `/future-release start` si `/future-release stop`. `parseReleaseTimestamp` citeste datele numerice ca zi, luna, an; `manualReleaseDate` pastreaza data adminului pana cand Steam anunta ziua.
 - Pastreaza lista de maxim 20 jocuri viitoare si canalul configurat pentru notificarile future-release. `add` salveaza printr-un singur pipeline atomic (`saveFutureReleaseGame` cu `findOneAndUpdate` + `$cond`) care refuza al 21-lea joc in loc sa evacueze tacut; `list` afiseaza clar cand modulul e activ fara canal salvat, fara `<#undefined>`.
 
 ### `src/features/command-handlers/maintenanceInteractionHandler.ts`

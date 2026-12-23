@@ -150,3 +150,14 @@ test("preorder-price:indisponibil nu este un pret, deci precomanda reala se anun
     assert.deepEqual(opened.notifications, [{ kind: "preorder-available", gameName: "G", price: "59,99€" }]);
   }
 });
+
+test("datele scrise romaneste inseamna zi, luna, an", () => {
+  const cases: Array<[string, string]> = [
+    ["25.12.2026", "2026-12-25"], ["03.04.2027", "2027-04-03"], ["3/4/2027", "2027-04-03"], ["2027-03-14", "2027-03-14"]
+  ];
+  for (const [written, expected] of cases) assert.equal(parseReleaseTimestamp(written), Date.parse(expected), written);
+  for (const [written, month] of [["12 iunie 2027", 5], ["1 mai 2027", 4], ["5 noiembrie 2026", 10], ["2 ianuarie 2027", 0], ["9 iulie 2027", 6]] as const) {
+    assert.equal(new Date(parseReleaseTimestamp(written) ?? Number.NaN).getMonth(), month, written);
+  }
+  for (const invalid of ["31.02.2027", "12.13.2027", "decembrie 2026"]) assert.equal(parseReleaseTimestamp(invalid), null, invalid);
+});

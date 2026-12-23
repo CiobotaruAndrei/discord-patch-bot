@@ -34,6 +34,7 @@ export interface FutureReleaseGameEntry {
   addedBy: string;
   addedAt: Date;
   releaseDate?: string;
+  manualReleaseDate?: string;
   preorderPrice?: string;
   sourceAppId?: string;
   baselineDone?: boolean;

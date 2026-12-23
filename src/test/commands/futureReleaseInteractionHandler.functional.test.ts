@@ -172,3 +172,14 @@ test("/future-release add pe un joc existent schimba doar ce a fost scris", asyn
   assert.equal(record.releaseDate, "2027-02-01");
   assert.equal(record.preorderPrice, "24.99 EUR");
 });
+
+test("/future-release add spune cand data scrisa nu poate porni alertele", async () => {
+  const exact = makeHarness({ _id: "guild-1", futureReleaseGames: [] });
+  await exact.handler.handleFutureRelease(makeInteraction("add", { game: "Silksong", releaseDate: "25.12.2026" }));
+  assert.equal(recordFromPipeline(exact.calls[0].update).manualReleaseDate, "25.12.2026");
+  assert.doesNotMatch(String(exact.replies[0]), /zi exacta/);
+
+  const vague = makeHarness({ _id: "guild-1", futureReleaseGames: [] });
+  await vague.handler.handleFutureRelease(makeInteraction("add", { game: "Silksong", releaseDate: "2026" }));
+  assert.match(String(vague.replies[0]), /zi exacta/);
+});
