@@ -238,3 +238,15 @@ test("/maintenance accepta YouTube livrat doar prin rute speciale, dar verifica 
   const uncovered = await installMaintenance.buildMaintenanceReport(makeDeps({ ...settings, youtubeChannels: [channel, { ...channel, channelId: "UC2" }] }, 0, false), "guild-1");
   assert.match(uncovered, /lipseste canalul pentru: YouTube/);
 });
+
+test("raportul spune ca nu a putut citi backup-urile, nu ca lipsesc", async () => {
+  const deps = {
+    ...makeDeps({ _id: "guild-1" }, 0, false),
+    GuildConfigBackupModel: { find: () => { throw new Error("Mongo picat"); } }
+  };
+
+  const report = await installMaintenance.buildMaintenanceReport(deps, "guild-1");
+
+  assert.match(report, /ATENTIE: backup configuratie - nu am putut citi backup-urile/);
+  assert.doesNotMatch(report, /lipseste sau e mai vechi/);
+});

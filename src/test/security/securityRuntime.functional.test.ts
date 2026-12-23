@@ -699,3 +699,30 @@ test("esecul stergerii nu blocheaza alerta si auditul amenintarii confirmate (au
   assert.match(sent[0].content ?? "", /mesaj nesters: Missing Permissions/);
   assert.equal(audits[0].action, "confirmed-threat-message");
 });
+
+test("amenintarea confirmata este stearsa si auditata chiar daca lipseste canalul de alerte", async () => {
+  for (const bot of [false, true]) {
+    const audits: GuildAuditLogRecord[] = [];
+    let deleted = 0;
+    const runtime = createSecurityRuntime({
+      getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "sters" }),
+      client: { channels: { fetch: async () => null } },
+      PermissionRequestModel: permissionRequestStore(),
+      GuildModel: emptyGuildModel(),
+      GuildAuditLogModel: auditModel(audits),
+      httpReq: async () => ({ data: Buffer.from([0x4d, 0x5a]), headers: { "content-type": "application/octet-stream" }, status: 200 }),
+      reputationScan: async () => "malware"
+    });
+
+    await assert.rejects(() => runtime.handleMessageCreate({
+      ...threatMessageBase,
+      author: { id: "autor", tag: "autor", bot },
+      content: "",
+      attachments: new Map([["a", { id: "a", name: "payload", url: "https://cdn.example.test/x" }]]),
+      delete: async () => { deleted++; }
+    }), /nu este disponibil/);
+
+    assert.equal(deleted, 1);
+    assert.equal(audits[0]?.action, bot ? "bot-confirmed-dangerous-activity" : "confirmed-threat-message");
+  }
+});
