@@ -2,7 +2,10 @@
 
 import { createRaidSnapshotRepository } from "./raidSnapshotRepository.js";
 import { memberOf } from "../../../shared/unknownValues.js";
-import { describeRecovery, SNAPSHOT_PROTECTION_KEYS, planRecovery, recoveryComplete, remapChannelId, remapOverwrites } from "./raidSnapshotTypes.js";
+import {
+  describeRecovery, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, SNAPSHOT_PROTECTION_KEYS,
+  UNREADABLE_STATE_DETAIL, unreadableRecoveryKinds
+} from "./raidSnapshotTypes.js";
 
 import type { RaidSnapshotModelLike } from "./raidSnapshotRepository.js";
 import { chooseIncidentSnapshot, describeBaselineChoice, needsRefresh } from "./raidBaselineSnapshot.js";
@@ -200,7 +203,11 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     if (operation.kind === "restore-channel") {
       const stored = snapshot.channels.find(entry => entry.channelId === operation.resourceId);
       if (!stored) return { status: "skipped", detail: "canalul nu mai este in snapshot" };
-      const channel = { ...stored, overwrites: remapOverwrites(stored.overwrites, remaps) };
+      const channel = {
+        ...stored,
+        parentId: remapChannelId(stored.parentId, recreated),
+        overwrites: remapOverwrites(stored.overwrites, remaps)
+      };
       const restored = await guild.restoreChannel(channel);
       return restored
         ? { status: "done", detail: "proprietatile alterate au fost readuse la valorile din snapshot" }
@@ -275,9 +282,11 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     const live: Partial<Record<RecoveryOperationKind, Set<string>>> = {
       "recreate-channel": new Set(current.channelIds),
       "recreate-role": new Set(current.roleIds),
-      "recreate-webhook": new Set(current.webhookIds),
-      "restore-invite": new Set(current.inviteCodes)
+      "recreate-webhook": new Set(current.webhookIds ?? []),
+      "restore-invite": new Set(current.inviteCodes ?? []),
+      "restore-protection": new Set(SNAPSHOT_PROTECTION_KEYS.filter(key => current.protections?.[key]))
     };
+    const unreadable = unreadableRecoveryKinds(current);
 
     for (const operation of planned) {
       if (operation.status !== "pending") continue;
@@ -292,6 +301,10 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         await snapshots
           .markOperation(incidentId, operation.kind, operation.resourceId, "owner-intervention-required", `esuat de ${operation.attempts} ori`)
           .catch(() => false);
+        continue;
+      }
+      if (unreadable.has(operation.kind)) {
+        await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "pending", UNREADABLE_STATE_DETAIL).catch(() => false);
         continue;
       }
 

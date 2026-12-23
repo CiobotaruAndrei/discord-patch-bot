@@ -5,7 +5,7 @@ import { createModerationGuardGate } from "../../features/command-security/permi
 import { createProtectedResourceRuntime } from "../../features/command-security/guards/protectedResourceRuntime.js";
 import { createWebhookGuardRuntime } from "../../features/command-security/guards/webhookGuardRuntime.js";
 import type { WebhookGuardRuntime } from "../../features/command-security/guards/webhookGuardRuntime.js";
-import { adaptWebhookGuardChannel } from "./webhookGuardChannelAdapter.js";
+import { adaptWebhookGuardChannel, readGuildWebhookBaseline } from "./webhookGuardChannelAdapter.js";
 import { createMassModerationRuntime } from "../../features/command-security/guards/massModerationRuntime.js";
 import { adaptMassModerationGuild } from "./massModerationGuildAdapter.js";
 import { createAttachmentBytesReader } from "../../infra/http/attachmentBytes.js";
@@ -302,6 +302,10 @@ async function applyWarnBan(
       const adapted = adaptWebhookGuardChannel(channel);
       if (!adapted) return;
       await webhookGuardCore.handleWebhookUpdate(adapted);
+    },
+    captureBaseline: async guildId => {
+      const guild = cachedGuild(client, guildId);
+      return guild ? webhookGuardCore.captureGuildBaseline(guildId, await readGuildWebhookBaseline(guild)) : false;
     }
   };
 
@@ -377,7 +381,8 @@ async function applyWarnBan(
       return massModerationCore.handleModerationAction(adapted, input.actorId, {
         auditId: input.auditId,
         targetId: input.targetId,
-        action: input.action
+        action: input.action,
+        reason: input.reason
       });
     }
   });

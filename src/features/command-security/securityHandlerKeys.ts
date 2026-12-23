@@ -10,6 +10,7 @@ export const SECURITY_HANDLER_KEYS = [
   "AdRequestModel",
   "AdAttemptModel",
   "captureRaidBaseline",
+  "captureWebhookBaseline",
   "checkChannelPermissions",
   "formatUserError",
   "getGuildSettings",

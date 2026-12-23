@@ -162,3 +162,32 @@ test("/report list bugs citeste numai lista de buguri", async () => {
   assert.equal(complaintCalls, 0);
   assert.match(JSON.stringify(payload), /Rapoarte de bug/);
 });
+
+test("/report raspunde pe formular cand salvarea esueaza, fara sa lase formularul fara raspuns", async () => {
+  let modalCustomId = "";
+  const responses: unknown[] = [];
+  const handler = reportModule.createReportInteractionHandler(deps({ saveBug: async () => { throw new Error("mongo cazut"); } }));
+  await handler.handle({
+    commandName: "report",
+    guild: { id: "guild-1" },
+    user: { id: "user-1", bot: false },
+    options: {
+      getSubcommand: () => "bug",
+      getSubcommandGroup: () => null,
+      getString: (name: string) => name === "joc" ? "cs2" : null,
+      getUser: () => null
+    },
+    showModal: async (modal: unknown) => { modalCustomId = modalCustomIdOf(modal); },
+    awaitModalSubmit: async () => ({
+      customId: modalCustomId,
+      user: { id: "user-1" },
+      fields: { getTextInputValue: () => "Sursa Steam nu raspunde deloc" },
+      deferReply: async () => undefined,
+      editReply: async (payload: unknown) => { responses.push(payload); return null; }
+    }),
+    reply: async () => undefined
+  }, [{ key: "cs2", name: "Counter-Strike 2", appId: "730" }]);
+
+  assert.equal(responses.length, 1);
+  assert.match(String(responses[0]), /nu a putut fi salvat/);
+});

@@ -1,16 +1,45 @@
 "use strict";
 
 import { recordOf, textOf } from "../../shared/unknownValues.js";
-import { asyncMethodOf, recordsInCollection } from "../../shared/objectMethods.js";
+import { asyncMethodOf, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
+import { webhookAvatarUrl } from "../../features/command-security/anti-raid/raidSnapshotTypes.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 
-import type { WebhookGuardChannel } from "../../features/command-security/guards/webhookGuardRuntime.js";
+import type { WebhookBaselineChannel, WebhookGuardChannel } from "../../features/command-security/guards/webhookGuardRuntime.js";
 import type { WebhookSnapshotEntry } from "../../features/command-security/guards/webhookGuardTypes.js";
 
 const AUDIT_WINDOW_MS = 60_000;
 const AUDIT_RETRY_DELAYS_MS = [0, 1_000, 2_000] as const;
 const WEBHOOK_AUDIT_EVENTS = [50, 51, 52];
+
+function webhookEntry(hook: Record<string, unknown>, channelId: string): WebhookSnapshotEntry[] {
+  const id = identifier(hook.id);
+  if (!id) return [];
+  return [{
+    webhookId: id,
+    channelId,
+    name: textOf(hook.name),
+    avatar: identifier(hook.avatar),
+    creatorId: identifierAt(hook.owner, "id")
+  }];
+}
+
+export async function readGuildWebhookBaseline(guild: unknown): Promise<WebhookBaselineChannel[] | null> {
+  const fetchWebhooks = asyncMethodOf(guild, "fetchWebhooks");
+  if (!fetchWebhooks) return null;
+  const payload = await fetchWebhooks().catch(() => null);
+  if (payload === null) return null;
+  const hooks = recordsInCollection(payload);
+  return recordsInCollection(fieldAt(guild, "channels", "cache")).flatMap(channel => {
+    const channelId = identifier(channel.id);
+    if (!channelId || !hasMethod(channel, "fetchWebhooks")) return [];
+    return [{
+      channelId,
+      entries: hooks.filter(hook => hook.channelId === channelId).flatMap(hook => webhookEntry(hook, channelId))
+    }];
+  });
+}
 
 export function adaptWebhookGuardChannel(
   channel: unknown,
@@ -28,16 +57,9 @@ export function adaptWebhookGuardChannel(
     const payload = await asyncMethodOf(channel, "fetchWebhooks")?.();
     webhookById.clear();
     return recordsInCollection(payload).flatMap(hook => {
-      const id = identifier(hook.id);
-      if (!id) return [];
-      webhookById.set(id, hook);
-      return [{
-        webhookId: id,
-        channelId: target,
-        name: textOf(hook.name),
-        avatar: identifier(hook.avatar),
-        creatorId: identifierAt(hook.owner, "id")
-      }];
+      const entries = webhookEntry(hook, target);
+      for (const entry of entries) webhookById.set(entry.webhookId, hook);
+      return entries;
     });
   }
 
@@ -79,11 +101,22 @@ export function adaptWebhookGuardChannel(
     async editWebhook(webhookId, patch, reason) {
       const edit = asyncMethodOf(webhookById.get(webhookId), "edit");
       if (!edit) throw new Error(`Webhook-ul ${webhookId} nu poate fi restaurat.`);
-      await edit({ name: patch.name, avatar: patch.avatar }, reason);
+      const avatar = webhookAvatarUrl(webhookId, patch.avatar);
+      await edit({ name: patch.name, avatar, reason }).catch(async (error: unknown) => {
+        if (!avatar) throw error;
+        await edit({ name: patch.name, avatar: null, reason });
+      });
     },
     async recreateWebhook(entry, reason) {
       const create = asyncMethodOf(channel, "createWebhook");
-      return create ? identifierAt(await create({ name: entry.name || "webhook", avatar: entry.avatar, reason }), "id") : null;
+      if (!create) return null;
+      const name = entry.name || "webhook";
+      const avatar = webhookAvatarUrl(entry.webhookId, entry.avatar);
+      const created = await create({ name, avatar, reason }).catch((error: unknown) => {
+        if (!avatar) throw error;
+        return create({ name, reason });
+      });
+      return identifierAt(created, "id");
     },
     async resolveActor(actorId) {
       return resolveSanctionActor(guild, actorId);

@@ -66,11 +66,11 @@ export function createWebhookSnapshotRepository(model: WebhookSnapshotModelLike)
     return updatedDocument(result);
   }
 
-  async function clear(guildId: string): Promise<void> {
-    await model.deleteMany({ guildId });
+  async function removeOtherChannels(guildId: string, keptChannelIds: readonly string[]): Promise<void> {
+    await model.deleteMany({ guildId, channelId: { $nin: [...keptChannelIds] } });
   }
 
-  return { read, write, clear, markOwnerIntervention };
+  return { read, write, removeOtherChannels, markOwnerIntervention };
 }
 
 export type WebhookSnapshotRepository = ReturnType<typeof createWebhookSnapshotRepository>;

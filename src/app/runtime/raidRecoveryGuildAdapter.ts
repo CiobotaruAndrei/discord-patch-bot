@@ -104,8 +104,9 @@ export function adaptRecoveryGuild(
   const id = identifierAt(guild, "id");
   if (!id) return null;
 
-  async function readWebhooks(): Promise<SnapshotWebhook[]> {
+  async function readWebhooks(): Promise<SnapshotWebhook[] | null> {
     const payload = await asyncMethodOf(guild, "fetchWebhooks")?.().catch(() => null);
+    if (!payload) return null;
     return recordsInCollection(payload).flatMap(hook => {
       const webhookId = identifier(hook.id);
       if (!webhookId) return [];
@@ -118,8 +119,9 @@ export function adaptRecoveryGuild(
     });
   }
 
-  async function readInvites(): Promise<SnapshotInvite[]> {
+  async function readInvites(): Promise<SnapshotInvite[] | null> {
     const payload = await asyncMethodOf(recordOf(guild).invites, "fetch")?.().catch(() => null);
+    if (!payload) return null;
     return recordsInCollection(payload).flatMap(invite => {
       const code = identifier(invite.code);
       if (!code) return [];
@@ -138,14 +140,14 @@ export function adaptRecoveryGuild(
     id,
 
     async captureSnapshot(): Promise<RaidSnapshot> {
-      const settings = await readGuildSettings(id).catch(() => null);
+      const settings = await readGuildSettings(id);
       return {
         version: RAID_SNAPSHOT_VERSION,
         capturedAt: new Date(),
         channels: readChannels(guild),
         roles: readRoles(guild),
-        webhooks: await readWebhooks(),
-        invites: await readInvites(),
+        webhooks: await readWebhooks() ?? [],
+        invites: await readInvites() ?? [],
         protections: readProtections(settings)
       };
     },
@@ -157,9 +159,9 @@ export function adaptRecoveryGuild(
       return {
         channelIds: channels.map(channel => channel.channelId),
         roleIds: roles.map(role => role.roleId),
-        webhookIds: (await readWebhooks()).map(webhook => webhook.webhookId),
-        inviteCodes: (await readInvites()).map(invite => invite.code),
-        protections: readProtections(settings),
+        webhookIds: (await readWebhooks())?.map(webhook => webhook.webhookId) ?? null,
+        inviteCodes: (await readInvites())?.map(invite => invite.code) ?? null,
+        protections: settings ? readProtections(settings) : null,
         channels,
         roles
       };
