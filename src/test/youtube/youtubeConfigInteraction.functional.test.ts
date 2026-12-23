@@ -157,7 +157,7 @@ test("/youtube title-filter gestioneaza lista inclusiva fara duplicate", async (
 });
 
 test("/youtube add title-filter refuza la limita atinsa concurent (atomic) (R[Medium-Low] #3)", async () => {
-  const harness = createHarness({ youtubeTitleIncludeWords: ["a", "b", "c"] }, 3, false, 0, {
+  const harness = createHarness({ youtubeTitleIncludeWords: ["a", "b", "c"] }, {
     findOneAndUpdate: async () => ({ youtubeTitleIncludeWords: Array.from({ length: 10 }, (_unused, index) => `w${index}`) })
   });
   await harness.handler.handleYouTubeInteraction(makeInteraction({ group: "add", subcommand: "title-filter", strings: { word: "Patch Notes" } }));
@@ -171,7 +171,7 @@ test("/youtube channel-route add refuza fanout-ul atins concurent (atomic) (R[Me
   const harness = createHarness({
     youtubeChannels: [baseChannel],
     youtubeChannelRoutes: [{ channelId: youtubeChannelId, discordChannelIds: ["100", "200", "300", "400"] }]
-  }, 3, false, 0, {
+  }, {
     findOneAndUpdate: async () => ({ youtubeChannelRoutes: [{ channelId: youtubeChannelId, discordChannelIds: ["100", "200", "300", "400", "500"] }] })
   });
   await harness.handler.handleYouTubeInteraction(makeInteraction({ group: "add", subcommand: "channel-route", strings: { canal: youtubeChannelId }, channelId: "999999999999999999" }));
@@ -180,7 +180,7 @@ test("/youtube channel-route add refuza fanout-ul atins concurent (atomic) (R[Me
 });
 
 test("/youtube notify channel blocheaza configurarea fara View Channel (R[Medium] #3)", async () => {
-  const harness = createHarness({}, 3, false, 0, {
+  const harness = createHarness({}, {
     checkChannelPermissions: async () => ({ viewChannel: false, sendMessages: true, embedLinks: true, readMessageHistory: true })
   });
   await harness.handler.handleYouTubeInteraction(makeInteraction({ group: "notify", subcommand: "channel", channelId: "111111111111111111" }));

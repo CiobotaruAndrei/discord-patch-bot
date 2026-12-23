@@ -36,7 +36,6 @@ function makeService(brokenChannels: readonly string[]) {
       abort: false,
       channel: { id: "discord-g1", send: async (_payload, meta) => { for (const entry of meta?.historyEntries ?? []) sent.push(String(entry.itemId)); return {}; } }
     }),
-    sleepIfPositive: async () => undefined,
     transientErrorMessage: error => String(error),
     youtubeBatchDelayMs: 0,
     now: () => new Date("2026-06-25T06:00:00.000Z"),
@@ -54,16 +53,8 @@ test("YouTube: o eroare la un canal nu pierde videoclipurile deja revendicate de
   assert.match(warnings.join(" "), /UC-al-doilea/);
 });
 
-test("YouTube manual: videoclipurile revendicate inainte de eroare raman livrabile", async () => {
-  const { service, claimed } = makeService([secondChannel.channelId]);
-  const batch = await service.prepareManualVideos(guild, "toate");
-  assert.deepEqual(batch.deliverable.map(item => item.video.videoId), claimed);
-  assert.equal(claimed.length, 1);
-});
-
 test("YouTube: cand niciun canal nu poate fi procesat, esecul ramane vizibil", async () => {
   const { service, sent } = makeService([channel.channelId, secondChannel.channelId]);
   await assert.rejects(service.checkForYouTube(client), /mongo indisponibil/);
-  await assert.rejects(service.prepareManualVideos(guild, "toate"), /mongo indisponibil/);
   assert.deepEqual(sent, []);
 });

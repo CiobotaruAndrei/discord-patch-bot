@@ -22,7 +22,7 @@ const SETTINGS = {
 };
 
 async function run(options: Parameters<typeof makeInteraction>[0]) {
-  const harness = createHarness(SETTINGS, 3, false, 0, {
+  const harness = createHarness(SETTINGS, {
     youtubeErrors: [{ channelId: CHANNEL, channelName: "Canal Test", message: "feed indisponibil", at: CHECKED_AT }]
   });
   await harness.handler.handleYouTubeInteraction(makeInteraction(options));

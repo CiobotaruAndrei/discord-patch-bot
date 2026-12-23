@@ -14,7 +14,7 @@ export function createYouTubeNotificationRuntime(
   deps: NotificationsRuntimeDeps,
   resolveOutboundChannel: OutboundChannelResolver
 ) {
-  const { logger, runConcurrent, sleepIfPositive, GUILD_PROCESS_CONCURRENCY } = deps;
+  const { logger, runConcurrent, GUILD_PROCESS_CONCURRENCY } = deps;
   const reportRollbackFailure = createReportRollbackFailure(deps);
 
   const youtubeSource = createYouTubeSource({
@@ -55,7 +55,6 @@ export function createYouTubeNotificationRuntime(
     disableNotificationsForChannelError: youtubeRepository.disableNotificationsForChannelError,
     removeRouteForChannelError: youtubeRepository.removeRouteForChannelError,
     resolveOutboundChannel,
-    sleepIfPositive,
     transientErrorMessage,
     GUILD_PROCESS_CONCURRENCY,
     FETCH_CONCURRENCY: deps.FETCH_CONCURRENCY,

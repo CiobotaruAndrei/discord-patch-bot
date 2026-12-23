@@ -30,6 +30,15 @@
   - O reclama a carei aprobare nu poate fi citita este oprita, dar nu mai costa membrul o tentativa spre warn.
   - Detectia raidului retine toti autorii care trec singuri un prag; inainte il retinea doar pe primul, iar un al doilea cu un singur mesaj cu mentiuni in masa scapa.
   - `/maintenance` spune ca nu a putut citi backup-urile, in loc sa anunte ca lipsesc.
+- **Linkurile, alertele si pornirea abonamentelor (runda 10).**
+  - Protectia contra amenintarilor lua adresa intreaga drept nume de fisier: `https://github.com` trecea drept fisier „.com” (executabil Windows) si pornea o alerta. Numele vine acum din atasament sau din calea adresei, deci un executabil trimis ca `poza.png` este si semnalat ca deghizat.
+  - Punctuatia de dupa un link („vezi https://exemplu.ro,”) nu mai intra in adresa verificata.
+  - Fara addon-ul Rust, fisierele obisnuite (`.json`, `.csv`, `.md`, `.mov`, `.gz`) nu mai sunt semnalate ca avand alt tip decat cel declarat.
+  - O alerta de securitate mai lunga de 2000 de caractere era refuzata de Discord si nu ajungea nicaieri; pleaca acum pe mai multe mesaje.
+  - Un mesaj vechi, absent din memoria botului, este reverificat doar daca tocmai a fost editat; un pin sau o previzualizare de link nu mai porneste verificarea.
+  - Verificarea YouTube nu mai asteapta 10 minute intre loturi in ciclul cron: esalonarea se face prin coada de trimitere, iar celelalte notificari si oprirea botului nu mai sunt tinute pe loc. Cu coada dezactivata, loturile pleaca unul dupa altul.
+  - `/start dlc` porneste si cand Steam nu raspunde pentru un joc; raspunsul spune care, iar linia lui de start se salveaza in liniste la urmatoarea verificare.
+  - Scoasa calea manuala de livrare YouTube, pe care nicio comanda nu o mai folosea.
 - **Moderarea deosebeste o eroare Discord de o situatie reala (runda 9).**
   - `/unban` spune ca utilizatorul nu este banat, in loc de o eroare generala.
   - `/warn` nu mai schimba canalul de avertismente cand Discord nu raspunde; il schimba doar daca acel canal nu mai exista sau botul nu il mai vede.

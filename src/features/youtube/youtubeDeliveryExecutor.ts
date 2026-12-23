@@ -28,26 +28,21 @@ export interface YouTubeDeliveryExecutorDeps {
     channelId: string | null | undefined;
     context: string;
     disableFn: (guildId: string, channelId: string, message: string) => Promise<object>;
-    bypassOutbox?: boolean;
-    manual?: boolean;
   }): Promise<ResolveOutboundChannelResult>;
   disableNotificationsForChannelError(guildId: string, channelId: string, message: string): Promise<object>;
   removeRouteForChannelError(guildId: string, channelId: string, message: string): Promise<object>;
-  sleepIfPositive(ms: number): Promise<void>;
   batchDelayMs: number;
   now(): Date;
 }
 
 export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps) {
-  const { logger, resolveOutboundChannel, disableNotificationsForChannelError, removeRouteForChannelError, sleepIfPositive, batchDelayMs, now } = deps;
+  const { logger, resolveOutboundChannel, disableNotificationsForChannelError, removeRouteForChannelError, batchDelayMs, now } = deps;
 
   async function deliverPrepared(
     client: NotificationDiscordClient,
     guild: GuildSettings,
     items: PreparedVideo[],
-    bypassOutbox: boolean,
-    shouldAbort: () => boolean,
-    manual = false
+    shouldAbort: () => boolean
   ): Promise<{ result: DeliveryResult; states: DeliveryState[] }> {
     const states: DeliveryState[] = items.map(item => ({ item, successful: false, succeededDestinations: 0, pendingDestinations: 0, totalDestinations: 0 }));
     const stateByItem = new Map(items.map((item, index) => [item, states[index]]));
@@ -77,9 +72,7 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
         context: "CRON_YOUTUBE",
         disableFn: isMainDestination
           ? disableNotificationsForChannelError
-          : removeRouteForChannelError,
-        bypassOutbox,
-        manual
+          : removeRouteForChannelError
       });
       if (resolved.abort) continue;
       destinations++;
@@ -104,7 +97,7 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
                 link: item.video.link,
                 itemId: item.video.videoId
               })),
-              availableAt: bypassOutbox ? undefined : new Date(now().getTime() + index * batchDelayMs)
+              availableAt: new Date(now().getTime() + index * batchDelayMs)
             }
           );
           batches++;
@@ -115,7 +108,6 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
               state.pendingDestinations = Math.max(0, state.pendingDestinations - 1);
             }
           }
-          if (bypassOutbox && index < chunks.length - 1) await sleepIfPositive(batchDelayMs);
         } catch (error) {
           logger("WARN", "YOUTUBE", `Livrarea YouTube a esuat pentru guild ${guild._id} si canalul ${destinationId}`, error);
           break;

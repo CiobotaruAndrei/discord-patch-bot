@@ -21,7 +21,6 @@ test("youtubeDeliveryExecutor: livrarea partiala multi-destinatie raporteaza suc
     }),
     disableNotificationsForChannelError: async () => ({}),
     removeRouteForChannelError: async () => ({}),
-    sleepIfPositive: async () => undefined,
     batchDelayMs: 0,
     now: () => new Date("2026-07-01T00:00:00Z")
   });
@@ -38,7 +37,6 @@ test("youtubeDeliveryExecutor: livrarea partiala multi-destinatie raporteaza suc
       video: { videoId: "vid-1", channelId: "UC1", channelName: "Ch", title: "New Video", link: "https://youtu.be/vid-1", publishedAt: "2026-07-01T00:00:00Z", thumbnail: "" },
       metadata: { isShort: false, isLive: false, isPremiere: false, durationSeconds: 120 }
     }],
-    true,
     () => false
   );
 

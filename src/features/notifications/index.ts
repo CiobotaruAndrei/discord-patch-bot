@@ -95,8 +95,6 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
     removeSeenChannel: youtubeRepository.removeSeenChannel,
     clearYouTubeErrors: youtubeRepository.clearErrors,
     checkForYouTube: youtubeService.checkForYouTube,
-    prepareManualYouTubeVideos: youtubeService.prepareManualVideos,
-    deliverManualYouTubeVideos: youtubeService.deliverManualVideos,
     drainOutbox,
     enqueueOutbox,
     listReplayableDeadLetters: deadLetterReplayRepository.listForGuild,
