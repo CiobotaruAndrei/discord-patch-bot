@@ -14,7 +14,7 @@ const DOMAIN_MODULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["shapes.rs", ["GameCandidate", "ListingCandidate", "SteamNewsItem", "to_game_data"]],
   ["text.rs", ["levenshtein", "clean_text", "stable_update_id", "deal_hash"]],
   ["ranking.rs", ["rank_listing_candidates", "select_latest_steam_patch_note", "dedupe_and_rank_deals"]],
-  ["games.rs", ["find_game_keys", "build_autocomplete_choices"]]
+  ["games.rs", ["find_game_keys"]]
 ];
 
 function read(file: string): string {

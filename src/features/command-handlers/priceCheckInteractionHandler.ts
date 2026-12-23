@@ -12,7 +12,6 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import {
   buildPriceCheckEmbed,
   findComparableDeals,
-  titlesComparable,
   type SteamPriceData
 } from "./priceCheckComparison.js";
 
@@ -137,8 +136,7 @@ export default {
   createPriceCheckInteractionHandler,
   buildPriceCheckEmbed,
   buildCommandHandler: buildPriceCheckCommandHandler,
-  findComparableDeals,
-  titlesComparable
+  findComparableDeals
 };
 
 export const PRICE_CHECK_HANDLER_KEYS = [

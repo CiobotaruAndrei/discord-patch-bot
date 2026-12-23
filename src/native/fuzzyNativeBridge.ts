@@ -13,11 +13,6 @@ export interface NativeGameCandidate {
   aliases?: readonly string[];
 }
 
-export interface NativeAutocompleteChoice {
-  name: string;
-  value: string;
-}
-
 export interface NativeFuzzyModule {
   levenshtein(a: string, b: string): number;
   findGameKeys(text: string, games: NativeGameCandidate[], maxInput: number): unknown;
@@ -38,8 +33,6 @@ export interface NativeFuzzyModule {
   classify_patch_note?(title: string, contents: string, tags: string[]): boolean;
   scoreListingCandidate?(href: string, text: string, keywords: string[]): number;
   score_listing_candidate?(href: string, text: string, keywords: string[]): number;
-  buildAutocompleteChoices?(games: NativeGameCandidate[], input: string, useNameAsValue: boolean, minRelevantScore: number, maxChoices: number, maxNameLen: number, maxValueLen: number): NativeAutocompleteChoice[];
-  build_autocomplete_choices?(games: NativeGameCandidate[], input: string, useNameAsValue: boolean, minRelevantScore: number, maxChoices: number, maxNameLen: number, maxValueLen: number): NativeAutocompleteChoice[];
   isGoodSteamArticleUrl?(url: string): boolean;
   is_good_steam_article_url?(url: string): boolean;
   extractDateScore?(url: string): number;

@@ -225,7 +225,6 @@ src/
       hashing.rs
       deals.rs
       updates.rs
-      autocomplete.rs
       listing_rank.rs
       fuzzy.rs
   shared/
@@ -274,7 +273,7 @@ Routing-ul interactiunilor e compus de `commandRegistry` ca o **lista tipata `In
 - `backupViews.ts` - functii pure de randare pentru `/backup` (`renderBackupList`/`renderBackupPreview`), fara acces la Mongo/Discord;
 - `auditLogInteractionHandler.ts` - `/bot-log recent/older` si `/server-log recent/older`, citire audit admin (`kind: "bot"`) si audit server (`kind: "server"`) din colectia dedicata `guildAuditLogs`;
 - `priceCheckInteractionHandler.ts` - `/price-check`, compara pretul Steam cu sursele externe de reduceri deja folosite de bot; comparatia de titluri si construirea embed-ului sunt delegate modulului pur `priceCheckComparison.ts`;
-- `priceCheckComparison.ts` - functii pure pentru `/price-check` (`titlesComparable`/`findComparableDeals`/`buildPriceCheckEmbed` + helpere + tipul `SteamPriceData`), fara acces la retea/DI;
+- `priceCheckComparison.ts` - functii pure pentru `/price-check` (`findComparableDeals`/`buildPriceCheckEmbed` + helpere + tipul `SteamPriceData`), fara acces la retea/DI;
 - `dealScoreInteractionHandler.ts` - `/deal-score`, scor 1-10 pentru oferte active pe baza reducerii, pretului, semnalelor de calitate/popularitate si magazinului;
 - `suggestCommandInteractionHandler.ts` - `/add suggestion` si `/suggest-command list/delete`, propuneri publice de comenzi stocate in colectia dedicata `guildSuggestedCommands` (o sugestie per nume per guild, cap de 100 cu evictia celor mai vechi) si administrare runtime;
 - `watchlistGameSuggestionHandler.ts` - `/watchlist-game add/list/delete`, propuneri publice de jocuri pentru watchlist si stergere admin runtime;
@@ -336,7 +335,6 @@ Ca prim pas de decuplare, faza de dispatch foloseste deja event store-ul ca reze
 - normalizare text si titluri;
 - `stableUpdateId`, `normalizeDealState` si `dealHash`;
 - scoring pentru listing-uri si URL-uri Steam;
-- `buildAutocompleteChoices` pentru scoring, sortare si limitare optiuni Discord;
 - `dealPassesFilters` pentru filtrarea ofertelor in cron si `/latest reduceri`.
 
 `src/native/fuzzy.ts` ramane adapterul TypeScript cu fallback. Daca addon-ul `.node` nu se incarca, botul continua pe fallback si logheaza explicit problema. Fallback-urile trebuie sa pastreze acelasi comportament observabil ca implementarea Rust; de exemplu `extractDateScore` scaneaza tot URL-ul dupa prima data `YYYY-MM-DD` valida (nu se opreste la prima potrivire de tipar daca aceasta are valori in afara intervalului), pentru ca sortarea candidatilor `listing_based` dupa data sa fie identica indiferent de calea folosita.

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { closestTitleMatches, matchDealTitle } from "../../features/game-info/dealTitleMatching.js";
+import { closestTitleMatches, matchGameTitle } from "../../shared/gameTitleMatching.js";
 import { closestDealCandidates, findBestDeal } from "../../features/command-handlers/dealScoreInteractionHandler.js";
 import { findComparableDeals } from "../../features/command-handlers/priceCheckComparison.js";
 import { buildEndingDealsEmbed, findExternalStores } from "../../features/command-handlers/dealsEmbeds.js";
@@ -9,13 +9,13 @@ import { makeDealInfo } from "../typedTestBuilders.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 
 test("potrivirea titlului claseaza exact peste titlurile mai lungi si peste potrivirile aproximative", () => {
-  assert.deepEqual(matchDealTitle("Elden Ring", "ELDEN RING"), { rank: 3, extraTokens: 0 });
-  assert.deepEqual(matchDealTitle("elden ring", "Elden Ring Shadow of the Erdtree"), { rank: 2, extraTokens: 4 });
-  assert.equal(matchDealTitle("elden rin", "Elden Ring")?.rank, 2, "ultimul cuvant poate fi un prefix");
-  assert.equal(matchDealTitle("ri", "Elden Ring"), null, "un prefix prea scurt nu potriveste");
-  assert.equal(matchDealTitle("counter strike global offensive", "Counter Strike Global")?.rank, 1);
-  assert.equal(matchDealTitle("elden ring nightreign", "Elden Ring"), null, "un titlu mai scurt decat cautarea nu e acelasi joc");
-  assert.equal(matchDealTitle("doom", "Little Doomsday"), null, "subsirul din mijlocul unui cuvant nu mai potriveste");
+  assert.deepEqual(matchGameTitle("Elden Ring", "ELDEN RING"), { rank: 3, extraTokens: 0 });
+  assert.deepEqual(matchGameTitle("elden ring", "Elden Ring Shadow of the Erdtree"), { rank: 2, extraTokens: 4 });
+  assert.equal(matchGameTitle("elden rin", "Elden Ring")?.rank, 2, "ultimul cuvant poate fi un prefix");
+  assert.equal(matchGameTitle("ri", "Elden Ring"), null, "un prefix prea scurt nu potriveste");
+  assert.equal(matchGameTitle("counter strike global offensive", "Counter Strike Global")?.rank, 1);
+  assert.equal(matchGameTitle("elden ring nightreign", "Elden Ring"), null, "un titlu mai scurt decat cautarea nu e acelasi joc");
+  assert.equal(matchGameTitle("doom", "Little Doomsday"), null, "subsirul din mijlocul unui cuvant nu mai potriveste");
   assert.deepEqual(
     closestTitleMatches(["Doom Eternal", "DOOM", "Doom 3", "Doom"], "doom", title => title),
     ["DOOM", "Doom"]

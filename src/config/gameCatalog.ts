@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
+import { normalizeGameTitle } from "../shared/gameTitleMatching.js";
 import type { GameConfig, GameType, NormalizedGameConfig } from "./configTypes.js";
 import { GAME_CATALOG_SCHEMA_VERSION } from "./gameCatalogSchema.js";
 
 export function normalizeGameKey(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return normalizeGameTitle(value);
 }
 
 export interface CatalogGame {

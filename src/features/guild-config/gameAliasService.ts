@@ -2,6 +2,7 @@
 
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "./guildSettingsTypes.js";
+import { normalizeGameTitle } from "../../shared/gameTitleMatching.js";
 
 export const MAX_ALIASES_PER_GAME = 25;
 export const MAX_TOTAL_GAME_ALIASES = 200;
@@ -32,11 +33,15 @@ export function mergeGuildGameAliases(games: readonly GameConfig[], settings: Gu
   }));
 }
 
+function aliasIdentity(value: string): string {
+  return normalizeGameTitle(value) || normalizeGameAlias(value);
+}
+
 export function aliasOwner(alias: string, games: readonly GameConfig[], dynamic: Record<string, string[]>): string | null {
-  const normalized = normalizeGameAlias(alias);
+  const identity = aliasIdentity(alias);
   for (const game of games) {
-    const candidates = [game.key, game.name, ...(game.aliases || []), ...(dynamic[game.key] || [])].map(normalizeGameAlias);
-    if (candidates.includes(normalized)) return game.key;
+    const candidates = [game.key, game.name, ...(game.aliases || []), ...(dynamic[game.key] || [])].map(aliasIdentity);
+    if (candidates.includes(identity)) return game.key;
   }
   return null;
 }

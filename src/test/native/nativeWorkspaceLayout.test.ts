@@ -71,7 +71,7 @@ test("check:native si CI testeaza core-ul pur si dau clippy pe tot workspace-ul,
 
 test("crate-ul core pur e organizat pe module pe responsabilitate, iar lib.rs doar le declara si le re-exporta", () => {
   const coreSrcDir = path.join(srcRoot, "native", "core", "src");
-  const modules = ["types", "text", "hashing", "deals", "updates", "autocomplete", "listing_rank", "fuzzy"];
+  const modules = ["types", "text", "hashing", "deals", "updates", "listing_rank", "fuzzy"];
   for (const name of modules) {
     assert.ok(fs.existsSync(path.join(coreSrcDir, `${name}.rs`)), `native/core/src/${name}.rs exista`);
   }

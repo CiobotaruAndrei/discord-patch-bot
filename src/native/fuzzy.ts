@@ -1,7 +1,7 @@
 import type { GameConfig } from "../config/configTypes.js";
 import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../sources/sourceTypes.js";
-import type { NativeAutocompleteChoice, NativeFuzzyModule } from "./fuzzyNativeBridge.js";
+import type { NativeFuzzyModule } from "./fuzzyNativeBridge.js";
 import {
   ensureNativeFuzzy,
   getNativeFuzzy,
@@ -19,7 +19,6 @@ import {
 } from "./fuzzyFallbackMetrics.js";
 import {
   HASH_VERSION,
-  buildAutocompleteChoicesFallback,
   classifyPatchNoteFallback,
   cleanTextFallback,
   dealHashFallback,
@@ -59,7 +58,6 @@ function callNativeText<Args extends string[]>(
 export {
   HASH_VERSION,
   NATIVE_FALLBACK_FUNCTIONS,
-  buildAutocompleteChoicesFallback,
   dealHashFallback,
   dealPassesFiltersFallback,
   ensureNativeFuzzy,
@@ -121,18 +119,6 @@ export function scoreListingCandidate(href: unknown, text: unknown, keywords: un
     }
   }
   return scoreListingCandidateFallback(href, text, keywords);
-}
-
-export function buildAutocompleteChoices(
-  games: readonly GameConfig[],
-  input: string,
-  useNameAsValue: boolean,
-  minRelevantScore: number,
-  maxChoices: number,
-  maxNameLen: number,
-  maxValueLen: number
-): NativeAutocompleteChoice[] {
-  return buildAutocompleteChoicesFallback(games, input, useNameAsValue, minRelevantScore, maxChoices, maxNameLen, maxValueLen);
 }
 
 export function isGoodSteamArticleUrl(url: unknown): boolean {

@@ -353,7 +353,8 @@ marshaling NAPI al array-urilor de candidati / calcul trivial). Aceste trei func
 pe **TS-primary**: wrapper-ele publice din `native/fuzzy.ts` apeleaza direct implementarea TypeScript,
 cu rezultat identic (paritate verificata). Variantele native raman expuse prin `getNativeFuzzy()` doar
 pentru benchmark/paritate. Daca vreodata devin hot-path si profilul Rust devine favorabil, pot fi
-re-comutate pe nativ (functia nativa exista inca).
+re-comutate pe nativ (functia nativa exista inca). `buildAutocompleteChoices` a fost scoasa definitiv din Rust
+(~0.09x), cand autocomplete a trecut pe regula unica din `shared/gameTitleMatching.ts`.
 
 ## Catalog unic de comenzi — re-evaluat si respins din nou, cu garantii echivalente prin verificare (review runda 3, items 1 + 12)
 

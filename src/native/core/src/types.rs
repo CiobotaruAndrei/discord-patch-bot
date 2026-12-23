@@ -9,11 +9,6 @@ pub struct FuzzyMatch {
   pub suggestion_key: Option<String>,
 }
 
-pub struct AutocompleteChoiceData {
-  pub name: String,
-  pub value: String,
-}
-
 pub struct ListingCandidateData {
   pub href: String,
   pub text: String,

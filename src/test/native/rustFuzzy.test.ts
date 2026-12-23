@@ -4,8 +4,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 const {
-  buildAutocompleteChoices,
-  buildAutocompleteChoicesFallback,
   classifyPatchNote,
   cleanText,
   dealPassesFilters,
@@ -249,22 +247,6 @@ test("findGameKeys: wrapper-ul nativ == fallback pe input-uri variate (paritate,
   }
 });
 
-test("buildAutocompleteChoices: wrapper-ul nativ == fallback, inclusiv ordinea la scoruri egale (paritate)", () => {
-  const inputs = ["", "c", "co", "cou", "counter", "counter strike", "cs", "rocket", "min", "mc", "r", "z", "  "];
-  for (const input of inputs) {
-    for (const useNameAsValue of [true, false]) {
-      for (const minRel of [0, 1, 30]) {
-        for (const maxChoices of [25, 2]) {
-          assert.deepEqual(
-            buildAutocompleteChoices(games, input, useNameAsValue, minRel, maxChoices, 100, 100),
-            buildAutocompleteChoicesFallback(games, input, useNameAsValue, minRel, maxChoices, 100, 100),
-            `buildAutocompleteChoices diverge intre native si fallback pentru "${input}" (nameVal=${useNameAsValue}, minRel=${minRel}, max=${maxChoices})`);
-        }
-      }
-    }
-  }
-});
-
 test("Rust title normalization matches deal dedupe behavior", () => {
   assert.equal(normalizeTitleForDedupe("Counter-Strike\u00ae 2\u2122!!!"), "counter strike 2");
 });
@@ -342,38 +324,6 @@ test("Rust scoreListingCandidate counts case-insensitive keyword hits", () => {
   assert.equal(scoreListingCandidate("https://x", "sample text", []), 0);
 
   assert.equal(scoreListingCandidate("https://x/patch", "ok", ["", "patch", ""]), 1);
-});
-
-test("Rust autocomplete choices score, sort and cap Discord option output", () => {
-  const choices = buildAutocompleteChoices(
-    [
-      { key: "dota2", name: "Dota 2", aliases: ["dota"] },
-      { key: "cs2", name: "Counter-Strike 2", aliases: ["cs", "counter strike"] },
-      { key: "minecraft", name: "Minecraft", aliases: ["mc"] }
-    ],
-    "c",
-    false,
-    20,
-    25,
-    100,
-    100
-  );
-
-  assert.deepEqual(choices, [
-    { name: "Counter-Strike 2 (cs2)", value: "cs2" },
-    { name: "Minecraft (minecraft)", value: "minecraft" }
-  ]);
-
-  const nameValue = buildAutocompleteChoices(
-    [{ key: "cs2", name: "Counter-Strike 2", aliases: ["cs"] }],
-    "cs",
-    true,
-    20,
-    25,
-    12,
-    8
-  );
-  assert.deepEqual(nameValue, [{ name: "Counter-Stri", value: "Counter-" }]);
 });
 
 test("Rust cleanText strips tags and decodes entities", () => {

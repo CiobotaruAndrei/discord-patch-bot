@@ -1,4 +1,3 @@
-mod autocomplete;
 mod deals;
 mod executable;
 mod executable_heuristics;
@@ -36,7 +35,6 @@ mod pdf_vector;
 mod visual;
 mod yara_rules;
 
-pub use autocomplete::build_autocomplete_choices;
 pub use deals::{deal_passes_filters, dedupe_and_rank_deals, DealCandidateData};
 pub use code_disassembly::{
   code_indicators, disassemble_code, disassembly_available, DecodedInstruction, DisassemblyLimits,
@@ -84,7 +82,7 @@ pub use steam::{
   choose_best_steam_match, select_latest_steam_patch_note, SteamMatchItemData, SteamNewsItemData,
 };
 pub use text::{clean_text, levenshtein, normalize_title_for_dedupe};
-pub use types::{AutocompleteChoiceData, FuzzyMatch, GameCandidateData, ListingCandidateData};
+pub use types::{FuzzyMatch, GameCandidateData, ListingCandidateData};
 pub use updates::{classify_patch_note, extract_date_score, is_good_steam_article_url};
 pub use pdf_vector::{collect_filled_rectangles, rasterize_filled_rectangles, VectorRaster, VectorRasterLimits};
 pub use visual::{
@@ -409,27 +407,6 @@ mod tests {
   #[test]
   fn dedupe_and_rank_deals_empty_input() {
     assert_eq!(dedupe_and_rank_deals(&[], 5), Vec::<u32>::new());
-  }
-
-  #[test]
-  fn build_autocomplete_choices_filters_sorts_and_truncates() {
-    let games = vec![
-      game("cs2", "Counter-Strike 2", &["csgo"]),
-      game("fortnite", "Fortnite", &[]),
-      game("dota2", "Dota 2", &[]),
-    ];
-    let choices = build_autocomplete_choices(&games, "fort", false, 20, 25, 100, 100);
-    assert_eq!(choices.len(), 1);
-    assert_eq!(choices[0].value, "fortnite");
-    assert_eq!(choices[0].name, "Fortnite (fortnite)");
-
-    let all = build_autocomplete_choices(&games, "", false, 20, 2, 100, 100);
-    assert_eq!(all.len(), 2);
-    assert_eq!(all[0].name, "Counter-Strike 2 (cs2)");
-
-    let truncated = build_autocomplete_choices(&games, "fort", true, 20, 25, 4, 4);
-    assert_eq!(truncated[0].name, "Fort");
-    assert_eq!(truncated[0].value, "Fort");
   }
 
   #[test]

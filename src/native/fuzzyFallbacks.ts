@@ -2,7 +2,6 @@ import crypto from "crypto";
 import type { GameConfig } from "../config/configTypes.js";
 import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../sources/sourceTypes.js";
-import type { NativeAutocompleteChoice } from "./fuzzyNativeBridge.js";
 
 export const HASH_VERSION = 2;
 
@@ -63,51 +62,6 @@ export function scoreListingCandidateFallback(href: unknown, text: unknown, keyw
     if (kw && haystack.includes(kw)) score++;
   }
   return score;
-}
-
-function scoreAutocompleteGameFallback(game: GameConfig, input: string): number {
-  const haystack = [
-    String(game.name || "").toLowerCase(),
-    String(game.key || "").toLowerCase(),
-    ...(Array.isArray(game.aliases) ? game.aliases.map(alias => String(alias).toLowerCase()) : [])
-  ];
-  let score = -1;
-  for (const value of haystack) {
-    if (!input) { score = Math.max(score, 0); continue; }
-    if (value === input) score = Math.max(score, 100);
-    else if (value.startsWith(input)) score = Math.max(score, 50);
-    else if (value.includes(input)) score = Math.max(score, 20);
-  }
-  return score;
-}
-
-export function buildAutocompleteChoicesFallback(
-  games: readonly GameConfig[],
-  input: string,
-  useNameAsValue: boolean,
-  minRelevantScore: number,
-  maxChoices: number,
-  maxNameLen: number,
-  maxValueLen: number
-): NativeAutocompleteChoice[] {
-  const normalizedInput = String(input || "").toLowerCase().trim();
-  const candidates: Array<{ game: GameConfig; score: number }> = [];
-  for (const game of games) {
-    const score = scoreAutocompleteGameFallback(game, normalizedInput);
-    if (normalizedInput && score < minRelevantScore) continue;
-    candidates.push({ game, score });
-  }
-  candidates.sort((a, b) => {
-    if (a.score !== b.score) return b.score - a.score;
-
-    const na = String(a.game.name || "");
-    const nb = String(b.game.name || "");
-    return na < nb ? -1 : na > nb ? 1 : 0;
-  });
-  return candidates.slice(0, maxChoices).map(candidate => ({
-    name: `${candidate.game.name} (${candidate.game.key})`.substring(0, maxNameLen),
-    value: String(useNameAsValue ? candidate.game.name : candidate.game.key).substring(0, maxValueLen)
-  }));
 }
 
 export function isGoodSteamArticleUrlFallback(url: unknown): boolean {

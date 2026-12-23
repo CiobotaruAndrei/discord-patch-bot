@@ -4,7 +4,7 @@ import { listOf, textOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
 import type { DealInfo } from "../../sources/sourceTypes.js";
-import { buildPriceCheckEmbed, findComparableDeals, titlesComparable } from "../../features/command-handlers/priceCheckComparison.js";
+import { buildPriceCheckEmbed, findComparableDeals } from "../../features/command-handlers/priceCheckComparison.js";
 
 import installPriceCheck from "../../features/command-handlers/priceCheckInteractionHandler.js";
 
@@ -100,9 +100,12 @@ test("findComparableDeals: appId Steam exact = potrivire sigura chiar daca titlu
   assert.equal(matches.length, 1, "acelasi appId Steam confirma jocul indiferent de titlu");
 });
 
-test("titlesComparable: token generic nu se potriveste, dar jocul real (cu DLC/editie) da", () => {
-  assert.equal(titlesComparable("go", "Lego Worlds"), false);
-  assert.equal(titlesComparable("doom", "Doomsday Survivors"), false);
-  assert.equal(titlesComparable("elden ring", "Elden Ring Deluxe Edition"), true);
-  assert.equal(titlesComparable("Elden Ring", "elden ring"), true);
+test("findComparableDeals nu compara alt joc: token generic, subsir sau titlu mai scurt decat cautarea", () => {
+  const titlesFor = (query: string, titles: string[]) =>
+    findComparableDeals(titles.map(title => ({ title, store: "GOG", salePrice: "10" })), query, query, "").map(deal => deal.title);
+  assert.deepEqual(titlesFor("go", ["Lego Worlds"]), []);
+  assert.deepEqual(titlesFor("doom", ["Doomsday Survivors"]), []);
+  assert.deepEqual(titlesFor("Elden Ring Nightreign", ["Elden Ring"]), []);
+  assert.deepEqual(titlesFor("elden ring", ["Elden Ring Deluxe Edition"]), ["Elden Ring Deluxe Edition"]);
+  assert.deepEqual(titlesFor("Elden Ring Nightreign Deluxe Edition", ["Elden Ring Nightreign", "Elden Ring"]), ["Elden Ring Nightreign"]);
 });
