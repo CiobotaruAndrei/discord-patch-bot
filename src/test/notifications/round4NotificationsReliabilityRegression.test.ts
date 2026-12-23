@@ -93,6 +93,7 @@ test("dlcNotificationService: un server cu dlcBaselineSeeded=true notifica primu
       status: "ok",
       dlcs: [{ dlcKey: "dlc-999", name: "First Expansion", price: "9.99 EUR", link: "https://store.steampowered.com/app/999" }]
     }),
+    fetchSteamPriceDetails: async () => null,
     dlcSource: {
       httpReq: async () => ({ data: "" }),
       safeCheerioLoad: () => { throw new Error("unused"); },
