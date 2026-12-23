@@ -30,6 +30,11 @@ export interface WebhookGuardChannel {
   resolveActor(actorId: string): Promise<WebhookGuardActor | null>;
 }
 
+export interface WebhookBaselineChannel {
+  channelId: string;
+  entries: readonly WebhookSnapshotEntry[];
+}
+
 export interface WebhookGuardGate {
   readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
   consumeApproval(guildId: string, actorId: string, channelId: string, action: string, webhookId: string): Promise<{ _id: string } | null>;
@@ -270,9 +275,28 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     return { kind: "reverted", changes: unapproved, corrected: unapproved.length - failed, failed };
   }
 
-  return { handleWebhookUpdate, clearSnapshots: snapshots.clear };
+  async function captureGuildBaseline(guildId: string, channels: readonly WebhookBaselineChannel[] | null): Promise<boolean> {
+    if (!channels) return false;
+    const situation = await deps.gate.readSituation(guildId).catch(() => null);
+    if (!situation || situation.unavailable || situation.raidConfirmed) return false;
+    const at = new Date(now());
+    try {
+      await snapshots.clear(guildId);
+      for (const channel of channels) await snapshots.write(guildId, channel.channelId, channel.entries, at);
+      return true;
+    } catch (error: unknown) {
+      deps.logger?.("WARN", "WEBHOOK_GUARD", "Baseline-ul webhook al serverului nu a putut fi salvat", {
+        guildId,
+        error: error instanceof Error ? error.message : String(error)
+      });
+      return false;
+    }
+  }
+
+  return { handleWebhookUpdate, captureGuildBaseline };
 }
 
 export interface WebhookGuardRuntime<TChannel = never> {
   handleWebhookUpdate: (channel: TChannel) => Promise<void>;
+  captureBaseline: (guildId: string) => Promise<boolean>;
 }

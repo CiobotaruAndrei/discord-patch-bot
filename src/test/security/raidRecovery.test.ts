@@ -1190,3 +1190,48 @@ function model2Operations(model: ReturnType<typeof snapshotModel>): Array<{ kind
   const operations = doc?.operations;
   return listOf(operations).map(entry => ({ kind: textOf(valueAt(entry, "kind")), status: textOf(valueAt(entry, "status")) }));
 }
+
+test("recovery nu opreste o protectie pornita dupa baseline", () => {
+  const operations = planRecovery(snapshotWith(), {
+    channelIds: [], roleIds: [], webhookIds: [], inviteCodes: [],
+    protections: { ...emptyProtections(), adProtectionEnabled: true }
+  });
+
+  assert.deepEqual(operations, []);
+});
+
+test("webhook-urile, invitatiile si protectiile necitibile nu se considera distruse", async () => {
+  const snapshot = snapshotWith({
+    webhooks: [{ webhookId: "w1", channelId: "c1", name: "anunturi", avatar: null }],
+    invites: [{ code: "abc", channelId: "c1", inviterId: null, maxAge: null, maxUses: null, temporary: false }],
+    protections: { ...emptyProtections(), antiRaidEnabled: true }
+  });
+  const port = adaptRecoveryGuild(
+    { id: "g1", fetchWebhooks: async () => { throw new Error("Discord 500"); }, invites: { fetch: async () => { throw new Error("Discord 500"); } } },
+    async () => { throw new Error("mongo cazut"); },
+    async () => true,
+    async () => undefined
+  );
+  assert.ok(port);
+
+  const current = await port.readCurrentState();
+
+  assert.deepEqual([current.webhookIds, current.inviteCodes, current.protections], [null, null, null]);
+  assert.deepEqual(planRecovery(snapshot, current), [], "o eroare de citire nu are voie sa dubleze webhook-urile existente");
+});
+
+test("un canal mutat afara fiindca i s-a sters categoria revine in categoria recreata", async () => {
+  const channel = { channelType: 0, position: 0, topic: null, nsfw: null, rateLimitPerUser: null, overwrites: [] };
+  const child = { ...channel, channelId: "c1", name: "general", parentId: "cat" };
+  const setup = harness({
+    snapshot: snapshotWith({ channels: [{ ...channel, channelId: "cat", name: "Info", channelType: 4, parentId: null }, child] }),
+    current: { channelIds: ["c1"], channels: [{ ...child, parentId: null }] }
+  });
+  const parents: Array<string | null> = [];
+  const guild: RecoveryGuildPort = { ...setup.guild, restoreChannel: async restored => { parents.push(restored.parentId); return true; } };
+  await setup.runtime.captureBeforeContainment(guild, INCIDENT);
+
+  await setup.runtime.restore(guild, INCIDENT);
+
+  assert.deepEqual(parents, ["cat-nou"]);
+});

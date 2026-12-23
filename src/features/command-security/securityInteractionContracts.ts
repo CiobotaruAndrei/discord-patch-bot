@@ -86,6 +86,7 @@ export type SecurityDeps = {
   AdAttemptModel?: AdAttemptModelLike;
   OperationJournalModel?: OperationJournalModelLike;
   captureRaidBaseline?: (guildId: string) => Promise<boolean>;
+  captureWebhookBaseline?: (guildId: string) => Promise<boolean>;
 };
 
 export type OverwriteEditor = (roleId: string, permissions: { SendMessages: boolean | null }) => Promise<unknown>;

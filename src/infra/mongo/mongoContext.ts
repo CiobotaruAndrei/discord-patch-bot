@@ -84,6 +84,7 @@ type MongoRuntimeContext = {
   raidIntervention: RaidInterventionSeam;
   runRaidIntervention: (guildId: string) => Promise<boolean>;
   captureRaidBaseline: (guildId: string) => Promise<boolean>;
+  captureWebhookBaseline: (guildId: string) => Promise<boolean>;
   NotificationDeadLetterReplayModel: ReturnType<typeof attachModelsModule.buildFrom>["NotificationDeadLetterReplayModel"];
   OperationJournalModel: ReturnType<typeof attachModelsModule.buildFrom>["OperationJournalModel"];
   saveFetchSnapshot: (id: string, payload: unknown) => Promise<void>;
@@ -198,6 +199,7 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     AdAttemptModel: context.AdAttemptModel,
     runRaidIntervention: context.runRaidIntervention,
     captureRaidBaseline: context.captureRaidBaseline,
+    captureWebhookBaseline: context.captureWebhookBaseline,
     raidIntervention: context.raidIntervention,
     NotificationDeadLetterReplayModel: context.NotificationDeadLetterReplayModel,
     OperationJournalModel: context.OperationJournalModel,
@@ -266,7 +268,8 @@ function createMongoContext(): MongoRuntimeContext {
     transactionRunner: createDeferredTransactionRunner(withSourceHealth.mongoose, withSourceHealth.logger),
     raidIntervention,
     runRaidIntervention: raidIntervention.run,
-    captureRaidBaseline: raidIntervention.captureBaseline
+    captureRaidBaseline: raidIntervention.captureBaseline,
+    captureWebhookBaseline: raidIntervention.captureWebhookBaseline
   }), "mongoContext");
 }
 

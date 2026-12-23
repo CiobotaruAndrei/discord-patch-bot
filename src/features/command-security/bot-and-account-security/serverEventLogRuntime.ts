@@ -11,6 +11,7 @@ interface ServerAuditEntry {
   executor?: EventUser;
   target?: EventUser;
   createdTimestamp?: number;
+  reason?: string | null;
 }
 
 interface ServerAuditEntries {
@@ -47,7 +48,7 @@ export interface ServerEventLogDeps {
   auditRetryDelaysMs?: readonly number[];
   memberRemoveDelayMs?: number;
   observeBotAction?: (guildId: string, actorId: string, auditEntryId: string, kind: string, at: Date) => Promise<unknown>;
-  observeMassModeration?: (input: { guild: AuditGuild; actorId: string; auditId: string; targetId: string; action: "kick" | "ban" }) => Promise<unknown>;
+  observeMassModeration?: (input: { guild: AuditGuild; actorId: string; auditId: string; targetId: string; action: "kick" | "ban"; reason: string | null }) => Promise<unknown>;
 }
 
 function labelResource(resource: NamedResource): string {
@@ -173,7 +174,7 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     if (remember) rememberModeration(id, affectedId, { action: "server-ban-added", actorId, auditId: String(audit?.id ?? ""), at: now() });
     await record(id, action, actorId, affectedId, `actor=${labelUser(audit?.executor)}; tinta=${labelUser(source.user)}`, audit?.id);
     if (action === "server-ban-added") {
-      await reportMassModeration(source, actorId, String(audit?.id ?? ""), affectedId, "ban");
+      await reportMassModeration(source, actorId, String(audit?.id ?? ""), affectedId, "ban", audit?.reason ?? null);
     }
   }
 
@@ -182,11 +183,12 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     actorId: string,
     auditId: string,
     affectedId: string,
-    action: "kick" | "ban"
+    action: "kick" | "ban",
+    reason: string | null
   ): Promise<void> {
     const guild = member?.guild;
     if (!deps.observeMassModeration || !guild || !actorId) return;
-    await deps.observeMassModeration({ guild, actorId, auditId, targetId: affectedId, action }).catch(() => undefined);
+    await deps.observeMassModeration({ guild, actorId, auditId, targetId: affectedId, action, reason }).catch(() => undefined);
   }
 
   async function handleGuildMemberRemove(member: { user?: EventUser } & GuildRef): Promise<void> {
@@ -201,7 +203,7 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
       const actorId = String(banAudit.executor?.id ?? "");
       rememberModeration(id, affectedId, { action: "server-ban-added", actorId, auditId: String(banAudit.id ?? ""), at: now() });
       await record(id, "server-ban-added", actorId, affectedId, `actor=${labelUser(banAudit.executor)}; tinta=${labelUser(member.user)}`, banAudit.id);
-      await reportMassModeration(member, actorId, String(banAudit.id ?? ""), affectedId, "ban");
+      await reportMassModeration(member, actorId, String(banAudit.id ?? ""), affectedId, "ban", banAudit.reason ?? null);
       return;
     }
     const kickAudit = await findAuditEntry(member, AuditLogEvent.MemberKick, affectedId);
@@ -209,7 +211,7 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
       const actorId = String(kickAudit.executor?.id ?? "");
       rememberModeration(id, affectedId, { action: "server-member-kicked", actorId, auditId: String(kickAudit.id ?? ""), at: now() });
       await record(id, "server-member-kicked", actorId, affectedId, `actor=${labelUser(kickAudit.executor)}; tinta=${labelUser(member.user)}`, kickAudit.id);
-      await reportMassModeration(member, actorId, String(kickAudit.id ?? ""), affectedId, "kick");
+      await reportMassModeration(member, actorId, String(kickAudit.id ?? ""), affectedId, "kick", kickAudit.reason ?? null);
       return;
     }
     await record(id, "server-member-left", "", affectedId, `actor=necunoscut; tinta=${labelUser(member.user)}`);

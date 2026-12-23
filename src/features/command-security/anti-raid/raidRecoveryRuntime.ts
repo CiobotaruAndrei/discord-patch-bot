@@ -200,7 +200,11 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     if (operation.kind === "restore-channel") {
       const stored = snapshot.channels.find(entry => entry.channelId === operation.resourceId);
       if (!stored) return { status: "skipped", detail: "canalul nu mai este in snapshot" };
-      const channel = { ...stored, overwrites: remapOverwrites(stored.overwrites, remaps) };
+      const channel = {
+        ...stored,
+        parentId: remapChannelId(stored.parentId, recreated),
+        overwrites: remapOverwrites(stored.overwrites, remaps)
+      };
       const restored = await guild.restoreChannel(channel);
       return restored
         ? { status: "done", detail: "proprietatile alterate au fost readuse la valorile din snapshot" }
@@ -275,8 +279,8 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     const live: Partial<Record<RecoveryOperationKind, Set<string>>> = {
       "recreate-channel": new Set(current.channelIds),
       "recreate-role": new Set(current.roleIds),
-      "recreate-webhook": new Set(current.webhookIds),
-      "restore-invite": new Set(current.inviteCodes)
+      "recreate-webhook": new Set(current.webhookIds ?? []),
+      "restore-invite": new Set(current.inviteCodes ?? [])
     };
 
     for (const operation of planned) {

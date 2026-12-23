@@ -5,6 +5,8 @@ import { approvalSlices, breachesThreshold, describeSlices, describeWindow, dist
 import { type SanctionRole } from "../permissions-and-delegation/elevatedRoleSanction.js";
 import { describeSanctionOutcome, executeElevatedRoleSanction } from "../permissions-and-delegation/elevatedRoleSanction.js";
 
+import { attributedModerator } from "../../moderation/moderationAttribution.js";
+
 import type { MassModerationModelLike } from "./massModerationRepository.js";
 import type { MassModerationAction, MassModerationEvent } from "./massModerationTypes.js";
 import type { LogLevel } from "../../../shared/logging.js";
@@ -17,6 +19,7 @@ export interface MassModerationActor {
 export interface MassModerationGuild {
   id: string;
   ownerId: string | null;
+  selfBotId?: string | null;
   botHighestRolePosition: number | null;
   everyoneRoleId: string;
   resolveActor(actorId: string): Promise<MassModerationActor | null>;
@@ -46,6 +49,7 @@ export type MassModerationOutcome =
   | { kind: "raid-active" }
   | { kind: "below-threshold"; distinct: number }
   | { kind: "allowed-owner" }
+  | { kind: "own-automatic-action" }
   | { kind: "allowed-approval"; requestId: string }
   | { kind: "already-sanctioned" }
   | { kind: "sanctioned"; targets: readonly string[]; liftedBans: number; failedBans: number };
@@ -118,16 +122,23 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
 
   async function handleModerationAction(
     guild: MassModerationGuild,
-    actorId: string,
-    input: { auditId: string; targetId: string; action: MassModerationAction }
+    executorId: string,
+    input: { auditId: string; targetId: string; action: MassModerationAction; reason?: string | null }
   ): Promise<MassModerationOutcome> {
     const current = new Date(now());
     const situation = await deps.gate.readSituation(guild.id).catch(() => ({ guardEnabled: false, raidConfirmed: false }));
     if (!situation.guardEnabled) return { kind: "guard-disabled" };
     if (situation.raidConfirmed) return { kind: "raid-active" };
+    const actorId = guild.selfBotId && executorId === guild.selfBotId ? attributedModerator(input.reason) : executorId;
+    if (!actorId) return { kind: "own-automatic-action" };
     if (guild.ownerId && actorId === guild.ownerId) return { kind: "allowed-owner" };
 
-    const window = await windows.record(guild.id, actorId, input, current);
+    const window = await windows.record(
+      guild.id,
+      actorId,
+      { auditId: input.auditId, targetId: input.targetId, action: input.action },
+      current
+    );
     const events = withinWindow(window.events, current);
     if (!breachesThreshold(events)) return { kind: "below-threshold", distinct: distinctTargets(events).length };
 
@@ -158,6 +169,6 @@ export interface MassModerationGatewayRuntime {
   handleModerationAction: (
     guild: MassModerationGuild,
     actorId: string,
-    input: { auditId: string; targetId: string; action: MassModerationAction }
+    input: { auditId: string; targetId: string; action: MassModerationAction; reason?: string | null }
   ) => Promise<MassModerationOutcome>;
 }

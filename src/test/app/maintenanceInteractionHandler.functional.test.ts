@@ -190,3 +190,21 @@ test("buildMaintenanceReport expune divergentele lock/unlock ramase in asteptare
   assert.match(pending, /ATENTIE: recovery lock\/unlock - 3 canale cu divergenta/);
   assert.match(pending, /reincercate automat pana la convergenta/, "raportul spune ca recuperarea e automata, nu manuala");
 });
+
+test("buildMaintenanceReport semnaleaza canalele sterse de pe server si verifica si protectiile", async () => {
+  const settings: GuildSettings = {
+    _id: "guild-1",
+    subscribed: true,
+    notificationChannelId: "sters",
+    antiRaidEnabled: true,
+    antiRaidAlertChannelId: "sters",
+    adProtectionEnabled: true,
+    adAlertChannelId: "viu",
+    moderationGuardEnabled: true,
+    permissionRequestChannelId: null
+  };
+
+  const report = await installMaintenance.buildMaintenanceReport(makeDeps(settings, 0, false), "guild-1", id => id === "viu");
+
+  assert.match(report, /lipseste canalul pentru: moderation-guard; canalul configurat nu mai este accesibil botului pentru: update-uri, anti-raid/);
+});
