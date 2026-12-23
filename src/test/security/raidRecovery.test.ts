@@ -635,7 +635,9 @@ function retryHarness(options: { failFirstChannel?: boolean } = {}) {
   const guild = moduleContext<RecoveryGuildPort>({
     id: "g1",
     readCurrentState: async () => ({
-      channelIds: [], roleIds: [], webhookIds: [], inviteCodes: [], protections: emptyProtections()
+      channelIds: createdChannels.map((_, index) => `chan-nou-${index + 1}`),
+      roleIds: createdRoles.map((_, index) => `rol-nou-${index + 1}`),
+      webhookIds: [], inviteCodes: [], protections: emptyProtections()
     }),
     recreateRole: async (role: { name: string; position: number }) => {
       createdRoles.push({ name: role.name, position: role.position });
@@ -1305,7 +1307,7 @@ test("daca incidentul nu poate fi citit, planul nu se salveaza fara canalele cre
   assert.deepEqual(removed, ["c-raid"]);
 });
 
-test("un canal recreat al carui rezultat nu s-a notat nu este recreat a doua oara", async () => {
+async function recoveryWithUnrecordedResult() {
   const setup = harness({ snapshot: snapshotWith({ channels: [lostChannel] }) });
   await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
   const write = setup.model.updateOne;
@@ -1321,10 +1323,26 @@ test("un canal recreat al carui rezultat nu s-a notat nu este recreat a doua oar
   assert.equal(first.kind === "restored" && first.complete, false);
 
   setup.model.updateOne = write;
-  const second = await setup.runtime.restore(setup.guild, INCIDENT);
+  return setup;
+}
+
+test("un canal recreat al carui rezultat nu s-a notat nu este recreat a doua oara", async () => {
+  const setup = await recoveryWithUnrecordedResult();
+  const guild = { ...setup.guild, readCurrentState: async () => ({ ...await setup.guild.readCurrentState(), channelIds: ["c1-nou"] }) };
+
+  const second = await setup.runtime.restore(guild, INCIDENT);
 
   assert.equal(second.kind === "restored" && second.complete, true);
   assert.deepEqual(setup.created, ["channel:c1"]);
+});
+
+test("un canal recreat si sters intre timp este recreat din nou, nu declarat refacut", async () => {
+  const setup = await recoveryWithUnrecordedResult();
+
+  const second = await setup.runtime.restore(setup.guild, INCIDENT);
+
+  assert.equal(second.kind === "restored" && second.complete, true);
+  assert.deepEqual(setup.created, ["channel:c1", "channel:c1"]);
 });
 
 test("baseline-ul pastreaza webhook-urile si invitatiile cunoscute cand Discord nu le poate citi la reimprospatare", async () => {

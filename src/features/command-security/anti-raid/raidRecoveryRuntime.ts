@@ -280,7 +280,8 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     const current = await guild.readCurrentState().catch(() => null);
     if (!current) return { kind: "unavailable" };
 
-    const persisted = record.remaps;
+    const existing = new Set([...current.channelIds, ...current.roleIds]);
+    const persisted = record.remaps.filter(entry => existing.has(entry.nextId));
     const remaps: RoleRemap[] = persisted.map(entry => ({ previousRoleId: entry.previousId, nextRoleId: entry.nextId }));
     const recreated: ResourceRemap[] = [...persisted];
 

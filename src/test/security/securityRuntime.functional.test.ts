@@ -726,3 +726,32 @@ test("amenintarea confirmata este stearsa si auditata chiar daca lipseste canalu
     assert.equal(audits[0]?.action, bot ? "bot-confirmed-dangerous-activity" : "confirmed-threat-message");
   }
 });
+
+test("alerta pentru o amenintare confirmata ajunge pe canal chiar daca baza de date nu raspunde", async () => {
+  for (const bot of [false, true]) {
+    const sent: Array<{ content?: string }> = [];
+    let deleted = 0;
+    const down = async () => { throw new Error("Mongo picat"); };
+    const runtime = createSecurityRuntime({
+      getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "alerte" }),
+      client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => { sent.push(payload); } }) } },
+      PermissionRequestModel: permissionRequestStore(),
+      GuildModel: { findOne: down, findOneAndUpdate: down, updateOne: down },
+      GuildAuditLogModel: { ...auditModel([]), create: down },
+      httpReq: async () => ({ data: Buffer.from([0x4d, 0x5a]), headers: { "content-type": "application/octet-stream" }, status: 200 }),
+      reputationScan: async () => "malware"
+    });
+
+    await assert.rejects(() => runtime.handleMessageCreate({
+      ...threatMessageBase,
+      author: { id: "autor", tag: "autor", bot },
+      content: "",
+      attachments: new Map([["a", { id: "a", name: "payload", url: "https://cdn.example.test/x" }]]),
+      delete: async () => { deleted++; }
+    }), /Mongo picat/);
+
+    assert.equal(deleted, 1);
+    assert.equal(sent.length, 1);
+    assert.match(sent[0]?.content ?? "", bot ? /INCIDENT CRITIC/ : /confirmed/);
+  }
+});

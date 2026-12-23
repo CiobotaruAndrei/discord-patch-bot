@@ -10,6 +10,8 @@
   - Un mesaj confirmat periculos este sters si trecut in audit chiar daca lipseste canalul de alerte; inainte canalul se cauta primul, iar mesajul ramanea pe server.
   - La pornire, reconcilierea timeout-urilor nu mai scoate din evidenta un timeout dat chiar in timp ce botul citea membrii.
   - In raid, protectia resurselor anula lockdown-ul pus chiar de bot pe canalele protejate, adica tocmai pe cele importante. Lockdown-ul ramane acum, iar celelalte modificari sunt anulate in continuare.
+  - Mesajul de bun venit de pe un server nou trimitea la `/set games add`, o comanda care nu exista; arata acum `/set add games`.
+  - In raid, mai multe mesaje simultane puteau porni interventia de mai multe ori in paralel: anunturi duble, iar un canal deja blocat putea fi retinut ca „blocat dinainte” si ramanea inchis dupa raid. Interventiile unui server ruleaza acum pe rand.
   - `/maintenance` spune ca nu a putut citi backup-urile, in loc sa anunte ca lipsesc.
 - **Comenzi comparate cu datele reale si protectii care ramaneau oprite (runda 7).**
   - `/ending deals` nu arata nicio oferta Steam: Steam scrie „4 January”, fara an, iar botul il citea ca 2001. Foloseste acum momentul exact publicat de Steam; textul fara an ramane rezerva si trece corect peste Anul Nou (`domain/deals/dealEndDate.ts`). Cand se stie doar ziua, se arata doar ziua.
