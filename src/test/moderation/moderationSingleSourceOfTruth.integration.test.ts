@@ -9,6 +9,7 @@ import type { ModerationGuildModel } from "../../features/moderation/moderationM
 import { listOf } from "../../shared/unknownValues.js";
 import { createModerationStore } from "../../features/moderation/moderationStore.js";
 import { createModerationLifecycleRuntime } from "../../features/moderation/moderationLifecycleRuntime.js";
+import { addWarning, MAX_WARNINGS_PER_MEMBER } from "../../features/moderation/warningRepository.js";
 import { getModerationState } from "../../features/moderation/moderationStateReader.js";
 import { m14_moveModerationStateIntoCollection } from "../../infra/mongo/migrations/m14_moveModerationStateIntoCollection.js";
 
@@ -21,6 +22,8 @@ async function readDoc(model: ModerationGuildModel, guildId: string): Promise<Re
 function buildModels(): TestMongoModels {
   return testMongoModels();
 }
+
+mongoose.set("updatePipeline", true);
 
 let connected = false;
 const ready = (async () => {
@@ -96,33 +99,27 @@ test("real Mongo: curatarea prin fatada lasa aceeasi stare in ambele colectii", 
   await GuildModerationModel.deleteMany({ _id: guildId });
 });
 
-test("real Mongo: stergerea sanctiunilor unui membru plecat trece si ea prin fatada", async (t) => {
+test("real Mongo: avertismentele unui membru nu le imping afara pe ale altuia, iar plafonul e pe membru", async (t) => {
   await ready;
   if (!connected) { t.skip("MongoDB indisponibil"); return; }
   const { GuildModel, GuildModerationModel } = buildModels();
-  const guildId = `mod-leave-${Date.now()}`;
-  await GuildModel.deleteMany({ _id: guildId });
-  await GuildModerationModel.deleteMany({ _id: guildId });
-
-  const active = {
-    userId: "u2",
-    username: "u2",
-    moderatorId: "mod",
-    appliedAt: new Date(),
-    expiresAt: new Date(Date.now() + 3_600_000),
-    reason: "activ"
-  };
-  const db = mongoose.connection.db;
-  assert.ok(db, "conexiunea are o baza de date");
-  await db.collection<{ _id: string } & Record<string, unknown>>("guilds").insertOne({ _id: guildId, moderationMutes: [active] });
-  await GuildModerationModel.updateOne({ _id: guildId }, { $set: { moderationMutes: [active] } }, { upsert: true });
-
+  const guildId = `mod-warn-${Date.now()}`;
+  const warning = (userId: string, index: number) => ({
+    warningId: `${userId}-${index}`, userId, username: userId, moderatorId: "mod", warnedAt: new Date(Date.now() - 10_000 + index)
+  });
+  await GuildModerationModel.updateOne(
+    { _id: guildId },
+    { $set: { moderationWarnings: [warning("vechi", 0), ...Array.from({ length: 600 }, (_, index) => warning(`altul-${index % 60}`, index)), ...Array.from({ length: MAX_WARNINGS_PER_MEMBER }, (_, index) => warning("$insistent", index))] } },
+    { upsert: true }
+  );
   const store = createModerationStore(GuildModel, GuildModerationModel);
-  const lifecycle = createModerationLifecycleRuntime(store);
-  await lifecycle.handleGuildMemberRemove({ id: "u2", guild: { id: guildId } });
 
-  const dedicated = await readDoc(GuildModerationModel, guildId);
-  assert.deepEqual(dedicated?.moderationMutes, [], "plecarea membrului sterge sanctiunea din colectia dedicata, nu doar din documentul vechi");
+  const returning = await addWarning(store, guildId, warning("vechi", 1));
+  assert.equal(returning.count, 2, "primul avertisment al membrului nu a disparut in spatele celorlalte 600");
+  const capped = await addWarning(store, guildId, warning("$insistent", 999));
+  assert.equal(capped.count, MAX_WARNINGS_PER_MEMBER);
+  const kept = listOf((await readDoc(GuildModerationModel, guildId))?.moderationWarnings);
+  assert.equal(kept.length, 2 + 600 + MAX_WARNINGS_PER_MEMBER);
 
   await GuildModel.deleteMany({ _id: guildId });
   await GuildModerationModel.deleteMany({ _id: guildId });

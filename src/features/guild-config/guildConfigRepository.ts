@@ -3,6 +3,7 @@
 import type { CurrencyCode, MongoWriteOutcome } from "../../types.js";
 import type { ServerAuditLogEntry } from "../admin-records/adminRecordsTypes.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
+import { updatedDocument } from "../../shared/persistenceOutcome.js";
 import { buildResetConfiguration } from "./guildConfigDefaults.js";
 import { clearYoutubeErrors, type YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
 import { clearDeadLetters, type DeadLetterModelLike } from "../notifications/deadLetterRepository.js";
@@ -40,8 +41,14 @@ export async function setCommandSnooze(GuildModel: GuildConfigWriteModelLike, gu
   await GuildModel.updateOne({ _id: guildId }, { $set: { [`commandSnoozes.${key}`]: until } }, { upsert: true });
 }
 
-export async function clearCommandSnooze(GuildModel: GuildConfigWriteModelLike, guildId: string, key: string): Promise<void> {
-  await GuildModel.updateOne({ _id: guildId }, { $unset: { [`commandSnoozes.${key}`]: "" } });
+export async function clearCommandSnooze(
+  GuildModel: GuildConfigWriteModelLike,
+  guildId: string,
+  key: string,
+  now: Date = new Date()
+): Promise<boolean> {
+  const field = `commandSnoozes.${key}`;
+  return updatedDocument(await GuildModel.updateOne({ _id: guildId, [field]: { $gt: now } }, { $unset: { [field]: "" } }));
 }
 
 export async function setLockedChannel(GuildModel: GuildConfigWriteModelLike, guildId: string, channelId: string, locked: boolean): Promise<GuildConfigWriteResult> {
@@ -95,6 +102,10 @@ export async function setLockedChannelPermissionState(
   return GuildModel.updateOne({ _id: guildId }, update, { upsert: true });
 }
 
+export interface ApprovalCancellationModel {
+  updateMany(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
+}
+
 export interface GuildRecordsCleanup {
   deleteMany(filter: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
 }
@@ -110,7 +121,8 @@ export async function resetGuildConfigurationWithAudit(
   operationId: string,
   runner?: TransactionRunner,
   NotificationDeadLetterReplayModel?: GuildRecordsCleanup,
-  PlayerCountWatchModel?: GuildRecordsCleanup
+  PlayerCountWatchModel?: GuildRecordsCleanup,
+  approvalModels: readonly ApprovalCancellationModel[] = []
 ): Promise<void> {
   const run = runner ?? sequentialRunner;
   await run.atomic("reset-config", async session => {
@@ -127,6 +139,13 @@ export async function resetGuildConfigurationWithAudit(
       await NotificationDeadLetterReplayModel.deleteMany({ guildId }, options);
     }
     if (PlayerCountWatchModel) await PlayerCountWatchModel.deleteMany({ guildId }, options);
+    for (const approvals of approvalModels) {
+      await approvals.updateMany(
+        { guildId, status: { $in: ["pending", "approved"] } },
+        { $set: { status: "cancelled" } },
+        options
+      );
+    }
   });
 }
 

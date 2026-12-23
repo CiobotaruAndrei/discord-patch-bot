@@ -65,3 +65,21 @@ test("dlcPageLooksLikeStorePage: detecteaza .game_area_purchase_game", () => {
   assert.equal(dlcPageLooksLikeStorePage(load('<div class="game_area_purchase_game"></div>')), true);
   assert.equal(dlcPageLooksLikeStorePage(load("<div>fara nimic</div>")), false);
 });
+
+test("parseDlcRows: pagina reala cu eticheta, reducere si pret special da nume si preturi curate", () => {
+  const row = (id: string, name: string, price: string) => `<a class="game_area_dlc_row" data-ds-appid="${id}">
+    <div class="game_area_dlc_name">${name}</div><div class="game_area_dlc_price">${price}</div></a>`;
+  const discount = `<div class="discount_block"><div class="discount_pct">-35%</div><div class="discount_prices"><div class="discount_original_price">9,75€</div><div class="discount_final_price">6,33€</div></div><span class="discount_aria_label">35% off. 9,75€ normally, discounted to 6,33€</span></div>`;
+  const special = `<div class="discount_block"><div class="discount_prices generic_discount"><div class="discount_final_price">15,99€</div></div><span class="discount_aria_label">Special price of 15,99€</span></div>`;
+  const rows = parseDlcRows(load([
+    row("1", `<div class="dlc_highlight_reason_container"><div class="dlc_highlight_reason">New</div></div>
+      ELDEN RING   Tarnished Pack `, " 4,99€ "),
+    row("2", "Baldur's Gate 3 - Digital Deluxe Edition DLC", discount),
+    row("3", "Winds of Change", special)
+  ].join("")));
+  assert.deepEqual(rows, [
+    { id: "1", name: "ELDEN RING Tarnished Pack", price: "4,99€" },
+    { id: "2", name: "Baldur's Gate 3 - Digital Deluxe Edition DLC", price: "6,33€ (-35%, pret intreg 9,75€)" },
+    { id: "3", name: "Winds of Change", price: "15,99€" }
+  ]);
+});

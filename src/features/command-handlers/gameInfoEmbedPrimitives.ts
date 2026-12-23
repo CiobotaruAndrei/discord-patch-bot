@@ -55,11 +55,19 @@ export function parseDateMs(value: string | Date | null | undefined): number | n
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+const LINE_BREAKING_TAGS = "br, li, p, div, h1, h2, h3, tr";
+const EMPTY_LABEL = /^[^:]{1,40}:$/;
+
 export function htmlToText(value: string | null | undefined, load: SafeCheerioLoad): string {
   const raw = String(value || "").trim();
   if (!raw) return "";
   const page = load(raw);
-  return page.text().replace(/\s+/g, " ").trim();
+  page(LINE_BREAKING_TAGS).after("\n");
+  return page.text()
+    .split("\n")
+    .map(line => line.replace(/\s+/g, " ").trim())
+    .filter(line => line && !EMPTY_LABEL.test(line))
+    .join("\n");
 }
 
 export function requirementValue(details: SteamAppDetailsSummary, key: "minimum" | "recommended", load: SafeCheerioLoad): string {
@@ -71,8 +79,8 @@ export function requirementValue(details: SteamAppDetailsSummary, key: "minimum"
 }
 
 export function extractInstallSize(details: SteamAppDetailsSummary, load: SafeCheerioLoad): string | null {
-  const text = [requirementValue(details, "minimum", load), requirementValue(details, "recommended", load)].join(" ");
-  const match = /(?:Storage|Hard Drive):\s*([^.;]+?(?:GB|MB)[^.;]*)/i.exec(text);
+  const text = [requirementValue(details, "minimum", load), requirementValue(details, "recommended", load)].join("\n");
+  const match = /(?:Storage|Hard Drive|Hard Disk Space):\s*([^;\n]*?\d\s*(?:GB|MB|TB)\b)/i.exec(text);
   return match ? match[1].trim() : null;
 }
 

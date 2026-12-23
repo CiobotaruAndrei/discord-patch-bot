@@ -1,7 +1,7 @@
 "use strict";
 
 import type { PermissionDelegationRuntimeDeps, RoleLike, MemberLike } from "./permissionDelegationContext.js";
-import { auditMatch, matchWithRetry, explicitProtectedPermissions, explicitlyHas, grantedProtectedPermissions, protectedMask, requireBitfield, roles } from "./permissionDelegationContext.js";
+import { auditMatch, isTrustedActor, matchWithRetry, explicitProtectedPermissions, explicitlyHas, grantedProtectedPermissions, protectedMask, requireBitfield, roles } from "./permissionDelegationContext.js";
 import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "../bot-and-account-security/sensitiveActionObserver.js";
@@ -24,7 +24,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     const eventTime = now();
     const match = await matchWithRetry(() => auditMatch(next.guild, AuditLogEvent.RoleUpdate, next.id, eventTime, processedAuditEntries), wait);
     const actorId = match.executorId;
-    if (actorId && actorId === next.guild.ownerId) return;
+    if (isTrustedActor(next.guild, actorId)) return;
     if (!next.setPermissions) throw new Error(`Permisiunile rolului ${next.id} nu pot fi restaurate.`);
     const currentBits = requireBitfield(next.permissions, `rolul ${next.id} (stare curenta)`);
     const stillGranted = granted.filter(({ flag }) => explicitlyHas(currentBits, flag));
@@ -60,7 +60,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     const eventTime = now();
     const match = await matchWithRetry(() => auditMatch(next.guild, AuditLogEvent.MemberRoleUpdate, next.id, eventTime, processedAuditEntries), wait);
     const actorId = match.executorId;
-    if (actorId && actorId === next.guild.ownerId) return;
+    if (isTrustedActor(next.guild, actorId)) return;
     if (!next.roles?.remove) throw new Error(`Rolurile sensibile ale membrului ${next.id} nu pot fi restaurate.`);
     const addedLabels = addedProtected.flatMap(role => explicitProtectedPermissions(requireBitfield(role.permissions, `rolul ${role.id}`)).map(({ label }) => label));
     const verdict = await authorized(next.guild.id, actorId, addedLabels, next.id);
@@ -92,7 +92,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     const eventTime = now();
     const match = await matchWithRetry(() => auditMatch(role.guild, AuditLogEvent.RoleCreate, role.id, eventTime, processedAuditEntries), wait);
     const actorId = match.executorId;
-    if (actorId && actorId === role.guild.ownerId) return;
+    if (isTrustedActor(role.guild, actorId)) return;
     if (role.managed === true) {
       markProcessed(match);
       await recordServerAuditEntry(deps.GuildAuditLogModel, role.guild.id, {

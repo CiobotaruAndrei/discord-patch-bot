@@ -86,3 +86,18 @@ test("esecul unei creari compenseaza resursele create anterior", async () => {
   assert.equal([...fixture.value.channels.cache.values()].length, 0);
   assert.equal([...fixture.value.roles.cache.values()].length, 0);
 });
+
+test("canalul de alerte admin recreat din backup este privat, celelalte raman normale", async () => {
+  const fixture = guild();
+  const created: Array<{ name: string; permissionOverwrites?: unknown }> = [];
+  const create = fixture.value.channels.create;
+  fixture.value.channels.create = async options => { created.push(options); return create(options); };
+  fixture.value.members = { me: { id: "bot-1" } };
+  await materializeBackupResources(fixture.value, planBackupResourceRestore({ adminAlertChannelId: "secret", notificationChannelId: "public" }, [], []));
+  const overwrites = created.map(options => options.permissionOverwrites);
+  assert.equal(overwrites.filter(value => value === undefined).length, 1);
+  assert.deepEqual(overwrites.find(value => value !== undefined), [
+    { id: "guild-1", deny: ["ViewChannel"] },
+    { id: "bot-1", allow: ["ViewChannel", "SendMessages", "EmbedLinks"] }
+  ]);
+});

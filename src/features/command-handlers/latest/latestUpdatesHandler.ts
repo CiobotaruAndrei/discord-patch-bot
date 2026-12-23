@@ -60,6 +60,11 @@ export interface LatestUpdatesHandlerDeps {
   ITEMS_PER_PAGE: number;
 }
 
+function publishedTime(timestamp: string): number {
+  const parsed = Date.parse(timestamp);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
   const {
     logger,
@@ -122,7 +127,8 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
     const guildGames = guild?.enabledGames;
     const enabledGames = Array.isArray(guildGames) ? guildGames : [];
     const enabledSet = enabledGames.length > 0 ? new Set(enabledGames) : null;
-    const valid = data.filter(r => !enabledSet || enabledSet.has(r.game.key)).flatMap(r => r.latest !== null ? [{ ...r, latest: r.latest }] : []);
+    const valid = data.filter(r => !enabledSet || enabledSet.has(r.game.key)).flatMap(r => r.latest !== null ? [{ ...r, latest: r.latest }] : [])
+      .sort((left, right) => publishedTime(right.latest.timestamp) - publishedTime(left.latest.timestamp));
     if (!valid.length) {
       endLog("no_data");
       return safeEdit(

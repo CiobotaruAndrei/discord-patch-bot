@@ -460,3 +460,23 @@ test("o restrictie valida se aplica in continuare (F-08)", async () => {
   assert.equal(model.records[0].status, "approved");
   assert.equal(model.records[0].approvedAmount, 2, "ingustarea reala ramane posibila");
 });
+
+test("o cantitate sau o valabilitate scrisa gresit opreste aprobarea, nu o acorda la valoarea ceruta", async () => {
+  for (const [field, value] of [
+    [RESTRICTION_INPUT_IDS.amount, "doua"],
+    [RESTRICTION_INPUT_IDS.amount, "0"],
+    [RESTRICTION_INPUT_IDS.duration, "10 minute"]
+  ] as const) {
+    const model = permissionRequestStore();
+    await createPermissionRequestRepository(model).create({
+      requestId: "req-1", guildId: "g1", type: "moderation-mass", requesterId: "u1",
+      target: "111111111111111111", action: "ban", amount: 50, reason: "curatare"
+    });
+    await approveWithModal(model, {
+      [RESTRICTION_INPUT_IDS.target]: "111111111111111111",
+      [RESTRICTION_INPUT_IDS.action]: "ban",
+      [field]: value
+    });
+    assert.equal(model.records[0].status, "pending", value);
+  }
+});

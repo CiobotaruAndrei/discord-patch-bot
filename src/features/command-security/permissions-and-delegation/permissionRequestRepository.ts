@@ -118,11 +118,13 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     now = new Date()
   ): Promise<PermissionRequestRecord | null> {
     await expireStale(guildId, now);
+    const requested = decision === "approved" ? await read(guildId, requestId) : null;
+    const approvedTtlMs = restriction.ttlMs ?? requested?.requestedTtlMs ?? APPROVED_TTL_MS;
     const set: Record<string, unknown> = {
       status: decision,
       ownerId,
       respondedAt: now,
-      expiresAt: decision === "approved" ? new Date(now.getTime() + (restriction.ttlMs ?? APPROVED_TTL_MS)) : null
+      expiresAt: decision === "approved" ? new Date(now.getTime() + approvedTtlMs) : null
     };
     if (decision === "approved") {
       if (restriction.target !== undefined) set.approvedTarget = restriction.target;
@@ -131,10 +133,9 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
       if (restriction.permissions !== undefined) set.approvedPermissions = [...restriction.permissions];
       if (restriction.botId !== undefined) set.approvedBotId = restriction.botId;
 
-      const record = await read(guildId, requestId);
-      const target = (restriction.target ?? record?.target) ?? "";
+      const target = (restriction.target ?? requested?.target) ?? "";
       if (target.startsWith(BATCH_TARGET_PREFIX)) {
-        set.remainingAmount = restriction.amount ?? record?.amount ?? 0;
+        set.remainingAmount = restriction.amount ?? requested?.amount ?? 0;
       }
     }
     const result = await model.updateOne(

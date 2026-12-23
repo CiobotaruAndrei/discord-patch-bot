@@ -5,7 +5,7 @@ import { createGameCatalog } from "../../config/gameCatalog.js";
 import { inertRuntimeModels } from "./inertRuntimeModels.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GatewayIntentBits } from "discord.js";
+import { GatewayIntentBits, Partials } from "discord.js";
 import { createAppRuntime, connectMongoWithRetry, hydrateStartupCaches } from "../../app/appRuntime.js";
 import type { AppRuntimeDeps } from "../../app/appRuntime.js";
 import type { CreateOutboxWorkerDeps } from "../../app/scheduler/outboxWorker.js";
@@ -48,6 +48,7 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
     performance: { now: () => 0 },
     Client: FakeClient,
     GatewayIntentBits,
+    Partials,
     loadConfig: () => ({ config: { games: [] }, games: [], catalog: createGameCatalog([]), configPath: "test-config.json" }),
     createMetrics,
     createRateLimiter: () => ({ check: () => true, prune: () => undefined, size: 0, retryAfterSeconds: 1 }),

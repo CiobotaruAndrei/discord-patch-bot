@@ -626,7 +626,9 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   "/backup add": [
     ["Salveaza configuratia curenta a botului intr-un backup numit; foloseste aceeasi logica precum aliasul /add backup.",
       "/backup add salveaza backup-ul in colectia guildConfigBackups si auditul serverului",
-      "/add backup (verb in fata) ruteaza la handleAdd si scrie in colectia guildConfigBackups"]
+      "/add backup (verb in fata) ruteaza la handleAdd si scrie in colectia guildConfigBackups"],
+    ["Un server poate avea cel mult 20 de backup-uri; la limita comanda refuza si nu sterge niciunul.",
+      "/backup add refuza al 21-lea backup in loc sa il stearga pe cel mai vechi, dar accepta suprascrierea"]
   ],
   "/backup preview": [
     ["Arata ce setari, canale si roluri vor fi restaurate daca incarci backup-ul ales.",
@@ -667,6 +669,8 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   "/reset-config": [
     ["Reseteaza toate setarile botului pentru server la valorile implicite.",
       "/reset-config confirm:true reseteaza toate suprafetele de configurare"],
+    ["Cererile de aprobare active sunt anulate.",
+      "/reset-config anuleaza aprobarile active, ca sa nu reinvie cand protectiile sunt repornite"],
     ["Istoricul rapoartelor si al notificarilor ramane pastrat, la fel timeout-urile, mute-urile si canalele blocate active, ca sa poata fi ridicate dupa reset cu /remove-timeout, /unmute si /unlock-channel.",
       "reset-config nu sterge starea canalelor blocate, deci /unlock-channel le poate restaura exact"],
     ["Avertismentele membrilor raman si ele in /warn-list, dar canalul lor si limita din /warn-ban-limit se reseteaza, deci banul automat ramane oprit pana setezi din nou o limita.",
@@ -712,7 +716,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
     ["Seteaza template-ul unei comenzi si valideaza placeholder-ele acceptate.",
       "template set respinge placeholderul necunoscut fara scriere"],
     ["Limita este de 500 caractere pentru updates/reduceri si 1000 pentru YouTube.",
-      "/template set taie la 500 de caractere pentru updates si reduceri si la 1000 pentru YouTube"]
+      "/template set refuza peste 500 de caractere pentru updates si reduceri si peste 1000 pentru YouTube"]
   ],
   "/template reset": [
     ["Sterge template-ul personalizat si revine la valoarea implicita.",

@@ -90,6 +90,7 @@ function makeBackupModel(initial: GuildConfigBackupRecord[] = []) {
       }
       if (options?.upsert === true) {
         docs.push({ guildId: String(filter.guildId), name: String(filter.name), ...set });
+        return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
       }
       return { matchedCount: 0, modifiedCount: 0 };
     },
@@ -122,7 +123,11 @@ function makeBackupModel(initial: GuildConfigBackupRecord[] = []) {
   return { model, docs };
 }
 
-function makeHarness(settings: GuildSettings | null, initialBackups: GuildConfigBackupRecord[] = []) {
+function makeHarness(
+  settings: GuildSettings | null,
+  initialBackups: GuildConfigBackupRecord[] = [],
+  beforeSave: (docs: GuildConfigBackupRecord[]) => void = () => undefined
+) {
   const calls: MongoCall[] = [];
   const replies: unknown[] = [];
   const auditDocs: GuildAuditLogRecord[] = [];
@@ -137,7 +142,7 @@ function makeHarness(settings: GuildSettings | null, initialBackups: GuildConfig
     GuildAuditLogModel: makeAuditModel(auditDocs),
     GuildConfigBackupModel: backupModel,
     OperationJournalModel: createOperationJournalTestModel(),
-    getGuildSettings: async () => settings,
+    getGuildSettings: async () => { beforeSave(backupDocs); return settings; },
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload) => { replies.push(payload); return payload; },
     formatUserError: (_err, fallback) => fallback,
@@ -354,4 +359,23 @@ test("/add backup (verb in fata) ruteaza la handleAdd si scrie in colectia guild
   assert.equal(auditDocs[0].kind, "server");
   assert.match(String(auditDocs[0].action), /backup_add/);
   assert.match(String(replies[0]), /prod-backup/);
+});
+
+test("/backup add refuza al 21-lea backup in loc sa il stearga pe cel mai vechi, dar accepta suprascrierea", async () => {
+  const full = Array.from({ length: 20 }, (_, index) => ({ ...PROD_BACKUP, name: `b${index}` }));
+  const { handler, replies, backupDocs } = makeHarness({ _id: "guild-1" }, full);
+  await handler.handleBackupInteraction(makeInteraction("add", { name: "nou" }));
+  assert.match(String(replies[0]), /are deja 20 de|are deja 20 backup-uri/);
+  assert.equal(backupDocs.length, 20);
+  assert.ok(!backupDocs.some(backup => backup.name === "nou"));
+  await handler.handleBackupInteraction(makeInteraction("add", { name: "b3" }));
+  assert.match(String(replies[1]), /OK: backup-ul/);
+});
+
+test("/backup add spune ca limita e atinsa cand alta comanda ocupa ultimul loc intre verificare si salvare", async () => {
+  const nineteen = Array.from({ length: 19 }, (_, index) => ({ ...PROD_BACKUP, name: `b${index}` }));
+  const { handler, replies, backupDocs } = makeHarness({ _id: "guild-1" }, nineteen, docs => { docs.push({ ...PROD_BACKUP, name: "concurent" }); });
+  await handler.handleBackupInteraction(makeInteraction("add", { name: "nou" }));
+  assert.match(String(replies[0]), /are deja 20 backup-uri/);
+  assert.deepEqual(backupDocs.map(backup => backup.name), [...nineteen.map(backup => backup.name), "concurent"]);
 });

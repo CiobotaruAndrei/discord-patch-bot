@@ -11,7 +11,7 @@ import type {
 import type { CurrencyCode, DiscordReplyPayload } from "../../types.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { buildResetConfiguration } from "../guild-config/guildConfigDefaults.js";
-import { setAdminAlertChannel } from "../guild-config/guildConfigRepository.js";
+import { setAdminAlertChannel, type ApprovalCancellationModel } from "../guild-config/guildConfigRepository.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import type { YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
 import type { DeadLetterModelLike } from "../notifications/deadLetterRepository.js";
@@ -55,6 +55,8 @@ interface GuildConfigurationAdminDeps {
   transactionRunner?: TransactionRunner;
   NotificationDeadLetterReplayModel: { deleteMany(filter: Record<string, unknown>): Promise<unknown> };
   PlayerCountWatchModel: { deleteMany(filter: Record<string, unknown>): Promise<unknown> };
+  PermissionRequestModel: ApprovalCancellationModel;
+  AdRequestModel: ApprovalCancellationModel;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   checkChannelPermissions(interaction: DiscordInteraction, channelId: string): Promise<ChannelPermissions | null>;
@@ -74,7 +76,8 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
 
   const operationJournal = createOperationJournalRuntime({
     OperationJournalModel, GuildModel, GuildAuditLogModel, GuildYoutubeErrorModel, GuildDeadLetterModel,
-    NotificationDeadLetterReplayModel: deps.NotificationDeadLetterReplayModel, PlayerCountWatchModel: deps.PlayerCountWatchModel, transactionRunner: deps.transactionRunner, logger
+    NotificationDeadLetterReplayModel: deps.NotificationDeadLetterReplayModel, PlayerCountWatchModel: deps.PlayerCountWatchModel,
+    approvalModels: [deps.PermissionRequestModel, deps.AdRequestModel], transactionRunner: deps.transactionRunner, logger
   });
 
   async function handleResetConfiguration(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -94,7 +97,7 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
       resourceKey: `guild-config:${guildId}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, "OK: configuratia serverului a fost resetata la valorile implicite. Lista dead-letter si payload-urile de replay au fost sterse; istoricul rapoartelor si al notificarilor livrate nu a fost sters, iar timeout-urile, mute-urile si canalele blocate active raman, ca sa le poti ridica. Avertismentele membrilor raman si ele, dar limita lor a revenit la 0: banul automat este oprit pana folosesti `/warn-ban-limit`.");
+    return safeEdit(interaction, "OK: configuratia serverului a fost resetata la valorile implicite. Lista dead-letter si payload-urile de replay au fost sterse, iar cererile de aprobare active au fost anulate; istoricul rapoartelor si al notificarilor livrate nu a fost sters, iar timeout-urile, mute-urile si canalele blocate active raman, ca sa le poti ridica. Avertismentele membrilor raman si ele, dar limita lor a revenit la 0: banul automat este oprit pana folosesti `/warn-ban-limit`.");
   }
 
   async function handleAdminAlerts(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -170,6 +173,7 @@ export default {
 };
 
 export const CONFIGURATION_ADMIN_HANDLER_KEYS = [
+  "AdRequestModel",
   "DEFAULT_CURRENCY",
   "GuildAuditLogModel",
   "GuildDeadLetterModel",
@@ -178,6 +182,7 @@ export const CONFIGURATION_ADMIN_HANDLER_KEYS = [
   "MessageFlags",
   "NotificationDeadLetterReplayModel",
   "OperationJournalModel",
+  "PermissionRequestModel",
   "PlayerCountWatchModel",
   "checkChannelPermissions",
   "logger",

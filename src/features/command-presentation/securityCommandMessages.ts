@@ -73,7 +73,7 @@ export function renderChannelLockOutcome(
   if (outcome.kind === "reason-required") return "Eroare: blocarea necesita motiv text sau un atasament direct.";
   if (outcome.kind === "previous-state-unknown") return "Eroare: starea anterioara a permisiunii nu este disponibila.";
   if (outcome.kind === "notice-failed") {
-    return `Atentie: blocarea a esuat la trimiterea mesajului si compensarea a fost partiala (persistenta: ${outcome.persistenceReverted ? "revenita" : "ESUATA"}, permisiune Discord: ${outcome.discordReverted ? "revenita" : "ESUATA"}). Canalul necesita verificare manuala.`;
+    return `Eroare: mesajul de blocare nu a putut fi trimis, deci canalul nu a fost blocat. ${context.formatError(outcome.error)}`;
   }
   if (outcome.kind === "failed") return context.formatError(outcome.error);
   if (outcome.kind === "applied") {

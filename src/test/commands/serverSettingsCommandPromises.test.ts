@@ -118,7 +118,7 @@ test("/game-alias list arata doar aliasurile jocului cerut", async () => {
   assert.doesNotMatch(run.text(), /`fn`/);
 });
 
-test("/template set taie la 500 de caractere pentru updates si reduceri si la 1000 pentru YouTube", async () => {
+test("/template set refuza peste 500 de caractere pentru updates si reduceri si peste 1000 pentru YouTube", async () => {
   for (const [command, field, limit] of [
     ["/start updates", "updateMessageTemplate", 500],
     ["/start reduceri", "discountMessageTemplate", 500],
@@ -127,8 +127,10 @@ test("/template set taie la 500 de caractere pentru updates si reduceri si la 10
     const run = recorder();
     const suite = templateModule.createTemplatePreviewHandler(moduleContext(run.deps));
     await suite.handle(moduleContext(run.interaction({ commandName: "template", sub: "set", values: { command, text: "a".repeat(limit + 20) } })));
+    assert.equal(run.writes.length, 0, "un text taiat ar putea rupe un placeholder la mijloc");
+    assert.match(run.text(), new RegExp(`are ${limit + 20} caractere, iar limita .* este ${limit}`));
+    await suite.handle(moduleContext(run.interaction({ commandName: "template", sub: "set", values: { command, text: "a".repeat(limit) } })));
     assert.equal(valueAt(run.writes[0].update, "$set", field), "a".repeat(limit));
-    assert.match(run.text(), new RegExp(`trunchiat de la ${limit + 20} la ${limit}`));
   }
 });
 

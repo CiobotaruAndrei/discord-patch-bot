@@ -110,8 +110,11 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
       const input = String(inputValue ?? "").toLowerCase().trim().slice(0, MAX_AUTOCOMPLETE_INPUT_LEN);
       const route = (guild?.youtubeChannelRoutes || []).find(item => item.channelId === youtubeChannelId);
       const routed = (route?.discordChannelIds || [])
-        .map(channelId => ({ name: `#${channelId}`, value: channelId }))
-        .filter(choice => !input || choice.name.includes(input) || choice.value.includes(input))
+        .map(channelId => {
+          const channelName = interaction.guild?.channels?.cache?.get(channelId)?.name;
+          return { name: (channelName ? `#${channelName}` : `Canal inaccesibil (${channelId})`).slice(0, MAX_CHOICE_NAME_LEN), value: channelId };
+        })
+        .filter(choice => !input || choice.name.toLowerCase().includes(input) || choice.value.includes(input))
         .slice(0, MAX_AUTOCOMPLETE_CHOICES - 1);
       return [{ name: "Toate rutele speciale", value: "toate" }, ...routed];
     } catch (err: unknown) {

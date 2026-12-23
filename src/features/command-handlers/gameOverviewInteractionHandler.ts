@@ -14,7 +14,7 @@ import type { GameServerStatus } from "../command-presentation/gameStatusEmbeds.
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { findBestDeal, scoreDeal } from "./dealScoreInteractionHandler.js";
 import { summarizeDealPriceHistory, type DealPricePoint } from "../game-info/dealPriceHistoryService.js";
-import { dlcPageHasAgeGate, parseDlcRows } from "./dlcSteamPage.js";
+import { fetchGameDlcs } from "./dlcSourceService.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
@@ -70,14 +70,9 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
 
   async function loadDlc(game: GameConfig, currency: string): Promise<string[]> {
     if (!game.appId) return [];
-    const cc = deps.getCurrencyConfig(currency).cc;
-    const response = await deps.httpReq("GET", `https://store.steampowered.com/app/${game.appId}?cc=${cc}&l=english`, {
-      headers: { Cookie: "birthtime=283993201; mature_content=1;" },
-      timeout: 15000
-    });
-    const page = deps.safeCheerioLoad(response.data);
-    if (dlcPageHasAgeGate(page)) return [];
-    return parseDlcRows(page).slice(0, 3).map(item => `${item.name} — ${item.price}`);
+    const outcome = await fetchGameDlcs(deps, game.appId, deps.getCurrencyConfig(currency).cc);
+    if (outcome.status !== "ok") return [];
+    return outcome.dlcs.slice(0, 3).map(item => `${item.name} — ${item.price}`);
   }
 
   async function handle(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {

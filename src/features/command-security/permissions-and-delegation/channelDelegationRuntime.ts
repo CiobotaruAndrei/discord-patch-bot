@@ -1,7 +1,7 @@
 "use strict";
 
 import type { PermissionDelegationRuntimeDeps, AuditMatch, ChannelLike, GuildLike } from "./permissionDelegationContext.js";
-import { AUDIT_LOG_MATCH_WINDOW_MS, channelOverwriteMatch, matchWithRetry, explicitlyHas, requireBitfield, overwrites, CHANNEL_PROTECTED_PERMISSIONS } from "./permissionDelegationContext.js";
+import { AUDIT_LOG_MATCH_WINDOW_MS, channelOverwriteMatch, isTrustedActor, matchWithRetry, explicitlyHas, requireBitfield, overwrites, CHANNEL_PROTECTED_PERMISSIONS } from "./permissionDelegationContext.js";
 import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "../bot-and-account-security/sensitiveActionObserver.js";
@@ -33,7 +33,7 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
     const eventTime = now();
     const match = await matchWithRetry(() => channelOverwriteMatch(guild, next.id, eventTime, processedAuditEntries), wait);
     const actorId = match.executorId;
-    if (actorId && actorId === guild.ownerId) return;
+    if (isTrustedActor(guild, actorId)) return;
     const grantedLabels = violations.flatMap(entry => entry.granted.map(({ label }) => label));
     const verdict = await authorized(guild.id, actorId, grantedLabels, next.id);
     if (!reverts(verdict)) return;

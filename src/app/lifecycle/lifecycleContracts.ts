@@ -37,6 +37,8 @@ export interface LifecycleDiscordDeletedChannel {
 }
 
 export interface LifecycleDiscordMessage {
+  partial?: boolean;
+  editedTimestamp?: number | null;
   guild?: { id?: string } | null;
   author?: { id?: string; tag?: string; bot?: boolean } | null;
   channel?: { id?: string } | null;
@@ -87,7 +89,6 @@ export interface PermissionDelegationGatewayRuntime {
 
 export interface ModerationLifecycleGatewayRuntime {
   cleanupExpired(): Promise<void>;
-  handleGuildMemberRemove(member: LifecycleDiscordGuildMember): Promise<void>;
 }
 
 export interface ServerEventLogGatewayRuntime {

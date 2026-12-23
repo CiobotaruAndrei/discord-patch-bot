@@ -5,7 +5,7 @@ import { createGameCatalog } from "../../config/gameCatalog.js";
 import { inertModel, inertRuntimeModels } from "./inertRuntimeModels.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GatewayIntentBits } from "discord.js";
+import { GatewayIntentBits, Partials } from "discord.js";
 import { createAppRuntime, createWebRuntime, createWorkerRuntime } from "../../app/appRuntime.js";
 import type { AppRuntimeDeps, CombinedRuntimeDeps } from "../../app/appRuntime.js";
 import { createShutdownController } from "../../app/lifecycle/shutdown.js";
@@ -45,6 +45,7 @@ function makeGraphHarness<R extends BotRole>(role: R) {
     performance: { now: () => 0 },
     Client: FakeClient,
     GatewayIntentBits,
+    Partials,
     loadConfig: () => ({ config: { games: [] }, games: [], catalog: createGameCatalog([]), configPath: "test-config.json" }),
     createMetrics,
     createRateLimiter: () => ({ check: () => true, prune: () => undefined, size: 0, retryAfterSeconds: 1 }),

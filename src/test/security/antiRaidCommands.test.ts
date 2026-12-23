@@ -138,6 +138,14 @@ test("ownerul nu poate fi adaugat ca participant la propriul incident", async ()
   assert.equal((await createRaidIncidentRepository(model).active("g1"))?.participants.length, 0);
 });
 
+test("botul insusi nu poate fi adaugat ca participant, altfel si-ar aplica singur sanctiunile", async () => {
+  const model = raidIncidentStore();
+  await run(model, "force-start");
+  const call = await run(model, "participant-add", { target: { id: "bot-1", bot: true }, client: { user: { id: "bot-1" } } });
+  assert.match(String(call.replies[0]?.content), /nu poate fi adaugat ca participant/);
+  assert.equal((await createRaidIncidentRepository(model).active("g1"))?.participants.length, 0);
+});
+
 test("participant-remove scoate membrul, dar spune raspicat ca sanctiunile raman", async () => {
   const model = raidIncidentStore();
   const repository = createRaidIncidentRepository(model);

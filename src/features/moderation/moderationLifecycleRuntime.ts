@@ -2,10 +2,9 @@
 
 import type { ModerationGuildModel } from "./moderationModel.js";
 import { getModerationState } from "./moderationStateReader.js";
-import { cleanupExpiredModeration, pullModerationRecords, removeAllModerationForUser } from "./sanctionRepository.js";
+import { cleanupExpiredModeration, pullModerationRecords } from "./sanctionRepository.js";
 import { planSanctionRemovals } from "./sanctionReconciliationPolicy.js";
 
-type MemberEvent = { id?: string; user?: { id?: string } | null; guild?: { id?: string } | null };
 type ReconciliationMember = { id: string; communicationDisabledUntil?: Date | null };
 type ReconciliationMemberCollection = { values(): IterableIterator<ReconciliationMember> };
 type ReconciliationGuild = { id: string; members: { fetch(): Promise<ReconciliationMemberCollection> } };
@@ -17,23 +16,18 @@ export function createModerationLifecycleRuntime(GuildModel: ModerationGuildMode
     await cleanupExpiredModeration(GuildModel);
   }
 
-  async function handleGuildMemberRemove(member: MemberEvent): Promise<void> {
-    const guildId = member.guild?.id;
-    const userId = member.user?.id ?? member.id;
-    if (!guildId || !userId) return;
-    await removeAllModerationForUser(GuildModel, guildId, userId);
-  }
-
   async function reconcileGuild(guild: ReconciliationGuild): Promise<number> {
     const members = await guild.members.fetch();
     const activeDiscordIds = new Set<string>();
+    const presentIds = new Set<string>();
     const now = Date.now();
     for (const member of members.values()) {
+      presentIds.add(member.id);
       const expiresAt = member.communicationDisabledUntil?.getTime() ?? 0;
       if (expiresAt > now) activeDiscordIds.add(member.id);
     }
     const state = await getModerationState(GuildModel, guild.id);
-    const removals = planSanctionRemovals(state.moderationTimeouts, state.moderationMutes, activeDiscordIds);
+    const removals = planSanctionRemovals(state.moderationTimeouts, state.moderationMutes, activeDiscordIds, presentIds);
     return pullModerationRecords(GuildModel, guild.id, removals.timeoutUserIds, removals.muteUserIds);
   }
 
@@ -55,7 +49,7 @@ export function createModerationLifecycleRuntime(GuildModel: ModerationGuildMode
     return removed;
   }
 
-  return Object.freeze({ cleanupExpired, handleGuildMemberRemove, reconcileClient });
+  return Object.freeze({ cleanupExpired, reconcileClient });
 }
 
 export default { createModerationLifecycleRuntime };

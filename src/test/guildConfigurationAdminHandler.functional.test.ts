@@ -13,6 +13,10 @@ function makeHarness(permissionState = { viewChannel: true, sendMessages: true, 
   const replies: unknown[] = [];
   const replayPayloadDeletes: string[] = [];
   const auditDocs: GuildAuditLogRecord[] = [];
+  const cancelledApprovals: Array<{ source: string; filter: Record<string, unknown>; update: Record<string, unknown> }> = [];
+  const approvals = (source: string) => ({
+    updateMany: async (filter: Record<string, unknown>, update: Record<string, unknown>) => { cancelledApprovals.push({ source, filter, update }); }
+  });
   const watch = createPlayerCountWatchCollection([
     { guildId: "guild-1", gameKey: "cs2", appId: "730", playerCount: 900_000, fetchedAt: new Date(0) },
     { guildId: "guild-2", gameKey: "cs2", appId: "730", playerCount: 900_000, fetchedAt: new Date(0) }
@@ -32,6 +36,8 @@ function makeHarness(permissionState = { viewChannel: true, sendMessages: true, 
       find: () => { const chain = { sort: () => chain, skip: () => chain, limit: () => chain, lean: async () => [] }; return chain; }
     },
     PlayerCountWatchModel: watch,
+    PermissionRequestModel: approvals("permission"),
+    AdRequestModel: approvals("ad"),
     NotificationDeadLetterReplayModel: { deleteMany: async (filter: Record<string, unknown>) => {
       replayPayloadDeletes.push(String(filter.guildId));
       if (replayCleanupFails) throw new Error("Mongo indisponibil la stergerea payload-urilor de replay");
@@ -44,7 +50,7 @@ function makeHarness(permissionState = { viewChannel: true, sendMessages: true, 
     logger: () => undefined,
     MessageFlags: { Ephemeral: 64 }
   });
-  return { handler, calls, replies, replayPayloadDeletes, auditDocs, watch };
+  return { handler, calls, replies, replayPayloadDeletes, auditDocs, watch, cancelledApprovals };
 }
 
 function interaction(
@@ -89,6 +95,17 @@ test("/reset-config confirm:true reseteaza toate suprafetele de configurare", as
   assert.deepEqual(replayPayloadDeletes, ["guild-1"], "reset-ul sterge si payload-urile de replay din colectia separata, ca sa nu ramana orfane (R14 #2)");
   assert.match(String(replies[0]), /resetata la valorile implicite/);
   assert.match(String(replies[0]), /payload-urile de replay au fost sterse/);
+});
+
+test("/reset-config anuleaza aprobarile active, ca sa nu reinvie cand protectiile sunt repornite", async () => {
+  const { handler, cancelledApprovals, replies } = makeHarness();
+  await handler.handleGuildConfigurationAdmin(interaction("reset-config", "set", { confirm: true }));
+  assert.deepEqual(cancelledApprovals, ["permission", "ad"].map(source => ({
+    source,
+    filter: { guildId: "guild-1", status: { $in: ["pending", "approved"] } },
+    update: { $set: { status: "cancelled" } }
+  })));
+  assert.match(String(replies[0]), /cererile de aprobare active au fost anulate/);
 });
 
 test("/reset-config pastreaza avertismentele membrilor si reseteaza doar canalul si limita lor", async () => {

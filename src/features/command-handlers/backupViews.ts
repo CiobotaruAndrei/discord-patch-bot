@@ -1,9 +1,11 @@
 "use strict";
 
+import { isDeepStrictEqual } from "node:util";
+
 import type { ConfigBackupRecord } from "../admin-records/adminRecordsTypes.js";
 import type { GuildConfigurationSettings, GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { clampJoinedList } from "../command-presentation/discordListLimit.js";
-import { CONFIG_BACKUP_KEYS } from "../admin-records/configBackupRepository.js";
+import { buildConfigSnapshot, CONFIG_BACKUP_KEYS } from "../admin-records/configBackupRepository.js";
 import type { BackupResourceRestorePlan } from "../admin-records/backupResourceRestorePlan.js";
 import { formatUserReference } from "../../shared/discordText.js";
 
@@ -31,7 +33,6 @@ export function renderBackupList(backups: ConfigBackupRecord[]): string {
 function hasMeaningfulValue(value: unknown): boolean {
   if (value === undefined || value === null || value === "") return false;
   if (Array.isArray(value)) return value.length > 0;
-  if (value instanceof Map) return value.size > 0;
   if (typeof value === "object") return Object.keys(value).length > 0;
   return true;
 }
@@ -56,17 +57,16 @@ export function renderBackupPreview(
   current: GuildSettings | null,
   resourcePlan?: BackupResourceRestorePlan
 ): string {
-  const snapshot = backup.snapshot;
+  const snapshot = buildConfigSnapshot(backup.snapshot);
+  const currentSnapshot = buildConfigSnapshot(current);
   const changed: string[] = [];
   for (const key of CONFIG_BACKUP_KEYS) {
     if (!Object.prototype.hasOwnProperty.call(snapshot, key)) continue;
-    const currentValue = current?.[key];
-    const value = snapshot[key];
-    if (JSON.stringify(currentValue ?? null) !== JSON.stringify(value ?? null)) changed.push(key);
+    if (!isDeepStrictEqual(currentSnapshot[key] ?? null, snapshot[key] ?? null)) changed.push(key);
   }
   const cleared: string[] = [];
   for (const key of CONFIG_BACKUP_KEYS) {
-    if (!Object.prototype.hasOwnProperty.call(snapshot, key) && hasMeaningfulValue(current?.[key])) cleared.push(key);
+    if (!Object.prototype.hasOwnProperty.call(snapshot, key) && hasMeaningfulValue(currentSnapshot[key])) cleared.push(key);
   }
   const resourceLines = RESOURCE_FIELDS.flatMap(field => {
     const value = snapshot[field.key];

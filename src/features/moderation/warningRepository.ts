@@ -1,7 +1,18 @@
 import { resolveDocument, type ModerationGuildModel } from "./moderationModel.js";
 import { warningRecords, type WarningRecord } from "./moderationRecords.js";
 
-export const MAX_WARN_HISTORY = 500;
+export const MAX_WARNINGS_PER_MEMBER = 100;
+export const MAX_WARN_HISTORY = 10_000;
+
+function warningsWhere(comparison: "$eq" | "$ne", userId: string): Record<string, unknown> {
+  return {
+    $filter: {
+      input: { $ifNull: ["$moderationWarnings", []] },
+      as: "entry",
+      cond: { [comparison]: ["$$entry.userId", { $literal: userId }] }
+    }
+  };
+}
 
 export async function addWarning(model: ModerationGuildModel, guildId: string, record: WarningRecord): Promise<{ count: number; limit: number }> {
   const document = await resolveDocument(model.findOneAndUpdate(
@@ -10,7 +21,12 @@ export async function addWarning(model: ModerationGuildModel, guildId: string, r
       $set: {
         moderationWarnings: {
           $slice: [
-            { $concatArrays: [{ $ifNull: ["$moderationWarnings", []] }, [{ $literal: record }]] },
+            {
+              $concatArrays: [
+                warningsWhere("$ne", record.userId),
+                { $slice: [{ $concatArrays: [warningsWhere("$eq", record.userId), [{ $literal: record }]] }, -MAX_WARNINGS_PER_MEMBER] }
+              ]
+            },
             -MAX_WARN_HISTORY
           ]
         },

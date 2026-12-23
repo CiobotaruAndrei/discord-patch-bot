@@ -65,11 +65,10 @@ function createTemplatePreviewHandler(deps: TemplatePreviewDeps) {
     const invalid = invalidTemplatePlaceholders(text, spec.placeholders);
     if (invalid.length) return deps.safeEdit(interaction, `Eroare: placeholdere nepermise: ${invalid.map(value => `\`{${value}}\``).join(", ")}.`);
     if (!text) return deps.safeEdit(interaction, "Eroare: template-ul nu poate fi gol. Foloseste /template reset.");
-    const saved = text.slice(0, spec.maxLength);
-    await applyGuildConfigUpdate(deps.GuildModel, guildId, { [spec.field]: saved });
     if (text.length > spec.maxLength) {
-      return deps.safeEdit(interaction, `OK: template-ul pentru **${spec.command}** a fost actualizat, dar a fost trunchiat de la ${text.length} la ${spec.maxLength} caractere.`);
+      return deps.safeEdit(interaction, `Eroare: template-ul are ${text.length} caractere, iar limita pentru **${spec.command}** este ${spec.maxLength}. Scurteaza-l; template-ul anterior a ramas neschimbat.`);
     }
+    await applyGuildConfigUpdate(deps.GuildModel, guildId, { [spec.field]: text });
     return deps.safeEdit(interaction, `OK: template-ul pentru **${spec.command}** a fost actualizat.`);
   }
 

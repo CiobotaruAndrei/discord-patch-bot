@@ -104,6 +104,17 @@ export function adaptRaidGuild(
     return channelId ? asyncMethodOf(channel(channelId), "send")?.({ content }) : undefined;
   }
 
+  async function keepAlertChannelWritable(channelId: string, edit: (...args: unknown[]) => Promise<unknown>): Promise<void> {
+    const settings = await readGuildSettings(guildId).catch(() => null);
+    const botId = identifierAt(fieldAt(guild, "members", "me"), "id");
+    if (!botId || resolveProtectionChannel("anti-raid", settings) !== channelId) return;
+    await edit(
+      botId,
+      { ViewChannel: true, SendMessages: true },
+      { reason: "Anti-raid: alertele raman posibile in timpul lockdown-ului" }
+    ).catch(() => undefined);
+  }
+
   async function member(userId: string): Promise<unknown> {
     const fetchMember = asyncMethodOf(recordOf(guild).members, "fetch");
     return await fetchMember?.({ user: userId, force: true }).catch(() => null) ?? null;
@@ -152,6 +163,7 @@ export function adaptRaidGuild(
         ? true
         : callMethod(current.deny, "has", "SendMessages") === true ? false : null;
 
+      await keepAlertChannelWritable(channelId, edit);
       await edit(everyoneId, { SendMessages: false }, { reason: "Anti-raid: lockdown" });
       return { locked: true, previousSendMessages };
     },

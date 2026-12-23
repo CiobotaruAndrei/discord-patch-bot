@@ -130,11 +130,11 @@ test("cleanup-ul global sterge timeout-urile si mute-urile expirate", async () =
 test("reconcilierea scoate sanctiunile pe care Discord nu le mai are active si pastreaza restul", () => {
   const record = (userId: string, appliedAt = 0) => ({ userId, username: "u", moderatorId: "m", appliedAt: new Date(appliedAt) });
   assert.deepEqual(
-    planSanctionRemovals([record("activ"), record("ridicat"), record("ambele", 5)], [record("plecat"), record("ambele", 9)], new Set(["activ", "ambele"])),
-    { timeoutUserIds: ["ridicat", "ambele"], muteUserIds: ["plecat"] },
-    "cand exista si timeout, si mute, ramane cea mai recenta"
+    planSanctionRemovals([record("activ"), record("ridicat"), record("ambele", 5)], [record("expirat"), record("plecat"), record("ambele", 9)], new Set(["activ", "ambele"]), new Set(["activ", "ridicat", "expirat", "ambele"])),
+    { timeoutUserIds: ["ridicat", "ambele"], muteUserIds: ["expirat"] },
+    "cand exista si timeout, si mute, ramane cea mai recenta; membrul absent isi pastreaza inregistrarea"
   );
-  assert.deepEqual(planSanctionRemovals([], [], new Set(["x"])), { timeoutUserIds: [], muteUserIds: [] });
+  assert.deepEqual(planSanctionRemovals([], [], new Set(["x"]), new Set(["x"])), { timeoutUserIds: [], muteUserIds: [] });
 });
 
 test("inregistrarile din Mongo sunt validate, nu presupuse", () => {

@@ -1,6 +1,7 @@
 "use strict";
 
 import { jsonRecord } from "../../shared/unknownValues.js";
+import { createdDocument } from "../../shared/persistenceOutcome.js";
 import type { MongoWriteOutcome } from "../../types.js";
 import { sequentialRunner, type TransactionRunner } from "../../shared/transactionPort.js";
 import type { ConfigBackupRecord, ServerAuditLogEntry } from "./adminRecordsTypes.js";
@@ -39,7 +40,6 @@ export interface ConfigBackupFindOneLike {
 export interface ConfigBackupModelLike {
   updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<MongoWriteResult>;
   deleteOne(filter: Record<string, unknown>): Promise<{ deletedCount?: number }>;
-  deleteMany(filter: Record<string, unknown>): Promise<{ deletedCount?: number }>;
   find(filter: Record<string, unknown>): ConfigBackupQueryLike;
   findOne(filter: Record<string, unknown>): ConfigBackupFindOneLike;
 }
@@ -158,7 +158,7 @@ export function buildConfigSnapshot(settings: GuildSettings | Readonly<Record<st
   const snapshot: Record<string, unknown> = {};
   for (const key of CONFIG_BACKUP_KEYS) {
     const value: unknown = Reflect.get(source, key);
-    if (value !== undefined) snapshot[key] = value;
+    if (value !== undefined) snapshot[key] = value instanceof Map ? Object.fromEntries(value) : value;
   }
   return cloneRecord(snapshot);
 }
@@ -194,12 +194,12 @@ export async function findNewestConfigBackup(model: Pick<ConfigBackupModelLike, 
 }
 
 export async function saveConfigBackup(
-  model: Pick<ConfigBackupModelLike, "updateOne" | "find" | "deleteMany">,
+  model: Pick<ConfigBackupModelLike, "updateOne" | "find" | "deleteOne">,
   guildId: string,
   name: string,
   createdBy: string,
   settings: GuildSettings | null
-): Promise<ConfigBackupRecord> {
+): Promise<ConfigBackupRecord | null> {
   const normalized = normalizeBackupName(name);
   const record: ConfigBackupRecord = {
     name: normalized,
@@ -207,24 +207,24 @@ export async function saveConfigBackup(
     createdAt: new Date(),
     snapshot: buildConfigSnapshot(settings)
   };
-  await saveConfigBackupRecord(model, guildId, record);
-  return record;
+  return await saveConfigBackupRecord(model, guildId, record) ? record : null;
 }
 
 export async function saveConfigBackupRecord(
-  model: Pick<ConfigBackupModelLike, "updateOne" | "find" | "deleteMany">,
+  model: Pick<ConfigBackupModelLike, "updateOne" | "find" | "deleteOne">,
   guildId: string,
   record: ConfigBackupRecord
-): Promise<void> {
-  await model.updateOne(
+): Promise<boolean> {
+  const result = await model.updateOne(
     { guildId, name: record.name },
     { $set: { createdBy: record.createdBy, createdAt: record.createdAt, snapshot: record.snapshot } },
     { upsert: true }
   );
-  const overflow = await model.find({ guildId }).sort({ createdAt: -1 }).skip(MAX_CONFIG_BACKUPS).limit(MAX_CONFIG_BACKUPS).lean();
-  if (overflow.length > 0) {
-    await model.deleteMany({ guildId, name: { $in: overflow.map(doc => doc.name) } });
-  }
+  if (!createdDocument(result)) return true;
+  const overflow = await model.find({ guildId }).sort({ createdAt: -1 }).skip(MAX_CONFIG_BACKUPS).limit(1).lean();
+  if (overflow.length === 0) return true;
+  await model.deleteOne({ guildId, name: record.name, createdAt: record.createdAt });
+  return false;
 }
 
 export function buildConfigRestoreUpdate(backup: ConfigBackupRecord): Record<string, unknown> {

@@ -15,7 +15,7 @@ export type ChannelLockOutcome =
   | { kind: "reason-required" }
   | { kind: "previous-state-unknown" }
   | { kind: "diverged"; command: ChannelLockCommand; previous: LockedChannelPermissionState; recoveryScheduled: boolean }
-  | { kind: "notice-failed"; persistenceReverted: boolean; discordReverted: boolean }
+  | { kind: "notice-failed"; error: unknown }
   | { kind: "applied"; command: ChannelLockCommand; reason: string | null }
   | { kind: "failed"; error: unknown };
 
@@ -36,8 +36,7 @@ export type ChannelLockDeps = {
   persistState: (previous: LockedChannelPermissionState, locked: boolean) => Promise<void>;
   revertOverwrite: (locked: boolean) => Promise<boolean>;
   recordDivergence: (previous: LockedChannelPermissionState) => Promise<boolean>;
-  sendNotice: (reason: string | null) => Promise<void>;
-  revertPersistence: (previous: LockedChannelPermissionState) => Promise<boolean>;
+  sendNotice: (reason: string | null) => Promise<() => Promise<void>>;
 };
 
 export async function applyChannelLock(input: ChannelLockInput, deps: ChannelLockDeps): Promise<ChannelLockOutcome> {
@@ -65,6 +64,15 @@ export async function applyChannelLock(input: ChannelLockInput, deps: ChannelLoc
   const previous = deps.readPreviousState();
   if (!previous) return { kind: "previous-state-unknown" };
 
+  let retractNotice: (() => Promise<void>) | null = null;
+  if (locking) {
+    try {
+      retractNotice = await deps.sendNotice(reason);
+    } catch (error: unknown) {
+      return { kind: "notice-failed", error };
+    }
+  }
+
   try {
     await deps.applyOverwrite(locking);
     try {
@@ -76,19 +84,9 @@ export async function applyChannelLock(input: ChannelLockInput, deps: ChannelLoc
       return { kind: "diverged", command: input.command, previous, recoveryScheduled };
     }
 
-    if (locking) {
-      try {
-        await deps.sendNotice(reason);
-      } catch (error: unknown) {
-        const persistenceReverted = await deps.revertPersistence(previous);
-        const discordReverted = await deps.revertOverwrite(false);
-        if (persistenceReverted && discordReverted) throw error;
-        return { kind: "notice-failed", persistenceReverted, discordReverted };
-      }
-    }
-
     return { kind: "applied", command: input.command, reason };
   } catch (error: unknown) {
+    await retractNotice?.().catch(() => undefined);
     return { kind: "failed", error };
   }
 }

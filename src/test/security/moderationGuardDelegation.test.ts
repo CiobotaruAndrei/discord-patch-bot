@@ -31,7 +31,7 @@ function auditModel(records: GuildAuditLogRecord[]) {
 function roleUpdateScenario(
   guard: GuardedDelegationGate | undefined,
   reportRaidActor?: (guildId: string, actorId: string, surface: string) => Promise<unknown>,
-  options: { withoutActor?: boolean; actorRoles?: readonly SanctionRole[]; keepRolesAfterRemoval?: boolean } = {}
+  options: { withoutActor?: boolean; actorId?: string; actorRoles?: readonly SanctionRole[]; keepRolesAfterRemoval?: boolean } = {}
 ) {
   const reverts: bigint[] = [];
   const audits: GuildAuditLogRecord[] = [];
@@ -41,10 +41,11 @@ function roleUpdateScenario(
   const guild = {
     id: "g1",
     ownerId: "owner-1",
+    members: { me: { id: "self-bot" } },
     fetchAuditLogs: async () => ({
       entries: options.withoutActor ? new Map<string, never>() : new Map([["e", {
         id: "audit-1",
-        executor: { id: "mod-1" },
+        executor: { id: options.actorId ?? "mod-1" },
         target: { id: "role-1" },
         createdTimestamp: NOW,
         changes: [{ key: "permissions", old: "0", new: String(PermissionFlagsBits.BanMembers) }]
@@ -347,6 +348,21 @@ test("acordarea neautorizata retrage si rolurile ridicate ale autorului, nu doar
 
   assert.deepEqual(scenario.sanctioned, ["r-admin"], "autorul compromis nu mai poate repeta acordarea");
   assert.match(scenario.alerts.at(-1)?.body ?? "", /Admin secund/);
+});
+
+test("botul nu isi anuleaza propria restaurare a unui rol protejat si nu se sanctioneaza singur, nici in raid", async () => {
+  for (const raidConfirmed of [false, true]) {
+    const raidActors: string[] = [];
+    const scenario = roleUpdateScenario(
+      { readSituation: async () => ({ guardEnabled: true, raidConfirmed }), consumeApproval: async () => null },
+      async (_guildId, actorId) => { raidActors.push(actorId); },
+      { actorId: "self-bot", actorRoles: [elevatedRole("r-bot", "Bot", 90)] }
+    );
+    await scenario.runtime.handleRoleUpdate(scenario.previous, scenario.next);
+    assert.deepEqual(scenario.reverts, []);
+    assert.deepEqual(scenario.sanctioned, []);
+    assert.deepEqual(raidActors, []);
+  }
 });
 
 test("cand rolul autorului supravietuieste retragerii, alerta devine owner-intervention-required (F-16, F-22)", async () => {

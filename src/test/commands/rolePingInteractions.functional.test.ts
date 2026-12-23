@@ -56,6 +56,15 @@ test("role ping factory writes /set role updates through explicit deps", async (
   assert.equal(replies[0], "OK: Rol pentru update-uri: <@&role-1> *(ping doar la prima notificare per ciclu)*");
 });
 
+test("/set role refuza @everyone, care nu poate fi mentionat ca rol", async () => {
+  const calls: MongoCall[] = [];
+  const replies: unknown[] = [];
+  const handlers = rolePingInteractions.createRolePingInteractionHandlers(makeBaseContext(calls, replies));
+  await handlers.handleSetRole(makeSetRoleInteraction("updates", { id: "guild-1" }), "updates", "guild-1");
+  assert.equal(calls.length, 0);
+  assert.match(String(replies[0]), /@everyone nu poate fi folosit/);
+});
+
 test("role ping factory clears /set role discounts when role is omitted", async () => {
   const calls: MongoCall[] = [];
   const replies: unknown[] = [];

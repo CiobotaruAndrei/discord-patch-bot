@@ -12,7 +12,7 @@ import type { CheerioAPI } from "cheerio";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import type { InteractionMessage } from "../command-presentation/paginationTypes.js";
 import type { NotificationMode } from "../notifications/notificationTypes.js";
-import { dlcPageHasAgeGate, dlcPageLooksLikeStorePage, parseDlcRows } from "./dlcSteamPage.js";
+import { fetchGameDlcs } from "./dlcSourceService.js";
 
 import { errorMessage, errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -127,24 +127,23 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
         try { gameDetails = await fetchSteamPriceDetails(bestMatch.id, currency); }
         catch (err: unknown) { logger("WARN", "DLC_SEARCH", `Nu am putut prelua header_image pentru ${bestMatch.id}`, errorMessage(err)); }
         const thumbUrl = gameDetails?.header_image || `https://cdn.akamai.steamstatic.com/steam/apps/${bestMatch.id}/header.jpg`;
-        const cc = getCurrencyConfig(currency).cc;
-        const htmlRes = await httpReq("GET", `https://store.steampowered.com/app/${bestMatch.id}?cc=${cc}&l=english`, {
-          headers: { Cookie: "birthtime=283993201; mature_content=1;" },
-          timeout: 15000
-        });
-        const $ = safeCheerioLoad(htmlRes.data);
-        if (dlcPageHasAgeGate($)) {
+        const outcome = await fetchGameDlcs({ httpReq, safeCheerioLoad, logger }, bestMatch.id, getCurrencyConfig(currency).cc);
+        if (outcome.status === "unavailable") {
+          endLog("unavailable", { appId: bestMatch.id });
+          return safeEdit(interaction, `Eroare: Pagina de Steam pentru **${title}** nu raspunde acum. Incearca din nou peste cateva minute.`);
+        }
+        if (outcome.status === "age-gate") {
           endLog("age_gate", { appId: bestMatch.id });
           return safeEdit(interaction, `Eroare: Pagina de Steam pentru **${title}** necesita verificare de varsta, iar botul nu o poate accesa direct.`);
         }
 
-        const dlcList = parseDlcRows($);
+        if (outcome.status === "parse-error") {
+          logger("WARN", "DLC_SEARCH", "Schema drift suspectat la pagina DLC", { appId: bestMatch.id, query: gameName });
+          endLog("parse_error", { appId: bestMatch.id });
+          return safeEdit(interaction, `Eroare: Structura paginii pentru **${title}** nu a putut fi interpretata.`);
+        }
+        const dlcList = outcome.dlcs;
         if (!dlcList.length) {
-          if (!dlcPageLooksLikeStorePage($)) {
-            logger("WARN", "DLC_SEARCH", "Schema drift suspectat la pagina DLC", { appId: bestMatch.id, query: gameName });
-            endLog("parse_error", { appId: bestMatch.id });
-            return safeEdit(interaction, `Eroare: Structura paginii pentru **${title}** nu a putut fi interpretata.`);
-          }
           endLog("no_dlc", { appId: bestMatch.id });
           return safeEdit(interaction, `Eroare: Jocul **${title}** nu are niciun DLC listat separat pe magazinul Steam.`);
         }

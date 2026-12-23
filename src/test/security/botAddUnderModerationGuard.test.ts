@@ -20,6 +20,7 @@ interface ScenarioOptions {
   actorRoles?: readonly { id: string; name: string; position: number; managed: boolean; elevated: boolean }[];
   withoutSanctionContext?: boolean;
   kickFails?: boolean;
+  approvalChannelMissing?: boolean;
   keepsRolesAfterRemoval?: boolean;
 }
 
@@ -45,7 +46,7 @@ function scenario(options: ScenarioOptions = {}) {
     PermissionRequestModel: model,
     isRaidConfirmed: options.isRaidConfirmed,
     getGuildSettings: async () => settings,
-    client: { channels: { fetch: async () => ({ send: async (payload: unknown) => { sent.push(JSON.stringify(payload)); return undefined; } }) } },
+    client: { channels: { fetch: async () => options.approvalChannelMissing ? null : ({ send: async (payload: unknown) => { sent.push(JSON.stringify(payload)); return undefined; } }) } },
     GuildModel: { updateOne: async () => ({ modifiedCount: 1 }), findOne: () => ({ lean: async () => null }) },
     GuildAuditLogModel: {
       create: async (record: unknown) => record,
@@ -217,4 +218,11 @@ test("fara contextul de sanctionare, incidentul spune ca sanctiunea nu s-a putut
 
   assert.equal(run.kicks.length, 1, "eliminarea botului nu depinde de sanctiune");
   assert.deepEqual(run.removedRoles, []);
+});
+
+test("un bot neaprobat este eliminat si solicitantul sanctionat chiar daca nu mai exista canalul de aprobare", async () => {
+  const setup = scenario({ approvalChannelMissing: true });
+  await assert.rejects(() => setup.runtime.handleGuildMemberAdd(setup.member), /Canalul de securitate chan-1 nu este disponibil/);
+  assert.equal(setup.kicks.length, 1, "anuntul nelivrat nu are voie sa lase botul pe server");
+  assert.deepEqual(setup.removedRoles, ["role-mod"]);
 });

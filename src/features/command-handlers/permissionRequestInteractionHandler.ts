@@ -12,6 +12,7 @@ import {
   RESTRICTION_INPUT_IDS,
   parsePermissionList,
   restrictionFromModal,
+  unreadableRestriction,
   compareRequestedApproved
 } from "../command-security/permissions-and-delegation/permissionRequestApproval.js";
 import {
@@ -135,20 +136,24 @@ export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       if (!submission) return undefined;
       modalSubmission = submission;
       const read = (id: string): string => submission.fields?.getTextInputValue?.(id) ?? "";
-      restriction = restrictionFromModal(pending, {
+      const refuse = (problem: string): Promise<unknown> | undefined => submission.reply
+        ? submission.reply({ content: `Aprobarea nu a fost aplicata. ${problem}`, ephemeral: true })
+        : undefined;
+      const submitted = {
         target: read(RESTRICTION_INPUT_IDS.target),
         action: read(RESTRICTION_INPUT_IDS.action),
         amount: read(RESTRICTION_INPUT_IDS.amount),
         permissions: read(RESTRICTION_INPUT_IDS.permissions),
         botId: read(RESTRICTION_INPUT_IDS.botId),
         duration: read(RESTRICTION_INPUT_IDS.duration)
-      });
+      };
+      const unreadable = unreadableRestriction(submitted);
+      if (unreadable) return refuse(unreadable);
+      restriction = restrictionFromModal(pending, submitted);
 
       const verdict = validateRestrictionIsSubset(pending, restriction);
       if (!verdict.ok) {
-        return submission.reply
-          ? submission.reply({ content: `Aprobarea nu a fost aplicata. ${verdict.problem}`, ephemeral: true })
-          : undefined;
+        return refuse(verdict.problem);
       }
       restriction = verdict.restriction;
     }

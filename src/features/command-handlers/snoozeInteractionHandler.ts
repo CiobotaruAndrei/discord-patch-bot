@@ -82,8 +82,10 @@ function createSnoozeInteractionHandler(deps: SnoozeInteractionDeps) {
 
     if (interaction.commandName === "unsnooze") {
       await safeDefer(interaction, true);
-      await clearCommandSnooze(GuildModel, guildId, key);
-      return safeEdit(interaction, `OK: ${commandLabel} nu mai este in pauza.`);
+      const wasSnoozed = await clearCommandSnooze(GuildModel, guildId, key);
+      return safeEdit(interaction, wasSnoozed
+        ? `OK: ${commandLabel} nu mai este in pauza.`
+        : `${commandLabel} nu era in pauza, deci nu era nimic de scos.`);
     }
 
     const duration = parseSnoozeDuration(String(interaction.options.getString("durata", true) || ""));

@@ -168,7 +168,7 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
     return safeEdit(interaction, {
       embeds: [{
         title: `Deal score: ${deal.title || query}`,
-        url: String(deal.link || deal.url || ""),
+        url: String(deal.link || deal.url || "") || undefined,
         color: scored.score >= 8 ? 0x2ecc71 : scored.score >= 6 ? 0xf1c40f : 0xe67e22,
         description: `Scor: **${scored.score}/10**\nPret: **${price}**\nMagazin: **${deal.store || "necunoscut"}**`,
         fields: [{ name: "Motive", value: scored.reasons.join("\n"), inline: false }]
