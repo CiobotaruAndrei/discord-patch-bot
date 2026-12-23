@@ -89,6 +89,8 @@ function resourcePlan(interaction: DiscordInteraction, snapshot: Record<string, 
   return planBackupResourceRestore(snapshot, resourceIds(guild.channels), resourceIds(guild.roles));
 }
 
+const BACKUP_LIMIT_MESSAGE = `Eroare: serverul are deja ${MAX_CONFIG_BACKUPS} backup-uri, limita maxima. Sterge unul cu \`/backup delete\` sau refoloseste numele unuia existent; niciun backup nu a fost modificat.`;
+
 function createBackupInteractionHandler(deps: BackupInteractionDeps) {
   const { GuildModel, GuildAuditLogModel, GuildConfigBackupModel, getGuildSettings, safeDefer, safeEdit, formatUserError } = deps;
   const operationJournal = createOperationJournalRuntime({
@@ -110,7 +112,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
     const normalizedName = normalizeBackupName(name);
     const existing = await listConfigBackups(GuildConfigBackupModel, guildId);
     if (existing.length >= MAX_CONFIG_BACKUPS && !existing.some(backup => backup.name === normalizedName)) {
-      return safeEdit(interaction, `Eroare: serverul are deja ${MAX_CONFIG_BACKUPS} backup-uri, limita maxima. Sterge unul cu \`/backup delete\` sau refoloseste numele unuia existent; niciun backup nu a fost modificat.`);
+      return safeEdit(interaction, BACKUP_LIMIT_MESSAGE);
     }
     const settings = await getGuildSettings(guildId);
     const backup = {
@@ -128,6 +130,9 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
       resourceKey: `guild-backup:${guildId}:${backup.name}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
+    if (!(await findConfigBackup(GuildConfigBackupModel, guildId, backup.name))) {
+      return safeEdit(interaction, BACKUP_LIMIT_MESSAGE);
+    }
     return safeEdit(interaction, `OK: backup-ul \`${backup.name}\` a fost salvat.`);
   }
 

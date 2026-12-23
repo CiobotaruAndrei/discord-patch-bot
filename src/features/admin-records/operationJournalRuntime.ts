@@ -266,7 +266,8 @@ export function createOperationJournalRuntime(deps: OperationJournalRuntimeDeps)
       decode: backupLoadPayload,
       resourceKey: payload => `${payload.guildId}:${payload.backup.name}`,
       execute: async (payload, operationId) => {
-        await saveConfigBackupRecord(requiredBackupModel(deps.GuildConfigBackupModel), payload.guildId, payload.backup);
+        const saved = await saveConfigBackupRecord(requiredBackupModel(deps.GuildConfigBackupModel), payload.guildId, payload.backup);
+        if (!saved) return;
         await recordServerAuditEntry(deps.GuildAuditLogModel, payload.guildId, payload.audit, operationId);
       }
     },

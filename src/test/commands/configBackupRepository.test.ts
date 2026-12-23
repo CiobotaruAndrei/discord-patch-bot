@@ -92,7 +92,7 @@ function makeBackupModel(initial: GuildConfigBackupRecord[] = []) {
       }
       if (options?.upsert === true) {
         docs.push({ guildId: String(filter.guildId), name: String(filter.name), ...set });
-        return { matchedCount: 0, modifiedCount: 0 };
+        return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
       }
       return { matchedCount: 0, modifiedCount: 0 };
     },
@@ -174,6 +174,7 @@ test("backup-ul normalizeaza numele, copiaza doar configuratia si face upsert pe
 
   const record = await saveConfigBackup(model, "guild-1", " Inainte De Test ", "user-1", settings);
 
+  assert.ok(record);
   assert.equal(record.name, "inainte-de-test");
   assert.equal(record.snapshot.subscribed, true);
   assert.equal(record.snapshot.notificationChannelId, "updates");
@@ -187,7 +188,7 @@ test("backup-ul normalizeaza numele, copiaza doar configuratia si face upsert pe
   assert.equal(docs[0].createdBy, "user-2");
 });
 
-test("saveConfigBackup pastreaza cel mult 20 de backup-uri per guild si evacueaza cele mai vechi (inlocuieste $slice-ul de pe array)", async () => {
+test("saveConfigBackup refuza un backup nou peste 20 per guild, fara sa stearga vreunul existent", async () => {
   const seeded = Array.from({ length: MAX_CONFIG_BACKUPS }, (_, index) => ({
     guildId: "guild-1",
     name: `backup-${index}`,
@@ -200,13 +201,14 @@ test("saveConfigBackup pastreaza cel mult 20 de backup-uri per guild si evacueaz
     { guildId: "guild-2", name: "backup-0", createdBy: "alt", createdAt: new Date(Date.UTC(2020, 0, 1)), snapshot: {} }
   ]);
 
-  await saveConfigBackup(model, "guild-1", "cel-nou", "u2", { _id: "guild-1" });
+  assert.equal(await saveConfigBackup(model, "guild-1", "cel-nou", "u2", { _id: "guild-1" }), null);
+  assert.ok(await saveConfigBackup(model, "guild-1", "backup-3", "u2", { _id: "guild-1" }), "suprascrierea ramane posibila la limita");
 
   const guild1 = docs.filter(doc => doc.guildId === "guild-1");
   assert.equal(guild1.length, MAX_CONFIG_BACKUPS, "capul de 20 per guild e pastrat");
-  assert.equal(guild1.some(doc => doc.name === "backup-0"), false, "cel mai vechi backup e evacuat la depasirea capului");
-  assert.equal(guild1.some(doc => doc.name === "cel-nou"), true);
-  assert.equal(docs.some(doc => doc.guildId === "guild-2"), true, "evictia e per guild, alt guild nu e atins");
+  assert.equal(guild1.some(doc => doc.name === "backup-0"), true, "cel mai vechi backup ramane");
+  assert.equal(guild1.some(doc => doc.name === "cel-nou"), false);
+  assert.equal(docs.some(doc => doc.guildId === "guild-2"), true, "limita e per guild, alt guild nu e atins");
 });
 
 test("backup-ul nu include starea operationala tranzitorie (dlc/future-release init + activationId)", () => {

@@ -19,7 +19,7 @@
   - La aprobarea unei cereri, o cantitate sau o valabilitate scrisa gresit este refuzata; inainte se aproba valoarea ceruta. Campul de valabilitate gol pastreaza durata ceruta, nu o ora.
   - `/reset-config` anuleaza cererile de aprobare active, ca sa nu redevina valabile la repornirea protectiilor.
   - Un membru care iese de pe server ramane in `/timeout-list` si `/mute-list`: Discord ii pastreaza timeout-ul la revenire. Avertismentele au plafon de 100 pe membru, deci ale unuia nu le mai sterg pe ale altuia.
-  - `/backup add` refuza al 21-lea backup in loc sa-l stearga pe cel mai vechi. Previzualizarea nu mai arata diferente false, iar canalul de alerte administrative recreat este privat.
+  - `/backup add` refuza al 21-lea backup in loc sa-l stearga pe cel mai vechi, si cand doua comenzi ruleaza simultan. Previzualizarea nu mai arata diferente false, iar canalul de alerte administrative recreat este privat.
   - `/dlc` arata nume si preturi curate, inclusiv la reduceri; `/game-size` da doar dimensiunea, iar `/system requirements` cate o cerinta pe rand.
   - Filtrul de linkuri nu mai refuza „1.04”, „2.5 ore” sau „eldenring.exe”. Mesajele editate sunt verificate si cand originalul nu era in memoria botului.
   - `/latest updates` incepe cu cel mai nou, `/unsnooze` spune daca nu era nimic in pauza, `/template set` refuza textul prea lung in loc sa-l taie, `/set role` refuza @everyone, iar `/anti-raid participant-add` refuza botul insusi.
