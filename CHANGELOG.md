@@ -14,6 +14,8 @@
   - In raid, mai multe mesaje simultane puteau porni interventia de mai multe ori in paralel: anunturi duble, iar un canal deja blocat putea fi retinut ca „blocat dinainte” si ramanea inchis dupa raid. Interventiile unui server ruleaza acum pe rand.
   - Moderarea in masa: banurile date aproape simultan de acelasi moderator se numara toate (inainte se puteau suprascrie si pragul nu mai era atins), iar un ban dat imediat dupa sanctiune este si el ridicat.
   - Evenimentele aceluiasi canal sau rol sunt evaluate pe rand: doua evenimente apropiate nu mai recreeaza un webhook de doua ori, iar o modificare aprobata a unei resurse protejate nu mai este anulata de al doilea eveniment.
+  - Protectia contra delegarii: daca un rol sau o permisiune sensibila nu poate fi retrasa, celelalte sunt totusi retrase, autorul este sanctionat, iar ownerul afla exact ce a ramas.
+  - Alerta critica pentru un bot neaprobat care nu a putut fi eliminat pleaca si cand baza de date nu raspunde.
   - O reclama a carei aprobare nu poate fi citita este oprita, dar nu mai costa membrul o tentativa spre warn.
   - Detectia raidului retine toti autorii care trec singuri un prag; inainte il retinea doar pe primul, iar un al doilea cu un singur mesaj cu mentiuni in masa scapa.
   - `/maintenance` spune ca nu a putut citi backup-urile, in loc sa anunte ca lipsesc.

@@ -157,11 +157,11 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
       const sanctionDetail = `sanctiune=${sanction.attempted ? "aplicata" : "neincercata"}; retrase=${sanction.removed.length}; blocate=${sanction.blocked.length}; ramase=${sanction.failed.length}; verificata=${sanction.verified}`;
 
       if (!removed) {
-        await beginBotObservation(member, botId, requesterId, "unapproved-removal-failed", risk.level, currentTime);
         await notify({
           content: `${owner.prefix}:rotating_light: INCIDENT CRITIC: botul neaprobat ${tag} (${botId}) NU a putut fi eliminat (rolul botului de securitate e sub rolul botului adaugat sau lipseste Kick Members). Muta botul de securitate mai sus in ierarhie sau elimina manual botul. Solicitant audit: ${requesterId ? `<@${requesterId}>` : "nedetectat dupa reincercari"}.\n${sanctionLine}`,
           allowedMentions: owner.allowedMentions
         });
+        await beginBotObservation(member, botId, requesterId, "unapproved-removal-failed", risk.level, currentTime);
         await recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
           userId: requesterId ?? "",
           action: "bot-add-removal-failed",

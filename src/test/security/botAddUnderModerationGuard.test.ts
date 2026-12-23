@@ -20,6 +20,7 @@ interface ScenarioOptions {
   actorRoles?: readonly { id: string; name: string; position: number; managed: boolean; elevated: boolean }[];
   withoutSanctionContext?: boolean;
   kickFails?: boolean;
+  observationFails?: boolean;
   approvalChannelMissing?: boolean;
   keepsRolesAfterRemoval?: boolean;
 }
@@ -47,7 +48,7 @@ function scenario(options: ScenarioOptions = {}) {
     isRaidConfirmed: options.isRaidConfirmed,
     getGuildSettings: async () => settings,
     client: { channels: { fetch: async () => options.approvalChannelMissing ? null : ({ send: async (payload: unknown) => { sent.push(JSON.stringify(payload)); return undefined; } }) } },
-    GuildModel: { updateOne: async () => ({ modifiedCount: 1 }), findOne: () => ({ lean: async () => null }) },
+    GuildModel: { updateOne: async () => { if (options.observationFails) throw new Error("Mongo picat"); return { modifiedCount: 1 }; }, findOne: () => ({ lean: async () => null }) },
     GuildAuditLogModel: {
       create: async (record: unknown) => record,
       find: () => ({ sort() { return this; }, skip() { return this; }, limit() { return this; }, lean: async () => [] })
@@ -235,4 +236,12 @@ test("cand aprobarea nu poate fi citita, botul este eliminat, dar solicitantul n
   assert.equal(run.kicks.length, 1);
   assert.deepEqual(run.removedRoles, []);
   assert.match(run.sent.join("\n"), /Aprobarea autorului nu a putut fi citita/);
+});
+
+test("alerta critica pleaca si cand observarea botului ramas nu poate fi salvata", async () => {
+  const run = scenario({ kickFails: true, observationFails: true });
+
+  await assert.rejects(() => run.runtime.handleGuildMemberAdd(run.member), /Mongo picat/);
+
+  assert.match(run.sent.join(" "), /INCIDENT CRITIC/);
 });

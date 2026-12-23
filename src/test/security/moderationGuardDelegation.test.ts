@@ -394,3 +394,44 @@ test("cand aprobarea nu poate fi citita, permisiunea este retrasa, dar autorul i
   assert.equal(scenario.alerts.at(-1)?.kind, "security:owner-intervention-required");
   assert.match(scenario.alerts.at(-1)?.body ?? "", /Aprobarea autorului nu a putut fi citita/);
 });
+
+test("un rol sensibil care nu poate fi retras nu le lasa pe celelalte si nu scuteste autorul de sanctiune", async () => {
+  const scenario = roleUpdateScenario(undefined, undefined, {
+    actorRoles: [{ id: "role-mod", name: "Moderator", position: 5, managed: false, elevated: true }]
+  });
+  const guild = {
+    ...scenario.next.guild,
+    fetchAuditLogs: async () => ({
+      entries: new Map([["e", { id: "audit-2", executor: { id: "mod-1" }, target: { id: "u1" }, createdTimestamp: NOW }]])
+    })
+  };
+  const sensitive = (id: string) => [id, { id, name: id, guild, permissions: permissions(PermissionFlagsBits.BanMembers) }] as const;
+  const removed: string[] = [];
+  const remove = async (roleId: string) => {
+    if (roleId === "peste-bot") throw new Error("Missing Permissions");
+    removed.push(roleId);
+  };
+
+  await scenario.runtime.handleGuildMemberUpdate(
+    { id: "u1", guild, roles: { cache: new Map() } },
+    { id: "u1", guild, roles: { cache: new Map([sensitive("peste-bot"), sensitive("sub-bot")]), remove } }
+  );
+
+  assert.deepEqual(removed, ["sub-bot"]);
+  assert.deepEqual(scenario.sanctioned, ["role-mod"]);
+  assert.equal(scenario.audits[0]?.action, "protected-delegation-revert-incomplete");
+  assert.equal(scenario.alerts[0]?.kind, "security:owner-intervention-required");
+  assert.match(scenario.alerts[0]?.body ?? "", /NU au putut fi anulate: peste-bot/);
+});
+
+test("permisiunile care nu pot fi retrase de pe un rol sunt raportate, iar autorul este sanctionat", async () => {
+  const scenario = roleUpdateScenario(undefined, undefined, {
+    actorRoles: [{ id: "role-mod", name: "Moderator", position: 5, managed: false, elevated: true }]
+  });
+  scenario.next.setPermissions = async () => { throw new Error("Missing Permissions"); };
+
+  await scenario.runtime.handleRoleUpdate(scenario.previous, scenario.next);
+
+  assert.deepEqual(scenario.sanctioned, ["role-mod"]);
+  assert.match(scenario.alerts[0]?.body ?? "", /permisiuni ramase: .*NU au putut fi anulate/);
+});
