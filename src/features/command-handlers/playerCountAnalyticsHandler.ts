@@ -9,7 +9,7 @@ import type {
 } from "./discordInteractionPorts.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { PlayerCountHistoryPoint, PlayerCountRecord, PlayerCountSnapshot } from "../player-count/playerCountSnapshotService.js";
+import type { PlayerCountEndpoints, PlayerCountHistoryPoint, PlayerCountRecord, PlayerCountSnapshot } from "../player-count/playerCountSnapshotService.js";
 import {
   calculatePlayerCountStats,
   playerCountDirectionLabel,
@@ -30,6 +30,7 @@ interface PlayerCountAnalyticsDeps {
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
   findGameAndSuggestion(query: string, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
   readPlayerCountHistory(appIds: readonly (string | number)[], since: Date): Promise<PlayerCountHistoryPoint[]>;
+  readPlayerCountEndpoints(appIds: readonly (string | number)[], since: Date): Promise<Map<string, PlayerCountEndpoints>>;
   readPlayerCountRecords(appIds: readonly (string | number)[]): Promise<Map<string, PlayerCountRecord>>;
   readPlayerCountSnapshots(appIds: readonly (string | number)[]): Promise<Map<string, PlayerCountSnapshot>>;
   fetchSteamCurrentPlayers(appId: string | number): Promise<{ playerCount: number; success: boolean }>;
@@ -138,14 +139,15 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
   async function gainers(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const period = memberOf(PERIODS, interaction.options.getString("period", true)) ?? "24h";
     const candidates = games.filter(game => Boolean(game.appId));
-    const points = await deps.readPlayerCountHistory(candidates.map(game => String(game.appId)), new Date(Date.now() - periodMs(period)));
-    const byAppId = new Map<string, PlayerCountHistoryPoint[]>();
-    for (const point of points) byAppId.set(point.appId, [...(byAppId.get(point.appId) || []), point]);
+    const endpoints = await deps.readPlayerCountEndpoints(candidates.map(game => String(game.appId)), new Date(Date.now() - periodMs(period)));
+    const seen = new Set<string>();
     const rows = candidates.flatMap(game => {
-      const series = byAppId.get(String(game.appId)) || [];
-      if (series.length < 2) return [];
-      const start = series[0].playerCount;
-      const current = series.at(-1)?.playerCount ?? start;
+      const appId = String(game.appId);
+      const range = endpoints.get(appId);
+      if (!range || seen.has(appId)) return [];
+      seen.add(appId);
+      const start = range.first.playerCount;
+      const current = range.last.playerCount;
       const gain = current - start;
       const percent = start > 0 ? gain / start * 100 : gain > 0 ? 100 : 0;
       return [{ game, start, current, gain, percent }];
@@ -241,6 +243,7 @@ export const PLAYER_COUNT_HANDLER_KEYS = [
   "findGameAndSuggestion",
   "getGuildSettings",
   "logger",
+  "readPlayerCountEndpoints",
   "readPlayerCountHistory",
   "readPlayerCountRecords",
   "readPlayerCountSnapshots",

@@ -1,6 +1,8 @@
 "use strict";
 
 import type {
+  PlayerCountEndpoints,
+  PlayerCountHistoryLeanDoc,
   PlayerCountHistoryModelLike,
   PlayerCountHistoryPoint,
   PlayerCountRecord,
@@ -14,6 +16,16 @@ export interface PlayerCountQueryDeps {
   PlayerCountSnapshotModel: PlayerCountSnapshotModelLike;
   PlayerCountHistoryModel: PlayerCountHistoryModelLike;
   PlayerCountRecordModel: PlayerCountRecordModelLike;
+}
+
+const ENDPOINT_BATCH = 10;
+
+function historyPoint(doc: PlayerCountHistoryLeanDoc): PlayerCountHistoryPoint | null {
+  const fetchedAt = validDate(doc.fetchedAt);
+  const playerCount = validCount(doc.playerCount);
+  const appId = String(doc.appId || "");
+  if (!appId || !fetchedAt || playerCount === null) return null;
+  return { appId, gameKey: String(doc.gameKey || ""), playerCount, fetchedAt };
 }
 
 export function createPlayerCountQueryService(deps: PlayerCountQueryDeps) {
@@ -37,15 +49,24 @@ export function createPlayerCountQueryService(deps: PlayerCountQueryDeps) {
     const ids = appIds.map(String).filter(Boolean);
     if (!ids.length || !Number.isFinite(since.getTime())) return [];
     const docs = await PlayerCountHistoryModel.find({ appId: { $in: ids }, fetchedAt: { $gte: since } }).sort({ fetchedAt: 1 }).lean();
-    const points: PlayerCountHistoryPoint[] = [];
-    for (const doc of docs) {
-      const fetchedAt = validDate(doc.fetchedAt);
-      const playerCount = validCount(doc.playerCount);
-      const appId = String(doc.appId || "");
-      if (!appId || !fetchedAt || playerCount === null) continue;
-      points.push({ appId, gameKey: String(doc.gameKey || ""), playerCount, fetchedAt });
+    return docs.flatMap(doc => historyPoint(doc) ?? []);
+  }
+
+  async function readPlayerCountEndpoints(appIds: readonly (string | number)[], since: Date): Promise<Map<string, PlayerCountEndpoints>> {
+    const ids = [...new Set(appIds.map(String).filter(Boolean))];
+    const endpoints = new Map<string, PlayerCountEndpoints>();
+    if (!ids.length || !Number.isFinite(since.getTime())) return endpoints;
+    const edge = async (appId: string, direction: 1 | -1): Promise<PlayerCountHistoryPoint | null> => {
+      const [doc] = await PlayerCountHistoryModel.find({ appId, fetchedAt: { $gte: since } }).sort({ fetchedAt: direction }).limit(1).lean();
+      return doc ? historyPoint(doc) : null;
+    };
+    for (let start = 0; start < ids.length; start += ENDPOINT_BATCH) {
+      await Promise.all(ids.slice(start, start + ENDPOINT_BATCH).map(async appId => {
+        const [first, last] = await Promise.all([edge(appId, 1), edge(appId, -1)]);
+        if (first && last && first.fetchedAt.getTime() < last.fetchedAt.getTime()) endpoints.set(appId, { first, last });
+      }));
     }
-    return points;
+    return endpoints;
   }
 
   async function readPlayerCountRecords(appIds: readonly (string | number)[]): Promise<Map<string, PlayerCountRecord>> {
@@ -62,5 +83,5 @@ export function createPlayerCountQueryService(deps: PlayerCountQueryDeps) {
     return records;
   }
 
-  return { readPlayerCountSnapshots, readPlayerCountHistory, readPlayerCountRecords };
+  return { readPlayerCountSnapshots, readPlayerCountHistory, readPlayerCountEndpoints, readPlayerCountRecords };
 }

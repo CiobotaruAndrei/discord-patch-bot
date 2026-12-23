@@ -1,0 +1,101 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { closestTitleMatches, matchDealTitle } from "../../features/game-info/dealTitleMatching.js";
+import { closestDealCandidates, findBestDeal } from "../../features/command-handlers/dealScoreInteractionHandler.js";
+import { findComparableDeals } from "../../features/command-handlers/priceCheckComparison.js";
+import { buildEndingDealsEmbed, findExternalStores } from "../../features/command-handlers/dealsEmbeds.js";
+import { makeDealInfo } from "../typedTestBuilders.js";
+import type { DealInfo } from "../../sources/sourceTypes.js";
+
+test("potrivirea titlului claseaza exact peste titlurile mai lungi si peste potrivirile aproximative", () => {
+  assert.deepEqual(matchDealTitle("Elden Ring", "ELDEN RING"), { rank: 3, extraTokens: 0 });
+  assert.deepEqual(matchDealTitle("elden ring", "Elden Ring Shadow of the Erdtree"), { rank: 2, extraTokens: 4 });
+  assert.equal(matchDealTitle("elden rin", "Elden Ring")?.rank, 2, "ultimul cuvant poate fi un prefix");
+  assert.equal(matchDealTitle("ri", "Elden Ring"), null, "un prefix prea scurt nu potriveste");
+  assert.equal(matchDealTitle("counter strike global offensive", "Counter Strike Global")?.rank, 1);
+  assert.equal(matchDealTitle("elden ring nightreign", "Elden Ring"), null, "un titlu mai scurt decat cautarea nu e acelasi joc");
+  assert.equal(matchDealTitle("doom", "Little Doomsday"), null, "subsirul din mijlocul unui cuvant nu mai potriveste");
+  assert.deepEqual(
+    closestTitleMatches(["Doom Eternal", "DOOM", "Doom 3", "Doom"], "doom", title => title),
+    ["DOOM", "Doom"]
+  );
+});
+
+test("deal-score si game overview puncteaza jocul cautat, nu DLC-ul mai ieftin cu reducere mai mare", () => {
+  const deals: DealInfo[] = [
+    makeDealInfo({ id: "dlc", title: "Elden Ring Shadow of the Erdtree", salePrice: "2.00", normalPrice: "40.00", savings: 95, store: "Fanatical" }),
+    makeDealInfo({ id: "ost", title: "ELDEN RING Soundtrack", salePrice: "1.00", normalPrice: "20.00", savings: 95, store: "GOG" }),
+    makeDealInfo({ id: "game-gmg", title: "ELDEN RING", salePrice: "30.00", normalPrice: "60.00", savings: 50, store: "GreenManGaming" }),
+    makeDealInfo({ id: "game-steam", title: "Elden Ring", salePrice: "36.00", normalPrice: "60.00", savings: 40, store: "Steam" })
+  ];
+  assert.deepEqual(closestDealCandidates(deals, "elden ring").map(deal => deal.id), ["game-gmg", "game-steam"]);
+  assert.equal(findBestDeal(deals, "elden ring")?.id, "game-gmg", "intre ofertele aceluiasi joc castiga cea mai buna");
+  assert.equal(findBestDeal(deals, "shadow of the erdtree")?.id, "dlc");
+  assert.equal(findBestDeal(deals, "hollow knight"), null);
+});
+
+test("deal-score citeste istoric doar pentru un numar marginit de candidati", () => {
+  const deals = Array.from({ length: 40 }, (_, index) => makeDealInfo({ id: `d${index}`, title: "Portal", store: `Store ${index}` }));
+  assert.equal(closestDealCandidates(deals, "portal").length, 10);
+});
+
+test("price-check pastreaza doar acelasi joc cand exista potrivire sigura si ordoneaza dupa apropiere", () => {
+  const deals: DealInfo[] = [
+    makeDealInfo({ id: "deluxe", title: "Elden Ring Deluxe Edition", store: "Fanatical" }),
+    makeDealInfo({ id: "dlc", title: "Elden Ring Shadow of the Erdtree", store: "GOG" }),
+    makeDealInfo({ id: "steam", title: "Elden Ring", store: "Steam" }),
+    makeDealInfo({ id: "exact", title: "ELDEN RING", store: "GreenManGaming" }),
+    makeDealInfo({ id: "by-app", title: "Elden Ring PC Key", store: "Humble", appId: "1245620" })
+  ];
+  assert.deepEqual(findComparableDeals(deals, "elden ring", "ELDEN RING", "1245620").map(deal => deal.id), ["by-app", "exact"]);
+  assert.deepEqual(
+    findComparableDeals(deals.filter(deal => deal.id === "deluxe" || deal.id === "dlc"), "elden ring", "ELDEN RING", "").map(deal => deal.id),
+    ["deluxe", "dlc"],
+    "fara potrivire exacta raman editiile, cele mai apropiate primele"
+  );
+});
+
+test("ending deals exclude ofertele expirate, trateaza data fara ora ca sfarsitul zilei si nu se opreste la primele 30 de oferte", async () => {
+  const now = Date.parse("2026-12-22T12:00:00.000Z");
+  const filler = Array.from({ length: 35 }, (_, index) => makeDealInfo({ id: `f${index}`, title: `Filler ${index}` }));
+  const enriched: string[] = [];
+  const embed = await buildEndingDealsEmbed(
+    {
+      enrichDealData: async deal => { enriched.push(String(deal.id)); return deal; },
+      formatPrice: value => `${value} EUR`
+    },
+    [
+      makeDealInfo({ id: "expired", title: "Expired Deal", endsAt: "2026-12-20T00:00:00.000Z" }),
+      ...filler,
+      makeDealInfo({ id: "today", title: "Ends Today", endDateStr: "22.12.2026" }),
+      makeDealInfo({ id: "tomorrow", title: "Ends Tomorrow", endsAt: "2026-12-23T10:00:00.000Z" })
+    ],
+    "EUR",
+    5,
+    now
+  );
+  const titles = (embed.fields ?? []).map(field => field.name);
+  assert.deepEqual(titles, ["1. Ends Today", "2. Ends Tomorrow"]);
+  assert.equal(enriched.length, 30, "doar ofertele fara termen cunoscut sunt imbogatite, iar plafonul ramane");
+  assert.ok(!enriched.includes("today") && !enriched.includes("expired"));
+  assert.match(embed.fields?.[1]?.value ?? "", /Expira: <t:\d+:f> \(<t:\d+:R>\)/);
+});
+
+test("platforms listeaza magazinele aceluiasi joc pe cuvinte intregi, nu pe subsiruri de caractere", () => {
+  const deals: DealInfo[] = [
+    makeDealInfo({ id: "knights", title: "Portal Knights", store: "Fanatical" }),
+    makeDealInfo({ id: "sequel", title: "Portal 2", store: "GOG" }),
+    makeDealInfo({ id: "exact", title: "Portal", store: "GreenManGaming" }),
+    makeDealInfo({ id: "steam", title: "Portal", store: "Steam" }),
+    makeDealInfo({ id: "app", title: "Portal PC", store: "Humble", appId: "400" }),
+    makeDealInfo({ id: "dup", title: "PORTAL", store: "GreenManGaming" })
+  ];
+  assert.deepEqual(findExternalStores(deals, "portal", "Portal", "400"), ["GreenManGaming", "Humble"]);
+  assert.deepEqual(
+    findExternalStores(deals.filter(deal => deal.id === "knights"), "portal", "Portal", "400"),
+    ["Fanatical"],
+    "fara potrivire exacta sau pe appId raman titlurile care contin cautarea"
+  );
+  assert.deepEqual(findExternalStores([makeDealInfo({ title: "Doom", store: "GOG" })], "doom eternal", "DOOM Eternal", ""), [], "un titlu mai scurt nu e jocul cautat");
+});

@@ -3,6 +3,7 @@ import { parseNumericPrice as numericPrice } from "../../shared/priceParsing.js"
 
 import type { PriceValue } from "../../types.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
+import { matchDealTitle } from "../game-info/dealTitleMatching.js";
 
 export interface SteamPriceData {
   name?: string;
@@ -50,16 +51,35 @@ export function titlesComparable(target: string, title: string): boolean {
   return coverage === 1 || jaccard >= 0.6;
 }
 
+const SAME_APP_RANK = 4;
+const EXACT_TITLE_RANK = 3;
+const MAX_COMPARABLE_DEALS = 5;
+
+function comparableRank(deal: DealInfo, targets: readonly string[], appId: string): { rank: number; extraTokens: number } | null {
+  if (appId && String(deal.appId ?? "").trim() === appId) return { rank: SAME_APP_RANK, extraTokens: 0 };
+  const title = String(deal.title || "");
+  if (!normalizeTitle(title) || !targets.some(target => titlesComparable(target, title))) return null;
+  let best = { rank: 0, extraTokens: Number.MAX_SAFE_INTEGER };
+  for (const target of targets) {
+    const match = matchDealTitle(target, title);
+    if (match && (match.rank > best.rank || (match.rank === best.rank && match.extraTokens < best.extraTokens))) best = match;
+  }
+  return best;
+}
+
 export function findComparableDeals(deals: DealInfo[], query: string, steamName: string, appId: string | number): DealInfo[] {
   const appIdStr = String(appId ?? "").trim();
   const targets = [query, steamName].map(value => String(value || "")).filter(Boolean);
-  return deals.filter(deal => {
-    const store = normalizeTitle(String(deal.store || ""));
-    if (store.includes("steam")) return false;
-    if (appIdStr && String(deal.appId ?? "").trim() === appIdStr) return true;
-    if (!normalizeTitle(String(deal.title || ""))) return false;
-    return targets.some(target => titlesComparable(target, String(deal.title || "")));
-  }).slice(0, 5);
+  const ranked = deals.flatMap(deal => {
+    if (normalizeTitle(String(deal.store || "")).includes("steam")) return [];
+    const rank = comparableRank(deal, targets, appIdStr);
+    return rank ? [{ deal, ...rank }] : [];
+  });
+  const sameGame = ranked.filter(item => item.rank >= EXACT_TITLE_RANK);
+  return (sameGame.length ? sameGame : ranked)
+    .sort((left, right) => right.rank - left.rank || left.extraTokens - right.extraTokens)
+    .slice(0, MAX_COMPARABLE_DEALS)
+    .map(item => item.deal);
 }
 
 export function buildPriceCheckEmbed(

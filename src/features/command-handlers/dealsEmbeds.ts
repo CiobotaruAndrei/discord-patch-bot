@@ -1,6 +1,7 @@
 "use strict";
 
 import type { DealInfo } from "../../sources/sourceTypes.js";
+import { matchDealTitle } from "../game-info/dealTitleMatching.js";
 import {
   DEAL_COLOR,
   WARNING_COLOR,
@@ -81,6 +82,9 @@ export function buildBestDealsEmbed(deals: DealInfo[], budget: number, currency:
   };
 }
 
+const DAY_MS = 86_400_000;
+const MAX_ENRICHED_FOR_END = 30;
+
 function parseEndDateMs(deal: DealInfo): number | null {
   const direct = parseDateMs(deal.endsAt);
   if (direct !== null) return direct;
@@ -89,16 +93,28 @@ function parseEndDateMs(deal: DealInfo): number | null {
   const dmy = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(raw);
   if (dmy) {
     const ms = Date.UTC(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
-    return Number.isFinite(ms) ? ms : null;
+    return Number.isFinite(ms) ? ms + DAY_MS - 1 : null;
   }
   return parseDateMs(raw);
 }
 
-export async function buildEndingDealsEmbed(deps: EndingDealsEmbedDeps, deals: DealInfo[], currency: string, limit: number): Promise<DiscordEmbed> {
-  const enriched = await Promise.all(deals.slice(0, 30).map(deal => deps.enrichDealData(deal, currency).catch(() => deal)));
-  const ending = enriched
+function endLabel(endMs: number | null, text: string): string {
+  if (endMs === null) return text;
+  const seconds = Math.floor(endMs / 1000);
+  return `<t:${seconds}:f> (<t:${seconds}:R>)`;
+}
+
+async function withEndInformation(deps: EndingDealsEmbedDeps, deals: readonly DealInfo[], currency: string): Promise<DealInfo[]> {
+  const known = deals.filter(deal => parseEndDateMs(deal) !== null);
+  const unknown = deals.filter(deal => parseEndDateMs(deal) === null).slice(0, MAX_ENRICHED_FOR_END);
+  const enriched = await Promise.all(unknown.map(deal => deps.enrichDealData(deal, currency).catch(() => deal)));
+  return [...known, ...enriched];
+}
+
+export async function buildEndingDealsEmbed(deps: EndingDealsEmbedDeps, deals: DealInfo[], currency: string, limit: number, now: number = Date.now()): Promise<DiscordEmbed> {
+  const ending = (await withEndInformation(deps, deals, currency))
     .map(deal => ({ deal, endMs: parseEndDateMs(deal), text: endText(deal) }))
-    .filter(item => item.endMs !== null || item.text !== "termen necunoscut")
+    .filter(item => item.endMs !== null ? item.endMs >= now : item.text !== "termen necunoscut")
     .sort((left, right) => (left.endMs ?? Number.MAX_SAFE_INTEGER) - (right.endMs ?? Number.MAX_SAFE_INTEGER))
     .slice(0, limit);
   if (!ending.length) {
@@ -114,24 +130,31 @@ export async function buildEndingDealsEmbed(deps: EndingDealsEmbedDeps, deals: D
     description: "Oferte sortate dupa termenul de expirare detectat din sursele de reduceri.",
     fields: ending.map((item, index) => ({
       name: `${index + 1}. ${String(item.deal.title || "Oferta fara titlu").slice(0, 80)}`,
-      value: `${formatDealLine(item.deal, currency, deps.formatPrice)}\nExpira: ${item.text}`,
+      value: `${formatDealLine(item.deal, currency, deps.formatPrice)}\nExpira: ${endLabel(item.endMs, item.text)}`,
       inline: false
     }))
   };
 }
 
+const MAX_EXTERNAL_STORES = 6;
+
+function storeMatchStrength(deal: DealInfo, targets: readonly string[], appId: string): "same-game" | "edition" | null {
+  if (appId && String(deal.appId || deal.steamAppID || "") === appId) return "same-game";
+  const ranks = targets.map(target => matchDealTitle(target, String(deal.title || ""))?.rank ?? 0);
+  if (ranks.some(rank => rank === 3)) return "same-game";
+  return ranks.some(rank => rank === 2) ? "edition" : null;
+}
+
 export function findExternalStores(deals: DealInfo[], query: string, steamName: string, appId: string | number): string[] {
-  const appIdStr = String(appId);
-  const queryNorm = normalizeText(query);
-  const steamNorm = normalizeText(steamName);
-  const stores: string[] = [];
+  const targets = [query, steamName].filter(target => normalizeText(target));
+  const sameGame: string[] = [];
+  const editions: string[] = [];
   for (const deal of deals) {
     const store = String(deal.store || "").trim();
     if (!store || normalizeText(store).includes("steam")) continue;
-    const title = normalizeText(String(deal.title || ""));
-    const sameApp = String(deal.appId || deal.steamAppID || "") === appIdStr;
-    const sameTitle = title && (title === queryNorm || title === steamNorm || title.includes(steamNorm) || steamNorm.includes(title));
-    if ((sameApp || sameTitle) && !stores.includes(store)) stores.push(store);
+    const strength = storeMatchStrength(deal, targets, String(appId ?? "").trim());
+    const bucket = strength === "same-game" ? sameGame : strength === "edition" ? editions : null;
+    if (bucket && !bucket.includes(store)) bucket.push(store);
   }
-  return stores.slice(0, 6);
+  return (sameGame.length ? sameGame : editions).slice(0, MAX_EXTERNAL_STORES);
 }
