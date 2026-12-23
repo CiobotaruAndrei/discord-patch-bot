@@ -66,6 +66,18 @@ export function diffWebhooks(
   return changes.sort((left, right) => left.webhookId.localeCompare(right.webhookId));
 }
 
+export function applyChanges(
+  entries: readonly WebhookSnapshotEntry[],
+  changes: readonly WebhookChange[]
+): WebhookSnapshotEntry[] {
+  const byId = new Map(entries.map(entry => [entry.webhookId, entry]));
+  for (const change of changes) {
+    if (change.current) byId.set(change.webhookId, change.current);
+    else byId.delete(change.webhookId);
+  }
+  return [...byId.values()];
+}
+
 export function describeChanges(changes: readonly WebhookChange[]): string {
   return changes
     .map(change => `${WEBHOOK_AUDIT_ACTIONS[change.kind]} \`${change.name || change.webhookId}\``)

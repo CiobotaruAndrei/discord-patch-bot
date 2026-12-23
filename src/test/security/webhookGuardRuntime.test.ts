@@ -481,3 +481,19 @@ test("doua evenimente apropiate pe acelasi canal nu recreeaza webhook-ul de doua
   assert.deepEqual([...setup.recreated].sort(), ["w1", "w2"]);
   assert.equal(setup.published.length, 1);
 });
+
+test("o modificare aprobata ramane in snapshot chiar daca o alta corectie din acelasi eveniment esueaza", async () => {
+  const approvals = await webhookApproval("create");
+  const setup = harness({
+    before: [hook("w2", "Statistici")],
+    after: [hook("w2", "Payouts"), hook("w3", "integrare")],
+    approvals
+  });
+  setup.channel.editWebhook = async () => { throw new Error("Discord 500"); };
+
+  await setup.runtime.handleWebhookUpdate(setup.channel);
+  assert.deepEqual(setup.model.stored?.map(entry => [entry.webhookId, entry.name]), [["w2", "Statistici"], ["w3", "integrare"]]);
+
+  await setup.runtime.handleWebhookUpdate(setup.channel);
+  assert.deepEqual(setup.deleted, [], "aprobarea a fost deja consumata, deci webhook-ul aprobat nu mai are voie sa para neaprobat");
+});

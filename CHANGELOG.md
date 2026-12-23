@@ -30,6 +30,13 @@
   - O reclama a carei aprobare nu poate fi citita este oprita, dar nu mai costa membrul o tentativa spre warn.
   - Detectia raidului retine toti autorii care trec singuri un prag; inainte il retinea doar pe primul, iar un al doilea cu un singur mesaj cu mentiuni in masa scapa.
   - `/maintenance` spune ca nu a putut citi backup-urile, in loc sa anunte ca lipsesc.
+- **Moderarea deosebeste o eroare Discord de o situatie reala (runda 9).**
+  - `/unban` spune ca utilizatorul nu este banat, in loc de o eroare generala.
+  - `/warn` nu mai schimba canalul de avertismente cand Discord nu raspunde; il schimba doar daca acel canal nu mai exista sau botul nu il mai vede.
+  - `/ban`, `/kick`, `/timeout` si `/mute` nu mai dau vina pe ierarhie sau absenta cand Discord nu raspunde.
+  - Moderare in masa: setarile care nu pot fi citite nu mai trec drept protectie oprita, iar o eroare la salvarea sanctiunii nu mai lasa autorul nesanctionat si ban-urile neridicate.
+  - Un webhook aprobat nu mai este sters la evenimentul urmator daca o alta corectie din acelasi eveniment a esuat.
+  - `/game-alias remove`, `/future-release delete`, `/watchlist-game delete` si `/delete watchlist-game` sugereaza ce este salvat pe server.
 - **Comenzi comparate cu datele reale si protectii care ramaneau oprite (runda 7).**
   - `/ending deals` nu arata nicio oferta Steam: Steam scrie „4 January”, fara an, iar botul il citea ca 2001. Foloseste acum momentul exact publicat de Steam; textul fara an ramane rezerva si trece corect peste Anul Nou (`domain/deals/dealEndDate.ts`). Cand se stie doar ziua, se arata doar ziua.
   - `/co-op` spunea doar „Single-player” pentru jocuri cu co-op neprecizat de Steam (Monster Hunter: World) si nimic pentru cele doar multiplayer (Counter-Strike 2). Arata acum si co-op LAN.

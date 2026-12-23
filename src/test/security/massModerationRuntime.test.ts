@@ -51,6 +51,8 @@ function windowModel(): MassModerationModelLike & { docs: Map<string, Record<str
 
 function harness(options: {
   guardEnabled?: boolean;
+  guardUnavailable?: boolean;
+  claimFails?: boolean;
   raidConfirmed?: boolean;
   ownerId?: string | null;
   approvals?: ReturnType<typeof permissionRequestStore>;
@@ -64,12 +66,20 @@ function harness(options: {
   const approvals = options.approvals ?? permissionRequestStore();
   const requests = createPermissionRequestRepository(approvals);
 
+  const logged: string[] = [];
   const deps: MassModerationDeps = {
-    MassModerationModel: model,
+    MassModerationModel: options.claimFails
+      ? { findOne: filter => model.findOne(filter), updateOne: async (filter, update, settings) => {
+        if (filter.$or) throw new Error("Mongo picat");
+        return model.updateOne(filter, update, settings);
+      } }
+      : model,
+    logger: (level, _scope, message) => { logged.push(`${level}: ${message}`); },
     gate: {
       readSituation: async () => ({
         guardEnabled: options.guardEnabled ?? true,
-        raidConfirmed: options.raidConfirmed ?? false
+        raidConfirmed: options.raidConfirmed ?? false,
+        unavailable: options.guardUnavailable
       }),
       consumeApprovals: (guildId, actorId, slices) =>
         requests.consumeAll(
@@ -101,7 +111,7 @@ function harness(options: {
     }
   });
 
-  return { runtime: createMassModerationRuntime(deps), guild, removedRoles, liftedBans, published, audits, model, approvals };
+  return { runtime: createMassModerationRuntime(deps), guild, removedRoles, liftedBans, published, audits, model, approvals, logged };
 }
 
 function event(targetId: string, action: "kick" | "ban", offsetMs = 0): MassModerationEvent {
@@ -445,4 +455,25 @@ test("banurile date in acelasi moment se numara toate si sunt toate ridicate", a
   assert.deepEqual(setup.removedRoles, ["role-mod"]);
   assert.deepEqual(setup.liftedBans, ["u1", "u2", "u3", "u4"], "banul dat dupa sanctiune nu ramane activ");
   assert.match(setup.published[1] ?? "", /<@u4> a fost ridicat/);
+});
+
+test("setarile care nu pot fi citite nu trec drept protectie oprita", async () => {
+  const setup = harness({ guardEnabled: false, guardUnavailable: true });
+
+  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "ban" });
+
+  assert.deepEqual(outcome, { kind: "guard-unavailable" });
+  assert.match(setup.logged.join("\n"), /ERROR: Setarile guard-ului nu au putut fi citite/);
+});
+
+test("daca marcarea sanctiunii esueaza, autorul e sanctionat si toate ban-urile sunt ridicate", async () => {
+  const setup = harness({ claimFails: true });
+
+  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a1", targetId: "u1", action: "ban" });
+  await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a2", targetId: "u2", action: "ban" });
+  const outcome = await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: "a3", targetId: "u3", action: "ban" });
+
+  assert.equal(outcome.kind, "sanctioned");
+  assert.deepEqual(setup.removedRoles, ["role-mod"]);
+  assert.deepEqual(setup.liftedBans, ["u1", "u2", "u3"]);
 });

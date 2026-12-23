@@ -22,4 +22,25 @@ function isDuplicateKeyError(err: unknown): boolean {
   return Number(errorCode(err)) === MONGO_DUPLICATE_KEY;
 }
 
+const UNKNOWN_CHANNEL = 10003;
+const MISSING_ACCESS = 50001;
+const UNKNOWN_MEMBER = 10007;
+const UNKNOWN_USER = 10013;
+const UNKNOWN_BAN = 10026;
+
+function isMemberMissingError(err: unknown): boolean {
+  const code = Number(errorCode(err));
+  return code === UNKNOWN_MEMBER || code === UNKNOWN_USER;
+}
+
+function isChannelUnreachableError(err: unknown): boolean {
+  const code = Number(errorCode(err));
+  return code === UNKNOWN_CHANNEL || code === MISSING_ACCESS;
+}
+
+function isBanMissingError(err: unknown): boolean {
+  return Number(errorCode(err)) === UNKNOWN_BAN;
+}
+
+export { isMemberMissingError, isChannelUnreachableError, isBanMissingError };
 export { errorMessage, errorDetail, errorCode, isDuplicateKeyError };

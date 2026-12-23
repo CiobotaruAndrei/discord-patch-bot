@@ -15,7 +15,7 @@ import type {
 import { randomUUID } from "node:crypto";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
-import { errorDetail } from "../../shared/errors.js";
+import { errorDetail, isChannelUnreachableError } from "../../shared/errors.js";
 import type { ModerationGuildModel } from "../moderation/moderationModel.js";
 import { getModerationState } from "../moderation/moderationStateReader.js";
 import { findModerationRecordsForUser, removeModeration, saveMute, saveTimeout } from "../moderation/sanctionRepository.js";
@@ -95,7 +95,10 @@ function createModerationInteractionHandler(deps: Deps) {
     return async () => {
       const settings = await deps.getGuildSettings(guild.id);
       let channel = settings?.warningChannelId && guild.channels?.fetch
-        ? await guild.channels.fetch(settings.warningChannelId).catch(() => null)
+        ? await guild.channels.fetch(settings.warningChannelId).catch((error: unknown) => {
+          if (isChannelUnreachableError(error)) return null;
+          throw error;
+        })
         : null;
       if (!channel?.send) {
         const selected = interaction.options.getChannel?.("canal", false) ?? null;

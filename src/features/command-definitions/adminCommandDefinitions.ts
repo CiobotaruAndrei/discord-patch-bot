@@ -37,7 +37,7 @@ export function buildAdminCommandDefinitions({ SlashCommandBuilder, PermissionsB
       .addSubcommand(subcommand => subcommand.setName("suggest-command").setDescription("Sterge o comanda sugerata")
         .addStringOption(option => option.setName("name").setDescription("Numele comenzii sugerate").setRequired(true).setMaxLength(80)))
       .addSubcommand(subcommand => subcommand.setName("watchlist-game").setDescription("Sterge un joc propus")
-        .addStringOption(option => option.setName("game").setDescription("Numele jocului propus").setRequired(true).setMaxLength(100))),
+        .addStringOption(option => option.setName("game").setDescription("Numele jocului propus").setRequired(true).setMaxLength(100).setAutocomplete(true))),
     new SlashCommandBuilder()
       .setName("config")
       .setDescription("Afiseaza configuratia curenta a serverului (admin)")
@@ -233,7 +233,7 @@ export function buildAdminCommandDefinitions({ SlashCommandBuilder, PermissionsB
         .addStringOption(option => option.setName("alias").setDescription("Numele alternativ").setRequired(true).setMinLength(2).setMaxLength(100)))
       .addSubcommand(subcommand => subcommand.setName("remove").setDescription("Sterge un alias")
         .addStringOption(option => option.setName("joc").setDescription("Jocul vizat").setRequired(true).setAutocomplete(true))
-        .addStringOption(option => option.setName("alias").setDescription("Aliasul de sters").setRequired(true).setMaxLength(100)))
+        .addStringOption(option => option.setName("alias").setDescription("Aliasul de sters").setRequired(true).setMaxLength(100).setAutocomplete(true)))
       .addSubcommand(subcommand => subcommand.setName("list").setDescription("Listeaza aliasurile unui joc")
         .addStringOption(option => option.setName("joc").setDescription("Jocul vizat").setRequired(true).setAutocomplete(true))),
     new SlashCommandBuilder()

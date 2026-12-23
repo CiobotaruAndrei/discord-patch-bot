@@ -400,3 +400,26 @@ test("autocomplete accepta optiunea game si trimite game.name pe comenzile game-
   assert.ok(price.responses[0].length > 0);
   assert.equal(price.responses[0][0].value, "Counter-Strike 2");
 });
+
+test("comenzile de stergere sugereaza exact ce este salvat pe server", async () => {
+  const { context } = makeContext({
+    getGuildSettings: async () => ({
+      gameAliases: { cs2: ["zebra", "csgo"], dota2: ["d2"] },
+      futureReleaseGames: [{ gameName: "gta 6" }, { gameName: "x".repeat(110) }],
+      watchlistGameSuggestions: [{ gameName: "hades 2" }, { gameName: "silksong" }]
+    })
+  });
+  const suggest = async (command: string, sub: string, name: string, value = "", strings: Record<string, string> = {}): Promise<string[]> => {
+    const { interaction, responses } = makeInteraction({ command, sub, guildId: "g1", focused: { name, value }, strings });
+    await context.handleInteraction(interaction, GAMES);
+    return responses[0].map(choice => choice.value);
+  };
+
+  assert.deepEqual(await suggest("game-alias", "remove", "alias", "", { joc: "cs2" }), ["csgo", "zebra"]);
+  assert.deepEqual(await suggest("game-alias", "remove", "alias", "", { joc: "Dota 2" }), ["d2"]);
+  assert.deepEqual(await suggest("game-alias", "remove", "alias"), [], "fara joc ales nu se sugereaza aliasurile altui joc");
+  assert.deepEqual(await suggest("future-release", "delete", "game"), ["gta 6"], "Discord refuza valori peste 100 de caractere");
+  assert.deepEqual(await suggest("watchlist-game", "delete", "game", "HAD"), ["hades 2"]);
+  assert.deepEqual(await suggest("delete", "watchlist-game", "game"), ["hades 2", "silksong"]);
+  assert.deepEqual(await suggest("watchlist-game", "add", "game"), [], "la adaugare nu se sugereaza propunerile existente");
+});
