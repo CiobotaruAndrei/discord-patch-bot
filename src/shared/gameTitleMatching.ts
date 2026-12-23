@@ -29,11 +29,36 @@ function coversQuery(queryTokens: readonly string[], titleTokens: readonly strin
     || (index > 0 && index === queryTokens.length - 1 && token.length >= PREFIX_MIN_LENGTH && titleTokens.some(candidate => candidate.startsWith(token))));
 }
 
+const ROMAN_SEQUELS: ReadonlyMap<string, string> = new Map([
+  ["ii", "2"], ["iii", "3"], ["iv", "4"], ["v", "5"], ["vi", "6"], ["vii", "7"], ["viii", "8"], ["ix", "9"], ["x", "10"],
+  ["xi", "11"], ["xii", "12"], ["xiii", "13"], ["xiv", "14"], ["xv", "15"], ["xvi", "16"]
+]);
+
+function isTitleWord(token: string): boolean {
+  return token.length >= 2 && !ROMAN_SEQUELS.has(token);
+}
+
 function fuzzyCoverage(queryTokens: readonly string[], titleTokens: readonly string[]): number {
-  const significant = queryTokens.filter(token => token.length >= 2);
-  const titleSet = new Set(titleTokens.filter(token => token.length >= 2));
+  const significant = queryTokens.filter(isTitleWord);
+  const titleSet = new Set(titleTokens.filter(isTitleWord));
   if (!significant.length || !titleSet.size) return 0;
   return significant.filter(token => titleSet.has(token)).length / significant.length;
+}
+
+function sequelNumbers(tokens: readonly string[]): Set<string> {
+  return new Set(tokens.map(token => ROMAN_SEQUELS.get(token) ?? token).filter(token => /^\d+$/.test(token)));
+}
+
+function sameSequel(queryTokens: readonly string[], titleTokens: readonly string[]): boolean {
+  const wanted = sequelNumbers(queryTokens);
+  const offered = sequelNumbers(titleTokens);
+  return wanted.size === offered.size && [...wanted].every(number => offered.has(number));
+}
+
+function namesAnotherGame(queryTokens: readonly string[], titleTokens: readonly string[]): boolean {
+  const missing = queryTokens.filter(token => isTitleWord(token) && !titleTokens.includes(token));
+  const extra = titleTokens.filter(token => isTitleWord(token) && !queryTokens.includes(token));
+  return extra.length > 0 && missing.some(token => !extra.some(other => other.slice(0, PREFIX_MIN_LENGTH) === token.slice(0, PREFIX_MIN_LENGTH)));
 }
 
 export function matchGameTitle(query: string, title: string): TitleMatch | null {
@@ -46,7 +71,8 @@ export function matchGameTitle(query: string, title: string): TitleMatch | null 
   const extraTokens = Math.max(0, titleTokens.length - new Set(queryTokens).size);
   if (coversQuery(queryTokens, titleTokens)) return { rank: 2, extraTokens };
   const baseTokens = normalizedQuery.replace(EDITION_SUFFIX, "").split(" ");
-  if (fuzzyCoverage(baseTokens, titleTokens) >= FUZZY_TOKEN_COVERAGE) return { rank: 1, extraTokens };
+  const sameGame = sameSequel(baseTokens, titleTokens) && !namesAnotherGame(baseTokens, titleTokens);
+  if (sameGame && fuzzyCoverage(baseTokens, titleTokens) >= FUZZY_TOKEN_COVERAGE) return { rank: 1, extraTokens };
   return null;
 }
 

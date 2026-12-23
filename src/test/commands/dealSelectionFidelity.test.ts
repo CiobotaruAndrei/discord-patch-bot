@@ -22,6 +22,16 @@ test("potrivirea titlului claseaza exact peste titlurile mai lungi si peste potr
   );
 });
 
+test("potrivirea aproximativa nu trece la alta continuare sau la alt joc din serie (review PR #1105)", () => {
+  assert.equal(matchGameTitle("Borderlands 3 Deluxe Edition", "Borderlands 2"), null);
+  assert.equal(matchGameTitle("Borderlands Deluxe Edition", "Borderlands 2"), null);
+  assert.equal(matchGameTitle("Final Fantasy X Deluxe Edition", "Final Fantasy"), null);
+  assert.equal(matchGameTitle("call of duty vanguard", "Call of Duty Ghosts"), null);
+  assert.equal(matchGameTitle("Borderlands 3 Deluxe Edition", "Borderlands 3")?.rank, 1);
+  assert.equal(matchGameTitle("Borderlands III Deluxe Edition", "Borderlands 3")?.rank, 1);
+  assert.equal(matchGameTitle("grand theft auto san andreaz", "Grand Theft Auto San Andreas")?.rank, 1, "o greseala de tastare ramane acceptata");
+});
+
 test("deal-score si game overview puncteaza jocul cautat, nu DLC-ul mai ieftin cu reducere mai mare", () => {
   const deals: DealInfo[] = [
     makeDealInfo({ id: "dlc", title: "Elden Ring Shadow of the Erdtree", salePrice: "2.00", normalPrice: "40.00", savings: 95, store: "Fanatical" }),
