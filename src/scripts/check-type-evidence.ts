@@ -3,7 +3,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { jsonRecord, recordOf } from "../shared/unknownValues.js";
-import { analyzeTypeEvidence } from "./typeEvidenceAnalysis.js";
+import { analyzeTypeEvidenceInParallel } from "./typeEvidenceShards.js";
 
 import type { TypeEvidence, TypeFinding } from "./typeEvidenceAnalysis.js";
 
@@ -90,11 +90,11 @@ export function lowerCeilings(current: EvidenceCeilings, previous: EvidenceCeili
   return current;
 }
 
-function run(update: boolean): void {
+async function run(update: boolean): Promise<void> {
   const root = process.cwd();
   const baselinePath = path.join(root, "scripts", "type-evidence-baseline.json");
   const ceilings = parseCeilings(fs.readFileSync(baselinePath, "utf8"));
-  const evidence = analyzeTypeEvidence(root);
+  const evidence = await analyzeTypeEvidenceInParallel(root);
   if (update) {
     const lowered = lowerCeilings(measureCeilings(evidence), ceilings);
     fs.writeFileSync(baselinePath, `${JSON.stringify(lowered, null, 2)}\n`);
@@ -110,4 +110,4 @@ function run(update: boolean): void {
   console.log(`Dovezi de tip OK: ${evidence.files} fisiere, 0 any ascuns; plafoane ${RATCHET_CATEGORIES.map(category => `${category} ${totalOf(ceilings[category])}`).join(", ")}`);
 }
 
-if (process.argv[1] !== undefined && pathToFileURL(process.argv[1]).href === import.meta.url) run(process.argv.includes("--update"));
+if (process.argv[1] !== undefined && pathToFileURL(process.argv[1]).href === import.meta.url) await run(process.argv.includes("--update"));

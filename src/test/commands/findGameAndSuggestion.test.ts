@@ -1,19 +1,11 @@
-
-"use strict";
-
-process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
-process.env.DISCORD_TOKEN ||= "test_discord_token";
-process.env.DISCORD_CLIENT_ID ||= "test_discord_client_id";
-process.env.METRICS_PUBLIC ||= "true";
-
 import test from "node:test";
 import assert from "node:assert/strict";
-const commandRegistryFactories = (await import("../../features/command-registry/commandRegistry.js")).default;
-const { commandRuntimeInput } = await import("./commandTestInput.js");
+import { createGameLookupCache } from "../../features/command-presentation/gameLookupCache.js";
 import type { FindGameResult } from "../../features/command-presentation/gameLookupCache.js";
 import type { GameConfig } from "../../config/configTypes.js";
-const { findGameAndSuggestion, clearFindGameCache } = commandRegistryFactories.createCommandRegistry(commandRuntimeInput);
-const findGame = (input: string, gs: GameConfig[]): FindGameResult => findGameAndSuggestion(input, gs) as FindGameResult;
+
+const { findGameAndSuggestion, clearFindGameCache } = createGameLookupCache({ MAX_FUZZY_SEARCH_INPUT: 100 });
+const findGame = (input: string, gs: GameConfig[]): FindGameResult => findGameAndSuggestion(input, gs);
 
 const games: GameConfig[] = [
   { key: "cs2", name: "Counter-Strike 2", type: "steam", appId: "730", aliases: ["counter strike", "cs"] },
@@ -99,5 +91,3 @@ test("cache se invalideaza cand games array se schimba", () => {
   const result = findGame("cs", newGames);
   assert.equal(result.game?.key, "newkey");
 });
-
-export {};

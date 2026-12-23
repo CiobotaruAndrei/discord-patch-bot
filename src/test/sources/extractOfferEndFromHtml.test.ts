@@ -1,14 +1,16 @@
-
-"use strict";
-
-process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
-process.env.DISCORD_TOKEN ||= "test_discord_token";
-process.env.DISCORD_CLIENT_ID ||= "test_discord_client_id";
-process.env.METRICS_PUBLIC ||= "true";
-
 import test from "node:test";
 import assert from "node:assert/strict";
-const { extractOfferEndFromHtml } = (await import("../../app/runtimeComposition.js")).sourceRegistry;
+import * as cheerio from "cheerio";
+
+import { createContentNormalization } from "../../infra/http/contentNormalization.js";
+import attachSteam from "../../sources/steam/index.js";
+
+const { extractOfferEndFromHtml } = attachSteam.createSteamSource({
+  logger: () => undefined,
+  httpReq: async () => ({ data: {} }),
+  getCurrencyConfig: () => ({ cc: "us", symbol: "$", placement: "suffix" as const }),
+  safeCheerioLoad: createContentNormalization({ cheerio, maxHtmlBytes: 1_000_000 }).safeCheerioLoad
+});
 
 test("extrage din .game_purchase_discount_countdown - Offer ends", () => {
   const html = `<html><body>
@@ -86,8 +88,6 @@ test("limiteaza lungimea rezultatului fallback", () => {
   assert.ok((result || "").length <= 200, "fallback trebuie limitat la 200 char");
 });
 
-const attachSteam = (await import("../../sources/steam/index.js")).default;
-
 type SteamRuntime = { extractOfferEndFromHtml: (html: string) => string | null };
 type SteamContext = Parameters<typeof attachSteam.createSteamSource>[0];
 
@@ -141,5 +141,3 @@ test("raw fallback returneaza null cand nimic nu matchuieste, chiar daca cheerio
   const result = context.extractOfferEndFromHtml(html);
   assert.equal(result, null);
 });
-
-export {};

@@ -12,7 +12,7 @@ import type { TypeEvidence } from "../../scripts/typeEvidenceAnalysis.js";
 const SHARED = "export interface Deal { id: string; price?: number }\nexport declare function load(): ReturnType<typeof JSON.parse>;\n";
 const PRELUDE = "import { load, type Deal } from './shared.js';\n";
 
-const CAUGHT: Record<string, { category: keyof Omit<TypeEvidence, "files">; code: string }> = {
+const CAUGHT: Record<string, { category: keyof Omit<TypeEvidence, "files" | "discovered">; code: string }> = {
   "json-parse": { category: "declarations", code: "export const deal = JSON.parse('{}');" },
   "catch-reason": { category: "declarations", code: "export const run = (p: Promise<void>) => p.catch(reason => { throw reason; });" },
   "any-argument": { category: "expressions", code: "declare function keep(deal: Deal): void;\nkeep(load());" },
@@ -70,8 +70,8 @@ for (const [name, { category }] of Object.entries(CAUGHT)) {
 
 for (const name of Object.keys(ALLOWED)) {
   test(`nu raporteaza forma dovedita ${name}`, () => {
-    const { files, ...categories } = evidence;
-    assert.ok(files > 0);
+    const { files, discovered, ...categories } = evidence;
+    assert.ok(files > 0 && files === discovered);
     const reported = Object.values(categories).flat().filter(finding => finding.file === `allowed-${name}.ts`);
     assert.deepEqual(reported, []);
   });
@@ -80,7 +80,7 @@ for (const name of Object.keys(ALLOWED)) {
 function evidenceWith(assertions: readonly string[], declarations: readonly string[] = []): TypeEvidence {
   const finding = (file: string) => ({ file, line: 1, subject: "x", detail: "y" });
   return {
-    files: 1, declarations: declarations.map(finding), expressions: [], assertions: assertions.map(finding),
+    files: 1, discovered: 1, declarations: declarations.map(finding), expressions: [], assertions: assertions.map(finding),
     predicates: [], indexLosses: [], nonNull: [], writes: [], directives: []
   };
 }
