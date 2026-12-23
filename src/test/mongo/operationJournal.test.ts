@@ -90,11 +90,13 @@ test("esecul executorului elibereaza lease-ul pentru retry", async () => {
   assert.equal(model.docs.get("k1")?.lockedBy, null);
 });
 
-test("heartbeat-ul de lease e serializat: nu porneste o reinnoire noua cat timp precedenta e in zbor (review nou, Major #6)", async () => {
+test("heartbeat-ul de lease e serializat: nu porneste o reinnoire noua cat timp precedenta e in zbor (review nou, Major #6)", { timeout: 10_000 }, async () => {
   const model = fakeJournalModel();
   let renewalsInFlight = 0;
   let maxRenewalsInFlight = 0;
   let renewals = 0;
+  let markSecondRenewal = (): void => undefined;
+  const secondRenewal = new Promise<void>(resolve => { markSecondRenewal = resolve; });
   const baseUpdateOne = model.updateOne;
   model.updateOne = async (filter: JournalFilter, update: JournalUpdate, options?: JournalFilter) => {
     const set = recordOf(update.$set);
@@ -103,6 +105,7 @@ test("heartbeat-ul de lease e serializat: nu porneste o reinnoire noua cat timp 
     renewals++;
     renewalsInFlight++;
     maxRenewalsInFlight = Math.max(maxRenewalsInFlight, renewalsInFlight);
+    if (renewals === 2) markSecondRenewal();
     await new Promise(resolve => setTimeout(resolve, 120));
     renewalsInFlight--;
     return baseUpdateOne(filter, update, options);
@@ -112,10 +115,9 @@ test("heartbeat-ul de lease e serializat: nu porneste o reinnoire noua cat timp 
     logger: () => undefined,
     ownerId: "worker-1",
     leaseMs: 300,
-    executors: { "test-op": async () => { await new Promise(resolve => setTimeout(resolve, 350)); } }
+    executors: { "test-op": () => secondRenewal }
   });
   await journal.runJournaled("k1", "test-op", {});
-  assert.ok(renewals >= 2, `heartbeat-ul a rulat de mai multe ori in timpul executiei (${renewals})`);
   assert.equal(maxRenewalsInFlight, 1, "reinnoirile de lease nu se suprapun: cel mult una in zbor la orice moment");
 });
 
