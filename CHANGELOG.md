@@ -5,6 +5,11 @@
   - `/co-op` spunea doar „Single-player” pentru jocuri cu co-op neprecizat de Steam (Monster Hunter: World) si nimic pentru cele doar multiplayer (Counter-Strike 2). Arata acum si co-op LAN.
   - `/player-count milestone` prezenta o masuratoare veche drept valoarea curenta; cere acum valoarea de la Steam si foloseste masuratoarea veche doar daca Steam nu raspunde.
   - Lansarea unui joc future-release nu mai este anuntata ca „precomanda nu mai este disponibila”.
+  - `/permission-request`: o cerere aprobata care numea un bot executor nu se potrivea niciodata (in afara de `bot-add`), iar autorul era sanctionat desi avea aprobare. Aprobarea acopera acum exact botul numit; formularul ownerului nu mai taie lista de permisiuni la 100 de caractere.
+  - `/ad-request`: aprobarea compara doar primele 300 de caractere si ignora literele mari din linkuri, deci se putea publica alta invitatie decat cea aprobata. Compara acum tot textul si destinatiile exacte.
+  - `/maintenance`: coada numara si mesajele deja livrate, pastrate temporar; numara acum doar ce asteapta livrarea. YouTube livrat numai prin rute speciale nu mai apare drept „lipseste canalul”, iar canalele rutelor sunt si ele verificate; `/youtube notify on` si `/notification preview` accepta aceeasi configuratie.
+  - Notificarile DLC aratau pretul in valuta implicita, nu in cea aleasa cu `/set currency`, si trimiteau la pagina jocului; folosesc acum valuta serverului si pagina DLC-ului.
+  - `/snooze` accepta si `1 ora` sau `1 minut`.
   - `/dlc`: paginile Steam cu multe DLC-uri (Train Simulator, 494 KB) erau la un pas de limita de 500 KB; au acum limita mare.
   - `/game-size`: campul despre update spune ca este ultimul update cu dimensiune publicata, care poate fi mai vechi decat ultimul update.
   - YouTube: pierderea canalului principal oprea si rutele speciale valide; acum se scoate doar canalul principal. Un canal inexistent primeste un mesaj clar in loc de „status code 404”.

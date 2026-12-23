@@ -42,15 +42,15 @@ export function commandCanBeSnoozed(value: string): boolean {
 }
 
 export function parseSnoozeDuration(raw: string, nowMs = Date.now()): SnoozeDurationParse {
-  const match = raw.trim().toLowerCase().match(/^(\d+)\s*(m|min|minute|h|hour|ore|d|day|zi|zile)$/);
+  const match = raw.trim().toLowerCase().match(/^(\d+)\s*(m|min|minut|minute|h|hour|ora|ore|d|day|zi|zile)$/);
   if (!match) {
     return { ok: false, message: "Durata trebuie sa fie de forma `30m`, `2h` sau `1d`." };
   }
   const amount = Number(match[1]);
   const unit = match[2];
-  const multiplier = unit === "m" || unit === "min" || unit === "minute"
+  const multiplier = unit === "m" || unit === "min" || unit === "minut" || unit === "minute"
     ? 60
-    : unit === "h" || unit === "hour" || unit === "ore"
+    : unit === "h" || unit === "hour" || unit === "ora" || unit === "ore"
       ? 60 * 60
       : 24 * 60 * 60;
   const seconds = amount * multiplier;

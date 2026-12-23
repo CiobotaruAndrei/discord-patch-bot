@@ -38,6 +38,7 @@ export function createDlcNotificationRuntime(
     isPermanentDiscordError,
     transientErrorMessage,
     fetchGameDlcs,
+    fetchSteamPriceDetails: deps.fetchSteamPriceDetails,
     dlcSource: { httpReq, safeCheerioLoad, logger },
     sleepIfPositive,
     DEFAULT_CURRENCY,

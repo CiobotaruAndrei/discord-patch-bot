@@ -10,6 +10,8 @@ type MongoFilter = Record<string, unknown>;
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { findNewestConfigBackup, type ConfigBackupModelLike } from "../admin-records/configBackupRepository.js";
 import { countYoutubeErrors, type YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
+import { countGuildQueuedJobs } from "../notifications/outboxRepository.js";
+import { allYoutubeChannelsHaveDestination } from "../youtube/youtubeDeliveryPolicy.js";
 import { countDeadLetters, type DeadLetterModelLike } from "../notifications/deadLetterRepository.js";
 import { countUnresolvedNewAccountSends, type NewAccountAlertDeliveryModelLike } from "../command-security/bot-and-account-security/newAccountAlertDedup.js";
 import { countChannelLockRecoveries, type ChannelLockRecoveryModelLike } from "../command-security/guards/channelLockRecoveryRepository.js";
@@ -58,12 +60,20 @@ interface MaintenanceModule {
   enabledField: keyof (GuildConfigurationSettings & GuildSecuritySettings);
   channelField: keyof (GuildConfigurationSettings & GuildSecuritySettings);
   lastErrorField?: keyof GuildOperationalSettings;
+  hasDestination?: (settings: GuildSettings) => boolean;
+  routedChannelIds?: (settings: GuildSettings) => string[];
 }
 
 const MAINTENANCE_MODULES: readonly MaintenanceModule[] = [
   { label: "update-uri", enabledField: "subscribed", channelField: "notificationChannelId", lastErrorField: "updatesLastError" },
   { label: "reduceri", enabledField: "discountsSubscribed", channelField: "discountChannelId", lastErrorField: "discountsLastError" },
-  { label: "YouTube", enabledField: "youtubeNotificationsEnabled", channelField: "youtubeNotificationChannelId" },
+  {
+    label: "YouTube",
+    enabledField: "youtubeNotificationsEnabled",
+    channelField: "youtubeNotificationChannelId",
+    hasDestination: allYoutubeChannelsHaveDestination,
+    routedChannelIds: settings => (settings.youtubeChannelRoutes || []).flatMap(route => route.discordChannelIds)
+  },
   { label: "future-release", enabledField: "futureReleaseSubscribed", channelField: "futureReleaseChannelId" },
   { label: "DLC", enabledField: "dlcSubscribed", channelField: "dlcChannelId", lastErrorField: "dlcLastError" },
   { label: "player-count", enabledField: "playerCountSubscribed", channelField: "playerCountChannelId" },
@@ -90,12 +100,14 @@ function isModuleEnabled(settings: GuildSettings | null, module: MaintenanceModu
 }
 
 function isModuleChannelConfigured(settings: GuildSettings | null, module: MaintenanceModule): boolean {
+  if (settings && module.hasDestination) return module.hasDestination(settings);
   return Boolean(settings?.[module.channelField]);
 }
 
 function isModuleChannelDeleted(settings: GuildSettings | null, module: MaintenanceModule, channelExists: ChannelExists): boolean {
-  const channelId = settings?.[module.channelField];
-  return typeof channelId === "string" && channelId.length > 0 && !channelExists(channelId);
+  if (!settings) return false;
+  return [settings[module.channelField], ...(module.routedChannelIds?.(settings) ?? [])]
+    .some(channelId => typeof channelId === "string" && channelId.length > 0 && !channelExists(channelId));
 }
 
 const MAX_ERROR_DETAIL_CHARS = 200;
@@ -111,7 +123,7 @@ function readLastErrorMessage(value: unknown): string {
 async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, channelExists: ChannelExists = () => true): Promise<string> {
   const [settings, queued, paused, newestBackup, youtubeErrors, deadLetters, unresolvedAlertSends, lockRecoveries] = await Promise.all([
     deps.getGuildSettings(guildId),
-    deps.NotificationOutboxModel.countDocuments({ guildId }).catch(() => -1),
+    countGuildQueuedJobs(deps.NotificationOutboxModel, guildId).then(count => count, () => -1),
     deps.getOutboxPaused().catch(() => null),
     findNewestConfigBackup(deps.GuildConfigBackupModel, guildId).catch(() => null),
     countYoutubeErrors(deps.GuildYoutubeErrorModel, guildId),

@@ -86,6 +86,7 @@ function makeHarness(opts?: {
       fetched.push({ appId: String(appId), currency: String(currency) });
       return outcomes[String(appId)] ?? { status: "unavailable" };
     },
+    fetchSteamPriceDetails: async () => null,
     dlcSource: { httpReq: async () => ({ data: "" }), safeCheerioLoad: (html: unknown) => cheerio.load(String(html)), logger: () => undefined },
     sleepIfPositive: async () => undefined,
     DEFAULT_CURRENCY: "ro",
@@ -249,4 +250,22 @@ test("checkForDlcs: DLC-urile deja vazute nu mai sunt revendicate si nu ocupa li
   });
   await createDlcNotificationService(h.deps).checkForDlcs(CLIENT, GAMES);
   assert.deepEqual(h.claims, ["cs2:nou"]);
+});
+
+test("notificarile DLC arata pretul in valuta serverului si pastreaza pretul implicit cand Steam nu raspunde", async () => {
+  const asked: string[] = [];
+  const h = makeHarness({ guild: { currency: "USD" } });
+  const service = createDlcNotificationService({
+    ...h.deps,
+    fetchSteamPriceDetails: async (appId, currency) => {
+      asked.push(`${appId}:${currency}`);
+      if (appId === "222") throw new Error("HTTP 429");
+      return { price_overview: { initial: 1000, final: 500, discount_percent: 50, final_formatted: "$5.00" } };
+    }
+  });
+  await service.checkForDlcs(CLIENT, GAMES);
+  const descriptions = listOf(h.sends[0].payload.embeds).map(embed => String(recordOf(embed).description));
+  assert.deepEqual(asked, ["111:USD", "222:USD"]);
+  assert.match(descriptions[0], /Pret: \$5\.00 \(-50%\)/);
+  assert.match(descriptions[1], /Pret: \$2$/);
 });

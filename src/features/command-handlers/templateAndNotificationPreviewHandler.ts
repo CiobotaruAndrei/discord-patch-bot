@@ -9,7 +9,7 @@ import type {
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { buildNotificationContent } from "../notifications/notificationTemplate.js";
-import { renderYouTubeMessageTemplate } from "../youtube/youtubeDeliveryPolicy.js";
+import { allYoutubeChannelsHaveDestination, renderYouTubeMessageTemplate } from "../youtube/youtubeDeliveryPolicy.js";
 import { invalidTemplatePlaceholders, templateSpecFor } from "../notifications/templateCatalog.js";
 import { errorDetail } from "../../shared/errors.js";
 import { applyGuildConfigUpdate, type GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
@@ -78,7 +78,7 @@ function createTemplatePreviewHandler(deps: TemplatePreviewDeps) {
     if (!spec) return deps.safeEdit(interaction, `Comanda \`${command}\` nu trimite notificari previzualizabile.`);
     const configuredTemplate = activeTemplate(settings, spec.field);
     if (spec.field === "youtubeMessageTemplate") {
-      const missing = !settings?.youtubeNotificationChannelId ? "Configurare lipsa: canalul YouTube (/youtube notify channel)." : null;
+      const missing = !settings || !allYoutubeChannelsHaveDestination(settings) ? "Configurare lipsa: canalul YouTube (/youtube notify channel)." : null;
       const content = renderYouTubeMessageTemplate(configuredTemplate, {
         channelId: "demo-channel",
         channelName: "Canal demonstrativ",

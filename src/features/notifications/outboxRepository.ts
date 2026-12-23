@@ -4,6 +4,15 @@ import { isDuplicateKeyError } from "../../shared/errors.js";
 import type { EnqueueOutboxJobInput, OutboxJob, OutboxLeaseToken, OutboxRuntimeDeps } from "./outboxTypes.js";
 import { modifiedDocuments } from "../../shared/persistenceOutcome.js";
 
+const ACTIVE_STATUS_FILTER = { $or: [{ status: { $in: ["queued", "leased", "delivered-pending"] } }, { status: { $exists: false } }] };
+
+export function countGuildQueuedJobs(
+  model: { countDocuments(filter: Record<string, unknown>): PromiseLike<number> },
+  guildId: string
+): PromiseLike<number> {
+  return model.countDocuments({ guildId, ...ACTIVE_STATUS_FILTER });
+}
+
 export function createOutboxRepository({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry }: Omit<OutboxRuntimeDeps, "logger">) {
   async function alreadySent(dedupeKey: string): Promise<boolean> {
     return Boolean(await withMongoRetry(() => NotificationOutboxSentModel.exists({ dedupeKey })));
@@ -47,7 +56,6 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
     }
   }
 
-  const ACTIVE_STATUS_FILTER = { $or: [{ status: { $in: ["queued", "leased", "delivered-pending"] } }, { status: { $exists: false } }] };
   const EXPIRABLE_STATUS_FILTER = { $or: [{ status: { $in: ["queued", "leased"] } }, { status: { $exists: false } }] };
   const UNACCEPTED_DELIVERY_FILTER = { $or: [{ deliveryAcceptedAt: { $exists: false } }, { deliveryAcceptedAt: null }] };
 

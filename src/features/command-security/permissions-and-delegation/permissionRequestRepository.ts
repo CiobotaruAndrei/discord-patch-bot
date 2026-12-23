@@ -39,6 +39,22 @@ export interface PermissionRequestModelLike {
   updateMany(filter: Record<string, unknown>, update: Record<string, unknown>): Promise<WriteCounts | null | undefined>;
 }
 
+function executorFilter(type: PermissionRequestType, actorId: string): Record<string, unknown> {
+  if (type === "bot-add") return { requesterId: actorId };
+  return { $or: [{ requesterId: actorId }, { botId: actorId }, { approvedBotId: actorId }] };
+}
+
+function attemptByExecutor(
+  record: PermissionRequestRecord,
+  actorId: string,
+  attempt: PermissionRequestScope
+): PermissionRequestScope | null {
+  if (record.type === "bot-add") return attempt;
+  const executorBot = record.approvedBotId ?? record.botId ?? null;
+  if ((executorBot ?? record.requesterId) !== actorId) return null;
+  return executorBot ? { ...attempt, botId: executorBot } : attempt;
+}
+
 function asRecords(documents: Array<Record<string, unknown>>): PermissionRequestRecord[] {
   return documents.flatMap(document => decodePermissionRequest(document) ?? []);
 }
@@ -156,12 +172,13 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
   ): Promise<PermissionRequestRecord | null> {
     await expireStale(guildId, now);
     const candidates = asRecords(await model
-      .find({ guildId, type, requesterId, status: "approved", expiresAt: { $gt: now } })
+      .find({ guildId, type, status: "approved", expiresAt: { $gt: now }, ...executorFilter(type, requesterId) })
       .sort({ respondedAt: 1 })
       .limit(20)
       .lean());
     for (const candidate of candidates) {
-      if (!scopeMatchesApproval(candidate, attempt)) continue;
+      const executed = attemptByExecutor(candidate, requesterId, attempt);
+      if (!executed || !scopeMatchesApproval(candidate, executed)) continue;
 
       if (isBatchApproval(candidate)) {
         const claimed = await model.updateOne(

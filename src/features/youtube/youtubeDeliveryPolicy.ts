@@ -78,6 +78,12 @@ export function parseDiscordChannelReference(value: string): string | null {
 
 export const MAX_YOUTUBE_ROUTE_DESTINATIONS = 5;
 
+export function allYoutubeChannelsHaveDestination(guild: GuildSettings): boolean {
+  if (guild.youtubeNotificationChannelId) return true;
+  const channels = guild.youtubeChannels || [];
+  return channels.length > 0 && channels.every(channel => youtubeDestinationIds(guild, channel.channelId).length > 0);
+}
+
 export function youtubeDestinationIds(
   guild: GuildSettings,
   youtubeChannelId: string

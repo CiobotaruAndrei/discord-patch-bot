@@ -64,6 +64,7 @@ type Deps = {
 };
 
 const MODAL_TIMEOUT_MS = 5 * 60 * 1000;
+const MODAL_VALUE_MAX_LENGTH = 1000;
 
 function newRequestId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -97,8 +98,8 @@ export function restrictionModal(record: PermissionRequestRecord, customId: stri
         label: row.label.slice(0, 45),
         style: TextInputStyle.Short,
         required: row.required,
-        value: row.value.slice(0, 100),
-        max_length: 100
+        value: row.value.slice(0, MODAL_VALUE_MAX_LENGTH),
+        max_length: MODAL_VALUE_MAX_LENGTH
       }]
     }))
   };

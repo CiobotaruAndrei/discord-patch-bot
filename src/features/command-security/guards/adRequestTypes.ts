@@ -40,6 +40,7 @@ const NEWLINE = String.fromCharCode(10);
 
 const INVITE_PATTERN = /(?:discord(?:app)?\.com\/invite|discord\.gg|discord\.me|dsc\.gg|invite\.gg)\/[\w-]+/i;
 const LINK_PATTERN = /https?:\/\/[^\s]+|\bwww\.[^\s]+/i;
+const DESTINATION_PATTERN = new RegExp(`${LINK_PATTERN.source}|${INVITE_PATTERN.source}`, "gi");
 
 const PROMO_PHRASES = [
   "intra pe serverul", "intrati pe serverul", "vino pe serverul", "veniti pe server", "veniti pe serverul",
@@ -91,8 +92,14 @@ export function attachmentUnverified(fingerprint: string): boolean {
   return fingerprint.endsWith(`::${UNHASHED_ATTACHMENT}`);
 }
 
+function exactDestinations(text: string): string {
+  return Array.from(text.matchAll(DESTINATION_PATTERN), match => trimSentencePunctuation(match[0])).join(" ");
+}
+
 function fingerprintText(text: string): string {
-  return normalizeAdText(text).replace(/\s+/g, "").slice(0, 300);
+  const normalized = normalizeAdText(text).replace(/\s+/g, "");
+  const destinations = exactDestinations(text);
+  return destinations ? `${normalized}|${destinations}` : normalized;
 }
 
 export function adFingerprint(text: string, attachment: AdAttachmentIdentity | null): string {

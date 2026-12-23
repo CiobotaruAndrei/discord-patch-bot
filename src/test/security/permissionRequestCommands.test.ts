@@ -480,3 +480,14 @@ test("o cantitate sau o valabilitate scrisa gresit opreste aprobarea, nu o acord
     assert.equal(model.records[0].status, "pending", value);
   }
 });
+
+test("formularul ownerului pastreaza intreaga lista de permisiuni ceruta", () => {
+  const permissions = Array.from({ length: 12 }, (_, index) => `ManageGuild${index}`);
+  const record: PermissionRequestRecord = {
+    _id: "r", guildId: "g", type: "permission-grant", requesterId: "u", target: "1", action: "grant",
+    permissions, reason: "x", status: "pending", requestedAt: new Date()
+  };
+  const text = JSON.stringify(restrictionModal(record, "m"));
+  assert.ok(permissions.join(", ").length > 100);
+  assert.ok(text.includes(permissions.join(", ")));
+});
