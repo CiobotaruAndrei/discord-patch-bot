@@ -1,5 +1,8 @@
 # Changelog
 
+- **Fiecare propozitie din descrierile comenzilor are un test care o dovedeste.** `test/gates/commandClaimEvidence.ts` leaga cele 241 de propozitii din `COMMAND_CATALOG_HELP` de testele lor, iar `commandClaimsHaveTests.test.ts` pica atunci cand o descriere noua sau schimbata nu are test, ori cand testul declarat a fost redenumit, sters, sarit sau dublat.
+  - 44 de teste noi pentru promisiunile neacoperite: analiza player-count, template-uri, rapoarte, YouTube, canalele de securitate, sanctiuni, cererile de permisiuni si statusul anti-raid. Niciunul nu a gasit o nepotrivire noua intre descriere si cod.
+  - Testul heartbeat-ului din jurnalul de operatii asteapta a doua reinnoire, nu o durata fixa; inainte pica la intamplare pe un calculator incarcat.
 - **`/reset-config` are o lista explicita cu ce nu are voie sa stearga, iar player-count nu mai compara cu cifre vechi.**
   - `resetPreservedFields.ts` enumera campurile pastrate, cu motiv. Un camp nou in schema serverului pica testele pana cand este trecut fie la resetare, fie la pastrare; valorile resetate trebuie sa fie cele implicite din schema.
   - Bug gasit de noul test: `/start player-count`, `/stop player-count` si `/reset-config` scriau in `playerCountWatchState`, camp mutat in colectia `guildPlayerCountWatch` si ignorat de Mongoose. Dupa stop si un start mai tarziu, prima verificare compara cu cifra veche si putea trimite o alerta falsa de „schimbare mare”. Acum cele trei comenzi curata colectia, iar start salveaza acolo linia de start. Doua porniri suprapuse pastreaza masuratoarea mai noua, indiferent in ce ordine ajung scrierile.
