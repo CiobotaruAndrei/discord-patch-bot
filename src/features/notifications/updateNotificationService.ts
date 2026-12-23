@@ -263,8 +263,8 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
       decodeItem: decodeUpdateFetchSnapshot,
       persistFresh: async results => {
         const allNull = results.length > 0 && results.every(result => result.latest == null);
-        if (optimizedGames.length !== games.length || allNull) return;
-        setUpdatesCache(results);
+        if (allNull) return;
+        if (optimizedGames.length === games.length) setUpdatesCache(results);
         if (persistFetchSnapshot) await persistFetchSnapshot("updates", results).catch(() => undefined);
       },
       loadSnapshot: loadFetchSnapshot,

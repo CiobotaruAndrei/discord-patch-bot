@@ -1,6 +1,7 @@
 "use strict";
 
 import type { DealInfo } from "../../sources/sourceTypes.js";
+import { parseDealEnd, type DealEnd } from "../../domain/deals/dealEndDate.js";
 import { comparableDealPrice, dealPriceText } from "../../domain/deals/comparablePrice.js";
 import { matchGameTitle } from "../../shared/gameTitleMatching.js";
 import {
@@ -82,40 +83,32 @@ export function buildBestDealsEmbed(deals: DealInfo[], budget: number, currency:
   };
 }
 
-const DAY_MS = 86_400_000;
 const MAX_ENRICHED_FOR_END = 30;
 
-function parseEndDateMs(deal: DealInfo): number | null {
+function dealEnd(deal: DealInfo, now: number): DealEnd | null {
   const direct = parseDateMs(deal.endsAt);
-  if (direct !== null) return direct;
-  const raw = typeof deal.endDateStr === "string" ? deal.endDateStr.trim() : "";
-  if (!raw || raw.toLowerCase() === "nespecificat") return null;
-  const dmy = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(raw);
-  if (dmy) {
-    const ms = Date.UTC(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
-    return Number.isFinite(ms) ? ms + DAY_MS - 1 : null;
-  }
-  return parseDateMs(raw);
+  if (direct !== null) return { atMs: direct, dayOnly: false };
+  return typeof deal.endDateStr === "string" ? parseDealEnd(deal.endDateStr, now) : null;
 }
 
-function endLabel(endMs: number | null, text: string): string {
-  if (endMs === null) return text;
-  const seconds = Math.floor(endMs / 1000);
-  return `<t:${seconds}:f> (<t:${seconds}:R>)`;
+function endLabel(end: DealEnd | null, text: string): string {
+  if (end === null) return text;
+  const seconds = Math.floor(end.atMs / 1000);
+  return `<t:${seconds}:${end.dayOnly ? "D" : "f"}> (<t:${seconds}:R>)`;
 }
 
-async function withEndInformation(deps: EndingDealsEmbedDeps, deals: readonly DealInfo[], currency: string): Promise<DealInfo[]> {
-  const known = deals.filter(deal => parseEndDateMs(deal) !== null);
-  const unknown = deals.filter(deal => parseEndDateMs(deal) === null).slice(0, MAX_ENRICHED_FOR_END);
+async function withEndInformation(deps: EndingDealsEmbedDeps, deals: readonly DealInfo[], currency: string, now: number): Promise<DealInfo[]> {
+  const known = deals.filter(deal => dealEnd(deal, now) !== null);
+  const unknown = deals.filter(deal => dealEnd(deal, now) === null).slice(0, MAX_ENRICHED_FOR_END);
   const enriched = await Promise.all(unknown.map(deal => deps.enrichDealData(deal, currency).catch(() => deal)));
   return [...known, ...enriched];
 }
 
 export async function buildEndingDealsEmbed(deps: EndingDealsEmbedDeps, deals: DealInfo[], currency: string, limit: number, now: number = Date.now()): Promise<DiscordEmbed> {
-  const ending = (await withEndInformation(deps, deals, currency))
-    .map(deal => ({ deal, endMs: parseEndDateMs(deal), text: endText(deal) }))
-    .filter(item => item.endMs !== null ? item.endMs >= now : item.text !== "termen necunoscut")
-    .sort((left, right) => (left.endMs ?? Number.MAX_SAFE_INTEGER) - (right.endMs ?? Number.MAX_SAFE_INTEGER))
+  const ending = (await withEndInformation(deps, deals, currency, now))
+    .map(deal => ({ deal, end: dealEnd(deal, now), text: endText(deal) }))
+    .filter(item => item.end !== null ? item.end.atMs >= now : item.text !== "termen necunoscut")
+    .sort((left, right) => (left.end?.atMs ?? Number.MAX_SAFE_INTEGER) - (right.end?.atMs ?? Number.MAX_SAFE_INTEGER))
     .slice(0, limit);
   if (!ending.length) {
     return {
@@ -130,7 +123,7 @@ export async function buildEndingDealsEmbed(deps: EndingDealsEmbedDeps, deals: D
     description: "Oferte sortate dupa termenul de expirare detectat din sursele de reduceri.",
     fields: ending.map((item, index) => ({
       name: `${index + 1}. ${String(item.deal.title || "Oferta fara titlu").slice(0, 80)}`,
-      value: `${formatDealLine(item.deal, currency, deps.formatPrice)}\nExpira: ${endLabel(item.endMs, item.text)}`,
+      value: `${formatDealLine(item.deal, currency, deps.formatPrice)}\nExpira: ${endLabel(item.end, item.text)}`,
       inline: false
     }))
   };

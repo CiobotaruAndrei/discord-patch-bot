@@ -158,7 +158,8 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "platforms listeaza magazinele aceluiasi joc pe cuvinte intregi, nu pe subsiruri de caractere"]
   ],
   "/co-op game": [
-    ["Afiseaza modurile detectate in Steam pentru joc: single-player, online co-op, local/split-screen co-op, PvP sau MMO.",
+    ["Afiseaza modurile detectate in Steam pentru joc: single-player, co-op (online, LAN, local/split-screen sau neprecizat), PvP, MMO ori multiplayer.",
+      "co-op numeste si modurile pe care Steam le da generic sau doar in LAN",
       "comparisonEmbeds: crossplay detectat, co-op enumera modurile, platforms listeaza platformele Steam"]
   ],
   "/system requirements game": [

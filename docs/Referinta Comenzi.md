@@ -37,7 +37,7 @@ Total comenzi documentate: 175.
 | `/review-trend game` | Public | Afiseaza semnalul curent al review-urilor Steam pentru joc: procent pozitiv, numar de review-uri si interpretare operationala. | `/review-trend game game:elden-ring` |
 | `/crossplay game` | Public | Verifica metadatele Steam pentru semnale de crossplay si cross-save. Daca sursa nu confirma, raspunsul spune explicit ca nu este detectat. | `/crossplay game game:elden-ring` |
 | `/platforms game` | Public | Afiseaza platformele Steam detectate si magazinele externe gasite in sursele de reduceri pentru jocul cautat. | `/platforms game game:elden-ring` |
-| `/co-op game` | Public | Afiseaza modurile detectate in Steam pentru joc: single-player, online co-op, local/split-screen co-op, PvP sau MMO. | `/co-op game game:elden-ring` |
+| `/co-op game` | Public | Afiseaza modurile detectate in Steam pentru joc: single-player, co-op (online, LAN, local/split-screen sau neprecizat), PvP, MMO ori multiplayer. | `/co-op game game:elden-ring` |
 | `/system requirements game` | Public | Afiseaza cerintele minime si recomandate returnate de Steam pentru joc. | `/system requirements game game:elden-ring` |
 | `/game-size game` | Public | Extrage dimensiunea aproximativa de instalare din cerintele de sistem Steam, cand informatia este disponibila. | `/game-size game game:elden-ring` |
 | `/player-count game` | Public | Afiseaza numarul curent de jucatori activi pe Steam cautand jocul global pe Steam. (Cerinta de Steam appId configurat se aplica la trend, milestone, peak-time, gainers si /top active games.) | `/player-count game game:Counter-Strike 2` |

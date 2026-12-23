@@ -143,6 +143,15 @@ test("/player-count milestone arata recordul, data lui, valoarea curenta si dife
   assert.match(description, new RegExp(`Atins la: <t:${reachedAt.getTime() / 1000}:F>`));
   assert.match(description, /Curent: \*\*4,200\*\*/);
   assert.match(description, /Diferenta fata de record: \*\*-800\*\*/);
+
+  const stale = {
+    readPlayerCountRecords: async () => new Map([["730", { appId: "730", gameKey: "cs2", playerCount: 5000, reachedAt }]]),
+    readPlayerCountSnapshots: async () => new Map([["730", point(4200, new Date(Date.now() - 24 * HOUR))]])
+  };
+  const live = await runAnalytics("milestone", { ...stale, fetchSteamCurrentPlayers: async () => ({ playerCount: 3100, success: true }) });
+  assert.match(String(valueAt(live, "description")), /Curent: \*\*3,100\*\*/, "o masuratoare veche nu este prezentata drept valoarea curenta");
+  const offline = await runAnalytics("milestone", { ...stale, fetchSteamCurrentPlayers: async () => { throw new Error("timeout"); } });
+  assert.match(String(valueAt(offline, "description")), /Curent: \*\*4,200\*\*/, "fara Steam ramane ultima masuratoare");
 });
 
 test("/player-count peak-time alege ziua si ora cu cea mai mare medie, in UTC", async () => {

@@ -93,6 +93,13 @@ function displaySteamPrice(details: SteamAppDetailsSummary, currency: string): s
   return `${(price.final / 100).toFixed(2)} ${currency}`;
 }
 
+function trackedReleaseDate(official: string | undefined, entry: FutureReleaseGameEntry): string | null {
+  const announced = official?.trim() ?? "";
+  const manual = entry.manualReleaseDate?.trim() ?? "";
+  if (parseReleaseTimestamp(announced) === null && parseReleaseTimestamp(manual) !== null) return manual;
+  return announced || manual || entry.releaseDate || null;
+}
+
 function manualObservation(entry: FutureReleaseGameEntry): FutureReleaseObservation {
   return {
     gameName: entry.gameName,
@@ -150,7 +157,7 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
     }
     const details = await deps.fetchSteamPriceDetails(appId, currency);
     if (!details) return null;
-    const releaseDate = details.release_date?.date?.trim() || entry.releaseDate || null;
+    const releaseDate = trackedReleaseDate(details.release_date?.date, entry);
     const releaseTs = parseReleaseTimestamp(releaseDate);
     const isFuture = details.release_date?.coming_soon === true || (releaseTs !== null && releaseTs >= at.getTime());
     return {
@@ -158,7 +165,8 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
       observation: {
         gameName: details.name?.trim() || entry.gameName,
         releaseDate,
-        preorderPrice: isFuture ? displaySteamPrice(details, currency) : null
+        preorderPrice: isFuture ? displaySteamPrice(details, currency) : null,
+        released: !isFuture && details.release_date?.coming_soon === false
       }
     };
   }

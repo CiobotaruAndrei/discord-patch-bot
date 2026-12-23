@@ -204,6 +204,7 @@ test("fixture deals reale: fetchDeals combina Steam specials + Epic GraphQL si c
   assert.ok(steamDeal, "oferta Steam din fixture-ul real e prezenta");
   assert.equal(steamDeal.savings, valueAt(firstSpecial, "discount_percent"));
   assert.equal(steamDeal.salePrice, (finalPrice / 100).toFixed(2));
+  assert.equal(steamDeal.endsAt, new Date(Number(valueAt(firstSpecial, "discount_expiration")) * 1000).toISOString(), "Steam publica momentul exact al expirarii");
 
   const firstEpic = valueAt(epic, "data", "Catalog", "searchStore", "elements", 0);
   const epicDeal = deals.find(deal => deal.id === `epic_${valueAt(firstEpic, "id")}`);

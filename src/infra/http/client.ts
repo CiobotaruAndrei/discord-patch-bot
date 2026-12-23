@@ -7,7 +7,7 @@ import type { LoggerFunction } from "../../types.js";
 import { numberOrNull, recordOf } from "../../shared/unknownValues.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { HttpRequestOptions } from "../../sources/httpRequestTypes.js";
-import { errorMessage } from "../../shared/errors.js";
+import { errorCode, errorMessage } from "../../shared/errors.js";
 import {
   assertSafeExternalUrl,
   assertSafeExternalDnsTarget,
@@ -116,6 +116,18 @@ function buildHttpClientFrom(target: HttpClientDeps) {
 
   const contentNormalization: ContentNormalization = createContentNormalization({ cheerio, maxHtmlBytes: MAX_HTML_BYTES });
 
+  async function resolveSafeTarget(url: string, retries: number, backoff: number): Promise<string> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await assertSafeExternalDnsTarget(url, "HTTP URL", dnsLookup);
+      } catch (error) {
+        if (errorCode(error) !== "EAI_AGAIN" || attempt >= retries) throw error;
+        metrics().httpRetries++;
+        await new Promise(resolve => setTimeout(resolve, computeBackoffWaitMs(backoff * 2 ** attempt, null)));
+      }
+    }
+  }
+
   async function httpReq(
     method: string,
     url: string,
@@ -123,7 +135,7 @@ function buildHttpClientFrom(target: HttpClientDeps) {
     retries = 2,
     backoff = 1000
   ): Promise<AxiosResponse> {
-    const safeUrl = await assertSafeExternalDnsTarget(url, "HTTP URL", dnsLookup);
+    const safeUrl = await resolveSafeTarget(url, retries, backoff);
     let contentLimit = options.maxContentLength;
     let bodyLimit = options.maxBodyLength;
     if (contentLimit === undefined) {

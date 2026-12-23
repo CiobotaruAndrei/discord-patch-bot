@@ -90,7 +90,7 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
     const players = results[2].status === "fulfilled" ? results[2].value : null;
     const serverStatus = results[3].status === "fulfilled" ? results[3].value : null;
     const dlc = results[4].status === "fulfilled" ? results[4].value : [];
-    const deal = findBestDeal(deals, game.name);
+    const deal = findBestDeal(deals, game.name, currency);
     let history = summarizeDealPriceHistory([]);
     if (deal && deps.readDealPriceHistory) {
       try {
@@ -100,7 +100,7 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
         deps.logger("WARN", "DEAL_PRICE_HISTORY", "Istoricul pretului nu a putut fi citit pentru /game overview", error);
       }
     }
-    const scored = deal ? scoreDeal(deal, history) : null;
+    const scored = deal ? scoreDeal(deal, currency, history) : null;
     const watched = !Array.isArray(settings?.enabledGames) || settings.enabledGames.length === 0 || settings.enabledGames.includes(game.key);
     const updateText = update?.latest
       ? `[${String(update.latest.title || "Ultimul update")}](${String(update.latest.link || game.url || "")})`

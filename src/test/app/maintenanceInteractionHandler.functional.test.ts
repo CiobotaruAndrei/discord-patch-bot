@@ -208,3 +208,33 @@ test("buildMaintenanceReport semnaleaza canalele sterse de pe server si verifica
 
   assert.match(report, /lipseste canalul pentru: moderation-guard; canalul configurat nu mai este accesibil botului pentru: update-uri, anti-raid/);
 });
+
+test("coada din /maintenance numara doar mesajele nelivrate, nu si pe cele pastrate dupa livrare", async () => {
+  const filters: Array<Record<string, unknown>> = [];
+  const deps = {
+    ...makeDeps({ _id: "guild-1" }, 0, false),
+    NotificationOutboxModel: { countDocuments: async (filter: Record<string, unknown> = {}) => { filters.push(filter); return 0; } }
+  };
+  await installMaintenance.buildMaintenanceReport(deps, "guild-1");
+  assert.deepEqual(filters, [{
+    guildId: "guild-1",
+    $or: [{ status: { $in: ["queued", "leased", "delivered-pending"] } }, { status: { $exists: false } }]
+  }]);
+});
+
+test("/maintenance accepta YouTube livrat doar prin rute speciale, dar verifica si canalele rutelor", async () => {
+  const channel = { channelId: "UC1", channelName: "Unu", channelUrl: "https://youtube.com/@unu", subscribedAt: new Date() };
+  const settings: GuildSettings = {
+    _id: "guild-1",
+    youtubeNotificationsEnabled: true,
+    youtubeNotificationChannelId: null,
+    youtubeChannels: [channel],
+    youtubeChannelRoutes: [{ channelId: "UC1", discordChannelIds: ["ruta"] }]
+  };
+  const routed = await installMaintenance.buildMaintenanceReport(makeDeps(settings, 0, false), "guild-1", () => true);
+  assert.match(routed, /OK: canale notificari/);
+  const deleted = await installMaintenance.buildMaintenanceReport(makeDeps(settings, 0, false), "guild-1", () => false);
+  assert.match(deleted, /nu mai este accesibil botului pentru: YouTube/);
+  const uncovered = await installMaintenance.buildMaintenanceReport(makeDeps({ ...settings, youtubeChannels: [channel, { ...channel, channelId: "UC2" }] }, 0, false), "guild-1");
+  assert.match(uncovered, /lipseste canalul pentru: YouTube/);
+});

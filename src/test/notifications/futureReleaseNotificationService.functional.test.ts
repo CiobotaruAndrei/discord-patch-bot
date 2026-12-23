@@ -145,3 +145,22 @@ test("oprirea data in timpul ciclului opreste livrarea, iar starea nu avanseaza"
   assert.equal(sends.length, 0);
   assert.equal(writes.length, 0, "pragul nelivrat nu e marcat ca trimis");
 });
+
+test("data exacta scrisa de admin ramane valabila cat timp Steam nu anunta ziua", async () => {
+  const observe = async (date: string, entry: Partial<FutureReleaseGameEntry>) => {
+    const observed = await createFutureReleaseNotificationService({
+      GuildModel: { exists: async () => null, updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }) },
+      listSubscribedGuilds: async () => [],
+      logger: () => undefined,
+      resolveOutboundChannel: async () => ({ abort: false, channel: { id: "channel-1", send: async () => undefined } }),
+      searchSteamGameByName: async () => [],
+      chooseBestSteamMatch: () => null,
+      fetchSteamPriceDetails: async () => ({ name: "Silksong", release_date: { coming_soon: true, date } }),
+      DEFAULT_CURRENCY: "EUR"
+    }).fetchObservation({ ...READY_ENTRY, sourceAppId: "10", ...entry }, "EUR", NOW);
+    return observed?.observation.releaseDate;
+  };
+  assert.equal(await observe("Coming soon", { manualReleaseDate: "15.08.2026" }), "15.08.2026");
+  assert.equal(await observe("Aug 20, 2026", { manualReleaseDate: "15.08.2026" }), "Aug 20, 2026");
+  assert.equal(await observe("Q4 2027", { releaseDate: "Aug 20, 2026" }), "Q4 2027");
+});

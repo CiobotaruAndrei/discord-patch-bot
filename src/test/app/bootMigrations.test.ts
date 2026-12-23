@@ -26,7 +26,7 @@ function buildBoot(runMigrations: () => Promise<{ applied: number[] }>, continue
     client: { login: async () => { calls.login++; } },
     httpServer: { on() { }, listen: (_p: number, cb?: () => void) => { calls.listen++; if (cb) cb(); }, close() { } }
   };
-  return { start: createBootSequence(moduleContext<Parameters<typeof createBootSequence>[0]>(deps), moduleContext<Parameters<typeof createBootSequence>[1]>({ ...ctx, guildInvalidationChannel: { start: async () => undefined } })), calls };
+  return { start: createBootSequence(moduleContext<Parameters<typeof createBootSequence>[0]>(deps), moduleContext<Parameters<typeof createBootSequence>[1]>({ games: [], ...ctx, guildInvalidationChannel: { start: async () => undefined } })), calls };
 }
 
 test("P1.1: migrare esuata la boot -> fail-fast (start respinge, nu se ajunge la login)", async () => {

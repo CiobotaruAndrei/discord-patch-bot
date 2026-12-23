@@ -5,6 +5,7 @@ import { closestTitleMatches, matchGameTitle } from "../../shared/gameTitleMatch
 import { closestDealCandidates, findBestDeal } from "../../features/command-handlers/dealScoreInteractionHandler.js";
 import { findComparableDeals } from "../../features/command-handlers/priceCheckComparison.js";
 import { buildEndingDealsEmbed, findExternalStores } from "../../features/command-handlers/dealsEmbeds.js";
+import { parseDealEnd } from "../../domain/deals/dealEndDate.js";
 import { makeDealInfo } from "../typedTestBuilders.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 
@@ -40,9 +41,9 @@ test("deal-score si game overview puncteaza jocul cautat, nu DLC-ul mai ieftin c
     makeDealInfo({ id: "game-steam", title: "Elden Ring", salePrice: "36.00", normalPrice: "60.00", savings: 40, store: "Steam" })
   ];
   assert.deepEqual(closestDealCandidates(deals, "elden ring").map(deal => deal.id), ["game-gmg", "game-steam"]);
-  assert.equal(findBestDeal(deals, "elden ring")?.id, "game-gmg", "intre ofertele aceluiasi joc castiga cea mai buna");
-  assert.equal(findBestDeal(deals, "shadow of the erdtree")?.id, "dlc");
-  assert.equal(findBestDeal(deals, "hollow knight"), null);
+  assert.equal(findBestDeal(deals, "elden ring", "USD")?.id, "game-gmg", "intre ofertele aceluiasi joc castiga cea mai buna");
+  assert.equal(findBestDeal(deals, "shadow of the erdtree", "USD")?.id, "dlc");
+  assert.equal(findBestDeal(deals, "hollow knight", "USD"), null);
 });
 
 test("deal-score citeste istoric doar pentru un numar marginit de candidati", () => {
@@ -108,4 +109,23 @@ test("platforms listeaza magazinele aceluiasi joc pe cuvinte intregi, nu pe subs
     "fara potrivire exacta sau pe appId raman titlurile care contin cautarea"
   );
   assert.deepEqual(findExternalStores([makeDealInfo({ title: "Doom", store: "GOG" })], "doom eternal", "DOOM Eternal", ""), [], "un titlu mai scurt nu e jocul cautat");
+});
+
+test("ending deals citeste datele Steam fara an, inclusiv peste Anul Nou", async () => {
+  const now = Date.parse("2026-12-23T12:00:00.000Z");
+  assert.equal(new Date(parseDealEnd("4 January", now)?.atMs ?? 0).toISOString(), "2027-01-04T23:59:59.999Z");
+  assert.equal(new Date(parseDealEnd("December 30", now)?.atMs ?? 0).toISOString(), "2026-12-30T23:59:59.999Z");
+  assert.equal(new Date(parseDealEnd("30 Dec @ 10:00am", now)?.atMs ?? 0).toISOString(), "2026-12-30T23:59:59.999Z");
+  assert.equal(new Date(parseDealEnd("20 December", now)?.atMs ?? 0).toISOString(), "2026-12-20T23:59:59.999Z", "o data recent trecuta ramane trecuta");
+  assert.equal(parseDealEnd("31 February", now), null);
+  assert.equal(parseDealEnd("Nespecificat", now), null);
+  const embed = await buildEndingDealsEmbed(
+    { enrichDealData: async deal => ({ ...deal, endDateStr: "4 January" }), formatPrice: value => `${value} EUR` },
+    [makeDealInfo({ id: "steam", title: "Oferta Steam" })],
+    "EUR",
+    5,
+    now
+  );
+  assert.deepEqual((embed.fields ?? []).map(field => field.name), ["1. Oferta Steam"]);
+  assert.match(embed.fields?.[0]?.value ?? "", /Expira: <t:\d+:D>/, "fara ora publicata se arata doar ziua");
 });

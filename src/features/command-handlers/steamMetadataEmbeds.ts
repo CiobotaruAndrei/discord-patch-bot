@@ -31,7 +31,7 @@ export function buildGameSizeEmbed(query: string, appId: string | number, detail
     color: INFO_COLOR,
     fields: [
       { name: "Instalare", value: installSize ? `Aproximativ **${installSize}**` : "indisponibil", inline: true },
-      { name: "Ultimul update", value: latestUpdate?.size ? `Aproximativ **${latestUpdate.size}**${latestUpdate.title ? `\n${latestUpdate.title}` : ""}` : "indisponibil", inline: true }
+      { name: "Ultimul update cu dimensiune publicata", value: latestUpdate?.size ? `Aproximativ **${latestUpdate.size}**${latestUpdate.title ? `\n${latestUpdate.title}` : ""}` : "indisponibil", inline: true }
     ],
     footer: { text: "Dimensiunea update-ului este afisata numai cand sursa Steam o publica explicit." }
   };

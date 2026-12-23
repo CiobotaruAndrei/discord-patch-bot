@@ -41,6 +41,7 @@ export function futureReleaseEntryOf(value: unknown): FutureReleaseGameEntry | u
     addedBy,
     addedAt,
     ...present("releaseDate", text(value.releaseDate)),
+    ...present("manualReleaseDate", text(value.manualReleaseDate)),
     ...present("preorderPrice", text(value.preorderPrice)),
     ...present("sourceAppId", text(value.sourceAppId)),
     ...present("baselineDone", typeof value.baselineDone === "boolean" ? value.baselineDone : undefined),

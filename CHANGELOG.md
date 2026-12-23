@@ -1,5 +1,30 @@
 # Changelog
 
+- **Comenzi comparate cu datele reale si protectii care ramaneau oprite (runda 7).**
+  - `/ending deals` nu arata nicio oferta Steam: Steam scrie „4 January”, fara an, iar botul il citea ca 2001. Foloseste acum momentul exact publicat de Steam; textul fara an ramane rezerva si trece corect peste Anul Nou (`domain/deals/dealEndDate.ts`). Cand se stie doar ziua, se arata doar ziua.
+  - `/co-op` spunea doar „Single-player” pentru jocuri cu co-op neprecizat de Steam (Monster Hunter: World) si nimic pentru cele doar multiplayer (Counter-Strike 2). Arata acum si co-op LAN.
+  - `/player-count milestone` prezenta o masuratoare veche drept valoarea curenta; cere acum valoarea de la Steam si foloseste masuratoarea veche doar daca Steam nu raspunde.
+  - Lansarea unui joc future-release nu mai este anuntata ca „precomanda nu mai este disponibila”.
+  - `/permission-request`: o cerere aprobata care numea un bot executor nu se potrivea niciodata (in afara de `bot-add`), iar autorul era sanctionat desi avea aprobare. Aprobarea acopera acum exact botul numit; formularul ownerului nu mai taie lista de permisiuni la 100 de caractere.
+  - `/ad-request`: aprobarea compara doar primele 300 de caractere si ignora literele mari din linkuri, deci se putea publica alta invitatie decat cea aprobata. Compara acum tot textul si destinatiile exacte.
+  - `/maintenance`: coada numara si mesajele deja livrate, pastrate temporar; numara acum doar ce asteapta livrarea. YouTube livrat numai prin rute speciale nu mai apare drept „lipseste canalul”, iar canalele rutelor sunt si ele verificate; `/youtube notify on` si `/notification preview` accepta aceeasi configuratie.
+  - Notificarile DLC aratau pretul in valuta implicita, nu in cea aleasa cu `/set currency`, si trimiteau la pagina jocului; folosesc acum valuta serverului si pagina DLC-ului.
+  - `/youtube filter premieres` nu avea efect: YouTube nu publica niciun camp `isPremiere`, iar premierele erau tratate ca live si pierdute definitiv. Sunt recunoscute dupa campurile reale, iar videoclipul se posteaza dupa difuzare. O durata lipsa nu mai pierde videoclipul cand exista durata minima, iar filtrul de titlu evita descarcari inutile.
+  - `/future-release add preorder-price:indisponibil` era tinut minte ca pret, deci precomanda reala nu mai era anuntata.
+  - O alerta player-count netrimisa din cauza unei erori temporare Discord se reincearca la ciclul urmator.
+  - Un template cu `@everyone` notifica tot serverul cand nu era ales un rol; acum este notificat numai rolul ales cu `/set role`.
+  - Cand toate serverele aveau watchlist, rezultatele update-urilor nu se mai salvau: `/sources status` ramanea cu date vechi, iar `/latest updates` fara rezerva. Se salveaza acum, iar jocurile neurmarite apar ca „neverificata”.
+  - `/deal-score` si `/game overview` comparau pretul cu aceleasi praguri in orice valuta, deci o oferta in lei primea un scor mai mic decat aceeasi oferta in dolari. Pragurile tin cont acum de valuta, iar motivele o afiseaza.
+  - `/help` afiseaza toate comenzile, inclusiv moderarea, securitatea, backup-ul si informatiile despre jocuri, care lipseau din meniu. Meniul se genereaza din catalog (`features/command-help/commandHelpMenu.ts`), iar tema fiecarei comenzi este obligatorie.
+  - `/future-release add` intelege datele romanesti (`25.12.2026`, `3/4/2027`, `12 iunie 2027`): pana acum erau ignorate sau citite luna-zi. Data scrisa de admin nu se mai pierde cand Steam afiseaza doar "Coming soon" (`manualReleaseDate`), iar o data fara zi exacta este semnalata in raspuns.
+  - `/backup load` reporneste cu adevarat notificarile future-release dupa un stop sau `/reset-config`: pana acum lista arata ON, dar serverul era sarit fiindca lipsea identificatorul activarii.
+  - `/snooze` accepta si `1 ora` sau `1 minut`.
+  - `/dlc`: paginile Steam cu multe DLC-uri (Train Simulator, 494 KB) erau la un pas de limita de 500 KB; au acum limita mare.
+  - `/game-size`: campul despre update spune ca este ultimul update cu dimensiune publicata, care poate fi mai vechi decat ultimul update.
+  - YouTube: pierderea canalului principal oprea si rutele speciale valide; acum se scoate doar canalul principal. Un canal inexistent primeste un mesaj clar in loc de „status code 404”.
+  - Inspectia atasamentelor se oprea definitiv dupa cateva reporniri adunate in timp; limita se aplica acum pe 10 minute.
+  - Fara permisiunea View Audit Log, cererea nu mai este repetata de trei ori la fiecare eveniment. Memoria sanctiunilor recente si a intrarilor Audit Log procesate nu mai creste nelimitat (`shared/boundedMemory.ts`).
+  - O eroare DNS temporara este reincercata, ca orice alta eroare de retea.
 - **Sursele externe au fost verificate una cate una pe internet, iar cele stricate repara notificarile si comenzile (runda 6).**
   - `config.json`: Marvel Rivals avea appId-ul altui joc (Starward), deci update-urile, jucatorii, pretul si DLC-urile erau ale lui. Migrarea 23 marcheaza DLC-urile deja existente ca vazute, iar player-count porneste o masuratoare noua cand se schimba appId-ul.
   - Ultimul update Steam era ales dupa cuvinte din textul stirii: Dead by Daylight anunta o felicitare de sarbatori, iar PUBG un turneu. Conteaza acum doar titlul si eticheta oficiala; un sezon nou este ales numai cand nu exista niciun patch. Regula se afla intr-un singur loc (`steamPatchNotes.ts`), fara copia Rust nefolosita in productie.

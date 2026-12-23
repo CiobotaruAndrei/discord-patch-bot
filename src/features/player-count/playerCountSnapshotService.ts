@@ -103,7 +103,8 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
     logger,
     concurrency: REFRESH_CONCURRENCY,
     listWatched: (guildIds, gameKey) => watchRepository.listForGuilds(guildIds, gameKey),
-    claimChange: claimPlayerCountChange
+    claimChange: claimPlayerCountChange,
+    releaseChange: watchRepository.releaseObservation
   });
   const { notifyPlayerCountChanges, notifyMilestone } = notifier;
 

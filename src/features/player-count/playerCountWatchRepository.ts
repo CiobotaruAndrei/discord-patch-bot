@@ -105,7 +105,16 @@ export function createPlayerCountWatchRepository(model: PlayerCountWatchModelLik
     return updatedDocument(result);
   }
 
-  return { listForGuilds, startWatching, seedMeasurement, claimObservation };
+  async function releaseObservation(previous: PlayerCountWatchRecord, claimed: { playerCount: number; fetchedAt: Date }): Promise<boolean> {
+    const { guildId, gameKey, playerCount, fetchedAt } = previous;
+    const result = await model.updateOne(
+      { guildId, gameKey, playerCount: claimed.playerCount, fetchedAt: claimed.fetchedAt },
+      { $set: { playerCount, fetchedAt, lastNotifiedAt: previous.lastNotifiedAt ?? null, lastDirection: previous.lastDirection ?? null } }
+    );
+    return updatedDocument(result);
+  }
+
+  return { listForGuilds, startWatching, seedMeasurement, claimObservation, releaseObservation };
 }
 
 export type PlayerCountWatchRepository = ReturnType<typeof createPlayerCountWatchRepository>;

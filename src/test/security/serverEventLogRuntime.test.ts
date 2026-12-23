@@ -180,3 +180,29 @@ test("o actualizare de membru fara timeout nou NU produce eveniment (audit, #6)"
   await suite.runtime.handleGuildMemberTimeout(expired, expired);
   assert.equal(suite.observeCalls.length, 0, "un timeout expirat/neschimbat nu e o actiune noua");
 });
+
+test("fara permisiunea View Audit Log cererea nu este repetata, iar evenimentul se salveaza oricum", async () => {
+  let requests = 0;
+  const actions: unknown[] = [];
+  const runtime = createServerEventLogRuntime({
+    GuildAuditLogModel: {
+      create: async doc => doc,
+      updateOne: async (_filter: object, update: object) => {
+        actions.push(recordOf(recordOf(update).$setOnInsert).action);
+        return { upsertedCount: 1 };
+      },
+      find: () => {
+        const query = { sort: () => query, skip: () => query, limit: () => query, lean: async () => [] as GuildAuditLogRecord[] };
+        return query;
+      }
+    },
+    sleep: async () => undefined
+  });
+  await runtime.handleChannelCreate({
+    id: "c1",
+    name: "general",
+    guild: { id: "g1", fetchAuditLogs: async () => { requests++; throw Object.assign(new Error("Missing Permissions"), { code: 50013 }); } }
+  });
+  assert.equal(requests, 1);
+  assert.deepEqual(actions, ["server-channel-created"]);
+});

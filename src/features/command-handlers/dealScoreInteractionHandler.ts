@@ -2,12 +2,13 @@
 import { parseNumericPrice as numericPrice } from "../../shared/priceParsing.js";
 
 import { dealPriceText } from "../../domain/deals/comparablePrice.js";
+import { resolveCurrencyCode } from "../../shared/domain.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption
 } from "./discordInteractionPorts.js";
-import type { PriceValue } from "../../types.js";
+import type { CurrencyCode, PriceValue } from "../../types.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
@@ -46,6 +47,15 @@ interface DealScoreDeps {
 type DealScoreContext = DealScoreDeps;
 
 const MAX_SCORED_CANDIDATES = 10;
+const PRICE_TIER_SCALE: Readonly<Record<CurrencyCode, number>> = { USD: 1, EUR: 1, GBP: 0.8, RON: 5 };
+
+function pricePoints(sale: number, currency: CurrencyCode): number {
+  const scale = PRICE_TIER_SCALE[currency];
+  if (sale <= 5 * scale) return 2;
+  if (sale <= 15 * scale) return 1.4;
+  if (sale <= 30 * scale) return 0.8;
+  return 0.3;
+}
 
 
 function discountPercent(deal: DealInfo): number {
@@ -62,7 +72,8 @@ export function closestDealCandidates(deals: readonly DealInfo[], query: string)
   return closestTitleMatches(deals, query, deal => String(deal.title || "")).slice(0, MAX_SCORED_CANDIDATES);
 }
 
-export function scoreDeal(deal: DealInfo, history: DealPriceHistorySummary = summarizeDealPriceHistory([])): { score: number; reasons: string[]; confidence: "low" | "medium" | "high" } {
+export function scoreDeal(deal: DealInfo, requestedCurrency: string, history: DealPriceHistorySummary = summarizeDealPriceHistory([])): { score: number; reasons: string[]; confidence: "low" | "medium" | "high" } {
+  const currency = resolveCurrencyCode(deal.currency || requestedCurrency);
   const discount = discountPercent(deal);
   const sale = numericPrice(deal.salePrice);
   const normal = numericPrice(deal.normalPrice);
@@ -70,12 +81,7 @@ export function scoreDeal(deal: DealInfo, history: DealPriceHistorySummary = sum
   const popularity = typeof deal.popularityScore === "number" && Number.isFinite(deal.popularityScore) ? Math.max(0, Math.min(100, deal.popularityScore)) : 0;
   let points = 0;
   points += Math.min(4, discount / 20);
-  if (sale !== null) {
-    if (sale <= 5) points += 2;
-    else if (sale <= 15) points += 1.4;
-    else if (sale <= 30) points += 0.8;
-    else points += 0.3;
-  }
+  if (sale !== null) points += pricePoints(sale, currency);
   if (normal !== null && sale !== null && normal > sale) points += Math.min(1, (normal - sale) / Math.max(normal, 1));
   points += quality / 100;
   points += popularity / 200;
@@ -90,21 +96,21 @@ export function scoreDeal(deal: DealInfo, history: DealPriceHistorySummary = sum
   const score = Math.max(1, Math.min(10, Math.round(points * 10) / 10));
   const reasons = [
     `reducere ${discount}%`,
-    sale !== null ? `pret curent ${sale}` : "pret curent necunoscut",
+    sale !== null ? `pret curent ${sale} ${currency}` : "pret curent necunoscut",
     quality > 0 ? `calitate ${Math.round(quality)}%` : "calitate indisponibila",
     popularity > 0 ? `popularitate ${Math.round(popularity)}%` : "popularitate indisponibila",
     history.confidence === "low"
       ? `istoric insuficient (${history.sampleCount}/3 snapshot-uri); incredere redusa`
-      : `minim istoric ${history.historicalMin}; mediana recenta ${history.recentMedian}; incredere ${history.confidence}`
+      : `minim istoric ${history.historicalMin} ${currency}; mediana recenta ${history.recentMedian} ${currency}; incredere ${history.confidence}`
   ];
   return { score, reasons, confidence: history.confidence };
 }
 
-export function findBestDeal(deals: DealInfo[], query: string): DealInfo | null {
+export function findBestDeal(deals: DealInfo[], query: string, currency: string): DealInfo | null {
   const matches = closestDealCandidates(deals, query);
   if (!matches.length) return null;
   return matches
-    .map(deal => ({ deal, scored: scoreDeal(deal) }))
+    .map(deal => ({ deal, scored: scoreDeal(deal, currency) }))
     .sort((a, b) => b.scored.score - a.scored.score)[0].deal;
 }
 
@@ -159,7 +165,7 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
           deps.logger("WARN", "DEAL_PRICE_HISTORY", "Istoricul pretului nu a putut fi citit", error);
         }
       }
-      return { deal, scored: scoreDeal(deal, history) };
+      return { deal, scored: scoreDeal(deal, currency, history) };
     }));
     candidates.sort((left, right) => right.scored.score - left.scored.score);
     const { deal, scored } = candidates[0];

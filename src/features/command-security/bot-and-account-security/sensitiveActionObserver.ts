@@ -1,5 +1,6 @@
 "use strict";
 
+import { PROCESSED_AUDIT_ENTRY_LIMIT, rememberBounded } from "../../../shared/boundedMemory.js";
 import { recordBotObservationEvent } from "./botObservationRepository.js";
 import type { PermissionDelegationRuntimeDeps, AuditMatch, AuditEntryId, RecordedObservationEvent } from "../permissions-and-delegation/permissionDelegationContext.js";
 
@@ -36,7 +37,7 @@ export function createSensitiveActionObserver(deps: PermissionDelegationRuntimeD
   }
 
   function markProcessed(match: AuditMatch): void {
-    if (match.entryId !== null) processedAuditEntries.add(match.entryId);
+    if (match.entryId !== null) rememberBounded(processedAuditEntries, match.entryId, PROCESSED_AUDIT_ENTRY_LIMIT);
   }
 
   return { observeSensitiveAction, shouldSendIndividualAlert, markProcessed, processedAuditEntries };

@@ -141,6 +141,7 @@ const SteamSpecialItemSchema = z.object({
   original_price: z.number().nullable().optional(),
   final_price: z.number().nullable().optional(),
   discount_percent: z.number().nullable().optional(),
+  discount_expiration: z.number().int().positive().max(8_000_000_000).nullable().optional().catch(null),
   header_image: z.string().nullable().optional(),
   currency: z.string().nullable().optional()
 }).passthrough();

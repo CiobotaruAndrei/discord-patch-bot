@@ -22,6 +22,7 @@ type ConnectMongoDeps = {
 type HydrateCachesDeps = {
   commands: Pick<SharedRuntimeDeps["commands"], "setUpdatesCache" | "setDealsCache">;
   mongo: Pick<SharedRuntimeDeps["mongo"], "logger" | "loadFetchSnapshot" | "loadDealsFetchSnapshots">;
+  games: readonly { key: string }[];
 };
 
 async function connectMongoWithRetry(deps: ConnectMongoDeps): Promise<void> {
@@ -53,14 +54,15 @@ function validEntries<T>(payload: unknown, decode: (item: unknown) => T | null):
 }
 
 async function hydrateStartupCaches(deps: HydrateCachesDeps): Promise<void> {
-  const { commands, mongo } = deps;
+  const { commands, mongo, games } = deps;
   const { logger, loadFetchSnapshot, loadDealsFetchSnapshots } = mongo;
   const now = Date.now();
   let hydratedUpdates = false;
   let hydratedDeals = 0;
   const updatesSnapshot = await loadFetchSnapshot("updates");
   const updates = validEntries(updatesSnapshot?.payload, decodeUpdateFetchSnapshot);
-  if (updatesSnapshot && updates && now - updatesSnapshot.fetchedAt.getTime() < SNAPSHOT_MAX_AGE_MS) {
+  const coversAllGames = games.every(game => updates?.some(entry => entry.game.key === game.key));
+  if (updatesSnapshot && updates && coversAllGames && now - updatesSnapshot.fetchedAt.getTime() < SNAPSHOT_MAX_AGE_MS) {
     commands.setUpdatesCache(updates);
     hydratedUpdates = true;
   }
@@ -74,7 +76,7 @@ async function hydrateStartupCaches(deps: HydrateCachesDeps): Promise<void> {
   if (hydratedUpdates || hydratedDeals) logger("INFO", "BOOT", `Cache hidratat din snapshot DB: updates=${hydratedUpdates}, deals=${hydratedDeals}`);
 }
 
-function createBootSequence(deps: SharedRuntimeDeps, context: { client: DiscordClientLike; httpServer: HttpServerLike; guildInvalidationChannel: { start(): Promise<void> }; recoverOperationJournal?: () => Promise<{ recovered: number; failed: number }>; startOperationJournalRecovery?: () => void }): () => Promise<void> {
+function createBootSequence(deps: SharedRuntimeDeps, context: { games: readonly { key: string }[]; client: DiscordClientLike; httpServer: HttpServerLike; guildInvalidationChannel: { start(): Promise<void> }; recoverOperationJournal?: () => Promise<{ recovered: number; failed: number }>; startOperationJournalRecovery?: () => void }): () => Promise<void> {
   const { errorMessage, errorDetail, redis, mongo } = deps;
   const { logger, env, adminAlert, waitForMongoReady, runMigrations } = mongo;
   const { client, httpServer, guildInvalidationChannel, recoverOperationJournal, startOperationJournalRecovery } = context;
@@ -90,7 +92,7 @@ function createBootSequence(deps: SharedRuntimeDeps, context: { client: DiscordC
       startOperationJournalRecovery?.();
       await redis.connect();
       await guildInvalidationChannel.start();
-      await runCacheHydrationPhase({ hydrateCaches: () => hydrateStartupCaches(deps), logger, errorMessage });
+      await runCacheHydrationPhase({ hydrateCaches: () => hydrateStartupCaches({ ...deps, games: context.games }), logger, errorMessage });
       runHttpStartupPhase({ httpServer, port: env.PORT, logger, adminAlert, errorMessage, errorDetail });
       await runDiscordStartupPhase({ client, token: env.DISCORD_TOKEN });
     } catch (err) {

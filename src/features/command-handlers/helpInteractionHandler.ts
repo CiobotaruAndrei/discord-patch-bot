@@ -15,6 +15,7 @@ import {
   findCommandHelpEntry,
   renderCommandHelpEntry
 } from "../command-help/commandHelpCatalog.js";
+import { buildHelpMenuSections } from "../command-help/commandHelpMenu.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & { options?: StringOption };
@@ -48,65 +49,8 @@ function buildHelpEmbedFromDeps(EmbedBuilder: EmbedBuilderCtor, COLORS: { DARK: 
   return new EmbedBuilder()
     .setColor(COLORS.DARK)
     .setTitle("Meniul de Ajutor - Big Master")
-    .setDescription("Toate comenzile sunt slash commands. Incepe cu `/` pentru autocomplete.")
-    .addFields(
-      { name: "Utilitare", value: "`/ping` - `/games` - `/help`" },
-      { name: "Ajutor pe comanda", value: "`/help command:<comanda>` - explicatie detaliata pentru o comanda exacta" },
-      { name: "Notificari Automate (admin)", value: "`/start updates` - `/stop updates`\n`/start reduceri` - `/stop reduceri`" },
-      { name: "Pauza temporara (admin)", value: "`/snooze command:<comanda> durata:<timp>`\n`/unsnooze command:<comanda>`" },
-      {
-        name: "Preferinte Server (admin)",
-        value:
-          "`/set mode <compact|detailed>`\n" +
-          "`/set mindiscount <0-100>`\n" +
-          "`/set maxprice <0-10000>` *(0 = fara limita)*\n" +
-          "`/set free <on|off>` - `/set paid <on|off>`\n" +
-          "`/set currency <USD|EUR|GBP|RON>`\n" +
-          "`/set stores <steam,epic | reset>`\n" +
-          "`/config`\n" +
-          "`/reset-config confirm:true`\n" +
-          "`/template set|reset|status`"
-      },
-      {
-        name: "Alerte dedicate (admin)",
-        value:
-          "`/add price-alert <joc> <price> <currency>`\n" +
-          "`/remove price-alert <joc>` - `/price-alert list`\n" +
-          "`/admin-alerts set <channel>` - `/admin-alerts off`"
-      },
-      {
-        name: "YouTube (admin)",
-        value:
-          "`/youtube subscribe <canal>` - `/youtube unsubscribe <canal>`\n" +
-          "`/youtube list` - `/youtube notify channel <canal>`\n" +
-          "`/youtube notify on|off|status`\n" +
-          "`/youtube filter shorts|lives|premieres <on|off>`\n" +
-          "`/youtube filter min-duration <secunde>` - `/youtube filter status`\n" +
-          "`/youtube status` - `/youtube clear-errors`"
-      },
-      {
-        name: "Filtru per-joc (admin)",
-        value:
-          "`/watchlist show` - `/watchlist reset` - `/watchlist coverage`\n" +
-          "`/add watchlist <joc>` - `/remove watchlist <joc>`\n" +
-          "`/set add games <joc>` - `/set remove games <joc>`\n" +
-          "`/game-alias add|remove|list`"
-      },
-      {
-        name: "Ping-uri rol (admin)",
-        value:
-          "`/set role updates <rol>` *(gol = oprit)*\n" +
-          "`/set role discounts <rol>` *(gol = oprit)*"
-      },
-      {
-        name: "Comenzi Manuale",
-        value: "`/latest updates` - `/latest reduceri`\n`/latest update <joc>` - `/latest pret <joc>`\n`/game overview <joc>` - `/status game <joc>` - `/status watchlist`\n`/player-count trend|milestone|gainers|peak-time`\n`/dlc <joc>` - `/sources status`"
-      },
-      {
-        name: "Raportare",
-        value: "`/report bug` - `/report complaint`\n`/report list bugs|users` - `/report remove bug|user` *(admin)*"
-      }
-    );
+    .setDescription("Toate comenzile sunt slash commands. Pentru explicatia unei comenzi foloseste `/help command:<comanda>`.")
+    .addFields(...buildHelpMenuSections());
 }
 
 function commandHelpPayload(content: string, MessageFlags?: { Ephemeral: number }) {

@@ -1,6 +1,7 @@
 "use strict";
 
 import type { CheerioAPI } from "cheerio";
+import { requestOptionsFor } from "../../sources/sourcePolicies.js";
 import { dlcPageHasAgeGate, dlcPageLooksLikeStorePage, parseDlcRows } from "./dlcSteamPage.js";
 
 export interface DlcSourceDeps {
@@ -46,8 +47,8 @@ export async function fetchGameDlcs(deps: DlcSourceDeps, appId: string | number,
   let html: unknown;
   try {
     const response = await deps.httpReq("GET", url, {
-      headers: { Cookie: "birthtime=283993201; mature_content=1;" },
-      timeout: 15000
+      ...requestOptionsFor("steam-dlc-page"),
+      headers: { Cookie: "birthtime=283993201; mature_content=1;" }
     });
     html = response.data;
   } catch (err) {

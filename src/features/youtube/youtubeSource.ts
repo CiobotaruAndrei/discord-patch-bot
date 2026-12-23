@@ -221,6 +221,9 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
     const response = await httpReq("GET", normalized.pageUrl, {
       ...requestOptionsFor("youtube-channel-page"),
       headers: { "Accept-Language": "en-US,en;q=0.9" }
+    }).catch((error: unknown) => {
+      if (recordOf(recordOf(error).response).status !== 404) throw error;
+      throw new Error("Canalul YouTube nu exista. Verifica linkul, handle-ul @nume sau channel ID-ul.");
     });
     const html = String(response.data ?? "");
     const page = safeCheerioLoad(pageMetadata(html));
@@ -269,9 +272,10 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
     const html = String(response.data ?? "");
     const scope = extractPlayerResponseScope(html);
     const durationSeconds = parseLengthSeconds(scope);
-    const isPremiere = parseBooleanProperty(scope, "isPremiere");
     const isLiveContent = parseBooleanProperty(scope, "isLiveContent");
-    const isLive = !isPremiere && (parseBooleanProperty(scope, "isLive") || isLiveContent);
+    const broadcast = parseBooleanProperty(scope, "isLive") || parseBooleanProperty(scope, "isUpcoming");
+    const isPremiere = parseBooleanProperty(scope, "isPremiere") || (broadcast && !isLiveContent);
+    const isLive = !isPremiere && (broadcast || isLiveContent);
     const isShort = video.isShort === true
       || parseBooleanProperty(scope, "isShort")
       || (scope === html && /"webPageType"\s*:\s*"WEB_PAGE_TYPE_SHORTS"/i.test(html))

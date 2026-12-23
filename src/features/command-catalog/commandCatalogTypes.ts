@@ -12,8 +12,21 @@ export interface CommandAccessRule {
   sensitiveSubcommands?: readonly string[] | "all";
 }
 
+export type CommandHelpTopic =
+  | "general"
+  | "games"
+  | "notifications"
+  | "preferences"
+  | "watchlist"
+  | "youtube"
+  | "moderation"
+  | "security"
+  | "administration"
+  | "feedback";
+
 export interface CommandCatalogHelpEntry {
   command: string;
+  topic: CommandHelpTopic;
   ephemeral?: boolean;
   description: string;
   example: string;

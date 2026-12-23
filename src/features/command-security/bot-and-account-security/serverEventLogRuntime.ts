@@ -1,7 +1,11 @@
 "use strict";
 
 import { AuditLogEvent } from "discord.js";
+import { errorCode } from "../../../shared/errors.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../../admin-records/auditLogRepository.js";
+
+const MODERATION_MEMORY_MS = 30_000;
+const MISSING_ACCESS_CODES = new Set([50001, 50013]);
 
 type NamedResource = { id?: string | null; name?: string | null; type?: string | number | null } | null | undefined;
 type EventUser = { id?: string | null; tag?: string | null; username?: string | null } | null | undefined;
@@ -87,6 +91,9 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
   }
 
   function rememberModeration(id: string, userId: string, event: ModeratedTarget): void {
+    for (const [key, known] of moderatedTargets) {
+      if (now() - known.at > MODERATION_MEMORY_MS) moderatedTargets.delete(key);
+    }
     moderatedTargets.set(moderationKey(id, userId), event);
   }
 
@@ -94,7 +101,7 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     const key = moderationKey(id, userId);
     const event = moderatedTargets.get(key);
     if (!event) return null;
-    if (now() - event.at <= 30_000) return event;
+    if (now() - event.at <= MODERATION_MEMORY_MS) return event;
     moderatedTargets.delete(key);
     return null;
   }
@@ -113,6 +120,7 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
         if (entry) return entry;
       } catch (error) {
         deps.logger?.("WARN", "SERVER_EVENT_LOG", `Audit Log indisponibil pentru ${String(type)}`, error);
+        if (MISSING_ACCESS_CODES.has(Number(errorCode(error)))) return null;
       }
     }
     return null;

@@ -67,16 +67,18 @@ test("collectBaselineDlcEntries: aduna toate perechile gameKey/dlcKey valide (au
 });
 
 test("buildDlcEmbed: include titlul jocului, pretul si url-ul de magazin (audit, #12)", () => {
-  const embed = buildDlcEmbed({ gameKey: "cs2", gameName: "CS2", appId: "730", dlc: dlc("1", "Prime", "$9.99") }, 0x123456);
+  const embed = buildDlcEmbed({ gameKey: "cs2", gameName: "CS2", appId: "730", dlc: dlc("111", "Prime", "$9.99") }, 0x123456);
   assert.equal(valueAt(embed, "title"), "DLC nou: CS2");
-  assert.equal(valueAt(embed, "url"), "https://store.steampowered.com/app/730");
+  assert.equal(valueAt(embed, "url"), "https://store.steampowered.com/app/111", "linkul duce la DLC, nu la joc");
+  const unnumbered = buildDlcEmbed({ gameKey: "cs2", gameName: "CS2", appId: "730", dlc: dlc("name:prime", "Prime", "") });
+  assert.equal(valueAt(unnumbered, "url"), "https://store.steampowered.com/app/730", "fara appId propriu ramane pagina jocului");
   assert.match(String(valueAt(embed, "description")), /Prime/);
   assert.match(String(valueAt(embed, "description")), /\$9\.99/);
   assert.equal(valueAt(embed, "color"), 0x123456);
 });
 
 test("buildDlcEmbed: fara appId nu pune url (audit, #12)", () => {
-  const embed = buildDlcEmbed({ gameKey: "g", gameName: "G", appId: "", dlc: dlc("1", "Free", "") });
+  const embed = buildDlcEmbed({ gameKey: "g", gameName: "G", appId: "", dlc: dlc("name:free", "Free", "") });
   assert.equal(valueAt(embed, "url"), undefined);
   assert.equal(valueAt(embed, "description"), "**Free**");
 });

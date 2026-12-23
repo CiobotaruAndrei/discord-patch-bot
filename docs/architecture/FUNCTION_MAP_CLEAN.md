@@ -292,7 +292,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - `auditLogRepository.ts` — auditul comenzilor bot si al schimbarilor de server, pe colectia dedicata `guildAuditLogs` prin `GuildAuditLogModel`: `recordBotAuditEntry`/`recordServerAuditEntry` fac `create` cu `kind: "bot"`/`"server"`, iar listarile (`recent` + interval `[start, end)` cu offset) merg pe `find(...).sort({ at: -1 }).skip().limit().lean()`. Retentia e TTL-ul `GUILD_AUDIT_LOG_TTL_DAYS`, nu un `$slice` la scriere; scrierile combinate de tip regula+audit dintr-un singur `updateOne` au fost sparte in scrierea principala urmata de audit (auditul se scrie doar dupa succesul scrierii principale).
 - `suggestedCommandsRepository.ts` — sugestiile de comenzi, pe colectia dedicata `guildSuggestedCommands` prin `GuildSuggestedCommandModel`: `saveSuggestedCommand` face upsert cu `$setOnInsert` pe cheia naturala `(guildId, commandName)` (un nume deja propus nu se dubleaza si nu e rescris; `added` vine din `upsertedCount`) si evacueaza cele mai vechi sugestii peste capul de 100 per guild; `listSuggestedCommands` citeste sortat descrescator dupa `createdAt`, iar `deleteSuggestedCommand` sterge pe cheia naturala cu nume normalizat (audit doar dupa un delete real).
 - `watchlistGameSuggestionsRepository.ts` — propunerile de jocuri pentru watchlist: acelasi model atomic de dedupe.
-- `futureReleaseGamesRepository.ts` — jocurile future-release: pipeline atomic care refuza depasirea limitei de 20, listare alfabetica si stergere normalizata.
+- `futureReleaseGamesRepository.ts` — jocurile future-release: pipeline atomic care refuza depasirea limitei de 20, listare alfabetica si stergere normalizata. `restoredFutureReleaseActivation` da backup-ului incarcat o activare noua, cu reper curat.
 - Functiile de listare lasa handler-ele sa decida formatul Discord.
 
 ## Command handlers
@@ -535,6 +535,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Sursa unica pentru faptele per comanda: manifestul de acces (`COMMAND_ACCESS_MANIFEST`: tier public/admin, `discordAdminPermissions`, exceptii de subcomenzi publice/admin-runtime, owner-only, cai sensibile) + intrarile de help per cale (`COMMAND_CATALOG_HELP`: descriere, exemplu, note, aliases, flag `ephemeral` doar pentru caile publice ephemeral).
 - Etichetele de permisiuni din help NU mai sunt scrise de mana: `permissionsLabelFor(path, ephemeral?)` le deriveaza din regulile de acces (Public / Public, Ephemeral / Admin, Ephemeral / Admin runtime, Ephemeral / owner-only), deci un fapt de acces e definit O SINGURA DATA si eticheta nu poate drifta.
 - `commandAccessManifest.ts` (command-security) si `commandHelpCatalog.ts` (command-help) sunt derivari subtiri din catalog, cu API-ul lor public neschimbat; toate testele de sincronizare existente (manifest ⇔ slash defs ⇔ help ⇔ docs) raman active peste datele derivate. Gardat de `commandCatalog.test.ts` (derivarile de eticheta, formele cunoscute, flag-ul ephemeral doar pe cai publice, acoperirea bidirectionala manifest ⇔ help).
+- `commandHelpMenu.ts` (command-help) construieste meniul `/help` din campul obligatoriu `topic` al fiecarei intrari de catalog, deci o comanda noua apare in meniu fara nicio alta modificare.
 
 ### `src/features/command-security/adminCommandRouterGuard.ts` (+ `adminAccessResolver.ts`, `globalAccessCodeModal.ts`, `adminAuditRecorder.ts`, `adminGuardContracts.ts`)
 
@@ -644,7 +645,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 ### `src/features/command-handlers/futureReleaseInteractionHandler.ts`
 
-- Gestioneaza `/future-release add`, `/future-release list`, `/future-release delete`, `/future-release start` si `/future-release stop`.
+- Gestioneaza `/future-release add`, `/future-release list`, `/future-release delete`, `/future-release start` si `/future-release stop`. `parseReleaseTimestamp` citeste datele numerice ca zi, luna, an; `manualReleaseDate` pastreaza data adminului pana cand Steam anunta ziua.
 - Pastreaza lista de maxim 20 jocuri viitoare si canalul configurat pentru notificarile future-release. `add` salveaza printr-un singur pipeline atomic (`saveFutureReleaseGame` cu `findOneAndUpdate` + `$cond`) care refuza al 21-lea joc in loc sa evacueze tacut; `list` afiseaza clar cand modulul e activ fara canal salvat, fara `<#undefined>`.
 
 ### `src/features/command-handlers/maintenanceInteractionHandler.ts`
@@ -872,6 +873,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 - `createExchangeRates(deps)`: cursul oficial BCE, pastrat 12 ore, reincercat dupa 15 minute la esec si refuzat daca e mai vechi de 7 zile. `parseEuroRates`, `convertAmount`.
 - `src/domain/deals/comparablePrice.ts`: `comparableDealPrice` (pretul in valuta ceruta sau `null`), `dealPriceText` (pretul real plus aproximarea).
+- `src/domain/deals/dealEndDate.ts`: `parseDealEnd` (data de expirare din textul magazinului, inclusiv „4 January” fara an; spune daca se cunoaste doar ziua).
 - `src/features/notifications/activeGameBaseline.ts`: `planActiveGameBaseline` separa jocurile active deja initializate de cele adaugate dupa pornire; pentru cele noi, ce exista deja este marcat ca vazut, fara mesaj. `seenDlcKeys.ts`: cheile de deduplicare DLC.
 
 ### `src/sources/deals/` (split pe functionalitate)

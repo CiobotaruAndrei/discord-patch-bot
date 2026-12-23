@@ -19,6 +19,7 @@ import { YOUTUBE_ROUTES_EMPTY, formatYouTubeStatus, sendYouTubePages, youTubeRou
 import { countYoutubeErrors } from "../../youtube/youtubeErrorsRepository.js";
 
 import { errorDetail } from "../../../shared/errors.js";
+import { allYoutubeChannelsHaveDestination } from "../../youtube/youtubeDeliveryPolicy.js";
 
 export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
   const { GuildModel, GuildYoutubeErrorModel, getGuildSettings, checkChannelPermissions, safeEdit, MessageFlags } = deps;
@@ -42,14 +43,16 @@ export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
       return safeEdit(interaction, `OK: notificarile YouTube vor fi postate in <#${channel.id}>.`);
     }
     if (subcommand === "on") {
-      if (!settings?.youtubeNotificationChannelId) {
+      if (!settings || !allYoutubeChannelsHaveDestination(settings)) {
         return safeEdit(interaction, "Eroare: seteaza mai intai canalul cu `/youtube notify channel`.");
       }
       if (!settings.youtubeChannels?.length) {
         return safeEdit(interaction, "Eroare: adauga mai intai cel putin un canal cu `/youtube subscribe`.");
       }
       await setYouTubeNotificationsEnabled(GuildModel, guildId, true);
-      return safeEdit(interaction, `OK: notificarile YouTube sunt active in <#${settings.youtubeNotificationChannelId}>.`);
+      return safeEdit(interaction, settings.youtubeNotificationChannelId
+        ? `OK: notificarile YouTube sunt active in <#${settings.youtubeNotificationChannelId}>.`
+        : "OK: notificarile YouTube sunt active pe rutele speciale ale canalelor urmarite.");
     }
     if (subcommand === "off") {
       await setYouTubeNotificationsEnabled(GuildModel, guildId, false);

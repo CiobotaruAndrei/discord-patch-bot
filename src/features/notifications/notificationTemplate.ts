@@ -25,12 +25,12 @@ export function buildNotificationContent(
   template: string | null | undefined,
   vars: NotificationTemplateVars,
   roleId: string | null | undefined
-): { content?: string; allowedMentions?: { roles: string[] } } {
+): { content?: string; allowedMentions?: { roles: string[] } | { parse: [] } } {
   const rendered = renderNotificationTemplate(template, vars);
   const mention = roleId ? `<@&${roleId}>` : "";
   const content = [rendered, mention].filter(Boolean).join(" ").trim();
   if (!content) return {};
   return roleId
     ? { content, allowedMentions: { roles: [roleId] } }
-    : { content };
+    : { content, allowedMentions: { parse: [] } };
 }

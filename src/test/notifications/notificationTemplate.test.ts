@@ -25,14 +25,19 @@ test("renderNotificationTemplate: inlocuieste {count} (toate aparitiile), null p
   assert.equal(renderNotificationTemplate("{count}", { count: -2 }), "0", "count negativ plafonat la 0");
 });
 
-test("buildNotificationContent: combina template randat + mentiune rol, cu allowedMentions doar cand exista rol", () => {
+test("buildNotificationContent: combina template randat + mentiune rol; fara rol configurat nu este notificat nimeni", () => {
   assert.deepEqual(
     buildNotificationContent("Noi update-uri: {count}", { count: 2 }, "role-1"),
     { content: "Noi update-uri: 2 <@&role-1>", allowedMentions: { roles: ["role-1"] } }
   );
   assert.deepEqual(
     buildNotificationContent("Noi update-uri: {count}", { count: 2 }, null),
-    { content: "Noi update-uri: 2" }
+    { content: "Noi update-uri: 2", allowedMentions: { parse: [] } }
+  );
+  assert.deepEqual(
+    buildNotificationContent("@everyone reduceri", { count: 1 }, null).allowedMentions,
+    { parse: [] },
+    "un template nu poate notifica tot serverul"
   );
   assert.deepEqual(
     buildNotificationContent(null, { count: 2 }, "role-1"),

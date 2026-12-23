@@ -16,6 +16,7 @@ export function buildGuildAdminRecordSchemas({ mongoose }: GuildAdminRecordSchem
     addedBy: { type: String, default: "" },
     addedAt: { type: Date, default: Date.now },
     releaseDate: { type: String, default: "" },
+    manualReleaseDate: { type: String, default: "" },
     preorderPrice: { type: String, default: "" },
     sourceAppId: { type: String, default: "" },
     baselineDone: { type: Boolean, default: false },

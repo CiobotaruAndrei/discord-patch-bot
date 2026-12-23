@@ -20,6 +20,7 @@ test("composition root hidrateaza numai snapshot-urile proaspete prin contractel
   const hydratedUpdates: Array<FetchResult[] | null> = [];
   const hydratedDeals: Array<{ currency: string; payload: DealInfo[] }> = [];
   await hydrateStartupCaches({
+    games: [],
     commands: {
       setUpdatesCache: payload => { hydratedUpdates.push(payload); },
       setDealsCache: (currency, payload) => { hydratedDeals.push({ currency, payload }); }
@@ -41,6 +42,7 @@ test("pornirea nu pune in cache intrari de update cu forma gresita din baza de d
   const hydrated: Array<FetchResult[] | null> = [];
   const valid = { game: { key: "cs2", name: "CS2" }, latest: null, error: null };
   await hydrateStartupCaches({
+    games: [],
     commands: { setUpdatesCache: payload => { hydrated.push(payload); }, setDealsCache: () => { throw new Error("un snapshot complet stricat nu goleste cache-ul"); } },
     mongo: {
       logger: () => undefined,
@@ -49,4 +51,22 @@ test("pornirea nu pune in cache intrari de update cu forma gresita din baza de d
     }
   });
   assert.deepEqual(hydrated, [[valid]]);
+});
+
+test("un snapshot care acopera doar jocurile urmarite nu devine cache pentru toate jocurile", async () => {
+  const hydrated: Array<FetchResult[] | null> = [];
+  const cs2 = { game: { key: "cs2", name: "CS2" }, latest: null, error: null };
+  const hydrate = (games: Array<{ key: string }>) => hydrateStartupCaches({
+    games,
+    commands: { setUpdatesCache: payload => { hydrated.push(payload); }, setDealsCache: () => undefined },
+    mongo: {
+      logger: () => undefined,
+      loadFetchSnapshot: async () => ({ payload: [cs2], fetchedAt: new Date() }),
+      loadDealsFetchSnapshots: async () => []
+    }
+  });
+  await hydrate([{ key: "cs2" }, { key: "dota" }]);
+  assert.deepEqual(hydrated, []);
+  await hydrate([{ key: "cs2" }]);
+  assert.deepEqual(hydrated, [[cs2]]);
 });

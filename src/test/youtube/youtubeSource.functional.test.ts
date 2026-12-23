@@ -137,3 +137,41 @@ test("YouTube source citeste canalul si dintr-o pagina mult mai mare decat limit
   assert.deepEqual({ id: resolved.channelId, name: resolved.channelName }, { id: channelId, name: "Canal Mare" });
   assert.deepEqual(requested, [true], "pagina are 2-3 MB, deci cere limita mare");
 });
+
+test("un canal YouTube inexistent primeste un mesaj clar, iar alte erori raman neschimbate", async () => {
+  const sourceFailingWith = (error: Error) => createYouTubeSource({
+    httpReq: async () => { throw error; },
+    safeCheerioLoad: html => cheerioLoad(String(html))
+  });
+  await assert.rejects(
+    sourceFailingWith(Object.assign(new Error("Request failed with status code 404"), { response: { status: 404 } })).resolveYouTubeChannel("@nu-exista"),
+    /Canalul YouTube nu exista/
+  );
+  await assert.rejects(sourceFailingWith(new Error("timeout")).resolveYouTubeChannel("@canal"), /timeout/);
+});
+
+test("YouTube metadata deosebeste premiera de live dupa campurile din pagina reala", async () => {
+  const pages = [
+    `{"lengthSeconds":"0","isLive":true,"isUpcoming":true,"isLiveContent":false}`,
+    `{"lengthSeconds":"0","isLive":true,"isUpcoming":true,"isLiveContent":true}`,
+    `{"lengthSeconds":"213","isLiveContent":false}`
+  ];
+  const source = createYouTubeSource({
+    httpReq: async () => ({ data: pages.shift() || "" }),
+    safeCheerioLoad: html => cheerioLoad(String(html))
+  });
+  const video = {
+    videoId: "abcdefghijk", channelId, channelName: "Canal Test", title: "Video",
+    link: "https://www.youtube.com/watch?v=abcdefghijk", publishedAt: "", thumbnail: ""
+  };
+  const kinds = [];
+  for (let index = 0; index < 3; index += 1) {
+    const { isLive, isPremiere } = await source.fetchYouTubeVideoMetadata(video);
+    kinds.push({ isLive, isPremiere });
+  }
+  assert.deepEqual(kinds, [
+    { isLive: false, isPremiere: true },
+    { isLive: true, isPremiere: false },
+    { isLive: false, isPremiere: false }
+  ]);
+});

@@ -222,6 +222,7 @@ test("hydrateStartupCaches: hidrateaza din proaspat, ignora invechit", async () 
   const updatesCache: unknown[] = [];
   const dealsCache: Array<[string, unknown]> = [];
   const deps: Parameters<typeof hydrateStartupCaches>[0] = {
+    games: [],
     commands: {
       setUpdatesCache: (p: unknown) => { updatesCache.push(p); },
       setDealsCache: (c: string, p: unknown) => { dealsCache.push([c, p]); }

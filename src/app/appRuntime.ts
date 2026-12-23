@@ -115,6 +115,7 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
   });
 
   const bootStart = createBootSequence(deps, {
+    games: services.games,
     client,
     httpServer,
     guildInvalidationChannel,

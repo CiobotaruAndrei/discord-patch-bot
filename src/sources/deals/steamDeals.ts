@@ -105,6 +105,7 @@ export function createSteamDeals(deps: SteamDealsDeps) {
         const wQuality = revData.success ? revData.qualityPercent * 1.0 : 50;
         const wBonus = revData.success ? Math.min(25, Math.floor(revData.totalReviews / 1000)) : 0;
         const hybridScore = wSavings + wQuality + wBonus;
+        const endsAt = item.discount_expiration ? new Date(item.discount_expiration * 1000) : null;
         deals.push({
           id: `steam_${item.id}`,
           steamAppID: item.id,
@@ -115,7 +116,8 @@ export function createSteamDeals(deps: SteamDealsDeps) {
           popularityScore: hybridScore,
           totalReviews: revData.totalReviews,
           qualityScore: revData.success ? revData.qualityPercent : 0,
-          endDateStr: "Nespecificat",
+          endDateStr: endsAt ? endsAt.toLocaleDateString("ro-RO") : "Nespecificat",
+          endsAt: endsAt?.toISOString() ?? null,
           extraDetails: "",
           enriched: false,
           thumbnail: item.header_image || null,

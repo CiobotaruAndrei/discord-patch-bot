@@ -22,7 +22,7 @@ export interface SourcesStatusEmbed {
 
 interface SourceStatusLine {
   label: string;
-  state: "OK" | "eroare" | "fara date";
+  state: "OK" | "eroare" | "fara date" | "neverificata";
   detail: string;
 }
 
@@ -39,7 +39,7 @@ function findUpdateEntry(payload: unknown, gameKey: string): Record<string, unkn
 function lineForUpdateGame(game: GameConfig, snapshot: LoadedFetchSnapshot | null): SourceStatusLine {
   if (!snapshot) return { label: `Update feed ${game.name}`, state: "fara date", detail: "nu exista snapshot" };
   const entry = findUpdateEntry(snapshot.payload, game.key);
-  if (!entry) return { label: `Update feed ${game.name}`, state: "fara date", detail: "lipseste din snapshot" };
+  if (!entry) return { label: `Update feed ${game.name}`, state: "neverificata", detail: "niciun server abonat nu urmareste jocul" };
   const error = typeof entry.error === "string" ? entry.error : "";
   if (error && error !== "abort") return { label: `Update feed ${game.name}`, state: "eroare", detail: error.slice(0, 80) };
   if (entry.outcome === "no-update") return { label: `Update feed ${game.name}`, state: "OK", detail: "niciun patch note recent" };

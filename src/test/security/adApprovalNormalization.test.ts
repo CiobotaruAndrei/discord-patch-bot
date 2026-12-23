@@ -28,3 +28,12 @@ test("compatibilitatea nu largeste aprobarea la alt text, alt atasament sau alt 
   assert.equal(scopeMatchesAdApproval(record, adFingerprint(`${TEXT} acum`, { hash: "aprobat" }), "u1"), false);
   assert.equal(scopeMatchesAdApproval(record, adFingerprint(TEXT, { hash: "aprobat" }), "u2"), false);
 });
+
+test("o aprobare nu acopera alta destinatie, nici daca difera doar literele mari sau textul de dupa 300 de caractere", () => {
+  const approved = "Intra pe serverul meu https://discord.gg/AbCdEf";
+  assert.notEqual(adFingerprint(approved, null), adFingerprint("Intra pe serverul meu https://discord.gg/abcdef", null));
+  assert.notEqual(adFingerprint("vand cont www.site.ro/a?id=1", null), adFingerprint("vand cont www.site.ro/a/id/1", null));
+  assert.equal(adFingerprint(approved, null), adFingerprint("INTRA pe  serverul meu https://discord.gg/AbCdEf!", null));
+  const long = "vand cont ".repeat(40);
+  assert.notEqual(adFingerprint(`${long}discord.gg/unu`, null), adFingerprint(`${long}discord.gg/doi`, null));
+});

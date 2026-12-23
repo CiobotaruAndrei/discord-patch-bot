@@ -9,6 +9,7 @@ export interface FutureReleaseObservation {
   gameName: string;
   releaseDate?: string | null;
   preorderPrice?: string | null;
+  released?: boolean;
 }
 
 export interface FutureReleaseGameState {
@@ -28,6 +29,20 @@ export function initialFutureReleaseState(): FutureReleaseGameState {
   return { baselineDone: false, notifiedThresholdDays: [], preorderSeen: false, observedPreorderPrice: null };
 }
 
+const ROMANIAN_MONTHS: Readonly<Record<string, string>> = { ian: "Jan", mai: "May", iun: "Jun", iul: "Jul", noi: "Nov" };
+
+function dayFirstTimestamp(value: string): number | null | undefined {
+  const match = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(value);
+  if (!match) return undefined;
+  const [day, month, year] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date.getTime() : null;
+}
+
+function withEnglishMonth(value: string): string {
+  return value.replace(/\b(ian|mai|iun|iul|noi)[a-z]*\b/i, (_name, prefix: string) => ROMANIAN_MONTHS[prefix.toLowerCase()] ?? prefix);
+}
+
 function namesExactDay(value: string): boolean {
   const numbers = value.match(/\b\d+/g) ?? [];
   return numbers.length >= (/[a-z]{3}/i.test(value) ? 2 : 3);
@@ -35,8 +50,10 @@ function namesExactDay(value: string): boolean {
 
 export function parseReleaseTimestamp(value: string | null | undefined): number | null {
   if (!value) return null;
+  const dayFirst = dayFirstTimestamp(value.trim());
+  if (dayFirst !== undefined) return dayFirst;
   if (!namesExactDay(value)) return null;
-  const parsed = Date.parse(value);
+  const parsed = Date.parse(withEnglishMonth(value));
   return Number.isFinite(parsed) ? parsed : null;
 }
 
@@ -53,7 +70,7 @@ function crossedThresholds(releaseTs: number | null, now: number): FutureRelease
 
 function normalizePrice(value: string | null | undefined): string | null {
   const trimmed = (value ?? "").trim();
-  return trimmed.length > 0 ? trimmed : null;
+  return /\d|gratis|gratuit|free/i.test(trimmed) ? trimmed : null;
 }
 
 function currencyMark(price: string): string {
@@ -108,7 +125,7 @@ export function computeFutureReleaseUpdate(
   } else if (state.preorderSeen && currentPreorder === null) {
     preorderSeen = false;
     observedPreorderPrice = null;
-    notifications.push({ kind: "preorder-removed", gameName: observation.gameName });
+    if (observation.released !== true) notifications.push({ kind: "preorder-removed", gameName: observation.gameName });
   } else if (currentPreorder !== null && currentPreorder !== state.observedPreorderPrice) {
     if (state.observedPreorderPrice !== null && currencyMark(currentPreorder) === currencyMark(state.observedPreorderPrice)) {
       notifications.push({ kind: "price-changed", gameName: observation.gameName, from: state.observedPreorderPrice, to: currentPreorder });

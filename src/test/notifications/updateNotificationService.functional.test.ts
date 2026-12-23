@@ -409,3 +409,15 @@ test("UpdateService: jocul adaugat dupa /start updates nu trimite update-ul vech
   assert.deepEqual(seeded, [{ gameKey: "dota2", updateId: "u-dota" }]);
   assert.deepEqual(updateOneCalls[0].update, { $set: { updatesBaselinedGames: ["cs2", "dota2"] } }, "fortnite asteapta prima citire reusita");
 });
+
+test("UpdateService: cu watchlist pe toate serverele, snapshot-ul se salveaza, dar nu devine cache pentru toate jocurile", async () => {
+  const cached: unknown[] = [];
+  const guild = { _id: "g1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2, pendingUpdates: {}, enabledGames: ["cs2"] };
+  const { deps, persistCalls } = makeAllNullDeps([{ key: "cs2", latest: { id: "u-cs2" } }], {
+    GuildModel: { find: () => ({ lean: async () => [guild] }), updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }) },
+    setUpdatesCache: data => { cached.push(data); }
+  });
+  await createUpdateNotificationService(deps).checkForUpdates(noopDiscordClient, [{ key: "cs2", name: "CS2" }, { key: "dota2", name: "Dota2" }]);
+  assert.deepEqual(persistCalls, ["updates"]);
+  assert.deepEqual(cached, []);
+});

@@ -66,8 +66,13 @@ export function collectBaselineDlcEntries(
   return entries;
 }
 
+export function dlcStoreUrl(candidate: DlcCandidate): string {
+  const storeId = /^\d+$/.test(candidate.dlc.dlcKey) ? candidate.dlc.dlcKey : candidate.appId;
+  return storeId ? `https://store.steampowered.com/app/${storeId}` : "";
+}
+
 export function buildDlcEmbed(candidate: DlcCandidate, color: number = DEFAULT_DLC_EMBED_COLOR): NotificationEmbed {
-  const storeUrl = candidate.appId ? `https://store.steampowered.com/app/${candidate.appId}` : undefined;
+  const storeUrl = dlcStoreUrl(candidate);
   const priceLine = candidate.dlc.price ? `\nPret: ${candidate.dlc.price}` : "";
   return {
     title: `DLC nou: ${candidate.gameName}`,

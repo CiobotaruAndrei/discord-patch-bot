@@ -233,3 +233,14 @@ test("un al doilea job concurent este refuzat, nu suprapus peste primul", async 
   child.stdout.emit("data", encodeResponse("inspected", "ok", [], true));
   assert.equal((await first).report?.reason, "ok", "primul job ramane legat de raspunsul lui");
 });
+
+test("limita de reporniri se reseteaza in timp, ca cateva fisiere problematice sa nu opreasca inspectia definitiv", async () => {
+  let clock = 0;
+  const child = new FakeChild();
+  const { client } = clientWith(child, { maxRestarts: 0, requestTimeoutMs: 20, now: () => clock });
+  const inspect = () => client.inspect(Buffer.from("x"), "a.zip", "application/zip", "archive", DEFAULT_INSPECTION_LIMITS);
+  assert.match((await inspect()).failure, /a depasit 20 ms/);
+  assert.match((await inspect()).failure, /limita de 0 reporniri/);
+  clock = 10 * 60_000;
+  assert.match((await inspect()).failure, /a depasit 20 ms/, "dupa 10 minute procesul este pornit din nou");
+});
