@@ -2,6 +2,7 @@
 
 import { PermissionFlagsBits } from "discord.js";
 
+import { isBanMissingError, isMemberMissingError } from "../../shared/errors.js";
 import type { ModerationBotPermission, ModerationTarget } from "./moderationSanctionUseCase.js";
 import type { DiscordReplyPayload } from "../command-handlers/discordInteractionPorts.js";
 
@@ -92,13 +93,19 @@ export function resolveTargetPort(
   userId: string
 ): () => Promise<ModerationTarget | null> {
   return async () => {
-    const member = await guild.members.fetch(userId).catch(() => null);
+    const member = await guild.members.fetch(userId).catch((error: unknown) => {
+      if (isMemberMissingError(error)) return null;
+      throw error;
+    });
     return member ? memberAsTarget(guild, actor, member) : null;
   };
 }
 
-export function unbanPort(guild: ModerationGuild, userId: string): ((reason: string | undefined) => Promise<unknown>) | null {
+export function unbanPort(guild: ModerationGuild, userId: string): ((reason: string | undefined) => Promise<boolean>) | null {
   const bans = guild.bans;
   if (!bans?.remove) return null;
-  return reason => bans.remove(userId, reason);
+  return reason => bans.remove(userId, reason).then(() => true, (error: unknown) => {
+    if (isBanMissingError(error)) return false;
+    throw error;
+  });
 }

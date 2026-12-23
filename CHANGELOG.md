@@ -1,5 +1,11 @@
 # Changelog
 
+- **Moderarea deosebeste o eroare Discord de o situatie reala (runda 9).**
+  - `/unban` spune ca utilizatorul nu este banat, in loc de o eroare generala.
+  - `/warn` nu mai schimba canalul de avertismente cand Discord nu raspunde; il schimba doar daca acel canal nu mai exista sau botul nu il mai vede.
+  - `/ban`, `/kick`, `/timeout` si `/mute` nu mai dau vina pe ierarhie sau absenta cand Discord nu raspunde.
+  - Moderare in masa: setarile care nu pot fi citite nu mai trec drept protectie oprita, iar o eroare la salvarea sanctiunii nu mai lasa autorul nesanctionat si ban-urile neridicate.
+  - Un webhook aprobat nu mai este sters la evenimentul urmator daca o alta corectie din acelasi eveniment a esuat.
 - **O citire esuata nu mai este tratata ca „nu exista” (runda 8).**
   - Recuperarea dupa raid nu mai porneste daca planul nu a fost salvat sau incidentul nu poate fi citit: inainte putea raporta restaurare completa desi operatiuni esuasera, ori lasa in urma canalele create de atacator. Un canal sau rol deja recreat nu se mai recreeaza la reincercare.
   - `/lock-channel`, `/unlock-channel`, `/start`/`/stop` pentru protectii, `/ad-request`, cererile de aprobare si `/anti-raid status` raporteaza eroarea cand setarile nu pot fi citite. Inainte le tratau ca lipsa: un canal deja blocat putea fi blocat din nou, iar deblocarea il lasa inchis.

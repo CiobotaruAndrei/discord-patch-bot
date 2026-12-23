@@ -40,6 +40,8 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
       return "Eroare: botul nu poate debana utilizatori.";
     case "unbanned":
       return `OK: ${subject} a fost debanat.`;
+    case "not-banned":
+      return `${subject} nu este banat pe acest server.`;
     case "target-unavailable":
       return "Eroare: utilizatorul nu poate fi sanctionat din cauza ierarhiei, a tipului de cont sau a absentei pe server.";
     case "invalid-duration":

@@ -419,3 +419,34 @@ test("warn-ban-limit afiseaza valoarea anterioara si valoarea noua", async () =>
 
   assert.match(replies[0], /3 -> 5/);
 });
+
+test("/warn nu schimba canalul de avertismente cand Discord nu raspunde, ci doar cand canalul nu mai exista", async () => {
+  async function warnWith(code: number): Promise<{ channelWrites: number; failed: boolean }> {
+    let channelWrites = 0;
+    const handler = moderationInteractionHandler.createModerationInteractionHandler({
+      GuildModel: {
+        findOne: async () => null,
+        findOneAndUpdate: async () => ({ moderationWarnings: [], moderationWarnBanLimit: 0 }),
+        updateOne: async (_filter: unknown, update: unknown) => {
+          if (JSON.stringify(update).includes("warningChannelId")) channelWrites += 1;
+          return { modifiedCount: 1 };
+        }
+      },
+      MessageFlags: { Ephemeral: 64 },
+      getGuildSettings: async () => ({ warningChannelId: "canal-vechi" }),
+      safeDefer: async () => undefined,
+      safeEdit: async (_value, payload) => payload
+    });
+    const guild = guildWithTarget({ id: "user-1", user: { id: "user-1" }, roles: { highest: { position: 10 } } }, {
+      channels: { fetch: async () => { throw Object.assign(new Error("Discord"), { code }); } }
+    });
+    const selected = { id: "canal-nou", send: async () => undefined, permissionsFor: () => ({ has: () => true }) };
+    const failed = await handler.handle({ ...interaction("warn", guild), options: options("user-1", "spam", selected) })
+      .then(() => false, () => true);
+    return { channelWrites, failed };
+  }
+
+  assert.deepEqual(await warnWith(500), { channelWrites: 0, failed: true });
+  assert.deepEqual(await warnWith(10003), { channelWrites: 1, failed: false });
+  assert.deepEqual(await warnWith(50001), { channelWrites: 1, failed: false });
+});

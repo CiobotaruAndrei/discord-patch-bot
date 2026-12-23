@@ -3,7 +3,7 @@
 import { createKeyedSerial } from "../../../shared/keyedSerial.js";
 import { lookupApproval } from "../permissions-and-delegation/approvalLookup.js";
 import { createWebhookSnapshotRepository } from "./webhookSnapshotRepository.js";
-import { describeChanges, diffWebhooks } from "./webhookGuardTypes.js";
+import { applyChanges, describeChanges, diffWebhooks } from "./webhookGuardTypes.js";
 import { type SanctionRole } from "../permissions-and-delegation/elevatedRoleSanction.js";
 import { APPROVAL_UNREADABLE_OUTCOME, describeSanctionOutcome, executeElevatedRoleSanction } from "../permissions-and-delegation/elevatedRoleSanction.js";
 
@@ -256,6 +256,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     }
 
     const approvals: string[] = [];
+    const approvedChanges: WebhookChange[] = [];
     const unapproved: WebhookChange[] = [];
     let approvalReadable = true;
     for (const change of changes) {
@@ -263,6 +264,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
         .consumeApproval(channel.guildId, actorId, channel.channelId, change.kind, change.webhookId));
       if (lookup.approval) {
         approvals.push(lookup.approval._id);
+        approvedChanges.push(change);
         continue;
       }
       if (!lookup.readable) approvalReadable = false;
@@ -272,6 +274,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       await capture(channel, current);
       return { kind: "allowed-approval", requestId: approvals.join(",") };
     }
+    if (approvedChanges.length > 0) await capture(channel, applyChanges(record.entries, approvedChanges));
     const failed = await revertChanges(channel, unapproved);
 
     await deps.recordAudit(channel.guildId, {

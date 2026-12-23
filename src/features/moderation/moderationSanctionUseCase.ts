@@ -30,6 +30,7 @@ export type ModerationOutcome =
   | { kind: "user-required" }
   | { kind: "unban-unavailable" }
   | { kind: "unbanned" }
+  | { kind: "not-banned" }
   | { kind: "target-unavailable" }
   | { kind: "invalid-duration" }
   | { kind: "bot-missing-permission"; permission: ModerationBotPermission }
@@ -85,7 +86,7 @@ export type ModerationDeps = {
   discordReason: (reason: string | null) => string | undefined;
   botHasPermission: (permission: ModerationBotPermission) => boolean;
   resolveTarget: () => Promise<ModerationTarget | null>;
-  unbanUser: ((reason: string | undefined) => Promise<unknown>) | null;
+  unbanUser: ((reason: string | undefined) => Promise<boolean>) | null;
   setWarnBanLimit: (limit: number) => Promise<number>;
   saveSanction: (command: "timeout" | "mute", record: ModerationRecord) => Promise<void>;
   findSanctionsForUser: () => Promise<{ timeout: ModerationRecord | null; mute: ModerationRecord | null }>;
@@ -272,8 +273,7 @@ export async function applyModerationCommand(input: ModerationInput, deps: Moder
 
   if (input.command === "unban") {
     if (!deps.botHasPermission("BanMembers") || !deps.unbanUser) return { kind: "unban-unavailable" };
-    await deps.unbanUser(discordReason);
-    return { kind: "unbanned" };
+    return { kind: await deps.unbanUser(discordReason) ? "unbanned" : "not-banned" };
   }
 
   const target = await deps.resolveTarget();

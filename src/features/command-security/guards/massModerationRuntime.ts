@@ -7,6 +7,7 @@ import { type SanctionRole } from "../permissions-and-delegation/elevatedRoleSan
 import { describeSanctionOutcome, executeElevatedRoleSanction } from "../permissions-and-delegation/elevatedRoleSanction.js";
 
 import { attributedModerator } from "../../moderation/moderationAttribution.js";
+import { errorMessage } from "../../../shared/errors.js";
 import { createKeyedSerial } from "../../../shared/keyedSerial.js";
 
 import type { MassModerationModelLike } from "./massModerationRepository.js";
@@ -29,7 +30,7 @@ export interface MassModerationGuild {
 }
 
 export interface MassModerationGate {
-  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean }>;
+  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
   consumeApprovals(
     guildId: string,
     actorId: string,
@@ -48,6 +49,7 @@ export interface MassModerationDeps {
 
 export type MassModerationOutcome =
   | { kind: "guard-disabled" }
+  | { kind: "guard-unavailable" }
   | { kind: "raid-active" }
   | { kind: "below-threshold"; distinct: number }
   | { kind: "allowed-owner" }
@@ -149,7 +151,15 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     input: { auditId: string; targetId: string; action: MassModerationAction; reason?: string | null }
   ): Promise<MassModerationOutcome> {
     const current = new Date(now());
-    const situation = await deps.gate.readSituation(guild.id).catch(() => ({ guardEnabled: false, raidConfirmed: false }));
+    const situation = await deps.gate.readSituation(guild.id).catch(() => null);
+    if (!situation || situation.unavailable) {
+      deps.logger?.("ERROR", "MASS_MODERATION", "Setarile guard-ului nu au putut fi citite; sanctiunea de moderare nu a fost numarata", {
+        guildId: guild.id,
+        targetId: input.targetId,
+        action: input.action
+      });
+      return { kind: "guard-unavailable" };
+    }
     if (!situation.guardEnabled) return { kind: "guard-disabled" };
     if (situation.raidConfirmed) return { kind: "raid-active" };
     const actorId = guild.selfBotId && executorId === guild.selfBotId ? attributedModerator(input.reason) : executorId;
@@ -196,7 +206,14 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
       lot: describeSlices(slices)
     });
 
-    const claimed = await windows.claimSanction(guild.id, actorId, current).catch(() => false);
+    const claimed = await windows.claimSanction(guild.id, actorId, current).catch((error: unknown) => {
+      deps.logger?.("ERROR", "MASS_MODERATION", "Sanctiunea nu a putut fi marcata; se aplica oricum, fiindca lotul nu are aprobare", {
+        guildId: guild.id,
+        actorId,
+        error: errorMessage(error)
+      });
+      return true;
+    });
     if (!claimed) return rejectFurtherAction(guild, actorId, input);
 
     return sanction(guild, actorId, events);
