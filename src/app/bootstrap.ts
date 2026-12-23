@@ -40,6 +40,7 @@ const operationJournal = createOperationJournalRuntime({
   GuildYoutubeErrorModel: repositories.GuildYoutubeErrorModel,
   GuildDeadLetterModel: repositories.GuildDeadLetterModel,
   NotificationDeadLetterReplayModel: repositories.NotificationDeadLetterReplayModel,
+  PlayerCountWatchModel: repositories.PlayerCountWatchModel,
   guildSliceModels: {
     moderation: repositories.GuildModerationModel,
     security: repositories.GuildSecurityModel,

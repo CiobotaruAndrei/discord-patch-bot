@@ -95,7 +95,7 @@ export async function setLockedChannelPermissionState(
   return GuildModel.updateOne({ _id: guildId }, update, { upsert: true });
 }
 
-export interface ReplayPayloadCleanup {
+export interface GuildRecordsCleanup {
   deleteMany(filter: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
 }
 
@@ -109,7 +109,8 @@ export async function resetGuildConfigurationWithAudit(
   audit: Omit<ServerAuditLogEntry, "serverId" | "at">,
   operationId: string,
   runner?: TransactionRunner,
-  NotificationDeadLetterReplayModel?: ReplayPayloadCleanup
+  NotificationDeadLetterReplayModel?: GuildRecordsCleanup,
+  PlayerCountWatchModel?: GuildRecordsCleanup
 ): Promise<void> {
   const run = runner ?? sequentialRunner;
   await run.atomic("reset-config", async session => {
@@ -125,6 +126,7 @@ export async function resetGuildConfigurationWithAudit(
     if (NotificationDeadLetterReplayModel) {
       await NotificationDeadLetterReplayModel.deleteMany({ guildId }, options);
     }
+    if (PlayerCountWatchModel) await PlayerCountWatchModel.deleteMany({ guildId }, options);
   });
 }
 

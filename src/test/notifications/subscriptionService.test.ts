@@ -1,7 +1,9 @@
+import { createPlayerCountWatchCollection } from "../playerCountWatchTestKit.js";
 import test from "node:test";
 import { valueAt } from "../recordedValuePath.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
+import { createPlayerCountWatchRepository } from "../../features/player-count/playerCountWatchRepository.js";
 import { createSubscriptionService } from "../../features/notifications/subscriptionService.js";
 
 type RecordedWrite = { filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> };
@@ -9,7 +11,9 @@ type RecordedWrite = { filter: Record<string, unknown>; update: Record<string, u
 function makeHarness(input?: { finalizeMatchedCount?: number; rejectWrites?: boolean }) {
   const writes: RecordedWrite[] = [];
   const logs: Array<{ level: string; context: string; message: string }> = [];
+  const watch = createPlayerCountWatchCollection([{ guildId: "g1", gameKey: "cs2", appId: "730", playerCount: 5, fetchedAt: new Date(0) }]);
   const service = createSubscriptionService({
+    PlayerCountWatchModel: watch,
     GuildModel: {
       updateOne: async (filter, update, options) => {
         writes.push({ filter, update, options });
@@ -21,7 +25,7 @@ function makeHarness(input?: { finalizeMatchedCount?: number; rejectWrites?: boo
     OP_UPDATE_OPTS: { writeConcern: { w: 1 } },
     makeActivationId: () => "act-1"
   });
-  return { service, writes, logs };
+  return { service, writes, logs, watch };
 }
 
 function setOf(write: RecordedWrite): Record<string, unknown> {
@@ -135,19 +139,19 @@ test("startDlc: baseline esuat => rollback conditionat de activation-id + dlcLas
 });
 
 test("player-count: activarea este protejata de token, iar stop curata toata starea", async () => {
-  const { service, writes } = makeHarness();
+  const { service, writes, watch } = makeHarness();
   const baseline = [{ gameKey: "cs2", appId: "730", playerCount: 1000, fetchedAt: new Date() }];
   assert.deepEqual(await service.startPlayerCount("g1", "c1", async () => baseline), { status: "activated" });
   assert.equal(setOf(writes[0]).playerCountSubscribed, false);
   assert.equal(setOf(writes[0]).playerCountInitializing, true);
-  assert.deepEqual(setOf(writes[1]).playerCountWatchState, baseline);
+  assert.deepEqual(watch.records(), [{ guildId: "g1", ...baseline[0] }], "cifra ramasa de la o pornire veche este inlocuita, altfel urma o alerta falsa");
   assert.equal(setOf(writes[1]).playerCountSubscribed, true);
   await service.stopPlayerCount("g1");
+  assert.deepEqual(watch.records(), [], "stop sterge cifrele, cum spune raspunsul comenzii");
   assert.deepEqual(setOf(writes[2]), {
     playerCountSubscribed: false,
     playerCountChannelId: null,
     playerCountInitializing: false,
-    playerCountWatchState: [],
     playerCountGames: []
   });
   assert.deepEqual(writes[2].update.$unset, { playerCountActivationId: "" });
@@ -157,4 +161,25 @@ test("rollbackActivation: esecul scrierii de rollback nu arunca, dar tot logheaz
   const { service, logs } = makeHarness({ rejectWrites: true });
   await service.rollbackActivation("discounts", "g3", "c3", "act-x", new Error("seed a picat"));
   assert.deepEqual(logs, [{ level: "WARN", context: "START_DISCOUNTS", message: "Activat, dar baseline-ul de reduceri a esuat" }]);
+});
+
+test("player-count: o activare inlocuita intre timp nu scrie linia de start", async () => {
+  const { service, watch } = makeHarness({ finalizeMatchedCount: 0 });
+  const baseline = [{ gameKey: "cs2", appId: "730", playerCount: 1000, fetchedAt: new Date() }];
+  assert.deepEqual(await service.startPlayerCount("g1", "c1", async () => baseline), { status: "superseded" });
+  assert.deepEqual(watch.records(), []);
+});
+
+test("player-count: doua porniri suprapuse raman cu masuratoarea noua, in orice ordine ajung scrierile (review PR #1104)", async () => {
+  const older = { gameKey: "cs2", appId: "730", playerCount: 1000, fetchedAt: new Date("2026-12-23T10:00:00Z") };
+  const newer = { ...older, playerCount: 4000, fetchedAt: new Date("2026-12-23T10:00:05Z") };
+
+  for (const order of [[older, newer], [newer, older]]) {
+    const { watch, logs } = makeHarness();
+    const repository = createPlayerCountWatchRepository(watch);
+    await watch.deleteMany({ guildId: "g1" });
+    for (const entry of order) await repository.seedMeasurement({ guildId: "g1", ...entry });
+    assert.deepEqual(watch.records(), [{ guildId: "g1", ...newer }], "cifra veche ar porni o alerta falsa la prima verificare");
+    assert.deepEqual(logs, []);
+  }
 });

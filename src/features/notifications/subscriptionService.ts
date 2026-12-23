@@ -3,6 +3,8 @@
 import { errorMessage } from "../../shared/errors.js";
 import { HASH_VERSION } from "../../native/fuzzy.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
+import { createPlayerCountWatchRepository, forgetGuildPlayerCounts } from "../player-count/playerCountWatchRepository.js";
+import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike } from "../player-count/playerCountWatchRepository.js";
 
 export type SubscriptionWriteResult = { matchedCount?: number };
 
@@ -12,6 +14,7 @@ export type SubscriptionGuildModel = {
 
 export type SubscriptionServiceDeps = {
   GuildModel: SubscriptionGuildModel;
+  PlayerCountWatchModel: PlayerCountWatchModelLike & PlayerCountWatchCleanupModel;
   logger: (level: string, context: string, message: string, meta?: unknown) => void;
   OP_UPDATE_OPTS: Record<string, unknown>;
   makeActivationId: () => string;
@@ -81,7 +84,8 @@ const MODULE_SPECS: Record<SubscriptionModuleKind, SubscriptionModuleSpec> = {
 };
 
 export function createSubscriptionService(deps: SubscriptionServiceDeps) {
-  const { GuildModel, logger, OP_UPDATE_OPTS, makeActivationId } = deps;
+  const { GuildModel, PlayerCountWatchModel, logger, OP_UPDATE_OPTS, makeActivationId } = deps;
+  const playerCountWatch = createPlayerCountWatchRepository(PlayerCountWatchModel);
 
   async function beginActivation(kind: SubscriptionModuleKind, guildId: string, channelId: string): Promise<string> {
     const spec = MODULE_SPECS[kind];
@@ -170,6 +174,14 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
     }, OP_UPDATE_OPTS);
   }
 
+  async function savePlayerCountBaseline(guildId: string, baseline: readonly PlayerCountBaseline[]): Promise<void> {
+    try {
+      await Promise.all(baseline.map(entry => playerCountWatch.seedMeasurement({ guildId, ...entry })));
+    } catch (error: unknown) {
+      logger("WARN", "START_PLAYER_COUNT", "Linia de start player-count nu a fost salvata; o va seta prima verificare", errorMessage(error));
+    }
+  }
+
   async function startPlayerCount(
     guildId: string,
     channelId: string,
@@ -184,27 +196,28 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
           playerCountChannelId: channelId,
           playerCountInitializing: true,
           playerCountActivationId: activationId,
-          playerCountWatchState: [],
           playerCountGames: []
         }
       },
       { upsert: true, ...OP_UPDATE_OPTS }
     );
     try {
+      await forgetGuildPlayerCounts(PlayerCountWatchModel, guildId);
       const baseline = await seedBaseline();
       const result = await GuildModel.updateOne(
         { _id: guildId, playerCountActivationId: activationId, playerCountInitializing: true },
         {
           $set: {
             playerCountSubscribed: true,
-            playerCountInitializing: false,
-            playerCountWatchState: baseline
+            playerCountInitializing: false
           },
           $unset: { playerCountActivationId: "" }
         },
         OP_UPDATE_OPTS
       );
-      return matchedDocument(result) ? { status: "activated" } : { status: "superseded" };
+      if (!matchedDocument(result)) return { status: "superseded" };
+      await savePlayerCountBaseline(guildId, baseline);
+      return { status: "activated" };
     } catch (error: unknown) {
       await GuildModel.updateOne(
         { _id: guildId, playerCountActivationId: activationId },
@@ -212,8 +225,7 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
           $set: {
             playerCountSubscribed: false,
             playerCountChannelId: null,
-            playerCountInitializing: false,
-            playerCountWatchState: []
+            playerCountInitializing: false
           },
           $unset: { playerCountActivationId: "" }
         },
@@ -232,13 +244,13 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
           playerCountSubscribed: false,
           playerCountChannelId: null,
           playerCountInitializing: false,
-          playerCountWatchState: [],
           playerCountGames: []
         },
         $unset: { playerCountActivationId: "" }
       },
       OP_UPDATE_OPTS
     );
+    await forgetGuildPlayerCounts(PlayerCountWatchModel, guildId);
   }
 
   return {

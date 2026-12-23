@@ -1,3 +1,4 @@
+import { createPlayerCountWatchCollection } from "../playerCountWatchTestKit.js";
 import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import test from "node:test";
 import type { DealInfo } from "../../sources/sourceTypes.js";
@@ -68,6 +69,7 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
   const context: FlowDeps = {
     ...unusedNotificationPorts(),
     GuildModel: createGuildModel(guild),
+    PlayerCountWatchModel: createPlayerCountWatchCollection(),
     GuildSeenDiscountModel,
     GuildSeenUpdateModel: createSeenCollection(["guildId", "gameKey", "updateId"]),
     GuildSeenDlcModel: createSeenCollection(["guildId", "dlcKey"]),
