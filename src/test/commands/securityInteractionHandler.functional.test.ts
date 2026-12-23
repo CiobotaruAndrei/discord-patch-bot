@@ -212,6 +212,7 @@ function lockRollbackScenario(options: {
   failEditFrom: number;
   failEditUntil: number;
   settings: { lockedChannelIds: string[]; lockedChannelPermissions: Array<{ channelId: string; sendMessages: "allow" | "deny" | "inherit" }> };
+  settingsUnavailable?: boolean;
 }) {
   const edits: Array<boolean | null> = [];
   const responses: unknown[] = [];
@@ -236,7 +237,10 @@ function lockRollbackScenario(options: {
   };
   const handler = securityInteractionHandler.buildCommandHandler({
     GuildModel: { updateOne: async () => { throw new Error("mongo unavailable"); } },
-    getGuildSettings: async () => options.settings,
+    getGuildSettings: async () => {
+      if (options.settingsUnavailable) throw new Error("mongo indisponibil");
+      return options.settings;
+    },
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload) => { responses.push(payload); return payload; },
     checkChannelPermissions: async () => null,
@@ -586,3 +590,20 @@ test("/purge refuza cand botului ii lipsesc permisiunile efective in canal (Mana
   assert.match(responses[0] ?? "", /Manage Messages/);
   assert.match(responses[0] ?? "", /Read Message History/);
 });
+
+for (const command of ["lock-channel", "unlock-channel"] as const) {
+  test(`/${command}: daca setarile nu pot fi citite, canalul ramane neatins si comanda raporteaza eroarea`, async () => {
+    const scenario = lockRollbackScenario({
+      command,
+      failEditFrom: 99,
+      failEditUntil: 99,
+      settings: { lockedChannelIds: ["channel-1"], lockedChannelPermissions: [{ channelId: "channel-1", sendMessages: "allow" }] },
+      settingsUnavailable: true
+    });
+
+    await assert.rejects(async () => { await scenario.handler.handle(scenario.interaction, []); }, /mongo indisponibil/);
+
+    assert.deepEqual(scenario.edits, []);
+    assert.deepEqual(scenario.responses, [], "un raspuns de tip canalul nu este blocat ar fi fals");
+  });
+}

@@ -1,5 +1,34 @@
 # Changelog
 
+- **O citire esuata nu mai este tratata ca „nu exista” (runda 8).**
+  - Recuperarea dupa raid nu mai porneste daca planul nu a fost salvat sau incidentul nu poate fi citit: inainte putea raporta restaurare completa desi operatiuni esuasera, ori lasa in urma canalele create de atacator. Un canal sau rol deja recreat nu se mai recreeaza la reincercare.
+  - `/lock-channel`, `/unlock-channel`, `/start`/`/stop` pentru protectii, `/ad-request`, cererile de aprobare si `/anti-raid status` raporteaza eroarea cand setarile nu pot fi citite. Inainte le tratau ca lipsa: un canal deja blocat putea fi blocat din nou, iar deblocarea il lasa inchis.
+  - Baseline-ul anti-raid pastreaza webhook-urile si invitatiile cunoscute cand Discord nu le poate citi la reimprospatare; inainte lista goala le inlocuia si nu mai puteau fi refacute dupa raid.
+  - Protectiile moderation-guard (bot adaugat, permisiuni, webhook, structura, resurse protejate, moderare in masa) nu mai retrag rolurile autorului cand aprobarea lui nu poate fi citita din baza de date. Modificarea este anulata in continuare, iar ownerul este anuntat; la moderarea in masa ban-urile raman pana verifica ownerul.
+  - `/timeout` si `/mute` citesc sanctiunea existenta inainte sa atinga Discord; o cadere a bazei de date nu mai lasa utilizatorul fara sanctiunea veche.
+  - Recuperarea automata a canalelor blocate incearca intai inregistrarile noi, ca un canal indisponibil sa nu le tina pe loc.
+  - Un mesaj confirmat periculos este sters si trecut in audit chiar daca lipseste canalul de alerte; inainte canalul se cauta primul, iar mesajul ramanea pe server.
+  - La pornire, reconcilierea timeout-urilor nu mai scoate din evidenta un timeout dat chiar in timp ce botul citea membrii.
+  - In raid, protectia resurselor anula lockdown-ul pus chiar de bot pe canalele protejate, adica tocmai pe cele importante. Lockdown-ul ramane acum, iar celelalte modificari sunt anulate in continuare.
+  - Mesajul de bun venit de pe un server nou trimitea la `/set games add`, o comanda care nu exista; arata acum `/set add games`.
+  - In raid, mai multe mesaje simultane puteau porni interventia de mai multe ori in paralel: anunturi duble, iar un canal deja blocat putea fi retinut ca „blocat dinainte” si ramanea inchis dupa raid. Interventiile unui server ruleaza acum pe rand.
+  - Moderarea in masa: banurile date aproape simultan de acelasi moderator se numara toate (inainte se puteau suprascrie si pragul nu mai era atins), iar un ban dat imediat dupa sanctiune este si el ridicat.
+  - Evenimentele aceluiasi canal sau rol sunt evaluate pe rand: doua evenimente apropiate nu mai recreeaza un webhook de doua ori, iar o modificare aprobata a unei resurse protejate nu mai este anulata de al doilea eveniment.
+  - Protectia contra delegarii: daca un rol sau o permisiune sensibila nu poate fi retrasa, celelalte sunt totusi retrase, autorul este sanctionat, iar ownerul afla exact ce a ramas.
+  - Alerta critica pentru un bot neaprobat care nu a putut fi eliminat pleaca si cand baza de date nu raspunde.
+  - O eroare pe canalul vechi nu mai opreste notificarile (update-uri, reduceri, DLC) mutate intre timp pe alt canal, iar adminul primeste alerta doar cand chiar s-a oprit ceva.
+  - `/start updates`, `/start reduceri`, `/start dlc` si `/start player-count` rulate peste un abonament pornit nu il mai opresc daca pornirea noua esueaza; raspunsul spune pe ce canal ramane activ.
+  - `/start player-count` nu mai esueaza in intregime cand Steam nu raspunde pentru un singur joc.
+  - Alertele de pret deja declansate se trimit si daca o alta alerta nu poate fi evaluata, iar un prag schimbat in timpul ciclului nu mai porneste alerta noua pe baza celui vechi.
+  - Videoclipurile YouTube marcate ca vazute se livreaza si cand verificarea altui canal esueaza; o ruta stearsa trimite o singura alerta.
+  - `/set currency` si `/backup load` nu mai retrimit toate reducerile existente: amprenta unei reduceri contine pretul, deci la valuta noua se salveaza intai o linie de start noua.
+  - `/start reduceri` si liniile de start noi asteapta ofertele Steam: cand raspundea doar Epic, toate reducerile Steam vechi erau trimise ca noi la revenire.
+  - `/backup load` spune ce canal sau rol nu a putut fi creat si ce resurse au ramas de curatat, in loc de un mesaj general; `/maintenance` imparte raportul in mai multe mesaje cand sunt multe probleme.
+  - `/game overview` deosebeste „fara oferta” si „niciun DLC” de o sursa care nu raspunde, iar `/config` arata si canalul player-count.
+  - Butoanele de paginare lipseau la raspunsurile private: `/report list` si `/watchlist coverage` aratau numai prima pagina. Paginile se editeaza acum prin raspunsul comenzii, deci merg si unde botul nu are acces direct la canal; la apasari rapide ramane pagina ceruta ultima.
+  - O reclama a carei aprobare nu poate fi citita este oprita, dar nu mai costa membrul o tentativa spre warn.
+  - Detectia raidului retine toti autorii care trec singuri un prag; inainte il retinea doar pe primul, iar un al doilea cu un singur mesaj cu mentiuni in masa scapa.
+  - `/maintenance` spune ca nu a putut citi backup-urile, in loc sa anunte ca lipsesc.
 - **Comenzi comparate cu datele reale si protectii care ramaneau oprite (runda 7).**
   - `/ending deals` nu arata nicio oferta Steam: Steam scrie „4 January”, fara an, iar botul il citea ca 2001. Foloseste acum momentul exact publicat de Steam; textul fara an ramane rezerva si trece corect peste Anul Nou (`domain/deals/dealEndDate.ts`). Cand se stie doar ziua, se arata doar ziua.
   - `/co-op` spunea doar „Single-player” pentru jocuri cu co-op neprecizat de Steam (Monster Hunter: World) si nimic pentru cele doar multiplayer (Counter-Strike 2). Arata acum si co-op LAN.

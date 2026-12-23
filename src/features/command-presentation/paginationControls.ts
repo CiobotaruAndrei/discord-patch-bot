@@ -5,6 +5,8 @@ import type { NotificationMode } from "../notifications/notificationTypes.js";
 import type { ActionRowComponent, ButtonComponent, PresentationLogger } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
 
+const INTERACTION_EDIT_WINDOW_MS = 14 * 60_000;
+
 export interface PaginationControlsDeps {
   crypto: {
     randomBytes(size: number): { toString(encoding: BufferEncoding): string };
@@ -44,13 +46,18 @@ export function createPaginationControls({ crypto, ActionRowBuilder, ButtonBuild
     const totalPages = Math.max(1, Math.ceil(items.length / itemsPerPage));
     const sessionId = generateSessionId();
     let collector: ComponentCollector | null = null;
+    let latestRender = 0;
+    let ended = false;
 
     const updateMessage = async (): Promise<boolean> => {
+      const render = ++latestRender;
+      const page = currentPage;
       try {
-        const embeds = await generateEmbedsFn(currentPage, totalPages, defaultMode);
+        const embeds = await generateEmbedsFn(page, totalPages, defaultMode);
+        if (ended || render !== latestRender) return true;
         await interactionMessage.edit({
           embeds,
-          components: [buildPaginationButtons(prefix, sessionId, currentPage, totalPages)]
+          components: [buildPaginationButtons(prefix, sessionId, page, totalPages)]
         }).catch((err: unknown) => {
           logger("WARN", "PAGINATION", `Eroare la edit-ul paginii (prefix=${prefix})`, errorMessage(err));
         });
@@ -65,7 +72,7 @@ export function createPaginationControls({ crypto, ActionRowBuilder, ButtonBuild
     if (!(await updateMessage())) return;
     collector = interactionMessage.createMessageComponentCollector({
       componentType: ComponentType.Button,
-      time: COLLECTOR_TIMEOUT_MS
+      time: Math.min(COLLECTOR_TIMEOUT_MS, INTERACTION_EDIT_WINDOW_MS)
     });
     collector.on("collect", async (btn) => {
       if (btn.user.id !== authorId) {
@@ -78,11 +85,10 @@ export function createPaginationControls({ crypto, ActionRowBuilder, ButtonBuild
       await updateMessage();
     });
     collector.on("end", () => {
-      if (interactionMessage.editable) {
-        interactionMessage.edit({ components: [] }).catch((err: unknown) => {
-          logger("WARN", "PAGINATION", `Eroare la cleanup-ul butoanelor (prefix=${prefix})`, errorMessage(err));
-        });
-      }
+      ended = true;
+      interactionMessage.edit({ components: [] }).catch((err: unknown) => {
+        logger("WARN", "PAGINATION", `Eroare la cleanup-ul butoanelor (prefix=${prefix})`, errorMessage(err));
+      });
     });
   }
 

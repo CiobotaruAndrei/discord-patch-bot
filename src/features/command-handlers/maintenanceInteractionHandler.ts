@@ -17,6 +17,7 @@ import { countUnresolvedNewAccountSends, type NewAccountAlertDeliveryModelLike }
 import { countChannelLockRecoveries, type ChannelLockRecoveryModelLike } from "../command-security/guards/channelLockRecoveryRepository.js";
 
 import { errorDetail } from "../../shared/errors.js";
+import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -125,14 +126,14 @@ async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, ch
     deps.getGuildSettings(guildId),
     countGuildQueuedJobs(deps.NotificationOutboxModel, guildId).then(count => count, () => -1),
     deps.getOutboxPaused().catch(() => null),
-    findNewestConfigBackup(deps.GuildConfigBackupModel, guildId).catch(() => null),
+    findNewestConfigBackup(deps.GuildConfigBackupModel, guildId).then(found => ({ found }), () => null),
     countYoutubeErrors(deps.GuildYoutubeErrorModel, guildId),
     countDeadLetters(deps.GuildDeadLetterModel, guildId),
     deps.NewAccountAlertDeliveryModel ? countUnresolvedNewAccountSends(deps.NewAccountAlertDeliveryModel, guildId) : Promise.resolve(0),
     deps.ChannelLockRecoveryModel ? countChannelLockRecoveries(deps.ChannelLockRecoveryModel, guildId) : Promise.resolve(0)
   ]);
   const now = Date.now();
-  const backupsOld = isOldBackup(newestBackup, now);
+  const backupsOld = newestBackup === null || isOldBackup(newestBackup.found, now);
   const missingChannels = MAINTENANCE_MODULES
     .filter(module => isModuleEnabled(settings, module) && !isModuleChannelConfigured(settings, module))
     .map(module => module.label);
@@ -178,7 +179,13 @@ async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, ch
           : `${lockRecoveries} canale cu divergenta Discord/persistenta, reincercate automat pana la convergenta`
     ),
     issueLine(paused === false, "drenare outbox", paused === null ? "stare necunoscuta" : paused ? "pe pauza" : "activa"),
-    issueLine(!backupsOld, "backup configuratie", backupsOld ? "lipseste sau e mai vechi de 30 zile" : "recent"),
+    issueLine(
+      !backupsOld,
+      "backup configuratie",
+      newestBackup === null
+        ? "nu am putut citi backup-urile"
+        : backupsOld ? "lipseste sau e mai vechi de 30 zile" : "recent"
+    ),
     issueLine(channelProblems.length === 0, "canale notificari", channelsDetail),
     issueLine(anyModuleActive, "notificari", anyModuleActive ? "cel putin un modul de notificare este activ" : "niciun modul de notificare nu este activ")
   ];
@@ -195,7 +202,7 @@ function createMaintenanceInteractionHandler(deps: MaintenanceDeps) {
     const cache = interaction.guild?.channels?.cache;
     const report = await buildMaintenanceReport(deps, guildId, channelId => cache?.has?.(channelId) ?? true);
     endLog("ok");
-    return deps.safeEdit(interaction, report);
+    return sendPaginatedEdit(interaction, payload => deps.safeEdit(interaction, payload), report.split("\n"), { ephemeral: true });
   }
 
   return { handleMaintenance };

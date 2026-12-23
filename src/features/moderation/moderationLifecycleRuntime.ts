@@ -17,6 +17,7 @@ export function createModerationLifecycleRuntime(GuildModel: ModerationGuildMode
   }
 
   async function reconcileGuild(guild: ReconciliationGuild): Promise<number> {
+    const state = await getModerationState(GuildModel, guild.id);
     const members = await guild.members.fetch();
     const activeDiscordIds = new Set<string>();
     const presentIds = new Set<string>();
@@ -26,7 +27,6 @@ export function createModerationLifecycleRuntime(GuildModel: ModerationGuildMode
       const expiresAt = member.communicationDisabledUntil?.getTime() ?? 0;
       if (expiresAt > now) activeDiscordIds.add(member.id);
     }
-    const state = await getModerationState(GuildModel, guild.id);
     const removals = planSanctionRemovals(state.moderationTimeouts, state.moderationMutes, activeDiscordIds, presentIds);
     return pullModerationRecords(GuildModel, guild.id, removals.timeoutUserIds, removals.muteUserIds);
   }

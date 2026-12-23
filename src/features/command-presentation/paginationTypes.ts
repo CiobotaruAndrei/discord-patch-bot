@@ -14,7 +14,6 @@ export interface ComponentCollector {
 }
 
 export interface InteractionMessage {
-  editable?: boolean;
   edit(payload: unknown): Promise<unknown>;
   createMessageComponentCollector(options: unknown): ComponentCollector;
 }

@@ -56,7 +56,19 @@ export interface SanctionOutcome {
   failed: SanctionRole[];
   verified: boolean;
   ownerInterventionRequired: boolean;
+  approvalUnreadable?: boolean;
 }
+
+export const APPROVAL_UNREADABLE_OUTCOME: SanctionOutcome = {
+  actorKnown: true,
+  attempted: false,
+  removed: [],
+  blocked: [],
+  failed: [],
+  verified: false,
+  ownerInterventionRequired: true,
+  approvalUnreadable: true
+};
 
 export const SANCTION_UNAVAILABLE_OUTCOME: SanctionOutcome = {
   actorKnown: true,
@@ -136,6 +148,9 @@ function names(roles: readonly SanctionRole[]): string {
 export function describeSanctionOutcome(outcome: SanctionOutcome): string {
   if (!outcome.actorKnown) {
     return "Autorul nu a putut fi confirmat, deci nicio sanctiune nu a fost aplicata; interventia ownerului este necesara.";
+  }
+  if (outcome.approvalUnreadable) {
+    return "Aprobarea autorului nu a putut fi citita, deci rolurile lui nu au fost retrase; ownerul verifica daca actiunea era aprobata.";
   }
   if (!outcome.attempted) {
     return "Sanctionarea autorului nu a putut fi initiata pentru ca serverul nu a putut fi citit; interventia ownerului este necesara.";

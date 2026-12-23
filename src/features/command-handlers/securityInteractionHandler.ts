@@ -98,7 +98,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       const toggle = START_STOP_TOGGLE_FIELDS[sub];
       if (!toggle) return undefined;
       const toggleGate = protectionToggleGate(interaction, sub);
-      const settings = await target.getGuildSettings(guildId).catch(() => null);
+      const settings = await target.getGuildSettings(guildId);
       const stopActions = protectionStopActions(sub, guildId, {
         guardRequests,
         adRequests,
@@ -148,7 +148,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
 
       const editOverwrite: OverwriteEditor = (roleTarget, permissions) => overwrites.edit(roleTarget, permissions);
       const attachment = command === "lock-channel" ? interaction.options.getAttachment?.("atasament", false) ?? null : null;
-      const currentSettings = await target.getGuildSettings(guildId).catch(() => null);
+      const currentSettings = await target.getGuildSettings(guildId);
       const previous = command === "lock-channel"
         ? permissionState(channel, everyone.id)
         : currentSettings?.lockedChannelPermissions?.find(item => item.channelId === channelId)?.sendMessages;

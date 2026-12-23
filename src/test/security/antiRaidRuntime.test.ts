@@ -713,3 +713,25 @@ test("expirarea unui mute vechi nu scoate mute-ul aplicat de un incident mai nou
   await setup.runtime.sweep();
   assert.deepEqual(lifted, ["u1"]);
 });
+
+test("interventiile pornite simultan ruleaza pe rand si pastreaza starea initiala a canalului", async () => {
+  const setup = harness();
+  let sendMessages: boolean = true;
+  setup.guildPort.lockChannel = async channelId => {
+    const previousSendMessages = sendMessages;
+    await new Promise(resolve => setImmediate(resolve));
+    sendMessages = false;
+    setup.locked.push(channelId);
+    await new Promise(resolve => setImmediate(resolve));
+    return { locked: true, previousSendMessages };
+  };
+
+  await Promise.all(Array.from({ length: 12 }, (_, index) =>
+    setup.runtime.observeMessage("g1", message({ at: T0 + index * 10 }))));
+
+  const incident = await setup.incidents.active("g1") ?? await setup.incidents.latest("g1");
+  assert.deepEqual(setup.locked, ["c1"], "canalul se blocheaza o singura data");
+  assert.deepEqual(incident?.lockedChannels.map(entry => entry.previousSendMessages), [true]);
+  assert.equal(setup.published.filter(body => /raid confirmat/.test(body)).length, 1);
+  assert.deepEqual(setup.sanctions, [{ userId: "u1", step: "mute" }]);
+});

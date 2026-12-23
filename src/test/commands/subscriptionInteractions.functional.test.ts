@@ -146,3 +146,42 @@ test("subscription installer intercepts start/stop and delegates other interacti
   assert.deepEqual(delegated, ["latest"]);
   assert.equal(result, "delegated");
 });
+
+test("/start updates cu Steam cazut spune ca abonamentul de dinainte ramane activ", async () => {
+  const replies: unknown[] = [];
+  const handlers = subscriptionInteractions.createSubscriptionInteractionHandlers({
+    ...makeBaseContext([], replies),
+    getGuildSettings: async () => ({ _id: "guild-1", currency: "USD", subscribed: true, notificationChannelId: "canal-vechi" }),
+    getLatestForAllGames: async () => { throw new Error("steam indisponibil"); }
+  });
+  await handlers.handleStartInteraction(makeStartInteraction(), [{ key: "cs2", name: "CS2" }]);
+  assert.match(String(replies.at(-1)), /Nu am activat update-urile/);
+  assert.match(String(replies.at(-1)), /ramane activ in <#canal-vechi>/);
+});
+
+test("/start player-count porneste chiar daca Steam nu raspunde pentru un joc", async () => {
+  const replies: unknown[] = [];
+  const context = makeBaseContext([], replies);
+  const interaction = { ...makeStartInteraction(), options: { getSubcommand: () => "player-count" } };
+  await subscriptionInteractions.createSubscriptionInteractionHandlers({
+    ...context,
+    fetchSteamCurrentPlayers: async appId => {
+      if (String(appId) === "730") throw new Error("timeout");
+      return { playerCount: 900, success: true };
+    }
+  }).handleStartInteraction(interaction, [{ key: "cs2", name: "CS2", appId: "730" }, { key: "dota2", name: "Dota 2", appId: "570" }]);
+  assert.match(String(replies.at(-1)), /OK: player-count pornit/);
+  assert.deepEqual(context.PlayerCountWatchModel.records().map(entry => entry.gameKey), ["dota2"]);
+});
+
+test("/start reduceri nu porneste cu o linie de start fara ofertele Steam", async () => {
+  const operations: MongoCall[] = [];
+  const replies: unknown[] = [];
+  const interaction = { ...makeStartInteraction(), options: { getSubcommand: () => "reduceri" } };
+  await subscriptionInteractions.createSubscriptionInteractionHandlers({
+    ...makeBaseContext(operations, replies),
+    fetchDeals: async () => [{ id: "e1", title: "Gratis", store: "Epic Games" }]
+  }).handleStartInteraction(interaction, []);
+  assert.match(String(replies.at(-1)), /Nu am activat reducerile/);
+  assert.equal(operations.some(operation => operation[0] === "seedDiscounts"), false);
+});

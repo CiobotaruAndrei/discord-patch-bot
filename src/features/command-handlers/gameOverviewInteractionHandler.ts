@@ -62,10 +62,10 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
     return deals;
   }
 
-  async function loadDlc(game: GameConfig, currency: string): Promise<string[]> {
+  async function loadDlc(game: GameConfig, currency: string): Promise<string[] | null> {
     if (!game.appId) return [];
     const outcome = await fetchGameDlcs(deps, game.appId, deps.getCurrencyConfig(currency).cc);
-    if (outcome.status !== "ok") return [];
+    if (outcome.status !== "ok") return null;
     return outcome.dlcs.slice(0, 3).map(item => `${item.name} — ${item.price}`);
   }
 
@@ -89,7 +89,7 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
     const deals = results[1].status === "fulfilled" ? results[1].value : [];
     const players = results[2].status === "fulfilled" ? results[2].value : null;
     const serverStatus = results[3].status === "fulfilled" ? results[3].value : null;
-    const dlc = results[4].status === "fulfilled" ? results[4].value : [];
+    const dlc = results[4].status === "fulfilled" ? results[4].value : null;
     const deal = findBestDeal(deals, game.name, currency);
     let history = summarizeDealPriceHistory([]);
     if (deal && deps.readDealPriceHistory) {
@@ -107,9 +107,12 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
       : unavailable(update?.error ? "Sursa de update a esuat" : "Fara update disponibil");
     const dealText = deal
       ? `**${deal.title || game.name}** — ${dealPrice(deal, deps, currency)} la ${deal.store || "magazin necunoscut"}`
-      : unavailable("Fara oferta activa");
+      : unavailable(results[1].status === "fulfilled" ? "Fara oferta activa" : "Magazinele nu raspund acum");
     const playerText = players?.success ? `🟢 ${players.playerCount.toLocaleString("en-US")} jucatori activi` : unavailable(game.appId ? "Player count indisponibil" : "Fara Steam appId");
     const statusText = serverStatus ? `${serverStatus.state === "online" ? "🟢" : serverStatus.state === "unknown" ? "⚪" : "🟠"} ${serverStatus.label}` : unavailable("Status indisponibil");
+    const dlcText = dlc?.length
+      ? dlc.join("\n")
+      : unavailable(!game.appId ? "Fara Steam appId" : dlc ? "Niciun DLC detectat" : "Pagina Steam nu a putut fi citita");
     return deps.safeEdit(interaction, {
       embeds: [{
         title: `Game overview: ${game.name}`,
@@ -122,7 +125,7 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
           { name: "Player count", value: playerText, inline: true },
           { name: "Server status", value: statusText, inline: true },
           { name: "Watchlist", value: watched ? "✅ Da" : "❌ Nu", inline: true },
-          { name: "DLC-uri recente", value: dlc.length ? dlc.join("\n") : unavailable(game.appId ? "Niciun DLC detectat" : "Fara Steam appId"), inline: false }
+          { name: "DLC-uri recente", value: dlcText, inline: false }
         ],
         footer: { text: "Sursele sunt izolate: o eroare nu ascunde datele obtinute din celelalte surse." }
       }]

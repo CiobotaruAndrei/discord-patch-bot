@@ -635,7 +635,9 @@ function retryHarness(options: { failFirstChannel?: boolean } = {}) {
   const guild = moduleContext<RecoveryGuildPort>({
     id: "g1",
     readCurrentState: async () => ({
-      channelIds: [], roleIds: [], webhookIds: [], inviteCodes: [], protections: emptyProtections()
+      channelIds: createdChannels.map((_, index) => `chan-nou-${index + 1}`),
+      roleIds: createdRoles.map((_, index) => `rol-nou-${index + 1}`),
+      webhookIds: [], inviteCodes: [], protections: emptyProtections()
     }),
     recreateRole: async (role: { name: string; position: number }) => {
       createdRoles.push({ name: role.name, position: role.position });
@@ -1263,4 +1265,113 @@ test("un canal mutat afara fiindca i s-a sters categoria revine in categoria rec
   await setup.runtime.restore(guild, INCIDENT);
 
   assert.deepEqual(parents, ["cat-nou"]);
+});
+
+const lostChannel = { channelId: "c1", name: "general", channelType: 0, parentId: null, position: 0, topic: null, nsfw: null, rateLimitPerUser: null, overwrites: [] };
+
+test("fara plan salvat, restaurarea nu atinge serverul si nu se declara incheiata", async () => {
+  const setup = harness({ snapshot: snapshotWith({ channels: [lostChannel] }) });
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
+  const write = setup.model.updateOne;
+  setup.model.updateOne = async () => { throw new Error("mongo indisponibil"); };
+
+  assert.deepEqual(await setup.runtime.restore(setup.guild, INCIDENT), { kind: "unavailable" });
+  assert.deepEqual(setup.created, [], "un esec nesalvat ar fi fost raportat drept restaurare completa");
+
+  setup.model.updateOne = write;
+  const retried = await setup.runtime.restore(setup.guild, INCIDENT);
+  assert.equal(retried.kind, "restored");
+  assert.deepEqual(setup.created, ["channel:c1"]);
+});
+
+test("daca incidentul nu poate fi citit, planul nu se salveaza fara canalele create in raid", async () => {
+  const setup = harness({ current: { channelIds: ["c-raid"] } });
+  const removed: string[] = [];
+  setup.guild.removeExtraResource = async (_kind, resourceId) => { removed.push(resourceId); return true; };
+  let reads = 0;
+  const runtime = createRaidRecoveryRuntime({
+    RaidSnapshotModel: setup.model,
+    now: () => NOW,
+    readIncidentScope: async () => {
+      reads += 1;
+      if (reads === 1) throw new Error("mongo indisponibil");
+      return { createdChannelIds: ["c-raid"] };
+    }
+  });
+  await runtime.captureBeforeContainment(setup.guild, INCIDENT);
+
+  assert.deepEqual(await runtime.restore(setup.guild, INCIDENT), { kind: "unavailable" });
+  const retried = await runtime.restore(setup.guild, INCIDENT);
+
+  assert.equal(retried.kind, "restored");
+  assert.deepEqual(removed, ["c-raid"]);
+});
+
+async function recoveryWithUnrecordedResult() {
+  const setup = harness({ snapshot: snapshotWith({ channels: [lostChannel] }) });
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
+  const write = setup.model.updateOne;
+  let planSaved = false;
+  setup.model.updateOne = async (filter, update, options) => {
+    if (Array.isArray(recordOf(update.$set).operations)) {
+      if (planSaved) throw new Error("mongo indisponibil");
+      planSaved = true;
+    }
+    return write(filter, update, options);
+  };
+  const first = await setup.runtime.restore(setup.guild, INCIDENT);
+  assert.equal(first.kind === "restored" && first.complete, false);
+
+  setup.model.updateOne = write;
+  return setup;
+}
+
+test("un canal recreat al carui rezultat nu s-a notat nu este recreat a doua oara", async () => {
+  const setup = await recoveryWithUnrecordedResult();
+  const guild = { ...setup.guild, readCurrentState: async () => ({ ...await setup.guild.readCurrentState(), channelIds: ["c1-nou"] }) };
+
+  const second = await setup.runtime.restore(guild, INCIDENT);
+
+  assert.equal(second.kind === "restored" && second.complete, true);
+  assert.deepEqual(setup.created, ["channel:c1"]);
+});
+
+test("un canal recreat si sters intre timp este recreat din nou, nu declarat refacut", async () => {
+  const setup = await recoveryWithUnrecordedResult();
+
+  const second = await setup.runtime.restore(setup.guild, INCIDENT);
+
+  assert.equal(second.kind === "restored" && second.complete, true);
+  assert.deepEqual(setup.created, ["channel:c1", "channel:c1"]);
+});
+
+test("baseline-ul pastreaza webhook-urile si invitatiile cunoscute cand Discord nu le poate citi la reimprospatare", async () => {
+  let clock = NOW;
+  let available = true;
+  const readOr = <T>(value: T) => async (): Promise<T> => {
+    if (!available) throw new Error("discord indisponibil");
+    return value;
+  };
+  const guild = moduleContext<Parameters<typeof adaptRecoveryGuild>[0]>({
+    id: "g1",
+    channels: { cache: new Map<string, object>() },
+    roles: { cache: new Map<string, object>() },
+    fetchWebhooks: readOr(new Map([["w1", { id: "w1", channelId: "c1", name: "anunturi" }]])),
+    invites: { fetch: readOr(new Map([["abc", { code: "abc", channelId: "c1" }]])) }
+  });
+  const port = adaptRecoveryGuild(guild, async () => ({}), async () => true, async () => undefined);
+  assert.ok(port);
+  const model = snapshotModel();
+  const runtime = createRaidRecoveryRuntime({ RaidSnapshotModel: model, now: () => clock });
+  const stored = () => recordOf(model.docs.get("baseline:g1")?.snapshot);
+
+  assert.equal(await runtime.refreshBaseline(port), true);
+  assert.deepEqual(listOf(stored().webhooks).map(hook => recordOf(hook).webhookId), ["w1"]);
+
+  clock += 7 * 60 * 60 * 1000;
+  available = false;
+  assert.equal(await runtime.refreshBaseline(port), true);
+
+  assert.deepEqual(listOf(stored().webhooks).map(hook => recordOf(hook).webhookId), ["w1"]);
+  assert.deepEqual(listOf(stored().invites).map(invite => recordOf(invite).code), ["abc"]);
 });

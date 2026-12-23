@@ -292,3 +292,12 @@ test("buildConfigRestoreUpdate face $unset pentru cheile lipsa din snapshot, nu 
   }
   assert.equal("subscribed" in recordOf(update.$unset), false, "o cheie din snapshot nu apare si in $unset");
 });
+
+test("incarcarea unui backup cu reduceri pornite cere linie de start noua, fiindca valuta sau perioada poate diferi", () => {
+  const restore = (discountsSubscribed: boolean) => buildConfigRestoreUpdate({
+    name: "v", createdBy: "u", createdAt: new Date(), snapshot: { discountsSubscribed, currency: "RON" }
+  }, "restaurare-1");
+  assert.equal(valueAt(restore(true), "$set", "seenHashVersionDiscounts"), 0);
+  assert.deepEqual(valueAt(restore(true), "$set", "pendingDiscounts"), []);
+  assert.equal(valueAt(restore(false), "$set", "seenHashVersionDiscounts"), undefined);
+});

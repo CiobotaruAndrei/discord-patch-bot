@@ -157,6 +157,31 @@ export async function matchWithRetry(
   return match;
 }
 
+export async function revertEach<T>(
+  items: readonly T[],
+  label: (item: T) => string,
+  revert: (item: T) => Promise<unknown>
+): Promise<string[]> {
+  const failed: string[] = [];
+  for (const item of items) {
+    try {
+      await revert(item);
+    } catch {
+      failed.push(label(item));
+    }
+  }
+  return failed;
+}
+
+export function failedRevertNote(failed: readonly string[]): string {
+  return failed.length === 0
+    ? ""
+    : ` NU au putut fi anulate: ${failed.join(", ")} (rol peste rolul botului sau permisiuni lipsa); verificare manuala necesara.`;
+}
+
+export const INCOMPLETE_REVERT_ACTION = "protected-delegation-revert-incomplete";
+export const INCOMPLETE_REVERT_TITLE = "Delegare neautorizata care NU a putut fi anulata complet";
+
 export function roles(member: MemberLike): RoleLike[] {
   return member.roles?.cache ? [...member.roles.cache.values()] : [];
 }

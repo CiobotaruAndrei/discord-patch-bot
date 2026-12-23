@@ -1,5 +1,6 @@
 "use strict";
 
+import { lookupApproval } from "./approvalLookup.js";
 import { decodePermissionRequest } from "../securityRecordDecoders.js";
 import { createdDocument, updatedDocument } from "../../../shared/persistenceOutcome.js";
 import { BATCH_TARGET_PREFIX, batchCapacity, isBatchApproval, scopeMatchesApproval, stripInapplicableFields } from "./permissionRequestTypes.js";
@@ -215,14 +216,18 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     const batchId = `${guildId}:${now.getTime()}:${claimSequence()}`;
     const claimed: PermissionRequestRecord[] = [];
     for (const attempt of attempts) {
-      const record = await consume(guildId, type, requesterId, attempt, now, batchId).catch(() => null);
-      if (!record) {
+      const lookup = await lookupApproval(() => consume(guildId, type, requesterId, attempt, now, batchId));
+      if (!lookup.approval) {
         await releaseBatch(guildId, batchId).catch(() => null);
+        if (!lookup.readable) throw new Error("Aprobarile nu au putut fi citite complet; niciuna nu a fost consumata.");
         return null;
       }
-      claimed.push(record);
+      claimed.push(lookup.approval);
     }
-    const committed = await commitBatch(guildId, batchId).catch(() => false);
+    const committed = await commitBatch(guildId, batchId).catch(async (error: unknown) => {
+      await releaseBatch(guildId, batchId).catch(() => null);
+      throw error;
+    });
     if (!committed) {
       await releaseBatch(guildId, batchId).catch(() => null);
       return null;

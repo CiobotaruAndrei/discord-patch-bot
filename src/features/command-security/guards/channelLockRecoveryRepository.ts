@@ -77,7 +77,7 @@ export async function listChannelLockRecoveries(
   limit = 25
 ): Promise<ChannelLockRecoveryRecord[]> {
   try {
-    return await model.find({}).sort({ createdAt: 1 }).limit(limit).lean();
+    return await model.find({}).sort({ attempts: 1, createdAt: 1 }).limit(limit).lean();
   } catch {
     return [];
   }

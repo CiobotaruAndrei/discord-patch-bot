@@ -13,6 +13,7 @@ import { applyGuildConfigUpdate } from "../guild-config/guildConfigRepository.js
 type MongoFilter = Record<string, unknown>;
 type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
+import { discountRebaseline } from "../notifications/discountRebaseline.js";
 import { buildSetUpdatePlan } from "./setUpdatePlan.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 
@@ -29,7 +30,7 @@ type GuildModelLike = {
 
 type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
 
-type GuildChannelSettings = { notificationChannelId?: string | null; discountChannelId?: string | null } | null;
+type GuildChannelSettings = { notificationChannelId?: string | null; discountChannelId?: string | null; currency?: string | null } | null;
 
 type SetInteractionDeps = {
   GuildModel: GuildModelLike;
@@ -67,6 +68,12 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
     return `\n:warning: Botul nu are permisiunea **Read Message History** pe ${missing.map(id => `<#${id}>`).join(", ")}; recovery-verify nu poate citi istoricul si va trata fiecare reluare ca duplicat nedetectat.`;
   }
 
+  async function changesCurrency(guildId: string, updateDoc: Record<string, unknown>): Promise<boolean> {
+    if (typeof updateDoc.currency !== "string") return false;
+    const settings = await getGuildSettings?.(guildId).catch(() => null);
+    return settings?.currency !== updateDoc.currency;
+  }
+
   async function handleSetInteraction(interaction: DiscordInteraction): Promise<unknown> {
     if (!interaction.guild) return undefined;
     const guildId = interaction.guild.id;
@@ -89,6 +96,7 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
     if (plan.isFilterChange) updateDoc.pendingDiscounts = [];
 
     try {
+      if (await changesCurrency(guildId, updateDoc)) Object.assign(updateDoc, discountRebaseline());
       await applyGuildConfigUpdate(GuildModel, guildId, updateDoc);
       const tail = plan.isFilterChange ? " *(coada de pending a fost resetata)*" : "";
       const warning = updateDoc.outboxRecoveryVerify === true ? await readHistoryWarning(interaction, guildId) : "";

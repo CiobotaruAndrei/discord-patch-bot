@@ -245,7 +245,8 @@ test("acelasi autor nu este sanctionat de doua ori pentru aceeasi fereastra", as
 
   assert.equal(again.kind, "already-sanctioned");
   assert.deepEqual(setup.removedRoles, ["role-mod"], "rolurile se elimina o singura data");
-  assert.equal(setup.published.length, 1, "un singur incident per fereastra");
+  assert.equal(setup.published.filter(body => /a moderat in masa fara aprobare/.test(body)).length, 1, "un singur incident per fereastra");
+  assert.match(setup.published[1] ?? "", /a mai dat un ban dupa sanctiunea/);
 });
 
 test("un ban care nu poate fi ridicat este raportat explicit", async () => {
@@ -409,4 +410,39 @@ test("un motiv scris de moderator nu poate falsifica atribuirea si ramane in lim
   assert.equal(long?.length, 512);
   assert.equal(attributedModerator(long), MODERATOR);
   assert.equal(attributedModerator("spam"), null);
+});
+
+test("cand aprobarile nu pot fi citite, lotul nu este sanctionat si ownerul este anuntat", async () => {
+  const setup = harness({ approvals: { ...permissionRequestStore(), find: () => { throw new Error("Mongo indisponibil"); } } });
+  const targets = ["u1", "u2", "u3"];
+  const outcomes: string[] = [];
+  for (const targetId of targets) {
+    outcomes.push((await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${targetId}`, targetId, action: "ban" })).kind);
+  }
+
+  assert.equal(outcomes.at(-1), "approval-unreadable");
+  assert.deepEqual(setup.removedRoles, []);
+  assert.deepEqual(setup.liftedBans, []);
+  assert.match(setup.published[0] ?? "", /aprobarile nu au putut fi citite/);
+});
+
+test("banurile date in acelasi moment se numara toate si sunt toate ridicate", async () => {
+  const setup = harness();
+  const { findOne } = setup.model;
+  setup.model.findOne = filter => {
+    const found = findOne(filter);
+    return { lean: async () => {
+      const document = await found.lean();
+      await new Promise(resolve => setImmediate(resolve));
+      return document;
+    } };
+  };
+
+  const outcomes = await Promise.all(["u1", "u2", "u3", "u4"].map(target =>
+    setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${target}`, targetId: target, action: "ban" })));
+
+  assert.deepEqual(outcomes.map(outcome => outcome.kind), ["below-threshold", "below-threshold", "sanctioned", "already-sanctioned"]);
+  assert.deepEqual(setup.removedRoles, ["role-mod"]);
+  assert.deepEqual(setup.liftedBans, ["u1", "u2", "u3", "u4"], "banul dat dupa sanctiune nu ramane activ");
+  assert.match(setup.published[1] ?? "", /<@u4> a fost ridicat/);
 });

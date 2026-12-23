@@ -42,7 +42,8 @@ test("game overview pastreaza rezultatele utile cand sursele independente esueaz
   const fields = new Map(listOf(valueAt(payload, "embeds", 0, "fields")).map(field => [valueAt(field, "name"), valueAt(field, "value")]));
   assert.match(String(fields.get("Ultimul update")), /Patch 2.0/);
   assert.match(String(fields.get("Server status")), /Online/);
-  assert.match(String(fields.get("Cea mai buna oferta")), /Fara oferta/);
+  assert.match(String(fields.get("Cea mai buna oferta")), /Magazinele nu raspund acum/);
+  assert.match(String(fields.get("DLC-uri recente")), /Pagina Steam nu a putut fi citita/);
   assert.match(String(fields.get("Player count")), /indisponibil/i);
   assert.equal(listOf(valueAt(payload, "embeds", 0, "fields")).length, 7);
 });

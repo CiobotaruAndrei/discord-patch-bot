@@ -1,11 +1,12 @@
 "use strict";
 
-import { ACTOR_UNKNOWN_OUTCOME, SANCTION_UNAVAILABLE_OUTCOME, describeSanctionOutcome, executeElevatedRoleSanction } from "./elevatedRoleSanction.js";
+import { lookupApproval } from "./approvalLookup.js";
+import { ACTOR_UNKNOWN_OUTCOME, APPROVAL_UNREADABLE_OUTCOME, SANCTION_UNAVAILABLE_OUTCOME, describeSanctionOutcome, executeElevatedRoleSanction } from "./elevatedRoleSanction.js";
 
 import type { PermissionDelegationRuntimeDeps } from "./permissionDelegationContext.js";
 import type { SanctionOutcome } from "./elevatedRoleSanction.js";
 
-export type DelegationVerdict = "allow" | "revert-guard" | "revert-raid";
+export type DelegationVerdict = "allow" | "revert-guard" | "revert-unverified" | "revert-raid";
 
 export type DelegationAuthorizer = (
   guildId: string,
@@ -25,8 +26,10 @@ export function createDelegationAuthorizer(deps: PermissionDelegationRuntimeDeps
     if (!situation.guardEnabled) return "allow";
     if (situation.raidConfirmed) return "revert-raid";
     if (!actorId) return "revert-guard";
-    const approval = await deps.guard.consumeApproval(guildId, actorId, labels, targetId);
-    return approval ? "allow" : "revert-guard";
+    const guard = deps.guard;
+    const lookup = await lookupApproval(() => guard.consumeApproval(guildId, actorId, labels, targetId));
+    if (!lookup.readable) return "revert-unverified";
+    return lookup.approval ? "allow" : "revert-guard";
   };
 }
 
@@ -36,9 +39,11 @@ const DELEGATION_SANCTION_REASON =
 export async function sanctionDelegationAuthor(
   deps: PermissionDelegationRuntimeDeps,
   guildId: string,
-  actorId: string | null
+  actorId: string | null,
+  verdict: DelegationVerdict
 ): Promise<SanctionOutcome> {
   if (!actorId) return ACTOR_UNKNOWN_OUTCOME;
+  if (verdict === "revert-unverified") return APPROVAL_UNREADABLE_OUTCOME;
 
   const context = await deps.sanctionContext(guildId).catch(() => null);
   if (!context) return SANCTION_UNAVAILABLE_OUTCOME;

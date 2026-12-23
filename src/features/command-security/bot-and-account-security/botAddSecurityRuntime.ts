@@ -1,5 +1,6 @@
 "use strict";
 
+import { lookupApproval } from "../permissions-and-delegation/approvalLookup.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import { createPermissionRequestRepository } from "../permissions-and-delegation/permissionRequestRepository.js";
 import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.js";
@@ -9,6 +10,7 @@ import { recordBotObservationEvent, startBotObservation } from "./botObservation
 import { deliverNewAccountAlert } from "./newAccountAlertDedup.js";
 import {
   ACTOR_UNKNOWN_OUTCOME,
+  APPROVAL_UNREADABLE_OUTCOME,
   SANCTION_UNAVAILABLE_OUTCOME,
   describeSanctionOutcome,
   executeElevatedRoleSanction
@@ -113,11 +115,11 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
     const requesterId = await botRequesterWithRetry(member, botId, currentTime, wait);
     const ownerId = member.guild?.ownerId;
     const addedByOwner = Boolean(requesterId) && Boolean(ownerId) && requesterId === ownerId;
-    const permission = !addedByOwner && requesterId
-      ? await approvals
-        .consume(guildId, "bot-add", requesterId, { target: botId, action: "add", botId }, new Date(currentTime))
-        .catch(() => null)
+    const lookup = !addedByOwner && requesterId
+      ? await lookupApproval(() => approvals
+        .consume(guildId, "bot-add", requesterId, { target: botId, action: "add", botId }, new Date(currentTime)))
       : null;
+    const permission = lookup?.approval ?? null;
     const approved = addedByOwner || Boolean(permission);
     const owner = ownerMention(ownerId);
     const tag = member.user?.tag ?? botId;
@@ -148,16 +150,18 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
           removed = false;
         }
       }
-      const sanction = await sanctionRequester(guildId, requesterId);
+      const sanction = lookup?.readable === false
+        ? APPROVAL_UNREADABLE_OUTCOME
+        : await sanctionRequester(guildId, requesterId);
       const sanctionLine = describeSanctionOutcome(sanction);
       const sanctionDetail = `sanctiune=${sanction.attempted ? "aplicata" : "neincercata"}; retrase=${sanction.removed.length}; blocate=${sanction.blocked.length}; ramase=${sanction.failed.length}; verificata=${sanction.verified}`;
 
       if (!removed) {
-        await beginBotObservation(member, botId, requesterId, "unapproved-removal-failed", risk.level, currentTime);
         await notify({
           content: `${owner.prefix}:rotating_light: INCIDENT CRITIC: botul neaprobat ${tag} (${botId}) NU a putut fi eliminat (rolul botului de securitate e sub rolul botului adaugat sau lipseste Kick Members). Muta botul de securitate mai sus in ierarhie sau elimina manual botul. Solicitant audit: ${requesterId ? `<@${requesterId}>` : "nedetectat dupa reincercari"}.\n${sanctionLine}`,
           allowedMentions: owner.allowedMentions
         });
+        await beginBotObservation(member, botId, requesterId, "unapproved-removal-failed", risk.level, currentTime);
         await recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
           userId: requesterId ?? "",
           action: "bot-add-removal-failed",

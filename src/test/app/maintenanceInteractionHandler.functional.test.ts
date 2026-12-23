@@ -166,7 +166,7 @@ test("/maintenance ruleaza cooldown, log si returneaza raport ephemeral", async 
   });
 
   assert.deepEqual(statuses, ["ok"]);
-  assert.match(String(replies[0]), /Maintenance check/);
+  assert.match(JSON.stringify(replies[0]), /Maintenance check/);
 });
 
 test("buildMaintenanceReport expune alertele de cont nou ramase cu stare nedeterminata (audit 154c #2)", async () => {
@@ -237,4 +237,16 @@ test("/maintenance accepta YouTube livrat doar prin rute speciale, dar verifica 
   assert.match(deleted, /nu mai este accesibil botului pentru: YouTube/);
   const uncovered = await installMaintenance.buildMaintenanceReport(makeDeps({ ...settings, youtubeChannels: [channel, { ...channel, channelId: "UC2" }] }, 0, false), "guild-1");
   assert.match(uncovered, /lipseste canalul pentru: YouTube/);
+});
+
+test("raportul spune ca nu a putut citi backup-urile, nu ca lipsesc", async () => {
+  const deps = {
+    ...makeDeps({ _id: "guild-1" }, 0, false),
+    GuildConfigBackupModel: { find: () => { throw new Error("Mongo picat"); } }
+  };
+
+  const report = await installMaintenance.buildMaintenanceReport(deps, "guild-1");
+
+  assert.match(report, /ATENTIE: backup configuratie - nu am putut citi backup-urile/);
+  assert.doesNotMatch(report, /lipseste sau e mai vechi/);
 });

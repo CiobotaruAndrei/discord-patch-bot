@@ -4,7 +4,7 @@ import { valueAt } from "../recordedValuePath.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import { createPlayerCountWatchRepository } from "../../features/player-count/playerCountWatchRepository.js";
-import { createSubscriptionService } from "../../features/notifications/subscriptionService.js";
+import { activeSubscriptionChannel, createSubscriptionService } from "../../features/notifications/subscriptionService.js";
 
 type RecordedWrite = { filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> };
 
@@ -182,4 +182,34 @@ test("player-count: doua porniri suprapuse raman cu masuratoarea noua, in orice 
     assert.deepEqual(watch.records(), [{ guildId: "g1", ...newer }], "cifra veche ar porni o alerta falsa la prima verificare");
     assert.deepEqual(logs, []);
   }
+});
+
+test("repornirea cu baseline esuat lasa abonamentul de dinainte activ pe canalul lui", async () => {
+  const boom = new Error("steam indisponibil");
+  const fail = async () => { throw boom; };
+  for (const [method, subscribed, channel] of [
+    ["startUpdates", "subscribed", "notificationChannelId"],
+    ["startDiscounts", "discountsSubscribed", "discountChannelId"],
+    ["startDlc", "dlcSubscribed", "dlcChannelId"],
+    ["startPlayerCount", "playerCountSubscribed", "playerCountChannelId"]
+  ] as const) {
+    const { service, writes } = makeHarness();
+    assert.deepEqual(await service[method]("g1", "canal-nou", fail, "canal-vechi"), { status: "baseline-failed", error: boom, keptChannelId: "canal-vechi" }, method);
+    const rollback = setOf(writes[writes.length - 1]);
+    assert.equal(rollback[subscribed], true, method);
+    assert.equal(rollback[channel], "canal-vechi", method);
+  }
+});
+
+test("repornirea nu pretinde ca abonamentul vechi a ramas activ cand revenirea nu s-a scris", async () => {
+  const boom = new Error("steam indisponibil");
+  const { service } = makeHarness({ finalizeMatchedCount: 0 });
+  assert.deepEqual(await service.startUpdates("g1", "canal-nou", async () => { throw boom; }, "canal-vechi"), { status: "baseline-failed", error: boom });
+});
+
+test("doar un abonament pornit complet conteaza ca abonament de dinainte", () => {
+  assert.equal(activeSubscriptionChannel({ subscribed: true, channelId: "c1", initializing: false }), "c1");
+  assert.equal(activeSubscriptionChannel({ subscribed: true, channelId: "c1", initializing: true }), null);
+  assert.equal(activeSubscriptionChannel({ subscribed: false, channelId: "c1" }), null);
+  assert.equal(activeSubscriptionChannel({ subscribed: true, channelId: null }), null);
 });

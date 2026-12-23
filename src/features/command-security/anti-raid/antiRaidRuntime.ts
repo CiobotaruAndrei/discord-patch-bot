@@ -6,6 +6,7 @@ import { createRaidDetector, signalsFromMessage, structureSignal } from "./antiR
 import type { StructureSurface } from "./antiRaidDetection.js";
 import { createRaidIncidentRepository } from "./antiRaidIncidentRepository.js";
 import { createRaidIntervention } from "./antiRaidIntervention.js";
+import { createGuildInterventionQueue } from "./guildInterventionQueue.js";
 import { raidConfirmed } from "./antiRaidIncidentTypes.js";
 import { DEFAULT_ANTI_RAID_THRESHOLDS, readThresholds } from "./antiRaidThresholds.js";
 
@@ -109,7 +110,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     return incident !== null && raidConfirmed(incident.stage);
   }
 
-  async function runIntervention(guildId: string, channelIds: readonly string[]): Promise<void> {
+  const runIntervention = createGuildInterventionQueue(async (guildId, channelIds) => {
     const guild = await deps.resolveGuild(guildId).catch(() => null);
     if (!guild) {
       deps.logger?.("WARN", "ANTI_RAID", "Serverul nu a putut fi rezolvat pentru interventie", { guildId });
@@ -122,7 +123,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
       });
     });
     await intervention.markContained(guildId).catch(() => false);
-  }
+  });
 
   const botActors = new Map<string, Set<string>>();
   const creations = new Map<string, StructureCreation[]>();

@@ -2,7 +2,8 @@
 
 import type { GameConfig } from "../../config/configTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
-import { createSubscriptionService } from "../notifications/subscriptionService.js";
+import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../notifications/subscriptionService.js";
+import { errorMessage } from "../../shared/errors.js";
 import { normalizeGameKey } from "../../config/gameCatalog.js";
 import { resolveWatchedGames } from "../player-count/playerCountWatchlist.js";
 
@@ -21,13 +22,16 @@ export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractio
       const outcome = await service.startPlayerCount(guildId, channel.id, async () => {
         const fetchedAt = new Date();
         const values = await Promise.all(eligible.map(async game => {
-          const result = await fetchSteamCurrentPlayers(String(game.appId));
-          return result.success ? { gameKey: game.key, appId: String(game.appId), playerCount: result.playerCount, fetchedAt } : null;
+          const result = await fetchSteamCurrentPlayers(String(game.appId)).catch((error: unknown) => {
+            deps.logger("WARN", "START_PLAYER_COUNT", `Linia de start pentru ${game.key} nu a putut fi citita; o va seta prima verificare`, errorMessage(error));
+            return null;
+          });
+          return result?.success ? { gameKey: game.key, appId: String(game.appId), playerCount: result.playerCount, fetchedAt } : null;
         }));
         return values.filter((value) => value !== null);
-      });
+      }, activeSubscriptionChannel({ subscribed: settings?.playerCountSubscribed, channelId: settings?.playerCountChannelId, initializing: settings?.playerCountInitializing }));
       if (outcome.status === "superseded") return safeEdit(interaction, "Player-count nu a fost pornit deoarece activarea a fost oprita sau inlocuita intre timp.");
-      if (outcome.status === "baseline-failed") return safeEdit(interaction, formatUserError(outcome.error, "Eroare la baseline-ul player-count."));
+      if (outcome.status === "baseline-failed") return safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, "Eroare la baseline-ul player-count."), outcome.keptChannelId));
       const omitted = watched.length - eligible.length;
       return safeEdit(interaction, `OK: player-count pornit pentru watchlist. Jocuri eligibile: ${eligible.length}; fara Steam appId: ${omitted}.`);
     } catch (err: unknown) {

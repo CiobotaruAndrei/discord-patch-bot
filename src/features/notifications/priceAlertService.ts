@@ -10,6 +10,7 @@ import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./
 import { rollbackOrReport, type ReportRollbackFailure } from "./rollbackReporter.js";
 import { isSameGameOrEdition, normalizeGameTitle } from "../../shared/gameTitleMatching.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
+import { errorMessage } from "../../shared/errors.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type MongoWriteResult = MongoWriteOutcome;
@@ -166,6 +167,7 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
           $elemMatch: {
             gameKey: alert.gameKey,
             currency: alert.currency,
+            threshold: alert.threshold,
             triggeredAt: null
           }
         }
@@ -182,6 +184,43 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
     return matchedDocument(result) ? triggeredAt : null;
   }
 
+  async function evaluateAlert(
+    guildId: string,
+    alert: PriceAlertRule,
+    dealsByCurrency: ReadonlyMap<string, DealInfo[]>,
+    incompleteCurrencies: ReadonlySet<string>
+  ): Promise<TriggeredPriceAlert | null> {
+    const currency = String(alert.currency || "").toUpperCase();
+    const deals = dealsByCurrency.get(currency);
+    if (!deals || deals.length === 0) return null;
+    const selected = cheapestMatchingDeal(deals, alert);
+    if (!selected) {
+      const priceUnknown = incompleteCurrencies.has(currency) || deals.some(deal => dealMatchesPriceAlert(deal, alert));
+      if (alert.triggeredAt && !priceUnknown) {
+        await registerAbsentObservation(guildId, alert, (Number(alert.absentCycles) || 0) + 1);
+      }
+      return null;
+    }
+    if (selected.price > alert.threshold) {
+      if (alert.triggeredAt && incompleteCurrencies.has(currency)) return null;
+      await updateObservedPrice(guildId, alert, selected.price, Boolean(alert.triggeredAt));
+      return null;
+    }
+    if (alert.triggeredAt) {
+      await updateObservedPrice(guildId, alert, selected.price, false);
+      return null;
+    }
+    const triggeredAt = await claimTrigger(guildId, alert, selected.price);
+    if (!triggeredAt) return null;
+    return {
+      alert,
+      deal: selected.deal,
+      price: selected.price,
+      triggeredAt,
+      embed: buildPriceAlertEmbed(alert, selected.deal, selected.price, formatPrice)
+    };
+  }
+
   async function processGuildPriceAlerts(
     client: NotificationDiscordClient,
     guild: GuildSettings,
@@ -193,35 +232,12 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
     const guildId = String(guild._id);
     const triggered: TriggeredPriceAlert[] = [];
     for (const alert of alerts) {
-      const currency = String(alert.currency || "").toUpperCase();
-      const deals = dealsByCurrency.get(currency);
-      if (!deals || deals.length === 0) continue;
-      const selected = cheapestMatchingDeal(deals, alert);
-      if (!selected) {
-        const priceUnknown = incompleteCurrencies.has(currency) || deals.some(deal => dealMatchesPriceAlert(deal, alert));
-        if (alert.triggeredAt && !priceUnknown) {
-          await registerAbsentObservation(guildId, alert, (Number(alert.absentCycles) || 0) + 1);
-        }
-        continue;
+      try {
+        const item = await evaluateAlert(guildId, alert, dealsByCurrency, incompleteCurrencies);
+        if (item) triggered.push(item);
+      } catch (error: unknown) {
+        logger("WARN", "PRICE_ALERT", `Alerta de pret pentru ${alert.gameKey} nu a putut fi evaluata in guild ${guildId}; celelalte alerte continua`, errorMessage(error));
       }
-      if (selected.price > alert.threshold) {
-        if (alert.triggeredAt && incompleteCurrencies.has(currency)) continue;
-        await updateObservedPrice(guildId, alert, selected.price, Boolean(alert.triggeredAt));
-        continue;
-      }
-      if (alert.triggeredAt) {
-        await updateObservedPrice(guildId, alert, selected.price, false);
-        continue;
-      }
-      const triggeredAt = await claimTrigger(guildId, alert, selected.price);
-      if (!triggeredAt) continue;
-      triggered.push({
-        alert,
-        deal: selected.deal,
-        price: selected.price,
-        triggeredAt,
-        embed: buildPriceAlertEmbed(alert, selected.deal, selected.price, formatPrice)
-      });
     }
     if (!triggered.length) return;
     const resolved = await resolveOutboundChannel({

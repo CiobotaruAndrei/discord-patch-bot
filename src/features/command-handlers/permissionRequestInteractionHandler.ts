@@ -227,7 +227,7 @@ export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     }
     const validated = validation.value;
 
-    const settings = await deps.getGuildSettings(guild.id).catch(() => null);
+    const settings = await deps.getGuildSettings(guild.id);
     const channelId = settings?.permissionRequestChannelId;
     const channel = channelId && guild.channels?.fetch ? await guild.channels.fetch(channelId).catch(() => null) : null;
     if (!channel?.send) {

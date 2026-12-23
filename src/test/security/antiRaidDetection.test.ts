@@ -210,3 +210,14 @@ test("reset sterge starea, ca dupa rezolvarea unui incident sa nu se declanseze 
   assert.equal(verdict.triggered, false);
   assert.equal(engine.size(), 1);
 });
+
+test("fiecare autor care trece singur pragul este prins, nu doar primul", () => {
+  const engine = detector();
+  engine.observeAll(message({ actorId: "u1", content: "", mentionCount: 5 }), T0);
+
+  const verdict = engine.observeAll(message({ actorId: "u2", channelId: "c2", content: "", mentionCount: 5, at: T0 + 1_000 }), T0 + 1_000);
+
+  assert.deepEqual(verdict.actorIds, ["u1", "u2"]);
+  assert.deepEqual(verdict.channelIds, ["c1", "c2"]);
+  assert.equal(verdict.coordinated, true);
+});

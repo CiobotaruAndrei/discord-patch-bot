@@ -357,3 +357,16 @@ test("aprobarea pentru un atasament nu acopera alte atasamente puse in acelasi m
   const exact = await setup.runtime.handleMessage(message(setup, { ...attachment, attachmentCount: 1 }));
   assert.equal(exact.kind, "allowed-approval", "aprobarea ramane valabila pentru mesajul aprobat");
 });
+
+test("o aprobare care nu poate fi citita opreste reclama, dar nu costa membrul o tentativa", async () => {
+  const setup = harness();
+  setup.requests.find = () => { throw new Error("Mongo picat"); };
+
+  const outcome = await setup.runtime.handleMessage(message(setup));
+
+  assert.deepEqual(outcome, { kind: "approval-unreadable", deleteFailed: false });
+  assert.equal(setup.deleted.length, 1);
+  assert.equal(await setup.repo.readAttempts("g1", "u1"), null);
+  assert.deepEqual(setup.warns, []);
+  assert.match(setup.published[0] ?? "", /tentativa nu se numara/);
+});

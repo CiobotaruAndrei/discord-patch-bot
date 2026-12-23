@@ -7,7 +7,7 @@ interface GuildModelLike {
 type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries?: number }) => Promise<T>;
 import type { MongoWriteOutcome } from "../../types.js";
 import type { PriceAlertRule } from "./notificationTypes.js";
-import { createdDocument } from "../../shared/persistenceOutcome.js";
+import { createdDocument, matchedDocument } from "../../shared/persistenceOutcome.js";
 import { dlcSeenDedupKey, type SeenDlcEntry } from "./seenDlcKeys.js";
 type MongoFilter = Record<string, unknown>;
 type MongoUpdate = Record<string, unknown>;
@@ -33,6 +33,42 @@ interface GuildSeenDlcModelLike {
   find(filter: MongoFilter, projection?: MongoProjection): { lean(): Promise<Array<{ gameKey?: unknown; dlcKey?: unknown }>> };
   bulkWrite(ops: unknown[], opts?: MongoQueryOptions): Promise<unknown>;
 }
+
+interface ChannelLossSpec {
+  subscribedField: string;
+  channelField: string;
+  initializingField: string;
+  lastErrorField: string;
+  alertKind: string;
+  alertTitle: string;
+}
+
+const CHANNEL_LOSS_SPECS = {
+  updates: {
+    subscribedField: "subscribed",
+    channelField: "notificationChannelId",
+    initializingField: "updatesInitializing",
+    lastErrorField: "updatesLastError",
+    alertKind: "discord:updates-channel-disabled",
+    alertTitle: "Notificarile de update-uri au fost oprite automat"
+  },
+  discounts: {
+    subscribedField: "discountsSubscribed",
+    channelField: "discountChannelId",
+    initializingField: "discountsInitializing",
+    lastErrorField: "discountsLastError",
+    alertKind: "discord:discounts-channel-disabled",
+    alertTitle: "Alertele de reduceri au fost oprite automat"
+  },
+  dlc: {
+    subscribedField: "dlcSubscribed",
+    channelField: "dlcChannelId",
+    initializingField: "dlcInitializing",
+    lastErrorField: "dlcLastError",
+    alertKind: "discord:dlc-channel-disabled",
+    alertTitle: "Notificarile DLC au fost oprite automat"
+  }
+} satisfies Record<string, ChannelLossSpec>;
 
 export interface SeenRepositoryDeps {
   GuildModel: GuildModelLike;
@@ -67,6 +103,25 @@ export interface SeenRepository {
 
 export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
   const { GuildModel, GuildSeenDiscountModel, GuildSeenUpdateModel, GuildSeenDlcModel, withMongoRetry, OP_UPDATE_OPTS } = deps;
+
+  async function disableForChannelError(spec: ChannelLossSpec, guildId: string, channelId: string, message: string): Promise<MongoWriteResult> {
+    const result = await GuildModel.updateOne(
+      { _id: guildId, [spec.channelField]: channelId },
+      {
+        $set: {
+          [spec.subscribedField]: false,
+          [spec.channelField]: null,
+          [spec.initializingField]: false,
+          [spec.lastErrorField]: { message, channelId, at: new Date() }
+        }
+      },
+      OP_UPDATE_OPTS
+    );
+    if (matchedDocument(result)) {
+      deps.adminAlert?.(spec.alertKind, spec.alertTitle, `Canal: ${channelId}\nMotiv: ${message}`, guildId).catch(() => undefined);
+    }
+    return result;
+  }
 
   async function claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string): Promise<MongoWriteResult> {
     const subscribed = await withMongoRetry(() => GuildModel.exists({
@@ -107,26 +162,8 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     await withMongoRetry(() => GuildSeenUpdateModel.bulkWrite(ops, { ordered: false }), { label: "seedSeenUpdates" });
   }
 
-  async function disableUpdatesForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult> {
-    const result = await GuildModel.updateOne(
-      { _id: guildId },
-      {
-        $set: {
-          subscribed: false,
-          notificationChannelId: null,
-          updatesInitializing: false,
-          updatesLastError: { message, channelId, at: new Date() }
-        }
-      },
-      OP_UPDATE_OPTS
-    );
-    deps.adminAlert?.(
-      "discord:updates-channel-disabled",
-      "Notificarile de update-uri au fost oprite automat",
-      `Canal: ${channelId}\nMotiv: ${message}`,
-      guildId
-    ).catch(() => undefined);
-    return result;
+  function disableUpdatesForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult> {
+    return disableForChannelError(CHANNEL_LOSS_SPECS.updates, guildId, channelId, message);
   }
 
   async function claimSeenDiscount(guildId: string, channelId: string, hash: string): Promise<MongoWriteResult> {
@@ -181,26 +218,8 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     return docs.map(doc => String(doc.dealHash || "")).filter(Boolean);
   }
 
-  async function disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult> {
-    const result = await GuildModel.updateOne(
-      { _id: guildId },
-      {
-        $set: {
-          discountsSubscribed: false,
-          discountChannelId: null,
-          discountsInitializing: false,
-          discountsLastError: { message, channelId, at: new Date() }
-        }
-      },
-      OP_UPDATE_OPTS
-    );
-    deps.adminAlert?.(
-      "discord:discounts-channel-disabled",
-      "Alertele de reduceri au fost oprite automat",
-      `Canal: ${channelId}\nMotiv: ${message}`,
-      guildId
-    ).catch(() => undefined);
-    return result;
+  function disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult> {
+    return disableForChannelError(CHANNEL_LOSS_SPECS.discounts, guildId, channelId, message);
   }
 
   async function claimSeenDlc(guildId: string, channelId: string, gameKey: string, dlcKey: string): Promise<MongoWriteResult> {
@@ -251,26 +270,8 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     return { matchedCount: res.deletedCount ?? 0 };
   }
 
-  async function disableDlcForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult> {
-    const result = await GuildModel.updateOne(
-      { _id: guildId },
-      {
-        $set: {
-          dlcSubscribed: false,
-          dlcChannelId: null,
-          dlcInitializing: false,
-          dlcLastError: { message, channelId, at: new Date() }
-        }
-      },
-      OP_UPDATE_OPTS
-    );
-    deps.adminAlert?.(
-      "discord:dlc-channel-disabled",
-      "Notificarile DLC au fost oprite automat",
-      `Canal: ${channelId}\nMotiv: ${message}`,
-      guildId
-    ).catch(() => undefined);
-    return result;
+  function disableDlcForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult> {
+    return disableForChannelError(CHANNEL_LOSS_SPECS.dlc, guildId, channelId, message);
   }
 
   async function setSeenHashVersion(guildId: string, field: "seenHashVersionUpdates" | "seenHashVersionDiscounts", version: number): Promise<MongoWriteResult> {

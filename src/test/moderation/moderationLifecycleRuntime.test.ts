@@ -88,3 +88,22 @@ test("un membru sanctionat care paraseste serverul ramane in evidenta, fiindca t
   assert.equal(await runtime.reconcileClient({ guilds: { cache: { values: () => [guild].values() } } }), 0);
   assert.doesNotMatch(JSON.stringify(writes), /plecat/, "/remove-timeout trebuie sa il gaseasca dupa ce revine");
 });
+
+test("un timeout dat in timpul reconcilierii ramane in evidenta", async () => {
+  const record = { userId: "nou", username: "nou", moderatorId: "m", appliedAt: new Date(), expiresAt: new Date(Date.now() + 60_000) };
+  const saved: object[] = [];
+  const writes: unknown[] = [];
+  const runtime = createModerationLifecycleRuntime({
+    findOne: async () => ({ moderationTimeouts: [...saved] }),
+    findOneAndUpdate: async () => null,
+    updateOne: async (_filter, update) => { if (JSON.stringify(update).includes('"nou"')) writes.push(update); return { modifiedCount: 1 }; }
+  });
+  const fetchMembers = async () => {
+    saved.push(record);
+    return { values: () => [{ id: "nou", communicationDisabledUntil: null }].values() };
+  };
+
+  await runtime.reconcileClient({ guilds: { cache: { values: () => [{ id: "g1", members: { fetch: fetchMembers } }].values() } } });
+
+  assert.deepEqual(writes, []);
+});

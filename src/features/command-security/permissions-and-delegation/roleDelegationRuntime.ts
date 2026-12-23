@@ -1,7 +1,7 @@
 "use strict";
 
 import type { PermissionDelegationRuntimeDeps, RoleLike, MemberLike } from "./permissionDelegationContext.js";
-import { auditMatch, isTrustedActor, matchWithRetry, explicitProtectedPermissions, explicitlyHas, grantedProtectedPermissions, protectedMask, requireBitfield, roles } from "./permissionDelegationContext.js";
+import { revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, auditMatch, isTrustedActor, matchWithRetry, explicitProtectedPermissions, explicitlyHas, grantedProtectedPermissions, protectedMask, requireBitfield, roles } from "./permissionDelegationContext.js";
 import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "../bot-and-account-security/sensitiveActionObserver.js";
@@ -33,19 +33,21 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     if (!reverts(verdict)) return;
     if (verdict === "revert-raid") await reportRaidEscalation(deps, next.guild.id, actorId, "role-permissions");
     markProcessed(match);
-    await next.setPermissions(currentBits & ~protectedMask(stillGranted), "Protectie anti-delegare: numai ownerul poate acorda permisiuni sensibile");
-    deps.metrics?.reverted();
-    const sanction = await sanctionDelegationAuthor(deps, next.guild.id, actorId);
+    const failed = await revertEach([next], () => stillGranted.map(({ label }) => label).join(", "), async role =>
+      role.setPermissions?.(currentBits & ~protectedMask(stillGranted), "Protectie anti-delegare: numai ownerul poate acorda permisiuni sensibile"));
+    if (failed.length === 0) deps.metrics?.reverted();
+    const sanction = await sanctionDelegationAuthor(deps, next.guild.id, actorId, verdict);
+    const needsOwner = sanction.ownerInterventionRequired || failed.length > 0;
     await recordServerAuditEntry(deps.GuildAuditLogModel, next.guild.id, {
       userId: actorId ?? "",
-      action: "protected-role-permissions-reverted",
+      action: failed.length > 0 ? INCOMPLETE_REVERT_ACTION : "protected-role-permissions-reverted",
       details: `roleId=${next.id}; roleName=${next.name ?? ""}; removed=${stillGranted.map(({ label }) => label).join("+")}`
     });
     const observation = await observeSensitiveAction(next.guild.id, actorId, match, "role-permissions", eventTime);
-    if (shouldSendIndividualAlert(observation) || sanction.ownerInterventionRequired) await deps.adminAlert(
-      sanction.ownerInterventionRequired ? "security:owner-intervention-required" : "security:permission-delegation",
-      "Delegare neautorizata de permisiuni restaurata",
-      `Rol ${next.name ?? next.id}; permisiuni eliminate: ${stillGranted.map(({ label }) => label).join(", ")}; restul modificarilor raman; actor ${actorId ?? "nedetectat"}. ${describeSanctionOutcome(sanction)}`,
+    if (shouldSendIndividualAlert(observation) || needsOwner) await deps.adminAlert(
+      needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
+      failed.length > 0 ? INCOMPLETE_REVERT_TITLE : "Delegare neautorizata de permisiuni restaurata",
+      `Rol ${next.name ?? next.id}; ${failed.length > 0 ? "permisiuni ramase" : "permisiuni eliminate"}: ${stillGranted.map(({ label }) => label).join(", ")}; restul modificarilor raman; actor ${actorId ?? "nedetectat"}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
       next.guild.id
     );
   }
@@ -67,21 +69,21 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     if (!reverts(verdict)) return;
     if (verdict === "revert-raid") await reportRaidEscalation(deps, next.guild.id, actorId, "member-sensitive-role");
     markProcessed(match);
-    for (const role of addedProtected) {
-      await next.roles.remove(role.id, "Protectie anti-delegare: numai ownerul poate acorda roluri sensibile");
-    }
-    deps.metrics?.reverted(addedProtected.length);
-    const sanction = await sanctionDelegationAuthor(deps, next.guild.id, actorId);
+    const failed = await revertEach(addedProtected, role => role.name ?? role.id, async role =>
+      next.roles?.remove?.(role.id, "Protectie anti-delegare: numai ownerul poate acorda roluri sensibile"));
+    if (failed.length < addedProtected.length) deps.metrics?.reverted(addedProtected.length - failed.length);
+    const sanction = await sanctionDelegationAuthor(deps, next.guild.id, actorId, verdict);
+    const needsOwner = sanction.ownerInterventionRequired || failed.length > 0;
     await recordServerAuditEntry(deps.GuildAuditLogModel, next.guild.id, {
       userId: actorId ?? "",
-      action: "protected-member-roles-reverted",
+      action: failed.length > 0 ? INCOMPLETE_REVERT_ACTION : "protected-member-roles-reverted",
       details: `memberId=${next.id}; roleIds=${addedProtected.map(role => role.id).join(",")}`
     });
     const observation = await observeSensitiveAction(next.guild.id, actorId, match, "member-sensitive-role", eventTime);
-    if (shouldSendIndividualAlert(observation) || sanction.ownerInterventionRequired) await deps.adminAlert(
-      sanction.ownerInterventionRequired ? "security:owner-intervention-required" : "security:permission-delegation",
-      "Roluri sensibile acordate neautorizat si eliminate",
-      `Membru ${next.id}; roluri ${addedProtected.map(role => role.name ?? role.id).join(", ")}; actor ${actorId ?? "nedetectat"}. ${describeSanctionOutcome(sanction)}`,
+    if (shouldSendIndividualAlert(observation) || needsOwner) await deps.adminAlert(
+      needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
+      failed.length > 0 ? INCOMPLETE_REVERT_TITLE : "Roluri sensibile acordate neautorizat si eliminate",
+      `Membru ${next.id}; roluri ${addedProtected.map(role => role.name ?? role.id).join(", ")}; actor ${actorId ?? "nedetectat"}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
       next.guild.id
     );
   }
@@ -117,19 +119,21 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     if (!reverts(verdict)) return;
     if (verdict === "revert-raid") await reportRaidEscalation(deps, role.guild.id, actorId, "role-create");
     markProcessed(match);
-    await role.setPermissions(currentBits & ~protectedMask(stillGranted), "Protectie anti-delegare: numai ownerul poate crea roluri cu permisiuni sensibile");
-    deps.metrics?.reverted();
-    const sanction = await sanctionDelegationAuthor(deps, role.guild.id, actorId);
+    const failed = await revertEach([role], () => stillGranted.map(({ label }) => label).join(", "), async created =>
+      created.setPermissions?.(currentBits & ~protectedMask(stillGranted), "Protectie anti-delegare: numai ownerul poate crea roluri cu permisiuni sensibile"));
+    if (failed.length === 0) deps.metrics?.reverted();
+    const sanction = await sanctionDelegationAuthor(deps, role.guild.id, actorId, verdict);
+    const needsOwner = sanction.ownerInterventionRequired || failed.length > 0;
     await recordServerAuditEntry(deps.GuildAuditLogModel, role.guild.id, {
       userId: actorId ?? "",
-      action: "protected-role-create-reverted",
+      action: failed.length > 0 ? INCOMPLETE_REVERT_ACTION : "protected-role-create-reverted",
       details: `roleId=${role.id}; roleName=${role.name ?? ""}; removed=${stillGranted.map(({ label }) => label).join("+")}`
     });
     const observation = await observeSensitiveAction(role.guild.id, actorId, match, "role-create", eventTime);
-    if (shouldSendIndividualAlert(observation) || sanction.ownerInterventionRequired) await deps.adminAlert(
-      sanction.ownerInterventionRequired ? "security:owner-intervention-required" : "security:permission-delegation",
-      "Rol nou creat cu permisiuni sensibile; permisiunile sensibile au fost eliminate",
-      `Rol ${role.name ?? role.id}; permisiuni eliminate: ${stillGranted.map(({ label }) => label).join(", ")}; permisiunile neprotejate raman; actor ${actorId ?? "nedetectat"}. ${describeSanctionOutcome(sanction)}`,
+    if (shouldSendIndividualAlert(observation) || needsOwner) await deps.adminAlert(
+      needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
+      failed.length > 0 ? INCOMPLETE_REVERT_TITLE : "Rol nou creat cu permisiuni sensibile; permisiunile sensibile au fost eliminate",
+      `Rol ${role.name ?? role.id}; ${failed.length > 0 ? "permisiuni ramase" : "permisiuni eliminate"}: ${stillGranted.map(({ label }) => label).join(", ")}; permisiunile neprotejate raman; actor ${actorId ?? "nedetectat"}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
       role.guild.id
     );
   }

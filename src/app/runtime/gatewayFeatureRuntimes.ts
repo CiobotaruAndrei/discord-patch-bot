@@ -117,7 +117,7 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
   const raidRecovery = createRaidRecoveryRuntime({
     RaidSnapshotModel: mongo.RaidSnapshotModel,
     readIncidentScope: async incidentId => {
-      const incident = await createRaidIncidentRepository(raidIncidentModel).read(incidentId).catch(() => null);
+      const incident = await createRaidIncidentRepository(raidIncidentModel).read(incidentId);
       return {
         createdChannelIds: incident?.raidCreatedChannelIds ?? [],
         createdRoleIds: incident?.raidCreatedRoleIds ?? []
@@ -175,6 +175,7 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
         restoreStructure: async incidentId => {
           const outcome = await raidRecovery.restore(recovery, incidentId);
           if (outcome.kind === "nothing-to-restore") return { complete: true, blocked: 0 };
+          if (outcome.kind === "unavailable") return { complete: false, blocked: 0 };
           if (outcome.kind === "no-snapshot") return { complete: false, blocked: 1 };
           return {
             complete: outcome.complete,
@@ -284,7 +285,7 @@ async function applyWarnBan(
         const requests = createPermissionRequestRepository(permissionRequestModel);
         const onWebhook = action === "create"
           ? null
-          : await requests.consume(guildId, "webhook", actorId, { target: webhookId, action }).catch(() => null);
+          : await requests.consume(guildId, "webhook", actorId, { target: webhookId, action });
         return onWebhook ?? requests.consume(guildId, "webhook", actorId, { target: channelId, action });
       }
     },

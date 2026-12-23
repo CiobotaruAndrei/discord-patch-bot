@@ -1,9 +1,11 @@
 "use strict";
 
+import { createKeyedSerial } from "../../../shared/keyedSerial.js";
+import { lookupApproval } from "../permissions-and-delegation/approvalLookup.js";
 import { createWebhookSnapshotRepository } from "./webhookSnapshotRepository.js";
 import { describeChanges, diffWebhooks } from "./webhookGuardTypes.js";
 import { type SanctionRole } from "../permissions-and-delegation/elevatedRoleSanction.js";
-import { describeSanctionOutcome, executeElevatedRoleSanction } from "../permissions-and-delegation/elevatedRoleSanction.js";
+import { APPROVAL_UNREADABLE_OUTCOME, describeSanctionOutcome, executeElevatedRoleSanction } from "../permissions-and-delegation/elevatedRoleSanction.js";
 
 import type { WebhookSnapshotModelLike } from "./webhookSnapshotRepository.js";
 import type { WebhookChange, WebhookSnapshotEntry } from "./webhookGuardTypes.js";
@@ -67,6 +69,7 @@ const REASON = "Protectie moderation-guard: webhook modificat fara aprobare de t
 export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
   const snapshots = createWebhookSnapshotRepository(deps.WebhookSnapshotModel);
   const now = deps.now ?? Date.now;
+  const inOrder = createKeyedSerial();
 
   async function capture(channel: WebhookGuardChannel, entries: readonly WebhookSnapshotEntry[]): Promise<void> {
     await snapshots.write(channel.guildId, channel.channelId, entries, new Date(now())).catch(error => {
@@ -126,9 +129,10 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     channel: WebhookGuardChannel,
     actorId: string,
     changes: readonly WebhookChange[],
-    failed: number
+    failed: number,
+    approvalReadable: boolean
   ): Promise<void> {
-    const outcome = await executeElevatedRoleSanction({
+    const outcome = !approvalReadable ? APPROVAL_UNREADABLE_OUTCOME : await executeElevatedRoleSanction({
       resolveActor: () => channel.resolveActor(actorId),
       botHighestRolePosition: channel.botHighestRolePosition,
       everyoneRoleId: channel.everyoneRoleId,
@@ -146,7 +150,9 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     }
 
     const lines = [
-      `<@${actorId}> a modificat webhook-uri fara aprobare.`,
+      approvalReadable
+        ? `<@${actorId}> a modificat webhook-uri fara aprobare.`
+        : `<@${actorId}> a modificat webhook-uri, iar aprobarea nu a putut fi verificata.`,
       `Canal: ${channel.channelName || channel.channelId}`,
       `Modificari: ${describeChanges(changes)}`,
       failed === 0
@@ -165,7 +171,11 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     }
   }
 
-  async function handleWebhookUpdate(channel: WebhookGuardChannel): Promise<WebhookGuardOutcome> {
+  function handleWebhookUpdate(channel: WebhookGuardChannel): Promise<WebhookGuardOutcome> {
+    return inOrder(`${channel.guildId}:${channel.channelId}`, () => reviewWebhooks(channel));
+  }
+
+  async function reviewWebhooks(channel: WebhookGuardChannel): Promise<WebhookGuardOutcome> {
     const situation = await deps.gate.readSituation(channel.guildId).catch(() => null);
     if (!situation || situation.unavailable) {
       deps.logger?.("WARN", "WEBHOOK_GUARD", "Setarile guard-ului nu au putut fi citite; snapshotul anterior se pastreaza", {
@@ -247,14 +257,15 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
 
     const approvals: string[] = [];
     const unapproved: WebhookChange[] = [];
+    let approvalReadable = true;
     for (const change of changes) {
-      const approval = await deps.gate
-        .consumeApproval(channel.guildId, actorId, channel.channelId, change.kind, change.webhookId)
-        .catch(() => null);
-      if (approval) {
-        approvals.push(approval._id);
+      const lookup = await lookupApproval(() => deps.gate
+        .consumeApproval(channel.guildId, actorId, channel.channelId, change.kind, change.webhookId));
+      if (lookup.approval) {
+        approvals.push(lookup.approval._id);
         continue;
       }
+      if (!lookup.readable) approvalReadable = false;
       unapproved.push(change);
     }
     if (unapproved.length === 0) {
@@ -269,7 +280,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       details: `channelId=${channel.channelId}; modificari=${describeChanges(unapproved)}; necorectate=${failed}`
     }).catch(() => undefined);
 
-    await sanction(channel, actorId, unapproved, failed);
+    await sanction(channel, actorId, unapproved, failed, approvalReadable);
     await advanceSnapshot(channel, failed === 0);
 
     return { kind: "reverted", changes: unapproved, corrected: unapproved.length - failed, failed };

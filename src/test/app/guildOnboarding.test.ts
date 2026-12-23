@@ -4,6 +4,7 @@ import { valueAt } from "../recordedValuePath.js";
 
 import type { LifecycleDiscordChannel } from "../../app/lifecycle/lifecycleContracts.js";
 
+import { COMMAND_CATALOG_HELP } from "../../features/command-catalog/commandCatalog.js";
 import * as mod from "../../app/lifecycle/guildOnboarding.js";
 const { buildOnboardingEmbed, selectOnboardingChannel, createGuildOnboarding } = mod;
 
@@ -34,7 +35,7 @@ test("buildOnboardingEmbed contine pasii de configurare cheie", () => {
   const embed = buildOnboardingEmbed();
   assert.match(embed.description, /\/start updates/);
   assert.match(embed.description, /\/start reduceri/);
-  assert.match(embed.description, /\/set games add/);
+  assert.match(embed.description, /\/set add games/);
   assert.match(embed.description, /\/set role/);
   assert.match(embed.description, /\/help/);
   assert.match(embed.description, /\/game overview/);
@@ -116,4 +117,12 @@ test("handleGuildCreate iese curat cand clientul nu are inca user.id", async () 
   const guild = makeGuild({ system: makeChannel("sys", true, payload => sent.push(payload)), botId: null });
   await onboarding.handleGuildCreate(guild);
   assert.equal(sent.length, 0);
+});
+
+test("mesajul de bun venit numeste doar comenzi care exista", () => {
+  const known = new Set(COMMAND_CATALOG_HELP.map(entry => entry.command));
+  const named = [...buildOnboardingEmbed().description.matchAll(/`(\/[a-z -]+)`/g)].map(match => match[1]);
+
+  assert.ok(named.length >= 6);
+  assert.deepEqual(named.filter(command => !known.has(command)), []);
 });

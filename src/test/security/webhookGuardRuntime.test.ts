@@ -102,7 +102,7 @@ function harness(options: {
       consumeApproval: async (guildId, actorId, channelId, action, webhookId) => {
         const onWebhook = action === "create"
           ? null
-          : await requests.consume(guildId, "webhook", actorId, { target: webhookId, action }, new Date(NOW)).catch(() => null);
+          : await requests.consume(guildId, "webhook", actorId, { target: webhookId, action }, new Date(NOW));
         return onWebhook ?? requests.consume(guildId, "webhook", actorId, { target: channelId, action }, new Date(NOW));
       }
     },
@@ -459,4 +459,25 @@ test("dupa toate reincercarile, autorul ramane necunoscut si nu se inventeaza un
   }), () => NOW, async () => undefined);
 
   assert.equal(await channel?.findAuditActor(), null, "o intrare fara executor nu e un autor");
+});
+
+test("cand aprobarea nu poate fi citita, webhook-ul este corectat fara sanctiune", async () => {
+  const setup = harness({ before: [], after: [hook("w1", "nou")], approvals: { ...permissionRequestStore(), find: () => { throw new Error("Mongo indisponibil"); } } });
+
+  const outcome = await setup.runtime.handleWebhookUpdate(setup.channel);
+
+  assert.equal(outcome.kind, "reverted");
+  assert.deepEqual(setup.deleted, ["w1"]);
+  assert.deepEqual(setup.removedRoles, []);
+  assert.match(setup.published[0] ?? "", /nu a putut fi verificata/);
+});
+
+test("doua evenimente apropiate pe acelasi canal nu recreeaza webhook-ul de doua ori", async () => {
+  const setup = harness({ before: [hook("w1", "anunturi"), hook("w2", "stiri")], after: [] });
+
+  const outcomes = await Promise.all([setup.runtime.handleWebhookUpdate(setup.channel), setup.runtime.handleWebhookUpdate(setup.channel)]);
+
+  assert.deepEqual(outcomes.map(outcome => outcome.kind), ["reverted", "no-change"]);
+  assert.deepEqual([...setup.recreated].sort(), ["w1", "w2"]);
+  assert.equal(setup.published.length, 1);
 });
