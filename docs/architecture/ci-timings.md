@@ -1,4 +1,4 @@
-# Cat dureaza CI-ul, si de ce nu se mai imparte
+# Cat dureaza CI-ul, si cum este impartit
 
 Documentul asta exista ca sa nu se re-decida din intuitie. Intrebarea „paralelizam CI-ul?" a
 primit deja un raspuns bazat pe masuratori; aici sunt masuratorile, cu provenienta lor, ca
@@ -36,7 +36,7 @@ Agregatorul pentru protectia de branch.
 
 **Wall clock total: ~2m56s.**
 
-## Decizia: nu se mai imparte `check`
+## Decizia veche (inlocuita pe 2026-12-23): nu se mai imparte `check`
 
 Aritmetica, cu numerele de mai sus. Daca `check` s-ar imparti in doua joburi — validarea Rust
 separat de verificarile TypeScript — fiecare plateste din nou cei 62,8s de cost fix:
@@ -103,3 +103,18 @@ Masurat pe Windows, 16 fire, mai multe rulari alternate:
 - **Cache-ul apt este legat de imagine:** `apt-<versiune Ubuntu>-<ImageVersion>-<lista de pachete>`. Prima rulare de pe `main`
   dupa o imagine noua descarca pachetele si le salveaza; urmatoarele le instaleaza local. Duratele jobului `check` variaza cu
   runner-ul (157-179 s in patru rulari consecutive de pe `main`), deci un singur PR nu dovedeste un castig.
+
+## Validarea Rust in jobul ei (2026-12-23)
+
+Decizia de mai sus presupunea ca ambele joburi platesc costul fix. Nu mai e adevarat: addon-ul compilat se pastreaza in
+cache cu cheia data de sursele lui, deci jobul cu teste nu mai are nevoie de apt, de Rust sau de `target/`.
+
+Run `51431193361`, inainte: `check` 2m21s, din care apt 13 s, toolchain 7 s, cache Rust 8 s, clippy si teste Rust 26 s.
+
+- **`native`** ruleaza clippy si testele Rust, compileaza addon-ul si il salveaza.
+- **`check`** il restaureaza si ruleaza suita, benchmark-ul si e2e. Daca sursele native s-au schimbat, il compileaza singur.
+- **Ce apara corectitudinea:** cheia exacta, fara `restore-keys`; addon-ul trebuie sa se incarce inainte de teste;
+  `ci` cere `gates`, `native` si `check`.
+
+**Push-urile dese costa mai mult decat orice pas.** Un push nou anuleaza rularea veche, dar asteapta sa se inchida: 28-33 s
+masurat pe trei push-uri consecutive. Comiturile se aduna local si se trimit impreuna.

@@ -77,7 +77,7 @@ test("cache-ul Rust se salveaza doar de pe main", () => {
   const source = workflow("ci.yml");
   assert.match(
     source,
-    /save-if:\s*\$\{\{\s*github\.ref\s*==\s*'refs\/heads\/main'\s*\}\}/,
+    /save-if:\s*\$\{\{\s*github\.ref\s*==\s*'refs\/heads\/main'\s*&&\s*github\.job\s*==\s*'native'\s*\}\}/,
     "intrarea are ~400 MB; salvata de pe fiecare branch, ajunge la cateva GB din cota si scoate afara restul cache-urilor"
   );
 });
