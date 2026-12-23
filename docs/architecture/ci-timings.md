@@ -111,9 +111,12 @@ cache cu cheia data de sursele lui, deci jobul cu teste nu mai are nevoie de apt
 
 Run `51431193361`, inainte: `check` 2m21s, din care apt 13 s, toolchain 7 s, cache Rust 8 s, clippy si teste Rust 26 s.
 
+Run `51433125570`, dupa: 2m07s cu cache-ul gol, 1m46s cu addon-ul din cache (cate o rulare din fiecare).
+
 - **`native`** ruleaza clippy si testele Rust, compileaza addon-ul si il salveaza.
 - **`check`** il restaureaza si ruleaza suita, benchmark-ul si e2e. Daca sursele native s-au schimbat, il compileaza singur.
-- **Ce apara corectitudinea:** cheia exacta, fara `restore-keys`; addon-ul trebuie sa se incarce inainte de teste;
+- **Ce apara corectitudinea:** cheia exacta, fara `restore-keys`; `ldd` verifica bibliotecile de sistem ale addon-ului din cache si, daca
+  lipseste ceva, se instaleaza pachetele; addon-ul trebuie sa se incarce inainte de teste;
   `ci` cere `gates`, `native` si `check`.
 
 **Push-urile dese costa mai mult decat orice pas.** Un push nou anuleaza rularea veche, dar asteapta sa se inchida: 28-33 s

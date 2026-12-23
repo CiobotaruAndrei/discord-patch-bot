@@ -90,7 +90,7 @@ jobs:
 
       - &restaureaza-apt
         name: Restore cache pachete apt (arhive .deb)
-        if: steps.addon.outputs.cache-hit != 'true'
+        if: steps.addon.outputs.cache-hit != 'true' || steps.runtime-libs.outputs.missing == 'true'
         id: apt-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -99,7 +99,7 @@ jobs:
 
       - &instaleaza-apt
         name: Install native library dependencies (libarchive + libyara + libseccomp build deps)
-        if: steps.addon.outputs.cache-hit != 'true'
+        if: steps.addon.outputs.cache-hit != 'true' || steps.runtime-libs.outputs.missing == 'true'
         timeout-minutes: 10
         run: |
           sudo systemctl stop apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service 2>/dev/null || true
@@ -236,6 +236,17 @@ jobs:
             src/native/index.js
             src/native/index.d.ts
           key: ${{ steps.addon-key.outputs.key }}
+
+      # Addon-ul nu e autonom: libmspack si alte biblioteci se leaga dinamic. Imaginea runner-ului le are
+      # azi, dar nu e garantat, deci la hit se verifica si, daca lipseste ceva, se instaleaza pachetele.
+      - name: Verifica bibliotecile de sistem ale addon-ului din cache
+        id: runtime-libs
+        if: steps.addon.outputs.cache-hit == 'true'
+        run: |
+          linked="$(ldd native/*.node)"
+          if grep "not found" <<< "$linked"; then
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - *imagine
 

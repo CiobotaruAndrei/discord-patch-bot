@@ -78,6 +78,20 @@ test("suita foloseste addon-ul din cache doar daca vine din aceleasi surse si ch
     "un addon care nu se incarca pica jobul inainte de teste, nu trece tacut pe varianta TypeScript");
 });
 
+test("un addon din cache primeste bibliotecile de sistem care lipsesc de pe runner", () => {
+  const check = jobBlock("check");
+  const verify = check.indexOf("id: runtime-libs");
+  assert.ok(verify > check.indexOf("id: addon\n") && verify < check.indexOf("*instaleaza-apt"),
+    "bibliotecile se verifica dupa restaurarea addon-ului si inainte de instalarea pachetelor");
+  assert.match(check.slice(verify), /cache-hit == 'true'[\s\S]*?ldd native\/\*\.node[\s\S]*?missing=true/);
+  const native = jobBlock("native");
+  for (const anchor of ["&restaureaza-apt", "&instaleaza-apt"]) {
+    const step = native.slice(native.indexOf(anchor)).slice(0, 300);
+    assert.match(step, /cache-hit != 'true' \|\| steps\.runtime-libs\.outputs\.missing == 'true'/,
+      `${anchor}: addon-ul leaga dinamic libmspack, deci instalarea nu se sare cand biblioteca lipseste`);
+  }
+});
+
 test("jobul nativ salveaza addon-ul doar dupa ce Rust a trecut", () => {
   const native = jobBlock("native");
   assert.ok(native.indexOf("npm run check:native") < native.indexOf("name: Salveaza addon-ul nativ"));
