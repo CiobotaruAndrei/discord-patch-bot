@@ -10,6 +10,13 @@ export interface InteractionReplyHelpersDeps {
   MessageFlags: { Ephemeral: number };
 }
 
+function editableThroughInteraction(interaction: DeferEditInteraction, message: InteractionMessage): InteractionMessage {
+  return {
+    edit: async payload => interaction.editReply?.(payload),
+    createMessageComponentCollector: options => message.createMessageComponentCollector(options)
+  };
+}
+
 export function createInteractionReplyHelpers({ logger, checkUserCooldown, MessageFlags }: InteractionReplyHelpersDeps) {
   async function enforceCooldown(interaction: DeferEditInteraction, command: string): Promise<boolean> {
     const { allowed, remainingMs = 0 } = checkUserCooldown(interaction.user?.id, command);
@@ -52,7 +59,10 @@ export function createInteractionReplyHelpers({ logger, checkUserCooldown, Messa
   }
 
   async function safeEdit(interaction: DeferEditInteraction, payload: unknown): Promise<InteractionMessage | null> {
-    try { return (await interaction.editReply?.(payload)) ?? null; }
+    try {
+      const message = await interaction.editReply?.(payload);
+      return message ? editableThroughInteraction(interaction, message) : null;
+    }
     catch (err) {
       logger("WARN", "INTERACTION", "Eroare la editReply", errorMessage(err));
       try {

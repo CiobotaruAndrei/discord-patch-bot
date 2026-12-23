@@ -25,6 +25,7 @@
   - `/start reduceri` si liniile de start noi asteapta ofertele Steam: cand raspundea doar Epic, toate reducerile Steam vechi erau trimise ca noi la revenire.
   - `/backup load` spune ce canal sau rol nu a putut fi creat si ce resurse au ramas de curatat, in loc de un mesaj general; `/maintenance` imparte raportul in mai multe mesaje cand sunt multe probleme.
   - `/game overview` deosebeste „fara oferta” si „niciun DLC” de o sursa care nu raspunde, iar `/config` arata si canalul player-count.
+  - Butoanele de paginare lipseau la raspunsurile private: `/report list` si `/watchlist coverage` aratau numai prima pagina. Paginile se editeaza acum prin raspunsul comenzii, deci merg si unde botul nu are acces direct la canal; la apasari rapide ramane pagina ceruta ultima.
   - O reclama a carei aprobare nu poate fi citita este oprita, dar nu mai costa membrul o tentativa spre warn.
   - Detectia raidului retine toti autorii care trec singuri un prag; inainte il retinea doar pe primul, iar un al doilea cu un singur mesaj cu mentiuni in masa scapa.
   - `/maintenance` spune ca nu a putut citi backup-urile, in loc sa anunte ca lipsesc.
