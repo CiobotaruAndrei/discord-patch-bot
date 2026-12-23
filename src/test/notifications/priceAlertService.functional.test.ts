@@ -42,7 +42,7 @@ test("alerta de pret nu porneste pentru alt joc din serie, DLC sau alt appId", (
   assert.equal(dealMatchesPriceAlert({ title: "Portal 2" }, portal), false);
   assert.equal(dealMatchesPriceAlert({ title: "Portal", appId: "620" }, portal), false);
   assert.equal(dealMatchesPriceAlert({ title: "Elden Ring Nightreign" }, alert), false);
-  for (const title of ["ELDEN RING™", "Elden Ring - Game of the Year Edition", "Elden Ring GOTY", "Elden Ring: Special Edition"]) {
+  for (const title of ["ELDEN RING™", "Elden Ring - Game of the Year Edition", "Elden Ring GOTY", "Elden Ring: Special Edition", "Elden Ring Deluxe", "Elden Ring - Digital Deluxe", "Elden Ring Ultimate"]) {
     assert.equal(dealMatchesPriceAlert({ title }, alert), true, title);
   }
 });

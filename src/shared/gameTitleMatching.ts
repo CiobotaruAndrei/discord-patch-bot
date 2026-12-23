@@ -13,6 +13,8 @@ const PREFIX_MIN_LENGTH = 3;
 const EDITION_WORDS = "standard|digital|deluxe|premium|ultimate|definitive|complete|gold|enhanced|anniversary|collectors|game of the year|goty|special|legendary|limited|launch|royal";
 const EDITION_SUFFIX = new RegExp(`(?:(?: (?:${EDITION_WORDS}))* edition| game of the year| goty)$`);
 
+const EDITION_NAME = /(?: (?:standard|digital|deluxe|premium|ultimate|definitive|complete|gold))+$/;
+
 export function normalizeGameTitle(value: string): string {
   return value
     .replace(/[®©™'’]/g, "")
@@ -26,7 +28,7 @@ export function normalizeGameTitle(value: string): string {
 export function isSameGameOrEdition(game: string, title: string): boolean {
   const wanted = normalizeGameTitle(game);
   const offered = normalizeGameTitle(title);
-  return wanted !== "" && (offered === wanted || offered.replace(EDITION_SUFFIX, "") === wanted);
+  return wanted !== "" && [offered, offered.replace(EDITION_SUFFIX, ""), offered.replace(EDITION_NAME, "")].includes(wanted);
 }
 
 function coversQuery(queryTokens: readonly string[], titleTokens: readonly string[]): boolean {
