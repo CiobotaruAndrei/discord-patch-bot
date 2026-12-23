@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { planBackupResourceRestore } from "../../features/admin-records/backupResourceRestorePlan.js";
 import {
+  BackupRestoreError,
   materializeBackupResources,
   rollbackMaterializedResources,
   type BackupDiscordGuild,
@@ -80,7 +81,12 @@ test("esecul unei creari compenseaza resursele create anterior", async () => {
     notificationRoleId: "old-role"
   }, [], []);
 
-  await assert.rejects(() => materializeBackupResources(fixture.value, plan), /discord create failed/);
+  await assert.rejects(() => materializeBackupResources(fixture.value, plan), (error: unknown) => {
+    assert.ok(error instanceof BackupRestoreError);
+    assert.match(error.message, /Nu am putut crea .+ Setarile serverului au ramas neschimbate\. Cele 1 resurse nou-create au fost sterse\./);
+    assert.match(String(error.cause), /discord create failed/);
+    return true;
+  });
 
   assert.deepEqual(fixture.channels.deleted, ["channel-1"]);
   assert.equal([...fixture.value.channels.cache.values()].length, 0);

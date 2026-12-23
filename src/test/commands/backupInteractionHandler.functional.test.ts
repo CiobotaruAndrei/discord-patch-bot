@@ -379,3 +379,15 @@ test("/backup add spune ca limita e atinsa cand alta comanda ocupa ultimul loc i
   assert.match(String(replies[0]), /are deja 20 backup-uri/);
   assert.deepEqual(backupDocs.map(backup => backup.name), [...nineteen.map(backup => backup.name), "concurent"]);
 });
+
+test("/backup load spune ce resursa nu a putut fi creata si nu schimba setarile", async () => {
+  const guild = makeDiscordGuild([], []);
+  guild.channels.create = async () => { throw new Error("Missing Permissions"); };
+  const { handler, calls, replies } = makeHarness({ _id: "guild-1" }, [{ ...PROD_BACKUP, snapshot: { discountChannelId: "deleted-channel" } }]);
+
+  const result = await handler.handleBackupInteraction(makeInteraction("load", { name: "prod", confirm: true }, guild));
+
+  assert.match(String(replies.at(-1)), /Eroare: Nu am putut crea canalul .+ Manage Channels .+ Setarile serverului au ramas neschimbate/);
+  assert.equal(calls.length, 0);
+  assert.equal(isHandledCommandError(result), true);
+});

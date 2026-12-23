@@ -17,6 +17,7 @@ import { countUnresolvedNewAccountSends, type NewAccountAlertDeliveryModelLike }
 import { countChannelLockRecoveries, type ChannelLockRecoveryModelLike } from "../command-security/guards/channelLockRecoveryRepository.js";
 
 import { errorDetail } from "../../shared/errors.js";
+import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -201,7 +202,7 @@ function createMaintenanceInteractionHandler(deps: MaintenanceDeps) {
     const cache = interaction.guild?.channels?.cache;
     const report = await buildMaintenanceReport(deps, guildId, channelId => cache?.has?.(channelId) ?? true);
     endLog("ok");
-    return deps.safeEdit(interaction, report);
+    return sendPaginatedEdit(interaction, payload => deps.safeEdit(interaction, payload), report.split("\n"), { ephemeral: true });
   }
 
   return { handleMaintenance };

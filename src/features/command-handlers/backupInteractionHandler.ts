@@ -41,6 +41,8 @@ import {
   validateBackupResourceReferences
 } from "../admin-records/backupResourceRestorePlan.js";
 import {
+  BackupRestoreError,
+  describeResourceCleanup,
   materializeBackupResources,
   rollbackMaterializedResources,
   type BackupDiscordGuild,
@@ -163,11 +165,8 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
     const remappedBackup = { ...backup, snapshot: applyResourceIdRemap(backup.snapshot, materialized.remap) };
     const validation = validateBackupResourceReferences(remappedBackup.snapshot, materialized.channelIds, materialized.roleIds);
     if (validation.invalid.length > 0 || validation.missing.length > 0) {
-      const compensation = await rollbackMaterializedResources(materialized.created);
-      const cleanup = compensation.failed > 0
-        ? ` Resursele nou-create au fost sterse partial (${compensation.deleted} sterse, ${compensation.failed} necesita curatare manuala).`
-        : materialized.created.length > 0 ? ` Cele ${compensation.deleted} resurse nou-create au fost sterse.` : "";
-      throw new Error(`Backup-ul nu poate fi incarcat deoarece au ramas referinte Discord invalide sau inexistente.${cleanup}`);
+      const cleanup = describeResourceCleanup(await rollbackMaterializedResources(materialized.created));
+      throw new BackupRestoreError(`Backup-ul nu poate fi incarcat deoarece au ramas referinte Discord invalide sau inexistente.${cleanup}`);
     }
     await operationJournal.runJournaled(operationKey(interaction, BACKUP_LOAD_KIND, backup.name), BACKUP_LOAD_KIND, {
       guildId,
@@ -214,7 +213,9 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
       return safeEdit(interaction, `Eroare: subcomanda \`/backup ${subcommand}\` nu este recunoscuta.`);
     } catch (err: unknown) {
       deps.logger("WARN", "BACKUP_COMMAND", "Nu am putut procesa /backup", errorDetail(err));
-      await safeEdit(interaction, formatUserError(err, "Eroare la procesarea backup-ului."));
+      await safeEdit(interaction, err instanceof BackupRestoreError
+        ? `Eroare: ${err.message}`
+        : formatUserError(err, "Eroare la procesarea backup-ului."));
       return handledCommandError(errorDetail(err));
     }
   }

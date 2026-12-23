@@ -85,6 +85,7 @@ export function buildConfigEmbed(settings: GuildSettings | null, games: readonly
           `canal YouTube: ${formatChannel(settings?.youtubeNotificationChannelId, settings?.youtubeNotificationsEnabled)}`,
           `canal future-release: ${formatChannel(settings?.futureReleaseChannelId, settings?.futureReleaseSubscribed)}`,
           `canal DLC automat: ${formatChannel(settings?.dlcChannelId, settings?.dlcSubscribed)}`,
+          `canal player-count: ${formatChannel(settings?.playerCountChannelId, settings?.playerCountSubscribed)}`,
           `canal alerte admin: ${formatAdminAlertChannel(settings?.adminAlertChannelId)}`
         ].join("\n"),
         inline: false

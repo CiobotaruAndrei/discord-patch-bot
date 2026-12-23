@@ -23,6 +23,8 @@
   - Videoclipurile YouTube marcate ca vazute se livreaza si cand verificarea altui canal esueaza; o ruta stearsa trimite o singura alerta.
   - `/set currency` si `/backup load` nu mai retrimit toate reducerile existente: amprenta unei reduceri contine pretul, deci la valuta noua se salveaza intai o linie de start noua.
   - `/start reduceri` si liniile de start noi asteapta ofertele Steam: cand raspundea doar Epic, toate reducerile Steam vechi erau trimise ca noi la revenire.
+  - `/backup load` spune ce canal sau rol nu a putut fi creat si ce resurse au ramas de curatat, in loc de un mesaj general; `/maintenance` imparte raportul in mai multe mesaje cand sunt multe probleme.
+  - `/game overview` deosebeste „fara oferta” si „niciun DLC” de o sursa care nu raspunde, iar `/config` arata si canalul player-count.
   - O reclama a carei aprobare nu poate fi citita este oprita, dar nu mai costa membrul o tentativa spre warn.
   - Detectia raidului retine toti autorii care trec singuri un prag; inainte il retinea doar pe primul, iar un al doilea cu un singur mesaj cu mentiuni in masa scapa.
   - `/maintenance` spune ca nu a putut citi backup-urile, in loc sa anunte ca lipsesc.

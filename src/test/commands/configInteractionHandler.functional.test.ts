@@ -102,3 +102,9 @@ test("/config citeste guild settings si raspunde ephemeral cu embed", async () =
   assert.match(JSON.stringify(edits[0]), /Configuratie server/);
   assert.match(JSON.stringify(edits[0]), /toate jocurile configurate/);
 });
+
+test("/config arata canalul player-count alaturi de celelalte module de notificare", () => {
+  const embed = buildConfigEmbed({ _id: "guild-1", playerCountSubscribed: true, playerCountChannelId: "canal-jucatori" }, [], "USD");
+  const channels = embed.fields.find(field => field.name === "Roluri si canale");
+  assert.match(String(channels?.value), /canal player-count: <#canal-jucatori>(\n|$)/);
+});

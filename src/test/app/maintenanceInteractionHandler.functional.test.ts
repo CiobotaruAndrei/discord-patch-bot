@@ -166,7 +166,7 @@ test("/maintenance ruleaza cooldown, log si returneaza raport ephemeral", async 
   });
 
   assert.deepEqual(statuses, ["ok"]);
-  assert.match(String(replies[0]), /Maintenance check/);
+  assert.match(JSON.stringify(replies[0]), /Maintenance check/);
 });
 
 test("buildMaintenanceReport expune alertele de cont nou ramase cu stare nedeterminata (audit 154c #2)", async () => {

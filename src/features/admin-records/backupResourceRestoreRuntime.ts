@@ -46,6 +46,24 @@ export interface MaterializedBackupResources {
   roleIds: Set<string>;
 }
 
+export class BackupRestoreError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "BackupRestoreError";
+  }
+}
+
+export function describeResourceCleanup(result: { deleted: number; failed: number }): string {
+  if (result.failed > 0) return ` Resursele nou-create au fost sterse partial (${result.deleted} sterse, ${result.failed} necesita curatare manuala).`;
+  return result.deleted > 0 ? ` Cele ${result.deleted} resurse nou-create au fost sterse.` : "";
+}
+
+function creationFailureText(kind: BackupResourceKind, name: string): string {
+  return kind === "channel"
+    ? `Nu am putut crea canalul \`${name}\`; verifica permisiunea Manage Channels a botului.`
+    : `Nu am putut crea rolul \`${name}\`; verifica permisiunea Manage Roles a botului.`;
+}
+
 function resources(manager: BackupDiscordResourceManager): BackupDiscordResource[] {
   return [...manager.cache.values()];
 }
@@ -82,7 +100,7 @@ export async function materializeBackupResources(
 ): Promise<MaterializedBackupResources> {
   if (plan.invalid.length > 0) {
     const paths = plan.invalid.map(item => item.path).join(", ");
-    throw new Error(`Backup-ul contine referinte Discord invalide: ${paths}`);
+    throw new BackupRestoreError(`Backup-ul contine referinte Discord invalide: ${paths}`);
   }
   const channelResources = resources(guild.channels);
   const roleResources = resources(guild.roles);
@@ -91,11 +109,13 @@ export async function materializeBackupResources(
   const channels = new Map<string, string>();
   const roles = new Map<string, string>();
   const created: BackupDiscordResource[] = [];
+  let current: BackupResourceRestorePlan["missing"][number] | undefined;
   try {
     for (const entry of plan.missing) {
+      current = entry;
       const manager = managerFor(guild, entry.kind);
-      const current = entry.kind === "channel" ? channelResources : roleResources;
-      let resource = current.find(candidate => candidate.name === entry.createName);
+      const existing = entry.kind === "channel" ? channelResources : roleResources;
+      let resource = existing.find(candidate => candidate.name === entry.createName);
       if (!resource) {
         resource = await manager.create({
           name: entry.createName,
@@ -105,7 +125,7 @@ export async function materializeBackupResources(
             : undefined,
           reason: `Restaurare backup: ${entry.references.map(reference => reference.path).join(", ")}`
         });
-        current.push(resource);
+        existing.push(resource);
         created.push(resource);
       }
       const remap = entry.kind === "channel" ? channels : roles;
@@ -113,8 +133,12 @@ export async function materializeBackupResources(
       (entry.kind === "channel" ? channelIds : roleIds).add(resource.id);
     }
   } catch (error) {
-    await rollbackMaterializedResources(created);
-    throw error;
+    const cleanup = describeResourceCleanup(await rollbackMaterializedResources(created));
+    if (!current) throw error;
+    throw new BackupRestoreError(
+      `${creationFailureText(current.kind, current.createName)} Setarile serverului au ramas neschimbate.${cleanup}`,
+      { cause: error }
+    );
   }
   return { channelIds, created, remap: { channels, roles }, roleIds };
 }
