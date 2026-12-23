@@ -100,3 +100,6 @@ Masurat pe Windows, 16 fire, mai multe rulari alternate:
 - **`--test-isolation=none` nu se foloseste:** procesul comun a iesit cu codul 0 fara raport, deci ar ascunde teste.
 - **Constantele Discord raman importate din `discord.js`:** importul direct din `discord-api-types` castiga ~0,7 s, dar
   cere o dependinta in plus, tinuta la aceeasi versiune.
+- **Cache-ul apt este legat de imagine:** `apt-<versiune Ubuntu>-<ImageVersion>-<lista de pachete>`. Prima rulare de pe `main`
+  dupa o imagine noua descarca pachetele si le salveaza; urmatoarele le instaleaza local. Duratele jobului `check` variaza cu
+  runner-ul (157-179 s in patru rulari consecutive de pe `main`), deci un singur PR nu dovedeste un castig.
