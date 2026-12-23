@@ -91,6 +91,23 @@ test("/reset-config confirm:true reseteaza toate suprafetele de configurare", as
   assert.match(String(replies[0]), /payload-urile de replay au fost sterse/);
 });
 
+test("/reset-config pastreaza avertismentele membrilor si reseteaza doar canalul si limita lor", async () => {
+  const { handler, calls, replies } = makeHarness();
+  await handler.handleGuildConfigurationAdmin(interaction("reset-config", "set", { confirm: true }));
+
+  const warnedAt = new Date("2026-12-01T00:00:00Z");
+  const before = {
+    moderationWarnings: [{ warningId: "w1", userId: "u1", username: "Ana", moderatorId: "m1", warnedAt }],
+    moderationWarnBanLimit: 3,
+    warningChannelId: "warns"
+  };
+  const after = { ...before, ...recordOf(calls[0].update.$set) };
+  assert.deepEqual(after.moderationWarnings, before.moderationWarnings);
+  assert.equal(after.moderationWarnBanLimit, 0);
+  assert.equal(after.warningChannelId, null);
+  assert.match(String(replies[0]), /Avertismentele membrilor raman/);
+});
+
 test("/reset-config confirm:true: daca stergerea payload-urilor de replay esueaza, operatia ramane recuperabila si nu raporteaza succes", async () => {
   const { handler, calls, replies } = makeHarness(undefined, true);
 
