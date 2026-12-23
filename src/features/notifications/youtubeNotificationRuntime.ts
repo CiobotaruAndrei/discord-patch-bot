@@ -26,8 +26,8 @@ export function createYouTubeNotificationRuntime(
     GuildSeenYoutubeModel: deps.GuildSeenYoutubeModel,
     GuildYoutubeErrorModel: deps.GuildYoutubeErrorModel,
     withMongoRetry: deps.withMongoRetry,
-    adminAlert: async (kind, title, body, guildId) => {
-      await deps.adminAlert?.(kind, title, body, guildId);
+    adminAlert: async (kind, title, body, guildId, subject) => {
+      await deps.adminAlert?.(kind, title, body, guildId, subject);
     },
     logger
   });

@@ -101,13 +101,13 @@ async function resetCooldown(cooldownId: string): Promise<void> {
   }
 }
 
-async function adminAlert(kind: string, title: string, body: unknown, guildId?: string): Promise<void> {
+async function adminAlert(kind: string, title: string, body: unknown, guildId?: string, subject?: string): Promise<void> {
   const { env, AdminAlertCooldownModel, axios, logger } = runtimeContext;
   const url = env.ADMIN_WEBHOOK_URL;
   if (!url && !discordClient?.user?.id) return;
   const now = new Date();
   const cooldownThreshold = new Date(now.getTime() - env.ADMIN_ALERT_COOLDOWN_MS);
-  const cooldownId = guildId ? `${kind}:${guildId}` : kind;
+  const cooldownId = [kind, guildId, subject].filter(Boolean).join(":");
 
   let allowed = false;
   try {

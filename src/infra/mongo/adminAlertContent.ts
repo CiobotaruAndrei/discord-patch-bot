@@ -112,6 +112,16 @@ const FAMILY_GUIDANCE: Record<string, AdminAlertGuidance> = {
     meaning: "Monitorizarea YouTube nu a putut rezolva un canal, citi feed-ul sau metadatele unui videoclip.",
     action: "Ruleaza /youtube status, verifica /maintenance, linkul canalului si conectivitatea catre youtube.com, apoi curata erorile cu /youtube clear-errors dupa remediere."
   },
+  report: {
+    severity: "info",
+    meaning: "Un membru a trimis un raport prin comanda /report.",
+    action: "Citeste raportul cu /report list si sterge-l dupa rezolvare cu /report remove."
+  },
+  security: {
+    severity: "warning",
+    meaning: "O protectie a serverului a intervenit sau nu si-a putut termina interventia.",
+    action: "Verifica in Audit Log-ul Discord autorul si resursa din mesaj, apoi ce rol sau permisiune a ramas. Istoricul protectiilor este in /security-log."
+  },
   "rollback-failed": {
     severity: "warning",
     meaning: "Anularea (rollback) unei revendicari de deduplicare a esuat dupa o livrare nereusita (Mongo indisponibil sau eroare la scriere). Elementul ramane marcat ca vazut si NU va fi re-livrat automat.",

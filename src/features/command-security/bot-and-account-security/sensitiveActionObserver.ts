@@ -26,7 +26,8 @@ export function createSensitiveActionObserver(deps: PermissionDelegationRuntimeD
         "security:bot-observation-burst",
         "Rafala de activitate sensibila a unui bot monitorizat",
         `Bot ${actorId}; ${observation.recentCount} actiuni corelate precis prin Audit Log intr-un minut; verificare owner urgenta`,
-        guildId
+        guildId,
+        actorId
       );
     }
     return observation;

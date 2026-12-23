@@ -59,7 +59,7 @@ interface ReportDeclaredKeysDeps {
   listComplaints(guildId: string): Promise<UserComplaintRecord[]>;
   removeBug(guildId: string, id: string): Promise<boolean>;
   removeComplaint(guildId: string, id: string): Promise<boolean>;
-  adminAlert(kind: string, title: string, body: string, guildId?: string): Promise<unknown>;
+  adminAlert(kind: string, title: string, body: string, guildId?: string, subject?: string): Promise<unknown>;
   handlePagination<TItem, TEmbed>(message: InteractionMessage, userId: string, prefix: string, items: TItem[], pageSize: number, render: (page: number, totalPages: number) => TEmbed[]): Promise<void>;
   MessageFlags: { Ephemeral: number };
 }
@@ -151,7 +151,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     }));
     if (!result) return undefined;
     if (!result.created) return replyModal(modal.submit, `Problema exista deja. ID raport: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
-    deps.adminAlert("report:bug", `Bug nou pentru ${game.name}`, `${result.record.description}\nID: ${result.record.id}`, guildId).catch(() => undefined);
+    deps.adminAlert("report:bug", `Bug nou pentru ${game.name}`, `${result.record.description}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
     return replyModal(modal.submit, `OK: raportul de bug a fost salvat cu ID \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
   }
 
@@ -168,7 +168,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
       deps.saveComplaint({ guildId, reporterId: interaction.user?.id || "", targetId: target.id, reason: modal.description }));
     if (!result) return undefined;
     if (!result.created) return replyModal(modal.submit, `Reclamatia exista deja. ID: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
-    deps.adminAlert("report:complaint", `Reclamatie noua impotriva ${target.username || target.id}`, `${result.record.reason}\nID: ${result.record.id}`, guildId).catch(() => undefined);
+    deps.adminAlert("report:complaint", `Reclamatie noua impotriva ${target.username || target.id}`, `${result.record.reason}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
     return replyModal(modal.submit, `OK: reclamatia a fost salvata cu ID \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
   }
 

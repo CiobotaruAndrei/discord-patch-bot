@@ -67,3 +67,7 @@ export async function reportRaidEscalation(
   if (!deps.reportRaidActor || !actorId) return;
   await deps.reportRaidActor(guildId, actorId, surface).catch(() => undefined);
 }
+
+export function delegationAlertSubject(actorId: string | null, targetId: string): string {
+  return `${actorId ?? "nedetectat"}:${targetId}`;
+}

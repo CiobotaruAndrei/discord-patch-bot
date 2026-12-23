@@ -1,3 +1,4 @@
+import { isPrivateIPv4, isPrivateIPv6 } from "../../infra/http/ssrfGuard.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import attachHttpClient from "../../infra/http/client.js";
@@ -222,4 +223,16 @@ test("o eroare DNS temporara este reincercata, una definitiva nu", async () => {
   assert.equal(attempts.temporara, 2);
   await assert.rejects(context.httpReq("GET", "https://lipsa.example/", {}, 1, 1), /dns/);
   assert.equal(attempts.definitiva, 1);
+});
+
+test("garda de retea blocheaza doar blocurile rezervate, nu si vecinii lor publici", () => {
+  for (const reserved of ["192.0.0.8", "192.0.2.1", "192.88.99.1", "198.51.100.7", "203.0.113.9", "192.168.1.1"]) {
+    assert.equal(isPrivateIPv4(reserved), true, reserved);
+  }
+  for (const wordpressHost of ["192.0.78.17", "192.0.78.24", "192.0.66.2", "198.51.99.1", "203.0.112.1"]) {
+    assert.equal(isPrivateIPv4(wordpressHost), false, wordpressHost);
+  }
+  assert.equal(isPrivateIPv6("2002:7f00:1::1"), true, "6to4 care ascunde 127.0.0.1");
+  assert.equal(isPrivateIPv6("2002:0a00:1::1"), true, "6to4 care ascunde 10.0.0.1");
+  assert.equal(isPrivateIPv6("2002:c000:4e11::1"), false, "6to4 peste o adresa publica");
 });

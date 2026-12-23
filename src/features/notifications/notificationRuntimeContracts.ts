@@ -72,7 +72,7 @@ export type NotificationsRuntimeDeps = SeenRepositoryDeps
     fetchSteamPriceDetails: SourceRegistryApi["fetchSteamPriceDetails"];
     FETCH_CONCURRENCY: number;
     PRICE_ALERT_REARM_ABSENT_CYCLES: number;
-    adminAlert?: (kind: string, title: string, body: unknown, guildId?: string) => Promise<unknown>;
+    adminAlert?: (kind: string, title: string, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
   };
 
 export function createReportRollbackFailure(deps: Pick<NotificationsRuntimeDeps, "GuildDeadLetterModel" | "logger" | "adminAlert">): ReportRollbackFailure {

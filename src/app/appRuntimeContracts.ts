@@ -92,7 +92,7 @@ export interface MongoContextLike {
   waitForMongoReady: (timeoutMs: number) => Promise<boolean>;
   cleanGuildCache: () => void;
   getGuildCacheSize: () => number;
-  adminAlert: (kind: string, title: string, body: string, guildId?: string) => Promise<void>;
+  adminAlert: (kind: string, title: string, body: string, guildId?: string, subject?: string) => Promise<void>;
   guildSettingsBus: GuildSettingsEventBus;
   setAdminAlertDiscordClient(client: DiscordClientLike | null): void;
   getOutboxPaused: () => Promise<boolean>;
@@ -163,7 +163,7 @@ export interface RuntimePorts {
 export interface SharedRuntimeDeps {
   mongoose: MongooseLike;
   crypto: CryptoLike;
-  Client: new (opts: { intents: number[]; partials?: number[] }) => DiscordClientLike;
+  Client: new (opts: { intents: number[]; partials?: number[]; allowedMentions?: { parse: [] } }) => DiscordClientLike;
   GatewayIntentBits: typeof import("discord.js").GatewayIntentBits;
   Partials: typeof import("discord.js").Partials;
   loadConfig: () => ConfigLoadResult;
