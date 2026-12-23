@@ -16,6 +16,11 @@
   - Evenimentele aceluiasi canal sau rol sunt evaluate pe rand: doua evenimente apropiate nu mai recreeaza un webhook de doua ori, iar o modificare aprobata a unei resurse protejate nu mai este anulata de al doilea eveniment.
   - Protectia contra delegarii: daca un rol sau o permisiune sensibila nu poate fi retrasa, celelalte sunt totusi retrase, autorul este sanctionat, iar ownerul afla exact ce a ramas.
   - Alerta critica pentru un bot neaprobat care nu a putut fi eliminat pleaca si cand baza de date nu raspunde.
+  - O eroare pe canalul vechi nu mai opreste notificarile (update-uri, reduceri, DLC) mutate intre timp pe alt canal, iar adminul primeste alerta doar cand chiar s-a oprit ceva.
+  - `/start updates`, `/start reduceri`, `/start dlc` si `/start player-count` rulate peste un abonament pornit nu il mai opresc daca pornirea noua esueaza; raspunsul spune pe ce canal ramane activ.
+  - `/start player-count` nu mai esueaza in intregime cand Steam nu raspunde pentru un singur joc.
+  - Alertele de pret deja declansate se trimit si daca o alta alerta nu poate fi evaluata, iar un prag schimbat in timpul ciclului nu mai porneste alerta noua pe baza celui vechi.
+  - Videoclipurile YouTube marcate ca vazute se livreaza si cand verificarea altui canal esueaza; o ruta stearsa trimite o singura alerta.
   - O reclama a carei aprobare nu poate fi citita este oprita, dar nu mai costa membrul o tentativa spre warn.
   - Detectia raidului retine toti autorii care trec singuri un prag; inainte il retinea doar pe primul, iar un al doilea cu un singur mesaj cu mentiuni in masa scapa.
   - `/maintenance` spune ca nu a putut citi backup-urile, in loc sa anunte ca lipsesc.

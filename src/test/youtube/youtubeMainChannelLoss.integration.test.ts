@@ -35,6 +35,19 @@ test("real Mongo: pierderea canalului principal nu opreste rutele speciale YouTu
       ["fara-rute", false, null]
     ]);
     assert.deepEqual(alerts, ["Canalul principal YouTube a fost scos; raman active doar rutele speciale", "Notificarile YouTube au fost oprite"]);
+
+    alerts.length = 0;
+    await guilds.insertOne({ _id: "ruta-comuna", ...base, youtubeChannelRoutes: [
+      { channelId: "UC1", discordChannelIds: ["sters", "bun"] },
+      { channelId: "UC2", discordChannelIds: ["sters"] }
+    ] });
+    await repository.removeRouteForChannelError("ruta-comuna", "sters", "Unknown Channel");
+    await repository.removeRouteForChannelError("ruta-comuna", "sters", "Unknown Channel");
+    await repository.disableNotificationsForChannelError("ruta-comuna", "canal-inlocuit", "Unknown Channel");
+    const shared = await guilds.findOne({ _id: "ruta-comuna" });
+    assert.deepEqual(shared?.youtubeChannelRoutes, [{ channelId: "UC1", discordChannelIds: ["bun"] }]);
+    assert.equal(shared?.youtubeNotificationsEnabled, true);
+    assert.deepEqual(alerts, ["O ruta YouTube invalida a fost eliminata"], "o singura alerta pentru o singura eliminare");
   } finally {
     await connection.dropDatabase();
     await connection.close();

@@ -25,7 +25,21 @@ export type SubscriptionModuleKind = "updates" | "discounts" | "dlc";
 export type StartSubscriptionOutcome =
   | { status: "activated" }
   | { status: "superseded" }
-  | { status: "baseline-failed"; error: unknown };
+  | { status: "baseline-failed"; error: unknown; keptChannelId?: string };
+
+type ActiveSubscriptionState = {
+  subscribed?: boolean | null;
+  channelId?: string | null;
+  initializing?: boolean | null;
+};
+
+export function activeSubscriptionChannel(state: ActiveSubscriptionState): string | null {
+  return state.subscribed === true && state.initializing !== true && state.channelId ? state.channelId : null;
+}
+
+export function baselineFailureText(formatted: string, keptChannelId: string | undefined): string {
+  return keptChannelId ? `${formatted}\nAbonamentul de dinainte ramane activ in <#${keptChannelId}>.` : formatted;
+}
 
 export type PlayerCountBaseline = {
   gameKey: string;
@@ -128,14 +142,14 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
     return matchedDocument(result);
   }
 
-  async function rollbackActivation(kind: SubscriptionModuleKind, guildId: string, channelId: string, activationId: string, error: unknown): Promise<void> {
+  async function rollbackActivation(kind: SubscriptionModuleKind, guildId: string, channelId: string, activationId: string, error: unknown, previousChannelId: string | null = null): Promise<boolean> {
     const spec = MODULE_SPECS[kind];
-    await GuildModel.updateOne(
+    const result = await GuildModel.updateOne(
       { _id: guildId, [spec.activationField]: activationId },
       {
         $set: {
-          [spec.subscribedField]: false,
-          [spec.channelField]: null,
+          [spec.subscribedField]: previousChannelId !== null,
+          [spec.channelField]: previousChannelId,
           [spec.initializingField]: false,
           [spec.lastErrorField]: { message: errorMessage(error), channelId, at: new Date() }
         },
@@ -144,13 +158,19 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
       OP_UPDATE_OPTS
     ).catch(() => null);
     logger("WARN", spec.logContext, spec.baselineWarnMessage, errorMessage(error));
+    return matchedDocument(result);
+  }
+
+  function baselineFailed(error: unknown, keptChannelId: string | null): StartSubscriptionOutcome {
+    return keptChannelId ? { status: "baseline-failed", error, keptChannelId } : { status: "baseline-failed", error };
   }
 
   async function startSubscription(
     kind: SubscriptionModuleKind,
     guildId: string,
     channelId: string,
-    seedBaseline: () => Promise<readonly string[] | void>
+    seedBaseline: () => Promise<readonly string[] | void>,
+    previousChannelId: string | null = null
   ): Promise<StartSubscriptionOutcome> {
     const activationId = await beginActivation(kind, guildId, channelId);
     try {
@@ -158,8 +178,8 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
       const finalized = await finalizeActivation(kind, guildId, channelId, activationId, baselinedGames);
       return finalized ? { status: "activated" } : { status: "superseded" };
     } catch (error: unknown) {
-      await rollbackActivation(kind, guildId, channelId, activationId, error);
-      return { status: "baseline-failed", error };
+      const rolledBack = await rollbackActivation(kind, guildId, channelId, activationId, error, previousChannelId);
+      return baselineFailed(error, rolledBack ? previousChannelId : null);
     }
   }
 
@@ -188,7 +208,8 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
   async function startPlayerCount(
     guildId: string,
     channelId: string,
-    seedBaseline: () => Promise<PlayerCountBaseline[]>
+    seedBaseline: () => Promise<PlayerCountBaseline[]>,
+    previousChannelId: string | null = null
   ): Promise<StartSubscriptionOutcome> {
     const activationId = makeActivationId();
     await GuildModel.updateOne(
@@ -222,12 +243,12 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
       await savePlayerCountBaseline(guildId, baseline);
       return { status: "activated" };
     } catch (error: unknown) {
-      await GuildModel.updateOne(
+      const rolledBack = await GuildModel.updateOne(
         { _id: guildId, playerCountActivationId: activationId },
         {
           $set: {
-            playerCountSubscribed: false,
-            playerCountChannelId: null,
+            playerCountSubscribed: previousChannelId !== null,
+            playerCountChannelId: previousChannelId,
             playerCountInitializing: false
           },
           $unset: { playerCountActivationId: "" }
@@ -235,7 +256,7 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
         OP_UPDATE_OPTS
       ).catch(() => null);
       logger("WARN", "START_PLAYER_COUNT", "Baseline-ul player-count a esuat", errorMessage(error));
-      return { status: "baseline-failed", error };
+      return baselineFailed(error, matchedDocument(rolledBack) ? previousChannelId : null);
     }
   }
 
@@ -257,14 +278,14 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
   }
 
   return {
-    startUpdates: (guildId: string, channelId: string, seedBaseline: () => Promise<readonly string[] | void>) =>
-      startSubscription("updates", guildId, channelId, seedBaseline),
+    startUpdates: (guildId: string, channelId: string, seedBaseline: () => Promise<readonly string[] | void>, previousChannelId: string | null = null) =>
+      startSubscription("updates", guildId, channelId, seedBaseline, previousChannelId),
     stopUpdates: (guildId: string) => stopSubscription("updates", guildId),
-    startDiscounts: (guildId: string, channelId: string, seedBaseline: () => Promise<void>) =>
-      startSubscription("discounts", guildId, channelId, seedBaseline),
+    startDiscounts: (guildId: string, channelId: string, seedBaseline: () => Promise<void>, previousChannelId: string | null = null) =>
+      startSubscription("discounts", guildId, channelId, seedBaseline, previousChannelId),
     stopDiscounts: (guildId: string) => stopSubscription("discounts", guildId),
-    startDlc: (guildId: string, channelId: string, seedBaseline: () => Promise<void>) =>
-      startSubscription("dlc", guildId, channelId, seedBaseline),
+    startDlc: (guildId: string, channelId: string, seedBaseline: () => Promise<void>, previousChannelId: string | null = null) =>
+      startSubscription("dlc", guildId, channelId, seedBaseline, previousChannelId),
     stopDlc: (guildId: string) => stopSubscription("dlc", guildId),
     startPlayerCount,
     stopPlayerCount,

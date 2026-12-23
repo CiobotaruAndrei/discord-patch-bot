@@ -266,3 +266,40 @@ test("un pret peste prag citit doar din unele magazine nu rearmeaza alerta decla
   await complete.service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild, new Map([["EUR", steamOnly]]));
   assert.equal(complete.updates.length, 1);
 });
+
+test("price alert: o alerta care nu se poate evalua nu le pierde pe cele deja declansate", async () => {
+  const sent: unknown[] = [];
+  const warnings: string[] = [];
+  const service = createPriceAlertService({
+    GuildModel: {
+      updateOne: async filter => {
+        if (JSON.stringify(filter).includes("hades")) throw new Error("mongo indisponibil");
+        return { matchedCount: 1, modifiedCount: 1 };
+      }
+    },
+    logger: (_level, _context, message) => { warnings.push(message); },
+    resolveOutboundChannel: async () => ({ abort: false, channel: { id: "deals-channel", send: async payload => { sent.push(payload); return {}; } } }),
+    disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
+    rollbackTriggeredAlert: async () => ({ matchedCount: 1, modifiedCount: 1 }),
+    formatPrice: (value, currency) => `${value} ${currency}`,
+    sleepIfPositive: async () => undefined,
+    DISCORD_SEND_DELAY_MS: 0,
+    rearmAbsentCycles: 3
+  });
+  const hades: PriceAlertRule = { ...alert, gameKey: "hades", gameName: "Hades", appId: "1145360", aliases: [] };
+  const deals = new Map([["EUR", [
+    { id: "d1", title: "Elden Ring", appId: "1245620", salePrice: 25, store: "Steam", link: "https://example.com/1" },
+    { id: "d2", title: "Hades", appId: "1145360", salePrice: 5, store: "Steam", link: "https://example.com/2" }
+  ]]]);
+  await service.processGuildPriceAlerts(makeNotificationDiscordClient(), { ...guild(alert), priceAlerts: [alert, hades] }, deals);
+  assert.equal(sent.length, 1);
+  assert.match(JSON.stringify(sent[0]), /Elden Ring/);
+  assert.match(warnings.join(" "), /hades/);
+});
+
+test("price alert: revendicarea cere pragul evaluat, ca un prag schimbat intre timp sa nu porneasca alerta noua", async () => {
+  const { service, updates } = makeService(false);
+  const deals = new Map([["EUR", [{ id: "d1", title: "Elden Ring", appId: "1245620", salePrice: 25, store: "Steam", link: "https://example.com/1" }]]]);
+  await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(alert), deals);
+  assert.equal(valueAt(updates[0].filter, "priceAlerts", "$elemMatch", "threshold"), alert.threshold);
+});

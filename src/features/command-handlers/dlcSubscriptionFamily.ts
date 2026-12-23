@@ -2,7 +2,7 @@
 
 import type { GameConfig } from "../../config/configTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
-import { createSubscriptionService } from "../notifications/subscriptionService.js";
+import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../notifications/subscriptionService.js";
 import { resolveWatchedGames } from "../player-count/playerCountWatchlist.js";
 
 export function createDlcSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
@@ -15,12 +15,12 @@ export function createDlcSubscriptionFamily(deps: SubscriptionInteractionDeps): 
       const watched = resolveWatchedGames(settings?.enabledGames, games);
       const outcome = await service.startDlc(guildId, channel.id, async () => {
         if (deps.seedBaselineDlc) await deps.seedBaselineDlc(guildId, watched);
-      });
+      }, activeSubscriptionChannel({ subscribed: settings?.dlcSubscribed, channelId: settings?.dlcChannelId, initializing: settings?.dlcInitializing }));
       if (outcome.status === "superseded") {
         return safeEdit(interaction, "Activarea DLC a fost intrerupta de o comanda stop/start mai noua. Ruleaza din nou /start dlc daca mai vrei activarea.");
       }
       if (outcome.status === "baseline-failed") {
-        return safeEdit(interaction, formatUserError(outcome.error, "Nu am activat notificarile DLC fiindca baseline-ul initial nu a putut fi incarcat."));
+        return safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, "Nu am activat notificarile DLC fiindca baseline-ul initial nu a putut fi incarcat."), outcome.keptChannelId));
       }
       return safeEdit(interaction, "OK: notificarile DLC au fost activate pentru jocurile active ale serverului.");
     } catch (err: unknown) {

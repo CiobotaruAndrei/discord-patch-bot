@@ -2,7 +2,7 @@
 
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
-import { createSubscriptionService } from "../notifications/subscriptionService.js";
+import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../notifications/subscriptionService.js";
 
 export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
   const {
@@ -20,12 +20,12 @@ export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionD
         deals = await fetchDeals({ currency });
         const initHashes = deals.slice(0, DEALS_HISTORY_LIMIT).map((deal) => dealHash(deal));
         await seedSeenDiscounts(guildId, initHashes);
-      });
+      }, activeSubscriptionChannel({ subscribed: existingGuild?.discountsSubscribed, channelId: existingGuild?.discountChannelId, initializing: existingGuild?.discountsInitializing }));
       if (outcome.status === "superseded") {
         return safeEdit(interaction, "Activarea reducerilor a fost intrerupta de o comanda stop/start mai noua. Ruleaza din nou /start reduceri daca mai vrei activarea.");
       }
       if (outcome.status === "baseline-failed") {
-        return safeEdit(interaction, formatUserError(outcome.error, "Nu am activat reducerile fiindca baseline-ul initial nu a putut fi incarcat."));
+        return safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, "Nu am activat reducerile fiindca baseline-ul initial nu a putut fi incarcat."), outcome.keptChannelId));
       }
       setDealsCache(currency, deals);
       return safeEdit(interaction, `OK: Alerte reduceri activate pe acest canal. Valuta: **${currency}**.`);

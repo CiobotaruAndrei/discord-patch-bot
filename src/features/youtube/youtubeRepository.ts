@@ -175,15 +175,15 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
         channelName: "Canal Discord notificari",
         message: message.slice(0, 500)
       });
+      adminAlert(
+        "discord:youtube-channel",
+        routesRemain
+          ? "Canalul principal YouTube a fost scos; raman active doar rutele speciale"
+          : "Notificarile YouTube au fost oprite",
+        message,
+        guildId
+      ).catch(error => logger("WARN", "YOUTUBE", "Alerta de canal YouTube a esuat", error));
     }
-    adminAlert(
-      "discord:youtube-channel",
-      routesRemain
-        ? "Canalul principal YouTube a fost scos; raman active doar rutele speciale"
-        : "Notificarile YouTube au fost oprite",
-      message,
-      guildId
-    ).catch(error => logger("WARN", "YOUTUBE", "Alerta de canal YouTube a esuat", error));
     return result;
   }
 
@@ -193,20 +193,19 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     message: string
   ): Promise<MongoWriteResult> {
     const result = await GuildModel.updateOne(
-      { _id: guildId },
+      { _id: guildId, "youtubeChannelRoutes.discordChannelIds": discordChannelId },
       {
         $pull: {
           "youtubeChannelRoutes.$[].discordChannelIds": discordChannelId
         }
       }
     );
-    if (matchedDocument(result)) {
-      await recordYoutubeError(GuildYoutubeErrorModel, guildId, {
-        channelId: "",
-        channelName: "Ruta Discord YouTube",
-        message: message.slice(0, 500)
-      });
-    }
+    if (!matchedDocument(result)) return result;
+    await recordYoutubeError(GuildYoutubeErrorModel, guildId, {
+      channelId: "",
+      channelName: "Ruta Discord YouTube",
+      message: message.slice(0, 500)
+    });
     await GuildModel.updateOne(
       { _id: guildId },
       { $pull: { youtubeChannelRoutes: { discordChannelIds: { $size: 0 } } } }

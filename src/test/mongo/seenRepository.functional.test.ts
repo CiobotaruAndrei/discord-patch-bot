@@ -14,7 +14,7 @@ test("dlcSeenDedupKey: codificare structurala fara coliziuni pentru valori cu de
 
 type MongoCall = { filter: unknown; update: unknown; opts?: unknown };
 
-function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: string[]; seenUpdateInserted?: boolean; guildSubscribed?: boolean; seenDlcInserted?: boolean; seenDlcKeys?: string[] }) {
+function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: string[]; seenUpdateInserted?: boolean; guildSubscribed?: boolean; seenDlcInserted?: boolean; seenDlcKeys?: string[]; configuredChannel?: string }) {
   const calls: MongoCall[] = [];
   const existsCalls: unknown[] = [];
   let updateOneCallCount = 0;
@@ -35,7 +35,9 @@ function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: stri
     updateOne: async (filter: unknown, update: unknown, mongoOpts?: unknown) => {
       updateOneCallCount++;
       calls.push({ filter, update, opts: mongoOpts });
-      return { matchedCount: 1, modifiedCount: 1 };
+      const wanted = ["notificationChannelId", "discountChannelId", "dlcChannelId"].map(field => valueAt(filter, field)).find(Boolean);
+      const matched = opts?.configuredChannel && wanted && wanted !== opts.configuredChannel ? 0 : 1;
+      return { matchedCount: matched, modifiedCount: matched };
     },
     exists: async (filter: unknown) => {
       existsCalls.push(filter);
@@ -345,4 +347,19 @@ test("disableDiscountsForChannelError mirrors disableUpdatesForChannelError on t
   assert.deepEqual(adminAlerts.map(alert => ({ kind: alert.kind, guildId: alert.guildId })), [
     { kind: "discord:discounts-channel-disabled", guildId: "g1" }
   ]);
+});
+
+test("o eroare pe canalul vechi nu opreste notificarile mutate intre timp pe alt canal", async () => {
+  for (const [method, field] of [
+    ["disableUpdatesForChannelError", "notificationChannelId"],
+    ["disableDiscountsForChannelError", "discountChannelId"],
+    ["disableDlcForChannelError", "dlcChannelId"]
+  ] as const) {
+    const { repo, calls, adminAlerts } = makeFakeDeps({ configuredChannel: "canal-nou" });
+    await repo[method]("g1", "canal-vechi", "Unknown Channel");
+    assert.deepEqual(calls[0].filter, { _id: "g1", [field]: "canal-vechi" }, method);
+    assert.deepEqual(adminAlerts, [], "adminul nu primeste alerta de oprire cand nu s-a oprit nimic");
+    await repo[method]("g1", "canal-nou", "Unknown Channel");
+    assert.equal(adminAlerts.length, 1, method);
+  }
 });

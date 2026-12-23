@@ -98,6 +98,56 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
   const { prepareVideo } = filterEngine;
   const { deliverPrepared } = deliveryExecutor;
 
+  function logChannelFailure(guildId: string, channel: YouTubeChannelSubscription, error: unknown): void {
+    logger("WARN", "YOUTUBE", `Verificarea canalului ${channel.channelId} a esuat pentru guild ${guildId}; celelalte canale continua`, transientErrorMessage(error));
+  }
+
+  async function prepareChannelVideos(
+    guild: GuildSettings,
+    channel: YouTubeChannelSubscription,
+    result: FeedResult | undefined,
+    prepared: PreparedVideo[],
+    shouldAbort: () => boolean,
+    resolveMetadata: MetadataResolver
+  ): Promise<void> {
+    const guildId = String(guild._id);
+    if (shouldAbort()) return;
+    if (!result || result.error) {
+      await recordChannelError(guildId, channel, result?.error || "Feed YouTube indisponibil.");
+      return;
+    }
+    const ordered = sortedVideos(result.videos);
+    await recordChannelSuccess(guildId, channel, ordered.at(-1)?.videoId || channel.lastVideoId || "");
+    const hasDestination = youtubeDestinationIds(guild, channel.channelId).length > 0;
+    for (const video of ordered) {
+      if (shouldAbort()) return;
+      const currentTime = now();
+      if (isFutureYouTubeVideo(video, currentTime)) {
+        continue;
+      }
+      const recent = isRecentYouTubeVideo(video, currentTime);
+      if (!recent) {
+        await claimVideo(guildId, channel.channelId, video.videoId);
+        continue;
+      }
+      if (!guild.youtubeNotificationsEnabled) {
+        if (guild.youtubeHasActivated) await claimVideo(guildId, channel.channelId, video.videoId);
+        continue;
+      }
+      if (!hasDestination) continue;
+      if (!(await claimVideo(guildId, channel.channelId, video.videoId))) continue;
+      try {
+        const outcome = await prepareVideo(guild, channel, video, resolveMetadata);
+        if (outcome.kind === "awaiting-premiere") await rollbackPolicy.rollbackClaimedVideo(guildId, channel.channelId, video.videoId);
+        if (outcome.kind !== "ready") continue;
+        prepared.push(outcome.item);
+      } catch (error) {
+        await rollbackPolicy.rollbackClaimedVideo(guildId, channel.channelId, video.videoId);
+        await recordChannelError(guildId, channel, transientErrorMessage(error));
+      }
+    }
+  }
+
   async function processGuild(
     client: NotificationDiscordClient,
     guild: GuildSettings,
@@ -107,55 +157,19 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
   ): Promise<void> {
     const guildId = String(guild._id);
     const prepared: PreparedVideo[] = [];
-    const claimedPrepared: PreparedVideo[] = [];
+    let firstFailure: { error: unknown } | null = null;
     for (const channel of guild.youtubeChannels || []) {
-      if (shouldAbort()) {
-        await rollbackPolicy.rollbackClaimedItems(guildId, claimedPrepared);
-        return;
-      }
-      const result = feeds.get(channel.channelId);
-      if (!result || result.error) {
-        await recordChannelError(guildId, channel, result?.error || "Feed YouTube indisponibil.");
-        continue;
-      }
-      const ordered = sortedVideos(result.videos);
-      await recordChannelSuccess(guildId, channel, ordered.at(-1)?.videoId || channel.lastVideoId || "");
-      const hasDestination = youtubeDestinationIds(guild, channel.channelId).length > 0;
-      for (const video of ordered) {
-        if (shouldAbort()) {
-          await rollbackPolicy.rollbackClaimedItems(guildId, claimedPrepared);
-          return;
-        }
-        const currentTime = now();
-        if (isFutureYouTubeVideo(video, currentTime)) {
-          continue;
-        }
-        const recent = isRecentYouTubeVideo(video, currentTime);
-        if (!recent) {
-          await claimVideo(guildId, channel.channelId, video.videoId);
-          continue;
-        }
-        if (!guild.youtubeNotificationsEnabled) {
-          if (guild.youtubeHasActivated) await claimVideo(guildId, channel.channelId, video.videoId);
-          continue;
-        }
-        if (!hasDestination) continue;
-        if (!(await claimVideo(guildId, channel.channelId, video.videoId))) continue;
-        try {
-          const outcome = await prepareVideo(guild, channel, video, resolveMetadata);
-          if (outcome.kind === "awaiting-premiere") await rollbackPolicy.rollbackClaimedVideo(guildId, channel.channelId, video.videoId);
-          if (outcome.kind !== "ready") continue;
-          prepared.push(outcome.item);
-          claimedPrepared.push(outcome.item);
-        } catch (error) {
-          await rollbackPolicy.rollbackClaimedVideo(guildId, channel.channelId, video.videoId);
-          await recordChannelError(guildId, channel, transientErrorMessage(error));
-        }
+      try {
+        await prepareChannelVideos(guild, channel, feeds.get(channel.channelId), prepared, shouldAbort, resolveMetadata);
+      } catch (error: unknown) {
+        firstFailure ??= { error };
+        logChannelFailure(guildId, channel, error);
       }
     }
+    if (firstFailure && !prepared.length) throw firstFailure.error;
     if (!prepared.length) return;
     if (shouldAbort()) {
-      await rollbackPolicy.rollbackClaimedItems(guildId, claimedPrepared);
+      await rollbackPolicy.rollbackClaimedItems(guildId, prepared);
       return;
     }
     const delivery = await deliverPrepared(client, guild, prepared, false, shouldAbort);
@@ -184,28 +198,35 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
     });
     const deliverable: PreparedVideo[] = [];
     let skipped = 0;
+    let firstFailure: { error: unknown } | null = null;
     for (const channel of selectedChannels) {
       const videos = feedByChannel.get(channel.channelId);
       if (!videos) continue;
       const hasDestination = youtubeDestinationIds(guild, channel.channelId).length > 0;
-      for (const video of videos) {
-        if (!isRecentYouTubeVideo(video, now())) continue;
-        if (!hasDestination) {
-          skipped++;
-          continue;
+      try {
+        for (const video of videos) {
+          if (!isRecentYouTubeVideo(video, now())) continue;
+          if (!hasDestination) {
+            skipped++;
+            continue;
+          }
+          let outcome: VideoPreparation;
+          try {
+            outcome = await prepareVideo(guild, channel, video, resolveMetadata);
+          } catch (error) {
+            await recordChannelError(String(guild._id), channel, transientErrorMessage(error));
+            continue;
+          }
+          if (outcome.kind !== "ready") continue;
+          if (!force && !(await claimVideo(String(guild._id), channel.channelId, video.videoId))) continue;
+          deliverable.push(outcome.item);
         }
-        let outcome: VideoPreparation;
-        try {
-          outcome = await prepareVideo(guild, channel, video, resolveMetadata);
-        } catch (error) {
-          await recordChannelError(String(guild._id), channel, transientErrorMessage(error));
-          continue;
-        }
-        if (outcome.kind !== "ready") continue;
-        if (!force && !(await claimVideo(String(guild._id), channel.channelId, video.videoId))) continue;
-        deliverable.push(outcome.item);
+      } catch (error: unknown) {
+        firstFailure ??= { error };
+        logChannelFailure(String(guild._id), channel, error);
       }
     }
+    if (firstFailure && !deliverable.length) throw firstFailure.error;
     return { deliverable, skipped, claimed: !force };
   }
 

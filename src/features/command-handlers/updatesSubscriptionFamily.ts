@@ -2,7 +2,7 @@
 
 import type { GameConfig } from "../../config/configTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
-import { createSubscriptionService } from "../notifications/subscriptionService.js";
+import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../notifications/subscriptionService.js";
 import { resolveWatchedGames } from "../player-count/playerCountWatchlist.js";
 
 export function createUpdatesSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
@@ -18,12 +18,12 @@ export function createUpdatesSubscriptionFamily(deps: SubscriptionInteractionDep
         const seedEntries = results.flatMap(result => result.latest ? [{ gameKey: result.game.key, updateId: result.latest.id }] : []);
         await seedSeenUpdates(guildId, seedEntries);
         return seedEntries.map(entry => entry.gameKey).filter(gameKey => watchedKeys.has(gameKey));
-      });
+      }, activeSubscriptionChannel({ subscribed: settings?.subscribed, channelId: settings?.notificationChannelId, initializing: settings?.updatesInitializing }));
       if (outcome.status === "superseded") {
         return safeEdit(interaction, "Activarea update-urilor a fost intrerupta de o comanda stop/start mai noua. Ruleaza din nou /start updates daca mai vrei activarea.");
       }
       if (outcome.status === "baseline-failed") {
-        return safeEdit(interaction, formatUserError(outcome.error, "Nu am activat update-urile fiindca baseline-ul initial nu a putut fi incarcat."));
+        return safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, "Nu am activat update-urile fiindca baseline-ul initial nu a putut fi incarcat."), outcome.keptChannelId));
       }
       return safeEdit(interaction, "OK: Update-uri automate activate.");
     } catch (err: unknown) {
