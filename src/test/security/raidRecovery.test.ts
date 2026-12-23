@@ -1336,8 +1336,8 @@ test("baseline-ul pastreaza webhook-urile si invitatiile cunoscute cand Discord 
   };
   const guild = moduleContext<Parameters<typeof adaptRecoveryGuild>[0]>({
     id: "g1",
-    channels: { cache: new Map() },
-    roles: { cache: new Map() },
+    channels: { cache: new Map<string, object>() },
+    roles: { cache: new Map<string, object>() },
     fetchWebhooks: readOr(new Map([["w1", { id: "w1", channelId: "c1", name: "anunturi" }]])),
     invites: { fetch: readOr(new Map([["abc", { code: "abc", channelId: "c1" }]])) }
   });

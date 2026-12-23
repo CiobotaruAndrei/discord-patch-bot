@@ -206,14 +206,12 @@ test("cand consumul unei actiuni ulterioare arunca, aprobarile deja consumate re
     }
   };
 
-  const claimed = await createPermissionRequestRepository(flaky).consumeAll(
+  await assert.rejects(() => createPermissionRequestRepository(flaky).consumeAll(
     "g1",
     "protected-resource-change",
     "mod-1",
     [{ target: "111111111111111111", action: "rename" }, { target: "111111111111111111", action: "move" }]
-  );
-
-  assert.equal(claimed, null, "un consum partial nu poate raporta succes");
+  ), /nu au putut fi citite/, "un consum partial nu poate raporta nici succes, nici lipsa aprobarii");
   assert.equal((await repository.read("g1", "req-a"))?.status, "approved",
     "aprobarea deja consumata nu ramane arsa cand restul setului esueaza");
 });

@@ -21,6 +21,9 @@
   - Recuperarea dupa raid nu mai porneste daca planul nu a fost salvat sau incidentul nu poate fi citit: inainte putea raporta restaurare completa desi operatiuni esuasera, ori lasa in urma canalele create de atacator. Un canal sau rol deja recreat nu se mai recreeaza la reincercare.
   - `/lock-channel`, `/unlock-channel`, `/start`/`/stop` pentru protectii, `/ad-request`, cererile de aprobare si `/anti-raid status` raporteaza eroarea cand setarile nu pot fi citite. Inainte le tratau ca lipsa: un canal deja blocat putea fi blocat din nou, iar deblocarea il lasa inchis.
   - Baseline-ul anti-raid pastreaza webhook-urile si invitatiile cunoscute cand Discord nu le poate citi la reimprospatare; inainte lista goala le inlocuia si nu mai puteau fi refacute dupa raid.
+  - Protectiile moderation-guard (bot adaugat, permisiuni, webhook, structura, resurse protejate, moderare in masa) nu mai retrag rolurile autorului cand aprobarea lui nu poate fi citita din baza de date. Modificarea este anulata in continuare, iar ownerul este anuntat; la moderarea in masa ban-urile raman pana verifica ownerul.
+  - `/timeout` si `/mute` citesc sanctiunea existenta inainte sa atinga Discord; o cadere a bazei de date nu mai lasa utilizatorul fara sanctiunea veche.
+  - Recuperarea automata a canalelor blocate incearca intai inregistrarile noi, ca un canal indisponibil sa nu le tina pe loc.
   - `/snooze` accepta si `1 ora` sau `1 minut`.
   - `/dlc`: paginile Steam cu multe DLC-uri (Train Simulator, 494 KB) erau la un pas de limita de 500 KB; au acum limita mare.
   - `/game-size`: campul despre update spune ca este ultimul update cu dimensiune publicata, care poate fi mai vechi decat ultimul update.

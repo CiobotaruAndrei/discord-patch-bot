@@ -1,12 +1,13 @@
 "use strict";
 
+import { lookupApproval } from "../permissions-and-delegation/approvalLookup.js";
 import { memberOf } from "../../../shared/unknownValues.js";
 import { createProtectedResourceRepository } from "./protectedResourceRepository.js";
 import { captureSnapshot, diffSnapshot } from "./protectedResourceTypes.js";
 import { renderIncident } from "./protectedResourceSanction.js";
 import { auditEventsFor } from "./protectedResourceAuditEvents.js";
 import { RESOURCE_CHANGE_ACTIONS } from "./protectedResourceTypes.js";
-import { ACTOR_UNKNOWN_OUTCOME, executeElevatedRoleSanction } from "../permissions-and-delegation/elevatedRoleSanction.js";
+import { ACTOR_UNKNOWN_OUTCOME, APPROVAL_UNREADABLE_OUTCOME, executeElevatedRoleSanction } from "../permissions-and-delegation/elevatedRoleSanction.js";
 import { correctsDuringRaid, describeRaidCorrection } from "../anti-raid/raidSurfaceEnforcement.js";
 
 import type { ProtectedResourceModelLike } from "./protectedResourceRepository.js";
@@ -86,23 +87,23 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     guild: ProtectedResourceGuild,
     record: ProtectedResourceRecord,
     actions: readonly string[]
-  ): Promise<{ outcome: EnforcementOutcome } | { actorId: string | null }> {
+  ): Promise<{ outcome: EnforcementOutcome } | { actorId: string | null; approvalReadable: boolean }> {
     const actorId = await guild
       .findAuditActor(record.resourceId, auditEventsFor(record.type, resourceActions(actions)))
       .catch(() => null);
-    if (!actorId) return { actorId: null };
+    if (!actorId) return { actorId: null, approvalReadable: true };
     if ((guild.ownerId && actorId === guild.ownerId) || (guild.selfBotId && actorId === guild.selfBotId)) {
       return { outcome: { kind: "allowed-owner" } };
     }
 
     const requested = actions.length > 0 ? actions : ["permissions"];
-    const approvals = await deps.guard
-      .consumeResourceApproval(guild.id, actorId, record.resourceId, requested)
-      .catch(() => null);
+    const lookup = await lookupApproval(() => deps.guard
+      .consumeResourceApproval(guild.id, actorId, record.resourceId, requested));
+    const approvals = lookup.approval;
     if (approvals && approvals.length === requested.length) {
       return { outcome: { kind: "allowed-approval", requestId: approvals.map(entry => entry._id).join(",") } };
     }
-    return { actorId };
+    return { actorId, approvalReadable: lookup.readable };
   }
 
   async function sanction(
@@ -111,9 +112,10 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     record: ProtectedResourceRecord,
     actions: readonly string[],
     restored: boolean,
-    recreatedId: string | null
+    recreatedId: string | null,
+    approvalReadable = true
   ): Promise<SanctionOutcome> {
-    const outcome = actorId
+    const outcome = !approvalReadable ? APPROVAL_UNREADABLE_OUTCOME : actorId
       ? await executeElevatedRoleSanction({
         resolveActor: () => guild.resolveActor(actorId),
         botHighestRolePosition: guild.botHighestRolePosition,
@@ -225,7 +227,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       : await guild.restoreChannel(resourceId, record.snapshot).catch(() => false);
     if (restored) await repository.markRestored(guild.id, resourceId, new Date(now())).catch(() => false);
 
-    await sanction(guild, decision.actorId, record, actions, restored, null);
+    await sanction(guild, decision.actorId, record, actions, restored, null, decision.approvalReadable);
     return { kind: "corrected", actions, restored, recreatedId: null };
   }
 
@@ -269,7 +271,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       });
     }
 
-    await sanction(guild, decision.actorId, record, ["delete"], Boolean(recreatedId), recreatedId);
+    await sanction(guild, decision.actorId, record, ["delete"], Boolean(recreatedId), recreatedId, decision.approvalReadable);
     return { kind: "corrected", actions: ["delete"], restored: Boolean(recreatedId), recreatedId };
   }
 

@@ -30,7 +30,7 @@ export function createModerationGuardGate(deps: ModerationGuardGateDeps): Guarde
         target: targetId,
         action: "grant",
         permissions: [...permissions]
-      }).catch(() => null);
+      });
     }
   };
 }

@@ -51,7 +51,7 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
       await overwriteManager.edit(overwrite.id, restore, { reason: "Protectie anti-delegare: numai ownerul poate acorda permisiuni sensibile prin overwrite de canal" });
     }
     deps.metrics?.reverted(violations.length);
-    const sanction = await sanctionDelegationAuthor(deps, guild.id, actorId);
+    const sanction = await sanctionDelegationAuthor(deps, guild.id, actorId, verdict);
     await recordServerAuditEntry(deps.GuildAuditLogModel, guild.id, {
       userId: actorId ?? "",
       action: "protected-channel-overwrite-reverted",

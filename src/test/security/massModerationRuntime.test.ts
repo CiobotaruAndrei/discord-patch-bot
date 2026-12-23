@@ -410,3 +410,17 @@ test("un motiv scris de moderator nu poate falsifica atribuirea si ramane in lim
   assert.equal(attributedModerator(long), MODERATOR);
   assert.equal(attributedModerator("spam"), null);
 });
+
+test("cand aprobarile nu pot fi citite, lotul nu este sanctionat si ownerul este anuntat", async () => {
+  const setup = harness({ approvals: { ...permissionRequestStore(), find: () => { throw new Error("Mongo indisponibil"); } } });
+  const targets = ["u1", "u2", "u3"];
+  const outcomes: string[] = [];
+  for (const targetId of targets) {
+    outcomes.push((await setup.runtime.handleModerationAction(setup.guild, "mod-1", { auditId: `a-${targetId}`, targetId, action: "ban" })).kind);
+  }
+
+  assert.equal(outcomes.at(-1), "approval-unreadable");
+  assert.deepEqual(setup.removedRoles, []);
+  assert.deepEqual(setup.liftedBans, []);
+  assert.match(setup.published[0] ?? "", /aprobarile nu au putut fi citite/);
+});

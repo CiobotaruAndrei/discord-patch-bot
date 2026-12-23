@@ -380,3 +380,17 @@ test("cand rolul autorului supravietuieste retragerii, alerta devine owner-inter
   assert.equal(scenario.alerts.at(-1)?.kind, "security:owner-intervention-required");
   assert.match(scenario.alerts.at(-1)?.body ?? "", /are inca dupa incercarea de eliminare/);
 });
+
+test("cand aprobarea nu poate fi citita, permisiunea este retrasa, dar autorul isi pastreaza rolurile", async () => {
+  const scenario = roleUpdateScenario(createModerationGuardGate({
+    PermissionRequestModel: { ...permissionRequestStore(), find: () => { throw new Error("Mongo indisponibil"); } },
+    readGuildSettings: async () => ({ moderationGuardEnabled: true })
+  }), undefined, { actorRoles: [elevatedRole("r-admin", "Admin secund", 40)] });
+
+  await scenario.runtime.handleRoleUpdate(scenario.previous, scenario.next);
+
+  assert.equal(scenario.reverts.length, 1);
+  assert.deepEqual(scenario.sanctioned, []);
+  assert.equal(scenario.alerts.at(-1)?.kind, "security:owner-intervention-required");
+  assert.match(scenario.alerts.at(-1)?.body ?? "", /Aprobarea autorului nu a putut fi citita/);
+});

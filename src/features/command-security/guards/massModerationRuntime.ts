@@ -1,5 +1,6 @@
 "use strict";
 
+import { lookupApproval } from "../permissions-and-delegation/approvalLookup.js";
 import { createMassModerationRepository } from "./massModerationRepository.js";
 import { approvalSlices, breachesThreshold, describeSlices, describeWindow, distinctTargets, withinWindow } from "./massModerationTypes.js";
 import { type SanctionRole } from "../permissions-and-delegation/elevatedRoleSanction.js";
@@ -51,6 +52,7 @@ export type MassModerationOutcome =
   | { kind: "allowed-owner" }
   | { kind: "own-automatic-action" }
   | { kind: "allowed-approval"; requestId: string }
+  | { kind: "approval-unreadable" }
   | { kind: "already-sanctioned" }
   | { kind: "sanctioned"; targets: readonly string[]; liftedBans: number; failedBans: number };
 
@@ -143,9 +145,17 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     if (!breachesThreshold(events)) return { kind: "below-threshold", distinct: distinctTargets(events).length };
 
     const slices = approvalSlices(events);
-    const approved = await deps.gate
-      .consumeApprovals(guild.id, actorId, slices.map(slice => ({ action: slice.action, amount: slice.targets.length })))
-      .catch(() => null);
+    const lookup = await lookupApproval(() => deps.gate
+      .consumeApprovals(guild.id, actorId, slices.map(slice => ({ action: slice.action, amount: slice.targets.length }))));
+    if (!lookup.readable) {
+      deps.logger?.("ERROR", "MASS_MODERATION", "Aprobarile nu au putut fi citite; autorul nu a fost sanctionat", { guildId: guild.id, actorId });
+      await deps.publish(guild.id, [
+        `<@${actorId}> a moderat in masa (${describeWindow(events)}), dar aprobarile nu au putut fi citite.`,
+        "Nicio sanctiune nu a fost aplicata si niciun ban nu a fost ridicat; ownerul verifica daca lotul era aprobat."
+      ].join("\n")).catch(() => undefined);
+      return { kind: "approval-unreadable" };
+    }
+    const approved = lookup.approval;
     if (approved) {
       await windows.clear(guild.id, actorId).catch(() => undefined);
       return { kind: "allowed-approval", requestId: approved.map(entry => entry._id).join(",") };

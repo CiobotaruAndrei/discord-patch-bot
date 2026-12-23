@@ -33,6 +33,7 @@ function harness(options: {
   raidConfirmed?: boolean;
   auditActor?: string | null;
   approvedActions?: readonly string[];
+  approvalsUnavailable?: boolean;
   actorRoles?: readonly SanctionRole[];
   restoreOk?: boolean;
   recreatedId?: string | null;
@@ -54,6 +55,7 @@ function harness(options: {
         raidConfirmed: options.raidConfirmed ?? false
       }),
       consumeResourceApproval: async (_guildId, _requesterId, _resourceId, actions) => {
+        if (options.approvalsUnavailable) throw new Error("Mongo indisponibil");
         const approved = options.approvedActions;
         if (!approved) return null;
         consumeRequests.push([...actions]);
@@ -345,4 +347,16 @@ test("cand toate modificarile din eveniment sunt aprobate, schimbarea trece si s
   assert.equal(outcome.kind, "allowed-approval");
   assert.equal(setup.restored.length, 0);
   assert.equal((await setup.repository.read("g1", "c1"))?.snapshot.name, "redenumit");
+});
+
+test("cand aprobarea nu poate fi citita, resursa este restaurata fara sanctiune", async () => {
+  const setup = harness({ approvalsUnavailable: true, actorRoles: [role("r-mod", "Moderator", 5, true)] });
+  await protect(setup);
+
+  const outcome = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ name: "redenumit" }));
+
+  assert.equal(outcome.kind, "corrected");
+  assert.deepEqual(setup.restored, ["c1"]);
+  assert.deepEqual(setup.removedRoles, []);
+  assert.match(setup.published[0] ?? "", /Aprobarea autorului nu a putut fi citita/);
 });

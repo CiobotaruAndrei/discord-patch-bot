@@ -285,7 +285,7 @@ async function applyWarnBan(
         const requests = createPermissionRequestRepository(permissionRequestModel);
         const onWebhook = action === "create"
           ? null
-          : await requests.consume(guildId, "webhook", actorId, { target: webhookId, action }).catch(() => null);
+          : await requests.consume(guildId, "webhook", actorId, { target: webhookId, action });
         return onWebhook ?? requests.consume(guildId, "webhook", actorId, { target: channelId, action });
       }
     },

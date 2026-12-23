@@ -512,3 +512,14 @@ test("o eroare la cautarea aprobarii exacte nu consuma lotul (review PR #989)", 
   assert.ok(await consumeWithBatch("chan-1"), "pe calea sanatoasa lotul acopera evenimentul");
   assert.equal(approvals.records[0].remainingAmount, 2, "lotul scade o singura unitate per eveniment");
 });
+
+test("cand aprobarea nu poate fi citita, modificarea este anulata fara sanctiune", async () => {
+  const setup = harness({ live: ["chan-1"], approvals: { ...permissionRequestStore(), find: () => { throw new Error("Mongo indisponibil"); } } });
+
+  const outcome = await setup.runtime.handleStructureChange(setup.guild, "channelCreate", "chan-1");
+
+  assert.equal(outcome.kind, "approval-unreadable");
+  assert.deepEqual(setup.removedResources, ["chan-1"]);
+  assert.deepEqual(setup.removedRoles, []);
+  assert.match(setup.published[0] ?? "", /nu a putut fi verificata/);
+});

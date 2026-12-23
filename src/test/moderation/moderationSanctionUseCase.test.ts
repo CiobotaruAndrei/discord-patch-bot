@@ -278,3 +278,11 @@ test("mesajele de eliminare a sanctiunii trimit userul catre comanda corecta", (
     /are timeout, nu mute\. Foloseste `\/remove-timeout`/
   );
 });
+
+test("timeout: daca sanctiunea existenta nu poate fi citita, Discord nu este atins", async () => {
+  const recorder: Recorder = { steps: [] };
+  await assert.rejects(() => applyModerationCommand(input(), deps(recorder, {
+    findSanctionsForUser: async () => { throw new Error("Mongo picat"); }
+  })), /Mongo picat/);
+  assert.deepEqual(recorder.steps, ["resolve-target"], "altfel timeout-ul vechi ar fi suprascris si apoi ridicat");
+});

@@ -226,3 +226,13 @@ test("un bot neaprobat este eliminat si solicitantul sanctionat chiar daca nu ma
   assert.equal(setup.kicks.length, 1, "anuntul nelivrat nu are voie sa lase botul pe server");
   assert.deepEqual(setup.removedRoles, ["role-mod"]);
 });
+
+test("cand aprobarea nu poate fi citita, botul este eliminat, dar solicitantul nu isi pierde rolurile", async () => {
+  const run = scenario({ model: { ...permissionRequestStore(), find: () => { throw new Error("Mongo indisponibil"); } } });
+
+  await run.runtime.handleGuildMemberAdd(run.member);
+
+  assert.equal(run.kicks.length, 1);
+  assert.deepEqual(run.removedRoles, []);
+  assert.match(run.sent.join("\n"), /Aprobarea autorului nu a putut fi citita/);
+});

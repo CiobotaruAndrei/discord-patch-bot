@@ -1,7 +1,8 @@
 "use strict";
 
+import { lookupApproval } from "../permissions-and-delegation/approvalLookup.js";
 import { type SanctionRole } from "../permissions-and-delegation/elevatedRoleSanction.js";
-import { describeSanctionOutcome, executeElevatedRoleSanction } from "../permissions-and-delegation/elevatedRoleSanction.js";
+import { APPROVAL_UNREADABLE_OUTCOME, describeSanctionOutcome, executeElevatedRoleSanction } from "../permissions-and-delegation/elevatedRoleSanction.js";
 
 import { STRUCTURE_ACTIONS, STRUCTURE_RESOURCE_KINDS } from "./serverStructureActions.js";
 import { describeStructureRollback, executeStructureRollback } from "./serverStructureRollback.js";
@@ -63,6 +64,7 @@ export type StructureGuardOutcome =
   | { kind: "allowed-approval"; requestId: string }
   | { kind: "guard-unavailable" }
   | { kind: "signalled"; actorId: string | null; rollback: StructureRollbackOutcome | null }
+  | { kind: "approval-unreadable"; actorId: string; rollback: StructureRollbackOutcome }
   | { kind: "sanctioned"; actorId: string; rollback: StructureRollbackOutcome };
 
 const REASON = "Protectie moderation-guard: modificare de structura fara aprobare de tip server-structure";
@@ -94,9 +96,10 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     actorId: string,
     kind: StructureChangeKind,
     resourceId: string,
-    reverted: StructureRollbackOutcome
+    reverted: StructureRollbackOutcome,
+    approvalReadable: boolean
   ): Promise<void> {
-    const outcome = await executeElevatedRoleSanction({
+    const outcome = !approvalReadable ? APPROVAL_UNREADABLE_OUTCOME : await executeElevatedRoleSanction({
       resolveActor: () => guild.resolveActor(actorId),
       botHighestRolePosition: guild.botHighestRolePosition,
       everyoneRoleId: guild.everyoneRoleId,
@@ -120,9 +123,13 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     }).catch(() => undefined);
 
     const lines = [
-      `<@${actorId}> a modificat structura serverului fara aprobare.`,
+      approvalReadable
+        ? `<@${actorId}> a modificat structura serverului fara aprobare.`
+        : `<@${actorId}> a modificat structura serverului, iar aprobarea nu a putut fi verificata.`,
       `Modificare: ${STRUCTURE_LABELS[kind]} \`${resourceId}\``,
-      "Motiv: fara aprobare activa de tip server-structure",
+      approvalReadable
+        ? "Motiv: fara aprobare activa de tip server-structure"
+        : "Motiv: aprobarea de tip server-structure nu a putut fi citita",
       describeStructureRollback(reverted),
       describeSanctionOutcome(outcome)
     ];
@@ -149,11 +156,12 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
       return { kind: "allowed-owner" };
     }
 
+    let approvalReadable = true;
     if (situation.guardEnabled && !situation.raidConfirmed && actorId) {
-      const approval = await deps.gate
-        .consumeApproval(guild.id, actorId, resourceId, STRUCTURE_ACTIONS[kind], STRUCTURE_RESOURCE_KINDS[kind])
-        .catch(() => null);
-      if (approval) return { kind: "allowed-approval", requestId: approval._id };
+      const lookup = await lookupApproval(() => deps.gate
+        .consumeApproval(guild.id, actorId, resourceId, STRUCTURE_ACTIONS[kind], STRUCTURE_RESOURCE_KINDS[kind]));
+      if (lookup.approval) return { kind: "allowed-approval", requestId: lookup.approval._id };
+      approvalReadable = lookup.readable;
     }
 
     await deps.signalAntiRaid(guild.id, resourceId, {
@@ -175,8 +183,10 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     const reverted = await rollback(guild, kind, resourceId, snapshot);
     if (!actorId) return { kind: "signalled", actorId, rollback: reverted };
 
-    await sanction(guild, actorId, kind, resourceId, reverted);
-    return { kind: "sanctioned", actorId, rollback: reverted };
+    await sanction(guild, actorId, kind, resourceId, reverted, approvalReadable);
+    return approvalReadable
+      ? { kind: "sanctioned", actorId, rollback: reverted }
+      : { kind: "approval-unreadable", actorId, rollback: reverted };
   }
 
   return { handleStructureChange };

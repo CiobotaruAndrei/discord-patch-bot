@@ -114,7 +114,7 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
   const auditReasons: string[] = [];
   const act = (name: string) => async (input: unknown) => { actions.push(name); auditReasons.push(JSON.stringify(input)); };
   const save = async (_filter: unknown, update: unknown) => {
-    if (options.failSave) throw new Error("Mongo picat");
+    if (options.failSave && Array.isArray(update)) throw new Error("Mongo picat");
     saved.push(update);
     return { ...state };
   };

@@ -35,7 +35,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     markProcessed(match);
     await next.setPermissions(currentBits & ~protectedMask(stillGranted), "Protectie anti-delegare: numai ownerul poate acorda permisiuni sensibile");
     deps.metrics?.reverted();
-    const sanction = await sanctionDelegationAuthor(deps, next.guild.id, actorId);
+    const sanction = await sanctionDelegationAuthor(deps, next.guild.id, actorId, verdict);
     await recordServerAuditEntry(deps.GuildAuditLogModel, next.guild.id, {
       userId: actorId ?? "",
       action: "protected-role-permissions-reverted",
@@ -71,7 +71,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
       await next.roles.remove(role.id, "Protectie anti-delegare: numai ownerul poate acorda roluri sensibile");
     }
     deps.metrics?.reverted(addedProtected.length);
-    const sanction = await sanctionDelegationAuthor(deps, next.guild.id, actorId);
+    const sanction = await sanctionDelegationAuthor(deps, next.guild.id, actorId, verdict);
     await recordServerAuditEntry(deps.GuildAuditLogModel, next.guild.id, {
       userId: actorId ?? "",
       action: "protected-member-roles-reverted",
@@ -119,7 +119,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     markProcessed(match);
     await role.setPermissions(currentBits & ~protectedMask(stillGranted), "Protectie anti-delegare: numai ownerul poate crea roluri cu permisiuni sensibile");
     deps.metrics?.reverted();
-    const sanction = await sanctionDelegationAuthor(deps, role.guild.id, actorId);
+    const sanction = await sanctionDelegationAuthor(deps, role.guild.id, actorId, verdict);
     await recordServerAuditEntry(deps.GuildAuditLogModel, role.guild.id, {
       userId: actorId ?? "",
       action: "protected-role-create-reverted",
