@@ -1264,3 +1264,65 @@ test("un canal mutat afara fiindca i s-a sters categoria revine in categoria rec
 
   assert.deepEqual(parents, ["cat-nou"]);
 });
+
+const lostChannel = { channelId: "c1", name: "general", channelType: 0, parentId: null, position: 0, topic: null, nsfw: null, rateLimitPerUser: null, overwrites: [] };
+
+test("fara plan salvat, restaurarea nu atinge serverul si nu se declara incheiata", async () => {
+  const setup = harness({ snapshot: snapshotWith({ channels: [lostChannel] }) });
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
+  const write = setup.model.updateOne;
+  setup.model.updateOne = async () => { throw new Error("mongo indisponibil"); };
+
+  assert.deepEqual(await setup.runtime.restore(setup.guild, INCIDENT), { kind: "unavailable" });
+  assert.deepEqual(setup.created, [], "un esec nesalvat ar fi fost raportat drept restaurare completa");
+
+  setup.model.updateOne = write;
+  const retried = await setup.runtime.restore(setup.guild, INCIDENT);
+  assert.equal(retried.kind, "restored");
+  assert.deepEqual(setup.created, ["channel:c1"]);
+});
+
+test("daca incidentul nu poate fi citit, planul nu se salveaza fara canalele create in raid", async () => {
+  const setup = harness({ current: { channelIds: ["c-raid"] } });
+  const removed: string[] = [];
+  setup.guild.removeExtraResource = async (_kind, resourceId) => { removed.push(resourceId); return true; };
+  let reads = 0;
+  const runtime = createRaidRecoveryRuntime({
+    RaidSnapshotModel: setup.model,
+    now: () => NOW,
+    readIncidentScope: async () => {
+      reads += 1;
+      if (reads === 1) throw new Error("mongo indisponibil");
+      return { createdChannelIds: ["c-raid"] };
+    }
+  });
+  await runtime.captureBeforeContainment(setup.guild, INCIDENT);
+
+  assert.deepEqual(await runtime.restore(setup.guild, INCIDENT), { kind: "unavailable" });
+  const retried = await runtime.restore(setup.guild, INCIDENT);
+
+  assert.equal(retried.kind, "restored");
+  assert.deepEqual(removed, ["c-raid"]);
+});
+
+test("un canal recreat al carui rezultat nu s-a notat nu este recreat a doua oara", async () => {
+  const setup = harness({ snapshot: snapshotWith({ channels: [lostChannel] }) });
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
+  const write = setup.model.updateOne;
+  let planSaved = false;
+  setup.model.updateOne = async (filter, update, options) => {
+    if (Array.isArray(recordOf(update.$set).operations)) {
+      if (planSaved) throw new Error("mongo indisponibil");
+      planSaved = true;
+    }
+    return write(filter, update, options);
+  };
+  const first = await setup.runtime.restore(setup.guild, INCIDENT);
+  assert.equal(first.kind === "restored" && first.complete, false);
+
+  setup.model.updateOne = write;
+  const second = await setup.runtime.restore(setup.guild, INCIDENT);
+
+  assert.equal(second.kind === "restored" && second.complete, true);
+  assert.deepEqual(setup.created, ["channel:c1"]);
+});

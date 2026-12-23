@@ -350,7 +350,11 @@ export function createRaidIntervention(deps: InterventionDeps) {
       if (incomplete) {
         const parts: string[] = [];
         if (restoredOutcome.failed > 0) parts.push(`${restoredOutcome.failed} canale blocate`);
-        if (!structure.complete) parts.push(`${structure.blocked} operatiuni cer interventia ownerului`);
+        if (!structure.complete) {
+          parts.push(structure.blocked > 0
+            ? `${structure.blocked} operatiuni cer interventia ownerului`
+            : "structura serverului nu a putut fi refacuta complet inca");
+        }
         if (current.closeRequested === true) {
           await incidents.advance(current._id, "recovery", "resolved", new Date(moment));
           forgetAlerts(current._id);

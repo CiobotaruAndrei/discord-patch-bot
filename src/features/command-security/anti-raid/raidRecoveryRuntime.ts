@@ -57,10 +57,13 @@ export type CaptureOutcome =
 
 export type RecoveryOutcome =
   | { kind: "no-snapshot" }
+  | { kind: "unavailable" }
   | { kind: "nothing-to-restore" }
   | { kind: "restored"; operations: readonly RecoveryOperation[]; complete: boolean };
 
 const MAX_ATTEMPTS = 3;
+
+const RECREATED_WITH_REMAP: ReadonlySet<RecoveryOperationKind> = new Set<RecoveryOperationKind>(["recreate-role", "recreate-channel"]);
 
 export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
   const snapshots = createRaidSnapshotRepository(deps.RaidSnapshotModel);
@@ -263,7 +266,9 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
   }
 
   async function restore(guild: RecoveryGuildPort, incidentId: string): Promise<RecoveryOutcome> {
-    const record = await snapshots.read(incidentId).catch(() => null);
+    const lookup = await snapshots.read(incidentId).then(found => ({ found })).catch(() => null);
+    if (!lookup) return { kind: "unavailable" };
+    const record = lookup.found;
     if (!record) return { kind: "no-snapshot" };
 
     if (record.operations.length > 0 && !record.operations.some(operation => operation.status === "pending")) {
@@ -271,17 +276,20 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     }
 
     const current = await guild.readCurrentState().catch(() => null);
-    if (!current) return { kind: "no-snapshot" };
+    if (!current) return { kind: "unavailable" };
 
     const persisted = record.remaps;
     const remaps: RoleRemap[] = persisted.map(entry => ({ previousRoleId: entry.previousId, nextRoleId: entry.nextId }));
     const recreated: ResourceRemap[] = [...persisted];
 
-    const planned = record.operations.length > 0
-      ? record.operations
-      : planRecovery(record.snapshot, current, await deps.readIncidentScope?.(incidentId).catch(() => ({})) ?? {});
-    if (record.operations.length === 0) await snapshots.savePlan(incidentId, planned).catch(() => false);
-    if (planned.length === 0) return { kind: "nothing-to-restore" };
+    let planned: readonly RecoveryOperation[] = record.operations;
+    if (planned.length === 0) {
+      const scope = deps.readIncidentScope ? await deps.readIncidentScope(incidentId).catch(() => null) : {};
+      if (!scope) return { kind: "unavailable" };
+      planned = planRecovery(record.snapshot, current, scope);
+      if (planned.length === 0) return { kind: "nothing-to-restore" };
+      if (!await snapshots.savePlan(incidentId, planned).catch(() => false)) return { kind: "unavailable" };
+    }
 
     const live: Partial<Record<RecoveryOperationKind, Set<string>>> = {
       "recreate-channel": new Set(current.channelIds),
@@ -299,6 +307,13 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       const alreadyThere = liveSet !== undefined && liveSet.has(operation.resourceId);
       if (alreadyThere) {
         await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "skipped", "resursa exista deja").catch(() => false);
+        continue;
+      }
+      const earlier = persisted.find(entry => entry.previousId === operation.resourceId);
+      if (earlier && RECREATED_WITH_REMAP.has(operation.kind)) {
+        await snapshots
+          .markOperation(incidentId, operation.kind, operation.resourceId, "done", `recreat anterior cu ID nou ${earlier.nextId}`)
+          .catch(() => false);
         continue;
       }
       if (operation.attempts >= MAX_ATTEMPTS) {
