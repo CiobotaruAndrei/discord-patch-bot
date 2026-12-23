@@ -1,6 +1,7 @@
 "use strict";
 import { parseNumericPrice as numericPrice } from "../../shared/priceParsing.js";
 
+import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
@@ -162,8 +163,7 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
     }));
     candidates.sort((left, right) => right.scored.score - left.scored.score);
     const { deal, scored } = candidates[0];
-    const sale = numericPrice(deal.salePrice);
-    const price = sale === null ? String(deal.salePrice || "pret indisponibil") : formatPrice(sale, String(deal.currency || currency));
+    const price = dealPriceText(deal, currency, formatPrice);
     endLog("ok", { score: scored.score, historyConfidence: scored.confidence });
     return safeEdit(interaction, {
       embeds: [{

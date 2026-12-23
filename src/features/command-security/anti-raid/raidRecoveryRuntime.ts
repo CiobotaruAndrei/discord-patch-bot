@@ -266,6 +266,10 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     const record = await snapshots.read(incidentId).catch(() => null);
     if (!record) return { kind: "no-snapshot" };
 
+    if (record.operations.length > 0 && !record.operations.some(operation => operation.status === "pending")) {
+      return { kind: "restored", operations: record.operations, complete: recoveryComplete(record.operations) };
+    }
+
     const current = await guild.readCurrentState().catch(() => null);
     if (!current) return { kind: "no-snapshot" };
 

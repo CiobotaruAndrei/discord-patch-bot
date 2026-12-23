@@ -339,3 +339,15 @@ test("/set si /delete admin-command-access scriu regula pe guild si auditul admi
   assert.equal(deleteHarness.auditDocs.length, 1);
   assert.match(String(deleteHarness.auditDocs[0].action), /admin_access_delete/);
 });
+
+test("/delete admin-command-access numeste fallback-ul real si nu anunta stergerea unei reguli inexistente", async () => {
+  const rule = { mode: "role" as const, roleId: "role-global", updatedBy: "owner", updatedAt: new Date() };
+  const scoped = makeHarness(rule, { "start-stop:updates": { ...rule, roleId: "role-start" } });
+  await scoped.handler.handleAdminCommandAccess(interaction("delete", "admin-command-access", true, "/start updates"));
+  assert.match(JSON.stringify(scoped.edits[0]), /a fost stearsa\. Ramane regula globala\./);
+
+  const missing = makeHarness(rule);
+  await missing.handler.handleAdminCommandAccess(interaction("delete", "admin-command-access", true, "/start updates"));
+  assert.match(JSON.stringify(missing.edits[0]), /nu exista o regula de rol.*Se aplica regula globala/);
+  assert.equal(missing.updateCalls.length, 0);
+});

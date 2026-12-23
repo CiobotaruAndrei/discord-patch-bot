@@ -729,7 +729,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 - Instaleaza job-urile de notificari.
 - Conecteaza serviciile de update-uri, reduceri, YouTube si alerte de pret la runtime.
-- `priceAlertService` reutilizeaza fetch-urile per valuta ale ciclului de reduceri.
+- `priceAlertService` primeste ofertele ciclului plus pretul Steam al fiecarui joc cu alerta, o cerere pe valuta; valutele citite incomplet (`incompleteCurrencies`) nu rearmeaza alerte.
 - Compune `youtubeSource`, `youtubeRepository` si `youtubeNotificationService`, apoi expune functiile necesare comenzilor si cron-ului prin contractul inchis al registrului.
 - Verificarea abonarii din `drainOutbox` traieste in `createIsStillSubscribed(GuildModel)` + `outboxSubscriptionFilter(job)` (fara `.catch(() => true)`): o eroare Mongo se **propaga** la `notificationOutbox.drainOutbox`, care e **fail-closed** (amana livrarea / dead-letter, nu livreaza orbeste intr-un canal posibil dezabonat). Pentru job-urile YouTube automate filtrul cere `youtubeNotificationsEnabled: true` si existenta destinatiei. Acoperit de `outboxSubscriptionFilter.test.ts`.
 - Trebuie sa ramana wiring, nu locul principal pentru logica de notificari.
@@ -862,16 +862,23 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - `coalesceSignature.ts` — `buildCoalesceSignature(games)` produce o semnatura deterministica, ordine-independenta, peste campurile care definesc sursa fiecarui joc (`key`, `type`, `url`, `appId`, `listingUrl`, `listingUrls`, `baseUrl`, `articleHrefRegex`, `requireKeywords`, `upCRD`, `fallbacks`), folosita ca cheie de coalescing in `getLatestForAllGames` ca un reload de config sa nu refoloseasca un promise vechi pe aceleasi chei dar sursa schimbata.
 - `steamUpdates.ts` — `createSteamUpdates(deps)` -> `fetchSteamUpdate` (Steam news API, conditional GET).
 - `listingUpdates.ts` — `createListingUpdates(deps)` -> `fetchListingBasedUpdate` (HTML listing, fanout marginit prin `runConcurrent`).
-- `driverUpdates.ts` — `createDriverUpdates(deps)` -> `fetchAmdUpdate`, `fetchIntelUpdate`, `fetchNvidiaUpdate`; **Google News RSS e sursa primara** pentru toate trei (prin `conditionalGet` + parserul comun `parseDriverRssFeed`), iar paginile oficiale AMD/Intel raman fallback — paginile nu mai expun versiunile in HTML static (verificat live), deci ordinea veche ardea un fetch mort pe ciclu.
-- `platformUpdates.ts` — `createPlatformUpdates(deps)` -> `fetchFortniteUpdate`, `fetchMinecraftUpdate`, `fetchRobloxUpdate`, `fetchRssUpdate`; sursele `minecraft` si `roblox` incearca mirror-uri oficiale in ordine (`piston-meta` -> `launchermeta`; `clientsettings` -> `clientsettingscdn`) prin `conditionalGetFromMirrors`, ca un singur host cazut sa nu mai omoare sursa.
+- `driverUpdates.ts` — `createDriverUpdates(deps)` -> `fetchAmdUpdate`, `fetchIntelUpdate`, `fetchNvidiaUpdate`. AMD si NVIDIA folosesc Google News RSS prin `conditionalGet` + `parseDriverRssFeed`; Intel foloseste pagina oficiala de descarcare, iar pentru Arc (nu si Arc Pro) anunturile WHQL TechPowerUp sunt rezerva. ID-ul notificarii este versiunea driverului, deci sursa principala si rezerva nu anunta acelasi driver de doua ori.
+- `newsFeedSelection.ts` — `newestDriverRelease` (cea mai mare versiune din titlurile potrivite), `newestVersion`, `newestNewsItem` (cel mai nou articol dupa data). Google News ordoneaza dupa relevanta, deci primul rezultat nu este cel mai nou.
+- `platformUpdates.ts` — `createPlatformUpdates(deps)` -> `fetchFortniteUpdate`, `fetchMinecraftUpdate`, `fetchRobloxUpdate`, `fetchRssUpdate`; sursele `minecraft` si `roblox` incearca mirror-uri oficiale in ordine (`piston-meta` -> `launchermeta`; `clientsettings` -> `clientsettingscdn`) prin `conditionalGetFromMirrors`, ca un singur host cazut sa nu mai omoare sursa. API-ul blogului Fortnite raspunde 404; rezerva Google News ia cel mai nou articol din ultimele 90 de zile, fara pagina index „Fortnite News”.
+
+### `src/sources/exchangeRates.ts`
+
+- `createExchangeRates(deps)`: cursul oficial BCE, pastrat 12 ore, reincercat dupa 15 minute la esec si refuzat daca e mai vechi de 7 zile. `parseEuroRates`, `convertAmount`.
+- `src/domain/deals/comparablePrice.ts`: `comparableDealPrice` (pretul in valuta ceruta sau `null`), `dealPriceText` (pretul real plus aproximarea).
+- `src/features/notifications/activeGameBaseline.ts`: `planActiveGameBaseline` separa jocurile active deja initializate de cele adaugate dupa pornire; pentru cele noi, ce exista deja este marcat ca vazut, fara mesaj. `seenDlcKeys.ts`: cheile de deduplicare DLC.
 
 ### `src/sources/deals/` (split pe functionalitate)
 
 - Fetch-uieste reduceri Steam/Epic, deduplica si sorteaza ofertele; foloseste `normalizeTitleForDedupe` si `dealHash` din Rust/N-API prin context.
 - `index.ts` — orchestrator: `createDeals(deps)` compune sub-factory-urile, `_fetchDealsImpl` fetch-uieste Steam si Epic **in paralel** (`Promise.all` — fiecare sursa isi prinde intern erorile si intoarce lista partiala, deci una cazuta nu o blocheaza pe cealalta) si trece totul prin `dedupeAndRankDeals`, iar `fetchDeals` tine coalescing-ul `inflightDeals` in closure; modulul exporta doar `{ createDeals }` — fara installer si fara `buildFrom`.
 - `dealHelpers.ts` — tipuri partajate (`HttpReq`, `TrackInflight`, `WithInflightTimeout`, `DealCurrencyCode`) + helperul pur `dedupeAndRankDeals` (dedupe pe titlu normalizat, sortare dupa `popularityScore`, taiere la `MAX_DEALS`).
-- `steamDeals.ts` — `createSteamDeals(deps)` -> `fetchSteamReviewData` + `fetchSteamSpecials` (featured categories + review-uri in batch-uri cu pauza, scor hibrid savings/quality/bonus).
-- `epicDeals.ts` — `createEpicDeals(deps)` -> `fetchEpicSpecials` (GraphQL searchStore, mapare pret/promotii/imagini).
+- `steamDeals.ts` — `createSteamDeals(deps)` -> `fetchSteamReviewData` + `fetchSteamSpecials` (featured categories + review-uri in batch-uri cu pauza, scor hibrid savings/quality/bonus). `fetchAppPrices(appIds, currency)` citeste preturile alertelor in loturi de 100.
+- `epicDeals.ts` — `createEpicDeals(deps)` -> `fetchEpicSpecials` (GraphQL searchStore, mapare pret/promotii/imagini). Cand GraphQL esueaza (Cloudflare 403), jocurile gratuite vin din `freeGamesPromotions`.
 - `dealEnrichment.ts` — `createDealEnrichment(deps)` -> `enrichDealData` + `enrichCacheGet`/`enrichCacheSet`/`cleanEnrichedCache`/`getEnrichedCacheSize`; cache-ul LRU `enrichedCache` ramane la nivel de modul (cache pur de date, cheie `dealId:currency`), iar `activeEnrichments` traieste in closure-ul instantei.
 
 ### `src/sources/steam/index.ts`

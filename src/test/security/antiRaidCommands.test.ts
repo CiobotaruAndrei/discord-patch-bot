@@ -293,3 +293,28 @@ test("force-start si force-stop confirma interactiunea inainte de interventie, c
   }
   assert.deepEqual(order, ["defer ephemeral", "interventie", "Raid confir", "defer ephemeral", "interventie", "Interventia"]);
 });
+
+test("force-stop rulat din nou in restaurare inchide incidentul blocat", async () => {
+  const model = raidIncidentStore();
+  const repository = createRaidIncidentRepository(model);
+  const incident = await repository.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
+  await repository.advance(incident?._id ?? "", "containment", "recovery", new Date(T0));
+
+  const call = await run(model, "force-stop", { booleans: { confirm: true } });
+
+  assert.match(String(call.replies[0]?.content), /inchiderea definitiva/);
+  assert.equal((await repository.active("g1"))?.closeRequested, true);
+});
+
+test("force-start inchide simularea activa si porneste incidentul real", async () => {
+  const model = raidIncidentStore();
+  const repository = createRaidIncidentRepository(model);
+  await repository.open({ guildId: "g1", triggerReason: "simulare", dryRun: true }, new Date(T0));
+
+  const call = await run(model, "force-start");
+
+  const active = await repository.active("g1");
+  assert.match(String(call.replies[0]?.content), /Raid confirmat manual/);
+  assert.equal(active?.dryRun, false, "o simulare in curs nu are voie sa blocheze raspunsul la un raid real");
+  assert.equal(active?.manual, true);
+});

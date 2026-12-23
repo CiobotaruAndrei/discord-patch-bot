@@ -86,6 +86,7 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
       latestCallCount += 1;
       return [{ game: games[0], latest: latestCallCount === 1 ? oldUpdate : newUpdate, error: null }];
     },
+    fetchSteamAppPrices: async () => [],
     fetchDeals: async () => [],
     enrichDealData: async (deal: DealInfo) => deal,
     dealHash: (deal: unknown) => JSON.stringify(deal),

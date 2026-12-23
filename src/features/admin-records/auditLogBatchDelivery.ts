@@ -1,12 +1,12 @@
 "use strict";
 
-import { fitDeliveryMessage } from "./auditLogView.js";
+import { paginateTextLines } from "../command-presentation/textPagination.js";
 
 export type ScheduledAuditBatch = { cancel(): void };
 
 export type AuditBatchScheduler = (task: () => Promise<void>, delayMs: number) => ScheduledAuditBatch;
 
-export type AuditBatchPage = { rendered: string; visibleCount: number; hasMore: boolean };
+export type AuditBatchPage = { lines: readonly string[]; visibleCount: number; hasMore: boolean };
 
 export type AuditBatchStop = "no-follow-up" | "expired" | "failed";
 
@@ -30,10 +30,10 @@ export function batchStatusLine(
   visibleCount: number,
   hasMore: boolean,
   reachedBudget: boolean,
-  batchSize: number
+  deliveredCount: number
 ): string {
   if (reachedBudget) {
-    return `Livrare oprita dupa ${batchNumber * batchSize} intrari: intervalul depaseste fereastra sigura a tokenului Discord. Alege un interval mai mic.`;
+    return `Livrare oprita dupa ${deliveredCount} intrari: intervalul depaseste fereastra sigura a tokenului Discord. Alege un interval mai mic.`;
   }
   return hasMore
     ? `Lot ${batchNumber}: ${visibleCount} intrari. Urmatorul lot va fi trimis automat.`
@@ -62,23 +62,19 @@ export async function deliverAuditBatches(
   async function deliver(batchNumber: number, offset: number, initial: boolean): Promise<void> {
     const page = await deps.fetchPage(offset, deps.batchSize);
     const reachedBudget = page.hasMore && batchNumber >= deps.maxBatches;
-    const status = batchStatusLine(batchNumber, page.visibleCount, page.hasMore, reachedBudget, deps.batchSize);
-    const content = fitDeliveryMessage(deps.header, page.rendered, status);
-
-    if (initial) {
-      await deps.sendInitial(content);
-    } else if (!deps.sendFollowUp) {
+    const status = batchStatusLine(batchNumber, page.visibleCount, page.hasMore, reachedBudget, offset - initialOffset + page.visibleCount);
+    const messages = paginateTextLines([deps.header, status, ...page.lines]);
+    if (initial) await deps.sendInitial(messages[0]);
+    const followUps = initial ? messages.slice(1) : messages;
+    if (followUps.length && !deps.sendFollowUp) {
       deps.onStopped("no-follow-up", batchNumber);
-      pending = null;
       return;
-    } else {
-      try {
-        await deps.sendFollowUp(content);
-      } catch (error: unknown) {
-        deps.onStopped("expired", batchNumber, error);
-        pending = null;
-        return;
-      }
+    }
+    try {
+      for (const message of followUps) await deps.sendFollowUp?.(message);
+    } catch (error: unknown) {
+      deps.onStopped("expired", batchNumber, error);
+      return;
     }
 
     if (!page.hasMore || reachedBudget) {

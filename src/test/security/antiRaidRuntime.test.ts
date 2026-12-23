@@ -590,3 +590,126 @@ test("mesajele proprietarului nu deschid un raid pe care nimeni nu il poate sanc
   assert.deepEqual(setup.locked, []);
   assert.equal(setup.model.records.length, 0);
 });
+
+test("toate canalele create de atacator inainte de pragul raidului sunt inregistrate pentru eliminare", async () => {
+  const setup = harness();
+  for (const resourceId of ["c1", "c2", "c3"]) {
+    await setup.runtime.observeStructureChange("g1", resourceId, { id: "mod-1", bot: false }, { surface: "channel", action: "create" });
+  }
+
+  const incident = await setup.incidents.active("g1");
+  assert.deepEqual(incident?.raidCreatedChannelIds, ["c1", "c2", "c3"],
+    "primele canale, create inainte sa se atinga pragul, ramaneau pe server dupa restaurare");
+});
+
+test("canalul creat de altcineva in aceeasi fereastra nu ajunge pe lista de eliminare", async () => {
+  const setup = harness();
+  await setup.runtime.observeStructureChange("g1", "legitim", { id: "admin-2", bot: false }, { surface: "channel", action: "create" });
+  for (const resourceId of ["c1", "c2", "c3"]) {
+    await setup.runtime.observeStructureChange("g1", resourceId, { id: "mod-1", bot: false }, { surface: "channel", action: "create" });
+  }
+
+  assert.deepEqual((await setup.incidents.active("g1"))?.raidCreatedChannelIds, ["c1", "c2", "c3"]);
+});
+
+test("un rol creat de un participant dupa deschiderea incidentului e inregistrat si fara prag atins", async () => {
+  const setup = harness();
+  for (const offset of [0, 1_000, 2_000]) await setup.runtime.observeMessage("g1", message({ at: T0 + offset }));
+  await setup.runtime.observeStructureChange("g1", "r9", { id: "u1", bot: false }, { surface: "role", action: "create" });
+
+  assert.deepEqual((await setup.incidents.active("g1"))?.raidCreatedRoleIds, ["r9"]);
+});
+
+test("mute-ul anti-raid se ridica singur la expirare, nu ramane permanent", async () => {
+  const setup = harness();
+  const lifted: string[] = [];
+  setup.guildPort.liftMute = async userId => { lifted.push(userId); return true; };
+  for (const offset of [0, 1_000, 2_000]) await setup.runtime.observeMessage("g1", message({ at: T0 + offset }));
+
+  setup.advance(23 * 3_600_000);
+  await setup.runtime.sweep();
+  assert.deepEqual(lifted, [], "inainte de 24h mute-ul ramane");
+
+  setup.advance(2 * 3_600_000);
+  await setup.runtime.sweep();
+  await setup.runtime.sweep();
+  assert.deepEqual(lifted, ["u1"], "mute-ul se ridica o singura data, chiar daca incidentul e deja inchis");
+});
+
+test("un mute care nu poate fi ridicat se reincearca, iar proprietarul e anuntat o singura data pe zi", async () => {
+  const setup = harness();
+  let attempts = 0;
+  setup.guildPort.liftMute = async () => { attempts += 1; return false; };
+  for (const offset of [0, 1_000, 2_000]) await setup.runtime.observeMessage("g1", message({ at: T0 + offset }));
+
+  setup.advance(25 * 3_600_000);
+  await setup.runtime.sweep();
+  await setup.runtime.sweep();
+  setup.advance(3_600_000 + 1_000);
+  await setup.runtime.sweep();
+
+  assert.equal(attempts, 2);
+  assert.equal(setup.published.filter(entry => entry.includes("nu a putut fi ridicat complet")).length, 1);
+});
+
+test("o restaurare blocata nu alerteaza la fiecare minut", async () => {
+  const setup = harness();
+  setup.guildPort.restoreStructure = async () => ({ complete: false, blocked: 1 });
+  const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
+  await setup.incidents.advance(incident?._id ?? "", "containment", "recovery", new Date(T0));
+
+  setup.advance(31 * 60_000);
+  for (let minute = 0; minute < 10; minute += 1) {
+    await setup.runtime.sweep();
+    setup.advance(60_000);
+  }
+  assert.equal(setup.published.filter(entry => entry.includes("restaurarea nu s-a incheiat")).length, 1);
+});
+
+test("un lockdown depasit cere decizia proprietarului rar, nu la fiecare ciclu", async () => {
+  const setup = harness();
+  await setup.incidents.open({ guildId: "g1", triggerReason: "manual", stage: "containment" }, new Date(T0));
+
+  setup.advance(46 * 60_000);
+  for (let minute = 0; minute < 10; minute += 1) {
+    await setup.runtime.sweep();
+    setup.advance(60_000);
+  }
+  assert.equal(setup.published.filter(entry => entry.includes("lockdown-ul dureaza")).length, 1);
+});
+
+test("proprietarul poate inchide un incident ramas blocat in restaurare", async () => {
+  const setup = harness();
+  setup.guildPort.restoreStructure = async () => ({ complete: false, blocked: 1 });
+  const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
+  const id = incident?._id ?? "";
+  await setup.incidents.advance(id, "containment", "recovery", new Date(T0));
+
+  assert.equal(await setup.incidents.requestClose(id), true);
+  await setup.runtime.tick("g1");
+
+  assert.equal((await setup.incidents.read(id))?.stage, "resolved");
+  assert.match(setup.published.at(-1) ?? "", /inchis de proprietar, cu restaurarea incompleta/);
+});
+
+test("expirarea unui mute vechi nu scoate mute-ul aplicat de un incident mai nou", async () => {
+  const setup = harness();
+  const lifted: string[] = [];
+  setup.guildPort.liftMute = async userId => { lifted.push(userId); return true; };
+  const muteIn = async (hours: number) => {
+    const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
+    await setup.incidents.rememberTemporaryMute(incident?._id ?? "", "u1", new Date(T0 + hours * 3_600_000));
+    await setup.incidents.advance(incident?._id ?? "", "containment", "resolved", new Date(T0));
+  };
+  await muteIn(24);
+  await muteIn(47);
+
+  setup.advance(25 * 3_600_000);
+  await setup.runtime.sweep();
+  assert.deepEqual(lifted, [], "al doilea mute mai are 22 de ore");
+
+  setup.advance(23 * 3_600_000);
+  await setup.runtime.sweep();
+  await setup.runtime.sweep();
+  assert.deepEqual(lifted, ["u1"]);
+});

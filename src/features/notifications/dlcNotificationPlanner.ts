@@ -1,6 +1,7 @@
 "use strict";
 
 import type { GameDlc } from "../command-handlers/dlcSourceService.js";
+import { dlcSeenDedupKey, type SeenDlcEntry } from "./seenDlcKeys.js";
 import type { NotificationEmbed } from "./notificationTypes.js";
 
 export interface DlcGameRef {
@@ -21,8 +22,10 @@ const DEFAULT_DLC_EMBED_COLOR = 0x1b2838;
 export function planDlcCandidates(
   games: readonly DlcGameRef[],
   dlcsByGame: Map<string, GameDlc[]>,
-  limit: number
+  limit: number,
+  alreadySeen: readonly SeenDlcEntry[] = []
 ): DlcCandidate[] {
+  const seen = new Set(alreadySeen.map(entry => dlcSeenDedupKey(entry.gameKey, entry.dlcKey)));
   const candidates: DlcCandidate[] = [];
   for (const game of games) {
     if (candidates.length >= limit) break;
@@ -38,6 +41,7 @@ export function planDlcCandidates(
       const name = String(dlc?.name ?? "").trim();
       if (!dlcKey || !name || seenKeys.has(dlcKey)) continue;
       seenKeys.add(dlcKey);
+      if (seen.has(dlcSeenDedupKey(gameKey, dlcKey))) continue;
       candidates.push({ gameKey, gameName: String(game.name ?? gameKey), appId, dlc: { dlcKey, name, price: dlc.price } });
     }
   }

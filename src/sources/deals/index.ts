@@ -6,6 +6,9 @@ import { dedupeAndRankDeals } from "./dealHelpers.js";
 import { createSteamDeals } from "./steamDeals.js";
 import { createEpicDeals } from "./epicDeals.js";
 import { createDealEnrichment } from "./dealEnrichment.js";
+import { convertAmount, createExchangeRates } from "../exchangeRates.js";
+import { isForeignCurrencyDeal } from "../../domain/deals/comparablePrice.js";
+import { parseNonNegativePrice } from "../../shared/priceParsing.js";
 
 interface DealsDeps {
   logger: LoggerFunction;
@@ -28,7 +31,7 @@ function createDeals(d: DealsDeps): DealsApi {
   const deps = { ...d };
   const inflightDeals = new Map<string, Promise<DealInfo[]>>();
 
-  const { fetchSteamReviewData, fetchSteamSpecials } = createSteamDeals({
+  const { fetchSteamReviewData, fetchSteamSpecials, fetchAppPrices } = createSteamDeals({
     httpReq: deps.httpReq,
     logger: deps.logger,
     STEAM_SPECIALS_LIMIT: deps.STEAM_SPECIALS_LIMIT,
@@ -58,6 +61,25 @@ function createDeals(d: DealsDeps): DealsApi {
     ENRICHED_DEAL_CACHE_MAX_SIZE: deps.ENRICHED_DEAL_CACHE_MAX_SIZE
   });
 
+  const exchangeRates = createExchangeRates({ httpReq: deps.httpReq, logger: deps.logger });
+
+  async function withConvertedPrices(deals: DealInfo[], currencyCode: DealCurrencyCode): Promise<DealInfo[]> {
+    const target = String(currencyCode || "USD").toUpperCase();
+    if (!deals.some(deal => isForeignCurrencyDeal(deal, target))) return deals;
+    const rates = await exchangeRates.loadRates();
+    if (!rates) return deals;
+    return deals.map(deal => {
+      const price = parseNonNegativePrice(deal.salePrice);
+      if (price === null || !isForeignCurrencyDeal(deal, target)) return deal;
+      const amount = convertAmount(rates, price, String(deal.currency).toUpperCase(), target);
+      return amount === null ? deal : { ...deal, convertedPrice: { amount, currency: target } };
+    });
+  }
+
+  async function fetchSteamAppPrices(appIds: readonly string[], currencyCode: DealCurrencyCode): Promise<DealInfo[]> {
+    return withConvertedPrices(await fetchAppPrices(appIds, deps.getCurrencyConfig(currencyCode).cc), currencyCode);
+  }
+
   async function _fetchDealsImpl(currencyCode: DealCurrencyCode): Promise<DealInfo[]> {
     const { getCurrencyConfig, MAX_DEALS } = deps;
     const cfg = getCurrencyConfig(currencyCode);
@@ -67,7 +89,7 @@ function createDeals(d: DealsDeps): DealsApi {
       fetchSteamSpecials(cc, currencyCode),
       fetchEpicSpecials(cc, currencyCode)
     ]);
-    const deals: DealInfo[] = [...steamSpecials, ...epicSpecials];
+    const deals = await withConvertedPrices([...steamSpecials, ...epicSpecials], currencyCode);
 
     const finalTop = dedupeAndRankDeals(deals, MAX_DEALS);
     if (!finalTop.length) throw new Error("Fără oferte valide.");
@@ -98,7 +120,8 @@ function createDeals(d: DealsDeps): DealsApi {
       cleanEnrichedCache,
       getEnrichedCacheSize,
       enrichDealData,
-      fetchDeals
+      fetchDeals,
+      fetchSteamAppPrices
     };
 }
 

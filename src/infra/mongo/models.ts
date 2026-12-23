@@ -122,6 +122,8 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     dlcInitializing: { type: Boolean, default: false },
     dlcActivationId: { type: String, default: null },
     dlcBaselineSeeded: { type: Boolean, default: false },
+    dlcBaselinedGames: { type: [String], default: undefined },
+    updatesBaselinedGames: { type: [String], default: undefined },
     dlcLastError: {
       message: { type: String, default: "" },
       channelId: { type: String, default: null },

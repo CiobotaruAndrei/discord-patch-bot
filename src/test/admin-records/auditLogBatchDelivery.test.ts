@@ -62,8 +62,8 @@ function harness(pages: AuditBatchPage[], overrides: Partial<AuditBatchDeliveryD
   };
 }
 
-const full: AuditBatchPage = { rendered: "randat", visibleCount: 25, hasMore: true };
-const last: AuditBatchPage = { rendered: "randat", visibleCount: 4, hasMore: false };
+const full: AuditBatchPage = { lines: ["randat"], visibleCount: 25, hasMore: true };
+const last: AuditBatchPage = { lines: ["randat"], visibleCount: 4, hasMore: false };
 
 test("primul lot pleaca pe raspunsul initial, restul pe follow-up", async () => {
   const { deps, state } = harness([full, last]);
@@ -142,7 +142,7 @@ test("offset-ul initial se pastreaza si avanseaza cu marimea lotului", async () 
 test("linia de stare distinge lotul intermediar de cel final si de bugetul atins", () => {
   assert.match(batchStatusLine(2, 25, true, false, 25), /Lot 2: 25 intrari/);
   assert.match(batchStatusLine(2, 4, false, false, 25), /Livrare finalizata: lot 2, 4 intrari/);
-  assert.match(batchStatusLine(7, 25, true, true, 25), /oprita dupa 175 intrari/);
+  assert.match(batchStatusLine(7, 25, true, true, 175), /oprita dupa 175 intrari/);
 });
 
 test("intervalele acceptate sunt exact zi, saptamana si luna, validate ca date reale", () => {

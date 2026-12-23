@@ -17,7 +17,7 @@ interface GuildSettingsLite {
 }
 
 interface SteamPriceData {
-  price_overview?: { initial: number; final: number; discount_percent: number } | null;
+  price_overview?: { initial: number; final: number; discount_percent: number; currency?: string } | null;
 }
 
 export interface PriceSearchHandlerDeps {

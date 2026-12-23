@@ -17,7 +17,7 @@ import { PREVIOUS_ACCESS } from "./guards/protectedResourcePrevention.js";
 import { PROTECTED_RESOURCE_TYPES } from "./guards/protectedResourceTypes.js";
 
 import type { AdAttemptRecord, AdRequestRecord } from "./guards/adRequestTypes.js";
-import type { LockedChannel, RaidIncidentRecord, RaidParticipant, SanctionStep } from "./anti-raid/antiRaidIncidentTypes.js";
+import type { LockedChannel, RaidIncidentRecord, RaidParticipant, SanctionStep, TemporaryMute } from "./anti-raid/antiRaidIncidentTypes.js";
 import type { PermissionRequestRecord } from "./permissions-and-delegation/permissionRequestTypes.js";
 import type { ProtectedOverwrite, ProtectedResourceRecord, ProtectedResourceSnapshot } from "./guards/protectedResourceTypes.js";
 
@@ -162,6 +162,12 @@ function decodeLockedChannel(entry: Record<string, unknown>, startedAt: Date): L
   }];
 }
 
+function decodeTemporaryMute(entry: Record<string, unknown>): TemporaryMute[] {
+  const userId = textOf(entry.userId);
+  const expiresAt = dateOrNull(entry.expiresAt);
+  return userId && expiresAt ? [{ userId, expiresAt }] : [];
+}
+
 export function decodeRaidIncident(document: StoredDocument): RaidIncidentRecord | null {
   if (!document) return null;
   const id = textOf(document._id);
@@ -188,6 +194,8 @@ export function decodeRaidIncident(document: StoredDocument): RaidIncidentRecord
     raidWebhookIds: textsIn(document.raidWebhookIds),
     raidCreatedChannelIds: optionalTexts(document.raidCreatedChannelIds),
     raidCreatedRoleIds: optionalTexts(document.raidCreatedRoleIds),
+    temporaryMutes: recordsIn(document.temporaryMutes).flatMap(decodeTemporaryMute),
+    closeRequested: document.closeRequested === true,
     restoreProgress: numberOrNull(document.restoreProgress) ?? 0
   };
 }

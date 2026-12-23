@@ -210,7 +210,7 @@ test("UpdateService: livrarea care epuizeaza retry-urile intra in dead-letter (d
   const svc = createUpdateNotificationService(deps);
   const guild: UpdateGuild = {
     _id: "guild-1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2,
-    pendingUpdates: {}, enabledGames: []
+    pendingUpdates: {}, enabledGames: [], updatesBaselinedGames: ["cs2"]
   };
   const latestResults: UpdateResults = [{ game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-1", title: "patch" }), error: null }];
   await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
@@ -390,4 +390,22 @@ test("UpdateService: esec partial (un joc cu date, unul cu eroare) -> ciclu OK s
   const svc = createUpdateNotificationService(deps);
   await svc.checkForUpdates(noopDiscordClient, [{ key: "cs2", name: "CS2" }, { key: "dota2", name: "Dota2" }]);
   assert.deepEqual(persistCalls, ["updates"], "cu macar un rezultat real, snapshot-ul se persista ca pana acum");
+});
+
+test("UpdateService: jocul adaugat dupa /start updates nu trimite update-ul vechi ca nou", async () => {
+  const seeded: unknown[] = [];
+  const { deps, claims, updateOneCalls } = makeUpdateDeps({ seedSeenUpdates: async (_guildId, entries) => { seeded.push(...entries); } });
+  const guild: UpdateGuild = {
+    _id: "g1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2,
+    pendingUpdates: {}, enabledGames: ["cs2", "dota2", "fortnite"], updatesBaselinedGames: ["cs2", "scos"]
+  };
+  const results: UpdateResults = [
+    { game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-cs2" }), error: null },
+    { game: { key: "dota2", name: "Dota 2" }, latest: normalizedUpdate({ id: "u-dota" }), error: null },
+    { game: { key: "fortnite", name: "Fortnite" }, latest: null, error: "timeout" }
+  ];
+  await createUpdateNotificationService(deps).processGuildUpdates(noopDiscordClient, guild, results);
+  assert.deepEqual(claims.map(claim => claim.gameKey), ["cs2"]);
+  assert.deepEqual(seeded, [{ gameKey: "dota2", updateId: "u-dota" }]);
+  assert.deepEqual(updateOneCalls[0].update, { $set: { updatesBaselinedGames: ["cs2", "dota2"] } }, "fortnite asteapta prima citire reusita");
 });

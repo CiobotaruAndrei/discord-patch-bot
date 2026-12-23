@@ -27,7 +27,8 @@ import {
 import {
   buildAdminCommandAccessScopeLookupKeys,
   displayAdminCommandAccessScope,
-  normalizeAdminCommandAccessScope
+  normalizeAdminCommandAccessScope,
+  readAdminCommandAccessForScope
 } from "../command-security/admin-access/adminCommandAccessScope.js";
 import {
   formatAccessList,
@@ -111,6 +112,12 @@ async function isGuildOwner(interaction: DiscordInteraction): Promise<boolean> {
   return (await resolveOwnerId(guild)) === userId;
 }
 
+function hasStoredRule(doc: GuildAdminAccessDoc | null, scope: string): boolean {
+  return scope === "global"
+    ? Boolean(doc?.adminCommandAccess)
+    : Boolean(readAdminCommandAccessForScope(doc?.adminCommandAccessByCommand, scope));
+}
+
 function readTargetScope(interaction: DiscordInteraction): string {
   return normalizeAdminCommandAccessScope(interaction.options.getString("command", false));
 }
@@ -182,6 +189,13 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
     if (interaction.options.getBoolean("confirm", true) !== true) {
       return safeEdit(interaction, "Stergerea a fost anulata. Foloseste `confirm:true` numai daca vrei sa revii la accesul implicit.");
     }
+    const before = await loadAdminAccessDoc(GuildModel, guildId);
+    const fallback = scope !== "global" && before?.adminCommandAccess
+      ? "regula globala"
+      : "accesul implicit: Administrator sau cod global de acces";
+    if (!hasStoredRule(before, scope)) {
+      return safeEdit(interaction, `Info: nu exista o regula de rol pentru ${displayAdminCommandAccessScope(scope)}, deci nu am ce sterge. Se aplica ${fallback}.`);
+    }
     await operationJournal.runJournaled(operationKey(interaction, ADMIN_ACCESS_DELETE_KIND, scope), ADMIN_ACCESS_DELETE_KIND, {
       guildId,
       scope,
@@ -196,7 +210,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
       resourceKey: `admin-access:${guildId}:${scope}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, `OK: regula de rol pentru ${displayAdminCommandAccessScope(scope)} a fost stearsa. Ramane accesul implicit: Administrator sau cod global de acces.`);
+    return safeEdit(interaction, `OK: regula de rol pentru ${displayAdminCommandAccessScope(scope)} a fost stearsa. Ramane ${fallback}.`);
   }
 
   async function handleAdminCommandAccess(interaction: DiscordInteraction): Promise<unknown> {

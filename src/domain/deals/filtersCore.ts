@@ -1,5 +1,6 @@
 
 import { dealPassesFilters as nativeDealPassesFilters } from "../../native/fuzzy.js";
+import { comparableDealPrice, isForeignCurrencyDeal } from "./comparablePrice.js";
 import { dateOrNull, isRecord, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { callMethod, hasMethod } from "../../shared/objectMethods.js";
 import type { DealInfo, GuildSettings, PendingDiscount, PendingUpdate } from "../../types.js";
@@ -8,7 +9,11 @@ export type EntrySource = Map<string, unknown> | Record<string, unknown> | { toO
 
 export function dealPassesFilters(deal: DealInfo | null | undefined, guild: GuildSettings | null | undefined): boolean {
   if (!deal) return false;
-  return nativeDealPassesFilters(deal, guild);
+  const currency = guild?.currency;
+  if (!currency || !isForeignCurrencyDeal(deal, currency)) return nativeDealPassesFilters(deal, guild);
+  const comparable = comparableDealPrice(deal, currency);
+  if (comparable === null) return !(Number(guild.maxAbsolutePrice) > 0) && nativeDealPassesFilters(deal, guild);
+  return nativeDealPassesFilters({ ...deal, salePrice: comparable }, guild);
 }
 
 function coerceValidDate(raw: unknown): Date {

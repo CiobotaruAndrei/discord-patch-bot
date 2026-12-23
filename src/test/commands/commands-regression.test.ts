@@ -305,13 +305,12 @@ test("deal and update source modules keep TypeScript contracts after build", () 
   ]);
 });
 
-test("driver RSS parsing rejects missing and empty titles (RSS e sursa primara pentru drivere)", () => {
+test("driver RSS parsing respinge titlurile fara versiune (RSS e sursa primara pentru drivere)", () => {
   expectAll(runtimeSource, [
-    /RSS fara titlu in primul item/,
-    /RSS cu titlu gol dupa curatare/,
+    /nicio lansare de driver cu versiune in titlu/,
     /parseDriverRssFeed/,
     /AMD RSS \(sursa primara\) a esuat/,
-    /Intel RSS \(sursa primara\) a esuat/
+    /Pagina oficiala Intel a esuat/
   ]);
 });
 

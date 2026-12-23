@@ -68,7 +68,7 @@ test("antiRaidRuntime: cursa concurenta la open() ataseaza actorii si resursele 
   );
   assert.equal(outcome.kind, "existing");
   assert.equal(outcome.kind === "existing" ? outcome.incidentId : "", "inc-race-1");
-  assert.deepEqual(recordedResources, ["chan-99"]);
+  assert.deepEqual(recordedResources, ["chan-97", "chan-98", "chan-99"], "canalele create inainte de prag apartin aceluiasi atac");
   assert.ok(addedParticipants.length >= 1);
 });
 

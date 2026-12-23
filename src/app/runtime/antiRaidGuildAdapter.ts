@@ -45,6 +45,7 @@ const RETRYABLE_CODES = new Set([500, 502, 503, 504, 429]);
 type Logger = (level: string, scope: string, message: string, detail?: Record<string, unknown>) => void;
 
 const AUDIT_WINDOW_MS = 60_000;
+const UNKNOWN_MEMBER_CODE = 10007;
 
 function errorCode(error: unknown): number | null {
   const { status, httpStatus } = recordOf(error);
@@ -194,6 +195,26 @@ export function adaptRaidGuild(
         if (isUnknownChannelError(error)) return true;
         throw error;
       }
+    },
+
+    async liftMute(userId, reason) {
+      const fetchMember = asyncMethodOf(recordOf(guild).members, "fetch");
+      if (!fetchMember) return false;
+      let target: unknown;
+      try {
+        target = await fetchMember({ user: userId, force: true });
+      } catch (error) {
+        return numberOrNull(recordOf(error).code) === UNKNOWN_MEMBER_CODE;
+      }
+      const role = mutedRole();
+      if (role && callMethod(fieldAt(target, "roles", "cache"), "has", role.id) === true) {
+        const removeRole = asyncMethodOf(recordOf(target).roles, "remove");
+        if (!removeRole) return false;
+        await removeRole(role.id, reason);
+      }
+      if (fieldAt(target, "voice", "serverMute") !== true) return true;
+      const setVoiceMute = asyncMethodOf(recordOf(target).voice, "setMute");
+      return setVoiceMute ? setVoiceMute(false, reason).then(() => true, () => false) : false;
     },
 
     async applySanction(userId: string, step: SanctionStep, durationMs: number, reason: string) {

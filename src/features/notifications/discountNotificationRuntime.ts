@@ -16,7 +16,7 @@ export function createDiscountNotificationRuntime(
 ) {
   const {
     GuildModel, GuildDeadLetterModel, logger, DEFAULT_CURRENCY, runConcurrent,
-    decodePendingDiscountSnapshot, fetchDeals, enrichDealData, dealHash,
+    decodePendingDiscountSnapshot, fetchDeals, fetchSteamAppPrices, enrichDealData, dealHash,
     buildDealEmbed, getDealsCacheData, setDealsCache,
     saveFetchSnapshot, loadFetchSnapshot,
     normalizeCurrencyKey, normalizePendingDiscountArray, dealPassesFilters, sleepIfPositive,
@@ -49,7 +49,7 @@ export function createDiscountNotificationRuntime(
     isPermanentDiscordError, transientErrorMessage,
     normalizePendingDiscountArray, decodePendingDiscountSnapshot,
     normalizeCurrencyKey, dealPassesFilters, dealHash,
-    fetchDeals, getDealsCacheData, setDealsCache, persistFetchSnapshot: saveFetchSnapshot, loadFetchSnapshot, enrichDealData, buildDealEmbed,
+    fetchDeals, fetchSteamAppPrices, getDealsCacheData, setDealsCache, persistFetchSnapshot: saveFetchSnapshot, loadFetchSnapshot, enrichDealData, buildDealEmbed,
     sleepIfPositive, processGuildPriceAlerts: priceAlertService.processGuildPriceAlerts,
     DEFAULT_CURRENCY, DEALS_HISTORY_LIMIT,
     PENDING_DISCOUNT_MAX_ATTEMPTS, PENDING_DISCOUNT_GRACE_CYCLES,

@@ -1,5 +1,17 @@
 # Changelog
 
+- **Preturile, notificarile si raspunsurile comenzilor corespund realitatii (audit comenzi, runda 5).** Sursele au fost verificate pe internet.
+  - Steam vinde in euro in Romania, dar botul scria aceleasi cifre ca „lei”. Acum afiseaza pretul real si echivalentul aproximativ dupa cursul BCE; filtrele, `/best deals` si alertele compara echivalentul.
+  - Alertele de pret citesc pretul Steam al fiecarui joc urmarit; inainte porneau doar daca jocul aparea in lista de reduceri. O alerta trimisa nu se rearmeaza cat timp un magazin nu raspunde.
+  - Epic refuza cererile GraphQL (403), deci jocurile gratuite lipseau. Vin acum din lista oficiala de promotii.
+  - Google News ordoneaza dupa relevanta, iar botul lua primul rezultat: anunta AMD 26.10.1 desi exista 26.12.1, postari de pe forumul Intel ca drivere noi si articole Fortnite vechi. Alege acum cea mai mare versiune, respectiv cel mai nou articol.
+  - Linkurile Intel din `config.json` erau gresite: „Game On” ducea la o pagina goala, iar „Pro” la driverul obisnuit. Versiunea vine acum din pagina oficiala corecta.
+  - ID-ul driverelor devine numarul versiunii, deci driverul curent poate fi anuntat inca o data dupa actualizare.
+  - Un joc adaugat in watchlist dupa pornirea notificarilor nu mai trimite update-uri si DLC-uri vechi ca noutati.
+  - Anti-raid: mute-ul de 24h este ridicat la expirare (si cel de voce), dar nu si cand un incident mai nou l-a prelungit; `force-stop` este definitiv, `force-start` inlocuieste un dry-run, iar canalele create chiar inainte de prag sunt inregistrate in incident.
+  - `/bot-log`, `/server-log` si `/watchlist-game list` trimit toate intrarile, pe mai multe mesaje; inainte cele care nu incapeau dispareau.
+  - Watchlist-ul spune cand trece intre „toate jocurile” si „doar cele alese”. `/delete admin-command-access` numeste regula care ramane si nu mai confirma stergerea uneia inexistente. Mesajul pentru reclame nu mai sustine ca a dat un warn cand salvarea lui a esuat.
+  - `/future-release add` pe un joc existent pastreaza data si pretul nescrise, iar `/maintenance` nu mai numara protectiile drept notificari.
 - **Verificarile ruleaza mai repede, cu aceleasi teste si aceleasi reguli.**
   - `npm run check` ruleaza gate-urile si suita in acelasi timp (`run-checks.ts`); pica daca pica oricare.
   - Gate-ul „dovezi de tip” imparte aceeasi analiza in trei felii paralele (`typeEvidenceShards.ts`): 6,8 s -> 4,2 s. Pica daca o felie se pierde sau se repeta.

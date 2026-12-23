@@ -3,7 +3,7 @@
 import type { MongoWriteOutcome } from "../../types.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { NotificationMode, PendingDiscount } from "./notificationTypes.js";
+import type { NotificationMode, PendingDiscount, PriceAlertRule } from "./notificationTypes.js";
 import type { DealInfo, ValidatedDealInfo } from "../../sources/sourceTypes.js";
 type MongoUpdate = Record<string, unknown>;
 import { buildDeadLetterEntry, DeadLetterEntry } from "./deadLetter.js";
@@ -67,6 +67,7 @@ export interface DiscountNotificationServiceDeps {
   dealHash: (deal: DealInfo) => string;
 
   fetchDeals: (opts: { currency: string; fromCron?: boolean }) => Promise<DealInfo[]>;
+  fetchSteamAppPrices: (appIds: readonly string[], currency: string) => Promise<DealInfo[]>;
   getDealsCacheData: (currency: string) => DealInfo[] | null;
   setDealsCache: (currency: string, deals: DealInfo[]) => void;
   persistFetchSnapshot?: (id: string, payload: unknown) => Promise<void>;
@@ -87,6 +88,16 @@ export interface DiscountNotificationServiceDeps {
   GUILD_PROCESS_CONCURRENCY: number;
 }
 
+type Settled<T> = { ok: true; value: T } | { ok: false; error: unknown };
+
+async function settle<T>(task: () => Promise<T>): Promise<Settled<T>> {
+  try {
+    return { ok: true, value: await task() };
+  } catch (error: unknown) {
+    return { ok: false, error };
+  }
+}
+
 export interface DiscountNotificationService {
   processGuildDiscounts: (client: NotificationDiscordClient, guild: GuildSettings, deals: DealInfo[]) => Promise<void>;
   checkForDiscounts: (client: NotificationDiscordClient, shouldAbort?: (() => boolean) | null) => Promise<void>;
@@ -99,7 +110,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
     isPermanentDiscordError, transientErrorMessage,
     normalizePendingDiscountArray, decodePendingDiscountSnapshot,
     normalizeCurrencyKey, dealPassesFilters, dealHash,
-    fetchDeals, getDealsCacheData, setDealsCache, persistFetchSnapshot, loadFetchSnapshot, enrichDealData, buildDealEmbed,
+    fetchDeals, fetchSteamAppPrices, getDealsCacheData, setDealsCache, persistFetchSnapshot, loadFetchSnapshot, enrichDealData, buildDealEmbed,
     sleepIfPositive, processGuildPriceAlerts,
     DEFAULT_CURRENCY, PENDING_DISCOUNT_MAX_ATTEMPTS, PENDING_DISCOUNT_GRACE_CYCLES,
     PENDING_DISCOUNTS_LIMIT, MAX_DEALS_PER_CYCLE, DISCORD_SEND_DELAY_MS,
@@ -213,6 +224,23 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
     });
   }
 
+  function alertsOf(guild: GuildSettings): readonly PriceAlertRule[] {
+    return Array.isArray(guild.priceAlerts) ? guild.priceAlerts : [];
+  }
+
+  function groupAlertAppIds(guilds: readonly GuildSettings[]): Map<string, Set<string>> {
+    const grouped = new Map<string, Set<string>>();
+    for (const alert of guilds.flatMap(alertsOf)) {
+      const appId = String(alert.appId || "").trim();
+      if (!appId) continue;
+      const currency = normalizeCurrencyKey(alert.currency);
+      const appIds = grouped.get(currency) ?? new Set<string>();
+      appIds.add(appId);
+      grouped.set(currency, appIds);
+    }
+    return grouped;
+  }
+
   async function checkForDiscounts(client: NotificationDiscordClient, shouldAbort: (() => boolean) | null = null): Promise<void> {
     if (shouldAbort?.()) return;
     const guilds = await GuildModel.find({
@@ -246,25 +274,43 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       return loading;
     }
 
+    const appIdsByCurrency = groupAlertAppIds(guilds);
+    const steamPricesPromises = new Map<string, Promise<DealInfo[]>>();
+    function steamPricesForCurrency(cur: string): Promise<DealInfo[]> {
+      const pending = steamPricesPromises.get(cur);
+      if (pending) return pending;
+      const appIds = [...(appIdsByCurrency.get(cur) ?? [])];
+      const loading = appIds.length ? fetchSteamAppPrices(appIds, cur) : Promise.resolve([]);
+      steamPricesPromises.set(cur, loading);
+      return loading;
+    }
+
+    async function processPriceAlerts(alertClient: NotificationDiscordClient, guild: GuildSettings): Promise<void> {
+      const currencies = new Set(alertsOf(guild).map(alert => normalizeCurrencyKey(alert.currency)));
+      if (!currencies.size) return;
+      const dealsByCurrency = new Map<string, DealInfo[]>();
+      const incomplete = new Set<string>();
+      for (const cur of currencies) {
+        const [feed, steam] = await Promise.all([
+          settle(() => dealsForCurrency(cur)),
+          settle(() => steamPricesForCurrency(cur))
+        ]);
+        for (const outcome of [feed, steam]) {
+          if (outcome.ok) continue;
+          incomplete.add(cur);
+          logger("WARN", "PRICE_ALERT", `Nu am putut citi toate preturile ${cur} pentru guild ${guild._id}`, transientErrorMessage(outcome.error));
+        }
+        dealsByCurrency.set(cur, [...(feed.ok ? feed.value : []), ...(steam.ok ? steam.value : [])]);
+      }
+      await processGuildPriceAlerts(alertClient, guild, dealsByCurrency, incomplete);
+    }
+
     const dispatch = await runConcurrent(guilds, GUILD_PROCESS_CONCURRENCY, async (guild) => {
       if (shouldAbort?.()) return;
       const currency = normalizeCurrencyKey((guild as { currency?: string }).currency || DEFAULT_CURRENCY);
-      const deals = await dealsForCurrency(currency);
-      await processGuildDiscounts(client, guild, deals);
-      const dealsByCurrency = new Map<string, DealInfo[]>([[currency, deals]]);
-      const alertCurrencies = Array.from(new Set(
-        (Array.isArray(guild.priceAlerts) ? guild.priceAlerts : [])
-          .map(alert => normalizeCurrencyKey(alert.currency))
-          .filter(alertCurrency => alertCurrency !== currency)
-      ));
-      for (const alertCurrency of alertCurrencies) {
-        try {
-          dealsByCurrency.set(alertCurrency, await dealsForCurrency(alertCurrency));
-        } catch (err: unknown) {
-          logger("WARN", "PRICE_ALERT", `Nu am putut citi ofertele ${alertCurrency} pentru guild ${guild._id}`, transientErrorMessage(err));
-        }
-      }
-      await processGuildPriceAlerts(client, guild, dealsByCurrency);
+      const discounts = await settle(async () => processGuildDiscounts(client, guild, await dealsForCurrency(currency)));
+      await processPriceAlerts(client, guild);
+      if (!discounts.ok) throw discounts.error;
     }, {
       errorLogger: (guild, err) =>
         logger("WARN", CRON_CONTEXT, `Eroare procesare guild ${guild._id}`, transientErrorMessage(err))

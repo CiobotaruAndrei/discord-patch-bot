@@ -28,6 +28,11 @@ export interface LockedChannel {
   restoredAt: Date | null;
 }
 
+export interface TemporaryMute {
+  userId: string;
+  expiresAt: Date;
+}
+
 export interface RaidIncidentRecord {
   _id: string;
   guildId: string;
@@ -47,6 +52,8 @@ export interface RaidIncidentRecord {
   raidWebhookIds: string[];
   raidCreatedChannelIds?: string[];
   raidCreatedRoleIds?: string[];
+  temporaryMutes?: TemporaryMute[];
+  closeRequested?: boolean;
   restoreProgress: number;
 }
 

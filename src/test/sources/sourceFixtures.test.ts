@@ -96,24 +96,18 @@ test("fixture Roblox client-version real: fetchRobloxUpdate citeste clientVersio
 
 test("fixture Google News RSS real (NVIDIA): fetchNvidiaUpdate parseaza feed-ul cu rss-parser real", async () => {
   const xml = fixtureText("googleNewsNvidia.rss.xml");
-  const parser = new Parser();
-  const parsed = await parser.parseString(xml);
-  const expectedTitle = String(parsed.items?.[0]?.title || "").split(" - ")[0].replace(/\s+/g, " ").trim();
-  assert.ok(expectedTitle.length > 0, "fixture-ul are macar un item cu titlu");
   const deps = makeUpdatesDeps({
     conditionalGet: async <T>(_url: string, parse: (raw: unknown) => T | Promise<T>) => parse(xml)
   });
   const api = attachUpdates.createUpdates(moduleContext<Parameters<typeof attachUpdates.createUpdates>[0]>(deps));
   const fetchNvidiaUpdate = api.fetchNvidiaUpdate;
   const update = await fetchNvidiaUpdate({ key: "nvidia", name: "NVIDIA" });
-  assert.equal(update.title, expectedTitle);
+  assert.equal(update.title, "GeForce Game Ready Driver 621.47 | Windows 11");
+  assert.equal(update.id, "621.47");
 });
 
 test("fixture AMD: RSS-ul real e sursa PRIMARA — pagina oficiala (care nu mai expune versiunea) nu e atinsa", async () => {
   const xml = fixtureText("googleNewsAmd.rss.xml");
-  const parser = new Parser();
-  const parsed = await parser.parseString(xml);
-  const expectedTitle = String(parsed.items?.[0]?.title || "").split(" - ")[0].replace(/\s+/g, " ").trim();
   let proxyCalls = 0;
   const deps = makeUpdatesDeps({
     conditionalGet: async <T>(_url: string, parse: (raw: unknown) => T | Promise<T>) => parse(xml),
@@ -122,26 +116,43 @@ test("fixture AMD: RSS-ul real e sursa PRIMARA — pagina oficiala (care nu mai 
   const api = attachUpdates.createUpdates(moduleContext<Parameters<typeof attachUpdates.createUpdates>[0]>(deps));
   const fetchAmdUpdate = api.fetchAmdUpdate;
   const update = await fetchAmdUpdate({ key: "amd", name: "AMD" });
-  assert.equal(update.title, expectedTitle);
-  assert.match(String(update.title), /Adrenalin/i, "titlul din feed-ul real contine Adrenalin");
+  assert.equal(update.title, "AMD Software: Adrenalin Edition 26.12.1 Driver Release Notes", "Google News pune 26.10.1 primul, dupa relevanta");
+  assert.equal(update.id, "26.12.1", "acelasi id ca pagina oficiala, ca fallback-ul sa nu anunte a doua oara");
   assert.equal(proxyCalls, 0, "cu RSS-ul functional, pagina moarta nu mai e fetch-uita deloc (zero request-uri irosite pe ciclu)");
 });
 
-test("fixture Intel: RSS-ul real e sursa PRIMARA — pagina oficiala nu e atinsa cand feed-ul functioneaza", async () => {
-  const xml = fixtureText("googleNewsIntel.rss.xml");
-  const parser = new Parser();
-  const parsed = await parser.parseString(xml);
-  const expectedTitle = String(parsed.items?.[0]?.title || "").split(" - ")[0].replace(/\s+/g, " ").trim();
-  let proxyCalls = 0;
+function intelApi(page: string | null) {
+  const urls: string[] = [];
   const deps = makeUpdatesDeps({
-    conditionalGet: async <T>(_url: string, parse: (raw: unknown) => T | Promise<T>) => parse(xml),
-    fetchWithProxy: async () => { proxyCalls++; return "<html><body>pagina intel fara versiune in html static</body></html>"; }
+    conditionalGet: async <T>(url: string, parse: (raw: unknown) => T | Promise<T>) => {
+      urls.push(url);
+      if (new URL(url).hostname !== "www.intel.com") return parse(fixtureText("googleNewsIntel.rss.xml"));
+      if (page === null) throw new Error("HTTP 403");
+      return parse(page);
+    }
   });
   const api = attachUpdates.createUpdates(moduleContext<Parameters<typeof attachUpdates.createUpdates>[0]>(deps));
-  const fetchIntelUpdate = api.fetchIntelUpdate;
-  const update = await fetchIntelUpdate({ key: "intelgameon", name: "Intel", url: "https://www.intel.com/x" });
-  assert.equal(update.title, expectedTitle);
-  assert.equal(proxyCalls, 0, "cu RSS-ul functional, pagina nu mai e fetch-uita");
+  return { api, urls };
+}
+
+test("driver Intel: pagina oficiala este sursa primara si se ia cea mai mare versiune din lista ei", async () => {
+  const { api, urls } = intelApi("<html>32.0.101.8864 32.0.101.9261 32.0.101.8991</html>");
+  const update = await api.fetchIntelUpdate({ key: "intelgameon", name: "Intel", url: "https://www.intel.com/x" });
+  assert.equal(update.id, "101.9261");
+  assert.equal(update.link, "https://www.intel.com/x");
+  assert.equal(urls.length, 1);
+});
+
+test("driver Intel: anunturile sunt doar rezerva, cu acelasi id, si nu inlocuiesc driverul Pro", async () => {
+  const update = await intelApi(null).api.fetchIntelUpdate({ key: "intelgameon", name: "Intel", url: "https://www.intel.com/x" });
+  assert.equal(update.id, "101.9261", "varianta Beta mai noua nu este anuntata ca driver WHQL");
+  await assert.rejects(() => intelApi(null).api.fetchIntelUpdate({ key: "intelpro", name: "Intel Pro", url: "https://www.intel.com/x" }), /403/);
+});
+
+test("driver Intel: linkurile din config duc la pagini diferite pentru Arc si Arc Pro", () => {
+  const config = JSON.stringify(JSON.parse(fs.readFileSync(path.join(process.cwd(), "config.json"), "utf8")));
+  assert.match(config, /"intelgameon"[^}]*download\/785597\//);
+  assert.match(config, /"intelpro"[^}]*download\/741626\//);
 });
 
 test("driver AMD: cand RSS-ul primar pica, pagina oficiala ramane fallback (versiune din HTML)", async () => {
@@ -153,19 +164,6 @@ test("driver AMD: cand RSS-ul primar pica, pagina oficiala ramane fallback (vers
   const fetchAmdUpdate = api.fetchAmdUpdate;
   const update = await fetchAmdUpdate({ key: "amd", name: "AMD" });
   assert.equal(update.id, "25.12.1", "fallback-ul pe pagina extrage versiunea cu acelasi regex si acelasi id ca inainte");
-});
-
-test("driver Intel: RSS picat + pagina fara versiune -> eroare clara (ambele cai epuizate)", async () => {
-  const deps = makeUpdatesDeps({
-    conditionalGet: async () => { throw new Error("Google News indisponibil"); },
-    fetchWithProxy: async () => "<html><body>nimic util</body></html>"
-  });
-  const api = attachUpdates.createUpdates(moduleContext<Parameters<typeof attachUpdates.createUpdates>[0]>(deps));
-  const fetchIntelUpdate = api.fetchIntelUpdate;
-  await assert.rejects(
-    () => fetchIntelUpdate({ key: "intelgameon", name: "Intel", url: "https://www.intel.com/x" }),
-    /Eșec Intel.*RSS-ul primar a esuat/
-  );
 });
 
 test("fixture deals reale: fetchDeals combina Steam specials + Epic GraphQL si calculeaza corect preturile", async () => {
@@ -211,4 +209,16 @@ test("fixture deals reale: fetchDeals combina Steam specials + Epic GraphQL si c
   const discountPrice = Number(valueAt(firstEpic, "price", "totalPrice", "discountPrice"));
   assert.equal(epicDeal.savings, Math.max(0, Math.round(((originalPrice - discountPrice) / originalPrice) * 100)));
   assert.equal(epicDeal.salePrice, (discountPrice / 100).toFixed(2));
+});
+
+test("Fortnite: rezerva Google News alege articolul cel mai nou, nu pagina index si nu primul rezultat", async () => {
+  const xml = fixtureText("googleNewsFortnite.rss.xml")
+    .replace("<item>", "<item><title>Fortnite News – Get the Latest Updates - Fortnite</title><pubDate>Wed, 23 Dec 2026 08:00:00 GMT</pubDate></item><item><title>Fortnite Infinite - Fortnite</title><pubDate>Sat, 05 Dec 2026 08:00:00 GMT</pubDate></item><item>");
+  const deps = makeUpdatesDeps({
+    fetchWithProxy: async () => { throw new Error("404"); },
+    httpReq: async () => ({ data: xml })
+  });
+  const api = attachUpdates.createUpdates(moduleContext<Parameters<typeof attachUpdates.createUpdates>[0]>(deps));
+  const update = await api.fetchFortniteUpdate();
+  assert.match(String(update.title), /^Fortnite Winterfest 2026/);
 });
