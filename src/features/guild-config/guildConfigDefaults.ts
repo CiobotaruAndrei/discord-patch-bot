@@ -86,7 +86,6 @@ export function buildResetConfiguration(defaultCurrency: CurrencyCode): ResetCon
     warningChannelId: null,
     purgeAmount: 50,
     botObservations: [],
-    moderationWarnBanLimit: 0,
-    moderationWarnings: []
+    moderationWarnBanLimit: 0
   };
 }

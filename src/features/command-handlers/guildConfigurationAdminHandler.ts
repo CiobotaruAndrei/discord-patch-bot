@@ -94,7 +94,7 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
       resourceKey: `guild-config:${guildId}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, "OK: configuratia serverului a fost resetata la valorile implicite. Lista dead-letter si payload-urile de replay au fost sterse; istoricul rapoartelor si al notificarilor livrate nu a fost sters, iar timeout-urile, mute-urile si canalele blocate active raman, ca sa le poti ridica.");
+    return safeEdit(interaction, "OK: configuratia serverului a fost resetata la valorile implicite. Lista dead-letter si payload-urile de replay au fost sterse; istoricul rapoartelor si al notificarilor livrate nu a fost sters, iar timeout-urile, mute-urile si canalele blocate active raman, ca sa le poti ridica. Avertismentele membrilor raman si ele, dar limita lor a revenit la 0: banul automat este oprit pana folosesti `/warn-ban-limit`.");
   }
 
   async function handleAdminAlerts(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
