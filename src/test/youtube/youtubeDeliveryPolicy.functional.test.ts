@@ -77,3 +77,10 @@ test("politica YouTube limiteaza fanout-ul la livrare chiar daca datele vechi/co
   assert.equal(result.length, MAX_YOUTUBE_ROUTE_DESTINATIONS, "livrarea foloseste cel mult limita, nu toate cele 20 din DB");
   assert.deepEqual(result, manyDestinations.slice(0, MAX_YOUTUBE_ROUTE_DESTINATIONS), "pastreaza primele destinatii, in ordine");
 });
+
+test("sablonul YouTube pastreaza titlurile cu $ exact si nu depaseste limita unui mesaj Discord", () => {
+  const pricey = { ...video, title: "Win $$$ now, only $& today" };
+  assert.equal(renderYouTubeMessageTemplate("{title}", channel, pricey), pricey.title);
+  const long = renderYouTubeMessageTemplate("{title}".repeat(140), channel, { ...video, title: "x".repeat(100) });
+  assert.equal(long.length, 2000, "peste 2000 de caractere Discord respinge mesajul, iar livrarea s-ar relua la fiecare ciclu");
+});

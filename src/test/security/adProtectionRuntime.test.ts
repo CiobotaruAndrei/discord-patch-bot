@@ -340,3 +340,20 @@ test("cand atasamentul nu poate fi hashuit, aprobarea nu se potriveste (F-39)", 
 
   assert.notEqual(outcome.kind, "allowed-approval", "un continut neverificat nu poate consuma o aprobare legata de continut");
 });
+
+test("aprobarea pentru un atasament nu acopera alte atasamente puse in acelasi mesaj", async () => {
+  const setup = harness();
+  const content = "Intra pe serverul meu";
+  await setup.repo.createRequest({
+    requestId: "ad-multi", guildId: "g1", requesterId: "u1", adText: content,
+    fingerprint: adFingerprint(content, { name: "promo.png", size: 2048, hash: SAME_FILE_HASH }),
+    link: null, invite: null, attachmentUrl: "https://cdn/ephemeral/promo.png", target: null
+  }, new Date(T0));
+  await setup.repo.resolveRequest("g1", "ad-multi", "approved", "owner-1", new Date(T0));
+  const attachment = { content, attachmentUrl: "https://cdn/a/promo.png", attachmentName: "promo.png", attachmentSize: 2048 };
+
+  const extra = await setup.runtime.handleMessage(message(setup, { ...attachment, attachmentCount: 2 }));
+  assert.equal(extra.kind, "deleted");
+  const exact = await setup.runtime.handleMessage(message(setup, { ...attachment, attachmentCount: 1 }));
+  assert.equal(exact.kind, "allowed-approval", "aprobarea ramane valabila pentru mesajul aprobat");
+});

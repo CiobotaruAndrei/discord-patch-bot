@@ -42,13 +42,18 @@ const INVITE_PATTERN = /(?:discord(?:app)?\.com\/invite|discord\.gg|discord\.me|
 const LINK_PATTERN = /https?:\/\/[^\s]+|\bwww\.[^\s]+/i;
 
 const PROMO_PHRASES = [
-  "intra pe serverul", "intrati pe serverul", "vino pe serverul", "veniti pe server",
+  "intra pe serverul", "intrati pe serverul", "vino pe serverul", "veniti pe server", "veniti pe serverul",
   "server nou", "serverul meu", "comunitatea mea", "canalul meu", "pagina mea",
   "aboneaza-te", "abonati-va", "urmariti-ma", "urmareste-ma", "follow me", "subscribe",
-  "join my", "join our", "check out my", "check my channel", "promovez", "promovare",
+  "join my", "join our", "check out my", "check my channel", "promovez", "promovare", "promovarea",
   "vand", "vinde", "vandut", "cumpara de la", "reducere la magazinul", "cont de vanzare",
   "boost ieftin", "nitro gratis", "free nitro", "giveaway pe serverul"
 ];
+
+const PROMO_MATCHERS = PROMO_PHRASES.map(phrase => ({
+  phrase,
+  pattern: new RegExp(`(?<![\\p{L}\\p{N}])${phrase}(?![\\p{L}\\p{N}])`, "u")
+}));
 
 export function quoteUntrusted(text: string): string {
   return text
@@ -60,6 +65,7 @@ export function quoteUntrusted(text: string): string {
 
 export function normalizeAdText(text: string): string {
   return text
+    .normalize("NFKD")
     .toLowerCase()
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^\p{L}\p{N}\s:/.@-]/gu, " ")
@@ -167,7 +173,7 @@ export function detectAd(text: string, attachmentCount: number): AdDetection {
   const reasons: string[] = [];
 
   if (invite) reasons.push("invitatie catre alt server");
-  const phrase = PROMO_PHRASES.find(candidate => normalized.includes(candidate));
+  const phrase = PROMO_MATCHERS.find(candidate => candidate.pattern.test(normalized))?.phrase;
   if (phrase) reasons.push(`formulare de promovare: „${phrase}"`);
   if (link && phrase) reasons.push("link insotit de text de promovare");
   if (!invite && !phrase && link && attachmentCount > 0) reasons.push("link plus atasament promotional");

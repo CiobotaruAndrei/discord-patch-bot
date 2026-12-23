@@ -580,3 +580,13 @@ test("un al doilea semnal pe acelasi incident nu reingheta baseline-ul (N-02)", 
   assert.equal(setup.baselineCalls.filter(entry => entry === "freeze").length, dupaPrimul,
     "semnalele urmatoare din acelasi incident nu au voie sa reingheta, altfel referinta s-ar muta in timpul raidului");
 });
+
+test("mesajele proprietarului nu deschid un raid pe care nimeni nu il poate sanctiona", async () => {
+  const setup = harness({ ownerId: "owner-1" });
+  for (const offset of [0, 1_000, 2_000, 3_000]) {
+    const outcome = await setup.runtime.observeMessage("g1", message({ actorId: "owner-1", at: T0 + offset }));
+    assert.deepEqual(outcome, { kind: "ignored" });
+  }
+  assert.deepEqual(setup.locked, []);
+  assert.equal(setup.model.records.length, 0);
+});

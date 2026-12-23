@@ -2,6 +2,8 @@
 
 import { canonicalAction, canonicalTarget, isPermissionRequestType } from "./permissionRequestTypes.js";
 
+import { isElevatedPermissionName } from "./elevatedPermissions.js";
+
 import type { ApprovalRestriction } from "./permissionRequestRepository.js";
 import type { PermissionRequestRecord, PermissionRequestScope, PermissionRequestType } from "./permissionRequestTypes.js";
 
@@ -28,11 +30,23 @@ export function parseDurationMs(value: string | undefined): number | null {
   return total > MAX_DURATION_MS ? MAX_DURATION_MS : total;
 }
 
+function joinPermissionWords(segment: string): string[] {
+  const words = segment.split(/\s+/).filter(Boolean);
+  const names: string[] = [];
+  for (let index = 0; index < words.length; index += 1) {
+    const pair = index + 1 < words.length ? `${words[index]} ${words[index + 1]}` : "";
+    if (pair && isElevatedPermissionName(pair)) {
+      names.push(pair);
+      index += 1;
+    } else {
+      names.push(words[index]);
+    }
+  }
+  return names;
+}
+
 export function parsePermissionList(value: string | undefined): string[] {
-  return String(value ?? "")
-    .split(/[,+\s]+/)
-    .map(entry => entry.trim())
-    .filter(Boolean);
+  return String(value ?? "").split(/[,+]/).flatMap(joinPermissionWords);
 }
 
 export function parseRequestType(value: string | undefined): PermissionRequestType | null {
@@ -55,7 +69,7 @@ export function restrictionFromModal(
   const permissions = parsePermissionList(raw.permissions);
   if (permissions.length > 0) restriction.permissions = permissions;
 
-  const botId = String(raw.botId ?? "").trim();
+  const botId = canonicalTarget(String(raw.botId ?? ""));
   if (botId && botId !== record.botId) restriction.botId = botId;
 
   const ttlMs = parseDurationMs(raw.duration);

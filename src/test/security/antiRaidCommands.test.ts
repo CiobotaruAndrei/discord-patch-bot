@@ -264,3 +264,24 @@ test("un participant adaugat dupa inceperea restaurarii e refuzat, nu acceptat d
   assert.equal((await repository.active("g1"))?.participants.length, 0,
     "un participant pending intr-un incident care se restaureaza nu ar fi fost niciodata sanctionat");
 });
+
+test("force-start si force-stop confirma interactiunea inainte de interventie, ca Discord sa nu o expire dupa 3 secunde", async () => {
+  const model = raidIncidentStore();
+  const order: string[] = [];
+  const handler = attachAntiRaidHandler.buildCommandHandler(moduleContext<Parameters<typeof attachAntiRaidHandler.buildCommandHandler>[0]>({
+    RaidIncidentModel: model,
+    getGuildSettings: async () => ({ antiRaidThresholds: null }),
+    runRaidIntervention: async () => { order.push("interventie"); return true; }
+  }));
+  const deferral = {
+    booleans: { confirm: true },
+    deferReply: async (payload: { ephemeral?: boolean }) => { order.push(payload.ephemeral === true ? "defer ephemeral" : "defer public"); },
+    editReply: async (payload: { content: string }) => { order.push(payload.content.slice(0, 11)); }
+  };
+  for (const subcommand of ["force-start", "force-stop"]) {
+    const call = interaction(subcommand, deferral);
+    await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
+    assert.deepEqual(call.replies, [], "dupa defer se editeaza raspunsul, nu se trimite altul");
+  }
+  assert.deepEqual(order, ["defer ephemeral", "interventie", "Raid confir", "defer ephemeral", "interventie", "Interventia"]);
+});

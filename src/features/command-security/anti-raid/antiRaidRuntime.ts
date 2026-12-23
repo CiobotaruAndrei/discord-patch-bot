@@ -151,6 +151,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   async function observeMessage(guildId: string, observation: MessageObservation): Promise<ObserveOutcome> {
     if (!observation.actorId) return { kind: "ignored" };
     if (!await moduleActive(guildId)) return { kind: "ignored" };
+    if (await deps.isGuildOwner?.(guildId, observation.actorId).catch(() => false)) return { kind: "ignored" };
 
     rememberActor(guildId, observation.actorId, observation.bot);
     const detector = await detectorFor(guildId);

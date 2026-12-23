@@ -21,6 +21,10 @@ import type { AuditEntryClaim } from "../../features/command-security/bot-and-ac
 import type { StructureChangeKind } from "../../features/command-security/guards/serverStructureActions.js";
 import { adaptStructureGuardGuild } from "../runtime/serverStructureGuildAdapter.js";
 
+function memberEditedContent(previous: LifecycleDiscordMessage, next: LifecycleDiscordMessage): boolean {
+  return next.author?.bot !== true && (previous.content ?? "") !== (next.content ?? "");
+}
+
 type LifecycleLogger = (level: "INFO" | "WARN" | "ERROR", context: string, message: string, meta?: unknown) => void;
 type ErrorFormatter = (err: unknown) => string;
 type AdminAlert = (kind: string, title: string, body: string, guildId?: string) => Promise<unknown>;
@@ -197,6 +201,10 @@ function registerDiscordEvents({
         if (client.user?.id && message.author?.id === client.user.id) return;
         track("handleMessageCreate", securityRuntime.handleMessageCreate(message)).catch(err => reportSecurityFailure("message-create", message.guild?.id, err));
       });
+      client.on("messageUpdate", (previous: LifecycleDiscordMessage, next?: LifecycleDiscordMessage) => {
+        if (!next || !memberEditedContent(previous, next)) return;
+        track("handleMessageEdit", securityRuntime.handleMessageCreate(next)).catch(err => reportSecurityFailure("message-update", next.guild?.id, err));
+      });
       client.on("channelDelete", (channel: LifecycleDiscordDeletedChannel) => {
         track("handleChannelDelete", securityRuntime.handleChannelDelete(channel)).catch(err => reportSecurityFailure("channel-delete", channel.guild?.id, err));
       });
@@ -260,7 +268,7 @@ function registerDiscordEvents({
       });
     }
     if (adProtectionRuntime) {
-      client.on("messageCreate", (message: LifecycleDiscordMessage) => {
+      const inspectForAds = (message: LifecycleDiscordMessage): void => {
         const guildId = message.guild?.id;
         const authorId = message.author?.id;
         if (!guildId || !authorId || message.author?.bot === true) return;
@@ -279,6 +287,10 @@ function registerDiscordEvents({
           attachmentCount: numberOrNull(recordOf(attachments).size) ?? 0,
           deleteMessage: async () => asyncMethodOf(message, "delete")?.()
         })).catch(err => logger("ERROR", "AD_PROTECTION", "Verificarea reclamelor a esuat", errorDetail(err)));
+      };
+      client.on("messageCreate", inspectForAds);
+      client.on("messageUpdate", (previous: LifecycleDiscordMessage, next?: LifecycleDiscordMessage) => {
+        if (next && memberEditedContent(previous, next)) inspectForAds(next);
       });
     }
     if (antiRaidRuntime) {

@@ -66,7 +66,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
       ? {
         name: message.attachmentName,
         size: message.attachmentSize,
-        hash: deps.fetchAttachmentBytes
+        hash: deps.fetchAttachmentBytes && message.attachmentCount <= 1
           ? await hashAttachment({ url: message.attachmentUrl, size: message.attachmentSize }, deps.fetchAttachmentBytes)
           : null
       }

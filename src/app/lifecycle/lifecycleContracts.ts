@@ -40,7 +40,7 @@ export interface LifecycleDiscordMessage {
   guild?: { id?: string } | null;
   author?: { id?: string; tag?: string; bot?: boolean } | null;
   channel?: { id?: string } | null;
-  content?: string;
+  content?: string | null;
   mentions?: {
     users?: { size?: number };
     roles?: { size?: number };
@@ -55,6 +55,7 @@ export interface LifecycleEventClient {
   on(event: "guildCreate", listener: (guild: LifecycleDiscordGuild) => unknown): unknown;
   on(event: "guildMemberAdd", listener: (member: LifecycleDiscordGuildMember) => unknown): unknown;
   on(event: "messageCreate", listener: (message: LifecycleDiscordMessage) => unknown): unknown;
+  on(event: "messageUpdate", listener: (previous: LifecycleDiscordMessage, next?: LifecycleDiscordMessage) => unknown): unknown;
   on(event: "roleUpdate", listener: (previous: LifecycleDiscordRole, next?: LifecycleDiscordRole) => unknown): unknown;
   on(event: "roleCreate", listener: (role: LifecycleDiscordRole) => unknown): unknown;
   on(event: "roleDelete", listener: (role: LifecycleDiscordRole) => unknown): unknown;

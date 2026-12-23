@@ -5,8 +5,8 @@ import { WEBHOOK_CHANGE_KINDS } from "../guards/webhookGuardTypes.js";
 import { MASS_MODERATION_ACTIONS } from "../guards/massModerationTypes.js";
 import { STRUCTURE_APPROVAL_ACTIONS, STRUCTURE_APPROVAL_RESOURCE_KINDS } from "../guards/serverStructureActions.js";
 import { parseDurationMs } from "./permissionRequestApproval.js";
-import { BATCH_TARGET_PREFIX, appliesToType, canonicalScope, normalizePermissionName } from "./permissionRequestTypes.js";
-import { ELEVATED_PERMISSIONS } from "./elevatedPermissions.js";
+import { BATCH_TARGET_PREFIX, appliesToType, canonicalScope, canonicalTarget } from "./permissionRequestTypes.js";
+import { isElevatedPermissionName } from "./elevatedPermissions.js";
 
 import type { PermissionRequestType } from "./permissionRequestTypes.js";
 
@@ -89,14 +89,9 @@ export const REQUEST_SCHEMAS: Readonly<Record<PermissionRequestType, TypeSchema>
   }
 };
 
-const ELEVATED_NAMES = new Set(ELEVATED_PERMISSIONS.flatMap(entry => [
-  normalizePermissionName(entry.name),
-  normalizePermissionName(entry.label)
-]));
-
 export function validatePermissionRequest(input: PermissionRequestInput): ValidationResult {
   const schema = REQUEST_SCHEMAS[input.type];
-  const target = input.target.trim();
+  const target = canonicalTarget(input.target);
   const action = input.action.trim().toLowerCase();
 
   if (!target || !action || !input.reason.trim()) {
@@ -132,7 +127,7 @@ export function validatePermissionRequest(input: PermissionRequestInput): Valida
     if (input.permissions.length === 0) {
       return { ok: false, problem: `Pentru ${input.type}, lista de permisiuni este obligatorie.` };
     }
-    const unknown = input.permissions.filter(entry => !ELEVATED_NAMES.has(normalizePermissionName(entry)));
+    const unknown = input.permissions.filter(entry => !isElevatedPermissionName(entry));
     if (unknown.length > 0) {
       return {
         ok: false,
@@ -149,7 +144,7 @@ export function validatePermissionRequest(input: PermissionRequestInput): Valida
     return { ok: false, problem: "Cantitatea aprobata trebuie sa fie mai mare ca zero." };
   }
 
-  const botId = input.type === "bot-add" ? target : input.botId?.trim() || null;
+  const botId = input.type === "bot-add" ? target : canonicalTarget(input.botId ?? "") || null;
   if (botId && !SNOWFLAKE.test(botId)) {
     return { ok: false, problem: "ID-ul botului executor trebuie sa aiba 17-20 de cifre." };
   }

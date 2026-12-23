@@ -27,12 +27,12 @@ export function buildModerationCommandDefinitions({ SlashCommandBuilder, Permiss
           { name: "server-structure", value: "server-structure" },
           { name: "protected-resource-change", value: "protected-resource-change" }
         ))
-      .addStringOption(option => option.setName("target").setDescription("Resursa vizata (ID bot, rol, canal, membru)").setRequired(true).setMaxLength(120))
+      .addStringOption(option => option.setName("target").setDescription("Resursa vizata: mentiune sau ID (bot, rol, canal, membru)").setRequired(true).setMaxLength(120))
       .addStringOption(option => option.setName("action").setDescription("Actiunea ceruta (add, grant, create, delete, rename)").setRequired(true).setMaxLength(60))
       .addStringOption(option => option.setName("reason").setDescription("Motivul cererii").setRequired(true).setMaxLength(500))
       .addIntegerOption(option => option.setName("amount").setDescription("Cantitatea ceruta, unde se aplica").setRequired(false).setMinValue(1).setMaxValue(1000))
       .addStringOption(option => option.setName("permissions").setDescription("Permisiunile cerute, separate prin virgula").setRequired(false).setMaxLength(300))
-      .addStringOption(option => option.setName("bot").setDescription("Botul executor, daca exista").setRequired(false).setMaxLength(20))
+      .addStringOption(option => option.setName("bot").setDescription("Botul executor, daca exista").setRequired(false).setMaxLength(25))
       .addStringOption(option => option.setName("duration").setDescription("Valabilitatea ceruta (ex. 30m, 2h, 1d)").setRequired(false).setMaxLength(10))
     ,admin(new SlashCommandBuilder().setName("permission-requests").setDescription("Afiseaza cererile de aprobare de securitate")
       .addSubcommand(subcommand => subcommand.setName("list").setDescription("Listeaza cererile de securitate")

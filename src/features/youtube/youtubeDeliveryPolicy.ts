@@ -8,6 +8,7 @@ export const YOUTUBE_BATCH_DELAY_MS = 10 * 60 * 1000;
 export const YOUTUBE_RECENT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 export const YOUTUBE_TEMPLATE_MAX_LENGTH = 1000;
 export const YOUTUBE_TITLE_WORD_LIMIT = 50;
+const DISCORD_CONTENT_LIMIT = 2000;
 
 const TEMPLATE_VARIABLES = new Set(["channel", "title", "url"]);
 const CHANNEL_REFERENCE_PATTERN = /^<#!?(\d{5,30})>$|^(\d{5,30})$/;
@@ -35,9 +36,10 @@ export function renderYouTubeMessageTemplate(
 ): string {
   const selected = template?.trim() || DEFAULT_YOUTUBE_MESSAGE_TEMPLATE;
   return selected
-    .replaceAll("{channel}", channel.channelName)
-    .replaceAll("{title}", video.title)
-    .replaceAll("{url}", video.link);
+    .replaceAll("{channel}", () => channel.channelName)
+    .replaceAll("{title}", () => video.title)
+    .replaceAll("{url}", () => video.link)
+    .slice(0, DISCORD_CONTENT_LIMIT);
 }
 
 export function normalizeYouTubeTitleWord(word: string): string {
