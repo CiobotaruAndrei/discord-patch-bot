@@ -1,5 +1,7 @@
 "use strict";
 
+import { randomUUID } from "crypto";
+import { restoredFutureReleaseActivation } from "./futureReleaseGamesRepository.js";
 import { jsonRecord } from "../../shared/unknownValues.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";
 import type { MongoWriteOutcome } from "../../types.js";
@@ -229,7 +231,7 @@ export async function saveConfigBackupRecord(
   return false;
 }
 
-export function buildConfigRestoreUpdate(backup: ConfigBackupRecord): Record<string, unknown> {
+export function buildConfigRestoreUpdate(backup: ConfigBackupRecord, activationId: string): Record<string, unknown> {
   const snapshot = backup.snapshot ?? {};
   const set: Record<string, unknown> = {};
   const unset: Record<string, ""> = {};
@@ -239,6 +241,11 @@ export function buildConfigRestoreUpdate(backup: ConfigBackupRecord): Record<str
     } else {
       unset[key] = "";
     }
+  }
+  const futureRelease = restoredFutureReleaseActivation(snapshot, activationId);
+  if (futureRelease) {
+    Object.assign(set, futureRelease);
+    delete unset.futureReleaseGames;
   }
   const update: Record<string, unknown> = {};
   if (Object.keys(set).length > 0) update.$set = set;
@@ -253,7 +260,7 @@ export async function loadConfigBackup(
 ): Promise<void> {
   await GuildModel.updateOne(
     { _id: guildId },
-    buildConfigRestoreUpdate(backup),
+    buildConfigRestoreUpdate(backup, randomUUID()),
     { upsert: true }
   );
 }
@@ -270,7 +277,7 @@ export async function loadConfigBackupWithAudit(
   const run = runner ?? sequentialRunner;
   await run.atomic("backup-load", async session => {
     const options = session ? { session } : undefined;
-    await GuildModel.updateOne({ _id: guildId }, buildConfigRestoreUpdate(backup), { upsert: true, ...(options ?? {}) });
+    await GuildModel.updateOne({ _id: guildId }, buildConfigRestoreUpdate(backup, operationId ?? randomUUID()), { upsert: true, ...(options ?? {}) });
     await recordServerAuditEntry(GuildAuditLogModel, guildId, audit, operationId, options);
   });
 }

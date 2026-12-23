@@ -17,6 +17,7 @@
   - `/deal-score` si `/game overview` comparau pretul cu aceleasi praguri in orice valuta, deci o oferta in lei primea un scor mai mic decat aceeasi oferta in dolari. Pragurile tin cont acum de valuta, iar motivele o afiseaza.
   - `/help` afiseaza toate comenzile, inclusiv moderarea, securitatea, backup-ul si informatiile despre jocuri, care lipseau din meniu. Meniul se genereaza din catalog (`features/command-help/commandHelpMenu.ts`), iar tema fiecarei comenzi este obligatorie.
   - `/future-release add` intelege datele romanesti (`25.12.2026`, `3/4/2027`, `12 iunie 2027`): pana acum erau ignorate sau citite luna-zi. Data scrisa de admin nu se mai pierde cand Steam afiseaza doar "Coming soon" (`manualReleaseDate`), iar o data fara zi exacta este semnalata in raspuns.
+  - `/backup load` reporneste cu adevarat notificarile future-release dupa un stop sau `/reset-config`: pana acum lista arata ON, dar serverul era sarit fiindca lipsea identificatorul activarii.
   - `/snooze` accepta si `1 ora` sau `1 minut`.
   - `/dlc`: paginile Steam cu multe DLC-uri (Train Simulator, 494 KB) erau la un pas de limita de 500 KB; au acum limita mare.
   - `/game-size`: campul despre update spune ca este ultimul update cu dimensiune publicata, care poate fi mai vechi decat ultimul update.

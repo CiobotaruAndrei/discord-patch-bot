@@ -233,8 +233,9 @@ test("backup-ul nu include starea operationala tranzitorie (dlc/future-release i
     assert.equal(key in snapshot, false, `${key} e stare operationala tranzitorie, nu trebuie salvata in backup`);
   }
 
-  const update = buildConfigRestoreUpdate({ name: "v", createdBy: "u", createdAt: new Date(), snapshot });
-  for (const key of ["dlcInitializing", "dlcActivationId", "futureReleaseInitializing", "futureReleaseActivationId"]) {
+  const update = buildConfigRestoreUpdate({ name: "v", createdBy: "u", createdAt: new Date(), snapshot }, "restaurare-1");
+  assert.equal(recordOf(update.$set).futureReleaseActivationId, "restaurare-1", "notificarile future-release nu pornesc fara un identificator de activare");
+  for (const key of ["dlcInitializing", "dlcActivationId"]) {
     assert.equal(key in recordOf(update.$set), false, `restore nu seteaza ${key} (stare vie, nu se restaureaza)`);
     assert.equal(key in recordOf(update.$unset), false, `restore nu sterge ${key} (nu atinge starea operationala vie)`);
   }
@@ -282,7 +283,7 @@ test("buildConfigRestoreUpdate face $unset pentru cheile lipsa din snapshot, nu 
     createdBy: "user-1",
     createdAt: new Date(),
     snapshot: { subscribed: true, currency: "EUR" }
-  });
+  }, "restaurare-1");
 
   assert.deepEqual(update.$set, { subscribed: true, currency: "EUR" }, "cheile din snapshot se seteaza");
   assert.ok(update.$unset, "exista $unset pentru cheile care lipsesc din snapshot");

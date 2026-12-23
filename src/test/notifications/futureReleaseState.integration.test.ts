@@ -17,6 +17,7 @@ import {
   startFutureReleaseNotifications,
   stopFutureReleaseNotifications
 } from "../../features/admin-records/futureReleaseGamesRepository.js";
+import { buildConfigSnapshot, loadConfigBackup } from "../../features/admin-records/configBackupRepository.js";
 import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
@@ -116,6 +117,29 @@ test("real Mongo: migrarea 21 muta starea, nu rescrie ce e deja mutat si se poat
   const legacy = await models.GuildModel.collection.find({}).toArray();
   assert.equal(legacy.some(guild => FUTURE_RELEASE_FIELDS.some(field => field in guild)), false);
   assert.equal(legacy.length, 3);
+  await clean();
+});
+
+test("real Mongo: dupa oprire, un backup incarcat reporneste cu adevarat notificarile future-release", async t => {
+  if (!(await ready)) { t.skip("MongoDB indisponibil"); return; }
+  await clean();
+  await saveFutureReleaseGame(GuildModel, "g1", { gameName: "silksong", addedBy: "admin" });
+  await startFutureReleaseNotifications(GuildModel, "g1", "c1", "a1");
+  await persistFutureReleaseState(GuildModel, "g1", "a1", "silksong", {
+    baselineDone: true, notifiedThresholdDays: [30], preorderSeen: true, observedPreorderPrice: "$59.99"
+  }, new Date());
+  const [active] = await reader.listSubscribedGuilds();
+  const snapshot = buildConfigSnapshot({ ...active, _id: "g1", futureReleaseSubscribed: true });
+  await stopFutureReleaseNotifications(GuildModel, "g1");
+  assert.deepEqual(await reader.listSubscribedGuilds(), []);
+
+  await loadConfigBackup(GuildModel, "g1", { name: "b", createdBy: "admin", createdAt: new Date(), snapshot });
+  const [restored] = await reader.listSubscribedGuilds();
+  assert.ok(restored.futureReleaseActivationId);
+  assert.equal(restored.futureReleaseGames?.[0]?.baselineDone, false, "starea veche nu produce notificari false");
+  assert.equal(await canDeliverFutureRelease(GuildModel, {
+    guildId: "g1", activationId: restored.futureReleaseActivationId, channelId: "c1", gameName: "silksong"
+  }), true);
   await clean();
 });
 

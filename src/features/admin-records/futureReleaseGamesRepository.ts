@@ -4,6 +4,7 @@ import type { MongoWriteOutcome } from "../../types.js";
 import type { FutureReleaseGameEntry } from "./adminRecordsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
+import { isRecord } from "../../shared/unknownValues.js";
 
 type MongoWriteResult = MongoWriteOutcome;
 
@@ -24,6 +25,25 @@ export type FutureReleaseGuildModel = GuildModelLike & {
 };
 
 const MAX_FUTURE_RELEASE_GAMES = 20;
+
+const PENDING_BASELINE = {
+  baselineDone: false,
+  notifiedThresholdDays: [],
+  preorderSeen: false,
+  observedPreorderPrice: null,
+  stateRevision: 0,
+  lastCheckedAt: null
+};
+
+export function restoredFutureReleaseActivation(snapshot: Record<string, unknown>, activationId: string): Record<string, unknown> | null {
+  if (snapshot.futureReleaseSubscribed !== true || !snapshot.futureReleaseChannelId) return null;
+  const games = Array.isArray(snapshot.futureReleaseGames) ? snapshot.futureReleaseGames.filter(isRecord) : [];
+  return {
+    futureReleaseGames: games.map(game => ({ ...game, ...PENDING_BASELINE })),
+    futureReleaseInitializing: true,
+    futureReleaseActivationId: activationId
+  };
+}
 
 export function buildFutureReleaseUpsertPipeline(
   record: FutureReleaseGameEntry,
@@ -64,12 +84,7 @@ export async function saveFutureReleaseGame(
     ...entry,
     addedAt: new Date(),
     sourceAppId: "",
-    baselineDone: false,
-    notifiedThresholdDays: [],
-    preorderSeen: false,
-    observedPreorderPrice: null,
-    stateRevision: 0,
-    lastCheckedAt: null
+    ...PENDING_BASELINE
   };
   const updated = await GuildModel.findOneAndUpdate(
     { _id: guildId },
@@ -112,14 +127,7 @@ export async function startFutureReleaseNotifications(
           input: { $ifNull: ["$futureReleaseGames", []] },
           as: "game",
           in: {
-            $mergeObjects: ["$$game", {
-              baselineDone: false,
-              notifiedThresholdDays: [],
-              preorderSeen: false,
-              observedPreorderPrice: null,
-              stateRevision: 0,
-              lastCheckedAt: null
-            }]
+            $mergeObjects: ["$$game", PENDING_BASELINE]
           }
         }
       }
