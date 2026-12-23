@@ -57,12 +57,12 @@ test("createDeals: factory decuplat cu deps explicit tipate (fara target/Object.
 
 test("createDeals.fetchSteamReviewData foloseste deps.httpReq si calculeaza qualityPercent", async () => {
   const { deps, calls } = makeDeps({
-    httpReq: async (_m, url) => { calls.push(url); return { data: { query_summary: { total_reviews: 200, total_positive: 150 } } }; }
+    httpReq: async (_m, url) => { calls.push(url); return { data: { response: { query_summary: { total_reviews: 200, total_positive: 150 } } } }; }
   });
   const api = attachDeals.createDeals(deps);
   const review = await api.fetchSteamReviewData(730);
   assert.deepEqual(review, { totalReviews: 200, qualityPercent: 75, success: true });
-  assert.ok(calls.some(u => u.includes("appreviews/730")), "a cerut endpoint-ul de review prin deps.httpReq");
+  assert.ok(calls.some(u => u.includes("GetAppReviews") && decodeURIComponent(u).includes("\"appid\":730")), "a cerut endpoint-ul de review prin deps.httpReq");
 });
 
 test("createDeals enrich cache: set/get round-trip izolat pe moneda", () => {
@@ -91,8 +91,8 @@ test("createDeals.fetchDeals construieste oferte din deps.httpReq (Steam + Epic)
       if (String(url).includes("featuredcategories")) {
         return { data: { specials: { items: [{ id: 100, name: "Steam Deal", original_price: 2000, final_price: 1000, discount_percent: 50, header_image: null }] } } };
       }
-      if (String(url).includes("appreviews")) {
-        return { data: { query_summary: { total_reviews: 100, total_positive: 90 } } };
+      if (String(url).includes("GetAppReviews")) {
+        return { data: { response: { query_summary: { total_reviews: 100, total_positive: 90 } } } };
       }
       return { data: { data: { Catalog: { searchStore: { elements: [{ id: "epic-1", title: "Epic Deal", urlSlug: "epic-deal", price: { totalPrice: { originalPrice: 3000, discountPrice: 1500 } } }] } } } } };
     }
@@ -149,10 +149,10 @@ test("createDeals.enrichDealData imbogateste oferta Steam folosind deps", async 
 
 test("createDeals: doua instante cu deps diferite nu se suprascriu (regresie: deps era variabila globala de modul)", async () => {
   const { deps: depsA, calls: callsA } = makeDeps({
-    httpReq: async (_m, url) => { callsA.push(url); return { data: { query_summary: { total_reviews: 10, total_positive: 9 } } }; }
+    httpReq: async (_m, url) => { callsA.push(url); return { data: { response: { query_summary: { total_reviews: 10, total_positive: 9 } } } }; }
   });
   const { deps: depsB, calls: callsB } = makeDeps({
-    httpReq: async (_m, url) => { callsB.push(url); return { data: { query_summary: { total_reviews: 1, total_positive: 0 } } }; }
+    httpReq: async (_m, url) => { callsB.push(url); return { data: { response: { query_summary: { total_reviews: 1, total_positive: 0 } } } }; }
   });
   const apiA = attachDeals.createDeals(depsA);
   attachDeals.createDeals(depsB);
@@ -171,7 +171,7 @@ test("createDeals: coalescing-ul inflight e per instanta, nu partajat intre inst
       if (url.includes("featuredcategories")) {
         return { data: { specials: { items: [{ id: 42, name: "Joc B", original_price: 1000, final_price: 500, discount_percent: 50 }] } } };
       }
-      return { data: { query_summary: { total_reviews: 5, total_positive: 5 } } };
+      return { data: { response: { query_summary: { total_reviews: 5, total_positive: 5 } } } };
     }
   });
   const apiA = attachDeals.createDeals(depsA);
@@ -198,8 +198,8 @@ test("createDeals.fetchDeals: Steam si Epic se fetch-uiesc in PARALEL, nu secven
         ]);
         return { data: { specials: { items: [{ id: 100, name: "Steam Deal", original_price: 2000, final_price: 1000, discount_percent: 50, header_image: null }] } } };
       }
-      if (String(url).includes("appreviews")) {
-        return { data: { query_summary: { total_reviews: 100, total_positive: 90 } } };
+      if (String(url).includes("GetAppReviews")) {
+        return { data: { response: { query_summary: { total_reviews: 100, total_positive: 90 } } } };
       }
       resolveEpicStarted();
       return { data: { data: { Catalog: { searchStore: { elements: [{ id: "epic-1", title: "Epic Deal", urlSlug: "epic-deal", price: { totalPrice: { originalPrice: 3000, discountPrice: 1500 } } }] } } } } };
@@ -210,4 +210,25 @@ test("createDeals.fetchDeals: Steam si Epic se fetch-uiesc in PARALEL, nu secven
   const titles = deals.map(d => d.title).sort();
   assert.deepEqual(titles, ["Epic Deal", "Steam Deal"],
     "Steam-ul (blocat pana porneste Epic) reuseste doar daca cele doua fetch-uri ruleaza concurent");
+});
+
+test("createDeals.enrichDealData reincearca oferta cand una dintre cereri a esuat", async () => {
+  let storePageDown = true;
+  const { deps } = makeDeps({
+    httpReq: async (_m, url) => {
+      if (String(url).includes("appdetails")) return { data: { "998": { data: { platforms: { windows: true } } } } };
+      if (storePageDown) throw new Error("HTTP 503");
+      return { data: "<html>store page</html>" };
+    },
+    extractOfferEndFromHtml: () => "31 Dec"
+  });
+  const api = attachDeals.createDeals(deps);
+  const deal = { id: "enrich-retry-1", store: "Steam", steamAppID: 998, link: "https://store.steampowered.com/app/998", enriched: false };
+  const partial = await api.enrichDealData(deal, "USD");
+  assert.equal(partial.enriched, false);
+  assert.match(String(partial.extraDetails), /Win/, "ce s-a citit este pastrat");
+  storePageDown = false;
+  const complete = await api.enrichDealData(deal, "USD");
+  assert.equal(complete.enriched, true);
+  assert.equal(complete.endDateStr, "31 Dec", "data expirarii nu lipseste pana la golirea cache-ului");
 });

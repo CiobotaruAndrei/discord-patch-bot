@@ -27,11 +27,6 @@ pub fn extract_date_score(url: String) -> f64 {
 }
 
 #[napi]
-pub fn classify_patch_note(title: String, contents: String, tags: Vec<String>) -> bool {
-  logic::classify_patch_note(&title, &contents, &tags)
-}
-
-#[napi]
 pub fn score_listing_candidate(href: String, text: String, keywords: Vec<String>) -> u32 {
   logic::score_listing_candidate(&href, &text, &keywords)
 }

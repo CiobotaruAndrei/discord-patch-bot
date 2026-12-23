@@ -4,14 +4,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 const {
-  classifyPatchNote,
   cleanText,
   dealPassesFilters,
   dealHash,
   extractAndRankListingCandidates,
   extractAndRankListingCandidatesFallback,
-  selectLatestSteamPatchNoteIndex,
-  selectLatestSteamPatchNoteIndexFallback,
   chooseBestSteamMatchIndex,
   chooseBestSteamMatchIndexFallback,
   dedupeAndRankDealsIndex,
@@ -126,45 +123,6 @@ test("extractAndRankListingCandidates: max_results taie la cei mai buni; lista g
   assert.deepEqual(extractAndRankListingCandidates([], ["patch"], 0), []);
 });
 
-const STEAM_SAMPLE = [
-  { gid: "1", title: "Summer Sale", url: "https://store.steampowered.com/news/1", contents: "reduceri", tags: [], feed_type: 1, feedname: "", date: 300 },
-  { gid: "2", title: "Patch 1.2 notes", url: "https://store.steampowered.com/news/2", contents: "bug fixes", tags: [], feed_type: 1, feedname: "", date: 100 },
-  { gid: "3", title: "Hotfix build", url: "https://cdn.steamstatic.com/img.png", contents: "", tags: [], feed_type: 1, feedname: "", date: 999 },
-  { gid: "4", title: "Update notes", url: "https://store.steampowered.com/news/4", contents: "", tags: ["patchnotes"], feed_type: 7, feedname: "steam_community_announcements", date: 200 },
-  { gid: "5", title: "Season launch", url: "https://store.steampowered.com/news/5", contents: "content update", tags: [], feed_type: 1, feedname: "", date: 150 }
-];
-
-test("selectLatestSteamPatchNoteIndex: wrapper-ul deleaga la implementarea TS (TS-primary, Rust pierde la marshaling)", () => {
-  const cases = [
-    STEAM_SAMPLE,
-    [],
-    [{ gid: "x", title: "Community giveaway", url: "https://store.steampowered.com/news/x", contents: "", tags: [], feed_type: 1, feedname: "", date: 10 }],
-    STEAM_SAMPLE.map(item => ({ ...item, feed_type: 9 })),
-    STEAM_SAMPLE.map((item, i) => ({ ...item, date: i === 1 ? 200 : item.date }))
-  ];
-  for (const items of cases) {
-    assert.equal(
-      selectLatestSteamPatchNoteIndex(items),
-      selectLatestSteamPatchNoteIndexFallback(items),
-      `wrapper-ul trebuie sa dea acelasi rezultat ca implementarea TS pentru ${JSON.stringify(items.map(i => [i.feed_type, i.feedname, i.date]))}`
-    );
-  }
-});
-
-test("selectLatestSteamPatchNoteIndex: alege cel mai nou patch note valid, respinge sale/CDN/feed gresit", () => {
-  assert.equal(selectLatestSteamPatchNoteIndex(STEAM_SAMPLE), 3,
-    "index 4 (feedname community + tag patchnotes, data 200) bate index 2 (data 100) si index 5 (data 150); sale respins de clasificare, CDN respins de URL");
-  assert.equal(selectLatestSteamPatchNoteIndex([]), -1, "feed gol -> -1");
-});
-
-test("selectLatestSteamPatchNoteIndex: la data egala pastreaza prima aparitie", () => {
-  const tied = [
-    { gid: "a", title: "Patch A", url: "https://store.steampowered.com/news/a", contents: "", tags: [], feed_type: 1, feedname: "", date: 500 },
-    { gid: "b", title: "Patch B", url: "https://store.steampowered.com/news/b", contents: "", tags: [], feed_type: 1, feedname: "", date: 500 }
-  ];
-  assert.equal(selectLatestSteamPatchNoteIndex(tied), 0);
-});
-
 const STEAM_MATCH_SAMPLE = [
   { name: "The Witcher 3: Wild Hunt", type: "game" },
   { name: "The Witcher 3: Wild Hunt - Hearts of Stone", type: "dlc" },
@@ -249,32 +207,6 @@ test("findGameKeys: wrapper-ul nativ == fallback pe input-uri variate (paritate,
 
 test("Rust title normalization matches deal dedupe behavior", () => {
   assert.equal(normalizeTitleForDedupe("Counter-Strike\u00ae 2\u2122!!!"), "counter strike 2");
-});
-
-test("Rust classifyPatchNote: bad-in-title rejects despite good words", () => {
-
-  assert.equal(classifyPatchNote("Season 5 Trailer", "comes with an update", []), false);
-  assert.equal(classifyPatchNote("Community giveaway", "huge patch incoming", []), false);
-});
-
-test("Rust classifyPatchNote: explicit patch tags win over body", () => {
-  assert.equal(classifyPatchNote("Some Title", "no relevant words", ["PatchNotes"]), true);
-  assert.equal(classifyPatchNote("Some Title", "", ["update"]), true);
-});
-
-test("Rust classifyPatchNote: matches on good words in title or contents", () => {
-  assert.equal(classifyPatchNote("Hotfix 1.2.3", "", []), true);
-  assert.equal(classifyPatchNote("Weekly digest", "small bug fixes inside", []), true);
-});
-
-test("Rust classifyPatchNote: rejects unrelated news", () => {
-  assert.equal(classifyPatchNote("New plushie store", "merch available now", []), false);
-  assert.equal(classifyPatchNote("Devblog: art direction", "concept sketches", []), false);
-});
-
-test("Rust classifyPatchNote: handles missing/odd inputs without throwing", () => {
-  assert.equal(classifyPatchNote("", "", []), false);
-  assert.equal(classifyPatchNote(undefined, undefined, undefined), false);
 });
 
 test("Rust isGoodSteamArticleUrl filters CDN/non-http URLs", () => {

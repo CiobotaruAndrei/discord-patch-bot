@@ -42,6 +42,7 @@ function lineForUpdateGame(game: GameConfig, snapshot: LoadedFetchSnapshot | nul
   if (!entry) return { label: `Update feed ${game.name}`, state: "fara date", detail: "lipseste din snapshot" };
   const error = typeof entry.error === "string" ? entry.error : "";
   if (error && error !== "abort") return { label: `Update feed ${game.name}`, state: "eroare", detail: error.slice(0, 80) };
+  if (entry.outcome === "no-update") return { label: `Update feed ${game.name}`, state: "OK", detail: "niciun patch note recent" };
   return entry.latest ? { label: `Update feed ${game.name}`, state: "OK", detail: "" }
     : { label: `Update feed ${game.name}`, state: "fara date", detail: "fara update valid" };
 }

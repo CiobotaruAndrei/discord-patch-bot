@@ -11,9 +11,9 @@ const DOMAIN_MODULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["magic.rs", ["inspect_magic", "MagicReportJs"]],
   ["yara.rs", ["scan_yara", "load_yara_rules", "yara_ruleset_info"]],
   ["urls.rs", ["analyze_url_host", "load_public_suffix_list", "public_suffix_info"]],
-  ["shapes.rs", ["GameCandidate", "ListingCandidate", "SteamNewsItem", "to_game_data"]],
+  ["shapes.rs", ["GameCandidate", "ListingCandidate", "to_game_data"]],
   ["text.rs", ["levenshtein", "clean_text", "stable_update_id", "deal_hash"]],
-  ["ranking.rs", ["rank_listing_candidates", "select_latest_steam_patch_note", "dedupe_and_rank_deals"]],
+  ["ranking.rs", ["rank_listing_candidates", "dedupe_and_rank_deals"]],
   ["games.rs", ["find_game_keys"]]
 ];
 

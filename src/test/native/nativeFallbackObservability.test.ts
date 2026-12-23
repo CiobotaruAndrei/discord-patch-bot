@@ -6,12 +6,12 @@ test("recordNativeFallback: numara per-functie si agregat", () => {
   fuzzy.resetNativeFallbackTotals();
   assert.equal(fuzzy.getNativeFallbackTotal(), 0, "reset -> 0");
 
-  fuzzy.recordNativeFallback("classifyPatchNote", new Error("boom"));
-  fuzzy.recordNativeFallback("classifyPatchNote", new Error("boom2"));
+  fuzzy.recordNativeFallback("rankListingCandidates", new Error("boom"));
+  fuzzy.recordNativeFallback("rankListingCandidates", new Error("boom2"));
   fuzzy.recordNativeFallback("findGameKeys", new Error("x"));
 
   const totals = fuzzy.getNativeFallbackTotals();
-  assert.equal(totals.classifyPatchNote, 2, "classifyPatchNote numarat de 2 ori");
+  assert.equal(totals.rankListingCandidates, 2, "rankListingCandidates numarat de 2 ori");
   assert.equal(totals.findGameKeys, 1, "findGameKeys numarat o data");
   assert.equal(fuzzy.getNativeFallbackTotal(), 3, "agregatul insumeaza toate functiile");
 });
@@ -34,19 +34,17 @@ test("recordNativeFallback: log-ul este throttled per functie (o data per fereas
 });
 
 test("NATIVE_FALLBACK_FUNCTIONS enumera doar functiile inca native-primary (cele care pot face fallback)", () => {
-  for (const fn of ["classifyPatchNote", "scoreListingCandidate", "rankListingCandidates", "extractAndRankListingCandidates", "chooseBestSteamMatch", "isGoodSteamArticleUrl", "extractDateScore", "inspectUntrustedContent", "inspectMagic", "scanYara"]) {
+  for (const fn of ["scoreListingCandidate", "rankListingCandidates", "extractAndRankListingCandidates", "chooseBestSteamMatch", "isGoodSteamArticleUrl", "extractDateScore", "inspectUntrustedContent", "inspectMagic", "scanYara"]) {
     assert.ok(fuzzy.NATIVE_FALLBACK_FUNCTIONS.includes(fn), `lista canonica include ${fn}`);
   }
-  assert.equal(fuzzy.NATIVE_FALLBACK_FUNCTIONS.length, 10);
-  for (const tsPrimary of ["dealPassesFilters", "findGameKeys", "selectLatestSteamPatchNote"]) {
+  assert.equal(fuzzy.NATIVE_FALLBACK_FUNCTIONS.length, 9);
+  for (const tsPrimary of ["dealPassesFilters", "findGameKeys"]) {
     assert.ok(!fuzzy.NATIVE_FALLBACK_FUNCTIONS.includes(tsPrimary), `${tsPrimary} este TS-primary, nu mai face fallback nativ`);
   }
 });
 
 test("functiile cu fallback raman corecte si nu incrementeaza counter-ul cand nativul nu arunca", () => {
   fuzzy.resetNativeFallbackTotals();
-  assert.equal(fuzzy.classifyPatchNote("Update v1.2 patch notes", "bug fixes", []), true, "titlu de patch note -> true");
-  assert.equal(fuzzy.classifyPatchNote("Community tournament", "", []), false, "titlu non-patch -> false");
   assert.equal(typeof fuzzy.extractDateScore("https://x.test/2024-05-20/post"), "number", "extractDateScore returneaza numar");
   assert.equal(fuzzy.getNativeFallbackTotal(), 0, "apel reusit (nativ sau absent) nu incrementeaza counter-ul de esecuri native");
 });

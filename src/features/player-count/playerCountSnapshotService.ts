@@ -77,6 +77,10 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
       await watchRepository.startWatching({ guildId: guild._id, gameKey: game.key, appId, playerCount, fetchedAt });
       return null;
     }
+    if (watched.appId !== appId) {
+      await watchRepository.seedMeasurement({ guildId: guild._id, gameKey: game.key, appId, playerCount, fetchedAt });
+      return null;
+    }
     const previousAt = validDate(watched.fetchedAt);
     const previousCount = validCount(watched.playerCount);
     if (!previousAt || previousCount === null) return null;

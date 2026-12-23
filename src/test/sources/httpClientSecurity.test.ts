@@ -4,11 +4,11 @@ import attachHttpClient from "../../infra/http/client.js";
 
 import { fakeDnsLookup, stubHttpClientDeps } from "../httpClientTestKit.js";
 
-function createHttpClientTestContext() {
+function createHttpClientTestContext(respond: () => Promise<{ data: string }> = async () => ({ data: "ok" })) {
   const requestedUrls: string[] = [];
   const axiosClient = async (config: { url: string }) => {
     requestedUrls.push(config.url);
-    return { data: "ok" };
+    return respond();
   };
   const deps = stubHttpClientDeps({
     axios: { create: () => axiosClient },
@@ -194,4 +194,14 @@ test("HTTP client: assertSafeRedirect permite redirect catre o tinta publica", (
   const mod = attachHttpClient;
   assert.doesNotThrow(() => mod.assertSafeRedirect({ href: "https://example.com/new-location" }));
   assert.doesNotThrow(() => mod.assertSafeRedirect({ protocol: "https:", host: "example.com" }));
+});
+
+test("un raspuns peste limita de marime nu este descarcat din nou", async () => {
+  let calls = 0;
+  const { context } = createHttpClientTestContext(async () => {
+    calls++;
+    throw new Error("maxContentLength size of 500000 exceeded");
+  });
+  await assert.rejects(() => context.httpReq("GET", "https://example.com/mare", {}, 2, 1), /maxContentLength/);
+  assert.equal(calls, 1);
 });

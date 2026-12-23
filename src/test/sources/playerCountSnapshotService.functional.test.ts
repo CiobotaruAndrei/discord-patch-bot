@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recordOf, textOf } from "../../shared/unknownValues.js";
+import { isRecord, recordOf, textOf } from "../../shared/unknownValues.js";
 
 import attachPlayerCountSnapshots from "../../features/player-count/playerCountSnapshotService.js";
 import type { PlayerCountWatchRecord } from "../../features/player-count/playerCountWatchRepository.js";
@@ -196,9 +196,10 @@ test("notificarile player-count folosesc watchlist-ul, baseline persistent, cool
       }
       const set = recordOf(update.$set);
       const entry = state.find(item => item.gameKey === gameKey);
+      const reseeds = entry && isRecord(filter.fetchedAt) && filter.fetchedAt.$lt instanceof Date;
       const sameCount = entry && entry.playerCount === Number(filter.playerCount);
       const sameMoment = entry && filter.fetchedAt instanceof Date && entry.fetchedAt.getTime() === filter.fetchedAt.getTime();
-      if (!entry || !sameCount || !sameMoment) return { matchedCount: 0, modifiedCount: 0 };
+      if (!entry || (!reseeds && (!sameCount || !sameMoment))) return { matchedCount: 0, modifiedCount: 0 };
       entry.appId = String(set.appId);
       entry.playerCount = Number(set.playerCount);
       if (set.fetchedAt instanceof Date) entry.fetchedAt = set.fetchedAt;
@@ -257,6 +258,13 @@ test("notificarile player-count folosesc watchlist-ul, baseline persistent, cool
   current = 1000;
   await service.refreshPlayerCountSnapshots([game], null, client);
   assert.equal(sends.length, 2, "schimbarea directiei poate produce alerta in cooldown");
+
+  current = 50_000;
+  await new Promise(resolve => setTimeout(resolve, 2));
+  await service.refreshPlayerCountSnapshots([{ ...game, appId: "20" }], null, client);
+  assert.equal(sends.length, 2, "un appId corectat in config porneste o masuratoare noua, nu o alerta falsa");
+  assert.equal(state[0].appId, "20");
+  assert.equal(state[0].playerCount, 50_000);
 });
 
 test("interogarile player-count selecteaza si guild-urile cu watchlist implicit (enabledGames gol/absent) prin $or (audit, #1)", async () => {

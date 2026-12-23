@@ -92,6 +92,9 @@ test("fixture Roblox client-version real: fetchRobloxUpdate citeste clientVersio
   const api = attachUpdates.createUpdates(moduleContext<Parameters<typeof attachUpdates.createUpdates>[0]>(deps));
   const update = await api.fetchRobloxUpdate();
   assert.equal(update.id, valueAt(fixture, "clientVersionUpload"));
+  const version = textOf(valueAt(fixture, "version"));
+  assert.equal(update.title, `Roblox ${version}`);
+  assert.equal(update.link, `https://create.roblox.com/docs/release-notes/release-notes-${version.split(".")[1]}`);
 });
 
 test("fixture Google News RSS real (NVIDIA): fetchNvidiaUpdate parseaza feed-ul cu rss-parser real", async () => {
@@ -178,7 +181,7 @@ test("fixture deals reale: fetchDeals combina Steam specials + Epic GraphQL si c
     getCurrencyConfig: () => ({ cc: "US", symbol: "$", placement: "prefix" }),
     httpReq: async (_method: string, url: string) => {
       if (url.includes("featuredcategories")) return { data: featured };
-      if (url.includes("appreviews")) return { data: reviews };
+      if (url.includes("GetAppReviews")) return { data: reviews };
       if (url.includes("store.epicgames.com/graphql")) return { data: epic };
       throw new Error(`URL neasteptat in test: ${url}`);
     },

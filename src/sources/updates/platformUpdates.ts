@@ -104,7 +104,8 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
         title: `Minecraft ${v}`,
         link: `https://www.minecraft.net/en-us/article/minecraft-java-edition-${String(v).replace(/\./g, "-")}`,
         excerpt: `Versiunea ${v}`,
-        thumbnail: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Minecraft_cube.svg/330px-Minecraft_cube.svg.png"
+        thumbnail: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Minecraft_cube.svg/330px-Minecraft_cube.svg.png",
+        timestamp: manifest.versions?.find(version => version.id === v)?.releaseTime
       });
     }, requestOptionsFor("platform-minecraft-manifest"));
   }
@@ -115,11 +116,14 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
       const versionInfo = decodeRobloxVersion(raw);
       const v = versionInfo.clientVersionUpload;
       if (!v) throw new Error("Lipsă versiune API");
+      const release = versionInfo.version?.match(/^\d+\.(\d+)\./)?.[1];
       return normalizeUpdate({
         id: String(v),
-        title: "Roblox Update",
-        link: "https://en.help.roblox.com/hc/en-us",
-        excerpt: `Versiunea ${v}`,
+        title: versionInfo.version ? `Roblox ${versionInfo.version}` : "Roblox Update",
+        link: release
+          ? `https://create.roblox.com/docs/release-notes/release-notes-${release}`
+          : "https://create.roblox.com/docs/release-notes",
+        excerpt: versionInfo.version ? `Versiunea ${versionInfo.version} (${v})` : `Versiunea ${v}`,
         thumbnail: "https://upload.wikimedia.org/wikipedia/commons/7/7e/Roblox_Logo_2022.jpg"
       });
     });

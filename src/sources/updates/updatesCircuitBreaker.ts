@@ -1,10 +1,19 @@
 import type { GameConfig } from "../../config/configTypes.js";
 import type { FetchResult, NormalizedUpdate } from "../sourceTypes.js";
 import { errorMessage } from "../../shared/errors.js";
-import { classifySourceError } from "../sourceOutcome.js";
+import { classifySourceError, NoUpdateAvailableError } from "../sourceOutcome.js";
 import type { CircuitBreakerDoc, UpdatesDeps } from "./updatesContracts.js";
 
 export function createUpdatesCircuitBreaker(deps: UpdatesDeps, fetchGameUpdate: (game: GameConfig) => Promise<NormalizedUpdate>) {
+  async function latestOrNothing(game: GameConfig): Promise<NormalizedUpdate | null> {
+    try {
+      return await fetchGameUpdate(game);
+    } catch (error) {
+      if (error instanceof NoUpdateAvailableError) return null;
+      throw error;
+    }
+  }
+
   async function executeFetchWithCircuitBreaker(game: GameConfig): Promise<FetchResult> {
     const {
       circuitBreakerStore,
@@ -30,12 +39,12 @@ export function createUpdatesCircuitBreaker(deps: UpdatesDeps, fetchGameUpdate: 
       return { game, latest: null, error: "Circuit Breaker Activ", outcome: "rate-limited" };
     }
     try {
-      const latest = await fetchGameUpdate(game);
+      const latest = await latestOrNothing(game);
       if ((cb.fails ?? 0) > 0 || cb.cooldownUntil || cb.alertSent || (cb.schemaDriftFails ?? 0) > 0 || cb.schemaDriftAlertSent) {
         await circuitBreakerStore.reset(game.key);
       }
       getHttpMetrics().fetchSuccess++;
-      return { game, latest, error: null, outcome: "ok" };
+      return { game, latest, error: null, outcome: latest ? "ok" : "no-update" };
     } catch (error) {
       try {
         if (error instanceof SchemaDriftError) {

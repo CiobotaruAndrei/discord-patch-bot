@@ -39,7 +39,7 @@ export interface EmbeddableUpdate {
   timestamp?: string | Date;
 }
 
-export type SourceFetchOutcome = "ok" | "transient-error" | "permanent-error" | "schema-drift" | "rate-limited";
+export type SourceFetchOutcome = "ok" | "no-update" | "transient-error" | "permanent-error" | "schema-drift" | "rate-limited";
 
 export interface FetchResult {
   game: GameConfig;

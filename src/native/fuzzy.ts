@@ -19,7 +19,6 @@ import {
 } from "./fuzzyFallbackMetrics.js";
 import {
   HASH_VERSION,
-  classifyPatchNoteFallback,
   cleanTextFallback,
   dealHashFallback,
   dealPassesFiltersFallback,
@@ -35,15 +34,13 @@ import {
   rankListingCandidatesFallback,
   reorderByValidPermutation,
   scoreListingCandidateFallback,
-  selectLatestSteamPatchNoteIndexFallback,
   stableUpdateIdFallback,
   type DealCandidateInput,
   type FuzzyMatchKeys,
   type ListingAnchorInput,
   type RankableListingCandidate,
   type RankedListingResult,
-  type SteamMatchItemInput,
-  type SteamNewsItemInput
+  type SteamMatchItemInput
 } from "./fuzzyFallbacks.js";
 
 function callNativeText<Args extends string[]>(
@@ -76,10 +73,9 @@ export {
   dedupeAndRankDealsIndexFallback,
   reorderByValidPermutation,
   resetNativeFallbackTotals,
-  selectLatestSteamPatchNoteIndexFallback,
   stableUpdateIdFallback
 };
-export type { DealCandidateInput, ListingAnchorInput, RankableListingCandidate, RankedListingResult, SteamMatchItemInput, SteamNewsItemInput };
+export type { DealCandidateInput, ListingAnchorInput, RankableListingCandidate, RankedListingResult, SteamMatchItemInput };
 
 export function levenshtein(a: string, b: string): number {
   const native = loadNativeFuzzy();
@@ -93,19 +89,6 @@ export function normalizeTitleForDedupe(value: unknown): string {
 
 export function cleanText(value: unknown): string {
   return callNativeText(native => native.cleanText ?? native.clean_text, String(value || "")) ?? cleanTextFallback(value);
-}
-
-export function classifyPatchNote(title: unknown, contents: unknown, tags: unknown): boolean {
-  const native = loadNativeFuzzy();
-  if (native) {
-    const fn = typeof native.classifyPatchNote === "function" ? native.classifyPatchNote : native.classify_patch_note;
-    if (typeof fn === "function") {
-      const tagsList = Array.isArray(tags) ? tags.map(t => String(t)) : [];
-      try { return fn.call(native, String(title || ""), String(contents || ""), tagsList); }
-      catch (err) { recordNativeFallback("classifyPatchNote", err); }
-    }
-  }
-  return classifyPatchNoteFallback(title, contents, tags);
 }
 
 export function scoreListingCandidate(href: unknown, text: unknown, keywords: unknown): number {
@@ -194,10 +177,6 @@ export function extractAndRankListingCandidates(
     }
   }
   return extractAndRankListingCandidatesFallback(anchors, keywords, maxResults);
-}
-
-export function selectLatestSteamPatchNoteIndex(items: SteamNewsItemInput[]): number {
-  return selectLatestSteamPatchNoteIndexFallback(Array.isArray(items) ? items : []);
 }
 
 export function chooseBestSteamMatchIndex(items: SteamMatchItemInput[], query: string, forceGameOnly: boolean): number {

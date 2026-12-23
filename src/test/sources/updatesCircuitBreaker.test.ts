@@ -141,7 +141,7 @@ test("createUpdatesSourceDispatch: fetchGameUpdate incearca fallback-urile si ad
   );
 });
 
-import { classifySourceError } from "../../sources/sourceOutcome.js";
+import { classifySourceError, NoUpdateAvailableError } from "../../sources/sourceOutcome.js";
 
 test("classifySourceError: 429/rate limit -> rate-limited, tip necunoscut -> permanent, restul -> transient (R6 #9)", () => {
   assert.equal(classifySourceError("HTTP 429 Too Many Requests"), "rate-limited");
@@ -176,4 +176,17 @@ test("executeFetchWithCircuitBreaker clasifica outcome pe toate caile: ok, rate-
   const rateDeps = makeDeps(rateModel.model);
   const rateCb = createUpdatesCircuitBreaker(rateDeps, async () => { throw new Error("Request failed with status code 429"); });
   assert.equal((await rateCb.executeFetchWithCircuitBreaker(game)).outcome, "rate-limited");
+});
+
+test("un feed fara patch note este o stare sanatoasa: reseteaza breaker-ul si nu alerteaza", async () => {
+  const { model, doc } = makeCbModel({ fails: 2 });
+  const deps = makeDeps(model);
+  const cb = createUpdatesCircuitBreaker(deps, async () => { throw new NoUpdateAvailableError("niciun patch note"); });
+  for (let cycle = 0; cycle < 4; cycle++) {
+    const result = await cb.executeFetchWithCircuitBreaker({ key: "battlefront2", name: "Battlefront II" });
+    assert.deepEqual({ latest: result.latest, error: result.error, outcome: result.outcome }, { latest: null, error: null, outcome: "no-update" });
+  }
+  assert.equal(doc.fails, 0);
+  assert.equal(deps.alerts.length, 0);
+  assert.equal(httpMetrics.fetchFail, 0);
 });

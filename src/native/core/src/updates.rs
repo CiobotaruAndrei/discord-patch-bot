@@ -73,30 +73,3 @@ fn days_from_civil(year: i32, month: u32, day: u32) -> i64 {
   let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
   era * 146_097 + doe as i64 - 719_468
 }
-
-const BAD_IN_TITLE: &[&str] = &[
-  "community", "sale", "store", "merch", "tournament", "esports",
-  "giveaway", "teaser", "trailer", "preview", "announce", "announcement",
-];
-const GOOD_WORDS: &[&str] = &[
-  "update", "patch", "hotfix", "version", "release", "bugfix", "bug fix",
-  "fixes", "fix", "notes", "patch notes", "changelog", "maintenance",
-  "build", "client update", "title update", "release notes", "season",
-  "chapter", "rework", "balance", "content update", "launch",
-];
-
-pub fn classify_patch_note(title: &str, contents: &str, tags: &[String]) -> bool {
-  let title_lc = title.to_lowercase();
-  if BAD_IN_TITLE.iter().any(|w| title_lc.contains(w)) {
-    return false;
-  }
-  let has_patch_tag = tags.iter().any(|t| {
-    let lc = t.to_lowercase();
-    lc == "patchnotes" || lc == "update"
-  });
-  if has_patch_tag {
-    return true;
-  }
-  let contents_lc = contents.to_lowercase();
-  GOOD_WORDS.iter().any(|w| title_lc.contains(w) || contents_lc.contains(w))
-}

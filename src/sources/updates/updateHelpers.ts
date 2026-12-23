@@ -3,7 +3,6 @@ import type { GameConfig, GameSourceFallback } from "../../config/configTypes.js
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { ListingCandidate } from "../sourceApis.js";
 import {
-  classifyPatchNote,
   extractDateScore as rustExtractDateScore,
   isGoodSteamArticleUrl as rustIsGoodSteamArticleUrl,
   scoreListingCandidate
@@ -66,10 +65,6 @@ function scoreCandidate(candidate: ListingCandidate, keywords: readonly string[]
   return scoreListingCandidate(candidate.href, candidate.text, keywords);
 }
 
-function isLikelyPatchNote(item: { title?: unknown; contents?: unknown; tags?: unknown }): boolean {
-  return classifyPatchNote(item?.title, item?.contents, item?.tags);
-}
-
 function sourceConcurrencyGroup(game: GameConfig): string {
   const type = game.type;
   if (!type || type === "steam") return "steam";
@@ -97,7 +92,6 @@ export {
   extractDateScore,
   getArticleHrefRegex,
   scoreCandidate,
-  isLikelyPatchNote,
   sourceConcurrencyGroup,
   applyFallbackSource
 };

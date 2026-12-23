@@ -104,3 +104,11 @@ test("/sources status incarca snapshot-urile si raspunde ephemeral", async () =>
   assert.equal(edits.length, 1);
   assert.match(JSON.stringify(edits[0]), /Status surse/);
 });
+
+test("buildSourcesStatusEmbed arata OK pentru o sursa care raspunde, dar nu are niciun patch note", () => {
+  const embed = buildSourcesStatusEmbed([{ key: "battlefront2", name: "Battlefront II" }], {
+    fetchedAt: new Date(),
+    payload: [{ game: { key: "battlefront2" }, latest: null, error: null, outcome: "no-update" }]
+  }, []);
+  assert.match(embed.description, /Update feed Battlefront II: OK \(niciun patch note recent\)/);
+});

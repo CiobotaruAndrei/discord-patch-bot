@@ -1,7 +1,7 @@
 "use strict";
 
 export type SourceFailMode = "fail-open" | "fail-closed";
-export type SourceContentBudget = "html" | "json-large";
+export type SourceContentBudget = "html" | "html-large" | "json-large";
 
 export interface SourceRequestPolicy {
   timeoutMs: number;
@@ -31,6 +31,7 @@ export const SOURCE_POLICIES = {
   "steam-appdetails": policy({ contentBudget: "json-large", failMode: "fail-closed" }),
   "steam-players": policy({ contentBudget: "json-large", failMode: "fail-closed" }),
   "steam-news": policy({ contentBudget: "json-large", failMode: "fail-open", timeoutMs: 8000 }),
+  "steam-updates-feed": policy({ contentBudget: "json-large", failMode: "fail-closed" }),
   "steam-offer-end-html": policy({ contentBudget: "html", failMode: "fail-open" }),
   "steam-reviews": policy({ contentBudget: "json-large", failMode: "fail-open", retries: 3, retryDelayMs: 800 }),
   "steam-featured-deals": policy({ contentBudget: "json-large", failMode: "fail-open" }),
@@ -42,16 +43,16 @@ export const SOURCE_POLICIES = {
   "platform-fortnite-blog": policy({ contentBudget: "html", failMode: "fail-open", viaProxy: true }),
   "platform-rss-fallback": policy({ contentBudget: "html", failMode: "fail-closed" }),
   "platform-minecraft-manifest": policy({ contentBudget: "json-large", failMode: "fail-open" }),
-  "youtube-channel-page": policy({ contentBudget: "html", failMode: "fail-closed" }),
+  "youtube-channel-page": policy({ contentBudget: "html-large", failMode: "fail-closed" }),
   "youtube-feed": policy({ contentBudget: "html", failMode: "fail-closed" }),
-  "youtube-video-metadata": policy({ contentBudget: "html", failMode: "fail-closed" })
+  "youtube-video-metadata": policy({ contentBudget: "html-large", failMode: "fail-closed" })
 } as const satisfies Record<string, SourceRequestPolicy>;
 
 export type SourcePolicyId = keyof typeof SOURCE_POLICIES;
 
-export function requestOptionsFor(id: SourcePolicyId): { timeout: number; largeJson?: true } {
+export function requestOptionsFor(id: SourcePolicyId): { timeout: number; largeBody?: true } {
   const selected = SOURCE_POLICIES[id];
-  return selected.contentBudget === "json-large"
-    ? { timeout: selected.timeoutMs, largeJson: true }
-    : { timeout: selected.timeoutMs };
+  return selected.contentBudget === "html"
+    ? { timeout: selected.timeoutMs }
+    : { timeout: selected.timeoutMs, largeBody: true };
 }

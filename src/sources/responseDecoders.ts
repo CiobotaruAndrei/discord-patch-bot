@@ -75,9 +75,11 @@ export function decodeFortniteBlogResponse(value: unknown): FortniteBlogResponse
 }
 
 const SteamReviewSchema = z.object({
-  query_summary: z.object({
-    total_reviews: z.number().optional(),
-    total_positive: z.number().optional()
+  response: z.object({
+    query_summary: z.object({
+      total_reviews: z.number().optional(),
+      total_positive: z.number().optional()
+    }).optional()
   }).optional()
 }).passthrough();
 
@@ -95,10 +97,14 @@ const SteamFeaturedCategoriesSchema = z.object({
 }).passthrough();
 
 const MinecraftManifestSchema = z.object({
-  latest: z.object({ release: z.string().optional() }).optional()
+  latest: z.object({ release: z.string().optional() }).optional(),
+  versions: z.array(z.object({ id: z.string().optional(), releaseTime: z.string().optional() })).optional()
 }).passthrough();
 
-const RobloxVersionSchema = z.object({ clientVersionUpload: z.string().optional() }).passthrough();
+const RobloxVersionSchema = z.object({
+  version: z.string().optional(),
+  clientVersionUpload: z.string().optional()
+}).passthrough();
 
 const SteamNewsItemSchema = z.object({
   gid: z.unknown().optional(),
@@ -147,4 +153,15 @@ const StatusPageSchema = z.object({
 export function decodeStatusPageResponse(value: unknown): z.infer<typeof StatusPageSchema> {
   const parsed = StatusPageSchema.safeParse(value);
   return parsed.success ? parsed.data : {};
+}
+
+const HostedStatusSchema = z.object({
+  result: z.object({
+    status_overall: z.object({ status: z.string().optional(), status_code: z.number().optional() }).optional()
+  }).optional()
+}).passthrough();
+
+export function decodeHostedStatusResponse(value: unknown): { status?: string; status_code?: number } {
+  const parsed = HostedStatusSchema.safeParse(value);
+  return parsed.success ? parsed.data.result?.status_overall ?? {} : {};
 }

@@ -88,6 +88,7 @@ export function createDealEnrichment(deps: DealEnrichmentDeps) {
 
     const enrichTask = withInflightTimeout((async () => {
       const enriched: DealInfo = { ...deal };
+      let complete = true;
       if (enriched.store === "Steam" && enriched.steamAppID) {
         const cfg = getCurrencyConfig(currency);
         try {
@@ -120,6 +121,7 @@ export function createDealEnrichment(deps: DealEnrichmentDeps) {
             })
           ]);
 
+          complete = detailsRes !== null && htmlRes !== null;
           const data = detailsRes ? decodeSteamDetailsResponse(detailsRes.data)[String(enriched.steamAppID)]?.data : undefined;
           if (data && data.platforms) {
             const platformList = [
@@ -139,9 +141,11 @@ export function createDealEnrichment(deps: DealEnrichmentDeps) {
             if (end) enriched.endDateStr = end;
           }
         } catch (e) {
+          complete = false;
           logger("WARN", "STEAM_ENRICH", `Eroare enrich oferta Steam appID ${enriched.steamAppID}`, errorMessage(e));
         }
       }
+      if (!complete) return enriched;
       enriched.enriched = true;
       enrichCacheSet(deal.id, enriched, currency);
       return enriched;

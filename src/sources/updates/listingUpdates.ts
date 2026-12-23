@@ -36,14 +36,17 @@ function createListingUpdates(deps: ListingUpdatesDeps) {
     const hrefRegex = getArticleHrefRegex(game);
 
     type FetchedListing = { url: string; anchors: ListingAnchorInput[] };
+    const publishedAt = new Map<string, string>();
     const fetched: Array<FetchedListing | null> = listingUrls.map(() => null);
     await deps.runConcurrent(listingUrls, deps.FETCH_CONCURRENCY_LISTING, async (url, index) => {
       const listRes = await httpReq("GET", url, requestOptionsFor("listing-index"));
       const $ = safeCheerioLoad(listRes.data);
       const anchors: ListingAnchorInput[] = [];
       $("a").each((_index, node) => {
+        const published = $(node).find("time[datetime]").first().attr("datetime");
         const href = absoluteUrl(game.baseUrl, $(node).attr("href"));
         if (!href || (hrefRegex && !hrefRegex.test(href))) return;
+        if (published) publishedAt.set(href, published);
         anchors.push({ href, rawText: $(node).text() });
       });
       fetched[index] = { url: String(url), anchors };
@@ -88,7 +91,8 @@ function createListingUpdates(deps: ListingUpdatesDeps) {
           link: articleUrl,
           excerpt: cleanText(ogDesc),
           fullText: cleanText(rawContent),
-          thumbnail: game.thumbnail
+          thumbnail: game.thumbnail,
+          timestamp: publishedAt.get(articleUrl) ?? $art('meta[property="article:published_time"]').attr("content")
         });
       } catch (err) {
         lastErr = err;

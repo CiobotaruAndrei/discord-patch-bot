@@ -6,7 +6,9 @@ import {
   filterFragileCanaryGames,
   buildFragileWarnings,
   summarizeDealsByStore,
-  RELIABLE_CANARY_TYPES
+  RELIABLE_CANARY_TYPES,
+  canaryResultOf,
+  findSteamFailures
 } from "../../scripts/canarySources.js";
 import type { CanaryGameResult } from "../../scripts/canarySources.js";
 
@@ -149,4 +151,26 @@ test("buildFragileWarnings: tip fragil cu 0 jocuri OK -> warning, tip cu esec pa
   assert.ok(warnings.some(w => /listing_based/.test(w)));
   assert.ok(warnings.some(w => /"nvidia"/.test(w)));
   assert.ok(warnings.every(w => /warning-only/.test(w)), "mesajul spune explicit ca nu e blocant");
+});
+
+test("canarul semnaleaza un appId care apartine altui joc si recenziile Steam care nu se mai citesc", async () => {
+  const games = [
+    { key: "marvel", name: "Marvel Rivals", appId: "2764370" },
+    { key: "pubg", name: "PUBG (PC)", appId: "578080" }
+  ];
+  const names: Record<string, string> = { "2764370": "Starward", "578080": "PUBG: BATTLEGROUNDS" };
+  const failures = await findSteamFailures(games, {
+    fetchSteamPriceDetails: async appId => ({ name: names[String(appId)] }),
+    fetchSteamReviewData: async () => ({ totalReviews: 0, qualityPercent: 0, success: false })
+  });
+  assert.equal(failures.length, 2);
+  assert.match(failures[0], /marvel are appId 2764370.*"Starward"/);
+  assert.match(failures[1], /recenziile Steam/);
+  assert.equal(summarizeCanary([], true, 1, {}, failures).pass, false);
+});
+
+test("canarul considera sanatoasa o sursa care a raspuns, dar nu are niciun patch note", () => {
+  const game = { key: "battlefront2", name: "Star Wars Battlefront II" };
+  assert.equal(canaryResultOf({ game, latest: null, error: null, outcome: "no-update" }).ok, true);
+  assert.equal(canaryResultOf({ game, latest: null, error: "HTTP 500", outcome: "transient-error" }).ok, false);
 });
