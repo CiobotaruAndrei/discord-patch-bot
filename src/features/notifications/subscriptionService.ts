@@ -45,6 +45,7 @@ type SubscriptionModuleSpec = {
   pendingField?: string;
   pendingEmpty?: Record<string, never> | ReadonlyArray<never>;
   seenHashVersionField?: string;
+  baselinedGamesField?: string;
 };
 
 const MODULE_SPECS: Record<SubscriptionModuleKind, SubscriptionModuleSpec> = {
@@ -58,7 +59,8 @@ const MODULE_SPECS: Record<SubscriptionModuleKind, SubscriptionModuleSpec> = {
     lastErrorField: "updatesLastError",
     pendingField: "pendingUpdates",
     pendingEmpty: {},
-    seenHashVersionField: "seenHashVersionUpdates"
+    seenHashVersionField: "seenHashVersionUpdates",
+    baselinedGamesField: "updatesBaselinedGames"
   },
   discounts: {
     logContext: "START_DISCOUNTS",
@@ -105,10 +107,11 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
     return activationId;
   }
 
-  async function finalizeActivation(kind: SubscriptionModuleKind, guildId: string, channelId: string, activationId: string): Promise<boolean> {
+  async function finalizeActivation(kind: SubscriptionModuleKind, guildId: string, channelId: string, activationId: string, baselinedGames: readonly string[] | void): Promise<boolean> {
     const spec = MODULE_SPECS[kind];
     const set: Record<string, unknown> = { [spec.initializingField]: false };
     if (spec.seenHashVersionField) set[spec.seenHashVersionField] = HASH_VERSION;
+    if (spec.baselinedGamesField && baselinedGames) set[spec.baselinedGamesField] = baselinedGames;
     const result = await GuildModel.updateOne(
       {
         _id: guildId,
@@ -147,12 +150,12 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
     kind: SubscriptionModuleKind,
     guildId: string,
     channelId: string,
-    seedBaseline: () => Promise<void>
+    seedBaseline: () => Promise<readonly string[] | void>
   ): Promise<StartSubscriptionOutcome> {
     const activationId = await beginActivation(kind, guildId, channelId);
     try {
-      await seedBaseline();
-      const finalized = await finalizeActivation(kind, guildId, channelId, activationId);
+      const baselinedGames = await seedBaseline();
+      const finalized = await finalizeActivation(kind, guildId, channelId, activationId, baselinedGames);
       return finalized ? { status: "activated" } : { status: "superseded" };
     } catch (error: unknown) {
       await rollbackActivation(kind, guildId, channelId, activationId, error);
@@ -254,7 +257,7 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
   }
 
   return {
-    startUpdates: (guildId: string, channelId: string, seedBaseline: () => Promise<void>) =>
+    startUpdates: (guildId: string, channelId: string, seedBaseline: () => Promise<readonly string[] | void>) =>
       startSubscription("updates", guildId, channelId, seedBaseline),
     stopUpdates: (guildId: string) => stopSubscription("updates", guildId),
     startDiscounts: (guildId: string, channelId: string, seedBaseline: () => Promise<void>) =>

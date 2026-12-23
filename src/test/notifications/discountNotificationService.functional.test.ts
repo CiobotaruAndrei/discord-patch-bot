@@ -198,3 +198,29 @@ test("DiscountService: esec PARTIAL (o moneda din doua) -> checkForDiscounts NU 
   const svc = createDiscountNotificationService(deps);
   await svc.checkForDiscounts(noopDiscordClient);
 });
+
+test("DiscountService: alertele de pret folosesc pretul Steam al jocului chiar daca nu e in lista de reduceri", async () => {
+  const priceAlert = (appId: string, currency: string) => ({ gameKey: `joc-${appId}`, gameName: `Joc ${appId}`, appId, aliases: [], threshold: 30, currency, triggeredAt: null });
+  const base = { discountsSubscribed: true, discountChannelId: "channel-d", seenHashVersionDiscounts: 2, pendingDiscounts: [], currency: "USD" };
+  const guilds = [
+    { ...base, _id: "g1", priceAlerts: [priceAlert("10", "USD"), priceAlert("20", "EUR")] },
+    { ...base, _id: "g2", priceAlerts: [priceAlert("30", "USD")] }
+  ];
+  const requests: Array<[string, string]> = [];
+  const received = new Map<string, unknown>();
+  const { deps } = makeDiscountDeps({
+    GuildModel: { find: () => ({ lean: async () => guilds }), updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }) },
+    fetchDeals: async () => { throw new Error("lista de reduceri indisponibila"); },
+    fetchSteamAppPrices: async (appIds, currency) => {
+      requests.push([currency, [...appIds].sort().join(",")]);
+      return appIds.map(appId => ({ id: `steam_${appId}`, steamAppID: appId, salePrice: "20.00", currency }));
+    },
+    processGuildPriceAlerts: async (_client, guild, deals, incomplete) => {
+      received.set(String(guild._id), { deals: Object.fromEntries([...deals].map(([currency, items]) => [currency, items.length])), incomplete: [...incomplete ?? []] });
+    }
+  });
+  await assert.rejects(() => createDiscountNotificationService(deps).checkForDiscounts(noopDiscordClient), /lista de reduceri indisponibila/);
+  assert.deepEqual(requests.sort(), [["EUR", "20"], ["USD", "10,30"]], "o singura cerere pe moneda pentru toate serverele");
+  assert.deepEqual(received.get("g1"), { deals: { USD: 2, EUR: 1 }, incomplete: ["USD", "EUR"] });
+  assert.deepEqual(received.get("g2"), { deals: { USD: 2 }, incomplete: ["USD"] });
+});

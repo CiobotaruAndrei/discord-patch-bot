@@ -15,7 +15,7 @@ const SteamDetailsSummarySchema = z.object({
   categories: z.array(z.object({ id: z.number().optional(), description: z.string().optional() })).optional(),
   genres: z.array(z.object({ id: z.string().optional(), description: z.string().optional() })).optional(),
   pc_requirements: z.union([z.string(), z.array(z.string()), z.object({ minimum: z.string().optional(), recommended: z.string().optional() }), z.null()]).optional(),
-  price_overview: z.object({ initial: z.number(), final: z.number(), discount_percent: z.number(), final_formatted: z.string().optional() }).nullable().optional(),
+  price_overview: z.object({ initial: z.number(), final: z.number(), discount_percent: z.number(), currency: z.string().optional(), final_formatted: z.string().optional() }).nullable().optional(),
   release_date: z.object({ coming_soon: z.boolean().optional(), date: z.string().optional() }).optional()
 }).passthrough();
 const SteamDetailsResponseSchema = z.record(z.string(), z.object({ data: SteamDetailsSummarySchema.optional() }).optional());
@@ -34,10 +34,62 @@ export function decodeSteamDetailsResponse(value: unknown): Record<string, { dat
   return result;
 }
 
+const SteamPriceBatchEntrySchema = z.object({
+  data: z.object({
+    price_overview: z.object({ currency: z.string(), initial: z.number(), final: z.number(), discount_percent: z.number() })
+  })
+});
+
+export interface SteamAppPrice {
+  appId: string;
+  currency: string;
+  initial: number;
+  final: number;
+  discountPercent: number;
+}
+
+export function decodeSteamPriceBatch(value: unknown): SteamAppPrice[] {
+  const entries = z.record(z.string(), z.unknown()).safeParse(value);
+  if (!entries.success) throw new Error("Raspuns Steam appdetails invalid pentru lista de preturi");
+  return Object.entries(entries.data).flatMap(([appId, entry]) => {
+    const parsed = SteamPriceBatchEntrySchema.safeParse(entry);
+    if (!parsed.success) return [];
+    const { currency, initial, final, discount_percent } = parsed.data.data.price_overview;
+    return [{ appId, currency: currency.toUpperCase(), initial, final, discountPercent: discount_percent }];
+  });
+}
+
+const EpicPromotionWindowSchema = z.object({ startDate: z.string().nullable().optional(), endDate: z.string().nullable().optional() });
+const EpicPageMappingSchema = z.object({ pageSlug: z.string().nullable().optional() });
+const EpicFreePromotionSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  productSlug: z.string().nullable().optional(),
+  urlSlug: z.string().nullable().optional(),
+  keyImages: z.array(z.object({ type: z.string().nullable().optional(), url: z.string().nullable().optional() })).nullable().optional(),
+  offerMappings: z.array(EpicPageMappingSchema).nullable().optional(),
+  catalogNs: z.object({ mappings: z.array(EpicPageMappingSchema).nullable().optional() }).nullable().optional(),
+  price: z.object({ totalPrice: z.object({ discountPrice: z.number(), originalPrice: z.number(), currencyCode: z.string().optional() }) }),
+  promotions: z.object({ promotionalOffers: z.array(z.object({ promotionalOffers: z.array(EpicPromotionWindowSchema) })).nullable().optional() }).nullable().optional()
+});
+export type EpicFreePromotion = z.infer<typeof EpicFreePromotionSchema>;
+const EpicFreePromotionsSchema = z.object({
+  data: z.object({ Catalog: z.object({ searchStore: z.object({ elements: z.array(z.unknown()) }) }) })
+});
+
+export function decodeEpicFreePromotions(value: unknown): EpicFreePromotion[] {
+  const parsed = EpicFreePromotionsSchema.safeParse(value);
+  if (!parsed.success) return [];
+  return parsed.data.data.Catalog.searchStore.elements.flatMap(element => {
+    const promotion = EpicFreePromotionSchema.safeParse(element);
+    return promotion.success ? [promotion.data] : [];
+  });
+}
+
 export interface EpicStoreElement {
   id?: string | null; title?: string | null; urlSlug?: string | null;
   keyImages?: Array<{ type?: string | null; url?: string | null }> | null;
-  price?: { totalPrice?: { discountPrice?: number | null; originalPrice?: number | null } | null } | null;
+  price?: { totalPrice?: { discountPrice?: number | null; originalPrice?: number | null; currencyCode?: string | null } | null } | null;
   promotions?: { promotionalOffers?: Array<{ promotionalOffers?: Array<{ endDate?: string | null }> | null }> | null } | null;
 }
 
@@ -51,7 +103,7 @@ export interface FortniteBlogResponse { blogList?: FortnitePost[]; }
 const EpicElementSchema = z.object({
   id: z.string().nullable().optional(), title: z.string().nullable().optional(), urlSlug: z.string().nullable().optional(),
   keyImages: z.array(z.object({ type: z.string().nullable().optional(), url: z.string().nullable().optional() })).nullable().optional(),
-  price: z.object({ totalPrice: z.object({ discountPrice: z.number().nullable().optional(), originalPrice: z.number().nullable().optional() }).nullable().optional() }).nullable().optional(),
+  price: z.object({ totalPrice: z.object({ discountPrice: z.number().nullable().optional(), originalPrice: z.number().nullable().optional(), currencyCode: z.string().nullable().optional() }).nullable().optional() }).nullable().optional(),
   promotions: z.object({ promotionalOffers: z.array(z.object({ promotionalOffers: z.array(z.object({ endDate: z.string().nullable().optional() })).nullable().optional() })).nullable().optional() }).nullable().optional()
 }).passthrough();
 
@@ -87,7 +139,8 @@ const SteamSpecialItemSchema = z.object({
   original_price: z.number().nullable().optional(),
   final_price: z.number().nullable().optional(),
   discount_percent: z.number().nullable().optional(),
-  header_image: z.string().nullable().optional()
+  header_image: z.string().nullable().optional(),
+  currency: z.string().nullable().optional()
 }).passthrough();
 
 const SteamFeaturedCategoriesSchema = z.object({

@@ -8,6 +8,7 @@ type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries
 import type { MongoWriteOutcome } from "../../types.js";
 import type { PriceAlertRule } from "./notificationTypes.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";
+import { dlcSeenDedupKey, type SeenDlcEntry } from "./seenDlcKeys.js";
 type MongoFilter = Record<string, unknown>;
 type MongoUpdate = Record<string, unknown>;
 type MongoProjection = Record<string, unknown>;
@@ -29,7 +30,7 @@ interface GuildSeenUpdateModelLike {
 interface GuildSeenDlcModelLike {
   updateOne(filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions): Promise<{ upsertedCount?: number; matchedCount?: number }>;
   deleteOne(filter: MongoFilter): Promise<{ deletedCount?: number }>;
-  find(filter: MongoFilter, projection?: MongoProjection): { lean(): Promise<Array<{ dlcKey?: unknown }>> };
+  find(filter: MongoFilter, projection?: MongoProjection): { lean(): Promise<Array<{ gameKey?: unknown; dlcKey?: unknown }>> };
   bulkWrite(ops: unknown[], opts?: MongoQueryOptions): Promise<unknown>;
 }
 
@@ -58,14 +59,10 @@ export interface SeenRepository {
   claimSeenDlc(guildId: string, channelId: string, gameKey: string, dlcKey: string): Promise<MongoWriteResult>;
   rollbackSeenDlc(guildId: string, gameKey: string, dlcKey: string): Promise<MongoWriteResult>;
   seedSeenDlcs(guildId: string, entries: Array<{ gameKey: string; dlcKey: string }>): Promise<void>;
-  loadSeenDlcKeys(guildId: string, gameKey?: string): Promise<string[]>;
+  loadSeenDlcs(guildId: string): Promise<SeenDlcEntry[]>;
   disableDlcForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult>;
   setSeenHashVersion(guildId: string, field: "seenHashVersionUpdates" | "seenHashVersionDiscounts", version: number): Promise<MongoWriteResult>;
   rollbackTriggeredAlert(guildId: string, alert: PriceAlertRule): Promise<MongoWriteResult>;
-}
-
-export function dlcSeenDedupKey(gameKey: string, dlcKey: string): string {
-  return JSON.stringify([gameKey, dlcKey]);
 }
 
 export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
@@ -238,14 +235,12 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     await withMongoRetry(() => GuildSeenDlcModel.bulkWrite(ops, { ordered: false }), { label: "seedSeenDlcs" });
   }
 
-  async function loadSeenDlcKeys(guildId: string, gameKey?: string): Promise<string[]> {
-    const filter: Record<string, unknown> = { guildId };
-    if (typeof gameKey === "string" && gameKey.length > 0) filter.gameKey = gameKey;
+  async function loadSeenDlcs(guildId: string): Promise<SeenDlcEntry[]> {
     const docs = await withMongoRetry(
-      () => GuildSeenDlcModel.find(filter, { dlcKey: 1 }).lean(),
-      { label: "loadSeenDlcKeys" }
+      () => GuildSeenDlcModel.find({ guildId }, { gameKey: 1, dlcKey: 1 }).lean(),
+      { label: "loadSeenDlcs" }
     );
-    return docs.map(doc => String(doc.dlcKey || "")).filter(Boolean);
+    return docs.flatMap(doc => doc.gameKey && doc.dlcKey ? [{ gameKey: String(doc.gameKey), dlcKey: String(doc.dlcKey) }] : []);
   }
 
   async function rollbackSeenDlc(guildId: string, gameKey: string, dlcKey: string): Promise<MongoWriteResult> {
@@ -309,7 +304,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     claimSeenDlc,
     rollbackSeenDlc,
     seedSeenDlcs,
-    loadSeenDlcKeys,
+    loadSeenDlcs,
     disableDlcForChannelError,
     setSeenHashVersion,
     rollbackTriggeredAlert

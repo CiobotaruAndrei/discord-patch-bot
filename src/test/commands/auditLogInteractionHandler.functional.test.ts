@@ -39,7 +39,7 @@ function makeAuditModel(seed: GuildAuditLogRecord[]) {
 }
 
 test("/bot-log render include rezultatul Access granted si nu creeaza mentiuni invalide pentru user lipsa", () => {
-  const text = installAuditLog.renderBotLog([
+  const text = installAuditLog.botLogLines([
     {
       userId: "user-1",
       command: "/backup add",
@@ -54,7 +54,7 @@ test("/bot-log render include rezultatul Access granted si nu creeaza mentiuni i
       serverId: "guild-1",
       at: "2025-01-02T00:00:00.000Z"
     }
-  ]);
+  ]).join("\n");
 
   assert.match(text, /Access granted\./);
   assert.match(text, /Access denied\./);
@@ -64,7 +64,7 @@ test("/bot-log render include rezultatul Access granted si nu creeaza mentiuni i
 });
 
 test("/server-log render afiseaza actiunea si detaliile auditului server", () => {
-  const text = installAuditLog.renderServerLog([
+  const text = installAuditLog.serverLogLines([
     {
       userId: "user-1",
       action: "backup_load",
@@ -72,7 +72,7 @@ test("/server-log render afiseaza actiunea si detaliile auditului server", () =>
       serverId: "guild-1",
       at: "2025-01-01T00:00:00.000Z"
     }
-  ]);
+  ]).join("\n");
 
   assert.match(text, /backup_load/);
   assert.match(text, /Loaded backup prod/);
@@ -80,7 +80,7 @@ test("/server-log render afiseaza actiunea si detaliile auditului server", () =>
 });
 
 test("/server-log render escapeaza mentiunile, backtick-urile si newline-urile din detalii persistate (R[Low-Medium] #3)", () => {
-  const text = installAuditLog.renderServerLog([
+  const text = installAuditLog.serverLogLines([
     {
       userId: "user-1",
       action: "backup_load",
@@ -88,7 +88,7 @@ test("/server-log render escapeaza mentiunile, backtick-urile si newline-urile d
       serverId: "guild-1",
       at: "2025-01-01T00:00:00.000Z"
     }
-  ]);
+  ]).join("\n");
 
   assert.match(text, /<@user-1>/, "mentiunea autorului auditului (controlata de bot) ramane");
   assert.doesNotMatch(text, /<@999>/, "mentiunea de user injectata in detalii e neutralizata (escapata)");
@@ -178,13 +178,14 @@ test("/bot-log older filtreaza pe luna si finalizeaza imediat un lot exact de 25
   assert.doesNotMatch(text, /old/);
 });
 
-function makeAutomaticDeliveryHarness(count: number, failFollowUp = false, kind: "bot" | "server" = "bot") {
+function makeAutomaticDeliveryHarness(count: number, failFollowUp = false, kind: "bot" | "server" = "bot", details = "") {
   const entries: GuildAuditLogRecord[] = Array.from({ length: count }, (_value, index) => ({
     guildId: "guild-1",
     kind,
     userId: `user-${index}`,
     command: "/set mode",
     result: "Access granted.",
+    details,
     at: new Date(`2025-08-01T${String(Math.floor(index / 60)).padStart(2, "0")}:${String(index % 60).padStart(2, "0")}:00.000Z`)
   }));
   const scheduled: Array<{ task: () => Promise<void>; delayMs: number; cancelled: boolean }> = [];
@@ -230,18 +231,23 @@ function makeAutomaticDeliveryHarness(count: number, failFollowUp = false, kind:
   return { handler, interaction, payloads, scheduled, logs, runScheduled };
 }
 
+const batchStarts = (payloads: Array<Record<string, unknown>>): Array<Record<string, unknown>> =>
+  payloads.filter(payload => String(payload.content).startsWith("Interval "));
+const batchCount = (payloads: Array<Record<string, unknown>>): number => batchStarts(payloads).length;
+const lastBatch = (payloads: Array<Record<string, unknown>>): Record<string, unknown> | undefined => batchStarts(payloads).at(-1);
+
 for (const count of [10, 25, 26, 60]) {
   test(`/bot-log older livreaza automat ${count} rezultate in loturi de cel mult 25`, async () => {
     const suite = makeAutomaticDeliveryHarness(count);
     await suite.handler.handleAuditLogInteraction(suite.interaction);
     await suite.runScheduled();
-    assert.equal(suite.payloads.length, Math.ceil(count / 25));
+    assert.equal(batchCount(suite.payloads), Math.ceil(count / 25));
     for (const payload of suite.payloads) {
       assert.equal(payload.flags, 64, "fiecare lot ramane ephemeral");
       assert.deepEqual(payload.allowedMentions, { parse: [] });
       assert.doesNotMatch(String(payload.content), /Bot log \((?:2[6-9]|[3-9]\d)\)/, "niciun lot nu depaseste 25 de intrari");
     }
-    assert.ok(String(suite.payloads.at(-1)?.content).includes("Livrare finalizata"));
+    assert.match(String(lastBatch(suite.payloads)?.content), /Livrare finalizata/);
   });
 }
 
@@ -249,18 +255,18 @@ test("/server-log older foloseste aceeasi livrare automata in loturi", async () 
   const suite = makeAutomaticDeliveryHarness(26, false, "server");
   await suite.handler.handleAuditLogInteraction(suite.interaction);
   await suite.runScheduled();
-  assert.equal(suite.payloads.length, 2);
+  assert.equal(batchCount(suite.payloads), 2);
   assert.match(String(suite.payloads[0]?.content), /Server log \(25\)/);
-  assert.match(String(suite.payloads[1]?.content), /Server log \(1\)/);
-  assert.match(String(suite.payloads[1]?.content), /Livrare finalizata/);
+  assert.match(String(lastBatch(suite.payloads)?.content), /Server log \(1\)/);
+  assert.match(String(lastBatch(suite.payloads)?.content), /Livrare finalizata/);
 });
 
 test("livrarea automata se opreste la 175 de intrari si recomanda un interval mai mic", async () => {
   const suite = makeAutomaticDeliveryHarness(176);
   await suite.handler.handleAuditLogInteraction(suite.interaction);
   await suite.runScheduled();
-  assert.equal(suite.payloads.length, 7);
-  assert.match(String(suite.payloads.at(-1)?.content), /interval mai mic/i);
+  assert.equal(batchCount(suite.payloads), 7);
+  assert.match(String(lastBatch(suite.payloads)?.content), /oprita dupa 175 intrari.*interval mai mic/i);
 });
 
 test("livrarea automata poate fi anulata inainte de urmatorul lot", async () => {
@@ -270,7 +276,7 @@ test("livrarea automata poate fi anulata inainte de urmatorul lot", async () => 
   assert.equal(suite.scheduled[0].delayMs, 120000);
   assert.equal(suite.handler.cancelAuditDelivery(suite.interaction), true);
   await suite.runScheduled();
-  assert.equal(suite.payloads.length, 1);
+  assert.equal(batchCount(suite.payloads), 1);
 });
 
 test("livrarea automata se opreste cand tokenul nu mai accepta follow-up", async () => {
@@ -280,4 +286,21 @@ test("livrarea automata se opreste cand tokenul nu mai accepta follow-up", async
   assert.equal(suite.payloads.length, 1);
   assert.ok(suite.logs.some(message => message.includes("expirat")));
   assert.equal(suite.scheduled.length, 0);
+});
+
+test("/bot-log older si recent arata fiecare intrare, chiar cand detaliile lungi depasesc un mesaj", async () => {
+  const older = makeAutomaticDeliveryHarness(60, false, "bot", "detaliu ".repeat(40));
+  await older.handler.handleAuditLogInteraction(older.interaction);
+  await older.runScheduled();
+  const shown = (payloads: Array<Record<string, unknown>>): Set<string> =>
+    new Set(payloads.flatMap(payload => [...String(payload.content).matchAll(/<@(user-\d+)>/g)].map(match => match[1])));
+  assert.equal(shown(older.payloads).size, 60);
+  assert.ok(older.payloads.every(payload => String(payload.content).length <= 2000));
+
+  const recent = makeAutomaticDeliveryHarness(25, false, "server", "detaliu ".repeat(40));
+  await recent.handler.handleAuditLogInteraction({
+    ...recent.interaction,
+    options: { getSubcommand: () => "recent", getInteger: () => 25, getString: () => null }
+  });
+  assert.equal(shown(recent.payloads).size, 25);
 });

@@ -59,7 +59,7 @@ test("deliverAuditBatches apeleaza onCompleted si raporteaza isActive false cand
     batchSize: 5,
     maxBatches: 3,
     intervalMs: 1000,
-    fetchPage: async () => ({ rendered: "linie", visibleCount: 1, hasMore: false }),
+    fetchPage: async () => ({ lines: ["linie"], visibleCount: 1, hasMore: false }),
     sendInitial: async () => undefined,
     sendFollowUp: async () => undefined,
     schedule: () => ({ cancel: () => undefined }),

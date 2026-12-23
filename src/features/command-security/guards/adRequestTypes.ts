@@ -208,12 +208,13 @@ export function strikeOutcome(strikesAfter: number): StrikeOutcome {
   return { kind: "first", strikes: strikesAfter };
 }
 
-export function describeStrike(outcome: StrikeOutcome, deleted = true): string {
+export function describeStrike(outcome: StrikeOutcome, deleted = true, warned = true): string {
   const head = deleted
     ? "Reclama a fost stearsa."
     : "Reclama a fost detectata, dar NU a putut fi stearsa si este in continuare vizibila.";
   if (outcome.kind === "warn-issued") {
-    return `${head} Tentativa ${AD_STRIKE_LIMIT}/${AD_STRIKE_LIMIT}: a fost adaugat automat un warn. Contorul revine la 0/${AD_STRIKE_LIMIT}, iar istoricul ramane salvat.`;
+    const warnText = warned ? "a fost adaugat automat un warn" : "trebuia adaugat automat un warn";
+    return `${head} Tentativa ${AD_STRIKE_LIMIT}/${AD_STRIKE_LIMIT}: ${warnText}. Contorul revine la 0/${AD_STRIKE_LIMIT}, iar istoricul ramane salvat.`;
   }
   if (outcome.kind === "warning") {
     return `${head} Tentativa ${outcome.strikes}/${AD_STRIKE_LIMIT}. Urmatoarea tentativa produce un warn automat.`;

@@ -51,6 +51,8 @@ export interface GuildConfigurationSettings {
   dlcSubscribed?: boolean;
   dlcChannelId?: string | null;
   dlcBaselineSeeded?: boolean;
+  dlcBaselinedGames?: string[];
+  updatesBaselinedGames?: string[];
   newAccountAlertChannelId?: string | null;
   newAccountAlertsEnabled?: boolean;
   threatAlertChannelId?: string | null;

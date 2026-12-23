@@ -159,6 +159,7 @@ export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
     dealPassesFilters: () => true,
     dealHash: (deal: unknown) => textOf(recordOf(deal).id) || "h",
     fetchDeals: async () => [{ id: "d1" }],
+    fetchSteamAppPrices: async () => [],
     getDealsCacheData: () => null,
     setDealsCache: () => undefined,
     enrichDealData: async (deal: DealInfo) => deal,

@@ -64,6 +64,7 @@ export interface DealInfo {
   totalReviews?: number;
   qualityScore?: number;
   currency?: CurrencyCode | string;
+  convertedPrice?: { amount: number; currency: string };
   image?: string | null;
   thumbnail?: string | null;
   endsAt?: string | Date | null;

@@ -78,7 +78,7 @@ type CommandMongoKey =
 type CommandSourceKey =
   | "MAX_DEALS" | "FETCH_CONCURRENCY"
   | "cleanText" | "truncate" | "normalizeTitleForDedupe" | "safeCheerioLoad" | "httpReq" | "fetchWithProxy"
-  | "fetchDeals" | "fetchGameUpdate" | "getLatestForAllGames" | "executeFetchWithCircuitBreaker"
+  | "fetchDeals" | "fetchSteamAppPrices" | "fetchGameUpdate" | "getLatestForAllGames" | "executeFetchWithCircuitBreaker"
   | "fetchSteamCurrentPlayers" | "fetchSteamLatestUpdateSize" | "searchSteamGameByName" | "chooseBestSteamMatch" | "fetchSteamPriceDetails"
   | "enrichDealData" | "fetchSteamReviewData" | "extractOfferEndFromHtml" | "extractSteamOfferEndDate"
   | "cleanEnrichedCache" | "getEnrichedCacheSize" | "dealHash";
@@ -226,6 +226,7 @@ export function selectCommandSourceDependencies(source: SourceRegistryApi): Comm
     httpReq: source.httpReq,
     fetchWithProxy: source.fetchWithProxy,
     fetchDeals: source.fetchDeals,
+    fetchSteamAppPrices: source.fetchSteamAppPrices,
     fetchGameUpdate: source.fetchGameUpdate,
     getLatestForAllGames: source.getLatestForAllGames,
     executeFetchWithCircuitBreaker: source.executeFetchWithCircuitBreaker,

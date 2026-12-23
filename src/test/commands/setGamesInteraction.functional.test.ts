@@ -36,7 +36,7 @@ function buildContext() {
       return null;
     },
     formatUserError: (_err: unknown, fallback: string) => fallback,
-    getGuildSettings: async () => ({ _id: "guild-1", enabledGames: [] }),
+    getGuildSettings: async () => ({ _id: "guild-1", enabledGames: ["alt-joc"] }),
     safeDefer: async () => undefined
   };
   return { context: installGameFilterHandlers.createGameFilterInteractionHandlers(deps), calls, replies };

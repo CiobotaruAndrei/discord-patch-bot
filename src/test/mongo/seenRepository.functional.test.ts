@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
-import { createSeenRepository, dlcSeenDedupKey } from "../../features/notifications/seenRepository.js";
+import { createSeenRepository } from "../../features/notifications/seenRepository.js";
+import { dlcSeenDedupKey } from "../../features/notifications/seenDlcKeys.js";
 
 test("dlcSeenDedupKey: codificare structurala fara coliziuni pentru valori cu delimitatori obisnuiti; sursa ramane text (audit, #10)", () => {
   assert.notEqual(dlcSeenDedupKey("a b", "c"), dlcSeenDedupKey("a", "b c"), "un delimitator de spatiu ar fi produs coliziune; JSON.stringify nu");
@@ -94,7 +95,7 @@ function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: stri
     deleteOne: async () => ({ deletedCount: 1 }),
     find: (filter: unknown, _projection?: unknown) => {
       seenDlcFinds.push(filter);
-      return { lean: async () => (opts?.seenDlcKeys ?? []).map(dlcKey => ({ dlcKey })) };
+      return { lean: async () => (opts?.seenDlcKeys ?? []).map(dlcKey => ({ gameKey: "cs2", dlcKey })) };
     },
     bulkWrite: async (ops: unknown[], mongoOpts?: unknown) => {
       seenDlcBulk.push({ ops, opts: mongoOpts });
@@ -158,11 +159,10 @@ test("seedSeenDlcs face bulk upsert pentru baseline si deduplica intrarile; fara
   assert.equal(empty.seenDlcBulk.length, 0, "fara intrari valide nu atinge colectia");
 });
 
-test("loadSeenDlcKeys intoarce cheile vazute din colectie, filtrand pe gameKey cand e dat (audit, #12)", async () => {
+test("loadSeenDlcs intoarce perechile joc-DLC vazute de server, o singura citire pentru toate jocurile", async () => {
   const { repo, seenDlcFinds } = makeFakeDeps({ seenDlcKeys: ["a", "b"] });
-  const keys = await repo.loadSeenDlcKeys("g1", "cs2");
-  assert.deepEqual(keys, ["a", "b"]);
-  assert.deepEqual(seenDlcFinds[0], { guildId: "g1", gameKey: "cs2" });
+  assert.deepEqual(await repo.loadSeenDlcs("g1"), [{ gameKey: "cs2", dlcKey: "a" }, { gameKey: "cs2", dlcKey: "b" }]);
+  assert.deepEqual(seenDlcFinds, [{ guildId: "g1" }]);
 });
 
 test("claimSeenUpdate: guard read (exists) pe documentul guild + upsert ca singura scriere in colectie", async () => {

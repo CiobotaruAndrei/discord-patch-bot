@@ -198,3 +198,21 @@ test("/remove watchlist (verb in fata) scoate jocul", async () => {
   await handlers.handleWatchlistInteraction(makeVerbWatchlistInteraction("remove", "cs2"), games);
   assert.deepEqual(calls[0][1], { $pull: { enabledGames: "cs2" } }, "/remove watchlist deriva actiunea remove din commandName");
 });
+
+test("raspunsurile watchlist spun cand se schimba intre toate jocurile si doar cele alese", async () => {
+  const run = async (enabledGames: string[], command: "add" | "remove", key: string, modifiedCount = 1): Promise<string> => {
+    const replies: unknown[] = [];
+    const context = makeBaseContext([], replies);
+    const handlers = gameFilterInteractions.createGameFilterInteractionHandlers({
+      ...context,
+      GuildModel: { updateOne: async () => ({ matchedCount: 1, modifiedCount }) },
+      getGuildSettings: async () => ({ _id: "guild-1", enabledGames })
+    });
+    await handlers.handleWatchlistInteraction(makeVerbWatchlistInteraction(command, key), games);
+    return String(replies[0]);
+  };
+  assert.match(await run([], "add", "cs2"), /de acum sunt active doar cele din watchlist/);
+  assert.match(await run(["cs2"], "remove", "cs2"), /gol acum, deci toate jocurile configurate sunt din nou active/);
+  assert.doesNotMatch(await run(["cs2", "fortnite"], "remove", "cs2"), /toate jocurile/);
+  assert.match(await run([], "remove", "cs2", 0), /toate jocurile configurate sunt active, inclusiv \*\*Counter-Strike 2\*\*/);
+});

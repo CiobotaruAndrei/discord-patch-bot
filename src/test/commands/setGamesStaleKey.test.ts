@@ -26,7 +26,7 @@ function makeContext(replies: unknown[], mongoCalls: unknown[][], modifiedCount 
         return { matchedCount: 1, modifiedCount };
       }
     },
-    getGuildSettings: async () => null,
+    getGuildSettings: async () => ({ _id: "guild-1", enabledGames: ["alt-joc"] }),
     safeDefer: async () => undefined,
     safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(payload); return null; },
     enforceCooldown: async () => true,

@@ -1,6 +1,7 @@
 "use strict";
 import { parseNonNegativePrice } from "../../shared/priceParsing.js";
 
+import { comparableDealPrice, isForeignCurrencyDeal } from "../../domain/deals/comparablePrice.js";
 import type { MongoWriteOutcome, PriceValue } from "../../types.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { PriceAlertRule } from "./notificationTypes.js";
@@ -53,6 +54,10 @@ interface TriggeredPriceAlert {
 
 const numericPrice = parseNonNegativePrice;
 
+function comparablePrice(deal: DealInfo, alert: PriceAlertRule): number | null {
+  return comparableDealPrice(deal, String(alert.currency || ""));
+}
+
 function dealMatchesPriceAlert(deal: DealInfo, alert: PriceAlertRule): boolean {
   const alertAppId = String(alert.appId || "").trim();
   const dealAppId = String(deal.appId || deal.steamAppID || "").trim();
@@ -68,11 +73,17 @@ function cheapestMatchingDeal(deals: DealInfo[], alert: PriceAlertRule): { deal:
   let selected: { deal: DealInfo; price: number } | null = null;
   for (const deal of deals) {
     if (!dealMatchesPriceAlert(deal, alert)) continue;
-    const price = numericPrice(deal.salePrice);
+    const price = comparablePrice(deal, alert);
     if (price === null) continue;
     if (!selected || price < selected.price) selected = { deal, price };
   }
   return selected;
+}
+
+function storePriceNote(deal: DealInfo, alert: PriceAlertRule, formatPrice: PriceAlertServiceDeps["formatPrice"]): string {
+  const listed = numericPrice(deal.salePrice);
+  if (!listed || !isForeignCurrencyDeal(deal, String(alert.currency || ""))) return "";
+  return ` (aproximativ, din ${formatPrice(listed, deal.currency)})`;
 }
 
 function buildPriceAlertEmbed(
@@ -85,7 +96,7 @@ function buildPriceAlertEmbed(
   const store = String(deal.store || "magazin necunoscut");
   const embed: Record<string, unknown> = {
     title: `Alerta de pret: ${alert.gameName}`,
-    description: `Pretul a ajuns la **${formatPrice(price, alert.currency)}**, sub pragul configurat de **${formatPrice(alert.threshold, alert.currency)}**.`,
+    description: `Pretul a ajuns la **${formatPrice(price, alert.currency)}**${storePriceNote(deal, alert, formatPrice)}, la sau sub pragul configurat de **${formatPrice(alert.threshold, alert.currency)}**.`,
     color: 0x2ecc71,
     fields: [
       { name: "Magazin", value: store, inline: true },
@@ -174,7 +185,8 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
   async function processGuildPriceAlerts(
     client: NotificationDiscordClient,
     guild: GuildSettings,
-    dealsByCurrency: ReadonlyMap<string, DealInfo[]>
+    dealsByCurrency: ReadonlyMap<string, DealInfo[]>,
+    incompleteCurrencies: ReadonlySet<string> = new Set()
   ): Promise<void> {
     const alerts = Array.isArray(guild.priceAlerts) ? guild.priceAlerts : [];
     if (!alerts.length) return;
@@ -186,7 +198,8 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
       if (!deals || deals.length === 0) continue;
       const selected = cheapestMatchingDeal(deals, alert);
       if (!selected) {
-        if (alert.triggeredAt) {
+        const priceUnknown = incompleteCurrencies.has(currency) || deals.some(deal => dealMatchesPriceAlert(deal, alert));
+        if (alert.triggeredAt && !priceUnknown) {
           await registerAbsentObservation(guildId, alert, (Number(alert.absentCycles) || 0) + 1);
         }
         continue;

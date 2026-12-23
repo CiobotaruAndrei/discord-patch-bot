@@ -109,7 +109,7 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
   async function handleRemove(interaction: DiscordInteraction, games: readonly GameConfig[], guildId: string): Promise<unknown> {
     const gameKey = interaction.options.getString("joc", true) || "";
     const game = findGameByKey(games, gameKey);
-    const removedCount = await removePriceAlertsForGame(GuildModel, guildId, gameKey);
+    const removedCount = await removePriceAlertsForGame(GuildModel, guildId, game?.key ?? gameKey);
     if (removedCount === 0) {
       return safeEdit(interaction, `Info: nu exista nicio alerta de pret pentru \`${gameKey}\`.`);
     }

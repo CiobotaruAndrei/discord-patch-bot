@@ -23,6 +23,7 @@ interface SteamPriceOverview {
   initial: number;
   final: number;
   discount_percent: number;
+  currency?: string;
 }
 
 export interface SteamAppDetails {
@@ -106,7 +107,7 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
   }
 
   function buildSteamPriceEmbed(gameData: SteamAppDetails, appId: string | number, offerEndDate?: string | null, currency?: string): ChainableEmbed {
-    const cur = currency || DEFAULT_CURRENCY;
+    const cur = gameData.price_overview?.currency || currency || DEFAULT_CURRENCY;
     const typeStr = gameData.type === "game" ? "Joc"
       : gameData.type === "dlc" ? "DLC / Extensie"
       : gameData.type === "music" ? "Coloana Sonora"

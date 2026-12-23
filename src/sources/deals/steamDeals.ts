@@ -3,7 +3,9 @@ import type { LoggerFunction } from "../../types.js";
 import type { DealInfo, SteamReviewData } from "../sourceTypes.js";
 import { errorMessage } from "../../shared/errors.js";
 import type { DealCurrencyCode, HttpReq } from "./dealHelpers.js";
-import { decodeSteamFeaturedCategories, decodeSteamReviewResponse } from "../responseDecoders.js";
+import { decodeSteamFeaturedCategories, decodeSteamPriceBatch, decodeSteamReviewResponse } from "../responseDecoders.js";
+
+const STEAM_PRICE_BATCH_SIZE = 100;
 
 
 export interface SteamDealsDeps {
@@ -111,7 +113,7 @@ export function createSteamDeals(deps: SteamDealsDeps) {
           extraDetails: "",
           enriched: false,
           thumbnail: item.header_image || null,
-          currency: currencyCode || "USD"
+          currency: String(item.currency || currencyCode || "USD").toUpperCase()
         });
       }
     } catch (err) {
@@ -120,5 +122,31 @@ export function createSteamDeals(deps: SteamDealsDeps) {
     return deals;
   }
 
-  return { fetchSteamReviewData, fetchSteamSpecials };
+  async function fetchAppPrices(appIds: readonly string[], cc: string): Promise<DealInfo[]> {
+    const ids = Array.from(new Set(appIds.filter(id => /^\d+$/.test(id))));
+    const deals: DealInfo[] = [];
+    for (let index = 0; index < ids.length; index += STEAM_PRICE_BATCH_SIZE) {
+      const url = new URL("https://store.steampowered.com/api/appdetails");
+      url.searchParams.set("appids", ids.slice(index, index + STEAM_PRICE_BATCH_SIZE).join(","));
+      url.searchParams.set("filters", "price_overview");
+      url.searchParams.set("cc", cc);
+      url.searchParams.set("l", "english");
+      const response = await deps.httpReq("GET", url.toString(), requestOptionsFor("steam-price-batch"));
+      for (const price of decodeSteamPriceBatch(response.data)) {
+        deals.push({
+          id: `steam_${price.appId}`,
+          steamAppID: price.appId,
+          salePrice: (price.final / 100).toFixed(2),
+          normalPrice: (price.initial / 100).toFixed(2),
+          savings: price.discountPercent,
+          store: "Steam",
+          link: `https://store.steampowered.com/app/${price.appId}`,
+          currency: price.currency
+        });
+      }
+    }
+    return deals;
+  }
+
+  return { fetchSteamReviewData, fetchSteamSpecials, fetchAppPrices };
 }

@@ -19,7 +19,8 @@ import {
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { NO_MENTIONS } from "../../shared/discordText.js";
 import { errorDetail } from "../../shared/errors.js";
-import { renderBotLog, renderServerLog } from "../admin-records/auditLogView.js";
+import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
+import { botLogLines, serverLogLines } from "../admin-records/auditLogView.js";
 import { parseAuditDateRange, type AuditDateRange } from "../admin-records/auditLogDateRange.js";
 import {
   defaultAuditBatchScheduler,
@@ -93,11 +94,11 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
       if (isBotLog) {
         const fetched = await listBotAuditEntriesInRange(GuildAuditLogModel, guildId, range.start, range.end, size + 1, offset);
         const visible = fetched.slice(0, size);
-        return { rendered: renderBotLog(visible), visibleCount: visible.length, hasMore: fetched.length > size };
+        return { lines: botLogLines(visible), visibleCount: visible.length, hasMore: fetched.length > size };
       }
       const fetched = await listServerAuditEntriesInRange(GuildAuditLogModel, guildId, range.start, range.end, size + 1, offset);
       const visible = fetched.slice(0, size);
-      return { rendered: renderServerLog(visible), visibleCount: visible.length, hasMore: fetched.length > size };
+      return { lines: serverLogLines(visible), visibleCount: visible.length, hasMore: fetched.length > size };
     };
   }
 
@@ -155,8 +156,10 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
       return deliverOlderBatches(interaction, guildId, range, offsetFromInteraction(interaction));
     }
     const limit = limitFromInteraction(interaction);
-    if (interaction.commandName === "bot-log") return respond(renderBotLog(await listBotAuditEntries(GuildAuditLogModel, guildId, limit)));
-    return respond(renderServerLog(await listServerAuditEntries(GuildAuditLogModel, guildId, limit)));
+    const lines = interaction.commandName === "bot-log"
+      ? botLogLines(await listBotAuditEntries(GuildAuditLogModel, guildId, limit))
+      : serverLogLines(await listServerAuditEntries(GuildAuditLogModel, guildId, limit));
+    return sendPaginatedEdit(interaction, payload => safeEdit(interaction, payload), lines, { ephemeral: true, allowedMentions: NO_MENTIONS });
   }
 
   return { handleAuditLogInteraction, cancelAuditDelivery };
@@ -192,8 +195,8 @@ function buildAuditLogCommandHandler(target: AuditLogContext) {
 
 export default {
   createAuditLogInteractionHandler,
-  renderBotLog,
-  renderServerLog,
+  botLogLines,
+  serverLogLines,
   buildCommandHandler: buildAuditLogCommandHandler
 };
 

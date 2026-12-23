@@ -36,6 +36,7 @@ export type SourceRegistryApi = {
   fetchSteamReviewData: DealsApi["fetchSteamReviewData"];
   enrichDealData: DealsApi["enrichDealData"];
   fetchDeals: DealsApi["fetchDeals"];
+  fetchSteamAppPrices: DealsApi["fetchSteamAppPrices"];
   searchSteamGameByName: SteamSourceApi["searchSteamGameByName"];
   chooseBestSteamMatch: SteamSourceApi["chooseBestSteamMatch"];
   fetchSteamPriceDetails: SteamSourceApi["fetchSteamPriceDetails"];
@@ -124,6 +125,7 @@ export function createSourceRegistry(deps: SourceRuntimeDeps): SourceRegistryApi
     fetchSteamReviewData: deals.fetchSteamReviewData,
     enrichDealData: deals.enrichDealData,
     fetchDeals: deals.fetchDeals,
+    fetchSteamAppPrices: deals.fetchSteamAppPrices,
     searchSteamGameByName: steam.searchSteamGameByName,
     chooseBestSteamMatch: steam.chooseBestSteamMatch,
     fetchSteamPriceDetails: steam.fetchSteamPriceDetails,

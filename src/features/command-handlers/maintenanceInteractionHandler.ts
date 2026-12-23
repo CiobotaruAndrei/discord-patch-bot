@@ -53,6 +53,7 @@ interface MaintenanceDeps {
 type MaintenanceContext = MaintenanceDeps;
 
 interface MaintenanceModule {
+  protection?: true;
   label: string;
   enabledField: keyof (GuildConfigurationSettings & GuildSecuritySettings);
   channelField: keyof (GuildConfigurationSettings & GuildSecuritySettings);
@@ -67,10 +68,10 @@ const MAINTENANCE_MODULES: readonly MaintenanceModule[] = [
   { label: "DLC", enabledField: "dlcSubscribed", channelField: "dlcChannelId", lastErrorField: "dlcLastError" },
   { label: "player-count", enabledField: "playerCountSubscribed", channelField: "playerCountChannelId" },
   { label: "alerte cont nou", enabledField: "newAccountAlertsEnabled", channelField: "newAccountAlertChannelId" },
-  { label: "protectie amenintari", enabledField: "threatProtectionEnabled", channelField: "threatAlertChannelId" },
-  { label: "anti-raid", enabledField: "antiRaidEnabled", channelField: "antiRaidAlertChannelId" },
-  { label: "moderation-guard", enabledField: "moderationGuardEnabled", channelField: "permissionRequestChannelId" },
-  { label: "protectie reclame", enabledField: "adProtectionEnabled", channelField: "adAlertChannelId" }
+  { label: "protectie amenintari", protection: true, enabledField: "threatProtectionEnabled", channelField: "threatAlertChannelId" },
+  { label: "anti-raid", protection: true, enabledField: "antiRaidEnabled", channelField: "antiRaidAlertChannelId" },
+  { label: "moderation-guard", protection: true, enabledField: "moderationGuardEnabled", channelField: "permissionRequestChannelId" },
+  { label: "protectie reclame", protection: true, enabledField: "adProtectionEnabled", channelField: "adAlertChannelId" }
 ];
 
 function isOldBackup(newestBackup: ConfigBackupRecord | null, now: number): boolean {
@@ -133,7 +134,7 @@ async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, ch
   const channelsDetail = channelProblems.length === 0
     ? "toate modulele active au canalul configurat"
     : channelProblems.join("; ");
-  const anyModuleActive = MAINTENANCE_MODULES.some(module => isModuleEnabled(settings, module));
+  const anyModuleActive = MAINTENANCE_MODULES.some(module => !module.protection && isModuleEnabled(settings, module));
   const moduleErrorLines = MAINTENANCE_MODULES.flatMap(module => {
     const field = module.lastErrorField;
     if (!field) return [];

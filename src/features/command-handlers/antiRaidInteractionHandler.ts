@@ -3,7 +3,7 @@ import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./di
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { createRaidIncidentRepository } from "../command-security/anti-raid/antiRaidIncidentRepository.js";
 import type { RaidIncidentModelLike } from "../command-security/anti-raid/antiRaidIncidentRepository.js";
-import { readThresholds } from "../command-security/anti-raid/antiRaidThresholds.js";
+import { formatDuration, readThresholds } from "../command-security/anti-raid/antiRaidThresholds.js";
 import { participantLines, statusLines } from "../command-presentation/antiRaidMessages.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -86,7 +86,9 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 
   async function forceStart(interaction: Interaction, guild: Guild): Promise<unknown> {
     const existing = await incidents.active(guild.id);
-    if (existing) {
+    if (existing?.dryRun) {
+      await incidents.resolveDryRuns(guild.id);
+    } else if (existing) {
       return interaction.reply({
         content: `Exista deja un incident activ: \`${existing._id}\` (etapa ${existing.stage}). Foloseste \`/anti-raid status\`.`,
         ephemeral: true
@@ -123,13 +125,22 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       });
     }
     const respond = await deferredResponder(interaction);
+    if (incident.stage === "recovery") {
+      if (!(await incidents.requestClose(incident._id))) {
+        return respond(`Incidentul \`${incident._id}\` s-a inchis intre timp.`);
+      }
+      const closing = await triggerIntervention(guild.id);
+      return respond(closing
+        ? `Am cerut inchiderea definitiva a incidentului \`${incident._id}\`, fara sa mai astept perioada de siguranta. Ce nu s-a putut restaura e listat in canalul anti-raid; sanctiunile aplicate raman.`
+        : `Am cerut inchiderea definitiva a incidentului \`${incident._id}\`; se inchide la urmatorul ciclu. Sanctiunile aplicate raman.`);
+    }
     const moved = await incidents.advance(incident._id, incident.stage, "recovery");
     if (!moved) {
       return respond(`Incidentul \`${incident._id}\` este deja in restaurare sau inchis.`);
     }
     const started = await triggerIntervention(guild.id);
     return respond(started
-      ? `Interventia pentru \`${incident._id}\` a fost incheiata. Restaurarea controlata a pornit; sanctiunile aplicate raman.`
+      ? `Interventia pentru \`${incident._id}\` a fost incheiata. Restaurarea controlata a pornit; canalele se deblocheaza dupa ${formatDuration((await thresholdsFor(guild.id)).safetyPeriodMs)} fara activitate de raid, iar sanctiunile aplicate raman.`
       : `Interventia pentru \`${incident._id}\` a fost incheiata. Restaurarea automata nu este disponibila in acest proces si va porni la urmatorul ciclu; sanctiunile aplicate raman.`);
   }
 

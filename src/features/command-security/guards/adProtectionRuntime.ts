@@ -127,7 +127,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
     await deps
       .publish(
         message.guildId,
-        `<@${message.authorId}> — ${describeStrike(outcome, !deleteFailed)} Motiv: ${detection.reasons.join("; ")}.${suffix}${warnNote}`
+        `<@${message.authorId}> — ${describeStrike(outcome, !deleteFailed, warned)} Motiv: ${detection.reasons.join("; ")}.${suffix}${warnNote}`
       )
       .catch(() => undefined);
 

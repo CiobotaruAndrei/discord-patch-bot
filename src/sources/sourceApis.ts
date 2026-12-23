@@ -40,6 +40,7 @@ export interface SteamAppDetailsSummary {
     initial: number;
     final: number;
     discount_percent: number;
+    currency?: string;
     final_formatted?: string;
   } | null;
   release_date?: {
@@ -80,6 +81,7 @@ export interface DealsApi {
   getEnrichedCacheSize: () => number;
   enrichDealData: (deal: DealInfo, currencyCode?: SourceCurrencyCode) => Promise<DealInfo>;
   fetchDeals: (opts?: FetchDealsOptions) => Promise<DealInfo[]>;
+  fetchSteamAppPrices: (appIds: readonly string[], currencyCode: SourceCurrencyCode) => Promise<DealInfo[]>;
 }
 
 export interface UpdatesApi {

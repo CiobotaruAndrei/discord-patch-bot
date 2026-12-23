@@ -110,6 +110,8 @@ export interface GuildDoc {
   dlcInitializing?: boolean;
   dlcActivationId?: string | null;
   dlcBaselineSeeded?: boolean;
+  dlcBaselinedGames?: string[];
+  updatesBaselinedGames?: string[];
   dlcLastError?: NotificationLastError;
   permissionRequestChannelId?: string | null;
   antiRaidAlertChannelId?: string | null;

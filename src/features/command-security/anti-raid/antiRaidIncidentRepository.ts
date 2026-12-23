@@ -38,6 +38,12 @@ export interface OpenIncidentInput {
   stage?: RaidStage;
 }
 
+export interface ExpiredMute {
+  incidentId: string;
+  guildId: string;
+  userId: string;
+}
+
 export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
   async function active(guildId: string): Promise<RaidIncidentRecord | null> {
     return decodeRaidIncident(await model.findOne({ guildId, stage: { $ne: "resolved" } }).sort({ startedAt: -1 }).lean());
@@ -103,6 +109,8 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
       pendingActions: [],
       errors: [],
       raidWebhookIds: [],
+      temporaryMutes: [],
+      closeRequested: false,
       restoreProgress: 0
     };
     const result = await model.updateOne({ _id: record._id }, { $setOnInsert: record }, { upsert: true })
@@ -170,6 +178,43 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
       { $push: { [`participants.$.${listField}`]: step }, $set: set }
     );
     return updatedDocument(result);
+  }
+
+  async function rememberTemporaryMute(incidentId: string, userId: string, expiresAt: Date): Promise<boolean> {
+    return updatedDocument(await model.updateOne(
+      { _id: incidentId, "temporaryMutes.userId": { $ne: userId } },
+      { $push: { temporaryMutes: { userId, expiresAt } } }
+    ));
+  }
+
+  async function expiredMutes(now: Date, limit = 200): Promise<ExpiredMute[]> {
+    const documents = await model
+      .find({ "temporaryMutes.expiresAt": { $lte: now } })
+      .sort({ startedAt: 1 })
+      .limit(limit)
+      .lean();
+    return documents.flatMap(document => {
+      const incident = decodeRaidIncident(document);
+      if (!incident) return [];
+      return (incident.temporaryMutes ?? [])
+        .filter(entry => entry.expiresAt.getTime() <= now.getTime())
+        .map(entry => ({ incidentId: incident._id, guildId: incident.guildId, userId: entry.userId }));
+    });
+  }
+
+  async function forgetTemporaryMute(incidentId: string, userId: string): Promise<boolean> {
+    return updatedDocument(await model.updateOne({ _id: incidentId }, { $pull: { temporaryMutes: { userId } } }));
+  }
+
+  async function postponeTemporaryMute(incidentId: string, userId: string, expiresAt: Date): Promise<boolean> {
+    return updatedDocument(await model.updateOne(
+      { _id: incidentId, temporaryMutes: { $elemMatch: { userId } } },
+      { $set: { "temporaryMutes.$.expiresAt": expiresAt } }
+    ));
+  }
+
+  async function requestClose(incidentId: string): Promise<boolean> {
+    return updatedDocument(await model.updateOne({ _id: incidentId, stage: "recovery" }, { $set: { closeRequested: true } }));
   }
 
   async function markParticipantFailed(incidentId: string, userId: string, error: string, now = new Date()): Promise<boolean> {
@@ -247,6 +292,11 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     addParticipant,
     removeParticipant,
     recordSanction,
+    rememberTemporaryMute,
+    expiredMutes,
+    forgetTemporaryMute,
+    postponeTemporaryMute,
+    requestClose,
     markParticipantFailed,
     lockChannel,
     markChannelRestored,
