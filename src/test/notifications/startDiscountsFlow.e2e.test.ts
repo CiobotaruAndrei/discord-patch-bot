@@ -82,6 +82,7 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
     runConcurrent: attachUtilities.runConcurrent,
     decodePendingDiscountSnapshot,
     getLatestForAllGames: async () => [],
+    fetchSteamAppPrices: async () => [],
     fetchDeals: async () => {
       fetchDealsCallCount += 1;
       return fetchDealsCallCount === 1 ? [oldDeal] : [oldDeal, newDeal];

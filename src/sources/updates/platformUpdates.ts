@@ -5,10 +5,13 @@ import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { NormalizedUpdate, PatchUpdate } from "../sourceTypes.js";
 import { errorMessage } from "../../shared/errors.js";
 import type { HttpReq, RssParserLike } from "./updateHelpers.js";
+import { newestNewsItem } from "./newsFeedSelection.js";
 import { decodeFortniteBlogResponse } from "../responseDecoders.js";
 import { decodeMinecraftManifest, decodeRobloxVersion } from "../responseDecoders.js";
 
 
+
+const FORTNITE_INDEX_PAGE = /^\s*Fortnite News\b/i;
 
 interface PlatformUpdatesDeps {
   conditionalGet: ConditionalGet;
@@ -45,11 +48,10 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
       });
     } catch (err) {
       logger("WARN", "SCRAPE", "Fortnite primary path a esuat, fallback la RSS Google News", errorMessage(err));
-      const backupUrl = "https://news.google.com/rss/search?q=site:fortnite.com/news+update&hl=en-US";
+      const backupUrl = "https://news.google.com/rss/search?q=site:fortnite.com/news+when:90d&hl=en-US";
       const feed = await rssParser.parseString(String((await httpReq("GET", backupUrl, requestOptionsFor("platform-rss-fallback"))).data || ""));
-      if (!feed.items || feed.items.length === 0) throw new Error("Eșec total Fortnite.");
-      const first = feed.items[0];
-      if (!first.title) throw new Error("Fortnite RSS fallback fara titlu in primul item.");
+      const first = newestNewsItem(feed.items || [], title => Boolean(title.trim()) && !FORTNITE_INDEX_PAGE.test(title));
+      if (!first) throw new Error("Eșec total Fortnite.");
       const cleanTitle = cleanText(first.title).split(" - ")[0];
       if (!cleanTitle) throw new Error("Fortnite RSS fallback cu titlu gol dupa curatare.");
       return normalizeUpdate({

@@ -124,6 +124,8 @@ export const GUILD_SETTINGS_FIELD_ROLES: Readonly<Record<string, GuildSettingsFi
   dlcInitializing: "operational",
   dlcActivationId: "operational",
   dlcBaselineSeeded: "operational",
+  dlcBaselinedGames: "operational",
+  updatesBaselinedGames: "operational",
   dlcLastError: "operational",
   futureReleaseInitializing: "operational",
   futureReleaseActivationId: "operational",

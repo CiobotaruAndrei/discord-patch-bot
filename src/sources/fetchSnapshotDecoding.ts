@@ -84,6 +84,13 @@ function endsAtValue(value: unknown): string | Date | null {
   return typeof value === "string" ? value : null;
 }
 
+function convertedPriceValue(value: unknown): { amount: number; currency: string } | null {
+  if (!isRecord(value)) return null;
+  const amount = optionalNumber(value.amount);
+  const currency = nonEmptyText(value.currency);
+  return amount && currency ? { amount: amount.value, currency } : null;
+}
+
 export function decodePendingDiscountSnapshot(snapshot: unknown): ValidatedDealInfo | null {
   if (!isRecord(snapshot)) return null;
   const title = nonEmptyText(snapshot.title);
@@ -102,6 +109,7 @@ export function decodePendingDiscountSnapshot(snapshot: unknown): ValidatedDealI
   const totalReviews = optionalNumber(snapshot.totalReviews);
   const qualityScore = optionalNumber(snapshot.qualityScore);
   const currency = optionalText(snapshot.currency);
+  const convertedPrice = convertedPriceValue(snapshot.convertedPrice);
   const extraDetails = optionalText(snapshot.extraDetails);
   const endDateStr = snapshot.endDateStr === null ? { value: null } : optionalText(snapshot.endDateStr);
   return {
@@ -120,6 +128,7 @@ export function decodePendingDiscountSnapshot(snapshot: unknown): ValidatedDealI
     ...(totalReviews ? { totalReviews: totalReviews.value } : {}),
     ...(qualityScore ? { qualityScore: qualityScore.value } : {}),
     ...(currency ? { currency: currency.value } : {}),
+    ...(convertedPrice ? { convertedPrice } : {}),
     ...("image" in snapshot ? { image: textOrNull(snapshot.image) } : {}),
     ...("thumbnail" in snapshot ? { thumbnail: textOrNull(snapshot.thumbnail) } : {}),
     ...("endsAt" in snapshot ? { endsAt: endsAtValue(snapshot.endsAt) } : {}),

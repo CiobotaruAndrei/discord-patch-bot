@@ -3,6 +3,7 @@
 import type { GameConfig } from "../../config/configTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { createSubscriptionService } from "../notifications/subscriptionService.js";
+import { resolveWatchedGames } from "../player-count/playerCountWatchlist.js";
 
 export function createUpdatesSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
   const { getLatestForAllGames, seedSeenUpdates, safeEdit, formatUserError } = deps;
@@ -10,10 +11,13 @@ export function createUpdatesSubscriptionFamily(deps: SubscriptionInteractionDep
 
   async function start(interaction: SubscriptionInteraction, guildId: string, channel: DiscordChannel, games: readonly GameConfig[]) {
     try {
+      const settings = await deps.getGuildSettings(guildId);
+      const watchedKeys = new Set(resolveWatchedGames(settings?.enabledGames, games).map(game => game.key));
       const outcome = await service.startUpdates(guildId, channel.id, async () => {
         const results = await getLatestForAllGames(games);
         const seedEntries = results.flatMap(result => result.latest ? [{ gameKey: result.game.key, updateId: result.latest.id }] : []);
         await seedSeenUpdates(guildId, seedEntries);
+        return seedEntries.map(entry => entry.gameKey).filter(gameKey => watchedKeys.has(gameKey));
       });
       if (outcome.status === "superseded") {
         return safeEdit(interaction, "Activarea update-urilor a fost intrerupta de o comanda stop/start mai noua. Ruleaza din nou /start updates daca mai vrei activarea.");

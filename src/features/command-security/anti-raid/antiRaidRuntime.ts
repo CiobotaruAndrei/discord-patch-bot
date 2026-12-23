@@ -39,6 +39,14 @@ export type ObserveOutcome =
   | { kind: "opened"; incidentId: string; reason: string; participants: string[] };
 
 const DETECTOR_IDLE_MS = 10 * 60_000;
+const MAX_TRACKED_CREATIONS = 500;
+
+interface StructureCreation {
+  actorId: string;
+  resourceId: string;
+  surface: StructureSurface;
+  at: number;
+}
 
 export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   const incidents = createRaidIncidentRepository(deps.RaidIncidentModel);
@@ -75,7 +83,10 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     for (const [guildId, entry] of detectors) {
       if (entry.touchedAt < cutoff) {
         detectors.delete(guildId);
-        if (guildId !== keepGuildId) botActors.delete(guildId);
+        if (guildId !== keepGuildId) {
+          botActors.delete(guildId);
+          creations.delete(guildId);
+        }
       }
     }
   }
@@ -114,6 +125,21 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   }
 
   const botActors = new Map<string, Set<string>>();
+  const creations = new Map<string, StructureCreation[]>();
+
+  function rememberCreation(guildId: string, creation: StructureCreation, windowMs: number): void {
+    const recent = (creations.get(guildId) ?? []).filter(entry => creation.at - entry.at <= windowMs);
+    creations.set(guildId, [...recent, creation].slice(-MAX_TRACKED_CREATIONS));
+  }
+
+  async function recordCreations(guildId: string, incidentId: string, actorIds: readonly string[]): Promise<void> {
+    const known = creations.get(guildId) ?? [];
+    const responsible = known.filter(entry => actorIds.includes(entry.actorId));
+    for (const entry of responsible) {
+      await incidents.recordRaidResource(incidentId, entry.surface, entry.resourceId).catch(() => false);
+    }
+    creations.set(guildId, known.filter(entry => !responsible.includes(entry)));
+  }
 
   function rememberActor(guildId: string, actorId: string, bot: boolean): void {
     if (!bot) return;
@@ -212,10 +238,18 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
 
     rememberActor(guildId, actorId, bot);
     const detector = await detectorFor(guildId);
-    const verdict = detector.observe(structureSignal(actorId, bot, resourceId, now(), change.surface ?? "channel"));
+    const surface = change.surface ?? "channel";
+    const verdict = detector.observe(structureSignal(actorId, bot, resourceId, now(), surface));
+    if ((change.action ?? "create") === "create") {
+      const { structureWindowMs } = await thresholdsFor(guildId);
+      rememberCreation(guildId, { actorId, resourceId, surface, at: now() }, structureWindowMs);
+    }
     if (!verdict.triggered) {
       const running = await incidents.active(guildId).catch(() => null);
-      if (running) await touchIfAssociated(running, actorId, []);
+      if (running) {
+        await touchIfAssociated(running, actorId, []);
+        if (running.participants.some(entry => entry.userId === actorId)) await recordCreations(guildId, running._id, [actorId]);
+      }
       return running ? { kind: "existing", incidentId: running._id } : { kind: "quiet" };
     }
 
@@ -240,11 +274,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     }
     if (openedNew) await freezeBaselineFor(guildId);
 
-    if ((change.action ?? "create") === "create") {
-      await incidents
-        .recordRaidResource(incident._id, change.surface === "role" ? "role" : "channel", resourceId)
-        .catch(() => false);
-    }
+    await recordCreations(guildId, incident._id, [actorId, ...verdict.actorIds]);
 
     await registerParticipants(guildId, incident._id, verdict.actorIds);
     await runIntervention(guildId, verdict.channelIds);
@@ -312,10 +342,23 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
       const outcome = await tick(guildId).catch(() => ({ kind: "quiet" as const }));
       if (outcome.kind === "existing") driven.push(guildId);
     }
+    await liftExpiredMutes().catch(error => {
+      deps.logger?.("ERROR", "ANTI_RAID", "Ridicarea mute-urilor expirate a esuat", {
+        error: error instanceof Error ? error.message : String(error)
+      });
+    });
     return driven;
   }
 
+  async function liftExpiredMutes(): Promise<void> {
+    for (const mute of await incidents.expiredMutes(new Date(now()))) {
+      const guild = await deps.resolveGuild(mute.guildId).catch(() => null);
+      if (guild) await intervention.liftExpiredMute(guild, mute);
+    }
+  }
+
   function forget(guildId: string): void {
+    creations.delete(guildId);
     detectors.delete(guildId);
     botActors.delete(guildId);
   }

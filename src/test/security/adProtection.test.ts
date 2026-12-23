@@ -76,6 +76,8 @@ test("cele trei trepte de tentativa spun exact ce urmeaza", () => {
   assert.deepEqual(strikeOutcome(3), { kind: "warn-issued", strikes: 3 });
   assert.match(describeStrike(strikeOutcome(2)), /Urmatoarea tentativa produce un warn/);
   assert.match(describeStrike(strikeOutcome(3)), /revine la 0\/3/);
+  assert.match(describeStrike(strikeOutcome(3)), /a fost adaugat automat un warn/);
+  assert.doesNotMatch(describeStrike(strikeOutcome(3), true, false), /a fost adaugat automat/);
 });
 
 test("contorul urca 1, 2, apoi emite warn si revine la zero, pastrand istoricul", async () => {

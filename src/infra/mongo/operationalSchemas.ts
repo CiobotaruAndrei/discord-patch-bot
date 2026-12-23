@@ -256,6 +256,8 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS, env }: Operation
     raidWebhookIds: { type: [String], default: [] },
     raidCreatedChannelIds: { type: [String], default: [] },
     raidCreatedRoleIds: { type: [String], default: [] },
+    temporaryMutes: { type: [new mongoose.Schema({ userId: { type: String, required: true }, expiresAt: { type: Date, required: true } }, { _id: false })], default: [] },
+    closeRequested: { type: Boolean, default: false },
     stage: { type: String, required: true, enum: [...RAID_STAGES], default: "suspected" },
     startedAt: { type: Date, required: true },
     confirmedAt: { type: Date, default: null },
@@ -273,6 +275,7 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS, env }: Operation
   raidIncidentSchema.index({ activeKey: 1 }, { unique: true, sparse: true });
   raidIncidentSchema.index({ guildId: 1, stage: 1, startedAt: -1 });
   raidIncidentSchema.index({ guildId: 1, startedAt: -1 });
+  raidIncidentSchema.index({ "temporaryMutes.expiresAt": 1 }, { sparse: true });
   raidIncidentSchema.index({ startedAt: 1 }, { expireAfterSeconds: 365 * 24 * 60 * 60 });
 
   const adRequestSchema = new mongoose.Schema({

@@ -29,6 +29,11 @@ function clauseMatches(actual: unknown, clause: Doc): boolean {
     if (Array.isArray(actual)) return !actual.includes(expected);
     return actual !== expected;
   }
+  if ("$lte" in clause) {
+    const limit = Number(clause.$lte);
+    return Array.isArray(actual) ? actual.some(item => Number(item) <= limit) : Number(actual) <= limit;
+  }
+  if ("$gt" in clause) return Number(actual) > Number(clause.$gt);
   if ("$exists" in clause) return (actual !== undefined) === clause.$exists;
   return false;
 }
@@ -88,6 +93,7 @@ function applyPush(record: Doc, push: Doc): void {
       }
       continue;
     }
+    if (record[key] === undefined) record[key] = [];
     const list = record[key];
     if (!Array.isArray(list)) continue;
     if (isRecord(value) && "$each" in value) {

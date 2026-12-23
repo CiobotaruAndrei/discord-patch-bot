@@ -1,5 +1,6 @@
 "use strict";
 
+import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 import type { NotificationMode } from "../notifications/notificationTypes.js";
 import type { DealInfo, EmbeddableUpdate } from "../../sources/sourceTypes.js";
 import type { ChainableEmbed } from "./presentationContracts.js";
@@ -36,7 +37,9 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
   }
 
   function buildDealEmbed(deal: DealInfo, mode: NotificationMode = "detailed", currency?: string): E {
-    const cur = currency || deal.currency || DEFAULT_CURRENCY;
+    const requested = String(currency || deal.currency || DEFAULT_CURRENCY);
+    const cur = deal.currency || requested;
+    const salePrice = dealPriceText(deal, requested, formatPrice);
     const isFree = parseFloat(String(deal.salePrice)) === 0;
     const isCompact = mode === "compact";
     const embed = new EmbedBuilder();
@@ -45,7 +48,7 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
       .setTitle(truncate(`${isFree ? "Gratuit: " : "Reducere: "}${deal.title}`, 256));
     if (deal.link) embed.setURL(deal.link);
     if (isCompact) {
-      embed.setDescription(`**${deal.store}** | ~~${formatPrice(deal.normalPrice, String(cur))}~~ -> **${isFree ? "GRATUIT" : formatPrice(deal.salePrice, String(cur))}**\n[Apasa aici pentru link](${deal.link})`);
+      embed.setDescription(`**${deal.store}** | ~~${formatPrice(deal.normalPrice, String(cur))}~~ -> **${isFree ? "GRATUIT" : salePrice}**\n[Apasa aici pentru link](${deal.link})`);
       return embed;
     }
 
@@ -65,7 +68,7 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
           : ""), 4096))
       .addFields(
         { name: "Pret Vechi", value: `~~${formatPrice(deal.normalPrice, String(cur))}~~`, inline: true },
-        { name: "Pret Nou", value: isFree ? "GRATUIT" : formatPrice(deal.salePrice, String(cur)), inline: true },
+        { name: "Pret Nou", value: isFree ? "GRATUIT" : salePrice, inline: true },
         { name: "Link", value: `[Apasa aici](${deal.link})`, inline: false }
       );
     if (typeof deal.thumbnail === "string" && deal.thumbnail.startsWith("http")) embed.setThumbnail(deal.thumbnail);

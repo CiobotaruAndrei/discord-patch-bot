@@ -27,7 +27,9 @@ function makeHarness(opts?: {
   permanent?: (err: unknown) => boolean;
   dlcsByGame?: Record<string, FetchGameDlcsOutcome>;
   seenKeys?: string[];
+  guild?: Record<string, unknown>;
 }) {
+  const guildWrites: unknown[] = [];
   const sends: SendCall[] = [];
   const claims: string[] = [];
   const rollbacks: string[] = [];
@@ -51,7 +53,8 @@ function makeHarness(opts?: {
 
   const deps: DlcNotificationServiceDeps = {
     GuildModel: {
-      find: () => ({ lean: async () => [{ _id: "g1", dlcChannelId: "chan1" }] })
+      find: () => ({ lean: async () => [{ _id: "g1", dlcChannelId: "chan1", ...opts?.guild }] }),
+      updateOne: async (_filter, update) => { guildWrites.push(update.$set); return { matchedCount: 1 }; }
     },
     logger: () => undefined,
     runConcurrent: async (items, _c, fn, o) => {
@@ -71,7 +74,10 @@ function makeHarness(opts?: {
       rollbacks.push(`${gameKey}:${dlcKey}`);
       return { matchedCount: 1 };
     },
-    loadSeenDlcKeys: async () => opts?.seenKeys ?? ["vechi"],
+    loadSeenDlcs: async () => (opts?.seenKeys ?? ["cs2:vechi"]).map(key => {
+      const [gameKey, dlcKey] = key.split(":");
+      return { gameKey, dlcKey };
+    }),
     seedSeenDlcs: async (guildId, entries) => { seeded.push({ guildId, entries }); },
     disableDlcForChannelError: async (guildId): Promise<MongoWriteOutcome> => { disabled.push(guildId); return { matchedCount: 1 }; },
     isPermanentDiscordError: opts?.permanent ?? (() => false),
@@ -89,7 +95,7 @@ function makeHarness(opts?: {
     GUILD_PROCESS_CONCURRENCY: 2
   };
 
-  return { deps, sends, claims, rollbacks, seeded, disabled, fetched, channel };
+  return { deps, sends, claims, rollbacks, seeded, disabled, fetched, channel, guildWrites };
 }
 
 test("checkForDlcs: preia DLC per joc cu moneda implicita si trimite embed-uri pentru DLC-urile noi (audit, #12)", async () => {
@@ -203,4 +209,44 @@ test("processGuildDlcs filtreaza DLC-urile dupa enabledGames ale serverului", as
   ]);
   await service.processGuildDlcs(CLIENT, { _id: "g1", dlcChannelId: "chan1", enabledGames: ["dota"] }, GAMES, dlcsByGame);
   assert.deepEqual(h.claims, ["dota:222"]);
+});
+
+test("checkForDlcs: un joc adaugat dupa /start dlc isi primeste linia de start in liniste, celelalte notifica normal", async () => {
+  const h = makeHarness({ guild: { dlcBaselineSeeded: true, dlcBaselinedGames: ["cs2", "scos-din-lista"] } });
+  await createDlcNotificationService(h.deps).checkForDlcs(CLIENT, GAMES);
+  assert.deepEqual(h.claims, ["cs2:111"]);
+  assert.deepEqual(h.seeded, [{ guildId: "g1", entries: [{ gameKey: "dota", dlcKey: "222" }] }]);
+  assert.deepEqual(h.guildWrites, [{ dlcBaselinedGames: ["cs2", "dota"] }]);
+});
+
+test("checkForDlcs: jocul nou ramane fara notificari pana cand sursa lui raspunde", async () => {
+  const h = makeHarness({
+    guild: { dlcBaselineSeeded: true, dlcBaselinedGames: ["cs2"] },
+    dlcsByGame: { "730": { status: "ok", dlcs: [] }, "570": { status: "unavailable" } }
+  });
+  await createDlcNotificationService(h.deps).checkForDlcs(CLIENT, GAMES);
+  assert.deepEqual([h.claims, h.seeded, h.guildWrites], [[], [], []]);
+});
+
+test("checkForDlcs: un joc fara DLC-uri confirmat de sursa isi anunta primul DLC", async () => {
+  const guild: Record<string, unknown> = { dlcBaselineSeeded: true, dlcBaselinedGames: ["cs2"] };
+  const dlcsByGame: Record<string, FetchGameDlcsOutcome> = { "730": { status: "ok", dlcs: [] }, "570": { status: "ok", dlcs: [] } };
+  const h = makeHarness({ guild, dlcsByGame });
+  const service = createDlcNotificationService(h.deps);
+  await service.checkForDlcs(CLIENT, GAMES);
+  assert.deepEqual(h.guildWrites, [{ dlcBaselinedGames: ["cs2", "dota"] }]);
+  guild.dlcBaselinedGames = ["cs2", "dota"];
+  const next = makeHarness({ guild, dlcsByGame: { ...dlcsByGame, "570": { status: "ok", dlcs: [{ dlcKey: "1", name: "Primul", price: "$1" }] } } });
+  await createDlcNotificationService(next.deps).checkForDlcs(CLIENT, GAMES);
+  assert.deepEqual(next.claims, ["dota:1"]);
+});
+
+test("checkForDlcs: DLC-urile deja vazute nu mai sunt revendicate si nu ocupa limita de candidati", async () => {
+  const many = Array.from({ length: 1200 }, (_, index) => ({ dlcKey: String(index), name: `DLC ${index}`, price: "$1" }));
+  const h = makeHarness({
+    dlcsByGame: { "730": { status: "ok", dlcs: [...many, { dlcKey: "nou", name: "Nou", price: "$1" }] }, "570": { status: "ok", dlcs: [] } },
+    seenKeys: many.map(dlc => `cs2:${dlc.dlcKey}`)
+  });
+  await createDlcNotificationService(h.deps).checkForDlcs(CLIENT, GAMES);
+  assert.deepEqual(h.claims, ["cs2:nou"]);
 });

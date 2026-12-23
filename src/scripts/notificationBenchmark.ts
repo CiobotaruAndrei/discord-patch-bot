@@ -145,6 +145,7 @@ function makeDiscountDeps(counters: Counters, guilds: Array<GuildSettings & Reco
     normalizeCurrencyKey: (currency: unknown) => String(currency || "USD").toUpperCase(),
     dealPassesFilters: () => true,
     dealHash: (deal: unknown) => String(recordOf(deal).id || "h"),
+    fetchSteamAppPrices: async () => [],
     fetchDeals: async () => { counters.fetches++; return Array.from({ length: 8 }, (_, i) => ({ id: `d${i}` })) as DealInfo[]; },
     getDealsCacheData: () => null,
     setDealsCache: () => undefined,

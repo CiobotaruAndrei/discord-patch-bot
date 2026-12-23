@@ -1,5 +1,5 @@
 "use strict";
-import { parseNumericPrice as numericPrice } from "../../shared/priceParsing.js";
+import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 
 import type { PriceValue } from "../../types.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
@@ -9,15 +9,16 @@ import type { TitleMatch } from "../../shared/gameTitleMatching.js";
 export interface SteamPriceData {
   name?: string;
   is_free?: boolean;
-  price_overview?: { initial: number; final: number; discount_percent: number } | null;
+  price_overview?: { initial: number; final: number; discount_percent: number; currency?: string } | null;
 }
 
 type FormatPrice = (value: PriceValue, currencyCode?: string | null) => string;
 
-function steamPriceLine(data: SteamPriceData, currency: string, formatPrice: FormatPrice): string {
+function steamPriceLine(data: SteamPriceData, requestedCurrency: string, formatPrice: FormatPrice): string {
   if (data.is_free) return "Steam [verde]: GRATUIT";
   const overview = data.price_overview;
   if (!overview) return "Steam [verde]: pret indisponibil";
+  const currency = overview.currency || requestedCurrency;
   const current = overview.final / 100;
   const old = overview.initial / 100;
   const discount = overview.discount_percent;
@@ -74,8 +75,7 @@ export function buildPriceCheckEmbed(
   ];
   if (externalDeals.length) {
     for (const deal of externalDeals) {
-      const price = numericPrice(deal.salePrice);
-      const priceText = price === null ? String(deal.salePrice ?? "pret indisponibil") : formatPrice(price, String(deal.currency || currency));
+      const priceText = dealPriceText(deal, currency, formatPrice);
       const store = String(deal.store || "magazin extern");
       const link = String(deal.link || deal.url || "");
       fields.push({

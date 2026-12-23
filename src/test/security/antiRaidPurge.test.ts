@@ -238,3 +238,42 @@ test("lockdown-ul canalului de alerte ii pastreaza botului dreptul de a scrie ac
     ["g1", { SendMessages: false }]
   ]);
 });
+
+function mutedGuild(options: { roles?: string[]; fetchError?: { code: number }; voice?: Record<string, unknown> } = {}) {
+  const removed: string[] = [];
+  const held = new Set(options.roles ?? ["muted-role"]);
+  return {
+    removed,
+    guild: {
+      roles: { cache: new Map([["muted-role", { id: "muted-role", name: "Muted", position: 1 }]]) },
+      members: {
+        fetch: async () => {
+          if (options.fetchError) throw Object.assign(new Error("Discord"), options.fetchError);
+          return { voice: options.voice, roles: { cache: held, remove: async (roleId: string) => { removed.push(roleId); } } };
+        }
+      }
+    }
+  };
+}
+
+test("ridicarea mute-ului scoate rolul Muted de pe membru", async () => {
+  const setup = mutedGuild();
+  assert.equal(await adaptRaidGuild(setup.guild, "g1", async () => null).liftMute?.("u1", "expirat"), true);
+  assert.deepEqual(setup.removed, ["muted-role"]);
+});
+
+test("un membru plecat nu mai are ce mute sa piarda, dar o eroare Discord cere reincercare", async () => {
+  const gone = mutedGuild({ fetchError: { code: 10007 } });
+  const outage = mutedGuild({ fetchError: { code: 500 } });
+  assert.equal(await adaptRaidGuild(gone.guild, "g1", async () => null).liftMute?.("u1", "expirat"), true);
+  assert.equal(await adaptRaidGuild(outage.guild, "g1", async () => null).liftMute?.("u1", "expirat"), false);
+});
+
+test("un mute de voce care nu poate fi scos cere reincercare, nu se considera ridicat", async () => {
+  const refused = mutedGuild({ voice: { serverMute: true, setMute: async () => { throw new Error("Missing Permissions"); } } });
+  const calls: unknown[] = [];
+  const accepted = mutedGuild({ voice: { serverMute: true, setMute: async (...args: unknown[]) => { calls.push(args); } } });
+  assert.equal(await adaptRaidGuild(refused.guild, "g1", async () => null).liftMute?.("u1", "expirat"), false);
+  assert.equal(await adaptRaidGuild(accepted.guild, "g1", async () => null).liftMute?.("u1", "expirat"), true);
+  assert.deepEqual(calls, [[false, "expirat"]]);
+});

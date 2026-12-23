@@ -163,3 +163,12 @@ test("/future-release stop opreste modulul si curata activarea", async () => {
   });
   assert.match(String(replies[0]), /oprite/);
 });
+
+test("/future-release add pe un joc existent schimba doar ce a fost scris", async () => {
+  const games = [{ gameName: "silksong", addedBy: "admin", addedAt: new Date(), releaseDate: "2027-02-01", preorderPrice: "19.99 EUR" }];
+  const { handler, calls } = makeHarness({ _id: "guild-1", futureReleaseGames: games });
+  await handler.handleFutureRelease(makeInteraction("add", { game: "Silksong", preorderPrice: "24.99 EUR" }));
+  const record = recordFromPipeline(calls[0].update);
+  assert.equal(record.releaseDate, "2027-02-01");
+  assert.equal(record.preorderPrice, "24.99 EUR");
+});

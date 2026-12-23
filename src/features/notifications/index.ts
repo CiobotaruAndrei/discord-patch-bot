@@ -56,7 +56,7 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
   const {
     claimSeenUpdate, rollbackSeenUpdate, seedSeenUpdates, disableUpdatesForChannelError,
     claimSeenDiscount, rollbackSeenDiscount, seedSeenDiscounts, disableDiscountsForChannelError,
-    claimSeenDlc, rollbackSeenDlc, seedSeenDlcs, loadSeenDlcKeys, disableDlcForChannelError
+    claimSeenDlc, rollbackSeenDlc, seedSeenDlcs, loadSeenDlcs, disableDlcForChannelError
   } = seenRepository;
 
   return {
@@ -81,7 +81,7 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
     claimSeenDlc,
     rollbackSeenDlc,
     seedSeenDlcs,
-    loadSeenDlcKeys,
+    loadSeenDlcs,
     disableDlcForChannelError,
     processGuildDlcs: dlcService.processGuildDlcs,
     checkForDlcs: dlcService.checkForDlcs,

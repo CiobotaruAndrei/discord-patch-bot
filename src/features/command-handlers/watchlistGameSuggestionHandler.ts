@@ -12,7 +12,7 @@ import type { DiscordReplyPayload } from "../../types.js";
 import type { WatchlistGameSuggestionEntry } from "../admin-records/adminRecordsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { clampJoinedList } from "../command-presentation/discordListLimit.js";
+import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import { deleteWatchlistGameSuggestion, listWatchlistGameSuggestions, saveWatchlistGameSuggestion } from "../admin-records/watchlistGameSuggestionsRepository.js";
 import { recordBotAuditEntry } from "../admin-records/auditLogRepository.js";
 import { requireGuildAdminAudited } from "../command-security/admin-access/runtimeAdminAudit.js";
@@ -49,10 +49,10 @@ function normalizeGameName(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLowerCase().slice(0, 100);
 }
 
-function renderWatchlistGameSuggestions(entries: WatchlistGameSuggestionEntry[]): string {
-  if (!entries.length) return "Nu exista jocuri propuse pentru watchlist pe acest server.";
+function watchlistGameSuggestionLines(entries: WatchlistGameSuggestionEntry[]): string[] {
+  if (!entries.length) return ["Nu exista jocuri propuse pentru watchlist pe acest server."];
   const lines = entries.map(entry => `- \`${escapeInlineText(entry.gameName, 100)}\` propus de ${formatUserReference(entry.createdBy || "")}`);
-  return `Jocuri propuse pentru watchlist (${entries.length}):\n${clampJoinedList(lines, 1900)}`;
+  return [`Jocuri propuse pentru watchlist (${entries.length}):`, ...lines];
 }
 
 function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps) {
@@ -74,7 +74,12 @@ function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps)
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     const limit = Math.max(1, Math.min(25, interaction.options.getInteger("numar") ?? 10));
     const settings = await getGuildSettings(guildId);
-    return safeEdit(interaction, { content: renderWatchlistGameSuggestions(listWatchlistGameSuggestions(settings, limit)), allowedMentions: NO_MENTIONS });
+    return sendPaginatedEdit(
+      interaction,
+      payload => safeEdit(interaction, payload),
+      watchlistGameSuggestionLines(listWatchlistGameSuggestions(settings, limit)),
+      { ephemeral: true, allowedMentions: NO_MENTIONS }
+    );
   }
 
   async function handleDelete(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -155,7 +160,7 @@ function buildWatchlistGameSuggestionCommandHandler(target: WatchlistGameSuggest
 
 export default {
   createWatchlistGameSuggestionHandler,
-  renderWatchlistGameSuggestions,
+  watchlistGameSuggestionLines,
   buildCommandHandler: buildWatchlistGameSuggestionCommandHandler
 };
 

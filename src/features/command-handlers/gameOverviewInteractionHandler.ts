@@ -1,5 +1,6 @@
 "use strict";
 
+import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
@@ -48,15 +49,8 @@ function unavailable(reason = "Indisponibil"): string {
 
 function dealPrice(deal: DealInfo, deps: GameOverviewDeps, currency: string): string {
   const raw = deal.salePrice;
-  if (raw === null || raw === undefined) return "indisponibil";
-  if (typeof raw === "string") {
-    const trimmed = raw.trim();
-    if (!trimmed) return "indisponibil";
-    const numeric = Number(trimmed.replace(",", "."));
-    return Number.isFinite(numeric) ? deps.formatPrice(numeric, String(deal.currency || currency)) : trimmed;
-  }
-  const numeric = Number(raw);
-  return Number.isFinite(numeric) ? deps.formatPrice(numeric, String(deal.currency || currency)) : "indisponibil";
+  const missing = raw === null || raw === undefined || (typeof raw === "string" ? !raw.trim() : !Number.isFinite(raw));
+  return missing ? "indisponibil" : dealPriceText(deal, currency, deps.formatPrice);
 }
 
 function createGameOverviewHandler(deps: GameOverviewDeps) {

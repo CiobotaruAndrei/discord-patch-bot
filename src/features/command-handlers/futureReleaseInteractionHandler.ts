@@ -89,13 +89,14 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
     if (!gameName) return safeEdit(interaction, "Eroare: trebuie sa scrii numele jocului.");
     const settings = await getGuildSettings(guildId);
     const existing = listFutureReleaseGames(settings);
-    if (!existing.some(entry => entry.gameName === gameName) && existing.length >= 20) {
+    const previous = existing.find(entry => entry.gameName === gameName);
+    if (!previous && existing.length >= 20) {
       return safeEdit(interaction, "Eroare: lista future-release poate avea maxim 20 de jocuri.");
     }
     const { record, saved } = await saveFutureReleaseGame(GuildModel, guildId, {
       gameName,
-      releaseDate: String(interaction.options.getString("release-date") || "").trim().slice(0, 40),
-      preorderPrice: String(interaction.options.getString("preorder-price") || "").trim().slice(0, 80),
+      releaseDate: String(interaction.options.getString("release-date") || previous?.releaseDate || "").trim().slice(0, 40),
+      preorderPrice: String(interaction.options.getString("preorder-price") || previous?.preorderPrice || "").trim().slice(0, 80),
       addedBy: interaction.user?.id || ""
     });
     if (!saved) {

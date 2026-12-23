@@ -4,6 +4,24 @@ import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { NormalizedUpdate, PatchUpdate } from "../sourceTypes.js";
 import { errorMessage } from "../../shared/errors.js";
 import type { HttpReq, RssParserLike } from "./updateHelpers.js";
+import { newestDriverRelease, newestVersion } from "./newsFeedSelection.js";
+
+interface DriverFeed {
+  vendor: string;
+  versionPattern: RegExp;
+  excerpt: string;
+}
+
+const AMD_VERSION = /Adrenalin Edition\s+(\d+(?:\.\d+)+)(?!.*\b(?:Legacy|Agility SDK)\b)/i;
+const NVIDIA_GAME_READY_VERSION = /Game Ready Driver\s*\|?\s*(\d{3}\.\d{2})\b/i;
+const NVIDIA_STUDIO_VERSION = /Studio Driver\s*\|?\s*(\d{3}\.\d{2})\b/i;
+const INTEL_ARC_VERSION = /Arc GPU Graphics Drivers?\s+(\d{3}\.\d{4,})\s+WHQL\b/i;
+const INTEL_PAGE_VERSION = /\b\d{2,3}\.\d+\.(\d{3}\.\d{4,})\b/g;
+const INTEL_PAGE_HEADERS = { "User-Agent": "discord-patch-bot" };
+
+function googleNewsUrl(query: string): string {
+  return `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US`;
+}
 
 interface DriverUpdatesDeps {
   fetchWithProxy: (targetUrl: string, options?: HttpRequestOptions) => Promise<string>;
@@ -13,26 +31,22 @@ interface DriverUpdatesDeps {
   logger: (level: string, context: string, message: string, meta?: unknown) => void;
   normalizeUpdate: (data: PatchUpdate) => NormalizedUpdate;
   cleanText: (text: unknown) => string;
-  stableUpdateId: (title: unknown, link: unknown) => string;
 }
 
 function createDriverUpdates(deps: DriverUpdatesDeps) {
-  function parseDriverRssFeed(vendor: string, game: GameConfig, excerpt: string) {
-    const { rssParser, normalizeUpdate, cleanText, stableUpdateId } = deps;
+  function parseDriverRssFeed(game: GameConfig, source: DriverFeed) {
+    const { rssParser, normalizeUpdate, cleanText } = deps;
     return async (raw: unknown): Promise<NormalizedUpdate> => {
       const feed = await rssParser.parseString(String(raw || ""));
-      if (!feed.items || feed.items.length === 0) throw new Error(`Eșec ${vendor}.`);
-      const rawTitle = feed.items[0].title;
-      if (!rawTitle) throw new Error(`${vendor} RSS fara titlu in primul item.`);
-      const cleanTitle = cleanText(rawTitle).split(" - ")[0];
-      if (!cleanTitle) throw new Error(`${vendor} RSS cu titlu gol dupa curatare.`);
+      const release = newestDriverRelease(feed.items || [], source.versionPattern);
+      if (!release) throw new Error(`Eșec ${source.vendor}: RSS-ul nu contine nicio lansare de driver cu versiune in titlu.`);
       return normalizeUpdate({
-        id: stableUpdateId(cleanTitle, ""),
-        title: cleanTitle,
-        link: feed.items[0].link,
-        excerpt,
+        id: release.version,
+        title: cleanText(release.item.title).split(" - ")[0],
+        link: release.item.link,
+        excerpt: source.excerpt,
         thumbnail: game.thumbnail,
-        timestamp: feed.items[0].pubDate
+        timestamp: release.item.pubDate
       });
     };
   }
@@ -41,8 +55,8 @@ function createDriverUpdates(deps: DriverUpdatesDeps) {
     const { fetchWithProxy, conditionalGet, logger, normalizeUpdate } = deps;
     try {
       return await conditionalGet(
-        "https://news.google.com/rss/search?q=site:amd.com+%22AMD+Software:+Adrenalin+Edition%22+release+notes&hl=en-US",
-        parseDriverRssFeed("AMD", game, "Update AMD.com.")
+        googleNewsUrl('site:amd.com "AMD Software: Adrenalin Edition" release notes'),
+        parseDriverRssFeed(game, { vendor: "AMD", versionPattern: AMD_VERSION, excerpt: "Update AMD.com." })
       );
     } catch (rssErr) {
       logger("WARN", "SCRAPE", "AMD RSS (sursa primara) a esuat — incerc pagina oficiala ca fallback", errorMessage(rssErr));
@@ -60,36 +74,43 @@ function createDriverUpdates(deps: DriverUpdatesDeps) {
   }
 
   async function fetchIntelUpdate(game: GameConfig): Promise<NormalizedUpdate> {
-    const { fetchWithProxy, conditionalGet, logger, normalizeUpdate } = deps;
-    const q = game.key === "intelpro"
-      ? 'site:intel.com "Intel Arc Pro Graphics"'
-      : 'site:intel.com "Intel Arc & Iris Xe Graphics - Windows"';
+    const { conditionalGet, logger, normalizeUpdate } = deps;
+    const pageUrl = game.url;
+    if (!pageUrl) throw new Error(`Eșec Intel (${game.key}): jocul nu are pagina oficiala configurata.`);
     try {
-      return await conditionalGet(
-        `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-US`,
-        parseDriverRssFeed("Intel", game, "Update intel.com detectat.")
-      );
-    } catch (rssErr) {
-      logger("WARN", "SCRAPE", `Intel RSS (sursa primara) a esuat pentru ${game.key} — incerc pagina oficiala ca fallback`, errorMessage(rssErr));
+      return await conditionalGet(pageUrl, raw => {
+        const versions = Array.from(String(raw || "").matchAll(INTEL_PAGE_VERSION), match => match[1]);
+        const newest = newestVersion(versions);
+        if (!newest) throw new Error(`pagina oficiala Intel (${game.key}) nu expune versiunea in HTML static.`);
+        return normalizeUpdate({
+          id: newest,
+          title: `${game.name} v${newest}`,
+          link: pageUrl,
+          excerpt: `Versiune găsită: ${newest}`,
+          thumbnail: game.thumbnail
+        });
+      }, { headers: INTEL_PAGE_HEADERS });
+    } catch (pageErr) {
+      if (game.key === "intelpro") throw pageErr;
+      logger("WARN", "SCRAPE", `Pagina oficiala Intel a esuat pentru ${game.key} — incerc anunturile TechPowerUp`, errorMessage(pageErr));
     }
-    if (!game.url) throw new Error(`Eșec Intel (${game.key}): RSS-ul primar a esuat si jocul nu are pagina oficiala configurata.`);
-    const rawContent = await fetchWithProxy(game.url);
-    const match = rawContent.match(/\b(\d{2,3}\.\d+\.\d+\.\d+)\b/);
-    if (!match) throw new Error(`Eșec Intel (${game.key}): RSS-ul primar a esuat, iar pagina oficiala nu expune versiunea in HTML static.`);
-    return normalizeUpdate({
-      id: match[1],
-      title: `${game.name} v${match[1]}`,
-      link: game.url,
-      excerpt: `Versiune găsită: ${match[1]}`,
-      thumbnail: game.thumbnail
-    });
+    return conditionalGet(
+      googleNewsUrl('site:techpowerup.com "Arc GPU Graphics Drivers" WHQL'),
+      parseDriverRssFeed(game, { vendor: "Intel", versionPattern: INTEL_ARC_VERSION, excerpt: "Driver Intel anuntat de TechPowerUp." })
+    );
   }
 
   async function fetchNvidiaUpdate(g: GameConfig): Promise<NormalizedUpdate> {
     const { conditionalGet } = deps;
-    const q = g.key === "nvidiastudio" ? '"Studio Driver"' : '"Game Ready Driver"';
-    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(`site:nvidia.com ${q} release`)}&hl=en-US`;
-    return conditionalGet(url, parseDriverRssFeed("Nvidia", g, "Update nvidia.com detectat."));
+    const isStudio = g.key === "nvidiastudio";
+    return conditionalGet(
+      googleNewsUrl(`site:nvidia.com ${isStudio ? '"Studio Driver"' : '"Game Ready Driver"'} release`),
+      parseDriverRssFeed(g, {
+        vendor: "Nvidia",
+        versionPattern: isStudio ? NVIDIA_STUDIO_VERSION : NVIDIA_GAME_READY_VERSION,
+        excerpt: "Update nvidia.com detectat."
+      })
+    );
   }
 
   return { fetchAmdUpdate, fetchIntelUpdate, fetchNvidiaUpdate };

@@ -1,6 +1,7 @@
 "use strict";
 
 import type { DealInfo } from "../../sources/sourceTypes.js";
+import { comparableDealPrice, dealPriceText } from "../../domain/deals/comparablePrice.js";
 import { matchGameTitle } from "../../shared/gameTitleMatching.js";
 import {
   DEAL_COLOR,
@@ -26,8 +27,8 @@ export function dealDiscount(deal: DealInfo): number {
   return 0;
 }
 
-export function dealScore(deal: DealInfo, budget: number): number {
-  const price = numericPrice(deal.salePrice) ?? budget;
+export function dealScore(deal: DealInfo, budget: number, currency: string): number {
+  const price = comparableDealPrice(deal, currency) ?? budget;
   const discount = dealDiscount(deal);
   const quality = typeof deal.qualityScore === "number" && Number.isFinite(deal.qualityScore) ? deal.qualityScore : 50;
   const reviews = typeof deal.totalReviews === "number" && Number.isFinite(deal.totalReviews) ? Math.min(25, Math.floor(deal.totalReviews / 1000)) : 0;
@@ -36,8 +37,7 @@ export function dealScore(deal: DealInfo, budget: number): number {
 }
 
 export function formatDealLine(deal: DealInfo, currency: string, formatPrice: FormatPrice): string {
-  const price = numericPrice(deal.salePrice);
-  const priceText = price === null ? String(deal.salePrice ?? "pret indisponibil") : formatPrice(price, String(deal.currency || currency));
+  const priceText = dealPriceText(deal, currency, formatPrice);
   const discount = dealDiscount(deal);
   const store = String(deal.store || "magazin necunoscut");
   const link = String(deal.link || deal.url || "");
@@ -58,10 +58,10 @@ export function endText(deal: DealInfo): string {
 export function buildBestDealsEmbed(deals: DealInfo[], budget: number, currency: string, limit: number, formatPrice: FormatPrice): DiscordEmbed {
   const filtered = deals
     .filter(deal => {
-      const price = numericPrice(deal.salePrice);
+      const price = comparableDealPrice(deal, currency);
       return price !== null && price <= budget;
     })
-    .sort((left, right) => dealScore(right, budget) - dealScore(left, budget))
+    .sort((left, right) => dealScore(right, budget, currency) - dealScore(left, budget, currency))
     .slice(0, limit);
   if (!filtered.length) {
     return {

@@ -14,6 +14,7 @@ import type { DeadLetterModelLike } from "./deadLetterRepository.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./outboundChannel.js";
 import { HASH_VERSION } from "../../native/fuzzy.js";
 import { persistGuildCycleState } from "./notificationCycleRepository.js";
+import { planActiveGameBaseline } from "./activeGameBaseline.js";
 import { planPendingFailure, planRebaselineEntries, requeueFront, takeNextPending } from "./updateNotificationPlanner.js";
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
 import { loadNotificationFeed } from "./notificationFeedLoader.js";
@@ -122,7 +123,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
     if (abort) return;
 
     const deadLettered: DeadLetterEntry[] = [];
-    const { pendingByGame, resultByGameKey } = buildPendingUpdatesQueue({
+    const { pendingByGame, resultByGameKey, enabledSet } = buildPendingUpdatesQueue({
       normalizePendingUpdateArray, toEntries,
       PENDING_UPDATE_MAX_AGE_MS, PENDING_UPDATE_MAX_ATTEMPTS,
       PENDING_UPDATES_PER_GAME_LIMIT
@@ -134,6 +135,20 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
       await setSeenHashVersion(String(guild._id), "seenHashVersionUpdates", HASH_VERSION);
       logger("INFO", CRON_CONTEXT, `Re-baseline dedup update-uri pentru guild ${guild._id} (hashVersion -> ${HASH_VERSION}); ciclul curent nu trimite notificari`);
       return;
+    }
+
+    const baseline = planActiveGameBaseline(
+      guild.updatesBaselinedGames,
+      enabledSet ? [...enabledSet] : [...resultByGameKey.keys()],
+      new Set([...resultByGameKey].flatMap(([gameKey, result]) => result.latest ? [gameKey] : []))
+    );
+    if (baseline.confirmedNow.length) {
+      const confirmed = new Map([...resultByGameKey].filter(([gameKey]) => baseline.confirmedNow.includes(gameKey)));
+      await seedSeenUpdates(String(guild._id), planRebaselineEntries(confirmed));
+    }
+    for (const gameKey of baseline.newlyActive) pendingByGame.delete(gameKey);
+    if (baseline.changed) {
+      await GuildModel.updateOne({ _id: guild._id }, { $set: { updatesBaselinedGames: baseline.next } });
     }
 
     const notificationMode: NotificationMode = guild.notificationMode === "compact" ? "compact" : "detailed";

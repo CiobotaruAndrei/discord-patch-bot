@@ -230,3 +230,39 @@ test("price alert service reseteaza contorul de absenta cand jocul reapare in fe
     return setDoc["priceAlerts.$[alert].absentCycles"] === 0;
   }), "observarea jocului reseteaza absentCycles la 0");
 });
+
+test("alerta in RON compara pretul convertit si spune pretul afisat de magazin", async () => {
+  const ronAlert: PriceAlertRule = { ...alert, currency: "RON", threshold: 100 };
+  const deal = { steamAppID: "1245620", salePrice: "38.99", store: "Steam", currency: "EUR" };
+  const converted = { ...deal, convertedPrice: { amount: 208.56, currency: "RON" } };
+  assert.equal(cheapestMatchingDeal([converted], ronAlert)?.price, 208.56);
+  assert.equal(cheapestMatchingDeal([deal], ronAlert), null, "fara curs, 38.99 EUR nu inseamna 38.99 lei");
+  const { service, sent } = makeService();
+  const guild: GuildSettings = { _id: "g1", discountsSubscribed: true, discountChannelId: "deals-channel", priceAlerts: [{ ...ronAlert, threshold: 208.56 }] };
+  await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild, new Map([["RON", [converted]]]));
+  assert.match(JSON.stringify(sent[0]), /208\.56 RON\*\* \(aproximativ, din 38\.99 EUR\), la sau sub pragul configurat/);
+});
+
+test("alerta declansata nu se rearmeaza cat timp pretul nu a putut fi verificat", async () => {
+  const triggered: PriceAlertRule = { ...alert, triggeredAt: new Date(), absentCycles: 2 };
+  const guild: GuildSettings = { _id: "g1", priceAlerts: [triggered] };
+  const otherDeal = [{ title: "Alt joc", salePrice: "5.00", currency: "EUR" }];
+  const incomplete = makeService();
+  await incomplete.service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild, new Map([["EUR", otherDeal]]), new Set(["EUR"]));
+  assert.equal(incomplete.updates.length, 0);
+  const complete = makeService();
+  await complete.service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild, new Map([["EUR", otherDeal]]));
+  assert.equal(complete.updates.length, 1);
+});
+
+test("un pret peste prag citit doar din unele magazine nu rearmeaza alerta declansata", async () => {
+  const triggered: PriceAlertRule = { ...alert, triggeredAt: new Date(), absentCycles: 0 };
+  const guild: GuildSettings = { _id: "g1", priceAlerts: [triggered] };
+  const steamOnly = [{ title: "Elden Ring", appId: "1245620", salePrice: 40, store: "Steam" }];
+  const partial = makeService();
+  await partial.service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild, new Map([["EUR", steamOnly]]), new Set(["EUR"]));
+  assert.equal(partial.updates.length, 0, "oferta mai ieftina poate fi inca activa in magazinul care nu a raspuns");
+  const complete = makeService();
+  await complete.service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild, new Map([["EUR", steamOnly]]));
+  assert.equal(complete.updates.length, 1);
+});
