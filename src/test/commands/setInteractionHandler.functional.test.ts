@@ -42,7 +42,7 @@ function makeContext(opts: {
   prevDelegated?: InteractionRoute;
   updateOneResult?: { matchedCount: number; modifiedCount: number };
   updateOneThrows?: Error;
-  guildSettings?: { notificationChannelId?: string | null; discountChannelId?: string | null };
+  guildSettings?: { notificationChannelId?: string | null; discountChannelId?: string | null; currency?: string | null };
   readHistory?: (channelId: string) => boolean | null;
 }) {
   const updateCalls: Array<{ filter: unknown; update: unknown; opts?: unknown }> = [];
@@ -193,4 +193,17 @@ test("Mongo updateOne failure surfaces via formatUserError", async () => {
   );
   assert.match(replies[0], /Eroare la salvarea preferintelor/);
   assert.ok(logs.some(l => l.level === "WARN" && /salvarea preferintelor/.test(l.msg)));
+});
+
+test("/set currency cere linie de start noua doar cand valuta chiar se schimba, ca reducerile vechi sa nu se retrimita", async () => {
+  for (const [current, expected] of [["USD", 0], ["EUR", undefined]] as const) {
+    const { context, updateCalls } = makeContext({ guildSettings: { currency: current } });
+    await context.handleInteraction(makeInteraction({ command: "set", group: null, sub: "currency", string: { value: "EUR" } }), []);
+    const update = recordOf(valueAt(updateCalls[0].update, "$set"));
+    assert.equal(update.seenHashVersionDiscounts, expected, current);
+    assert.deepEqual(update.pendingDiscounts, []);
+  }
+  const { context, updateCalls } = makeContext({ guildSettings: { currency: "USD" } });
+  await context.handleInteraction(makeInteraction({ command: "set", group: null, sub: "mode", string: { value: "compact" } }), []);
+  assert.equal(valueAt(updateCalls[0].update, "$set", "seenHashVersionDiscounts"), undefined);
 });

@@ -217,7 +217,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
         const pendingOut = [...claimRetries, ...outcome.unclaimed, ...sendRetries];
         await persistGuildCycleState(
           GuildModel, GuildDeadLetterModel, String(guild._id),
-          subscriptionFilterFor({ kind: NOTIFICATION_KIND, guildId: String(guild._id), channelId: channel.id }),
+          { ...subscriptionFilterFor({ kind: NOTIFICATION_KIND, guildId: String(guild._id), channelId: channel.id }), seenHashVersionDiscounts: HASH_VERSION },
           { pendingDiscounts: pendingOut.slice(-PENDING_DISCOUNTS_LIMIT) }, deadLettered
         );
       }

@@ -21,6 +21,7 @@
   - `/start player-count` nu mai esueaza in intregime cand Steam nu raspunde pentru un singur joc.
   - Alertele de pret deja declansate se trimit si daca o alta alerta nu poate fi evaluata, iar un prag schimbat in timpul ciclului nu mai porneste alerta noua pe baza celui vechi.
   - Videoclipurile YouTube marcate ca vazute se livreaza si cand verificarea altui canal esueaza; o ruta stearsa trimite o singura alerta.
+  - `/set currency` si `/backup load` nu mai retrimit toate reducerile existente: amprenta unei reduceri contine pretul, deci la valuta noua se salveaza intai o linie de start noua.
   - O reclama a carei aprobare nu poate fi citita este oprita, dar nu mai costa membrul o tentativa spre warn.
   - Detectia raidului retine toti autorii care trec singuri un prag; inainte il retinea doar pe primul, iar un al doilea cu un singur mesaj cu mentiuni in masa scapa.
   - `/maintenance` spune ca nu a putut citi backup-urile, in loc sa anunte ca lipsesc.
