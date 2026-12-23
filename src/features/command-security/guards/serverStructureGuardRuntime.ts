@@ -49,7 +49,7 @@ export interface StructureGuardGate {
 
 export interface ServerStructureGuardDeps {
   gate: StructureGuardGate;
-  publish: (guildId: string, message: string) => Promise<void>;
+  publish: (guildId: string, message: string) => Promise<unknown>;
   recordAudit: (guildId: string, entry: { userId: string; action: string; details: string }) => Promise<void>;
   signalAntiRaid: (
     guildId: string,

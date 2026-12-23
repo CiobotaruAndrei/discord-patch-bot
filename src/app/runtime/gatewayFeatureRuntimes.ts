@@ -1,3 +1,4 @@
+import { sendInPages } from "../../features/command-presentation/textPagination.js";
 import { createSecurityRuntime } from "../../features/command-security/securityRuntime.js";
 import { createReputationEngine } from "../../features/command-security/threat-inspection/reputationEngine.js";
 import { createPermissionDelegationRuntime } from "../../features/command-security/permissions-and-delegation/permissionDelegationRuntime.js";
@@ -206,6 +207,16 @@ async function applyWarnBan(
   return ban({ reason: `Limita de warn-uri atinsa (${limit})` }).then(() => "applied" as const).catch(() => "failed" as const);
 }
 
+  const publisherFor = (channelField: "adAlertChannelId" | "permissionRequestChannelId") =>
+    async (guildId: string, body: string): Promise<unknown> => {
+      const settings = await readGuildSettings(guildId).catch(() => null);
+      const channelId = settings?.[channelField];
+      if (!channelId) return undefined;
+      const channel = await Promise.resolve(client.channels?.fetch?.(channelId)).catch(() => null);
+      const send = asyncMethodOf(channel, "send");
+      return send ? sendInPages(send, { content: body }) : undefined;
+    };
+
   const adRequestModel = mongo.AdRequestModel;
   const adAttemptModel = mongo.AdAttemptModel;
   const moderationGuildModel = mongo.GuildModel;
@@ -227,13 +238,7 @@ async function applyWarnBan(
       if (!result) return null;
       return { ...result, autoBan: await applyWarnBan(guildId, userId, result.limit, result.count) };
     },
-    publish: async (guildId, body) => {
-      const settings = await readGuildSettings(guildId).catch(() => null);
-      const channelId = settings?.adAlertChannelId;
-      if (!channelId) return undefined;
-      const channel = await Promise.resolve(client.channels?.fetch?.(channelId)).catch(() => null);
-      return channel?.send ? channel.send({ content: body }) : undefined;
-    },
+    publish: publisherFor("adAlertChannelId"),
     logger
   });
 
@@ -258,23 +263,11 @@ async function applyWarnBan(
             actions.map(action => ({ target: resourceId, action }))
           )
     },
-    publish: async (guildId, body) => {
-      const settings = await readGuildSettings(guildId).catch(() => null);
-      const channelId = settings?.permissionRequestChannelId;
-      if (!channelId) return undefined;
-      const channel = await Promise.resolve(client.channels?.fetch?.(channelId)).catch(() => null);
-      return channel?.send ? channel.send({ content: body }) : undefined;
-    },
+    publish: publisherFor("permissionRequestChannelId"),
     logger
   });
 
-  const publishToRequestChannel = async (guildId: string, body: string): Promise<void> => {
-    const settings = await readGuildSettings(guildId).catch(() => null);
-    const channelId = settings?.permissionRequestChannelId;
-    if (!channelId) return;
-    const channel = await Promise.resolve(client.channels?.fetch?.(channelId)).catch(() => null);
-    if (channel?.send) await channel.send({ content: body });
-  };
+  const publishToRequestChannel = publisherFor("permissionRequestChannelId");
 
   const auditLogModel = mongo.GuildAuditLogModel;
   const webhookGuardCore = createWebhookGuardRuntime({

@@ -6,6 +6,7 @@ import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import { type BotRiskRoleLike } from "./bot-and-account-security/botRiskPolicy.js";
 import { createThreatInspectionService } from "./threat-inspection/threatInspectionService.js";
+import { sendInPages } from "../command-presentation/textPagination.js";
 import type { DirectAttachment } from "../moderation/moderationInputPolicy.js";
 import {
   type BotObservationModelLike
@@ -79,7 +80,7 @@ export async function alertChannel(deps: SecurityRuntimeDeps, channelId: string)
   const channel = await Promise.resolve(deps.client.channels?.fetch(channelId));
   const send = channel?.send;
   if (!channel || !send) throw new Error(`Canalul de securitate ${channelId} nu este disponibil.`);
-  return { ...channel, send: payload => send.call(channel, payload) };
+  return { ...channel, send: payload => sendInPages(page => send.call(channel, page), payload) };
 }
 
 export async function botRequester(member: GuildMemberEvent, botId: string, eventTime: number): Promise<string | null> {

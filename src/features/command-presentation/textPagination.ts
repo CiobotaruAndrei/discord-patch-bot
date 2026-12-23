@@ -10,6 +10,9 @@ function segmentOversizedLine(line: string, maxLength: number): string[] {
 }
 
 import type { DiscordReplyPayload } from "../../types.js";
+import { isRecord, recordOf } from "../../shared/unknownValues.js";
+
+const MESSAGE_MAX_LENGTH = 2000;
 
 export function paginateTextLines(lines: readonly string[], maxLength = 1900): string[] {
   const pages: string[] = [];
@@ -27,6 +30,15 @@ export function paginateTextLines(lines: readonly string[], maxLength = 1900): s
   }
   if (current) pages.push(current);
   return pages;
+}
+
+export async function sendInPages(send: (payload: unknown) => Promise<unknown>, payload: unknown): Promise<unknown> {
+  const content = isRecord(payload) ? payload.content : undefined;
+  if (typeof content !== "string" || content.length <= MESSAGE_MAX_LENGTH) return send(payload);
+  const [firstPage, ...rest] = paginateTextLines(content.split("\n"));
+  const first = await send({ ...recordOf(payload), content: firstPage });
+  for (const page of rest) await send({ content: page, allowedMentions: { parse: [] } });
+  return first;
 }
 
 export async function sendTextPages(
@@ -79,4 +91,4 @@ export async function sendPaginatedEditFlags(
   return first;
 }
 
-export default { paginateTextLines, sendTextPages, sendPaginatedEdit, sendPaginatedEditFlags };
+export default { paginateTextLines, sendInPages, sendTextPages, sendPaginatedEdit, sendPaginatedEditFlags };
