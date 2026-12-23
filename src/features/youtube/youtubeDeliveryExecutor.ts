@@ -47,7 +47,6 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
     items: PreparedVideo[],
     bypassOutbox: boolean,
     shouldAbort: () => boolean,
-    enqueueStaggered = false,
     manual = false
   ): Promise<{ result: DeliveryResult; states: DeliveryState[] }> {
     const states: DeliveryState[] = items.map(item => ({ item, successful: false, succeededDestinations: 0, pendingDestinations: 0, totalDestinations: 0 }));
@@ -105,7 +104,7 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
                 link: item.video.link,
                 itemId: item.video.videoId
               })),
-              availableAt: enqueueStaggered ? new Date(now().getTime() + index * batchDelayMs) : undefined
+              availableAt: bypassOutbox ? undefined : new Date(now().getTime() + index * batchDelayMs)
             }
           );
           batches++;
@@ -116,7 +115,7 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
               state.pendingDestinations = Math.max(0, state.pendingDestinations - 1);
             }
           }
-          if (!enqueueStaggered && index < chunks.length - 1) await sleepIfPositive(batchDelayMs);
+          if (bypassOutbox && index < chunks.length - 1) await sleepIfPositive(batchDelayMs);
         } catch (error) {
           logger("WARN", "YOUTUBE", `Livrarea YouTube a esuat pentru guild ${guild._id} si canalul ${destinationId}`, error);
           break;

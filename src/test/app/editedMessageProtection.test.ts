@@ -51,9 +51,16 @@ test("editarea unui mesaj necunoscut din cache este verificata, dar simpla previ
   const uncached = { partial: true, guild: { id: "g1" }, channel: { id: "c1" }, content: null };
   await emit("messageUpdate", uncached, { ...post("discord.gg/abcd"), editedTimestamp: null });
   assert.deepEqual(scanned, []);
-  await emit("messageUpdate", uncached, { ...post("discord.gg/abcd"), editedTimestamp: 1_700_000_000_000 });
+  await emit("messageUpdate", uncached, { ...post("discord.gg/abcd"), editedTimestamp: Date.now() });
   assert.deepEqual(scanned, ["discord.gg/abcd"]);
   assert.equal(ads.length, 1);
+});
+
+test("fixarea unui mesaj vechi, editat candva si iesit din cache, nu il trece din nou prin protectii", async () => {
+  const { emit, scanned, ads, post } = harness();
+  const uncached = { partial: true, guild: { id: "g1" }, channel: { id: "c1" }, content: null };
+  await emit("messageUpdate", uncached, { ...post("discord.gg/abcd"), editedTimestamp: Date.now() - 24 * 60 * 60_000 });
+  assert.deepEqual([scanned, ads], [[], []]);
 });
 
 test("actualizarile fara text schimbat (previzualizarea unui link) si editarile botilor nu consuma alta tentativa", async () => {

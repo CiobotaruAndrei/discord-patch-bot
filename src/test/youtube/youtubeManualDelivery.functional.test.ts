@@ -315,9 +315,11 @@ test("YouTube manual prin outbox (bypassOutbox=false): enqueue TOATE loturile im
   assert.deepEqual(enqueuedAvailableAt, [0, 1, 2, 3].map(i => now.getTime() + i * batchDelayMs), "fiecare lot are availableAt decalat cu batchDelayMs, ca drain-ul sa-l livreze esalonat");
 });
 
-test("YouTube livreaza cel mult 5 videoclipuri per lot si asteapta numai intre loturi", async () => {
+test("YouTube livreaza automat cel mult 5 videoclipuri per lot, esalonate prin coada, fara sa tina ciclul cron pe loc", async () => {
   const counts: number[] = [];
   const waits: number[] = [];
+  const availableAt: Array<number | undefined> = [];
+  const now = new Date("2026-06-25T06:00:00.000Z");
   const videos = Array.from({ length: 11 }, (_, index) => ({
     ...video,
     videoId: `${String(index).padStart(10, "0")}x`,
@@ -345,8 +347,9 @@ test("YouTube livreaza cel mult 5 videoclipuri per lot si asteapta numai intre l
       abort: false,
       channel: {
         id: "main",
-        send: async payload => {
-          counts.push(((payload as { embeds?: object[] }).embeds || []).length);
+        send: async (payload, meta) => {
+          counts.push(payload.embeds?.length ?? 0);
+          availableAt.push(meta?.availableAt?.getTime());
           return {};
         }
       }
@@ -356,7 +359,7 @@ test("YouTube livreaza cel mult 5 videoclipuri per lot si asteapta numai intre l
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1,
     youtubeBatchDelayMs: 600000,
-    now: () => new Date("2026-06-25T06:00:00.000Z")
+    now: () => now
   } satisfies ServiceDeps);
   await service.processGuild(
     { user: { id: "bot" }, channels: { fetch: async () => null } },
@@ -370,7 +373,8 @@ test("YouTube livreaza cel mult 5 videoclipuri per lot si asteapta numai intre l
     () => false
   );
   assert.deepEqual(counts, [5, 5, 1]);
-  assert.deepEqual(waits, [600000, 600000]);
+  assert.deepEqual(waits, []);
+  assert.deepEqual(availableAt, [0, 1, 2].map(index => now.getTime() + index * 600000));
 });
 
 test("YouTube deliverManualVideos: un item fara destinatie NU e marcat ca livrat (deliverPrepared refuza intern) si claim-ul e anulat (R20 #3)", async () => {

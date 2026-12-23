@@ -236,7 +236,7 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
     batch: ManualVideoBatch,
     bypassOutbox = true
   ): Promise<DeliveryResult> {
-    const delivery = await deliverPrepared(client, guild, batch.items, bypassOutbox, () => false, !bypassOutbox, true);
+    const delivery = await deliverPrepared(client, guild, batch.items, bypassOutbox, () => false, true);
     if (batch.claimed) {
       const guildId = String(guild._id);
       for (const state of delivery.states) {
