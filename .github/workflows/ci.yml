@@ -86,12 +86,19 @@ jobs:
       #
       # Salvarea e conditionata pe main, ca la celelalte cache-uri din repo: cota Actions e 10 GB,
       # iar o copie per branch ar evacua LRU exact intrarile de care depinde rularea urmatoare.
+      # Arhivele .deb se potrivesc doar cu imaginea pe care au fost descarcate: dupa trecerea
+      # `ubuntu-latest` de la noble la resolute, o cheie fara imagine a pastrat luni la rand pachete
+      # pe care apt nu le mai putea instala.
+      - name: Identifica imaginea runner-ului
+        id: runner-image
+        run: echo "id=$(. /etc/os-release && echo "$VERSION_CODENAME")-${ImageVersion:-local}" >> "$GITHUB_OUTPUT"
+
       - name: Restore cache pachete apt (arhive .deb)
         id: apt-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/apt-archives
-          key: apt-noble-${{ hashFiles('.github/workflows/native-apt-packages.txt') }}
+          key: apt-${{ steps.runner-image.outputs.id }}-${{ hashFiles('.github/workflows/native-apt-packages.txt') }}
 
       - name: Install native library dependencies (libarchive + libyara + libseccomp build deps)
         timeout-minutes: 10
@@ -128,7 +135,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/apt-archives
-          key: apt-noble-${{ hashFiles('.github/workflows/native-apt-packages.txt') }}
+          key: apt-${{ steps.runner-image.outputs.id }}-${{ hashFiles('.github/workflows/native-apt-packages.txt') }}
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@67ef31d5b988238dd797d409d6f9574278e20537 # master 2026-06

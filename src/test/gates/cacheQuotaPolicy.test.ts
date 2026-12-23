@@ -187,3 +187,22 @@ test("instalarea pastreaza arhivele .deb, altfel cache-ul salvat ar fi gol", () 
       "ar salva un cache gol si fiecare rulare ar descarca din nou toate pachetele, fara niciun semnal ca ceva e in neregula"
   );
 });
+
+test("cache-ul de pachete apt este legat de imaginea runner-ului, nu de un nume scris de mana", () => {
+  const users = workflowNames().filter(name => workflow(name).includes("path: ~/apt-archives"));
+  assert.ok(users.length > 0, "cel putin un workflow pastreaza arhivele apt");
+  for (const name of users) {
+    const source = workflow(name);
+    const keys = source.match(/key: apt-.*/g) ?? [];
+    assert.ok(keys.length > 0, `${name} declara cheia cache-ului apt`);
+    for (const key of keys) {
+      assert.ok(
+        key.startsWith("key: apt-${{ steps.runner-image.outputs.id }}-"),
+        `${name}: arhivele de pe alta imagine nu se pot instala, iar cheia fixa le pastreaza la nesfarsit (${key})`
+      );
+    }
+    const image = source.indexOf("id: runner-image");
+    assert.ok(image >= 0 && image < source.indexOf("key: apt-"), `${name}: imaginea se afla inainte sa fie folosita in cheie`);
+    assert.match(source, /VERSION_CODENAME.*ImageVersion/);
+  }
+});

@@ -4,7 +4,7 @@
   - `npm run check` ruleaza gate-urile si suita in acelasi timp (`run-checks.ts`); pica daca pica oricare.
   - Gate-ul „dovezi de tip” imparte aceeasi analiza in trei felii paralele (`typeEvidenceShards.ts`): 6,8 s -> 4,2 s. Pica daca o felie se pierde sau se repeta.
   - Cinci teste porneau tot botul ca sa ia o singura functie; acum importa direct modulul ei. `makeSourceRegistryApi`, folosit doar de propriul test, a fost scos.
-  - In CI, MongoDB este verificat la 2 s in loc de 10 s, iar pachetele native din cache se instaleaza fara `apt-get update`.
+  - In CI, MongoDB este verificat la 2 s in loc de 10 s, iar pachetele native din cache se instaleaza fara `apt-get update`. Cheia acelui cache include acum imaginea runner-ului: dupa trecerea la Ubuntu 26.04, cheia fixa `apt-noble` pastra pachete care nu se mai puteau instala.
 - **Fiecare propozitie din descrierile comenzilor are un test care o dovedeste.** `test/gates/commandClaimEvidence.ts` leaga cele 241 de propozitii din `COMMAND_CATALOG_HELP` de testele lor, iar `commandClaimsHaveTests.test.ts` pica atunci cand o descriere noua sau schimbata nu are test, ori cand testul declarat a fost redenumit, sters, sarit sau dublat.
   - 44 de teste noi pentru promisiunile neacoperite: analiza player-count, template-uri, rapoarte, YouTube, canalele de securitate, sanctiuni, cererile de permisiuni si statusul anti-raid. Niciunul nu a gasit o nepotrivire noua intre descriere si cod.
   - Testul heartbeat-ului din jurnalul de operatii asteapta a doua reinnoire, nu o durata fixa; inainte pica la intamplare pe un calculator incarcat.
