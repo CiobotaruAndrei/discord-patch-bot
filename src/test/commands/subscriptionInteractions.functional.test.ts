@@ -173,3 +173,15 @@ test("/start player-count porneste chiar daca Steam nu raspunde pentru un joc", 
   assert.match(String(replies.at(-1)), /OK: player-count pornit/);
   assert.deepEqual(context.PlayerCountWatchModel.records().map(entry => entry.gameKey), ["dota2"]);
 });
+
+test("/start reduceri nu porneste cu o linie de start fara ofertele Steam", async () => {
+  const operations: MongoCall[] = [];
+  const replies: unknown[] = [];
+  const interaction = { ...makeStartInteraction(), options: { getSubcommand: () => "reduceri" } };
+  await subscriptionInteractions.createSubscriptionInteractionHandlers({
+    ...makeBaseContext(operations, replies),
+    fetchDeals: async () => [{ id: "e1", title: "Gratis", store: "Epic Games" }]
+  }).handleStartInteraction(interaction, []);
+  assert.match(String(replies.at(-1)), /Nu am activat reducerile/);
+  assert.equal(operations.some(operation => operation[0] === "seedDiscounts"), false);
+});

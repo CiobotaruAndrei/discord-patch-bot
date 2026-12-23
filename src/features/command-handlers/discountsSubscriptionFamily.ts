@@ -2,6 +2,7 @@
 
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
+import { steamDealsMissing } from "../notifications/discountRebaseline.js";
 import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../notifications/subscriptionService.js";
 
 export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
@@ -18,6 +19,7 @@ export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionD
       let deals: DealInfo[] = [];
       const outcome = await service.startDiscounts(guildId, channel.id, async () => {
         deals = await fetchDeals({ currency });
+        if (steamDealsMissing(deals)) throw new Error("Steam nu a raspuns, deci linia de start a reducerilor ar fi incompleta");
         const initHashes = deals.slice(0, DEALS_HISTORY_LIMIT).map((deal) => dealHash(deal));
         await seedSeenDiscounts(guildId, initHashes);
       }, activeSubscriptionChannel({ subscribed: existingGuild?.discountsSubscribed, channelId: existingGuild?.discountChannelId, initializing: existingGuild?.discountsInitializing }));

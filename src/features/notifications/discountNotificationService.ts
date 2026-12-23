@@ -10,6 +10,7 @@ import { buildDeadLetterEntry, DeadLetterEntry } from "./deadLetter.js";
 import type { NotificationEmbed } from "./notificationTypes.js";
 import type { DeadLetterModelLike } from "./deadLetterRepository.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./outboundChannel.js";
+import { steamDealsMissing } from "./discountRebaseline.js";
 import { HASH_VERSION } from "../../native/fuzzy.js";
 
 import { persistGuildCycleState } from "./notificationCycleRepository.js";
@@ -146,6 +147,10 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
     const { dealsByHash, orderedHashes } = getDealsHashIndex(deals);
 
     if (Number(guild.seenHashVersionDiscounts) !== HASH_VERSION) {
+      if (steamDealsMissing(deals)) {
+        logger("WARN", CRON_CONTEXT, `Linia de start a reducerilor pentru guild ${guild._id} asteapta raspunsul Steam; ciclul curent nu trimite notificari`);
+        return;
+      }
       if (orderedHashes.length) await seedSeenDiscounts(String(guild._id), orderedHashes);
       await setSeenHashVersion(String(guild._id), "seenHashVersionDiscounts", HASH_VERSION);
       logger("INFO", CRON_CONTEXT, `Re-baseline dedup reduceri pentru guild ${guild._id} (hashVersion -> ${HASH_VERSION}); ciclul curent nu trimite notificari`);

@@ -224,3 +224,23 @@ test("DiscountService: alertele de pret folosesc pretul Steam al jocului chiar d
   assert.deepEqual(received.get("g1"), { deals: { USD: 2, EUR: 1 }, incomplete: ["USD", "EUR"] });
   assert.deepEqual(received.get("g2"), { deals: { USD: 2 }, incomplete: ["USD"] });
 });
+
+test("DiscountService: linia de start asteapta ofertele Steam, ca la revenirea lui sa nu fie toate trimise ca noi", async () => {
+  const seeded: string[][] = [];
+  const versions: number[] = [];
+  const { deps, sentPayloads } = makeDiscountDeps({
+    seedSeenDiscounts: async (_g: string, hashes: string[]) => { seeded.push(hashes); },
+    setSeenHashVersion: async (_g: string, _field: "seenHashVersionUpdates" | "seenHashVersionDiscounts", version: number) => {
+      versions.push(version); return { matchedCount: 1, modifiedCount: 1 };
+    }
+  });
+  const svc = createDiscountNotificationService(deps);
+  const guild: DiscountGuild = { _id: "g-epic", discountsSubscribed: true, discountChannelId: "channel-d", pendingDiscounts: [], currency: "RON" };
+  const epic = { id: "e1", title: "Gratis", store: "Epic Games" };
+  await svc.processGuildDiscounts(noopDiscordClient, guild, [epic]);
+  assert.deepEqual([seeded.length, versions.length, sentPayloads.length], [0, 0, 0]);
+  await svc.processGuildDiscounts(noopDiscordClient, guild, [epic, { id: "s1", title: "Hades", store: "Steam" }]);
+  assert.deepEqual(seeded, [["e1", "s1"]]);
+  assert.equal(versions.length, 1);
+  assert.equal(sentPayloads.length, 0);
+});
