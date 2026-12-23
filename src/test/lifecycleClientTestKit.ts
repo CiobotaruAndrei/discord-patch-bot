@@ -14,6 +14,7 @@ type LifecycleEventArgs = {
   guildCreate: [guild: LifecycleDiscordGuild];
   guildMemberAdd: [member: LifecycleDiscordGuildMember];
   messageCreate: [message: LifecycleDiscordMessage];
+  messageUpdate: [previous: LifecycleDiscordMessage, next?: LifecycleDiscordMessage];
   roleUpdate: [previous: LifecycleDiscordRole, next?: LifecycleDiscordRole];
   roleCreate: [role: LifecycleDiscordRole];
   roleDelete: [role: LifecycleDiscordRole];
@@ -45,6 +46,7 @@ export function recordingLifecycleClient(user: LifecycleEventClient["user"] = { 
     guildCreate: [],
     guildMemberAdd: [],
     messageCreate: [],
+    messageUpdate: [],
     roleUpdate: [],
     roleCreate: [],
     roleDelete: [],

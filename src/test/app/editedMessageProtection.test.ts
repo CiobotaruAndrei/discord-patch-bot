@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
+import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
+import { createMetrics } from "../../app/health/metrics.js";
+import { createMetricRecorders } from "../../app/health/metricRecorders.js";
+import { registerDiscordEvents } from "../../app/lifecycle/events.js";
+import type { AdMessage } from "../../features/command-security/guards/adProtectionRuntime.js";
+
+function harness() {
+  const { client, emit } = recordingLifecycleClient();
+  const scanned: string[] = [];
+  const ads: AdMessage[] = [];
+  registerDiscordEvents({
+    client,
+    logger: () => undefined,
+    metrics: createMetricRecorders(createMetrics()),
+    commands: { registerSlashCommands: async () => undefined, handleInteraction: async () => undefined, canSendEmbeds: () => true },
+    env: testRuntimeEnv({ DISCORD_TOKEN: "t", DISCORD_CLIENT_ID: "c" }),
+    adminAlert: async () => undefined,
+    requestContext: { run: <T>(_store: { requestId: string }, cb: () => T) => cb() },
+    games: [],
+    crypto: { randomBytes: () => Buffer.from("abcdef") },
+    errorMessage: (err: unknown) => String(err),
+    errorDetail: (err: unknown) => String(err),
+    securityRuntime: {
+      handleGuildMemberAdd: async () => undefined,
+      handleMessageCreate: async (message: { content?: string | null }) => { scanned.push(message.content ?? ""); },
+      handleChannelDelete: async () => undefined
+    },
+    adProtectionRuntime: {
+      handleMessage: async message => { ads.push(message); return { kind: "not-an-ad" as const }; },
+      stopProtection: async () => undefined
+    }
+  });
+  const post = (content: string, bot = false) => ({ guild: { id: "g1" }, author: { id: "u1", bot }, channel: { id: "c1" }, content });
+  return { emit, scanned, ads, post };
+}
+
+test("un mesaj nevinovat editat intr-o reclama trece din nou prin ambele protectii", async () => {
+  const { emit, scanned, ads, post } = harness();
+  await emit("messageUpdate", post("salut"), post("discord.gg/abcd"));
+  assert.deepEqual(scanned, ["discord.gg/abcd"]);
+  assert.deepEqual(ads.map(entry => entry.content), ["discord.gg/abcd"]);
+  assert.equal(ads[0].channelId, "c1");
+});
+
+test("actualizarile fara text schimbat (previzualizarea unui link) si editarile botilor nu consuma alta tentativa", async () => {
+  const { emit, scanned, ads, post } = harness();
+  await emit("messageUpdate", post("discord.gg/abcd"), post("discord.gg/abcd"));
+  await emit("messageUpdate", post("progres 1%", true), post("progres 2%", true));
+  assert.deepEqual(scanned, []);
+  assert.deepEqual(ads, []);
+});

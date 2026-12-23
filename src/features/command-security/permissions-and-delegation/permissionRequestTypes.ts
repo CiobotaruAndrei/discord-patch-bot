@@ -130,8 +130,11 @@ export function batchCapacity(record: PermissionRequestRecord): number {
   return record.approvedAmount ?? record.amount ?? 0;
 }
 
+const MENTION_PATTERN = /^<(?:#|@[!&]?)(\d{17,20})>$/;
+
 export function canonicalTarget(value: string): string {
-  return value.trim();
+  const trimmed = value.trim();
+  return MENTION_PATTERN.exec(trimmed)?.[1] ?? trimmed;
 }
 
 export function canonicalAction(value: string): string {

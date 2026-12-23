@@ -288,3 +288,16 @@ test("o paranteza care face parte din adresa e pastrata (review PR #969)", () =>
     "doar parantezele nepereche sunt punctuatie de propozitie"
   );
 });
+
+test("reclamele scrise cu diacritice sunt detectate la fel ca cele fara", () => {
+  for (const text of ["Abonează-te la canal", "Intrați pe serverul nostru", "Vând cont steam", "Veniți pe serverul meu"]) {
+    assert.equal(detectAd(text, 0).isAd, true, text);
+    assert.equal(detectAd(text.normalize("NFD"), 0).isAd, true, `${text} (NFD)`);
+  }
+});
+
+test("cuvintele obisnuite care contin o formulare de promovare nu sunt reclame", () => {
+  for (const text of ["avand in vedere ca ploua", "Având în vedere", "ma vindec greu", "se vindeca", "observand asta"]) {
+    assert.equal(detectAd(text, 0).isAd, false, text);
+  }
+});

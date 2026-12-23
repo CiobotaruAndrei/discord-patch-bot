@@ -14,6 +14,8 @@ type Guild = { id: string; ownerId?: string; fetchOwner?: () => Promise<{ id?: s
 type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   user?: { id?: string } | null;
   globalAccessCodeAuthorized?: boolean;
+  deferReply?: (payload?: { ephemeral?: boolean }) => Promise<unknown>;
+  editReply?: (payload: { content: string }) => Promise<unknown>;
   options?: StringOption & {
     getSubcommand?(required?: true): string;
     getUser?: (name: string, required?: boolean) => { id?: string; bot?: boolean } | null;
@@ -31,6 +33,14 @@ const OWNER_ONLY_SUBCOMMANDS = ["force-start", "force-stop", "participant-add", 
 
 function isAntiRaidInteraction(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["anti-raid"], requireGuild: false });
+}
+
+async function deferredResponder(interaction: Interaction): Promise<(content: string) => Promise<unknown>> {
+  if (!interaction.deferReply || !interaction.editReply) {
+    return content => interaction.reply({ content, ephemeral: true });
+  }
+  await interaction.deferReply({ ephemeral: true });
+  return async content => interaction.editReply?.({ content });
 }
 
 function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
@@ -81,6 +91,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
         ephemeral: true
       });
     }
+    const respond = await deferredResponder(interaction);
     const incident = await incidents.open({
       guildId: guild.id,
       triggerReason: "confirmat manual de owner prin /anti-raid force-start",
@@ -88,15 +99,12 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       stage: "confirmed"
     });
     if (!incident) {
-      return interaction.reply({ content: "Nu am putut porni incidentul. Reincearca.", ephemeral: true });
+      return respond("Nu am putut porni incidentul. Reincearca.");
     }
     const started = await triggerIntervention(guild.id);
-    return interaction.reply({
-      content: started
-        ? `Raid confirmat manual. Incident \`${incident._id}\`; interventia a pornit.`
-        : `Raid confirmat manual. Incident \`${incident._id}\`. Interventia automata nu este disponibila in acest proces; foloseste \`/anti-raid status\` ca sa urmaresti incidentul.`,
-      ephemeral: true
-    });
+    return respond(started
+      ? `Raid confirmat manual. Incident \`${incident._id}\`; interventia a pornit.`
+      : `Raid confirmat manual. Incident \`${incident._id}\`. Interventia automata nu este disponibila in acest proces; foloseste \`/anti-raid status\` ca sa urmaresti incidentul.`);
   }
 
   async function forceStop(interaction: Interaction, guild: Guild): Promise<unknown> {
@@ -113,17 +121,15 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
         ephemeral: true
       });
     }
+    const respond = await deferredResponder(interaction);
     const moved = await incidents.advance(incident._id, incident.stage, "recovery");
     if (!moved) {
-      return interaction.reply({ content: `Incidentul \`${incident._id}\` este deja in restaurare sau inchis.`, ephemeral: true });
+      return respond(`Incidentul \`${incident._id}\` este deja in restaurare sau inchis.`);
     }
     const started = await triggerIntervention(guild.id);
-    return interaction.reply({
-      content: started
-        ? `Interventia pentru \`${incident._id}\` a fost incheiata. Restaurarea controlata a pornit; sanctiunile aplicate raman.`
-        : `Interventia pentru \`${incident._id}\` a fost incheiata. Restaurarea automata nu este disponibila in acest proces si va porni la urmatorul ciclu; sanctiunile aplicate raman.`,
-      ephemeral: true
-    });
+    return respond(started
+      ? `Interventia pentru \`${incident._id}\` a fost incheiata. Restaurarea controlata a pornit; sanctiunile aplicate raman.`
+      : `Interventia pentru \`${incident._id}\` a fost incheiata. Restaurarea automata nu este disponibila in acest proces si va porni la urmatorul ciclu; sanctiunile aplicate raman.`);
   }
 
   async function addParticipant(interaction: Interaction, guild: Guild): Promise<unknown> {

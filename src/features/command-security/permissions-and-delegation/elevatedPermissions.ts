@@ -1,6 +1,7 @@
 "use strict";
 
 import { PermissionFlagsBits } from "discord.js";
+import { normalizePermissionName } from "./permissionRequestTypes.js";
 
 export type ElevatedSurface = "role" | "member" | "overwrite";
 
@@ -33,6 +34,15 @@ export function elevatedOn(surface: ElevatedSurface): readonly ElevatedPermissio
 
 export const ELEVATED_PERMISSION_FLAGS: readonly ElevatedPermissionName[] =
   ELEVATED_PERMISSIONS.map(entry => entry.name);
+
+const ELEVATED_NAMES: ReadonlySet<string> = new Set(ELEVATED_PERMISSIONS.flatMap(entry => [
+  normalizePermissionName(entry.name),
+  normalizePermissionName(entry.label)
+]));
+
+export function isElevatedPermissionName(value: string): boolean {
+  return ELEVATED_NAMES.has(normalizePermissionName(value));
+}
 
 export function labelOf(name: string): string {
   return ELEVATED_PERMISSIONS.find(entry => entry.name === name)?.label ?? name;
