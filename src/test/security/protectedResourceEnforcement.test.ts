@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { PermissionFlagsBits } from "discord.js";
 
 import { createProtectedResourceRuntime } from "../../features/command-security/guards/protectedResourceRuntime.js";
 import { createProtectedResourceRepository } from "../../features/command-security/guards/protectedResourceRepository.js";
@@ -9,6 +10,7 @@ import { planRoleSanction } from "../../features/command-security/permissions-an
 import { protectedResourceStore } from "./protectedResourceStore.js";
 
 import type { ProtectedResourceGuild } from "../../features/command-security/guards/protectedResourceRuntime.js";
+import type { ProtectedResourceSnapshot } from "../../features/command-security/guards/protectedResourceTypes.js";
 import type { SanctionRole } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
 
 const NOW = Date.parse("2026-08-01T12:00:00.000Z");
@@ -41,6 +43,7 @@ function harness(options: {
 } = {}) {
   const published: string[] = [];
   const restored: string[] = [];
+  const restoredSnapshots: ProtectedResourceSnapshot[] = [];
   const recreated: string[] = [];
   const removedRoles: string[][] = [];
   const consumeRequests: string[][] = [];
@@ -70,6 +73,7 @@ function harness(options: {
   const guild: ProtectedResourceGuild = {
     id: "g1",
     ownerId: options.ownerId ?? "owner-1",
+    selfBotId: "self-bot",
     everyoneRoleId: "everyone",
     botHighestRolePosition: 50,
     resolveActor: async actorId => ({
@@ -78,13 +82,13 @@ function harness(options: {
       removeRoles: async ids => { removedRoles.push([...ids]); return undefined; }
     }),
     findAuditActor: async () => (options.auditActor === undefined ? "mod-1" : options.auditActor),
-    restoreChannel: async id => { restored.push(id); return options.restoreOk ?? true; },
+    restoreChannel: async (id, snapshot) => { restored.push(id); restoredSnapshots.push(snapshot); return options.restoreOk ?? true; },
     restoreRole: async id => { restored.push(id); return options.restoreOk ?? true; },
     recreateChannel: async () => { recreated.push("channel"); return options.recreatedId === undefined ? "canal-nou" : options.recreatedId; },
     recreateRole: async () => { recreated.push("role"); return options.recreatedId === undefined ? "rol-nou" : options.recreatedId; }
   };
 
-  return { runtime, guild, repository, model, published, restored, recreated, removedRoles, consumeRequests };
+  return { runtime, guild, repository, model, published, restored, restoredSnapshots, recreated, removedRoles, consumeRequests };
 }
 
 async function protect(harnessed: ReturnType<typeof harness>, type: "channel" | "role" = "channel") {
@@ -359,4 +363,56 @@ test("cand aprobarea nu poate fi citita, resursa este restaurata fara sanctiune"
   assert.deepEqual(setup.restored, ["c1"]);
   assert.deepEqual(setup.removedRoles, []);
   assert.match(setup.published[0] ?? "", /Aprobarea autorului nu a putut fi citita/);
+});
+
+const SEND = PermissionFlagsBits.SendMessages;
+const VIEW = PermissionFlagsBits.ViewChannel;
+
+function lockedChannel(overrides: Record<string, unknown> = {}) {
+  return channel({
+    permissionOverwrites: { cache: { values: () => [
+      { id: "everyone", type: 0, allow: 0n, deny: 1024n | SEND },
+      { id: "self-bot", type: 1, allow: VIEW | SEND, deny: 0n }
+    ] } },
+    ...overrides
+  });
+}
+
+test("in raid, lockdown-ul pus de anti-raid pe un canal protejat nu este anulat", async () => {
+  const setup = harness({ raidConfirmed: true });
+  await protect(setup);
+
+  const outcome = await setup.runtime.handleResourceUpdate(setup.guild, "c1", lockedChannel());
+
+  assert.deepEqual(outcome, { kind: "raid-active", corrected: false, restored: false });
+  assert.deepEqual(setup.restored, []);
+  assert.deepEqual(setup.published, []);
+});
+
+test("in raid, corectarea unui canal protejat pastreaza lockdown-ul si anuleaza restul", async () => {
+  const setup = harness({ raidConfirmed: true });
+  await protect(setup);
+
+  const outcome = await setup.runtime.handleResourceUpdate(setup.guild, "c1", lockedChannel({ name: "redenumit" }));
+
+  assert.equal(outcome.kind === "raid-active" && outcome.corrected, true);
+  assert.equal(setup.restoredSnapshots[0]?.name, "reguli");
+  assert.deepEqual(setup.restoredSnapshots[0]?.overwrites, [
+    { id: "everyone", type: 0, allow: "0", deny: String(1024n | SEND) },
+    { id: "self-bot", type: 1, allow: String(VIEW | SEND), deny: "0" }
+  ]);
+});
+
+test("in raid, un acces nou dat altcuiva pe canalul protejat este in continuare anulat", async () => {
+  const setup = harness({ raidConfirmed: true });
+  await protect(setup);
+
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({
+    permissionOverwrites: { cache: { values: () => [
+      { id: "everyone", type: 0, allow: 0n, deny: 1024n | SEND },
+      { id: "atacator", type: 1, allow: SEND, deny: 0n }
+    ] } }
+  }));
+
+  assert.deepEqual(setup.restoredSnapshots[0]?.overwrites.map(entry => entry.id), ["everyone"]);
 });

@@ -4,6 +4,7 @@ import { lookupApproval } from "../permissions-and-delegation/approvalLookup.js"
 import { memberOf } from "../../../shared/unknownValues.js";
 import { createProtectedResourceRepository } from "./protectedResourceRepository.js";
 import { captureSnapshot, diffSnapshot } from "./protectedResourceTypes.js";
+import { withRaidLockdown } from "./raidLockdownView.js";
 import { renderIncident } from "./protectedResourceSanction.js";
 import { auditEventsFor } from "./protectedResourceAuditEvents.js";
 import { RESOURCE_CHANGE_ACTIONS } from "./protectedResourceTypes.js";
@@ -156,7 +157,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     current: unknown,
     resourceId: string
   ): Promise<EnforcementOutcome> {
-    const actions = diffSnapshot(record.snapshot, captureSnapshot(current));
+    const observed = captureSnapshot(current);
+    const expected = record.type === "role" ? record.snapshot : withRaidLockdown(record.snapshot, observed, guild);
+    const actions = diffSnapshot(expected, observed);
     if (actions.length === 0) return { kind: "raid-active", corrected: false, restored: false };
 
     if (!correctsDuringRaid("protected-resource", "change")) {
@@ -164,8 +167,8 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     }
 
     const restored = record.type === "role"
-      ? await guild.restoreRole(resourceId, record.snapshot).catch(() => false)
-      : await guild.restoreChannel(resourceId, record.snapshot).catch(() => false);
+      ? await guild.restoreRole(resourceId, expected).catch(() => false)
+      : await guild.restoreChannel(resourceId, expected).catch(() => false);
     if (restored) await repository.markRestored(guild.id, resourceId, new Date(now())).catch(() => false);
 
     if (!restored) {
