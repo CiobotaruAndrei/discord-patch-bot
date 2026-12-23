@@ -175,5 +175,7 @@ test("statusul Roblox este citit din pagina lui oficiala, inclusiv mentenanta si
     labels.push((await embeds.fetchGameStatusSummary({ key: "roblox", name: "Roblox", type: "roblox" })).label);
   }
   assert.deepEqual(labels, ["Online", "In mentenanta", "Degradat", "Degradat", "Necunoscut"]);
-  assert.match(urls[0], /hostedstatus\.com\/1\.0\/status\//);
+  const statusUrl = new URL(urls[0]);
+  assert.equal(statusUrl.hostname, "4277980205320394.hostedstatus.com");
+  assert.ok(statusUrl.pathname.startsWith("/1.0/status/"));
 });
