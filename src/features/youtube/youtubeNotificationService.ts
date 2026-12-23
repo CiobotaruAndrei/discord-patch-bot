@@ -14,7 +14,7 @@ import {
 } from "./youtubeDeliveryPolicy.js";
 import { createYouTubeFeedLoader, type FeedResult } from "./youtubeFeedLoader.js";
 import { createYouTubeMetadataResolver, type MetadataResolver } from "./youtubeMetadataResolver.js";
-import { createYouTubeFilterEngine } from "./youtubeFilterEngine.js";
+import { createYouTubeFilterEngine, type VideoPreparation } from "./youtubeFilterEngine.js";
 import { createYouTubeDeliveryExecutor, type DeliveryResult } from "./youtubeDeliveryExecutor.js";
 import { createYouTubeRollbackPolicy } from "./youtubeRollbackPolicy.js";
 import { buildYouTubeEmbed, packYouTubeDeliveries, sortedVideos, type PreparedVideo } from "./youtubeDeliveryPlanner.js";
@@ -142,10 +142,11 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
         if (!hasDestination) continue;
         if (!(await claimVideo(guildId, channel.channelId, video.videoId))) continue;
         try {
-          const item = await prepareVideo(guild, channel, video, resolveMetadata);
-          if (!item) continue;
-          prepared.push(item);
-          claimedPrepared.push(item);
+          const outcome = await prepareVideo(guild, channel, video, resolveMetadata);
+          if (outcome.kind === "awaiting-premiere") await rollbackPolicy.rollbackClaimedVideo(guildId, channel.channelId, video.videoId);
+          if (outcome.kind !== "ready") continue;
+          prepared.push(outcome.item);
+          claimedPrepared.push(outcome.item);
         } catch (error) {
           await rollbackPolicy.rollbackClaimedVideo(guildId, channel.channelId, video.videoId);
           await recordChannelError(guildId, channel, transientErrorMessage(error));
@@ -193,16 +194,16 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
           skipped++;
           continue;
         }
-        let item: PreparedVideo | null;
+        let outcome: VideoPreparation;
         try {
-          item = await prepareVideo(guild, channel, video, resolveMetadata);
+          outcome = await prepareVideo(guild, channel, video, resolveMetadata);
         } catch (error) {
           await recordChannelError(String(guild._id), channel, transientErrorMessage(error));
           continue;
         }
-        if (!item) continue;
+        if (outcome.kind !== "ready") continue;
         if (!force && !(await claimVideo(String(guild._id), channel.channelId, video.videoId))) continue;
-        deliverable.push(item);
+        deliverable.push(outcome.item);
       }
     }
     return { deliverable, skipped, claimed: !force };

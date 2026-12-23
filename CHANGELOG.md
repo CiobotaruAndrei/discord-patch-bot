@@ -9,6 +9,9 @@
   - `/ad-request`: aprobarea compara doar primele 300 de caractere si ignora literele mari din linkuri, deci se putea publica alta invitatie decat cea aprobata. Compara acum tot textul si destinatiile exacte.
   - `/maintenance`: coada numara si mesajele deja livrate, pastrate temporar; numara acum doar ce asteapta livrarea. YouTube livrat numai prin rute speciale nu mai apare drept „lipseste canalul”, iar canalele rutelor sunt si ele verificate; `/youtube notify on` si `/notification preview` accepta aceeasi configuratie.
   - Notificarile DLC aratau pretul in valuta implicita, nu in cea aleasa cu `/set currency`, si trimiteau la pagina jocului; folosesc acum valuta serverului si pagina DLC-ului.
+  - `/youtube filter premieres` nu avea efect: YouTube nu publica niciun camp `isPremiere`, iar premierele erau tratate ca live si pierdute definitiv. Sunt recunoscute dupa campurile reale, iar videoclipul se posteaza dupa difuzare. O durata lipsa nu mai pierde videoclipul cand exista durata minima, iar filtrul de titlu evita descarcari inutile.
+  - `/future-release add preorder-price:indisponibil` era tinut minte ca pret, deci precomanda reala nu mai era anuntata.
+  - O alerta player-count netrimisa din cauza unei erori temporare Discord se reincearca la ciclul urmator.
   - `/snooze` accepta si `1 ora` sau `1 minut`.
   - `/dlc`: paginile Steam cu multe DLC-uri (Train Simulator, 494 KB) erau la un pas de limita de 500 KB; au acum limita mare.
   - `/game-size`: campul despre update spune ca este ultimul update cu dimensiune publicata, care poate fi mai vechi decat ultimul update.

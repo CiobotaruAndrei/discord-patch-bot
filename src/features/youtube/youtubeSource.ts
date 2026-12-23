@@ -272,9 +272,10 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
     const html = String(response.data ?? "");
     const scope = extractPlayerResponseScope(html);
     const durationSeconds = parseLengthSeconds(scope);
-    const isPremiere = parseBooleanProperty(scope, "isPremiere");
     const isLiveContent = parseBooleanProperty(scope, "isLiveContent");
-    const isLive = !isPremiere && (parseBooleanProperty(scope, "isLive") || isLiveContent);
+    const broadcast = parseBooleanProperty(scope, "isLive") || parseBooleanProperty(scope, "isUpcoming");
+    const isPremiere = parseBooleanProperty(scope, "isPremiere") || (broadcast && !isLiveContent);
+    const isLive = !isPremiere && (broadcast || isLiveContent);
     const isShort = video.isShort === true
       || parseBooleanProperty(scope, "isShort")
       || (scope === html && /"webPageType"\s*:\s*"WEB_PAGE_TYPE_SHORTS"/i.test(html))

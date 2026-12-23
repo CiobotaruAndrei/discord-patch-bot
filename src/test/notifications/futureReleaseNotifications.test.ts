@@ -140,3 +140,13 @@ test("lansarea jocului nu este anuntata ca precomanda retrasa", () => {
   assert.deepEqual(launched.notifications, []);
   assert.equal(launched.nextState.preorderSeen, false);
 });
+
+test("preorder-price:indisponibil nu este un pret, deci precomanda reala se anunta cand apare", () => {
+  const start: FutureReleaseGameState = { baselineDone: false, notifiedThresholdDays: [], preorderSeen: false, observedPreorderPrice: null };
+  for (const placeholder of ["indisponibil", "TBA", "-"]) {
+    const baseline = computeFutureReleaseUpdate({ gameName: "G", releaseDate: iso(100), preorderPrice: placeholder }, start, NOW);
+    assert.equal(baseline.nextState.preorderSeen, false, placeholder);
+    const opened = computeFutureReleaseUpdate({ gameName: "G", releaseDate: iso(100), preorderPrice: "59,99€" }, baseline.nextState, NOW);
+    assert.deepEqual(opened.notifications, [{ kind: "preorder-available", gameName: "G", price: "59,99€" }]);
+  }
+});

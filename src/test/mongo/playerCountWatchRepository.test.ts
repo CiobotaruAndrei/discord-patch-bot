@@ -117,3 +117,16 @@ test("citirea aduce doar guild-urile cerute, pentru jocul cerut", async () => {
   assert.deepEqual([...found.keys()], ["g1"]);
   assert.equal(found.get("g1")?.playerCount, 1);
 });
+
+test("eliberarea readuce masuratoarea dinainte, dar nu peste una mai noua", async () => {
+  const later = new Date(AT.getTime() + 60_000);
+  const previous: PlayerCountWatchRecord = { guildId: "g1", gameKey: "cs2", appId: "10", playerCount: 1000, fetchedAt: AT };
+  const records: PlayerCountWatchRecord[] = [{ ...previous, playerCount: 1500, fetchedAt: later, lastNotifiedAt: later, lastDirection: "up" }];
+  const repository = createPlayerCountWatchRepository(collection(records));
+
+  assert.equal(await repository.releaseObservation(previous, { playerCount: 1400, fetchedAt: later }), false);
+  assert.equal(records[0].playerCount, 1500);
+  assert.equal(await repository.releaseObservation(previous, { playerCount: 1500, fetchedAt: later }), true);
+  assert.equal(records[0].playerCount, 1000);
+  assert.equal(records[0].lastNotifiedAt, null, "pauza dintre alerte nu ramane pornita pentru o alerta netrimisa");
+});

@@ -149,3 +149,29 @@ test("un canal YouTube inexistent primeste un mesaj clar, iar alte erori raman n
   );
   await assert.rejects(sourceFailingWith(new Error("timeout")).resolveYouTubeChannel("@canal"), /timeout/);
 });
+
+test("YouTube metadata deosebeste premiera de live dupa campurile din pagina reala", async () => {
+  const pages = [
+    `{"lengthSeconds":"0","isLive":true,"isUpcoming":true,"isLiveContent":false}`,
+    `{"lengthSeconds":"0","isLive":true,"isUpcoming":true,"isLiveContent":true}`,
+    `{"lengthSeconds":"213","isLiveContent":false}`
+  ];
+  const source = createYouTubeSource({
+    httpReq: async () => ({ data: pages.shift() || "" }),
+    safeCheerioLoad: html => cheerioLoad(String(html))
+  });
+  const video = {
+    videoId: "abcdefghijk", channelId, channelName: "Canal Test", title: "Video",
+    link: "https://www.youtube.com/watch?v=abcdefghijk", publishedAt: "", thumbnail: ""
+  };
+  const kinds = [];
+  for (let index = 0; index < 3; index += 1) {
+    const { isLive, isPremiere } = await source.fetchYouTubeVideoMetadata(video);
+    kinds.push({ isLive, isPremiere });
+  }
+  assert.deepEqual(kinds, [
+    { isLive: false, isPremiere: true },
+    { isLive: true, isPremiere: false },
+    { isLive: false, isPremiere: false }
+  ]);
+});

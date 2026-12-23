@@ -54,7 +54,7 @@ function crossedThresholds(releaseTs: number | null, now: number): FutureRelease
 
 function normalizePrice(value: string | null | undefined): string | null {
   const trimmed = (value ?? "").trim();
-  return trimmed.length > 0 ? trimmed : null;
+  return /\d|gratis|gratuit|free/i.test(trimmed) ? trimmed : null;
 }
 
 function currencyMark(price: string): string {

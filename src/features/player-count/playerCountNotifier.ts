@@ -23,10 +23,11 @@ export interface PlayerCountNotifierDeps {
     fetchedAt: Date,
     watched: PlayerCountWatchRecord | undefined
   ): Promise<PlayerCountChange | null>;
+  releaseChange(previous: PlayerCountWatchRecord, claimed: { playerCount: number; fetchedAt: Date }): Promise<boolean>;
 }
 
 export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
-  const { GuildModel, logger, concurrency: REFRESH_CONCURRENCY, listWatched, claimChange } = deps;
+  const { GuildModel, logger, concurrency: REFRESH_CONCURRENCY, listWatched, claimChange, releaseChange } = deps;
 
   async function disableOnPermanentError(guildId: string, channelId: string, err: unknown, context: string): Promise<void> {
     if (!isPermanentDiscordError(err) || !GuildModel.updateOne || !channelId) return;
@@ -61,7 +62,8 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
       }
       const target = sendTargetOf(channel);
       if (!target) return null;
-      const change = await claimChange(guild, game, playerCount, fetchedAt, watched.get(guild._id));
+      const previous = watched.get(guild._id);
+      const change = await claimChange(guild, game, playerCount, fetchedAt, previous);
       if (!change) return null;
       const sign = change.absoluteChange > 0 ? "+" : "";
       try {
@@ -74,6 +76,11 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
         });
       } catch (err) {
         await disableOnPermanentError(guild._id, channelId, err, "PLAYER_COUNT");
+        if (previous) {
+          await releaseChange(previous, { playerCount, fetchedAt }).catch((releaseError: unknown) => {
+            logger("WARN", "PLAYER_COUNT", `Schimbarea ${game.key} nu a putut fi eliberata pentru guild ${guild._id}`, errorMessage(releaseError));
+          });
+        }
         logger("WARN", "PLAYER_COUNT", `Nu am putut trimite alerta player-count in guild ${guild._id} (${game.key})`, errorMessage(err));
       }
       return null;
