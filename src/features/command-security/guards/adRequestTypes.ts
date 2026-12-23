@@ -91,9 +91,19 @@ export function attachmentUnverified(fingerprint: string): boolean {
   return fingerprint.endsWith(`::${UNHASHED_ATTACHMENT}`);
 }
 
+function fingerprintText(text: string): string {
+  return normalizeAdText(text).replace(/\s+/g, "").slice(0, 300);
+}
+
 export function adFingerprint(text: string, attachment: AdAttachmentIdentity | null): string {
-  const normalized = normalizeAdText(text).replace(/\s+/g, "");
-  return `${normalized.slice(0, 300)}::${attachmentIdentity(attachment)}`;
+  return `${fingerprintText(text)}::${attachmentIdentity(attachment)}`;
+}
+
+function currentFingerprint(record: AdRequestRecord): string {
+  const separator = record.fingerprint.lastIndexOf("::");
+  return separator >= 0 && record.adText
+    ? `${fingerprintText(record.adText)}${record.fingerprint.slice(separator)}`
+    : record.fingerprint;
 }
 
 export function extractInvite(text: string): string | null {
@@ -183,7 +193,8 @@ export function detectAd(text: string, attachmentCount: number): AdDetection {
 
 export function scopeMatchesAdApproval(record: AdRequestRecord, fingerprint: string, requesterId: string): boolean {
   if (attachmentUnverified(fingerprint) || attachmentUnverified(record.fingerprint)) return false;
-  return record.requesterId === requesterId && record.fingerprint === fingerprint;
+  return record.requesterId === requesterId
+    && (record.fingerprint === fingerprint || currentFingerprint(record) === fingerprint);
 }
 
 export type StrikeOutcome =

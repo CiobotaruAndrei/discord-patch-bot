@@ -11,7 +11,7 @@
   - Teste noi: `dealSelectionFidelity.test.ts`, `playerCountGainers.test.ts`.
 - **Protectiile de mesaje si cererile de aprobare fac ce scrie in descriere (audit comenzi, runda 2).**
   - Un mesaj nevinovat editat ulterior intr-o reclama sau intr-un link periculos nu mai scapa: `/start ad-protection` si `/start threat-protection` verifica si editarile membrilor.
-  - Reclamele scrise cu diacritice („Abonează-te”, „Intrați pe serverul”) sunt detectate. „avand”, „observand” sau „vindeca” nu mai sunt luate drept „vand”/„vinde”, ceea ce stergea mesaje obisnuite si ducea la warn automat.
+  - Reclamele scrise cu diacritice („Abonează-te”, „Intrați pe serverul”) sunt detectate. „avand”, „observand” sau „vindeca” nu mai sunt luate drept „vand”/„vinde”, ceea ce stergea mesaje obisnuite si ducea la warn automat. Aprobarile active date inainte de aceasta schimbare raman valabile pentru acelasi text.
   - O reclama aprobata cu un atasament nu mai acopera alte atasamente adaugate in acelasi mesaj.
   - Mesajele proprietarului serverului nu mai pot deschide un incident anti-raid. `/anti-raid force-start` si `force-stop` raspund si cand interventia dureaza peste 3 secunde.
   - `/permission-request` accepta mentiuni ca tinta (`target:#anunturi`, exemplul din catalog, era refuzat) si nume ca `Manage Roles, Ban Members`.
