@@ -9,6 +9,7 @@ import type {
 } from "./discordInteractionPorts.js";
 import type { DiscordReplyPayload, MongoWriteOutcome } from "../../types.js";
 import type { GameConfig } from "../../config/configTypes.js";
+import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike } from "../player-count/playerCountWatchRepository.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
 
@@ -35,6 +36,7 @@ export type GuildModelLike = {
 
 export type SubscriptionInteractionDeps = {
   GuildModel: GuildModelLike;
+  PlayerCountWatchModel: PlayerCountWatchModelLike & PlayerCountWatchCleanupModel;
   logger: SubscriptionLogger;
   getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
   DEFAULT_CURRENCY: string;

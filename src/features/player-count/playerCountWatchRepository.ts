@@ -21,7 +21,14 @@ export interface PlayerCountWatchModelLike {
     update: Record<string, unknown>,
     options?: Record<string, unknown>
   ): Promise<WriteCounts | null | undefined>;
-  deleteMany?(filter: Record<string, unknown>): Promise<unknown>;
+}
+
+export interface PlayerCountWatchCleanupModel {
+  deleteMany(filter: Record<string, unknown>): Promise<unknown>;
+}
+
+export async function forgetGuildPlayerCounts(model: PlayerCountWatchCleanupModel, guildId: string): Promise<void> {
+  await model.deleteMany({ guildId });
 }
 
 export interface ClaimedWatchUpdate {

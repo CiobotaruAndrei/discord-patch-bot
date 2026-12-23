@@ -1,3 +1,4 @@
+import { createPlayerCountWatchCollection } from "./playerCountWatchTestKit.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../features/admin-records/auditLogRepository.js";
@@ -12,6 +13,10 @@ function makeHarness(permissionState = { viewChannel: true, sendMessages: true, 
   const replies: unknown[] = [];
   const replayPayloadDeletes: string[] = [];
   const auditDocs: GuildAuditLogRecord[] = [];
+  const watch = createPlayerCountWatchCollection([
+    { guildId: "guild-1", gameKey: "cs2", appId: "730", playerCount: 900_000, fetchedAt: new Date(0) },
+    { guildId: "guild-2", gameKey: "cs2", appId: "730", playerCount: 900_000, fetchedAt: new Date(0) }
+  ]);
   const handler = mod.createGuildConfigurationAdminHandler({
     GuildModel: {
       updateOne: async (filter, update, options) => {
@@ -26,6 +31,7 @@ function makeHarness(permissionState = { viewChannel: true, sendMessages: true, 
       create: async (doc: GuildAuditLogRecord) => { auditDocs.push(doc); return doc; },
       find: () => { const chain = { sort: () => chain, skip: () => chain, limit: () => chain, lean: async () => [] }; return chain; }
     },
+    PlayerCountWatchModel: watch,
     NotificationDeadLetterReplayModel: { deleteMany: async (filter: Record<string, unknown>) => {
       replayPayloadDeletes.push(String(filter.guildId));
       if (replayCleanupFails) throw new Error("Mongo indisponibil la stergerea payload-urilor de replay");
@@ -38,7 +44,7 @@ function makeHarness(permissionState = { viewChannel: true, sendMessages: true, 
     logger: () => undefined,
     MessageFlags: { Ephemeral: 64 }
   });
-  return { handler, calls, replies, replayPayloadDeletes, auditDocs };
+  return { handler, calls, replies, replayPayloadDeletes, auditDocs, watch };
 }
 
 function interaction(
@@ -63,9 +69,10 @@ function interaction(
 }
 
 test("/reset-config confirm:true reseteaza toate suprafetele de configurare", async () => {
-  const { handler, calls, replies, replayPayloadDeletes } = makeHarness();
+  const { handler, calls, replies, replayPayloadDeletes, watch } = makeHarness();
 
   await handler.handleGuildConfigurationAdmin(interaction("reset-config", "set", { confirm: true }));
+  assert.deepEqual(watch.records().map(entry => entry.guildId), ["guild-2"], "cifrele player-count ale serverului dispar, ale altui server raman");
 
   const setDoc = recordOf(calls[0].update.$set);
   assert.equal(setDoc.subscribed, false);

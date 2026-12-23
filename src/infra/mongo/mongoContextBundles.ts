@@ -50,6 +50,7 @@ export type MongoRepositoriesBundle = Pick<
   | "runRaidIntervention"
   | "raidIntervention"
   | "NotificationDeadLetterReplayModel"
+  | "PlayerCountWatchModel"
   | "OperationJournalModel"
   | "transactionRunner"
 >;
@@ -137,6 +138,7 @@ export function selectMongoRepositories(context: MongoRepositoriesBundle): Mongo
     runRaidIntervention: context.runRaidIntervention,
     raidIntervention: context.raidIntervention,
     NotificationDeadLetterReplayModel: context.NotificationDeadLetterReplayModel,
+    PlayerCountWatchModel: context.PlayerCountWatchModel,
     OperationJournalModel: context.OperationJournalModel,
     transactionRunner: context.transactionRunner
   };

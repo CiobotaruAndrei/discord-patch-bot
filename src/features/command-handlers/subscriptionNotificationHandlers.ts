@@ -34,6 +34,7 @@ export function isSubscriptionStartStop(interaction: unknown): boolean {
 function buildSubscriptionCommandHandler(target: SubscriptionContext) {
   const handlers = createSubscriptionInteractionHandlers({
     GuildModel: target.GuildModel,
+    PlayerCountWatchModel: target.PlayerCountWatchModel,
     logger: target.logger,
     getGuildSettings: target.getGuildSettings,
     DEFAULT_CURRENCY: target.DEFAULT_CURRENCY,
@@ -83,6 +84,7 @@ export const SUBSCRIPTION_HANDLER_KEYS = [
   "DEALS_HISTORY_LIMIT",
   "DEFAULT_CURRENCY",
   "GuildModel",
+  "PlayerCountWatchModel",
   "MessageFlags",
   "OP_UPDATE_OPTS",
   "canSendEmbeds",

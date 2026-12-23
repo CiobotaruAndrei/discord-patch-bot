@@ -1,6 +1,5 @@
+import { createPlayerCountWatchCollection } from "../playerCountWatchTestKit.js";
 import test from "node:test";
-import { valueAt } from "../recordedValuePath.js";
-import { listOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import { recordOf } from "../../shared/unknownValues.js";
 
@@ -33,6 +32,7 @@ function makeInteraction(commandName: "start" | "stop", subcommand: string) {
 function makeDeps() {
   const calls: MongoCall[] = [];
   const replies: unknown[] = [];
+  const watch = createPlayerCountWatchCollection();
   const handlers = installSubscription.createSubscriptionInteractionHandlers({
     GuildModel: {
       updateOne: async (filter, update, options) => {
@@ -40,6 +40,7 @@ function makeDeps() {
         return { matchedCount: 1, modifiedCount: 1 };
       }
     },
+    PlayerCountWatchModel: watch,
     logger: () => undefined,
     getGuildSettings: async () => ({ _id: "guild-1", enabledGames: ["cs2", "portal"], playerCountGames: ["cs2", "portal"], playerCountChannelId: "channel-1" }),
     DEFAULT_CURRENCY: "USD",
@@ -60,7 +61,7 @@ function makeDeps() {
     makeActivationId: () => "activation-dlc",
     formatUserError: (_err, fallback) => fallback
   });
-  return { handlers, calls, replies };
+  return { handlers, calls, replies, watch };
 }
 
 test("/start dlc activeaza modulul DLC prin ciclul de activare (activare + finalize cu activation-id) (audit, #12)", async () => {
@@ -93,7 +94,7 @@ test("/stop dlc opreste modulul si curata activarea", async () => {
 });
 
 test("/start player-count activeaza intregul watchlist si salveaza baseline-ul eligibil", async () => {
-  const { handlers, calls, replies } = makeDeps();
+  const { handlers, calls, replies, watch } = makeDeps();
 
   await handlers.handleStartInteraction(makeInteraction("start", "player-count"), [
     { key: "cs2", name: "Counter-Strike 2", appId: "730" },
@@ -104,9 +105,7 @@ test("/start player-count activeaza intregul watchlist si salveaza baseline-ul e
   assert.equal(recordOf(calls[0].update.$set).playerCountInitializing, true);
   assert.equal(calls[1].filter.playerCountActivationId, "activation-dlc");
   assert.equal(recordOf(calls[1].update.$set).playerCountSubscribed, true);
-  const state = listOf(recordOf(calls[1].update.$set).playerCountWatchState);
-  assert.equal(state.length, 1);
-  assert.equal(valueAt(state, 0, "gameKey"), "cs2");
+  assert.deepEqual(watch.records().map(entry => [entry.guildId, entry.gameKey, entry.playerCount]), [["guild-1", "cs2", 1000]]);
   assert.match(String(replies[0]), /watchlist/);
   assert.match(String(replies[0]), /fara Steam appId: 1/);
 });
@@ -121,7 +120,6 @@ test("/stop player-count opreste intregul watchlist si invalideaza activarea vec
       playerCountSubscribed: false,
       playerCountChannelId: null,
       playerCountInitializing: false,
-      playerCountWatchState: [],
       playerCountGames: []
     },
     $unset: { playerCountActivationId: "" }

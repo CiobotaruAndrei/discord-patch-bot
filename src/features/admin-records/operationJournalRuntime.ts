@@ -96,7 +96,7 @@ export interface GuildSliceCopyModelLike {
   updateOne(filter: Record<string, unknown>, update: SliceUpdate, options?: Record<string, unknown>): Promise<unknown>;
 }
 
-interface ReplayPayloadModelLike {
+interface GuildRecordsCleanupModelLike {
   deleteMany(filter: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
 }
 
@@ -107,7 +107,8 @@ export interface OperationJournalRuntimeDeps {
   GuildConfigBackupModel?: ConfigBackupModelLike;
   GuildYoutubeErrorModel?: Pick<YoutubeErrorModelLike, "deleteMany">;
   GuildDeadLetterModel?: Pick<DeadLetterModelLike, "deleteMany">;
-  NotificationDeadLetterReplayModel?: ReplayPayloadModelLike;
+  NotificationDeadLetterReplayModel?: GuildRecordsCleanupModelLike;
+  PlayerCountWatchModel?: GuildRecordsCleanupModelLike;
   guildSliceModels?: Readonly<Record<string, GuildSliceCopyModelLike>>;
   transactionRunner?: TransactionRunner;
   logger: JournalLogger;
@@ -230,6 +231,11 @@ function requiredDeadLetterModel(model: Pick<DeadLetterModelLike, "deleteMany"> 
   return model;
 }
 
+function requiredPlayerCountWatchModel(model: GuildRecordsCleanupModelLike | undefined): GuildRecordsCleanupModelLike {
+  if (!model) throw new Error("operationJournal: PlayerCountWatchModel lipseste pentru reset-config");
+  return model;
+}
+
 export function createOperationJournalRuntime(deps: OperationJournalRuntimeDeps): OperationJournal<OperationKindMap> {
   const codecs: OperationCodecTable<OperationKindMap> = {
     [RESET_CONFIG_KIND]: {
@@ -240,7 +246,7 @@ export function createOperationJournalRuntime(deps: OperationJournalRuntimeDeps)
         await resetGuildConfigurationWithAudit(
           deps.GuildModel, deps.GuildAuditLogModel, requiredYoutubeErrorModel(deps.GuildYoutubeErrorModel), requiredDeadLetterModel(deps.GuildDeadLetterModel),
           payload.guildId, payload.defaultCurrency, payload.audit, operationId, deps.transactionRunner,
-          deps.NotificationDeadLetterReplayModel
+          deps.NotificationDeadLetterReplayModel, requiredPlayerCountWatchModel(deps.PlayerCountWatchModel)
         );
 
       }

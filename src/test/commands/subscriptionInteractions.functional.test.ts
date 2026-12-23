@@ -1,3 +1,4 @@
+import { createPlayerCountWatchCollection } from "../playerCountWatchTestKit.js";
 import test from "node:test";
 import { valueAt } from "../recordedValuePath.js";
 import { textOf } from "../../shared/unknownValues.js";
@@ -35,6 +36,7 @@ function makeBaseContext(operations: MongoCall[], replies: unknown[]) {
         return { matchedCount: 1, modifiedCount: 1 };
       }
     },
+    PlayerCountWatchModel: createPlayerCountWatchCollection(),
     logger: (_level: string, _context: string, ..._args: unknown[]) => undefined,
     getGuildSettings: async () => ({ _id: "guild-1", currency: "USD" }),
     DEFAULT_CURRENCY: "USD",

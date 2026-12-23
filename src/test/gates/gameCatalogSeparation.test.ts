@@ -6,7 +6,6 @@ import {
   loadModulesUnder,
   calls,
   compositeMembersOf,
-  compositeNestedMembers,
   constructedNames,
   exportedFunctionNames,
   linearLookupsByProperty,
@@ -82,8 +81,6 @@ test("Guild pastreaza doar chei de joc, nu copii ale definitiilor din catalog", 
       copied.join(", ")
   );
 
-  const watchState = compositeNestedMembers(settings, "GuildSettings", "playerCountWatchState").map(member => member.name);
-  assert.ok(watchState.includes("appId"), "appId apare in interiorul snapshot-ului de masuratoare");
   assert.deepEqual(
     guildFields.filter(member => member.name === "appId").map(member => member.name),
     [],

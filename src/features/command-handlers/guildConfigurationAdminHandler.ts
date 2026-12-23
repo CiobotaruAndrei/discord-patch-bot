@@ -54,6 +54,7 @@ interface GuildConfigurationAdminDeps {
   OperationJournalModel: OperationJournalModelLike;
   transactionRunner?: TransactionRunner;
   NotificationDeadLetterReplayModel: { deleteMany(filter: Record<string, unknown>): Promise<unknown> };
+  PlayerCountWatchModel: { deleteMany(filter: Record<string, unknown>): Promise<unknown> };
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   checkChannelPermissions(interaction: DiscordInteraction, channelId: string): Promise<ChannelPermissions | null>;
@@ -73,7 +74,7 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
 
   const operationJournal = createOperationJournalRuntime({
     OperationJournalModel, GuildModel, GuildAuditLogModel, GuildYoutubeErrorModel, GuildDeadLetterModel,
-    NotificationDeadLetterReplayModel: deps.NotificationDeadLetterReplayModel, transactionRunner: deps.transactionRunner, logger
+    NotificationDeadLetterReplayModel: deps.NotificationDeadLetterReplayModel, PlayerCountWatchModel: deps.PlayerCountWatchModel, transactionRunner: deps.transactionRunner, logger
   });
 
   async function handleResetConfiguration(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -177,6 +178,7 @@ export const CONFIGURATION_ADMIN_HANDLER_KEYS = [
   "MessageFlags",
   "NotificationDeadLetterReplayModel",
   "OperationJournalModel",
+  "PlayerCountWatchModel",
   "checkChannelPermissions",
   "logger",
   "safeDefer",

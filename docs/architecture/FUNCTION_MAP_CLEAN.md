@@ -582,6 +582,8 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Gestioneaza `/reset-config` si `/admin-alerts`.
 - Resetarea cere `confirm:true` si revine la valorile implicite fara sa stearga istoricul; configurarea canalului administrativ verifica permisiunile de trimitere si embed inainte de persistenta.
 - `buildResetConfiguration` (`guildConfigDefaults.ts`) atinge doar setari. Starea actiunilor inca active pe Discord ramane: `moderationTimeouts`, `moderationMutes`, `lockedChannelIds` si `lockedChannelPermissions`. Fara starea de blocare, `/unlock-channel` raspundea „canalul nu e blocat” pentru un canal blocat inainte de reset, iar permisiunea exacta de dinainte se pierdea (`resetConfigKeepsChannelLocks.test.ts`).
+- `resetPreservedFields.ts` este lista explicita a campurilor pe care resetarea nu are voie sa le atinga, fiecare cu motivul ei. Tipul `ResetConfiguration` respinge la compilare un camp pastrat, iar `resetConfigFieldPolicy.test.ts` cere ca fiecare camp din schemele serverului sa fie resetat sau pastrat explicit si ca valorile resetate sa fie cele implicite din schema.
+- Resetarea, `/start player-count` si `/stop player-count` curata si cifrele din `guildPlayerCountWatch`; altfel o repornire mai tarzie compara cu valori vechi si trimitea o alerta falsa.
 
 ### `src/features/command-handlers/priceAlertInteractionHandler.ts`
 

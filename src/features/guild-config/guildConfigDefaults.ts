@@ -1,8 +1,11 @@
 "use strict";
 
 import type { CurrencyCode } from "../../types.js";
+import type { ResetPreservedField } from "./resetPreservedFields.js";
 
-export function buildResetConfiguration(defaultCurrency: CurrencyCode): Record<string, unknown> {
+export type ResetConfiguration = Record<string, unknown> & Partial<Record<ResetPreservedField, never>>;
+
+export function buildResetConfiguration(defaultCurrency: CurrencyCode): ResetConfiguration {
   return {
     subscribed: false,
     notificationChannelId: null,
@@ -56,7 +59,6 @@ export function buildResetConfiguration(defaultCurrency: CurrencyCode): Record<s
     playerCountGames: [],
     playerCountInitializing: false,
     playerCountActivationId: null,
-    playerCountWatchState: [],
     futureReleaseGames: [],
     adminCommandAccess: null,
     adminCommandAccessByCommand: {},

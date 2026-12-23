@@ -75,7 +75,7 @@ function collector(steps: Step[], name: string, failing = false) {
 
 const audit = { userId: "u1", actorId: "u1", action: "test", details: "detalii", result: "ok" };
 
-test("reset-config: toate cele patru scrieri, inclusiv payload-urile de replay, sunt in aceeasi sesiune", async () => {
+test("reset-config: toate scrierile, inclusiv payload-urile de replay si cifrele player-count, sunt in aceeasi sesiune", async () => {
   const steps: Step[] = [];
   const { runner } = recordingRunner(steps);
   await resetGuildConfigurationWithAudit(
@@ -88,8 +88,10 @@ test("reset-config: toate cele patru scrieri, inclusiv payload-urile de replay, 
     audit,
     "op-1",
     runner,
-    collector(steps, "replayPayloads")
+    collector(steps, "replayPayloads"),
+    collector(steps, "playerCountWatch")
   );
+  assert.ok(steps.some(entry => entry.step === "playerCountWatch.deleteMany"));
 
   const sessions = new Set(steps.filter(entry => entry.step.includes(".")).map(entry => entry.session));
   assert.deepEqual([...sessions], [SESSION_LABEL], "nicio scriere nu ramane in afara tranzactiei");
