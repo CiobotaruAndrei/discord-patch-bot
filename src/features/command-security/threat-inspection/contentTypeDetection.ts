@@ -269,9 +269,89 @@ function mimeFamily(mime: string): string {
   return mime;
 }
 
+const EXECUTABLE_MIMES = new Set([
+  "application/vnd.microsoft.portable-executable",
+  "application/x-dosexec",
+  "application/x-msdownload",
+  "application/x-executable",
+  "application/x-pie-executable",
+  "application/x-sharedlib",
+  "application/x-elf",
+  "application/x-object",
+  "application/x-mach-binary",
+  "application/java-vm",
+  "application/wasm"
+]);
+
+const SCRIPT_MIMES = new Set([
+  "text/x-shellscript",
+  "text/x-perl",
+  "text/x-python",
+  "text/x-ruby",
+  "text/x-php",
+  "text/javascript",
+  "application/javascript",
+  "text/vbscript",
+  "application/x-bat",
+  "application/x-msdos-program",
+  "application/x-powershell",
+  "application/x-sh"
+]);
+
+const ARCHIVE_MIMES = new Set([
+  "application/zip",
+  "application/vnd.android.package-archive",
+  "application/java-archive",
+  "application/x-7z-compressed",
+  "application/vnd.rar",
+  "application/x-rar",
+  "application/gzip",
+  "application/x-gzip",
+  "application/x-tar",
+  "application/x-bzip2",
+  "application/x-xz",
+  "application/zstd",
+  "application/x-zstd",
+  "application/x-lzma",
+  "application/vnd.ms-cab-compressed",
+  "application/x-cpio",
+  "application/x-archive"
+]);
+
+const DOCUMENT_MIMES = new Set([
+  "application/pdf",
+  "application/rtf",
+  "text/rtf",
+  "application/msword",
+  "application/vnd.ms-excel",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.oasis.opendocument.text",
+  "application/vnd.oasis.opendocument.spreadsheet",
+  "application/vnd.oasis.opendocument.presentation",
+  "application/x-ole-storage",
+  "application/vnd.ms-outlook",
+  "application/x-msi",
+  "application/x-ms-installer"
+]);
+
+function kindForMime(mime: string): DetectedKind {
+  if (mime.startsWith("image/")) return "image";
+  if (mime.startsWith("video/") || mime.startsWith("audio/") || mime === "application/ogg") return "media";
+  if (EXECUTABLE_MIMES.has(mime)) return "executable";
+  if (SCRIPT_MIMES.has(mime)) return "script";
+  if (ARCHIVE_MIMES.has(mime)) return "archive";
+  if (DOCUMENT_MIMES.has(mime)) return "document";
+  return isTextLike(mime) ? "text" : "other";
+}
+
 function compatible(detected: string, candidate: string): boolean {
   if (!candidate || detected === candidate) return true;
   if (mimeFamily(detected) === mimeFamily(candidate)) return true;
+  const detectedKind = kindForMime(detected);
+  if (detectedKind !== "other" && detectedKind === kindForMime(candidate)) return true;
   if (detected === "application/octet-stream" || candidate === "application/octet-stream") return true;
   if (candidate === "application/x-msdownload") return true;
   if (detected === "text/x-shellscript" && candidate === "text/plain") return true;

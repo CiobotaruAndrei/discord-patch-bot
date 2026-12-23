@@ -82,6 +82,13 @@ const CORPUS: Array<{ name: string; bytes: Buffer; filename: string; declared: s
   { name: "avif", bytes: Buffer.concat([Buffer.alloc(4, 0), Buffer.from("ftypavif", "latin1"), Buffer.alloc(16, 0)]), filename: "a.avif", declared: "" },
   { name: "matroska", bytes: Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(32, 0)]), filename: "clip.mkv", declared: "" },
   { name: "poliglot-zip-pe", bytes: Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from("This program cannot be run in DOS mode", "latin1"), Buffer.alloc(32, 0)]), filename: "arhiva.zip", declared: "application/zip" },
+  { name: "json", bytes: Buffer.from("{\"a\": 1}\n", "latin1"), filename: "date.json", declared: "application/json; charset=utf-8" },
+  { name: "csv", bytes: Buffer.from("a,b\n1,2\n", "latin1"), filename: "date.csv", declared: "text/csv" },
+  { name: "markdown", bytes: Buffer.from("# titlu\n", "latin1"), filename: "note.md", declared: "text/markdown" },
+  { name: "wav-alias", bytes: Buffer.concat([Buffer.from("RIFF", "latin1"), Buffer.alloc(4, 0), Buffer.from("WAVE", "latin1"), Buffer.alloc(16, 0)]), filename: "a.wav", declared: "audio/x-wav" },
+  { name: "mov", bytes: Buffer.concat([Buffer.alloc(4, 0), Buffer.from("ftypqt  ", "latin1"), Buffer.alloc(16, 0)]), filename: "clip.mov", declared: "video/quicktime" },
+  { name: "gzip-alias", bytes: Buffer.from([0x1f, 0x8b, 0x08, 0x00, 0, 0, 0, 0]), filename: "a.gz", declared: "application/x-gzip" },
+  { name: "bat-ca-text", bytes: Buffer.from("echo salut\n", "latin1"), filename: "a.bat", declared: "text/plain" },
   { name: "gol", bytes: Buffer.alloc(0), filename: "gol.bin", declared: "" },
   { name: "binar-necunoscut", bytes: Buffer.from([0x00, 0x01, 0x02, 0x03, 0x04]), filename: "date.bin", declared: "" }
 ];

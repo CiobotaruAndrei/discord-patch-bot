@@ -523,3 +523,38 @@ test("un PDF cu /Launch e semnalat structural dar ramane uncertain, nu se sterge
   assert.equal(result.verdict, "uncertain", "documentul cu lansare de proces ramane uncertain, nu se sterge fara confirmare");
   assert.match(result.reason, /lansare de proces/);
 });
+
+function plainPageService(requested: string[] = []) {
+  return createThreatInspectionService({
+    httpReq: async (_method, url) => {
+      requested.push(url);
+      return { status: 200, headers: { "content-type": "text/html; charset=utf-8" }, data: Buffer.from("<html><body>salut</body></html>") };
+    }
+  });
+}
+
+test("un link catre un domeniu .com sau cu puncte in parametri nu este luat drept fisier executabil", async () => {
+  const service = plainPageService();
+  for (const link of ["https://github.com", "https://github.com/pagina?fisier=joc.exe", "https://github.com/a#sectiune.com"]) {
+    assert.equal((await service.inspectMessage(link, [])).verdict, "safe", link);
+  }
+});
+
+test("punctuatia de la finalul propozitiei nu intra in adresa verificata", async () => {
+  const requested: string[] = [];
+  const result = await plainPageService(requested).inspectMessage("vezi https://github.com, apoi **https://nodejs.org/en**, WWW.example.org! si https://github.com.", []);
+  assert.deepEqual(requested, ["https://github.com", "https://nodejs.org/en", "https://WWW.example.org"]);
+  assert.equal(result.verdict, "safe");
+});
+
+test("un executabil trimis ca imagine este recunoscut ca deghizat si cand adresa Discord are parametri", async () => {
+  const service = createThreatInspectionService({
+    httpReq: async () => ({ status: 200, headers: {}, data: Buffer.concat([Buffer.from("MZ", "latin1"), Buffer.alloc(256, 0x41)]) })
+  });
+  const url = "https://cdn.discordapp.com/attachments/1/2/poza.png?ex=65a1b2c3&is=65a1&hm=ab";
+  for (const attachment of [{ url, name: "poza.png" }, { url }]) {
+    const result = await service.inspectMessage("", [attachment]);
+    assert.equal(result.verdict, "risky-file");
+    assert.match(result.reason, /prezentat sub alt tip/);
+  }
+});
