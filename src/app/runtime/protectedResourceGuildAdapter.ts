@@ -1,5 +1,6 @@
 "use strict";
 
+import { PROCESSED_AUDIT_ENTRY_LIMIT, rememberBounded } from "../../shared/boundedMemory.js";
 import type { ProtectedResourceGuild } from "../../features/command-security/guards/protectedResourceRuntime.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
@@ -10,7 +11,6 @@ import { channelCreatePayload, channelEditPayload, roleEditPayload } from "../..
 const AUDIT_WINDOW_MS = 60_000;
 const AUDIT_AMBIGUITY_MS = 2_000;
 const AUDIT_RETRY_DELAYS_MS = [0, 1_000, 2_000] as const;
-const MAX_PROCESSED_AUDIT_ENTRIES = 500;
 
 export interface AuditCorrelationDeps {
   now?: () => number;
@@ -71,8 +71,7 @@ export function adaptProtectedResourceGuild(
         const fresh = await correlation.claimAuditEntry(guildId, closest.id).catch(() => true);
         if (!fresh) return null;
       }
-      if (processedAuditEntries.size >= MAX_PROCESSED_AUDIT_ENTRIES) processedAuditEntries.clear();
-      processedAuditEntries.add(closest.id);
+      rememberBounded(processedAuditEntries, closest.id, PROCESSED_AUDIT_ENTRY_LIMIT);
     }
     return closest.executorId;
   }

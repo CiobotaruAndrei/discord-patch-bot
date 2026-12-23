@@ -19,7 +19,7 @@
   - `/game-size`: campul despre update spune ca este ultimul update cu dimensiune publicata, care poate fi mai vechi decat ultimul update.
   - YouTube: pierderea canalului principal oprea si rutele speciale valide; acum se scoate doar canalul principal. Un canal inexistent primeste un mesaj clar in loc de „status code 404”.
   - Inspectia atasamentelor se oprea definitiv dupa cateva reporniri adunate in timp; limita se aplica acum pe 10 minute.
-  - Fara permisiunea View Audit Log, cererea nu mai este repetata de trei ori la fiecare eveniment. Memoria sanctiunilor recente nu mai creste nelimitat.
+  - Fara permisiunea View Audit Log, cererea nu mai este repetata de trei ori la fiecare eveniment. Memoria sanctiunilor recente si a intrarilor Audit Log procesate nu mai creste nelimitat (`shared/boundedMemory.ts`).
   - O eroare DNS temporara este reincercata, ca orice alta eroare de retea.
 - **Sursele externe au fost verificate una cate una pe internet, iar cele stricate repara notificarile si comenzile (runda 6).**
   - `config.json`: Marvel Rivals avea appId-ul altui joc (Starward), deci update-urile, jucatorii, pretul si DLC-urile erau ale lui. Migrarea 23 marcheaza DLC-urile deja existente ca vazute, iar player-count porneste o masuratoare noua cand se schimba appId-ul.
