@@ -83,8 +83,6 @@ export function buildResetConfiguration(defaultCurrency: CurrencyCode): Record<s
     moderationGuardEnabled: false,
     warningChannelId: null,
     purgeAmount: 50,
-    lockedChannelIds: [],
-    lockedChannelPermissions: [],
     botObservations: [],
     moderationWarnBanLimit: 0,
     moderationWarnings: []
