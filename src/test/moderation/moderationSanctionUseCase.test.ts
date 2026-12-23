@@ -78,6 +78,16 @@ test("timeout: daca persistenta cade, sanctiunea aplicata pe Discord e ridicata 
   );
 });
 
+test("timeout: daca persistenta cade, sanctiunea dinainte revine cu timpul ramas", async () => {
+  const recorder: Recorder = { steps: [] };
+  const active = { userId: "u1", username: "Ana", moderatorId: "m1", appliedAt: new Date(NOW - 1000), expiresAt: new Date(NOW + 120_000), reason: "spam" };
+  await assert.rejects(() => applyModerationCommand(input(), deps(recorder, {
+    saveSanction: async () => { throw new Error("Mongo picat"); },
+    findSanctionsForUser: async () => ({ timeout: null, mute: active })
+  })), /Mongo picat/);
+  assert.deepEqual(recorder.steps, ["resolve-target", "timeout:60000", "timeout:120000"], "o sanctiune noua nesalvata nu o anuleaza pe cea veche");
+});
+
 test("remove-timeout: persistenta care nu confirma stergerea readuce sanctiunea cu timpul ramas", async () => {
   const recorder: Recorder = { steps: [] };
   const active = { userId: "u1", username: "Ana", moderatorId: "m1", appliedAt: new Date(NOW - 1000), expiresAt: new Date(NOW + 120_000), reason: "spam" };

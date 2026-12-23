@@ -107,3 +107,29 @@ test("dupa lansare (remaining < 0) nu se trimite niciun prag calendaristic (audi
   const result = computeFutureReleaseUpdate({ gameName: "G", releaseDate: iso(-2) }, state, NOW);
   assert.deepEqual(result.notifications.filter(n => n.kind === "threshold"), []);
 });
+
+test("o data fara zi nu porneste numaratoarea spre 1 ianuarie", () => {
+  for (const value of ["Fall 2027", "Early 2027", "March 2027", "Q1 2027", "2027-03", "03/2027"]) assert.equal(parseReleaseTimestamp(value), null, value);
+  for (const value of ["15 Mar, 2027", "Mar 5, 2027", "2027-03-14"]) assert.notEqual(parseReleaseTimestamp(value), null, value);
+});
+
+test("o lansare amanata isi reia pragurile pentru data noua", () => {
+  const state: FutureReleaseGameState = { baselineDone: true, notifiedThresholdDays: [30, 7], preorderSeen: false, observedPreorderPrice: null };
+  const postponed = computeFutureReleaseUpdate({ gameName: "G", releaseDate: iso(90) }, state, NOW);
+  assert.deepEqual(postponed.notifications, []);
+  assert.deepEqual(postponed.nextState.notifiedThresholdDays, []);
+  const closer = computeFutureReleaseUpdate({ gameName: "G", releaseDate: iso(29) }, postponed.nextState, NOW);
+  assert.deepEqual(closer.notifications.map(n => n.kind === "threshold" ? n.days : n.kind), [30]);
+});
+
+test("pretul lipsa sau in alta valuta devine noul reper, fara o falsa schimbare de pret", () => {
+  for (const observedPreorderPrice of [null, "59,99€"]) {
+    const result = computeFutureReleaseUpdate(
+      { gameName: "G", releaseDate: iso(100), preorderPrice: "$59.99" },
+      { baselineDone: true, notifiedThresholdDays: [], preorderSeen: true, observedPreorderPrice },
+      NOW
+    );
+    assert.deepEqual(result.notifications, []);
+    assert.equal(result.nextState.observedPreorderPrice, "$59.99");
+  }
+});

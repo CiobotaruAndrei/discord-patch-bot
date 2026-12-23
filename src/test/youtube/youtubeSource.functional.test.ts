@@ -1,4 +1,4 @@
-import { createYouTubeSource, parseLengthSeconds, videoPassesYouTubeFilters } from "../../features/youtube/youtubeSource.js";
+import { createYouTubeSource, normalizeYouTubeInput, parseLengthSeconds, videoPassesYouTubeFilters } from "../../features/youtube/youtubeSource.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { load as cheerioLoad } from "cheerio";
@@ -103,4 +103,24 @@ test("Filtrele YouTube aplica Shorts, live, premiere si durata minima", () => {
     { durationSeconds: 60, isShort: false, isLive: false, isPremiere: false },
     { excludeShorts: false, excludeLives: false, excludePremieres: false, minDurationSeconds: 61 }
   ), false);
+});
+
+test("un link de canal scris fara https duce la canalul lui, nu la un handle inventat", () => {
+  for (const input of ["youtube.com/@canal-test", "www.youtube.com/@canal-test", "http://m.youtube.com/@canal-test"]) {
+    assert.equal(normalizeYouTubeInput(input).pageUrl, "https://www.youtube.com/@canal-test");
+  }
+  assert.equal(normalizeYouTubeInput(`youtube.com/channel/${channelId}`).directChannelId, channelId);
+  assert.throws(() => normalizeYouTubeInput("https://example.com/@canal-test"), /numai link-uri youtube\.com/);
+});
+
+test("un Short mai lung de un minut ramane Short, dupa linkul din feed", async () => {
+  const pages = [feedXml.replace("watch?v=abcdefghijk", "shorts/abcdefghijk"), `{"lengthSeconds":"150"}`];
+  const source = createYouTubeSource({
+    httpReq: async () => ({ data: pages.shift() || "" }),
+    safeCheerioLoad: html => cheerioLoad(String(html))
+  });
+  const [video] = await source.fetchYouTubeFeed({ channelId, channelName: "Canal Test" });
+  const metadata = await source.fetchYouTubeVideoMetadata(video);
+  assert.equal(metadata.isShort, true);
+  assert.equal(videoPassesYouTubeFilters(metadata, { excludeShorts: true }), false);
 });

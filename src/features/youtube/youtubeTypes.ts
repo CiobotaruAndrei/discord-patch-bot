@@ -37,6 +37,7 @@ export interface YouTubeVideo {
   link: string;
   publishedAt: string;
   thumbnail: string;
+  isShort?: boolean;
 }
 
 export interface YouTubeVideoMetadata {
