@@ -13,6 +13,7 @@ type PackageJson = {
 type LockPackage = {
   version?: string;
   resolved?: string;
+  link?: boolean;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
 };
@@ -55,6 +56,7 @@ function decodeLockPackage(owner: string, raw: unknown): LockPackage {
   return {
     version: optionalTextAt(owner, "version", raw.version),
     resolved: optionalTextAt(owner, "resolved", raw.resolved),
+    link: raw.link === true,
     dependencies: textMapAt(owner, "dependencies", raw.dependencies),
     devDependencies: textMapAt(owner, "devDependencies", raw.devDependencies)
   };
@@ -84,6 +86,23 @@ function exactVersionFromSpec(spec: string) {
   return exactSemver.test(version) ? version : undefined;
 }
 
+function vendoredPathFromSpec(spec: string): string | undefined {
+  return /^file:(vendor\/[a-z0-9-]+)$/.exec(spec)?.[1];
+}
+
+function assertVendoredDependency(name: string, vendoredPath: string, packageLock: PackageLock) {
+  const link = packageLock.packages?.[`node_modules/${name}`];
+  if (link?.link !== true || link.resolved !== vendoredPath) {
+    fail(`vendored dependency ${name} must be linked to ${vendoredPath} in package-lock.json`);
+  }
+  const manifest = decodePackageJson(readJson(path.join(process.cwd(), vendoredPath, "package.json")));
+  const locked = packageLock.packages?.[vendoredPath]?.dependencies ?? {};
+  for (const [dependency, spec] of Object.entries(manifest.dependencies ?? {})) {
+    if (!exactVersionFromSpec(spec)) fail(`vendored dependency ${name} must pin ${dependency} to an exact version, got ${spec}`);
+    if (locked[dependency] !== spec) fail(`vendored dependency ${name} has ${dependency} out of sync with package-lock.json`);
+  }
+}
+
 function assertTrustedResolvedUrl(packageName: string, resolved: string | undefined) {
   if (!resolved) return;
   let parsed: URL;
@@ -109,6 +128,11 @@ function assertDirectDependencies(
 ) {
   const lockRootDeps = lockRoot[field] || {};
   for (const [name, spec] of Object.entries(packageDeps)) {
+    const vendoredPath = vendoredPathFromSpec(spec);
+    if (vendoredPath) {
+      assertVendoredDependency(name, vendoredPath, packageLock);
+      continue;
+    }
     const version = exactVersionFromSpec(spec);
     if (!version) {
       fail(`${label} dependency ${name} must be pinned to an exact version, got ${spec}`);
@@ -146,8 +170,10 @@ const developmentDependencies = packageJson.devDependencies || {};
 assertDirectDependencies("runtime", "dependencies", runtimeDependencies, lockRoot, packageLock);
 assertDirectDependencies("development", "devDependencies", developmentDependencies, lockRoot, packageLock);
 
+const vendoredLinks = new Set(Object.entries(runtimeDependencies).flatMap(([name, spec]) => vendoredPathFromSpec(spec) ? [`node_modules/${name}`] : []));
+
 for (const [packagePath, lockEntry] of Object.entries(packageLock.packages)) {
-  if (!packagePath || !lockEntry.resolved) continue;
+  if (!packagePath || !lockEntry.resolved || vendoredLinks.has(packagePath)) continue;
   assertTrustedResolvedUrl(packagePath.replace(/^node_modules\//, ""), lockEntry.resolved);
 }
 

@@ -1,0 +1,14 @@
+{
+  "name": "domutils-compat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "domutils 4 plus exporturile din seria 3 de care depind cheerio-select si css-select",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "dependencies": {
+    "domhandler": "6.0.1",
+    "domutils-patched": "npm:domutils@4.1.2"
+  }
+}
