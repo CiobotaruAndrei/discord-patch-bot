@@ -12,6 +12,7 @@ type ModerationMember = {
   id: string;
   user?: ModerationUser;
   roles?: { highest?: ModerationRole };
+  communicationDisabledUntilTimestamp?: number | null;
   timeout?: (duration: number | null, reason?: string) => Promise<unknown>;
   kick?: (reason?: string) => Promise<unknown>;
   ban?: (options?: { reason?: string }) => Promise<unknown>;
@@ -27,7 +28,10 @@ export type ModerationGuild = {
   id: string;
   ownerId?: string;
   members: { me?: ModerationMember | null; fetch(userId: string): Promise<ModerationMember> };
-  bans?: { remove(userId: string, reason?: string): Promise<unknown> };
+  bans?: {
+    remove(userId: string, reason?: string): Promise<unknown>;
+    create?(userId: string, options?: { reason?: string }): Promise<unknown>;
+  };
   channels?: { fetch(channelId: string): Promise<ModerationChannel | null> };
 };
 export type ModerationActorMember = { roles?: { highest?: ModerationRole } | readonly string[] | null };
@@ -81,6 +85,7 @@ function memberAsTarget(guild: ModerationGuild, actor: ModerationActor, member: 
     canTimeout: typeof member.timeout === "function",
     canKick: typeof member.kick === "function",
     canBan: typeof member.ban === "function",
+    isTimedOut: (member.communicationDisabledUntilTimestamp ?? 0) > Date.now(),
     timeout: (duration, reason) => member.timeout?.(duration, reason) ?? Promise.resolve(undefined),
     kick: reason => member.kick?.(reason) ?? Promise.resolve(undefined),
     ban: reason => member.ban?.({ reason }) ?? Promise.resolve(undefined)
@@ -99,6 +104,12 @@ export function resolveTargetPort(
     });
     return member ? memberAsTarget(guild, actor, member) : null;
   };
+}
+
+export function banAbsentPort(guild: ModerationGuild, userId: string): ((reason: string | undefined) => Promise<unknown>) | null {
+  const bans = guild.bans;
+  if (typeof bans?.create !== "function") return null;
+  return async reason => bans.create?.(userId, { reason });
 }
 
 export function unbanPort(guild: ModerationGuild, userId: string): ((reason: string | undefined) => Promise<boolean>) | null {

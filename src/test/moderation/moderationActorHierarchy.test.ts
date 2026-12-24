@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { canActOn, resolveTargetPort, unbanPort, type ModerationGuild } from "../../features/moderation/moderationInteractionAdapters.js";
+import { banAbsentPort, canActOn, resolveTargetPort, unbanPort, type ModerationGuild } from "../../features/moderation/moderationInteractionAdapters.js";
 
 const guild: ModerationGuild = {
   id: "guild-1",
@@ -47,4 +47,25 @@ test("/unban deosebeste un utilizator nebanat de o eroare Discord", async () => 
   assert.equal(await unbanPort(banned, "target")?.("motiv"), true);
   assert.equal(await unbanPort(guildFailing(10026), "target")?.("motiv"), false);
   await assert.rejects(async () => unbanPort(guildFailing(500), "target")?.("motiv"), /Discord 500/);
+});
+
+test("/ban pentru cine a plecat trece prin lista de banuri a serverului, cu motivul complet", async () => {
+  const banned: unknown[] = [];
+  const reachable: ModerationGuild = {
+    ...guild,
+    bans: { remove: async () => undefined, create: async (userId, options) => { banned.push({ userId, options }); } }
+  };
+  await banAbsentPort(reachable, "target")?.("spam | moderator mod");
+  assert.deepEqual(banned, [{ userId: "target", options: { reason: "spam | moderator mod" } }]);
+  assert.equal(banAbsentPort(guild, "target"), null);
+});
+
+test("un timeout activ pe Discord este recunoscut si fara inregistrare in bot", async () => {
+  const withTimeout = (communicationDisabledUntilTimestamp: number | null): ModerationGuild => ({
+    ...guild,
+    members: { me: guild.members.me, fetch: async userId => ({ id: userId, communicationDisabledUntilTimestamp }) }
+  });
+  assert.equal((await resolveTargetPort(withTimeout(Date.now() + 60_000), moderator, "target")())?.isTimedOut, true);
+  assert.equal((await resolveTargetPort(withTimeout(Date.now() - 60_000), moderator, "target")())?.isTimedOut, false);
+  assert.equal((await resolveTargetPort(withTimeout(null), moderator, "target")())?.isTimedOut, false);
 });

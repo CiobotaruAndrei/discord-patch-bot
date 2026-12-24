@@ -69,6 +69,7 @@ export type ModerationTarget = {
   canTimeout: boolean;
   canKick: boolean;
   canBan: boolean;
+  isTimedOut?: boolean;
   timeout: (durationMs: number | null, reason?: string) => Promise<unknown>;
   kick: (reason?: string) => Promise<unknown>;
   ban: (reason: string | undefined) => Promise<unknown>;
@@ -87,6 +88,7 @@ export type ModerationDeps = {
   botHasPermission: (permission: ModerationBotPermission) => boolean;
   resolveTarget: () => Promise<ModerationTarget | null>;
   unbanUser: ((reason: string | undefined) => Promise<boolean>) | null;
+  banAbsentUser: ((reason: string | undefined) => Promise<unknown>) | null;
   setWarnBanLimit: (limit: number) => Promise<number>;
   saveSanction: (command: "timeout" | "mute", record: ModerationRecord) => Promise<void>;
   findSanctionsForUser: () => Promise<{ timeout: ModerationRecord | null; mute: ModerationRecord | null }>;
@@ -149,7 +151,7 @@ async function applySanction(
   };
 
   const previous = await deps.findSanctionsForUser();
-  await target.timeout(input.duration, discordReason);
+  await target.timeout(input.duration, attributeReason(discordReason, input.moderatorId));
   try {
     await deps.saveSanction(command, record);
   } catch (error: unknown) {
@@ -161,6 +163,7 @@ async function applySanction(
 
 async function liftSanction(
   command: "remove-timeout" | "unmute",
+  moderatorId: string,
   deps: ModerationDeps,
   target: ModerationTarget
 ): Promise<ModerationOutcome> {
@@ -173,10 +176,12 @@ async function liftSanction(
   const active = asked === "timeout" ? records.timeout : records.mute;
   const other = asked === "timeout" ? records.mute : records.timeout;
   if (!active && other) return { kind: "wrong-sanction-type", has: opposite, asked };
-  if (!active) return { kind: "no-active-sanction", asked };
+  const unrecordedTimeout = !active && asked === "timeout" && target.isTimedOut === true;
+  if (!active && !unrecordedTimeout) return { kind: "no-active-sanction", asked };
   if (!target.canTimeout) return { kind: "discord-action-unavailable", action: "remove-timeout" };
 
-  await target.timeout(null);
+  await target.timeout(null, attributeReason(undefined, moderatorId));
+  if (!active) return { kind: "sanction-removed" };
   try {
     const removed = await deps.removeSanction(SANCTION_FIELD[asked]);
     if (!removed) throw new Error("Sanctiunea nu a putut fi eliminata din persistenta.");
@@ -208,6 +213,18 @@ async function removeMember(
     await target.ban(discordReason);
   }
   return { kind: "member-removed", command };
+}
+
+async function banAbsentUser(deps: ModerationDeps, discordReason: string | undefined): Promise<ModerationOutcome> {
+  if (!deps.botHasPermission("BanMembers")) return { kind: "bot-missing-permission", permission: "BanMembers" };
+  if (!deps.banAbsentUser) return { kind: "discord-action-unavailable", action: "ban" };
+  await deps.banAbsentUser(discordReason);
+  return { kind: "member-removed", command: "ban" };
+}
+
+async function dropLatestWarning(deps: ModerationDeps): Promise<ModerationOutcome> {
+  const result = await deps.removeWarning();
+  return result.removed ? { kind: "warn-removed", remaining: result.remaining } : { kind: "no-warnings" };
 }
 
 async function recordWarning(
@@ -277,7 +294,9 @@ export async function applyModerationCommand(input: ModerationInput, deps: Moder
   }
 
   const target = await deps.resolveTarget();
-  if (!target || !target.canAct) return { kind: "target-unavailable" };
+  if (!target && input.command === "ban") return banAbsentUser(deps, attributeReason(discordReason, input.moderatorId));
+  if (!target && input.command === "remove-warn") return dropLatestWarning(deps);
+  if (!target?.canAct) return { kind: "target-unavailable" };
 
   switch (input.command) {
     case "timeout":
@@ -285,14 +304,12 @@ export async function applyModerationCommand(input: ModerationInput, deps: Moder
       return applySanction(input.command, input, deps, target, discordReason);
     case "remove-timeout":
     case "unmute":
-      return liftSanction(input.command, deps, target);
+      return liftSanction(input.command, input.moderatorId, deps, target);
     case "kick":
     case "ban":
       return removeMember(input.command, deps, target, attributeReason(discordReason, input.moderatorId));
-    case "remove-warn": {
-      const result = await deps.removeWarning();
-      return result.removed ? { kind: "warn-removed", remaining: result.remaining } : { kind: "no-warnings" };
-    }
+    case "remove-warn":
+      return dropLatestWarning(deps);
     case "warn":
       return recordWarning(input, deps, target, reason);
     default:
