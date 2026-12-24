@@ -1,3 +1,5 @@
+import { AuditLogEvent } from "discord.js";
+
 import { identifier, identifierAt } from "./discordGuildReading.js";
 import { asyncMethodOf, recordsInCollection } from "./objectMethods.js";
 import { numberOrNull, recordOf, recordsIn, textOrNull } from "./unknownValues.js";
@@ -6,6 +8,14 @@ const AUDIT_LOG_PAGE_SIZE = 100;
 const DELIVERED_ENTRY_LIMIT = 200;
 const DELIVERED_BEFORE_EVENT_MS = 2_000;
 const DELIVERY_WAIT_MS = 1_000;
+const UNREPEATABLE_TYPES: ReadonlySet<number> = new Set([
+  AuditLogEvent.ChannelCreate,
+  AuditLogEvent.ChannelDelete,
+  AuditLogEvent.RoleCreate,
+  AuditLogEvent.RoleDelete,
+  AuditLogEvent.MemberBanAdd,
+  AuditLogEvent.MemberKick
+]);
 
 export interface AuditEntry {
   id: string | null;
@@ -65,16 +75,17 @@ function nextDelivery(delivered: DeliveredEntries, timeoutMs: number): Promise<v
   });
 }
 
-async function deliveredMatches(guild: unknown, eventTime: number, isExpected: (entry: AuditEntry) => boolean): Promise<AuditEntry[]> {
+async function deliveredMatches(guild: unknown, types: readonly number[], eventTime: number, isExpected: (entry: AuditEntry) => boolean): Promise<AuditEntry[]> {
   const delivered = typeof guild === "object" && guild !== null ? deliveredByGuild.get(guild) : undefined;
   if (!delivered) return [];
   const deadline = Math.min(eventTime, Date.now()) + DELIVERY_WAIT_MS;
   for (;;) {
-    const matches = delivered.entries
-      .filter(({ entry, receivedAt }) => receivedAt >= eventTime - DELIVERED_BEFORE_EVENT_MS && isExpected(entry))
-      .map(({ entry }) => entry);
+    const candidates = delivered.entries.filter(({ entry, receivedAt }) =>
+      receivedAt >= eventTime - DELIVERED_BEFORE_EVENT_MS && isExpected(entry));
+    const certain = candidates.filter(({ entry, receivedAt }) =>
+      receivedAt >= eventTime || (types.length > 0 && entry.type !== null && UNREPEATABLE_TYPES.has(entry.type)));
     const remaining = deadline - Date.now();
-    if (matches.length > 0 || remaining <= 0) return matches;
+    if (candidates.length > 0 || remaining <= 0) return certain.map(({ entry }) => entry);
     await nextDelivery(delivered, remaining);
   }
 }
@@ -100,6 +111,6 @@ export async function readAuditEntries(
 ): Promise<AuditEntry[]> {
   const ofType = (entry: AuditEntry): boolean =>
     (types.length === 0 || (entry.type !== null && types.includes(entry.type))) && isExpected(entry);
-  const delivered = await deliveredMatches(guild, eventTime, ofType);
+  const delivered = await deliveredMatches(guild, types, eventTime, ofType);
   return delivered.length > 0 ? delivered : (await fetchedEntries(guild, types)).filter(ofType);
 }

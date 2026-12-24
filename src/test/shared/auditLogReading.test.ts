@@ -5,6 +5,7 @@ import { AuditLogEvent, Collection } from "discord.js";
 import { deliverAuditEntry, readAuditEntries } from "../../shared/auditLogReading.js";
 import { findRaidStructureActor } from "../../app/runtime/antiRaidGuildAdapter.js";
 import { adaptStructureGuardGuild } from "../../app/runtime/serverStructureGuildAdapter.js";
+import { auditMatch } from "../../features/command-security/permissions-and-delegation/permissionDelegationContext.js";
 import { createServerEventLogRuntime } from "../../features/command-security/bot-and-account-security/serverEventLogRuntime.js";
 
 function guildWith(pages: Partial<Record<number, unknown>> = {}) {
@@ -67,6 +68,28 @@ test("o intrare veche nu este luata drept autorul evenimentului nou", async () =
   deliverAuditEntry(guild, entry("vechi", AuditLogEvent.WebhookUpdate, "w1", "autor-vechi"), eventTime - 5_000);
   const found = await readAuditEntries(guild, [AuditLogEvent.WebhookUpdate], eventTime, candidate => candidate.targetId === "w1");
   assert.deepEqual(found.map(candidate => candidate.executorId), ["autor-nou"]);
+  assert.equal(requests.length, 1);
+});
+
+test("a doua modificare rapida a aceluiasi rol nu este pusa pe autorul primei", async () => {
+  const eventTime = Date.now();
+  const first = { ...entry("e1", AuditLogEvent.RoleUpdate, "r1", "owner"), createdTimestamp: eventTime - 500 };
+  const second = { ...entry("e2", AuditLogEvent.RoleUpdate, "r1", "atacator"), createdTimestamp: eventTime };
+  const { guild, requests } = guildWith({ [AuditLogEvent.RoleUpdate]: [second, first] });
+  deliverAuditEntry(guild, first, eventTime - 500);
+  assert.deepEqual(await auditMatch(guild, AuditLogEvent.RoleUpdate, "r1", eventTime, new Set()), { executorId: "atacator", entryId: "e2" });
+  assert.equal(requests.length, 1);
+
+  deliverAuditEntry(guild, second, eventTime);
+  assert.equal((await auditMatch(guild, AuditLogEvent.RoleUpdate, "r1", eventTime, new Set())).executorId, "atacator");
+  assert.equal(requests.length, 1, "intrarea sosita dupa eveniment nu mai cere jurnalul");
+});
+
+test("cine a creat un canal nu este luat drept cel care l-a sters imediat dupa", async () => {
+  const { guild, requests } = guildWith({ 0: [{ ...entry("e2", AuditLogEvent.ChannelDelete, "c1"), executor: { id: "atacator", bot: false } }] });
+  const eventTime = Date.now();
+  deliverAuditEntry(guild, entry("e1", AuditLogEvent.ChannelCreate, "c1", "owner"), eventTime - 500);
+  assert.deepEqual(await findRaidStructureActor(guild, "c1", () => eventTime), { id: "atacator", bot: false });
   assert.equal(requests.length, 1);
 });
 
