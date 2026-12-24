@@ -1,5 +1,7 @@
 "use strict";
 
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
+
 export interface PlayerCountSnapshot {
   appId: string;
   gameKey: string;
@@ -41,6 +43,12 @@ export interface PlayerCountRecordLeanDoc {
   playerCount?: number;
   reachedAt?: Date | string;
   announcedAt?: Date | string;
+  missedAnnouncement?: MissedRecordAnnouncement;
+}
+
+export interface MissedRecordAnnouncement {
+  previousCount: number;
+  guildIds: readonly string[] | null;
 }
 
 export interface PlayerCountSnapshotModelLike {
@@ -77,7 +85,7 @@ export interface GuildModelLike {
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
     options?: Record<string, unknown>
-  ): Promise<{ modifiedCount?: number }>;
+  ): Promise<WriteCounts>;
 }
 
 export interface SteamCurrentPlayersLike {

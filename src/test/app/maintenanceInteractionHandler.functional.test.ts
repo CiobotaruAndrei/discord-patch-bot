@@ -250,3 +250,15 @@ test("raportul spune ca nu a putut citi backup-urile, nu ca lipsesc", async () =
   assert.match(report, /ATENTIE: backup configuratie - nu am putut citi backup-urile/);
   assert.doesNotMatch(report, /lipseste sau e mai vechi/);
 });
+
+test("/maintenance arata de ce s-au oprit singure player-count si future-release", async () => {
+  const report = await installMaintenance.buildMaintenanceReport(makeDeps({
+    _id: "guild-1",
+    playerCountSubscribed: false,
+    playerCountLastError: { message: "Unknown Channel" },
+    futureReleaseSubscribed: false,
+    futureReleaseLastError: { message: "Missing Access" }
+  }, 0, false), "guild-1");
+  assert.match(report, /ATENTIE: player-count - Unknown Channel/);
+  assert.match(report, /ATENTIE: future-release - Missing Access/);
+});

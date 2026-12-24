@@ -1,5 +1,12 @@
 # Changelog
 
+- **`/backup load` nu mai trimite update-uri si DLC-uri vechi.** Dupa restaurare, botul retine ce exista deja si anunta numai ce apare ulterior, la fel ca la reduceri.
+- **Un magazin care nu raspunde nu mai produce un val de reduceri la revenire.** Daca Epic Games lipsea la `/start reduceri`, toate ofertele lui pareau noi cand revenea. Prima lista completa a fiecarui magazin este acum doar linia de start; jocurile gratuite Epic din lista de rezerva se anunta in continuare. `/start reduceri` si `/latest reduceri` spun ce magazin nu a raspuns complet, iar o alerta de pret nu se mai rearmeaza (si nu se repeta) cat timp lipseste magazinul care a declansat-o.
+- **Player-count si future-release nu se mai opresc fara explicatie.** Cand canalul este sters sau inaccesibil, adminii primesc alerta, iar `/maintenance` arata motivul, ca la update-uri, reduceri si DLC.
+- **Acelasi articol Fortnite nu se mai anunta de doua ori** cand botul trece de la sursa oficiala la Google News sau invers.
+- **YouTube: un canal Discord ratat primeste videoclipul la verificarea urmatoare**, fara duplicat in canalele unde a ajuns deja.
+- **Un record de jucatori netrimis din cauza unei erori temporare se reincearca** timp de 24 de ore, numai pe serverele care nu l-au primit.
+- **O oferta activa mai mult de 60 de zile nu se mai anunta din nou.** Retinerea ei se reinnoieste cat timp apare in magazin.
 - **Anti-raid: simularea nu mai inlocuieste protectia reala, iar un al doilea val este oprit.** Cu `/start anti-raid` si `/start anti-raid-dry-run` pornite impreuna, botul doar simula. Raportul simularii ajunge acum in canalul de alerte. Un val nou venit in timpul restaurarii blocheaza din nou canalele, `/anti-raid participant-add` porneste interventia imediat, iar un incident pornit cu `force-start` fara participanti nu mai ramane deschis la nesfarsit.
 - **Protectia de reclame nu mai pedepseste conversatiile obisnuite.** Formulari ca „serverul meu”, „canalul meu” sau „promovare” conteaza numai cu un link, un cont, un atasament sau o a doua formulare. Invitatiile `discord.me`, `dsc.gg` si `invite.gg` sunt recunoscute la fel in anti-raid, reclame si inspectia de continut. `/warn-list` arata numele utilizatorului, fara motivul lipit de el.
 - **Moderarea functioneaza si dupa ce utilizatorul pleaca de pe server.** `/ban` si `/remove-warn` nu mai cer ca acesta sa fie prezent. `/remove-timeout` ridica si un timeout dat direct din Discord. Audit Log-ul numeste moderatorul si la `/timeout`, `/mute` si la ridicarea lor.

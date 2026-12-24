@@ -123,7 +123,8 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS, env }: Operation
     gameKey: { type: String, default: "" },
     playerCount: { type: Number, required: true, min: 0 },
     reachedAt: { type: Date, required: true },
-    announcedAt: { type: Date }
+    announcedAt: { type: Date },
+    missedAnnouncement: { type: Object, default: undefined }
   }, { minimize: false });
 
   const playerCountWatchSchema = new mongoose.Schema({

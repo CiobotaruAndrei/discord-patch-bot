@@ -4,7 +4,7 @@ import { handledCommandError } from "../command-security/admin-access/commandOut
 import { errorDetail } from "../../shared/errors.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
-import { steamDealsMissing } from "../notifications/discountRebaseline.js";
+import { confirmedDiscountStores, DISCOUNT_STORES, missingDiscountStores, steamDealsMissing } from "../notifications/discountRebaseline.js";
 import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../notifications/subscriptionService.js";
 
 export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
@@ -24,6 +24,8 @@ export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionD
         if (steamDealsMissing(deals)) throw new Error("Steam nu a raspuns, deci linia de start a reducerilor ar fi incompleta");
         const initHashes = deals.slice(0, DEALS_HISTORY_LIMIT).map((deal) => dealHash(deal));
         await seedSeenDiscounts(guildId, initHashes);
+        const confirmed = confirmedDiscountStores(deals);
+        return DISCOUNT_STORES.filter(store => confirmed.has(store));
       }, activeSubscriptionChannel({ subscribed: existingGuild?.discountsSubscribed, channelId: existingGuild?.discountChannelId, initializing: existingGuild?.discountsInitializing }));
       if (outcome.status === "superseded") {
         return safeEdit(interaction, "Activarea reducerilor a fost intrerupta de o comanda stop/start mai noua. Ruleaza din nou /start reduceri daca mai vrei activarea.");
@@ -33,7 +35,9 @@ export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionD
         return handledCommandError(errorDetail(outcome.error));
       }
       setDealsCache(currency, deals);
-      return safeEdit(interaction, `OK: Alerte reduceri activate pe acest canal. Valuta: **${currency}**.`);
+      const missing = missingDiscountStores(deals);
+      const pendingStores = missing.length ? `\nNu a raspuns complet: ${missing.join(", ")}. Ofertele de acolo care exista deja la primul raspuns complet nu se anunta; de atunci primesti doar ofertele noi.` : "";
+      return safeEdit(interaction, `OK: Alerte reduceri activate pe acest canal. Valuta: **${currency}**.${pendingStores}`);
     } catch (err: unknown) {
       await safeEdit(interaction, formatUserError(err, "Eroare la activarea reducerilor."));
       return handledCommandError(errorDetail(err));

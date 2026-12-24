@@ -115,6 +115,11 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     playerCountGames: { type: [String], default: [] },
     playerCountInitializing: { type: Boolean, default: false },
     playerCountActivationId: { type: String, default: null },
+    playerCountLastError: {
+      message: { type: String, default: "" },
+      channelId: { type: String, default: null },
+      at: { type: Date, default: null }
+    },
     gameAliases: { type: Map, of: [String], default: {} },
     timezone: { type: String, default: "UTC", maxlength: 100 },
     dlcSubscribed: { type: Boolean, default: false },
@@ -124,6 +129,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     dlcBaselineSeeded: { type: Boolean, default: false },
     dlcBaselinedGames: { type: [String], default: undefined },
     updatesBaselinedGames: { type: [String], default: undefined },
+    discountsBaselinedStores: { type: [String], default: undefined },
     dlcLastError: {
       message: { type: String, default: "" },
       channelId: { type: String, default: null },

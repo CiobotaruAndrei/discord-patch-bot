@@ -3,5 +3,6 @@ export const FUTURE_RELEASE_FIELDS = [
   "futureReleaseSubscribed",
   "futureReleaseChannelId",
   "futureReleaseInitializing",
-  "futureReleaseActivationId"
+  "futureReleaseActivationId",
+  "futureReleaseLastError"
 ] as const;

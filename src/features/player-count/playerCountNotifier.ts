@@ -7,6 +7,7 @@ import ________shared_utilities from "../../shared/utilities.js";
 import { watchlistGameFilter } from "./playerCountWatchlist.js";
 import type { PlayerCountChange } from "./playerCountChangeSignal.js";
 import type { MilestoneGuildDoc, GuildModelLike, PlayerCountLogger } from "./playerCountTypes.js";
+import { CHANNEL_LOSS_SPECS, stopModuleAfterChannelLoss, type ChannelLossAlert } from "../notifications/channelLoss.js";
 import { isPermanentDiscordError, sendTargetOf } from "../notifications/outboundChannel.js";
 import type { PlayerCountWatchRecord } from "./playerCountWatchRepository.js";
 const { mapWithConcurrency } = ________shared_utilities;
@@ -15,6 +16,7 @@ interface PlayerCountNotifierDeps {
   GuildModel: GuildModelLike;
   logger: PlayerCountLogger;
   concurrency: number;
+  adminAlert?: ChannelLossAlert;
   listWatched(guildIds: readonly string[], gameKey: string): Promise<Map<string, PlayerCountWatchRecord>>;
   claimChange(
     guild: MilestoneGuildDoc,
@@ -29,13 +31,14 @@ interface PlayerCountNotifierDeps {
 export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
   const { GuildModel, logger, concurrency: REFRESH_CONCURRENCY, listWatched, claimChange, releaseChange } = deps;
 
-  async function disableOnPermanentError(guildId: string, channelId: string, err: unknown, context: string): Promise<void> {
-    if (!isPermanentDiscordError(err) || !GuildModel.updateOne || !channelId) return;
+  async function disableOnPermanentError(guildId: string, channelId: string, err: unknown, context: string): Promise<boolean> {
+    if (!isPermanentDiscordError(err)) return false;
+    const updateOne = GuildModel.updateOne?.bind(GuildModel);
+    if (!updateOne || !channelId) return true;
     logger("WARN", context, `Dezactivez player-count pentru guild ${guildId} (eroare Discord permanenta)`, errorMessage(err));
-    await GuildModel.updateOne(
-      { _id: guildId, playerCountChannelId: channelId },
-      { $set: { playerCountSubscribed: false, playerCountChannelId: null, playerCountInitializing: false, playerCountActivationId: null } }
-    ).catch(() => undefined);
+    await stopModuleAfterChannelLoss({ GuildModel: { updateOne }, adminAlert: deps.adminAlert }, CHANNEL_LOSS_SPECS.playerCount, guildId, channelId, errorMessage(err))
+      .catch(() => undefined);
+    return true;
   }
 
   async function notifyPlayerCountChanges(
@@ -87,9 +90,11 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
     });
   }
 
-  async function notifyMilestone(client: NotificationDiscordClient | null | undefined, game: GameConfig, previous: number, current: number, reachedAt: Date): Promise<void> {
-    if (!client) return;
+  async function notifyMilestone(client: NotificationDiscordClient | null | undefined, game: GameConfig, previous: number, current: number, reachedAt: Date, onlyGuildIds: readonly string[] | null = null): Promise<string[]> {
+    if (!client) return [];
+    const missedGuildIds: string[] = [];
     const guilds = await GuildModel.find({
+      ...(onlyGuildIds ? { _id: { $in: [...onlyGuildIds] } } : {}),
       playerCountSubscribed: true,
       playerCountChannelId: { $ne: null },
       ...watchlistGameFilter(game.key)
@@ -108,11 +113,12 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
           }]
         });
       } catch (err: unknown) {
-        await disableOnPermanentError(guild._id, channelId, err, "PLAYER_COUNT_MILESTONE");
+        if (!await disableOnPermanentError(guild._id, channelId, err, "PLAYER_COUNT_MILESTONE")) missedGuildIds.push(guild._id);
         logger("WARN", "PLAYER_COUNT_MILESTONE", `Notificarea milestone a esuat pentru guild ${guild._id}`, errorMessage(err));
       }
       return null;
     });
+    return missedGuildIds;
   }
 
   return { notifyPlayerCountChanges, notifyMilestone };

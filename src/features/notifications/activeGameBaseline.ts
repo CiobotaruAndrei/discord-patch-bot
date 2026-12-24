@@ -5,6 +5,14 @@ export interface ActiveGameBaselinePlan {
   changed: boolean;
 }
 
+export function updateRebaseline(): { updatesBaselinedGames: never[]; pendingUpdates: Record<string, never> } {
+  return { updatesBaselinedGames: [], pendingUpdates: {} };
+}
+
+export function dlcRebaseline(): { dlcBaselinedGames: never[] } {
+  return { dlcBaselinedGames: [] };
+}
+
 export function planActiveGameBaseline(
   stored: unknown,
   activeKeys: readonly string[],

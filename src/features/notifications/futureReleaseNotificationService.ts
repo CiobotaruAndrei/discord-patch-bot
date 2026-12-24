@@ -19,10 +19,11 @@ import {
 } from "./futureReleaseNotifications.js";
 import {
   canDeliverFutureRelease,
-  disableFutureReleaseForChannelError,
   finishFutureReleaseInitialization,
   persistFutureReleaseState
 } from "../admin-records/futureReleaseGamesRepository.js";
+
+import { CHANNEL_LOSS_SPECS, stopModuleAfterChannelLoss, type ChannelLossAlert } from "./channelLoss.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type ResolveOutboundChannel = (opts: {
@@ -66,6 +67,7 @@ interface FutureReleaseNotificationServiceDeps {
   chooseBestSteamMatch(items: SteamSearchItem[], query: string, options?: { forceGameOnly?: boolean }): SteamSearchItem | null;
   fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamAppDetailsSummary | null>;
   DEFAULT_CURRENCY: string;
+  adminAlert?: ChannelLossAlert;
   now?: () => Date;
 }
 
@@ -178,7 +180,8 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
       guild,
       channelId,
       context: "CRON_FUTURE_RELEASE",
-      disableFn: (id, failedChannelId) => disableFutureReleaseForChannelError(GuildModel, id, failedChannelId)
+      disableFn: (id, failedChannelId, message) =>
+        stopModuleAfterChannelLoss({ GuildModel, adminAlert: deps.adminAlert }, CHANNEL_LOSS_SPECS.futureRelease, id, failedChannelId, message)
     });
     if (resolved.abort) return;
     const currency = guild.currency?.trim() || deps.DEFAULT_CURRENCY;

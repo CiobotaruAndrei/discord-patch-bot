@@ -4,6 +4,7 @@ export type { PlayerCountSnapshot, PlayerCountHistoryPoint, PlayerCountRecord, P
 
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient } from "../notifications/outboundChannel.js";
+import type { ChannelLossAlert } from "../notifications/channelLoss.js";
 import { errorMessage } from "../../shared/errors.js";
 import ________shared_utilities from "../../shared/utilities.js";
 import { evaluatePlayerCountChange, type PlayerCountChange } from "./playerCountChangeSignal.js";
@@ -14,6 +15,7 @@ import type {
   GuildModelLike,
   MilestoneGuildDoc,
   PlayerCountHistoryModelLike,
+  PlayerCountRecordLeanDoc,
   PlayerCountRecordModelLike,
   PlayerCountSnapshotModelLike,
   SteamCurrentPlayersLike
@@ -31,6 +33,7 @@ interface PlayerCountSnapshotDeps {
   GuildModel?: GuildModelLike;
   fetchSteamCurrentPlayers(appId: string | number): Promise<SteamCurrentPlayersLike>;
   logger(level: string, context: string, message: string, meta?: unknown): void;
+  adminAlert?: ChannelLossAlert;
 }
 
 interface PlayerCountRefreshResult {
@@ -103,11 +106,42 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
     GuildModel,
     logger,
     concurrency: REFRESH_CONCURRENCY,
+    adminAlert: deps.adminAlert,
     listWatched: (guildIds, gameKey) => watchRepository.listForGuilds(guildIds, gameKey),
     claimChange: claimPlayerCountChange,
     releaseChange: watchRepository.releaseObservation
   });
   const { notifyPlayerCountChanges, notifyMilestone } = notifier;
+
+  async function announceRecord(
+    client: NotificationDiscordClient | null | undefined,
+    game: GameConfig,
+    record: { previousCount: number; playerCount: number; reachedAt: Date },
+    onlyGuildIds: readonly string[] | null
+  ): Promise<void> {
+    const missedGuildIds = await notifyMilestone(client, game, record.previousCount, record.playerCount, record.reachedAt, onlyGuildIds).catch((error: unknown) => {
+      logger("WARN", "PLAYER_COUNT_MILESTONE", `Serverele abonate la ${game.key} nu au putut fi citite; recordul se anunta la verificarea urmatoare`, errorMessage(error));
+      return onlyGuildIds;
+    });
+    if (missedGuildIds?.length === 0) return;
+    await PlayerCountRecordModel.updateOne(
+      { _id: String(game.appId) },
+      { $set: { missedAnnouncement: { previousCount: record.previousCount, guildIds: missedGuildIds } } }
+    );
+  }
+
+  async function retryMissedAnnouncement(
+    client: NotificationDiscordClient | null | undefined,
+    game: GameConfig,
+    stored: PlayerCountRecordLeanDoc | null,
+    record: { playerCount: number; reachedAt: Date },
+    announcementExpired: boolean
+  ): Promise<void> {
+    const missed = stored?.missedAnnouncement;
+    if (!missed || !client) return;
+    await PlayerCountRecordModel.updateOne({ _id: String(game.appId) }, { $unset: { missedAnnouncement: "" } });
+    if (!announcementExpired) await announceRecord(client, game, { ...record, previousCount: missed.previousCount }, missed.guildIds);
+  }
 
   async function persistPoint(game: GameConfig, players: SteamCurrentPlayersLike, client?: NotificationDiscordClient | null): Promise<boolean> {
     const appId = String(game.appId);
@@ -123,16 +157,22 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
     await notifyPlayerCountChanges(client, game, players.playerCount, fetchedAt);
     const previous = await PlayerCountRecordModel.findById(appId).lean();
     const previousCount = validCount(previous?.playerCount);
-    if (previousCount !== null && players.playerCount <= previousCount) return false;
     const announcedAt = validDate(previous?.announcedAt);
     const announcementDue = !announcedAt || fetchedAt.getTime() - announcedAt.getTime() >= RECORD_ANNOUNCEMENT_COOLDOWN_MS;
+    if (previousCount !== null && players.playerCount <= previousCount) {
+      await retryMissedAnnouncement(client, game, previous, { playerCount: previousCount, reachedAt: validDate(previous?.reachedAt) ?? fetchedAt }, announcementDue);
+      return false;
+    }
     await PlayerCountRecordModel.updateOne(
       { _id: appId },
-      { $set: { gameKey: game.key, playerCount: players.playerCount, reachedAt: fetchedAt, ...(announcementDue ? { announcedAt: fetchedAt } : {}) } },
+      { $set: { gameKey: game.key, playerCount: players.playerCount, reachedAt: fetchedAt, ...(announcementDue ? { announcedAt: fetchedAt } : {}) }, ...(announcementDue ? { $unset: { missedAnnouncement: "" } } : {}) },
       { upsert: true }
     );
-    if (previousCount !== null && announcementDue) await notifyMilestone(client, game, previousCount, players.playerCount, fetchedAt);
-    return previousCount !== null;
+    if (previousCount === null) return false;
+    const record = { playerCount: players.playerCount, reachedAt: fetchedAt };
+    if (announcementDue) await announceRecord(client, game, { ...record, previousCount }, null);
+    else await retryMissedAnnouncement(client, game, previous, record, false);
+    return true;
   }
 
   async function refreshPlayerCountSnapshots(
@@ -186,7 +226,8 @@ export const PLAYER_COUNT_SNAPSHOT_KEYS = [
   "PlayerCountRecordModel",
   "GuildModel",
   "fetchSteamCurrentPlayers",
-  "logger"
+  "logger",
+  "adminAlert"
 ] as const;
 
 export type PlayerCountSnapshotKeysProof = Proven<ExactKeys<Parameters<typeof createPlayerCountSnapshotService>[0], typeof PLAYER_COUNT_SNAPSHOT_KEYS>>;

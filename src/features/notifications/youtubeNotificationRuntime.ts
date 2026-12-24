@@ -8,6 +8,7 @@ import { transientErrorMessage } from "./outboundChannel.js";
 import { createYouTubeSource } from "../youtube/youtubeSource.js";
 import { createYouTubeRepository } from "../youtube/youtubeRepository.js";
 import { createYouTubeNotificationService } from "../youtube/youtubeNotificationService.js";
+import { createYouTubePendingDeliveries } from "../youtube/youtubePendingDeliveries.js";
 import { createYoutubeStateReader } from "../youtube/youtubeStateReader.js";
 
 export function createYouTubeNotificationRuntime(
@@ -51,6 +52,7 @@ export function createYouTubeNotificationRuntime(
     videoPassesYouTubeFilters: youtubeSource.videoPassesYouTubeFilters,
     claimVideo: youtubeRepository.claimVideo,
     rollbackVideo: youtubeRepository.rollbackVideo,
+    pendingDeliveries: createYouTubePendingDeliveries(deps.GuildSeenYoutubeModel, deps.withMongoRetry),
     recordChannelSuccess: youtubeRepository.recordChannelSuccess,
     recordChannelError: youtubeRepository.recordChannelError,
     disableNotificationsForChannelError: youtubeRepository.disableNotificationsForChannelError,

@@ -1,6 +1,7 @@
 "use strict";
 
 import { randomUUID } from "crypto";
+import { dlcRebaseline, updateRebaseline } from "../notifications/activeGameBaseline.js";
 import { discountRebaseline } from "../notifications/discountRebaseline.js";
 import { restoredFutureReleaseActivation } from "./futureReleaseGamesRepository.js";
 import { jsonRecord } from "../../shared/unknownValues.js";
@@ -141,7 +142,9 @@ export function buildConfigRestoreUpdate(backup: ConfigBackupRecord, activationI
     Object.assign(set, futureRelease);
     delete unset.futureReleaseGames;
   }
+  if (snapshot.subscribed === true) Object.assign(set, updateRebaseline());
   if (snapshot.discountsSubscribed === true) Object.assign(set, discountRebaseline());
+  if (snapshot.dlcSubscribed === true) Object.assign(set, dlcRebaseline());
   const update: Record<string, unknown> = {};
   if (Object.keys(set).length > 0) update.$set = set;
   if (Object.keys(unset).length > 0) update.$unset = unset;

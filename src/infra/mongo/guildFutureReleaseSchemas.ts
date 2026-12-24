@@ -15,7 +15,12 @@ export function buildGuildFutureReleaseSchemas({ mongoose, futureReleaseGameSche
     futureReleaseSubscribed: { type: Boolean, default: false },
     futureReleaseChannelId: { type: String, default: null },
     futureReleaseInitializing: { type: Boolean, default: false },
-    futureReleaseActivationId: { type: String, default: null }
+    futureReleaseActivationId: { type: String, default: null },
+    futureReleaseLastError: {
+      message: { type: String, default: "" },
+      channelId: { type: String, default: null },
+      at: { type: Date, default: null }
+    }
   }, { versionKey: false, timestamps: true, minimize: false });
 
   guildFutureReleaseStateSchema.index({ futureReleaseSubscribed: 1, futureReleaseChannelId: 1 }, { background: true });

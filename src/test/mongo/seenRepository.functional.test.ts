@@ -14,13 +14,14 @@ test("dlcSeenDedupKey: codificare structurala fara coliziuni pentru valori cu de
 
 type MongoCall = { filter: unknown; update: unknown; opts?: unknown };
 
-function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: string[]; seenUpdateInserted?: boolean; latestPublishedAt?: Date; previousSeenError?: Error; guildSubscribed?: boolean; seenDlcInserted?: boolean; seenDlcKeys?: string[]; configuredChannel?: string }) {
+function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: string[]; seenUpdateInserted?: boolean; knownUpdateIds?: string[]; failingUpdateId?: string; seenDiscountsAt?: Date; seenRefreshFails?: boolean; latestPublishedAt?: Date; previousSeenError?: Error; guildSubscribed?: boolean; seenDlcInserted?: boolean; seenDlcKeys?: string[]; configuredChannel?: string }) {
   const calls: MongoCall[] = [];
   const existsCalls: unknown[] = [];
   let updateOneCallCount = 0;
   const retryAttempts: Array<number | undefined> = [];
   const seenDiscountUpserts: MongoCall[] = [];
   const seenDiscountDeletes: unknown[] = [];
+  const seenDiscountRefreshes: MongoCall[] = [];
   const seenDiscountBulk: Array<{ ops: unknown[]; opts?: unknown }> = [];
   const seenDiscountFinds: unknown[] = [];
   const seenUpdateUpserts: MongoCall[] = [];
@@ -54,11 +55,16 @@ function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: stri
       seenDiscountDeletes.push(filter);
       return { deletedCount: 1 };
     },
+    updateMany: async (filter: unknown, update: unknown) => {
+      seenDiscountRefreshes.push({ filter, update });
+      if (opts?.seenRefreshFails) throw new Error("mongo down");
+      return { matchedCount: 1, modifiedCount: 1 };
+    },
     find: (filter: unknown, _projection?: unknown) => {
       seenDiscountFinds.push(filter);
       return {
         lean: async () => {
-          const all = (opts?.seenHashes ?? []).map(dealHash => ({ dealHash }));
+          const all = (opts?.seenHashes ?? []).map(dealHash => ({ dealHash, seenAt: opts?.seenDiscountsAt }));
           const wantedHashes = valueAt(filter, "dealHash", "$in");
           if (Array.isArray(wantedHashes)) {
             const wanted = new Set(listOf(wantedHashes));
@@ -83,6 +89,9 @@ function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: stri
     }),
     updateOne: async (filter: unknown, update: unknown, mongoOpts?: unknown) => {
       seenUpdateUpserts.push({ filter, update, opts: mongoOpts });
+      const updateId = String(valueAt(filter, "updateId"));
+      if (opts?.failingUpdateId === updateId) throw new Error("mongo down");
+      if (opts?.knownUpdateIds?.includes(updateId)) return { upsertedCount: 0 };
       return { upsertedCount: opts?.seenUpdateInserted === false ? 0 : 1 };
     },
     deleteOne: async (filter: unknown) => {
@@ -130,7 +139,7 @@ function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: stri
     }
   });
 
-  return { repo, calls, existsCalls, retryAttempts, seenDiscountUpserts, seenDiscountDeletes, seenDiscountFinds, seenDiscountBulk, seenUpdateUpserts, seenUpdateDeletes, seenUpdateBulk, seenDlcUpserts, seenDlcBulk, seenDlcFinds, adminAlerts, count: () => updateOneCallCount };
+  return { repo, calls, existsCalls, retryAttempts, seenDiscountUpserts, seenDiscountDeletes, seenDiscountRefreshes, seenDiscountFinds, seenDiscountBulk, seenUpdateUpserts, seenUpdateDeletes, seenUpdateBulk, seenDlcUpserts, seenDlcBulk, seenDlcFinds, adminAlerts, count: () => updateOneCallCount };
 }
 
 test("claimSeenDlc: guard read (exists dlcSubscribed) + upsert atomic ca singura scriere in colectia dedicata (audit, #12)", async () => {
@@ -399,4 +408,47 @@ test("seedSeenUpdates retine data publicarii, iar o data din viitor nu trece de 
   assert.deepEqual(published(0), monthOld);
   assert.ok(Number(published(1)) <= Date.now());
   assert.equal(published(2), undefined);
+});
+
+test("claimSeenUpdate: acelasi articol vazut deja sub identificatorul celeilalte surse nu se anunta din nou", async () => {
+  const idsOf = (calls: MongoCall[]) => calls.map(call => valueAt(call, "filter", "updateId"));
+
+  const fresh = makeFakeDeps();
+  assert.equal((await fresh.repo.claimSeenUpdate("g1", "ch1", "fortnite", "slug", null, ["hash-titlu", "slug"])).matchedCount, 1);
+  assert.deepEqual(idsOf(fresh.seenUpdateUpserts), ["slug", "hash-titlu"], "ambii identificatori raman retinuti");
+
+  const announcedByFallback = makeFakeDeps({ knownUpdateIds: ["hash-titlu"] });
+  assert.equal((await announcedByFallback.repo.claimSeenUpdate("g1", "ch1", "fortnite", "slug", null, ["hash-titlu"])).matchedCount, 0);
+  assert.equal(announcedByFallback.seenUpdateDeletes.length, 0, "articolul ramane retinut si sub identificatorul nou");
+});
+
+test("claimSeenUpdate: o eroare la al doilea identificator elibereaza articolul pentru reincercare", async () => {
+  const { repo, seenUpdateDeletes } = makeFakeDeps({ failingUpdateId: "alias-2" });
+  await assert.rejects(repo.claimSeenUpdate("g1", "ch1", "fortnite", "slug", null, ["alias-1", "alias-2"]), /mongo down/);
+  assert.deepEqual(seenUpdateDeletes.map(filter => valueAt(filter, "updateId")), ["alias-1", "slug"]);
+});
+
+test("rollbackSeenUpdate si seedSeenUpdates acopera toti identificatorii articolului", async () => {
+  const { repo, seenUpdateDeletes, seenUpdateBulk } = makeFakeDeps();
+  await repo.rollbackSeenUpdate("g1", "fortnite", "slug", ["hash-titlu"]);
+  assert.deepEqual(seenUpdateDeletes.map(filter => valueAt(filter, "updateId")), ["hash-titlu", "slug"]);
+  await repo.seedSeenUpdates("g1", [{ gameKey: "fortnite", updateId: "slug", aliasIds: ["hash-titlu"] }]);
+  assert.deepEqual(seenUpdateBulk[0].ops.map(op => valueAt(op, "updateOne", "filter", "updateId")), ["slug", "hash-titlu"]);
+});
+
+test("o oferta inca activa nu este uitata: data ei se reinnoieste dupa 7 zile, inainte sa expire", async () => {
+  const day = 86_400_000;
+  const old = makeFakeDeps({ seenHashes: ["h1", "h2"], seenDiscountsAt: new Date(Date.now() - 8 * day) });
+  assert.deepEqual(await old.repo.loadSeenDiscountHashes("g1", ["h1"]), ["h1"]);
+  assert.equal(old.seenDiscountRefreshes.length, 1);
+  assert.deepEqual(old.seenDiscountRefreshes[0].filter, { guildId: "g1", dealHash: { $in: ["h1"] } });
+  const renewedAt = valueAt(old.seenDiscountRefreshes[0].update, "$set", "seenAt");
+  assert.ok(renewedAt instanceof Date && Date.now() - renewedAt.getTime() < day);
+
+  const recent = makeFakeDeps({ seenHashes: ["h1"], seenDiscountsAt: new Date(Date.now() - 2 * day) });
+  await recent.repo.loadSeenDiscountHashes("g1", ["h1"]);
+  assert.equal(recent.seenDiscountRefreshes.length, 0, "fara scrieri la fiecare ciclu");
+
+  const failing = makeFakeDeps({ seenHashes: ["h1"], seenDiscountsAt: new Date(Date.now() - 8 * day), seenRefreshFails: true });
+  assert.deepEqual(await failing.repo.loadSeenDiscountHashes("g1", ["h1"]), ["h1"], "o reinnoire esuata nu opreste ciclul");
 });

@@ -15,6 +15,7 @@ export function buildGuildNotificationSchemas({ mongoose, SUPPORTED_CURRENCIES }
     thumbnail: { type: String, default: null },
     image: { type: String, default: null },
     timestamp: { type: String, default: "" },
+    aliasIds: { type: [String], default: undefined },
     createdAt: { type: Date, default: Date.now },
     attempts: { type: Number, default: 0 }
   }, { _id: false });
@@ -34,6 +35,7 @@ export function buildGuildNotificationSchemas({ mongoose, SUPPORTED_CURRENCIES }
     threshold: { type: Number, required: true, min: 0.01, max: 10000 },
     currency: { type: String, enum: Object.keys(SUPPORTED_CURRENCIES), required: true },
     triggeredAt: { type: Date, default: null },
+    triggeredStore: { type: String, default: null },
     lastObservedPrice: { type: Number, default: null },
     lastObservedAt: { type: Date, default: null },
     absentCycles: { type: Number, default: 0 }

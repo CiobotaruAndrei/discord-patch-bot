@@ -11,6 +11,8 @@ import { normalizedUpdate } from "../notificationServiceTestKit.js";
 
 
 
+import type { DealInfo } from "../../sources/sourceTypes.js";
+
 type Recorded = { name: string; args: unknown[] };
 type HandlerDeps = Parameters<typeof latestHandlerModule.buildCommandHandler>[0];
 
@@ -152,6 +154,17 @@ test("/latest reduceri loads + paginates", async () => {
   );
   assert.ok(calls.some(c => c.name === "fetchDeals"));
   assert.ok(calls.some(c => c.name === "handlePagination"));
+});
+
+test("/latest reduceri spune cand un magazin nu a raspuns complet", async () => {
+  const steam = { id: "d1", store: "Steam" };
+  const lastReply = async (deals: DealInfo[]) => {
+    const { context, safeEditPayloads } = makeContext({ fetchDeals: async () => deals });
+    await context.handleInteraction(makeInteraction({ sub: "reduceri" }), []);
+    return String(safeEditPayloads.at(-1));
+  };
+  assert.match(await lastReply([steam, { id: "e1", store: "Epic Games", partialStoreFeed: true }]), /Nu a raspuns complet: Epic Games/);
+  assert.doesNotMatch(await lastReply([steam, { id: "e1", store: "Epic Games" }]), /Nu a raspuns complet/);
 });
 
 test("/latest reduceri: fetch live picat + snapshot proaspat -> ofertele vin din snapshot, cu banner vizibil (review #14.2 + #15.3 + #16.3)", async () => {

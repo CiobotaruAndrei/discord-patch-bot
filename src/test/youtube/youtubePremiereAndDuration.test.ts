@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps } from "../youtubeServiceTestKit.js";
+import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps, noPendingDeliveries } from "../youtubeServiceTestKit.js";
 import { videoPassesYouTubeFilters } from "../../features/youtube/youtubeSource.js";
 import type { YouTubeVideoMetadata } from "../../features/youtube/youtubeTypes.js";
 
@@ -31,6 +31,7 @@ function harness(pages: YouTubeVideoMetadata[], titleWords: string[] = []) {
       return true;
     },
     rollbackVideo: async (_guildId, _channelId, videoId) => { seen.delete(videoId); },
+    pendingDeliveries: noPendingDeliveries,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async (_guildId, _channel, message) => { errors.push(message); },
     disableNotificationsForChannelError: async () => ({}),

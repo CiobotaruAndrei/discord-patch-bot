@@ -40,7 +40,9 @@ export function unusedNotificationPorts(): Pick<NotificationsRuntimeDeps, Unused
       create: unused("GuildSeenYoutubeModel.create"),
       bulkWrite: unused("GuildSeenYoutubeModel.bulkWrite"),
       deleteOne: unused("GuildSeenYoutubeModel.deleteOne"),
-      deleteMany: unused("GuildSeenYoutubeModel.deleteMany")
+      deleteMany: unused("GuildSeenYoutubeModel.deleteMany"),
+      find: unused("GuildSeenYoutubeModel.find"),
+      updateOne: unused("GuildSeenYoutubeModel.updateOne")
     },
     GuildYoutubeErrorModel: {
       create: unused("GuildYoutubeErrorModel.create"),

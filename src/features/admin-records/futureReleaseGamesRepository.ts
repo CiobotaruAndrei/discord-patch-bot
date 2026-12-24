@@ -122,6 +122,7 @@ export async function startFutureReleaseNotifications(
       futureReleaseChannelId: channelId,
       futureReleaseInitializing: true,
       futureReleaseActivationId: activationId,
+      futureReleaseLastError: { message: "", channelId: null, at: null },
       futureReleaseGames: {
         $map: {
           input: { $ifNull: ["$futureReleaseGames", []] },
@@ -246,22 +247,4 @@ export async function finishFutureReleaseInitialization(
     { $set: { futureReleaseInitializing: false } }
   );
   return updatedDocument(result);
-}
-
-export async function disableFutureReleaseForChannelError(
-  GuildModel: GuildModelLike,
-  guildId: string,
-  channelId: string
-): Promise<MongoWriteResult> {
-  return GuildModel.updateOne(
-    { _id: guildId, futureReleaseChannelId: channelId },
-    {
-      $set: {
-        futureReleaseSubscribed: false,
-        futureReleaseChannelId: null,
-        futureReleaseInitializing: false
-      },
-      $unset: { futureReleaseActivationId: "" }
-    }
-  );
 }

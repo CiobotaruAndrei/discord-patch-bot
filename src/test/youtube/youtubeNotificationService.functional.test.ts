@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps } from "../youtubeServiceTestKit.js";
+import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps, noPendingDeliveries } from "../youtubeServiceTestKit.js";
 
 test("YouTube cron descarca un feed comun o singura data si livreaza per guild cu dedupe", async () => {
   const sent: Array<{ payload: unknown; meta: unknown }> = [];
@@ -37,6 +37,7 @@ test("YouTube cron descarca un feed comun o singura data si livreaza per guild c
       return true;
     },
     rollbackVideo: async () => undefined,
+    pendingDeliveries: noPendingDeliveries,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -82,6 +83,7 @@ test("YouTube cron descarca metadata HTML a unui videoclip o singura data per ci
     videoPassesYouTubeFilters: () => true,
     claimVideo: async () => true,
     rollbackVideo: async () => undefined,
+    pendingDeliveries: noPendingDeliveries,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -124,6 +126,7 @@ test("YouTube cron marcheaza videoclipurile vazute fara livrare cand notificaril
     videoPassesYouTubeFilters: () => true,
     claimVideo: async () => { claims++; return true; },
     rollbackVideo: async () => undefined,
+    pendingDeliveries: noPendingDeliveries,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -159,6 +162,7 @@ test("YouTube cron face rollback daca pierde lock-ul dupa claim si inainte de li
     videoPassesYouTubeFilters: () => true,
     claimVideo: async () => true,
     rollbackVideo: async (_guildId, _channelId, videoId) => { rolledBack.push(videoId); },
+    pendingDeliveries: noPendingDeliveries,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -204,6 +208,7 @@ test("YouTube cron NU face rollback la un videoclip livrat partial pe rute (A re
     videoPassesYouTubeFilters: () => true,
     claimVideo: async () => true,
     rollbackVideo: async (_guildId, _channelId, videoId) => { rolledBack.push(videoId); },
+    pendingDeliveries: noPendingDeliveries,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -268,6 +273,7 @@ test("YouTube cron imparte embed-urile si dupa bugetul Discord de caractere", as
     videoPassesYouTubeFilters: () => true,
     claimVideo: async () => true,
     rollbackVideo: async () => undefined,
+    pendingDeliveries: noPendingDeliveries,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -328,6 +334,7 @@ test("YouTube cron pastreaza videoclipurile recente nevazute pana la prima activ
     videoPassesYouTubeFilters: () => true,
     claimVideo: async () => { claims++; return true; },
     rollbackVideo: async () => undefined,
+    pendingDeliveries: noPendingDeliveries,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -361,6 +368,7 @@ test("YouTube cron foloseste exclusiv rutele speciale si sablonul personalizat",
     videoPassesYouTubeFilters: () => true,
     claimVideo: async () => true,
     rollbackVideo: async () => undefined,
+    pendingDeliveries: noPendingDeliveries,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -420,6 +428,7 @@ test("YouTube cron aplica filtrul inclusiv de titlu", async () => {
     videoPassesYouTubeFilters: () => true,
     claimVideo: async () => true,
     rollbackVideo: async () => undefined,
+    pendingDeliveries: noPendingDeliveries,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),
@@ -464,6 +473,7 @@ test("YouTube cron: NU revendica si NU descarca metadata pentru un canal recent 
     videoPassesYouTubeFilters: () => true,
     claimVideo: async () => { claimCalls++; return true; },
     rollbackVideo: async () => { rollbacks++; },
+    pendingDeliveries: noPendingDeliveries,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),

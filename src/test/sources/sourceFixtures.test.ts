@@ -5,10 +5,13 @@ import attachUpdates from "../../sources/updates/index.js";
 import { moduleContext } from "../moduleContextStub.js";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { decodeUpdateFetchSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 
 import fs from "fs";
 import path from "path";
 import Parser from "rss-parser";
+import * as cheerio from "cheerio";
+import { createContentNormalization } from "../../infra/http/contentNormalization.js";
 
 
 const fixturesDir = path.join(process.cwd(), "test", "fixtures");
@@ -225,4 +228,14 @@ test("Fortnite: rezerva Google News alege articolul cel mai nou, nu pagina index
   const api = attachUpdates.createUpdates(moduleContext<Parameters<typeof attachUpdates.createUpdates>[0]>(deps));
   const update = await api.fetchFortniteUpdate();
   assert.match(String(update.title), /^Fortnite Winterfest 2026/);
+
+  const primary = attachUpdates.createUpdates(moduleContext<Parameters<typeof attachUpdates.createUpdates>[0]>(makeUpdatesDeps({
+    normalizeUpdate: createContentNormalization({ cheerio, maxHtmlBytes: 1_000_000 }).normalizeUpdate,
+    fetchWithProxy: async () => JSON.stringify({ blogList: [{ slug: "winterfest-2026", title: update.title }] })
+  })));
+  const official = await primary.fetchFortniteUpdate();
+  assert.equal(official.id, "winterfest-2026");
+  assert.deepEqual(official.aliasIds, [update.id], "sursa oficiala si rezerva recunosc acelasi articol");
+  const restored = decodeUpdateFetchSnapshot({ game: { key: "fortnite", name: "Fortnite" }, latest: official, error: null });
+  assert.deepEqual(restored?.latest?.aliasIds, [update.id], "legatura ramane si dupa salvarea in snapshot");
 });

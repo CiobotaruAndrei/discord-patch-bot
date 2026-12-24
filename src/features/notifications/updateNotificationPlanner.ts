@@ -12,7 +12,7 @@ export function planRebaselineEntries(
   const entries: SeenUpdateEntry[] = [];
   for (const [gameKey, result] of resultByGameKey) {
     const latest = result?.latest;
-    if (latest?.id) entries.push({ gameKey: String(gameKey), updateId: String(latest.id), ...(latest.timestamp ? { publishedAt: latest.timestamp } : {}) });
+    if (latest?.id) entries.push({ gameKey: String(gameKey), updateId: String(latest.id), ...(latest.timestamp ? { publishedAt: latest.timestamp } : {}), ...(latest.aliasIds?.length ? { aliasIds: latest.aliasIds } : {}) });
   }
   return entries;
 }

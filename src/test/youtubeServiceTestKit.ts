@@ -2,6 +2,12 @@
 import { createYouTubeNotificationService } from "../features/youtube/youtubeNotificationService.js";
 export { createYouTubeNotificationService } from "../features/youtube/youtubeNotificationService.js";
 export type ServiceDeps = Parameters<typeof createYouTubeNotificationService>[0];
+export const noPendingDeliveries: ServiceDeps["pendingDeliveries"] = {
+  load: async () => new Map(),
+  take: async () => false,
+  save: async () => undefined
+};
+
 export const channel = {
   channelId: "UC1234567890123456789012",
   channelName: "Canal Test",

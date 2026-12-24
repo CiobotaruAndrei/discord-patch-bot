@@ -49,6 +49,7 @@ function activeFreeGameDeal(item: EpicFreePromotion, currencyCode: DealCurrencyC
     endsAt: endsAt.toISOString(),
     extraDetails: "",
     enriched: true,
+    partialStoreFeed: true,
     thumbnail: item.keyImages?.find(image => image.type === "OfferImageWide" || image.type === "Thumbnail")?.url ?? null,
     currency: String(storeCurrency || currencyCode || "USD").toUpperCase()
   };
