@@ -303,3 +303,12 @@ test("cuvintele obisnuite care contin o formulare de promovare nu sunt reclame",
     assert.equal(detectAd(text, 0).isAd, false, text);
   }
 });
+
+test("o conversatie despre propriul server sau canal nu e reclama fara o destinatie", () => {
+  for (const text of ["am facut un server nou de minecraft", "canalul meu e mut", "se vinde bine jocul asta", "am primit o promovare la munca"]) {
+    assert.equal(detectAd(text, 0).isAd, false, text);
+  }
+  assert.equal(detectAd("canalul meu https://youtube.com/@ceva", 0).isAd, true);
+  assert.equal(detectAd("pagina mea @magazin_ieftin", 0).isAd, true);
+  assert.equal(detectAd("server nou, promovare pentru toti", 0).isAd, true, "doua formulari impreuna raman reclama");
+});

@@ -214,11 +214,11 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
     readGuildSettings: guildId => readGuildSettings(guildId),
     readOwnerId: guildId => identifierAt(cachedGuild(client, guildId), "ownerId"),
     isRaidConfirmed: guildId => antiRaidRuntime.isRaidConfirmed(guildId),
-    issueWarn: async (guildId, userId, username, reason) => {
+    issueWarn: async (guildId, userId, username) => {
       const result = await addWarning(moderationGuildModel, guildId, {
         warningId: `ad-${Date.now().toString(36)}`,
         userId,
-        username: `${username} (${reason})`,
+        username,
         moderatorId: client.user?.id ?? "",
         warnedAt: new Date()
       }).catch(() => null);

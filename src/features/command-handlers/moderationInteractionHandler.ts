@@ -34,6 +34,7 @@ import {
 import { moderationOutcomeMessage } from "../moderation/moderationOutcomeMessages.js";
 import { formatModerationRecord, summarizeWarnings, mention } from "../moderation/moderationListView.js";
 import {
+  banAbsentPort,
   botHasPermission,
   missingWarningChannelPermissions,
   parseDuration,
@@ -138,6 +139,7 @@ function createModerationInteractionHandler(deps: Deps) {
       botHasPermission: permission => botHasPermission(guild, permission),
       resolveTarget: user ? resolveTargetPort(guild, actor, user.id) : async () => null,
       unbanUser: unbanPort(guild, userId),
+      banAbsentUser: banAbsentPort(guild, userId),
       setWarnBanLimit: limit => setWarnBanLimit(GuildModel, guild.id, limit),
       saveSanction: (command, sanction) => command === "timeout"
         ? saveTimeout(GuildModel, guild.id, sanction)

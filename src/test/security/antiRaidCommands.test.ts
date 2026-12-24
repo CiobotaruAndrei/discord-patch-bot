@@ -318,3 +318,20 @@ test("force-start inchide simularea activa si porneste incidentul real", async (
   assert.equal(active?.dryRun, false, "o simulare in curs nu are voie sa blocheze raspunsul la un raid real");
   assert.equal(active?.manual, true);
 });
+
+test("participant-add porneste interventia imediat, nu la urmatorul ciclu", async () => {
+  const model = raidIncidentStore();
+  await run(model, "force-start");
+  const triggered: string[] = [];
+  const handler = attachAntiRaidHandler.buildCommandHandler(moduleContext<Parameters<typeof attachAntiRaidHandler.buildCommandHandler>[0]>({
+    RaidIncidentModel: model,
+    getGuildSettings: async () => ({ antiRaidThresholds: null }),
+    runRaidIntervention: async (guildId: string) => { triggered.push(guildId); return true; }
+  }));
+  const call = interaction("participant-add", { target: { id: "bot-9", bot: true } });
+
+  await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
+
+  assert.deepEqual(triggered, ["g1"]);
+  assert.match(String(call.replies[0]?.content), /primeste direct ban/);
+});

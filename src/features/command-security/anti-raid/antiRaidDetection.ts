@@ -1,5 +1,6 @@
 "use strict";
 
+import { DISCORD_INVITE_PATTERN } from "../../../shared/discordInvites.js";
 import { fingerprintFor, parseFingerprint, parsedNearIdentical } from "./antiRaidFingerprint.js";
 
 import type { AntiRaidThresholds } from "./antiRaidThresholds.js";
@@ -53,7 +54,6 @@ export function normalizeMessageText(text: string): string {
     .slice(0, 200);
 }
 
-const INVITE_PATTERN = /(?:discord(?:app)?\.com\/invite|discord\.gg|discord\.me|dsc\.gg|invite\.gg)\/[\w-]+/i;
 const LINK_PATTERN = /https?:\/\/\S+|\bwww\.\S+/i;
 
 export interface MessageObservation {
@@ -75,7 +75,7 @@ export function signalsFromMessage(observation: MessageObservation): RaidSignal[
   if (observation.mentionCount > 0) {
     signals.push({ ...base, kind: "mention", fingerprint: "mention", weight: observation.mentionCount });
   }
-  if (INVITE_PATTERN.test(observation.content)) signals.push({ ...base, kind: "invite", fingerprint: "invite", weight: 1 });
+  if (DISCORD_INVITE_PATTERN.test(observation.content)) signals.push({ ...base, kind: "invite", fingerprint: "invite", weight: 1 });
   if (LINK_PATTERN.test(observation.content) || observation.attachmentCount > 0) {
     signals.push({ ...base, kind: "link", fingerprint: "link", weight: 1 });
   }

@@ -55,12 +55,12 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
     const settings = await deps.readGuildSettings(message.guildId).catch(() => null);
     if (settings?.adProtectionEnabled !== true) return { kind: "protection-off" };
 
+    const detection = detectAd(message.content, message.attachmentCount);
+    if (!detection.isAd) return { kind: "not-an-ad" };
+
     if (deps.isRaidConfirmed && await deps.isRaidConfirmed(message.guildId).catch(() => false)) {
       return { kind: "raid-active" };
     }
-
-    const detection = detectAd(message.content, message.attachmentCount);
-    if (!detection.isAd) return { kind: "not-an-ad" };
 
     if (deps.readOwnerId(message.guildId) === message.authorId) return { kind: "allowed-owner" };
 

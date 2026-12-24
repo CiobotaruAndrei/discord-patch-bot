@@ -1,5 +1,7 @@
 "use strict";
 
+import { DISCORD_INVITE_PATTERN } from "../../../shared/discordInvites.js";
+
 export const AD_REQUEST_STATUSES = ["pending", "approved", "rejected", "used", "expired", "cancelled"] as const;
 export type AdRequestStatus = (typeof AD_REQUEST_STATUSES)[number];
 
@@ -38,23 +40,31 @@ export interface AdAttemptRecord {
 
 const NEWLINE = String.fromCharCode(10);
 
-const INVITE_PATTERN = /(?:discord(?:app)?\.com\/invite|discord\.gg|discord\.me|dsc\.gg|invite\.gg)\/[\w-]+/i;
 const LINK_PATTERN = /https?:\/\/[^\s]+|\bwww\.[^\s]+/i;
-const DESTINATION_PATTERN = new RegExp(`${LINK_PATTERN.source}|${INVITE_PATTERN.source}`, "gi");
+const DESTINATION_PATTERN = new RegExp(`${LINK_PATTERN.source}|${DISCORD_INVITE_PATTERN.source}`, "gi");
 
 const PROMO_PHRASES = [
   "intra pe serverul", "intrati pe serverul", "vino pe serverul", "veniti pe server", "veniti pe serverul",
-  "server nou", "serverul meu", "comunitatea mea", "canalul meu", "pagina mea",
-  "aboneaza-te", "abonati-va", "urmariti-ma", "urmareste-ma", "follow me", "subscribe",
-  "join my", "join our", "check out my", "check my channel", "promovez", "promovare", "promovarea",
-  "vand", "vinde", "vandut", "cumpara de la", "reducere la magazinul", "cont de vanzare",
-  "boost ieftin", "nitro gratis", "free nitro", "giveaway pe serverul"
+  "aboneaza-te", "abonati-va", "urmariti-ma", "urmareste-ma", "follow me",
+  "join my", "join our", "check out my", "check my channel",
+  "vand", "cumpara de la", "reducere la magazinul", "cont de vanzare",
+  "boost ieftin", "nitro gratis", "free nitro"
 ];
 
-const PROMO_MATCHERS = PROMO_PHRASES.map(phrase => ({
-  phrase,
-  pattern: new RegExp(`(?<![\\p{L}\\p{N}])${phrase}(?![\\p{L}\\p{N}])`, "u")
-}));
+const CONTEXT_PHRASES = [
+  "server nou", "serverul meu", "comunitatea mea", "canalul meu", "pagina mea", "subscribe",
+  "promovez", "promovare", "promovarea", "vinde", "vandut", "giveaway pe serverul"
+];
+
+function phraseMatchers(phrases: readonly string[]): Array<{ phrase: string; pattern: RegExp }> {
+  return phrases.map(phrase => ({
+    phrase,
+    pattern: new RegExp(`(?<![\\p{L}\\p{N}])${phrase}(?![\\p{L}\\p{N}])`, "u")
+  }));
+}
+
+const PROMO_MATCHERS = phraseMatchers(PROMO_PHRASES);
+const CONTEXT_MATCHERS = phraseMatchers(CONTEXT_PHRASES);
 
 export function quoteUntrusted(text: string): string {
   return text
@@ -114,7 +124,7 @@ function currentFingerprint(record: AdRequestRecord): string {
 }
 
 export function extractInvite(text: string): string | null {
-  return INVITE_PATTERN.exec(text)?.[0] ?? null;
+  return DISCORD_INVITE_PATTERN.exec(text)?.[0] ?? null;
 }
 
 export function extractLink(text: string): string | null {
@@ -183,6 +193,11 @@ export interface AdDetection {
   link: string | null;
 }
 
+function contextPhrase(normalized: string, hasDestination: boolean): string | undefined {
+  const matched = CONTEXT_MATCHERS.filter(candidate => candidate.pattern.test(normalized));
+  return hasDestination || matched.length > 1 ? matched[0]?.phrase : undefined;
+}
+
 export function detectAd(text: string, attachmentCount: number): AdDetection {
   const normalized = normalizeAdText(text);
   const invite = extractInvite(text);
@@ -190,7 +205,8 @@ export function detectAd(text: string, attachmentCount: number): AdDetection {
   const reasons: string[] = [];
 
   if (invite) reasons.push("invitatie catre alt server");
-  const phrase = PROMO_MATCHERS.find(candidate => candidate.pattern.test(normalized))?.phrase;
+  const phrase = PROMO_MATCHERS.find(candidate => candidate.pattern.test(normalized))?.phrase
+    ?? contextPhrase(normalized, Boolean(invite || link || HANDLE_PATTERN.test(text) || attachmentCount > 0));
   if (phrase) reasons.push(`formulare de promovare: „${phrase}"`);
   if (link && phrase) reasons.push("link insotit de text de promovare");
   if (!invite && !phrase && link && attachmentCount > 0) reasons.push("link plus atasament promotional");

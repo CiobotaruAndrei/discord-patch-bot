@@ -7,6 +7,7 @@ import {
   assembleTopActive,
   type FreshSnapshot
 } from "../../features/game-info/gameInfoDataAssembly.js";
+import { buildPlayerCountEmbed } from "../../features/command-handlers/playerCountEmbeds.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SteamCurrentPlayersSummary } from "../../sources/sourceApis.js";
 
@@ -130,4 +131,23 @@ test("top: un joc care esueaza intra in lista cu zero jucatori si e raportat, nu
     { appId: "2", playerCount: 0, success: false },
     "esecul e marcat explicit, ca embed-ul sa nu-l prezinte ca zero real"
   );
+});
+
+test("player-count: recordul observat ajunge in raspuns, iar o citire esuata nu opreste comanda", async () => {
+  const reachedAt = new Date("2026-07-01T00:00:00.000Z");
+  const record = { appId: "730", gameKey: "cs2", playerCount: 5000, reachedAt };
+  const read = (readRecords: () => Promise<Map<string, typeof record>>) => assemblePlayerCount(730, {
+    readFreshSnapshots: async () => new Map(),
+    fetchCurrentPlayers: async () => ({ appId: "730", playerCount: 7, success: true }),
+    readRecords,
+    now: () => NOW
+  });
+  const found = await read(async () => new Map([["730", record]]));
+  assert.deepEqual(found.record, record);
+  const embed = buildPlayerCountEmbed("cs2", 730, { name: "Counter-Strike 2" }, found.players, found.stats, found.record);
+  assert.match(JSON.stringify(embed), /Record observat.*5,000 la <t:1782864000:F>/);
+
+  const failed = await read(async () => { throw new Error("Mongo picat"); });
+  assert.equal(failed.record, null);
+  assert.equal(failed.players.playerCount, 7);
 });

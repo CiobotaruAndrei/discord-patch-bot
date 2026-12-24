@@ -35,6 +35,7 @@ function deps(recorder: Recorder, overrides: Partial<ModerationDeps> = {}): Mode
     botHasPermission: () => true,
     resolveTarget: async () => { recorder.steps.push("resolve-target"); return target(recorder); },
     unbanUser: async () => { recorder.steps.push("unban"); return true; },
+    banAbsentUser: async () => { recorder.steps.push("ban-absent"); },
     setWarnBanLimit: async () => 3,
     saveSanction: async () => { recorder.steps.push("save"); },
     findSanctionsForUser: async () => ({ timeout: null, mute: null }),
@@ -286,4 +287,44 @@ test("timeout: daca sanctiunea existenta nu poate fi citita, Discord nu este ati
     findSanctionsForUser: async () => { throw new Error("Mongo picat"); }
   })), /Mongo picat/);
   assert.deepEqual(recorder.steps, ["resolve-target"], "altfel timeout-ul vechi ar fi suprascris si apoi ridicat");
+});
+
+test("ban si remove-warn functioneaza si pentru cine a plecat de pe server, kick si timeout nu", async () => {
+  const absent = async (command: ModerationInput["command"], overrides: Partial<ModerationDeps> = {}) => {
+    const recorder: Recorder = { steps: [] };
+    const outcome = await applyModerationCommand(input({ command }), deps(recorder, { resolveTarget: async () => null, ...overrides }));
+    return { outcome, steps: recorder.steps };
+  };
+
+  assert.deepEqual(await absent("ban"), { outcome: { kind: "member-removed", command: "ban" }, steps: ["ban-absent"] });
+  assert.deepEqual((await absent("ban", { botHasPermission: () => false })).outcome, { kind: "bot-missing-permission", permission: "BanMembers" });
+  assert.deepEqual((await absent("remove-warn")).outcome, { kind: "warn-removed", remaining: 1 });
+  for (const command of ["kick", "timeout", "warn"] as const) {
+    assert.deepEqual(await absent(command), { outcome: { kind: "target-unavailable" }, steps: [] });
+  }
+});
+
+test("remove-timeout ridica si un timeout dat direct din Discord, dar unmute nu", async () => {
+  const run = async (command: "remove-timeout" | "unmute") => {
+    const recorder: Recorder = { steps: [] };
+    const outcome = await applyModerationCommand(
+      input({ command }),
+      deps(recorder, { resolveTarget: async () => target(recorder, { isTimedOut: true }) })
+    );
+    return { outcome, steps: recorder.steps };
+  };
+  assert.deepEqual(await run("remove-timeout"), { outcome: { kind: "sanction-removed" }, steps: ["timeout:null"] });
+  assert.deepEqual(await run("unmute"), { outcome: { kind: "no-active-sanction", asked: "mute" }, steps: [] });
+});
+
+test("timeout: Audit Log-ul Discord numeste moderatorul, iar inregistrarea pastreaza motivul simplu", async () => {
+  const recorder: Recorder = { steps: [] };
+  const reasons: Array<string | undefined> = [];
+  const saved: Array<string | undefined> = [];
+  await applyModerationCommand(input(), deps(recorder, {
+    resolveTarget: async () => target(recorder, { timeout: async (_duration, reason) => { reasons.push(reason); } }),
+    saveSanction: async (_command, record) => { saved.push(record.reason); }
+  }));
+  assert.match(reasons[0] ?? "", /motiv.*m1/);
+  assert.deepEqual(saved, ["motiv"]);
 });

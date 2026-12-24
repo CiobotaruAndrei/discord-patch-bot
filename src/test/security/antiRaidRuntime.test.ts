@@ -235,7 +235,7 @@ test("identitatea de bot se pastreaza pentru fiecare participant, nu doar pentru
 });
 
 test("modul dry-run configurat de owner ajunge pe incidentul deschis automat", async () => {
-  const setup = harness({ dryRun: true });
+  const setup = harness({ enabled: false, dryRun: true });
   for (const offset of [0, 1_000, 2_000]) await setup.runtime.observeMessage("g1", message({ at: T0 + offset }));
 
   const incident = await setup.incidents.active("g1");
@@ -734,4 +734,66 @@ test("interventiile pornite simultan ruleaza pe rand si pastreaza starea initial
   assert.deepEqual(incident?.lockedChannels.map(entry => entry.previousSendMessages), [true]);
   assert.equal(setup.published.filter(body => /raid confirmat/.test(body)).length, 1);
   assert.deepEqual(setup.sanctions, [{ userId: "u1", step: "mute" }]);
+});
+
+test("cu protectia reala si modul de testare pornite impreuna, raidul este oprit cu adevarat", async () => {
+  const setup = harness({ enabled: true, dryRun: true });
+  for (const offset of [0, 1_000, 2_000]) await setup.runtime.observeMessage("g1", message({ at: T0 + offset }));
+
+  assert.equal((await setup.incidents.active("g1"))?.dryRun, false);
+  assert.deepEqual(setup.locked, ["c1"]);
+  assert.deepEqual(setup.sanctions, [{ userId: "u1", step: "mute" }]);
+});
+
+test("o simulare ramasa deschisa este inlocuita de incidentul real cand protectia reala e pornita", async () => {
+  const setup = harness({ enabled: true, dryRun: true });
+  const simulation = await setup.incidents.open({ guildId: "g1", triggerReason: "simulare", dryRun: true }, new Date(T0));
+  for (const offset of [0, 1_000, 2_000]) await setup.runtime.observeMessage("g1", message({ at: T0 + offset }));
+
+  assert.equal((await setup.incidents.read(simulation?._id ?? ""))?.stage, "resolved");
+  assert.equal((await setup.incidents.active("g1"))?.dryRun, false);
+  assert.deepEqual(setup.sanctions, [{ userId: "u1", step: "mute" }]);
+});
+
+test("simularea raporteaza in canalul de alerte ce ar fi blocat si pe cine ar fi sanctionat, fara repetari", async () => {
+  const setup = harness({ enabled: false, dryRun: true });
+  for (const offset of [0, 1_000, 2_000, 3_000]) await setup.runtime.observeMessage("g1", message({ at: T0 + offset }));
+  await setup.runtime.sweep();
+
+  assert.equal(setup.published.length, 1);
+  assert.match(setup.published[0], /simulare/);
+  assert.match(setup.published[0], /ar bloca <#c1>/);
+  assert.match(setup.published[0], /ar sanctiona <@u1>/);
+  assert.deepEqual(setup.locked, []);
+  assert.deepEqual(setup.sanctions, []);
+});
+
+test("un al doilea val in timpul restaurarii blocheaza din nou canalele si sanctioneaza atacatorii noi", async () => {
+  const setup = harness();
+  const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
+  const id = incident?._id ?? "";
+  await setup.incidents.lockChannel(id, "c1", true, new Date(T0));
+  await setup.incidents.markChannelRestored(id, "c1", new Date(T0));
+  await setup.incidents.advance(id, "containment", "recovery", new Date(T0));
+
+  for (const offset of [0, 1_000, 2_000]) await setup.runtime.observeMessage("g1", message({ actorId: "u2", at: T0 + offset }));
+
+  const after = await setup.incidents.read(id);
+  assert.deepEqual(setup.locked, ["c1"]);
+  assert.equal(after?.lockedChannels.length, 1);
+  assert.equal(after?.lockedChannels[0].restoredAt, null, "canalul blocat din nou trebuie deblocat la final");
+  assert.deepEqual(setup.sanctions, [{ userId: "u2", step: "mute" }]);
+});
+
+test("un raid confirmat manual fara niciun participant se inchide singur dupa perioada de siguranta", async () => {
+  const setup = harness();
+  const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "manual", manual: true, stage: "confirmed" }, new Date(T0));
+  await setup.runtime.sweep();
+  assert.equal((await setup.incidents.active("g1"))?.stage, "containment");
+
+  for (let cycle = 0; cycle < 3; cycle += 1) {
+    setup.advance(31 * 60_000);
+    await setup.runtime.sweep();
+  }
+  assert.equal((await setup.incidents.read(incident?._id ?? ""))?.stage, "resolved");
 });

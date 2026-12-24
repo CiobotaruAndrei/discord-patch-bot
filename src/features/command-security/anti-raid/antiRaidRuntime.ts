@@ -11,7 +11,8 @@ import { raidConfirmed } from "./antiRaidIncidentTypes.js";
 import { DEFAULT_ANTI_RAID_THRESHOLDS, readThresholds } from "./antiRaidThresholds.js";
 
 import type { RaidIncidentModelLike } from "./antiRaidIncidentRepository.js";
-import type { RaidGuildPort } from "./antiRaidIntervention.js";
+import type { InterventionStep, RaidGuildPort } from "./antiRaidIntervention.js";
+import type { RaidIncidentRecord } from "./antiRaidIncidentTypes.js";
 import type { AntiRaidThresholds } from "./antiRaidThresholds.js";
 import type { MessageObservation, RaidDetector } from "./antiRaidDetection.js";
 
@@ -41,12 +42,24 @@ export type ObserveOutcome =
 
 const DETECTOR_IDLE_MS = 10 * 60_000;
 const MAX_TRACKED_CREATIONS = 500;
+const MAX_LISTED_MENTIONS = 20;
 
 interface StructureCreation {
   actorId: string;
   resourceId: string;
   surface: StructureSurface;
   at: number;
+}
+
+interface SimulationReport {
+  incidentId: string;
+  channelIds: Set<string>;
+  userIds: Set<string>;
+}
+
+function listedMentions(ids: readonly string[], sign: "#" | "@"): string {
+  const shown = ids.slice(0, MAX_LISTED_MENTIONS).map(id => `<${sign}${id}>`).join(", ");
+  return ids.length > MAX_LISTED_MENTIONS ? `${shown} si inca ${ids.length - MAX_LISTED_MENTIONS}` : shown;
 }
 
 export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
@@ -67,7 +80,15 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
 
   async function dryRunFor(guildId: string): Promise<boolean> {
     const settings = await deps.readGuildSettings(guildId).catch(() => null);
-    return settings?.antiRaidDryRunEnabled === true;
+    return settings?.antiRaidDryRunEnabled === true && settings.antiRaidEnabled !== true;
+  }
+
+  async function activeForCurrentMode(guildId: string): Promise<RaidIncidentRecord | null> {
+    const active = await incidents.active(guildId).catch(() => null);
+    if (!active?.dryRun || await dryRunFor(guildId)) return active;
+    await incidents.resolveDryRuns(guildId, new Date(now())).catch(() => []);
+    reportedSimulations.delete(guildId);
+    return incidents.active(guildId).catch(() => null);
   }
 
   async function moduleActive(guildId: string): Promise<boolean> {
@@ -110,22 +131,50 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     return incident !== null && raidConfirmed(incident.stage);
   }
 
+  async function reportSimulation(guild: RaidGuildPort, steps: readonly InterventionStep[]): Promise<void> {
+    for (const step of steps) {
+      if (step.kind === "dry-run-finished") reportedSimulations.delete(guild.id);
+      if (step.kind !== "dry-run") continue;
+      const previous = reportedSimulations.get(guild.id);
+      const report = previous?.incidentId === step.incidentId
+        ? previous
+        : { incidentId: step.incidentId, channelIds: new Set<string>(), userIds: new Set<string>() };
+      const channels = step.wouldLock.filter(channelId => !report.channelIds.has(channelId));
+      const users = step.wouldSanction.filter(userId => !report.userIds.has(userId));
+      if (channels.length === 0 && users.length === 0) continue;
+      const parts = [
+        channels.length > 0 ? `ar bloca ${listedMentions(channels, "#")}` : "",
+        users.length > 0 ? `ar sanctiona ${listedMentions(users, "@")}` : ""
+      ].filter(Boolean).join(" si ");
+      const sent = await guild
+        .publish(`Anti-raid ${step.incidentId} (simulare): botul ${parts}. Nicio actiune reala nu a fost aplicata.`)
+        .then(() => true, () => false);
+      if (!sent) continue;
+      for (const channelId of channels) report.channelIds.add(channelId);
+      for (const userId of users) report.userIds.add(userId);
+      reportedSimulations.set(guild.id, report);
+    }
+  }
+
   const runIntervention = createGuildInterventionQueue(async (guildId, channelIds) => {
     const guild = await deps.resolveGuild(guildId).catch(() => null);
     if (!guild) {
       deps.logger?.("WARN", "ANTI_RAID", "Serverul nu a putut fi rezolvat pentru interventie", { guildId });
       return;
     }
-    await intervention.advanceIncident(guild, channelIds).catch(error => {
+    const steps = await intervention.advanceIncident(guild, channelIds).catch((error): InterventionStep[] => {
       deps.logger?.("ERROR", "ANTI_RAID", "Interventia a esuat", {
         guildId,
         error: error instanceof Error ? error.message : String(error)
       });
+      return [];
     });
+    await reportSimulation(guild, steps);
     await intervention.markContained(guildId).catch(() => false);
   });
 
   const botActors = new Map<string, Set<string>>();
+  const reportedSimulations = new Map<string, SimulationReport>();
   const creations = new Map<string, StructureCreation[]>();
 
   function rememberCreation(guildId: string, creation: StructureCreation, windowMs: number): void {
@@ -184,7 +233,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     const detector = await detectorFor(guildId);
     const verdict = detector.observeAll(signalsFromMessage(observation), observation.at);
 
-    const active = await incidents.active(guildId).catch(() => null);
+    const active = await activeForCurrentMode(guildId);
     if (active) {
       await touchIfAssociated(active, observation.actorId, verdict.actorIds);
       if (verdict.triggered) {
@@ -246,7 +295,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
       rememberCreation(guildId, { actorId, resourceId, surface, at: now() }, structureWindowMs);
     }
     if (!verdict.triggered) {
-      const running = await incidents.active(guildId).catch(() => null);
+      const running = await activeForCurrentMode(guildId);
       if (running) {
         await touchIfAssociated(running, actorId, []);
         if (running.participants.some(entry => entry.userId === actorId)) await recordCreations(guildId, running._id, [actorId]);
@@ -254,7 +303,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
       return running ? { kind: "existing", incidentId: running._id } : { kind: "quiet" };
     }
 
-    const active = await incidents.active(guildId).catch(() => null);
+    const active = await activeForCurrentMode(guildId);
     if (active) await touchIfAssociated(active, actorId, verdict.actorIds);
     let openedNew = false;
     let incident = active;
@@ -286,7 +335,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
 
   async function observeBotJoin(guildId: string, botId: string): Promise<ObserveOutcome> {
     if (!await moduleActive(guildId)) return { kind: "ignored" };
-    const active = await incidents.active(guildId).catch(() => null);
+    const active = await activeForCurrentMode(guildId);
     if (!active || !raidConfirmed(active.stage)) return { kind: "quiet" };
 
     rememberActor(guildId, botId, true);

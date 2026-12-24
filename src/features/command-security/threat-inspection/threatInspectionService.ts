@@ -1,5 +1,6 @@
 "use strict";
 
+import { DISCORD_INVITE_PATTERN } from "../../../shared/discordInvites.js";
 import { memberOf } from "../../../shared/unknownValues.js";
 import type { DirectAttachment } from "../../moderation/moderationInputPolicy.js";
 import { inspectUntrustedContent } from "./passiveArchiveInspection.js";
@@ -231,7 +232,7 @@ function policyThreats(content: string): ThreatInspectionResult[] {
   if (/@everyone|@here/i.test(content)) {
     findings.push({ verdict: "policy-violation", reason: "mentionare in masa interzisa de politica de protectie", source: "content" });
   }
-  if (/(?:discord(?:app)?\.com\/invite\/|discord\.gg\/)/i.test(content)) {
+  if (DISCORD_INVITE_PATTERN.test(content)) {
     findings.push({ verdict: "policy-violation", reason: "invitatie Discord externa interzisa de politica de protectie", source: "content" });
   }
   return findings;

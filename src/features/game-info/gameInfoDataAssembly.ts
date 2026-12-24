@@ -3,7 +3,7 @@
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SteamReviewData } from "../../sources/sourceTypes.js";
 import type { SteamCurrentPlayersSummary } from "../../sources/sourceApis.js";
-import type { PlayerCountHistoryPoint } from "../player-count/playerCountSnapshotService.js";
+import type { PlayerCountHistoryPoint, PlayerCountRecord } from "../player-count/playerCountSnapshotService.js";
 import { calculatePlayerCountStats, type PlayerCountStats } from "../player-count/playerCountTimeAnalysis.js";
 import { analyzeReviewTrend, type ReviewTrendAnalysis } from "./reviewTrendAnalysis.js";
 import { selectHistoricalReviewSnapshot, type StoredReviewSnapshot } from "./reviewTrendSnapshotService.js";
@@ -39,12 +39,17 @@ export async function assembleReviewTrend(
   return { review, analysis };
 }
 
-export type PlayerCountData = { players: SteamCurrentPlayersSummary; stats: PlayerCountStats | null };
+export type PlayerCountData = {
+  players: SteamCurrentPlayersSummary;
+  stats: PlayerCountStats | null;
+  record: PlayerCountRecord | null;
+};
 
 type PlayerCountPorts = {
   readFreshSnapshots: (appIds: readonly string[]) => Promise<Map<string, FreshSnapshot>>;
   fetchCurrentPlayers: (appId: string | number) => Promise<SteamCurrentPlayersSummary>;
   readHistory?: (appIds: readonly string[], since: Date) => Promise<PlayerCountHistoryPoint[]>;
+  readRecords?: (appIds: readonly string[]) => Promise<Map<string, PlayerCountRecord>>;
   now: () => Date;
 };
 
@@ -58,7 +63,8 @@ export async function assemblePlayerCount(appId: string | number, ports: PlayerC
     ? { appId: key, playerCount: snapshot.playerCount, success: true }
     : await ports.fetchCurrentPlayers(appId);
   const history = ports.readHistory ? await ports.readHistory([key], from).catch(() => []) : [];
-  return { players, stats: calculatePlayerCountStats(history, { from, to }) };
+  const records = await ports.readRecords?.([key]).catch(() => null);
+  return { players, stats: calculatePlayerCountStats(history, { from, to }), record: records?.get(key) ?? null };
 }
 
 export type TopActiveEntry = { game: GameConfig; players: SteamCurrentPlayersSummary };

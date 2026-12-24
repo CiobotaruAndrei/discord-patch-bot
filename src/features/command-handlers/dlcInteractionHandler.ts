@@ -147,7 +147,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
           endLog("no_dlc", { appId: bestMatch.id });
           return safeEdit(interaction, `Eroare: Jocul **${title}** nu are niciun DLC listat separat pe magazinul Steam.`);
         }
-        dlcData = { dlcList: dlcList.slice(0, 100), title, appId: bestMatch.id, thumbUrl, totalExtracted: dlcList.length };
+        dlcData = { dlcList: dlcList.slice(0, STEAM_DLC_PAGE_LIMIT), title, appId: bestMatch.id, thumbUrl, totalExtracted: dlcList.length };
         cacheSetLRU(cache.dlc, cacheKey, dlcData, CACHE_TTL_MS, DLC_CACHE_MAX_SIZE);
       }
 
