@@ -308,6 +308,11 @@ test("cand autorul e necunoscut, structura se repara oricum (F-14)", async () =>
   assert.equal(outcome.kind, "signalled");
   assert.deepEqual(setup.removedResources, ["chan-nou"], "o modificare neautorizata ramane neautorizata si cand Audit Log nu da autorul");
   assert.deepEqual(setup.removedRoles, [], "fara autor identificat nu se sanctioneaza nimeni");
+  assert.equal(setup.published.length, 1, "ownerul afla de ce i-a disparut canalul");
+  assert.match(setup.published[0], /Audit Log nu a aratat autorul/);
+  assert.match(setup.published[0], /canal creat `chan-nou`/);
+  assert.match(setup.published[0], /a fost stearsa si absenta ei e confirmata/);
+  assert.deepEqual(setup.audits.map(entry => entry.action), ["server-structure-unknown-actor-reverted"]);
 });
 
 test("in raid confirmat structura se corecteaza imediat, dar fara sanctiune (F-30)", async () => {

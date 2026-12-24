@@ -855,3 +855,28 @@ test("un bot adaugat pe lista dupa ce a inceput sa trimita mesaje nu mai este pr
   const participants = (await setup.incidents.active("g1"))?.participants.map(entry => entry.userId);
   assert.deepEqual(participants, ["u1"]);
 });
+
+test("mesajele trimise de un bot inainte sa devina de incredere nu mai produc un raid pentru altcineva", async () => {
+  const trustedBots: string[] = [];
+  const setup = harness({ trustedBots });
+  for (const at of [T0, T0 + 1, T0 + 2]) await setup.runtime.observeMessage("g1", message({ actorId: "bot-bun", bot: true, at }));
+  assert.equal(setup.model.records.length, 1);
+  setup.model.records.length = 0;
+  setup.sanctions.length = 0;
+
+  trustedBots.push("bot-bun");
+  setup.advance(3_000);
+  for (const at of [T0 + 3_000, T0 + 3_001]) await setup.runtime.observeMessage("g1", message({ actorId: "membru", at }));
+
+  assert.equal(setup.model.records.length, 0);
+  assert.deepEqual(setup.sanctions, []);
+});
+
+test("canalele create de un bot inainte sa devina de incredere nu se aduna la modificarea altcuiva", async () => {
+  const trustedBots: string[] = [];
+  const setup = harness({ trustedBots, thresholds: { structureChanges: 3 } });
+  for (const resourceId of ["c1", "c2"]) await setup.runtime.observeStructureChange("g1", resourceId, { id: "bot-bun", bot: true });
+  trustedBots.push("bot-bun");
+  for (const resourceId of ["c3", "c4", "c5"]) await setup.runtime.observeStructureChange("g1", resourceId, { id: "mod-1", bot: false });
+  assert.deepEqual(setup.sanctions, [{ userId: "mod-1", step: "mute" }]);
+});

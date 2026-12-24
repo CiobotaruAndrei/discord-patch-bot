@@ -33,6 +33,10 @@ function statusMatches(expected: unknown, actual: string): boolean {
   return false;
 }
 
+function duplicateKey(): Error {
+  return Object.assign(new Error("duplicate key"), { code: 11000 });
+}
+
 function memoryModel(nowFn: () => number = () => FIXED_NOW, opts: MemoryOptions = {}) {
   const rows = new Map<string, Row>();
   const failing = new Set(opts.failStatuses ?? []);
@@ -43,8 +47,8 @@ function memoryModel(nowFn: () => number = () => FIXED_NOW, opts: MemoryOptions 
         const id = String(filter._id);
         const current = rows.get(id);
         const now = nowFn();
-        if (current && ["delivered", "sent-unconfirmed", "sending"].includes(current.status)) throw new Error("duplicate key");
-        if (current && current.leaseUntil.getTime() > now) throw new Error("duplicate key");
+        if (current && ["delivered", "sent-unconfirmed", "sending"].includes(current.status)) throw duplicateKey();
+        if (current && current.leaseUntil.getTime() > now) throw duplicateKey();
         const row: Row = {
           guildId: String(update.$set?.guildId ?? ""),
           userId: String(update.$set?.userId ?? ""),
@@ -201,4 +205,14 @@ test("recovery-ul de la repornire inchide starea ambigua fara sa retrimita nimic
 
   const afterRecovery = createNewAccountAlertDelivery(memory.model, () => "token-later", () => FIXED_NOW + 60 * 60_000);
   assert.equal(await afterRecovery.claim("guild-1", "user-1"), null, "dupa reconciliere alerta tot nu se retrimite");
+});
+
+test("o eroare a bazei de date nu este confundata cu o alerta deja trimisa", async () => {
+  const memory = memoryModel();
+  const delivery = createNewAccountAlertDelivery(
+    { ...memory.model, findOneAndUpdate: async () => { throw new Error("mongo cazut"); } },
+    () => "token",
+    () => FIXED_NOW
+  );
+  await assert.rejects(delivery.claim("guild-1", "user-1"), /user-1 nu a putut fi trimisa.*mongo cazut/);
 });

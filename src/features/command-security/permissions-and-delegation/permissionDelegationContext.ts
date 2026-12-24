@@ -1,6 +1,6 @@
 "use strict";
 
-import { fieldAt, identifier } from "../../../shared/discordGuildReading.js";
+import { AUDIT_LOG_PAGE_SIZE, fieldAt, identifier } from "../../../shared/discordGuildReading.js";
 import { recordsIn } from "../../../shared/unknownValues.js";
 import type { PermissionDelegationMetricRecorder } from "../../../shared/metricRecorderPorts.js";
 import { AuditLogEvent } from "discord.js";
@@ -130,7 +130,7 @@ export function requireBitfield(permissions: PermissionSet, subject: string): bi
 }
 
 export async function auditMatch(guild: GuildLike, type: AuditLogEvent, targetId: string, eventTime: number, processed: Set<AuditEntryId>): Promise<AuditMatch> {
-  const logs = await guild.fetchAuditLogs?.({ type, limit: 6 });
+  const logs = await guild.fetchAuditLogs?.({ type, limit: AUDIT_LOG_PAGE_SIZE });
   const entries = logs?.entries ? [...logs.entries.values()] : [];
   const candidate = entries
     .filter(entry =>
@@ -145,7 +145,7 @@ export async function auditMatch(guild: GuildLike, type: AuditLogEvent, targetId
 }
 
 export async function recentlyAddedRoleIds(guild: GuildLike, memberId: string, eventTime: number, processed: ReadonlySet<AuditEntryId>): Promise<Set<string>> {
-  const logs = await guild.fetchAuditLogs?.({ type: AuditLogEvent.MemberRoleUpdate, limit: 6 });
+  const logs = await guild.fetchAuditLogs?.({ type: AuditLogEvent.MemberRoleUpdate, limit: AUDIT_LOG_PAGE_SIZE });
   const entries = logs?.entries ? [...logs.entries.values()] : [];
   return new Set(entries
     .filter(entry =>

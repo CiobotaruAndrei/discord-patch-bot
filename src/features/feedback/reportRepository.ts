@@ -48,6 +48,8 @@ interface ReportRepositoryDeps {
 
 export type SaveReportResult<T> = { created: true; record: T } | { created: false; record: T };
 
+const REPORT_ID = /^[0-9a-f]{24}$/i;
+
 function normalizeText(value: unknown, maxLength: number): string {
   return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, maxLength);
 }
@@ -122,7 +124,7 @@ export function createReportRepository(deps: ReportRepositoryDeps) {
     const reporterId = normalizeText(input.reporterId, 40);
     const targetId = normalizeText(input.targetId, 40);
     const reason = normalizeText(input.reason, 1000);
-    const key = dedupeKey([targetId, reason]);
+    const key = dedupeKey([reporterId, targetId, reason]);
     const existing = await withMongoRetry(() => UserComplaintModel.findOne({ guildId, dedupeKey: key }).lean(), { label: "report:complaint:duplicate" });
     if (existing) return { created: false, record: complaintFrom(existing, guildId) };
     const createdAt = new Date();
@@ -151,12 +153,14 @@ export function createReportRepository(deps: ReportRepositoryDeps) {
   }
 
   async function removeBug(guildId: string, id: string): Promise<boolean> {
-    const result = await withMongoRetry(() => BugReportModel.deleteOne({ _id: normalizeText(id, 100), guildId: normalizeText(guildId, 40) }), { label: "report:bug:remove" });
+    if (!REPORT_ID.test(id)) return false;
+    const result = await withMongoRetry(() => BugReportModel.deleteOne({ _id: id, guildId: normalizeText(guildId, 40) }), { label: "report:bug:remove" });
     return Number(result.deletedCount || 0) > 0;
   }
 
   async function removeComplaint(guildId: string, id: string): Promise<boolean> {
-    const result = await withMongoRetry(() => UserComplaintModel.deleteOne({ _id: normalizeText(id, 100), guildId: normalizeText(guildId, 40) }), { label: "report:complaint:remove" });
+    if (!REPORT_ID.test(id)) return false;
+    const result = await withMongoRetry(() => UserComplaintModel.deleteOne({ _id: id, guildId: normalizeText(guildId, 40) }), { label: "report:complaint:remove" });
     return Number(result.deletedCount || 0) > 0;
   }
 

@@ -98,9 +98,12 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     return settings?.antiRaidEnabled === true || settings?.antiRaidDryRunEnabled === true;
   }
 
+  async function trustedBots(guildId: string): Promise<readonly string[]> {
+    return trustedRaidBotIds(await deps.readGuildSettings(guildId).catch(() => null));
+  }
+
   async function isTrustedBot(guildId: string, actorId: string): Promise<boolean> {
-    const settings = await deps.readGuildSettings(guildId).catch(() => null);
-    return trustedRaidBotIds(settings).includes(actorId);
+    return (await trustedBots(guildId)).includes(actorId);
   }
 
   function sameThresholds(left: AntiRaidThresholds, right: AntiRaidThresholds): boolean {
@@ -127,6 +130,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     const existing = detectors.get(guildId);
     if (existing && sameThresholds(existing.thresholds, thresholds)) {
       existing.touchedAt = now();
+      existing.detector.forgetActors(await trustedBots(guildId));
       return existing.detector;
     }
     const detector = createRaidDetector({ thresholds });

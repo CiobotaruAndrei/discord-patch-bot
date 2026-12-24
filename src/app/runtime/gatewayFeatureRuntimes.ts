@@ -16,7 +16,7 @@ import { createAuditEntryClaim } from "../../features/command-security/bot-and-a
 import type { AuditEntryClaim } from "../../features/command-security/bot-and-account-security/auditEntryClaim.js";
 import type { ServerStructureGuardDeps, ServerStructureGuardRuntime } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
 import { cachedGuild, fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
-import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
+import { asyncMethodOf, callMethod, hasMethod } from "../../shared/objectMethods.js";
 import { applyWarnLimitBan } from "../../features/command-security/guards/warnLimitBan.js";
 import { createAdProtectionRuntime } from "../../features/command-security/guards/adProtectionRuntime.js";
 import type { AdProtectionRuntime } from "../../features/command-security/guards/adProtectionRuntime.js";
@@ -223,6 +223,12 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
       const adapted = adaptWebhookGuardChannel(channel);
       if (!adapted) return;
       await webhookGuardCore.handleWebhookUpdate(adapted);
+    },
+    handleChannelCreate: async (channel: unknown) => {
+      const guildId = identifierAt(fieldAt(channel, "guild"), "id");
+      const channelId = identifierAt(channel, "id");
+      if (!guildId || !channelId || !hasMethod(channel, "fetchWebhooks")) return;
+      await webhookGuardCore.handleChannelCreate(guildId, channelId);
     },
     captureBaseline: async guildId => {
       const guild = cachedGuild(client, guildId);

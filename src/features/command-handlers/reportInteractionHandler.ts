@@ -174,7 +174,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
       deps.saveComplaint({ guildId, reporterId: interaction.user?.id || "", targetId: target.id, reason: modal.description }));
     if (!outcome.saved) return outcome.failure;
     const { result } = outcome;
-    if (!result.created) return replyModal(modal.submit, `Reclamatia exista deja. ID: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
+    if (!result.created) return replyModal(modal.submit, `Ai trimis deja aceasta reclamatie. ID: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
     deps.adminAlert("report:complaint", `Reclamatie noua impotriva ${target.username || target.id}`, `${result.record.reason}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
     return replyModal(modal.submit, `OK: reclamatia a fost salvata cu ID \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
   }

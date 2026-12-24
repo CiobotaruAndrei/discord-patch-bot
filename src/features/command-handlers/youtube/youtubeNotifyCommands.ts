@@ -13,7 +13,7 @@ import {
   setYouTubeNotificationsEnabled
 } from "../../youtube/youtubeGuildConfigRepository.js";
 import { YOUTUBE_ROUTES_EMPTY, formatYouTubeStatus, sendYouTubePages, youTubeRouteLines } from "./youtubePresentation.js";
-import { countYoutubeErrors } from "../../youtube/youtubeErrorsRepository.js";
+import { listYoutubeErrors } from "../../youtube/youtubeErrorsRepository.js";
 
 import { allYoutubeChannelsHaveDestination } from "../../youtube/youtubeDeliveryPolicy.js";
 
@@ -54,7 +54,7 @@ export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
       await setYouTubeNotificationsEnabled(GuildModel, guildId, false);
       return safeEdit(interaction, "OK: notificarile YouTube sunt oprite. Canalele urmarite raman salvate.");
     }
-    return safeEdit(interaction, formatYouTubeStatus(settings, await countYoutubeErrors(GuildYoutubeErrorModel, guildId)));
+    return safeEdit(interaction, formatYouTubeStatus(settings, await listYoutubeErrors(GuildYoutubeErrorModel, guildId)));
   }
 
   async function channelRoute(

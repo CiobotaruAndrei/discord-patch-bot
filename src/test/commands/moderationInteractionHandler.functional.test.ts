@@ -292,7 +292,7 @@ test("unban foloseste API-ul de bans al guild-ului fara a cere membrul prezent",
 
   await handler.handle(interaction("unban", guild, "apel acceptat"));
 
-  assert.deepEqual(removals, [{ userId: "user-1", reason: "apel acceptat" }]);
+  assert.deepEqual(removals, [{ userId: "user-1", reason: "apel acceptat | moderator admin-1" }]);
   assert.match(String(replies[0]), /debanat/);
 });
 

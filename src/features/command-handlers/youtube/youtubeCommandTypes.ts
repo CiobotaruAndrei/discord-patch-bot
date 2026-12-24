@@ -41,7 +41,7 @@ export interface ChannelPermissions {
 export interface YouTubeInteractionDeps {
   GuildModel: YouTubeConfigGuildModel;
   OperationJournalModel?: OperationJournalModelLike;
-  GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "find" | "countDocuments">;
+  GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "find">;
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   resolveYouTubeChannel(input: string): Promise<ResolvedYouTubeChannel>;
   fetchYouTubeFeed(channel: ResolvedYouTubeChannel): Promise<YouTubeVideo[]>;

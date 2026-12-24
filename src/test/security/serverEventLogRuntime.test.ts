@@ -66,7 +66,7 @@ function harness(auditEntries: Partial<Record<AuditLogEvent, FakeAuditEntry[]>> 
       }
     })
   };
-  return { runtime, records, guild, observeCalls };
+  return { runtime, records, guild, observeCalls, model };
 }
 
 function audit(id: string, actorId: string, targetId: string): FakeAuditEntry {
@@ -223,4 +223,30 @@ test("un timeout nu este atribuit celui care tocmai a schimbat porecla membrului
   );
 
   assert.deepEqual(suite.observeCalls.map(call => call.actorId), ["mod-2"]);
+});
+
+test("un val de ban-uri rapide cu Audit Log lent isi pastreaza toti autorii", async () => {
+  let clock = 100_000;
+  const targets = Array.from({ length: 30 }, (_, index) => `u${index}`);
+  const entries = targets.map((targetId, index) => ({ ...audit(`ban-${index}`, "mod-1", targetId), createdTimestamp: clock })).reverse();
+  const counted: string[] = [];
+  const runtime = createServerEventLogRuntime({
+    GuildAuditLogModel: harness().model,
+    now: () => clock,
+    sleep: async () => undefined,
+    observeMassModeration: async event => { counted.push(event.targetId); }
+  });
+  const guild = {
+    id: "g1",
+    fetchAuditLogs: async ({ limit }: { type: AuditLogEvent; limit: number }) => {
+      await Promise.resolve();
+      clock = 160_000;
+      const page = entries.slice(0, limit);
+      return { entries: { find: (predicate: (entry: FakeAuditEntry) => boolean) => page.find(predicate) } };
+    }
+  };
+
+  await Promise.all(targets.map(id => runtime.handleGuildBanAdd({ user: { id }, guild })));
+
+  assert.deepEqual(counted.sort(), [...targets].sort());
 });

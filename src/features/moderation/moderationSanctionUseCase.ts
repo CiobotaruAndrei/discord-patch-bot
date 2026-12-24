@@ -290,7 +290,7 @@ export async function applyModerationCommand(input: ModerationInput, deps: Moder
 
   if (input.command === "unban") {
     if (!deps.botHasPermission("BanMembers") || !deps.unbanUser) return { kind: "unban-unavailable" };
-    return { kind: await deps.unbanUser(discordReason) ? "unbanned" : "not-banned" };
+    return { kind: await deps.unbanUser(attributeReason(discordReason, input.moderatorId)) ? "unbanned" : "not-banned" };
   }
 
   const target = await deps.resolveTarget();

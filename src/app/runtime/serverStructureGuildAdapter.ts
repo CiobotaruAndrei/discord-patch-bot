@@ -1,7 +1,7 @@
 "use strict";
 
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
-import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
+import { AUDIT_LOG_PAGE_SIZE, auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import { channelCreatePayload, roleEditPayload } from "../../features/command-security/anti-raid/resourceSnapshotPayload.js";
 
@@ -43,7 +43,7 @@ export function adaptStructureGuardGuild(
       const type = AUDIT_EVENT_BY_KIND[kind];
       for (const delayMs of AUDIT_RETRY_DELAYS_MS) {
         if (delayMs > 0) await wait(delayMs);
-        const payload = await fetchAuditLogs({ type, limit: 10 }).catch(() => null);
+        const payload = await fetchAuditLogs({ type, limit: AUDIT_LOG_PAGE_SIZE }).catch(() => null);
         const cutoff = now() - AUDIT_WINDOW_MS;
         let best: { id: string; at: number } | null = null;
         for (const entry of auditEntriesIn(payload)) {

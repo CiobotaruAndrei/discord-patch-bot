@@ -72,7 +72,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
   const now = deps.now ?? Date.now;
   const inOrder = createKeyedSerial();
 
-  async function capture(channel: WebhookGuardChannel, entries: readonly WebhookSnapshotEntry[]): Promise<void> {
+  async function capture(channel: Pick<WebhookGuardChannel, "guildId" | "channelId">, entries: readonly WebhookSnapshotEntry[]): Promise<void> {
     await snapshots.write(channel.guildId, channel.channelId, entries, new Date(now())).catch(error => {
       deps.logger?.("WARN", "WEBHOOK_GUARD", "Snapshotul de webhook-uri nu a putut fi salvat", {
         guildId: channel.guildId,
@@ -177,6 +177,14 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     return inOrder(`${channel.guildId}:${channel.channelId}`, () => reviewWebhooks(channel));
   }
 
+  function handleChannelCreate(guildId: string, channelId: string): Promise<void> {
+    return inOrder(`${guildId}:${channelId}`, async () => {
+      const situation = await deps.gate.readSituation(guildId).catch(() => null);
+      if (situation && !situation.unavailable && !situation.guardEnabled) return;
+      await capture({ guildId, channelId }, []);
+    });
+  }
+
   async function reviewWebhooks(channel: WebhookGuardChannel): Promise<WebhookGuardOutcome> {
     const situation = await deps.gate.readSituation(channel.guildId).catch(() => null);
     if (!situation || situation.unavailable) {
@@ -205,6 +213,12 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       if (!situation.guardEnabled) return { kind: "guard-disabled" };
       if (situation.raidConfirmed) return { kind: "no-change" };
       await capture(channel, current);
+      if (current.length > 0) {
+        await deps.publish(channel.guildId, [
+          `Canalul ${channel.channelName || channel.channelId} nu avea o stare de referinta pentru webhook-uri; cea curenta a fost acceptata fara verificare.`,
+          `Webhook-uri existente: ${current.length}. Verifica-le manual: numai modificarile urmatoare vor cere aprobare.`
+        ].join("\n")).catch(() => undefined);
+      }
       return { kind: "baseline-captured" };
     }
     const changes = diffWebhooks(record.entries, current);
@@ -309,10 +323,11 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     }
   }
 
-  return { handleWebhookUpdate, captureGuildBaseline };
+  return { handleWebhookUpdate, handleChannelCreate, captureGuildBaseline };
 }
 
 export interface WebhookGuardRuntime<TChannel = never> {
   handleWebhookUpdate: (channel: TChannel) => Promise<void>;
+  handleChannelCreate: (channel: TChannel) => Promise<void>;
   captureBaseline: (guildId: string) => Promise<boolean>;
 }

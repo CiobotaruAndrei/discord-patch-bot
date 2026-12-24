@@ -7,7 +7,7 @@ import { createYouTubeSubscriptionCommands } from "./youtube/youtubeSubscription
 import { createYouTubeNotifyCommands } from "./youtube/youtubeNotifyCommands.js";
 import { createYouTubeFilterCommands } from "./youtube/youtubeFilterCommands.js";
 import { YOUTUBE_LIST_EMPTY, formatYouTubeStatus, sendYouTubePages, youTubeListLines } from "./youtube/youtubePresentation.js";
-import { countYoutubeErrors } from "../youtube/youtubeErrorsRepository.js";
+import { listYoutubeErrors } from "../youtube/youtubeErrorsRepository.js";
 
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
@@ -40,7 +40,7 @@ function createYouTubeInteractionHandler(deps: YouTubeInteractionDeps) {
     if (subcommand === "subscribe") return subscriptionCommands.subscribe(interaction, guildId);
     if (subcommand === "unsubscribe") return subscriptionCommands.unsubscribe(interaction, guildId);
     if (subcommand === "list") return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, youTubeListLines(await getGuildSettings(guildId)), YOUTUBE_LIST_EMPTY);
-    if (subcommand === "status") return safeEdit(interaction, formatYouTubeStatus(await getGuildSettings(guildId), await countYoutubeErrors(GuildYoutubeErrorModel, guildId)));
+    if (subcommand === "status") return safeEdit(interaction, formatYouTubeStatus(await getGuildSettings(guildId), await listYoutubeErrors(GuildYoutubeErrorModel, guildId)));
     if (subcommand === "clear-errors") {
       await clearYouTubeErrors(guildId);
       return safeEdit(interaction, "OK: istoricul local de erori YouTube a fost curatat.");

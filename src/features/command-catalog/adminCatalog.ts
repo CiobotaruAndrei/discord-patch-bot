@@ -77,7 +77,7 @@ export const ADMIN_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   ,{ command: "/mute-list", topic: "moderation", ephemeral: true, description: "Afiseaza mute-urile active din starea persistata a botului (nu reconciliaza live cu Discord).", example: "/mute-list" }
   ,{ command: "/kick", topic: "moderation", description: "Elimina un membru de pe server. In motivul din Audit Log apare moderatorul care a rulat comanda; moderation-guard il numara pe el, nu botul.", example: "/kick utilizator:@user" }
   ,{ command: "/ban", topic: "moderation", description: "Baneaza un membru. In motivul din Audit Log apare moderatorul care a rulat comanda; moderation-guard il numara pe el, nu botul.", example: "/ban utilizator:@user" }
-  ,{ command: "/unban", topic: "moderation", description: "Debaneaza utilizatorul prin API-ul guild.bans.remove.", example: "/unban utilizator:@user" }
+  ,{ command: "/unban", topic: "moderation", description: "Debaneaza utilizatorul prin API-ul guild.bans.remove. In motivul din Audit Log apare moderatorul care a rulat comanda.", example: "/unban utilizator:@user" }
   ,{ command: "/warn", topic: "moderation", description: "Publica dovada intr-un canal dedicat, persista doar metadatele si poate declansa auto-ban.", example: "/warn utilizator:@user motiv:spam" }
   ,{ command: "/remove-warn", topic: "moderation", description: "Elimina cel mai recent avertisment.", example: "/remove-warn utilizator:@user" }
   ,{ command: "/warn-list", topic: "moderation", ephemeral: true, description: "Afiseaza sumarul avertismentelor grupat pe utilizator: totalul de warn-uri active, sortat descrescator, cu data ultimului warn.", example: "/warn-list" }

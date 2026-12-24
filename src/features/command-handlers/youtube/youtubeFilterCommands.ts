@@ -75,7 +75,9 @@ export function createYouTubeFilterCommands(deps: YouTubeInteractionDeps) {
       }
       return safeEdit(interaction, `OK: \`${word}\` a fost adaugat in filtrul inclusiv de titlu.`);
     }
-    await removeYouTubeTitleWord(GuildModel, guildId, word);
+    if (!await removeYouTubeTitleWord(GuildModel, guildId, word)) {
+      return safeEdit(interaction, `Info: \`${word}\` nu este in filtrul inclusiv de titlu. Vezi valorile cu \`/youtube title-filter list\`.`);
+    }
     return safeEdit(interaction, `OK: \`${word}\` a fost eliminat din filtrul inclusiv de titlu.`);
   }
 

@@ -3,7 +3,11 @@
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { YouTubeFilters } from "../../youtube/youtubeTypes.js";
 import type { InteractionPayload } from "./youtubeCommandTypes.js";
+import type { GuildYoutubeErrorRecord } from "../../youtube/youtubeErrorsRepository.js";
 import { paginateTextLines } from "../../command-presentation/textPagination.js";
+import { escapeInlineText } from "../../../shared/discordText.js";
+
+const SHOWN_ERRORS = 5;
 
 export function defaultFilters(settings: GuildSettings | null): Required<YouTubeFilters> {
   return {
@@ -60,7 +64,11 @@ export function formatFilters(filters: Required<YouTubeFilters>): string {
   ].join("\n");
 }
 
-export function formatYouTubeStatus(settings: GuildSettings | null, recentErrorCount: number): string {
+function errorLine(error: GuildYoutubeErrorRecord): string {
+  return `- ${formatTime(error.at)} **${escapeInlineText(error.channelName || error.channelId || "canal necunoscut", 80)}**: ${escapeInlineText(error.message || "fara detalii", 160)}`;
+}
+
+export function formatYouTubeStatus(settings: GuildSettings | null, recentErrors: readonly GuildYoutubeErrorRecord[]): string {
   const channels = settings?.youtubeChannels || [];
   const lastChecked = channels
     .map(channel => channel.lastCheckedAt ? new Date(channel.lastCheckedAt).getTime() : 0)
@@ -73,8 +81,9 @@ export function formatYouTubeStatus(settings: GuildSettings | null, recentErrorC
     `filtre titlu: ${settings?.youtubeTitleIncludeWords?.length || 0}`,
     `sablon mesaj: ${settings?.youtubeMessageTemplate ? "personalizat" : "implicit"}`,
     `ultima verificare: ${lastChecked > 0 ? `<t:${Math.floor(lastChecked / 1000)}:R>` : "niciodata"}`,
-    `erori recente: ${recentErrorCount}`,
-    formatFilters(defaultFilters(settings))
+    formatFilters(defaultFilters(settings)),
+    `erori recente: ${recentErrors.length}${recentErrors.length > SHOWN_ERRORS ? ` (ultimele ${SHOWN_ERRORS})` : ""}`,
+    ...recentErrors.slice(0, SHOWN_ERRORS).map(errorLine)
   ].join("\n");
 }
 
