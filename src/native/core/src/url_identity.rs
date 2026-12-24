@@ -7,68 +7,27 @@ pub struct UrlIdentityReport {
   pub scripts: String,
   pub restriction_level: String,
   pub brand_match: String,
+  pub brand_findings: Vec<String>,
   pub indicators: Vec<String>,
-  pub suffix_list_id: String,
   pub unicode_version: String,
 }
 
-pub struct SuffixListInfo {
-  pub list_id: String,
-  pub rule_count: u32,
-  pub loaded: bool,
-  pub available: bool,
+pub struct BrandIdentity {
+  pub name: String,
+  pub labels: Vec<String>,
+  pub domains: Vec<String>,
 }
 
-pub fn url_identity_available() -> bool {
-  cfg!(feature = "url-identity")
-}
+#[cfg(feature = "url-identity")]
+const LURE_WORDS: &[&str] = &[
+  "airdrop", "gift", "gifts", "login", "nitro", "security", "signin", "support", "verification", "verify",
+];
 
 #[cfg(feature = "url-identity")]
 mod engine {
   use super::*;
-  use publicsuffix::{List, Psl};
-  use std::sync::RwLock;
   use unicode_security::mixed_script::AugmentedScriptSet;
   use unicode_security::{skeleton, MixedScript, RestrictionLevel, RestrictionLevelDetection, UNICODE_VERSION};
-
-  struct LoadedList {
-    list: List,
-    list_id: String,
-    rule_count: u32,
-  }
-
-  static SUFFIX_LIST: RwLock<Option<LoadedList>> = RwLock::new(None);
-
-  pub fn load_list(bytes: &[u8]) -> Result<SuffixListInfo, String> {
-    let list = List::from_bytes(bytes).map_err(|error| format!("lista de sufixe publice nu e valida: {error}"))?;
-    if list.is_empty() {
-      return Err("lista de sufixe publice este goala".to_string());
-    }
-    let rule_count = bytes
-      .split(|byte| *byte == b'\n')
-      .filter(|line| !line.is_empty() && !line.starts_with(b"//"))
-      .count() as u32;
-    let list_id = crate::hashing::sha256_hex(&String::from_utf8_lossy(bytes))[..16].to_string();
-    let loaded = LoadedList { list, list_id: list_id.clone(), rule_count };
-    let mut guard = SUFFIX_LIST.write().map_err(|_| "starea listei de sufixe este corupta".to_string())?;
-    *guard = Some(loaded);
-    Ok(SuffixListInfo { list_id, rule_count, loaded: true, available: true })
-  }
-
-  pub fn list_info() -> SuffixListInfo {
-    match SUFFIX_LIST.read() {
-      Ok(guard) => match guard.as_ref() {
-        Some(loaded) => SuffixListInfo {
-          list_id: loaded.list_id.clone(),
-          rule_count: loaded.rule_count,
-          loaded: true,
-          available: true,
-        },
-        None => SuffixListInfo { list_id: String::new(), rule_count: 0, loaded: false, available: true },
-      },
-      Err(_) => SuffixListInfo { list_id: String::new(), rule_count: 0, loaded: false, available: true },
-    }
-  }
 
   fn describe_level(level: RestrictionLevel) -> &'static str {
     match level {
@@ -82,23 +41,66 @@ mod engine {
   }
 
   fn split_suffix(host: &str) -> (String, String) {
-    let guard = match SUFFIX_LIST.read() {
-      Ok(guard) => guard,
-      Err(_) => return (String::new(), String::new()),
-    };
-    let Some(loaded) = guard.as_ref() else {
-      return (String::new(), String::new());
-    };
-    let bytes = host.as_bytes();
-    let suffix = loaded.list.suffix(bytes).map(|value| String::from_utf8_lossy(value.as_bytes()).into_owned());
-    let domain = loaded
-      .list
-      .domain(bytes)
-      .map(|value| String::from_utf8_lossy(value.as_bytes()).into_owned());
+    let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
+    let domain = psl::domain(host.as_bytes()).map(|value| text(value.as_bytes()));
+    let suffix = psl::suffix(host.as_bytes()).map(|value| text(value.as_bytes()));
     (domain.unwrap_or_default(), suffix.unwrap_or_default())
   }
 
-  pub fn analyze(host: &str, brands: &[String]) -> UrlIdentityReport {
+  fn skeleton_of(value: &str) -> String {
+    skeleton(value).collect::<String>()
+  }
+
+  fn belongs_to(host: &str, domain: &str) -> bool {
+    host.strip_suffix(domain).is_some_and(|rest| rest.is_empty() || rest.ends_with('.'))
+  }
+
+  fn lure_word(label_skeleton: &str, brand_skeleton: &str) -> Option<&'static str> {
+    let tokens: Vec<&str> = label_skeleton.split('-').collect();
+    let has_brand = tokens.contains(&brand_skeleton);
+    LURE_WORDS.iter().copied().find(|lure| {
+      let lure_skeleton = skeleton_of(lure);
+      tokens.iter().any(|token| {
+        (has_brand && *token == lure_skeleton)
+          || token.strip_prefix(brand_skeleton) == Some(lure_skeleton.as_str())
+          || token.strip_suffix(brand_skeleton) == Some(lure_skeleton.as_str())
+      })
+    })
+  }
+
+  struct HostParts<'a> {
+    ascii: &'a str,
+    registrable: &'a str,
+    registrable_label: &'a str,
+    subdomains: Vec<&'a str>,
+  }
+
+  fn brand_finding(host: &HostParts, brand: &BrandIdentity) -> Option<String> {
+    let name = &brand.name;
+    let registrable = host.registrable;
+    let label_skeleton = skeleton_of(host.registrable_label);
+    if brand.labels.iter().any(|label| host.registrable_label != label && label_skeleton == skeleton_of(label)) {
+      return Some(format!("domeniul {registrable} arata identic cu {name}, dar este scris cu alte caractere"));
+    }
+    let embedded = brand.domains.iter().find(|domain| host.ascii.starts_with(&format!("{domain}.")) || host.ascii.contains(&format!(".{domain}.")));
+    if let Some(domain) = embedded {
+      return Some(format!("adresa contine {domain}, dar domeniul inregistrat este {registrable}"));
+    }
+    let nested = host.subdomains.iter().skip(1).any(|label| {
+      let candidate = skeleton_of(label);
+      brand.labels.iter().any(|owned| candidate == skeleton_of(owned))
+    });
+    if nested {
+      return Some(format!("numele {name} apare intr-un subdomeniu, dar domeniul inregistrat este {registrable}"));
+    }
+    brand
+      .labels
+      .iter()
+      .find_map(|label| lure_word(&label_skeleton, &skeleton_of(label)))
+      .map(|lure| format!("domeniul {registrable} combina numele {name} cu un cuvant folosit in inselatorii ({lure})"))
+  }
+
+  pub fn analyze(host: &str, brands: &[BrandIdentity]) -> UrlIdentityReport {
     let trimmed = host.trim().trim_end_matches('.').to_lowercase();
     let (unicode_host, _) = idna::domain_to_unicode(&trimmed);
     let punycode_host = idna::domain_to_ascii(&trimmed).unwrap_or_else(|_| trimmed.clone());
@@ -120,45 +122,27 @@ mod engine {
 
     let (registrable_domain, public_suffix) = split_suffix(&punycode_host);
     let (registrable_unicode, _) = idna::domain_to_unicode(&registrable_domain);
-    let registrable_label_ascii = registrable_domain
-      .split('.')
-      .next()
+    let registrable_label = registrable_unicode.split('.').next().unwrap_or_default();
+    let subdomains: Vec<&str> = unicode_host
+      .strip_suffix(registrable_unicode.as_str())
       .unwrap_or_default()
-      .to_string();
-    let registrable_label_unicode = registrable_unicode
       .split('.')
-      .next()
-      .unwrap_or_default()
-      .to_string();
-    let label_skeleton = skeleton(&registrable_label_unicode).collect::<String>();
+      .filter(|label| !label.is_empty())
+      .skip_while(|label| *label == "www")
+      .collect();
+    let host = HostParts { ascii: &punycode_host, registrable: &registrable_domain, registrable_label, subdomains };
+    let official = brands.iter().any(|brand| brand.domains.iter().any(|domain| belongs_to(&punycode_host, domain)));
 
     let mut brand_match = String::new();
-    for brand in brands {
-      let brand_lower = brand.to_lowercase();
-      let brand_skeleton = skeleton(&brand_lower).collect::<String>();
-
-      let is_brand_owned_label = registrable_label_ascii == brand_lower
-        || registrable_label_ascii
-          .strip_prefix(&brand_lower)
-          .is_some_and(|rest| !rest.starts_with('-'));
-      let is_confusable = !registrable_label_unicode.is_empty()
-        && label_skeleton == brand_skeleton
-        && registrable_label_ascii != brand_lower;
-      if is_confusable {
-        brand_match = brand.clone();
-        indicators.push(format!(
-          "domeniul arata identic cu {brand} dar nu este {brand} (caractere confuzabile)"
-        ));
-      } else if host_skeleton.contains(&brand_skeleton)
-        && !is_brand_owned_label
-        && !registrable_domain.is_empty()
-      {
-        if brand_match.is_empty() {
-          brand_match = brand.clone();
+    let mut brand_findings: Vec<String> = Vec::new();
+    if !official && !registrable_domain.is_empty() {
+      for brand in brands {
+        if let Some(finding) = brand_finding(&host, brand) {
+          if brand_match.is_empty() {
+            brand_match = brand.name.clone();
+          }
+          brand_findings.push(finding);
         }
-        indicators.push(format!(
-          "numele {brand} apare intr-un subdomeniu, dar domeniul inregistrat este {registrable_domain}"
-        ));
       }
     }
 
@@ -169,7 +153,6 @@ mod engine {
       }
     }
 
-    let info = list_info();
     UrlIdentityReport {
       host_unicode: unicode_host,
       host_punycode: punycode_host,
@@ -179,8 +162,8 @@ mod engine {
       scripts: scripts.to_string(),
       restriction_level: describe_level(level).to_string(),
       brand_match,
+      brand_findings,
       indicators: deduped,
-      suffix_list_id: info.list_id,
       unicode_version: format!("{}.{}.{}", UNICODE_VERSION.0, UNICODE_VERSION.1, UNICODE_VERSION.2),
     }
   }
@@ -190,11 +173,7 @@ mod engine {
 mod engine {
   use super::*;
 
-  pub fn load_list(_bytes: &[u8]) -> Result<SuffixListInfo, String> {
-    Err("analiza de identitate a domeniului nu este compilata in acest build".to_string())
-  }
-
-  pub fn analyze(host: &str, _brands: &[String]) -> UrlIdentityReport {
+  pub fn analyze(host: &str, _brands: &[BrandIdentity]) -> UrlIdentityReport {
     UrlIdentityReport {
       host_unicode: host.to_string(),
       host_punycode: host.to_string(),
@@ -204,18 +183,14 @@ mod engine {
       scripts: String::new(),
       restriction_level: String::new(),
       brand_match: String::new(),
+      brand_findings: Vec::new(),
       indicators: Vec::new(),
-      suffix_list_id: String::new(),
       unicode_version: String::new(),
     }
   }
 }
 
-pub fn load_public_suffix_list(bytes: &[u8]) -> Result<SuffixListInfo, String> {
-  engine::load_list(bytes)
-}
-
-pub fn analyze_url_host(host: &str, brands: &[String]) -> UrlIdentityReport {
+pub fn analyze_url_host(host: &str, brands: &[BrandIdentity]) -> UrlIdentityReport {
   engine::analyze(host, brands)
 }
 
@@ -223,98 +198,85 @@ pub fn analyze_url_host(host: &str, brands: &[String]) -> UrlIdentityReport {
 mod tests {
   use super::*;
 
-  const LIST: &[u8] = b"// ===BEGIN ICANN DOMAINS===\ncom\nnet\norg\nuk\nco.uk\n// ===END ICANN DOMAINS===\n";
-
-  fn brands() -> Vec<String> {
-    vec!["discord".to_string(), "steam".to_string()]
+  fn brands() -> Vec<BrandIdentity> {
+    let owned = |values: &[&str]| values.iter().map(|value| value.to_string()).collect::<Vec<String>>();
+    vec![
+      BrandIdentity {
+        name: "Discord".to_string(),
+        labels: owned(&["discord", "discordapp"]),
+        domains: owned(&["discord.com", "discord.gg", "discordstatus.com"]),
+      },
+      BrandIdentity {
+        name: "Steam".to_string(),
+        labels: owned(&["steam", "steamcommunity", "steampowered"]),
+        domains: owned(&["steamcommunity.com", "steampowered.com"]),
+      },
+    ]
   }
 
-  fn load() -> SuffixListInfo {
-    load_public_suffix_list(LIST).expect("lista de test se incarca")
-  }
-
-  #[test]
-  fn lista_de_sufixe_se_incarca_si_isi_raporteaza_identitatea() {
-    let info = load();
-    assert!(info.loaded);
-    assert!(info.rule_count > 0);
-    assert!(!info.list_id.is_empty(), "identitatea listei intra in cheia de cache");
-  }
-
-  #[test]
-  fn o_lista_invalida_este_respinsa_explicit() {
-    assert!(load_public_suffix_list(b"").is_err(), "o lista goala nu poate trece drept incarcata");
+  fn findings(host: &str) -> Vec<String> {
+    analyze_url_host(host, &brands()).brand_findings
   }
 
   #[test]
-  fn domeniul_inregistrat_nu_se_confunda_cu_un_subdomeniu_inselator() {
-    load();
-    let report = analyze_url_host("login.discord.example.com", &brands());
-    assert_eq!(report.registrable_domain, "example.com");
-    assert_eq!(report.public_suffix, "com");
-    assert!(
-      report.indicators.iter().any(|entry| entry.contains("subdomeniu")),
-      "numele brandului intr-un subdomeniu e semnalat: {:?}",
-      report.indicators
-    );
+  fn domeniul_inregistrat_tine_cont_de_sufixele_publice_si_de_gazduirile_partajate() {
+    for (host, registrable, suffix) in [
+      ("login.discord.example.com", "example.com", "com"),
+      ("shop.example.co.uk", "example.co.uk", "co.uk"),
+      ("discord.github.io", "discord.github.io", "github.io"),
+    ] {
+      let report = analyze_url_host(host, &[]);
+      assert_eq!(report.registrable_domain, registrable);
+      assert_eq!(report.public_suffix, suffix);
+    }
   }
 
   #[test]
-  fn un_domeniu_legitim_al_brandului_nu_produce_indicatori() {
-    load();
-    let report = analyze_url_host("cdn.discord.com", &brands());
-    assert_eq!(report.registrable_domain, "discord.com");
-    assert!(report.indicators.is_empty(), "propriul domeniu al brandului e curat: {:?}", report.indicators);
+  fn adresele_care_imita_un_brand_sunt_semnalate_cu_motivul_lor() {
+    for (host, reason) in [
+      ("login.discord.example.com", "subdomeniu"),
+      ("www.login.steam.example.co.uk", "subdomeniu"),
+      ("discord.com.evil.xyz", "contine discord.com"),
+      ("trade.steamcommunity.com.evil.ru", "contine steamcommunity.com"),
+      ("dis\u{0441}ord.com", "identic"),
+      ("stearncommunity.com", "identic"),
+      ("discord-nitro.xyz", "nitro"),
+      ("free.discordgift.site", "gift"),
+      ("login-steam.net", "login"),
+    ] {
+      let found = findings(host);
+      assert!(found.iter().any(|entry| entry.contains(reason)), "{host}: {found:?}");
+    }
   }
 
   #[test]
-  fn un_homograf_cu_caractere_chirilice_este_semnalat_si_pastreaza_ambele_forme() {
-    load();
-    let report = analyze_url_host("dis\u{0441}ord.com", &brands());
-    assert!(report.host_punycode.contains("xn--"), "forma Punycode e pastrata: {}", report.host_punycode);
-    assert_ne!(report.host_unicode, report.host_punycode, "ambele forme sunt raportate, nu doar una");
-    assert!(
-      report.indicators.iter().any(|entry| entry.contains("Punycode")),
-      "{:?}",
-      report.indicators
-    );
-    assert!(
-      report.indicators.iter().any(|entry| entry.contains("confuzabile") || entry.contains("alfabete")),
-      "amestecul de alfabete sau confuzabilitatea e semnalata: {:?}",
-      report.indicators
-    );
+  fn adresele_legitime_nu_sunt_semnalate() {
+    for host in [
+      "discord.com", "cdn.discord.com", "support.discord.com", "discordstatus.com", "store.steampowered.com",
+      "steam.discord.com", "discord.js.org", "guide.discord.js.org", "discord.github.io", "discord.example.com",
+      "www.discord.example.com", "steam.fandom.com", "steamdb.info", "steamcharts.com", "steamunlocked.net",
+      "mainstream.example.com", "news.mainstream.com", "discord.ro", "discords.com", "steam-tracker.com",
+      "discord-bots.example.com", "upstream.org", "example.com", "127.0.0.1", "localhost",
+    ] {
+      assert!(findings(host).is_empty(), "{host}: {:?}", findings(host));
+    }
   }
 
   #[test]
-  fn raportul_poarta_versiunile_care_intra_in_cheia_de_cache() {
-    load();
-    let report = analyze_url_host("example.com", &brands());
-    assert!(!report.unicode_version.is_empty(), "versiunea Unicode e raportata");
-    assert!(!report.suffix_list_id.is_empty(), "identitatea listei de sufixe e raportata");
+  fn fara_branduri_raman_doar_indicatorii_de_caractere() {
+    let report = analyze_url_host("dis\u{0441}ord.com", &[]);
+    assert!(report.host_punycode.contains("xn--"), "{}", report.host_punycode);
+    assert_ne!(report.host_unicode, report.host_punycode);
+    assert!(report.brand_findings.is_empty());
+    assert!(report.indicators.iter().any(|entry| entry.contains("Punycode")), "{:?}", report.indicators);
+    assert!(report.indicators.iter().any(|entry| entry.contains("alfabete")), "{:?}", report.indicators);
   }
 
   #[test]
   fn un_domeniu_ascii_obisnuit_are_nivel_de_restrictie_curat_si_niciun_indicator() {
-    load();
     let report = analyze_url_host("store.steampowered.com", &brands());
     assert_eq!(report.restriction_level, "doar ASCII");
     assert!(report.indicators.is_empty(), "{:?}", report.indicators);
-  }
-
-  #[test]
-  fn un_homograf_declanseaza_confuzabilitate_si_prefixul_cu_cratima_e_prins() {
-    load();
-    let homograph = analyze_url_host("dis\u{0441}ord.com", &brands());
-    assert!(
-      homograph.indicators.iter().any(|entry| entry.contains("confuzabile")),
-      "{:?}",
-      homograph.indicators
-    );
-    let phishing = analyze_url_host("login.discord-phishing.com", &brands());
-    assert!(
-      phishing.indicators.iter().any(|entry| entry.contains("subdomeniu")),
-      "{:?}",
-      phishing.indicators
-    );
+    assert!(!report.unicode_version.is_empty());
   }
 }

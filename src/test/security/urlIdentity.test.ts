@@ -2,67 +2,70 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { getNativeFuzzy, isRustFuzzyAvailable } from "../../native/fuzzy.js";
-import type { NativeSuffixListInfo, NativeUrlIdentityReport } from "../../native/fuzzyNativeBridge.js";
+import { brandImitations, PROTECTED_BRANDS } from "../../features/command-security/threat-inspection/linkIdentityPolicy.js";
+import { createThreatInspectionService } from "../../features/command-security/threat-inspection/threatInspectionService.js";
 
-const LIST = "// ===BEGIN ICANN DOMAINS===\ncom\nnet\norg\nuk\nco.uk\n// ===END ICANN DOMAINS===\n";
-const BRANDS = ["discord", "steam"];
+const engineReady = isRustFuzzyAvailable() && typeof getNativeFuzzy()?.analyzeUrlHost === "function";
+const htmlPage = async () => ({ status: 200, headers: { "content-type": "text/html", "content-length": "2" }, data: Buffer.from("ok") });
 
-interface UrlIdentityApi {
-  loadPublicSuffixList(source: string): NativeSuffixListInfo;
-  analyzeUrlHost(host: string, brands: string[]): NativeUrlIdentityReport;
-}
+const IMITATIONS: ReadonlyArray<readonly [string, RegExp]> = [
+  ["https://login.discord.example.com/verify", /Discord apare intr-un subdomeniu.*example\.com/],
+  ["https://discord.com.evil.xyz/gift", /contine discord\.com.*evil\.xyz/],
+  ["https://steamcommunity.com.trade-offer.ru/id/1", /contine steamcommunity\.com/],
+  ["https://disсord.com/nitro", /identic cu Discord/],
+  ["https://stearncommunity.com/tradeoffer", /identic cu Steam/],
+  ["https://discord-nitro.xyz", /nitro/],
+  ["https://epicgames-login.com", /Epic Games.*login/]
+];
 
-function native(): UrlIdentityApi | null {
-  const fuzzy = getNativeFuzzy();
-  const load = fuzzy?.loadPublicSuffixList;
-  const analyze = fuzzy?.analyzeUrlHost;
-  if (!fuzzy || typeof load !== "function" || typeof analyze !== "function") return null;
-  return {
-    loadPublicSuffixList: source => load.call(fuzzy, source),
-    analyzeUrlHost: (host, brands) => analyze.call(fuzzy, host, brands)
-  };
-}
+const LEGITIMATE = [
+  "https://discord.js.org/docs", "https://discord.example.com", "https://steamdb.info/app/730", "https://steam.fandom.com/wiki",
+  "https://discord.github.io/repo", "https://steamunlocked.net", "https://news.mainstream.com", "https://discord-bots.example.com",
+  "https://example.com/?next=https://discord.com", "https://github.com/discord/discord-api-docs"
+];
 
-const engineReady = isRustFuzzyAvailable() && native() !== null;
-
-test("lista de sufixe publice se incarca si isi raporteaza identitatea pentru cheia de cache", { skip: !engineReady }, () => {
-  const fuzzy = native();
-  assert.ok(fuzzy);
-  const info = fuzzy.loadPublicSuffixList(LIST);
-  assert.equal(info.loaded, true);
-  assert.ok(info.listId.length > 0, "identitatea listei intra in cheia de cache");
+test("un link care imita un brand este recunoscut, cu motivul in clar", { skip: !engineReady }, () => {
+  for (const [url, reason] of IMITATIONS) assert.match(brandImitations([url]).join(" | "), reason, url);
 });
 
-test("un subdomeniu care imita un brand nu e confundat cu domeniul brandului", { skip: !engineReady }, () => {
-  const fuzzy = native();
-  assert.ok(fuzzy);
-  fuzzy.loadPublicSuffixList(LIST);
-
-  const report = fuzzy.analyzeUrlHost("login.discord.example.com", BRANDS);
-  assert.equal(report.registrableDomain, "example.com");
-  assert.ok(
-    report.indicators.some(entry => /subdomeniu/.test(entry)),
-    `numele brandului intr-un subdomeniu e semnalat: ${JSON.stringify(report.indicators)}`
-  );
+test("domeniile oficiale si site-urile comunitatii nu sunt semnalate", { skip: !engineReady }, () => {
+  const official = PROTECTED_BRANDS.flatMap(brand => brand.domains.flatMap(domain => [`https://${domain}`, `https://cdn.${domain}`]));
+  for (const url of [...official, ...LEGITIMATE]) assert.deepEqual(brandImitations([url]), [], url);
 });
 
-test("domeniul propriu al brandului nu produce niciun indicator", { skip: !engineReady }, () => {
-  const fuzzy = native();
-  assert.ok(fuzzy);
-  fuzzy.loadPublicSuffixList(LIST);
-
-  const report = fuzzy.analyzeUrlHost("cdn.discord.com", BRANDS);
-  assert.equal(report.registrableDomain, "discord.com");
-  assert.deepEqual(report.indicators, [], "politica nu trebuie sa devina o sursa de fals pozitive");
+test("un text care nu este adresa valida nu opreste verificarea celorlalte linkuri", { skip: !engineReady }, () => {
+  assert.equal(brandImitations(["https://", "https://discord-nitro.xyz", "https://discord-nitro.xyz/alt"]).length, 1, "acelasi domeniu apare o data");
 });
 
-test("un homograf pastreaza ambele forme ale host-ului si e semnalat", { skip: !engineReady }, () => {
-  const fuzzy = native();
-  assert.ok(fuzzy);
-  fuzzy.loadPublicSuffixList(LIST);
+test("mesajul cu un link care imita un brand cere verificare, fara sa fie declarat confirmat", async () => {
+  const inspector = createThreatInspectionService({ httpReq: htmlPage });
 
-  const report = fuzzy.analyzeUrlHost("disсord.com", BRANDS);
-  assert.ok(report.hostPunycode.includes("xn--"), `forma Punycode e pastrata: ${report.hostPunycode}`);
-  assert.notEqual(report.hostUnicode, report.hostPunycode, "ambele forme calatoresc in raport");
-  assert.ok(report.indicators.length > 0, JSON.stringify(report.indicators));
+  const suspect = await inspector.inspectMessage("nitro gratis https://discord.com.evil.xyz/gift", []);
+  assert.equal(suspect.verdict, "uncertain");
+  assert.equal(suspect.source, "link");
+  assert.match(suspect.reason, /link suspect de imitare: adresa contine discord\.com/);
+
+  const clean = await inspector.inspectMessage("documentatia: https://discord.com/developers", []);
+  assert.equal(clean.verdict, "safe");
+});
+
+test("linkurile peste plafonul de resurse sunt verificate si ele dupa nume", { skip: !engineReady }, async () => {
+  const inspector = createThreatInspectionService({ httpReq: htmlPage, maxResources: 1 });
+  const result = await inspector.inspectMessage("https://example.com https://discord-nitro.xyz", []);
+  assert.match(result.reason, /imitare/);
+});
+
+test("un mesaj plin de linkuri suspecte produce un motiv scurt, care incape in alerta", { skip: !engineReady }, async () => {
+  const inspector = createThreatInspectionService({ httpReq: htmlPage });
+  const links = Array.from({ length: 40 }, (_value, index) => `https://discord-nitro${index}.xyz https://discord.com.evil${index}.xyz`);
+  const result = await inspector.inspectMessage(links.join(" "), []);
+  assert.match(result.reason, /inca 37 asemenea linkuri/);
+  assert.ok(result.reason.length < 600, String(result.reason.length));
+});
+
+test("un motor extern poate confirma mai departe un link care doar parea suspect", { skip: !engineReady }, async () => {
+  const inspector = createThreatInspectionService({ httpReq: htmlPage, reputationScan: async () => "phishing" });
+  const result = await inspector.inspectMessage("https://discord-nitro.xyz", []);
+  assert.equal(result.verdict, "confirmed");
+  assert.match(result.reason, /imitare/);
 });

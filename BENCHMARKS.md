@@ -407,14 +407,11 @@ verificare ca la LIEF: exista echivalente Rust mature pentru fiecare capabilitat
 | --- | --- | --- |
 | Punycode si forma Unicode | `idna` (~168M descarcari/luna) | implementarea UTS#46 pe care o foloseste si crate-ul `url` |
 | Confusables, scripturi mixte, skeleton | `unicode-security` | implementeaza chiar UTS#39, standardul pe care il implementeaza si `USpoofChecker` |
-| Public suffix, eTLD+1 | `publicsuffix` | **lista se incarca la rulare**, nu e compilata in binar |
+| Public suffix, eTLD+1 | `psl` | lista e compilata in binar; Dependabot aduce versiunile noi |
 
-Ultimul rand e motivul principal, si vine chiar din PDF: *„Cache key-ul include versiunea ICU, versiunea
-Public Suffix List si politica de branduri."* O lista care se poate versiona presupune ca se poate
-**inlocui fara recompilare**. Legarea libpsl ar fi inghetat un instantaneu in binar; aici lista se
-incarca dintr-o sursa externa si primeste un identificator derivat din continut, exact ca ruleset-ul
-YARA din etapa 2. Raportul poarta si `unicode_version`, deci ambele componente ale cheii de cache sunt
-disponibile apelantului.
+Prima varianta folosea `publicsuffix`, cu lista incarcata la rulare, ca PDF-ul sa poata cere versiunea ei in
+cheia de cache. Botul nu livra insa nicio lista si nu avea un asemenea cache, deci regulile de brand nu rulau
+niciodata. `psl` are lista in binar, deci ruleaza fara nicio configurare.
 
 Ce se raporteaza, conform cerintelor: host-ul in **ambele** forme (Unicode si Punycode, pastrate
 simultan, nu una in locul celeilalte), domeniul inregistrat si sufixul public, skeleton-ul UTS#39,
@@ -653,7 +650,7 @@ C/C++ vendorata:
 | `goblin` | 0.10.7 | rust | - | parsare PE/ELF/Mach-O |
 | `idna` | 1.1.0 | rust | - | UTS#46, Punycode |
 | `unicode-security` | 0.1.2 | rust | - | UTS#39, confusables |
-| `publicsuffix` | 2.3.0 | rust | - | eTLD+1 |
+| `psl` | 2.1.284 | rust | - | eTLD+1 |
 | `image` | 0.25.10 | rust | - | decodare imagini |
 | `msi` | 0.11.1 | rust | - | citirea randurilor din baza de date MSI |
 | `flate2` | 1.1.10 | rust | - | inflate pentru fluxuri PDF si ZIP |

@@ -227,7 +227,9 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "threat protection inspecteaza mesajele boturilor si fara bot-add protection, o singura data (audit conformitate, #27)",
       "inspectia detecteaza executabilele prin continut ca tip riscant, NU ca malware confirmat"],
     ["Sterge automat DOAR amenintarile confirmate de motorul extern de reputatie; fisierele executabile/script, incalcarile de politica (@everyone, invitatii) si resursele incerte doar alerteaza, fara stergere.",
-      "stergerea prin threat protection se produce EXCLUSIV la verdict confirmed, nu la risky-file/policy-violation/uncertain (audit, #24)"]
+      "stergerea prin threat protection se produce EXCLUSIV la verdict confirmed, nu la risky-file/policy-violation/uncertain (audit, #24)"],
+    ["Linkurile care imita Discord, Steam, Epic Games sau Roblox sunt semnalate pentru verificare, fara stergere.",
+      "mesajul cu un link care imita un brand cere verificare, fara sa fie declarat confirmat"]
   ],
   "/stop threat-protection": [
     ["Opreste protectia la amenintari.",

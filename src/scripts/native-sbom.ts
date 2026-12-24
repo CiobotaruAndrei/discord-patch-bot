@@ -32,7 +32,7 @@ export const NATIVE_COMPONENTS: readonly NativeComponent[] = [
   { crate: "goblin", kind: "rust", vendored: "-", role: "parsare PE/ELF/Mach-O" },
   { crate: "idna", kind: "rust", vendored: "-", role: "UTS#46, Punycode" },
   { crate: "unicode-security", kind: "rust", vendored: "-", role: "UTS#39, confusables" },
-  { crate: "publicsuffix", kind: "rust", vendored: "-", role: "eTLD+1" },
+  { crate: "psl", kind: "rust", vendored: "-", role: "eTLD+1" },
   { crate: "image", kind: "rust", vendored: "-", role: "decodare imagini" },
   { crate: "msi", kind: "rust", vendored: "-", role: "citirea randurilor din baza de date MSI" },
   { crate: "flate2", kind: "rust", vendored: "-", role: "inflate pentru fluxuri PDF si ZIP" },

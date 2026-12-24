@@ -9,7 +9,8 @@ export const NATIVE_FALLBACK_FUNCTIONS = [
   "extractDateScore",
   "inspectUntrustedContent",
   "inspectMagic",
-  "scanYara"
+  "scanYara",
+  "analyzeUrlHost"
 ];
 
 export function recordNativeFallback(fnName: string, err: unknown): void {
