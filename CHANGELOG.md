@@ -61,6 +61,9 @@
   - `/deal-score` afisa ca „popularitate” scorul intern de ordonare, limitat la 100, deci aproape mereu 100%. Arata acum numarul de recenzii Steam.
   - O resursa protejata stearsa era evaluata de doua protectii deodata: canalul se recrea de doua ori, iar o stergere aprobata ca `protected-resource-change` era anulata si sanctionata fiindca lipsea si aprobarea `server-structure`. Decide acum doar protectia resurselor.
   - Dupa raid, canalele, rolurile si webhook-urile pe care moderation-guard le recrease deja nu mai sunt create inca o data; planul de restaurare le readuce la starea dinainte de raid.
+  - Cand MongoDB nu raspunde, alertele pentru administratori pleaca in continuare prin webhook, cu pauza tinuta in memorie; inainte se pierdeau toate, inclusiv cele despre baza de date.
+  - O permisiune sensibila acordata cat timp starea `moderation-guard` nu poate fi citita produce o alerta; inainte trecea drept permisa, fara urma.
+  - Rolurile sensibile date unui membru pe care botul nu il are inca in memorie (server abia adaugat, repornire) sunt verificate prin Audit Log; inainte Discord nu anunta deloc schimbarea catre protectie.
   - Increderea in istoricul de pret se masoara in zile, nu in verificari orare: „ridicata” se atingea dupa 12 ore. Istoricul se citeste ca un pret pe zi, cel mult 366 de valori in loc de 8.760 pentru un an.
 - **Fiecare incident isi trimite alerta, iar textul membrilor nu mai poate notifica serverul (runda 11).**
   - Alertele administrative aveau o singura pauza de 30 de minute pe tip si server: al doilea raport `/report bug` sau `/report complaint`, a doua delegare neautorizata, al doilea bot suspect sau al doilea canal YouTube stricat nu mai anuntau pe nimeni. Pauza se aplica acum pe subiect; acelasi incident repetat tot nu se anunta de doua ori.

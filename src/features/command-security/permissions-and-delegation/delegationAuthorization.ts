@@ -23,6 +23,9 @@ export function createDelegationAuthorizer(deps: PermissionDelegationRuntimeDeps
   return async (guildId, actorId, labels, targetId) => {
     if (!deps.guard) return "revert-guard";
     const situation = await deps.guard.readSituation(guildId);
+    if (situation.unavailable) {
+      throw new Error(`Starea moderation-guard nu a putut fi citita; permisiunile sensibile (${labels.join(", ")}) pentru ${targetId} au ramas neverificate.`);
+    }
     if (!situation.guardEnabled) return "allow";
     if (situation.raidConfirmed) return "revert-raid";
     if (!actorId) return "revert-guard";

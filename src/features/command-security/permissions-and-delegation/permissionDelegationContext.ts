@@ -1,6 +1,7 @@
 "use strict";
 
 import { fieldAt, identifier } from "../../../shared/discordGuildReading.js";
+import { recordsIn } from "../../../shared/unknownValues.js";
 import type { PermissionDelegationMetricRecorder } from "../../../shared/metricRecorderPorts.js";
 import { AuditLogEvent } from "discord.js";
 import { elevatedOn } from "./elevatedPermissions.js";
@@ -47,6 +48,7 @@ export type AuditEntry = {
   executor?: { id?: string } | null;
   createdTimestamp?: number;
   extra?: { channel?: { id?: string } | null } | null;
+  changes?: ReadonlyArray<{ key: string; new?: unknown }>;
 };
 
 export interface AuditMatch {
@@ -84,7 +86,7 @@ export interface PermissionDelegationRuntimeDeps {
 }
 
 export const AUDIT_LOG_MATCH_WINDOW_MS = 60_000;
-const AUDIT_LOG_RETRY_DELAYS_MS: readonly number[] = [2_000, 5_000];
+export const AUDIT_LOG_RETRY_DELAYS_MS: readonly number[] = [2_000, 5_000];
 
 export interface ProtectedPermission {
   flag: bigint;
@@ -142,6 +144,22 @@ export async function auditMatch(guild: GuildLike, type: AuditLogEvent, targetId
     .sort((left, right) => Math.abs(eventTime - (left.createdTimestamp ?? 0)) - Math.abs(eventTime - (right.createdTimestamp ?? 0)))[0];
   if (!candidate) return { executorId: null, entryId: null };
   return { executorId: candidate.executor?.id ?? null, entryId: candidate.id ?? null };
+}
+
+export async function recentlyAddedRoleIds(guild: GuildLike, memberId: string, eventTime: number, processed: ReadonlySet<AuditEntryId>): Promise<Set<string>> {
+  const logs = await guild.fetchAuditLogs?.({ type: AuditLogEvent.MemberRoleUpdate, limit: 6 });
+  const entries = logs?.entries ? [...logs.entries.values()] : [];
+  return new Set(entries
+    .filter(entry =>
+      entry.target?.id === memberId
+      && typeof entry.createdTimestamp === "number"
+      && Math.abs(eventTime - entry.createdTimestamp) <= AUDIT_LOG_MATCH_WINDOW_MS
+      && !(entry.id !== undefined && processed.has(entry.id))
+    )
+    .flatMap(entry => entry.changes ?? [])
+    .filter(change => change.key === "$add")
+    .flatMap(change => recordsIn(change.new))
+    .flatMap(role => identifier(role.id) ?? []));
 }
 
 export async function matchWithRetry(

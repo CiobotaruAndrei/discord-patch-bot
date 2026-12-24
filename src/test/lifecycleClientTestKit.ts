@@ -19,6 +19,7 @@ type LifecycleEventArgs = {
   roleCreate: [role: LifecycleDiscordRole];
   roleDelete: [role: LifecycleDiscordRole];
   guildMemberUpdate: [previous: LifecycleDiscordGuildMember, next?: LifecycleDiscordGuildMember];
+  guildMemberAvailable: [member: LifecycleDiscordGuildMember];
   guildMemberRemove: [member: LifecycleDiscordGuildMember];
   guildBanAdd: [ban: LifecycleDiscordGuildMember];
   guildBanRemove: [ban: LifecycleDiscordGuildMember];
@@ -51,6 +52,7 @@ export function recordingLifecycleClient(user: LifecycleEventClient["user"] = { 
     roleCreate: [],
     roleDelete: [],
     guildMemberUpdate: [],
+    guildMemberAvailable: [],
     guildMemberRemove: [],
     guildBanAdd: [],
     guildBanRemove: [],

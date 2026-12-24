@@ -1,7 +1,7 @@
 "use strict";
 
 import type { PermissionDelegationRuntimeDeps, RoleLike, MemberLike } from "./permissionDelegationContext.js";
-import { revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, auditMatch, isTrustedActor, matchWithRetry, explicitProtectedPermissions, explicitlyHas, grantedProtectedPermissions, protectedMask, requireBitfield, roles } from "./permissionDelegationContext.js";
+import { AUDIT_LOG_RETRY_DELAYS_MS, recentlyAddedRoleIds, revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, auditMatch, isTrustedActor, matchWithRetry, explicitProtectedPermissions, explicitlyHas, grantedProtectedPermissions, protectedMask, requireBitfield, roles } from "./permissionDelegationContext.js";
 import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "../bot-and-account-security/sensitiveActionObserver.js";
@@ -90,6 +90,21 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     );
   }
 
+  async function handleGuildMemberAvailable(member: MemberLike): Promise<void> {
+    const sensitive = roles(member).filter(role => explicitProtectedPermissions(requireBitfield(role.permissions, `rolul ${role.id}`)).length > 0);
+    if (!sensitive.length) return;
+    const eventTime = now();
+    let added = await recentlyAddedRoleIds(member.guild, member.id, eventTime, processedAuditEntries);
+    for (const delayMs of AUDIT_LOG_RETRY_DELAYS_MS) {
+      if (added.size > 0) break;
+      await wait(delayMs);
+      added = await recentlyAddedRoleIds(member.guild, member.id, eventTime, processedAuditEntries);
+    }
+    if (!sensitive.some(role => added.has(role.id))) return;
+    const before = new Map(roles(member).filter(role => !added.has(role.id)).map(role => [role.id, role] as const));
+    await handleGuildMemberUpdate({ id: member.id, guild: member.guild, roles: { cache: before } }, member);
+  }
+
   async function handleRoleCreate(role: RoleLike): Promise<void> {
     const grantedAtCreate = explicitProtectedPermissions(requireBitfield(role.permissions, `rolul nou ${role.id}`));
     if (!grantedAtCreate.length) return;
@@ -142,5 +157,5 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     );
   }
 
-  return { handleRoleUpdate, handleGuildMemberUpdate, handleRoleCreate };
+  return { handleRoleUpdate, handleGuildMemberUpdate, handleGuildMemberAvailable, handleRoleCreate };
 }

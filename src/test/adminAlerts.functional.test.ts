@@ -12,6 +12,7 @@ type AdminAlertsTarget = Parameters<typeof attachAdminAlerts.buildFrom>[0];
 
 function makeAdminAlertsContext(opts: {
   axiosPostFails?: boolean;
+  databaseDown?: boolean;
   initialCooldown?: CooldownDoc | null;
   webhookUrl?: string;
   guilds?: Array<{ _id: string; adminAlertChannelId?: string | null }>;
@@ -25,6 +26,7 @@ function makeAdminAlertsContext(opts: {
 
   const AdminAlertCooldownModel = {
     async findOneAndUpdate(filter: CooldownFilter, update: CooldownUpdate) {
+      if (opts.databaseDown) throw new Error("Mongo indisponibil");
 
       if (cooldownState && cooldownState._id === filter._id) {
         const threshold = filter.lastSentAt?.$lte;
@@ -177,4 +179,23 @@ test("doua subiecte diferite ale aceleiasi alerte nu isi consuma reciproc pauza;
   await runtime.adminAlert("report:complaint", "Reclamatie 2", "motiv", "guild-1", "raport-2");
   assert.equal(runtime.getCooldownState()?._id, "report:complaint:guild-1:raport-2");
   assert.equal(runtime.posts.length, 2, "al doilea raport are propria alerta");
+});
+
+test("cand baza de date nu raspunde, alerta pleaca prin webhook si nu se repeta in pauza", async () => {
+  const { adminAlert, posts } = makeAdminAlertsContext({ databaseDown: true });
+
+  await adminAlert("security:test", "Titlu", "corp", "g1");
+  await adminAlert("security:test", "Titlu", "corp", "g1");
+  await adminAlert("security:test", "Titlu", "corp", "g2");
+
+  assert.equal(posts.length, 2);
+});
+
+test("cu baza de date cazuta, o alerta care nu a ajuns se poate retrimite", async () => {
+  const { adminAlert, posts } = makeAdminAlertsContext({ databaseDown: true, axiosPostFails: true });
+
+  await adminAlert("security:test", "Titlu", "corp", "g1");
+  await adminAlert("security:test", "Titlu", "corp", "g1");
+
+  assert.equal(posts.length, 2);
 });

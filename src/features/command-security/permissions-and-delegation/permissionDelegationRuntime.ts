@@ -16,6 +16,7 @@ export function createPermissionDelegationRuntime(deps: PermissionDelegationRunt
   return Object.freeze({
     handleRoleUpdate: roleEvents.handleRoleUpdate,
     handleGuildMemberUpdate: roleEvents.handleGuildMemberUpdate,
+    handleGuildMemberAvailable: roleEvents.handleGuildMemberAvailable,
     handleRoleCreate: roleEvents.handleRoleCreate,
     handleChannelUpdate: channelEvents.handleChannelUpdate,
     handleWebhookUpdate: channelEvents.handleWebhookUpdate
