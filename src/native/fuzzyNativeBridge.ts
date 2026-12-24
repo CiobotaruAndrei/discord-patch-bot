@@ -44,17 +44,15 @@ export interface NativeFuzzyModule {
   scanYara?(bytes: Buffer, timeoutMs: number, maxMatches: number): Promise<NativeYaraScanReport>;
   loadYaraRules?(source: string): NativeYaraRulesetInfo;
   yaraRulesetInfo?(): NativeYaraRulesetInfo;
-  loadPublicSuffixList?(source: string): NativeSuffixListInfo;
-  analyzeUrlHost?(host: string, brands: string[]): NativeUrlIdentityReport;
+  analyzeUrlHost?(host: string, brands: NativeBrandIdentity[]): NativeUrlIdentityReport;
   inspectUntrustedContent?(input: NativeInspectionInput): Promise<NativeInspectionReport>;
   inspect_untrusted_content?(input: NativeInspectionInput): Promise<NativeInspectionReport>;
 }
 
-export interface NativeSuffixListInfo {
-  listId: string;
-  ruleCount: number;
-  loaded: boolean;
-  available: boolean;
+export interface NativeBrandIdentity {
+  name: string;
+  labels: string[];
+  domains: string[];
 }
 
 export interface NativeUrlIdentityReport {
@@ -66,8 +64,8 @@ export interface NativeUrlIdentityReport {
   scripts: string;
   restrictionLevel: string;
   brandMatch: string;
+  brandFindings: string[];
   indicators: string[];
-  suffixListId: string;
   unicodeVersion: string;
 }
 

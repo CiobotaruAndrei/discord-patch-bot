@@ -12,7 +12,7 @@ const DOMAIN_MODULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["inspection.rs", ["inspect_untrusted_content", "InspectionReportJs"]],
   ["magic.rs", ["inspect_magic", "MagicReportJs"]],
   ["yara.rs", ["scan_yara", "load_yara_rules", "yara_ruleset_info"]],
-  ["urls.rs", ["analyze_url_host", "load_public_suffix_list"]],
+  ["urls.rs", ["analyze_url_host", "BrandIdentityJs"]],
   ["shapes.rs", ["GameCandidate", "ListingCandidate", "to_game_data"]],
   ["text.rs", ["levenshtein", "clean_text", "stable_update_id", "deal_hash"]],
   ["ranking.rs", ["rank_listing_candidates", "dedupe_and_rank_deals"]],
@@ -62,10 +62,7 @@ test("niciun modul de domeniu nu creste inapoi cat fisierul din care a fost taia
   );
 });
 
-const UNWIRED_CAPABILITIES: Readonly<Record<string, string>> = {
-  analyzeUrlHost: "analiza pe branduri e testata, dar neconectata: inspectia cheama analiza din Rust fara lista de branduri",
-  loadPublicSuffixList: "lista de sufixe publice nu e livrata cu botul; fara ea analiza ramane pe host-ul intreg"
-};
+const UNWIRED_CAPABILITIES: Readonly<Record<string, string>> = {};
 
 const DECLARATION_ONLY = /fuzzyNativeBridge\.ts$|\.d\.ts$/;
 

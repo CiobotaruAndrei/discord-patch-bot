@@ -18,7 +18,6 @@ test("nucleul Rust pastreaza garzile de siguranta UTF-8, bugete si homografe", (
 
   const urlIdentity = fs.readFileSync(path.join(coreSrc, "url_identity.rs"), "utf8");
   assert.ok(urlIdentity.includes("idna::domain_to_unicode(&registrable_domain)"));
-  assert.ok(urlIdentity.includes("is_brand_owned_label"));
 
   const pdfStructure = fs.readFileSync(path.join(coreSrc, "pdf_structure.rs"), "utf8");
   assert.ok(pdfStructure.includes("self.stop_reason = message.to_string();"));

@@ -2,11 +2,10 @@ use discord_patch_bot_logic as logic;
 use napi_derive::napi;
 
 #[napi(object)]
-pub struct SuffixListInfoJs {
-  pub list_id: String,
-  pub rule_count: u32,
-  pub loaded: bool,
-  pub available: bool,
+pub struct BrandIdentityJs {
+  pub name: String,
+  pub labels: Vec<String>,
+  pub domains: Vec<String>,
 }
 
 #[napi(object)]
@@ -19,26 +18,17 @@ pub struct UrlIdentityReportJs {
   pub scripts: String,
   pub restriction_level: String,
   pub brand_match: String,
+  pub brand_findings: Vec<String>,
   pub indicators: Vec<String>,
-  pub suffix_list_id: String,
   pub unicode_version: String,
 }
 
 #[napi]
-pub fn load_public_suffix_list(source: String) -> napi::Result<SuffixListInfoJs> {
-  match logic::load_public_suffix_list(source.as_bytes()) {
-    Ok(info) => Ok(SuffixListInfoJs {
-      list_id: info.list_id,
-      rule_count: info.rule_count,
-      loaded: info.loaded,
-      available: logic::url_identity_available(),
-    }),
-    Err(error) => Err(napi::Error::from_reason(error)),
-  }
-}
-
-#[napi]
-pub fn analyze_url_host(host: String, brands: Vec<String>) -> UrlIdentityReportJs {
+pub fn analyze_url_host(host: String, brands: Vec<BrandIdentityJs>) -> UrlIdentityReportJs {
+  let brands: Vec<logic::BrandIdentity> = brands
+    .into_iter()
+    .map(|brand| logic::BrandIdentity { name: brand.name, labels: brand.labels, domains: brand.domains })
+    .collect();
   let report = logic::analyze_url_host(&host, &brands);
   UrlIdentityReportJs {
     host_unicode: report.host_unicode,
@@ -49,8 +39,8 @@ pub fn analyze_url_host(host: String, brands: Vec<String>) -> UrlIdentityReportJ
     scripts: report.scripts,
     restriction_level: report.restriction_level,
     brand_match: report.brand_match,
+    brand_findings: report.brand_findings,
     indicators: report.indicators,
-    suffix_list_id: report.suffix_list_id,
     unicode_version: report.unicode_version,
   }
 }

@@ -4,6 +4,7 @@ import { memberOf } from "../../../shared/unknownValues.js";
 import type { DirectAttachment } from "../../moderation/moderationInputPolicy.js";
 import { inspectUntrustedContent } from "./passiveArchiveInspection.js";
 import { describeMismatches, inspectMagic, isZipContainerMime, MISMATCH_DISGUISED_EXECUTABLE, type DetectedKind } from "./contentTypeDetection.js";
+import { brandImitations } from "./linkIdentityPolicy.js";
 import { scanWithYara, yaraIndicators } from "./yaraRuleset.js";
 
 type ThreatVerdict = "safe" | "uncertain" | "policy-violation" | "risky-file" | "confirmed";
@@ -50,6 +51,7 @@ export interface ReputationScanInput {
 export type ReputationScan = (input: ReputationScanInput) => Promise<ReputationVerdict>;
 
 const LOCAL_INSPECTION_MAX_BYTES = 1_048_576;
+const MAX_REPORTED_IMITATIONS = 3;
 
 function completenessHeader(headers: Record<string, unknown> | undefined, name: string): string | null {
   if (!headers) return null;
@@ -216,6 +218,14 @@ function resourceFilename(url: string): string {
   }
 }
 
+function imitationThreats(urls: readonly string[]): ThreatInspectionResult[] {
+  const findings = brandImitations(urls);
+  if (findings.length === 0) return [];
+  const omitted = findings.length - MAX_REPORTED_IMITATIONS;
+  const rest = omitted > 0 ? `; inca ${omitted} asemenea linkuri` : "";
+  return [{ verdict: "uncertain", reason: `link suspect de imitare: ${findings.slice(0, MAX_REPORTED_IMITATIONS).join("; ")}${rest}`, source: "link" }];
+}
+
 function policyThreats(content: string): ThreatInspectionResult[] {
   const findings: ThreatInspectionResult[] = [];
   if (/@everyone|@here/i.test(content)) {
@@ -342,7 +352,8 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
       if (attachment.url) seenUrls.add(attachment.url);
       refs.push({ type: "attachment", attachment });
     }
-    for (const url of extractUrls(content)) {
+    const urls = extractUrls(content);
+    for (const url of urls) {
       if (seenUrls.has(url)) continue;
       seenUrls.add(url);
       refs.push({ type: "url", url });
@@ -359,7 +370,7 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
       ? [{ verdict: "uncertain", reason: `${omittedCount} resurse suplimentare nu au fost inspectate (plafon de ${maxResources} resurse pe mesaj)`, source: "content" }]
       : [];
 
-    const results = [...policyThreats(content), ...inspected, ...omitted];
+    const results = [...policyThreats(content), ...imitationThreats(urls), ...inspected, ...omitted];
     const findings = results
       .filter(result => result.verdict !== "safe")
       .sort((left, right) => VERDICT_SEVERITY[right.verdict] - VERDICT_SEVERITY[left.verdict]);

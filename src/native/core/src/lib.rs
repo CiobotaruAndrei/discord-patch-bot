@@ -87,10 +87,7 @@ pub use visual::{
   embedded_jpeg_preview, iso_bmff_image_brand, looks_like_image, payload_looks_like_url, png_from_samples, scan_visual_codes, visual_analysis_available, VisualCode,
   VisualLimits, VisualOutcome,
 };
-pub use url_identity::{
-  analyze_url_host, load_public_suffix_list, url_identity_available, SuffixListInfo,
-  UrlIdentityReport,
-};
+pub use url_identity::{analyze_url_host, BrandIdentity, UrlIdentityReport};
 pub use yara_rules::{
   load_yara_rules, scan_yara, yara_available, yara_ruleset_info, YaraMatch, YaraRulesetInfo, YaraScanReport,
 };
