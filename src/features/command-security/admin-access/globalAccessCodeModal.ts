@@ -88,7 +88,8 @@ export async function recordAccessCodeFailure(target: AdminCommandGuardContext, 
       "security:access-code",
       "Incercari esuate pentru codul de acces global",
       `User ${key} a introdus codul global gresit de ${next.count} ori pentru ${commandAuditName(interaction)}.`,
-      guildIdOf(interaction)
+      guildIdOf(interaction),
+      key
     ).catch(() => undefined);
   }
 }

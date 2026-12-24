@@ -26,7 +26,9 @@ function makeRedisClient(opts: { connectOk: boolean }) {
     get: async () => null,
     set: async () => "OK",
     del: async () => 0,
-    get isOpen() { return open; }
+    destroy: () => { open = false; },
+    get isOpen() { return open; },
+    get isReady() { return open; }
   };
   return { client, fireError: (err: unknown) => { if (errorListener) errorListener(err); } };
 }

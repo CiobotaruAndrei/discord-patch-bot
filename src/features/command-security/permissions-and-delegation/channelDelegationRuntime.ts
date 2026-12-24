@@ -5,7 +5,7 @@ import { revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVE
 import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "../bot-and-account-security/sensitiveActionObserver.js";
-import { createDelegationAuthorizer, describeSanctionOutcome, reportRaidEscalation, reverts, sanctionDelegationAuthor } from "./delegationAuthorization.js";
+import { createDelegationAuthorizer, delegationAlertSubject, describeSanctionOutcome, reportRaidEscalation, reverts, sanctionDelegationAuthor } from "./delegationAuthorization.js";
 
 export function createChannelDelegationRuntime(deps: PermissionDelegationRuntimeDeps, observer: SensitiveActionObserver) {
   const now = deps.now ?? Date.now;
@@ -64,7 +64,8 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
       needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
       failed.length > 0 ? INCOMPLETE_REVERT_TITLE : "Overwrite de canal cu permisiuni sensibile restaurat",
       `Canal ${next.name ?? next.id}; tinte ${violations.map(entry => entry.overwrite.id).join(", ")}; actor ${actorId ?? "nedetectat"}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
-      guild.id
+      guild.id,
+      delegationAlertSubject(actorId, next.id)
     );
   }
 
@@ -105,7 +106,8 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
         "security:bot-webhook-observation",
         "Bot monitorizat a modificat un webhook",
         `Bot ${match.executorId}; canal ${channel.id}; actiune atribuita precis prin Audit Log; verificare owner necesara`,
-        guild.id
+        guild.id,
+        delegationAlertSubject(match.executorId, channel.id)
       );
     }
   }

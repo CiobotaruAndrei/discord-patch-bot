@@ -21,7 +21,9 @@ function makeFakeRedis() {
     connect: async () => { subscriberOpen = true; },
     quit: async () => { subscriberOpen = false; },
     subscribe: async (channel: string, listener: SubscribeListener) => { onMessage = listener; void channel; },
-    get isOpen() { return subscriberOpen; }
+    destroy: () => { subscriberOpen = false; },
+    get isOpen() { return subscriberOpen; },
+    get isReady() { return subscriberOpen; }
   };
   const client = {
     on: () => undefined,
@@ -33,7 +35,9 @@ function makeFakeRedis() {
     del: async () => 1,
     publish: async (channel: string, message: string) => { published.push({ channel, message }); return 1; },
     duplicate: () => subscriber,
-    isOpen: true
+    destroy: () => undefined,
+    isOpen: true,
+    isReady: true
   } as RedisClientLike;
   const runtime: RedisRuntime = {
     enabled: true,

@@ -1,6 +1,7 @@
 import type { LoggerFunction } from "../../types.js";
 import type { RedisRuntime, RedisSubscriberLike } from "./redisClient.js";
 import type { GuildSettingsEventBus } from "../mongo/guildSettingsEventBus.js";
+import { closeRedisConnection } from "./redisClient.js";
 import { errorMessage } from "../../shared/errors.js";
 
 const CHANNEL = "guild-settings-changed";
@@ -47,9 +48,7 @@ function createGuildSettingsInvalidationChannel(deps: GuildSettingsInvalidationC
 
   async function stop(): Promise<void> {
     bus.setRemotePublisher(null);
-    if (subscriber && subscriber.isOpen) {
-      await subscriber.quit();
-    }
+    if (subscriber) await closeRedisConnection(subscriber);
     subscriber = null;
   }
 

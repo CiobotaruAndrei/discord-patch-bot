@@ -5,7 +5,9 @@ import { createGameCatalog } from "../../config/gameCatalog.js";
 import { inertModel, inertRuntimeModels } from "./inertRuntimeModels.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GatewayIntentBits, Partials } from "discord.js";
+import { GatewayIntentBits, MessagePayload, Partials, WebhookClient } from "discord.js";
+import type { MessageCreateOptions } from "discord.js";
+import { recordOf } from "../../shared/unknownValues.js";
 import { createAppRuntime, createWebRuntime, createWorkerRuntime } from "../../app/appRuntime.js";
 import type { AppRuntimeDeps, CombinedRuntimeDeps } from "../../app/appRuntime.js";
 import { createShutdownController } from "../../app/lifecycle/shutdown.js";
@@ -332,4 +334,29 @@ test("createWebRuntime cu registerDiscordEvents real porneste housekeeping la re
   readyHandler?.();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(housekeepingStarted, 1, "housekeeping.start() a rulat efectiv la ready pe BOT_ROLE=web");
+});
+
+test("clientul Discord nu notifica pe nimeni implicit: un text repetat de la un membru nu poate porni @everyone", () => {
+  const h = makeGraphHarness("web");
+  const captured: Array<ConstructorParameters<AppRuntimeDeps["Client"]>[0]> = [];
+  class OptionsCaptureClient {
+    user = null;
+    channels = { fetch: async () => null };
+    login = async () => "ok";
+    destroy = () => undefined;
+    isReady = () => true;
+    once = () => undefined;
+    on = () => undefined;
+    constructor(options: ConstructorParameters<AppRuntimeDeps["Client"]>[0]) {
+      captured.push(options);
+    }
+  }
+  createWebRuntime({
+    ...h.deps,
+    Client: OptionsCaptureClient
+  });
+  const target = new WebhookClient({ id: "1", token: "token-de-test" }, { allowedMentions: captured[0].allowedMentions });
+  const mentions = (options: MessageCreateOptions) => recordOf(new MessagePayload(target, options).resolveBody().body).allowed_mentions;
+  assert.deepEqual(mentions({ content: "compar pretul pentru **@everyone**" }), { parse: [] });
+  assert.deepEqual(mentions({ content: "<@&1>", allowedMentions: { roles: ["1"] } }), { roles: ["1"] }, "notificarea ceruta explicit ramane");
 });

@@ -29,7 +29,7 @@ export interface YouTubeRepositoryDeps {
   GuildSeenYoutubeModel: SeenYoutubeModelLike;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "create" | "find" | "deleteMany">;
   withMongoRetry: WithMongoRetry;
-  adminAlert(kind: string, title: string, body: string, guildId?: string): Promise<void>;
+  adminAlert(kind: string, title: string, body: string, guildId?: string, subject?: string): Promise<void>;
   logger: LoggerFunction;
 }
 
@@ -133,7 +133,8 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
       "youtube:source",
       `Eroare YouTube: ${channel.channelName}`,
       message,
-      guildId
+      guildId,
+      channel.channelId
     ).catch(error => logger("WARN", "YOUTUBE", "Alerta administrativa YouTube a esuat", error));
   }
 
@@ -181,7 +182,8 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
           ? "Canalul principal YouTube a fost scos; raman active doar rutele speciale"
           : "Notificarile YouTube au fost oprite",
         message,
-        guildId
+        guildId,
+        channelId
       ).catch(error => logger("WARN", "YOUTUBE", "Alerta de canal YouTube a esuat", error));
     }
     return result;
@@ -214,7 +216,8 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
       "discord:youtube-route",
       "O ruta YouTube invalida a fost eliminata",
       message,
-      guildId
+      guildId,
+      discordChannelId
     ).catch(error => logger("WARN", "YOUTUBE", "Alerta de ruta YouTube a esuat", error));
     return result;
   }

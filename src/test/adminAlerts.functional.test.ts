@@ -167,3 +167,14 @@ test("adminAlert trimite in canalul Discord configurat pentru guild-ul cerut", a
   assert.match(JSON.stringify(sent[0]), /Raport nou/);
   runtime.setAdminAlertDiscordClient(null);
 });
+
+test("doua subiecte diferite ale aceleiasi alerte nu isi consuma reciproc pauza; acelasi subiect nu se repeta", async () => {
+  const runtime = makeAdminAlertsContext({});
+  await runtime.adminAlert("report:complaint", "Reclamatie 1", "motiv", "guild-1", "raport-1");
+  assert.equal(runtime.getCooldownState()?._id, "report:complaint:guild-1:raport-1");
+  await runtime.adminAlert("report:complaint", "Reclamatie 1", "motiv", "guild-1", "raport-1");
+  assert.equal(runtime.posts.length, 1, "acelasi raport nu se anunta de doua ori");
+  await runtime.adminAlert("report:complaint", "Reclamatie 2", "motiv", "guild-1", "raport-2");
+  assert.equal(runtime.getCooldownState()?._id, "report:complaint:guild-1:raport-2");
+  assert.equal(runtime.posts.length, 2, "al doilea raport are propria alerta");
+});

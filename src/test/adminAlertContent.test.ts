@@ -102,3 +102,10 @@ test("getAlertGuidance: familia rollback-failed are ghidaj propriu (cauza + reme
   assert.match(guidance.action, /MongoDB|repeta:true|re-arma|ciclu/i, "spune ce trebuie facut");
   assert.equal(getAlertGuidance("rollback-failed:price-alert").meaning, guidance.meaning, "aceeasi familie pentru price-alert");
 });
+
+test("getAlertGuidance: rapoartele si protectiile spun ce are de facut administratorul, nu 'verifica log-urile'", () => {
+  const report = getAlertGuidance("report:complaint");
+  assert.equal(report.severity, "info");
+  assert.match(report.action, /\/report list/);
+  assert.match(getAlertGuidance("security:permission-delegation").action, /\/security-log/);
+});

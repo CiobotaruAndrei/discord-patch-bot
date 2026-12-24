@@ -14,7 +14,9 @@ interface RedisClientLike {
   del(key: string): Promise<unknown>;
   publish?(channel: string, message: string): Promise<unknown>;
   duplicate?(): RedisSubscriberLike;
+  destroy(): void;
   readonly isOpen: boolean;
+  readonly isReady: boolean;
 }
 
 interface RedisSubscriberLike {
@@ -22,10 +24,19 @@ interface RedisSubscriberLike {
   connect(): Promise<unknown>;
   quit(): Promise<unknown>;
   subscribe(channel: string, listener: (message: string) => void): Promise<unknown>;
+  destroy(): void;
   readonly isOpen: boolean;
+  readonly isReady: boolean;
 }
 
-type RedisClientFactory = (options: { url: string }) => RedisClientLike;
+interface RedisClientOptions {
+  url: string;
+  disableOfflineQueue: boolean;
+  commandOptions: { timeout: number; rejectInFlight: boolean };
+  socket: { reconnectStrategy(retries: number, cause: Error): number | Error };
+}
+
+type RedisClientFactory = (options: RedisClientOptions) => RedisClientLike;
 
 type RedisStatus = "disabled" | "connected" | "disconnected";
 
@@ -39,6 +50,22 @@ interface RedisRuntime {
   status(): RedisStatus;
   connect(): Promise<void>;
   close(): Promise<void>;
+}
+
+const COMMAND_TIMEOUT_MS = 2000;
+const FIRST_CONNECT_MAX_RETRIES = 5;
+const RECONNECT_BASE_DELAY_MS = 50;
+const RECONNECT_MAX_DELAY_MS = 2000;
+const RECONNECT_JITTER_MS = 200;
+
+function reconnectDelayMs(retries: number): number {
+  return Math.min(2 ** retries * RECONNECT_BASE_DELAY_MS, RECONNECT_MAX_DELAY_MS) + Math.floor(Math.random() * RECONNECT_JITTER_MS);
+}
+
+async function closeRedisConnection(connection: Pick<RedisSubscriberLike, "quit" | "destroy" | "isOpen" | "isReady">): Promise<void> {
+  if (!connection.isOpen) return;
+  if (connection.isReady) await connection.quit();
+  else connection.destroy();
 }
 
 const defaultCreateClient: RedisClientFactory = options => createClient(options);
@@ -61,7 +88,15 @@ function createRedisRuntime(
     };
   }
 
-  const client = createClientImpl({ url });
+  let hasConnected = false;
+  const client = createClientImpl({
+    url,
+    disableOfflineQueue: true,
+    commandOptions: { timeout: COMMAND_TIMEOUT_MS, rejectInFlight: true },
+    socket: {
+      reconnectStrategy: (retries, cause) => !hasConnected && retries >= FIRST_CONNECT_MAX_RETRIES ? cause : reconnectDelayMs(retries)
+    }
+  });
   client.on("error", err => {
     redisMetrics.recordRedisError();
     logger("ERROR", "REDIS", "Eroare client Redis", errorMessage(err));
@@ -70,7 +105,7 @@ function createRedisRuntime(
   return {
     enabled: true,
     getClient: () => client,
-    status: () => (client.isOpen ? "connected" : "disconnected"),
+    status: () => (client.isReady ? "connected" : "disconnected"),
     connect: async () => {
       try {
         await client.connect();
@@ -78,15 +113,13 @@ function createRedisRuntime(
         redisMetrics.recordRedisConnectFailure();
         throw err;
       }
+      hasConnected = true;
       redisMetrics.recordRedisConnectSuccess();
       logger("INFO", "REDIS", "Redis conectat");
     },
-    close: async () => {
-      if (!client.isOpen) return;
-      await client.quit();
-    }
+    close: () => closeRedisConnection(client)
   };
 }
 
-export { createRedisRuntime };
-export type { RedisRuntime, RedisStatus, RedisClientLike, RedisSubscriberLike, RedisClientFactory, RedisRuntimeEnv };
+export { createRedisRuntime, closeRedisConnection };
+export type { RedisRuntime, RedisStatus, RedisClientLike, RedisSubscriberLike, RedisClientFactory, RedisClientOptions, RedisRuntimeEnv };

@@ -46,6 +46,12 @@
   - Moderare in masa: setarile care nu pot fi citite nu mai trec drept protectie oprita, iar o eroare la salvarea sanctiunii nu mai lasa autorul nesanctionat si ban-urile neridicate.
   - Un webhook aprobat nu mai este sters la evenimentul urmator daca o alta corectie din acelasi eveniment a esuat.
   - `/game-alias remove`, `/future-release delete`, `/watchlist-game delete` si `/delete watchlist-game` sugereaza ce este salvat pe server.
+- **Fiecare incident isi trimite alerta, iar textul membrilor nu mai poate notifica serverul (runda 11).**
+  - Alertele administrative aveau o singura pauza de 30 de minute pe tip si server: al doilea raport `/report bug` sau `/report complaint`, a doua delegare neautorizata, al doilea bot suspect sau al doilea canal YouTube stricat nu mai anuntau pe nimeni. Pauza se aplica acum pe subiect; acelasi incident repetat tot nu se anunta de doua ori.
+  - Alertele pentru rapoarte si protectii spun ce trebuie facut (`/report list`, `/security-log`), in loc de „verifica log-urile".
+  - Un membru putea notifica tot serverul prin bot, de exemplu cu `/price-check joc:@everyone`. Implicit, niciun mesaj al botului nu mai notifica pe nimeni; mentiunile cerute explicit (rolul de notificari, ownerul, solicitantul) raman.
+  - Cand Redis cadea, `/player-count` ramanea blocata la nesfarsit, `/health` spunea in continuare „conectat", iar cu Redis oprit botul nu mai pornea si nici nu dadea eroare. Acum comenzile trec imediat pe sursa live, starea este cea reala, iar pornirea se opreste cu eroare dupa 5 reincercari, cum scria in documentatie.
+  - Garda de retea refuza tot blocul 192.0.0.0/16, unde se afla si site-urile gazduite pe WordPress, deci linkurile lor ieseau „neverificabile". Sunt refuzate doar subretelele rezervate, la care s-au adaugat cele care lipseau si adresele IPv6 6to4 ce ascund o adresa privata.
 - **Comenzi comparate cu datele reale si protectii care ramaneau oprite (runda 7).**
   - `/ending deals` nu arata nicio oferta Steam: Steam scrie „4 January”, fara an, iar botul il citea ca 2001. Foloseste acum momentul exact publicat de Steam; textul fara an ramane rezerva si trece corect peste Anul Nou (`domain/deals/dealEndDate.ts`). Cand se stie doar ziua, se arata doar ziua.
   - `/co-op` spunea doar „Single-player” pentru jocuri cu co-op neprecizat de Steam (Monster Hunter: World) si nimic pentru cele doar multiplayer (Counter-Strike 2). Arata acum si co-op LAN.

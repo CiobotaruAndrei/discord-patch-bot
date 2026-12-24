@@ -75,7 +75,7 @@ export interface PermissionDelegationRuntimeDeps {
   sanctionContext(guildId: string): Promise<DelegationSanctionContext | null>;
   GuildModel?: BotObservationModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;
-  adminAlert(kind: string, title: string, body: string, guildId?: string): Promise<unknown>;
+  adminAlert(kind: string, title: string, body: string, guildId?: string, subject?: string): Promise<unknown>;
   metrics?: PermissionDelegationMetricRecorder;
   now?: () => number;
   wait?: (ms: number) => Promise<void>;

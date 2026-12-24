@@ -106,7 +106,7 @@ type MongoRuntimeContext = {
   invalidateGuildCache: (guildId: string) => void;
   cleanGuildCache: () => void;
   getGuildCacheSize: () => number;
-  adminAlert: (kind: string, title: string, body: unknown, guildId?: string) => Promise<void>;
+  adminAlert: (kind: string, title: string, body: unknown, guildId?: string, subject?: string) => Promise<void>;
   setAdminAlertDiscordClient: (client: { user?: { id?: string } | null; channels: { fetch(channelId: string): Promise<unknown> | unknown } } | null) => void;
   SchemaDriftError: ReturnType<typeof attachDomainModule.buildFrom>["SchemaDriftError"];
   SUPPORTED_CURRENCIES: CurrencyRegistry;

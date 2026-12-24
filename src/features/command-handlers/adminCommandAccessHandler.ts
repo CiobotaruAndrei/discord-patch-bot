@@ -90,7 +90,7 @@ type AdminCommandAccessDeps = {
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   logger: Logger;
   MessageFlags: { Ephemeral: number };
-  adminAlert?: (kind: string, title: string, body: string, guildId?: string) => Promise<unknown>;
+  adminAlert?: (kind: string, title: string, body: string, guildId?: string, subject?: string) => Promise<unknown>;
 };
 
 type AdminCommandAccessContext = AdminCommandAccessDeps;

@@ -173,7 +173,7 @@ export async function recordBotObservationEvent(
   };
 }
 
-export type ObservationAdminAlert = (kind: string, title: string, body: string, guildId?: string) => Promise<unknown>;
+export type ObservationAdminAlert = (kind: string, title: string, body: string, guildId?: string, subject?: string) => Promise<unknown>;
 
 export async function observeConfirmedBotAction(
   model: BotObservationModelLike,
@@ -196,7 +196,8 @@ export async function observeConfirmedBotAction(
       "security:bot-observation-burst",
       "Rafala de activitate sensibila a unui bot monitorizat",
       `Bot ${actorId}; ${observation.recentCount} actiuni corelate precis prin Audit Log intr-un minut; verificare owner urgenta`,
-      guildId
+      guildId,
+      actorId
     );
   }
   return observation;

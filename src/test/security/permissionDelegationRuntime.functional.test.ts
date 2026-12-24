@@ -86,6 +86,7 @@ test("webhookUpdate atribuit precis unui bot observat este persistat si alertat 
 test("restaurarea la roleUpdate elimina DOAR permisiunile protejate adaugate; schimbarile legitime din acelasi update raman (raport post-#705, #4)", async () => {
   const restored: Array<{ value: bigint; reason?: string }> = [];
   const alerts: string[] = [];
+  const alertSubjects: Array<string | undefined> = [];
   const audits: GuildAuditLogRecord[] = [];
   const now = Date.parse("2026-07-16T12:00:00.000Z");
   const guild = {
@@ -122,7 +123,7 @@ test("restaurarea la roleUpdate elimina DOAR permisiunile protejate adaugate; sc
     }),
     wait: async () => undefined,
     GuildAuditLogModel: auditModel(audits),
-    adminAlert: async (_kind, _title, body) => { alerts.push(body); },
+    adminAlert: async (_kind, _title, body, _guildId, subject) => { alerts.push(body); alertSubjects.push(subject); },
     metrics: recorders.permissionDelegation,
     now: () => now
   });
@@ -141,6 +142,7 @@ test("restaurarea la roleUpdate elimina DOAR permisiunile protejate adaugate; sc
   assert.match(audits[0].details ?? "", /removed=Administrator/);
   assert.match(alerts[0], /admin-2/);
   assert.match(alerts[0], /restul modificarilor raman/);
+  assert.deepEqual(alertSubjects, ["admin-2:role-1"], "o alta delegare din acelasi interval trebuie sa isi trimita propria alerta");
 });
 
 test("ownerul poate acorda permisiuni sensibile fara rollback", async () => {

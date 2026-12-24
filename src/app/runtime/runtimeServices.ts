@@ -16,7 +16,7 @@ function createRuntimeServices(deps: SharedRuntimeDeps, role: SharedRuntimeDeps[
   scrapers.attachMetrics(metrics);
   attachRedisMetrics(metrics);
   mongo.guildSettingsBus.attachMetrics(metrics);
-  const client = new Client({ intents: intentNamesForRole(role).map(name => GatewayIntentBits[name]), partials: [Partials.Message] });
+  const client = new Client({ intents: intentNamesForRole(role).map(name => GatewayIntentBits[name]), partials: [Partials.Message], allowedMentions: { parse: [] } });
   setAdminAlertDiscordClient(client);
   const lifecycle = { isShuttingDown: false };
   const ingress = createIngressActivityTracker();

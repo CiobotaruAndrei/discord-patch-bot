@@ -5,7 +5,7 @@ import { revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVE
 import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "../bot-and-account-security/sensitiveActionObserver.js";
-import { createDelegationAuthorizer, describeSanctionOutcome, reportRaidEscalation, reverts, sanctionDelegationAuthor } from "./delegationAuthorization.js";
+import { createDelegationAuthorizer, delegationAlertSubject, describeSanctionOutcome, reportRaidEscalation, reverts, sanctionDelegationAuthor } from "./delegationAuthorization.js";
 
 export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDeps, observer: SensitiveActionObserver) {
   const now = deps.now ?? Date.now;
@@ -48,7 +48,8 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
       needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
       failed.length > 0 ? INCOMPLETE_REVERT_TITLE : "Delegare neautorizata de permisiuni restaurata",
       `Rol ${next.name ?? next.id}; ${failed.length > 0 ? "permisiuni ramase" : "permisiuni eliminate"}: ${stillGranted.map(({ label }) => label).join(", ")}; restul modificarilor raman; actor ${actorId ?? "nedetectat"}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
-      next.guild.id
+      next.guild.id,
+      delegationAlertSubject(actorId, next.id)
     );
   }
 
@@ -84,7 +85,8 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
       needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
       failed.length > 0 ? INCOMPLETE_REVERT_TITLE : "Roluri sensibile acordate neautorizat si eliminate",
       `Membru ${next.id}; roluri ${addedProtected.map(role => role.name ?? role.id).join(", ")}; actor ${actorId ?? "nedetectat"}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
-      next.guild.id
+      next.guild.id,
+      delegationAlertSubject(actorId, next.id)
     );
   }
 
@@ -107,7 +109,8 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
         "security:permission-delegation",
         "Rol gestionat de integrare creat cu permisiuni sensibile",
         `Rol ${role.name ?? role.id} (gestionat de integrare/bot, permisiunile lui nu se restaureaza automat); actor ${actorId ?? "nedetectat"}; verificare owner necesara`,
-        role.guild.id
+        role.guild.id,
+        delegationAlertSubject(actorId, role.id)
       );
       return;
     }
@@ -134,7 +137,8 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
       needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
       failed.length > 0 ? INCOMPLETE_REVERT_TITLE : "Rol nou creat cu permisiuni sensibile; permisiunile sensibile au fost eliminate",
       `Rol ${role.name ?? role.id}; ${failed.length > 0 ? "permisiuni ramase" : "permisiuni eliminate"}: ${stillGranted.map(({ label }) => label).join(", ")}; permisiunile neprotejate raman; actor ${actorId ?? "nedetectat"}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
-      role.guild.id
+      role.guild.id,
+      delegationAlertSubject(actorId, role.id)
     );
   }
 

@@ -191,3 +191,36 @@ test("/report raspunde pe formular cand salvarea esueaza, fara sa lase formularu
   assert.equal(responses.length, 1);
   assert.match(String(responses[0]), /nu a putut fi salvat/);
 });
+
+test("/report complaint: fiecare reclamatie isi trimite propria alerta, legata de ID-ul ei", async () => {
+  const subjects: Array<string | undefined> = [];
+  let modalCustomId = "";
+  let saved = 0;
+  const handler = reportModule.createReportInteractionHandler(deps({
+    saveComplaint: async () => { saved += 1; return { created: true, record: { ...complaintRecord, id: `user-${saved}` } }; },
+    adminAlert: async (_kind, _title, _body, _guildId, subject) => { subjects.push(subject); }
+  }));
+  const interaction = {
+    commandName: "report",
+    guild: { id: "guild-1" },
+    user: { id: "user-1", bot: false },
+    options: {
+      getSubcommand: () => "complaint",
+      getSubcommandGroup: () => null,
+      getString: () => null,
+      getUser: () => ({ id: "user-2", username: "reclamat", bot: false })
+    },
+    showModal: async (modal: unknown) => { modalCustomId = modalCustomIdOf(modal); },
+    awaitModalSubmit: async () => ({
+      customId: modalCustomId,
+      user: { id: "user-1" },
+      fields: { getTextInputValue: () => "Mesaje repetate de spam in chat" },
+      deferReply: async () => undefined,
+      editReply: async () => null
+    }),
+    reply: async () => undefined
+  };
+  await handler.handle(interaction, []);
+  await handler.handle(interaction, []);
+  assert.deepEqual(subjects, ["user-1", "user-2"]);
+});

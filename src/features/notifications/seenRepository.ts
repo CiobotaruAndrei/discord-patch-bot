@@ -79,7 +79,7 @@ export interface SeenRepositoryDeps {
   SEEN_PER_GAME_LIMIT: number;
   DEALS_HISTORY_LIMIT: number;
   OP_UPDATE_OPTS: Record<string, unknown>;
-  adminAlert?: (kind: string, title: string, body: unknown, guildId?: string) => Promise<unknown>;
+  adminAlert?: (kind: string, title: string, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
 }
 
 export interface SeenRepository {
@@ -118,7 +118,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
       OP_UPDATE_OPTS
     );
     if (matchedDocument(result)) {
-      deps.adminAlert?.(spec.alertKind, spec.alertTitle, `Canal: ${channelId}\nMotiv: ${message}`, guildId).catch(() => undefined);
+      deps.adminAlert?.(spec.alertKind, spec.alertTitle, `Canal: ${channelId}\nMotiv: ${message}`, guildId, channelId).catch(() => undefined);
     }
     return result;
   }
