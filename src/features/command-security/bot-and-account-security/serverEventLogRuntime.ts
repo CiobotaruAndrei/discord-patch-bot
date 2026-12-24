@@ -16,6 +16,7 @@ interface ServerAuditEntry {
   target?: EventUser;
   createdTimestamp?: number;
   reason?: string | null;
+  changes?: ReadonlyArray<{ key: string }>;
 }
 
 interface ServerAuditEntries {
@@ -106,7 +107,7 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     return null;
   }
 
-  async function findAuditEntry(source: GuildRef, type: AuditLogEvent, expectedTargetId: string): Promise<ServerAuditEntry | null> {
+  async function findAuditEntry(source: GuildRef, type: AuditLogEvent, expectedTargetId: string, changedKey?: string): Promise<ServerAuditEntry | null> {
     const guild = source?.guild;
     if (!guild?.fetchAuditLogs || !expectedTargetId) return null;
     for (const delay of retryDelays) {
@@ -115,6 +116,7 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
         const audit = await guild.fetchAuditLogs({ type, limit: 6 });
         const entry = audit.entries.find(candidate => {
           if (String(candidate.target?.id ?? "") !== expectedTargetId) return false;
+          if (changedKey && candidate.changes && !candidate.changes.some(change => change.key === changedKey)) return false;
           return candidate.createdTimestamp === undefined || Math.abs(now() - candidate.createdTimestamp) <= 20_000;
         });
         if (entry) return entry;
@@ -232,7 +234,7 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     const before = timeoutUntilMs(previous);
     const after = timeoutUntilMs(next);
     if (!(after > now()) || after <= before) return;
-    const audit = await findAuditEntry(next, AuditLogEvent.MemberUpdate, affectedId);
+    const audit = await findAuditEntry(next, AuditLogEvent.MemberUpdate, affectedId, "communication_disabled_until");
     if (!audit) return;
     const actorId = String(audit.executor?.id ?? "");
     await record(id, "server-member-timeout", actorId, affectedId, `actor=${labelUser(audit.executor)}; tinta=${labelUser(next?.user)}; pana la ${new Date(after).toISOString()}`, audit.id);
