@@ -1,5 +1,6 @@
 # Changelog
 
+- **Lista de boti de incredere pentru anti-raid.** Un bot legitim care trimitea multe mesaje sau crea canale rapid era banat direct. Ownerul il poate adauga acum cu `/anti-raid trusted-bot-add`, iar anti-raid nu ii mai urmareste actiunile. `trusted-bot-remove` il scoate, iar `trusted-bot-list` arata lista (cel mult 25). Celelalte protectii ii verifica in continuare actiunile. Lista este goala implicit, deci fara ea nimic nu se schimba.
 - **Blocarea anti-raid inchide cu adevarat canalul.** Rolurile de membri cu drept explicit de a scrie si thread-urile ramaneau deschise. Acum se inchid si ele, iar la final revin exact la starea dinainte. Rolurile de moderare si cele ale botilor pastreaza accesul. Un raid dintr-un thread blocheaza thread-ul. Incidentele incepute inainte de actualizare se deblocheaza ca pana acum.
 - **`/lock-channel` spune cine poate scrie in continuare:** rolurile cu drept explicit si thread-urile deschise.
 - **`/game overview` si `/deal-score` aleg aceeasi oferta.** Ambele tin cont acum de istoricul de pret atunci cand compara magazinele.

@@ -56,7 +56,7 @@ async function run(model: ReturnType<typeof raidIncidentStore>, subcommand: stri
 
 test("subcomenzile owner-only sunt refuzate unui admin obisnuit", async () => {
   const model = raidIncidentStore();
-  for (const subcommand of ["force-start", "force-stop", "participant-add", "participant-remove"]) {
+  for (const subcommand of ["force-start", "force-stop", "participant-add", "participant-remove", "trusted-bot-add", "trusted-bot-remove"]) {
     const call = await run(model, subcommand, { user: { id: "admin-1" } });
     assert.match(String(call.replies[0]?.content), /Doar proprietarul/, `${subcommand} trebuie sa fie owner-only`);
   }
@@ -334,4 +334,56 @@ test("participant-add porneste interventia imediat, nu la urmatorul ciclu", asyn
 
   assert.deepEqual(triggered, ["g1"]);
   assert.match(String(call.replies[0]?.content), /primeste direct ban/);
+});
+
+function trustedBotsHarness(stored: string[] = []) {
+  const model = raidIncidentStore();
+  const trusted = new Set(stored);
+  const handler = attachAntiRaidHandler.buildCommandHandler(moduleContext<Parameters<typeof attachAntiRaidHandler.buildCommandHandler>[0]>({
+    RaidIncidentModel: model,
+    GuildModel: {
+      updateOne: async (_filter: unknown, update: { $addToSet?: { antiRaidTrustedBotIds: string }; $pull?: { antiRaidTrustedBotIds: string } }) => {
+        if (update.$addToSet) trusted.add(update.$addToSet.antiRaidTrustedBotIds);
+        if (update.$pull) trusted.delete(update.$pull.antiRaidTrustedBotIds);
+        return { matchedCount: 1, modifiedCount: 1 };
+      }
+    },
+    getGuildSettings: async () => ({ antiRaidTrustedBotIds: [...trusted] }),
+    runRaidIntervention: async () => false
+  }));
+  const send = async (subcommand: string, target: { id: string; bot?: boolean } | null = null) => {
+    const call = interaction(subcommand, { target, client: { user: { id: "self" } } });
+    await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
+    return String(call.replies[0]?.content);
+  };
+  return { model, trusted, send };
+}
+
+test("trusted-bot-add salveaza botul, trusted-bot-list il arata, iar trusted-bot-remove il scoate", async () => {
+  const setup = trustedBotsHarness();
+  assert.match(await setup.send("trusted-bot-list"), /Niciun bot/);
+  assert.match(await setup.send("trusted-bot-add", { id: "bot-1", bot: true }), /nu il mai baneaza automat/);
+  assert.deepEqual([...setup.trusted], ["bot-1"]);
+  assert.match(await setup.send("trusted-bot-add", { id: "bot-1", bot: true }), /era deja/);
+  assert.match(await setup.send("trusted-bot-list"), /1\/25.*<@bot-1>/);
+  assert.match(await setup.send("trusted-bot-remove", { id: "bot-1", bot: true }), /il urmareste din nou/);
+  assert.equal(setup.trusted.size, 0);
+  assert.match(await setup.send("trusted-bot-remove", { id: "bot-1", bot: true }), /nu este pe lista/);
+});
+
+test("trusted-bot-add refuza membrii obisnuiti, botul propriu si al 26-lea bot", async () => {
+  const setup = trustedBotsHarness(Array.from({ length: 25 }, (_, index) => `bot-${index}`));
+  assert.match(await setup.send("trusted-bot-add", { id: "u1", bot: false }), /nu accepta membri obisnuiti/);
+  assert.match(await setup.send("trusted-bot-add", { id: "self", bot: true }), /nu are nevoie/);
+  assert.match(await setup.send("trusted-bot-add", { id: "bot-nou", bot: true }), /deja 25 boti/);
+  assert.equal(setup.trusted.size, 25);
+});
+
+test("trusted-bot-add scoate botul din incidentul activ si spune ca sanctiunile raman", async () => {
+  const setup = trustedBotsHarness();
+  const incidents = createRaidIncidentRepository(setup.model);
+  const incident = await incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" });
+  await incidents.addParticipant(incident?._id ?? "", "bot-1", true);
+  assert.match(await setup.send("trusted-bot-add", { id: "bot-1", bot: true }), /scos si din incidentul.*NU au fost anulate/);
+  assert.deepEqual((await incidents.active("g1"))?.participants, []);
 });

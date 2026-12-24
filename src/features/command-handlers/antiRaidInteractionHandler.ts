@@ -5,6 +5,9 @@ import { createRaidIncidentRepository } from "../command-security/anti-raid/anti
 import type { RaidIncidentModelLike } from "../command-security/anti-raid/antiRaidIncidentRepository.js";
 import { formatDuration, readThresholds } from "../command-security/anti-raid/antiRaidThresholds.js";
 import { participantLines, statusLines } from "../command-presentation/antiRaidMessages.js";
+import { addTrustedBot, listTrustedBots, removeTrustedBot } from "./antiRaidTrustedBotsCommand.js";
+import type { TrustedRaidBotSettings } from "../command-security/anti-raid/trustedRaidBots.js";
+import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { isGuildOwnerOrGlobalCode } from "../command-security/admin-access/adminAccessResolver.js";
@@ -26,11 +29,12 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
 
 type Deps = {
   RaidIncidentModel: RaidIncidentModelLike;
-  getGuildSettings: (guildId: string) => Promise<{ antiRaidThresholds?: Record<string, unknown> | null } | null>;
+  GuildModel: GuildConfigWriteModelLike;
+  getGuildSettings: (guildId: string) => Promise<(TrustedRaidBotSettings & { antiRaidThresholds?: Record<string, unknown> | null }) | null>;
   runRaidIntervention: (guildId: string) => Promise<boolean>;
 };
 
-const OWNER_ONLY_SUBCOMMANDS = ["force-start", "force-stop", "participant-add", "participant-remove"];
+const OWNER_ONLY_SUBCOMMANDS = ["force-start", "force-stop", "participant-add", "participant-remove", "trusted-bot-add", "trusted-bot-remove"];
 
 function isAntiRaidInteraction(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["anti-raid"], requireGuild: false });
@@ -208,6 +212,20 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     });
   }
 
+  async function trustedBots(interaction: Interaction, guild: Guild, subcommand: string): Promise<unknown> {
+    const port = { GuildModel: deps.GuildModel, getGuildSettings: deps.getGuildSettings, incidents };
+    if (subcommand === "trusted-bot-list") {
+      return interaction.reply({ content: await listTrustedBots(port, guild.id), ephemeral: true });
+    }
+    const request = {
+      guildId: guild.id,
+      target: interaction.options?.getUser?.("bot", true),
+      selfId: interaction.client?.user?.id
+    };
+    const change = subcommand === "trusted-bot-add" ? addTrustedBot : removeTrustedBot;
+    return interaction.reply({ content: await change(port, request), ephemeral: true });
+  }
+
   async function handle(interaction: Interaction): Promise<unknown> {
     const guild = interaction.guild;
     const actorId = interaction.user?.id;
@@ -225,6 +243,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     if (subcommand === "force-stop") return forceStop(interaction, guild);
     if (subcommand === "participant-add") return addParticipant(interaction, guild);
     if (subcommand === "participant-remove") return removeParticipant(interaction, guild);
+    if (subcommand.startsWith("trusted-bot-")) return trustedBots(interaction, guild, subcommand);
     return showStatus(interaction, guild);
   }
 
@@ -236,6 +255,6 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 
 export default { buildCommandHandler };
 
-export const ANTI_RAID_HANDLER_KEYS = ["RaidIncidentModel", "getGuildSettings", "runRaidIntervention"] as const;
+export const ANTI_RAID_HANDLER_KEYS = ["RaidIncidentModel", "GuildModel", "getGuildSettings", "runRaidIntervention"] as const;
 
 export type AntiRaidKeysProof = Proven<ExactKeys<Parameters<typeof buildCommandHandler>[0], typeof ANTI_RAID_HANDLER_KEYS>>;

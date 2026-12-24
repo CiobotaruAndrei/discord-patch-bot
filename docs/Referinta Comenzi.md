@@ -2,7 +2,7 @@
 
 > Fisier generat automat din `COMMAND_CATALOG_HELP` (`src/features/command-catalog/commandCatalog.ts`), aceeasi sursa unica pe care o foloseste comanda `/help` in Discord. Nu edita manual acest fisier: ruleaza `npm run docs:commands` din `src/`. Sincronizarea catalog <-> fisier este verificata de `commandReferenceDoc.test.ts` si de `npm run check:docs-commands`.
 
-Total comenzi documentate: 175.
+Total comenzi documentate: 178.
 
 | Comanda | Permisiuni | Ce face | Exemplu |
 | --- | --- | --- | --- |
@@ -180,4 +180,7 @@ Total comenzi documentate: 175.
 | `/anti-raid force-stop` | Admin top-level, owner-only runtime, Ephemeral | Incheie manual interventia si porneste restaurarea controlata. Se poate folosi numai dupa un raid confirmat si nu anuleaza sanctiunile aplicate. Owner-only. | `/anti-raid force-stop confirm:true` |
 | `/anti-raid participant-add` | Admin top-level, owner-only runtime, Ephemeral | Adauga manual un participant omis si il introduce in fluxul Mute 24h -> Timeout 24h -> Ban. Owner-only. | `/anti-raid participant-add utilizator:@membru` |
 | `/anti-raid participant-remove` | Admin top-level, owner-only runtime, Ephemeral | Elimina din incident un participant identificat gresit. NU anuleaza automat sanctiunile deja aplicate. Owner-only. | `/anti-raid participant-remove utilizator:@membru` |
+| `/anti-raid trusted-bot-add` | Admin top-level, owner-only runtime, Ephemeral | Adauga un bot pe lista de incredere: anti-raid nu ii mai urmareste actiunile si nu il mai baneaza automat. Accepta doar boti, cel mult 25. Daca botul este deja intr-un incident activ, il scoate din incident, fara sa anuleze sanctiunile aplicate. Owner-only. | `/anti-raid trusted-bot-add bot:@bot` |
+| `/anti-raid trusted-bot-remove` | Admin top-level, owner-only runtime, Ephemeral | Scoate un bot de pe lista de incredere, iar anti-raid il urmareste din nou. Owner-only. | `/anti-raid trusted-bot-remove bot:@bot` |
+| `/anti-raid trusted-bot-list` | Admin, Ephemeral | Arata botii de pe lista de incredere. | `/anti-raid trusted-bot-list` |
 | `/protected-resource` | Admin top-level, owner-only runtime, Ephemeral | Marcheaza canale, categorii si roluri ca resurse critice. add salveaza snapshot-ul si evalueaza daca prevenirea poate fi garantata, remove scoate resursa din protectie fara sa o stearga si restaureaza accesul restrictionat preventiv, numind tintele la care nu a reusit, list arata resursele, starea snapshot-ului si cauzele exacte pentru cele degraded. Nota: Aplicarea in afara raidurilor porneste doar cand /start moderation-guard este activ. Nota: O resursa e marcata degraded cand prevenirea nu poate fi garantata, de exemplu roluri cu Administrator care ignora overwrite-urile canalului sau un rol protejat mai sus decat rolul botului. | `/protected-resource action:add type:channel target:123456789012345678` |

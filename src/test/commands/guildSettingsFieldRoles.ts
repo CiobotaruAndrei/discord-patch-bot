@@ -55,6 +55,7 @@ export const GUILD_SETTINGS_FIELD_ROLES: Readonly<Record<string, GuildSettingsFi
   antiRaidThresholds: "security",
   antiRaidEnabled: "security",
   antiRaidDryRunEnabled: "security",
+  antiRaidTrustedBotIds: "security",
   adAlertChannelId: "security",
   adProtectionEnabled: "security",
   moderationGuardEnabled: "security",

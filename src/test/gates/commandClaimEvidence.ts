@@ -914,6 +914,28 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
     ["Owner-only.",
       "subcomenzile owner-only sunt refuzate unui admin obisnuit"]
   ],
+  "/anti-raid trusted-bot-add": [
+    ["Adauga un bot pe lista de incredere: anti-raid nu ii mai urmareste actiunile si nu il mai baneaza automat.",
+      "trusted-bot-add salveaza botul, trusted-bot-list il arata, iar trusted-bot-remove il scoate",
+      "un bot de incredere nu deschide incident si nu este banat, iar unul obisnuit este"],
+    ["Accepta doar boti, cel mult 25.",
+      "trusted-bot-add refuza membrii obisnuiti, botul propriu si al 26-lea bot"],
+    ["Daca botul este deja intr-un incident activ, il scoate din incident, fara sa anuleze sanctiunile aplicate.",
+      "trusted-bot-add scoate botul din incidentul activ si spune ca sanctiunile raman"],
+    ["Owner-only.",
+      "subcomenzile owner-only sunt refuzate unui admin obisnuit"]
+  ],
+  "/anti-raid trusted-bot-remove": [
+    ["Scoate un bot de pe lista de incredere, iar anti-raid il urmareste din nou.",
+      "trusted-bot-add salveaza botul, trusted-bot-list il arata, iar trusted-bot-remove il scoate",
+      "un bot de incredere nu deschide incident si nu este banat, iar unul obisnuit este"],
+    ["Owner-only.",
+      "subcomenzile owner-only sunt refuzate unui admin obisnuit"]
+  ],
+  "/anti-raid trusted-bot-list": [
+    ["Arata botii de pe lista de incredere.",
+      "trusted-bot-add salveaza botul, trusted-bot-list il arata, iar trusted-bot-remove il scoate"]
+  ],
   "/protected-resource": [
     ["Marcheaza canale, categorii si roluri ca resurse critice. add salveaza snapshot-ul si evalueaza daca prevenirea poate fi garantata, remove scoate resursa din protectie fara sa o stearga si restaureaza accesul restrictionat preventiv, numind tintele la care nu a reusit, list arata resursele, starea snapshot-ului si cauzele exacte pentru cele degraded.",
       "tipurile acceptate sunt exact cele trei din specificatie",

@@ -82,6 +82,7 @@ export function buildResetConfiguration(defaultCurrency: CurrencyCode): ResetCon
     antiRaidThresholds: null,
     antiRaidEnabled: false,
     antiRaidDryRunEnabled: false,
+    antiRaidTrustedBotIds: [],
     adAlertChannelId: null,
     adProtectionEnabled: false,
     moderationGuardEnabled: false,

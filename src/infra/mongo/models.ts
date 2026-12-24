@@ -140,6 +140,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     antiRaidThresholds: { type: Object, default: null },
     antiRaidEnabled: { type: Boolean, default: false },
     antiRaidDryRunEnabled: { type: Boolean, default: false },
+    antiRaidTrustedBotIds: { type: [String], default: [] },
     adAlertChannelId: { type: String, default: null },
     adProtectionEnabled: { type: Boolean, default: false },
     moderationGuardEnabled: { type: Boolean, default: false }
