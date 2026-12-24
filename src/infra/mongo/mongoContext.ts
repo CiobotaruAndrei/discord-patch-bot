@@ -67,7 +67,6 @@ type MongoRuntimeContext = {
   GuildSeenYoutubeModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildSeenYoutubeModel"];
   NotificationOutboxModel: ReturnType<typeof attachModelsModule.buildFrom>["NotificationOutboxModel"];
   NotificationOutboxSentModel: ReturnType<typeof attachModelsModule.buildFrom>["NotificationOutboxSentModel"];
-  FeedbackReportModel: ReturnType<typeof attachModelsModule.buildFrom>["FeedbackReportModel"];
   PermissionRequestModel: ReturnType<typeof attachModelsModule.buildFrom>["PermissionRequestModel"];
   ProtectedResourceModel: ReturnType<typeof attachModelsModule.buildFrom>["ProtectedResourceModel"];
   WebhookSnapshotModel: ReturnType<typeof attachModelsModule.buildFrom>["WebhookSnapshotModel"];
@@ -181,7 +180,6 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     GuildSeenYoutubeModel: context.GuildSeenYoutubeModel,
     NotificationOutboxModel: context.NotificationOutboxModel,
     NotificationOutboxSentModel: context.NotificationOutboxSentModel,
-    FeedbackReportModel: context.FeedbackReportModel,
     PermissionRequestModel: context.PermissionRequestModel,
     ProtectedResourceModel: context.ProtectedResourceModel,
     WebhookSnapshotModel: context.WebhookSnapshotModel,

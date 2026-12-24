@@ -29,7 +29,6 @@ export interface NotificationPersistenceEnv {
   BOT_GLOBAL_ACCESS_CODE_HASH: string;
   GUILD_SEEN_DISCOUNT_TTL_DAYS: number;
   GUILD_AUDIT_LOG_TTL_DAYS: number;
-  FEEDBACK_REPORT_TTL_DAYS: number;
 }
 
 export interface NetworkRuntimeEnv {

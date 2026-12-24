@@ -213,9 +213,8 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     adAttemptSchema,
     bugReportSchema,
     userComplaintSchema,
-    feedbackReportSchema,
     operationJournalSchema
-  } = buildOperationalSchemas({ mongoose, ONE_DAY_MS, env });
+  } = buildOperationalSchemas({ mongoose, ONE_DAY_MS });
   const CircuitBreakerModel = mongoose.model("CircuitBreaker", circuitBreakerSchema);
   const SystemModel = mongoose.model("System", systemSchema);
   const JobLockModel = mongoose.model("JobLock", jobLockSchema);
@@ -240,7 +239,6 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
   const AdAttemptModel = mongoose.model("AdAttempt", adAttemptSchema, "guildAdAttempts");
   const BugReportModel = mongoose.model("BugReport", bugReportSchema, "bugReports");
   const UserComplaintModel = mongoose.model("UserComplaint", userComplaintSchema, "userComplaints");
-  const FeedbackReportModel = mongoose.model("FeedbackReport", feedbackReportSchema, "feedbackReports");
   const OperationJournalModel = mongoose.model("OperationJournal", operationJournalSchema, "operationJournal");
 
   const { guildAuditLogSchema } = buildAuditLogSchemas({ mongoose, ONE_DAY_MS, env });
@@ -317,8 +315,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     GuildSeenYoutubeModel,
     GuildSeenDlcModel,
     NotificationOutboxModel,
-    NotificationOutboxSentModel,
-    FeedbackReportModel
+    NotificationOutboxSentModel
   };
 }
 

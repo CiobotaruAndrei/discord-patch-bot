@@ -38,11 +38,9 @@ test("env builder expune TTL-urile Mongo in RuntimeEnv cu default-urile asteptat
   const env = buildEnv({
     GUILD_SEEN_DISCOUNT_TTL_DAYS: undefined,
     NOTIFICATION_OUTBOX_SENT_TTL_HOURS: undefined,
-    FEEDBACK_REPORT_TTL_DAYS: undefined,
   });
   assert.equal(env.GUILD_SEEN_DISCOUNT_TTL_DAYS, 60);
   assert.equal(env.NOTIFICATION_OUTBOX_SENT_TTL_HOURS, 24);
-  assert.equal(env.FEEDBACK_REPORT_TTL_DAYS, 90);
 });
 
 test("env builder clampeaza TTL-urile Mongo in intervalul [min, max] (acelasi comportament defensiv ca inainte)", () => {
@@ -53,7 +51,6 @@ test("env builder clampeaza TTL-urile Mongo in intervalul [min, max] (acelasi co
 });
 
 test("env builder pastreaza valorile TTL valide din interval", () => {
-  const env = buildEnv({ FEEDBACK_REPORT_TTL_DAYS: "120", GUILD_SEEN_DISCOUNT_TTL_DAYS: "200" });
-  assert.equal(env.FEEDBACK_REPORT_TTL_DAYS, 120);
+  const env = buildEnv({ GUILD_SEEN_DISCOUNT_TTL_DAYS: "200" });
   assert.equal(env.GUILD_SEEN_DISCOUNT_TTL_DAYS, 200);
 });

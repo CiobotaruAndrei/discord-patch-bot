@@ -29,7 +29,7 @@ const DOMAIN_SCHEMAS: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["suggestedCommandSchemas.ts", ["guildSuggestedCommandSchema"]],
   ["youtubeErrorLogSchemas.ts", ["guildYoutubeErrorSchema"]],
   ["deadLetterLogSchemas.ts", ["guildDeadLetterSchema"]],
-  ["operationalSchemas.ts", ["circuitBreakerSchema", "systemSchema", "jobLockSchema", "adminAlertCooldownSchema", "fetchSnapshotSchema", "playerCountSnapshotSchema", "feedbackReportSchema"]],
+  ["operationalSchemas.ts", ["circuitBreakerSchema", "systemSchema", "jobLockSchema", "adminAlertCooldownSchema", "fetchSnapshotSchema", "playerCountSnapshotSchema"]],
   ["seenSchemas.ts", ["guildSeenDiscountSchema", "guildSeenUpdateSchema", "guildSeenYoutubeSchema"]],
   ["outboxSchemas.ts", ["notificationOutboxSchema", "notificationOutboxSentSchema"]]
 ];

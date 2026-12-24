@@ -388,7 +388,6 @@ setat ESTE sincronizarea. Inventarul declarat curent:
 | `notificationOutbox` | `{ createdAt }` | TTL 7 zile, partial pe `status` in {queued, leased} | plasa de siguranta pentru joburile care nu au ajuns la livrare; `delivered-pending` este pastrat pana la finalizarea persistentei |
 | `notificationOutboxSent` | `{ dedupeKey }` | unique | istoricul de livrari pentru dedup la recovery |
 | `notificationOutboxSent` | `{ sentAt }` | TTL `NOTIFICATION_OUTBOX_SENT_TTL_HOURS` (implicit 24h) | expirarea istoricului de dedup |
-| `feedbackReports` | `{ guildId, createdAt }` | TTL `FEEDBACK_REPORT_TTL_DAYS` (implicit 90 zile) | rapoartele trimise de utilizatori prin comanda `/report` |
 | `operationJournal` | `{ status, updatedAt }` | — | recuperarea la boot si periodica a operatiilor jurnalizate `pending` sau cu lease expirat |
 | `operationJournal` | `{ resourceKey, resourceVersion }` | — | identifica intentia cea mai noua pentru o resursa si previne reaplicarea unei operatii vechi peste ea |
 | `operationJournal` | `{ updatedAt }` | TTL 1 zi, partial pe `status` in {done, superseded, failed} | curata automat intrarile terminale pastrate scurt pentru observabilitate |
