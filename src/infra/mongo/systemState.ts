@@ -66,12 +66,8 @@ function buildSystemStateFrom(context: SystemStateContext) {
   };
 
   const getOutboxPaused: GetOutboxPaused = async () => {
-    try {
-      const sys = await SystemModel.findById("system_state").lean();
-      return sys?.outboxPaused === true;
-    } catch {
-      return false;
-    }
+    const sys = await SystemModel.findById("system_state").lean();
+    return sys?.outboxPaused === true;
   };
 
   const setOutboxPaused: SetOutboxPaused = async (paused) => {

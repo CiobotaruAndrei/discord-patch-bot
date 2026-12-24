@@ -259,6 +259,7 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS, env }: Operation
     raidCreatedRoleIds: { type: [String], default: [] },
     temporaryMutes: { type: [new mongoose.Schema({ userId: { type: String, required: true }, expiresAt: { type: Date, required: true } }, { _id: false })], default: [] },
     closeRequested: { type: Boolean, default: false },
+    sanctionsStoppedAt: { type: Date, default: null },
     stage: { type: String, required: true, enum: [...RAID_STAGES], default: "suspected" },
     startedAt: { type: Date, required: true },
     confirmedAt: { type: Date, default: null },

@@ -1,5 +1,6 @@
 "use strict";
 
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
@@ -140,8 +141,9 @@ function buildTemplatePreviewHandler(target: TemplatePreviewDeps) {
       } catch (error: unknown) {
         target.logger("ERROR", "TEMPLATE_PREVIEW", "Eroare la template sau preview", errorDetail(error));
         const payload = { content: "Eroare: operatia de template nu a putut fi finalizata.", flags: target.MessageFlags.Ephemeral };
-        if ((interaction.deferred || interaction.replied) && interaction.followUp) return interaction.followUp(payload);
-        return interaction.reply?.(payload);
+        if ((interaction.deferred || interaction.replied) && interaction.followUp) await interaction.followUp(payload);
+        else await interaction.reply?.(payload);
+        return handledCommandError(errorDetail(error));
       }
     }
   };

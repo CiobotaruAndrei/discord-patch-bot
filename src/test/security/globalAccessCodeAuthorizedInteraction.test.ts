@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { promptGlobalAccessCode } from "../../features/command-security/admin-access/globalAccessCodeModal.js";
+import { clearAccessCodeFailures, promptGlobalAccessCode, recordAccessCodeFailure } from "../../features/command-security/admin-access/globalAccessCodeModal.js";
 import globalAccessCode from "../../features/command-security/admin-access/globalAccessCode.js";
 import { readCommandRoute } from "../../features/command-registry/commandMatch.js";
 import type { ModalSubmitLike } from "../../features/command-security/admin-access/adminGuardContracts.js";
@@ -83,4 +83,20 @@ test("dupa codul global, interaction.reply() face fallback la followUp() cand mo
   await authorized.reply({ content: "ok-after-modal", flags: 64 });
   assert.deepEqual(submit.methods, ["reply", "followUp"]);
   assert.deepEqual(submit.sent.at(-1), { content: "ok-after-modal", flags: 64 });
+});
+
+test("ferestrele deschise dinainte nu ocolesc blocarea dupa prea multe coduri gresite", async () => {
+  const target = { env: { BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } };
+  const interaction = new PrototypeChatInputInteraction();
+  const openModal = interaction.showModal.bind(interaction);
+  interaction.showModal = async modal => {
+    await openModal(modal);
+    for (let attempt = 0; attempt < 5; attempt += 1) await recordAccessCodeFailure(target, interaction);
+  };
+  try {
+    assert.equal(await promptGlobalAccessCode(target, interaction), null, "codul corect venit dupa blocare nu mai autorizeaza");
+    assert.match(textOf(recordOf(interaction.submit?.sent.at(-1)).content), /Access denied/);
+  } finally {
+    clearAccessCodeFailures(interaction);
+  }
 });

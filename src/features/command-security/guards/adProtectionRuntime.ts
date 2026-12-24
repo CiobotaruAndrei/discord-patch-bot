@@ -100,12 +100,13 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
       return { kind: "approval-unreadable", deleteFailed };
     }
 
+    const attemptedAt = new Date(now());
     const outcome = await repository.recordAttempt(
       message.guildId,
       message.authorId,
       message.channelId,
       detection.reasons.join("; "),
-      new Date(now()),
+      attemptedAt,
       !deleteFailed
     );
 
@@ -126,6 +127,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
       if (result?.autoBan === "applied") banNote = ` Limita de ${result.limit} warn-uri a fost atinsa: ban automat aplicat.`;
       if (result?.autoBan === "failed") banNote = ` Limita de ${result.limit} warn-uri a fost atinsa, dar banul automat NU a putut fi aplicat; verificare manuala necesara.`;
       if (!warned) {
+        await repository.markWarnFailed(message.guildId, message.authorId, attemptedAt).catch(() => false);
         deps.logger?.("ERROR", "AD_PROTECTION", "Warn-ul automat nu a putut fi emis", {
           guildId: message.guildId,
           authorId: message.authorId

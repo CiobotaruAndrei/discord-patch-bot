@@ -18,7 +18,7 @@ import type {
 
 const RECOVERY_REASON = "Recovery anti-raid: resursa distrusa in incident este recreata din snapshot";
 
-export type ProtectionSettings = { [Field in keyof SnapshotProtections]?: boolean };
+export type ProtectionSettings = { [Field in keyof SnapshotProtections]?: boolean } & { lockedChannelIds?: readonly string[] };
 type ProtectionReader = (guildId: string) => Promise<ProtectionSettings | null>;
 type ProtectionWriter = (guildId: string, field: string, enabled: boolean) => Promise<boolean>;
 
@@ -162,6 +162,7 @@ export function adaptRecoveryGuild(
         webhookIds: (await readWebhooks())?.map(webhook => webhook.webhookId) ?? null,
         inviteCodes: (await readInvites())?.map(invite => invite.code) ?? null,
         protections: settings ? readProtections(settings) : null,
+        lockedChannelIds: settings ? settings.lockedChannelIds ?? [] : null,
         channels,
         roles
       };

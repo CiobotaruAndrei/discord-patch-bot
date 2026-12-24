@@ -370,3 +370,13 @@ test("o aprobare care nu poate fi citita opreste reclama, dar nu costa membrul o
   assert.deepEqual(setup.warns, []);
   assert.match(setup.published[0] ?? "", /tentativa nu se numara/);
 });
+
+test("un warn automat care nu a putut fi emis nu ramane in istoric ca warn emis", async () => {
+  const setup = harness({ warnFails: true });
+  for (let attempt = 0; attempt < 3; attempt += 1) await setup.runtime.handleMessage(message(setup));
+
+  const stored = await setup.repo.readAttempts("g1", "u1");
+  assert.equal(stored?.totalWarns, 0);
+  assert.deepEqual(stored?.history.map(entry => entry.warned), [false, false, false]);
+  assert.match(setup.published.at(-1) ?? "", /NU a putut fi emis/);
+});

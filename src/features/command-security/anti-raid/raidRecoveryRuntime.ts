@@ -4,7 +4,7 @@ import { createRaidSnapshotRepository } from "./raidSnapshotRepository.js";
 import { memberOf } from "../../../shared/unknownValues.js";
 import {
   describeRecovery, liveReplacements, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, SNAPSHOT_PROTECTION_KEYS,
-  UNREADABLE_STATE_DETAIL, unreadableRecoveryKinds
+  UNREADABLE_STATE_DETAIL, unreadableRecoveryKinds, withManualLocks
 } from "./raidSnapshotTypes.js";
 
 import type { RaidSnapshotModelLike } from "./raidSnapshotRepository.js";
@@ -309,6 +309,8 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     const current = await guild.readCurrentState().catch(() => null);
     if (!current) return { kind: "unavailable" };
 
+    const expected = withManualLocks(record.snapshot, current.lockedChannelIds ?? [], guild.id);
+
     const baseline = await snapshots.readBaseline(guild.id).then(found => ({ found })).catch(() => null);
     if (!baseline) return { kind: "unavailable" };
 
@@ -322,7 +324,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     if (planned.length === 0) {
       const scope = deps.readIncidentScope ? await deps.readIncidentScope(incidentId).catch(() => null) : {};
       if (!scope) return { kind: "unavailable" };
-      planned = planRecovery(record.snapshot, current, scope);
+      planned = planRecovery(expected, current, scope);
       if (planned.length === 0) return { kind: "nothing-to-restore" };
       if (!await snapshots.savePlan(incidentId, planned).catch(() => false)) return { kind: "unavailable" };
     }
@@ -366,8 +368,8 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
 
       const before = recreated.length;
       const applied = replaced
-        ? adoptReplacement(guild, record.snapshot, operation, earlier.nextId, remaps, recreated)
-        : applyOperation(guild, incidentId, record.snapshot, operation, remaps, recreated);
+        ? adoptReplacement(guild, expected, operation, earlier.nextId, remaps, recreated)
+        : applyOperation(guild, incidentId, expected, operation, remaps, recreated);
       const result = await applied.catch(() => ({
         status: "pending" as const,
         detail: "eroare la aplicare"

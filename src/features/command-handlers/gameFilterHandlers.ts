@@ -1,4 +1,5 @@
 "use strict";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import { readGuildCommand } from "../command-registry/commandMatch.js";
@@ -71,7 +72,8 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
         await applyGuildConfigUpdate(GuildModel, guildId, { enabledGames: [] });
         return safeEdit(interaction, "OK: Watchlist resetat. Toate jocurile sunt active.");
       } catch (err: unknown) {
-        return safeEdit(interaction, formatUserError(err, "Eroare la resetare."));
+        await safeEdit(interaction, formatUserError(err, "Eroare la resetare."));
+        return handledCommandError(errorDetail(err));
       }
     }
 
@@ -108,7 +110,8 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
         return safeEdit(interaction, `OK: **${displayName}** scos din watchlist.${note}${emptied}`);
       }
     } catch (err: unknown) {
-      return safeEdit(interaction, formatUserError(err, "Eroare la modificarea listei de jocuri."));
+      await safeEdit(interaction, formatUserError(err, "Eroare la modificarea listei de jocuri."));
+      return handledCommandError(errorDetail(err));
     }
     const label = surface === "watchlist" ? "/watchlist" : "/set games";
     const logContext = surface === "watchlist" ? "WATCHLIST" : "SET_GAMES";
@@ -182,7 +185,7 @@ function buildGameFilterCommandHandler(target: GameFilterContext) {
           if ((di.deferred || di.replied) && typeof di.followUp === "function") await di.followUp(payload);
           else if (typeof di.reply === "function") await di.reply(payload);
         } catch {}
-        return undefined;
+        return handledCommandError(errorDetail(err));
       }
     }
   };

@@ -1,5 +1,7 @@
 "use strict";
 
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { errorDetail } from "../../shared/errors.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 
@@ -43,7 +45,8 @@ export function createStartStopHandlers(deps: StartStopFactoryDeps, families: Re
       try {
         return await family.stop(interaction, guildId, games);
       } catch (err: unknown) {
-        return safeEdit(interaction, formatUserError(err, "Eroare la baza de date."));
+        await safeEdit(interaction, formatUserError(err, "Eroare la baza de date."));
+        return handledCommandError(errorDetail(err));
       }
     }
 

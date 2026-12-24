@@ -67,6 +67,17 @@
   - Jurnalul nu mai atribuie un timeout celui care schimbase porecla membrului cu cateva secunde inainte.
   - `/server-log older` si `/bot-log older` nu mai repeta intrari intre loturi cand apar evenimente noi in timpul livrarii.
   - Increderea in istoricul de pret se masoara in zile, nu in verificari orare: „ridicata” se atingea dupa 12 ore. Istoricul se citeste ca un pret pe zi, cel mult 366 de valori in loc de 8.760 pentru un an.
+- **Istoricul si auditul spun ce s-a intamplat cu adevarat (runda 14).**
+  - O comanda administrativa care esua si arata eroarea era trecuta in `/bot-log` ca „Access granted.”. Apare acum ca eroare, cu motivul, la toate comenzile administrative si la formularele `/report`.
+  - `/youtube add title-filter` putea arata detalii tehnice interne cand ceva esua. Raspunde cu motivul pentru o valoare nevalida si cu mesajul general pentru o eroare a bazei de date.
+  - Canalele blocate cu `/lock-channel` raman blocate dupa un raid; inainte restaurarea le deschidea. `/unlock-channel` refuza cat timp canalul este blocat de anti-raid, ca sa nu il deschida in mijlocul raidului.
+  - Scoasa o a doua cale de editare a sablonului YouTube, pe care nicio comanda nu o folosea; sablonul se schimba din `/template set`.
+  - `/anti-raid force-stop` si `/anti-raid participant-remove` au efect imediat asupra sanctiunilor care urmau; inainte interventia in curs le aplica pe toate.
+  - `/security-log` numara ca sanctionati doar participantii la care sanctiunea a reusit.
+  - `/ad-attempts list` nu mai scrie „warn emis” cand warn-ul automat a esuat.
+  - Banul automat la limita de warn-uri il prinde si pe membrul care a iesit intre timp de pe server.
+  - Codul global de acces nu mai este verificat din formularele deschise inainte de blocarea pentru prea multe incercari.
+  - Cand starea `/outbox pause` nu poate fi citita, trimiterea ramane oprita, iar `/maintenance` spune ca nu stie starea; inainte pauza era ignorata.
 - **Fiecare incident isi trimite alerta, iar textul membrilor nu mai poate notifica serverul (runda 11).**
   - Alertele administrative aveau o singura pauza de 30 de minute pe tip si server: al doilea raport `/report bug` sau `/report complaint`, a doua delegare neautorizata, al doilea bot suspect sau al doilea canal YouTube stricat nu mai anuntau pe nimeni. Pauza se aplica acum pe subiect; acelasi incident repetat tot nu se anunta de doua ori.
   - Alertele pentru rapoarte si protectii spun ce trebuie facut (`/report list`, `/security-log`), in loc de „verifica log-urile".

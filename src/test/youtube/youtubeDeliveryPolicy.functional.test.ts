@@ -2,13 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  DEFAULT_YOUTUBE_MESSAGE_TEMPLATE,
   MAX_YOUTUBE_ROUTE_DESTINATIONS,
   isRecentYouTubeVideo,
   normalizeYouTubeTitleWord,
   parseDiscordChannelReference,
   renderYouTubeMessageTemplate,
-  validateYouTubeMessageTemplate,
   videoPassesYouTubeTitleFilter,
   youtubeDestinationIds
 } from "../../features/youtube/youtubeDeliveryPolicy.js";
@@ -30,14 +28,12 @@ const video = {
   thumbnail: ""
 };
 
-test("politica YouTube valideaza si reda numai variabilele de sablon acceptate", () => {
+test("politica YouTube reda variabilele sablonului", () => {
   assert.equal(
     renderYouTubeMessageTemplate("{channel}: {title} {url}", channel, video),
     "Creator: Patch Notes 2.0 https://www.youtube.com/watch?v=abcdefghijk"
   );
   assert.match(renderYouTubeMessageTemplate(null, channel, video), /Videoclip nou de la Creator/);
-  assert.equal(validateYouTubeMessageTemplate(DEFAULT_YOUTUBE_MESSAGE_TEMPLATE), DEFAULT_YOUTUBE_MESSAGE_TEMPLATE);
-  assert.throws(() => validateYouTubeMessageTemplate("{role}"), /nu este acceptata/);
 });
 
 test("politica YouTube aplica filtrul inclusiv fara sensibilitate la litere", () => {

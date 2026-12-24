@@ -100,3 +100,14 @@ test("setOutboxPaused upserts the boolean flag and getOutboxPaused reflects it",
   await runtime.setOutboxPaused(false);
   assert.equal(await runtime.getOutboxPaused(), false);
 });
+
+test("o citire esuata a pauzei ajunge la apelant: worker-ul nu trimite, iar statusul nu spune ca totul e pornit", async () => {
+  const runtime = attachSystemState.buildFrom({
+    SystemModel: {
+      findById: () => ({ lean: async () => { throw new Error("mongo indisponibil"); } }),
+      findByIdAndUpdate: async () => null,
+      findOneAndUpdate: () => ({ lean: async () => null })
+    }
+  });
+  await assert.rejects(runtime.getOutboxPaused(), /mongo indisponibil/);
+});

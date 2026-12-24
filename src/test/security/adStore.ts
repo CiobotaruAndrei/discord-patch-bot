@@ -7,7 +7,27 @@ export interface AdStore extends AdRequestModelLike {
   records: Doc[];
 }
 
+function elementIndex(list: unknown, expected: Doc): number {
+  return listOf(list).findIndex(entry => Object.entries(expected).every(([key, value]) => {
+    const actual = recordOf(entry)[key];
+    return value instanceof Date ? actual instanceof Date && actual.getTime() === value.getTime() : actual === value;
+  }));
+}
+
+function applySet(record: Doc, set: Doc, filter: Doc): void {
+  for (const [path, value] of Object.entries(set)) {
+    const [list, position, field] = path.split(".");
+    if (position !== "$") {
+      record[path] = value;
+      continue;
+    }
+    const expected = recordOf(recordOf(filter[list]).$elemMatch);
+    recordOf(listOf(record[list])[elementIndex(record[list], expected)])[field] = value;
+  }
+}
+
 function clauseMatches(actual: unknown, clause: Doc): boolean {
+  if (isRecord(clause.$elemMatch)) return elementIndex(actual, clause.$elemMatch) >= 0;
   if ("$in" in clause) return listOf(clause.$in).includes(actual);
   if ("$gt" in clause) return actual instanceof Date && clause.$gt instanceof Date && actual.getTime() > clause.$gt.getTime();
   if ("$lte" in clause) return actual instanceof Date && clause.$lte instanceof Date && actual.getTime() <= clause.$lte.getTime();
@@ -70,7 +90,7 @@ export function adStore(records: Doc[] = []): AdStore {
         existing[key] = (typeof current === "number" ? current : 0) + Number(delta);
       }
       if (isRecord(update.$push)) applyPush(existing, update.$push);
-      if (update.$set) Object.assign(existing, update.$set);
+      if (isRecord(update.$set)) applySet(existing, update.$set, filter);
       return { matchedCount: 1, modifiedCount: 1 };
     },
     async updateMany(filter: Doc, update: Doc) {

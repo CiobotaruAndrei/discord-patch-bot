@@ -37,7 +37,7 @@ export function projectAuditEntry(record: ServerAuditLogEntry): SecurityIncident
 }
 
 export function projectRaidIncident(record: RaidIncidentRecord): SecurityIncident {
-  const settled = record.participants.filter(entry => entry.state !== "pending").length;
+  const sanctioned = record.participants.filter(entry => entry.state === "stopped").length;
   return securityIncident({
     incidentId: record._id,
     module: "anti-raid",
@@ -45,7 +45,7 @@ export function projectRaidIncident(record: RaidIncidentRecord): SecurityInciden
     at: dateOf(record.startedAt),
     actions: [`incident ${record.stage}`, ...(record.dryRun ? ["simulare"] : [])],
     result: record.stage === "resolved"
-      ? `incident inchis; participanti sanctionati: ${settled}/${record.participants.length}`
+      ? `incident inchis; participanti sanctionati: ${sanctioned}/${record.participants.length}`
       : `incident activ in etapa ${record.stage}; participanti: ${record.participants.length}`,
     severity: record.dryRun ? "info" : record.stage === "resolved" ? "warning" : "critical",
     evidence: `${record.triggerReason}${record.errors.length > 0 ? `; erori: ${record.errors.join(" | ")}` : ""}`

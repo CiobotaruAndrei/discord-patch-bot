@@ -16,7 +16,6 @@ test("catalogul central declara toate campurile text auditate", () => {
     "suggest-command.description",
     "game-alias.alias",
     "template.text",
-    "youtube.message-template",
     "youtube.channel-reference",
     "moderation.attachment"
   ]) assert.ok(field in USER_TEXT_FIELD_POLICIES, `${field} are politica declarata`);

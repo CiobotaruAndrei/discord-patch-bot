@@ -1,4 +1,5 @@
 "use strict";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import { matchesCommand } from "../command-registry/commandMatch.js";
@@ -64,7 +65,8 @@ function createRolePingInteractionHandlers(deps: RolePingInteractionDeps) {
       await applyGuildConfigUpdate(GuildModel, guildId, { [field]: null }, { upsert: false });
       return safeEdit(interaction, `OK: Rol pentru ${label} eliminat (fara ping).`);
     } catch (err: unknown) {
-      return safeEdit(interaction, formatUserError(err, "Eroare la setarea rolului."));
+      await safeEdit(interaction, formatUserError(err, "Eroare la setarea rolului."));
+      return handledCommandError(errorDetail(err));
     }
   }
 
@@ -106,8 +108,8 @@ function buildRolePingCommandHandler(target: RolePingContext) {
         try {
           if ((di.deferred || di.replied) && typeof di.followUp === "function") await di.followUp(payload);
           else if (typeof di.reply === "function") await di.reply(payload);
-        } catch {  }
-        return undefined;
+        } catch {}
+        return handledCommandError(errorDetail(err));
       }
     }
   };

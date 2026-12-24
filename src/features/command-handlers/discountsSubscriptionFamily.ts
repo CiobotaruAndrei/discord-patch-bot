@@ -1,5 +1,7 @@
 "use strict";
 
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { errorDetail } from "../../shared/errors.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { steamDealsMissing } from "../notifications/discountRebaseline.js";
@@ -27,12 +29,14 @@ export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionD
         return safeEdit(interaction, "Activarea reducerilor a fost intrerupta de o comanda stop/start mai noua. Ruleaza din nou /start reduceri daca mai vrei activarea.");
       }
       if (outcome.status === "baseline-failed") {
-        return safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, "Nu am activat reducerile fiindca baseline-ul initial nu a putut fi incarcat."), outcome.keptChannelId));
+        await safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, "Nu am activat reducerile fiindca baseline-ul initial nu a putut fi incarcat."), outcome.keptChannelId));
+        return handledCommandError(errorDetail(outcome.error));
       }
       setDealsCache(currency, deals);
       return safeEdit(interaction, `OK: Alerte reduceri activate pe acest canal. Valuta: **${currency}**.`);
     } catch (err: unknown) {
-      return safeEdit(interaction, formatUserError(err, "Eroare la activarea reducerilor."));
+      await safeEdit(interaction, formatUserError(err, "Eroare la activarea reducerilor."));
+      return handledCommandError(errorDetail(err));
     }
   }
 

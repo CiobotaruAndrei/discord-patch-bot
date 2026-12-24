@@ -54,6 +54,7 @@ export interface RaidIncidentRecord {
   raidCreatedRoleIds?: string[];
   temporaryMutes?: TemporaryMute[];
   closeRequested?: boolean;
+  sanctionsStoppedAt?: Date | null;
   restoreProgress: number;
 }
 
@@ -95,6 +96,14 @@ export function nextSanctionStep(participant: Pick<RaidParticipant, "bot" | "app
 
 export function participantSettled(participant: Pick<RaidParticipant, "bot" | "appliedSteps" | "failedSteps">): boolean {
   return nextSanctionStep(participant) === null;
+}
+
+export function sanctionsStoppedFor(
+  incident: Pick<RaidIncidentRecord, "sanctionsStoppedAt">,
+  participant: Pick<RaidParticipant, "confirmedAt">
+): boolean {
+  if (!incident.sanctionsStoppedAt) return false;
+  return new Date(participant.confirmedAt).getTime() <= new Date(incident.sanctionsStoppedAt).getTime();
 }
 
 export const COORDINATION_MINIMUM_PARTICIPANTS = 2;

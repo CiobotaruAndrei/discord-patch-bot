@@ -196,6 +196,7 @@ export function decodeRaidIncident(document: StoredDocument): RaidIncidentRecord
     raidCreatedRoleIds: optionalTexts(document.raidCreatedRoleIds),
     temporaryMutes: recordsIn(document.temporaryMutes).flatMap(decodeTemporaryMute),
     closeRequested: document.closeRequested === true,
+    sanctionsStoppedAt: dateOrNull(document.sanctionsStoppedAt),
     restoreProgress: numberOrNull(document.restoreProgress) ?? 0
   };
 }

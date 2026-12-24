@@ -817,3 +817,22 @@ export function arrowPropertyCount(query: ModuleQuery, propertyName: string): nu
   });
   return total;
 }
+
+export interface CatchInfo {
+  calls: string[];
+  returns: boolean;
+}
+
+export function catchClauses(query: ModuleQuery): CatchInfo[] {
+  const found: CatchInfo[] = [];
+  eachNode(query, node => {
+    if (!ts.isCatchClause(node)) return;
+    const info: CatchInfo = { calls: [], returns: false };
+    walk(node.block, inner => {
+      if (ts.isReturnStatement(inner)) info.returns = true;
+      if (ts.isCallExpression(inner)) info.calls.push(callInfo(inner).callee);
+    });
+    found.push(info);
+  });
+  return found;
+}
