@@ -32,8 +32,8 @@ test("schemele Mongo isi iau enum-ul de kind din registru, nu dintr-o lista scri
   );
   assert.equal(
     enums.filter(declared => declared.includes("...NOTIFICATION_KINDS")).length,
-    4,
-    "toate cele patru colectii cu kind deriva din registru"
+    1,
+    "singura colectie cu kind deriva din registru"
   );
 });
 

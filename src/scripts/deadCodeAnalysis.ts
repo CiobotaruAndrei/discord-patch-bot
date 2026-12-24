@@ -50,6 +50,13 @@ function runsOnLoad(statement: ts.Statement): boolean {
     && declaredNames(statement).length === 0 && !ts.isExportAssignment(statement);
 }
 
+function runsInitializer(node: ts.Node): boolean {
+  if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) || ts.isFunctionLike(node)) return false;
+  if (ts.isPropertyDeclaration(node) && !(ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Static)) return false;
+  if (ts.isCallExpression(node) || ts.isNewExpression(node) || ts.isTaggedTemplateExpression(node) || ts.isAwaitExpression(node)) return true;
+  return ts.forEachChild(node, runsInitializer) === true;
+}
+
 function names(parent: ts.Node, child: ts.Node): boolean {
   return "name" in parent && parent.name === child;
 }
@@ -129,14 +136,16 @@ export function analyzeDeadCode(root: string, options: DeadCodeOptions): DeadCod
     const source = node.getSourceFile();
     return { file: relative(source.fileName), line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, name };
   };
-  const recordAccess = (node: ts.Identifier, owner: ts.Type, fromTest: boolean): void => {
-    const name = node.text;
+  const recordAccess = (name: string, node: ts.Node, owner: ts.Type, fromTest: boolean): void => {
     const property = checker.getNonNullableType(owner).getProperty(name);
     const type = property ? checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(property, node)) : null;
     const known = accesses.get(name);
     if (known) known.push({ type, fromTest });
     else accesses.set(name, [{ type, fromTest }]);
   };
+
+  const literalNames = (type: ts.Type): string[] =>
+    (type.isUnion() ? type.types : [type]).flatMap(part => part.isStringLiteral() ? [part.value] : []);
 
   const fileOfSpecifier = (specifier: ts.Node): ts.SourceFile | null => {
     const declaration = checker.getSymbolAtLocation(specifier)?.declarations?.[0];
@@ -168,6 +177,19 @@ export function analyzeDeadCode(root: string, options: DeadCodeOptions): DeadCod
     const fromTest = options.isTest(relative(source.fileName));
     loadEdges.set(source, loads);
     fileEdges.set(source, files);
+    const recordUse = (found: ts.Symbol | undefined, node: ts.Node, targets: Set<ts.Node>, self: ts.Node | null): void => {
+      recordReExports(found);
+      for (const declaration of resolved(found)?.declarations ?? []) {
+        const known = references.get(declaration);
+        if (known) known.push(node);
+        else references.set(declaration, [node]);
+        usedDeclarations.set(declaration, fromTest && usedDeclarations.get(declaration) !== false);
+        const top = topLevelOf(declaration);
+        if (!top || top === self) continue;
+        targets.add(top);
+        if (owners.get(top) !== source) importers.add(top);
+      }
+    };
     const visit = (node: ts.Node, given: Set<ts.Node>, self: ts.Node | null): void => {
       const owner = topLevelOf(node);
       const isFaceMember = !fromTest && owner !== null && ts.isObjectLiteralElementLike(node) && ts.isObjectLiteralExpression(node.parent)
@@ -203,28 +225,23 @@ export function analyzeDeadCode(root: string, options: DeadCodeOptions): DeadCod
       if (ts.isIndexedAccessTypeNode(node) && ts.isLiteralTypeNode(node.indexType) && ts.isStringLiteral(node.indexType.literal)) {
         recordReExports(checker.getTypeAtLocation(node.objectType).getProperty(node.indexType.literal.text));
       }
+      if (ts.isElementAccessExpression(node)) {
+        const accessed = checker.getTypeAtLocation(node.expression);
+        for (const name of literalNames(checker.getTypeAtLocation(node.argumentExpression))) {
+          recordAccess(name, node.argumentExpression, accessed, fromTest);
+          recordUse(checker.getNonNullableType(accessed).getProperty(name), node.argumentExpression, targets, self);
+        }
+      }
       if (ts.isIdentifier(node)) {
         const parent = node.parent;
         const declares = names(parent, node) && !ts.isShorthandPropertyAssignment(parent) && !ts.isBindingElement(parent)
           && !ts.isPropertyAccessExpression(parent);
         if (!declares) {
-          if (ts.isPropertyAccessExpression(parent) && parent.name === node) recordAccess(node, checker.getTypeAtLocation(parent.expression), fromTest);
+          if (ts.isPropertyAccessExpression(parent) && parent.name === node) recordAccess(node.text, node, checker.getTypeAtLocation(parent.expression), fromTest);
           if (ts.isBindingElement(parent) && ts.isObjectBindingPattern(parent.parent) && (parent.propertyName === node || !parent.propertyName)) {
-            recordAccess(node, checker.getTypeAtLocation(parent.parent), fromTest);
+            recordAccess(node.text, node, checker.getTypeAtLocation(parent.parent), fromTest);
           }
-          for (const found of symbolsAt(node)) {
-            recordReExports(found);
-            for (const declaration of resolved(found)?.declarations ?? []) {
-              const known = references.get(declaration);
-              if (known) known.push(node);
-              else references.set(declaration, [node]);
-              usedDeclarations.set(declaration, fromTest && usedDeclarations.get(declaration) !== false);
-              const top = topLevelOf(declaration);
-              if (!top || top === self) continue;
-              targets.add(top);
-              if (owners.get(top) !== source) importers.add(top);
-            }
-          }
+          for (const found of symbolsAt(node)) recordUse(found, node, targets, self);
         }
       }
       ts.forEachChild(node, child => visit(child, targets, self));
@@ -239,6 +256,7 @@ export function analyzeDeadCode(root: string, options: DeadCodeOptions): DeadCod
         const targets = new Set<ts.Node>();
         edges.set(node, targets);
         visit(node, targets, node);
+        if (runsInitializer(node)) for (const target of targets) loads.add(target);
       }
     }
   }

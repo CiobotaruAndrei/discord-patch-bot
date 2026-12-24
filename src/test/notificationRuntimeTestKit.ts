@@ -3,8 +3,6 @@ import type { NotificationsRuntimeDeps } from "../features/notifications/notific
 type UnusedRuntimeKey =
   | "NotificationOutboxModel"
   | "NotificationOutboxSentModel"
-  | "NotificationHistoryModel"
-  | "NotificationDeadLetterReplayModel"
   | "GuildSeenYoutubeModel"
   | "GuildYoutubeErrorModel"
   | "GuildYoutubeStateModel"
@@ -37,14 +35,6 @@ export function unusedNotificationPorts(): Pick<NotificationsRuntimeDeps, Unused
     NotificationOutboxSentModel: {
       exists: unused("NotificationOutboxSentModel.exists"),
       updateOne: unused("NotificationOutboxSentModel.updateOne")
-    },
-    NotificationHistoryModel: {
-      insertMany: unused("NotificationHistoryModel.insertMany"),
-      bulkWrite: unused("NotificationHistoryModel.bulkWrite")
-    },
-    NotificationDeadLetterReplayModel: {
-      create: unused("NotificationDeadLetterReplayModel.create"),
-      updateOne: unused("NotificationDeadLetterReplayModel.updateOne")
     },
     GuildSeenYoutubeModel: {
       create: unused("GuildSeenYoutubeModel.create"),

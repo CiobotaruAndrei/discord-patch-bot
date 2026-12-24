@@ -29,7 +29,6 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
         dedupeKey,
         recoveryVerify: job.recoveryVerify,
         manual: job.manual === true,
-        history: job.history || [],
         createdAt: at,
         availableAt: job.availableAt && job.availableAt.getTime() > at.getTime() ? job.availableAt : at
       }), { label: "enqueueOutbox" });

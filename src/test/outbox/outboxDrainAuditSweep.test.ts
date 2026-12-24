@@ -50,7 +50,7 @@ test("drainOutbox: sweep-ul TTL care nu poate sterge job-ul numara deleteFailure
   });
   assert.equal(result.deleteFailures, 1, "stergerea esuata din sweep-ul TTL e contorizata in deleteFailures");
   assert.equal(result.expired, 0, "fara o finalizare reusita jobul nu e numarat ca expirat");
-  assert.equal(deadLetters.length, 1, "audit-ul dead-letter e scris INAINTE de finalizare, deci o finalizare esuata nu pierde audit-ul/replay payload-ul (review manual #3)");
+  assert.equal(deadLetters.length, 1, "audit-ul dead-letter e scris INAINTE de finalizare, deci o finalizare esuata nu pierde auditul");
   assert.equal(deadLetters[0], "expired-near-ttl", "motivul de audit e expired-near-ttl");
 });
 
@@ -74,7 +74,7 @@ test("drainOutbox: sweep-ul TTL scrie audit dead-letter inainte de a sterge jobu
   assert.equal(deadLetters.length, 1, "exact un audit dead-letter scris");
 });
 
-test("drainOutbox: sweep-ul TTL NU sterge jobul daca auditul dead-letter esueaza (nu pierde payload-ul de replay, review R5 #2)", async () => {
+test("drainOutbox: sweep-ul TTL NU sterge jobul daca auditul dead-letter esueaza (nu pierde mesajul nelivrat)", async () => {
   const staleJob: OutboxJob = { _id: "old3", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 0, createdAt: new Date(0) };
   const fake = makeFakeModel([staleJob]);
   const sweepModel: OutboxModelMock = { ...fake.model, findOneAndUpdate: async () => null };
@@ -134,7 +134,7 @@ test("drainOutbox: livrare permanent-esuata NU sterge jobul daca auditul dead-le
     recordDeadLetter: async () => { throw new Error("colectia dead-letter cazuta"); },
     maxAttempts: 5, backoffMs: 1000, limit: 5, maxAgeMs: 0
   });
-  assert.equal(fake.deleted.length, 0, "audit esuat -> jobul terminal NU e sters (payload de replay pastrat)");
+  assert.equal(fake.deleted.length, 0, "audit esuat -> jobul terminal NU e sters (mesajul ramane in coada)");
   assert.equal(result.deadLetterFailures, 1, "esecul auditului dead-letter e contorizat si pe calea permanent/max-attempts");
   assert.equal(result.deadLettered, 0, "jobul nu e numarat ca dead-lettered fiindca nu a fost finalizat/sters");
 });

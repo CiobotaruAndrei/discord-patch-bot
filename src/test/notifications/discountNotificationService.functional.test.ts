@@ -37,22 +37,6 @@ test("DiscountService: daca rollback-ul claim-ului esueaza dupa enrich incidentu
     "esecul rollback-ului identifica tipul si elementul afectat"
   );
 });
-
-test("DiscountService: send-ul transmite meta.historyEntries cu titlul si link-ul reducerii", async () => {
-  const { deps, sentMetas } = makeDiscountDeps();
-  const svc = createDiscountNotificationService(deps);
-  const guild: DiscountGuild = {
-    _id: "guild-1", discountsSubscribed: true, discountChannelId: "channel-d", seenHashVersionDiscounts: 2,
-    pendingDiscounts: [], currency: "USD"
-  };
-  const deals: DiscountDeals = [{ id: "d1", title: "Game A", url: "https://example.com/deal-a" }];
-  await svc.processGuildDiscounts(noopDiscordClient, guild, deals);
-  assert.equal(sentMetas.length, 1);
-  assert.deepEqual(sentMetas[0]?.historyEntries, [
-    { kind: "discount", title: "Game A", link: "https://example.com/deal-a", itemId: "d1" }
-  ], "serviciul nu mai scrie istoric direct; trimite intrarile prin meta catre canal (cu itemId=dealHash pentru dedup stabil)");
-});
-
 test("DiscountService: hash deja vazut (in colectia seen) NU se mai trimite", async () => {
   const { deps, sentPayloads, claims } = makeDiscountDeps({ loadSeenDiscountHashes: async () => ["d1"] });
   const svc = createDiscountNotificationService(deps);

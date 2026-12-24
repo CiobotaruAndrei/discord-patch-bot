@@ -72,8 +72,8 @@ type CommandMongoKey =
   | "ChannelLockRecoveryModel"
   | "PlayerCountRecordModel" | "FeedbackReportModel" | "PermissionRequestModel" | "ProtectedResourceModel" | "RaidSnapshotModel" | "RaidIncidentModel" | "runRaidIntervention" | "captureRaidBaseline" | "captureWebhookBaseline" | "AdRequestModel" | "AdAttemptModel" | "BugReportModel" | "UserComplaintModel"
   | "GuildSeenDiscountModel" | "GuildSeenUpdateModel" | "GuildSeenYoutubeModel" | "GuildSeenDlcModel" | "GuildYoutubeStateModel" | "GuildFutureReleaseModel" | "GuildModerationModel" | "PlayerCountWatchModel"
-  | "NotificationOutboxModel" | "NotificationOutboxSentModel" | "NotificationHistoryModel"
-  | "NotificationDeadLetterReplayModel" | "OperationJournalModel" | "transactionRunner" | "runConcurrent";
+  | "NotificationOutboxModel" | "NotificationOutboxSentModel"
+  | "OperationJournalModel" | "transactionRunner" | "runConcurrent";
 
 type CommandSourceKey =
   | "MAX_DEALS" | "FETCH_CONCURRENCY"
@@ -208,8 +208,6 @@ export function selectCommandMongoDependencies(source: MongoContextExports): Com
     GuildModerationModel: source.GuildModerationModel,
     NotificationOutboxModel: source.NotificationOutboxModel,
     NotificationOutboxSentModel: source.NotificationOutboxSentModel,
-    NotificationHistoryModel: source.NotificationHistoryModel,
-    NotificationDeadLetterReplayModel: source.NotificationDeadLetterReplayModel,
     OperationJournalModel: source.OperationJournalModel,
     transactionRunner: source.transactionRunner
   };

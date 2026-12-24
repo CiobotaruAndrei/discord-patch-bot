@@ -92,13 +92,6 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
               allowedMentions: { parse: [] }
             },
             {
-              historyEntries: chunk.map(item => ({
-                kind: "youtube" as const,
-                gameKey: `youtube:${item.channel.channelId}`,
-                title: item.video.title,
-                link: item.video.link,
-                itemId: item.video.videoId
-              })),
               availableAt: new Date(now().getTime() + index * batchDelayMs)
             }
           );

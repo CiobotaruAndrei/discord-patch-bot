@@ -74,7 +74,7 @@ function collector(steps: Step[], name: string, failing = false) {
 
 const audit = { userId: "u1", actorId: "u1", action: "test", details: "detalii", result: "ok" };
 
-test("reset-config: toate scrierile, inclusiv payload-urile de replay si cifrele player-count, sunt in aceeasi sesiune", async () => {
+test("reset-config: toate scrierile, inclusiv lista dead-letter si cifrele player-count, sunt in aceeasi sesiune", async () => {
   const steps: Step[] = [];
   const { runner } = recordingRunner(steps);
   await resetGuildConfigurationWithAudit(
@@ -87,7 +87,6 @@ test("reset-config: toate scrierile, inclusiv payload-urile de replay si cifrele
     audit,
     "op-1",
     runner,
-    collector(steps, "replayPayloads"),
     collector(steps, "playerCountWatch")
   );
   assert.ok(steps.some(entry => entry.step === "playerCountWatch.deleteMany"));
@@ -95,14 +94,14 @@ test("reset-config: toate scrierile, inclusiv payload-urile de replay si cifrele
   const sessions = new Set(steps.filter(entry => entry.step.includes(".")).map(entry => entry.session));
   assert.deepEqual([...sessions], [SESSION_LABEL], "nicio scriere nu ramane in afara tranzactiei");
   assert.ok(
-    steps.some(entry => entry.step === "replayPayloads.deleteMany"),
-    "stergerea payload-urilor de replay chiar se executa"
+    steps.some(entry => entry.step === "deadLetters.deleteMany"),
+    "stergerea listei dead-letter chiar se executa"
   );
-  const replayIndex = steps.findIndex(entry => entry.step === "replayPayloads.deleteMany");
+  const cleanupIndex = steps.findIndex(entry => entry.step === "deadLetters.deleteMany");
   const commitIndex = steps.findIndex(entry => entry.step === "commit:reset-config");
   assert.ok(
-    replayIndex < commitIndex,
-    "inainte, stergerea payload-urilor rula DUPA commit: o cadere intre commit si stergere lasa payload-uri orfane"
+    cleanupIndex < commitIndex,
+    "inainte, stergerea rula DUPA commit: o cadere intre commit si stergere lasa intrari orfane"
   );
 });
 
@@ -126,7 +125,7 @@ test("reset-config: o scriere esuata anuleaza tot, nu lasa o parte aplicata", as
   );
   assert.ok(steps.some(entry => entry.step === "abort:reset-config"), "tranzactia e anulata");
   assert.ok(!steps.some(entry => entry.step === "commit:reset-config"), "nu se raporteaza commit");
-  assert.ok(!steps.some(entry => entry.step === "replayPayloads.deleteMany"), "pasii de dupa esec nu se mai executa");
+  assert.ok(!steps.some(entry => entry.step === "deadLetters.deleteMany"), "pasii de dupa esec nu se mai executa");
 });
 
 test("backup-load: restaurarea si auditul impart aceeasi sesiune", async () => {

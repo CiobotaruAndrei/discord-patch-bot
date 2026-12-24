@@ -98,16 +98,13 @@ test("contextul de cron al fiecarui serviciu vine din registrul de tipuri, nu di
   }
 });
 
-test("nucleul deriva istoricul, contextul de cron si filtrul din tipul primit", () => {
+test("nucleul deriva contextul de cron si identitatea itemului din ce primeste de la serviciu", () => {
   const invoked = calls(core).map(call => call.callee);
   assert.ok(invoked.includes("cronContextFor"), "contextul de log vine din registrul de tipuri, nu din siruri repetate");
-  const history = callsWithin(core, "runGuildNotificationCycle")
+  const send = callsWithin(core, "runGuildNotificationCycle")
     .filter(call => call.callee === "sendEmbedBatch")
     .flatMap(call => call.args);
-  assert.ok(
-    history.some(arg => arg.includes("kind: cycle.kind") && arg.includes("cycle.identify")),
-    "intrarea de istoric isi ia tipul din ciclu si restul campurilor din singura descriere a itemului"
-  );
+  assert.ok(send.some(arg => arg.includes("contextOf(entry.candidate)")), "esecul de rollback foloseste singura descriere a itemului");
 });
 
 test("identitatea unui item are o singura definitie per serviciu", () => {
@@ -117,11 +114,6 @@ test("identitatea unui item are o singura definitie per serviciu", () => {
       propertyValues(query, "rollbackFailureContext"),
       [],
       `${file} nu isi mai construieste contextul de rollback: nucleul il obtine din identify`
-    );
-    assert.deepEqual(
-      propertyValues(query, "historyEntryFor"),
-      [],
-      `${file} nu isi mai construieste separat intrarea de istoric`
     );
   }
 });

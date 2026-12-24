@@ -267,21 +267,6 @@ test("drainOutbox: esecul de marcare in istoric opreste drain-ul curent dupa job
   assert.equal(deadLetters[0].job.channelId, "c1", "jobul dus la dead-letter poarta channelId -> audit recuperabil");
   assert.equal(deadLetters[0].job.dedupeKey, "k1", "jobul dus la dead-letter poarta dedupeKey -> reconciliere posibila");
 });
-
-test("drainOutbox: o scriere de history esuata NU blocheaza livrarea, dar e contorizata in historyWriteFailures (R15 #4)", async () => {
-  const job: OutboxJob = { _id: "h1", guildId: "g1", channelId: "c1", kind: "update", payload: {}, attempts: 0, dedupeKey: "k-h1", history: [{ kind: "update", title: "Patch", itemId: "i1" }] };
-  const { runtime, finalized } = makeRuntime([job]);
-  const result = await runtime.drainOutbox({
-    deliver: async (): Promise<DeliverResult> => ({ ok: true }),
-    recordDeadLetter: async () => undefined,
-    recordSentHistory: async () => { throw new Error("history mongo indisponibil"); },
-    maxAttempts: 5, backoffMs: 1000, limit: 50
-  });
-  assert.equal(result.sent, 1, "livrarea reuseste chiar daca scrierea /history a esuat (nu blocheaza trimiterea)");
-  assert.equal(result.historyWriteFailures, 1, "esecul de scriere /history e contorizat (vizibilitate prin bot_history_write_failures + admin alert)");
-  assert.deepEqual(finalized().map(f => f.status), ["delivered"], "jobul livrat e finalizat normal");
-});
-
 test("drain: payload nelivrabil e mutat in dead-letter cu motivul invalid-payload, fara sa apeleze deliver, iar drenarea continua (R[Arh] #5)", async () => {
   const invalidJob: OutboxJob = { _id: "j-invalid", guildId: "g1", channelId: "c1", kind: "update", payload: "payload-corupt", attempts: 0 };
   const validJob: OutboxJob = { _id: "j-valid", guildId: "g1", channelId: "c1", kind: "discount", payload: { embeds: [{ title: "ok" }] }, attempts: 0 };

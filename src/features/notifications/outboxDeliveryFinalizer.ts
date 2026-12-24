@@ -1,12 +1,9 @@
 "use strict";
 
-import type { DeliverResult, OutboxHistoryEntry, OutboxJob, OutboxLeaseToken, OutboxLogger } from "./outboxTypes.js";
-
-import { errorMessage } from "../../shared/errors.js";
+import type { DeliverResult, OutboxJob, OutboxLeaseToken, OutboxLogger } from "./outboxTypes.js";
 
 interface OutboxDeliveryFinalizerDeps {
   deliver(job: OutboxJob): Promise<DeliverResult>;
-  recordSentHistory?: (guildId: string, entries: OutboxHistoryEntry[]) => Promise<void>;
   markSent(dedupeKey: string | undefined): Promise<boolean>;
   recordDeadLetterBeforeDelete(job: OutboxJob, reason: string): Promise<void>;
   markDeliveryAccepted(lease: OutboxLeaseToken): Promise<boolean>;
@@ -25,7 +22,6 @@ export interface DeliveryAttemptOutcome {
 export interface FinalizeOutcome {
   stopDrain: boolean;
   markSentFailed: boolean;
-  historyWriteFailed: boolean;
   recoveryFetched: boolean;
   recoveryDuplicate: boolean;
   recoveryFailed: boolean;
@@ -33,7 +29,7 @@ export interface FinalizeOutcome {
   leaseLost: boolean;
 }
 
-export function createOutboxDeliveryFinalizer({ deliver, recordSentHistory, markSent, recordDeadLetterBeforeDelete, markDeliveryAccepted, finalizeDelivered, logger }: OutboxDeliveryFinalizerDeps) {
+export function createOutboxDeliveryFinalizer({ deliver, markSent, recordDeadLetterBeforeDelete, markDeliveryAccepted, finalizeDelivered, logger }: OutboxDeliveryFinalizerDeps) {
   async function deliverClaimedJob(job: OutboxJob): Promise<DeliveryAttemptOutcome> {
     const startedAt = Date.now();
     let result: DeliverResult;
@@ -55,20 +51,12 @@ export function createOutboxDeliveryFinalizer({ deliver, recordSentHistory, mark
       return {
         stopDrain: true,
         markSentFailed: false,
-        historyWriteFailed: false,
         recoveryFetched: result.recoveryFetched === true,
         recoveryDuplicate: result.recoveryDuplicate === true,
         recoveryFailed: result.recoveryFailed === true,
         recoveryMarkerMissing: result.recoveryMarkerMissing === true,
         leaseLost: true
       };
-    }
-    let historyWriteFailed = false;
-    if (recordSentHistory && Array.isArray(job.history) && job.history.length) {
-      await recordSentHistory(job.guildId, job.history).catch((err: unknown) => {
-        historyWriteFailed = true;
-        logger("WARN", "OUTBOX", `Scrierea notificationHistory a esuat pentru un job livrat (guild ${job.guildId}); livrarea a reusit, dar istoricul intern poate fi incomplet`, errorMessage(err));
-      });
     }
     const markSentFailed = job.dedupeKey ? !(await markSent(job.dedupeKey)) : false;
     if (markSentFailed) {
@@ -79,7 +67,6 @@ export function createOutboxDeliveryFinalizer({ deliver, recordSentHistory, mark
     return {
       stopDrain: markSentFailed || leaseLostAtFinalize,
       markSentFailed,
-      historyWriteFailed,
       recoveryFetched: result.recoveryFetched === true,
       recoveryDuplicate: result.recoveryDuplicate === true,
       recoveryFailed: result.recoveryFailed === true,

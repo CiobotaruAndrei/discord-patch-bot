@@ -19,7 +19,7 @@ function makeService(brokenChannels: readonly string[]) {
     listActiveGuilds: async () => [guild],
     logger: (_level, _context, message) => { warnings.push(message); },
     runConcurrent: sequentialRunConcurrent,
-    fetchYouTubeFeed: async source => [{ ...video, videoId: `video-${source.channelId}` }],
+    fetchYouTubeFeed: async source => [{ ...video, videoId: `video-${source.channelId}`, title: `video-${source.channelId}` }],
     fetchYouTubeVideoMetadata: async () => ({ durationSeconds: 120, isShort: false, isLive: false, isPremiere: false }),
     videoPassesYouTubeFilters: () => true,
     claimVideo: async (_guildId, channelId, videoId) => {
@@ -34,7 +34,7 @@ function makeService(brokenChannels: readonly string[]) {
     removeRouteForChannelError: async () => ({}),
     resolveOutboundChannel: async () => ({
       abort: false,
-      channel: { id: "discord-g1", send: async (_payload, meta) => { for (const entry of meta?.historyEntries ?? []) sent.push(String(entry.itemId)); return {}; } }
+      channel: { id: "discord-g1", send: async payload => { for (const embed of payload.embeds ?? []) sent.push(String(embed.title)); return {}; } }
     }),
     transientErrorMessage: error => String(error),
     youtubeBatchDelayMs: 0,

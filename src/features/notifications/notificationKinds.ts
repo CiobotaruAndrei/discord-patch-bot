@@ -2,7 +2,6 @@
 
 export {
   DEFAULT_NOTIFICATION_KIND,
-  isNotificationKind,
   notificationKindForContext,
   notificationKindOr,
   subscriptionFilterFor

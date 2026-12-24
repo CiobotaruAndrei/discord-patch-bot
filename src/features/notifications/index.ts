@@ -41,7 +41,7 @@ function createNotificationDispatchServices(
 }
 
 function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
-  const { enqueueOutbox, resolveOutboundChannel, drainOutbox, historyRepository } = createOutboxServices(deps);
+  const { enqueueOutbox, resolveOutboundChannel, drainOutbox } = createOutboxServices(deps);
   const seenRepository = createSeenServices(deps);
   const {
     updateService,
@@ -96,8 +96,7 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
     clearYouTubeErrors: youtubeRepository.clearErrors,
     checkForYouTube: youtubeService.checkForYouTube,
     drainOutbox,
-    enqueueOutbox,
-    recordSentHistory: historyRepository.recordSent
+    enqueueOutbox
   };
 }
 

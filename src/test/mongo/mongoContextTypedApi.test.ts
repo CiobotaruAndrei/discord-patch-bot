@@ -35,8 +35,7 @@ const mongoContext = (await import("../../infra/mongo/mongoContext.js")).default
 const MODEL_KEYS = [
   "CircuitBreakerModel", "SystemModel", "JobLockModel", "AdminAlertCooldownModel",
   "FetchSnapshotModel", "GuildSeenDiscountModel", "GuildSeenUpdateModel", "NotificationOutboxModel",
-  "NotificationOutboxSentModel", "NotificationHistoryModel", "FeedbackReportModel",
-  "NotificationDeadLetterReplayModel"
+  "NotificationOutboxSentModel", "FeedbackReportModel"
 ];
 
 const FUNCTION_KEYS = [

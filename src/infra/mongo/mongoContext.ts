@@ -67,7 +67,6 @@ type MongoRuntimeContext = {
   GuildSeenYoutubeModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildSeenYoutubeModel"];
   NotificationOutboxModel: ReturnType<typeof attachModelsModule.buildFrom>["NotificationOutboxModel"];
   NotificationOutboxSentModel: ReturnType<typeof attachModelsModule.buildFrom>["NotificationOutboxSentModel"];
-  NotificationHistoryModel: ReturnType<typeof attachModelsModule.buildFrom>["NotificationHistoryModel"];
   FeedbackReportModel: ReturnType<typeof attachModelsModule.buildFrom>["FeedbackReportModel"];
   PermissionRequestModel: ReturnType<typeof attachModelsModule.buildFrom>["PermissionRequestModel"];
   ProtectedResourceModel: ReturnType<typeof attachModelsModule.buildFrom>["ProtectedResourceModel"];
@@ -82,7 +81,6 @@ type MongoRuntimeContext = {
   runRaidIntervention: (guildId: string) => Promise<boolean>;
   captureRaidBaseline: (guildId: string) => Promise<boolean>;
   captureWebhookBaseline: (guildId: string) => Promise<boolean>;
-  NotificationDeadLetterReplayModel: ReturnType<typeof attachModelsModule.buildFrom>["NotificationDeadLetterReplayModel"];
   OperationJournalModel: ReturnType<typeof attachModelsModule.buildFrom>["OperationJournalModel"];
   saveFetchSnapshot: (id: string, payload: unknown) => Promise<void>;
   loadFetchSnapshot: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
@@ -183,7 +181,6 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     GuildSeenYoutubeModel: context.GuildSeenYoutubeModel,
     NotificationOutboxModel: context.NotificationOutboxModel,
     NotificationOutboxSentModel: context.NotificationOutboxSentModel,
-    NotificationHistoryModel: context.NotificationHistoryModel,
     FeedbackReportModel: context.FeedbackReportModel,
     PermissionRequestModel: context.PermissionRequestModel,
     ProtectedResourceModel: context.ProtectedResourceModel,
@@ -198,7 +195,6 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     captureRaidBaseline: context.captureRaidBaseline,
     captureWebhookBaseline: context.captureWebhookBaseline,
     raidIntervention: context.raidIntervention,
-    NotificationDeadLetterReplayModel: context.NotificationDeadLetterReplayModel,
     OperationJournalModel: context.OperationJournalModel,
     saveFetchSnapshot: context.saveFetchSnapshot,
     loadFetchSnapshot: context.loadFetchSnapshot,

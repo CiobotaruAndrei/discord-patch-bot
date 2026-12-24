@@ -31,7 +31,7 @@ const DOMAIN_SCHEMAS: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["deadLetterLogSchemas.ts", ["guildDeadLetterSchema"]],
   ["operationalSchemas.ts", ["circuitBreakerSchema", "systemSchema", "jobLockSchema", "adminAlertCooldownSchema", "fetchSnapshotSchema", "playerCountSnapshotSchema", "feedbackReportSchema"]],
   ["seenSchemas.ts", ["guildSeenDiscountSchema", "guildSeenUpdateSchema", "guildSeenYoutubeSchema"]],
-  ["outboxSchemas.ts", ["outboxHistoryEntrySchema", "notificationOutboxSchema", "notificationOutboxSentSchema", "notificationHistorySchema", "deadLetterReplaySchema"]]
+  ["outboxSchemas.ts", ["notificationOutboxSchema", "notificationOutboxSentSchema"]]
 ];
 
 const BUILDERS = [

@@ -6,8 +6,6 @@ import type { SeenRepositoryDeps } from "./seenRepository.js";
 import type { UpdateNotificationServiceDeps } from "./updateNotificationService.js";
 import type { DiscountNotificationServiceDeps } from "./discountNotificationService.js";
 import type { OutboxRuntimeDeps } from "./notificationOutbox.js";
-import type { HistoryRepositoryDeps } from "./historyRepository.js";
-import type { DeadLetterReplayRepositoryDeps } from "./deadLetterReplayRepository.js";
 import type { SourceRegistryApi } from "../../sources/sourceRegistry.js";
 import type { YouTubeRepositoryDeps } from "../youtube/youtubeRepository.js";
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
@@ -58,8 +56,6 @@ export type NotificationsRuntimeDeps = SeenRepositoryDeps
     saveFetchSnapshot?: (id: string, payload: unknown) => Promise<void>;
     NotificationOutboxModel: OutboxRuntimeDeps["NotificationOutboxModel"];
     NotificationOutboxSentModel: OutboxRuntimeDeps["NotificationOutboxSentModel"];
-    NotificationHistoryModel: HistoryRepositoryDeps["NotificationHistoryModel"];
-    NotificationDeadLetterReplayModel: DeadLetterReplayRepositoryDeps["NotificationDeadLetterReplayModel"];
     GuildSeenYoutubeModel: YouTubeRepositoryDeps["GuildSeenYoutubeModel"];
     GuildFutureReleaseModel: FutureReleaseStateModel;
     GuildYoutubeStateModel: YoutubeSliceReaderModel;

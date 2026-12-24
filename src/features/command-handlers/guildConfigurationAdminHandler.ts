@@ -52,7 +52,6 @@ interface GuildConfigurationAdminDeps {
   GuildDeadLetterModel: Pick<DeadLetterModelLike, "deleteMany">;
   OperationJournalModel: OperationJournalModelLike;
   transactionRunner?: TransactionRunner;
-  NotificationDeadLetterReplayModel: { deleteMany(filter: Record<string, unknown>): Promise<unknown> };
   PlayerCountWatchModel: { deleteMany(filter: Record<string, unknown>): Promise<unknown> };
   PermissionRequestModel: ApprovalCancellationModel;
   AdRequestModel: ApprovalCancellationModel;
@@ -75,7 +74,7 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
 
   const operationJournal = createOperationJournalRuntime({
     OperationJournalModel, GuildModel, GuildAuditLogModel, GuildYoutubeErrorModel, GuildDeadLetterModel,
-    NotificationDeadLetterReplayModel: deps.NotificationDeadLetterReplayModel, PlayerCountWatchModel: deps.PlayerCountWatchModel,
+    PlayerCountWatchModel: deps.PlayerCountWatchModel,
     approvalModels: [deps.PermissionRequestModel, deps.AdRequestModel], transactionRunner: deps.transactionRunner, logger
   });
 
@@ -96,7 +95,7 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
       resourceKey: `guild-config:${guildId}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, "OK: configuratia serverului a fost resetata la valorile implicite. Lista dead-letter si payload-urile de replay au fost sterse, iar cererile de aprobare active au fost anulate; istoricul rapoartelor si al notificarilor livrate nu a fost sters, iar timeout-urile, mute-urile si canalele blocate active raman, ca sa le poti ridica. Avertismentele membrilor raman si ele, dar limita lor a revenit la 0: banul automat este oprit pana folosesti `/warn-ban-limit`.");
+    return safeEdit(interaction, "OK: configuratia serverului a fost resetata la valorile implicite. Lista de notificari nelivrate a fost stearsa, iar cererile de aprobare active au fost anulate; istoricul rapoartelor nu a fost sters, iar timeout-urile, mute-urile si canalele blocate active raman, ca sa le poti ridica. Avertismentele membrilor raman si ele, dar limita lor a revenit la 0: banul automat este oprit pana folosesti `/warn-ban-limit`.");
   }
 
   async function handleAdminAlerts(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -178,7 +177,6 @@ export const CONFIGURATION_ADMIN_HANDLER_KEYS = [
   "GuildModel",
   "GuildYoutubeErrorModel",
   "MessageFlags",
-  "NotificationDeadLetterReplayModel",
   "OperationJournalModel",
   "PermissionRequestModel",
   "PlayerCountWatchModel",

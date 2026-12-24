@@ -1,6 +1,5 @@
 "use strict";
 
-import type { OutboxHistoryEntry } from "./notificationOutbox.js";
 import type { DrainOutboxWorkerResult } from "./outboxTypes.js";
 import type { OutboxDiscordClient } from "./outboundChannel.js";
 import type { NotificationsRuntimeDeps } from "./notificationRuntimeContracts.js";
@@ -9,12 +8,10 @@ import {
   createOutboundChannelResolver,
   isPermanentDiscordError
 } from "./outboundChannel.js";
-import { createHistoryRepository } from "./historyRepository.js";
 import { createOutboxRuntime, applyDedupeMarker, messageHasDedupeMarker, outboxDedupeMarker } from "./notificationOutbox.js";
 import { createOutboxDelivery } from "./outboxDelivery.js";
 import { buildDeadLetterEntry, deadLetterTitleFromPayload } from "./deadLetter.js";
 import { recordDeadLetters } from "./deadLetterRepository.js";
-import { createDeadLetterReplayRepository } from "./deadLetterReplayRepository.js";
 import { createDefaultDiscordSendLimiter } from "./discordRateLimiter.js";
 import type { NotificationKind } from "./notificationKinds.js";
 import { notificationKindOr, subscriptionFilterFor } from "./notificationKinds.js";
@@ -22,7 +19,7 @@ import { notificationKindOr, subscriptionFilterFor } from "./notificationKinds.j
 const OUTBOX_MAX_ATTEMPTS = 5;
 const OUTBOX_BACKOFF_MS = 60_000;
 
-interface OutboxJobShape { _id?: unknown; guildId: string; channelId: string; kind: NotificationKind; payload: unknown; attempts?: number; deliveries?: number; dedupeKey?: string; recoveryVerify?: boolean; manual?: boolean; history?: OutboxHistoryEntry[]; }
+interface OutboxJobShape { _id?: unknown; guildId: string; channelId: string; kind: NotificationKind; payload: unknown; attempts?: number; deliveries?: number; dedupeKey?: string; recoveryVerify?: boolean; manual?: boolean; }
 
 export function outboxSubscriptionFilter(job: OutboxJobShape): Record<string, unknown> {
   return subscriptionFilterFor({
@@ -49,16 +46,14 @@ export function createOutboxServices(deps: NotificationsRuntimeDeps) {
   } = deps.env;
   const {
     GuildModel, GuildDeadLetterModel, logger, canSendEmbeds, withMongoRetry,
-    NotificationOutboxModel, NotificationOutboxSentModel, NotificationHistoryModel, NotificationDeadLetterReplayModel
+    NotificationOutboxModel, NotificationOutboxSentModel
   } = deps;
 
   const outbox = createOutboxRuntime({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry, logger });
   const enqueueOutbox = outboxEnabled ? outbox.enqueueOutbox : undefined;
-  const deadLetterReplayRepository = createDeadLetterReplayRepository({ NotificationDeadLetterReplayModel, withMongoRetry, logger });
-  const historyRepository = createHistoryRepository({ NotificationHistoryModel, withMongoRetry, logger });
 
   const sendLimiter = createDefaultDiscordSendLimiter(deps.env);
-  const resolveOutboundChannel = createOutboundChannelResolver({ logger, canSendEmbeds, acquireSendSlot: () => sendLimiter.acquire(), enqueueOutbox, recordSentHistory: historyRepository.recordSent });
+  const resolveOutboundChannel = createOutboundChannelResolver({ logger, canSendEmbeds, acquireSendSlot: () => sendLimiter.acquire(), enqueueOutbox });
 
   const outboxDelivery = createOutboxDelivery({
     canSendEmbeds,
@@ -71,19 +66,12 @@ export function createOutboxServices(deps: NotificationsRuntimeDeps) {
   });
 
   async function recordOutboxDeadLetter(job: OutboxJobShape, reason: string): Promise<void> {
-    let auditError: unknown = null;
     await recordDeadLetters(GuildDeadLetterModel, job.guildId, [buildDeadLetterEntry({
       kind: job.kind, itemId: String(job._id ?? ""), title: deadLetterTitleFromPayload(job.payload), channelId: job.channelId, dedupeKey: job.dedupeKey, reason, attempts: (job.attempts || 0) + 1
     })]).catch((err: unknown) => {
-      auditError = err;
-      logger("WARN", "OUTBOX", `Nu am putut scrie intrarea de audit dead-letter pentru guild ${job.guildId} (poate diverge de payload-ul de replay)`, err);
+      logger("WARN", "OUTBOX", `Nu am putut scrie intrarea de audit dead-letter pentru guild ${job.guildId}`, err);
+      throw err;
     });
-    await deadLetterReplayRepository.recordPayload({
-      guildId: job.guildId, kind: job.kind, channelId: job.channelId, payload: job.payload,
-      dedupeKey: job.dedupeKey, recoveryVerify: job.recoveryVerify, reason, itemId: String(job._id ?? ""),
-      history: job.history
-    }, { throwOnError: true });
-    if (auditError !== null) throw auditError;
   }
 
   async function drainOutbox(client: OutboxDiscordClient, shouldAbort?: () => boolean): Promise<DrainOutboxWorkerResult> {
@@ -91,7 +79,6 @@ export function createOutboxServices(deps: NotificationsRuntimeDeps) {
       deliver: (job: OutboxJobShape) => outboxDelivery.deliver(client, job),
       isStillSubscribed: createIsStillSubscribed(GuildModel),
       recordDeadLetter: recordOutboxDeadLetter,
-      recordSentHistory: historyRepository.recordSent,
       maxAttempts: OUTBOX_MAX_ATTEMPTS,
       backoffMs: OUTBOX_BACKOFF_MS,
       limit: OUTBOX_DRAIN_LIMIT,
@@ -103,7 +90,7 @@ export function createOutboxServices(deps: NotificationsRuntimeDeps) {
     return typeof recoveryVerifyEnabledGuilds === "number" ? { ...result, recoveryVerifyEnabledGuilds } : result;
   }
 
-  return { enqueueOutbox, resolveOutboundChannel, drainOutbox, deadLetterReplayRepository, historyRepository };
+  return { enqueueOutbox, resolveOutboundChannel, drainOutbox };
 }
 
 type OutboxServices = ReturnType<typeof createOutboxServices>;

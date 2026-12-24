@@ -36,7 +36,6 @@ export type MongoRepositoriesBundle = Pick<
   | "GuildSeenDlcModel"
   | "NotificationOutboxModel"
   | "NotificationOutboxSentModel"
-  | "NotificationHistoryModel"
   | "FeedbackReportModel"
   | "PermissionRequestModel"
   | "ProtectedResourceModel"
@@ -49,7 +48,6 @@ export type MongoRepositoriesBundle = Pick<
   | "AdAttemptModel"
   | "runRaidIntervention"
   | "raidIntervention"
-  | "NotificationDeadLetterReplayModel"
   | "PlayerCountWatchModel"
   | "OperationJournalModel"
   | "transactionRunner"
@@ -124,7 +122,6 @@ function selectMongoRepositories(context: MongoRepositoriesBundle): MongoReposit
     GuildSeenDlcModel: context.GuildSeenDlcModel,
     NotificationOutboxModel: context.NotificationOutboxModel,
     NotificationOutboxSentModel: context.NotificationOutboxSentModel,
-    NotificationHistoryModel: context.NotificationHistoryModel,
     FeedbackReportModel: context.FeedbackReportModel,
     PermissionRequestModel: context.PermissionRequestModel,
     ProtectedResourceModel: context.ProtectedResourceModel,
@@ -137,7 +134,6 @@ function selectMongoRepositories(context: MongoRepositoriesBundle): MongoReposit
     AdAttemptModel: context.AdAttemptModel,
     runRaidIntervention: context.runRaidIntervention,
     raidIntervention: context.raidIntervention,
-    NotificationDeadLetterReplayModel: context.NotificationDeadLetterReplayModel,
     PlayerCountWatchModel: context.PlayerCountWatchModel,
     OperationJournalModel: context.OperationJournalModel,
     transactionRunner: context.transactionRunner

@@ -39,7 +39,6 @@ interface OutboxDrainResult {
   markSentFailures?: number;
   deleteFailures?: number;
   deadLetterFailures?: number;
-  historyWriteFailures?: number;
   recoveryVerifyEnabledGuilds?: number;
 }
 
@@ -130,12 +129,7 @@ function createOutboxWorker({
     if ((r.deadLetterFailures ?? 0) > 0) {
       adminAlert("outbox:deadletter-write",
         "Scrierea auditului dead-letter la expirare esueaza",
-        "Job-uri expirate NU au fost sterse fiindca auditul dead-letter a esuat (payload-ul de replay e pastrat); raman in coada pana se reia auditul. Verifica disponibilitatea Mongo / colectia de dead-letter.").catch(() => undefined);
-    }
-    if ((r.historyWriteFailures ?? 0) > 0) {
-      adminAlert("outbox:history-write",
-        "Scrierea notificationHistory esueaza pentru livrari reusite",
-        "Mesaje au fost trimise dar nu s-au putut scrie in notificationHistory; livrarea e OK, dar istoricul intern poate fi incomplet. Verifica disponibilitatea Mongo si colectia de istoric.").catch(() => undefined);
+        "Job-uri expirate NU au fost sterse fiindca auditul dead-letter a esuat (mesajul ramane in coada); raman in coada pana se reia auditul. Verifica disponibilitatea Mongo / colectia de dead-letter.").catch(() => undefined);
     }
   }
 

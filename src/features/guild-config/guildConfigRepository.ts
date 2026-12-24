@@ -114,7 +114,6 @@ export async function resetGuildConfigurationWithAudit(
   audit: Omit<ServerAuditLogEntry, "serverId" | "at">,
   operationId: string,
   runner?: TransactionRunner,
-  NotificationDeadLetterReplayModel?: GuildRecordsCleanup,
   PlayerCountWatchModel?: GuildRecordsCleanup,
   approvalModels: readonly ApprovalCancellationModel[] = []
 ): Promise<void> {
@@ -129,9 +128,6 @@ export async function resetGuildConfigurationWithAudit(
     await recordServerAuditEntry(GuildAuditLogModel, guildId, audit, operationId, options);
     await clearYoutubeErrors(GuildYoutubeErrorModel, guildId, options);
     await clearDeadLetters(GuildDeadLetterModel, guildId, options);
-    if (NotificationDeadLetterReplayModel) {
-      await NotificationDeadLetterReplayModel.deleteMany({ guildId }, options);
-    }
     if (PlayerCountWatchModel) await PlayerCountWatchModel.deleteMany({ guildId }, options);
     for (const approvals of approvalModels) {
       await approvals.updateMany(

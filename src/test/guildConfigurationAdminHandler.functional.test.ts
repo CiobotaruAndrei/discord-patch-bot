@@ -8,10 +8,10 @@ import { valueAt } from "./recordedValuePath.js";
 import mod from "../features/command-handlers/guildConfigurationAdminHandler.js";
 import { createOperationJournalTestModel } from "./operationJournalTestModel.js";
 
-function makeHarness(permissionState = { viewChannel: true, sendMessages: true, embedLinks: true, readMessageHistory: true }, replayCleanupFails = false) {
+function makeHarness(permissionState = { viewChannel: true, sendMessages: true, embedLinks: true, readMessageHistory: true }, deadLetterCleanupFails = false) {
   const calls: Array<{ filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> }> = [];
   const replies: unknown[] = [];
-  const replayPayloadDeletes: string[] = [];
+  const deadLetterDeletes: string[] = [];
   const auditDocs: GuildAuditLogRecord[] = [];
   const cancelledApprovals: Array<{ source: string; filter: Record<string, unknown>; update: Record<string, unknown> }> = [];
   const approvals = (source: string) => ({
@@ -29,7 +29,11 @@ function makeHarness(permissionState = { viewChannel: true, sendMessages: true, 
       }
     },
     GuildYoutubeErrorModel: { deleteMany: async () => ({ deletedCount: 0 }) },
-    GuildDeadLetterModel: { deleteMany: async () => ({ deletedCount: 0 }) },
+    GuildDeadLetterModel: { deleteMany: async (filter: Record<string, unknown>) => {
+      deadLetterDeletes.push(String(filter.guildId));
+      if (deadLetterCleanupFails) throw new Error("Mongo indisponibil la stergerea listei dead-letter");
+      return { deletedCount: 1 };
+    } },
     OperationJournalModel: createOperationJournalTestModel(),
     GuildAuditLogModel: {
       create: async (doc: GuildAuditLogRecord) => { auditDocs.push(doc); return doc; },
@@ -38,11 +42,6 @@ function makeHarness(permissionState = { viewChannel: true, sendMessages: true, 
     PlayerCountWatchModel: watch,
     PermissionRequestModel: approvals("permission"),
     AdRequestModel: approvals("ad"),
-    NotificationDeadLetterReplayModel: { deleteMany: async (filter: Record<string, unknown>) => {
-      replayPayloadDeletes.push(String(filter.guildId));
-      if (replayCleanupFails) throw new Error("Mongo indisponibil la stergerea payload-urilor de replay");
-      return { deletedCount: 1 };
-    } },
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload) => { replies.push(payload); return payload; },
     checkChannelPermissions: async () => permissionState,
@@ -50,7 +49,7 @@ function makeHarness(permissionState = { viewChannel: true, sendMessages: true, 
     logger: () => undefined,
     MessageFlags: { Ephemeral: 64 }
   });
-  return { handler, calls, replies, replayPayloadDeletes, auditDocs, watch, cancelledApprovals };
+  return { handler, calls, replies, deadLetterDeletes, auditDocs, watch, cancelledApprovals };
 }
 
 function interaction(
@@ -75,7 +74,7 @@ function interaction(
 }
 
 test("/reset-config confirm:true reseteaza toate suprafetele de configurare", async () => {
-  const { handler, calls, replies, replayPayloadDeletes, watch } = makeHarness();
+  const { handler, calls, replies, deadLetterDeletes, watch } = makeHarness();
 
   await handler.handleGuildConfigurationAdmin(interaction("reset-config", "set", { confirm: true }));
   assert.deepEqual(watch.records().map(entry => entry.guildId), ["guild-2"], "cifrele player-count ale serverului dispar, ale altui server raman");
@@ -92,9 +91,9 @@ test("/reset-config confirm:true reseteaza toate suprafetele de configurare", as
   assert.deepEqual(setDoc.youtubeChannelRoutes, []);
   assert.deepEqual(setDoc.youtubeTitleIncludeWords, []);
 
-  assert.deepEqual(replayPayloadDeletes, ["guild-1"], "reset-ul sterge si payload-urile de replay din colectia separata, ca sa nu ramana orfane (R14 #2)");
+  assert.deepEqual(deadLetterDeletes, ["guild-1"], "reset-ul sterge si lista dead-letter din colectia separata, ca sa nu ramana orfana");
   assert.match(String(replies[0]), /resetata la valorile implicite/);
-  assert.match(String(replies[0]), /payload-urile de replay au fost sterse/);
+  assert.match(String(replies[0]), /Lista de notificari nelivrate a fost stearsa/);
 });
 
 test("/reset-config anuleaza aprobarile active, ca sa nu reinvie cand protectiile sunt repornite", async () => {
@@ -125,7 +124,7 @@ test("/reset-config pastreaza avertismentele membrilor si reseteaza doar canalul
   assert.match(String(replies[0]), /Avertismentele membrilor raman/);
 });
 
-test("/reset-config confirm:true: daca stergerea payload-urilor de replay esueaza, operatia ramane recuperabila si nu raporteaza succes", async () => {
+test("/reset-config confirm:true: daca stergerea listei dead-letter esueaza, operatia ramane recuperabila si nu raporteaza succes", async () => {
   const { handler, calls, replies } = makeHarness(undefined, true);
 
   await assert.rejects(
@@ -137,11 +136,11 @@ test("/reset-config confirm:true: daca stergerea payload-urilor de replay esueaz
   assert.equal(replies.length, 0, "nu se raporteaza succes sau succes partial inainte de finalizarea operatiei jurnalizate");
 });
 
-test("/reset-config refuza operatia fara confirm:true (nu sterge payload-urile de replay)", async () => {
-  const { handler, calls, replies, replayPayloadDeletes } = makeHarness();
+test("/reset-config refuza operatia fara confirm:true (nu sterge lista dead-letter)", async () => {
+  const { handler, calls, replies, deadLetterDeletes } = makeHarness();
 
   await handler.handleGuildConfigurationAdmin(interaction("reset-config", "set", { confirm: false }));
-  assert.deepEqual(replayPayloadDeletes, [], "fara confirm nu se sterge nimic");
+  assert.deepEqual(deadLetterDeletes, [], "fara confirm nu se sterge nimic");
 
   assert.equal(calls.length, 0);
   assert.match(String(replies[0]), /anulata/);

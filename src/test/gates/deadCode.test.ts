@@ -21,6 +21,10 @@ const PROJECT: Record<string, string> = {
 import { shared } from "./barrel.js";
 import face from "./face.js";
 import { runGeneric } from "./generic.js";
+import { createIndexed } from "./indexed.js";
+import "./startup.js";
+createIndexed()["byText"]();
+for (const name of ["first", "second"] as const) createIndexed()[name]();
 const store: Port = createStore();
 store.read();
 face.used();
@@ -64,8 +68,17 @@ function createJournal<Kinds>(): Journal<Kinds> {
 }
 export function runGeneric(): number { return createJournal<{ a: number }>().run("a", 1); }
 `,
+  "indexed.ts": `export function createIndexed() {
+  return { byText(): number { return 1; }, first(): number { return 1; }, second(): number { return 2; }, ignored(): number { return 0; } };
+}
+`,
+  "startup.ts": `function setup(): number { console.log("pornit"); return 1; }
+function later(): number { return 2; }
+export const started = setup();
+export const deferred = () => later();
+`,
   "orphan.ts": `export const lost = 1;\n`,
-  "test/store.test.ts": `import { createStore, testHook } from "../store.js";\ntestHook();\ncreateStore().reset();\n`
+  "test/store.test.ts": `import { createStore, testHook } from "../store.js";\nimport { deferred, started } from "../startup.js";\nconsole.log(started, deferred());\ntestHook();\ncreateStore().reset();\n`
 };
 
 function analyze(files: Record<string, string>): DeadCodeReport {
@@ -102,9 +115,18 @@ test("codul folosit prin interfata, reexport, import dinamic sau metoda generica
 });
 
 test("ce apeleaza doar testele e raportat separat de ce nu apeleaza nimeni", () => {
-  assert.deepEqual(names(report.testOnly), ["testHook"]);
+  assert.deepEqual(names(report.testOnly), ["deferred", "later", "started", "testHook"]);
   assert.deepEqual(names(report.testOnlyMembers), ["reset"]);
-  assert.deepEqual(names(report.unusedMembers), ["never", "unused"]);
+  assert.deepEqual(names(report.unusedMembers), ["ignored", "never", "unused"]);
+});
+
+test("o metoda ceruta printr-un nume literal e folosita, la fel ca prin punct", () => {
+  for (const name of ["byText", "first", "second"]) assert.equal(names(report.unusedMembers).includes(name), false, name);
+});
+
+test("ce ruleaza la incarcarea modulului e cod de productie, chiar daca rezultatul il citesc doar testele", () => {
+  assert.equal(names(report.testOnly).includes("setup"), false, "initializatorul chiar cheama setup in productie");
+  assert.ok(names(report.testOnly).includes("later"), "corpul unei functii amanate nu ruleaza la incarcare");
 });
 
 test("o functie pusa in fata modulului, dar necitita de nimeni, nu tine in viata ce cheama ea", () => {

@@ -107,7 +107,6 @@ interface OperationJournalRuntimeDeps {
   GuildConfigBackupModel?: ConfigBackupModelLike;
   GuildYoutubeErrorModel?: Pick<YoutubeErrorModelLike, "deleteMany">;
   GuildDeadLetterModel?: Pick<DeadLetterModelLike, "deleteMany">;
-  NotificationDeadLetterReplayModel?: GuildRecordsCleanupModelLike;
   PlayerCountWatchModel?: GuildRecordsCleanupModelLike;
   approvalModels?: readonly ApprovalCancellationModel[];
   guildSliceModels?: Readonly<Record<string, GuildSliceCopyModelLike>>;
@@ -246,7 +245,7 @@ export function createOperationJournalRuntime(deps: OperationJournalRuntimeDeps)
         await resetGuildConfigurationWithAudit(
           deps.GuildModel, deps.GuildAuditLogModel, requiredYoutubeErrorModel(deps.GuildYoutubeErrorModel), requiredDeadLetterModel(deps.GuildDeadLetterModel),
           payload.guildId, payload.defaultCurrency, payload.audit, operationId, deps.transactionRunner,
-          deps.NotificationDeadLetterReplayModel, requiredPlayerCountWatchModel(deps.PlayerCountWatchModel),
+          requiredPlayerCountWatchModel(deps.PlayerCountWatchModel),
           deps.approvalModels
         );
 

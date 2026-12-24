@@ -3,7 +3,6 @@ import { listOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
 import { sendEmbedBatch } from "../../features/notifications/notificationBatchExecutor.js";
-import type { OutboundHistoryEntry } from "../../features/notifications/outboundChannel.js";
 import { isRecord } from "../../shared/unknownValues.js";
 
 type Entry = { id: string; embed: { title: string } };
@@ -13,16 +12,16 @@ function makeEntries(count: number): Entry[] {
 }
 
 function makeHarness(sendImpl?: (call: number) => Promise<unknown>) {
-  const sends: Array<{ payload: Record<string, unknown>; historyEntries: OutboundHistoryEntry[] }> = [];
+  const sends: Array<{ payload: Record<string, unknown> }> = [];
   const rollbacks: string[] = [];
   const sleeps: number[] = [];
   const permanentReasons: string[] = [];
   const transientCalls: Array<{ failedIds: string[]; err: unknown }> = [];
   const channel = {
     id: "channel-1",
-    send: async (payload: Record<string, unknown>, meta?: { historyEntries?: OutboundHistoryEntry[] }) => {
+    send: async (payload: Record<string, unknown>) => {
       const call = sends.length;
-      sends.push({ payload, historyEntries: meta?.historyEntries ?? [] });
+      sends.push({ payload });
       if (sendImpl) return sendImpl(call);
       return { id: "msg" };
     }
@@ -31,7 +30,6 @@ function makeHarness(sendImpl?: (call: number) => Promise<unknown>) {
     channel,
     batch,
     embedOf: entry => entry.embed,
-    historyEntryFor: entry => ({ kind: "update", itemId: entry.id }),
     messageTemplate: null,
     roleId: overrides.roleId ?? "role-9",
     maxEmbedsPerMessage: 10,
@@ -60,8 +58,7 @@ test("sendEmbedBatch imparte pe chunk-uri de max N si pune content/mentiune doar
   assert.equal(harness.sends[0].payload.content, "<@&role-9>", "ping-ul de rol apare pe primul mesaj");
   assert.deepEqual(harness.sends[0].payload.allowedMentions, { roles: ["role-9"] });
   assert.equal(harness.sends[1].payload.content, undefined, "mesajele urmatoare nu repeta ping-ul");
-  assert.equal(harness.sends[0].historyEntries.length, 10, "istoricul se scrie per chunk");
-  assert.equal(harness.sends[0].historyEntries[0].itemId, "e0");
+  assert.deepEqual(listOf(harness.sends[0].payload.embeds)[0], { title: "Titlu 0" });
   assert.deepEqual(harness.sleeps, [5, 5, 5], "pauza intre mesaje dupa fiecare trimitere reusita");
   assert.deepEqual(harness.rollbacks, []);
   assert.deepEqual(harness.transientCalls, []);

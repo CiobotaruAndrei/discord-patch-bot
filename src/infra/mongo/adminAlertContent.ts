@@ -64,11 +64,6 @@ const EXACT_GUIDANCE: Record<string, AdminAlertGuidance> = {
     meaning: "Un mesaj a fost trimis dar nu a putut fi marcat in istoricul de dedup (risc de re-trimitere).",
     action: "Verifica conectivitatea Mongo si conditiile de scriere. Vezi OPERATIONS.md - 'bot_outbox_mark_sent_failures'."
   },
-  "outbox:history-write": {
-    severity: "warning",
-    meaning: "Un mesaj a fost livrat cu succes, dar scrierea lui in notificationHistory a esuat, deci istoricul intern poate fi incomplet pentru acel server. Livrarea NU e afectata.",
-    action: "Verifica disponibilitatea Mongo si scrierile in colectia de istoric. Coreleaza cu metrica `bot_history_write_failures`. Vezi OPERATIONS.md."
-  },
   "outbox:delete": {
     severity: "warning",
     meaning: "Job-uri outbox procesate nu au putut fi sterse din coada (raman deduse/reluate la urmatorul ciclu).",
@@ -76,7 +71,7 @@ const EXACT_GUIDANCE: Record<string, AdminAlertGuidance> = {
   },
   "outbox:deadletter-write": {
     severity: "warning",
-    meaning: "Scrierea unui audit dead-letter a esuat. Pe caile terminale (expirare/permanent/max-attempts) jobul NU e sters (payload-ul de replay e pastrat, ramane in coada pana se reia auditul); pentru un job DEJA LIVRAT cu markSent esuat, jobul e sters chiar fara audit (ca sa nu se duplice mesajul), deci se pierde doar urma de dedupe-degradat a acelui mesaj.",
+    meaning: "Scrierea unui audit dead-letter a esuat. Pe caile terminale (expirare/permanent/max-attempts) jobul NU e sters (ramane in coada pana se reia auditul); pentru un job DEJA LIVRAT cu markSent esuat, jobul e sters chiar fara audit (ca sa nu se duplice mesajul), deci se pierde doar urma de dedupe-degradat a acelui mesaj.",
     action: "Verifica disponibilitatea Mongo si scrierile in colectia de dead-letter. Coreleaza cu `bot_outbox_mark_sent_failures` pentru cazul deja-livrat. Vezi OPERATIONS.md."
   }
 };

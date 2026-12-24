@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "../../features/notifications/notificationCycle.js";
-import type { OutboundChannel, OutboundHistoryEntry } from "../../features/notifications/outboundChannel.js";
+import type { OutboundChannel } from "../../features/notifications/outboundChannel.js";
 
 type LogLine = { level: string; context: string; message: string };
 
@@ -18,12 +18,12 @@ function environment(log: LogLine[]): NotificationCycleEnvironment {
   };
 }
 
-function recordingChannel(sent: OutboundHistoryEntry[][], failWith?: unknown): OutboundChannel {
+function recordingChannel(sent: string[][], failWith?: unknown): OutboundChannel {
   return {
     id: "chan-1",
-    send: async (_payload, meta) => {
+    send: async payload => {
       if (failWith) throw failWith;
-      sent.push(meta?.historyEntries ?? []);
+      sent.push((payload.embeds ?? []).map(embed => String(embed.title)));
       return undefined;
     }
   };
@@ -31,9 +31,9 @@ function recordingChannel(sent: OutboundHistoryEntry[][], failWith?: unknown): O
 
 const matched = { matchedCount: 1 };
 
-test("o singura descriere a itemului alimenteaza rollback-ul, istoricul si logul", async () => {
+test("o singura descriere a itemului alimenteaza rollback-ul si logul", async () => {
   const log: LogLine[] = [];
-  const sent: OutboundHistoryEntry[][] = [];
+  const sent: string[][] = [];
   const released: string[] = [];
 
   await runGuildNotificationCycle<{ game: string; id: string }>(environment(log), {
@@ -44,22 +44,21 @@ test("o singura descriere a itemului alimenteaza rollback-ul, istoricul si logul
     candidates: [{ game: "dota", id: "u1" }],
     identify: candidate => ({
       itemId: `${candidate.game}:${candidate.id}`,
-      describe: `update-ul ${candidate.game}/${candidate.id}`,
-      history: { gameKey: candidate.game, title: "titlu", link: "link", itemId: candidate.id }
+      describe: `update-ul ${candidate.game}/${candidate.id}`
     }),
     claim: async () => matched,
     buildEmbed: () => ({ title: "embed" }),
     releaseClaim: async candidate => { released.push(candidate.id); }
   });
 
-  assert.deepEqual(sent, [[{ kind: "update", gameKey: "dota", title: "titlu", link: "link", itemId: "u1" }]]);
+  assert.deepEqual(sent, [["embed"]]);
   assert.deepEqual(released, [], "livrarea reusita nu da inapoi revendicarea");
 });
 
-test("identitatea folosita la raportarea rollback-ului esuat vine din aceeasi sursa ca istoricul", async () => {
+test("identitatea folosita la raportarea rollback-ului esuat vine din descrierea itemului", async () => {
   const log: LogLine[] = [];
   const reported: Array<{ kind: string; itemId: string; guildId: string }> = [];
-  const sent: OutboundHistoryEntry[][] = [];
+  const sent: string[][] = [];
 
   await runGuildNotificationCycle<{ game: string; id: string }>(
     { ...environment(log), reportRollbackFailure: context => { reported.push(context); } },
@@ -71,8 +70,7 @@ test("identitatea folosita la raportarea rollback-ului esuat vine din aceeasi su
       candidates: [{ game: "dota", id: "u1" }],
       identify: candidate => ({
         itemId: `${candidate.game}:${candidate.id}`,
-        describe: `update-ul ${candidate.game}/${candidate.id}`,
-        history: { gameKey: candidate.game, itemId: candidate.id }
+        describe: `update-ul ${candidate.game}/${candidate.id}`
       }),
       claim: async () => matched,
       buildEmbed: () => ({ title: "embed" }),
@@ -85,7 +83,7 @@ test("identitatea folosita la raportarea rollback-ului esuat vine din aceeasi su
 
 test("canalul dezactivat in timpul revendicarii nu mai primeste trimitere", async () => {
   const log: LogLine[] = [];
-  const sent: OutboundHistoryEntry[][] = [];
+  const sent: string[][] = [];
   const disabled: string[] = [];
   const released: string[] = [];
   let claims = 0;
@@ -96,7 +94,7 @@ test("canalul dezactivat in timpul revendicarii nu mai primeste trimitere", asyn
     channel: recordingChannel(sent),
     limit: 5,
     candidates: ["a", "b"],
-    identify: hash => ({ itemId: hash, describe: `reducerea ${hash}`, history: { itemId: hash } }),
+    identify: hash => ({ itemId: hash, describe: `reducerea ${hash}` }),
     claim: async () => { claims += 1; return matched; },
     buildEmbed: candidate => {
       if (candidate === "b") throw Object.assign(new Error("lipsesc permisiunile"), { code: 50001 });
@@ -116,7 +114,7 @@ test("canalul dezactivat in timpul revendicarii nu mai primeste trimitere", asyn
 
 test("persistarea ruleaza si cand trimiterea esueaza permanent", async () => {
   const log: LogLine[] = [];
-  const sent: OutboundHistoryEntry[][] = [];
+  const sent: string[][] = [];
   const persisted: Array<{ claimed: number; unclaimed: string[]; channelDisabled: boolean }> = [];
 
   await runGuildNotificationCycle<string>(environment(log), {
@@ -125,7 +123,7 @@ test("persistarea ruleaza si cand trimiterea esueaza permanent", async () => {
     channel: recordingChannel(sent, Object.assign(new Error("canal sters"), { code: 50001 })),
     limit: 1,
     candidates: ["a", "b", "c"],
-    identify: hash => ({ itemId: hash, describe: hash, history: { itemId: hash } }),
+    identify: hash => ({ itemId: hash, describe: hash }),
     claim: async () => matched,
     buildEmbed: candidate => ({ title: candidate }),
     releaseClaim: async () => undefined,
@@ -138,9 +136,9 @@ test("persistarea ruleaza si cand trimiterea esueaza permanent", async () => {
   assert.equal(persisted[0].channelDisabled, true);
 });
 
-test("contextul de log si tipul intrarii de istoric sunt derivate din kind, nu repetate de apelant", async () => {
+test("contextul de log e derivat din kind, nu repetate de apelant", async () => {
   const log: LogLine[] = [];
-  const sent: OutboundHistoryEntry[][] = [];
+  const sent: string[][] = [];
 
   await runGuildNotificationCycle<string>(environment(log), {
     kind: "dlc",
@@ -148,20 +146,20 @@ test("contextul de log si tipul intrarii de istoric sunt derivate din kind, nu r
     channel: recordingChannel(sent),
     limit: 5,
     candidates: ["x", "y"],
-    identify: id => ({ itemId: id, describe: `DLC ${id}`, history: { itemId: id } }),
+    identify: id => ({ itemId: id, describe: `DLC ${id}` }),
     claim: async candidate => (candidate === "x" ? matched : Promise.reject(new Error("Mongo lent"))),
     buildEmbed: candidate => ({ title: candidate }),
     releaseClaim: async () => undefined
   });
 
-  assert.deepEqual(sent[0]?.map(entry => entry.kind), ["dlc"]);
+  assert.deepEqual(sent[0], ["x"]);
   const warning = log.find(line => line.level === "WARN");
   assert.equal(warning?.context, "CRON_DLC", "contextul de cron vine din registrul de tipuri");
 });
 
-test("un candidat nerevendicat nu ajunge nici in lot, nici in istoric", async () => {
+test("un candidat nerevendicat nu ajunge in mesajul trimis", async () => {
   const log: LogLine[] = [];
-  const sent: OutboundHistoryEntry[][] = [];
+  const sent: string[][] = [];
   const released: string[] = [];
 
   const outcome = await runGuildNotificationCycle<string>(environment(log), {
@@ -170,20 +168,20 @@ test("un candidat nerevendicat nu ajunge nici in lot, nici in istoric", async ()
     channel: recordingChannel(sent),
     limit: 5,
     candidates: ["a", "b"],
-    identify: id => ({ itemId: id, describe: id, history: { itemId: id } }),
+    identify: id => ({ itemId: id, describe: id }),
     claim: async candidate => (candidate === "a" ? { matchedCount: 0 } : matched),
     buildEmbed: candidate => ({ title: candidate }),
     releaseClaim: async candidate => { released.push(candidate); }
   });
 
-  assert.deepEqual(sent[0]?.map(entry => entry.itemId), ["b"]);
+  assert.deepEqual(sent[0], ["b"]);
   assert.deepEqual(released, [], "ce nu s-a revendicat nu se da inapoi");
   assert.equal(outcome.claimed, 1);
 });
 
 test("esecul tranzitoriu de trimitere preda apelantului candidatii, nu intrarile interne", async () => {
   const log: LogLine[] = [];
-  const sent: OutboundHistoryEntry[][] = [];
+  const sent: string[][] = [];
   const failed: string[] = [];
 
   await runGuildNotificationCycle<string>(environment(log), {
@@ -192,7 +190,7 @@ test("esecul tranzitoriu de trimitere preda apelantului candidatii, nu intrarile
     channel: recordingChannel(sent, new Error("timeout")),
     limit: 5,
     candidates: ["a", "b"],
-    identify: id => ({ itemId: id, describe: id, history: { itemId: id } }),
+    identify: id => ({ itemId: id, describe: id }),
     claim: async () => matched,
     buildEmbed: candidate => ({ title: candidate }),
     releaseClaim: async () => undefined,

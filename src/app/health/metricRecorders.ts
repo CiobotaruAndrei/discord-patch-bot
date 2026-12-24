@@ -88,8 +88,7 @@ export function createMetricRecorders(metrics: BotMetrics): MetricRecorders {
           ["outboxRecoveryMarkerMissing", totals.recoveryMarkerMissing],
           ["outboxMarkSentFailures", totals.markSentFailures],
           ["outboxDeleteFailures", totals.deleteFailures],
-          ["outboxDeadLetterWriteFailures", totals.deadLetterFailures],
-          ["outboxHistoryWriteFailures", totals.historyWriteFailures]
+          ["outboxDeadLetterWriteFailures", totals.deadLetterFailures]
         ] as ReadonlyArray<readonly [CounterField, number | undefined]>) {
           bump(metrics, field, value ?? 0);
         }

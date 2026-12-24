@@ -9,14 +9,6 @@ interface OutboxSchemasDeps {
 }
 
 export function buildOutboxSchemas({ mongoose, ONE_DAY_MS, env }: OutboxSchemasDeps) {
-  const outboxHistoryEntrySchema = new mongoose.Schema({
-    kind: { type: String, enum: [...NOTIFICATION_KINDS], required: true },
-    gameKey: { type: String, default: "" },
-    title: { type: String, default: "" },
-    link: { type: String, default: "" },
-    itemId: { type: String, default: "" }
-  }, { _id: false });
-
   const notificationOutboxSchema = new mongoose.Schema({
     guildId: { type: String, required: true },
     channelId: { type: String, required: true },
@@ -31,7 +23,6 @@ export function buildOutboxSchemas({ mongoose, ONE_DAY_MS, env }: OutboxSchemasD
     dedupeKey: { type: String },
     recoveryVerify: { type: Boolean, default: null },
     manual: { type: Boolean, default: false },
-    history: { type: [outboxHistoryEntrySchema], default: [] },
     deliveryAcceptedAt: { type: Date, default: null },
     status: { type: String, enum: ["queued", "leased", "delivered-pending", "delivered", "dead-lettered", "dropped"], default: "queued" },
     statusChangedAt: { type: Date, default: Date.now },
@@ -72,41 +63,8 @@ export function buildOutboxSchemas({ mongoose, ONE_DAY_MS, env }: OutboxSchemasD
     sentAt: { type: Date, default: Date.now, expires: OUTBOX_SENT_TTL_HOURS * 3600 }
   }, { minimize: false });
 
-  const NOTIFICATION_HISTORY_TTL_DAYS = env.NOTIFICATION_HISTORY_TTL_DAYS;
-  const notificationHistorySchema = new mongoose.Schema({
-    guildId: { type: String, required: true },
-    kind: { type: String, enum: [...NOTIFICATION_KINDS], required: true },
-    gameKey: { type: String, default: "" },
-    title: { type: String, default: "" },
-    link: { type: String, default: "" },
-    dedupeKey: { type: String, default: "" },
-    sentAt: { type: Date, default: Date.now, expires: NOTIFICATION_HISTORY_TTL_DAYS * ONE_DAY_MS / 1000 }
-  }, { minimize: false });
-  notificationHistorySchema.index({ guildId: 1, sentAt: -1 }, { background: true });
-  notificationHistorySchema.index({ guildId: 1, dedupeKey: 1 }, { unique: true, partialFilterExpression: { dedupeKey: { $gt: "" } }, background: true });
-
-  const DEAD_LETTER_REPLAY_TTL_DAYS = env.NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS;
-  const deadLetterReplaySchema = new mongoose.Schema({
-    guildId: { type: String, required: true },
-    kind: { type: String, enum: [...NOTIFICATION_KINDS], required: true },
-    channelId: { type: String, required: true },
-    payload: { type: mongoose.Schema.Types.Mixed, required: true },
-    dedupeKey: { type: String, default: "" },
-    recoveryVerify: { type: Boolean, default: false },
-    reason: { type: String, default: "" },
-    itemId: { type: String, default: "" },
-    history: { type: [mongoose.Schema.Types.Mixed], default: [] },
-    createdAt: { type: Date, default: Date.now },
-    updatedAt: { type: Date, default: Date.now, expires: DEAD_LETTER_REPLAY_TTL_DAYS * ONE_DAY_MS / 1000 }
-  }, { minimize: false });
-  deadLetterReplaySchema.index({ guildId: 1, createdAt: 1 }, { background: true });
-  deadLetterReplaySchema.index({ guildId: 1, dedupeKey: 1 }, { unique: true, partialFilterExpression: { dedupeKey: { $gt: "" } }, background: true });
-
   return {
-    outboxHistoryEntrySchema,
     notificationOutboxSchema,
-    notificationOutboxSentSchema,
-    notificationHistorySchema,
-    deadLetterReplaySchema
+    notificationOutboxSentSchema
   };
 }

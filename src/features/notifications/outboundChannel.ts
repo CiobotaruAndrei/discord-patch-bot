@@ -34,16 +34,7 @@ interface ResolveOutboundChannelArgs {
   manual?: boolean;
 }
 
-export interface OutboundHistoryEntry {
-  kind: NotificationKind;
-  gameKey?: string;
-  title?: string;
-  link?: string;
-  itemId?: string;
-}
-
 export interface OutboundSendMeta {
-  historyEntries?: OutboundHistoryEntry[];
   availableAt?: Date;
 }
 
@@ -57,31 +48,22 @@ export type ResolveOutboundChannelResult =
   | { abort: true; channel: null }
   | { abort: false; channel: OutboundChannel };
 
-export type EnqueueOutbox = (job: { guildId: string; channelId: string; kind: NotificationKind; payload: OutboxMessagePayload; recoveryVerify?: boolean; manual?: boolean; history?: OutboundHistoryEntry[]; availableAt?: Date }) => Promise<void>;
-
-export type RecordSentHistory = (guildId: string, entries: OutboundHistoryEntry[]) => Promise<void>;
+export type EnqueueOutbox = (job: { guildId: string; channelId: string; kind: NotificationKind; payload: OutboxMessagePayload; recoveryVerify?: boolean; manual?: boolean; availableAt?: Date }) => Promise<void>;
 
 export interface OutboundChannelResolverDeps {
   logger: NotificationLogger;
   canSendEmbeds(channel: unknown, botId: string): boolean;
   acquireSendSlot: () => Promise<void>;
   enqueueOutbox?: EnqueueOutbox;
-  recordSentHistory?: RecordSentHistory;
 }
 
-function rateLimitedChannel(channel: { id?: unknown; send: (payload: unknown) => Promise<unknown> }, guildId: string, acquireSendSlot: () => Promise<void>, logger: NotificationLogger, recordSentHistory?: RecordSentHistory): OutboundChannel {
+function rateLimitedChannel(channel: { id?: unknown; send: (payload: unknown) => Promise<unknown> }, acquireSendSlot: () => Promise<void>): OutboundChannel {
   const raw = channel;
   return {
     id: String(raw.id ?? ""),
-    send: async (payload: OutboxMessagePayload, meta?: OutboundSendMeta) => {
+    send: async (payload: OutboxMessagePayload) => {
       await acquireSendSlot();
-      const sent = await raw.send(payload);
-      if (recordSentHistory && meta?.historyEntries?.length) {
-        await recordSentHistory(guildId, meta.historyEntries).catch((err: unknown) => {
-          logger("WARN", "HISTORY", `Scrierea notificationHistory a esuat pentru guild ${guildId} (livrare directa); mesajul a fost trimis, dar istoricul intern poate fi incomplet`, errorMessage(err));
-        });
-      }
-      return sent;
+      return raw.send(payload);
     }
   };
 }
@@ -91,7 +73,7 @@ function outboxChannel(channelId: string, guildId: string, kind: NotificationKin
     id: channelId,
     honorsAvailableAt: true,
     send: async (payload: OutboxMessagePayload, meta?: OutboundSendMeta) =>
-      enqueueOutbox({ guildId, channelId, kind, payload, recoveryVerify, manual, history: meta?.historyEntries, availableAt: meta?.availableAt })
+      enqueueOutbox({ guildId, channelId, kind, payload, recoveryVerify, manual, availableAt: meta?.availableAt })
   };
 }
 
@@ -115,7 +97,7 @@ async function disableSafely(disableFn: DisableChannelFn, guildId: string, chann
   await Promise.resolve(disableFn(guildId, channelId, message)).catch(() => null);
 }
 
-export function createOutboundChannelResolver({ logger, canSendEmbeds, acquireSendSlot, enqueueOutbox, recordSentHistory }: OutboundChannelResolverDeps) {
+export function createOutboundChannelResolver({ logger, canSendEmbeds, acquireSendSlot, enqueueOutbox }: OutboundChannelResolverDeps) {
   const acquire = acquireSendSlot;
   return async function resolveOutboundChannel({
     client,
@@ -168,6 +150,6 @@ export function createOutboundChannelResolver({ logger, canSendEmbeds, acquireSe
       const kind = notificationKindForContext(context) ?? DEFAULT_NOTIFICATION_KIND;
       return { channel: outboxChannel(channelId, String(guild._id), kind, enqueueOutbox, guild.outboxRecoveryVerify, manual), abort: false };
     }
-    return { channel: rateLimitedChannel(target, String(guild._id), acquire, logger, recordSentHistory), abort: false };
+    return { channel: rateLimitedChannel(target, acquire), abort: false };
   };
 }

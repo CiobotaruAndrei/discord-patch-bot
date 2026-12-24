@@ -7,7 +7,7 @@ import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./
 import type { GameDlc, DlcSourceDeps, FetchGameDlcsOutcome } from "../command-handlers/dlcSourceService.js";
 import { currencyToSteamCountry } from "../command-handlers/dlcSourceService.js";
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
-import { planDlcCandidates, buildDlcEmbed, dlcStoreUrl, collectBaselineDlcEntries, type DlcCandidate } from "./dlcNotificationPlanner.js";
+import { planDlcCandidates, buildDlcEmbed, collectBaselineDlcEntries, type DlcCandidate } from "./dlcNotificationPlanner.js";
 import { planActiveGameBaseline } from "./activeGameBaseline.js";
 import type { SeenDlcEntry } from "./seenDlcKeys.js";
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
@@ -187,13 +187,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
       candidates,
       identify: candidate => ({
         itemId: `${candidate.gameKey}:${candidate.dlc.dlcKey}`,
-        describe: `DLC ${candidate.dlc.dlcKey} pentru ${candidate.gameKey}`,
-        history: {
-          gameKey: candidate.gameKey,
-          title: `DLC nou: ${candidate.dlc.name}`,
-          link: dlcStoreUrl(candidate),
-          itemId: `${candidate.gameKey}:${candidate.dlc.dlcKey}`
-        }
+        describe: `DLC ${candidate.dlc.dlcKey} pentru ${candidate.gameKey}`
       }),
       claim: candidate => claimSeenDlc(guildId, channel.id, candidate.gameKey, candidate.dlc.dlcKey),
       buildEmbed: candidate => buildDlcEmbed(candidate, DLC_EMBED_COLOR),

@@ -9,14 +9,6 @@ import type { NotificationKind } from "./notificationKinds.js";
 
 export type OutboxKind = NotificationKind;
 
-export interface OutboxHistoryEntry {
-  kind: OutboxKind;
-  gameKey?: string;
-  title?: string;
-  link?: string;
-  itemId?: string;
-}
-
 interface OutboxJobBase {
   _id?: unknown;
   guildId: string;
@@ -27,7 +19,6 @@ interface OutboxJobBase {
   dedupeKey?: string;
   recoveryVerify?: boolean;
   manual?: boolean;
-  history?: OutboxHistoryEntry[];
   createdAt?: Date;
   availableAt?: Date;
   lockedBy?: string | null;
@@ -92,7 +83,6 @@ export interface DrainOutboxOptions {
   deliver: (job: OutboxJob) => Promise<DeliverResult>;
   isStillSubscribed?: (job: OutboxJob) => Promise<boolean>;
   recordDeadLetter: (job: OutboxJob, reason: string) => Promise<void>;
-  recordSentHistory?: (guildId: string, entries: OutboxHistoryEntry[]) => Promise<void>;
   maxAttempts: number;
   backoffMs: number;
   limit: number;
@@ -121,7 +111,6 @@ export interface DrainOutboxResult {
   markSentFailures: number;
   deleteFailures: number;
   deadLetterFailures: number;
-  historyWriteFailures: number;
   droppedUnsubscribed: number;
   leaseLost: number;
   resumedFinalizations: number;
@@ -138,7 +127,6 @@ export interface EnqueueOutboxJobInput {
   payload: OutboxMessagePayload;
   recoveryVerify?: boolean;
   manual?: boolean;
-  history?: OutboxHistoryEntry[];
   availableAt?: Date;
 }
 
