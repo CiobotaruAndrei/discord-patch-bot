@@ -19,6 +19,7 @@ import { cachedGuild, fieldAt, identifierAt } from "../../shared/discordGuildRea
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { createAntiRaidRuntime } from "../../features/command-security/anti-raid/antiRaidRuntime.js";
+import { applyWarnLimitBan } from "../../features/command-security/guards/warnLimitBan.js";
 import { createAdProtectionRuntime } from "../../features/command-security/guards/adProtectionRuntime.js";
 import type { AdProtectionRuntime } from "../../features/command-security/guards/adProtectionRuntime.js";
 import { addWarning } from "../../features/moderation/warningRepository.js";
@@ -193,20 +194,6 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
   });
 
 
-async function applyWarnBan(
-  guildId: string,
-  userId: string,
-  limit: number,
-  count: number
-): Promise<"applied" | "failed" | "not-reached"> {
-  if (limit <= 0 || count < limit) return "not-reached";
-  const fetchMember = asyncMethodOf(recordOf(cachedGuild(client, guildId)).members, "fetch");
-  const member = await fetchMember?.(userId).catch(() => null);
-  const ban = asyncMethodOf(member, "ban");
-  if (!ban || recordOf(member).bannable === false) return "failed";
-  return ban({ reason: `Limita de warn-uri atinsa (${limit})` }).then(() => "applied" as const).catch(() => "failed" as const);
-}
-
   const publisherFor = (channelField: "adAlertChannelId" | "permissionRequestChannelId") =>
     async (guildId: string, body: string): Promise<unknown> => {
       const settings = await readGuildSettings(guildId).catch(() => null);
@@ -236,7 +223,7 @@ async function applyWarnBan(
         warnedAt: new Date()
       }).catch(() => null);
       if (!result) return null;
-      return { ...result, autoBan: await applyWarnBan(guildId, userId, result.limit, result.count) };
+      return { ...result, autoBan: await applyWarnLimitBan(fieldAt(cachedGuild(client, guildId), "members"), userId, result.limit, result.count) };
     },
     publish: publisherFor("adAlertChannelId"),
     logger

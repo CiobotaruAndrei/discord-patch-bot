@@ -134,7 +134,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
         ? `Am cerut inchiderea definitiva a incidentului \`${incident._id}\`, fara sa mai astept perioada de siguranta. Ce nu s-a putut restaura e listat in canalul anti-raid; sanctiunile aplicate raman.`
         : `Am cerut inchiderea definitiva a incidentului \`${incident._id}\`; se inchide la urmatorul ciclu. Sanctiunile aplicate raman.`);
     }
-    const moved = await incidents.advance(incident._id, incident.stage, "recovery");
+    const moved = await incidents.stopByOwner(incident._id, incident.stage);
     if (!moved) {
       return respond(`Incidentul \`${incident._id}\` este deja in restaurare sau inchis.`);
     }
@@ -152,7 +152,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     if (!incident) return interaction.reply({ content: "Nu exista niciun incident activ.", ephemeral: true });
     if (incident.stage === "recovery") {
       return interaction.reply({
-        content: `Incidentul \`${incident._id}\` este deja in restaurare, deci un participant adaugat acum nu ar mai fi sanctionat. Foloseste \`/anti-raid force-start\` pentru un incident nou daca atacul a reinceput.`,
+        content: `Incidentul \`${incident._id}\` este deja in restaurare si nu mai primeste participanti adaugati manual. Foloseste \`/anti-raid force-start\` pentru un incident nou daca atacul a reinceput.`,
         ephemeral: true
       });
     }

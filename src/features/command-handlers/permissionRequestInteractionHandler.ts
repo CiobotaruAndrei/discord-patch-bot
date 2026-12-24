@@ -21,6 +21,7 @@ import {
   permissionRequestButtons
 } from "../command-presentation/permissionRequestMessages.js";
 import { validatePermissionRequest } from "../command-security/permissions-and-delegation/permissionRequestValidation.js";
+import { deferEphemeralResponder } from "../command-presentation/ephemeralResponder.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
@@ -42,6 +43,8 @@ type ModalSubmission = {
   fields?: { getTextInputValue?: (id: string) => string };
   isFromMessage?: () => boolean;
   update?: (payload: DiscordReplyPayload) => Promise<unknown>;
+  deferUpdate?: () => Promise<unknown>;
+  editReply?: (payload: DiscordReplyPayload) => Promise<unknown>;
   reply?: (payload: DiscordReplyPayload) => Promise<unknown>;
 };
 
@@ -54,6 +57,10 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   };
   isButton?: () => boolean;
   update?(payload: DiscordReplyPayload): Promise<unknown>;
+  deferUpdate?(): Promise<unknown>;
+  deferReply?(options: { ephemeral: boolean }): Promise<unknown>;
+  editReply?(payload: DiscordReplyPayload): Promise<unknown>;
+  followUp?(payload: DiscordReplyPayload): Promise<unknown>;
   showModal?(modal: APIModalInteractionResponseCallbackData): Promise<unknown>;
   awaitModalSubmit?: (options: { time: number; filter: (submission: ModalSubmission) => boolean }) => Promise<ModalSubmission | null>;
 };
@@ -159,9 +166,15 @@ export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       restriction = verdict.restriction;
     }
 
+    const submittedFromMessage = modalSubmission === null || modalSubmission.isFromMessage === undefined || modalSubmission.isFromMessage();
+    const source = modalSubmission ?? interaction;
+    const acknowledged = submittedFromMessage && source.deferUpdate !== undefined && source.editReply !== undefined;
+    if (acknowledged) await source.deferUpdate?.();
+
     const respond = (payload: { content: string; allowedMentions?: { parse: readonly string[]; users: readonly string[] } }): Promise<unknown> | undefined => {
+      if (acknowledged) return source.editReply?.({ ...payload, components: [] });
       if (modalSubmission) {
-        if (modalSubmission.update && (modalSubmission.isFromMessage === undefined || modalSubmission.isFromMessage())) {
+        if (modalSubmission.update && submittedFromMessage) {
           return modalSubmission.update({ ...payload, components: [] });
         }
         return modalSubmission.reply ? modalSubmission.reply({ ...payload, ephemeral: true }) : undefined;
@@ -201,9 +214,10 @@ export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const filters: { status?: PermissionRequestStatus; type?: PermissionRequestType } = {};
     if (isPermissionRequestStatus(statusOption)) filters.status = statusOption;
     if (isPermissionRequestType(typeOption)) filters.type = typeOption;
+    const responder = await deferEphemeralResponder(interaction);
     const records = await repository.list(guild.id, filters, 200);
     const ordered = orderPermissionRequests(records, Date.now());
-    return sendTextPages(interaction, ordered.map(displayPermissionRequest), "Nu exista cereri de securitate.", true);
+    return sendTextPages(responder, ordered.map(displayPermissionRequest), "Nu exista cereri de securitate.", true);
   }
 
   async function createRequest(interaction: Interaction, guild: Guild): Promise<unknown> {
@@ -227,11 +241,12 @@ export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     }
     const validated = validation.value;
 
+    const responder = await deferEphemeralResponder(interaction);
     const settings = await deps.getGuildSettings(guild.id);
     const channelId = settings?.permissionRequestChannelId;
     const channel = channelId && guild.channels?.fetch ? await guild.channels.fetch(channelId).catch(() => null) : null;
     if (!channel?.send) {
-      return interaction.reply({ content: "Canalul de cereri de securitate nu este configurat sau nu este disponibil.", ephemeral: true });
+      return responder.reply({ content: "Canalul de cereri de securitate nu este configurat sau nu este disponibil.", ephemeral: true });
     }
 
     const requestId = newRequestId();
@@ -249,7 +264,7 @@ export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       ttlMs: validated.ttlMs
     });
     if (!record) {
-      return interaction.reply({ content: "Cererea nu a putut fi salvata. Reincearca.", ephemeral: true });
+      return responder.reply({ content: "Cererea nu a putut fi salvata. Reincearca.", ephemeral: true });
     }
 
     try {
@@ -260,12 +275,12 @@ export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       });
     } catch {
       await repository.cancelUndelivered(guild.id, requestId).catch(() => false);
-      return interaction.reply({
+      return responder.reply({
         content: "Nu am putut livra cererea in canalul de aprobare; cererea a fost anulata. Reincearca.",
         ephemeral: true
       });
     }
-    return interaction.reply({ content: "Cererea a fost trimisa proprietarului serverului.", ephemeral: true });
+    return responder.reply({ content: "Cererea a fost trimisa proprietarului serverului.", ephemeral: true });
   }
 
   async function handle(interaction: Interaction): Promise<unknown> {

@@ -18,3 +18,8 @@ export function handledCommandErrorOf(value: unknown): HandledCommandError | nul
 export function isHandledCommandError(value: unknown): boolean {
   return handledCommandErrorOf(value) !== null;
 }
+
+export function outcomeFailure(outcome: { readonly kind: string; readonly error?: unknown }): unknown {
+  if (outcome.kind === "diverged") return "Discord si baza de date au ramas cu stari diferite";
+  return outcome.error;
+}

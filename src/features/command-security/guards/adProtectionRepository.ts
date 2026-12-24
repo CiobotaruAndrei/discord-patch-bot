@@ -199,6 +199,14 @@ export function createAdProtectionRepository(requests: AdRequestModelLike, attem
     return strikeOutcome(AD_STRIKE_LIMIT);
   }
 
+  async function markWarnFailed(guildId: string, userId: string, at: Date): Promise<boolean> {
+    const result = await attempts.updateOne(
+      { _id: `${guildId}:${userId}`, history: { $elemMatch: { at, warned: true } } },
+      { $inc: { totalWarns: -1 }, $set: { "history.$.warned": false } }
+    );
+    return updatedDocument(result);
+  }
+
   return {
     createRequest,
     readRequest,
@@ -210,6 +218,7 @@ export function createAdProtectionRepository(requests: AdRequestModelLike, attem
     readAttempts,
     listAttempts,
     recordAttempt,
+    markWarnFailed,
     expireStale
   };
 }

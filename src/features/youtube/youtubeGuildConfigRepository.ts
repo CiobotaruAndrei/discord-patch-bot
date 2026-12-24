@@ -161,14 +161,6 @@ export async function setYouTubeMinDurationSeconds(GuildModel: YouTubeConfigGuil
   );
 }
 
-export async function setYouTubeMessageTemplate(GuildModel: YouTubeConfigGuildModel, guildId: string, template: string | null): Promise<void> {
-  await GuildModel.updateOne(
-    { _id: guildId },
-    { $set: { youtubeMessageTemplate: template } },
-    { upsert: true }
-  );
-}
-
 export async function addYouTubeRouteDestination(
   GuildModel: YouTubeConfigGuildModel,
   guildId: string,

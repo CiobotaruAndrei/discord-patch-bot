@@ -1,5 +1,6 @@
 "use strict";
 
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   BaseChatInputInteraction
@@ -226,7 +227,7 @@ function buildMaintenanceCommandHandler(target: MaintenanceContext) {
           if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") await interaction.followUp(payload);
           else if (typeof interaction.reply === "function") await interaction.reply(payload);
         } catch {}
-        return undefined;
+        return handledCommandError(errorDetail(err));
       }
     }
   };

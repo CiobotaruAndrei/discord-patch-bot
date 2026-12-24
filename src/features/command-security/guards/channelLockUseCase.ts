@@ -11,6 +11,7 @@ export type ChannelLockOutcome =
   | { kind: "channel-cannot-receive-notice" }
   | { kind: "already-locked" }
   | { kind: "not-locked" }
+  | { kind: "raid-lockdown-active"; incidentId: string; lockedManually: boolean }
   | { kind: "invalid-reason"; message: string }
   | { kind: "reason-required" }
   | { kind: "previous-state-unknown" }
@@ -24,6 +25,7 @@ export type ChannelLockInput = {
   rawReason: string | null;
   hasAttachment: boolean;
   isLocked: boolean;
+  raidIncidentId?: string | null;
 };
 
 export type ChannelLockDeps = {
@@ -50,6 +52,9 @@ export async function applyChannelLock(input: ChannelLockInput, deps: ChannelLoc
 
   if (locking && !deps.canSendNotice()) return { kind: "channel-cannot-receive-notice" };
 
+  if (!locking && input.raidIncidentId) {
+    return { kind: "raid-lockdown-active", incidentId: input.raidIncidentId, lockedManually: input.isLocked };
+  }
   if (!locking && !input.isLocked) return { kind: "not-locked" };
   if (locking && input.isLocked) return { kind: "already-locked" };
 

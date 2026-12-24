@@ -489,3 +489,34 @@ test("formularul ownerului pastreaza intreaga lista de permisiuni ceruta", () =>
   assert.ok(permissions.join(", ").length > 100);
   assert.ok(text.includes(permissions.join(", ")));
 });
+
+test("cererea si decizia sunt confirmate la Discord inainte de baza de date si de mesajele private", async () => {
+  const model = permissionRequestStore();
+  const steps: string[] = [];
+  const handler = attachPermissionRequestHandler.buildCommandHandler(moduleContext<Parameters<typeof attachPermissionRequestHandler.buildCommandHandler>[0]>({
+    PermissionRequestModel: model,
+    getGuildSettings: async () => { steps.push("setari"); return { permissionRequestChannelId: "c1" }; }
+  }));
+  const later = {
+    deferReply: async () => { steps.push("confirmat"); },
+    deferUpdate: async () => { steps.push("confirmat"); },
+    editReply: async (payload: { content?: string }) => { steps.push(`raspuns: ${payload.content ?? ""}`); }
+  };
+  const create = interaction({ ...later, strings: { type: "webhook", target: "111111111111111111", action: "create", reason: "integrare" } });
+  await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(create), []);
+  assert.deepEqual(steps, ["confirmat", "setari", "raspuns: Cererea a fost trimisa proprietarului serverului."]);
+
+  steps.length = 0;
+  const reject = interaction({
+    ...later,
+    isButton: () => true,
+    isChatInputCommand: () => false,
+    customId: `permission-request:reject:${String(model.records[0]._id)}`,
+    user: { id: "owner-1" },
+    guild: { id: "g1", ownerId: "owner-1", members: { fetch: async () => ({ id: "u1", send: async () => { steps.push("mesaj privat"); } }) } }
+  });
+  await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(reject), []);
+  assert.deepEqual(steps.slice(0, 2), ["confirmat", "mesaj privat"]);
+  assert.match(steps[2], /raspuns: Respinsa/);
+  assert.equal(create.replies.length + reject.replies.length, 0);
+});

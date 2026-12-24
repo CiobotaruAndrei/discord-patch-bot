@@ -2,23 +2,19 @@
 
 import type { DiscordInteraction, YouTubeInteractionDeps } from "./youtubeCommandTypes.js";
 import {
-  DEFAULT_YOUTUBE_MESSAGE_TEMPLATE,
   MAX_YOUTUBE_ROUTE_DESTINATIONS,
-  parseDiscordChannelReference,
-  validateYouTubeMessageTemplate
+  parseDiscordChannelReference
 } from "../../youtube/youtubeDeliveryPolicy.js";
 import {
   addYouTubeRouteDestination,
   removeYouTubeChannelRoute,
   removeYouTubeRouteDestination,
-  setYouTubeMessageTemplate,
   setYouTubeNotificationChannel,
   setYouTubeNotificationsEnabled
 } from "../../youtube/youtubeGuildConfigRepository.js";
 import { YOUTUBE_ROUTES_EMPTY, formatYouTubeStatus, sendYouTubePages, youTubeRouteLines } from "./youtubePresentation.js";
 import { countYoutubeErrors } from "../../youtube/youtubeErrorsRepository.js";
 
-import { errorDetail } from "../../../shared/errors.js";
 import { allYoutubeChannelsHaveDestination } from "../../youtube/youtubeDeliveryPolicy.js";
 
 export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
@@ -59,30 +55,6 @@ export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
       return safeEdit(interaction, "OK: notificarile YouTube sunt oprite. Canalele urmarite raman salvate.");
     }
     return safeEdit(interaction, formatYouTubeStatus(settings, await countYoutubeErrors(GuildYoutubeErrorModel, guildId)));
-  }
-
-  async function messageTemplate(
-    interaction: DiscordInteraction,
-    guildId: string,
-    subcommand: string
-  ): Promise<unknown> {
-    if (subcommand === "status") {
-      const template = (await getGuildSettings(guildId))?.youtubeMessageTemplate || DEFAULT_YOUTUBE_MESSAGE_TEMPLATE;
-      return safeEdit(interaction, `Sablon YouTube curent:\n\`\`\`\n${template}\n\`\`\``);
-    }
-    if (subcommand === "reset") {
-      await setYouTubeMessageTemplate(GuildModel, guildId, null);
-      return safeEdit(interaction, `OK: sablonul YouTube a revenit la valoarea implicita:\n\`${DEFAULT_YOUTUBE_MESSAGE_TEMPLATE}\``);
-    }
-    const rawTemplate = interaction.options.getString("text", true);
-    if (!rawTemplate) return safeEdit(interaction, "Eroare: trebuie sa introduci textul sablonului.");
-    try {
-      const template = validateYouTubeMessageTemplate(rawTemplate);
-      await setYouTubeMessageTemplate(GuildModel, guildId, template);
-      return safeEdit(interaction, "OK: sablonul mesajului YouTube a fost actualizat.");
-    } catch (error) {
-      return safeEdit(interaction, `Eroare: ${errorDetail(error)}`);
-    }
   }
 
   async function channelRoute(
@@ -134,5 +106,5 @@ export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
     return safeEdit(interaction, `OK: ruta <#${discordChannelId}> a fost stearsa pentru **${subscription.channelName}**.`);
   }
 
-  return { notify, messageTemplate, channelRoute };
+  return { notify, channelRoute };
 }

@@ -7,6 +7,7 @@ import { createAdProtectionRepository } from "../command-security/guards/adProte
 import type { AdAttemptModelLike, AdRequestModelLike } from "../command-security/guards/adProtectionRepository.js";
 import { adFingerprint, extractInvite, extractLink, extractPromotedTarget, quoteUntrusted } from "../command-security/guards/adRequestTypes.js";
 import { adAttemptLines, adRequestButtons, adRequestLines } from "../command-presentation/adProtectionMessages.js";
+import { deferEphemeralResponder } from "../command-presentation/ephemeralResponder.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
@@ -26,8 +27,9 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   globalAccessCodeAuthorized?: boolean;
   isButton?: () => boolean;
   update?(payload: DiscordReplyPayload): Promise<unknown>;
-  deferReply?: (payload?: { ephemeral?: boolean }) => Promise<unknown>;
-  editReply?: (payload: { content: string }) => Promise<unknown>;
+  deferReply?(options: { ephemeral: boolean }): Promise<unknown>;
+  editReply?(payload: DiscordReplyPayload): Promise<unknown>;
+  followUp?(payload: DiscordReplyPayload): Promise<unknown>;
   options?: StringOption & {
     getUser?: (name: string, required?: boolean) => { id?: string } | null;
     getAttachment?: (name: string, required?: boolean) => { url?: string; name?: string; size?: number } | null;
@@ -67,30 +69,20 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       return interaction.reply({ content: "Textul reclamei este prea scurt.", ephemeral: true });
     }
 
+    const responder = await deferEphemeralResponder(interaction);
+    const respond = (content: string): Promise<unknown> => responder.reply({ content, ephemeral: true });
     const settings = await deps.getGuildSettings(guild.id);
     if (settings?.adProtectionEnabled !== true) {
-      return interaction.reply({
-        content: "Protectia impotriva reclamelor nu este pornita pe acest server, deci nu e nevoie de aprobare.",
-        ephemeral: true
-      });
+      return respond("Protectia impotriva reclamelor nu este pornita pe acest server, deci nu e nevoie de aprobare.");
     }
     const channelId = settings.adAlertChannelId;
     if (!channelId) {
-      return interaction.reply({
-        content: "Canalul pentru reclame nu este configurat. Un admin trebuie sa ruleze `/set ad-alert-channel`.",
-        ephemeral: true
-      });
+      return respond("Canalul pentru reclame nu este configurat. Un admin trebuie sa ruleze `/set ad-alert-channel`.");
     }
 
     const attachment = interaction.options?.getAttachment?.("atasament", false) ?? null;
     const attachmentUrl = attachment?.url ?? null;
     const requestId = newRequestId();
-
-    const deferred = attachment !== null && interaction.deferReply !== undefined && interaction.editReply !== undefined;
-    if (deferred) await interaction.deferReply?.({ ephemeral: true });
-    const respond = async (content: string): Promise<unknown> => (deferred
-      ? interaction.editReply?.({ content })
-      : interaction.reply({ content, ephemeral: true }));
 
     const record = await repository.createRequest({
       requestId,
@@ -156,15 +148,17 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     if (!(await isOwner(interaction))) {
       return interaction.reply({ content: "Doar proprietarul serverului poate vedea cererile de reclama.", ephemeral: true });
     }
+    const responder = await deferEphemeralResponder(interaction);
     const records = await repository.listRequests(guild.id);
-    return sendTextPages(interaction, adRequestLines(records), "Nu exista cereri de reclama pentru acest server.", true);
+    return sendTextPages(responder, adRequestLines(records), "Nu exista cereri de reclama pentru acest server.", true);
   }
 
   async function listAttempts(interaction: Interaction, guild: Guild): Promise<unknown> {
     const target = interaction.options?.getUser?.("utilizator", true);
     if (!target?.id) return interaction.reply({ content: "Alege un membru valid.", ephemeral: true });
+    const responder = await deferEphemeralResponder(interaction);
     const record = await repository.readAttempts(guild.id, target.id);
-    return sendTextPages(interaction, adAttemptLines(target.id, record), "Nu exista tentative de afisat.", true);
+    return sendTextPages(responder, adAttemptLines(target.id, record), "Nu exista tentative de afisat.", true);
   }
 
   async function handle(interaction: Interaction): Promise<unknown> {

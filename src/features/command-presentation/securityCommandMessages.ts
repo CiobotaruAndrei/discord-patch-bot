@@ -68,6 +68,12 @@ export function renderChannelLockOutcome(
     return "Eroare: canalul selectat nu poate primi mesajul obligatoriu de blocare.";
   }
   if (outcome.kind === "not-locked") return "Eroare: canalul nu este blocat de bot.";
+  if (outcome.kind === "raid-lockdown-active") {
+    return `Eroare: canalul este blocat acum de anti-raid (incident \`${outcome.incidentId}\`). `
+      + (outcome.lockedManually
+        ? "Dupa incheierea incidentului ramane blocat din `/lock-channel`; ruleaza atunci din nou `/unlock-channel`."
+        : "Se deblocheaza automat dupa restaurare; proprietarul o poate porni cu `/anti-raid force-stop`.");
+  }
   if (outcome.kind === "already-locked") return "Eroare: canalul este deja blocat de bot.";
   if (outcome.kind === "invalid-reason") return outcome.message;
   if (outcome.kind === "reason-required") return "Eroare: blocarea necesita motiv text sau un atasament direct.";

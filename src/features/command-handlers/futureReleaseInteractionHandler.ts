@@ -1,5 +1,6 @@
 "use strict";
 
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
@@ -15,7 +16,7 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import { deleteFutureReleaseGame, listFutureReleaseGames, saveFutureReleaseGame, startFutureReleaseNotifications, stopFutureReleaseNotifications } from "../admin-records/futureReleaseGamesRepository.js";
 import { parseReleaseTimestamp } from "../notifications/futureReleaseNotifications.js";
-import { escapeInlineText, NO_MENTIONS } from "../../shared/discordText.js";
+import { escapeInlineText, inlineCode, NO_MENTIONS } from "../../shared/discordText.js";
 
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -79,7 +80,7 @@ function futureReleaseListLines(entries: FutureReleaseGameEntry[], settings?: Gu
   const lines = entries.map(entry => {
     const release = entry.releaseDate ? `lansare: ${escapeInlineText(entry.releaseDate, 40)}` : "lansare: indisponibila";
     const preorder = entry.preorderPrice ? `preorder: ${escapeInlineText(entry.preorderPrice, 80)}` : "preorder: indisponibil";
-    return `- \`${escapeInlineText(entry.gameName, 120)}\` | ${release} | ${preorder}`;
+    return `- ${inlineCode(entry.gameName, 120)} | ${release} | ${preorder}`;
   });
   return [futureReleaseStateLine(settings), `Jocuri future-release (${entries.length}/20):`, ...lines];
 }
@@ -182,7 +183,7 @@ function buildFutureReleaseCommandHandler(target: FutureReleaseContext) {
           if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") await interaction.followUp(payload);
           else if (typeof interaction.reply === "function") await interaction.reply(payload);
         } catch {}
-        return undefined;
+        return handledCommandError(errorDetail(err));
       }
     }
   };

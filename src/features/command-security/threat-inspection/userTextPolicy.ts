@@ -10,7 +10,6 @@ export const USER_TEXT_FIELD_POLICIES = Object.freeze({
   "suggest-command.description": "text-no-links",
   "game-alias.alias": "identifier",
   "template.text": "text-no-links",
-  "youtube.message-template": "text-no-links",
   "youtube.channel-reference": "explicit-url",
   "moderation.attachment": "attachment"
 } satisfies Record<string, UserTextPolicy>);

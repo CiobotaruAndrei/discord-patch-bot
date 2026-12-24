@@ -1,5 +1,7 @@
 "use strict";
 
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { errorDetail } from "../../shared/errors.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../notifications/subscriptionService.js";
@@ -23,11 +25,13 @@ export function createUpdatesSubscriptionFamily(deps: SubscriptionInteractionDep
         return safeEdit(interaction, "Activarea update-urilor a fost intrerupta de o comanda stop/start mai noua. Ruleaza din nou /start updates daca mai vrei activarea.");
       }
       if (outcome.status === "baseline-failed") {
-        return safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, "Nu am activat update-urile fiindca baseline-ul initial nu a putut fi incarcat."), outcome.keptChannelId));
+        await safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, "Nu am activat update-urile fiindca baseline-ul initial nu a putut fi incarcat."), outcome.keptChannelId));
+        return handledCommandError(errorDetail(outcome.error));
       }
       return safeEdit(interaction, "OK: Update-uri automate activate.");
     } catch (err: unknown) {
-      return safeEdit(interaction, formatUserError(err, "Eroare la activarea update-urilor."));
+      await safeEdit(interaction, formatUserError(err, "Eroare la activarea update-urilor."));
+      return handledCommandError(errorDetail(err));
     }
   }
 

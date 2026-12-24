@@ -1,5 +1,6 @@
 "use strict";
 
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import type { DiscordReplyPayload } from "../../types.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { InteractionMessage } from "../command-presentation/paginationTypes.js";
@@ -122,15 +123,19 @@ function complaintLine(record: UserComplaintRecord): string {
   return `\`${record.id || "fara-id"}\` reclamant: <@${record.reporterId}> | reclamat: <@${record.targetId}> | <t:${Math.floor(record.createdAt.getTime() / 1000)}:R>\n${record.reason}`;
 }
 
+type ModalSaveOutcome<TResult> =
+  | { saved: true; result: TResult }
+  | { saved: false; failure: ReturnType<typeof handledCommandError> };
+
 function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
-  async function saveFromModal<TResult>(submit: ModalSubmit, save: () => Promise<TResult>): Promise<TResult | null> {
+  async function saveFromModal<TResult>(submit: ModalSubmit, save: () => Promise<TResult>): Promise<ModalSaveOutcome<TResult>> {
     if (submit.deferReply) await submit.deferReply({ flags: deps.MessageFlags.Ephemeral });
     try {
-      return await save();
+      return { saved: true, result: await save() };
     } catch (error: unknown) {
       deps.logger("ERROR", "REPORT_INTERACTION", "Raportul trimis prin formular nu a putut fi salvat", errorDetail(error));
       await replyModal(submit, "Eroare: raportul nu a putut fi salvat. Incearca din nou.", deps.MessageFlags.Ephemeral);
-      return null;
+      return { saved: false, failure: handledCommandError(errorDetail(error)) };
     }
   }
 
@@ -142,14 +147,15 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     const modal = await awaitDescription(interaction, "Raport de bug", "Descrie problema", deps.MessageFlags.Ephemeral);
     if (!modal) return undefined;
     if (containsExternalLink(modal.description)) return replyModal(modal.submit, "Descrierea nu poate contine linkuri. Descrie problema in text fara linkuri.", deps.MessageFlags.Ephemeral);
-    const result = await saveFromModal(modal.submit, () => deps.saveBug({
+    const outcome = await saveFromModal(modal.submit, () => deps.saveBug({
       guildId,
       reportType: String(interaction.options.getString("tip", true) || "altceva"),
       gameKey: game.key,
       description: modal.description,
       authorId: interaction.user?.id || ""
     }));
-    if (!result) return undefined;
+    if (!outcome.saved) return outcome.failure;
+    const { result } = outcome;
     if (!result.created) return replyModal(modal.submit, `Problema exista deja. ID raport: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
     deps.adminAlert("report:bug", `Bug nou pentru ${game.name}`, `${result.record.description}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
     return replyModal(modal.submit, `OK: raportul de bug a fost salvat cu ID \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
@@ -164,9 +170,10 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     const modal = await awaitDescription(interaction, "Reclamatie membru", "Motivul reclamatiei", deps.MessageFlags.Ephemeral);
     if (!modal) return undefined;
     if (containsExternalLink(modal.description)) return replyModal(modal.submit, "Motivul reclamatiei nu poate contine linkuri. Descrie motivul in text fara linkuri.", deps.MessageFlags.Ephemeral);
-    const result = await saveFromModal(modal.submit, () =>
+    const outcome = await saveFromModal(modal.submit, () =>
       deps.saveComplaint({ guildId, reporterId: interaction.user?.id || "", targetId: target.id, reason: modal.description }));
-    if (!result) return undefined;
+    if (!outcome.saved) return outcome.failure;
+    const { result } = outcome;
     if (!result.created) return replyModal(modal.submit, `Reclamatia exista deja. ID: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
     deps.adminAlert("report:complaint", `Reclamatie noua impotriva ${target.username || target.id}`, `${result.record.reason}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
     return replyModal(modal.submit, `OK: reclamatia a fost salvata cu ID \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
@@ -233,8 +240,9 @@ function buildReportCommandHandler(target: ReportDeclaredKeysDeps) {
       } catch (error: unknown) {
         target.logger("ERROR", "REPORT_INTERACTION", "Eroare la /report", errorDetail(error));
         const payload = { content: "Eroare: raportul nu a putut fi procesat.", flags: target.MessageFlags.Ephemeral };
-        if ((interaction.deferred || interaction.replied) && interaction.followUp) return interaction.followUp(payload);
-        return interaction.reply?.(payload);
+        if ((interaction.deferred || interaction.replied) && interaction.followUp) await interaction.followUp(payload);
+        else await interaction.reply?.(payload);
+        return handledCommandError(errorDetail(error));
       }
     }
   };

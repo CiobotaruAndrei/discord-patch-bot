@@ -91,7 +91,7 @@ export async function findRaidStructureActor(
 export function adaptRaidGuild(
   guild: unknown,
   guildId: string,
-  readGuildSettings: (guildId: string) => Promise<{ antiRaidAlertChannelId?: string | null; permissionRequestChannelId?: string | null } | null>,
+  readGuildSettings: (guildId: string) => Promise<{ antiRaidAlertChannelId?: string | null; permissionRequestChannelId?: string | null; lockedChannelIds?: readonly string[] } | null>,
   logger?: Logger,
   now: () => number = Date.now,
   wait: (ms: number) => Promise<void> = ms => new Promise<void>(resolve => setTimeout(resolve, ms))
@@ -172,6 +172,8 @@ export function adaptRaidGuild(
     },
 
     async unlockChannel(channelId, previousSendMessages) {
+      const settings = await readGuildSettings(guildId);
+      if (settings?.lockedChannelIds?.includes(channelId)) return true;
       let target = channel(channelId);
       if (!target) {
         const fetchChannel = asyncMethodOf(fieldAt(guild, "channels"), "fetch");

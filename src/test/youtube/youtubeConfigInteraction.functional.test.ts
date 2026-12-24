@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { isHandledCommandError } from "../../features/command-security/admin-access/commandOutcome.js";
 import { createHarness, makeInteraction } from "../youtubeInteractionTestKit.js";
 
 test("/youtube notify channel valideaza permisiunile si /youtube notify on cere configuratie completa", async () => {
@@ -188,3 +189,24 @@ test("/youtube notify channel blocheaza configurarea fara View Channel (R[Medium
   assert.match(String(harness.replies.at(-1)), /View Channel/, "mesajul listeaza permisiunea lipsa View Channel");
 });
 
+test("un cuvant nevalid pentru filtru primeste motivul, fara stack-ul erorii", async () => {
+  const harness = createHarness();
+  const result = await harness.handler.handleYouTubeInteraction(makeInteraction({
+    group: "title-filter",
+    subcommand: "add",
+    strings: { word: "x".repeat(101) }
+  }));
+  assert.equal(harness.writes.length, 0);
+  assert.equal(harness.replies.at(-1), "Eroare: Cuvantul pentru filtrul de titlu poate avea cel mult 100 de caractere.");
+  assert.equal(isHandledCommandError(result), false);
+});
+
+test("o eroare a bazei de date la filtru ajunge la plasa comenzii, nu este aratata utilizatorului", async () => {
+  const harness = createHarness({}, { findOneAndUpdate: async () => { throw new Error("mongo-host-intern cazut"); } });
+  await assert.rejects(harness.handler.handleYouTubeInteraction(makeInteraction({
+    group: "title-filter",
+    subcommand: "add",
+    strings: { word: "trailer" }
+  })), /mongo-host-intern/);
+  assert.equal(harness.replies.some(reply => String(reply).includes("mongo-host-intern")), false);
+});

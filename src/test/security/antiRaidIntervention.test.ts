@@ -307,3 +307,38 @@ test("in dry-run nu se blocheaza si nu se sanctioneaza nimic, doar se raporteaza
   assert.deepEqual(setup.published, [], "dry-run nu sperie serverul cu anunturi de raid");
   assert.equal(steps[0].kind === "dry-run" && steps[0].wouldSanction.length, 1);
 });
+
+test("dupa force-stop, participantii deja inscrisi nu mai urca pe treapta urmatoare, dar cei prinsi ulterior sunt sanctionati", async () => {
+  const setup = harness();
+  const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
+  const id = incident?._id ?? "";
+  await setup.incidents.addParticipant(id, "u1", false, new Date(T0));
+  await setup.incidents.recordSanction(id, "u1", "mute", false, "fara rol Muted", new Date(T0));
+  assert.equal(await setup.incidents.stopByOwner(id, "containment", new Date(T0 + 1_000)), true);
+
+  await setup.intervention.advanceIncident(setup.guild, []);
+  assert.equal(setup.sanctions.length, 0, "proprietarul a incheiat interventia; timeout-ul nu mai are voie sa plece");
+
+  await setup.incidents.addParticipant(id, "u2", false, new Date(T0 + 2_000));
+  await setup.intervention.advanceIncident(setup.guild, []);
+  assert.deepEqual(setup.sanctions.map(entry => entry.userId), ["u2"]);
+});
+
+test("un participant scos sau o oprire ceruta in timpul interventiei opreste sanctiunile ramase", async () => {
+  const setup = harness({
+    sanction: userId => {
+      if (userId === "u1") pending.push(setup.incidents.removeParticipant(id, "u2", new Date(T0)));
+      if (userId === "u3") pending.push(setup.incidents.stopByOwner(id, "containment", new Date(T0)));
+      return { applied: true, retryable: false, error: null };
+    }
+  });
+  const pending: Array<Promise<unknown>> = [];
+  const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam", stage: "containment" }, new Date(T0));
+  const id = incident?._id ?? "";
+  for (const userId of ["u1", "u2", "u3", "u4"]) await setup.incidents.addParticipant(id, userId, false, new Date(T0));
+
+  await setup.intervention.advanceIncident(setup.guild, []);
+  await Promise.all(pending);
+
+  assert.deepEqual(setup.sanctions.map(entry => entry.userId), ["u1", "u3"]);
+});

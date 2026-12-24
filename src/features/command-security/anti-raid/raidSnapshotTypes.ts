@@ -126,6 +126,7 @@ export interface CurrentServerState {
   webhookIds: readonly string[] | null;
   inviteCodes: readonly string[] | null;
   protections: SnapshotProtections | null;
+  lockedChannelIds?: readonly string[] | null;
   channels?: readonly SnapshotChannel[];
   roles?: readonly SnapshotRole[];
 }
@@ -133,7 +134,38 @@ export interface CurrentServerState {
 export const CHANNEL_DIFF_FIELDS = ["name", "channelType", "parentId", "position", "topic", "nsfw", "rateLimitPerUser"] as const;
 export const ROLE_DIFF_FIELDS = ["name", "permissions", "position", "color", "hoist", "mentionable"] as const;
 
-function sameOverwrites(left: readonly SnapshotOverwrite[], right: readonly SnapshotOverwrite[]): boolean {
+const SEND_MESSAGES_BIT = 1n << 11n;
+
+function withSendMessagesDenied(overwrites: readonly SnapshotOverwrite[], roleId: string): SnapshotOverwrite[] {
+  const current = overwrites.find(entry => entry.id === roleId) ?? { id: roleId, type: 0, allow: "0", deny: "0" };
+  return [
+    ...overwrites.filter(entry => entry.id !== roleId),
+    {
+      ...current,
+      allow: String(BigInt(current.allow) & ~SEND_MESSAGES_BIT),
+      deny: String(BigInt(current.deny) | SEND_MESSAGES_BIT)
+    }
+  ];
+}
+
+export function withManualLocks(snapshot: RaidSnapshot, lockedChannelIds: readonly string[], everyoneId: string): RaidSnapshot {
+  if (lockedChannelIds.length === 0) return snapshot;
+  const locked = new Set(lockedChannelIds);
+  return {
+    ...snapshot,
+    channels: snapshot.channels.map(channel => locked.has(channel.channelId)
+      ? { ...channel, overwrites: withSendMessagesDenied(channel.overwrites, everyoneId) }
+      : channel)
+  };
+}
+
+function changesPermissions(overwrite: SnapshotOverwrite): boolean {
+  return overwrite.allow !== "0" || overwrite.deny !== "0";
+}
+
+function sameOverwrites(expected: readonly SnapshotOverwrite[], live: readonly SnapshotOverwrite[]): boolean {
+  const left = expected.filter(changesPermissions);
+  const right = live.filter(changesPermissions);
   if (left.length !== right.length) return false;
   const byId = new Map(right.map(entry => [entry.id, entry]));
   return left.every(entry => {
@@ -272,6 +304,7 @@ export function unreadableRecoveryKinds(current: CurrentServerState): ReadonlySe
   if (!current.webhookIds) kinds.add("recreate-webhook");
   if (!current.inviteCodes) kinds.add("restore-invite");
   if (!current.protections) kinds.add("restore-protection");
+  if (current.lockedChannelIds === null) kinds.add("restore-channel");
   return kinds;
 }
 

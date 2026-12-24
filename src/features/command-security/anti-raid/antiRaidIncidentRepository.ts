@@ -220,6 +220,14 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     ));
   }
 
+  async function stopByOwner(incidentId: string, from: RaidStage, now = new Date()): Promise<boolean> {
+    if (!canAdvance(from, "recovery")) return false;
+    return updatedDocument(await model.updateOne(
+      { _id: incidentId, stage: from },
+      { $set: { stage: "recovery", lastActivityAt: now, sanctionsStoppedAt: now } }
+    ));
+  }
+
   async function requestClose(incidentId: string): Promise<boolean> {
     return updatedDocument(await model.updateOne({ _id: incidentId, stage: "recovery" }, { $set: { closeRequested: true } }));
   }
@@ -304,6 +312,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     hasUnexpiredMute,
     forgetTemporaryMute,
     postponeTemporaryMute,
+    stopByOwner,
     requestClose,
     markParticipantFailed,
     lockChannel,

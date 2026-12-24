@@ -4,7 +4,7 @@ import { isRecord, listOf, recordOf, textOf } from "../../shared/unknownValues.j
 import { valueAt } from "../recordedValuePath.js";
 
 import { createRaidRecoveryRuntime } from "../../features/command-security/anti-raid/raidRecoveryRuntime.js";
-import { describeRecovery, emptyProtections, emptySnapshot, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, webhookAvatarUrl } from "../../features/command-security/anti-raid/raidSnapshotTypes.js";
+import { describeRecovery, emptyProtections, emptySnapshot, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, unreadableRecoveryKinds, webhookAvatarUrl, withManualLocks } from "../../features/command-security/anti-raid/raidSnapshotTypes.js";
 import { adaptRecoveryGuild } from "../../app/runtime/raidRecoveryGuildAdapter.js";
 import { moduleContext } from "../moduleContextStub.js";
 import type { RecoveryGuildPort } from "../../features/command-security/anti-raid/raidRecoveryRuntime.js";
@@ -1417,4 +1417,31 @@ test("un baseline nou uita recrearile vechi", async () => {
   const later = createRaidRecoveryRuntime({ RaidSnapshotModel: setup.model, now: () => NOW + 7 * 3_600_000 });
   assert.equal(await later.refreshBaseline(setup.guild), true);
   assert.deepEqual(setup.model.docs.get("baseline:g1")?.remaps, []);
+});
+
+const EVERYONE_DENIED = { id: "g1", type: 0, allow: "0", deny: "2048" };
+
+function lockableChannel(overwrites: RaidSnapshot["channels"][number]["overwrites"]): RaidSnapshot["channels"][number] {
+  return { channelId: "c1", name: "general", channelType: 0, parentId: null, position: 0, topic: null, nsfw: false, rateLimitPerUser: 0, overwrites };
+}
+
+test("un canal blocat cu /lock-channel in timpul raidului nu este redeschis de restaurarea structurii", () => {
+  const snapshot = snapshotWith({ channels: [lockableChannel([{ id: "g1", type: 0, allow: "2048", deny: "0" }])] });
+  const current: CurrentServerState = {
+    channelIds: ["c1"], roleIds: [], webhookIds: [], inviteCodes: [], protections: emptyProtections(),
+    channels: [lockableChannel([EVERYONE_DENIED])]
+  };
+
+  assert.deepEqual(planRecovery(withManualLocks(snapshot, ["c1"], "g1"), current), []);
+  assert.equal(planRecovery(withManualLocks(snapshot, [], "g1"), current)[0]?.kind, "restore-channel");
+  assert.equal(unreadableRecoveryKinds({ ...current, lockedChannelIds: null }).has("restore-channel"), true);
+});
+
+test("o suprascriere goala ramasa dupa ridicarea lockdown-ului nu cere restaurarea canalului", () => {
+  const snapshot = snapshotWith({ channels: [lockableChannel([])] });
+  const operations = planRecovery(snapshot, {
+    channelIds: ["c1"], roleIds: [], webhookIds: [], inviteCodes: [], protections: emptyProtections(),
+    channels: [lockableChannel([{ id: "g1", type: 0, allow: "0", deny: "0" }])]
+  });
+  assert.deepEqual(operations, []);
 });

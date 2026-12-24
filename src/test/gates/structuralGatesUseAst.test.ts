@@ -25,7 +25,8 @@ const MIGRATED_GATES: readonly string[] = [
   "gameCatalogSeparation.test.ts",
   "notificationKindRegistry.test.ts",
   "sourceTypeValidatorsLocality.test.ts",
-  "raidIncidentReservedPath.test.ts"
+  "raidIncidentReservedPath.test.ts",
+  "failedAdminCommandsAreAudited.test.ts"
 ];
 
 const DOC_ONLY_GATES: readonly string[] = ["docsClaimsMatchCode.test.ts"];

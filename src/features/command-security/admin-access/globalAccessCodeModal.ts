@@ -133,6 +133,10 @@ export async function promptGlobalAccessCode<T extends AdminGuardInteraction>(ta
     filter: modalInteraction => modalInteraction.customId === customId && modalInteraction.user?.id === userId
   }).catch(() => null);
   if (!submit) return null;
+  if (isAccessCodeLocked(interaction)) {
+    await replyEphemeral(submit, "Access denied.");
+    return null;
+  }
   const candidate = submit.fields?.getTextInputValue?.(ACCESS_CODE_MODAL_INPUT_ID) || "";
   const result = globalAccessCode.verifyGlobalAccessCode(candidate, target?.env ?? process.env);
   if (result !== "valid") {

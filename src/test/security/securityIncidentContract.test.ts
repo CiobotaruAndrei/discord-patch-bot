@@ -132,3 +132,16 @@ test("intrarile vechi, fara marcajul de stergere, raman raportate ca sterse (rev
 
   assert.equal(incident.result, "reclama stearsa", "istoricul dinaintea campului nou nu trebuie reinterpretat ca esec");
 });
+
+test("participantii la care sanctiunea a esuat nu sunt numarati ca sanctionati", () => {
+  const participant = (userId: string, state: "stopped" | "failed" | "pending") => ({
+    userId, bot: false, state, appliedSteps: [], failedSteps: [], confirmedAt: new Date(NOW), lastError: null
+  });
+  const incident = projectRaidIncident({
+    _id: "raid-2", guildId: "g1", stage: "resolved", startedAt: new Date(NOW), confirmedAt: new Date(NOW),
+    resolvedAt: new Date(NOW), lastActivityAt: new Date(NOW), triggerReason: "mesaje identice", manual: false,
+    dryRun: false, participants: [participant("u1", "stopped"), participant("u2", "failed"), participant("u3", "pending")],
+    lockedChannels: [], pendingActions: [], errors: [], raidWebhookIds: [], restoreProgress: 0
+  });
+  assert.match(incident.result, /participanti sanctionati: 1\/3/);
+});

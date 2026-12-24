@@ -2,6 +2,8 @@
 
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { errorDetail } from "../../shared/errors.js";
 import { buildSecurityStatus, renderSecurityStatus } from "../command-security/securityStatusModel.js";
 import { mergeSecurityLog, renderSecurityLog } from "../command-security/securityLogModel.js";
 import { createAdProtectionRepository } from "../command-security/guards/adProtectionRepository.js";
@@ -211,9 +213,10 @@ export function buildCommandHandler(context: SecurityOverviewContext) {
         : interaction.reply({ content, ephemeral: true, allowedMentions: { parse: [] } }));
       try {
         const content = await runSecurityOverview(request, target);
-        return send(content);
-      } catch {
-        return send("Starea de securitate nu poate fi citita acum. Verifica MongoDB si incearca din nou.");
+        return await send(content);
+      } catch (error: unknown) {
+        await send("Starea de securitate nu poate fi citita acum. Verifica MongoDB si incearca din nou.");
+        return handledCommandError(errorDetail(error));
       }
     }
   };

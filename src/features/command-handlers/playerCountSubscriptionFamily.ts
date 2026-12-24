@@ -1,9 +1,10 @@
 "use strict";
 
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../notifications/subscriptionService.js";
-import { errorMessage } from "../../shared/errors.js";
+import { errorDetail, errorMessage } from "../../shared/errors.js";
 import { normalizeGameKey } from "../../config/gameCatalog.js";
 import { resolveWatchedGames } from "../player-count/playerCountWatchlist.js";
 
@@ -31,11 +32,15 @@ export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractio
         return values.filter((value) => value !== null);
       }, activeSubscriptionChannel({ subscribed: settings?.playerCountSubscribed, channelId: settings?.playerCountChannelId, initializing: settings?.playerCountInitializing }));
       if (outcome.status === "superseded") return safeEdit(interaction, "Player-count nu a fost pornit deoarece activarea a fost oprita sau inlocuita intre timp.");
-      if (outcome.status === "baseline-failed") return safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, "Eroare la baseline-ul player-count."), outcome.keptChannelId));
+      if (outcome.status === "baseline-failed") {
+        await safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, "Eroare la baseline-ul player-count."), outcome.keptChannelId));
+        return handledCommandError(errorDetail(outcome.error));
+      }
       const omitted = watched.length - eligible.length;
       return safeEdit(interaction, `OK: player-count pornit pentru watchlist. Jocuri eligibile: ${eligible.length}; fara Steam appId: ${omitted}.`);
     } catch (err: unknown) {
-      return safeEdit(interaction, formatUserError(err, "Eroare la pornirea player-count."));
+      await safeEdit(interaction, formatUserError(err, "Eroare la pornirea player-count."));
+      return handledCommandError(errorDetail(err));
     }
   }
 

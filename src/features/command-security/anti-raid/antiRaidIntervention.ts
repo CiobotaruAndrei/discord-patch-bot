@@ -6,11 +6,12 @@ import {
   nextSanctionStep,
   participantSettled,
   coordinatedRaid,
+  sanctionsStoppedFor,
   safetyPeriodElapsed
 } from "./antiRaidIncidentTypes.js";
 
 import type { ExpiredMute, RaidIncidentModelLike } from "./antiRaidIncidentRepository.js";
-import type { RaidIncidentRecord, SanctionStep } from "./antiRaidIncidentTypes.js";
+import type { RaidIncidentRecord, RaidParticipant, SanctionStep } from "./antiRaidIncidentTypes.js";
 import type { AntiRaidThresholds } from "./antiRaidThresholds.js";
 
 export interface SanctionOutcome {
@@ -177,14 +178,23 @@ export function createRaidIntervention(deps: InterventionDeps) {
     return { kind: "locked", incidentId: incident._id, channelIds: locked };
   }
 
+  async function sanctionTarget(incident: RaidIncidentRecord, userId: string): Promise<RaidParticipant | null> {
+    const fresh = await incidents.read(incident._id).catch(() => incident);
+    if (!fresh || fresh.stage === "resolved") return null;
+    const participant = fresh.participants.find(entry => entry.userId === userId);
+    return participant && !sanctionsStoppedFor(fresh, participant) ? participant : null;
+  }
+
   async function sanctionParticipants(
     guild: RaidGuildPort,
     incident: RaidIncidentRecord,
     thresholds: AntiRaidThresholds
   ): Promise<InterventionStep[]> {
     const steps: InterventionStep[] = [];
-    for (const participant of incident.participants) {
-      if (participantSettled(participant)) continue;
+    for (const known of incident.participants) {
+      if (participantSettled(known)) continue;
+      const participant = await sanctionTarget(incident, known.userId);
+      if (!participant) continue;
       const step = nextSanctionStep(participant);
       if (!step) continue;
 

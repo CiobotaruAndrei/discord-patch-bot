@@ -1,3 +1,4 @@
+import { isHandledCommandError } from "../../features/command-security/admin-access/commandOutcome.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
@@ -292,7 +293,8 @@ test("/unlock-channel: persistenta esueaza SI rollback-ul Discord esueaza -> sta
     settings: { lockedChannelIds: ["channel-1"], lockedChannelPermissions: [{ channelId: "channel-1", sendMessages: "deny" }] }
   });
 
-  await scenario.handler.handle(scenario.interaction, []);
+  const result = await scenario.handler.handle(scenario.interaction, []);
+  assert.equal(isHandledCommandError(result), true, "auditul nu are voie sa scrie Access granted.");
 
   const body = JSON.stringify(scenario.responses[0]);
   assert.match(body, /deblocarea/, "cazul unlock e raportat separat");

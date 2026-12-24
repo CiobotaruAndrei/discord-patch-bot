@@ -1,4 +1,5 @@
 "use strict";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import { readGuildCommand } from "../command-registry/commandMatch.js";
@@ -70,8 +71,8 @@ function buildSubscriptionCommandHandler(target: SubscriptionContext) {
         try {
           if ((di.deferred || di.replied) && typeof di.followUp === "function") await di.followUp(payload);
           else if (typeof di.reply === "function") await di.reply(payload);
-        } catch {  }
-        return undefined;
+        } catch {}
+        return handledCommandError(errorDetail(err));
       }
     }
   };

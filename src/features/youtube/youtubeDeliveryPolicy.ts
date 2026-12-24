@@ -1,33 +1,14 @@
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { YouTubeChannelSubscription, YouTubeVideo } from "./youtubeTypes.js";
-import { validateUserText } from "../command-security/threat-inspection/userTextPolicy.js";
 
 export const DEFAULT_YOUTUBE_MESSAGE_TEMPLATE = "Videoclip nou de la {channel}: {title}\n{url}";
 export const YOUTUBE_BATCH_SIZE = 5;
 export const YOUTUBE_BATCH_DELAY_MS = 10 * 60 * 1000;
 export const YOUTUBE_RECENT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
-export const YOUTUBE_TEMPLATE_MAX_LENGTH = 1000;
 export const YOUTUBE_TITLE_WORD_LIMIT = 50;
 const DISCORD_CONTENT_LIMIT = 2000;
 
-const TEMPLATE_VARIABLES = new Set(["channel", "title", "url"]);
 const CHANNEL_REFERENCE_PATTERN = /^<#!?(\d{5,30})>$|^(\d{5,30})$/;
-
-export function validateYouTubeMessageTemplate(template: string): string {
-  const trimmed = template.trim();
-  const validated = validateUserText("youtube.message-template", trimmed);
-  if (!validated) throw new Error("Sablonul YouTube nu poate fi gol.");
-  if (trimmed.length > YOUTUBE_TEMPLATE_MAX_LENGTH) {
-    throw new Error(`Sablonul YouTube poate avea cel mult ${YOUTUBE_TEMPLATE_MAX_LENGTH} caractere.`);
-  }
-  const placeholders = trimmed.matchAll(/\{([^{}]+)\}/g);
-  for (const match of placeholders) {
-    if (!TEMPLATE_VARIABLES.has(match[1])) {
-      throw new Error(`Variabila {${match[1]}} nu este acceptata. Foloseste {channel}, {title} sau {url}.`);
-    }
-  }
-  return trimmed;
-}
 
 export function renderYouTubeMessageTemplate(
   template: string | null | undefined,

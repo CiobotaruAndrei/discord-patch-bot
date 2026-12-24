@@ -1,5 +1,6 @@
 "use strict";
 
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
@@ -15,7 +16,7 @@ import { paginateTextLines } from "../command-presentation/textPagination.js";
 import { deleteSuggestedCommand, listSuggestedCommands, saveSuggestedCommand, MAX_SUGGESTED_COMMANDS, type SuggestedCommandModelLike } from "../admin-records/suggestedCommandsRepository.js";
 import { recordBotAuditEntry } from "../admin-records/auditLogRepository.js";
 import { requireGuildAdminAudited } from "../command-security/admin-access/runtimeAdminAudit.js";
-import { escapeInlineText, formatUserReference, NO_MENTIONS } from "../../shared/discordText.js";
+import { escapeInlineText, inlineCode, formatUserReference, NO_MENTIONS } from "../../shared/discordText.js";
 import { validateUserText } from "../command-security/threat-inspection/userTextPolicy.js";
 
 import { errorDetail } from "../../shared/errors.js";
@@ -52,7 +53,7 @@ export function renderSuggestedCommandLines(entries: SuggestedCommandEntry[]): s
   if (!entries.length) return ["Nu exista comenzi sugerate pentru acest server."];
   return [
     `Comenzi sugerate (${entries.length}):`,
-    ...entries.map(entry => `- \`/${escapeInlineText(entry.commandName, 80)}\` propusa de ${formatUserReference(entry.createdBy || "")}: ${escapeInlineText(entry.description, 500)}`)
+    ...entries.map(entry => `- ${inlineCode(`/${entry.commandName}`, 81)} propusa de ${formatUserReference(entry.createdBy || "")}: ${escapeInlineText(entry.description, 500)}`)
   ];
 }
 
@@ -162,7 +163,7 @@ function buildSuggestCommandHandler(target: SuggestCommandContext) {
             await interaction.reply(payload);
           }
         } catch {}
-        return undefined;
+        return handledCommandError(errorDetail(err));
       }
     }
   };
