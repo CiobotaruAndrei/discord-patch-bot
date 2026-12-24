@@ -41,7 +41,7 @@ function createNotificationDispatchServices(
 }
 
 function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
-  const { enqueueOutbox, resolveOutboundChannel, drainOutbox, deadLetterReplayRepository, historyRepository } = createOutboxServices(deps);
+  const { enqueueOutbox, resolveOutboundChannel, drainOutbox } = createOutboxServices(deps);
   const seenRepository = createSeenServices(deps);
   const {
     updateService,
@@ -96,12 +96,7 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
     clearYouTubeErrors: youtubeRepository.clearErrors,
     checkForYouTube: youtubeService.checkForYouTube,
     drainOutbox,
-    enqueueOutbox,
-    listReplayableDeadLetters: deadLetterReplayRepository.listForGuild,
-    deleteReplayedDeadLetters: deadLetterReplayRepository.deleteReplayed,
-    deleteAllReplayPayloads: deadLetterReplayRepository.deleteAllForGuild,
-    recordSentHistory: historyRepository.recordSent,
-    getNotificationHistory: historyRepository.getRecent
+    enqueueOutbox
   };
 }
 

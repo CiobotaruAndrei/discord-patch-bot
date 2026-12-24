@@ -50,5 +50,3 @@ export function createDlcNotificationRuntime(
 
   return { dlcService };
 }
-
-export type DlcNotificationRuntime = ReturnType<typeof createDlcNotificationRuntime>;

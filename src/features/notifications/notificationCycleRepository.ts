@@ -6,7 +6,7 @@ import type { DeadLetterEntry } from "./deadLetter.js";
 import { recordDeadLetters, type DeadLetterModelLike } from "./deadLetterRepository.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 
-export interface CycleGuildModelLike {
+interface CycleGuildModelLike {
   updateOne(filter: Record<string, unknown>, update: MongoUpdate): Promise<MongoWriteOutcome>;
 }
 

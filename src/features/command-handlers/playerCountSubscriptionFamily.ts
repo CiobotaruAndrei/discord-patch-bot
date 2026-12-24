@@ -5,11 +5,7 @@ import type { GameConfig } from "../../config/configTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../notifications/subscriptionService.js";
 import { errorDetail, errorMessage } from "../../shared/errors.js";
-import { normalizeGameKey } from "../../config/gameCatalog.js";
 import { resolveWatchedGames } from "../player-count/playerCountWatchlist.js";
-
-export { normalizeGameKey };
-
 export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
   const { getGuildSettings, safeEdit, formatUserError, fetchSteamCurrentPlayers } = deps;
   const service = createSubscriptionService(deps);

@@ -6,13 +6,13 @@ import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { createPlayerCountWatchRepository, forgetGuildPlayerCounts } from "../player-count/playerCountWatchRepository.js";
 import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike } from "../player-count/playerCountWatchRepository.js";
 
-export type SubscriptionWriteResult = { matchedCount?: number };
+type SubscriptionWriteResult = { matchedCount?: number };
 
-export type SubscriptionGuildModel = {
+type SubscriptionGuildModel = {
   updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<SubscriptionWriteResult>;
 };
 
-export type SubscriptionServiceDeps = {
+type SubscriptionServiceDeps = {
   GuildModel: SubscriptionGuildModel;
   PlayerCountWatchModel: PlayerCountWatchModelLike & PlayerCountWatchCleanupModel;
   logger: (level: string, context: string, message: string, meta?: unknown) => void;
@@ -20,7 +20,7 @@ export type SubscriptionServiceDeps = {
   makeActivationId: () => string;
 };
 
-export type SubscriptionModuleKind = "updates" | "discounts" | "dlc";
+type SubscriptionModuleKind = "updates" | "discounts" | "dlc";
 
 export type StartSubscriptionOutcome =
   | { status: "activated" }
@@ -41,7 +41,7 @@ export function baselineFailureText(formatted: string, keptChannelId: string | u
   return keptChannelId ? `${formatted}\nAbonamentul de dinainte ramane activ in <#${keptChannelId}>.` : formatted;
 }
 
-export type PlayerCountBaseline = {
+type PlayerCountBaseline = {
   gameKey: string;
   appId: string;
   playerCount: number;
@@ -292,5 +292,3 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
     rollbackActivation
   };
 }
-
-export type SubscriptionService = ReturnType<typeof createSubscriptionService>;

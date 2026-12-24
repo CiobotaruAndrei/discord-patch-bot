@@ -6,7 +6,7 @@ import type { PreparedVideo } from "./youtubeDeliveryPlanner.js";
 import type { MetadataResolver } from "./youtubeMetadataResolver.js";
 import { videoPassesYouTubeTitleFilter } from "./youtubeDeliveryPolicy.js";
 
-export interface YouTubeFilterEngineDeps {
+interface YouTubeFilterEngineDeps {
   fetchYouTubeVideoMetadata: MetadataResolver;
   videoPassesYouTubeFilters(metadata: YouTubeVideoMetadata, filters?: YouTubeFilters | null): boolean;
 }

@@ -1,6 +1,6 @@
 import type * as Mongoose from "mongoose";
 
-export interface SuggestedCommandSchemasDeps {
+interface SuggestedCommandSchemasDeps {
   mongoose: typeof Mongoose;
 }
 

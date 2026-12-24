@@ -1,37 +1,14 @@
 "use strict";
 
 export type {
-  DiscordEmbed,
-  DiscordEmbedField,
-  FormatPrice,
-  SafeCheerioLoad
+  DiscordEmbed
 } from "./gameInfoEmbedPrimitives.js";
 export {
-  DEAL_COLOR,
-  INFO_COLOR,
-  RESULT_LIMIT_DEFAULT,
-  RESULT_LIMIT_MAX,
-  WARNING_COLOR,
-  clampResultLimit,
-  extractInstallSize,
-  hasCategory,
-  htmlToText,
-  normalizeText,
-  numericPrice,
-  parseDateMs,
-  platformList,
-  requirementValue
-} from "./gameInfoEmbedPrimitives.js";
-
-export type { EndingDealsEmbedDeps } from "./dealsEmbeds.js";
-export {
+  clampResultLimit
+} from "./gameInfoEmbedPrimitives.js";export {
   buildBestDealsEmbed,
   buildEndingDealsEmbed,
-  dealDiscount,
-  dealScore,
-  endText,
-  findExternalStores,
-  formatDealLine
+  findExternalStores
 } from "./dealsEmbeds.js";
 
 export {
@@ -49,6 +26,5 @@ export {
 export {
   buildPlayerCountEmbed,
   buildTopActiveGamesEmbed,
-  formatPlayerCount,
   selectTopActiveGames
 } from "./playerCountEmbeds.js";

@@ -12,7 +12,7 @@ export interface BackupDiscordResource {
   delete(reason?: string): Promise<unknown>;
 }
 
-export interface ResourceOverwrite {
+interface ResourceOverwrite {
   id: string;
   allow?: PermissionName[];
   deny?: PermissionName[];
@@ -142,5 +142,3 @@ export async function materializeBackupResources(
   }
   return { channelIds, created, remap: { channels, roles }, roleIds };
 }
-
-export default { materializeBackupResources, rollbackMaterializedResources };

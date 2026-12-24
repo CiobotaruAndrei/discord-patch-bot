@@ -156,7 +156,7 @@ function buildSetCommandHandler(target: SetContext) {
   return { handlers, ...command };
 }
 
-export default { createSetInteractionHandler, buildSetUpdatePlan, buildCommandHandler: buildSetCommandHandler };
+export default { buildCommandHandler: buildSetCommandHandler };
 
 export const SET_HANDLER_KEYS = [
   "GuildModel",

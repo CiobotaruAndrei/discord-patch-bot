@@ -117,4 +117,3 @@ function createDriverUpdates(deps: DriverUpdatesDeps) {
 }
 
 export { createDriverUpdates };
-export type { DriverUpdatesDeps };

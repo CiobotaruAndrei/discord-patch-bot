@@ -1,7 +1,7 @@
 import { isRecord } from "./unknownValues.js";
 
 export type SliceUpdate = Record<string, unknown> | Record<string, unknown>[];
-export type WriteOptions = Record<string, unknown>;
+type WriteOptions = Record<string, unknown>;
 
 export interface SliceDomain {
   domain: string;
@@ -16,7 +16,7 @@ export interface PlannedSliceWrite {
   role: "primary" | "mirror";
 }
 
-export interface SplitUpdate {
+interface SplitUpdate {
   own: SliceUpdate | null;
   rest: Record<string, unknown> | null;
   mirror: Record<string, unknown> | null;
@@ -56,7 +56,7 @@ function stageRoots(stage: Record<string, unknown>): string[] {
   });
 }
 
-export function updateRoots(update: SliceUpdate): string[] {
+function updateRoots(update: SliceUpdate): string[] {
   const stages = isPipeline(update) ? update : [update];
   return [...new Set(stages.flatMap(stageRoots))];
 }
@@ -92,7 +92,7 @@ export function conditionOwner<S extends SliceDomain>(slices: readonly S[], filt
   return owner;
 }
 
-export function splitUpdateBySlice(fields: readonly string[], update: SliceUpdate): SplitUpdate {
+function splitUpdateBySlice(fields: readonly string[], update: SliceUpdate): SplitUpdate {
   if (isPipeline(update)) {
     const roots = updateRoots(update);
     if (!roots.every(root => fields.includes(root))) {
@@ -195,4 +195,3 @@ export function planGuildWrite(
   }
   return primaries;
 }
-

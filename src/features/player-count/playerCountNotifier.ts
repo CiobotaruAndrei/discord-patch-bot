@@ -11,7 +11,7 @@ import { isPermanentDiscordError, sendTargetOf } from "../notifications/outbound
 import type { PlayerCountWatchRecord } from "./playerCountWatchRepository.js";
 const { mapWithConcurrency } = ________shared_utilities;
 
-export interface PlayerCountNotifierDeps {
+interface PlayerCountNotifierDeps {
   GuildModel: GuildModelLike;
   logger: PlayerCountLogger;
   concurrency: number;

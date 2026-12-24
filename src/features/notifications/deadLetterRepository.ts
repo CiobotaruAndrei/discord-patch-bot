@@ -1,5 +1,4 @@
 "use strict";
-import { toEntryDate } from "../../shared/entryDate.js";
 
 import { NOTIFICATION_DEAD_LETTER_LIMIT, type DeadLetterEntry } from "./deadLetter.js";
 import type { DeadLetterKind } from "../../shared/notificationKinds.js";
@@ -17,7 +16,7 @@ export interface GuildDeadLetterRecord {
   failedAt?: Date | string;
 }
 
-export interface DeadLetterQueryLike {
+interface DeadLetterQueryLike {
   sort(spec: Record<string, 1 | -1>): DeadLetterQueryLike;
   skip(count: number): DeadLetterQueryLike;
   limit(count: number): DeadLetterQueryLike;
@@ -30,21 +29,6 @@ export interface DeadLetterModelLike {
   countDocuments(filter: Record<string, unknown>): Promise<number>;
   find(filter: Record<string, unknown>): DeadLetterQueryLike;
 }
-
-
-function toEntry(doc: GuildDeadLetterRecord): DeadLetterEntry {
-  return {
-    kind: doc.kind ?? "update",
-    itemId: doc.itemId || "",
-    title: doc.title || "",
-    channelId: doc.channelId || "",
-    dedupeKey: doc.dedupeKey || "",
-    reason: doc.reason || "",
-    attempts: doc.attempts ?? 0,
-    failedAt: toEntryDate(doc.failedAt)
-  };
-}
-
 export async function recordDeadLetters(
   model: Pick<DeadLetterModelLike, "insertMany" | "find" | "deleteMany">,
   guildId: string,
@@ -57,16 +41,6 @@ export async function recordDeadLetters(
     await model.deleteMany({ _id: { $in: overflow.map(doc => doc._id) } });
   }
 }
-
-export async function listDeadLetters(
-  model: Pick<DeadLetterModelLike, "find">,
-  guildId: string,
-  limit = NOTIFICATION_DEAD_LETTER_LIMIT
-): Promise<DeadLetterEntry[]> {
-  const docs = await model.find({ guildId }).sort({ failedAt: -1 }).skip(0).limit(Math.max(0, limit)).lean();
-  return docs.map(toEntry);
-}
-
 export async function countDeadLetters(model: Pick<DeadLetterModelLike, "countDocuments">, guildId: string): Promise<number> {
   return model.countDocuments({ guildId });
 }
@@ -77,13 +51,4 @@ export async function clearDeadLetters(
   options?: Record<string, unknown>
 ): Promise<void> {
   await model.deleteMany({ guildId }, options);
-}
-
-export async function deleteDeadLettersByDedupeKeys(
-  model: Pick<DeadLetterModelLike, "deleteMany">,
-  guildId: string,
-  dedupeKeys: string[]
-): Promise<void> {
-  if (!dedupeKeys.length) return;
-  await model.deleteMany({ guildId, dedupeKey: { $in: dedupeKeys } });
 }

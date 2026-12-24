@@ -21,7 +21,7 @@ const STRUCTURE_LABELS: Record<StructureChangeKind, string> = {
   roleDelete: "rol sters"
 };
 
-export interface StructureGuardActor {
+interface StructureGuardActor {
   roles: readonly SanctionRole[];
   removeRoles(roleIds: readonly string[], reason: string): Promise<unknown>;
 }
@@ -36,7 +36,7 @@ export interface StructureGuardGuild extends StructureRollbackPort {
   resolveActor(actorId: string): Promise<StructureGuardActor | null>;
 }
 
-export interface StructureGuardGate {
+interface StructureGuardGate {
   readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
   consumeApproval(
     guildId: string,

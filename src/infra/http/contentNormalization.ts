@@ -4,14 +4,13 @@ import type { DealInfo, NormalizedUpdate, PatchUpdate } from "../../sources/sour
 import {
   cleanText as rustCleanText,
   dealHash as rustDealHash,
-  normalizeDealState as rustNormalizeDealState,
   normalizeTitleForDedupe as rustNormalizeTitleForDedupe,
   stableUpdateId as rustStableUpdateId
 } from "../../native/fuzzy.js";
 
 type CheerioModule = typeof import("cheerio");
 
-export interface ContentNormalizationDeps {
+interface ContentNormalizationDeps {
   cheerio: CheerioModule;
   maxHtmlBytes: number;
 }
@@ -65,10 +64,6 @@ export function createContentNormalization({ cheerio, maxHtmlBytes }: ContentNor
     return cheerio.load(buf.subarray(0, end).toString("utf8"));
   }
 
-  function normalizeDealState(deal: DealInfo): string {
-    return rustNormalizeDealState(deal);
-  }
-
   function dealHash(deal: DealInfo): string {
     return rustDealHash(deal);
   }
@@ -80,7 +75,6 @@ export function createContentNormalization({ cheerio, maxHtmlBytes }: ContentNor
     stableUpdateId,
     normalizeUpdate,
     safeCheerioLoad,
-    normalizeDealState,
     dealHash
   };
 }

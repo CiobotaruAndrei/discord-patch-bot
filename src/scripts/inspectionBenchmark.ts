@@ -446,7 +446,7 @@ function comparableReport(report: InspectionReport): string {
   });
 }
 
-export interface InspectionParityMismatch {
+interface InspectionParityMismatch {
   fixture: string;
   native: string;
   ts: string;
@@ -481,7 +481,7 @@ export function buildHeavyFixture(entries = strictEnvInt("INSPECTION_BENCH_ENTRI
   };
 }
 
-export interface InspectionTiming {
+interface InspectionTiming {
   totalMs: number;
   mainThreadBlockMs: number;
   callsPerSecond: number;

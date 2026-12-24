@@ -9,7 +9,7 @@ const MEMBER_OVERWRITE = 1;
 const LOCKED = PermissionFlagsBits.SendMessages;
 const ALERTS = PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages;
 
-export interface RaidLockdownIdentities {
+interface RaidLockdownIdentities {
   everyoneRoleId: string;
   selfBotId?: string | null;
 }

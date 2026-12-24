@@ -9,13 +9,13 @@ export interface GuardCapability {
   botCanViewAuditLog: boolean;
 }
 
-export interface ChannelReadinessInput {
+interface ChannelReadinessInput {
   type: Extract<ProtectedResourceType, "channel" | "category">;
   managerRoles: readonly { id: string; name: string; position: number; administrator: boolean }[];
   managerMembers: readonly { id: string; administrator: boolean }[];
 }
 
-export interface RoleReadinessInput {
+interface RoleReadinessInput {
   type: Extract<ProtectedResourceType, "role">;
   rolePosition: number;
   rolesBelow: readonly { id: string; name: string; position: number }[];
@@ -92,9 +92,4 @@ function evaluateRole(capability: GuardCapability, input: RoleReadinessInput, re
   }
 
   return input.rolesAbove.length === 0;
-}
-
-export function describeReadiness(verdict: ReadinessVerdict): string {
-  if (!verdict.degraded) return "Protectie completa: prevenirea si restaurarea sunt posibile.";
-  return `Marcata **degraded**. Cauze:\n${verdict.reasons.map(reason => `- ${reason}`).join("\n")}`;
 }

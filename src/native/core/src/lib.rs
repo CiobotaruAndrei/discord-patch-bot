@@ -88,7 +88,7 @@ pub use visual::{
   VisualLimits, VisualOutcome,
 };
 pub use url_identity::{
-  analyze_url_host, load_public_suffix_list, public_suffix_info, url_identity_available, SuffixListInfo,
+  analyze_url_host, load_public_suffix_list, url_identity_available, SuffixListInfo,
   UrlIdentityReport,
 };
 pub use yara_rules::{

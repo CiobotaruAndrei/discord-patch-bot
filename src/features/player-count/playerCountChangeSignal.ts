@@ -29,5 +29,3 @@ export function evaluatePlayerCountChange(
   const significant = Math.abs(absoluteChange) >= minAbsolute && Math.abs(rawPercentChange) >= minPercent;
   return { absoluteChange, percentChange, direction, significant };
 }
-
-export default { evaluatePlayerCountChange };

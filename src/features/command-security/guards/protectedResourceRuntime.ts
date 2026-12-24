@@ -17,7 +17,7 @@ import type { ProtectedResourceRecord, ProtectedResourceSnapshot, ResourceChange
 import type { SanctionRole } from "../permissions-and-delegation/elevatedRoleSanction.js";
 import type { SanctionOutcome } from "../permissions-and-delegation/elevatedRoleSanction.js";
 
-export interface ProtectedResourceGuardGate {
+interface ProtectedResourceGuardGate {
   readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
   consumeResourceApproval(
     guildId: string,
@@ -27,7 +27,7 @@ export interface ProtectedResourceGuardGate {
   ): Promise<{ _id: string }[] | null>;
 }
 
-export interface ProtectedActor {
+interface ProtectedActor {
   id: string;
   roles: readonly SanctionRole[];
   removeRoles(roleIds: readonly string[], reason: string): Promise<unknown>;
@@ -155,6 +155,8 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
         failed: outcome.failed.length,
         verified: outcome.verified
       });
+    } else {
+      await repository.clearOwnerIntervention(guild.id, record.resourceId).catch(() => false);
     }
 
     await deps

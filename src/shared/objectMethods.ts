@@ -12,7 +12,7 @@ export function hasMethod(target: unknown, name: PropertyKey): boolean {
   return typeof target === "object" && target !== null && typeof Reflect.get(target, name) === "function";
 }
 
-export type AsyncMethod = (...args: readonly unknown[]) => Promise<unknown>;
+type AsyncMethod = (...args: readonly unknown[]) => Promise<unknown>;
 
 export function asyncMethodOf(target: unknown, name: PropertyKey): AsyncMethod | null {
   return hasMethod(target, name) ? async (...args) => callMethod(target, name, ...args) : null;

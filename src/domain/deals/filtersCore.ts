@@ -5,7 +5,7 @@ import { dateOrNull, isRecord, recordOf, recordsIn, textOf } from "../../shared/
 import { callMethod, hasMethod } from "../../shared/objectMethods.js";
 import type { DealInfo, GuildSettings, PendingDiscount, PendingUpdate } from "../../types.js";
 
-export type EntrySource = Map<string, unknown> | Record<string, unknown> | { toObject(): Record<string, unknown> } | null | undefined;
+type EntrySource = Map<string, unknown> | Record<string, unknown> | { toObject(): Record<string, unknown> } | null | undefined;
 
 export function dealPassesFilters(deal: DealInfo | null | undefined, guild: GuildSettings | null | undefined): boolean {
   if (!deal) return false;

@@ -39,7 +39,6 @@ const operationJournal = createOperationJournalRuntime({
   GuildConfigBackupModel: repositories.GuildConfigBackupModel,
   GuildYoutubeErrorModel: repositories.GuildYoutubeErrorModel,
   GuildDeadLetterModel: repositories.GuildDeadLetterModel,
-  NotificationDeadLetterReplayModel: repositories.NotificationDeadLetterReplayModel,
   PlayerCountWatchModel: repositories.PlayerCountWatchModel,
   approvalModels: [repositories.PermissionRequestModel, repositories.AdRequestModel],
   guildSliceModels: {
@@ -134,4 +133,4 @@ function startFromEnv(): AppRuntime {
   return startBot(env.BOT_ROLE);
 }
 
-export { startBot, startFromEnv, buildAppRuntime, buildWebRuntime, buildWorkerRuntime };
+export { startBot, startFromEnv };

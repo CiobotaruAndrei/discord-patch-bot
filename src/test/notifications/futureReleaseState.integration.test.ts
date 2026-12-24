@@ -17,7 +17,8 @@ import {
   startFutureReleaseNotifications,
   stopFutureReleaseNotifications
 } from "../../features/admin-records/futureReleaseGamesRepository.js";
-import { buildConfigSnapshot, loadConfigBackup } from "../../features/admin-records/configBackupRepository.js";
+import { buildConfigSnapshot } from "../../features/admin-records/configBackupRepository.js";
+import { loadConfigBackup } from "../configBackupTestKit.js";
 import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
@@ -32,9 +33,7 @@ const models = attachMongoModels.buildFrom({
     GUILD_AUDIT_LOG_TTL_DAYS: 180,
     GUILD_SEEN_DISCOUNT_TTL_DAYS: 60,
     NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24,
-    NOTIFICATION_HISTORY_TTL_DAYS: 30,
     FEEDBACK_REPORT_TTL_DAYS: 90,
-    NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: 7
   }
 });
 const GuildModel = routeGuildSliceWrites(models.GuildModel, guildSliceDefinitions<GuildSliceModel>(models), {});

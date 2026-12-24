@@ -31,7 +31,7 @@ type ResolveOutboundChannel = (options: {
   disableFn: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
 }) => Promise<ResolveOutboundChannelResult>;
 
-export interface PriceAlertServiceDeps {
+interface PriceAlertServiceDeps {
   GuildModel: GuildModelLike;
   logger: Logger;
   resolveOutboundChannel: ResolveOutboundChannel;
@@ -260,14 +260,7 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
         payload.allowedMentions = { roles: [guild.discountRoleId] };
       }
       try {
-        await resolved.channel.send(payload, {
-          historyEntries: chunk.map(item => ({
-            kind: "discount" as const,
-            title: `Alerta pret: ${item.alert.gameName}`,
-            link: String(item.deal.url || item.deal.link || ""),
-            itemId: `price-alert:${item.alert.gameKey}:${item.alert.currency}:${item.price}:${item.triggeredAt.getTime()}`
-          }))
-        });
+        await resolved.channel.send(payload);
         await sleepIfPositive(DISCORD_SEND_DELAY_MS);
       } catch (err: unknown) {
         const failed = chunks.slice(index).flat();
@@ -278,7 +271,7 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
     }
   }
 
-  return { processGuildPriceAlerts, claimTrigger, updateObservedPrice };
+  return { processGuildPriceAlerts };
 }
 
-export { numericPrice, dealMatchesPriceAlert, cheapestMatchingDeal, buildPriceAlertEmbed };
+export { numericPrice, dealMatchesPriceAlert, cheapestMatchingDeal };

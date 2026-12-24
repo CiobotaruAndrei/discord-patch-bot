@@ -6,7 +6,7 @@ import { sliceOf } from "../shared/guildDomainSliceStore.js";
 
 import { buildConfigSnapshot } from "../features/admin-records/configBackupRepository.js";
 
-export type GuildExportMode = "config" | "raw";
+type GuildExportMode = "config" | "raw";
 
 export interface GuildExportDocument {
   readonly _id: string;
@@ -26,7 +26,7 @@ export function resolveGuildExportMode(args: readonly string[]): GuildExportMode
   throw new Error(`Argumente export invalide: ${args.join(" ")}`);
 }
 
-export interface GuildSliceCopies {
+interface GuildSliceCopies {
   fields: readonly string[];
   documents: readonly Record<string, unknown>[];
 }
@@ -92,7 +92,7 @@ async function main(): Promise<void> {
       DEFAULT_CURRENCY: "USD",
       ONE_DAY_MS: 86_400_000,
       guildSettingsBus: createGuildSettingsEventBus(),
-      env: { GUILD_SEEN_DISCOUNT_TTL_DAYS: 60, GUILD_AUDIT_LOG_TTL_DAYS: 180, NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24, NOTIFICATION_HISTORY_TTL_DAYS: 30, FEEDBACK_REPORT_TTL_DAYS: 90, NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: 7 }
+      env: { GUILD_SEEN_DISCOUNT_TTL_DAYS: 60, GUILD_AUDIT_LOG_TTL_DAYS: 180, NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24, FEEDBACK_REPORT_TTL_DAYS: 90 }
     });
     const GuildModel = models.GuildModel as { find(filter: Record<string, unknown>): { lean(): Promise<GuildExportDocument[]> } };
     const now = new Date();

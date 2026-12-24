@@ -1,9 +1,9 @@
 "use strict";
 
-export type CommandSnoozeValue = Date | string | number;
-export type CommandSnoozeStore = Map<string, CommandSnoozeValue> | Record<string, CommandSnoozeValue>;
+type CommandSnoozeValue = Date | string | number;
+type CommandSnoozeStore = Map<string, CommandSnoozeValue> | Record<string, CommandSnoozeValue>;
 
-export type CommandPathInteraction = {
+type CommandPathInteraction = {
   commandName?: string;
   options?: {
     getSubcommandGroup?(required: false): string | null;
@@ -19,7 +19,7 @@ const CONTROL_COMMANDS = new Set(["snooze", "unsnooze"]);
 const MAX_SNOOZE_SECONDS = 30 * 24 * 60 * 60;
 const MIN_SNOOZE_SECONDS = 60;
 
-export function normalizeCommandPath(value: string): string {
+function normalizeCommandPath(value: string): string {
   return value.trim().replace(/^\/+/, "").replace(/\s+/g, " ").toLowerCase();
 }
 

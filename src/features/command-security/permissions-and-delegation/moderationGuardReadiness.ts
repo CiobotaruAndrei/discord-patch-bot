@@ -5,7 +5,7 @@ import { MODERATION_GUARD_TYPES } from "./moderationGuardDecision.js";
 
 import type { PermissionRequestType } from "./permissionRequestTypes.js";
 
-export type SubprotectionState = "ready" | "degraded" | "blocked";
+type SubprotectionState = "ready" | "degraded" | "blocked";
 
 export interface SubprotectionReadiness {
   type: PermissionRequestType;
@@ -45,41 +45,6 @@ const REQUIREMENTS: Readonly<Record<PermissionRequestType, SubprotectionRequirem
   "server-structure": { blocking: [AUDIT], degrading: [CHANNELS, ROLES], hierarchyBlocks: false },
   "protected-resource-change": { blocking: [AUDIT], degrading: [CHANNELS, ROLES], hierarchyBlocks: false }
 };
-
-export const READINESS_EFFECTS: Readonly<Record<PermissionRequestType, readonly string[]>> = {
-  "bot-add": ["kick", "sanctiune roluri"],
-  "permission-grant": ["sanctiune roluri", "retragere overwrite canal"],
-  "moderation-mass": ["ridicare ban", "sanctiune roluri"],
-  webhook: ["corectie webhook", "sanctiune roluri"],
-  "server-structure": ["rollback canal", "rollback rol", "sanctiune roluri"],
-  "protected-resource-change": ["restaurare canal", "restaurare rol", "sanctiune roluri"]
-};
-
-const EFFECT_REQUIREMENTS: Readonly<Record<string, Requirement>> = {
-  kick: KICK,
-  "ridicare ban": BAN,
-  "sanctiune roluri": ROLES,
-  "retragere overwrite canal": ROLES,
-  "corectie webhook": WEBHOOKS,
-  "rollback canal": CHANNELS,
-  "rollback rol": ROLES,
-  "restaurare canal": CHANNELS,
-  "restaurare rol": ROLES
-};
-
-export function requirementsCoverEffects(type: PermissionRequestType): string[] {
-  const declared = new Set([
-    ...REQUIREMENTS[type].blocking.map(entry => entry.label),
-    ...REQUIREMENTS[type].degrading.map(entry => entry.label)
-  ]);
-  return READINESS_EFFECTS[type]
-    .filter(effect => {
-      const requirement = EFFECT_REQUIREMENTS[effect];
-      return requirement !== undefined && !declared.has(requirement.label);
-    })
-    .map(effect => `${effect} cere ${EFFECT_REQUIREMENTS[effect].label}`);
-}
-
 const HIERARCHY_GAP = "rol pozitionat deasupra rolului @everyone (necesar pentru sanctionarea autorului)";
 
 function lacks(holder: PermissionHolder | null | undefined, requirement: Requirement): boolean {

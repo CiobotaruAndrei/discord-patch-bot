@@ -1,6 +1,6 @@
 "use strict";
 
-export type ChannelPermissionsSnapshot = {
+type ChannelPermissionsSnapshot = {
   viewChannel?: boolean;
   sendMessages?: boolean;
   embedLinks?: boolean;
@@ -12,18 +12,18 @@ export type SetSecurityChannelOutcome =
   | { kind: "saved"; field: string }
   | { kind: "save-failed"; error: unknown };
 
-export type SetSecurityChannelInput = {
+type SetSecurityChannelInput = {
   guildId: string;
   field: string | undefined;
   channelId: string | undefined;
 };
 
-export type SetSecurityChannelDeps = {
+type SetSecurityChannelDeps = {
   readPermissions: (channelId: string) => Promise<ChannelPermissionsSnapshot>;
   persist: (guildId: string, field: string, channelId: string) => Promise<void>;
 };
 
-export const REQUIRED_CHANNEL_PERMISSIONS = [
+const REQUIRED_CHANNEL_PERMISSIONS = [
   { key: "viewChannel", label: "View Channel" },
   { key: "sendMessages", label: "Send Messages" },
   { key: "embedLinks", label: "Embed Links" }

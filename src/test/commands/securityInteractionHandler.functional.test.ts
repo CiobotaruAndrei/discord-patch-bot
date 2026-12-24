@@ -1,4 +1,4 @@
-import { isHandledCommandError } from "../../features/command-security/admin-access/commandOutcome.js";
+import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
@@ -294,7 +294,7 @@ test("/unlock-channel: persistenta esueaza SI rollback-ul Discord esueaza -> sta
   });
 
   const result = await scenario.handler.handle(scenario.interaction, []);
-  assert.equal(isHandledCommandError(result), true, "auditul nu are voie sa scrie Access granted.");
+  assert.equal(handledCommandErrorOf(result) !== null, true, "auditul nu are voie sa scrie Access granted.");
 
   const body = JSON.stringify(scenario.responses[0]);
   assert.match(body, /deblocarea/, "cazul unlock e raportat separat");

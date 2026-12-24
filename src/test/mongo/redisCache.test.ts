@@ -37,18 +37,17 @@ function collectWarns() {
 
 const storedRecord = (value: unknown) => isRecord(value) ? value : null;
 
-test("redisCache: Redis dezactivat -> getJson null, setJson/deleteKey no-op fara a atinge clientul", async () => {
+test("redisCache: Redis dezactivat -> getJson null, setJson no-op fara a atinge clientul", async () => {
   const { client, calls } = makeStoreClient();
   const { logger } = collectWarns();
   const cache = mod.createRedisCache({ runtime: runtimeFrom(false, client), logger });
 
   assert.equal(await cache.getJson("k", storedRecord), null, "dezactivat -> null (cache miss)");
   await cache.setJson("k", { a: 1 }, 60);
-  await cache.deleteKey("k");
   assert.deepEqual(calls, { get: 0, set: 0, del: 0, lastSetOptions: null }, "dezactivat -> clientul nu e atins deloc");
 });
 
-test("redisCache: round-trip getJson/setJson/deleteKey cand Redis e activ, cu TTL transmis", async () => {
+test("redisCache: round-trip getJson/setJson cand Redis e activ, cu TTL transmis", async () => {
   const { client, store, calls } = makeStoreClient();
   const { logger } = collectWarns();
   const cache = mod.createRedisCache({ runtime: runtimeFrom(true, client), logger });
@@ -61,9 +60,6 @@ test("redisCache: round-trip getJson/setJson/deleteKey cand Redis e activ, cu TT
 
   assert.deepEqual(await cache.getJson("user:1", storedRecord), { name: "ana", n: 3 }, "getJson deserializeaza");
 
-  await cache.deleteKey("user:1");
-  assert.equal(store.has("user:1"), false, "deleteKey sterge cheia");
-  assert.equal(await cache.getJson("user:1", storedRecord), null, "dupa delete -> null");
 });
 
 test("redisCache: getJson pe JSON corupt -> null + WARN, nu arunca", async () => {
@@ -76,14 +72,13 @@ test("redisCache: getJson pe JSON corupt -> null + WARN, nu arunca", async () =>
   assert.equal(warns.length, 1, "un WARN pentru parse esuat");
 });
 
-test("redisCache: erori de client -> fallback fara throw (getJson null, set/del ignorate) + WARN", async () => {
+test("redisCache: erori de client -> fallback fara throw (getJson null, set ignorat) + WARN", async () => {
   const { warns, logger } = collectWarns();
   const cache = mod.createRedisCache({ runtime: runtimeFrom(true, makeThrowingClient()), logger });
 
   assert.equal(await cache.getJson("k", storedRecord), null, "get arunca -> null, nu propaga");
   await assert.doesNotReject(cache.setJson("k", { a: 1 }, 30), "set arunca -> nu propaga");
-  await assert.doesNotReject(cache.deleteKey("k"), "del arunca -> nu propaga");
-  assert.equal(warns.length, 3, "cate un WARN pentru get/set/del esuate");
+  assert.equal(warns.length, 2, "cate un WARN pentru get/set esuate");
 });
 
 test("redisCache: JSON valid cu forma gresita -> null cu WARN, nu o valoare falsa", async () => {

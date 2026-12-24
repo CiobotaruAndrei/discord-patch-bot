@@ -64,7 +64,7 @@ export type SecurityInteraction = {
   replied?: boolean;
 };
 
-export type GuildModelLike = GuildConfigWriteModelLike;
+type GuildModelLike = GuildConfigWriteModelLike;
 
 export type SecurityDeps = {
   GuildModel: GuildModelLike;

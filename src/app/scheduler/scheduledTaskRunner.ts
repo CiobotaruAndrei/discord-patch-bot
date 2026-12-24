@@ -8,10 +8,9 @@ export interface ScheduledTaskRunner {
   start(): void;
   stop(): Promise<void>;
   runNow(): Promise<ScheduledTaskResult>;
-  isRunning(): boolean;
 }
 
-export interface CreateScheduledTaskRunnerDeps {
+interface CreateScheduledTaskRunnerDeps {
   intervalMs: number;
   task(signal: AbortSignal): void | Promise<void>;
   onResult?(result: ScheduledTaskResult): void;
@@ -80,5 +79,5 @@ export function createScheduledTaskRunner(deps: CreateScheduledTaskRunnerDeps): 
     }
   }
 
-  return { start, stop, runNow, isRunning: () => active !== null };
+  return { start, stop, runNow };
 }

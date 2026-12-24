@@ -4,10 +4,10 @@ import { fingerprintFor, parseFingerprint, parsedNearIdentical } from "./antiRai
 
 import type { AntiRaidThresholds } from "./antiRaidThresholds.js";
 
-export const SPAM_KINDS = ["identical", "mention", "invite", "link", "channel-structure", "role-structure"] as const;
-export type SpamKind = (typeof SPAM_KINDS)[number];
+const SPAM_KINDS = ["identical", "mention", "invite", "link", "channel-structure", "role-structure"] as const;
+type SpamKind = (typeof SPAM_KINDS)[number];
 
-export interface RaidSignal {
+interface RaidSignal {
   actorId: string;
   bot: boolean;
   channelId: string | null;
@@ -95,7 +95,7 @@ export function structureSignal(
   return { actorId, bot, channelId: null, kind, fingerprint: resourceId, weight: 1, at };
 }
 
-export interface DetectorOptions {
+interface DetectorOptions {
   thresholds: AntiRaidThresholds;
   maxSignals?: number;
 }

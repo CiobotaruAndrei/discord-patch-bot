@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { createFutureReleaseNotificationService } from "../../features/notifications/futureReleaseNotificationService.js";
+import { notificationKindForContext } from "../../shared/notificationKinds.js";
 import type { FutureReleaseGameEntry } from "../../features/admin-records/adminRecordsTypes.js";
 
 const NOW = new Date("2026-07-18T00:00:00.000Z");
 
 function harness(entry: FutureReleaseGameEntry, initializing = false, stillDeliverable: () => boolean = () => true) {
-  const sends: Array<{ payload: Record<string, unknown>; meta?: Record<string, unknown> }> = [];
+  const sends: Array<{ payload: Record<string, unknown>; context: string }> = [];
   const checks: Array<Record<string, unknown>> = [];
   const writes: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> | Array<Record<string, unknown>> }> = [];
   const guild = {
@@ -32,12 +33,12 @@ function harness(entry: FutureReleaseGameEntry, initializing = false, stillDeliv
     GuildModel,
     listSubscribedGuilds: async () => [guild],
     logger: () => undefined,
-    resolveOutboundChannel: async () => ({
+    resolveOutboundChannel: async ({ context }) => ({
       abort: false,
       channel: {
         id: "channel-1",
-        send: async (payload: Record<string, unknown>, meta?: Record<string, unknown>) => {
-          sends.push({ payload, meta });
+        send: async (payload: Record<string, unknown>) => {
+          sends.push({ payload, context });
         }
       }
     }),
@@ -80,7 +81,9 @@ test("future-release publica pragul si preorder-ul prin canalul outbox si persis
   });
   await service.checkForFutureReleases({ user: { id: "bot" }, channels: { fetch: async () => null } });
   assert.equal(sends.length, 2);
-  assert.match(JSON.stringify(sends), /future-release/);
+  assert.deepEqual(sends.map(sent => notificationKindForContext(sent.context)), ["future-release", "future-release"], "din context deduce coada tipul jobului");
+  assert.match(JSON.stringify(sends[0].payload), /lansare in 20 de zile/);
+  assert.match(JSON.stringify(sends[1].payload), /precomanda/);
   assert.equal(writes.length, 1);
   assert.equal(writes[0].filter.futureReleaseActivationId, "activation-1");
 });

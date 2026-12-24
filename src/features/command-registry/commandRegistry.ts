@@ -170,7 +170,7 @@ function createAppServices(
 
 export type CommandAppServices = ReturnType<typeof createAppServices>;
 
-function buildCommandHandlerList(ctx: ReturnType<typeof createAppServices>): { commandHandlers: InteractionRoute[]; helpCommand: ReturnType<typeof attachHelpInteractionHandler.buildCommandHandler>; commandOwners: CommandOwnerCandidate[] } {
+function buildCommandHandlerList(ctx: CommandAppServices): { commandHandlers: InteractionRoute[]; helpCommand: ReturnType<typeof attachHelpInteractionHandler.buildCommandHandler>; commandOwners: CommandOwnerCandidate[] } {
   const helpCommand = attachHelpInteractionHandler.buildCommandHandler(ctx);
   const descriptors = createCommandHandlerDescriptors();
   const built = descriptors.map(descriptor => ({

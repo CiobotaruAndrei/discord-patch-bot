@@ -73,4 +73,4 @@ function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeat {
 }
 
 export { createLockHeartbeat };
-export type { LockHeartbeat, LockHeartbeatDeps };
+export type { LockHeartbeat };

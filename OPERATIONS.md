@@ -11,12 +11,12 @@ Pe scurt, instrumentele de operare:
   scapate pana la handler-ul top-level de interactiuni) si `bot_command_duration_ms_total{command}`
   (timp total de procesare; media = duration_ms_total / commands_total). Seriile apar dupa prima
   interactiune a comenzii respective.
-- Stare operationala: metricile `bot_outbox_*`, alertele admin si colectiile `notificationOutbox`, `guildDeadLetters` si `notificationDeadLetterReplay`.
+- Stare operationala: metricile `bot_outbox_*`, alertele admin si colectiile `notificationOutbox` si `guildDeadLetters`.
 - Alerte admin (webhook si/sau canale Discord configurate cu `/admin-alerts set channel:<canal>`): trimise automat la `recoveryFailures > 0` (`outbox:recovery-read`),
   `markSentFailures > 0` (`outbox:mark-sent`), `deleteFailures > 0` (`outbox:delete` — job-uri
   procesate care nu s-au putut sterge din coada; raman deduse/reluate) si `deadLetterFailures > 0`
   (`outbox:deadletter-write` — scrierea unui audit dead-letter a esuat: pe caile terminale (expirare /
-  `permanent` / `max-attempts`) job-ul **NU** e sters, ca payload-ul de replay sa nu se piarda (ramane in
+  `permanent` / `max-attempts`) job-ul **NU** e sters, ca mesajul nelivrat sa nu se piarda fara urma (ramane in
   coada pana se reia auditul); pe calea `delivered-marksent-failed` job-ul deja livrat e **totusi sters**
   (ca sa nu se duplice mesajul), deci se pierde doar urma de dedupe-degradat a acelui mesaj — coreleaza cu
   `bot_outbox_mark_sent_failures`). Fiecare alerta vine ca embed structurat cu
@@ -128,7 +128,7 @@ de Rust. Alerta `NativeFallbackActive` se declanseaza cand metrica creste.
 
 1. Identifica functia care cade pe fallback direct din metrica per-functie:
    `bot_native_fallback_total{fn="..."}` (functiile inca native-primary, emise mereu ca serie
-   stabila chiar la `0`: `scoreListingCandidate`, `rankListingCandidates`,
+   stabila chiar la `0`: `extractAndRankListingCandidates`, `chooseBestSteamMatch`,
    `isGoodSteamArticleUrl`, `extractDateScore`); agregatul e `sum(bot_native_fallback_total)`.
    Sau cauta in log-uri liniile `[NATIVE_FUZZY] Apelul nativ \`<functie>\` a esuat` (throttled la o
    data per minut per functie).
@@ -388,12 +388,7 @@ setat ESTE sincronizarea. Inventarul declarat curent:
 | `notificationOutbox` | `{ createdAt }` | TTL 7 zile, partial pe `status` in {queued, leased} | plasa de siguranta pentru joburile care nu au ajuns la livrare; `delivered-pending` este pastrat pana la finalizarea persistentei |
 | `notificationOutboxSent` | `{ dedupeKey }` | unique | istoricul de livrari pentru dedup la recovery |
 | `notificationOutboxSent` | `{ sentAt }` | TTL `NOTIFICATION_OUTBOX_SENT_TTL_HOURS` (implicit 24h) | expirarea istoricului de dedup |
-| `notificationHistory` | `{ guildId, sentAt }` | TTL `NOTIFICATION_HISTORY_TTL_DAYS` (implicit 30 zile) | istoricul intern al notificarilor livrate efectiv per server; scris dupa send-ul real (cu outbox: la livrarea din coada, nu la enqueue) |
-| `notificationHistory` | `{ guildId, dedupeKey }` | unique, partial (`dedupeKey > ""`) | idempotenta istoricului: o re-livrare/recovery a aceleiasi notificari nu adauga un al doilea rand (upsert pe `dedupeKey`) |
 | `feedbackReports` | `{ guildId, createdAt }` | TTL `FEEDBACK_REPORT_TTL_DAYS` (implicit 90 zile) | rapoartele trimise de utilizatori prin comanda `/report` |
-| `notificationDeadLetterReplay` | `{ updatedAt }` | TTL `NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS` (implicit 7 zile) | expira payload-ul de replay; `updatedAt` se reimprospateaza la fiecare re-record, deci TTL se masoara de la ultimul dead-letter |
-| `notificationDeadLetterReplay` | `{ guildId, createdAt }` | — | listare FIFO interna a payload-urilor de replay per server |
-| `notificationDeadLetterReplay` | `{ guildId, dedupeKey }` | unique, partial (`dedupeKey != ""`) | dedup la re-record (replay esuat -> re-dead-letter nu acumuleaza duplicate) |
 | `operationJournal` | `{ status, updatedAt }` | — | recuperarea la boot si periodica a operatiilor jurnalizate `pending` sau cu lease expirat |
 | `operationJournal` | `{ resourceKey, resourceVersion }` | — | identifica intentia cea mai noua pentru o resursa si previne reaplicarea unei operatii vechi peste ea |
 | `operationJournal` | `{ updatedAt }` | TTL 1 zi, partial pe `status` in {done, superseded, failed} | curata automat intrarile terminale pastrate scurt pentru observabilitate |
@@ -422,22 +417,6 @@ setat ESTE sincronizarea. Inventarul declarat curent:
 
 Cand adaugi/modifici un index in `models.ts`, actualizeaza tabelul de mai sus — altfel
 `check:db-indexes` esueaza (Regula: codul reflectat in documentatie).
-
-### Formatul cheii de dedup pentru istoricul notificarilor
-
-`dedupeKey` din `notificationHistory` este versionat: `history:v1:<sha256>`, unde `<sha256>` e
-hash-ul peste identitatea structurata a notificarii (`kind`, `gameKey`, `link`, `title`, `itemId` =
-`updateId`/`dealHash`). Prefixul de versiune izoleaza explicit formatul, ca o schimbare viitoare de
-algoritm/inputuri sa fie `history:v2:...` si sa nu coliziona cu cheile vechi.
-
-O schimbare de format **nu produce duplicate de NOTIFICARI** — dedup-ul de trimitere e separat si
-neafectat (colectiile `guildSeenUpdates`/`guildSeenDiscounts` + `notificationOutboxSent`). Singurul
-efect posibil este, **doar in fereastra unui deploy** in care exista re-livrari/recovery ale aceleiasi
-notificari fix peste momentul schimbarii de format, **una-doua intrari duplicate in istoricul intern** pentru
-aceeasi livrare (cheile vechi si cele noi nu se mai recunosc reciproc). Acestea **expira automat** prin
-TTL-ul `notificationHistory` (implicit 30 zile), deci nu e necesara o migrare a istoricului. Daca vrei un
-istoric perfect curat imediat dupa o schimbare de format, fa o migrare unica (recalculeaza `dedupeKey`
-sau golesti colectia) — altfel, fereastra se inchide singura.
 
 ## Migrarea hash-ului de dedup (`HASH_VERSION`)
 
@@ -534,21 +513,16 @@ dead-letter (colectia dedicata `guildDeadLetters`, plafonata la 50 per guild). I
 Daca `bot_outbox_dead_lettered` creste, verifica permisiunile canalului si starea Discord;
 dupa remediere, livrarile noi vor reusi (intrarile dead-letter raman pentru audit).
 
-Dupa ce ai investigat si ai remediat cauza (ex. permisiuni de canal), un operator poate **re-trimite**
-livrarile esuate prin fluxul intern de replay, care reintroduce in coada fiecare livrare
-dead-letter pentru care exista un **payload stocat** (colectia `notificationDeadLetterReplay`,
-populata doar pe calea outbox la dead-letter, cu TTL `NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS`,
-implicit 7 zile) si curata intrarile re-introduse din lista de audit. Necesita
-`NOTIFICATION_OUTBOX_ENABLED=true`. Nu se reiau livrarile cu motiv `delivered-marksent-failed`
-(au fost deja trimise — re-trimiterea ar duplica) si nici cele al caror payload a expirat prin TTL.
-Daca o reintroducere pica la mijloc, cele reusite sunt deja scoase din dead-letter, iar restul raman
-in dead-letter pentru o reluare dupa verificarea cauzei.
+O livrare ajunsa in dead-letter nu se mai retrimite: abia notificarile urmatoare ajung pe canal dupa
+remediere. Colectiile `notificationHistory` si `notificationDeadLetterReplay`, scrise de versiunile
+vechi si necitite de nimeni, nu mai sunt folosite; documentele ramase expira singure prin indexurile
+TTL existente (30, respectiv 7 zile), iar colectiile goale se pot sterge manual.
 
-Daca preferi sa nu re-trimiti, pastreaza intrarile pentru audit pana la expirarea politicii de retentie; sunt singura urma a livrarilor esuate.
+Pastreaza intrarile pentru audit pana la expirarea politicii de retentie; sunt singura urma a livrarilor esuate.
 
 Drenarea proceseaza fiecare job in pasi expliciti: **claim** (lease atomic) -> **validate**
 (dedupe pe `notificationOutboxSent`, expirare aproape de TTL, abonarea guild-ului, apoi forma
-payload-ului) -> **deliver** -> **persist delivery accepted** -> **history + markSent** ->
+payload-ului) -> **deliver** -> **persist delivery accepted** -> **markSent** ->
 **finalize** (sau **retry** cu backoff / **dead-letter**). Persistarea acceptarii seteaza
 `deliveryAcceptedAt` pe job prin acelasi token compare-and-set. Daca procesul cade dupa livrarea
 Discord, jobul ramane `delivered-pending`; la reluare nu mai este trimis catre Discord, ci sunt
@@ -566,7 +540,7 @@ reprograma jobul unui alt worker (marker-ul de dedupe din `notificationOutboxSen
 livrarea dubla). `leaseVersion` nu necesita migrare: `$inc` pe un camp lipsa il aduce la 1 la primul
 claim, iar docurile noi au default 0.
 Pasul de validare muta in dead-letter, cu motivul `invalid-payload` (terminal, fara retry), joburile
-al caror payload nu mai e un obiect trimisibil (ex. corupt la replay/serializare: `null`, string,
+al caror payload nu mai e un obiect trimisibil (ex. corupt la serializare: `null`, string,
 array) — un astfel de job nu ar putea fi livrat niciodata si altfel ar consuma incercari degeaba;
 validarea e strict structurala, regulile Discord (embeds goale etc.) raman ale pasului `deliver`.
 

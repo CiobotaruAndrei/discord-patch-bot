@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { COMMAND_MODULE_DESCRIPTORS, descriptorFor } from "../../features/command-catalog/commandModuleDescriptors.js";
+import { COMMAND_MODULE_DESCRIPTORS, descriptorFor } from "./commandModuleDescriptors.js";
 import { COMMAND_ACCESS_MANIFEST, COMMAND_CATALOG_HELP } from "../../features/command-catalog/commandCatalog.js";
 import { CORE_COMMAND_ACCESS, CORE_CATALOG_HELP } from "../../features/command-catalog/coreCatalog.js";
 import { GAME_INFO_COMMAND_ACCESS, GAME_INFO_CATALOG_HELP } from "../../features/command-catalog/gameInfoCatalog.js";

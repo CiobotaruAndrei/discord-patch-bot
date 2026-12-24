@@ -1,15 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type {
-  CommandDomain,
   CommandDomainDeps,
-  DomainBundlesAreServiceSlices,
-  DomainBundlesAreStrictSlices,
   GameInfoCommandDeps,
   AdminCommandDeps,
   NotificationCommandDeps
 } from "../../features/command-registry/commandDomainDeps.js";
 import type { CommandAppServices } from "../../features/command-registry/commandRegistry.js";
+
+type CommandDomain = keyof CommandDomainDeps;
+type AssignableFromServices<D> = CommandAppServices extends D ? true : never;
+type StrictlySmallerThanServices<D> = CommandAppServices extends D ? (D extends CommandAppServices ? never : true) : never;
+type DomainBundlesAreServiceSlices = { [K in CommandDomain]: AssignableFromServices<CommandDomainDeps[K]> };
+type DomainBundlesAreStrictSlices = { [K in CommandDomain]: StrictlySmallerThanServices<CommandDomainDeps[K]> };
 
 const everyDomainBundleIsAServiceSlice: DomainBundlesAreServiceSlices = {
   "game-info": true, admin: true, notifications: true, configuration: true, core: true, youtube: true, routing: true

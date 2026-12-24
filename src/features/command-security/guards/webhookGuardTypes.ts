@@ -19,7 +19,7 @@ export interface WebhookSnapshotRecord {
 
 export const WEBHOOK_CHANGE_KINDS = ["create", "delete", "update"] as const;
 
-export type WebhookChangeKind = (typeof WEBHOOK_CHANGE_KINDS)[number];
+type WebhookChangeKind = (typeof WEBHOOK_CHANGE_KINDS)[number];
 
 export interface WebhookChange {
   kind: WebhookChangeKind;
@@ -29,7 +29,7 @@ export interface WebhookChange {
   current: WebhookSnapshotEntry | null;
 }
 
-export const WEBHOOK_AUDIT_ACTIONS: Record<WebhookChangeKind, string> = {
+const WEBHOOK_AUDIT_ACTIONS: Record<WebhookChangeKind, string> = {
   create: "creare",
   update: "editare",
   delete: "stergere"
@@ -83,4 +83,3 @@ export function describeChanges(changes: readonly WebhookChange[]): string {
     .map(change => `${WEBHOOK_AUDIT_ACTIONS[change.kind]} \`${change.name || change.webhookId}\``)
     .join(", ");
 }
-

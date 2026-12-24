@@ -1,6 +1,6 @@
 "use strict";
 
-export interface ChannelWriteProbe {
+interface ChannelWriteProbe {
   channelId: string;
   isThread: boolean;
   canView: boolean | null;

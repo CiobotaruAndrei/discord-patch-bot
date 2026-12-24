@@ -27,7 +27,7 @@ export type _ExtractOfferEndIsTyped = Expect<
 export type _SafeCheerioLoadIsTyped = Expect<
   Mod["safeCheerioLoad"] extends (html: unknown) => CheerioAPI ? true : false
 >;
-export type _Registry = ReturnType<typeof import("../../sources/sourceRegistry.js").createSourceRegistry>;
+type _Registry = ReturnType<typeof import("../../sources/sourceRegistry.js").createSourceRegistry>;
 export type _HttpReqOptionsTyped = Expect<
   Parameters<_Registry["httpReq"]>[2] extends HttpRequestOptions | undefined ? true : false
 >;
@@ -35,11 +35,11 @@ export type _FetchWithProxyOptionsTyped = Expect<
   Parameters<_Registry["fetchWithProxy"]>[1] extends HttpRequestOptions | undefined ? true : false
 >;
 
-export type _SteamPriceDetailsResult = Awaited<ReturnType<ReturnType<typeof import("../../sources/sourceRegistry.js").createSourceRegistry>["fetchSteamPriceDetails"]>>;
+type _SteamPriceDetailsResult = Awaited<ReturnType<ReturnType<typeof import("../../sources/sourceRegistry.js").createSourceRegistry>["fetchSteamPriceDetails"]>>;
 export type _SteamPriceDetailsTyped = Expect<
   _SteamPriceDetailsResult extends SteamAppDetailsSummary | null ? (unknown extends _SteamPriceDetailsResult ? false : true) : false
 >;
-export type _SteamCurrentPlayersResult = Awaited<ReturnType<ReturnType<typeof import("../../sources/sourceRegistry.js").createSourceRegistry>["fetchSteamCurrentPlayers"]>>;
+type _SteamCurrentPlayersResult = Awaited<ReturnType<ReturnType<typeof import("../../sources/sourceRegistry.js").createSourceRegistry>["fetchSteamCurrentPlayers"]>>;
 export type _SteamCurrentPlayersTyped = Expect<
   _SteamCurrentPlayersResult extends SteamCurrentPlayersSummary ? (unknown extends _SteamCurrentPlayersResult ? false : true) : false
 >;

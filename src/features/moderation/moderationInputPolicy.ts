@@ -22,5 +22,3 @@ export function validateModerationText(value: string | undefined): string | null
   if (!trimmed) return null;
   return trimmed;
 }
-
-export default { containsExternalLink, attachmentLabel, validateModerationText };

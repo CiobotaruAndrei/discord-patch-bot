@@ -5,6 +5,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { createProtectedResourceRuntime } from "../../features/command-security/guards/protectedResourceRuntime.js";
 import { createProtectedResourceRepository } from "../../features/command-security/guards/protectedResourceRepository.js";
 import { captureSnapshot } from "../../features/command-security/guards/protectedResourceTypes.js";
+import { protectedResourceLines } from "../../features/command-presentation/protectedResourceMessages.js";
 import { renderIncident } from "../../features/command-security/guards/protectedResourceSanction.js";
 import { planRoleSanction } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
 import { protectedResourceStore } from "./protectedResourceStore.js";
@@ -82,7 +83,7 @@ function harness(options: {
     botHighestRolePosition: 50,
     resolveActor: async actorId => ({
       id: actorId,
-      roles: options.actorRoles ?? [],
+      roles: (options.actorRoles ?? []).filter(held => !removedRoles.flat().includes(held.id)),
       removeRoles: async ids => { removedRoles.push([...ids]); return undefined; }
     }),
     findAuditActor: async () => (options.auditActor === undefined ? "mod-1" : options.auditActor),
@@ -462,4 +463,20 @@ test("numai stergerea neaprobata a unei resurse protejate ajunge semnal anti-rai
   await protect(approved);
   await approved.runtime.handleResourceDelete(approved.guild, "c1");
   assert.deepEqual([approved.signals, approved.recreated], [[], []]);
+});
+
+test("cererea de interventie a ownerului apare in lista si dispare dupa o sanctiune reusita", async () => {
+  const actorRoles = [role("r-mod", "Moderator", 90, true)];
+  const setup = harness({ actorRoles });
+  await protect(setup);
+
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ name: "furat" }));
+  const blocked = await setup.repository.list("g1");
+  assert.match(protectedResourceLines(blocked).join("\n"), /Interventia ownerului ceruta/);
+
+  actorRoles[0] = role("r-mod", "Moderator", 10, true);
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ name: "furat iar" }));
+  const solved = await setup.repository.list("g1");
+  assert.equal(solved[0]?.ownerInterventionAt ?? null, null);
+  assert.doesNotMatch(protectedResourceLines(solved).join("\n"), /Interventia ownerului ceruta/);
 });

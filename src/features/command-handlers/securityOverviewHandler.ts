@@ -45,7 +45,7 @@ export interface SecurityOverviewDeps {
   readStatus: (guildId: string, guild?: SecurityOverviewGuild) => Promise<SecurityStatusInput>;
 }
 
-export interface SecurityOverviewRequest {
+interface SecurityOverviewRequest {
   guildId: string;
   command: "security-log" | "security-status";
   source: SecurityLogSource | null;
@@ -82,11 +82,11 @@ interface OverviewInteraction {
 
 const OVERVIEW_COMMANDS = ["security-log", "security-status"] as const;
 
-export function isSecurityOverviewInteraction(interaction: unknown): boolean {
+function isSecurityOverviewInteraction(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: OVERVIEW_COMMANDS });
 }
 
-export function readOverviewRequest(interaction: OverviewInteraction): SecurityOverviewRequest | null {
+function readOverviewRequest(interaction: OverviewInteraction): SecurityOverviewRequest | null {
   const guildId = interaction.guild?.id;
   if (!guildId) return null;
   const command = interaction.commandName === "security-status" ? "security-status" : "security-log";

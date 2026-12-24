@@ -40,5 +40,4 @@ export interface ConfigLoadResult {
   configPath: string;
 }
 
-export type { NormalizedGameConfig, NormalizedGameSourceFallback } from "./gameConfigSchemas.js";
-export type { GameCatalog } from "./gameCatalog.js";
+export type { NormalizedGameConfig } from "./gameConfigSchemas.js";

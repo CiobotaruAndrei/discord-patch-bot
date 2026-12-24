@@ -1,7 +1,7 @@
 import type * as Mongoose from "mongoose";
 import { DEAD_LETTER_KINDS } from "../../shared/notificationKinds.js";
 
-export interface DeadLetterLogSchemasDeps {
+interface DeadLetterLogSchemasDeps {
   mongoose: typeof Mongoose;
 }
 

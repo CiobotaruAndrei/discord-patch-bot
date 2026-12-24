@@ -10,7 +10,7 @@ export type SetThresholdsOutcome =
   | { kind: "save-failed"; error: unknown }
   | { kind: "applied"; applied: readonly string[]; rejected: readonly ThresholdRejection[] };
 
-export interface SetThresholdsDeps {
+interface SetThresholdsDeps {
   readStored: () => Record<string, unknown> | null | undefined;
   persist: (thresholds: AntiRaidThresholds) => Promise<void>;
 }

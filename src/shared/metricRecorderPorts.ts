@@ -68,7 +68,6 @@ export interface OutboxDrainTotals {
   markSentFailures?: number;
   deleteFailures?: number;
   deadLetterFailures?: number;
-  historyWriteFailures?: number;
   queued?: number;
   oldestJobAgeMs?: number;
   futureScheduledCount?: number;

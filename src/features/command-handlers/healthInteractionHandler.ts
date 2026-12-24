@@ -175,7 +175,6 @@ function buildHealthCommandHandler(target: HealthContextWithDb) {
 
 export default {
   buildCommandHandler: buildHealthCommandHandler,
-  createHealthInteractionHandler,
   buildHealthEmbed,
   formatUptime
 };

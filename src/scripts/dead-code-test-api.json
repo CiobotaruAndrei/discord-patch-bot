@@ -1,0 +1,17 @@
+{
+  "features/command-security/coverageGapMetrics.ts": {
+    "resetAnalysisBlindSpotTotals": "Contorul e global pe proces; testele il aduc la zero intre scenarii.",
+    "resetUninspectableFormatTotals": "Contorul e global pe proces; testele il aduc la zero intre scenarii."
+  },
+  "features/command-security/threat-inspection/nativeInspectorProcess.ts": {
+    "__testing": "Cititorul de cadre e testat direct cu cadre taiate si exagerate, pe care procesul real nu le produce la cerere.",
+    "restartCount": "Repornirea inspectorului se vede doar din afara procesului copil; testul o numara."
+  },
+  "infra/mongo/guildSettingsEventBus.ts": {
+    "dispose": "Testele simuleaza doua instante in acelasi proces si trebuie sa desprinda magistrala dintre ele.",
+    "listenerCount": "Dovada ca abonatii sunt eliberati, adica lipsa scurgerii de memorie."
+  },
+  "native/fuzzyFallbackMetrics.ts": {
+    "resetNativeFallbackTotals": "Contorul e global pe proces; testele il aduc la zero intre scenarii."
+  }
+}

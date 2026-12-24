@@ -42,7 +42,7 @@ export interface RecoveryGuildPort {
   publish(body: string): Promise<unknown>;
 }
 
-export interface RaidRecoveryDeps {
+interface RaidRecoveryDeps {
   RaidSnapshotModel: RaidSnapshotModelLike;
   readIncidentScope?: (incidentId: string) => Promise<RecoveryScope>;
   onResourceRecreated?: (guildId: string, previousResourceId: string, nextResourceId: string) => Promise<unknown>;

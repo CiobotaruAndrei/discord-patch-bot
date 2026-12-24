@@ -196,12 +196,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       candidates: pending.filter(item => Boolean(item)),
       identify: item => ({
         itemId: item.hash,
-        describe: `reducerea ${item.hash}`,
-        history: {
-          title: item.snapshot?.title || "",
-          link: item.snapshot?.url || item.snapshot?.link || "",
-          itemId: item.hash
-        }
+        describe: `reducerea ${item.hash}`
       }),
       claim: item => claimSeenDiscount(String(guild._id), channel.id, item.hash),
       buildEmbed: async item => {

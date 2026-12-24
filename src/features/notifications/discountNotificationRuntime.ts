@@ -59,5 +59,3 @@ export function createDiscountNotificationRuntime(
 
   return { discountService, priceAlertService };
 }
-
-export type DiscountNotificationRuntime = ReturnType<typeof createDiscountNotificationRuntime>;

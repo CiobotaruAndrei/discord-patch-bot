@@ -7,8 +7,7 @@ import {
 } from "../../features/notifications/outboundChannel.js";
 import { notificationKindForContext } from "../../features/notifications/notificationKinds.js";
 import type { NotificationKind } from "../../features/notifications/notificationKinds.js";
-import type { EnqueueOutbox, OutboundChannel, OutboundChannelResolverDeps, RecordSentHistory, ResolveOutboundChannelResult } from "../../features/notifications/outboundChannel.js";
-import { valueAt } from "../recordedValuePath.js";
+import type { EnqueueOutbox, OutboundChannel, OutboundChannelResolverDeps, ResolveOutboundChannelResult } from "../../features/notifications/outboundChannel.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -193,7 +192,7 @@ test("resolveOutboundChannel: cu outbox activ, send enqueue-uieste in loc sa tri
   await channel.send({ embeds: [{ t: 1 }] });
   assert.equal(directSends, 0, "nu trimite direct cand outbox e activ");
   assert.equal(enqueued.length, 1, "send-ul enqueue-uieste un job");
-  assert.deepEqual(enqueued[0], { guildId: "guild-9", channelId: "channel-9", kind: "discount", payload: { embeds: [{ t: 1 }] }, recoveryVerify: true, manual: undefined, history: undefined, availableAt: undefined });
+  assert.deepEqual(enqueued[0], { guildId: "guild-9", channelId: "channel-9", kind: "discount", payload: { embeds: [{ t: 1 }] }, recoveryVerify: true, manual: undefined, availableAt: undefined });
 });
 
 test("resolveOutboundChannel: cu outbox activ si manual=true, jobul enqueued poarta manual:true (livrarea manuala supravietuieste lui /youtube notify off), R21 #2", async () => {
@@ -222,86 +221,6 @@ test("resolveOutboundChannel: cu outbox activ si manual=true, jobul enqueued poa
   assert.equal(enqueued[0].kind, "youtube");
   assert.equal(enqueued[0].manual, true, "flag-ul manual ajunge in jobul de outbox, ca drain predicate-ul sa nu-l scape pe motiv de notificari oprite");
 });
-
-test("resolveOutboundChannel: pe calea rate-limited, istoricul se scrie dupa send-ul real", async () => {
-  const order: string[] = [];
-  const recorded: Array<{ guildId: string; entries: unknown }> = [];
-  const recordSentHistory: RecordSentHistory = async (guildId, entries) => {
-    order.push("history");
-    recorded.push({ guildId, entries });
-  };
-  const { resolveOutboundChannel } = buildResolver({ canSendEmbeds: () => true, acquireSendSlot: async () => { order.push("acquire"); }, recordSentHistory });
-  const { fn: disableFn } = makeDisableFnStub();
-  const fakeChannel = { id: "channel-10", isTextBased: () => true, send: async () => { order.push("send"); return { id: "msg" }; } };
-  const client = makeClient(fakeChannel);
-
-  const result = await resolveOutboundChannel({
-    client,
-    guild: { _id: "guild-10" },
-    channelId: "channel-10",
-    context: "TEST_HISTORY",
-    disableFn
-  });
-
-  assert.equal(result.abort, false);
-  const channel = deliveredChannel(result);
-  await channel.send({ embeds: [] }, { historyEntries: [{ kind: "update", gameKey: "g1", title: "T", link: "L" }] });
-  assert.deepEqual(order, ["acquire", "send", "history"], "istoricul se scrie abia dupa send-ul real catre Discord");
-  assert.equal(recorded.length, 1);
-  assert.equal(recorded[0].guildId, "guild-10");
-  assert.deepEqual(recorded[0].entries, [{ kind: "update", gameKey: "g1", title: "T", link: "L" }]);
-
-  await channel.send({ embeds: [] });
-  assert.equal(recorded.length, 1, "fara meta.historyEntries nu se scrie istoric");
-});
-
-test("resolveOutboundChannel: esecul scrierii istoricului nu strica send-ul real", async () => {
-  const recordSentHistory = async () => { throw new Error("mongo down"); };
-  const { resolveOutboundChannel } = buildResolver({ canSendEmbeds: () => true, acquireSendSlot: async () => undefined, recordSentHistory });
-  const { fn: disableFn } = makeDisableFnStub();
-  const fakeChannel = { id: "channel-11", isTextBased: () => true, send: async () => ({ id: "msg-11" }) };
-  const client = makeClient(fakeChannel);
-
-  const result = await resolveOutboundChannel({
-    client,
-    guild: { _id: "guild-11" },
-    channelId: "channel-11",
-    context: "TEST_HISTORY_FAIL",
-    disableFn
-  });
-
-  const channel = deliveredChannel(result);
-  const sent = await channel.send({ embeds: [] }, { historyEntries: [{ kind: "discount", title: "T" }] });
-  assert.equal(valueAt(sent, "id"), "msg-11", "send-ul reuseste chiar daca scrierea istoricului esueaza");
-});
-
-test("resolveOutboundChannel: cu outbox activ, meta.historyEntries ajunge pe job.history fara scriere directa", async () => {
-  const enqueued: Array<{ history?: unknown }> = [];
-  const enqueueOutbox: EnqueueOutbox = async (job) => {
-    enqueued.push(job);
-  };
-  const recorded: unknown[] = [];
-  const recordSentHistory = async (guildId: string, entries: unknown) => { recorded.push({ guildId, entries }); };
-  const { resolveOutboundChannel } = buildResolver({ canSendEmbeds: () => true, enqueueOutbox, recordSentHistory });
-  const { fn: disableFn } = makeDisableFnStub();
-  const fakeChannel = { id: "channel-12", isTextBased: () => true, send: async () => ({ id: "msg" }) };
-  const client = makeClient(fakeChannel);
-
-  const result = await resolveOutboundChannel({
-    client,
-    guild: { _id: "guild-12" },
-    channelId: "channel-12",
-    context: "CRON_UPDATES",
-    disableFn
-  });
-
-  const channel = deliveredChannel(result);
-  await channel.send({ embeds: [] }, { historyEntries: [{ kind: "update", gameKey: "g2", title: "T2", link: "L2" }] });
-  assert.equal(enqueued.length, 1);
-  assert.deepEqual(enqueued[0].history, [{ kind: "update", gameKey: "g2", title: "T2", link: "L2" }]);
-  assert.equal(recorded.length, 0, "la enqueue nu se scrie istoric; scrierea se face la livrarea din coada");
-});
-
 test("resolveOutboundChannel: channelId null inseamna abort fara disable (guild fara canal configurat)", async () => {
   const { resolveOutboundChannel, captured } = buildResolver();
   const { fn: disableFn, calls } = makeDisableFnStub();

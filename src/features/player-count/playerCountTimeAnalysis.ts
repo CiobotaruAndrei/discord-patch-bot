@@ -1,6 +1,6 @@
 import type { PlayerCountHistoryPoint } from "./playerCountSnapshotService.js";
 
-export type PlayerCountDirection = "rising" | "falling" | "stable";
+type PlayerCountDirection = "rising" | "falling" | "stable";
 
 export interface PlayerCountStats {
   minimum: number;
@@ -11,7 +11,7 @@ export interface PlayerCountStats {
   direction: PlayerCountDirection | null;
 }
 
-export interface PlayerCountWindow {
+interface PlayerCountWindow {
   from: Date;
   to: Date;
 }

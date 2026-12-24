@@ -1,16 +1,15 @@
 "use strict";
 
 import { errorCode } from "../../shared/errors.js";
-import type { OutboundChannel, OutboundHistoryEntry } from "./outboundChannel.js";
+import type { OutboundChannel } from "./outboundChannel.js";
 import { packEmbedsByBudget, embedCharCost } from "../../shared/discordEmbedChunks.js";
 import { buildNotificationContent } from "./notificationTemplate.js";
 import { rollbackOrReport, type ReportRollbackFailure, type RollbackFailureContext } from "./rollbackReporter.js";
 
-export interface EmbedBatchSendInput<E> {
+interface EmbedBatchSendInput<E> {
   channel: OutboundChannel;
   batch: E[];
   embedOf(entry: E): unknown;
-  historyEntryFor(entry: E): OutboundHistoryEntry;
   messageTemplate: string | null | undefined;
   roleId: string | null | undefined;
   maxEmbedsPerMessage: number;
@@ -28,7 +27,7 @@ export interface EmbedBatchSendInput<E> {
 
 export async function sendEmbedBatch<E>(input: EmbedBatchSendInput<E>): Promise<void> {
   const {
-    channel, batch, embedOf, historyEntryFor, messageTemplate, roleId,
+    channel, batch, embedOf, messageTemplate, roleId,
     maxEmbedsPerMessage, sendDelayMs, sleepIfPositive,
     isPermanentDiscordError, transientErrorMessage,
     rollbackEntry, rollbackFailureContext, reportRollbackFailure, logger, onPermanentError, onTransientFailure
@@ -41,7 +40,7 @@ export async function sendEmbedBatch<E>(input: EmbedBatchSendInput<E>): Promise<
       Object.assign(sendPayload, buildNotificationContent(messageTemplate, { count: batch.length }, roleId || null));
     }
     try {
-      await channel.send(sendPayload, { historyEntries: chunk.map(historyEntryFor) });
+      await channel.send(sendPayload);
       await sleepIfPositive(sendDelayMs);
     } catch (err: unknown) {
       const failed = messageChunks.slice(ci).reduce<E[]>((acc, c) => { for (const entry of c) acc.push(entry); return acc; }, []);

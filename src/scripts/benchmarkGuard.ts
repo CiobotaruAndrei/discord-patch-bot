@@ -25,9 +25,6 @@ export interface GuardOutcome {
   warnings: string[];
   skipped: string[];
 }
-
-export const HOT_PATH_AREAS = ["levenshtein", "dealHash", "stableUpdateId", "rankListingCandidates", "extractAndRankListingCandidates", "chooseBestSteamMatch", "inspectUntrustedContent"] as const;
-
 export function defaultGuardConfig(): GuardConfig {
   return {
     failBelow: strictEnvFloat("BENCH_HOTPATH_FAIL_RATIO", 0.85),

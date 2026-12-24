@@ -1,6 +1,5 @@
 "use strict";
 
-import { isOneOf } from "../../../shared/unknownValues.js";
 
 export const RAID_STAGES = ["suspected", "confirmed", "containment", "cleanup", "recovery", "resolved"] as const;
 export type RaidStage = (typeof RAID_STAGES)[number];
@@ -9,7 +8,7 @@ export const SANCTION_LADDER = ["mute", "timeout", "ban"] as const;
 export type SanctionStep = (typeof SANCTION_LADDER)[number];
 
 export const PARTICIPANT_STATES = ["pending", "stopped", "failed"] as const;
-export type ParticipantState = (typeof PARTICIPANT_STATES)[number];
+type ParticipantState = (typeof PARTICIPANT_STATES)[number];
 
 export interface RaidParticipant {
   userId: string;
@@ -66,19 +65,9 @@ const STAGE_ORDER: Record<RaidStage, number> = {
   recovery: 4,
   resolved: 5
 };
-
-export function isRaidStage(value: string) {
-  return isOneOf(RAID_STAGES, value);
-}
-
 export function canAdvance(from: RaidStage, to: RaidStage): boolean {
   return STAGE_ORDER[to] > STAGE_ORDER[from];
 }
-
-export function isActiveStage(stage: RaidStage): boolean {
-  return stage !== "resolved";
-}
-
 export function raidConfirmed(stage: RaidStage): boolean {
   return STAGE_ORDER[stage] >= STAGE_ORDER.confirmed && stage !== "resolved";
 }

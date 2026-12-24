@@ -1,6 +1,6 @@
 "use strict";
 
-export const BACKUP_CHANNEL_REFERENCE_FIELDS: readonly string[] = Object.freeze([
+const BACKUP_CHANNEL_REFERENCE_FIELDS: readonly string[] = Object.freeze([
   "notificationChannelId",
   "discountChannelId",
   "adminAlertChannelId",
@@ -10,7 +10,7 @@ export const BACKUP_CHANNEL_REFERENCE_FIELDS: readonly string[] = Object.freeze(
   "dlcChannelId"
 ]);
 
-export const BACKUP_ROLE_REFERENCE_FIELDS: readonly string[] = Object.freeze([
+const BACKUP_ROLE_REFERENCE_FIELDS: readonly string[] = Object.freeze([
   "notificationRoleId",
   "discountRoleId"
 ]);
@@ -45,19 +45,7 @@ export interface BackupResourceRestorePlan {
 export interface BackupResourceIdRemap {
   channels: ReadonlyMap<string, string>;
   roles: ReadonlyMap<string, string>;
-}
-
-export interface ChannelReference {
-  field: string;
-  oldId: string;
-}
-
-export interface BackupChannelRestorePlan {
-  missing: ChannelReference[];
-  present: ChannelReference[];
-}
-
-function resourceName(kind: BackupResourceKind, oldId: string): string {
+}function resourceName(kind: BackupResourceKind, oldId: string): string {
   const suffix = oldId.replace(/[^a-zA-Z0-9-]/g, "-").slice(-24) || "resource";
   return `restored-${kind}-${suffix}`.slice(0, 100);
 }
@@ -210,45 +198,4 @@ export function validateBackupResourceReferences(
   existingRoleIds: Iterable<string>
 ): BackupResourceRestorePlan {
   return planBackupResourceRestore(snapshot, existingChannelIds, existingRoleIds);
-}
-
-export function planBackupChannelRestore(
-  snapshot: Record<string, unknown> | null | undefined,
-  existingChannelIds: Iterable<string>,
-  channelFields: readonly string[] = BACKUP_CHANNEL_REFERENCE_FIELDS
-): BackupChannelRestorePlan {
-  const existing = new Set(existingChannelIds);
-  const missing: ChannelReference[] = [];
-  const present: ChannelReference[] = [];
-  for (const field of channelFields) {
-    const value = snapshot?.[field];
-    if (typeof value !== "string" || value.length === 0) continue;
-    (existing.has(value) ? present : missing).push({ field, oldId: value });
-  }
-  return { missing, present };
-}
-
-export function applyChannelIdRemap(
-  snapshot: Record<string, unknown> | null | undefined,
-  remap: ReadonlyMap<string, string>,
-  channelFields: readonly string[] = BACKUP_CHANNEL_REFERENCE_FIELDS
-): Record<string, unknown> {
-  const next = cloneSnapshot(snapshot);
-  for (const field of channelFields) {
-    const value = next[field];
-    if (typeof value === "string") next[field] = remap.get(value) ?? value;
-  }
-  return next;
-}
-
-export default {
-  BACKUP_CHANNEL_REFERENCE_FIELDS,
-  BACKUP_ROLE_REFERENCE_FIELDS,
-  applyChannelIdRemap,
-  applyResourceIdRemap,
-  collectBackupResourceReferences,
-  planBackupChannelRestore,
-  planBackupResourceRestore,
-  validateBackupResourceReferences
-};import { isRecord, jsonRecord } from "../../shared/unknownValues.js";
-
+}import { isRecord, jsonRecord } from "../../shared/unknownValues.js";

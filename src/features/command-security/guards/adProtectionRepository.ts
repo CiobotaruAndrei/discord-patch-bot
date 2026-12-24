@@ -7,8 +7,8 @@ import { AD_STRIKE_LIMIT, scopeMatchesAdApproval, strikeOutcome } from "./adRequ
 import type { WriteCounts } from "../../../shared/persistenceOutcome.js";
 import type { AdAttemptRecord, AdRequestRecord, AdRequestStatus, StrikeOutcome } from "./adRequestTypes.js";
 
-export const AD_PENDING_TTL_MS = 24 * 60 * 60 * 1000;
-export const AD_APPROVED_TTL_MS = 60 * 60 * 1000;
+const AD_PENDING_TTL_MS = 24 * 60 * 60 * 1000;
+const AD_APPROVED_TTL_MS = 60 * 60 * 1000;
 const HISTORY_LIMIT = 50;
 
 export interface AdRequestModelLike {
@@ -28,7 +28,7 @@ export interface AdRequestModelLike {
 
 export type AdAttemptModelLike = AdRequestModelLike;
 
-export interface CreateAdRequestInput {
+interface CreateAdRequestInput {
   requestId: string;
   guildId: string;
   requesterId: string;

@@ -4,5 +4,3 @@ export const MODERATION_FIELDS = [
   "moderationWarnings",
   "moderationWarnBanLimit"
 ] as const;
-
-export type ModerationField = (typeof MODERATION_FIELDS)[number];

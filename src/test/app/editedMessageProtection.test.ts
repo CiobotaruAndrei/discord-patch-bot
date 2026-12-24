@@ -30,8 +30,7 @@ function harness() {
       handleChannelDelete: async () => undefined
     },
     adProtectionRuntime: {
-      handleMessage: async message => { ads.push(message); return { kind: "not-an-ad" as const }; },
-      stopProtection: async () => undefined
+      handleMessage: async message => { ads.push(message); return { kind: "not-an-ad" as const }; }
     }
   });
   const post = (content: string, bot = false) => ({ guild: { id: "g1" }, author: { id: "u1", bot }, channel: { id: "c1" }, content });

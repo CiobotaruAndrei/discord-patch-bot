@@ -2,29 +2,29 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  ADMIN_SCOPE_IDS,
+  listSettableAdminScopePaths,
   GLOBAL_ADMIN_SCOPE_ID,
   isAdminScopeId,
   parseAdminScopeId
 } from "../../features/command-security/admin-access/adminScopeIds.js";
 import { canonicalAdminCommandAccessScope } from "../../features/command-security/admin-access/adminCommandAccessScope.js";
 
-test("ADMIN_SCOPE_IDS: generat din catalogul de comenzi, doar forme canonice, fara duplicate (R7 #2)", () => {
-  assert.ok(ADMIN_SCOPE_IDS.includes(GLOBAL_ADMIN_SCOPE_ID), "scope-ul global exista");
-  assert.ok(ADMIN_SCOPE_IDS.length > 1, "catalogul contribuie scope-uri de comenzi admin reale");
-  assert.equal(new Set(ADMIN_SCOPE_IDS).size, ADMIN_SCOPE_IDS.length, "fara duplicate");
-  for (const id of ADMIN_SCOPE_IDS) {
+test("scope-urile din catalogul de comenzi sunt recunoscute doar in forma canonica (R7 #2)", () => {
+  const paths = listSettableAdminScopePaths();
+  assert.ok(paths.length > 1, "catalogul contribuie scope-uri de comenzi admin reale");
+  for (const path of paths) {
+    const id = parseAdminScopeId(path);
+    assert.ok(id && isAdminScopeId(id), `${path} are un scope recunoscut`);
     assert.equal(id, canonicalAdminCommandAccessScope(id), `${id} este forma canonica (idempotent la canonicalizare)`);
     assert.ok(!id.startsWith("start:") && !id.startsWith("stop:"), `${id} nu este cheie legacy start:/stop: (canonicul e start-stop:)`);
   }
 });
 
-test("ADMIN_SCOPE_IDS: contine scope-urile comenzilor admin configurabile si le exclude pe cele owner-only/publice", () => {
-  const ids = new Set<string>(ADMIN_SCOPE_IDS);
-  assert.ok(ids.has("start-stop:updates"), "/start updates e configurabil, sub cheia canonica start-stop");
-  assert.ok(ids.has("backup:load"), "/backup load e configurabil");
-  assert.ok(!ids.has("ping"), "/ping e publica, nu e scope admin");
-  assert.ok(!ids.has("set:admin-command-access"), "/set admin-command-access e owner-only, o regula de rol nu s-ar aplica");
+test("catalogul de scope-uri contine scope-urile comenzilor admin configurabile si le exclude pe cele owner-only/publice", () => {
+  assert.ok(isAdminScopeId("start-stop:updates"), "/start updates e configurabil, sub cheia canonica start-stop");
+  assert.ok(isAdminScopeId("backup:load"), "/backup load e configurabil");
+  assert.ok(!isAdminScopeId("ping"), "/ping e publica, nu e scope admin");
+  assert.ok(!isAdminScopeId("set:admin-command-access"), "/set admin-command-access e owner-only, o regula de rol nu s-ar aplica");
 });
 
 test("parseAdminScopeId: canonicalizeaza input-ul si intoarce null pentru scope inexistent", () => {

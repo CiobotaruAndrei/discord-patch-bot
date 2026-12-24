@@ -90,5 +90,3 @@ export async function sendPaginatedEditFlags(
   }
   return first;
 }
-
-export default { paginateTextLines, sendInPages, sendTextPages, sendPaginatedEdit, sendPaginatedEditFlags };

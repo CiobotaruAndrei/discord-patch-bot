@@ -1,7 +1,7 @@
 import type * as Mongoose from "mongoose";
 import type { MongoModelEnv } from "./mongoModelEnv.js";
 
-export interface AuditLogSchemasDeps {
+interface AuditLogSchemasDeps {
   mongoose: typeof Mongoose;
   ONE_DAY_MS: number;
   env: MongoModelEnv;

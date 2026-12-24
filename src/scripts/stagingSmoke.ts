@@ -113,7 +113,7 @@ async function runStagingSmoke(): Promise<number> {
   return 1;
 }
 
-export { evaluateHealthBody, evaluateMetricsText, runStagingSmoke, REQUIRED_METRICS };
+export { evaluateHealthBody, evaluateMetricsText };
 
 if (process.argv[1] !== undefined && __pathToFileURL(process.argv[1]).href === import.meta.url) {
   runStagingSmoke()

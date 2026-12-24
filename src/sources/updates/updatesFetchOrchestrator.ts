@@ -85,5 +85,5 @@ export function createUpdatesFetchOrchestrator(deps: UpdatesDeps, executeFetchWi
     return promise;
   }
 
-  return { concurrencyForGroup, getLatestForAllGames };
+  return { getLatestForAllGames };
 }

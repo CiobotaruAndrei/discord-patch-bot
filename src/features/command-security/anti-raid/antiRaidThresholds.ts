@@ -135,18 +135,3 @@ export function readThresholds(stored: Readonly<Record<string, unknown>> | null 
   if (!stored) return { ...DEFAULT_ANTI_RAID_THRESHOLDS };
   return applyThresholdOverrides(DEFAULT_ANTI_RAID_THRESHOLDS, stored).thresholds;
 }
-
-export function describeThresholds(thresholds: AntiRaidThresholds): string[] {
-  return [
-    `Mesaje identice sau aproape identice: ${thresholds.identicalMessages} in maximum ${formatDuration(thresholds.identicalWindowMs)}`,
-    `Spam cu taguri: minimum ${thresholds.mentionCount} mentiuni in maximum ${formatDuration(thresholds.mentionWindowMs)} (intra @everyone, @here, roluri si utilizatori)`,
-    `Spam cu servere, invitatii sau reclame: minimum ${thresholds.inviteMessages} mesaje in maximum ${formatDuration(thresholds.inviteWindowMs)}`,
-    `Spam cu linkuri sau atasamente: minimum ${thresholds.linkMessages} mesaje in maximum ${formatDuration(thresholds.linkWindowMs)}`,
-    `Spam coordonat: minimum ${thresholds.coordinatedActors} persoane sau boti in maximum ${formatDuration(thresholds.coordinatedWindowMs)}`,
-    `Canale sau roluri create ori sterse fara autorizatie: minimum ${thresholds.structureChanges} in maximum ${formatDuration(thresholds.structureWindowMs)}`,
-    `Perioada de siguranta: ${formatDuration(thresholds.safetyPeriodMs)} fara activitate noua de raid`,
-    `Durata mute-ului: ${formatDuration(thresholds.muteDurationMs)}`,
-    `Durata timeout-ului: ${formatDuration(thresholds.timeoutDurationMs)}`,
-    `Durata maxima a lockdown-ului inainte de solicitarea interventiei ownerului: ${formatDuration(thresholds.maxLockdownMs)}`
-  ];
-}

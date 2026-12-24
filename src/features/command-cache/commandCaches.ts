@@ -31,7 +31,7 @@ export function cacheSetLRU<T>(map: Map<string, CacheEntry<T>>, key: string, dat
   evictLRU(map, maxSize);
 }
 
-export interface CommandCachesDeps {
+interface CommandCachesDeps {
   logger: Logger;
   DEFAULT_CURRENCY: string;
   DEALS_CURRENCY_CACHE_MAX_SIZE: number;
@@ -137,7 +137,6 @@ export function createCommandCaches(deps: CommandCachesDeps) {
     getDealsCacheData,
     setDealsCache,
     cacheGetLRU,
-    evictLRU,
     cacheSetLRU,
     cleanCache,
     getCacheSizes

@@ -37,4 +37,4 @@ function createRearmingTimer({ isShuttingDown, delayMs, onTick }: RearmingTimerD
 }
 
 export { createRearmingTimer };
-export type { RearmingTimer, RearmingTimerDeps };
+export type { RearmingTimer };

@@ -37,6 +37,8 @@
     "check:types-evidence:prebuilt": "node dist/scripts/check-type-evidence.js",
     "types:baseline": "npm run build:ts && npm run types:baseline:prebuilt",
     "types:baseline:prebuilt": "node dist/scripts/check-type-evidence.js --update",
+    "check:dead-code": "npm run build:ts && npm run check:dead-code:prebuilt",
+    "check:dead-code:prebuilt": "node dist/scripts/check-dead-code.js",
     "check:rules-sync": "npm run build:ts && npm run check:rules-sync:prebuilt",
     "check:rules-sync:prebuilt": "node dist/scripts/check-rules-sync.js",
     "check:db-indexes": "npm run build:ts && npm run check:db-indexes:prebuilt",

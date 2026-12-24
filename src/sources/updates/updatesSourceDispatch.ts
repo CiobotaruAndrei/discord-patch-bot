@@ -66,7 +66,6 @@ export function createUpdatesSourceDispatch(deps: UpdatesDeps) {
     fetchAmdUpdate,
     fetchIntelUpdate,
     fetchNvidiaUpdate,
-    fetchGameUpdateForSource,
     fetchGameUpdate
   };
 }

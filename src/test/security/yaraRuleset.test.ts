@@ -8,7 +8,6 @@ import {
   loadYaraRuleset,
   scanWithYara,
   yaraIndicators,
-  yaraRulesetInfo,
   type YaraScanReport
 } from "../../features/command-security/threat-inspection/yaraRuleset.js";
 import { createThreatInspectionService } from "../../features/command-security/threat-inspection/threatInspectionService.js";
@@ -41,7 +40,7 @@ function withRulesDir(contents: Record<string, string>): string {
   return dir;
 }
 
-const engineAvailable = yaraRulesetInfo().available;
+const engineAvailable = loadYaraRuleset(undefined).available;
 
 test("motorul YARA raporteaza onest cand nu este compilat sau cand nu are reguli", () => {
   const withoutPath = loadYaraRuleset(undefined);
@@ -55,7 +54,6 @@ test("un set de reguli valid se incarca din director si isi raporteaza identitat
   assert.equal(info.loaded, true);
   assert.equal(info.ruleCount, 2);
   assert.ok(info.rulesetId.length > 0, "ruleset-ul are un identificator pentru audit si cache key");
-  assert.equal(yaraRulesetInfo().rulesetId, info.rulesetId);
 });
 
 test("un set de reguli invalid NU inlocuieste setul valid deja incarcat", { skip: !engineAvailable }, () => {

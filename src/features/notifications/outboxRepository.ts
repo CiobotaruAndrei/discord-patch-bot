@@ -29,7 +29,6 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
         dedupeKey,
         recoveryVerify: job.recoveryVerify,
         manual: job.manual === true,
-        history: job.history || [],
         createdAt: at,
         availableAt: job.availableAt && job.availableAt.getTime() > at.getTime() ? job.availableAt : at
       }), { label: "enqueueOutbox" });
@@ -97,11 +96,6 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
     if (lease.lockedBy !== undefined && lease.lockedBy !== null) filter.lockedBy = lease.lockedBy;
     if (lease.leaseVersion !== undefined) filter.leaseVersion = lease.leaseVersion;
     return filter;
-  }
-
-  async function deleteJob(lease: OutboxLeaseToken): Promise<number> {
-    const res = await NotificationOutboxModel.deleteOne(leaseGuard(lease));
-    return res?.deletedCount ?? 0;
   }
 
   async function finalizeJob(lease: OutboxLeaseToken, status: "delivered" | "dead-lettered" | "dropped", now: Date): Promise<number> {
@@ -176,7 +170,6 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
     insertJob,
     markSent,
     claimNextJob,
-    deleteJob,
     finalizeJob,
     markDeliveryAccepted,
     scheduleRetry,
@@ -187,5 +180,3 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
     deleteStaleJobIfLeaseFree
   };
 }
-
-export type OutboxRepository = ReturnType<typeof createOutboxRepository>;

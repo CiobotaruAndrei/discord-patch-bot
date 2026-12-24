@@ -1,4 +1,3 @@
-import type { CommandAppServices } from "./commandRegistry.js";
 
 import attachFallbackInteractionHandler from "../command-handlers/fallbackInteractionHandler.js";
 import attachSimpleCommandsHandler from "../command-handlers/simpleCommandsHandler.js";
@@ -73,7 +72,7 @@ export type NotificationCommandDeps =
   & HandlerDeps<typeof attachFutureReleaseInteractionHandler>
   & HandlerDeps<typeof attachSubscriptionNotificationHandlers>;
 
-export type ConfigurationCommandDeps =
+type ConfigurationCommandDeps =
   HandlerDeps<typeof attachCoverageAliasHandler>
   & HandlerDeps<typeof attachConfigInteractionHandler>
   & HandlerDeps<typeof attachWatchlistGameSuggestionHandler>
@@ -82,7 +81,7 @@ export type ConfigurationCommandDeps =
   & HandlerDeps<typeof attachRolePingHandlers>
   & HandlerDeps<typeof attachGameFilterHandlers>;
 
-export type CoreCommandDeps =
+type CoreCommandDeps =
   HandlerDeps<typeof attachSuggestCommandInteractionHandler>
   & HandlerDeps<typeof attachReportInteractionHandler>
   & HandlerDeps<typeof attachStatusInteractionHandler>
@@ -90,9 +89,9 @@ export type CoreCommandDeps =
   & HandlerDeps<typeof attachSimpleCommandsHandler>
   & HandlerDeps<typeof attachHelpInteractionHandler>;
 
-export type YouTubeCommandDeps = HandlerDeps<typeof attachYouTubeInteractionHandler>;
+type YouTubeCommandDeps = HandlerDeps<typeof attachYouTubeInteractionHandler>;
 
-export type RoutingCommandDeps =
+type RoutingCommandDeps =
   HandlerDeps<typeof attachAutocompleteInteractionHandler>
   & HandlerDeps<typeof attachFallbackInteractionHandler>;
 
@@ -104,17 +103,4 @@ export type CommandDomainDeps = {
   core: CoreCommandDeps;
   youtube: YouTubeCommandDeps;
   routing: RoutingCommandDeps;
-};
-
-export type CommandDomain = keyof CommandDomainDeps;
-
-type AssignableFromServices<D> = CommandAppServices extends D ? true : never;
-type StrictlySmallerThanServices<D> = CommandAppServices extends D ? (D extends CommandAppServices ? never : true) : never;
-
-export type DomainBundlesAreServiceSlices = {
-  [K in CommandDomain]: AssignableFromServices<CommandDomainDeps[K]> extends true ? true : never;
-};
-
-export type DomainBundlesAreStrictSlices = {
-  [K in CommandDomain]: StrictlySmallerThanServices<CommandDomainDeps[K]> extends true ? true : never;
 };

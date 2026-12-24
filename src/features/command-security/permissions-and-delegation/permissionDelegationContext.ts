@@ -12,7 +12,7 @@ import {
   type RecordedObservationEvent
 } from "../bot-and-account-security/botObservationRepository.js";
 
-export type PermissionSet = { has(flag: bigint): boolean; bitfield?: bigint };
+type PermissionSet = { has(flag: bigint): boolean; bitfield?: bigint };
 export type AuditEntryId = string | number;
 export type RoleLike = {
   id: string;
@@ -23,7 +23,7 @@ export type RoleLike = {
   setPermissions?(permissions: bigint, reason?: string): Promise<unknown>;
 };
 export type OverwriteLike = { id: string; allow: PermissionSet; deny: PermissionSet };
-export type OverwriteCollection = { values(): IterableIterator<OverwriteLike> };
+type OverwriteCollection = { values(): IterableIterator<OverwriteLike> };
 export type ChannelLike = {
   id: string;
   name?: string;
@@ -33,7 +33,7 @@ export type ChannelLike = {
     edit?(targetId: string, permissions: Record<string, boolean | null>, options?: { reason?: string }): Promise<unknown>;
   };
 };
-export type RoleCollection = { values(): IterableIterator<RoleLike> };
+type RoleCollection = { values(): IterableIterator<RoleLike> };
 export type MemberLike = {
   id: string;
   guild: GuildLike;
@@ -60,8 +60,6 @@ export type GuildLike = {
   ownerId?: string;
   fetchAuditLogs?(options: { type: AuditLogEvent; limit: number }): Promise<{ entries?: { values(): IterableIterator<AuditEntry> } }>;
 };
-export type DelegationMetrics = { permissionDelegationsReverted?: number };
-
 export interface GuardedDelegationGate {
   readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
   consumeApproval(guildId: string, requesterId: string, permissions: readonly string[], targetId: string): Promise<{ _id: string } | null>;

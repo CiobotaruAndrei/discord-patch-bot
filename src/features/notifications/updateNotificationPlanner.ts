@@ -4,7 +4,7 @@ import type { PendingUpdate, UpdateFetchResult } from "./pendingUpdatesQueue.js"
 import type { SeenUpdateEntry } from "./seenRepository.js";
 import { planNotificationFailure } from "./notificationFailurePolicy.js";
 
-export type RotateAfter = <T>(arr: T[], lastSeen: T | null) => T[];
+type RotateAfter = <T>(arr: T[], lastSeen: T | null) => T[];
 
 export function planRebaselineEntries(
   resultByGameKey: Map<string, UpdateFetchResult>

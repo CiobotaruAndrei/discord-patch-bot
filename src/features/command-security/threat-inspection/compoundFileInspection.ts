@@ -5,7 +5,7 @@ const CFB_FREE_SECT = 0xffffffff;
 const CFB_MAX_FAT_SECTORS = 512;
 const CFB_MAX_DIR_ENTRIES = 4096;
 
-export function isCompoundFileBinary(buffer: Buffer): boolean {
+function isCompoundFileBinary(buffer: Buffer): boolean {
   return buffer.length >= 512 && buffer.readUInt32BE(0) === 0xd0cf11e0 && buffer.readUInt32BE(4) === 0xa1b11ae1;
 }
 

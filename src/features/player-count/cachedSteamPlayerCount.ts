@@ -39,4 +39,4 @@ function createCachedSteamPlayerCount(deps: CachedSteamPlayerCountDeps): FetchSt
   };
 }
 
-export default { createCachedSteamPlayerCount, playerCountCacheKey };
+export default { createCachedSteamPlayerCount };

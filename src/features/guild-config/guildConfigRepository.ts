@@ -50,12 +50,6 @@ export async function clearCommandSnooze(
   const field = `commandSnoozes.${key}`;
   return updatedDocument(await GuildModel.updateOne({ _id: guildId, [field]: { $gt: now } }, { $unset: { [field]: "" } }));
 }
-
-export async function setLockedChannel(GuildModel: GuildConfigWriteModelLike, guildId: string, channelId: string, locked: boolean): Promise<GuildConfigWriteResult> {
-  const update = locked ? { $addToSet: { lockedChannelIds: channelId } } : { $pull: { lockedChannelIds: channelId } };
-  return GuildModel.updateOne({ _id: guildId }, update, { upsert: true });
-}
-
 export async function setLockedChannelPermissionState(
   GuildModel: GuildConfigWriteModelLike,
   guildId: string,
@@ -106,7 +100,7 @@ export interface ApprovalCancellationModel {
   updateMany(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
 }
 
-export interface GuildRecordsCleanup {
+interface GuildRecordsCleanup {
   deleteMany(filter: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
 }
 
@@ -120,7 +114,6 @@ export async function resetGuildConfigurationWithAudit(
   audit: Omit<ServerAuditLogEntry, "serverId" | "at">,
   operationId: string,
   runner?: TransactionRunner,
-  NotificationDeadLetterReplayModel?: GuildRecordsCleanup,
   PlayerCountWatchModel?: GuildRecordsCleanup,
   approvalModels: readonly ApprovalCancellationModel[] = []
 ): Promise<void> {
@@ -135,9 +128,6 @@ export async function resetGuildConfigurationWithAudit(
     await recordServerAuditEntry(GuildAuditLogModel, guildId, audit, operationId, options);
     await clearYoutubeErrors(GuildYoutubeErrorModel, guildId, options);
     await clearDeadLetters(GuildDeadLetterModel, guildId, options);
-    if (NotificationDeadLetterReplayModel) {
-      await NotificationDeadLetterReplayModel.deleteMany({ guildId }, options);
-    }
     if (PlayerCountWatchModel) await PlayerCountWatchModel.deleteMany({ guildId }, options);
     for (const approvals of approvalModels) {
       await approvals.updateMany(

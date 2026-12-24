@@ -2,7 +2,7 @@
 
 import type { ToggleProtectionOutcome } from "../toggleProtectionUseCase.js";
 
-export interface WebhookBaselineTriggerDeps {
+interface WebhookBaselineTriggerDeps {
   captureWebhookBaseline?: (guildId: string) => Promise<boolean>;
 }
 

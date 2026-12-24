@@ -1,4 +1,4 @@
-export type CommandAccessTier = "public" | "admin";
+type CommandAccessTier = "public" | "admin";
 
 export interface CommandAccessRule {
   command: string;
@@ -33,5 +33,3 @@ export interface CommandCatalogHelpEntry {
   notes?: readonly string[];
   aliases?: readonly string[];
 }
-
-export type CommandCatalogDomain = "core" | "game-info" | "notifications" | "youtube" | "admin";

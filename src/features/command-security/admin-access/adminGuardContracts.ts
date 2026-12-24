@@ -3,8 +3,8 @@
 import type { GuildAuditLogModelLike } from "../../admin-records/auditLogRepository.js";
 import type { AdminCommandAccessByCommand, AdminCommandAccessConfig } from "./adminCommandAccessScope.js";
 
-export type MaybePromise<T> = T | Promise<T>;
-export type AdminGuardGameConfig = { key: string; name: string } & Record<string, unknown>;
+type MaybePromise<T> = T | Promise<T>;
+type AdminGuardGameConfig = { key: string; name: string } & Record<string, unknown>;
 export type AdminGuardPayload = { content: string; flags: number };
 
 export type ModalSubmitLike = {
@@ -19,7 +19,7 @@ export type ModalSubmitLike = {
   editReply?(payload: unknown): Promise<unknown>;
 };
 
-export type GuildOwnerMember = {
+type GuildOwnerMember = {
   id?: string;
   user?: { id?: string } | null;
 };
@@ -59,7 +59,7 @@ export type AdminGuardInteraction = {
 };
 
 export type NextInteractionHandler<I extends AdminGuardInteraction = AdminGuardInteraction, G = AdminGuardGameConfig> = (interaction: I, games: readonly G[]) => MaybePromise<unknown>;
-export type RequireGuildAdmin = (interaction: AdminGuardInteraction) => Promise<boolean>;
+type RequireGuildAdmin = (interaction: AdminGuardInteraction) => Promise<boolean>;
 
 export type GuildAdminAccessDoc = {
   adminCommandAccess?: AdminCommandAccessConfig | null;

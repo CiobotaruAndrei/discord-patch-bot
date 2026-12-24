@@ -13,7 +13,7 @@ import type {
   SanctionStep
 } from "./antiRaidIncidentTypes.js";
 
-export const PARTICIPANT_LIMIT = 500;
+const PARTICIPANT_LIMIT = 500;
 
 export interface RaidIncidentModelLike {
   findOne(filter: Record<string, unknown>, projection?: Record<string, unknown>): {
@@ -30,7 +30,7 @@ export interface RaidIncidentModelLike {
   ): Promise<WriteCounts | null | undefined>;
 }
 
-export interface OpenIncidentInput {
+interface OpenIncidentInput {
   guildId: string;
   triggerReason: string;
   manual?: boolean;

@@ -59,11 +59,6 @@ function requiredScopeId(value: string): AdminScopeId {
 }
 
 export const GLOBAL_ADMIN_SCOPE_ID: AdminScopeId = requiredScopeId("global");
-
-export const ADMIN_SCOPE_IDS: readonly AdminScopeId[] = Object.freeze(
-  Array.from(ADMIN_SCOPE_ID_SET).sort().filter(isAdminScopeId)
-);
-
 export function parseAdminScopeId(value: string | null | undefined): AdminScopeId | null {
   const raw = String(value ?? "").trim();
   if (raw.startsWith("/") && !isSettableAdminCommandPath(raw)) return null;

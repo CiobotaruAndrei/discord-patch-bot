@@ -1,7 +1,7 @@
 import { asyncMethodOf } from "../../../shared/objectMethods.js";
 import { recordOf } from "../../../shared/unknownValues.js";
 
-export type WarnLimitBanOutcome = "applied" | "failed" | "not-reached";
+type WarnLimitBanOutcome = "applied" | "failed" | "not-reached";
 
 export async function applyWarnLimitBan(
   members: unknown,

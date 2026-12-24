@@ -14,7 +14,6 @@ test("API-ul public din fuzzy re-exporta exact implementarile din modulele de do
   assert.equal(fuzzy.dealHashFallback, fallbacks.dealHashFallback);
   assert.equal(fuzzy.findGameKeysFallback, fallbacks.findGameKeysFallback);
   assert.equal(fuzzy.rankListingCandidatesFallback, fallbacks.rankListingCandidatesFallback);
-  assert.equal(fuzzy.reorderByValidPermutation, fallbacks.reorderByValidPermutation);
   assert.equal(fuzzy.ensureNativeFuzzy, bridge.ensureNativeFuzzy);
   assert.equal(fuzzy.getNativeFuzzy, bridge.getNativeFuzzy);
   assert.equal(fuzzy.isRustFuzzyAvailable, bridge.isRustFuzzyAvailable);
@@ -22,8 +21,6 @@ test("API-ul public din fuzzy re-exporta exact implementarile din modulele de do
   assert.equal(fuzzy.nativeFallbackAllowed, bridge.nativeFallbackAllowed);
   assert.equal(fuzzy.recordNativeFallback, metrics.recordNativeFallback);
   assert.equal(fuzzy.getNativeFallbackTotals, metrics.getNativeFallbackTotals);
-  assert.equal(fuzzy.getNativeFallbackTotal, metrics.getNativeFallbackTotal);
-  assert.equal(fuzzy.resetNativeFallbackTotals, metrics.resetNativeFallbackTotals);
   assert.equal(fuzzy.NATIVE_FALLBACK_FUNCTIONS, metrics.NATIVE_FALLBACK_FUNCTIONS);
 });
 

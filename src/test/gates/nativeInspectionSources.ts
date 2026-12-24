@@ -17,15 +17,7 @@ const EXECUTABLE_MODULES: readonly string[] = [
   "executable_heuristics.rs",
   "executable_types.rs"
 ];
-
-const MAGIC_MODULES: readonly string[] = [
-  "magic.rs",
-  "magic_encoding.rs",
-  "magic_mime_table.rs",
-  "magic_signatures.rs"
-];
-
-export function inspectionSourceRoot(): string {
+function inspectionSourceRoot(): string {
   return path.join(process.cwd(), "native", "core", "src");
 }
 
@@ -44,9 +36,3 @@ export function readInspectionSources(): string {
 export function readExecutableSources(): string {
   return joinModules(EXECUTABLE_MODULES);
 }
-
-export function readMagicSources(): string {
-  return joinModules(MAGIC_MODULES);
-}
-
-export { EXECUTABLE_MODULES, INSPECTION_MODULES, MAGIC_MODULES };

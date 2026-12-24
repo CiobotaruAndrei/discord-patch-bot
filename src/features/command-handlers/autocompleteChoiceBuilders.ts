@@ -23,9 +23,9 @@ export type GuildSettingsLite = {
 
 export type StoredValueKind = "game-alias" | "future-release" | "watchlist-game";
 
-export type ChoiceBuilderInteraction = { guild?: InteractionGuildRef | null; options: StringOption };
+type ChoiceBuilderInteraction = { guild?: InteractionGuildRef | null; options: StringOption };
 
-export type AutocompleteChoiceBuilderDeps = {
+type AutocompleteChoiceBuilderDeps = {
   logger: Logger;
   getGuildSettings: (guildId: string) => Promise<GuildSettingsLite | null>;
 };

@@ -4,13 +4,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
+import { allStringLiterals, identifierNames, loadModulesUnder } from "./sourceStructureQueries.js";
+
 const nativeSrc = path.join(process.cwd(), "native", "src");
 
 const DOMAIN_MODULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["inspection.rs", ["inspect_untrusted_content", "InspectionReportJs"]],
   ["magic.rs", ["inspect_magic", "MagicReportJs"]],
   ["yara.rs", ["scan_yara", "load_yara_rules", "yara_ruleset_info"]],
-  ["urls.rs", ["analyze_url_host", "load_public_suffix_list", "public_suffix_info"]],
+  ["urls.rs", ["analyze_url_host", "load_public_suffix_list"]],
   ["shapes.rs", ["GameCandidate", "ListingCandidate", "to_game_data"]],
   ["text.rs", ["levenshtein", "clean_text", "stable_update_id", "deal_hash"]],
   ["ranking.rs", ["rank_listing_candidates", "dedupe_and_rank_deals"]],
@@ -57,5 +59,29 @@ test("niciun modul de domeniu nu creste inapoi cat fisierul din care a fost taia
     [],
     "fisierul de dinainte avea 519 de linii cu 43 de exporturi N-API; un modul de domeniu care trece de 200 " +
       "de linii inseamna ca a inceput sa adune iar mai multe domenii: " + oversized.join(", ")
+  );
+});
+
+const UNWIRED_CAPABILITIES: Readonly<Record<string, string>> = {
+  analyzeUrlHost: "analiza pe branduri e testata, dar neconectata: inspectia cheama analiza din Rust fara lista de branduri",
+  loadPublicSuffixList: "lista de sufixe publice nu e livrata cu botul; fara ea analiza ramane pe host-ul intreg"
+};
+
+const DECLARATION_ONLY = /fuzzyNativeBridge\.ts$|\.d\.ts$/;
+
+test("fiecare functie Rust expusa catre TypeScript are cineva care o apeleaza", () => {
+  const exported = DOMAIN_MODULES.flatMap(([file]) =>
+    [...read(file).matchAll(/#\[napi[^\]]*\]\s*(?:#\[[^\]]*\]\s*)*pub (?:async )?fn (\w+)/g)]
+      .map(match => match[1].replace(/_(\w)/g, (_whole, letter: string) => letter.toUpperCase())));
+  assert.ok(exported.length >= 15, `extragerea exporturilor functioneaza (${exported.length} gasite)`);
+
+  const callers = ["features", "infra", "native", "scripts", "shared", "sources", "app", "domain"]
+    .flatMap(directory => loadModulesUnder([directory], file => !DECLARATION_ONLY.test(file)));
+  const mentioned = new Set(callers.flatMap(query => [...identifierNames(query), ...allStringLiterals(query)]));
+  const orphans = exported.filter(name => !mentioned.has(name)).sort();
+  assert.deepEqual(
+    orphans,
+    Object.keys(UNWIRED_CAPABILITIES).sort(),
+    "o functie expusa si neapelata se sterge; una pastrata intentionat se declara mai sus, cu motiv"
   );
 });

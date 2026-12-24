@@ -1,6 +1,6 @@
 import type * as Mongoose from "mongoose";
 
-export interface YoutubeErrorLogSchemasDeps {
+interface YoutubeErrorLogSchemasDeps {
   mongoose: typeof Mongoose;
 }
 

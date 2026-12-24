@@ -55,7 +55,6 @@ test("cu runner tranzactional, toate cele patru scrieri primesc aceeasi sesiune"
   const session: TransactionSession = { endSession: () => undefined };
   const labels: string[] = [];
   const runner: TransactionRunner = {
-    support: () => "replica-set",
     atomic: async (label, work) => {
       labels.push(label);
       return work(session);
@@ -72,7 +71,6 @@ test("cu runner tranzactional, toate cele patru scrieri primesc aceeasi sesiune"
 test("daca tranzactia arunca, esecul urca la apelant si nu se inghite", async () => {
   const m = models([]);
   const runner: TransactionRunner = {
-    support: () => "replica-set",
     atomic: async () => { throw new Error("tx a esuat"); }
   };
   await assert.rejects(
@@ -98,12 +96,10 @@ test("runner-ul amanat detecteaza suportul o singura data, la prima folosire", a
   const logs: string[] = [];
   const runner = createDeferredTransactionRunner(mongoose, (_level, _ctx, message) => { logs.push(message); });
 
-  assert.equal(runner.support(), "unknown", "inainte de conectare nu pretinde ca stie");
   assert.equal(await runner.atomic("a", async session => (session === null ? "fara-sesiune" : "cu-sesiune")), "fara-sesiune");
-  assert.equal(runner.support(), "standalone");
   await runner.atomic("b", async () => undefined);
   assert.equal(helloCalls, 1, "detectia nu se repeta la fiecare operatie");
-  assert.equal(logs.filter(message => message.includes("Suport tranzactii")).length, 1);
+  assert.equal(logs.filter(message => message === "Suport tranzactii detectat: standalone").length, 1);
 });
 
 test("o detectie facuta inainte de conectare nu ramane fixata pe fara-tranzactii", async () => {
@@ -114,5 +110,4 @@ test("o detectie facuta inainte de conectare nu ramane fixata pe fara-tranzactii
   assert.equal(await runner.atomic("a", async current => current === null), true, "fara conexiune ruleaza secvential");
   connection.db = { admin: () => ({ command: async () => ({ setName: "rs0" }) }) };
   assert.equal(await runner.atomic("b", async current => current === session), true, "dupa conectare, operatiile devin tranzactionale");
-  assert.equal(runner.support(), "replica-set");
 });

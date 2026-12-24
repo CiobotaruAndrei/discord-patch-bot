@@ -5,7 +5,7 @@ import { createPermissionRequestRepository } from "./permissionRequestRepository
 import type { GuardedDelegationGate } from "./permissionDelegationContext.js";
 import type { PermissionRequestModelLike } from "./permissionRequestRepository.js";
 
-export interface ModerationGuardGateDeps {
+interface ModerationGuardGateDeps {
   PermissionRequestModel: PermissionRequestModelLike;
   readGuildSettings: (guildId: string) => Promise<{ moderationGuardEnabled?: boolean } | null>;
   isRaidConfirmed?: (guildId: string) => Promise<boolean>;

@@ -62,7 +62,7 @@ export type ActiveGatewayFeatureRuntimes = {
 
 export type GatewayFeatureRuntimes = Partial<ActiveGatewayFeatureRuntimes>;
 
-export type GatewayFeatureInput = {
+type GatewayFeatureInput = {
   readonly mongo: GatewayMongoContext;
   readonly client: RuntimeServices["client"];
   readonly metrics: BotMetrics;

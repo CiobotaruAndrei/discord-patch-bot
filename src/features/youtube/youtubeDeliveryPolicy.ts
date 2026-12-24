@@ -1,10 +1,10 @@
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { YouTubeChannelSubscription, YouTubeVideo } from "./youtubeTypes.js";
 
-export const DEFAULT_YOUTUBE_MESSAGE_TEMPLATE = "Videoclip nou de la {channel}: {title}\n{url}";
+const DEFAULT_YOUTUBE_MESSAGE_TEMPLATE = "Videoclip nou de la {channel}: {title}\n{url}";
 export const YOUTUBE_BATCH_SIZE = 5;
 export const YOUTUBE_BATCH_DELAY_MS = 10 * 60 * 1000;
-export const YOUTUBE_RECENT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+const YOUTUBE_RECENT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 export const YOUTUBE_TITLE_WORD_LIMIT = 50;
 const DISCORD_CONTENT_LIMIT = 2000;
 

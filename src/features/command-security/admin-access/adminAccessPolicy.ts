@@ -1,6 +1,6 @@
 "use strict";
 
-export type AdminAccessGrant = "guild-owner" | "discord-admin" | "configured-role";
+type AdminAccessGrant = "guild-owner" | "discord-admin" | "configured-role";
 
 export interface AdminAccessPolicyFacts {
   inGuild: boolean;
@@ -25,7 +25,7 @@ export function decideAdminAccess(facts: AdminAccessPolicyFacts): AdminAccessDec
   return { outcome: "needs-global-code" };
 }
 
-export interface SensitiveAccessFacts {
+interface SensitiveAccessFacts {
   sensitiveCommand: boolean;
   allowlist: readonly string[];
   userId: string;

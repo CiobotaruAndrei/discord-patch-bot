@@ -56,4 +56,4 @@ function createGuildSettingsInvalidationChannel(deps: GuildSettingsInvalidationC
 }
 
 export { createGuildSettingsInvalidationChannel, CHANNEL as GUILD_SETTINGS_CHANNEL };
-export type { GuildSettingsInvalidationChannel, GuildSettingsInvalidationChannelDeps };
+export type { GuildSettingsInvalidationChannel };

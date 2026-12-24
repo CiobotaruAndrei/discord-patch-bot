@@ -2,7 +2,7 @@ import type { GameConfig } from "../../config/configTypes.js";
 import type { PriceAlertRule } from "./notificationTypes.js";
 import { modifiedDocuments } from "../../shared/persistenceOutcome.js";
 
-export interface PriceAlertGuildModelLike {
+interface PriceAlertGuildModelLike {
   updateOne(
     filter: Record<string, unknown>,
     update: Record<string, unknown> | Array<Record<string, unknown>>,

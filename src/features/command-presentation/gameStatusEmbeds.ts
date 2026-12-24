@@ -9,7 +9,7 @@ interface HttpResponse<T = unknown> {
   data: T;
 }
 
-export type GameServerState = "online" | "maintenance" | "degraded" | "unknown";
+type GameServerState = "online" | "maintenance" | "degraded" | "unknown";
 
 export interface GameServerStatus {
   state: GameServerState;
@@ -26,7 +26,7 @@ interface SteamPriceOverview {
   currency?: string;
 }
 
-export interface SteamAppDetails {
+interface SteamAppDetails {
   type?: string;
   price_overview?: SteamPriceOverview | null;
   is_free?: boolean;

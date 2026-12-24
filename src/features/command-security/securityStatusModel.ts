@@ -5,7 +5,7 @@ import { describeChannelSource, resolveProtectionChannel } from "./securityChann
 
 import type { GuildSettingsLike, ProtectionEnabledField } from "./securitySettingsContracts.js";
 
-export type ProtectionState = "pornit" | "oprit" | "incomplet" | "degradat";
+type ProtectionState = "pornit" | "oprit" | "incomplet" | "degradat";
 
 export interface ProtectionStatus {
   key: string;

@@ -22,7 +22,7 @@ export const BACKUP_SAVE_KIND = "backup-save";
 export const BACKUP_DELETE_KIND = "backup-delete";
 export const ADMIN_ACCESS_SAVE_KIND = "admin-access-save";
 export const ADMIN_ACCESS_DELETE_KIND = "admin-access-delete";
-export const GUILD_SLICE_COPY_KIND = "guild-slice-copy";
+const GUILD_SLICE_COPY_KIND = "guild-slice-copy";
 export const OPERATION_PAYLOAD_SCHEMA_VERSION = 1;
 
 export type OperationKindMap = {
@@ -57,13 +57,13 @@ export interface ResetConfigPayload {
   audit: Omit<ServerAuditLogEntry, "serverId" | "at">;
 }
 
-export interface BackupLoadPayload {
+interface BackupLoadPayload {
   guildId: string;
   backup: ConfigBackupRecord;
   audit: AuditPayload;
 }
 
-export interface BackupSavePayload extends BackupLoadPayload {}
+interface BackupSavePayload extends BackupLoadPayload {}
 
 export interface BackupDeletePayload {
   guildId: string;
@@ -71,7 +71,7 @@ export interface BackupDeletePayload {
   audit: AuditPayload;
 }
 
-export interface AdminAccessSavePayload {
+interface AdminAccessSavePayload {
   guildId: string;
   scope: AdminScopeId;
   access: AdminCommandAccessConfig & { updatedBy: string; updatedAt: Date };
@@ -79,20 +79,20 @@ export interface AdminAccessSavePayload {
   audit: AuditPayload;
 }
 
-export interface AdminAccessDeletePayload {
+interface AdminAccessDeletePayload {
   guildId: string;
   scope: string;
   lookupKeys: string[];
   audit: AuditPayload;
 }
 
-export interface GuildSliceCopyPayload {
+interface GuildSliceCopyPayload {
   guildId: string;
   domain: string;
   update: string;
 }
 
-export interface GuildSliceCopyModelLike {
+interface GuildSliceCopyModelLike {
   updateOne(filter: Record<string, unknown>, update: SliceUpdate, options?: Record<string, unknown>): Promise<unknown>;
 }
 
@@ -100,14 +100,13 @@ interface GuildRecordsCleanupModelLike {
   deleteMany(filter: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
 }
 
-export interface OperationJournalRuntimeDeps {
+interface OperationJournalRuntimeDeps {
   OperationJournalModel: OperationJournalModelLike;
   GuildModel: GuildConfigWriteModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;
   GuildConfigBackupModel?: ConfigBackupModelLike;
   GuildYoutubeErrorModel?: Pick<YoutubeErrorModelLike, "deleteMany">;
   GuildDeadLetterModel?: Pick<DeadLetterModelLike, "deleteMany">;
-  NotificationDeadLetterReplayModel?: GuildRecordsCleanupModelLike;
   PlayerCountWatchModel?: GuildRecordsCleanupModelLike;
   approvalModels?: readonly ApprovalCancellationModel[];
   guildSliceModels?: Readonly<Record<string, GuildSliceCopyModelLike>>;
@@ -189,7 +188,7 @@ function adminAccessDeletePayload(value: unknown): AdminAccessDeletePayload | nu
   return { guildId: candidate.guildId, scope: candidate.scope, lookupKeys, audit };
 }
 
-export function guildSliceCopyPayload(value: unknown): GuildSliceCopyPayload | null {
+function guildSliceCopyPayload(value: unknown): GuildSliceCopyPayload | null {
   const candidate = record(value);
   if (!candidate || typeof candidate.guildId !== "string" || typeof candidate.domain !== "string" || typeof candidate.update !== "string") return null;
   return { guildId: candidate.guildId, domain: candidate.domain, update: candidate.update };
@@ -242,12 +241,11 @@ export function createOperationJournalRuntime(deps: OperationJournalRuntimeDeps)
     [RESET_CONFIG_KIND]: {
       schemaVersion: OPERATION_PAYLOAD_SCHEMA_VERSION,
       decode: resetPayload,
-      resourceKey: payload => payload.guildId,
       execute: async (payload, operationId) => {
         await resetGuildConfigurationWithAudit(
           deps.GuildModel, deps.GuildAuditLogModel, requiredYoutubeErrorModel(deps.GuildYoutubeErrorModel), requiredDeadLetterModel(deps.GuildDeadLetterModel),
           payload.guildId, payload.defaultCurrency, payload.audit, operationId, deps.transactionRunner,
-          deps.NotificationDeadLetterReplayModel, requiredPlayerCountWatchModel(deps.PlayerCountWatchModel),
+          requiredPlayerCountWatchModel(deps.PlayerCountWatchModel),
           deps.approvalModels
         );
 
@@ -256,7 +254,6 @@ export function createOperationJournalRuntime(deps: OperationJournalRuntimeDeps)
     [BACKUP_LOAD_KIND]: {
       schemaVersion: OPERATION_PAYLOAD_SCHEMA_VERSION,
       decode: backupLoadPayload,
-      resourceKey: payload => `${payload.guildId}:${payload.backup.name}`,
       execute: async (payload, operationId) => {
         await loadConfigBackupWithAudit(deps.GuildModel, deps.GuildAuditLogModel, payload.guildId, payload.backup, payload.audit, operationId, deps.transactionRunner);
       }
@@ -264,7 +261,6 @@ export function createOperationJournalRuntime(deps: OperationJournalRuntimeDeps)
     [BACKUP_SAVE_KIND]: {
       schemaVersion: OPERATION_PAYLOAD_SCHEMA_VERSION,
       decode: backupLoadPayload,
-      resourceKey: payload => `${payload.guildId}:${payload.backup.name}`,
       execute: async (payload, operationId) => {
         const saved = await saveConfigBackupRecord(requiredBackupModel(deps.GuildConfigBackupModel), payload.guildId, payload.backup);
         if (!saved) return;
@@ -274,7 +270,6 @@ export function createOperationJournalRuntime(deps: OperationJournalRuntimeDeps)
     [BACKUP_DELETE_KIND]: {
       schemaVersion: OPERATION_PAYLOAD_SCHEMA_VERSION,
       decode: backupDeletePayload,
-      resourceKey: payload => `${payload.guildId}:${payload.name}`,
       execute: async (payload, operationId) => {
         await deleteConfigBackupWithAudit(requiredBackupModel(deps.GuildConfigBackupModel), deps.GuildAuditLogModel, payload.guildId, payload.name, payload.audit, operationId);
       }
@@ -282,7 +277,6 @@ export function createOperationJournalRuntime(deps: OperationJournalRuntimeDeps)
     [ADMIN_ACCESS_SAVE_KIND]: {
       schemaVersion: OPERATION_PAYLOAD_SCHEMA_VERSION,
       decode: adminAccessSavePayload,
-      resourceKey: payload => `${payload.guildId}:${payload.scope}`,
       execute: async (payload, operationId) => {
         await saveAdminAccessRule(deps.GuildModel, deps.GuildAuditLogModel, payload.guildId, { ...payload, operationId }, deps.transactionRunner);
       }
@@ -290,7 +284,6 @@ export function createOperationJournalRuntime(deps: OperationJournalRuntimeDeps)
     [GUILD_SLICE_COPY_KIND]: {
       schemaVersion: OPERATION_PAYLOAD_SCHEMA_VERSION,
       decode: guildSliceCopyPayload,
-      resourceKey: payload => `${payload.domain}:${payload.guildId}`,
       execute: async payload => {
         const model = requiredSliceModel(deps.guildSliceModels, payload.domain);
         await model.updateOne({ _id: payload.guildId }, decodeSliceUpdate(payload.update), { upsert: true });
@@ -299,7 +292,6 @@ export function createOperationJournalRuntime(deps: OperationJournalRuntimeDeps)
     [ADMIN_ACCESS_DELETE_KIND]: {
       schemaVersion: OPERATION_PAYLOAD_SCHEMA_VERSION,
       decode: adminAccessDeletePayload,
-      resourceKey: payload => `${payload.guildId}:${payload.scope}`,
       execute: async (payload, operationId) => {
         await deleteAdminAccessRule(deps.GuildModel, deps.GuildAuditLogModel, payload.guildId, { ...payload, operationId }, deps.transactionRunner);
       }

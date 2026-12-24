@@ -11,7 +11,7 @@ import type { WebhookSnapshotModelLike } from "./webhookSnapshotRepository.js";
 import type { WebhookChange, WebhookSnapshotEntry } from "./webhookGuardTypes.js";
 import type { LogLevel } from "../../../shared/logging.js";
 
-export interface WebhookGuardActor {
+interface WebhookGuardActor {
   roles: readonly SanctionRole[];
   removeRoles(roleIds: readonly string[], reason: string): Promise<unknown>;
 }
@@ -37,7 +37,7 @@ export interface WebhookBaselineChannel {
   entries: readonly WebhookSnapshotEntry[];
 }
 
-export interface WebhookGuardGate {
+interface WebhookGuardGate {
   readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
   consumeApproval(guildId: string, actorId: string, channelId: string, action: string, webhookId: string): Promise<{ _id: string } | null>;
 }

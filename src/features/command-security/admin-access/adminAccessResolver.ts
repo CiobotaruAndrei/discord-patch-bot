@@ -1,12 +1,6 @@
 "use strict";
 
-import {
-  buildAdminCommandAccessScope,
-  resolveAdminCommandAccessForScope,
-  type AdminCommandAccessConfig
-} from "./adminCommandAccessScope.js";
 import { isOwnerOnlyCommandPath, isRouterAdminCommandPath, isSensitiveCommandPath } from "./commandAccessManifest.js";
-import { isSensitiveUserAllowed } from "./adminAccessPolicy.js";
 import { loadAdminAccessDoc as loadAdminAccessDocFromModel } from "./adminAccessRepository.js";
 import type {
   AdminCommandGuardContext,
@@ -19,7 +13,7 @@ export function parseIdList(value: string | undefined): string[] {
   return String(value || "").split(",").map(id => id.trim()).filter(Boolean);
 }
 
-export function getCommandSubcommand(interaction: AdminGuardInteraction): string {
+function getCommandSubcommand(interaction: AdminGuardInteraction): string {
   try {
     return interaction.options?.getSubcommand?.(false) || "";
   } catch {
@@ -27,7 +21,7 @@ export function getCommandSubcommand(interaction: AdminGuardInteraction): string
   }
 }
 
-export function getCommandGroup(interaction: AdminGuardInteraction): string {
+function getCommandGroup(interaction: AdminGuardInteraction): string {
   try {
     return interaction.options?.getSubcommandGroup?.(false) || "";
   } catch {
@@ -54,7 +48,7 @@ export function isOwnerOnlyAdminAccessCommand(interaction: AdminGuardInteraction
   return isOwnerOnlyCommandPath(interaction.commandName || "", getCommandSubcommand(interaction));
 }
 
-export async function resolveOwnerId(interaction: OwnerCheckInteraction): Promise<string> {
+async function resolveOwnerId(interaction: OwnerCheckInteraction): Promise<string> {
   const guild = interaction.guild;
   if (!guild) return "";
   if (typeof guild.ownerId === "string" && guild.ownerId) return guild.ownerId;
@@ -63,7 +57,7 @@ export async function resolveOwnerId(interaction: OwnerCheckInteraction): Promis
   return owner?.id || owner?.user?.id || "";
 }
 
-export type OwnerCheckInteraction = {
+type OwnerCheckInteraction = {
   guild?: {
     id?: string;
     ownerId?: string | null;
@@ -82,28 +76,14 @@ export async function isGuildOwnerOrGlobalCode(interaction: OwnerCheckInteractio
   if (interaction.globalAccessCodeAuthorized === true) return true;
   return isGuildOwner(interaction);
 }
-
-export function hasSensitiveUserAccess(
-  interaction: AdminGuardInteraction,
-  env?: { BOT_SENSITIVE_USER_IDS?: readonly string[] }
-): boolean {
-  const allowlist = env?.BOT_SENSITIVE_USER_IDS ?? parseIdList(process.env.BOT_SENSITIVE_USER_IDS);
-  return isSensitiveUserAllowed(allowlist, interaction.user?.id || "");
-}
-
 export function guildIdOf(interaction: AdminGuardInteraction): string {
   return typeof interaction.guild?.id === "string" ? interaction.guild.id : "";
 }
 
-export function usableGuildModel(model: GuildModelLike | null | undefined): GuildModelLike | null {
+function usableGuildModel(model: GuildModelLike | null | undefined): GuildModelLike | null {
   if (!model) return null;
   return typeof model.db?.readyState === "number" && model.db.readyState !== 1 ? null : model;
 }
-
-export function canUseGuildModel(model: GuildModelLike | null | undefined): boolean {
-  return usableGuildModel(model) !== null;
-}
-
 export async function loadAdminAccessDoc(
   target: AdminCommandGuardContext | null | undefined,
   guildId: string
@@ -111,13 +91,4 @@ export async function loadAdminAccessDoc(
   const model = usableGuildModel(target?.GuildModel);
   if (!model) return null;
   return loadAdminAccessDocFromModel(model, guildId);
-}
-
-export async function loadAdminCommandAccessConfig(
-  target: AdminCommandGuardContext | null | undefined,
-  guildId: string,
-  interaction?: AdminGuardInteraction
-): Promise<AdminCommandAccessConfig | null> {
-  const doc = await loadAdminAccessDoc(target, guildId);
-  return interaction ? resolveAdminCommandAccessForScope(doc, buildAdminCommandAccessScope(interaction)) : doc?.adminCommandAccess || null;
 }

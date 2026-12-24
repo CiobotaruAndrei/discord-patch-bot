@@ -11,7 +11,7 @@ export interface BotRiskRoleLike {
   permissions?: PermissionSet;
 }
 
-export interface BotRiskInput {
+interface BotRiskInput {
   createdTimestamp?: number;
   verifiedBot?: boolean;
   approved?: boolean;
@@ -88,5 +88,3 @@ export function assessBotRisk(input: BotRiskInput, now: number): BotRiskAssessme
   }
   return { level, score, signals };
 }
-
-export default { assessBotRisk };

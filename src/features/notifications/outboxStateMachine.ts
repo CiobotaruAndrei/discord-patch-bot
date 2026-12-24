@@ -67,5 +67,3 @@ export function createOutboxStateMachine({ alreadySent, isStillSubscribed, maxAg
 
   return { validateClaimedJob };
 }
-
-export type OutboxStateMachine = ReturnType<typeof createOutboxStateMachine>;

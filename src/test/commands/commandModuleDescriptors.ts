@@ -1,11 +1,13 @@
 "use strict";
 
-import type { CommandAccessRule, CommandCatalogDomain, CommandCatalogHelpEntry } from "./commandCatalogTypes.js";
-import { CORE_COMMAND_ACCESS, CORE_CATALOG_HELP } from "./coreCatalog.js";
-import { GAME_INFO_COMMAND_ACCESS, GAME_INFO_CATALOG_HELP } from "./gameInfoCatalog.js";
-import { NOTIFICATIONS_COMMAND_ACCESS, NOTIFICATIONS_CATALOG_HELP } from "./notificationsCatalog.js";
-import { YOUTUBE_COMMAND_ACCESS, YOUTUBE_CATALOG_HELP } from "./youtubeCatalog.js";
-import { ADMIN_COMMAND_ACCESS, ADMIN_CATALOG_HELP } from "./adminCatalog.js";
+import type { CommandAccessRule, CommandCatalogHelpEntry } from "../../features/command-catalog/commandCatalogTypes.js";
+import { CORE_COMMAND_ACCESS, CORE_CATALOG_HELP } from "../../features/command-catalog/coreCatalog.js";
+import { GAME_INFO_COMMAND_ACCESS, GAME_INFO_CATALOG_HELP } from "../../features/command-catalog/gameInfoCatalog.js";
+import { NOTIFICATIONS_COMMAND_ACCESS, NOTIFICATIONS_CATALOG_HELP } from "../../features/command-catalog/notificationsCatalog.js";
+import { YOUTUBE_COMMAND_ACCESS, YOUTUBE_CATALOG_HELP } from "../../features/command-catalog/youtubeCatalog.js";
+import { ADMIN_COMMAND_ACCESS, ADMIN_CATALOG_HELP } from "../../features/command-catalog/adminCatalog.js";
+
+type CommandCatalogDomain = "core" | "game-info" | "notifications" | "youtube" | "admin";
 
 export interface CommandModuleDescriptor {
   command: string;

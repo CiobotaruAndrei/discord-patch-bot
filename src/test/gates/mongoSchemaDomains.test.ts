@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { FUTURE_RELEASE_FIELDS } from "../../shared/guildFutureReleaseFields.js";
 import { MODERATION_FIELDS } from "../../shared/guildModerationFields.js";
 import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
 import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
@@ -9,12 +10,15 @@ import {
   calls,
   constructedVariables,
   constructorArgumentProperties,
-  nestedMembers,
   topLevelMembersOf
 } from "./sourceStructureQueries.js";
 
 const models = loadModule("infra", "mongo", "models.ts");
-const docTypes = loadModule("infra", "mongo", "guildSettingsDocTypes.ts");
+const settingsTypes = loadModule("features", "guild-config", "guildSettingsTypes.ts");
+const SETTINGS_FIELDS = ["GuildConfigurationSettings", "GuildSecuritySettings", "GuildOperationalSettings"]
+  .flatMap(name => topLevelMembersOf(settingsTypes, name).map(member => member.name));
+
+const SLICE_FIELDS: readonly string[] = [...MODERATION_FIELDS, ...SECURITY_FIELDS, ...YOUTUBE_FIELDS, ...FUTURE_RELEASE_FIELDS];
 
 const DOMAIN_SCHEMAS: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["guildNotificationSchemas.ts", ["pendingUpdateSchema", "pendingDiscountSchema", "priceAlertSchema"]],
@@ -27,7 +31,7 @@ const DOMAIN_SCHEMAS: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["deadLetterLogSchemas.ts", ["guildDeadLetterSchema"]],
   ["operationalSchemas.ts", ["circuitBreakerSchema", "systemSchema", "jobLockSchema", "adminAlertCooldownSchema", "fetchSnapshotSchema", "playerCountSnapshotSchema", "feedbackReportSchema"]],
   ["seenSchemas.ts", ["guildSeenDiscountSchema", "guildSeenUpdateSchema", "guildSeenYoutubeSchema"]],
-  ["outboxSchemas.ts", ["outboxHistoryEntrySchema", "notificationOutboxSchema", "notificationOutboxSentSchema", "notificationHistorySchema", "deadLetterReplaySchema"]]
+  ["outboxSchemas.ts", ["notificationOutboxSchema", "notificationOutboxSentSchema"]]
 ];
 
 const BUILDERS = [
@@ -58,18 +62,17 @@ test("models.ts compune modulele de domeniu in loc sa redefineasca sub-schemele"
   );
 });
 
-test("GuildDoc e aliniat 1:1 cu campurile top-level din guildSchema (anti-drift)", () => {
+test("GuildSettings e aliniat cu campurile din guildSchema si din colectiile dedicate (anti-drift)", () => {
   const schemaFields = constructorArgumentProperties(models, "guildSchema");
-  const docFields = topLevelMembersOf(docTypes, "GuildDoc").map(member => member.name);
   assert.ok(
     schemaFields.length > 40,
     `interogarea campurilor din guildSchema functioneaza (${schemaFields.length} campuri gasite)`
   );
 
-  const missingInDoc = schemaFields.filter(field => !docFields.includes(field));
-  assert.deepEqual(missingInDoc, [], `campuri din guildSchema fara pereche in GuildDoc: ${missingInDoc.join(", ")}`);
-  const missingInSchema = docFields.filter(field => !schemaFields.includes(field) && field !== "_id");
-  assert.deepEqual(missingInSchema, [], `campuri din GuildDoc fara pereche in guildSchema: ${missingInSchema.join(", ")}`);
+  const missingInDoc = schemaFields.filter(field => field !== "_id" && !SETTINGS_FIELDS.includes(field));
+  assert.deepEqual(missingInDoc, [], `campuri din guildSchema fara pereche in GuildSettings: ${missingInDoc.join(", ")}`);
+  const missingInSchema = SETTINGS_FIELDS.filter(field => !schemaFields.includes(field) && !SLICE_FIELDS.includes(field));
+  assert.deepEqual(missingInSchema, [], `campuri din GuildSettings fara nicio schema: ${missingInSchema.join(", ")}`);
 });
 
 test("guildSchema nu mai redeclara campurile migrate in colectiile slice dedicate", () => {
@@ -77,18 +80,4 @@ test("guildSchema nu mai redeclara campurile migrate in colectiile slice dedicat
   const migrated = [...MODERATION_FIELDS, ...SECURITY_FIELDS, ...YOUTUBE_FIELDS, "playerCountWatchState"];
   const leaked = migrated.filter(field => schemaFields.has(field));
   assert.deepEqual(leaked, [], `campurile migrate apartin colectiilor dedicate, nu guildSchema: ${leaked.join(", ")}`);
-});
-
-test("campurile aliniate tarziu raman declarate in tip, nu doar in schema", () => {
-  const commandSnoozes = topLevelMembersOf(docTypes, "GuildDoc").find(member => member.name === "commandSnoozes");
-  assert.ok(commandSnoozes, "GuildDoc declara commandSnoozes (era in schema, lipsea din tip)");
-  assert.ok(
-    commandSnoozes.type.includes("Map<string, Date>"),
-    "tipul lui commandSnoozes ramane cel real al schemei, nu unul aproximativ: " + commandSnoozes.type
-  );
-  const priceAlertFields = nestedMembers(docTypes, "GuildDoc", "priceAlerts").map(member => member.name);
-  assert.ok(
-    priceAlertFields.includes("absentCycles"),
-    "intrarea priceAlerts declara absentCycles (era in schema, lipsea din tip): " + priceAlertFields.join(", ")
-  );
 });

@@ -71,4 +71,4 @@ function createOperationExecution(deps: OperationExecutionDeps) {
 type OperationExecution = ReturnType<typeof createOperationExecution>;
 
 export { createOperationExecution };
-export type { OperationExecution, OperationExecutionDeps };
+export type { OperationExecution };

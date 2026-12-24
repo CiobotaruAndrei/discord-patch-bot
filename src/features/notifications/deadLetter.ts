@@ -15,7 +15,7 @@ export interface DeadLetterEntry {
   failedAt: Date;
 }
 
-export interface DeadLetterInput {
+interface DeadLetterInput {
   kind: DeadLetterKind;
   itemId: unknown;
   title?: unknown;
@@ -44,4 +44,3 @@ export function buildDeadLetterEntry(input: DeadLetterInput): DeadLetterEntry {
     failedAt: new Date()
   };
 }
-

@@ -5,7 +5,7 @@ import type { ModerationGuildModel } from "../../moderation/moderationModel.js";
 import { dateOrNull, isRecord, listOf, memberOf, recordsIn, textOf } from "../../../shared/unknownValues.js";
 import { matchedDocument, updatedDocument } from "../../../shared/persistenceOutcome.js";
 
-export interface BotObservationEvent {
+interface BotObservationEvent {
   key: string;
   kind: string;
   at: Date;
@@ -30,7 +30,7 @@ export interface BotObservationRecord {
 
 export type BotObservationModelLike = ModerationGuildModel;
 
-export interface StartBotObservationInput {
+interface StartBotObservationInput {
   botId: string;
   requesterId: string;
   approval: BotObservationRecord["approval"];
@@ -173,7 +173,7 @@ export async function recordBotObservationEvent(
   };
 }
 
-export type ObservationAdminAlert = (kind: string, title: string, body: string, guildId?: string, subject?: string) => Promise<unknown>;
+type ObservationAdminAlert = (kind: string, title: string, body: string, guildId?: string, subject?: string) => Promise<unknown>;
 
 export async function observeConfirmedBotAction(
   model: BotObservationModelLike,
@@ -202,5 +202,3 @@ export async function observeConfirmedBotAction(
   }
   return observation;
 }
-
-export default { startBotObservation, recordBotObservationEvent, observeConfirmedBotAction };

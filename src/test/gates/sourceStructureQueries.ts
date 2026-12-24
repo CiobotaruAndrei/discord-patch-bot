@@ -240,7 +240,7 @@ export function topLevelMembersOf(query: ModuleQuery, typeName: string): MemberI
   return found;
 }
 
-export function compositeTypeParts(query: ModuleQuery, typeName: string): string[] {
+function compositeTypeParts(query: ModuleQuery, typeName: string): string[] {
   const parts: string[] = [];
   eachNode(query, node => {
     if (ts.isTypeAliasDeclaration(node) && node.name.text === typeName && ts.isIntersectionTypeNode(node.type)) {
@@ -263,12 +263,6 @@ export function compositeMembersOf(query: ModuleQuery, typeName: string, seen: S
   const inherited = compositeTypeParts(query, typeName).flatMap(part => compositeMembersOf(query, part, seen));
   return [...topLevelMembersOf(query, typeName), ...inherited];
 }
-
-export function compositeNestedMembers(query: ModuleQuery, ownerType: string, propertyName: string): MemberInfo[] {
-  const owners = [ownerType, ...compositeTypeParts(query, ownerType)];
-  return owners.flatMap(owner => nestedMembers(query, owner, propertyName));
-}
-
 export function allMembers(query: ModuleQuery): MemberInfo[] {
   const found: MemberInfo[] = [];
   eachNode(query, node => {
@@ -402,15 +396,6 @@ export function indexSignatures(query: ModuleQuery): string[] {
   });
   return found;
 }
-
-export function typeReferenceNames(query: ModuleQuery): string[] {
-  const names: string[] = [];
-  eachNode(query, node => {
-    if (ts.isTypeReferenceNode(node)) names.push(normalize(node.typeName.getText()));
-  });
-  return names;
-}
-
 export function typeReferenceTexts(query: ModuleQuery): string[] {
   const texts: string[] = [];
   eachNode(query, node => {

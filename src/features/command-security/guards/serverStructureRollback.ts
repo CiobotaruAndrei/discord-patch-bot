@@ -3,9 +3,9 @@
 import type { StructureChangeKind } from "./serverStructureActions.js";
 import type { ProtectedResourceSnapshot } from "./protectedResourceTypes.js";
 
-export type StructureRollbackOperation = "remove-created" | "recreate-deleted";
+type StructureRollbackOperation = "remove-created" | "recreate-deleted";
 
-export const ROLLBACK_OPERATIONS: Record<StructureChangeKind, StructureRollbackOperation> = {
+const ROLLBACK_OPERATIONS: Record<StructureChangeKind, StructureRollbackOperation> = {
   channelCreate: "remove-created",
   roleCreate: "remove-created",
   channelDelete: "recreate-deleted",

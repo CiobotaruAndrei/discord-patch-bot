@@ -6,7 +6,7 @@ import { appendedLiteral, priceAlertRuleOf } from "../pipelineLiteralTestKit.js"
 import { listOf } from "../../shared/unknownValues.js";
 
 import type { PriceAlertRule } from "../../features/notifications/notificationTypes.js";
-import { isHandledCommandError } from "../../features/command-security/admin-access/commandOutcome.js";
+import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
 
 import mod from "../../features/command-handlers/priceAlertInteractionHandler.js";
 import { PRICE_ALERT_MAX_THRESHOLD, PRICE_ALERT_MIN_THRESHOLD } from "../../features/notifications/priceAlertRepository.js";
@@ -260,7 +260,7 @@ test("/price-alert: o eroare interna intoarce handledCommandError (audit onest, 
     MessageFlags: { Ephemeral: 64 }
   });
   const result = await command.handle(interaction("add", { joc: "elden-ring", price: 30, currency: "EUR" }), games);
-  assert.equal(isHandledCommandError(result), true, "eroarea interna devine handledCommandError, deci /bot-log nu mai zice Access granted.");
+  assert.equal(handledCommandErrorOf(result) !== null, true, "eroarea interna devine handledCommandError, deci /bot-log nu mai zice Access granted.");
 });
 
 function verbInteraction(commandName: "add" | "remove", values: { joc?: string; price?: number; currency?: string } = {}) {

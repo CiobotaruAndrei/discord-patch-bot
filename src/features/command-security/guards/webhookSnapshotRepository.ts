@@ -72,5 +72,3 @@ export function createWebhookSnapshotRepository(model: WebhookSnapshotModelLike)
 
   return { read, write, removeOtherChannels, markOwnerIntervention };
 }
-
-export type WebhookSnapshotRepository = ReturnType<typeof createWebhookSnapshotRepository>;

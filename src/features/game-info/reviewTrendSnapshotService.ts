@@ -30,7 +30,7 @@ export interface StoredReviewSnapshot extends ReviewSnapshot {
   at: Date;
 }
 
-export interface ReviewTrendRefreshResult {
+interface ReviewTrendRefreshResult {
   refreshed: number;
   failed: number;
 }
@@ -124,9 +124,6 @@ export function createReviewTrendSnapshotService(deps: ReviewTrendSnapshotDeps) 
 
   return { recordReviewTrendSnapshot, readReviewTrendHistory, refreshReviewTrendSnapshots };
 }
-
-export default { createReviewTrendSnapshotService, selectHistoricalReviewSnapshot };
-
 export const REVIEW_TREND_KEYS = [
   "ReviewTrendSnapshotModel",
   "fetchSteamReviewData",

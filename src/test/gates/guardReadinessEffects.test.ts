@@ -2,9 +2,31 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { MODERATION_GUARD_TYPES } from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
-import { READINESS_EFFECTS, requirementsCoverEffects } from "../../features/command-security/permissions-and-delegation/moderationGuardReadiness.js";
-import { MODERATION_GUARD_ENFORCERS } from "../../features/command-security/permissions-and-delegation/moderationGuardEnforcers.js";
+import { moderationGuardReadiness } from "../../features/command-security/permissions-and-delegation/moderationGuardReadiness.js";
+import { MODERATION_GUARD_ENFORCERS } from "./moderationGuardEnforcers.js";
 import { calls, loadModule } from "./sourceStructureQueries.js";
+import type { PermissionRequestType } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
+
+const READINESS_EFFECTS: Readonly<Record<PermissionRequestType, readonly string[]>> = {
+  "bot-add": ["kick", "sanctiune roluri"],
+  "permission-grant": ["sanctiune roluri", "retragere overwrite canal"],
+  "moderation-mass": ["ridicare ban", "sanctiune roluri"],
+  webhook: ["corectie webhook", "sanctiune roluri"],
+  "server-structure": ["rollback canal", "rollback rol", "sanctiune roluri"],
+  "protected-resource-change": ["restaurare canal", "restaurare rol", "sanctiune roluri"]
+};
+
+const EFFECT_PERMISSION: Readonly<Record<string, string>> = {
+  kick: "Kick Members",
+  "ridicare ban": "Ban Members",
+  "sanctiune roluri": "Manage Roles",
+  "retragere overwrite canal": "Manage Roles",
+  "corectie webhook": "Manage Webhooks",
+  "rollback canal": "Manage Channels",
+  "rollback rol": "Manage Roles",
+  "restaurare canal": "Manage Channels",
+  "restaurare rol": "Manage Roles"
+};
 
 const EFFECT_CALLS: Readonly<Record<string, readonly string[]>> = {
   kick: ["kick.call"],
@@ -25,8 +47,10 @@ test("fiecare subprotectie isi declara efectele, fara omisiuni", () => {
 });
 
 test("permisiunile declarate acopera fiecare efect al subprotectiei (F-18)", () => {
-  const gaps = MODERATION_GUARD_TYPES.flatMap(type =>
-    requirementsCoverEffects(type).map(gap => `${type}: ${gap}`));
+  const gaps = moderationGuardReadiness({ permissions: { has: () => false } }).flatMap(entry =>
+    READINESS_EFFECTS[entry.type]
+      .filter(effect => !entry.missing.includes(EFFECT_PERMISSION[effect]))
+      .map(effect => `${entry.type}: ${effect} cere ${EFFECT_PERMISSION[effect]}`));
 
   assert.deepEqual(
     gaps,

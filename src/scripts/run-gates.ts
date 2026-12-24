@@ -23,6 +23,7 @@ export const PROJECT_GATES: readonly GateSpec[] = [
   { name: "bot-add retras", script: "dist/scripts/check-no-retired-bot-add.js", args: [] },
   { name: "tipare slabita", script: "dist/scripts/check-no-weakening-types.js", args: [] },
   { name: "dovezi de tip", script: "dist/scripts/check-type-evidence.js", args: [] },
+  { name: "cod mort", script: "dist/scripts/check-dead-code.js", args: [] },
   { name: "config", script: "dist/scripts/check-config.js", args: [] },
   { name: "dependinte", script: "dist/scripts/check-dependencies.js", args: [] },
   { name: "importuri intre straturi", script: "dist/scripts/check-layer-imports.js", args: [] },

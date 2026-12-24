@@ -6,7 +6,7 @@ import { claimIntoBatch, type ClaimOutcome, type TransientFailurePolicy } from "
 import { sendEmbedBatch } from "./notificationBatchExecutor.js";
 import { rollbackOrReport, type ReportRollbackFailure } from "./rollbackReporter.js";
 import type { NotificationEmbed } from "./notificationTypes.js";
-import type { OutboundChannel, OutboundHistoryEntry } from "./outboundChannel.js";
+import type { OutboundChannel } from "./outboundChannel.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
@@ -20,13 +20,12 @@ export interface NotificationCycleEnvironment {
   sendDelayMs: number;
 }
 
-export interface CycleItemIdentity {
+interface CycleItemIdentity {
   itemId: string;
   describe: string;
-  history: Omit<OutboundHistoryEntry, "kind">;
 }
 
-export interface GuildNotificationCycle<Candidate> {
+interface GuildNotificationCycle<Candidate> {
   kind: NotificationKind;
   guildId: string;
   channel: OutboundChannel;
@@ -102,7 +101,6 @@ export async function runGuildNotificationCycle<Candidate>(
       channel,
       batch: claimed.batch,
       embedOf: entry => entry.embed,
-      historyEntryFor: entry => ({ kind: cycle.kind, ...cycle.identify(entry.candidate).history }),
       messageTemplate: cycle.messageTemplate,
       roleId: cycle.roleId,
       maxEmbedsPerMessage: environment.maxEmbedsPerMessage,

@@ -11,15 +11,14 @@ import type { DealInfo, NormalizedUpdate } from "../sources/sourceTypes.js";
 import { makeNotificationDiscordClient } from "./typedTestBuilders.js";
 
 export type UpdateDeps = Parameters<typeof createUpdateNotificationService>[0];
-export type DiscountDeps = Parameters<typeof createDiscountNotificationService>[0];
-export type UpdateService = ReturnType<typeof createUpdateNotificationService>;
-export type DiscountService = ReturnType<typeof createDiscountNotificationService>;
+type DiscountDeps = Parameters<typeof createDiscountNotificationService>[0];
+type UpdateService = ReturnType<typeof createUpdateNotificationService>;
+type DiscountService = ReturnType<typeof createDiscountNotificationService>;
 export type UpdateGuild = Parameters<UpdateService["processGuildUpdates"]>[1];
 export type UpdateResults = Parameters<UpdateService["processGuildUpdates"]>[2];
 export type DiscountGuild = Parameters<DiscountService["processGuildDiscounts"]>[1];
 export type DiscountDeals = Parameters<DiscountService["processGuildDiscounts"]>[2];
 export type SentPayload = { embeds?: unknown; content?: string };
-export type SentMeta = { historyEntries?: Array<{ kind: string; gameKey?: string; title?: string; link?: string; itemId?: string }> } | undefined;
 
 
 export function normalizedUpdate(fields: Partial<NormalizedUpdate> & { id: string }): NormalizedUpdate {
@@ -39,7 +38,7 @@ export function createDeadLetterCollection(deadLetterDocs: GuildDeadLetterRecord
   };
 }
 
-export function messageOf(value: unknown): string {
+function messageOf(value: unknown): string {
   return value && typeof value === "object" && "message" in value
     ? String((value as { message?: unknown }).message || value)
     : String(value);
@@ -51,10 +50,9 @@ export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
   const sentPayloads: SentPayload[] = [];
   const claims: Array<{ guildId: string; gameKey: string; updateId: string }> = [];
   const rollbacks: Array<{ guildId: string; gameKey: string; updateId: string }> = [];
-  const sentMetas: SentMeta[] = [];
   const channel = {
     id: "channel-1",
-    send: async (payload: SentPayload, meta?: SentMeta) => { sentPayloads.push(payload); sentMetas.push(meta); return { id: "msg-1" }; }
+    send: async (payload: SentPayload) => { sentPayloads.push(payload); return { id: "msg-1" }; }
   };
   const deps: UpdateDeps = {
     GuildModel: {
@@ -110,7 +108,7 @@ export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
     GUILD_PROCESS_CONCURRENCY: 1,
     ...overrides
   };
-  return { deps, updateOneCalls, deadLetterDocs, sentPayloads, sentMetas, claims, rollbacks, channel };
+  return { deps, updateOneCalls, deadLetterDocs, sentPayloads, claims, rollbacks, channel };
 }
 
 export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
@@ -118,10 +116,9 @@ export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
   const deadLetterDocs: GuildDeadLetterRecord[] = [];
   const sentPayloads: SentPayload[] = [];
   const claims: string[] = [];
-  const sentMetas: SentMeta[] = [];
   const channel = {
     id: "channel-d",
-    send: async (payload: SentPayload, meta?: SentMeta) => { sentPayloads.push(payload); sentMetas.push(meta); return { id: "msg-1" }; }
+    send: async (payload: SentPayload) => { sentPayloads.push(payload); return { id: "msg-1" }; }
   };
   const deps: DiscountDeps = {
     GuildModel: {
@@ -176,5 +173,5 @@ export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
     GUILD_PROCESS_CONCURRENCY: 1,
     ...overrides
   };
-  return { deps, updateOneCalls, deadLetterDocs, sentPayloads, sentMetas, claims, channel };
+  return { deps, updateOneCalls, deadLetterDocs, sentPayloads, claims, channel };
 }

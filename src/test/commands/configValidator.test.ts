@@ -150,3 +150,16 @@ test("rejects duplicate listingUrls for listing_based and epic_games (non-fortni
     "epic_games duplicates must now be rejected too, symmetric with listing_based"
   );
 });
+
+test("un fallback fara pagina de listare e respins la pornire, nu ignorat la fiecare ciclu", () => {
+  for (const type of ["listing_based", "epic_games"]) {
+    const game = { key: "cs2", name: "Counter-Strike 2", type: "steam", appId: "730" };
+    assert.throws(
+      () => validateConfig(baseConfig({ games: [{ ...game, fallbacks: [{ type }] }] }), "unit-test"),
+      /trebuie sa aiba listingUrl/
+    );
+    assert.doesNotThrow(() => validateConfig(baseConfig({
+      games: [{ ...game, fallbacks: [{ type, listingUrl: "https://example.com/news" }] }]
+    }), "unit-test"));
+  }
+});

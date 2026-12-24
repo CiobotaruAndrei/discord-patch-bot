@@ -133,5 +133,3 @@ export function createRaidSnapshotRepository(model: RaidSnapshotModelLike) {
     readBaseline, writeBaseline, freezeBaseline, thawBaseline
   };
 }
-
-export type RaidSnapshotRepository = ReturnType<typeof createRaidSnapshotRepository>;

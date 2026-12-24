@@ -18,10 +18,10 @@ export type ModerationCommand =
   | "remove-warn"
   | "warn-ban-limit";
 
-export type SanctionField = "moderationTimeouts" | "moderationMutes";
+type SanctionField = "moderationTimeouts" | "moderationMutes";
 
-export type AutoBanResult = "not-reached" | "applied" | "failed" | "skipped";
-export type TimeoutRestoreState = "restored" | "expired" | "failed";
+type AutoBanResult = "not-reached" | "applied" | "failed" | "skipped";
+type TimeoutRestoreState = "restored" | "expired" | "failed";
 
 export type ModerationOutcome =
   | { kind: "invalid-reason"; message: string }

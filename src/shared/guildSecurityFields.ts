@@ -9,5 +9,3 @@ export const SECURITY_FIELDS = [
   "lockedChannelIds",
   "lockedChannelPermissions"
 ] as const;
-
-export type SecurityField = (typeof SECURITY_FIELDS)[number];

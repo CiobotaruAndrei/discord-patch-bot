@@ -5,9 +5,6 @@ import { createMessageThreatRuntime } from "./threat-inspection/messageThreatRun
 import { createChannelLockCleanupRuntime } from "./guards/channelLockCleanupRuntime.js";
 
 import type { SecurityRuntimeDeps } from "./securityEventContext.js";
-
-export type { SecurityRuntimeDeps } from "./securityEventContext.js";
-
 export function createSecurityRuntime(deps: SecurityRuntimeDeps) {
   const botAdd = createBotAddSecurityRuntime(deps);
   const messages = createMessageThreatRuntime({ ...deps, observeBotMessage: botAdd.observeBotMessage });
@@ -19,5 +16,3 @@ export function createSecurityRuntime(deps: SecurityRuntimeDeps) {
     handleChannelDelete: channels.handleChannelDelete
   });
 }
-
-export default { createSecurityRuntime };

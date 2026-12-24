@@ -10,7 +10,7 @@ export const COLORS = Object.freeze({
   POSITIVE: 0x2ecc71
 });
 
-export const OP_UPDATE_OPTS = Object.freeze({ strict: false });
+const OP_UPDATE_OPTS = Object.freeze({ strict: false });
 
 export type RuntimeLimitsEnv = Pick<RuntimeEnv,
   "CACHE_TTL_MS"
@@ -67,5 +67,3 @@ export function createRuntimeLimits(env: RuntimeLimitsEnv) {
     OP_UPDATE_OPTS
   };
 }
-
-export type RuntimeLimits = ReturnType<typeof createRuntimeLimits>;

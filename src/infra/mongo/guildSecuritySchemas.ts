@@ -1,16 +1,12 @@
 import type * as Mongoose from "mongoose";
 
-import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
-
-export { SECURITY_FIELDS };
-
-export interface GuildSecuritySchemasDeps {
+interface GuildSecuritySchemasDeps {
   mongoose: typeof Mongoose;
   botObservationSchema: Mongoose.Schema;
   lockedChannelPermissionSchema: Mongoose.Schema;
 }
 
-export const SECURITY_STATE_SCHEMA_VERSION = 1;
+const SECURITY_STATE_SCHEMA_VERSION = 1;
 
 
 export function buildGuildSecuritySchemas({

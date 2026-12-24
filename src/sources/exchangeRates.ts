@@ -2,7 +2,7 @@ import { errorMessage } from "../shared/errors.js";
 import { requestOptionsFor } from "./sourcePolicies.js";
 import type { HttpReq } from "./deals/dealHelpers.js";
 
-export type ExchangeRates = ReadonlyMap<string, number>;
+type ExchangeRates = ReadonlyMap<string, number>;
 
 const RATES_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
 const RATES_TTL_MS = 12 * 60 * 60_000;

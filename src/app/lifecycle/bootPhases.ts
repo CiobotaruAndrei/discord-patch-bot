@@ -4,7 +4,7 @@ type Logger = (level: string, context: string, message: string, meta?: unknown) 
 type AdminAlert = (kind: string, title: string, body: string, guildId?: string) => Promise<unknown>;
 type ErrorFormatter = (err: unknown) => string;
 
-export interface DatabaseStartupDeps {
+interface DatabaseStartupDeps {
   connectMongo(): Promise<void>;
   waitForMongoReady(timeoutMs?: number): Promise<boolean>;
   runMigrations(logger: unknown): Promise<{ applied: number[] }>;
@@ -48,7 +48,7 @@ export async function runDatabaseStartupPhase(deps: DatabaseStartupDeps): Promis
   }
 }
 
-export interface CacheHydrationDeps {
+interface CacheHydrationDeps {
   hydrateCaches(): Promise<void>;
   logger: Logger;
   errorMessage: ErrorFormatter;
@@ -62,7 +62,7 @@ export async function runCacheHydrationPhase(deps: CacheHydrationDeps): Promise<
   }
 }
 
-export interface HttpStartupDeps {
+interface HttpStartupDeps {
   httpServer: {
     on(event: "error", listener: (err: Error) => void): unknown;
     listen(port: number | string, callback?: () => void): unknown;
@@ -85,7 +85,7 @@ export function runHttpStartupPhase(deps: HttpStartupDeps): void {
   });
 }
 
-export interface DiscordStartupDeps {
+interface DiscordStartupDeps {
   client: { login(token: string): Promise<unknown> };
   token: string;
 }

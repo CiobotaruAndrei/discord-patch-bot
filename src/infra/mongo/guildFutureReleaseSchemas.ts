@@ -1,11 +1,11 @@
 import type * as Mongoose from "mongoose";
 
-export interface GuildFutureReleaseSchemasDeps {
+interface GuildFutureReleaseSchemasDeps {
   mongoose: typeof Mongoose;
   futureReleaseGameSchema: Mongoose.Schema;
 }
 
-export const FUTURE_RELEASE_STATE_SCHEMA_VERSION = 1;
+const FUTURE_RELEASE_STATE_SCHEMA_VERSION = 1;
 
 export function buildGuildFutureReleaseSchemas({ mongoose, futureReleaseGameSchema }: GuildFutureReleaseSchemasDeps) {
   const guildFutureReleaseStateSchema = new mongoose.Schema({

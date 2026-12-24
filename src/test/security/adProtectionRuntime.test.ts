@@ -217,19 +217,6 @@ test("contoarele a doi utilizatori avanseaza separat", async () => {
   assert.equal((await setup.repo.readAttempts("g1", "u1"))?.strikes, 2);
   assert.equal((await setup.repo.readAttempts("g1", "u2"))?.strikes, 1);
 });
-
-test("oprirea protectiei anuleaza cererile active", async () => {
-  const setup = harness();
-  await setup.repo.createRequest({
-    requestId: "ad-1", guildId: "g1", requesterId: "u1", adText: "reclama",
-    fingerprint: adFingerprint("reclama", null), link: null, invite: null, attachmentUrl: null, target: null
-  }, new Date(T0));
-
-  await setup.runtime.stopProtection("g1");
-
-  assert.equal(setup.requests.records[0].status, "cancelled");
-});
-
 test("oprirea alege actiunea corecta pentru fiecare protectie", async () => {
   const cancelled: string[] = [];
   const disabled: string[] = [];

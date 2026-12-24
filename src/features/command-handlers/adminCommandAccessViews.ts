@@ -9,7 +9,7 @@ import {
 } from "../command-security/admin-access/adminCommandAccessScope.js";
 import { listSettableAdminScopePaths } from "../command-security/admin-access/adminScopeIds.js";
 
-export type AdminAccessMode = "role" | "role-or-higher";
+type AdminAccessMode = "role" | "role-or-higher";
 
 export type GuildAdminAccessDoc = {
   adminCommandAccess?: {

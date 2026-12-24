@@ -29,7 +29,7 @@ const ACCESS_CODE_MAX_FAILURES = 5;
 const ACCESS_CODE_MAX_ENTRIES = 1000;
 const accessCodeFailures = new Map<string, { count: number; firstFailedAt: number; lockedUntil: number; alertSent: boolean }>();
 
-export async function replyEphemeral(interaction: AdminGuardInteraction | ModalSubmitLike, content: string): Promise<void> {
+async function replyEphemeral(interaction: AdminGuardInteraction | ModalSubmitLike, content: string): Promise<void> {
   const payload: AdminGuardPayload = { content, flags: MessageFlags.Ephemeral };
   if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
     await interaction.followUp(payload);

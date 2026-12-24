@@ -29,7 +29,7 @@ export interface ProtectedResourceModelLike {
   deleteOne(filter: Record<string, unknown>): Promise<{ deletedCount?: number } | null | undefined>;
 }
 
-export interface AddProtectedResourceInput {
+interface AddProtectedResourceInput {
   guildId: string;
   resourceId: string;
   type: ProtectedResourceType;
@@ -92,14 +92,6 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
     const result = await model.updateOne(
       { _id: documentId(guildId, resourceId) },
       { $set: { deletedDuringRaidAt: at } }
-    );
-    return updatedDocument(result);
-  }
-
-  async function clearDeletedDuringRaid(guildId: string, resourceId: string): Promise<boolean> {
-    const result = await model.updateOne(
-      { _id: documentId(guildId, resourceId) },
-      { $set: { deletedDuringRaidAt: null } }
     );
     return updatedDocument(result);
   }
@@ -198,10 +190,7 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
     markRestored,
     rebind,
     markDeletedDuringRaid,
-    clearDeletedDuringRaid,
     markOwnerInterventionRequired,
     clearOwnerIntervention
   };
 }
-
-export type ProtectedResourceRepository = ReturnType<typeof createProtectedResourceRepository>;

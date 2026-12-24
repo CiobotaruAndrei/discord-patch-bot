@@ -1,13 +1,13 @@
 "use strict";
 
 
-export interface HeaderEntry {
+interface HeaderEntry {
   name: string;
   encrypted: boolean;
   directory: boolean;
 }
 
-export interface HeaderScan {
+interface HeaderScan {
   entries: HeaderEntry[];
   encryptedHeaders: boolean;
   truncated: string | null;
@@ -22,7 +22,7 @@ function decodeOemName(raw: Buffer): string {
   return raw.subarray(0, end === -1 ? raw.length : end).toString("latin1");
 }
 
-export function readVint(buffer: Buffer, offset: number): { value: number; used: number } | null {
+function readVint(buffer: Buffer, offset: number): { value: number; used: number } | null {
   let value = 0;
   let shift = 1;
   let cursor = offset;
@@ -85,7 +85,7 @@ export function scanRar4Headers(buffer: Buffer, budget: InspectionBudget): Heade
   return scan;
 }
 
-export function readRar5FileName(buffer: Buffer, offset: number): { name: string; fileFlags: number } | null {
+function readRar5FileName(buffer: Buffer, offset: number): { name: string; fileFlags: number } | null {
   let cursor = offset;
   const fileFlags = readVint(buffer, cursor);
   if (!fileFlags) return null;

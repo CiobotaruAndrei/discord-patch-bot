@@ -15,7 +15,7 @@ import type { RaidGuildPort } from "./antiRaidIntervention.js";
 import type { AntiRaidThresholds } from "./antiRaidThresholds.js";
 import type { MessageObservation, RaidDetector } from "./antiRaidDetection.js";
 
-export interface AntiRaidRuntimeDeps {
+interface AntiRaidRuntimeDeps {
   RaidIncidentModel: RaidIncidentModelLike;
   readGuildSettings: (guildId: string) => Promise<{ antiRaidThresholds?: Record<string, unknown> | null; antiRaidAlertChannelId?: string | null; antiRaidEnabled?: boolean; antiRaidDryRunEnabled?: boolean } | null>;
   listActiveGuildIds?: () => Promise<string[]>;
@@ -27,7 +27,7 @@ export interface AntiRaidRuntimeDeps {
   now?: () => number;
 }
 
-export interface StructureChangeInput {
+interface StructureChangeInput {
   surface?: StructureSurface;
   action?: string;
   approvalChecked?: boolean;
@@ -358,12 +358,6 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     }
   }
 
-  function forget(guildId: string): void {
-    creations.delete(guildId);
-    detectors.delete(guildId);
-    botActors.delete(guildId);
-  }
-
   async function escalateActor(guildId: string, actorId: string, surface: string): Promise<boolean> {
     const active = await incidents.active(guildId).catch(() => null);
     if (!active || !raidConfirmed(active.stage)) return false;
@@ -400,8 +394,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     escalateActor,
     tick,
     sweep,
-    isRaidConfirmed,
-    forget
+    isRaidConfirmed
   };
 }
 

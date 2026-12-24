@@ -30,4 +30,4 @@ function normalizeProxyTemplates(rawTemplates: string, defaults: string[]): stri
   });
 }
 
-export { BUILTIN_DEFAULT_PROXIES, resolveDefaultProxies, normalizeProxyTemplates };
+export { resolveDefaultProxies, normalizeProxyTemplates };

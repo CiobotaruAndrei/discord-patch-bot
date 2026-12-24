@@ -39,4 +39,4 @@ function loadConfig(configPath = process.env.CONFIG_PATH || "./config.json"): Co
   return { config, games, catalog: createGameCatalog(games), configPath };
 }
 
-export { loadConfig, resolveConfigPath };
+export { loadConfig };

@@ -5,7 +5,7 @@ import type { ReputationEngineDetails } from "./reputationEngine.js";
 
 type MonitorLogger = (level: string, context: string, message: string, meta?: unknown) => void;
 
-export interface ThreatEngineMonitorDeps {
+interface ThreatEngineMonitorDeps {
   metrics: ThreatEngineMetricRecorder;
   logger?: MonitorLogger;
   now?: () => number;
@@ -15,9 +15,6 @@ export interface ThreatEngineMonitor {
   onDetails: (details: ReputationEngineDetails) => void;
   onFailure: (reason: string) => void;
 }
-
-export const THREAT_ENGINE_FAILURE_REASONS = ["http-status", "transport"] as const;
-
 export function createThreatEngineMonitor(deps: ThreatEngineMonitorDeps): ThreatEngineMonitor {
   const { metrics, logger } = deps;
   const now = deps.now ?? Date.now;

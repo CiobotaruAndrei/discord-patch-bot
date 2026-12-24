@@ -3,7 +3,6 @@
 export interface RaidInterventionSeam {
   run: (guildId: string) => Promise<boolean>;
   bind: (runner: (guildId: string) => Promise<unknown>) => void;
-  isBound: () => boolean;
   captureBaseline: (guildId: string) => Promise<boolean>;
   bindBaseline: (capture: (guildId: string) => Promise<unknown>) => void;
   captureWebhookBaseline: (guildId: string) => Promise<boolean>;
@@ -21,7 +20,6 @@ export function createRaidInterventionSeam(): RaidInterventionSeam {
       return true;
     },
     bind: next => { runner = next; },
-    isBound: () => runner !== null,
     captureBaseline: async guildId => {
       if (!baseline) return false;
       await baseline(guildId).catch(() => undefined);

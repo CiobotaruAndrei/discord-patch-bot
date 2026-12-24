@@ -56,10 +56,6 @@ test("HTTP client rejects hostnames that resolve to private IP addresses", async
   const { context } = createHttpClientTestContext();
 
   await assert.rejects(
-    () => context.assertSafeExternalDnsTarget("https://private.example/path", "HTTP URL"),
-    /rezolva DNS catre o adresa locala sau privata/
-  );
-  await assert.rejects(
     () => context.httpReq("GET", "https://private.example/path"),
     /rezolva DNS catre o adresa locala sau privata/
   );

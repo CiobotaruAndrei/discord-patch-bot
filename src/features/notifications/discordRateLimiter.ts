@@ -12,7 +12,7 @@ export interface DiscordRateLimiterOptions {
   sleep?: (ms: number) => Promise<void>;
 }
 
-export type RateLimitRejection = "deadline" | "queue-full";
+type RateLimitRejection = "deadline" | "queue-full";
 
 export class RateLimitWaitExceededError extends Error {
   readonly code = "RATE_LIMIT_WAIT_EXCEEDED";

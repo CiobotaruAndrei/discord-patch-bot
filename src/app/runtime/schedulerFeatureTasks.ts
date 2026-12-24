@@ -14,7 +14,7 @@ export type SchedulerFeatureTasks = {
   readonly channelLockRecovery: ScheduledTaskRunner | null;
 };
 
-export type SchedulerFeatureInput = {
+type SchedulerFeatureInput = {
   readonly mongo: SchedulerMongoContext;
   readonly client: RuntimeServices["client"];
   readonly recorders: MetricRecorders;

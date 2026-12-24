@@ -1,6 +1,6 @@
 import test from "node:test";
 import { valueAt } from "./recordedValuePath.js";
-import commandRuntimeContext from "../features/command-runtime/commandRuntimeContext.js";
+import { createCommandRuntimeDependencies } from "../features/command-runtime/commandRuntimeDependencies.js";
 import assert from "node:assert/strict";
 
 process.env.MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/itest-di-wiring";
@@ -36,7 +36,7 @@ test("wiring DI: lantul complet (mongoContext -> sourceRegistry -> commandRegist
 });
 
 test("wiring DI: contextul de comenzi asamblat expune toate deps critice pentru handler-e (mongo + surse + prezentare), niciuna undefined", () => {
-  const ctx = commandRuntimeContext.createCommandRuntimeContext(commandRuntimeInput);
+  const ctx = createCommandRuntimeDependencies(commandRuntimeInput);
   const grouped: Record<string, unknown> = { ...ctx.discord, ...ctx.mongo, ...ctx.sources, ...ctx.platform };
   const missing = CRITICAL_CONTEXT_DEPS.filter(dep => grouped[dep] === undefined);
   assert.deepEqual(missing, [], `deps critice negasite in contextul de comenzi (gap de wiring mongo/surse): ${missing.join(", ")}`);

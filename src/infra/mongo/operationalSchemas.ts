@@ -5,7 +5,7 @@ import { PROTECTED_RESOURCE_TYPES } from "../../features/command-security/guards
 import { RAID_STAGES } from "../../features/command-security/anti-raid/antiRaidIncidentTypes.js";
 import { AD_REQUEST_STATUSES } from "../../features/command-security/guards/adRequestTypes.js";
 
-export interface OperationalSchemasDeps {
+interface OperationalSchemasDeps {
   mongoose: typeof Mongoose;
   ONE_DAY_MS: number;
   env: MongoModelEnv;

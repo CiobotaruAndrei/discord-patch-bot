@@ -214,7 +214,6 @@ function buildDealScoreCommandHandler(target: DealScoreContext) {
 export default {
   createDealScoreInteractionHandler,
   scoreDeal,
-  findBestDeal,
   buildCommandHandler: buildDealScoreCommandHandler
 };
 

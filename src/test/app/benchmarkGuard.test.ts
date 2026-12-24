@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import path from "path";
 
-import { evaluateBenchmarkGuard, defaultGuardConfig, HOT_PATH_AREAS, collectGuardSamples } from "../../scripts/benchmarkGuard.js";
+import { evaluateBenchmarkGuard, defaultGuardConfig, collectGuardSamples } from "../../scripts/benchmarkGuard.js";
 import type { GuardSample, GuardConfig, GuardBenchmarkDeps } from "../../scripts/benchmarkGuard.js";
 import type { AreaBenchmarkResult, CpuBenchmarkResult, BenchmarkAreaKey } from "../../scripts/cpuBenchmark.js";
 import type { InspectionBenchmarkResult } from "../../scripts/inspectionBenchmark.js";
@@ -137,11 +137,6 @@ test("defaultGuardConfig: addon-ul nativ este obligatoriu implicit si permite do
     if (prevReq === undefined) delete process.env.BENCH_GUARD_REQUIRE_NATIVE; else process.env.BENCH_GUARD_REQUIRE_NATIVE = prevReq;
   }
 });
-
-test("HOT_PATH_AREAS enumera doar functiile pe care BENCHMARKS.md le pastreaza in Rust", () => {
-  assert.deepEqual([...HOT_PATH_AREAS], ["levenshtein", "dealHash", "stableUpdateId", "rankListingCandidates", "extractAndRankListingCandidates", "chooseBestSteamMatch", "inspectUntrustedContent"]);
-});
-
 test("collectGuardSamples: ruleaza fiecare benchmark exact `runs` ori (nu de 4/8) si pastreaza cel mai bun speedup per zona", async () => {
   let cpuCalls = 0;
   let areaCalls = 0;

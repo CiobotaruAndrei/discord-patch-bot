@@ -8,7 +8,7 @@ export interface FeedResult {
   error: string;
 }
 
-export interface YouTubeFeedLoaderDeps {
+interface YouTubeFeedLoaderDeps {
   runConcurrent<T>(
     items: T[],
     concurrency: number,

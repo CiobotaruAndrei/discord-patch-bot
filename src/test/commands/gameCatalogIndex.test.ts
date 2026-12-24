@@ -26,23 +26,6 @@ test("cheia si aliasul se normalizeaza la fel, deci punctuatia si majusculele nu
   assert.equal(normalizeGameKey("Counter-Strike 2"), "counter strike 2");
   assert.equal(catalog.byKeyOrAlias("  counter-STRIKE   2 ")?.key, "cs2");
 });
-
-test("catalogul cunoaste tipul si identificatorul de platforma, nu doar numele", () => {
-  const catalog = createGameCatalog(GAMES);
-  assert.equal(catalog.typeOf("cs2"), "steam");
-  assert.equal(catalog.platformId("cs2"), "730");
-  assert.equal(catalog.typeOf("minecraft"), "minecraft");
-  assert.equal(catalog.platformId("minecraft"), null, "doar sursele Steam au appId");
-  assert.equal(catalog.platformId("inexistent"), null);
-});
-
-test("subsetul activ pastreaza ordinea catalogului, iar lista goala inseamna toate jocurile", () => {
-  const catalog = createGameCatalog(GAMES);
-  assert.deepEqual(catalog.enabledSubset(["fortnite", "cs2"]).map(game => game.key), ["cs2", "fortnite"]);
-  assert.deepEqual(catalog.enabledSubset([]).map(game => game.key), ["cs2", "minecraft", "fortnite"]);
-  assert.deepEqual(catalog.enabledSubset(null).map(game => game.key), ["cs2", "minecraft", "fortnite"]);
-});
-
 test("versiunea de continut se schimba cand catalogul se schimba si ramane stabila cand nu", () => {
   const first = createGameCatalog(GAMES);
   const same = createGameCatalog([...GAMES]);

@@ -1,7 +1,7 @@
 "use strict";
 
-export type SourceFailMode = "fail-open" | "fail-closed";
-export type SourceContentBudget = "html" | "html-large" | "json-large";
+type SourceFailMode = "fail-open" | "fail-closed";
+type SourceContentBudget = "html" | "html-large" | "json-large";
 
 export interface SourceRequestPolicy {
   timeoutMs: number;
@@ -52,7 +52,7 @@ export const SOURCE_POLICIES = {
   "youtube-video-metadata": policy({ contentBudget: "html-large", failMode: "fail-closed" })
 } as const satisfies Record<string, SourceRequestPolicy>;
 
-export type SourcePolicyId = keyof typeof SOURCE_POLICIES;
+type SourcePolicyId = keyof typeof SOURCE_POLICIES;
 
 export function requestOptionsFor(id: SourcePolicyId): { timeout: number; largeBody?: true } {
   const selected = SOURCE_POLICIES[id];

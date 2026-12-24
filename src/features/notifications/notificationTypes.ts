@@ -36,11 +36,3 @@ export interface PriceAlertRule {
   lastObservedAt?: Date | string | null;
   absentCycles?: number | null;
 }
-
-export interface DeadLetterEntry {
-  kind: string;
-  itemId: string;
-  reason: string;
-  at?: Date | string;
-  attempts?: number;
-}

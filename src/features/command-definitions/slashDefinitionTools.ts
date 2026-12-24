@@ -1,5 +1,5 @@
 export type SlashChoice = { name: string; value: string };
-export type SlashCommandBuilderCtor = typeof import("discord.js").SlashCommandBuilder;
+type SlashCommandBuilderCtor = typeof import("discord.js").SlashCommandBuilder;
 export type SlashCommandJson = ReturnType<InstanceType<SlashCommandBuilderCtor>["toJSON"]>;
 export type PermissionsBitFieldLike = { Flags: { Administrator: { toString(): string } } };
 

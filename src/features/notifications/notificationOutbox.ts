@@ -19,18 +19,8 @@ import { createOutboxDeliveryFinalizer } from "./outboxDeliveryFinalizer.js";
 
 export type {
   DeliverResult,
-  DiscountOutboxJob,
-  FutureReleaseOutboxJob,
-  DrainOutboxOptions,
-  DrainOutboxResult,
-  OutboxHistoryEntry,
   OutboxJob,
-  OutboxKind,
-  OutboxMessagePayload,
-  OutboxRuntime,
-  OutboxRuntimeDeps,
-  UpdateOutboxJob,
-  YouTubeOutboxJob
+  OutboxRuntimeDeps
 } from "./outboxTypes.js";
 
 const DEFAULT_LEASE_MS = 60_000;
@@ -66,7 +56,6 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
     let expired = 0;
     let deleteFailures = 0;
     let deadLetterFailures = 0;
-    let historyWriteFailures = 0;
     let droppedUnsubscribed = 0;
     let leaseLost = 0;
     let resumedFinalizations = 0;
@@ -96,7 +85,7 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
       if (!recorded) {
         deadLetterFailures++;
         logger("WARN", "OUTBOX",
-          `Audit-ul dead-letter (${reason}) pentru jobul ${String(job._id)} a esuat; NU sterg jobul (ramane in coada, reluat la urmatorul ciclu) ca sa nu pierd payload-ul de replay`);
+          `Audit-ul dead-letter (${reason}) pentru jobul ${String(job._id)} a esuat; NU sterg jobul (ramane in coada, reluat la urmatorul ciclu) ca sa nu pierd urma mesajului nelivrat`);
       }
       return recorded;
     };
@@ -137,7 +126,6 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
 
     const finalizer = createOutboxDeliveryFinalizer({
       deliver: options.deliver,
-      recordSentHistory: options.recordSentHistory,
       markSent: repository.markSent,
       recordDeadLetterBeforeDelete,
       markDeliveryAccepted: async (lease: OutboxLeaseToken) => {
@@ -173,7 +161,6 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
       if (job.deliveryAcceptedAt) {
         const outcome = await finalizer.finalizeDeliveredJob(job, { ok: true });
         resumedFinalizations++;
-        if (outcome.historyWriteFailed) historyWriteFailures++;
         if (outcome.markSentFailed) markSentFailures++;
         if (outcome.leaseLost) leaseLost++;
         return outcome.stopDrain ? "stop" : "continue";
@@ -212,7 +199,6 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
         if (outcome.recoveryDuplicate) recoveryDuplicates++;
         if (outcome.recoveryFailed) recoveryFailures++;
         if (outcome.recoveryMarkerMissing) recoveryMarkerMissing++;
-        if (outcome.historyWriteFailed) historyWriteFailures++;
         if (outcome.markSentFailed) markSentFailures++;
         if (outcome.leaseLost) leaseLost++;
         sent++;
@@ -271,7 +257,7 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
     if (leaseLost > 0) {
       logger("WARN", "OUTBOX", `Drain outbox: ${leaseLost} tranzitie(i) sarite fiindca lease-ul jobului expirase si fusese preluat de alt worker (compare-and-set a esuat, starea celuilalt worker e protejata)`);
     }
-    return { sent, deadLettered, retried, expired, total: processed, queued, deliveryMsTotal, oldestJobAgeMs: oldestAgeMs, futureScheduledCount: futureScheduled, recoveryDuplicates, recoveryFetches, recoveryFailures, recoveryMarkerMissing, markSentFailures, deleteFailures, deadLetterFailures, historyWriteFailures, droppedUnsubscribed, leaseLost, resumedFinalizations };
+    return { sent, deadLettered, retried, expired, total: processed, queued, deliveryMsTotal, oldestJobAgeMs: oldestAgeMs, futureScheduledCount: futureScheduled, recoveryDuplicates, recoveryFetches, recoveryFailures, recoveryMarkerMissing, markSentFailures, deleteFailures, deadLetterFailures, droppedUnsubscribed, leaseLost, resumedFinalizations };
   }
 
   return { enqueueOutbox, drainOutbox };

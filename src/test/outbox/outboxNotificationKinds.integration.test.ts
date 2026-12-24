@@ -35,8 +35,7 @@ test("real Mongo: fiecare kind din registru trece validarea schemei outbox", asy
       channelId: "channel-1",
       kind,
       payload: { content: `job ${kind}` },
-      dedupeKey: `${guildId}:${kind}`,
-      history: [{ kind, gameKey: "cs2", title: "t", link: "l", itemId: "i" }]
+      dedupeKey: `${guildId}:${kind}`
     });
   }
 
@@ -47,32 +46,6 @@ test("real Mongo: fiecare kind din registru trece validarea schemei outbox", asy
   );
   await NotificationOutboxModel.deleteMany({ guildId });
 });
-
-test("real Mongo: istoricul si replay-ul accepta acelasi set de kind-uri ca outbox-ul", async (t) => {
-  await ready;
-  if (!connected) { t.skip("MongoDB indisponibil (porneste un Mongo si seteaza MONGO_URI)"); return; }
-  const { NotificationHistoryModel, NotificationDeadLetterReplayModel } = buildModels();
-  const guildId = `kinds-history-${Date.now()}`;
-  await NotificationHistoryModel.deleteMany({ guildId });
-  await NotificationDeadLetterReplayModel.deleteMany({ guildId });
-
-  for (const kind of NOTIFICATION_KINDS) {
-    await NotificationHistoryModel.create({ guildId, kind, title: `t ${kind}` });
-    await NotificationDeadLetterReplayModel.create({
-      guildId,
-      channelId: "channel-1",
-      kind,
-      reason: "channel-missing",
-      payload: { content: "x" }
-    });
-  }
-
-  assert.equal(await NotificationHistoryModel.countDocuments({ guildId }), NOTIFICATION_KINDS.length);
-  assert.equal(await NotificationDeadLetterReplayModel.countDocuments({ guildId }), NOTIFICATION_KINDS.length);
-  await NotificationHistoryModel.deleteMany({ guildId });
-  await NotificationDeadLetterReplayModel.deleteMany({ guildId });
-});
-
 test("real Mongo: filtrul de abonament al unui job DLC cere canalul DLC, nu canalul de update-uri", async (t) => {
   await ready;
   if (!connected) { t.skip("MongoDB indisponibil (porneste un Mongo si seteaza MONGO_URI)"); return; }

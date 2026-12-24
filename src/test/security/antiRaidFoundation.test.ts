@@ -5,7 +5,6 @@ import {
   ANTI_RAID_THRESHOLD_KEYS,
   DEFAULT_ANTI_RAID_THRESHOLDS,
   applyThresholdOverrides,
-  describeThresholds,
   formatDuration,
   parseDuration,
   readThresholds
@@ -82,7 +81,6 @@ test("o valoare absurda e refuzata cu motiv, iar restul se aplica", () => {
 test("citirea unei configuratii lipsa sau stricate cade pe implicit, nu pe zero", () => {
   assert.deepEqual(readThresholds(null), DEFAULT_ANTI_RAID_THRESHOLDS);
   assert.deepEqual(readThresholds({ identicalMessages: -5, safetyPeriodMs: "nu" }), DEFAULT_ANTI_RAID_THRESHOLDS);
-  assert.equal(describeThresholds(DEFAULT_ANTI_RAID_THRESHOLDS).length, 10);
 });
 
 test("etapele incidentului merg doar inainte", () => {

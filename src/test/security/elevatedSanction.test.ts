@@ -5,7 +5,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { ELEVATED_PERMISSIONS, elevatedOn } from "../../features/command-security/permissions-and-delegation/elevatedPermissions.js";
 import { CHANNEL_PROTECTED_PERMISSIONS, PROTECTED_PERMISSIONS } from "../../features/command-security/permissions-and-delegation/permissionDelegationContext.js";
 import { describeSanctionOutcome, executeElevatedRoleSanction } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
-import { MODERATION_GUARD_ENFORCERS } from "../../features/command-security/permissions-and-delegation/moderationGuardEnforcers.js";
+import { MODERATION_GUARD_ENFORCERS } from "../gates/moderationGuardEnforcers.js";
 import { resolveSanctionActor } from "../../app/runtime/sanctionActorAdapter.js";
 
 import type { SanctionActorLike, SanctionRole } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";

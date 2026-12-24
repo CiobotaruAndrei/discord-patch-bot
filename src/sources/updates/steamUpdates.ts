@@ -51,4 +51,3 @@ function createSteamUpdates(deps: SteamUpdatesDeps) {
 }
 
 export { createSteamUpdates };
-export type { SteamUpdatesDeps };

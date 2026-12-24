@@ -5,7 +5,7 @@ import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
 
-import { isHandledCommandError } from "../../features/command-security/admin-access/commandOutcome.js";
+import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
 import gameFilterInteractionsModule from "../../features/command-handlers/gameFilterHandlers.js";
 const gameFilterInteractions = gameFilterInteractionsModule;
 
@@ -225,5 +225,5 @@ test("/watchlist add care esueaza la salvare raspunde cu eroare si este consemna
   context.GuildModel = { ...context.GuildModel, updateOne: async () => { throw new Error("mongo cazut"); } };
   const result = await gameFilterInteractions.buildCommandHandler(context).handle(makeWatchlistInteraction("add", "cs2"), games);
   assert.equal(replies.length, 1);
-  assert.equal(isHandledCommandError(result), true);
+  assert.equal(handledCommandErrorOf(result) !== null, true);
 });

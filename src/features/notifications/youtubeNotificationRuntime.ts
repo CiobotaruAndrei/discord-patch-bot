@@ -64,5 +64,3 @@ export function createYouTubeNotificationRuntime(
 
   return { youtubeSource, youtubeRepository, youtubeService, youtubeStateReader };
 }
-
-export type YouTubeNotificationRuntime = ReturnType<typeof createYouTubeNotificationRuntime>;

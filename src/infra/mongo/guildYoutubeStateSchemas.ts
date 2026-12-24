@@ -1,16 +1,12 @@
 import type * as Mongoose from "mongoose";
 
-import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
-
-export { YOUTUBE_FIELDS };
-
-export interface GuildYoutubeStateSchemasDeps {
+interface GuildYoutubeStateSchemasDeps {
   mongoose: typeof Mongoose;
   youtubeChannelSchema: Mongoose.Schema;
   youtubeChannelRouteSchema: Mongoose.Schema;
 }
 
-export const YOUTUBE_STATE_SCHEMA_VERSION = 1;
+const YOUTUBE_STATE_SCHEMA_VERSION = 1;
 
 export function buildGuildYoutubeStateSchemas({
   mongoose,

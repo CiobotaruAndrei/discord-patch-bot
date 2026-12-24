@@ -3,16 +3,16 @@
 import { createHash } from "crypto";
 
 export const MAX_HASHED_ATTACHMENT_BYTES = 8 * 1024 * 1024;
-export const ATTACHMENT_HASH_TIMEOUT_MS = 5_000;
+const ATTACHMENT_HASH_TIMEOUT_MS = 5_000;
 
 export type FetchAttachmentBytes = (url: string, timeoutMs: number) => Promise<Uint8Array | null>;
 
-export interface HashableAttachment {
+interface HashableAttachment {
   url?: string | null;
   size?: number | null;
 }
 
-export function tooLargeToHash(attachment: HashableAttachment | null): boolean {
+function tooLargeToHash(attachment: HashableAttachment | null): boolean {
   const size = attachment?.size;
   return typeof size === "number" && Number.isFinite(size) && size > MAX_HASHED_ATTACHMENT_BYTES;
 }

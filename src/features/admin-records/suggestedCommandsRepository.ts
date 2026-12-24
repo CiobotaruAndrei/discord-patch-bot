@@ -14,7 +14,7 @@ export interface GuildSuggestedCommandRecord {
   createdAt?: Date | string;
 }
 
-export interface SuggestedCommandQueryLike {
+interface SuggestedCommandQueryLike {
   sort(spec: Record<string, 1 | -1>): SuggestedCommandQueryLike;
   skip(count: number): SuggestedCommandQueryLike;
   limit(count: number): SuggestedCommandQueryLike;

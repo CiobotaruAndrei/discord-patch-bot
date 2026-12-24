@@ -478,5 +478,3 @@ export function describeMismatches(report: MagicReport): string[] {
   }
   return notes;
 }
-
-export default { inspectMagic, inspectMagicFallback, describeMismatches };

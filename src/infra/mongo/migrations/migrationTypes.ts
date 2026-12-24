@@ -39,4 +39,4 @@ interface Migration {
   up: (db: MigrationConnectionLike) => Promise<void>;
 }
 
-export type { MigrationDocument, MigrationCursorLike, MigrationCollectionLike, MigrationConnectionLike, MigrationMongooseLike, Migration };
+export type { MigrationDocument, MigrationCollectionLike, MigrationConnectionLike, MigrationMongooseLike, Migration };

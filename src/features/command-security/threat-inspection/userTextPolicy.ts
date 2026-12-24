@@ -1,6 +1,6 @@
 "use strict";
 
-export type UserTextPolicy = "text-no-links" | "identifier" | "explicit-url" | "attachment";
+type UserTextPolicy = "text-no-links" | "identifier" | "explicit-url" | "attachment";
 
 export const USER_TEXT_FIELD_POLICIES = Object.freeze({
   "moderation.reason": "text-no-links",
@@ -14,7 +14,7 @@ export const USER_TEXT_FIELD_POLICIES = Object.freeze({
   "moderation.attachment": "attachment"
 } satisfies Record<string, UserTextPolicy>);
 
-export type UserTextField = keyof typeof USER_TEXT_FIELD_POLICIES;
+type UserTextField = keyof typeof USER_TEXT_FIELD_POLICIES;
 
 const LINK_PATTERN = /\b[a-z][a-z0-9+.-]*:\/\/|\bwww\./i;
 const IP_ADDRESS_WITH_PATH = /\b\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?\//;
@@ -46,5 +46,3 @@ export function validateUserText(field: UserTextField, value: string): string {
   }
   return normalized;
 }
-
-export default { USER_TEXT_FIELD_POLICIES, containsExternalLink, validateUserText };

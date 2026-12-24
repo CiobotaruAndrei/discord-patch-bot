@@ -40,7 +40,7 @@ export function displayPermissionRequest(record: PermissionRequestRecord): strin
     + ` | expira ${relTime(record.expiresAt)} | folosit ${relTime(record.usedAt)}`;
 }
 
-export function isActivePermissionRequest(record: PermissionRequestRecord, now: number): boolean {
+function isActivePermissionRequest(record: PermissionRequestRecord, now: number): boolean {
   return (record.status === "pending" || record.status === "approved")
     && Boolean(record.expiresAt && new Date(record.expiresAt).getTime() > now);
 }

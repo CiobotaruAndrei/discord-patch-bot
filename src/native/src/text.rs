@@ -27,18 +27,8 @@ pub fn extract_date_score(url: String) -> f64 {
 }
 
 #[napi]
-pub fn score_listing_candidate(href: String, text: String, keywords: Vec<String>) -> u32 {
-  logic::score_listing_candidate(&href, &text, &keywords)
-}
-
-#[napi]
 pub fn stable_update_id(title: String, link: String) -> String {
   logic::stable_update_id(&title, &link)
-}
-
-#[napi]
-pub fn normalize_deal_state(sale_price: String, normal_price: String, savings: String) -> String {
-  logic::normalize_deal_state(&sale_price, &normal_price, &savings)
 }
 
 #[napi]

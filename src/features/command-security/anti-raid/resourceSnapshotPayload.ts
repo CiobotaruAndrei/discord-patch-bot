@@ -2,9 +2,9 @@
 
 import type { ProtectedResourceSnapshot } from "../guards/protectedResourceTypes.js";
 
-export const CATEGORY_CHANNEL_TYPE = 4;
+const CATEGORY_CHANNEL_TYPE = 4;
 
-export function overwritePayload(snapshot: ProtectedResourceSnapshot): Array<Record<string, unknown>> {
+function overwritePayload(snapshot: ProtectedResourceSnapshot): Array<Record<string, unknown>> {
   return snapshot.overwrites.map(overwrite => ({
     id: overwrite.id,
     type: overwrite.type,

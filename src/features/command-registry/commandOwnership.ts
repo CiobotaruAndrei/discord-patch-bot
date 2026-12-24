@@ -6,12 +6,12 @@ interface SlashProbeOption {
   options?: readonly SlashProbeOption[];
 }
 
-export interface SlashProbeDefinition {
+interface SlashProbeDefinition {
   name: string;
   options?: readonly SlashProbeOption[];
 }
 
-export interface CommandOwnershipProbe {
+interface CommandOwnershipProbe {
   commandName: string;
   group: string | null;
   subcommand: string | null;
@@ -54,7 +54,6 @@ export function buildOwnershipProbeInteraction(probe: CommandOwnershipProbe): un
     isChatInputCommand: () => true,
     isAutocomplete: () => false,
     isButton: () => false,
-    isModalSubmit: () => false,
     guild: { id: "ownership-probe" },
     guildId: "ownership-probe",
     options: {

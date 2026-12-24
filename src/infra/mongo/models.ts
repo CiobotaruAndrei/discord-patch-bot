@@ -264,14 +264,10 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
 
   const {
     notificationOutboxSchema,
-    notificationOutboxSentSchema,
-    notificationHistorySchema,
-    deadLetterReplaySchema
+    notificationOutboxSentSchema
   } = buildOutboxSchemas({ mongoose, ONE_DAY_MS, env });
   const NotificationOutboxModel = mongoose.model("NotificationOutbox", notificationOutboxSchema, "notificationOutbox");
   const NotificationOutboxSentModel = mongoose.model("NotificationOutboxSent", notificationOutboxSentSchema, "notificationOutboxSent");
-  const NotificationHistoryModel = mongoose.model("NotificationHistory", notificationHistorySchema, "notificationHistory");
-  const NotificationDeadLetterReplayModel = mongoose.model("NotificationDeadLetterReplay", deadLetterReplaySchema, "notificationDeadLetterReplay");
 
   return {
     GuildModel,
@@ -315,9 +311,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     GuildSeenDlcModel,
     NotificationOutboxModel,
     NotificationOutboxSentModel,
-    NotificationHistoryModel,
-    FeedbackReportModel,
-    NotificationDeadLetterReplayModel
+    FeedbackReportModel
   };
 }
 

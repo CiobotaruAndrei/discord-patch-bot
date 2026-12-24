@@ -9,14 +9,6 @@ import type { NotificationKind } from "./notificationKinds.js";
 
 export type OutboxKind = NotificationKind;
 
-export interface OutboxHistoryEntry {
-  kind: OutboxKind;
-  gameKey?: string;
-  title?: string;
-  link?: string;
-  itemId?: string;
-}
-
 interface OutboxJobBase {
   _id?: unknown;
   guildId: string;
@@ -27,7 +19,6 @@ interface OutboxJobBase {
   dedupeKey?: string;
   recoveryVerify?: boolean;
   manual?: boolean;
-  history?: OutboxHistoryEntry[];
   createdAt?: Date;
   availableAt?: Date;
   lockedBy?: string | null;
@@ -43,15 +34,13 @@ export interface OutboxLeaseToken {
   leaseVersion?: number;
 }
 
-export interface UpdateOutboxJob extends OutboxJobBase { kind: "update" }
-export interface DiscountOutboxJob extends OutboxJobBase { kind: "discount" }
-export interface YouTubeOutboxJob extends OutboxJobBase { kind: "youtube" }
-export interface FutureReleaseOutboxJob extends OutboxJobBase { kind: "future-release" }
-export interface DlcOutboxJob extends OutboxJobBase { kind: "dlc" }
+interface UpdateOutboxJob extends OutboxJobBase { kind: "update" }
+interface DiscountOutboxJob extends OutboxJobBase { kind: "discount" }
+interface YouTubeOutboxJob extends OutboxJobBase { kind: "youtube" }
+interface FutureReleaseOutboxJob extends OutboxJobBase { kind: "future-release" }
+interface DlcOutboxJob extends OutboxJobBase { kind: "dlc" }
 
 export type OutboxJob = UpdateOutboxJob | DiscountOutboxJob | YouTubeOutboxJob | FutureReleaseOutboxJob | DlcOutboxJob;
-export type OutboxJobOfKind<K extends OutboxKind> = Extract<OutboxJob, { kind: K }>;
-
 export interface OutboxMessagePayload {
   content?: string;
   embeds?: Array<Record<string, unknown>>;
@@ -76,7 +65,7 @@ export interface OutboxSentModelLike {
   updateOne(filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions): Promise<unknown>;
 }
 
-export type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries?: number }) => Promise<T>;
+type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries?: number }) => Promise<T>;
 export type OutboxLogger = (level: string, context: string, msg: string, meta?: unknown) => void;
 
 export interface OutboxRuntimeDeps {
@@ -94,7 +83,6 @@ export interface DrainOutboxOptions {
   deliver: (job: OutboxJob) => Promise<DeliverResult>;
   isStillSubscribed?: (job: OutboxJob) => Promise<boolean>;
   recordDeadLetter: (job: OutboxJob, reason: string) => Promise<void>;
-  recordSentHistory?: (guildId: string, entries: OutboxHistoryEntry[]) => Promise<void>;
   maxAttempts: number;
   backoffMs: number;
   limit: number;
@@ -123,7 +111,6 @@ export interface DrainOutboxResult {
   markSentFailures: number;
   deleteFailures: number;
   deadLetterFailures: number;
-  historyWriteFailures: number;
   droppedUnsubscribed: number;
   leaseLost: number;
   resumedFinalizations: number;
@@ -140,7 +127,6 @@ export interface EnqueueOutboxJobInput {
   payload: OutboxMessagePayload;
   recoveryVerify?: boolean;
   manual?: boolean;
-  history?: OutboxHistoryEntry[];
   availableAt?: Date;
 }
 

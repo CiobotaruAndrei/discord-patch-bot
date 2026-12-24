@@ -8,7 +8,7 @@ export interface SanctionRole {
   elevated: boolean;
 }
 
-export interface SanctionInput {
+interface SanctionInput {
   actorRoles: readonly SanctionRole[];
   botHighestRolePosition: number | null;
   everyoneRoleId: string;
@@ -41,7 +41,7 @@ export interface SanctionActorLike {
   removeRoles(roleIds: readonly string[], reason: string): Promise<unknown>;
 }
 
-export interface SanctionExecution {
+interface SanctionExecution {
   resolveActor: () => Promise<SanctionActorLike | null>;
   botHighestRolePosition: number | null;
   everyoneRoleId: string;

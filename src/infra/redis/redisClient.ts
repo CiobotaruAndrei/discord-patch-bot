@@ -122,4 +122,4 @@ function createRedisRuntime(
 }
 
 export { createRedisRuntime, closeRedisConnection };
-export type { RedisRuntime, RedisStatus, RedisClientLike, RedisSubscriberLike, RedisClientFactory, RedisClientOptions, RedisRuntimeEnv };
+export type { RedisRuntime, RedisStatus, RedisClientLike, RedisSubscriberLike, RedisClientFactory, RedisClientOptions };

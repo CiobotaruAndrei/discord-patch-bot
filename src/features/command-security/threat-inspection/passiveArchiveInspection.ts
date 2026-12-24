@@ -2,14 +2,14 @@
 
 import { gunzipSync, inflateRawSync } from "node:zlib";
 import { getNativeFuzzy, recordNativeFallback } from "../../../native/fuzzy.js";
-import { enforceBudget, inspected, resolveLimits, uncertain, DEFAULT_INSPECTION_LIMITS } from "./archiveInspectionBudget.js";
+import { enforceBudget, inspected, resolveLimits, uncertain } from "./archiveInspectionBudget.js";
 import type { InspectionBudget, InspectionLimits, PassiveArchiveFinding } from "./archiveInspectionBudget.js";
 import { contentIndicators, nameIndicators, textLinkIndicators } from "./archiveContentIndicators.js";
 import { pdfStructuralIndicators, hasObfuscatedPdfActionName } from "./pdfInspection.js";
 import { inspectCompoundFileBinary } from "./compoundFileInspection.js";
 import { scanRar4Headers, scanRar5Headers, scanSevenZipHeaders } from "./rarSevenZipHeaders.js";
 
-export type { PassiveArchiveFinding, InspectionLimits } from "./archiveInspectionBudget.js";
+export type { InspectionLimits } from "./archiveInspectionBudget.js";
 export { DEFAULT_INSPECTION_LIMITS } from "./archiveInspectionBudget.js";
 import { recordAnalysisBlindSpot, recordUninspectableFormat } from "../coverageGapMetrics.js";
 import { inspectInIsolatedProcess, isolatedInspectionStatus } from "./isolatedInspection.js";
@@ -132,17 +132,6 @@ function inspectNested(name: string, buffer: Buffer, depth: number, budget: Insp
   }
   return inspected([]);
 }
-
-export function inspectArchivePassively(buffer: Buffer): PassiveArchiveFinding {
-  const budget: InspectionBudget = { entries: 0, expandedBytes: 0, startedAt: Date.now(), limits: DEFAULT_INSPECTION_LIMITS };
-  if (isZipContainer(buffer)) return inspectZip(buffer, 0, budget);
-  if (isGzipContainer(buffer)) return inspectGzip(buffer, 0, budget);
-  if (isTarContainer(buffer)) return inspectTar(buffer, 0, budget);
-  if (isRar4Container(buffer) || isRar5Container(buffer)) return inspectRar(buffer, budget);
-  if (isSevenZipContainer(buffer)) return inspectSevenZip(buffer);
-  return uncertain(NO_LOCAL_DECODER_REASON);
-}
-
 const NO_LOCAL_DECODER_REASON = "formatul arhivei nu are un decodor pasiv local; verdictul ramane neconfirmat";
 const ARCHIVE_EXTENSIONS = [".zip", ".tar", ".gz", ".tgz", ".rar", ".7z", ".bz2", ".xz"];
 const ARCHIVE_MIME_TOKENS = ["zip", "tar", "gzip", "x-rar", "7z", "compressed"];
@@ -344,5 +333,3 @@ export async function inspectUntrustedContent(
   }
   return inspectUntrustedContentFallback(buffer, filename, mime, mode, limits);
 }
-
-export default { inspectArchivePassively, inspectUntrustedContent };

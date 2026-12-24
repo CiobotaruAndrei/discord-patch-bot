@@ -6,8 +6,6 @@ import type { SeenRepositoryDeps } from "./seenRepository.js";
 import type { UpdateNotificationServiceDeps } from "./updateNotificationService.js";
 import type { DiscountNotificationServiceDeps } from "./discountNotificationService.js";
 import type { OutboxRuntimeDeps } from "./notificationOutbox.js";
-import type { HistoryRepositoryDeps } from "./historyRepository.js";
-import type { DeadLetterReplayRepositoryDeps } from "./deadLetterReplayRepository.js";
 import type { SourceRegistryApi } from "../../sources/sourceRegistry.js";
 import type { YouTubeRepositoryDeps } from "../youtube/youtubeRepository.js";
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
@@ -15,7 +13,7 @@ import type { FutureReleaseStateModel } from "./futureReleaseStateReader.js";
 import type { FutureReleaseGuildDoc } from "./futureReleaseNotificationService.js";
 import type { YoutubeSliceReaderModel } from "../youtube/youtubeStateReader.js";
 
-export type GeneratedUpdateDeps =
+type GeneratedUpdateDeps =
   | "resolveOutboundChannel"
   | "claimSeenUpdate"
   | "rollbackSeenUpdate"
@@ -25,7 +23,7 @@ export type GeneratedUpdateDeps =
   | "isPermanentDiscordError"
   | "transientErrorMessage";
 
-export type GeneratedDiscountDeps =
+type GeneratedDiscountDeps =
   | "resolveOutboundChannel"
   | "claimSeenDiscount"
   | "rollbackSeenDiscount"
@@ -58,8 +56,6 @@ export type NotificationsRuntimeDeps = SeenRepositoryDeps
     saveFetchSnapshot?: (id: string, payload: unknown) => Promise<void>;
     NotificationOutboxModel: OutboxRuntimeDeps["NotificationOutboxModel"];
     NotificationOutboxSentModel: OutboxRuntimeDeps["NotificationOutboxSentModel"];
-    NotificationHistoryModel: HistoryRepositoryDeps["NotificationHistoryModel"];
-    NotificationDeadLetterReplayModel: DeadLetterReplayRepositoryDeps["NotificationDeadLetterReplayModel"];
     GuildSeenYoutubeModel: YouTubeRepositoryDeps["GuildSeenYoutubeModel"];
     GuildFutureReleaseModel: FutureReleaseStateModel;
     GuildYoutubeStateModel: YoutubeSliceReaderModel;

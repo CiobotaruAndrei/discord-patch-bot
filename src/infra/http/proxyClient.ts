@@ -3,7 +3,7 @@
 import { isRecord, recordOf } from "../../shared/unknownValues.js";
 import type { HttpRequestOptions } from "../../sources/httpRequestTypes.js";
 
-export interface ProxyClientDeps {
+interface ProxyClientDeps {
   proxyTemplates: readonly string[];
   httpReq(method: string, url: string, options?: HttpRequestOptions): Promise<{ data: unknown }>;
   assertSafeTarget(rawUrl: string, label: string): Promise<string>;

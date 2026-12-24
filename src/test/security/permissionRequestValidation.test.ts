@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { REQUEST_SCHEMAS, validatePermissionRequest } from "../../features/command-security/permissions-and-delegation/permissionRequestValidation.js";
 import { MODERATION_GUARD_TYPES } from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
-import { scopeFingerprint, scopeMatchesApproval } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
+import { scopeMatchesApproval } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
 import { restrictionFromModal } from "../../features/command-security/permissions-and-delegation/permissionRequestApproval.js";
 import { DEFAULT_APPROVED_TTL_MS, validateRestrictionIsSubset } from "../../features/command-security/permissions-and-delegation/approvalSubsetPolicy.js";
 import type { PermissionRequestRecord } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
@@ -171,25 +171,6 @@ test("scope-ul rezultat e canonic: permisiuni normalizate, sortate si fara dupli
   assert.deepEqual(result.ok === true ? result.value.permissions : [], ["administrator", "manageroles"],
     "doua scrieri ale aceleiasi permisiuni trebuie sa produca acelasi scope, altfel matchingul depinde de cum a scris-o ownerul");
 });
-
-test("doua cereri echivalente au aceeasi amprenta de scope (F-05)", () => {
-  const left = scopeFingerprint("permission-grant", {
-    target: "111111111111111111", action: "grant", permissions: ["Manage Roles", "Administrator"]
-  });
-  const right = scopeFingerprint("permission-grant", {
-    target: "111111111111111111", action: "GRANT", permissions: ["administrator", "manage_roles", "Manage Roles"]
-  });
-
-  assert.equal(left, right, "amprenta canonica e ce face doua cereri identice sa fie recunoscute ca identice");
-});
-
-test("amprenta ignora campurile care nu apartin tipului (F-05)", () => {
-  const fara = scopeFingerprint("webhook", { target: "111111111111111111", action: "create" });
-  const cu = scopeFingerprint("webhook", { target: "111111111111111111", action: "create", amount: 9 });
-
-  assert.equal(fara, cu, "cantitatea nu guverneaza matchingul de webhook, deci nu are voie sa produca un scope diferit");
-});
-
 function approvalRecord(overrides: Partial<PermissionRequestRecord> = {}): PermissionRequestRecord {
   return {
     _id: "req-1", guildId: "g1", type: "webhook", requesterId: "u1",

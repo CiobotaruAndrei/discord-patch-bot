@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeGameKey, findGameByKey, findGameByKeyOrAlias } from "../../config/gameCatalog.js";
+import { normalizeGameKey, findGameByKey } from "../../config/gameCatalog.js";
 import type { GameConfig } from "../../config/configTypes.js";
 
 const games: GameConfig[] = [
@@ -18,13 +18,4 @@ test("findGameByKey face match exact pe key, altfel null (inclusiv input gol)", 
   assert.equal(findGameByKey(games, "necunoscut"), null);
   assert.equal(findGameByKey(games, null), null);
   assert.equal(findGameByKey(games, undefined), null);
-});
-
-test("findGameByKeyOrAlias face match pe key, nume sau alias (normalizat)", () => {
-  assert.equal(findGameByKeyOrAlias(games, "cs2")?.key, "cs2");
-  assert.equal(findGameByKeyOrAlias(games, "Counter-Strike 2")?.key, "cs2");
-  assert.equal(findGameByKeyOrAlias(games, "cs")?.key, "cs2");
-  assert.equal(findGameByKeyOrAlias(games, "DOTA")?.key, "dota2");
-  assert.equal(findGameByKeyOrAlias(games, "nimic"), null);
-  assert.equal(findGameByKeyOrAlias(games, ""), null);
 });

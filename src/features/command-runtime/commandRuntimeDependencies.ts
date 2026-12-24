@@ -72,8 +72,8 @@ type CommandMongoKey =
   | "ChannelLockRecoveryModel"
   | "PlayerCountRecordModel" | "FeedbackReportModel" | "PermissionRequestModel" | "ProtectedResourceModel" | "RaidSnapshotModel" | "RaidIncidentModel" | "runRaidIntervention" | "captureRaidBaseline" | "captureWebhookBaseline" | "AdRequestModel" | "AdAttemptModel" | "BugReportModel" | "UserComplaintModel"
   | "GuildSeenDiscountModel" | "GuildSeenUpdateModel" | "GuildSeenYoutubeModel" | "GuildSeenDlcModel" | "GuildYoutubeStateModel" | "GuildFutureReleaseModel" | "GuildModerationModel" | "PlayerCountWatchModel"
-  | "NotificationOutboxModel" | "NotificationOutboxSentModel" | "NotificationHistoryModel"
-  | "NotificationDeadLetterReplayModel" | "OperationJournalModel" | "transactionRunner" | "runConcurrent";
+  | "NotificationOutboxModel" | "NotificationOutboxSentModel"
+  | "OperationJournalModel" | "transactionRunner" | "runConcurrent";
 
 type CommandSourceKey =
   | "MAX_DEALS" | "FETCH_CONCURRENCY"
@@ -83,8 +83,8 @@ type CommandSourceKey =
   | "enrichDealData" | "fetchSteamReviewData" | "extractOfferEndFromHtml" | "extractSteamOfferEndDate"
   | "cleanEnrichedCache" | "getEnrichedCacheSize" | "dealHash";
 
-export type CommandMongoDependencies = Pick<MongoContextExports, CommandMongoKey>;
-export type CommandSourceDependencies = Pick<SourceRegistryApi, CommandSourceKey>;
+type CommandMongoDependencies = Pick<MongoContextExports, CommandMongoKey>;
+type CommandSourceDependencies = Pick<SourceRegistryApi, CommandSourceKey>;
 export type CommandPlatformDependencies = {
   checkReadMessageHistory: typeof checkReadMessageHistory;
   checkChannelPermissions: typeof checkChannelPermissions;
@@ -99,7 +99,7 @@ export interface CommandRuntimeDependencies {
   platform: CommandPlatformDependencies;
 }
 
-export function createDiscordRuntimeBindings(): DiscordRuntimeBindings {
+function createDiscordRuntimeBindings(): DiscordRuntimeBindings {
   return {
     crypto,
     EmbedBuilder,
@@ -208,14 +208,12 @@ export function selectCommandMongoDependencies(source: MongoContextExports): Com
     GuildModerationModel: source.GuildModerationModel,
     NotificationOutboxModel: source.NotificationOutboxModel,
     NotificationOutboxSentModel: source.NotificationOutboxSentModel,
-    NotificationHistoryModel: source.NotificationHistoryModel,
-    NotificationDeadLetterReplayModel: source.NotificationDeadLetterReplayModel,
     OperationJournalModel: source.OperationJournalModel,
     transactionRunner: source.transactionRunner
   };
 }
 
-export function selectCommandSourceDependencies(source: SourceRegistryApi): CommandSourceDependencies {
+function selectCommandSourceDependencies(source: SourceRegistryApi): CommandSourceDependencies {
   return {
     MAX_DEALS: source.MAX_DEALS,
     FETCH_CONCURRENCY: source.FETCH_CONCURRENCY,

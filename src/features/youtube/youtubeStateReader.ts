@@ -5,13 +5,13 @@ import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
 import type { YoutubeField } from "../../shared/guildYoutubeFields.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 
-export type YoutubeSlice = Pick<GuildSettings, YoutubeField>;
+type YoutubeSlice = Pick<GuildSettings, YoutubeField>;
 
 export interface YoutubeSliceDocument extends YoutubeSlice {
   _id?: unknown;
 }
 
-export interface GuildLeanQuery<T> {
+interface GuildLeanQuery<T> {
   lean(): Promise<T[]>;
 }
 
@@ -24,7 +24,7 @@ export interface YoutubeSliceReaderModel {
   updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
 }
 
-export interface YoutubeStateReaderDeps {
+interface YoutubeStateReaderDeps {
   guildModel: YoutubeGuildReaderModel;
   stateModel: YoutubeSliceReaderModel;
   onMissingCopy?: (guildId: string) => void;

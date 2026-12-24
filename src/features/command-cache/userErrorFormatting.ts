@@ -1,6 +1,6 @@
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
-export interface UserErrorFormattingDeps {
+interface UserErrorFormattingDeps {
   logger: Logger;
 }
 

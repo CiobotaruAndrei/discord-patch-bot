@@ -11,7 +11,6 @@ import type {
   CronController as AggregatedCronController,
   CronHealthSnapshot as AggregatedCronHealthSnapshot,
   DealInfo as AggregatedDealInfo,
-  DeadLetterEntry as AggregatedDeadLetterEntry,
   FetchResult as AggregatedFetchResult,
   FutureReleaseGameEntry as AggregatedFutureReleaseGameEntry,
   GameConfig as AggregatedGameConfig,
@@ -35,7 +34,6 @@ import type {
   FutureReleaseGameEntry
 } from "../../features/admin-records/adminRecordsTypes.js";
 import type {
-  DeadLetterEntry,
   LastErrorInfo,
   NotificationMode,
   PendingDiscount,
@@ -69,7 +67,6 @@ type IdentityChecks = [
   Same<AggregatedPendingUpdate, PendingUpdate>,
   Same<AggregatedPendingDiscount, PendingDiscount>,
   Same<AggregatedPriceAlertRule, PriceAlertRule>,
-  Same<AggregatedDeadLetterEntry, DeadLetterEntry>,
   Same<AggregatedYouTubeChannelSubscription, YouTubeChannelSubscription>,
   Same<AggregatedYouTubeVideo, YouTubeVideo>,
   Same<AggregatedYouTubeVideoMetadata, YouTubeVideoMetadata>,
@@ -90,7 +87,6 @@ type IdentityChecks = [
 ];
 
 const identityChecks: IdentityChecks = [
-  true,
   true,
   true,
   true,

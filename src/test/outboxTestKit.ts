@@ -10,7 +10,7 @@ function dueTime(job: OutboxJob): number {
   return job.availableAt ? new Date(job.availableAt).getTime() : Number.NaN;
 }
 
-export type OutboxRuntimeDeps = Parameters<typeof createOutboxRuntime>[0];
+type OutboxRuntimeDeps = Parameters<typeof createOutboxRuntime>[0];
 export type OutboxModelMock = OutboxRuntimeDeps["NotificationOutboxModel"];
 export type OutboxSentModelMock = OutboxRuntimeDeps["NotificationOutboxSentModel"];
 
@@ -86,7 +86,7 @@ export function makeRuntime(jobs: OutboxJob[], initialSent: string[] = [], enfor
   return { runtime, ...fake };
 }
 
-export function leaseFreeMatches(filter: { $or?: Array<{ lockedUntil: unknown }>; $and?: Array<{ $or?: Array<{ lockedUntil: unknown }> }> }, job: { lockedUntil?: Date | null }): boolean {
+function leaseFreeMatches(filter: { $or?: Array<{ lockedUntil: unknown }>; $and?: Array<{ $or?: Array<{ lockedUntil: unknown }> }> }, job: { lockedUntil?: Date | null }): boolean {
   if (filter && Array.isArray(filter.$and)) {
     const leaseClause = filter.$and.find(part => Array.isArray(part.$or) && part.$or.some(c => "lockedUntil" in c));
     if (leaseClause) return leaseFreeMatches(leaseClause, job);

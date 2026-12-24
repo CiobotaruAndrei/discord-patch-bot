@@ -38,15 +38,11 @@ test("env builder expune TTL-urile Mongo in RuntimeEnv cu default-urile asteptat
   const env = buildEnv({
     GUILD_SEEN_DISCOUNT_TTL_DAYS: undefined,
     NOTIFICATION_OUTBOX_SENT_TTL_HOURS: undefined,
-    NOTIFICATION_HISTORY_TTL_DAYS: undefined,
     FEEDBACK_REPORT_TTL_DAYS: undefined,
-    NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: undefined
   });
   assert.equal(env.GUILD_SEEN_DISCOUNT_TTL_DAYS, 60);
   assert.equal(env.NOTIFICATION_OUTBOX_SENT_TTL_HOURS, 24);
-  assert.equal(env.NOTIFICATION_HISTORY_TTL_DAYS, 30);
   assert.equal(env.FEEDBACK_REPORT_TTL_DAYS, 90);
-  assert.equal(env.NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS, 7);
 });
 
 test("env builder clampeaza TTL-urile Mongo in intervalul [min, max] (acelasi comportament defensiv ca inainte)", () => {
@@ -54,9 +50,6 @@ test("env builder clampeaza TTL-urile Mongo in intervalul [min, max] (acelasi co
   assert.equal(low.GUILD_SEEN_DISCOUNT_TTL_DAYS, 30, "GUILD_SEEN_DISCOUNT_TTL_DAYS sub minim -> 30");
   assert.equal(low.NOTIFICATION_OUTBOX_SENT_TTL_HOURS, 1, "NOTIFICATION_OUTBOX_SENT_TTL_HOURS sub minim -> 1");
 
-  const high = buildEnv({ NOTIFICATION_HISTORY_TTL_DAYS: "9999", NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: "9999" });
-  assert.equal(high.NOTIFICATION_HISTORY_TTL_DAYS, 180, "NOTIFICATION_HISTORY_TTL_DAYS peste maxim -> 180");
-  assert.equal(high.NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS, 30, "NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS peste maxim -> 30");
 });
 
 test("env builder pastreaza valorile TTL valide din interval", () => {

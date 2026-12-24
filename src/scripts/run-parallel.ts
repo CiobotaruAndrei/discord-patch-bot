@@ -42,7 +42,7 @@ function runScript(npmCli: string, name: string): Promise<ScriptResult> {
   });
 }
 
-export async function runParallel(scripts: readonly string[]): Promise<number> {
+async function runParallel(scripts: readonly string[]): Promise<number> {
   if (scripts.length === 0) {
     console.error("run-parallel: niciun script npm dat ca argument");
     return 1;

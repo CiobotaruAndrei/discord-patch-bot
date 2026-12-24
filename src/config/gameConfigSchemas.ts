@@ -1,8 +1,5 @@
 import type { DeepReadonly } from "../shared/deepFreeze.js";
 import { z } from "zod";
-
-export const GameTypeSchema = z.enum(["steam", "minecraft", "epic_games", "roblox", "listing_based", "nvidia", "amd", "intel", "rss"]);
-
 const EmptyFallbackFields = {
   url: z.never().optional(),
   listingUrl: z.never().optional(),
@@ -18,7 +15,7 @@ const ListingFallbackFields = {
   baseUrl: z.string().url().optional()
 };
 
-export const GameSourceFallbackSchema = z.discriminatedUnion("type", [
+const GameSourceFallbackSchema = z.discriminatedUnion("type", [
   EmptyFallbackSchema.extend({ type: z.literal("steam") }),
   EmptyFallbackSchema.extend({ type: z.literal("minecraft") }),
   EmptyFallbackSchema.extend({ type: z.literal("roblox") }),
@@ -102,4 +99,3 @@ export const GameSchema = z.preprocess(
 );
 
 export type NormalizedGameConfig = DeepReadonly<z.output<typeof GameSchema>>;
-export type NormalizedGameSourceFallback = DeepReadonly<z.output<typeof GameSourceFallbackSchema>>;

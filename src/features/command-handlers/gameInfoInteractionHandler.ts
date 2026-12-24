@@ -29,7 +29,6 @@ import {
   buildSystemRequirementsEmbed,
   buildTopActiveGamesEmbed,
   clampResultLimit,
-  extractInstallSize,
   findExternalStores,
   selectTopActiveGames
 } from "./gameInfoEmbeds.js";
@@ -248,7 +247,6 @@ export default {
   buildPlayerCountEmbed,
   buildTopActiveGamesEmbed,
   selectTopActiveGames,
-  extractInstallSize,
   buildCommandHandler: buildGameInfoCommandHandler
 };
 

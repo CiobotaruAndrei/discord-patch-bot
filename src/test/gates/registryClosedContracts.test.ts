@@ -470,7 +470,6 @@ test("fisierele cu contracte inchise nu au double assertions as unknown as, veri
     ["sources", "sourceRegistryFactory.ts"],
     ["app", "main.ts"],
     ["app", "bootstrap.ts"],
-    ["features", "command-runtime", "commandRuntimeContext.ts"],
     ["features", "command-runtime", "commandRuntimeDependencies.ts"],
     ["features", "notifications", "index.ts"],
     ["features", "notifications", "outboundChannel.ts"],
@@ -519,18 +518,17 @@ test("notifications nu mai are cast pe modelul Mongo, iar clientul Discord e int
   }
 });
 
-type RuntimeContextModule = typeof import("../../features/command-runtime/commandRuntimeContext.js")["default"];
-type RuntimeContextShape = ReturnType<RuntimeContextModule["createCommandRuntimeContext"]>;
+type RuntimeContextShape = ReturnType<typeof import("../../features/command-runtime/commandRuntimeDependencies.js")["createCommandRuntimeDependencies"]>;
 const runtimeContextClosed: HasIndexSignature<RuntimeContextShape> extends false ? true : never = true;
 const runtimeContextTyped: RuntimeContextShape extends Record<string, unknown>
   ? (Record<string, unknown> extends RuntimeContextShape ? never : true)
   : true = true;
 
-test("createCommandRuntimeContext intoarce un contract inchis, nu Record<string, unknown>", () => {
+test("createCommandRuntimeDependencies intoarce un contract inchis, nu Record<string, unknown>", () => {
   assert.equal(runtimeContextClosed, true, "contextul runtime nu are index signature");
   assert.equal(runtimeContextTyped, true, "tipul de retur e concret, nu bag generic Record<string, unknown>");
-  const query = loadModule("features", "command-runtime", "commandRuntimeContext.ts");
-  const create = requireFunction(query, "createCommandRuntimeContext");
+  const query = loadModule("features", "command-runtime", "commandRuntimeDependencies.ts");
+  const create = requireFunction(query, "createCommandRuntimeDependencies");
   assert.equal(create.params[0]?.type, "CommandRuntimeInput", "primeste input-ul injectat");
   assert.equal(create.returnType, "CommandRuntimeDependencies", "intoarce contractul grupat, numit si inchis");
 });

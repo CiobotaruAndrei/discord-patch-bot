@@ -6,7 +6,7 @@ export function readJsonFile(filePath: string): unknown {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
 }
 
-export function scriptsIn(parsed: unknown): Record<string, string> {
+function scriptsIn(parsed: unknown): Record<string, string> {
   const scripts: Record<string, string> = {};
   for (const [name, value] of Object.entries(recordOf(recordOf(parsed).scripts))) {
     if (typeof value === "string") scripts[name] = value;

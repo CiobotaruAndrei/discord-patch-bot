@@ -109,4 +109,3 @@ function createListingUpdates(deps: ListingUpdatesDeps) {
 }
 
 export { createListingUpdates };
-export type { ListingUpdatesDeps };

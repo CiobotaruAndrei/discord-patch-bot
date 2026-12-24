@@ -26,7 +26,7 @@ function deliveryHarness(overrides: Partial<ServiceDeps> = {}) {
     removeRouteForChannelError: async () => ({}),
     resolveOutboundChannel: async () => ({
       abort: false,
-      channel: { id: "main", send: async (_payload, meta) => { sentTitles.push(...(meta?.historyEntries ?? []).map(entry => String(entry.title))); return {}; } }
+      channel: { id: "main", send: async payload => { sentTitles.push(...(payload.embeds ?? []).map(embed => String(embed.title))); return {}; } }
     }),
     transientErrorMessage: error => String(error),
     GUILD_PROCESS_CONCURRENCY: 1,

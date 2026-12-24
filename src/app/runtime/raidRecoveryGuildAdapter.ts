@@ -18,7 +18,7 @@ import type {
 
 const RECOVERY_REASON = "Recovery anti-raid: resursa distrusa in incident este recreata din snapshot";
 
-export type ProtectionSettings = { [Field in keyof SnapshotProtections]?: boolean } & { lockedChannelIds?: readonly string[] };
+type ProtectionSettings = { [Field in keyof SnapshotProtections]?: boolean } & { lockedChannelIds?: readonly string[] };
 type ProtectionReader = (guildId: string) => Promise<ProtectionSettings | null>;
 type ProtectionWriter = (guildId: string, field: string, enabled: boolean) => Promise<boolean>;
 

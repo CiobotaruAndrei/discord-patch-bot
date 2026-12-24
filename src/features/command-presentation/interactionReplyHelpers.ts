@@ -4,7 +4,7 @@ import type { InteractionMessage } from "./paginationTypes.js";
 import type { CommandLogEnd, DeferEditInteraction, LoggableInteraction, PresentationLogger } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
 
-export interface InteractionReplyHelpersDeps {
+interface InteractionReplyHelpersDeps {
   logger: PresentationLogger;
   checkUserCooldown(userId: unknown, command: string): { allowed: boolean; remainingMs?: number };
   MessageFlags: { Ephemeral: number };

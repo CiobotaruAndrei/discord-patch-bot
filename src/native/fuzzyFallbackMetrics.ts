@@ -3,8 +3,6 @@ const nativeFallbackLastLogged = new Map<string, number>();
 const NATIVE_FALLBACK_LOG_THROTTLE_MS = 60_000;
 
 export const NATIVE_FALLBACK_FUNCTIONS = [
-  "scoreListingCandidate",
-  "rankListingCandidates",
   "extractAndRankListingCandidates",
   "chooseBestSteamMatch",
   "isGoodSteamArticleUrl",
@@ -32,13 +30,6 @@ export function recordNativeFallback(fnName: string, err: unknown): void {
 export function getNativeFallbackTotals(): Record<string, number> {
   return Object.fromEntries(nativeFallbackTotals);
 }
-
-export function getNativeFallbackTotal(): number {
-  let sum = 0;
-  for (const value of nativeFallbackTotals.values()) sum += value;
-  return sum;
-}
-
 export function resetNativeFallbackTotals(): void {
   nativeFallbackTotals.clear();
   nativeFallbackLastLogged.clear();

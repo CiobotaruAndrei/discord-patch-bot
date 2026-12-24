@@ -6,7 +6,6 @@ import {
   YOUTUBE_ERROR_LIMIT,
   clearYoutubeErrors,
   countYoutubeErrors,
-  listYoutubeErrors,
   recordYoutubeError,
   type GuildYoutubeErrorRecord
 } from "../../features/youtube/youtubeErrorsRepository.js";
@@ -76,18 +75,6 @@ test("recordYoutubeError scrie un document per eroare si pastreaza cel mult 20 p
   assert.equal(guild1.some(doc => doc.channelId === "UCnou"), true);
   assert.equal(docs.some(doc => doc.guildId === "guild-2"), true, "evictia e per guild, alt guild nu e atins");
 });
-
-test("listYoutubeErrors citeste sortat descrescator cu limita; alt guild nu apare", async () => {
-  const { model } = makeErrorModel([
-    { guildId: "guild-1", channelId: "UC1", channelName: "Vechi", message: "prima", at: new Date("2026-01-01T00:00:00.000Z") },
-    { guildId: "guild-1", channelId: "UC2", channelName: "Nou", message: "a doua", at: new Date("2026-02-01T00:00:00.000Z") },
-    { guildId: "guild-2", channelId: "UC3", channelName: "Altul", message: "alta", at: new Date("2026-03-01T00:00:00.000Z") }
-  ]);
-  const entries = await listYoutubeErrors(model, "guild-1", 10);
-  assert.deepEqual(entries.map(entry => entry.channelName), ["Nou", "Vechi"]);
-  assert.deepEqual((await listYoutubeErrors(model, "guild-1", 1)).map(entry => entry.message), ["a doua"]);
-});
-
 test("countYoutubeErrors si clearYoutubeErrors lucreaza per guild", async () => {
   const { model, docs } = makeErrorModel([
     { guildId: "guild-1", channelId: "UC1", channelName: "A", message: "x", at: new Date() },

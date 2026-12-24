@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import {
   CONFIG_BACKUP_KEYS,
-  GUILD_SETTINGS_FIELD_ROLES,
   MAX_CONFIG_BACKUPS,
   buildConfigRestoreUpdate,
   buildConfigSnapshot,
@@ -13,9 +12,7 @@ import {
   findConfigBackup,
   findNewestConfigBackup,
   listConfigBackups,
-  loadConfigBackup,
   normalizeBackupName,
-  saveConfigBackup,
   type GuildConfigBackupRecord
 } from "../../features/admin-records/configBackupRepository.js";
 
@@ -24,7 +21,8 @@ import attachDomain from "../../shared/domain.js";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { valueAt } from "../recordedValuePath.js";
 import { recordOf, textsIn } from "../../shared/unknownValues.js";
-import { backupFieldsOf } from "../configBackupTestKit.js";
+import { backupFieldsOf, loadConfigBackup, saveConfigBackup } from "../configBackupTestKit.js";
+import { GUILD_SETTINGS_FIELD_ROLES } from "./guildSettingsFieldRoles.js";
 import attachModels from "../../infra/mongo/models.js";
 
 let cachedGuildFields: Set<string> | null = null;
@@ -41,9 +39,7 @@ function guildSchemaTopLevelFields(): Set<string> {
       GUILD_SEEN_DISCOUNT_TTL_DAYS: 60,
       GUILD_AUDIT_LOG_TTL_DAYS: 180,
       NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24,
-      NOTIFICATION_HISTORY_TTL_DAYS: 30,
       FEEDBACK_REPORT_TTL_DAYS: 90,
-      NOTIFICATION_DEAD_LETTER_REPLAY_TTL_DAYS: 7
     })
   });
   const fields = new Set<string>();

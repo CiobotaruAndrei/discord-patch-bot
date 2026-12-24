@@ -2,7 +2,7 @@
 
 import { asyncMethodOf, itemsIn } from "../../shared/objectMethods.js";
 import { recordOf } from "../../shared/unknownValues.js";
-export interface OutboxDeliveryJob {
+interface OutboxDeliveryJob {
   channelId: string;
   payload: unknown;
   dedupeKey?: string;
@@ -15,11 +15,11 @@ import { sendTargetOf } from "./outboundChannel.js";
 
 export type OutboxDeliveryClient = OutboxDiscordClient;
 
-export type OutboxDeliveryResult =
+type OutboxDeliveryResult =
   | { ok: true; recoveryFetched?: boolean; recoveryDuplicate?: boolean; recoveryFailed?: boolean; recoveryMarkerMissing?: boolean }
   | { ok: false; permanent: boolean; recoveryFailed?: boolean };
 
-export interface OutboxDeliveryDeps {
+interface OutboxDeliveryDeps {
   canSendEmbeds: (channel: unknown, botId: string) => boolean;
   isPermanentDiscordError: (err: unknown) => boolean;
   acquireSendSlot: () => Promise<void>;
@@ -83,5 +83,5 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
     }
   }
 
-  return { deliver, alreadyPostedInChannel };
+  return { deliver };
 }

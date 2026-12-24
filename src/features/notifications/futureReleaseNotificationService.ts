@@ -57,7 +57,7 @@ interface ObservationResult {
   sourceAppId?: string;
 }
 
-export interface FutureReleaseNotificationServiceDeps {
+interface FutureReleaseNotificationServiceDeps {
   GuildModel: FutureReleaseGuildModelLike;
   listSubscribedGuilds(): Promise<FutureReleaseGuildDoc[]>;
   logger: Logger;
@@ -140,14 +140,6 @@ function notificationEmbed(notification: FutureReleaseNotification): Record<stri
     color: 0xed4245
   };
 }
-
-function notificationItemId(notification: FutureReleaseNotification): string {
-  if (notification.kind === "threshold") return `${notification.gameName}:threshold:${notification.days}:${notification.releaseDate}`;
-  if (notification.kind === "preorder-available") return `${notification.gameName}:preorder:${notification.price}`;
-  if (notification.kind === "price-changed") return `${notification.gameName}:price:${notification.from}:${notification.to}`;
-  return `${notification.gameName}:preorder-removed`;
-}
-
 export function createFutureReleaseNotificationService(deps: FutureReleaseNotificationServiceDeps) {
   const { GuildModel, logger, resolveOutboundChannel } = deps;
   const clock = deps.now ?? (() => new Date());
@@ -224,19 +216,8 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
           abortedEntry = true;
           break;
         }
-        const itemId = notificationItemId(notification);
         try {
-          await resolved.channel.send(
-            { embeds: [notificationEmbed(notification)] },
-            {
-              historyEntries: [{
-                kind: "future-release",
-                gameKey: entry.gameName,
-                title: String(notificationEmbed(notification).title || "Future release"),
-                itemId
-              }]
-            }
-          );
+          await resolved.channel.send({ embeds: [notificationEmbed(notification)] });
           deliveredCount += 1;
           if (notification.kind === "threshold") {
             for (const day of computed.nextState.notifiedThresholdDays) deliveredThresholds.add(day);
@@ -309,7 +290,5 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
     }
   }
 
-  return { checkForFutureReleases, processGuild, fetchObservation };
+  return { checkForFutureReleases, fetchObservation };
 }
-
-export default { createFutureReleaseNotificationService };

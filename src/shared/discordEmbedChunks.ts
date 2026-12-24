@@ -1,6 +1,4 @@
-export const DISCORD_MAX_EMBEDS_PER_MESSAGE = 10;
-export const DISCORD_MAX_MESSAGE_EMBED_CHARS = 6000;
-export const DEFAULT_EMBED_CHAR_BUDGET = 5800;
+export const DISCORD_MAX_EMBEDS_PER_MESSAGE = 10;export const DEFAULT_EMBED_CHAR_BUDGET = 5800;
 
 interface EmbedJsonLike {
   title?: unknown;

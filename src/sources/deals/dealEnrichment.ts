@@ -13,7 +13,7 @@ interface EnrichedCacheEntry {
 
 const enrichedCache = new Map<string, EnrichedCacheEntry>();
 
-export interface DealEnrichmentDeps {
+interface DealEnrichmentDeps {
   httpReq: HttpReq;
   logger: LoggerFunction;
   getCurrencyConfig: (code?: DealCurrencyCode) => CurrencyConfig;

@@ -46,7 +46,6 @@ test("admin command guard blocks sensitive commands for users outside BOT_SENSIT
     });
 
     assert.equal(adminCommandGuard.isSensitiveAdminCommand(asGuardInteraction(interaction)), true);
-    assert.equal(adminCommandGuard.hasSensitiveUserAccess(asGuardInteraction(interaction)), false);
     assert.equal(result, undefined);
     assert.deepEqual(delegated, []);
     assert.deepEqual(replies, [{ content: "Access denied.", flags: 64 }]);

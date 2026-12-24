@@ -4,7 +4,7 @@ import type { GameDlc } from "../command-handlers/dlcSourceService.js";
 import { dlcSeenDedupKey, type SeenDlcEntry } from "./seenDlcKeys.js";
 import type { NotificationEmbed } from "./notificationTypes.js";
 
-export interface DlcGameRef {
+interface DlcGameRef {
   key: string;
   name: string;
   appId?: string | number | null;
@@ -66,7 +66,7 @@ export function collectBaselineDlcEntries(
   return entries;
 }
 
-export function dlcStoreUrl(candidate: DlcCandidate): string {
+function dlcStoreUrl(candidate: DlcCandidate): string {
   const storeId = /^\d+$/.test(candidate.dlc.dlcKey) ? candidate.dlc.dlcKey : candidate.appId;
   return storeId ? `https://store.steampowered.com/app/${storeId}` : "";
 }

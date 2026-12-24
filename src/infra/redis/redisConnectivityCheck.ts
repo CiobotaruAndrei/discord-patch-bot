@@ -35,4 +35,4 @@ async function runRedisConnectivityCheck(runtime: RedisConnectivityRuntime): Pro
 }
 
 export { runRedisConnectivityCheck };
-export type { RedisConnectivityRuntime, RedisConnectivityResult, RedisConnectivityStatus };
+export type { RedisConnectivityRuntime, RedisConnectivityResult };

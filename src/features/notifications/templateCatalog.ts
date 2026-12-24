@@ -1,6 +1,6 @@
 "use strict";
 
-export type TemplateField = "updateMessageTemplate" | "discountMessageTemplate" | "youtubeMessageTemplate";
+type TemplateField = "updateMessageTemplate" | "discountMessageTemplate" | "youtubeMessageTemplate";
 
 export interface NotificationTemplateSpec {
   command: string;
@@ -16,7 +16,7 @@ export const NOTIFICATION_TEMPLATE_SPECS: readonly NotificationTemplateSpec[] = 
   { command: "/youtube notify on", field: "youtubeMessageTemplate", defaultTemplate: "Videoclip nou de la {channel}: {title}\n{url}", placeholders: ["channel", "title", "url"], maxLength: 1000 }
 ];
 
-export function normalizeTemplateCommand(value: unknown): string {
+function normalizeTemplateCommand(value: unknown): string {
   return `/${String(value ?? "").replace(/^\/+/, "").replace(/\s+/g, " ").trim().toLocaleLowerCase("ro-RO")}`;
 }
 

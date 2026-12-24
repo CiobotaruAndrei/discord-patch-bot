@@ -23,7 +23,7 @@ export const THRESHOLD_OPTION_FIELDS: Readonly<Record<string, keyof AntiRaidThre
   "max-lockdown": "maxLockdownMs"
 };
 
-export const THRESHOLD_OPTION_ALIASES: Readonly<Record<string, string>> = {
+const THRESHOLD_OPTION_ALIASES: Readonly<Record<string, string>> = {
   "identical-messages": "duplicate-message-count",
   "invite-messages": "server-ad-count",
   "coordinated-window": "coordination-window",
@@ -34,7 +34,7 @@ export const THRESHOLD_OPTION_NAMES: readonly string[] = Object.keys(THRESHOLD_O
 
 export const THRESHOLD_ALIAS_NAMES: readonly string[] = Object.keys(THRESHOLD_OPTION_ALIASES);
 
-export function canonicalThresholdOption(optionName: string): string {
+function canonicalThresholdOption(optionName: string): string {
   return THRESHOLD_OPTION_ALIASES[optionName] ?? optionName;
 }
 

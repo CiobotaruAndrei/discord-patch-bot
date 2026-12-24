@@ -22,7 +22,7 @@ export function buildDealsHashIndex(deals: DealInfo[], dealHash: (deal: DealInfo
   return { dealsByHash, orderedHashes };
 }
 
-export interface PlanPendingDiscountsInput {
+interface PlanPendingDiscountsInput {
   oldPending: PendingDiscount[];
   orderedHashes: string[];
   dealsByHash: Map<string, DealInfo>;

@@ -1,5 +1,5 @@
 import type { UpdatesApi } from "../sourceApis.js";
-import { applyFallbackSource, isGoodSteamArticleUrl, extractDateScore, scoreCandidate, absoluteUrl, sourceConcurrencyGroup } from "./updateHelpers.js";
+import { applyFallbackSource, isGoodSteamArticleUrl, extractDateScore, absoluteUrl, sourceConcurrencyGroup } from "./updateHelpers.js";
 import type { UpdatesDeps } from "./updatesContracts.js";
 import { createUpdatesSourceDispatch } from "./updatesSourceDispatch.js";
 import { createUpdatesCircuitBreaker } from "./updatesCircuitBreaker.js";
@@ -16,7 +16,6 @@ function createUpdates(d: UpdatesDeps): UpdatesApi {
     absoluteUrl,
     isGoodSteamArticleUrl,
     extractDateScore,
-    scoreCandidate,
     fetchSteamUpdate: dispatch.fetchSteamUpdate,
     fetchListingBasedUpdate: dispatch.fetchListingBasedUpdate,
     fetchFortniteUpdate: dispatch.fetchFortniteUpdate,

@@ -7,7 +7,7 @@ import type { AdProtectionRepository } from "./guards/adProtectionRepository.js"
 import type { PermissionRequestRepository } from "./permissions-and-delegation/permissionRequestRepository.js";
 import type { RaidIncidentRepository } from "./anti-raid/antiRaidIncidentRepository.js";
 
-export interface ProtectionStopDeps {
+interface ProtectionStopDeps {
   guardRequests?: PermissionRequestRepository;
   adRequests?: AdProtectionRepository;
   raidIncidents?: RaidIncidentRepository;

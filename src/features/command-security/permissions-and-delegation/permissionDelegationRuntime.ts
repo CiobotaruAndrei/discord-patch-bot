@@ -5,9 +5,6 @@ import { createChannelDelegationRuntime } from "./channelDelegationRuntime.js";
 import { createSensitiveActionObserver } from "../bot-and-account-security/sensitiveActionObserver.js";
 
 import type { PermissionDelegationRuntimeDeps } from "./permissionDelegationContext.js";
-
-export type { PermissionDelegationRuntimeDeps } from "./permissionDelegationContext.js";
-
 export function createPermissionDelegationRuntime(deps: PermissionDelegationRuntimeDeps) {
   const observer = createSensitiveActionObserver(deps);
   const roleEvents = createRoleDelegationRuntime(deps, observer);

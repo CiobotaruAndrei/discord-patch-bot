@@ -31,7 +31,7 @@ export type TestInteraction = {
   awaitModalSubmit?: (options: { filter: (interaction: TestModalSubmit) => boolean; time: number }) => Promise<TestModalSubmit>;
 };
 export type TestGame = { key: string };
-export type TestModalSubmit = {
+type TestModalSubmit = {
   customId: string;
   user: { id: string };
   deferred: boolean;
@@ -42,30 +42,6 @@ export type TestModalSubmit = {
   deferReply: (payload?: unknown) => Promise<void>;
   editReply: (payload: unknown) => Promise<void>;
 };
-
-export type AdminGuardModule = ((interaction: TestInteraction) => Promise<boolean>) & {
-  ADMIN_REQUIRED_MESSAGE: string;
-  isGuildAdmin: (interaction: TestInteraction) => boolean;
-  hasConfiguredAdminRole: (interaction: TestInteraction, config: { mode?: "role" | "role-or-higher" | null; roleId?: string | null } | null) => boolean;
-};
-
-export type AdminCommandGuardModule = {
-  createAdminCommandGuard: (deps: { requireGuildAdmin: (interaction: TestInteraction) => Promise<boolean>}, target?: Record<string, unknown>) => {
-    handleAdminProtectedCommand: (
-      interaction: TestInteraction,
-      games: readonly TestGame[],
-      next?: (interaction: TestInteraction, games: readonly TestGame[]) => Promise<unknown>
-    ) => Promise<unknown>;
-  };
-  requireGuildAdminWithConfiguredAccess: (target: Record<string, unknown>, interaction: TestInteraction) => Promise<boolean>;
-  isAdminProtectedCommand: (interaction: TestInteraction) => boolean;
-  isSensitiveAdminCommand: (interaction: TestInteraction) => boolean;
-  hasSensitiveUserAccess: (interaction: TestInteraction) => boolean;
-  isOwnerOnlyAdminAccessCommand: (interaction: TestInteraction) => boolean;
-  isGuildOwner: (interaction: TestInteraction) => Promise<boolean>;
-};
-
-
 type GuardedTarget = Record<string, unknown> & {
   handleInteraction: (interaction: TestInteraction, games: readonly TestGame[]) => Promise<unknown>;
 };

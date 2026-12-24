@@ -6,8 +6,7 @@ process.env.DISCORD_TOKEN ||= "test_discord_token";
 process.env.DISCORD_CLIENT_ID ||= "test_discord_client_id";
 process.env.METRICS_PUBLIC ||= "true";
 
-const commandRuntimeContextModule = (await import("../../features/command-runtime/commandRuntimeContext.js")).default;
-const { createCommandRuntimeContext, createCommandRuntimeDependencies } = commandRuntimeContextModule;
+const { createCommandRuntimeDependencies } = await import("../../features/command-runtime/commandRuntimeDependencies.js");
 const { commandRuntimeInput } = await import("./commandTestInput.js");
 
 const CURATED_PRESENT = [
@@ -30,7 +29,7 @@ const UNCURATED_SOURCE_ABSENT = [
 ];
 
 function flattenedKeysForAssertions(): Record<string, unknown> {
-  const dependencies = createCommandRuntimeContext(commandRuntimeInput);
+  const dependencies = createCommandRuntimeDependencies(commandRuntimeInput);
   return { ...dependencies.discord, ...dependencies.mongo, ...dependencies.sources, ...dependencies.platform };
 }
 

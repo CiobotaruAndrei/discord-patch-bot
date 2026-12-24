@@ -35,4 +35,4 @@ const mongoContextBundles = composeMongoContextBundles(mongoContext);
 const mongoPorts = createMongoPorts(mongoContext);
 const sourcePorts = createSourcePorts(sourceRegistry);
 
-export { redisRuntime, redisCache, sourceRuntimeDeps, sourceRegistry, commandRuntimeInput, mongoContextBundles, mongoPorts, sourcePorts };
+export { redisRuntime, sourceRuntimeDeps, sourceRegistry, commandRuntimeInput, mongoContextBundles, mongoPorts, sourcePorts };

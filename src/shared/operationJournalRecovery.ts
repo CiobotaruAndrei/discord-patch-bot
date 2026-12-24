@@ -56,4 +56,3 @@ function createOperationRecovery(deps: OperationRecoveryDeps) {
 }
 
 export { createOperationRecovery };
-export type { OperationRecoveryDeps };

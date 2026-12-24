@@ -99,24 +99,6 @@ test("UpdateService: mai multe update-uri sunt grupate intr-un singur mesaj cu m
   assert.equal(sentPayloads[0].content, "<@&role-7>", "ping rol pe mesajul batch");
   assert.equal(claims.length, 3, "fiecare update este claim-uit inainte de trimitere");
 });
-
-test("UpdateService: send-ul transmite meta.historyEntries pentru scrierea istoricului la livrare", async () => {
-  const { deps, sentMetas } = makeUpdateDeps();
-  const svc = createUpdateNotificationService(deps);
-  const guild: UpdateGuild = {
-    _id: "guild-1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2,
-    pendingUpdates: {}, enabledGames: []
-  };
-  const latestResults: UpdateResults = [
-    { game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-cs2", title: "Patch 1.5", link: "https://example.com/cs2" }), error: null }
-  ];
-  await svc.processGuildUpdates(noopDiscordClient, guild, latestResults);
-  assert.equal(sentMetas.length, 1);
-  assert.deepEqual(sentMetas[0]?.historyEntries, [
-    { kind: "update", gameKey: "cs2", title: "Patch 1.5", link: "https://example.com/cs2", itemId: "u-cs2" }
-  ], "serviciul nu mai scrie istoric direct; trimite intrarile prin meta catre canal (cu itemId pentru dedup stabil)");
-});
-
 test("UpdateService: claim race (matchedCount=0) sare item-ul fara send sau rollback", async () => {
   const { deps, sentPayloads, rollbacks } = makeUpdateDeps({
     claimSeenUpdate: async () => ({ matchedCount: 0, modifiedCount: 0 })

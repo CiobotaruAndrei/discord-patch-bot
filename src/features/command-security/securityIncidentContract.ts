@@ -14,9 +14,9 @@ export const SECURITY_MODULES = [
   "protected-resource"
 ] as const;
 
-export type SecurityModule = (typeof SECURITY_MODULES)[number];
+type SecurityModule = (typeof SECURITY_MODULES)[number];
 
-export const SECURITY_SEVERITIES = ["info", "warning", "critical"] as const;
+const SECURITY_SEVERITIES = ["info", "warning", "critical"] as const;
 
 export type SecuritySeverity = (typeof SECURITY_SEVERITIES)[number];
 
@@ -35,7 +35,7 @@ export interface SecurityIncident {
   evidence: string;
 }
 
-export interface IncidentInput {
+interface IncidentInput {
   incidentId: string;
   module: SecurityModule;
   source: SecurityLogSource;
@@ -78,11 +78,6 @@ export function dedupeIncidents(incidents: readonly SecurityIncident[]): Securit
 export function orderIncidents(incidents: readonly SecurityIncident[]): SecurityIncident[] {
   return dedupeIncidents(incidents).sort((left, right) => right.at.getTime() - left.at.getTime());
 }
-
-export function severityRank(severity: SecuritySeverity): number {
-  return SECURITY_SEVERITIES.indexOf(severity);
-}
-
 export function toLogEntry(incident: SecurityIncident): SecurityLogEntry {
   const scope = [
     incident.target ? `tinta ${incident.target}` : null,

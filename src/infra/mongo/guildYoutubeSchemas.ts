@@ -1,6 +1,6 @@
 import type * as Mongoose from "mongoose";
 
-export interface GuildYoutubeSchemasDeps {
+interface GuildYoutubeSchemasDeps {
   mongoose: typeof Mongoose;
 }
 

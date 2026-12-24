@@ -6,7 +6,7 @@ export type ClaimOutcome = { matchedCount?: number };
 
 export type TransientFailurePolicy = "continue" | "stop";
 
-export type ClaimBatchOptions<Candidate, Entry> = {
+type ClaimBatchOptions<Candidate, Entry> = {
   candidates?: readonly Candidate[];
   pull?: () => Candidate | null;
   limit: number;

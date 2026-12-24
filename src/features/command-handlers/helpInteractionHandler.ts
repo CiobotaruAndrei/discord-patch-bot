@@ -124,7 +124,7 @@ function buildHelpCommandHandler(target: HelpContext): CommandHandler<DiscordInt
   };
 }
 
-export default { createHelpHandler, buildHelpEmbed: buildHelpEmbedFromDeps, buildCommandHandler: buildHelpCommandHandler };
+export default { createHelpHandler, buildCommandHandler: buildHelpCommandHandler };
 
 export const HELP_HANDLER_KEYS = [
   "COLORS",

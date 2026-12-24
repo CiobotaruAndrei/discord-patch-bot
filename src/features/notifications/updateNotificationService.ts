@@ -181,13 +181,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
       },
       identify: selection => ({
         itemId: `${selection.gameKey}:${selection.item.id}`,
-        describe: `update-ul ${selection.gameKey}/${selection.item.id}`,
-        history: {
-          gameKey: selection.gameKey,
-          title: selection.item.title || "",
-          link: selection.item.link || "",
-          itemId: selection.item.id
-        }
+        describe: `update-ul ${selection.gameKey}/${selection.item.id}`
       }),
       claim: selection => claimSeenUpdate(String(guild._id), channel.id, selection.gameKey, selection.item.id, selection.item.timestamp),
       buildEmbed: selection => {

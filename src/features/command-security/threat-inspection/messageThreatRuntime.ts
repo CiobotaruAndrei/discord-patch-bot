@@ -6,7 +6,7 @@ import { createThreatInspectionService } from "./threatInspectionService.js";
 import type { SecurityRuntimeDeps, MessageEvent } from "../securityEventContext.js";
 import { alertChannel, attachments, deleteThreatMessage, ownerMention } from "../securityEventContext.js";
 
-export interface MessageThreatRuntimeDeps extends SecurityRuntimeDeps {
+interface MessageThreatRuntimeDeps extends SecurityRuntimeDeps {
   observeBotMessage(
     guildId: string,
     botId: string,

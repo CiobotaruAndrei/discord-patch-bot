@@ -161,7 +161,6 @@ function buildWatchlistGameSuggestionCommandHandler(target: WatchlistGameSuggest
 
 export default {
   createWatchlistGameSuggestionHandler,
-  watchlistGameSuggestionLines,
   buildCommandHandler: buildWatchlistGameSuggestionCommandHandler
 };
 

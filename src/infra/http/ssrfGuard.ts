@@ -201,11 +201,8 @@ async function assertSafeExternalDnsTarget(
 }
 
 export {
-  parseIPv4,
   isPrivateIPv4,
   isPrivateIPv6,
-  normalizeHostname,
-  isBlockedExternalHostname,
   isBlockedIpAddress,
   assertSafeExternalUrl,
   createSafeDnsLookup,
