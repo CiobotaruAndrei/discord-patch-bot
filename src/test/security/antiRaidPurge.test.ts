@@ -234,10 +234,8 @@ test("lockdown-ul canalului de alerte ii pastreaza botului dreptul de a scrie ac
   await adapted.lockChannel("general");
   assert.deepEqual(edits, [
     ["bot-1", { ViewChannel: true, SendMessages: true }],
-    ["g1", { SendMessages: false }],
-    ["g1", { SendMessagesInThreads: false }],
-    ["g1", { SendMessages: false }],
-    ["g1", { SendMessagesInThreads: false }]
+    ["g1", { SendMessages: false, SendMessagesInThreads: false }],
+    ["g1", { SendMessages: false, SendMessagesInThreads: false }]
   ]);
 });
 

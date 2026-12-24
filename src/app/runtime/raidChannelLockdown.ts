@@ -89,12 +89,11 @@ export async function lockRaidChannel(
   const previousThreadMessages = overwriteState(current, "SendMessagesInThreads");
 
   await beforeLock(edit);
-  await edit(everyoneId, { SendMessages: false }, LOCK_REASON);
-
-  const threadsClosed = await edit(everyoneId, { SendMessagesInThreads: false }, LOCK_REASON).then(() => true, error => {
-    report("Thread-urile canalului blocat nu au putut fi inchise", { error: errorMessage(error) });
+  const threadsClosed = await edit(everyoneId, { SendMessages: false, SendMessagesInThreads: false }, LOCK_REASON).then(() => true, error => {
+    report("Canalul nu a putut fi blocat impreuna cu thread-urile; se blocheaza doar canalul", { error: errorMessage(error) });
     return false;
   });
+  if (!threadsClosed) await edit(everyoneId, { SendMessages: false }, LOCK_REASON);
   const roles = await closeRoles(guild, channel, everyoneId, edit, report);
   return {
     locked: true,
@@ -126,9 +125,10 @@ export async function unlockRaidChannel(
   const everyoneId = everyoneRoleId(guild);
   if (!edit || !everyoneId) return false;
   if (previous.access) await reopenRoles(guild, channel, previous.access.roles, edit);
-  if (previous.access?.threads) {
-    await edit(everyoneId, { SendMessagesInThreads: previous.access.threads.previous }, UNLOCK_REASON);
-  }
-  if (!previous.lockedManually) await edit(everyoneId, { SendMessages: previous.sendMessages }, UNLOCK_REASON);
+  const everyoneFields = {
+    ...(previous.lockedManually ? {} : { SendMessages: previous.sendMessages }),
+    ...(previous.access?.threads ? { SendMessagesInThreads: previous.access.threads.previous } : {})
+  };
+  if (Object.keys(everyoneFields).length > 0) await edit(everyoneId, everyoneFields, UNLOCK_REASON);
   return true;
 }

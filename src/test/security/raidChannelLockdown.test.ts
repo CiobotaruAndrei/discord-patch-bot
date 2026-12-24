@@ -25,7 +25,7 @@ function role(id: string, elevated: readonly string[] = [], tags: Record<string,
   return { id, name: id, tags, permissions: { has: (flag: string) => elevated.includes(flag) } };
 }
 
-function server(options: { refuse?: (id: string, fields: Fields) => boolean; locked?: string[]; everyone?: Fields } = {}) {
+function server(options: { refuse?: (id: string, fields: Fields) => boolean; locked?: string[]; everyone?: Fields; delayedCache?: boolean } = {}) {
   const entries = [
     overwrite("g1", options.everyone ?? {}),
     overwrite("membri", { SendMessages: true, SendMessagesInThreads: true }),
@@ -34,6 +34,8 @@ function server(options: { refuse?: (id: string, fields: Fields) => boolean; loc
     overwrite("u1", { SendMessages: true }, OverwriteType.Member)
   ];
   const overwrites = new Map(entries.map(entry => [entry.id, entry]));
+  const remote = new Map(entries.map(entry => [entry.id, { ...entry.state }]));
+  const refreshCache = () => { for (const [id, state] of remote) Object.assign(overwrites.get(id)?.state ?? {}, state); };
   const roles = new Map([role("membri"), role("staff", ["ModerateMembers"]), role("bot-rol", [], { botId: "bot-1" })].map(entry => [entry.id, entry]));
   const warnings: string[] = [];
   const channel = {
@@ -42,13 +44,14 @@ function server(options: { refuse?: (id: string, fields: Fields) => boolean; loc
       cache: overwrites,
       edit: async (id: string, fields: Fields) => {
         if (options.refuse?.(id, fields)) throw new Error("Missing Permissions");
-        Object.assign(overwrites.get(id)?.state ?? {}, fields);
+        remote.set(id, { ...overwrites.get(id)?.state, ...fields });
+        if (!options.delayedCache) refreshCache();
       }
     }
   };
   const guild = { id: "g1", roles: { everyone: { id: "g1" }, cache: roles }, channels: { cache: new Map([["c1", channel]]) } };
   const port = adaptRaidGuild(guild, "g1", async () => ({ lockedChannelIds: options.locked ?? [] }), (_level, _scope, message) => { warnings.push(message); });
-  return { port, roles, warnings, set: (id: string, fields: Fields) => { Object.assign(overwrites.get(id)?.state ?? {}, fields); }, state: (id: string) => ({ ...overwrites.get(id)?.state }) };
+  return { port, roles, warnings, refreshCache, set: (id: string, fields: Fields) => { remote.set(id, { ...remote.get(id), ...fields }); refreshCache(); }, state: (id: string) => ({ ...remote.get(id) }) };
 }
 
 test("lockdown-ul inchide si rolurile de membri cu drept explicit si thread-urile, apoi reface exact starea", async () => {
@@ -63,6 +66,17 @@ test("lockdown-ul inchide si rolurile de membri cu drept explicit si thread-uril
 
   assert.equal(await setup.port.unlockChannel("c1", locked.previousSendMessages, locked.previousAccess), true);
   assert.deepEqual(setup.state("g1"), { SendMessages: null, SendMessagesInThreads: true });
+  assert.deepEqual(setup.state("membri"), { SendMessages: true, SendMessagesInThreads: true });
+});
+
+test("blocarea si restaurarea raman complete cand cache-ul Discord se actualizeaza cu intarziere", async () => {
+  const setup = server({ delayedCache: true });
+  const locked = await setup.port.lockChannel("c1");
+  assert.deepEqual(setup.state("g1"), { SendMessages: false, SendMessagesInThreads: false });
+
+  setup.refreshCache();
+  await setup.port.unlockChannel("c1", locked.previousSendMessages, locked.previousAccess);
+  assert.deepEqual(setup.state("g1"), { SendMessages: null, SendMessagesInThreads: null });
   assert.deepEqual(setup.state("membri"), { SendMessages: true, SendMessagesInThreads: true });
 });
 
