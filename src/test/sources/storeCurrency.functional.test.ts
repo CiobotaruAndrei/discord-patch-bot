@@ -138,4 +138,6 @@ test("cand API-ul GraphQL Epic e blocat, jocurile gratuite vin din lista publica
   assert.deepEqual(deals.map(deal => [deal.id, deal.salePrice, deal.normalPrice, deal.currency, deal.link]), [
     ["epic_activ", "0.00", "99.00", "RON", "https://store.epicgames.com/en-US/p/dungeon-clawler-e9f16f"]
   ]);
+  assert.equal(deals[0].partialStoreFeed, true, "lista de rezerva nu tine loc de raspuns complet Epic");
+  assert.equal(decodePendingDiscountSnapshot(deals[0])?.partialStoreFeed, true, "marcajul ramane si dupa salvarea in snapshot");
 });

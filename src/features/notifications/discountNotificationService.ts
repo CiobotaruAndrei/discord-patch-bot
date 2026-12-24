@@ -10,7 +10,8 @@ import { buildDeadLetterEntry, DeadLetterEntry } from "./deadLetter.js";
 import type { NotificationEmbed } from "./notificationTypes.js";
 import type { DeadLetterModelLike } from "./deadLetterRepository.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./outboundChannel.js";
-import { steamDealsMissing } from "./discountRebaseline.js";
+import { confirmedDiscountStores, DISCOUNT_STORES, missingDiscountStores, steamDealsMissing } from "./discountRebaseline.js";
+import { planActiveGameBaseline } from "./activeGameBaseline.js";
 import { HASH_VERSION } from "../../native/fuzzy.js";
 
 import { persistGuildCycleState } from "./notificationCycleRepository.js";
@@ -152,12 +153,21 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
         return;
       }
       if (orderedHashes.length) await seedSeenDiscounts(String(guild._id), orderedHashes);
+      await GuildModel.updateOne({ _id: guild._id }, { $set: { discountsBaselinedStores: DISCOUNT_STORES.filter(store => confirmedDiscountStores(deals).has(store)) } });
       await setSeenHashVersion(String(guild._id), "seenHashVersionDiscounts", HASH_VERSION);
       logger("INFO", CRON_CONTEXT, `Re-baseline dedup reduceri pentru guild ${guild._id} (hashVersion -> ${HASH_VERSION}); ciclul curent nu trimite notificari`);
       return;
     }
 
     const oldPending = normalizePendingDiscountArray(guild.pendingDiscounts);
+    const storeBaseline = planActiveGameBaseline(guild.discountsBaselinedStores, DISCOUNT_STORES, confirmedDiscountStores(deals));
+    if (storeBaseline.confirmedNow.length) {
+      const awaitingRetry = new Set(oldPending.map(item => item.hash));
+      const existing = orderedHashes.filter(hash => storeBaseline.confirmedNow.includes(String(dealsByHash.get(hash)?.store)) && !awaitingRetry.has(hash));
+      await seedSeenDiscounts(String(guild._id), existing);
+      await GuildModel.updateOne({ _id: guild._id }, { $set: { discountsBaselinedStores: storeBaseline.next } });
+      logger("INFO", CRON_CONTEXT, `Linia de start pentru ${storeBaseline.confirmedNow.join(", ")} salvata la primul raspuns complet pentru guild ${guild._id}; ofertele deja existente nu se trimit`);
+    }
     const candidateHashes = Array.from(new Set([...oldPending.map(item => item.hash), ...orderedHashes]));
     const seenSet = new Set(await loadSeenDiscountHashes(String(guild._id), candidateHashes));
     const pending = planPendingDiscounts({
@@ -290,6 +300,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       if (!currencies.size) return;
       const dealsByCurrency = new Map<string, DealInfo[]>();
       const incomplete = new Set<string>();
+      const missingStores = new Map<string, ReadonlySet<string>>();
       for (const cur of currencies) {
         const [feed, steam] = await Promise.all([
           settle(() => dealsForCurrency(cur)),
@@ -300,9 +311,10 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
           incomplete.add(cur);
           logger("WARN", "PRICE_ALERT", `Nu am putut citi toate preturile ${cur} pentru guild ${guild._id}`, transientErrorMessage(outcome.error));
         }
+        if (feed.ok) missingStores.set(cur, new Set(missingDiscountStores(feed.value)));
         dealsByCurrency.set(cur, [...(feed.ok ? feed.value : []), ...(steam.ok ? steam.value : [])]);
       }
-      await processGuildPriceAlerts(alertClient, guild, dealsByCurrency, incomplete);
+      await processGuildPriceAlerts(alertClient, guild, dealsByCurrency, incomplete, missingStores);
     }
 
     const dispatch = await runConcurrent(guilds, GUILD_PROCESS_CONCURRENCY, async (guild) => {

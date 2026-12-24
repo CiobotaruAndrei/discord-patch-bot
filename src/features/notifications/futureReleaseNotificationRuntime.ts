@@ -17,6 +17,7 @@ export function createFutureReleaseNotificationRuntime(
     searchSteamGameByName: deps.searchSteamGameByName,
     chooseBestSteamMatch: deps.chooseBestSteamMatch,
     fetchSteamPriceDetails: deps.fetchSteamPriceDetails,
-    DEFAULT_CURRENCY: deps.DEFAULT_CURRENCY
+    DEFAULT_CURRENCY: deps.DEFAULT_CURRENCY,
+    adminAlert: deps.adminAlert
   });
 }

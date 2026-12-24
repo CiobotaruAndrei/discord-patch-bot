@@ -17,7 +17,7 @@ export function createUpdatesSubscriptionFamily(deps: SubscriptionInteractionDep
       const watchedKeys = new Set(resolveWatchedGames(settings?.enabledGames, games).map(game => game.key));
       const outcome = await service.startUpdates(guildId, channel.id, async () => {
         const results = await getLatestForAllGames(games);
-        const seedEntries = results.flatMap(result => result.latest ? [{ gameKey: result.game.key, updateId: result.latest.id, ...(result.latest.timestamp ? { publishedAt: result.latest.timestamp } : {}) }] : []);
+        const seedEntries = results.flatMap(result => result.latest ? [{ gameKey: result.game.key, updateId: result.latest.id, ...(result.latest.timestamp ? { publishedAt: result.latest.timestamp } : {}), ...(result.latest.aliasIds?.length ? { aliasIds: result.latest.aliasIds } : {}) }] : []);
         await seedSeenUpdates(guildId, seedEntries);
         return seedEntries.map(entry => entry.gameKey).filter(gameKey => watchedKeys.has(gameKey));
       }, activeSubscriptionChannel({ subscribed: settings?.subscribed, channelId: settings?.notificationChannelId, initializing: settings?.updatesInitializing }));

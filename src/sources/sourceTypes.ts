@@ -14,6 +14,7 @@ export interface PatchUpdate {
   date?: string | Date;
   timestamp?: string | Date;
   author?: string;
+  aliasIds?: readonly string[];
   image?: string | null;
   thumbnail?: string | null;
   [key: string]: unknown;
@@ -28,6 +29,7 @@ export interface NormalizedUpdate {
   image: string | null;
   thumbnail: string | null;
   timestamp: string;
+  aliasIds?: readonly string[];
 }
 
 export interface EmbeddableUpdate {
@@ -71,6 +73,7 @@ export interface DealInfo {
   endDateStr?: string | null;
   extraDetails?: string;
   enriched?: boolean;
+  partialStoreFeed?: boolean;
 }
 
 export interface ValidatedDealInfo extends DealInfo {

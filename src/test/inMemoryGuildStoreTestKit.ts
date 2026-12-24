@@ -144,6 +144,7 @@ export function createSeenCollection(keyFields: readonly string[]) {
   return {
     keys: () => new Set(documents.keys()),
     updateOne: async (filter: MongoFilter) => ({ upsertedCount: insert(filter) ? 1 : 0 }),
+    updateMany: async () => ({ matchedCount: 0, modifiedCount: 0 }),
     deleteOne: async (filter: MongoFilter) => ({ deletedCount: documents.delete(keyOf(filter)) ? 1 : 0 }),
     find: (filter: MongoFilter) => ({
       lean: async () => [...documents.values()].filter(document => Object.entries(filter).every(([field, value]) => document[field] === value))

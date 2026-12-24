@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createOutboundChannelResolver } from "../../features/notifications/outboundChannel.js";
-import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps } from "../youtubeServiceTestKit.js";
+import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps, noPendingDeliveries } from "../youtubeServiceTestKit.js";
 
 const client = { user: { id: "bot" }, channels: { fetch: async () => null } };
 const guild = { _id: "g1", youtubeChannels: [channel], youtubeNotificationChannelId: "main", youtubeNotificationsEnabled: true };
@@ -20,6 +20,7 @@ function deliveryHarness(overrides: Partial<ServiceDeps> = {}) {
     videoPassesYouTubeFilters: () => true,
     claimVideo: async () => true,
     rollbackVideo: async (_guildId, _channelId, videoId) => { rolledBack.push(videoId); },
+    pendingDeliveries: noPendingDeliveries,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async (_guildId, _channel, message) => { channelErrors.push(message); },
     disableNotificationsForChannelError: async () => ({}),
@@ -95,6 +96,7 @@ test("YouTube livreaza automat cel mult 5 videoclipuri per lot, esalonate prin c
     videoPassesYouTubeFilters: () => true,
     claimVideo: async () => true,
     rollbackVideo: async () => undefined,
+    pendingDeliveries: noPendingDeliveries,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),

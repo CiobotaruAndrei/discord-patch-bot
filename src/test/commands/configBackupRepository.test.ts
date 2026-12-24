@@ -258,7 +258,7 @@ test("find/list/newest citesc din colectia dedicata cu ordonare descendenta; loa
   assert.deepEqual(calls[0].filter, { _id: "guild-1" });
   assert.deepEqual(calls[0].options, { upsert: true });
   const update = calls[0].update;
-  assert.deepEqual(update.$set, { subscribed: true }, "cheia din snapshot se seteaza");
+  assert.deepEqual(update.$set, { subscribed: true, updatesBaselinedGames: [], pendingUpdates: {} }, "cheia din snapshot se seteaza, iar linia de start se reface");
   assert.equal(valueAt(update, "$unset", "youtubeChannelRoutes"), "", "cheile absente din snapshot se curata (restore complet, nu doar $set)");
 });
 
@@ -281,7 +281,7 @@ test("buildConfigRestoreUpdate face $unset pentru cheile lipsa din snapshot, nu 
     snapshot: { subscribed: true, currency: "EUR" }
   }, "restaurare-1");
 
-  assert.deepEqual(update.$set, { subscribed: true, currency: "EUR" }, "cheile din snapshot se seteaza");
+  assert.deepEqual(update.$set, { subscribed: true, currency: "EUR", updatesBaselinedGames: [], pendingUpdates: {} }, "cheile din snapshot se seteaza");
   assert.ok(update.$unset, "exista $unset pentru cheile care lipsesc din snapshot");
   for (const key of ["youtubeChannelRoutes", "priceAlerts", "commandSnoozes", "enabledGames"]) {
     assert.equal(valueAt(update, "$unset", key), "", `${key} (adaugat dupa backup) e curatat la restore, nu lasat activ`);
@@ -296,4 +296,16 @@ test("incarcarea unui backup cu reduceri pornite cere linie de start noua, fiind
   assert.equal(valueAt(restore(true), "$set", "seenHashVersionDiscounts"), 0);
   assert.deepEqual(valueAt(restore(true), "$set", "pendingDiscounts"), []);
   assert.equal(valueAt(restore(false), "$set", "seenHashVersionDiscounts"), undefined);
+});
+
+test("restaurarea reface linia de start pentru update-uri si DLC doar cand backup-ul le porneste", () => {
+  const restore = (snapshot: GuildSettings) => recordOf(buildConfigRestoreUpdate({ name: "b", createdBy: "u", createdAt: new Date(), snapshot: buildConfigSnapshot(snapshot) }, "act").$set);
+
+  const active = restore({ _id: "g1", subscribed: true, dlcSubscribed: true });
+  assert.deepEqual(active.updatesBaselinedGames, [], "niciun joc nu mai conteaza ca avand linie de start");
+  assert.deepEqual(active.pendingUpdates, {}, "update-urile ramase dinaintea restaurarii nu se mai trimit");
+  assert.deepEqual(active.dlcBaselinedGames, []);
+
+  const stopped = restore({ _id: "g1", subscribed: false, dlcSubscribed: false });
+  for (const field of ["updatesBaselinedGames", "pendingUpdates", "dlcBaselinedGames"]) assert.equal(field in stopped, false, field);
 });

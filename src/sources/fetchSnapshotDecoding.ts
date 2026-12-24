@@ -57,6 +57,7 @@ function snapshotUpdate(value: unknown): NormalizedUpdate | null {
   if (!isRecord(value)) return null;
   const id = nonEmptyText(value.id);
   if (id === null) return null;
+  const aliasIds = textList(value.aliasIds);
   return {
     id,
     title: optionalText(value.title)?.value ?? "",
@@ -65,7 +66,8 @@ function snapshotUpdate(value: unknown): NormalizedUpdate | null {
     fullText: optionalText(value.fullText)?.value ?? "",
     image: textOrNull(value.image),
     thumbnail: textOrNull(value.thumbnail),
-    timestamp: optionalText(value.timestamp)?.value ?? ""
+    timestamp: optionalText(value.timestamp)?.value ?? "",
+    ...(aliasIds?.length ? { aliasIds } : {})
   };
 }
 
@@ -134,6 +136,7 @@ export function decodePendingDiscountSnapshot(snapshot: unknown): ValidatedDealI
     ...("endsAt" in snapshot ? { endsAt: endsAtValue(snapshot.endsAt) } : {}),
     ...(endDateStr ? { endDateStr: endDateStr.value } : {}),
     ...(extraDetails ? { extraDetails: extraDetails.value } : {}),
-    ...(typeof snapshot.enriched === "boolean" ? { enriched: snapshot.enriched } : {})
+    ...(typeof snapshot.enriched === "boolean" ? { enriched: snapshot.enriched } : {}),
+    ...(snapshot.partialStoreFeed === true ? { partialStoreFeed: true } : {})
   };
 }

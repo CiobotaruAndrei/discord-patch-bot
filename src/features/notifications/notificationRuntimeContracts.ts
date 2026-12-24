@@ -13,6 +13,8 @@ import type { FutureReleaseStateModel } from "./futureReleaseStateReader.js";
 import type { FutureReleaseGuildDoc } from "./futureReleaseNotificationService.js";
 import type { YoutubeSliceReaderModel } from "../youtube/youtubeStateReader.js";
 
+import type { PendingDeliveryModelLike } from "../youtube/youtubePendingDeliveries.js";
+
 type GeneratedUpdateDeps =
   | "resolveOutboundChannel"
   | "claimSeenUpdate"
@@ -56,7 +58,7 @@ export type NotificationsRuntimeDeps = SeenRepositoryDeps
     saveFetchSnapshot?: (id: string, payload: unknown) => Promise<void>;
     NotificationOutboxModel: OutboxRuntimeDeps["NotificationOutboxModel"];
     NotificationOutboxSentModel: OutboxRuntimeDeps["NotificationOutboxSentModel"];
-    GuildSeenYoutubeModel: YouTubeRepositoryDeps["GuildSeenYoutubeModel"];
+    GuildSeenYoutubeModel: YouTubeRepositoryDeps["GuildSeenYoutubeModel"] & PendingDeliveryModelLike;
     GuildFutureReleaseModel: FutureReleaseStateModel;
     GuildYoutubeStateModel: YoutubeSliceReaderModel;
     GuildYoutubeErrorModel: YouTubeRepositoryDeps["GuildYoutubeErrorModel"];

@@ -18,6 +18,7 @@ import { createYouTubeFilterEngine } from "./youtubeFilterEngine.js";
 import { createYouTubeDeliveryExecutor } from "./youtubeDeliveryExecutor.js";
 import { createYouTubeRollbackPolicy } from "./youtubeRollbackPolicy.js";
 import { sortedVideos, type PreparedVideo } from "./youtubeDeliveryPlanner.js";
+import { pendingDeliveryKey, type YouTubePendingDeliveries } from "./youtubePendingDeliveries.js";
 
 interface YouTubeNotificationServiceDeps {
   listActiveGuilds: () => Promise<GuildSettings[]>;
@@ -32,6 +33,7 @@ interface YouTubeNotificationServiceDeps {
   videoPassesYouTubeFilters(metadata: YouTubeVideoMetadata, filters?: YouTubeFilters | null): boolean;
   claimVideo(guildId: string, channelId: string, videoId: string): Promise<boolean>;
   rollbackVideo(guildId: string, channelId: string, videoId: string): Promise<void>;
+  pendingDeliveries: YouTubePendingDeliveries;
   recordChannelSuccess(guildId: string, channel: YouTubeChannelSubscription, newestVideoId: string): Promise<void>;
   recordChannelError(guildId: string, channel: YouTubeChannelSubscription, message: string): Promise<void>;
   disableNotificationsForChannelError(guildId: string, channelId: string, message: string): Promise<object>;
@@ -61,6 +63,7 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
     videoPassesYouTubeFilters,
     claimVideo,
     rollbackVideo,
+    pendingDeliveries,
     recordChannelSuccess,
     recordChannelError,
     disableNotificationsForChannelError,
@@ -81,7 +84,7 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
   const deliveryExecutor = createYouTubeDeliveryExecutor({
     logger, resolveOutboundChannel, disableNotificationsForChannelError, removeRouteForChannelError, sleepIfPositive, batchDelayMs, now
   });
-  const rollbackPolicy = createYouTubeRollbackPolicy({ rollbackVideo, logger, reportRollbackFailure });
+  const rollbackPolicy = createYouTubeRollbackPolicy({ rollbackVideo, savePendingDestinations: pendingDeliveries.save, logger, reportRollbackFailure });
 
   const { loadFeeds } = feedLoader;
   const { createMetadataCache } = metadataResolver;
@@ -92,11 +95,31 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
     logger("WARN", "YOUTUBE", `Verificarea canalului ${channel.channelId} a esuat pentru guild ${guildId}; celelalte canale continua`, transientErrorMessage(error));
   }
 
+  async function loadRetries(guild: GuildSettings, feeds: ReadonlyMap<string, FeedResult>): Promise<ReadonlyMap<string, readonly string[]>> {
+    if (!guild.youtubeNotificationsEnabled) return new Map();
+    const currentTime = now();
+    const recent = (guild.youtubeChannels || []).flatMap(channel => (feeds.get(channel.channelId)?.videos ?? [])
+      .filter(video => isRecentYouTubeVideo(video, currentTime))
+      .map(video => ({ channelId: channel.channelId, videoId: video.videoId })));
+    return pendingDeliveries.load(String(guild._id), recent).catch((error: unknown) => {
+      logger("WARN", "YOUTUBE", `Livrarile YouTube ramase pentru guild ${guild._id} nu au putut fi citite; le reincerc la verificarea urmatoare`, transientErrorMessage(error));
+      return new Map<string, readonly string[]>();
+    });
+  }
+
+  async function claimForDelivery(guildId: string, key: { channelId: string; videoId: string }, retries: ReadonlyMap<string, readonly string[]>): Promise<{ retryDestinationIds?: readonly string[] } | null> {
+    if (await claimVideo(guildId, key.channelId, key.videoId)) return {};
+    const retryDestinationIds = retries.get(pendingDeliveryKey(key));
+    if (!retryDestinationIds || !(await pendingDeliveries.take(guildId, key, retryDestinationIds))) return null;
+    return { retryDestinationIds };
+  }
+
   async function prepareChannelVideos(
     guild: GuildSettings,
     channel: YouTubeChannelSubscription,
     result: FeedResult | undefined,
     prepared: PreparedVideo[],
+    retries: ReadonlyMap<string, readonly string[]>,
     shouldAbort: () => boolean,
     resolveMetadata: MetadataResolver
   ): Promise<void> {
@@ -125,14 +148,16 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
         continue;
       }
       if (!hasDestination) continue;
-      if (!(await claimVideo(guildId, channel.channelId, video.videoId))) continue;
+      const key = { channelId: channel.channelId, videoId: video.videoId };
+      const claim = await claimForDelivery(guildId, key, retries);
+      if (!claim) continue;
       try {
         const outcome = await prepareVideo(guild, channel, video, resolveMetadata);
-        if (outcome.kind === "awaiting-premiere") await rollbackPolicy.rollbackClaimedVideo(guildId, channel.channelId, video.videoId);
+        if (outcome.kind === "awaiting-premiere") await rollbackPolicy.releaseVideo(guildId, key, claim.retryDestinationIds);
         if (outcome.kind !== "ready") continue;
-        prepared.push(outcome.item);
+        prepared.push({ ...outcome.item, ...claim });
       } catch (error) {
-        await rollbackPolicy.rollbackClaimedVideo(guildId, channel.channelId, video.videoId);
+        await rollbackPolicy.releaseVideo(guildId, key, claim.retryDestinationIds);
         await recordChannelError(guildId, channel, transientErrorMessage(error));
       }
     }
@@ -148,9 +173,10 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
     const guildId = String(guild._id);
     const prepared: PreparedVideo[] = [];
     let firstFailure: { error: unknown } | null = null;
+    const retries = await loadRetries(guild, feeds);
     for (const channel of guild.youtubeChannels || []) {
       try {
-        await prepareChannelVideos(guild, channel, feeds.get(channel.channelId), prepared, shouldAbort, resolveMetadata);
+        await prepareChannelVideos(guild, channel, feeds.get(channel.channelId), prepared, retries, shouldAbort, resolveMetadata);
       } catch (error: unknown) {
         firstFailure ??= { error };
         logChannelFailure(guildId, channel, error);
@@ -159,12 +185,11 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
     if (firstFailure && !prepared.length) throw firstFailure.error;
     if (!prepared.length) return;
     if (shouldAbort()) {
-      await rollbackPolicy.rollbackClaimedItems(guildId, prepared);
+      await rollbackPolicy.releaseItems(guildId, prepared);
       return;
     }
     const delivery = await deliverPrepared(client, guild, prepared, shouldAbort);
-    const failed = delivery.states.filter(state => !state.successful && state.succeededDestinations === 0).map(state => state.item);
-    await rollbackPolicy.rollbackClaimedItems(guildId, failed);
+    await rollbackPolicy.releaseUndelivered(guildId, delivery.states);
   }
 
   async function checkForYouTube(

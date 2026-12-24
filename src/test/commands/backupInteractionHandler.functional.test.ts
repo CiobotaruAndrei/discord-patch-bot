@@ -218,7 +218,7 @@ test("/backup load cu confirmare restaureaza snapshot-ul pe guild si scrie serve
 
   assert.equal(calls.length, 1, "restore-ul = un singur updateOne pe documentul guild");
   const restore = calls[0].update;
-  assert.deepEqual(valueAt(restore, "$set"), { subscribed: true, discountChannelId: "deals-channel" });
+  assert.deepEqual(valueAt(restore, "$set"), { subscribed: true, discountChannelId: "deals-channel", updatesBaselinedGames: [], pendingUpdates: {} });
   assert.equal(valueAt(restore, "$unset", "youtubeChannelRoutes"), "", "restore-ul curata si cheile absente din snapshot");
   assert.equal(valueAt(restore, "$push"), undefined, "auditul nu mai e $push pe documentul guild");
   assert.match(String(auditDocs[0].action), /backup_load/);

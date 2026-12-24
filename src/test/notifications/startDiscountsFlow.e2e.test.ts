@@ -61,7 +61,9 @@ function makeStartDiscountsInteraction(channel: { id: string }) {
   };
 }
 
-function buildContext(guild: StoredGuild, channel: { id: string; send(payload: SentPayload): Promise<unknown> }) {
+const epicDeal: DealDoc = { ...oldDeal, id: "epic-old", title: "Epic old discount", store: "Epic Games" };
+
+function buildContext(guild: StoredGuild, channel: { id: string; send(payload: SentPayload): Promise<unknown> }, feeds: DealDoc[][] = [[oldDeal, epicDeal], [oldDeal, epicDeal, newDeal]]) {
   let fetchDealsCallCount = 0;
   const replies: unknown[] = [];
   const dealsCacheWrites: Array<{ currency: string; deals: DealDoc[] }> = [];
@@ -85,7 +87,7 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
     fetchSteamAppPrices: async () => [],
     fetchDeals: async () => {
       fetchDealsCallCount += 1;
-      return fetchDealsCallCount === 1 ? [oldDeal] : [oldDeal, newDeal];
+      return feeds[Math.min(fetchDealsCallCount, feeds.length) - 1];
     },
     enrichDealData: async (deal: DealDoc) => ({ ...deal, enriched: true }),
     dealHash: (deal: DealDoc) => deal.id ?? "",
@@ -192,6 +194,33 @@ test("/start reduceri baseline plus cron sends only the next unseen deal", async
   assert.equal(dealsCacheWrites.length, 2, "start reduceri should cache the baseline, then cron should refresh the deals cache");
   assert.deepEqual(
     dealsCacheWrites.map(write => write.deals.map(deal => deal.id)),
-    [["old-deal"], ["old-deal", "new-deal"]]
+    [["old-deal", "epic-old"], ["old-deal", "epic-old", "new-deal"]]
   );
+});
+
+test("/start reduceri cu Epic cazut: ofertele Epic existente la revenire nu se anunta, cele noi da", async () => {
+  const guild: StoredGuild = { _id: "guild-1", discountsSubscribed: false, discountChannelId: null, discountsInitializing: false, pendingDiscounts: [], seenDiscounts: [] };
+  const sent: string[] = [];
+  const channel = {
+    id: "channel-discounts",
+    send: async (payload: SentPayload) => { sent.push(...(payload.embeds ?? []).map(embed => String(embed.dealId))); return { id: "m" }; }
+  };
+  const freeGame: DealDoc = { ...epicDeal, id: "epic-free", salePrice: "0.00", partialStoreFeed: true };
+  const epicNew: DealDoc = { ...epicDeal, id: "epic-new" };
+  const { context, client, replies } = buildContext(guild, channel, [[oldDeal], [oldDeal, freeGame], [oldDeal, epicDeal], [oldDeal, epicDeal, epicNew]]);
+
+  await context.handleStartInteraction(makeStartDiscountsInteraction(channel), []);
+  assert.match(String(replies[0]), /Nu a raspuns complet: Epic Games/);
+  assert.deepEqual(guild.discountsBaselinedStores, ["Steam"]);
+
+  await context.checkForDiscounts(client);
+  assert.deepEqual(sent, ["epic-free"], "lista de rezerva a jocurilor gratuite se anunta, dar nu tine loc de raspuns complet");
+  assert.deepEqual(guild.discountsBaselinedStores, ["Steam"]);
+
+  await context.checkForDiscounts(client);
+  assert.deepEqual(sent, ["epic-free"], "prima lista completa Epic este doar linia de start");
+  assert.deepEqual(guild.discountsBaselinedStores, ["Steam", "Epic Games"]);
+
+  await context.checkForDiscounts(client);
+  assert.deepEqual(sent, ["epic-free", "epic-new"]);
 });

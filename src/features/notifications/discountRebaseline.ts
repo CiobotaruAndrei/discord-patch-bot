@@ -4,6 +4,17 @@ export function discountRebaseline(): { seenHashVersionDiscounts: number; pendin
   return { seenHashVersionDiscounts: 0, pendingDiscounts: [] };
 }
 
+export const DISCOUNT_STORES = ["Steam", "Epic Games"] as const;
+
+export function confirmedDiscountStores(deals: readonly DealInfo[]): ReadonlySet<string> {
+  return new Set(deals.flatMap(deal => deal.store && deal.partialStoreFeed !== true ? [deal.store] : []));
+}
+
+export function missingDiscountStores(deals: readonly DealInfo[]): string[] {
+  const confirmed = confirmedDiscountStores(deals);
+  return DISCOUNT_STORES.filter(store => !confirmed.has(store));
+}
+
 export function steamDealsMissing(deals: readonly DealInfo[]): boolean {
   return deals.length > 0 && deals.every(deal => deal.store === "Epic Games");
 }

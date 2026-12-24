@@ -32,6 +32,7 @@ export interface PriceAlertRule {
   threshold: number;
   currency: CurrencyCode | string;
   triggeredAt?: Date | string | null;
+  triggeredStore?: string | null;
   lastObservedPrice?: number | null;
   lastObservedAt?: Date | string | null;
   absentCycles?: number | null;

@@ -81,6 +81,12 @@ function cheapestMatchingDeal(deals: DealInfo[], alert: PriceAlertRule): { deal:
   return selected;
 }
 
+function triggeringStoreUnknown(deals: DealInfo[], alert: PriceAlertRule, missingStores: ReadonlySet<string> | undefined): boolean {
+  const store = alert.triggeredStore;
+  if (!store || !missingStores?.has(store)) return false;
+  return !deals.some(deal => deal.store === store && dealMatchesPriceAlert(deal, alert));
+}
+
 function storePriceNote(deal: DealInfo, alert: PriceAlertRule, formatPrice: PriceAlertServiceDeps["formatPrice"]): string {
   const listed = numericPrice(deal.salePrice);
   if (!listed || !isForeignCurrencyDeal(deal, String(alert.currency || ""))) return "";
@@ -158,7 +164,7 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
     }
   }
 
-  async function claimTrigger(guildId: string, alert: PriceAlertRule, price: number): Promise<Date | null> {
+  async function claimTrigger(guildId: string, alert: PriceAlertRule, price: number, store: string | undefined): Promise<Date | null> {
     const triggeredAt = new Date();
     const result = await GuildModel.updateOne(
       {
@@ -175,6 +181,7 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
       {
         $set: {
           "priceAlerts.$.triggeredAt": triggeredAt,
+          "priceAlerts.$.triggeredStore": store ?? null,
           "priceAlerts.$.lastObservedPrice": price,
           "priceAlerts.$.lastObservedAt": triggeredAt,
           "priceAlerts.$.absentCycles": 0
@@ -188,21 +195,23 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
     guildId: string,
     alert: PriceAlertRule,
     dealsByCurrency: ReadonlyMap<string, DealInfo[]>,
-    incompleteCurrencies: ReadonlySet<string>
+    incompleteCurrencies: ReadonlySet<string>,
+    missingStores: ReadonlyMap<string, ReadonlySet<string>>
   ): Promise<TriggeredPriceAlert | null> {
     const currency = String(alert.currency || "").toUpperCase();
     const deals = dealsByCurrency.get(currency);
     if (!deals || deals.length === 0) return null;
     const selected = cheapestMatchingDeal(deals, alert);
+    const pricesIncomplete = incompleteCurrencies.has(currency) || triggeringStoreUnknown(deals, alert, missingStores.get(currency));
     if (!selected) {
-      const priceUnknown = incompleteCurrencies.has(currency) || deals.some(deal => dealMatchesPriceAlert(deal, alert));
+      const priceUnknown = pricesIncomplete || deals.some(deal => dealMatchesPriceAlert(deal, alert));
       if (alert.triggeredAt && !priceUnknown) {
         await registerAbsentObservation(guildId, alert, (Number(alert.absentCycles) || 0) + 1);
       }
       return null;
     }
     if (selected.price > alert.threshold) {
-      if (alert.triggeredAt && incompleteCurrencies.has(currency)) return null;
+      if (alert.triggeredAt && pricesIncomplete) return null;
       await updateObservedPrice(guildId, alert, selected.price, Boolean(alert.triggeredAt));
       return null;
     }
@@ -210,7 +219,7 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
       await updateObservedPrice(guildId, alert, selected.price, false);
       return null;
     }
-    const triggeredAt = await claimTrigger(guildId, alert, selected.price);
+    const triggeredAt = await claimTrigger(guildId, alert, selected.price, selected.deal.store);
     if (!triggeredAt) return null;
     return {
       alert,
@@ -225,7 +234,8 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
     client: NotificationDiscordClient,
     guild: GuildSettings,
     dealsByCurrency: ReadonlyMap<string, DealInfo[]>,
-    incompleteCurrencies: ReadonlySet<string> = new Set()
+    incompleteCurrencies: ReadonlySet<string> = new Set(),
+    missingStores: ReadonlyMap<string, ReadonlySet<string>> = new Map()
   ): Promise<void> {
     const alerts = Array.isArray(guild.priceAlerts) ? guild.priceAlerts : [];
     if (!alerts.length) return;
@@ -233,7 +243,7 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
     const triggered: TriggeredPriceAlert[] = [];
     for (const alert of alerts) {
       try {
-        const item = await evaluateAlert(guildId, alert, dealsByCurrency, incompleteCurrencies);
+        const item = await evaluateAlert(guildId, alert, dealsByCurrency, incompleteCurrencies, missingStores);
         if (item) triggered.push(item);
       } catch (error: unknown) {
         logger("WARN", "PRICE_ALERT", `Alerta de pret pentru ${alert.gameKey} nu a putut fi evaluata in guild ${guildId}; celelalte alerte continua`, errorMessage(error));

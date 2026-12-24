@@ -53,8 +53,8 @@ export interface UpdateNotificationServiceDeps {
   runConcurrent: RunConcurrent;
   resolveOutboundChannel: ResolveOutboundChannel;
 
-  claimSeenUpdate: (guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null) => Promise<MongoWriteResult>;
-  rollbackSeenUpdate: (guildId: string, gameKey: string, updateId: string) => Promise<MongoWriteResult>;
+  claimSeenUpdate: (guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null, aliasIds?: readonly string[]) => Promise<MongoWriteResult>;
+  rollbackSeenUpdate: (guildId: string, gameKey: string, updateId: string, aliasIds?: readonly string[]) => Promise<MongoWriteResult>;
   seedSeenUpdates: (guildId: string, entries: SeenUpdateEntry[]) => Promise<void>;
   setSeenHashVersion: (guildId: string, field: "seenHashVersionUpdates" | "seenHashVersionDiscounts", version: number) => Promise<MongoWriteResult>;
   disableUpdatesForChannelError: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
@@ -183,12 +183,12 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
         itemId: `${selection.gameKey}:${selection.item.id}`,
         describe: `update-ul ${selection.gameKey}/${selection.item.id}`
       }),
-      claim: selection => claimSeenUpdate(String(guild._id), channel.id, selection.gameKey, selection.item.id, selection.item.timestamp),
+      claim: selection => claimSeenUpdate(String(guild._id), channel.id, selection.gameKey, selection.item.id, selection.item.timestamp, selection.item.aliasIds),
       buildEmbed: selection => {
         const game = resultByGameKey.get(selection.gameKey)?.game || { name: selection.gameKey, key: selection.gameKey };
         return buildUpdateEmbed(game.name, selection.item, notificationMode);
       },
-      releaseClaim: selection => rollbackSeenUpdate(String(guild._id), selection.gameKey, selection.item.id),
+      releaseClaim: selection => rollbackSeenUpdate(String(guild._id), selection.gameKey, selection.item.id, selection.item.aliasIds),
       disableChannel: reason => disableUpdatesForChannelError(String(guild._id), channel.id, reason),
       claimFailureIsPermanent: () => false,
       onClaimFailure: (selection, err) => {

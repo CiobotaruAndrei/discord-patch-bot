@@ -44,7 +44,8 @@ export function createContentNormalization({ cheerio, maxHtmlBytes }: ContentNor
       fullText: truncate(data.fullText || "", 3500),
       image: data.image || null,
       thumbnail: data.thumbnail || null,
-      timestamp: String(data.timestamp || "")
+      timestamp: String(data.timestamp || ""),
+      ...(data.aliasIds?.length ? { aliasIds: [...data.aliasIds] } : {})
     };
   }
 

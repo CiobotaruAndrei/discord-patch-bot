@@ -285,3 +285,26 @@ test("price alert: revendicarea cere pragul evaluat, ca un prag schimbat intre t
   await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(alert), deals);
   assert.equal(valueAt(updates[0].filter, "priceAlerts", "$elemMatch", "threshold"), alert.threshold);
 });
+
+test("alerta de pret nu se rearmeaza cat timp magazinul care a declansat-o nu raspunde", async () => {
+  const triggered: PriceAlertRule = { ...alert, triggeredAt: new Date("2026-06-24T06:00:00Z"), triggeredStore: "Epic Games", absentCycles: 5 };
+  const feeds = {
+    "Steam peste prag": [{ title: "Elden Ring", appId: "1245620", salePrice: 40, store: "Steam" }],
+    "jocul lipseste": [{ title: "Cu totul alt joc", salePrice: 5, store: "Steam" }]
+  };
+  for (const [name, deals] of Object.entries(feeds)) {
+    const missing = makeService(true, 1);
+    await missing.service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(triggered), new Map([["EUR", deals]]), new Set(), new Map([["EUR", new Set(["Epic Games"])]]));
+    assert.equal(missing.updates.length, 0, name);
+
+    const answered = makeService(true, 1);
+    await answered.service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(triggered), new Map([["EUR", deals]]), new Set(), new Map([["EUR", new Set()]]));
+    assert.equal(answered.updates.some(call => recordOf(call.update.$set)["priceAlerts.$[alert].triggeredAt"] === null), true, name);
+  }
+});
+
+test("alerta de pret retine magazinul care a declansat-o", async () => {
+  const { service, updates } = makeService(true);
+  await service.processGuildPriceAlerts(makeNotificationDiscordClient(), guild(alert), new Map([["EUR", [{ title: "Elden Ring", appId: "1245620", salePrice: 25, store: "Epic Games" }]]]));
+  assert.equal(updates.some(call => recordOf(call.update.$set)["priceAlerts.$.triggeredStore"] === "Epic Games"), true);
+});

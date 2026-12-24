@@ -9,6 +9,7 @@ import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { DealInfo, ValidatedDealInfo } from "../../../sources/sourceTypes.js";
 
 import { errorMessage } from "../../../shared/errors.js";
+import { missingDiscountStores } from "../../notifications/discountRebaseline.js";
 
 type NotificationMode = "compact" | "detailed";
 
@@ -121,13 +122,15 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
     }
     const filterGuild: GuildSettings = guild ?? { _id: guildId || "", minDiscountPercent: 70 };
     const top = deals.filter(d => dealPassesFilters(d, filterGuild)).slice(0, MAX_DEALS);
+    const missing = missingDiscountStores(deals);
+    const incompleteNote = missing.length ? `\nNu a raspuns complet: ${missing.join(", ")}; pot lipsi oferte de acolo.` : "";
     if (!top.length) {
       endLog("no_data");
-      return safeEdit(interaction, "Eroare: Nu am gasit oferte care sa corespunda setarilor serverului.");
+      return safeEdit(interaction, `Eroare: Nu am gasit oferte care sa corespunda setarilor serverului.${incompleteNote}`);
     }
-    const msg = await safeEdit(interaction, snapshotAgeMin === null
+    const msg = await safeEdit(interaction, `${snapshotAgeMin === null
       ? "OK: Oferte incarcate!"
-      : `OK: Oferte incarcate din ultimul snapshot salvat (fetch-ul live a esuat) - vechime ~${snapshotAgeMin} min.`);
+      : `OK: Oferte incarcate din ultimul snapshot salvat (fetch-ul live a esuat) - vechime ~${snapshotAgeMin} min.`}${incompleteNote}`);
     const generateEmbeds = async (page: number, totalP: number, currentMode: NotificationMode) => {
       const chunk = top.slice(page * ITEMS_PER_PAGE, (page + 1) * ITEMS_PER_PAGE);
       const dealsToRender = currentMode === "compact"

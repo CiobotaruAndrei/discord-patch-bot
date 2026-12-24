@@ -53,6 +53,7 @@ export interface GuildConfigurationSettings {
   dlcBaselineSeeded?: boolean;
   dlcBaselinedGames?: string[];
   updatesBaselinedGames?: string[];
+  discountsBaselinedStores?: string[];
   newAccountAlertChannelId?: string | null;
   newAccountAlertsEnabled?: boolean;
   threatAlertChannelId?: string | null;
@@ -91,6 +92,8 @@ export interface GuildOperationalSettings {
   discountsLastError?: LastErrorInfo;
   futureReleaseInitializing?: boolean;
   futureReleaseActivationId?: string | null;
+  futureReleaseLastError?: LastErrorInfo;
+  playerCountLastError?: LastErrorInfo;
   dlcInitializing?: boolean;
   dlcActivationId?: string | null;
   dlcLastError?: LastErrorInfo;

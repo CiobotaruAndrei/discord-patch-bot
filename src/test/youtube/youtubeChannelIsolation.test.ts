@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps } from "../youtubeServiceTestKit.js";
+import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps, noPendingDeliveries } from "../youtubeServiceTestKit.js";
 
 const secondChannel = { ...channel, channelId: "UC-al-doilea", channelName: "Al doilea" };
 const guild = {
@@ -28,6 +28,7 @@ function makeService(brokenChannels: readonly string[]) {
       return true;
     },
     rollbackVideo: async () => undefined,
+    pendingDeliveries: noPendingDeliveries,
     recordChannelSuccess: async () => undefined,
     recordChannelError: async () => undefined,
     disableNotificationsForChannelError: async () => ({}),

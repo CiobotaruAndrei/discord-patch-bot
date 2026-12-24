@@ -13,6 +13,10 @@ import { decodeMinecraftManifest, decodeRobloxVersion } from "../responseDecoder
 
 const FORTNITE_INDEX_PAGE = /^\s*Fortnite News\b/i;
 
+function fortniteArticleTitle(cleanedTitle: string): string {
+  return cleanedTitle.split(" - ")[0].trim();
+}
+
 interface PlatformUpdatesDeps {
   conditionalGet: ConditionalGet;
   rssParser: RssParserLike;
@@ -38,9 +42,12 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
       );
       if (!valid.length) throw new Error("Nu am găsit postări valide");
       const latest = valid.find((p) => /update|patch|\bv\d+/i.test(String(p.title))) || valid[0];
+      const title = cleanText(latest.title);
+      const articleTitle = fortniteArticleTitle(title);
       return normalizeUpdate({
         id: String(latest.slug),
-        title: cleanText(latest.title),
+        ...(articleTitle ? { aliasIds: [stableUpdateId(articleTitle, "")] } : {}),
+        title,
         link: `https://www.fortnite.com/news/${latest.slug}`,
         excerpt: cleanText(latest.shareDescription),
         thumbnail: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/FortniteLogo.svg/330px-FortniteLogo.svg.png",
@@ -52,7 +59,7 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
       const feed = await rssParser.parseString(String((await httpReq("GET", backupUrl, requestOptionsFor("platform-rss-fallback"))).data || ""));
       const first = newestNewsItem(feed.items || [], title => Boolean(title.trim()) && !FORTNITE_INDEX_PAGE.test(title));
       if (!first) throw new Error("Eșec total Fortnite.");
-      const cleanTitle = cleanText(first.title).split(" - ")[0];
+      const cleanTitle = fortniteArticleTitle(cleanText(first.title));
       if (!cleanTitle) throw new Error("Fortnite RSS fallback cu titlu gol dupa curatare.");
       return normalizeUpdate({
         id: stableUpdateId(cleanTitle, ""),

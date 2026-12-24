@@ -10,7 +10,7 @@ export interface DeliveryState {
   item: PreparedVideo;
   successful: boolean;
   succeededDestinations: number;
-  pendingDestinations: number;
+  undeliveredDestinationIds: string[];
   totalDestinations: number;
 }
 
@@ -45,14 +45,15 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
     items: PreparedVideo[],
     shouldAbort: () => boolean
   ): Promise<{ result: DeliveryResult; states: DeliveryState[] }> {
-    const states: DeliveryState[] = items.map(item => ({ item, successful: false, succeededDestinations: 0, pendingDestinations: 0, totalDestinations: 0 }));
+    const states: DeliveryState[] = items.map(item => ({ item, successful: false, succeededDestinations: 0, undeliveredDestinationIds: [], totalDestinations: 0 }));
     const stateByItem = new Map(items.map((item, index) => [item, states[index]]));
     const groups = new Map<string, PreparedVideo[]>();
     for (const item of items) {
-      const destinationIds = youtubeDestinationIds(guild, item.channel.channelId);
+      const destinationIds = youtubeDestinationIds(guild, item.channel.channelId)
+        .filter(destinationId => !item.retryDestinationIds || item.retryDestinationIds.includes(destinationId));
       const state = stateByItem.get(item);
       if (state) {
-        state.pendingDestinations = destinationIds.length;
+        state.undeliveredDestinationIds = [...destinationIds];
         state.totalDestinations = destinationIds.length;
       }
       for (const destinationId of destinationIds) {
@@ -100,7 +101,7 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
             const state = stateByItem.get(item);
             if (state) {
               state.succeededDestinations += 1;
-              state.pendingDestinations = Math.max(0, state.pendingDestinations - 1);
+              state.undeliveredDestinationIds = state.undeliveredDestinationIds.filter(id => id !== destinationId);
             }
           }
         } catch (error) {
@@ -110,12 +111,12 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
       }
     }
     for (const state of states) {
-      state.successful = state.totalDestinations > 0 && state.pendingDestinations === 0;
+      state.successful = state.totalDestinations > 0 && state.undeliveredDestinationIds.length === 0;
       if (!state.successful && state.succeededDestinations > 0) {
         logger(
           "WARN",
           "YOUTUBE",
-          `Livrare YouTube partiala pentru guild ${guild._id} (${state.item.video.videoId}): ${state.succeededDestinations}/${state.totalDestinations} destinatii reusite; pastrez deduplicarea pentru a evita duplicatele`
+          `Livrare YouTube partiala pentru guild ${guild._id} (${state.item.video.videoId}): ${state.succeededDestinations}/${state.totalDestinations} destinatii reusite; doar canalele ramase se reincearca la verificarea urmatoare`
         );
       }
     }

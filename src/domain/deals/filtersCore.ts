@@ -1,7 +1,7 @@
 
 import { dealPassesFilters as nativeDealPassesFilters } from "../../native/fuzzy.js";
 import { comparableDealPrice, isForeignCurrencyDeal } from "./comparablePrice.js";
-import { dateOrNull, isRecord, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
+import { dateOrNull, isRecord, listOf, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { callMethod, hasMethod } from "../../shared/objectMethods.js";
 import type { DealInfo, GuildSettings, PendingDiscount, PendingUpdate } from "../../types.js";
 
@@ -24,6 +24,11 @@ function countOf(value: unknown): number {
   return typeof value === "number" ? value : 0;
 }
 
+function pendingAliasIds(value: unknown): { aliasIds?: string[] } {
+  const aliasIds = listOf(value).flatMap(entry => typeof entry === "string" && entry ? [entry] : []);
+  return aliasIds.length ? { aliasIds } : {};
+}
+
 export function normalizePendingUpdateArray(arr: unknown): PendingUpdate[] {
   return recordsIn(arr).filter(candidate => Boolean(candidate.id)).map(candidate => ({
     id: String(candidate.id),
@@ -34,7 +39,8 @@ export function normalizePendingUpdateArray(arr: unknown): PendingUpdate[] {
     image: textOf(candidate.image) || null,
     timestamp: candidate.timestamp instanceof Date ? candidate.timestamp : textOf(candidate.timestamp),
     createdAt: coerceValidDate(candidate.createdAt),
-    attempts: countOf(candidate.attempts)
+    attempts: countOf(candidate.attempts),
+    ...pendingAliasIds(candidate.aliasIds)
   }));
 }
 

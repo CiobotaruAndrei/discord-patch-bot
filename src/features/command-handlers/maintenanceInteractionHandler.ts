@@ -76,9 +76,9 @@ const MAINTENANCE_MODULES: readonly MaintenanceModule[] = [
     hasDestination: allYoutubeChannelsHaveDestination,
     routedChannelIds: settings => (settings.youtubeChannelRoutes || []).flatMap(route => route.discordChannelIds)
   },
-  { label: "future-release", enabledField: "futureReleaseSubscribed", channelField: "futureReleaseChannelId" },
+  { label: "future-release", enabledField: "futureReleaseSubscribed", channelField: "futureReleaseChannelId", lastErrorField: "futureReleaseLastError" },
   { label: "DLC", enabledField: "dlcSubscribed", channelField: "dlcChannelId", lastErrorField: "dlcLastError" },
-  { label: "player-count", enabledField: "playerCountSubscribed", channelField: "playerCountChannelId" },
+  { label: "player-count", enabledField: "playerCountSubscribed", channelField: "playerCountChannelId", lastErrorField: "playerCountLastError" },
   { label: "alerte cont nou", enabledField: "newAccountAlertsEnabled", channelField: "newAccountAlertChannelId" },
   { label: "protectie amenintari", protection: true, enabledField: "threatProtectionEnabled", channelField: "threatAlertChannelId" },
   { label: "anti-raid", protection: true, enabledField: "antiRaidEnabled", channelField: "antiRaidAlertChannelId" },
