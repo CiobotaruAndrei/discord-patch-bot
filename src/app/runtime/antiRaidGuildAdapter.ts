@@ -4,7 +4,8 @@ import { PermissionFlagsBits } from "discord.js";
 
 import { numberOrNull, recordOf, textOf, textOrNull } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
-import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
+import { readAuditEntries } from "../../shared/auditLogReading.js";
+import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 
 import { lockRaidChannel, unlockRaidChannel } from "./raidChannelLockdown.js";
 import { sendInPages } from "../../features/command-presentation/textPagination.js";
@@ -79,14 +80,13 @@ export async function findRaidStructureActor(
   resourceId: string,
   now: () => number = Date.now
 ): Promise<{ id: string; bot: boolean } | null> {
-  const payload = await asyncMethodOf(guild, "fetchAuditLogs")?.({ limit: 25 }).catch(() => null);
-  const cutoff = now() - AUDIT_WINDOW_MS;
-  let best: { id: string; bot: boolean; at: number } | null = null;
-  for (const { executorId, executorIsBot, targetId, createdTimestamp: at } of auditEntriesIn(payload)) {
-    if (!executorId || targetId !== resourceId || at < cutoff) continue;
-    if (!best || at > best.at) best = { id: executorId, bot: executorIsBot, at };
-  }
-  return best ? { id: best.id, bot: best.bot } : null;
+  const eventTime = now();
+  const entries = await readAuditEntries(guild, [], eventTime, entry =>
+    entry.targetId === resourceId
+    && entry.executorIsBot !== null
+    && entry.createdTimestamp >= eventTime - AUDIT_WINDOW_MS).catch(() => []);
+  const [latest] = entries.sort((left, right) => right.createdTimestamp - left.createdTimestamp);
+  return latest?.executorId ? { id: latest.executorId, bot: latest.executorIsBot === true } : null;
 }
 
 export function adaptRaidGuild(
@@ -269,15 +269,12 @@ export function adaptRaidGuild(
     },
 
     async findBotAdder(botId: string) {
-      const fetchAuditLogs = asyncMethodOf(guild, "fetchAuditLogs");
-      if (!fetchAuditLogs) return null;
-      const cutoff = now() - BOT_ADD_WINDOW_MS;
+      const eventTime = now();
       for (const delayMs of BOT_ADD_RETRY_DELAYS_MS) {
         if (delayMs > 0) await wait(delayMs);
-        const payload = await fetchAuditLogs({ type: BOT_ADD_AUDIT_EVENT, limit: 10 }).catch(() => null);
-        const adder = auditEntriesIn(payload).find(entry =>
-          entry.targetId === botId && entry.createdTimestamp >= cutoff && entry.executorId !== null);
-        if (adder) return adder.executorId;
+        const [added] = await readAuditEntries(guild, [BOT_ADD_AUDIT_EVENT], eventTime, entry =>
+          entry.targetId === botId && entry.createdTimestamp >= eventTime - BOT_ADD_WINDOW_MS && entry.executorId !== null).catch(() => []);
+        if (added) return added.executorId;
       }
       return null;
     },

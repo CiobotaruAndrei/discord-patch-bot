@@ -61,9 +61,7 @@ function harness(auditEntries: Partial<Record<AuditLogEvent, FakeAuditEntry[]>> 
   const guild = {
     id: "g1",
     fetchAuditLogs: async ({ type }: { type: AuditLogEvent; limit: number }) => ({
-      entries: {
-        find: (predicate: (entry: FakeAuditEntry) => boolean) => (auditEntries[type] ?? []).find(predicate)
-      }
+      entries: auditEntries[type] ?? []
     })
   };
   return { runtime, records, guild, observeCalls, model };
@@ -242,7 +240,7 @@ test("un val de ban-uri rapide cu Audit Log lent isi pastreaza toti autorii", as
       await Promise.resolve();
       clock = 160_000;
       const page = entries.slice(0, limit);
-      return { entries: { find: (predicate: (entry: FakeAuditEntry) => boolean) => page.find(predicate) } };
+      return { entries: page };
     }
   };
 

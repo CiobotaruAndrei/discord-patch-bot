@@ -9,6 +9,7 @@ import type { IngressActivityTracker } from "./ingressActivityTracker.js";
 import { roleRunsSchedulers, roleRunsInteractions } from "../../shared/botRole.js";
 import { adaptProtectedResourceGuild } from "../runtime/protectedResourceGuildAdapter.js";
 import { identifierAt } from "../../shared/discordGuildReading.js";
+import { deliverAuditEntry } from "../../shared/auditLogReading.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
 import { numberOrNull, recordOf, textOrNull } from "../../shared/unknownValues.js";
 import { captureSnapshot } from "../../features/command-security/guards/protectedResourceTypes.js";
@@ -192,6 +193,7 @@ function registerDiscordEvents({
 
     const onboarding = createGuildOnboarding({ logger, canSendEmbeds: commands.canSendEmbeds, errorMessage });
     client.on("guildCreate", (guild: LifecycleDiscordGuild) => { track("guildCreate", onboarding.handleGuildCreate(guild)).catch(() => null); });
+    client.on("guildAuditLogEntryCreate", (entry: unknown, guild: unknown) => deliverAuditEntry(guild, entry));
     if (securityRuntime) {
       const reportSecurityFailure = (event: string, guildId: string | undefined, err: unknown): void => {
         metrics.security.runtimeErrored();

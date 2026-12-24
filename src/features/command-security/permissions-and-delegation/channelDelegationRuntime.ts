@@ -1,10 +1,9 @@
 "use strict";
 
 import type { PermissionDelegationRuntimeDeps, AuditMatch, ChannelLike, GuildLike } from "./permissionDelegationContext.js";
-import { revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, AUDIT_LOG_MATCH_WINDOW_MS, channelOverwriteMatch, isTrustedActor, matchWithRetry, explicitlyHas, requireBitfield, overwrites, CHANNEL_PROTECTED_PERMISSIONS } from "./permissionDelegationContext.js";
+import { revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, channelOverwriteMatch, closestAuditMatch, isTrustedActor, matchWithRetry, explicitlyHas, requireBitfield, overwrites, CHANNEL_PROTECTED_PERMISSIONS } from "./permissionDelegationContext.js";
 import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
-import { AUDIT_LOG_PAGE_SIZE } from "../../../shared/discordGuildReading.js";
 import type { SensitiveActionObserver } from "../bot-and-account-security/sensitiveActionObserver.js";
 import { createDelegationAuthorizer, delegationAlertSubject, describeSanctionOutcome, reportRaidEscalation, reverts, sanctionDelegationAuthor } from "./delegationAuthorization.js";
 
@@ -71,21 +70,13 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
   }
 
   async function webhookAuditMatch(guild: GuildLike, channelId: string, eventTime: number): Promise<AuditMatch> {
-    for (const type of [AuditLogEvent.WebhookCreate, AuditLogEvent.WebhookUpdate, AuditLogEvent.WebhookDelete]) {
-      const logs = await guild.fetchAuditLogs?.({ type, limit: AUDIT_LOG_PAGE_SIZE });
-      const entries = logs?.entries ? [...logs.entries.values()] : [];
-      const candidate = entries
-        .filter(entry =>
-          entry.extra?.channel?.id === channelId
-          && typeof entry.createdTimestamp === "number"
-          && Math.abs(eventTime - entry.createdTimestamp) <= AUDIT_LOG_MATCH_WINDOW_MS
-          && entry.id !== undefined
-          && !processedAuditEntries.has(entry.id)
-        )
-        .sort((left, right) => Math.abs(eventTime - (left.createdTimestamp ?? 0)) - Math.abs(eventTime - (right.createdTimestamp ?? 0)))[0];
-      if (candidate) return { executorId: candidate.executor?.id ?? null, entryId: candidate.id ?? null };
-    }
-    return { executorId: null, entryId: null };
+    return closestAuditMatch(
+      guild,
+      [AuditLogEvent.WebhookCreate, AuditLogEvent.WebhookUpdate, AuditLogEvent.WebhookDelete],
+      eventTime,
+      processedAuditEntries,
+      entry => entry.id !== null && entry.webhookChannelId === channelId
+    );
   }
 
   async function handleWebhookUpdate(channel: ChannelLike): Promise<void> {

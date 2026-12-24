@@ -57,8 +57,7 @@ test("webhookUpdate atribuit precis unui bot observat este persistat si alertat 
       entries: new Map([["entry", {
         id: "webhook-1",
         executor: { id: "bot-1" },
-        target: { id: "webhook-target" },
-        extra: { channel: { id: "channel-1" } },
+        target: { id: "webhook-target", channelId: "channel-1" },
         createdTimestamp: now
       }]])
     })

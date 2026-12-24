@@ -1,7 +1,8 @@
 "use strict";
 
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
-import { AUDIT_LOG_PAGE_SIZE, auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
+import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
+import { readAuditEntries } from "../../shared/auditLogReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import { channelCreatePayload, roleEditPayload } from "../../features/command-security/anti-raid/resourceSnapshotPayload.js";
 
@@ -30,6 +31,7 @@ export function adaptStructureGuardGuild(
 ): StructureGuardGuild | null {
   const id = identifierAt(guild, "id");
   if (!id) return null;
+  const eventTime = now();
 
   return {
     id,
@@ -38,19 +40,13 @@ export function adaptStructureGuardGuild(
     botHighestRolePosition: botHighestRolePosition(guild),
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     async findStructureActor(kind, resourceId) {
-      const fetchAuditLogs = asyncMethodOf(guild, "fetchAuditLogs");
-      if (!fetchAuditLogs) return null;
-      const type = AUDIT_EVENT_BY_KIND[kind];
       for (const delayMs of AUDIT_RETRY_DELAYS_MS) {
         if (delayMs > 0) await wait(delayMs);
-        const payload = await fetchAuditLogs({ type, limit: AUDIT_LOG_PAGE_SIZE }).catch(() => null);
         const cutoff = now() - AUDIT_WINDOW_MS;
-        let best: { id: string; at: number } | null = null;
-        for (const entry of auditEntriesIn(payload)) {
-          if (entry.targetId !== resourceId || entry.createdTimestamp < cutoff || !entry.executorId) continue;
-          if (!best || entry.createdTimestamp > best.at) best = { id: entry.executorId, at: entry.createdTimestamp };
-        }
-        if (best) return best.id;
+        const entries = await readAuditEntries(guild, [AUDIT_EVENT_BY_KIND[kind]], eventTime, entry =>
+          entry.targetId === resourceId && entry.createdTimestamp >= cutoff && entry.executorId !== null).catch(() => []);
+        const [latest] = entries.sort((left, right) => right.createdTimestamp - left.createdTimestamp);
+        if (latest) return latest.executorId;
       }
       return null;
     },

@@ -2,7 +2,8 @@
 
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
-import { AUDIT_LOG_PAGE_SIZE, auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
+import { readAuditEntries } from "../../shared/auditLogReading.js";
+import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { webhookAvatarUrl } from "../../features/command-security/anti-raid/raidSnapshotTypes.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 
@@ -50,6 +51,7 @@ export function adaptWebhookGuardChannel(
   const guildId = identifierAt(guild, "id");
   const channelId = identifierAt(channel, "id");
   if (!guildId || !channelId) return null;
+  const eventTime = now();
 
   const webhookById = new Map<string, Record<string, unknown>>();
 
@@ -73,23 +75,16 @@ export function adaptWebhookGuardChannel(
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     listWebhooks: () => listWebhooks(channelId),
     async findAuditActor(targetWebhookIds) {
-      const fetchAuditLogs = asyncMethodOf(guild, "fetchAuditLogs");
-      if (!fetchAuditLogs) return null;
       const targetSet = targetWebhookIds && targetWebhookIds.length > 0 ? new Set(targetWebhookIds) : null;
       for (const delayMs of AUDIT_RETRY_DELAYS_MS) {
         if (delayMs > 0) await wait(delayMs);
         const cutoff = now() - AUDIT_WINDOW_MS;
-        const candidates: Array<{ executorId: string; createdTimestamp: number }> = [];
-        for (const type of WEBHOOK_AUDIT_EVENTS) {
-          const payload = await fetchAuditLogs({ type, limit: AUDIT_LOG_PAGE_SIZE }).catch(() => null);
-          for (const entry of auditEntriesIn(payload)) {
-            if (!entry.executorId || entry.createdTimestamp < cutoff) continue;
-            if (targetSet && entry.targetId !== null && !targetSet.has(entry.targetId)) continue;
-            candidates.push({ executorId: entry.executorId, createdTimestamp: entry.createdTimestamp });
-          }
-        }
-        candidates.sort((left, right) => right.createdTimestamp - left.createdTimestamp);
-        if (candidates.length > 0) return candidates[0].executorId;
+        const entries = await readAuditEntries(guild, WEBHOOK_AUDIT_EVENTS, eventTime, entry =>
+          entry.executorId !== null
+          && entry.createdTimestamp >= cutoff
+          && (!targetSet || entry.targetId === null || targetSet.has(entry.targetId))).catch(() => []);
+        const [latest] = entries.sort((left, right) => right.createdTimestamp - left.createdTimestamp);
+        if (latest) return latest.executorId;
       }
       return null;
     },

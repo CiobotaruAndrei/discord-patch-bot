@@ -2,7 +2,7 @@
 
 import { AuditLogEvent } from "discord.js";
 import { errorCode } from "../../../shared/errors.js";
-import { AUDIT_LOG_PAGE_SIZE } from "../../../shared/discordGuildReading.js";
+import { readAuditEntries, type AuditEntry } from "../../../shared/auditLogReading.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../../admin-records/auditLogRepository.js";
 
 const MODERATION_MEMORY_MS = 30_000;
@@ -11,22 +11,9 @@ const MISSING_ACCESS_CODES = new Set([50001, 50013]);
 type NamedResource = { id?: string | null; name?: string | null; type?: string | number | null } | null | undefined;
 type EventUser = { id?: string | null; tag?: string | null; username?: string | null } | null | undefined;
 
-interface ServerAuditEntry {
-  id?: string;
-  executor?: EventUser;
-  target?: EventUser;
-  createdTimestamp?: number;
-  reason?: string | null;
-  changes?: ReadonlyArray<{ key: string }>;
-}
-
-interface ServerAuditEntries {
-  find(predicate: (entry: ServerAuditEntry) => boolean): ServerAuditEntry | undefined;
-}
-
 interface AuditGuild {
   id?: string | null;
-  fetchAuditLogs?(options: { type: AuditLogEvent; limit: number }): Promise<{ entries: ServerAuditEntries }>;
+  fetchAuditLogs?(options: { type: AuditLogEvent; limit: number }): Promise<unknown>;
 }
 
 type GuildRef = { guild?: AuditGuild | null } | null | undefined;
@@ -77,7 +64,11 @@ function targetId(source: { user?: EventUser } | NamedResource): string {
   return "";
 }
 
-function mayHaveChanged(entry: ServerAuditEntry, field: string | undefined): boolean {
+function actorLabel(entry: AuditEntry | null): string {
+  return labelUser({ id: entry?.executorId, tag: entry?.executorName });
+}
+
+function mayHaveChanged(entry: AuditEntry, field: string | undefined): boolean {
   if (!field || !entry.changes) return true;
   return entry.changes.some(change => change.key === field);
 }
@@ -113,21 +104,26 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     return null;
   }
 
-  async function findAuditEntry(source: GuildRef, type: AuditLogEvent, expectedTargetId: string, changedKey?: string, eventTime = now()): Promise<ServerAuditEntry | null> {
+  async function findAuditEntry(
+    source: GuildRef,
+    types: readonly AuditLogEvent[],
+    expectedTargetId: string,
+    changedKey?: string,
+    eventTime = now()
+  ): Promise<AuditEntry | null> {
     const guild = source?.guild;
     if (!guild?.fetchAuditLogs || !expectedTargetId) return null;
     for (const delay of retryDelays) {
       if (delay > 0) await sleep(delay);
       try {
-        const audit = await guild.fetchAuditLogs({ type, limit: AUDIT_LOG_PAGE_SIZE });
-        const entry = audit.entries.find(candidate => {
-          if (String(candidate.target?.id ?? "") !== expectedTargetId) return false;
-          if (!mayHaveChanged(candidate, changedKey)) return false;
-          return candidate.createdTimestamp === undefined || Math.abs(eventTime - candidate.createdTimestamp) <= 20_000;
-        });
+        const entries = await readAuditEntries(guild, types, eventTime, candidate =>
+          candidate.targetId === expectedTargetId
+          && mayHaveChanged(candidate, changedKey)
+          && Math.abs(eventTime - candidate.createdTimestamp) <= 20_000);
+        const [entry] = types.flatMap(type => entries.filter(candidate => candidate.type === type));
         if (entry) return entry;
       } catch (error) {
-        deps.logger?.("WARN", "SERVER_EVENT_LOG", `Audit Log indisponibil pentru ${String(type)}`, error);
+        deps.logger?.("WARN", "SERVER_EVENT_LOG", `Audit Log indisponibil pentru ${types.join(", ")}`, error);
         if (MISSING_ACCESS_CODES.has(Number(errorCode(error)))) return null;
       }
     }
@@ -170,10 +166,10 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
   async function recordResourceEvent(source: NamedResource & GuildRef, type: AuditLogEvent, action: string, resourceKind: string): Promise<void> {
     const id = guildId(source);
     const affectedId = targetId(source);
-    const audit = await findAuditEntry(source, type, affectedId);
-    const actorId = String(audit?.executor?.id ?? "");
+    const audit = await findAuditEntry(source, [type], affectedId);
+    const actorId = audit?.executorId ?? "";
     const suffix = resourceKind === "channel" ? `; tip=${source?.type ?? "?"}` : "";
-    await record(id, action, actorId, affectedId, `${resourceKind}=${labelResource(source)}; actor=${labelUser(audit?.executor)}${suffix}`, audit?.id);
+    await record(id, action, actorId, affectedId, `${resourceKind}=${labelResource(source)}; actor=${actorLabel(audit)}${suffix}`, audit?.id ?? "");
   }
 
   async function recordModerationEvent(
@@ -185,12 +181,12 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     const id = guildId(source);
     const affectedId = targetId(source);
     if (remember) rememberModeration(id, affectedId, { action: "server-ban-added", actorId: "", auditId: "", at: now() });
-    const audit = await findAuditEntry(source, type, affectedId);
-    const actorId = String(audit?.executor?.id ?? "");
-    if (remember) rememberModeration(id, affectedId, { action: "server-ban-added", actorId, auditId: String(audit?.id ?? ""), at: now() });
-    await record(id, action, actorId, affectedId, `actor=${labelUser(audit?.executor)}; tinta=${labelUser(source.user)}`, audit?.id);
+    const audit = await findAuditEntry(source, [type], affectedId);
+    const actorId = audit?.executorId ?? "";
+    if (remember) rememberModeration(id, affectedId, { action: "server-ban-added", actorId, auditId: audit?.id ?? "", at: now() });
+    await record(id, action, actorId, affectedId, `actor=${actorLabel(audit)}; tinta=${labelUser(source.user)}`, audit?.id ?? "");
     if (action === "server-ban-added") {
-      await reportMassModeration(source, actorId, String(audit?.id ?? ""), affectedId, "ban", audit?.reason ?? null);
+      await reportMassModeration(source, actorId, audit?.id ?? "", affectedId, "ban", audit?.reason ?? null);
     }
   }
 
@@ -215,20 +211,14 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     if (memberRemoveDelayMs > 0) await sleep(memberRemoveDelayMs);
     const recent = recentModeration(id, affectedId);
     if (recent?.action === "server-ban-added") return;
-    const banAudit = await findAuditEntry(member, AuditLogEvent.MemberBanAdd, affectedId, undefined, removedAt);
-    if (banAudit) {
-      const actorId = String(banAudit.executor?.id ?? "");
-      rememberModeration(id, affectedId, { action: "server-ban-added", actorId, auditId: String(banAudit.id ?? ""), at: now() });
-      await record(id, "server-ban-added", actorId, affectedId, `actor=${labelUser(banAudit.executor)}; tinta=${labelUser(member.user)}`, banAudit.id);
-      await reportMassModeration(member, actorId, String(banAudit.id ?? ""), affectedId, "ban", banAudit.reason ?? null);
-      return;
-    }
-    const kickAudit = await findAuditEntry(member, AuditLogEvent.MemberKick, affectedId, undefined, removedAt);
-    if (kickAudit) {
-      const actorId = String(kickAudit.executor?.id ?? "");
-      rememberModeration(id, affectedId, { action: "server-member-kicked", actorId, auditId: String(kickAudit.id ?? ""), at: now() });
-      await record(id, "server-member-kicked", actorId, affectedId, `actor=${labelUser(kickAudit.executor)}; tinta=${labelUser(member.user)}`, kickAudit.id);
-      await reportMassModeration(member, actorId, String(kickAudit.id ?? ""), affectedId, "kick", kickAudit.reason ?? null);
+    const audit = await findAuditEntry(member, [AuditLogEvent.MemberBanAdd, AuditLogEvent.MemberKick], affectedId, undefined, removedAt);
+    if (audit) {
+      const kind = audit.type === AuditLogEvent.MemberBanAdd ? "ban" : "kick";
+      const action = kind === "ban" ? "server-ban-added" : "server-member-kicked";
+      const actorId = audit.executorId ?? "";
+      rememberModeration(id, affectedId, { action, actorId, auditId: audit.id ?? "", at: now() });
+      await record(id, action, actorId, affectedId, `actor=${actorLabel(audit)}; tinta=${labelUser(member.user)}`, audit.id ?? "");
+      await reportMassModeration(member, actorId, audit.id ?? "", affectedId, kind, audit.reason);
       return;
     }
     await record(id, "server-member-left", "", affectedId, `actor=necunoscut; tinta=${labelUser(member.user)}`);
@@ -241,10 +231,10 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     const before = timeoutUntilMs(previous);
     const after = timeoutUntilMs(next);
     if (!(after > now()) || after <= before) return;
-    const audit = await findAuditEntry(next, AuditLogEvent.MemberUpdate, affectedId, "communication_disabled_until");
+    const audit = await findAuditEntry(next, [AuditLogEvent.MemberUpdate], affectedId, "communication_disabled_until");
     if (!audit) return;
-    const actorId = String(audit.executor?.id ?? "");
-    await record(id, "server-member-timeout", actorId, affectedId, `actor=${labelUser(audit.executor)}; tinta=${labelUser(next?.user)}; pana la ${new Date(after).toISOString()}`, audit.id);
+    const actorId = audit.executorId ?? "";
+    await record(id, "server-member-timeout", actorId, affectedId, `actor=${actorLabel(audit)}; tinta=${labelUser(next?.user)}; pana la ${new Date(after).toISOString()}`, audit.id ?? "");
   }
 
   return Object.freeze({

@@ -4,7 +4,8 @@ import { PROCESSED_AUDIT_ENTRY_LIMIT, rememberBounded } from "../../shared/bound
 import type { ProtectedResourceGuild } from "../../features/command-security/guards/protectedResourceRuntime.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
-import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt, type AuditEntry } from "../../shared/discordGuildReading.js";
+import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
+import { readAuditEntries, type AuditEntry } from "../../shared/auditLogReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import { channelCreatePayload, channelEditPayload, roleEditPayload } from "../../features/command-security/anti-raid/resourceSnapshotPayload.js";
 
@@ -26,28 +27,17 @@ export function adaptProtectedResourceGuild(
   processedAuditEntries: Set<string> = new Set(),
   correlation: AuditCorrelationDeps = {}
 ): ProtectedResourceGuild {
-  const fetchAuditLogs = asyncMethodOf(guild, "fetchAuditLogs");
+  const eventTime = now();
   const wait = correlation.wait ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
 
-  async function collectCandidates(resourceId: string, events: readonly number[], moment: number): Promise<AuditEntry[]> {
-    if (!fetchAuditLogs) return [];
-    const cutoff = moment - AUDIT_WINDOW_MS;
-    const candidates: AuditEntry[] = [];
-
-    for (const type of events.length > 0 ? events : [undefined]) {
-      const payload = await fetchAuditLogs(type === undefined ? { limit: 25 } : { type, limit: 25 }).catch(() => null);
-      for (const entry of auditEntriesIn(payload)) {
-        if (entry.targetId !== resourceId || entry.createdTimestamp < cutoff) continue;
-        if (entry.id !== null && processedAuditEntries.has(entry.id)) continue;
-        candidates.push(entry);
-      }
-    }
-    return candidates;
+  function collectCandidates(resourceId: string, events: readonly number[], moment: number): Promise<AuditEntry[]> {
+    return readAuditEntries(guild, events, eventTime, entry =>
+      entry.targetId === resourceId
+      && entry.createdTimestamp >= moment - AUDIT_WINDOW_MS
+      && !(entry.id !== null && processedAuditEntries.has(entry.id))).catch(() => []);
   }
 
   async function findAuditActor(resourceId: string, events: readonly number[]): Promise<string | null> {
-    if (!fetchAuditLogs) return null;
-
     let candidates: AuditEntry[] = [];
     for (const delayMs of AUDIT_RETRY_DELAYS_MS) {
       if (delayMs > 0) await wait(delayMs);
