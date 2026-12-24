@@ -80,7 +80,14 @@ export function createDealEnrichment(deps: DealEnrichmentDeps) {
     if (deal.enriched) return deal;
 
     const cached = enrichCacheGet(deal.id, currency);
-    if (cached) return cached;
+    if (cached) {
+      return {
+        ...deal,
+        extraDetails: cached.extraDetails,
+        endDateStr: deal.endsAt ? deal.endDateStr : cached.endDateStr,
+        enriched: true
+      };
+    }
 
     const inflightKey = `${deal.id}:${currency}`;
     const existing = activeEnrichments.get(inflightKey);

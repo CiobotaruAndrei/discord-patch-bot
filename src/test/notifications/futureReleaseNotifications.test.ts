@@ -161,3 +161,9 @@ test("datele scrise romaneste inseamna zi, luna, an", () => {
   }
   for (const invalid of ["31.02.2027", "12.13.2027", "decembrie 2026"]) assert.equal(parseReleaseTimestamp(invalid), null, invalid);
 });
+
+test("un prag atins tarziu spune zilele ramase, nu pragul", () => {
+  const state: FutureReleaseGameState = { baselineDone: true, notifiedThresholdDays: [], preorderSeen: false, observedPreorderPrice: null };
+  const { notifications } = computeFutureReleaseUpdate({ gameName: "G", releaseDate: iso(2.5) }, state, NOW);
+  assert.deepEqual(notifications.map(n => n.kind === "threshold" ? [n.days, n.remainingDays] : n.kind), [[7, 3]]);
+});

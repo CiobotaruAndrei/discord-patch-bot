@@ -74,3 +74,16 @@ test("identitatea seriei nu amesteca magazinul sau valuta", () => {
   assert.notDeepEqual(steamEur, epicEur);
   assert.notDeepEqual(steamEur, steamUsd);
 });
+
+test("mediana recenta foloseste ultimele 90 de zile, iar minimul tot istoricul", () => {
+  const day = 86_400_000;
+  const newest = Date.parse("2026-12-01T00:00:00.000Z");
+  const points = [
+    ...[10, 10, 10, 10].map((price, index) => ({ price, at: new Date(newest - (300 + index) * day) })),
+    ...[30, 32, 34].map((price, index) => ({ price, at: new Date(newest - index * day) }))
+  ];
+  const summary = summarizeDealPriceHistory(points);
+  assert.equal(summary.historicalMin, 10);
+  assert.equal(summary.recentMedian, 32);
+  assert.equal(summary.sampleCount, 7);
+});

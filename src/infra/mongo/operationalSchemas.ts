@@ -122,7 +122,8 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS, env }: Operation
     _id: String,
     gameKey: { type: String, default: "" },
     playerCount: { type: Number, required: true, min: 0 },
-    reachedAt: { type: Date, required: true }
+    reachedAt: { type: Date, required: true },
+    announcedAt: { type: Date }
   }, { minimize: false });
 
   const playerCountWatchSchema = new mongoose.Schema({

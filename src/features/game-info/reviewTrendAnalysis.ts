@@ -67,14 +67,15 @@ export function analyzeReviewTrend(
   const spanDays = Number.isFinite(olderAt) && Number.isFinite(recentAt) && recentAt > olderAt
     ? (recentAt - olderAt) / 86_400_000
     : null;
+  const windowDays = spanDays === null ? null : Math.round(spanDays * 10) / 10;
   const influxRatio = newReviews / Math.max(1, older.totalReviews);
   const sufficientVolume = older.totalReviews >= thresholds.bombingMinBaselineReviews
     && newReviews >= thresholds.bombingMinNewReviews;
   const possibleReviewBombing = sufficientVolume
     && qualityDelta <= -thresholds.bombingQualityDrop
     && influxRatio >= thresholds.bombingInfluxRatio
-    && spanDays !== null
-    && spanDays <= thresholds.bombingMaxWindowDays;
+    && windowDays !== null
+    && windowDays <= thresholds.bombingMaxWindowDays;
   const confidence = older.totalReviews >= 10_000 && newReviews >= 500
     ? "high"
     : sufficientVolume
@@ -93,7 +94,7 @@ export function analyzeReviewTrend(
     direction,
     qualityDelta,
     newReviews,
-    windowDays: spanDays === null ? null : Math.round(spanDays * 10) / 10,
+    windowDays,
     possibleReviewBombing,
     confidence,
     note

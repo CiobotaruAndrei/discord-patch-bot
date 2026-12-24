@@ -40,6 +40,7 @@ export interface PlayerCountRecordLeanDoc {
   gameKey?: string;
   playerCount?: number;
   reachedAt?: Date | string;
+  announcedAt?: Date | string;
 }
 
 export interface PlayerCountSnapshotModelLike {

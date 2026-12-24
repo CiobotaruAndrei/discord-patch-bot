@@ -65,3 +65,11 @@ test("analyzeReviewTrend: snapshot-urile corupte sau regresive sunt refuzate", (
     { totalReviews: 90, qualityPercent: 70, at: T0 + DAY }
   ), null);
 });
+
+test("analyzeReviewTrend: instantaneul ales la cateva minute peste 7 zile nu ascunde semnalul de review-bombing", () => {
+  const recentAt = Date.parse("2026-07-17T00:00:00.000Z");
+  const olderAt = recentAt - 7 * 86_400_000 - 10 * 60_000;
+  const result = analyzeReviewTrend({ totalReviews: 1000, qualityPercent: 90, at: olderAt }, { totalReviews: 1500, qualityPercent: 65, at: recentAt });
+  assert.equal(result?.windowDays, 7);
+  assert.equal(result?.possibleReviewBombing, true);
+});

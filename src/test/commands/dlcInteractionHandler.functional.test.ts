@@ -165,3 +165,13 @@ test("dlc installer intercepts only /dlc and delegates everything else", async (
 
   assert.match(String(replies[replies.length - 1]), /Am gasit \*\*1\*\* DLC-uri/);
 });
+
+test("/dlc spune ca numarul este minim cand pagina Steam isi atinge limita de 200 de DLC-uri", async () => {
+  const { interaction, replies } = makeDlcInteraction("cs2");
+  const deps = makeBaseDeps(replies, new Map());
+  deps.safeCheerioLoad = steamPageLoad({
+    dlcRows: Array.from({ length: 200 }, (_value, index) => ({ name: `Pachet ${index}`, price: "$1.00", appId: String(index + 1) }))
+  });
+  await dlcHandler.createDlcInteractionHandler(deps).handleDlcInteraction(interaction);
+  assert.match(String(replies[replies.length - 1]), /Am gasit cel putin \*\*200\*\* DLC-uri/);
+});

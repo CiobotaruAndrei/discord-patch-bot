@@ -137,10 +137,10 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
     if (!feedUrl) throw new Error(`Sursa rss pentru ${game.key} nu are 'url' (feed).`);
     return conditionalGet(feedUrl, async (raw) => {
       const feed = await rssParser.parseString(String(raw || ""));
-      const item = feed.items && feed.items[0];
+      const item = newestNewsItem(feed.items || [], () => true);
       if (!item) throw new Error(`Feed RSS gol pentru ${game.key}.`);
       const title = cleanText(item.title || "");
-      if (!title) throw new Error(`Primul item RSS pentru ${game.key} nu are titlu.`);
+      if (!title) throw new Error(`Cel mai nou item RSS pentru ${game.key} nu are titlu.`);
       const link = item.link || feedUrl;
       const id = item.guid ? String(item.guid) : stableUpdateId(title, String(link));
       const excerpt = cleanText(String(item.contentSnippet || "")).slice(0, 300) || "Update RSS detectat.";

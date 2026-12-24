@@ -52,7 +52,7 @@ export interface UpdateNotificationServiceDeps {
   runConcurrent: RunConcurrent;
   resolveOutboundChannel: ResolveOutboundChannel;
 
-  claimSeenUpdate: (guildId: string, channelId: string, gameKey: string, updateId: string) => Promise<MongoWriteResult>;
+  claimSeenUpdate: (guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null) => Promise<MongoWriteResult>;
   rollbackSeenUpdate: (guildId: string, gameKey: string, updateId: string) => Promise<MongoWriteResult>;
   seedSeenUpdates: (guildId: string, entries: Array<{ gameKey: string; updateId: string }>) => Promise<void>;
   setSeenHashVersion: (guildId: string, field: "seenHashVersionUpdates" | "seenHashVersionDiscounts", version: number) => Promise<MongoWriteResult>;
@@ -188,7 +188,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
           itemId: selection.item.id
         }
       }),
-      claim: selection => claimSeenUpdate(String(guild._id), channel.id, selection.gameKey, selection.item.id),
+      claim: selection => claimSeenUpdate(String(guild._id), channel.id, selection.gameKey, selection.item.id, selection.item.timestamp),
       buildEmbed: selection => {
         const game = resultByGameKey.get(selection.gameKey)?.game || { name: selection.gameKey, key: selection.gameKey };
         return buildUpdateEmbed(game.name, selection.item, notificationMode);

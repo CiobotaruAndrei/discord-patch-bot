@@ -22,6 +22,7 @@ interface GuildSeenDiscountModelLike {
 }
 
 interface GuildSeenUpdateModelLike {
+  find(filter: MongoFilter, projection?: MongoProjection, opts?: MongoQueryOptions): { lean(): Promise<Array<{ seenAt?: unknown }>> };
   updateOne(filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions): Promise<{ upsertedCount?: number; matchedCount?: number }>;
   deleteOne(filter: MongoFilter): Promise<{ deletedCount?: number }>;
   bulkWrite(ops: unknown[], opts?: MongoQueryOptions): Promise<unknown>;
@@ -33,6 +34,8 @@ interface GuildSeenDlcModelLike {
   find(filter: MongoFilter, projection?: MongoProjection): { lean(): Promise<Array<{ gameKey?: unknown; dlcKey?: unknown }>> };
   bulkWrite(ops: unknown[], opts?: MongoQueryOptions): Promise<unknown>;
 }
+
+const LATE_DISCOVERY_MARGIN_MS = 3 * 24 * 60 * 60_000;
 
 interface ChannelLossSpec {
   subscribedField: string;
@@ -83,7 +86,7 @@ export interface SeenRepositoryDeps {
 }
 
 export interface SeenRepository {
-  claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string): Promise<MongoWriteResult>;
+  claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null): Promise<MongoWriteResult>;
   rollbackSeenUpdate(guildId: string, gameKey: string, updateId: string): Promise<MongoWriteResult>;
   seedSeenUpdates(guildId: string, entries: Array<{ gameKey: string; updateId: string }>): Promise<void>;
   disableUpdatesForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult>;
@@ -123,7 +126,21 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     return result;
   }
 
-  async function claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string): Promise<MongoWriteResult> {
+  async function publishedBeforeLastAnnouncement(guildId: string, gameKey: string, updateId: string, publishedAt: string | Date | null | undefined): Promise<boolean> {
+    const publishedMs = new Date(publishedAt || Number.NaN).getTime();
+    if (!Number.isFinite(publishedMs) || Date.now() - publishedMs < LATE_DISCOVERY_MARGIN_MS) return false;
+    const [previous] = await withMongoRetry(
+      () => GuildSeenUpdateModel.find(
+        { guildId, gameKey, updateId: { $ne: updateId } },
+        { seenAt: 1 },
+        { sort: { seenAt: -1 }, limit: 1 }
+      ).lean(),
+      { label: "claimSeenUpdate:previous" }
+    ).catch(() => []);
+    return previous?.seenAt instanceof Date && previous.seenAt.getTime() - publishedMs > LATE_DISCOVERY_MARGIN_MS;
+  }
+
+  async function claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null): Promise<MongoWriteResult> {
     const subscribed = await withMongoRetry(() => GuildModel.exists({
       _id: guildId,
       subscribed: true,
@@ -137,7 +154,8 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
       { $setOnInsert: { guildId, gameKey, updateId, seenAt: new Date() } },
       { upsert: true }
     ), { label: "claimSeenUpdate:seen" });
-    return { matchedCount: createdDocument(res) ? 1 : 0 };
+    if (!createdDocument(res)) return { matchedCount: 0 };
+    return { matchedCount: await publishedBeforeLastAnnouncement(guildId, gameKey, updateId, publishedAt) ? 0 : 1 };
   }
 
   async function rollbackSeenUpdate(guildId: string, gameKey: string, updateId: string): Promise<MongoWriteResult> {

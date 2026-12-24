@@ -108,10 +108,15 @@ function manualObservation(entry: FutureReleaseGameEntry): FutureReleaseObservat
   };
 }
 
+function launchCountdown(days: number): string {
+  if (days <= 0) return "se lanseaza astazi";
+  return days === 1 ? "lansare in o zi" : `lansare in ${days} ${days < 20 ? "zile" : "de zile"}`;
+}
+
 function notificationEmbed(notification: FutureReleaseNotification): Record<string, unknown> {
   if (notification.kind === "threshold") {
     return {
-      title: `${notification.gameName}: lansare in ${notification.days === 1 ? "o zi" : `${notification.days} zile`}`,
+      title: `${notification.gameName}: ${launchCountdown(notification.remainingDays)}`,
       description: `Data de lansare urmarita: ${notification.releaseDate}`,
       color: 0x5865f2
     };

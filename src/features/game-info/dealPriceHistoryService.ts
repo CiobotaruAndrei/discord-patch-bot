@@ -52,6 +52,12 @@ export interface DealPriceHistorySummary {
 }
 
 const HOUR_MS = 60 * 60_000;
+const RECENT_MEDIAN_WINDOW_MS = 90 * 24 * HOUR_MS;
+
+function medianOf(sorted: readonly number[]): number {
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];
+}
 
 
 function numericPrice(value: PriceValue | undefined): number | null {
@@ -78,10 +84,11 @@ function snapshotId(identity: { gameKey: string; store: string; currency: string
 }
 
 export function summarizeDealPriceHistory(points: readonly DealPricePoint[]): DealPriceHistorySummary {
-  const prices = points.map(point => point.price).filter(price => Number.isFinite(price) && price >= 0).sort((left, right) => left - right);
+  const valid = points.filter(point => Number.isFinite(point.price) && point.price >= 0).sort((left, right) => left.price - right.price);
+  const prices = valid.map(point => point.price);
   if (!prices.length) return { sampleCount: 0, historicalMin: null, recentMedian: null, confidence: "low" };
-  const middle = Math.floor(prices.length / 2);
-  const recentMedian = prices.length % 2 === 0 ? (prices[middle - 1] + prices[middle]) / 2 : prices[middle];
+  const newestAt = valid.reduce((newest, point) => Math.max(newest, point.at.getTime()), Number.NEGATIVE_INFINITY);
+  const recentMedian = medianOf(valid.filter(point => newestAt - point.at.getTime() <= RECENT_MEDIAN_WINDOW_MS).map(point => point.price));
   return {
     sampleCount: prices.length,
     historicalMin: prices[0],

@@ -46,6 +46,16 @@
   - Moderare in masa: setarile care nu pot fi citite nu mai trec drept protectie oprita, iar o eroare la salvarea sanctiunii nu mai lasa autorul nesanctionat si ban-urile neridicate.
   - Un webhook aprobat nu mai este sters la evenimentul urmator daca o alta corectie din acelasi eveniment a esuat.
   - `/game-alias remove`, `/future-release delete`, `/watchlist-game delete` si `/delete watchlist-game` sugereaza ce este salvat pe server.
+- **Anunturile spun doar ce este cu adevarat nou (runda 12).**
+  - Un update publicat cu mult inaintea ultimului anunt al aceluiasi joc nu se mai trimite ca noutate. Se intampla cand articolul cel mai nou nu raspundea si sursa cadea pe unul mai vechi; articolul vechi este retinut ca vazut, fara mesaj. Marja este de 3 zile, ca un anunt descoperit cu intarziere sa plece in continuare.
+  - „Record nou” la numarul de jucatori se anunta cel mult o data la 24 de ore pentru un joc; inainte pleca la fiecare verificare cat timp numarul crestea. In primele 24 de ore de urmarire, cand orice valoare este record, nu se anunta nimic. Recordul se salveaza de fiecare data.
+  - Notificarea de lansare scrie zilele ramase cu adevarat, nu pragul: putea spune 7 zile cand mai erau 3.
+  - Semnalul de review bombing nu mai dispare cand comparatia acopera 7 zile si cateva minute.
+  - „Mediana recenta” din `/deal-score` foloseste ultimele 90 de zile de preturi, nu tot anul; minimul istoric ramane pe tot istoricul.
+  - Detaliile Steam pastrate in cache nu mai aduc si pretul vechi al ofertei.
+  - `/dlc` spune „cel putin 200” cand pagina Steam isi atinge limita de 200 de DLC-uri.
+  - Sursele de tip `rss` aleg articolul cel mai nou, nu primul din feed, care poate fi unul fixat.
+  - `ITEMS_PER_PAGE` are maximum 5: Discord refuza un mesaj cu peste 10 embed-uri sau 6000 de caractere, iar paginile mai mari nu se afisau.
 - **Fiecare incident isi trimite alerta, iar textul membrilor nu mai poate notifica serverul (runda 11).**
   - Alertele administrative aveau o singura pauza de 30 de minute pe tip si server: al doilea raport `/report bug` sau `/report complaint`, a doua delegare neautorizata, al doilea bot suspect sau al doilea canal YouTube stricat nu mai anuntau pe nimeni. Pauza se aplica acum pe subiect; acelasi incident repetat tot nu se anunta de doua ori.
   - Alertele pentru rapoarte si protectii spun ce trebuie facut (`/report list`, `/security-log`), in loc de „verifica log-urile".

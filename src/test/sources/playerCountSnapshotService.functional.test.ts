@@ -288,3 +288,45 @@ test("interogarile player-count selecteaza si guild-urile cu watchlist implicit 
   assert.ok(notifyFilter, "interogarea de notificare este emisa");
   assert.deepEqual(notifyFilter.$or, [{ enabledGames: "cs2" }, { enabledGames: { $size: 0 } }, { enabledGames: null }], "guild-ul cu enabledGames gol/absent este inclus prin $or");
 });
+
+test("un varf care creste la fiecare ciclu este salvat mereu, dar anuntat cel mult o data la 24 de ore", async () => {
+  const sends: unknown[] = [];
+  let stored: { _id: string; playerCount: number; reachedAt: Date; announcedAt?: Date } | null = null;
+  let current = 100;
+  const service = attachPlayerCountSnapshots.createPlayerCountSnapshotService({
+    PlayerCountWatchModel: watchModelStub(),
+    PlayerCountSnapshotModel: makeModel().model,
+    PlayerCountRecordModel: {
+      findById: () => ({ lean: async () => stored }),
+      find: () => ({ lean: async () => [] }),
+      updateOne: async (_filter, update) => {
+        const set = recordOf(update.$set);
+        assert.ok(set.reachedAt instanceof Date);
+        const announcedAt = set.announcedAt instanceof Date ? set.announcedAt : stored?.announcedAt;
+        stored = { _id: "10", playerCount: Number(set.playerCount), reachedAt: set.reachedAt, announcedAt };
+        return {};
+      }
+    },
+    GuildModel: { find: () => ({ lean: async () => [{ _id: "guild-1", playerCountChannelId: "channel-1" }] }) },
+    fetchSteamCurrentPlayers: async appId => ({ appId: String(appId), playerCount: current, success: true }),
+    logger: () => undefined
+  });
+  const client = { channels: { fetch: async () => ({ send: async (payload: unknown) => { sends.push(payload); return payload; } }) } };
+  const measure = async (count: number) => {
+    current = count;
+    await service.refreshPlayerCountSnapshots([{ key: "cs2", name: "Counter-Strike 2", appId: "10" }], null, client);
+    return stored;
+  };
+  await measure(100);
+  await measure(110);
+  const firstDay = await measure(120);
+  assert.equal(firstDay?.playerCount, 120, "maximul se salveaza la fiecare ciclu");
+  assert.equal(sends.length, 0, "prima zi de urmarire nu produce recorduri");
+  assert.ok(firstDay);
+  stored = { ...firstDay, announcedAt: new Date(Date.now() - 25 * 60 * 60_000) };
+  await measure(130);
+  const later = await measure(140);
+  assert.equal(later?.playerCount, 140);
+  assert.equal(sends.length, 1, "in urmatoarele 24 de ore pleaca un singur anunt");
+  assert.match(JSON.stringify(sends[0]), /Record vechi: \*\*120\*\*/);
+});
