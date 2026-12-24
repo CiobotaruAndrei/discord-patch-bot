@@ -202,7 +202,7 @@ function makeAutomaticDeliveryHarness(count: number, failFollowUp = false, kind:
     options: {
       getSubcommand: () => "older",
       getInteger: (name: string) => name === "offset" ? 0 : null,
-      getString: (name: string) => name === "period" ? "luna" : name === "start" ? "2025-08" : null
+      getString: (name: string) => name === "period" ? "luna" : name === "start" ? month : null
     },
     reply: async (payload: unknown) => payload,
     followUp: async (payload: unknown) => {

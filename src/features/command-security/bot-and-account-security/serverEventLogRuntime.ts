@@ -76,6 +76,11 @@ function targetId(source: { user?: EventUser } | NamedResource): string {
   return "";
 }
 
+function mayHaveChanged(entry: ServerAuditEntry, field: string | undefined): boolean {
+  if (!field || !entry.changes) return true;
+  return entry.changes.some(change => change.key === field);
+}
+
 function defaultSleep(milliseconds: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, milliseconds));
 }
@@ -116,7 +121,7 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
         const audit = await guild.fetchAuditLogs({ type, limit: 6 });
         const entry = audit.entries.find(candidate => {
           if (String(candidate.target?.id ?? "") !== expectedTargetId) return false;
-          if (changedKey && candidate.changes && !candidate.changes.some(change => change.key === changedKey)) return false;
+          if (!mayHaveChanged(candidate, changedKey)) return false;
           return candidate.createdTimestamp === undefined || Math.abs(now() - candidate.createdTimestamp) <= 20_000;
         });
         if (entry) return entry;
