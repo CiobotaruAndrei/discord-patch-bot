@@ -114,7 +114,7 @@ beneficiu curent — single-shard + lock-uri DB e corect si suficient pana la pr
 acum **explicit**, fara mecanismul de installers dinamici. `commandRegistry` nu mai foloseste
 `installers: unknown[]` + apel dinamic + `as` de narrowing pe `CommandInstallerTarget`: compune explicit
 prin factory-uri reale tipate (`createCommandCache`, dealFilters, `createCommandPresentation`,
-`createNotificationRuntime`, `createFeedbackRepository`, `createSlashCommandDefinitions`) compuse **imutabil**
+`createNotificationRuntime`, `createSlashCommandDefinitions`) compuse **imutabil**
 intr-un `createAppServices()` dedicat — fiecare zona se obtine prin **spread in obiecte noi**
 (`{ ...prev, ...createX(prev) }`), nu prin `Object.assign(base, ...)` care muta in loc un singur obiect
 partajat; registrul public returnat e `Object.freeze`-uit (consumatorii nu mai pot muta wiring-ul). Singurul

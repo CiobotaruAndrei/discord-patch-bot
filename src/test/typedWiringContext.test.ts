@@ -10,7 +10,7 @@ const sourceRegistry = (await import("../app/runtimeComposition.js")).sourceRegi
 
 const MONGO_CONTEXT_KEYS = [
   "logger", "env", "withMongoRetry", "GuildModel", "NotificationOutboxModel", "NotificationOutboxSentModel",
-  "FeedbackReportModel", "adminAlert", "getGuildSettings",
+  "adminAlert", "getGuildSettings",
   "SUPPORTED_CURRENCIES", "DEFAULT_CURRENCY", "formatPrice", "requestContext"
 ];
 

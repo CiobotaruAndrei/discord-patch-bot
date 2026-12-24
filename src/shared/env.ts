@@ -171,7 +171,6 @@ function buildEnvFrom(context: EnvContext) {
     BOT_GLOBAL_ACCESS_CODE_HASH: String(process.env.BOT_GLOBAL_ACCESS_CODE_HASH || ""),
     GUILD_SEEN_DISCOUNT_TTL_DAYS: parseEnvNumber("GUILD_SEEN_DISCOUNT_TTL_DAYS", 60, { min: 30, max: 365 }),
     GUILD_AUDIT_LOG_TTL_DAYS: parseEnvNumber("GUILD_AUDIT_LOG_TTL_DAYS", 180, { min: 30, max: 730 }),
-    FEEDBACK_REPORT_TTL_DAYS: parseEnvNumber("FEEDBACK_REPORT_TTL_DAYS", 90, { min: 7, max: 365 }),
     MIGRATIONS_CONTINUE_ON_ERROR: parseBooleanEnv(process.env.MIGRATIONS_CONTINUE_ON_ERROR),
     ALLOW_DEFAULT_PROXIES: parseBooleanEnv(process.env.ALLOW_DEFAULT_PROXIES),
     TRUST_PROXY: parseBooleanEnv(process.env.TRUST_PROXY),

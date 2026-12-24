@@ -92,7 +92,7 @@ async function main(): Promise<void> {
       DEFAULT_CURRENCY: "USD",
       ONE_DAY_MS: 86_400_000,
       guildSettingsBus: createGuildSettingsEventBus(),
-      env: { GUILD_SEEN_DISCOUNT_TTL_DAYS: 60, GUILD_AUDIT_LOG_TTL_DAYS: 180, NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24, FEEDBACK_REPORT_TTL_DAYS: 90 }
+      env: { GUILD_SEEN_DISCOUNT_TTL_DAYS: 60, GUILD_AUDIT_LOG_TTL_DAYS: 180, NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24 }
     });
     const GuildModel = models.GuildModel as { find(filter: Record<string, unknown>): { lean(): Promise<GuildExportDocument[]> } };
     const now = new Date();

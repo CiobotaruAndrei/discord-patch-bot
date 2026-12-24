@@ -36,7 +36,6 @@ export type MongoRepositoriesBundle = Pick<
   | "GuildSeenDlcModel"
   | "NotificationOutboxModel"
   | "NotificationOutboxSentModel"
-  | "FeedbackReportModel"
   | "PermissionRequestModel"
   | "ProtectedResourceModel"
   | "WebhookSnapshotModel"
@@ -122,7 +121,6 @@ function selectMongoRepositories(context: MongoRepositoriesBundle): MongoReposit
     GuildSeenDlcModel: context.GuildSeenDlcModel,
     NotificationOutboxModel: context.NotificationOutboxModel,
     NotificationOutboxSentModel: context.NotificationOutboxSentModel,
-    FeedbackReportModel: context.FeedbackReportModel,
     PermissionRequestModel: context.PermissionRequestModel,
     ProtectedResourceModel: context.ProtectedResourceModel,
     WebhookSnapshotModel: context.WebhookSnapshotModel,

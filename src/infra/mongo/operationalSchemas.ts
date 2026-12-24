@@ -1,5 +1,4 @@
 import type * as Mongoose from "mongoose";
-import type { MongoModelEnv } from "./mongoModelEnv.js";
 import { PERMISSION_REQUEST_STATUSES, PERMISSION_REQUEST_TYPES } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
 import { PROTECTED_RESOURCE_TYPES } from "../../features/command-security/guards/protectedResourceTypes.js";
 import { RAID_STAGES } from "../../features/command-security/anti-raid/antiRaidIncidentTypes.js";
@@ -8,10 +7,9 @@ import { AD_REQUEST_STATUSES } from "../../features/command-security/guards/adRe
 interface OperationalSchemasDeps {
   mongoose: typeof Mongoose;
   ONE_DAY_MS: number;
-  env: MongoModelEnv;
 }
 
-export function buildOperationalSchemas({ mongoose, ONE_DAY_MS, env }: OperationalSchemasDeps) {
+export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSchemasDeps) {
   const circuitBreakerSchema = new mongoose.Schema({
     _id: String,
     fails: { type: Number, default: 0 },
@@ -340,19 +338,6 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS, env }: Operation
   userComplaintSchema.index({ guildId: 1, dedupeKey: 1 }, { unique: true, background: true });
   userComplaintSchema.index({ guildId: 1, createdAt: -1 }, { background: true });
 
-  const FEEDBACK_REPORT_TTL_DAYS = env.FEEDBACK_REPORT_TTL_DAYS;
-  const feedbackReportSchema = new mongoose.Schema({
-    guildId: { type: String, required: true },
-    userId: { type: String, default: "" },
-    type: { type: String, required: true },
-    gameKey: { type: String, default: "" },
-    detail: { type: String, default: "" },
-    resolvedAt: { type: Date, default: null },
-    resolvedBy: { type: String, default: "" },
-    createdAt: { type: Date, default: Date.now, expires: FEEDBACK_REPORT_TTL_DAYS * ONE_DAY_MS / 1000 }
-  }, { minimize: false });
-  feedbackReportSchema.index({ guildId: 1, createdAt: -1 }, { background: true });
-
   const operationJournalSchema = new mongoose.Schema({
     _id: String,
     kind: { type: String, required: true },
@@ -405,7 +390,6 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS, env }: Operation
     adAttemptSchema,
     bugReportSchema,
     userComplaintSchema,
-    feedbackReportSchema,
     operationJournalSchema
   };
 }

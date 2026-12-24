@@ -1,5 +1,6 @@
 # Changelog
 
+- **Depozitul vechi de rapoarte a fost scos.** Colectia `feedbackReports` nu mai era scrisa sau citita de nicio comanda dupa ce `/report` a trecut pe `bugReports` si `userComplaints`. Variabila `FEEDBACK_REPORT_TTL_DAYS` nu mai are efect si poate fi stearsa din `.env`. Datele vechi nu sunt atinse; indexul din baza de date le expira in continuare.
 - **Anti-raid: un bot trecut pe lista de incredere nu mai poate implica alti membri intr-un raid.** Mesajele lui dinainte ramaneau in calcul pana la 20 de secunde si puteau aduce mute unui membru cu doar doua mesaje.
 - **Moderation-guard explica de ce a disparut un canal sau un rol.** Cand Audit Log nu arata autorul, modificarea era anulata fara niciun mesaj. Canalul de cereri primeste acum ce s-a anulat si ce poti face.
 - **Primul webhook dintr-un canal nou cere aprobare.** Canalele create dupa `/start moderation-guard` il acceptau fara verificare. Un canal ramas fara stare de referinta este semnalat.
