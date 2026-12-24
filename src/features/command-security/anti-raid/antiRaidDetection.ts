@@ -211,11 +211,16 @@ export function createRaidDetector(options: DetectorOptions) {
     return evaluate(now);
   }
 
+  function forgetActors(actorIds: readonly string[]): void {
+    const kept = signals.filter(signal => !actorIds.includes(signal.actorId));
+    if (kept.length < signals.length) signals.splice(0, signals.length, ...kept);
+  }
+
   function reset(): void {
     signals.length = 0;
   }
 
-  return { observe, observeAll, evaluate, reset, size: () => signals.length };
+  return { observe, observeAll, evaluate, forgetActors, reset, size: () => signals.length };
 }
 
 export type RaidDetector = ReturnType<typeof createRaidDetector>;

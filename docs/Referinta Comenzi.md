@@ -115,7 +115,7 @@ Total comenzi documentate: 178.
 | `/youtube filter shorts` | Admin, Ephemeral | Activeaza sau dezactiveaza filtrul care evita videoclipurile YouTube Shorts si clipurile de cel mult 60 de secunde. | `/youtube filter shorts state:on` |
 | `/youtube filter lives` | Admin, Ephemeral | Activeaza sau dezactiveaza filtrul care evita continutul marcat de YouTube ca livestream. | `/youtube filter lives state:on` |
 | `/youtube filter premieres` | Admin, Ephemeral | Activeaza sau dezactiveaza filtrul care evita premierele programate. | `/youtube filter premieres state:on` |
-| `/youtube filter min-duration` | Admin, Ephemeral | Seteaza durata minima acceptata pentru un videoclip. Valoarea 0 dezactiveaza limita. | `/youtube filter min-duration seconds:61` |
+| `/youtube filter min-duration` | Admin, Ephemeral | Seteaza durata minima acceptata pentru un videoclip. Valoarea 0 dezactiveaza limita. Un livestream in desfasurare nu are inca durata, deci limita nu i se aplica. | `/youtube filter min-duration seconds:61` |
 | `/youtube filter status` | Admin, Ephemeral | Afiseaza filtrele YouTube active si durata minima configurata. | `/youtube filter status` |
 | `/youtube add channel-route` | Admin, Ephemeral | Adauga un canal Discord special pentru un canal YouTube urmarit. Cand exista rute speciale, canalul principal nu mai primeste videoclipurile acelui canal YouTube. | `/youtube add channel-route canal:UCxxxxxxxxxxxxxxxxxxxxxx discord:#creator` |
 | `/youtube remove channel-route` | Admin, Ephemeral | Sterge o ruta Discord sau toate rutele speciale ale canalului YouTube ales. Dupa eliminarea tuturor se foloseste din nou canalul principal. | `/youtube remove channel-route canal:UCxxxxxxxxxxxxxxxxxxxxxx discord:toate` |
@@ -162,7 +162,7 @@ Total comenzi documentate: 178.
 | `/mute-list` | Public, Ephemeral | Afiseaza mute-urile active din starea persistata a botului (nu reconciliaza live cu Discord). | `/mute-list` |
 | `/kick` | Admin, Ephemeral | Elimina un membru de pe server. In motivul din Audit Log apare moderatorul care a rulat comanda; moderation-guard il numara pe el, nu botul. | `/kick utilizator:@user` |
 | `/ban` | Admin, Ephemeral | Baneaza un membru. In motivul din Audit Log apare moderatorul care a rulat comanda; moderation-guard il numara pe el, nu botul. | `/ban utilizator:@user` |
-| `/unban` | Admin, Ephemeral | Debaneaza utilizatorul prin API-ul guild.bans.remove. | `/unban utilizator:@user` |
+| `/unban` | Admin, Ephemeral | Debaneaza utilizatorul prin API-ul guild.bans.remove. In motivul din Audit Log apare moderatorul care a rulat comanda. | `/unban utilizator:@user` |
 | `/warn` | Admin, Ephemeral | Publica dovada intr-un canal dedicat, persista doar metadatele si poate declansa auto-ban. | `/warn utilizator:@user motiv:spam` |
 | `/remove-warn` | Admin, Ephemeral | Elimina cel mai recent avertisment. | `/remove-warn utilizator:@user` |
 | `/warn-list` | Public, Ephemeral | Afiseaza sumarul avertismentelor grupat pe utilizator: totalul de warn-uri active, sortat descrescator, cu data ultimului warn. | `/warn-list` |

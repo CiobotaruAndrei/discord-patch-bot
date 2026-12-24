@@ -7,7 +7,7 @@ function memoryModel() {
   return {
     docs,
     create: async (doc: Record<string, unknown>) => {
-      const saved = { ...doc, _id: `id-${docs.length + 1}` };
+      const saved = { ...doc, _id: String(docs.length + 1).padStart(24, "0") };
       docs.push(saved);
       return saved;
     },
@@ -45,4 +45,23 @@ test("repository-ul deduplica bugurile si izoleaza colectiile la listare si ster
   assert.equal((await repository.listComplaints("g1")).length, 1);
   assert.equal(await repository.removeBug("g1", first.record.id), true);
   assert.equal((await repository.listComplaints("g1")).length, 1);
+});
+
+test("un ID care nu poate exista este raportat ca lipsa, fara interogare", async () => {
+  const failing = { ...memoryModel(), deleteOne: async () => { throw new Error("CastError"); } };
+  const repository = createReportRepository({ BugReportModel: failing, UserComplaintModel: failing, withMongoRetry: async fn => fn() });
+  for (const id of ["abc", "", "z".repeat(24)]) {
+    assert.equal(await repository.removeBug("g1", id), false);
+    assert.equal(await repository.removeComplaint("g1", id), false);
+  }
+});
+
+test("doi membri pot reclama aceeasi persoana cu acelasi motiv, dar acelasi membru nu de doua ori", async () => {
+  const complaints = memoryModel();
+  const repository = createReportRepository({ BugReportModel: memoryModel(), UserComplaintModel: complaints, withMongoRetry: async fn => fn() });
+  const send = (reporterId: string) => repository.saveComplaint({ guildId: "g1", reporterId, targetId: "u3", reason: "spam" });
+  assert.equal((await send("u1")).created, true);
+  assert.equal((await send("u2")).created, true);
+  assert.equal((await send("u1")).created, false);
+  assert.equal(complaints.docs.length, 2);
 });

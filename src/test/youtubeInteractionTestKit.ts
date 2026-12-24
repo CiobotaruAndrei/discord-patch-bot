@@ -73,7 +73,9 @@ export function createHarness(settingsOverrides: object = {}, overrides: Harness
     GuildModel: {
       updateOne: async (filter, update, options) => {
         writes.push({ filter, update, options });
-        return { matchedCount: 1, modifiedCount: 1 };
+        const word = valueAt(filter, "youtubeTitleIncludeWords");
+        const matched = word === undefined || textsIn(valueAt(settings, "youtubeTitleIncludeWords")).some(entry => entry === word) ? 1 : 0;
+        return { matchedCount: matched, modifiedCount: matched };
       },
       findOneAndUpdate: async (filter, update, options) => {
         writes.push({ filter, update, options });
@@ -105,7 +107,6 @@ export function createHarness(settingsOverrides: object = {}, overrides: Harness
       }
     },
     GuildYoutubeErrorModel: {
-      countDocuments: async () => youtubeErrorDocs.length,
       find: () => {
         let skipped = 0;
         let limited = Number.POSITIVE_INFINITY;

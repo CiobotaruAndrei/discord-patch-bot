@@ -328,3 +328,11 @@ test("timeout: Audit Log-ul Discord numeste moderatorul, iar inregistrarea pastr
   assert.match(reasons[0] ?? "", /motiv.*m1/);
   assert.deepEqual(saved, ["motiv"]);
 });
+
+test("unban scrie moderatorul in motivul din Audit Log", async () => {
+  const reasons: Array<string | undefined> = [];
+  await applyModerationCommand(input({ command: "unban", rawReason: undefined }), deps({ steps: [] }, {
+    unbanUser: async reason => { reasons.push(reason); return true; }
+  }));
+  assert.deepEqual(reasons, ["fara motiv text | moderator m1"]);
+});

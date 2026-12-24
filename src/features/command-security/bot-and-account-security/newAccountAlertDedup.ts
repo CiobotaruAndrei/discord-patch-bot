@@ -1,5 +1,6 @@
 "use strict";
 
+import { errorMessage, isDuplicateKeyError } from "../../../shared/errors.js";
 import { modifiedDocuments, updatedDocument } from "../../../shared/persistenceOutcome.js";
 
 export interface NewAccountAlertDeliveryModelLike {
@@ -57,8 +58,9 @@ export function createNewAccountAlertDelivery(
         },
         { upsert: true, new: true }
       );
-    } catch {
-      return null;
+    } catch (error: unknown) {
+      if (isDuplicateKeyError(error)) return null;
+      throw new Error(`Alerta de cont nou pentru ${userId} nu a putut fi trimisa: baza de date nu a raspuns (${errorMessage(error)}). Verifica manual contul.`, { cause: error });
     }
     if (document?.claimToken !== token) return null;
     const id = `${guildId}:${userId}`;

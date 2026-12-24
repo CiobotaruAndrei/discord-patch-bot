@@ -573,7 +573,9 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "/youtube filter actualizeaza filtrele si status afiseaza configuratia",
       "Filtrele YouTube aplica Shorts, live, premiere si durata minima"],
     ["Valoarea 0 dezactiveaza limita.",
-      "durata minima YouTube 0 nu respinge niciun videoclip"]
+      "durata minima YouTube 0 nu respinge niciun videoclip"],
+    ["Un livestream in desfasurare nu are inca durata, deci limita nu i se aplica.",
+      "un livestream permis si aflat in desfasurare trece de durata minima, iar inregistrarea lui nu"]
   ],
   "/youtube filter status": [
     ["Afiseaza filtrele YouTube active si durata minima configurata.",
@@ -809,7 +811,9 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   ],
   "/unban": [
     ["Debaneaza utilizatorul prin API-ul guild.bans.remove.",
-      "unban foloseste API-ul de bans al guild-ului fara a cere membrul prezent"]
+      "unban foloseste API-ul de bans al guild-ului fara a cere membrul prezent"],
+    ["In motivul din Audit Log apare moderatorul care a rulat comanda.",
+      "unban scrie moderatorul in motivul din Audit Log"]
   ],
   "/warn": [
     ["Publica dovada intr-un canal dedicat, persista doar metadatele si poate declansa auto-ban.",

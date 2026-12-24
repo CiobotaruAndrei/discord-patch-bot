@@ -1,5 +1,14 @@
 # Changelog
 
+- **Anti-raid: un bot trecut pe lista de incredere nu mai poate implica alti membri intr-un raid.** Mesajele lui dinainte ramaneau in calcul pana la 20 de secunde si puteau aduce mute unui membru cu doar doua mesaje.
+- **Moderation-guard explica de ce a disparut un canal sau un rol.** Cand Audit Log nu arata autorul, modificarea era anulata fara niciun mesaj. Canalul de cereri primeste acum ce s-a anulat si ce poti face.
+- **Primul webhook dintr-un canal nou cere aprobare.** Canalele create dupa `/start moderation-guard` il acceptau fara verificare. Un canal ramas fara stare de referinta este semnalat.
+- **Un val mare de ban-uri sau kick-uri isi pastreaza autorii.** Botul citea ultimele 6 intrari din Audit Log si putea rata restul; acum citeste 100, cu acelasi numar de cereri.
+- **O alerta de cont nou nu se mai pierde in tacere** cand baza de date nu raspunde: adminii afla ce cont trebuie verificat manual.
+- **YouTube: un livestream permis nu mai este respins de durata minima** cat timp este in desfasurare.
+- **`/youtube status` si `/youtube notify status` arata ultimele cinci erori**, nu doar numarul lor. `/youtube remove title-filter` spune cand valoarea nu era in lista.
+- **`/report complaint` pastreaza reclamatiile identice venite de la membri diferiti**, iar `/report remove` raspunde corect la un ID gresit.
+- **`/unban` scrie moderatorul in Audit Log**, ca `/ban` si `/kick`.
 - **Lista de boti de incredere pentru anti-raid.** Un bot legitim care trimitea multe mesaje sau crea canale rapid era banat direct. Ownerul il poate adauga acum cu `/anti-raid trusted-bot-add`, iar anti-raid nu ii mai urmareste actiunile. `trusted-bot-remove` il scoate, iar `trusted-bot-list` arata lista (cel mult 25). Celelalte protectii ii verifica in continuare actiunile. Lista este goala implicit, deci fara ea nimic nu se schimba.
 - **Blocarea anti-raid inchide cu adevarat canalul.** Rolurile de membri cu drept explicit de a scrie si thread-urile ramaneau deschise. Acum se inchid si ele, iar la final revin exact la starea dinainte. Rolurile de moderare si cele ale botilor pastreaza accesul. Un raid dintr-un thread blocheaza thread-ul. Incidentele incepute inainte de actualizare se deblocheaza ca pana acum.
 - **`/lock-channel` spune cine poate scrie in continuare:** rolurile cu drept explicit si thread-urile deschise.

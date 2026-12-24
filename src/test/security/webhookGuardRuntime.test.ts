@@ -174,6 +174,7 @@ test("prima observatie a unui canal doar captureaza baseline-ul, fara interventi
 
   assert.equal(outcome.kind, "baseline-captured");
   assert.deepEqual(setup.deleted, []);
+  assert.match(setup.published[0] ?? "", /anunturi nu avea o stare de referinta/, "acceptarea fara verificare nu trece in tacere");
   assert.deepEqual(setup.model.stored?.map(entry => entry.webhookId), ["w1"]);
 });
 
@@ -496,4 +497,23 @@ test("o modificare aprobata ramane in snapshot chiar daca o alta corectie din ac
 
   await setup.runtime.handleWebhookUpdate(setup.channel);
   assert.deepEqual(setup.deleted, [], "aprobarea a fost deja consumata, deci webhook-ul aprobat nu mai are voie sa para neaprobat");
+});
+
+test("primul webhook dintr-un canal creat dupa pornirea protectiei cere aprobare", async () => {
+  const setup = harness({ before: null, after: [hook("w1", "malitios")] });
+
+  const [, outcome] = await Promise.all([
+    setup.runtime.handleChannelCreate("g1", "chan-1"),
+    setup.runtime.handleWebhookUpdate(setup.channel)
+  ]);
+
+  assert.equal(outcome.kind, "reverted");
+  assert.deepEqual(setup.deleted, ["w1"]);
+  assert.deepEqual(setup.removedRoles, ["role-mod"]);
+});
+
+test("cu protectia oprita, un canal nou nu primeste stare de referinta", async () => {
+  const setup = harness({ before: null, after: [], guardEnabled: false });
+  await setup.runtime.handleChannelCreate("g1", "chan-1");
+  assert.equal(setup.model.stored, null);
 });

@@ -43,6 +43,11 @@ export async function recordYoutubeError(
     await model.deleteMany({ _id: { $in: overflow.map(doc => doc._id) } });
   }
 }
+
+export async function listYoutubeErrors(model: Pick<YoutubeErrorModelLike, "find">, guildId: string): Promise<GuildYoutubeErrorRecord[]> {
+  return model.find({ guildId }).sort({ at: -1 }).limit(YOUTUBE_ERROR_LIMIT).lean();
+}
+
 export async function countYoutubeErrors(model: Pick<YoutubeErrorModelLike, "countDocuments">, guildId: string): Promise<number> {
   return model.countDocuments({ guildId });
 }

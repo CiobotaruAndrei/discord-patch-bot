@@ -205,11 +205,11 @@ export async function addYouTubeTitleWord(GuildModel: YouTubeConfigGuildModel, g
   return { saved: (updated?.youtubeTitleIncludeWords || []).includes(word) };
 }
 
-export async function removeYouTubeTitleWord(GuildModel: YouTubeConfigGuildModel, guildId: string, word: string): Promise<void> {
-  await GuildModel.updateOne(
-    { _id: guildId },
+export async function removeYouTubeTitleWord(GuildModel: YouTubeConfigGuildModel, guildId: string, word: string): Promise<boolean> {
+  return updatedDocument(await GuildModel.updateOne(
+    { _id: guildId, youtubeTitleIncludeWords: word },
     { $pull: { youtubeTitleIncludeWords: word } }
-  );
+  ));
 }
 
 export async function clearYouTubeTitleWords(GuildModel: YouTubeConfigGuildModel, guildId: string): Promise<void> {

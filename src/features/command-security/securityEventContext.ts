@@ -2,6 +2,7 @@
 
 import type { SecurityMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import { AuditLogEvent } from "discord.js";
+import { AUDIT_LOG_PAGE_SIZE } from "../../shared/discordGuildReading.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import { type BotRiskRoleLike } from "./bot-and-account-security/botRiskPolicy.js";
@@ -84,7 +85,7 @@ export async function alertChannel(deps: SecurityRuntimeDeps, channelId: string)
 }
 
 async function botRequester(member: GuildMemberEvent, botId: string, eventTime: number): Promise<string | null> {
-  const logs = await member.guild?.fetchAuditLogs?.({ type: AuditLogEvent.BotAdd, limit: 6 });
+  const logs = await member.guild?.fetchAuditLogs?.({ type: AuditLogEvent.BotAdd, limit: AUDIT_LOG_PAGE_SIZE });
   const entries = logs?.entries ? [...logs.entries.values()] : [];
   const entry = entries.find(item =>
     item.target?.id === botId

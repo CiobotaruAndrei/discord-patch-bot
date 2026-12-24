@@ -261,13 +261,15 @@ function registerDiscordEvents({
       });
     }
     if (webhookGuardRuntime) {
-      client.on("webhookUpdate", (channel: LifecycleDiscordDeletedChannel) => {
-        track("webhookGuard", webhookGuardRuntime.handleWebhookUpdate(channel)).catch(err => {
+      const guardWebhooks = (channel: LifecycleDiscordDeletedChannel, work: Promise<void>): void => {
+        track("webhookGuard", work).catch(err => {
           metrics.security.runtimeErrored();
           logger("ERROR", "WEBHOOK_GUARD", "protectia webhook-urilor a esuat", errorDetail(err));
           adminAlert("security:webhook-guard", "Protectia webhook-urilor a esuat", errorMessage(err), channel.guild?.id ?? undefined).catch(() => null);
         });
-      });
+      };
+      client.on("webhookUpdate", (channel: LifecycleDiscordDeletedChannel) => guardWebhooks(channel, webhookGuardRuntime.handleWebhookUpdate(channel)));
+      client.on("channelCreate", (channel: LifecycleDiscordDeletedChannel) => guardWebhooks(channel, webhookGuardRuntime.handleChannelCreate(channel)));
     }
     if (adProtectionRuntime) {
       const inspectForAds = (message: LifecycleDiscordMessage): void => {

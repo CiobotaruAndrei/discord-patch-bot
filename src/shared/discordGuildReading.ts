@@ -1,6 +1,8 @@
 import { numberOrNull, recordOf } from "./unknownValues.js";
 import { callMethod, recordsInCollection } from "./objectMethods.js";
 
+export const AUDIT_LOG_PAGE_SIZE = 100;
+
 export interface AuditEntry {
   id: string | null;
   executorId: string | null;

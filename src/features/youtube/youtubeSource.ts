@@ -206,6 +206,7 @@ function videoPassesYouTubeFilters(metadata: YouTubeVideoMetadata, filters: YouT
   if ((filters?.excludeShorts ?? true) && metadata.isShort) return false;
   if ((filters?.excludeLives ?? true) && metadata.isLive) return false;
   if ((filters?.excludePremieres ?? true) && metadata.isPremiere) return false;
+  if (metadata.isLive && metadata.durationSeconds === 0) return true;
   const minimum = Number.isFinite(filters?.minDurationSeconds)
     ? Math.max(0, Number(filters?.minDurationSeconds))
     : 0;

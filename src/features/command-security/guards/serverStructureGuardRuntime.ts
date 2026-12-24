@@ -140,6 +140,25 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     await deps.publish(guild.id, lines.join("\n")).catch(() => undefined);
   }
 
+  async function reportUnknownActor(
+    guildId: string,
+    kind: StructureChangeKind,
+    resourceId: string,
+    reverted: StructureRollbackOutcome
+  ): Promise<void> {
+    await deps.recordAudit(guildId, {
+      userId: "",
+      action: reverted.verified ? "server-structure-unknown-actor-reverted" : "server-structure-unknown-actor",
+      details: `tip=${kind}; resursa=${resourceId}; revenire=${reverted.operation}:${reverted.verified ? "confirmata" : "neconfirmata"}`
+    }).catch(() => undefined);
+    await deps.publish(guildId, [
+      "Structura serverului a fost modificata, dar Audit Log nu a aratat autorul.",
+      `Modificare: ${STRUCTURE_LABELS[kind]} \`${resourceId}\``,
+      describeStructureRollback(reverted),
+      "Nimeni nu a fost sanctionat. Daca modificarea iti apartine, verifica permisiunea View Audit Log a botului si refa-o."
+    ].join("\n")).catch(() => undefined);
+  }
+
   async function handleStructureChange(
     guild: StructureGuardGuild,
     kind: StructureChangeKind,
@@ -190,7 +209,10 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     }
 
     const reverted = await rollback(guild, kind, resourceId, snapshot);
-    if (!actorId) return { kind: "signalled", actorId, rollback: reverted };
+    if (!actorId) {
+      await reportUnknownActor(guild.id, kind, resourceId, reverted);
+      return { kind: "signalled", actorId, rollback: reverted };
+    }
 
     await sanction(guild, actorId, kind, resourceId, reverted, approvalReadable);
     return approvalReadable

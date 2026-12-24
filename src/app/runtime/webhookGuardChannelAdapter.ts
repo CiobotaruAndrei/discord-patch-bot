@@ -2,7 +2,7 @@
 
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
-import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
+import { AUDIT_LOG_PAGE_SIZE, auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { webhookAvatarUrl } from "../../features/command-security/anti-raid/raidSnapshotTypes.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 
@@ -81,7 +81,7 @@ export function adaptWebhookGuardChannel(
         const cutoff = now() - AUDIT_WINDOW_MS;
         const candidates: Array<{ executorId: string; createdTimestamp: number }> = [];
         for (const type of WEBHOOK_AUDIT_EVENTS) {
-          const payload = await fetchAuditLogs({ type, limit: 6 }).catch(() => null);
+          const payload = await fetchAuditLogs({ type, limit: AUDIT_LOG_PAGE_SIZE }).catch(() => null);
           for (const entry of auditEntriesIn(payload)) {
             if (!entry.executorId || entry.createdTimestamp < cutoff) continue;
             if (targetSet && entry.targetId !== null && !targetSet.has(entry.targetId)) continue;
