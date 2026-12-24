@@ -59,7 +59,7 @@ test("YouTube cron descarca un feed comun o singura data si livreaza per guild c
   assert.equal(feedCalls, 1);
   assert.equal(sent.length, 2);
   assert.match(JSON.stringify(sent[0].payload), /Videoclip nou/);
-  assert.match(JSON.stringify(sent[0].meta), /youtube/);
+  assert.deepEqual(sent[0].meta, { availableAt: new Date("2026-06-25T06:00:00.000Z") }, "primul lot pleaca imediat");
 });
 
 test("YouTube cron descarca metadata HTML a unui videoclip o singura data per ciclu, chiar daca mai multe servere il urmaresc", async () => {

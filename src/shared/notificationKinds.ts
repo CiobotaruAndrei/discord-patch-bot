@@ -63,7 +63,7 @@ export type NotificationKindsComplete = Proven<ExactKeys<typeof NOTIFICATION_KIN
 
 export const DEFAULT_NOTIFICATION_KIND: NotificationKind = "update";
 
-export function isNotificationKind(value: unknown) {
+function isNotificationKind(value: unknown) {
   return isOneOf(NOTIFICATION_KINDS, value);
 }
 
