@@ -2,6 +2,7 @@
 
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SteamAppDetailsSummary, SteamCurrentPlayersSummary } from "../../sources/sourceApis.js";
+import type { PlayerCountRecord } from "../player-count/playerCountSnapshotService.js";
 import type { PlayerCountStats } from "../player-count/playerCountTimeAnalysis.js";
 import { playerCountDirectionLabel } from "../player-count/playerCountTimeAnalysis.js";
 import {
@@ -20,10 +21,14 @@ export function buildPlayerCountEmbed(
   appId: string | number,
   details: SteamAppDetailsSummary,
   players: SteamCurrentPlayersSummary,
-  stats: PlayerCountStats | null = null
+  stats: PlayerCountStats | null = null,
+  record: PlayerCountRecord | null = null
 ): DiscordEmbed {
   const current = players.success ? formatPlayerCount(players.playerCount) : "indisponibil";
   const peak = stats ? `${formatPlayerCount(stats.maximum)} la <t:${Math.floor(stats.peakAt.getTime() / 1000)}:F>` : "indisponibil";
+  const observedRecord = record
+    ? `${formatPlayerCount(record.playerCount)} la <t:${Math.floor(record.reachedAt.getTime() / 1000)}:F>`
+    : "indisponibil";
   return {
     title: `Player count: ${details.name || query}`,
     url: `https://store.steampowered.com/app/${appId}`,
@@ -31,7 +36,8 @@ export function buildPlayerCountEmbed(
     description: `Jucatori activi pe Steam acum: **${current}**.`,
     fields: [
       { name: "Peak in ultimele 24h", value: peak, inline: true },
-      { name: "Directie", value: playerCountDirectionLabel(stats?.direction ?? null), inline: true }
+      { name: "Directie", value: playerCountDirectionLabel(stats?.direction ?? null), inline: true },
+      { name: "Record observat", value: observedRecord, inline: true }
     ]
   };
 }

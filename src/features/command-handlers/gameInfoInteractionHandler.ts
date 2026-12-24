@@ -33,7 +33,7 @@ import {
   selectTopActiveGames
 } from "./gameInfoEmbeds.js";
 import { createGameInfoLookupService } from "./gameInfoLookupService.js";
-import type { PlayerCountHistoryPoint } from "../player-count/playerCountSnapshotService.js";
+import type { PlayerCountHistoryPoint, PlayerCountRecord } from "../player-count/playerCountSnapshotService.js";
 import type { StoredReviewSnapshot } from "../game-info/reviewTrendSnapshotService.js";
 import { assemblePlayerCount, assembleReviewTrend, assembleTopActive } from "../game-info/gameInfoDataAssembly.js";
 
@@ -71,6 +71,7 @@ interface GameInfoDeps {
   fetchSteamLatestUpdateSize(appId: string | number): Promise<SteamLatestUpdateSizeSummary>;
   readPlayerCountSnapshots?(appIds: readonly (string | number)[]): Promise<Map<string, { appId: string; gameKey: string; playerCount: number; fetchedAt: Date }>>;
   readPlayerCountHistory?(appIds: readonly (string | number)[], since: Date): Promise<PlayerCountHistoryPoint[]>;
+  readPlayerCountRecords?(appIds: readonly (string | number)[]): Promise<Map<string, PlayerCountRecord>>;
   fetchSteamReviewData(appId: string | number): Promise<SteamReviewData>;
   recordReviewTrendSnapshot?(appId: string | number, gameKey: string, review: SteamReviewData, at?: Date): Promise<boolean>;
   readReviewTrendHistory?(appId: string | number, since: Date): Promise<StoredReviewSnapshot[]>;
@@ -142,13 +143,14 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
       return safeEdit(interaction, { embeds: [buildGameSizeEmbed(query, appId, details, deps.safeCheerioLoad, latestUpdate)] });
     }
     if (interaction.commandName === "player-count") {
-      const { players, stats } = await assemblePlayerCount(appId, {
+      const { players, stats, record } = await assemblePlayerCount(appId, {
         readFreshSnapshots: lookup.readFreshSnapshots,
         fetchCurrentPlayers: fetchSteamCurrentPlayers,
         readHistory: deps.readPlayerCountHistory,
+        readRecords: deps.readPlayerCountRecords,
         now: () => new Date()
       });
-      return safeEdit(interaction, { embeds: [buildPlayerCountEmbed(query, appId, details, players, stats)] });
+      return safeEdit(interaction, { embeds: [buildPlayerCountEmbed(query, appId, details, players, stats, record)] });
     }
     const deals = await lookup.loadDeals(currency).catch(() => []);
     return safeEdit(interaction, { embeds: [buildPlatformsEmbed(query, appId, details, findExternalStores(deals, query, details.name || query, appId))] });
@@ -266,6 +268,7 @@ export const GAME_INFO_HANDLER_KEYS = [
   "getGuildSettings",
   "logger",
   "readPlayerCountHistory",
+  "readPlayerCountRecords",
   "readPlayerCountSnapshots",
   "readReviewTrendHistory",
   "recordReviewTrendSnapshot",
