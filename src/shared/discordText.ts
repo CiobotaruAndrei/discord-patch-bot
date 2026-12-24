@@ -2,10 +2,22 @@
 
 const MARKDOWN_AND_MENTION = /[\\`*_~|>@<:#]/g;
 
+function singleLine(value: unknown): string {
+  return String(value ?? "").replace(/[\r\n\t]+/g, " ").trim();
+}
+
 export function escapeInlineText(value: unknown, maxLength = 300): string {
-  const collapsed = String(value ?? "").replace(/[\r\n\t]+/g, " ").trim();
-  const escaped = collapsed.replace(MARKDOWN_AND_MENTION, char => `\\${char}`);
-  return escaped.slice(0, maxLength);
+  let escaped = "";
+  for (const char of singleLine(value)) {
+    const next = char.replace(MARKDOWN_AND_MENTION, found => `\\${found}`);
+    if (escaped.length + next.length > maxLength) break;
+    escaped += next;
+  }
+  return escaped;
+}
+
+export function inlineCode(value: unknown, maxLength = 300): string {
+  return `\`${singleLine(value).replaceAll("`", "'").slice(0, maxLength)}\``;
 }
 
 export function formatUserReference(userId: string): string {

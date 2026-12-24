@@ -17,7 +17,7 @@ import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import { deleteWatchlistGameSuggestion, listWatchlistGameSuggestions, saveWatchlistGameSuggestion } from "../admin-records/watchlistGameSuggestionsRepository.js";
 import { recordBotAuditEntry } from "../admin-records/auditLogRepository.js";
 import { requireGuildAdminAudited } from "../command-security/admin-access/runtimeAdminAudit.js";
-import { escapeInlineText, formatUserReference, NO_MENTIONS } from "../../shared/discordText.js";
+import { inlineCode, formatUserReference, NO_MENTIONS } from "../../shared/discordText.js";
 
 import { errorDetail } from "../../shared/errors.js";
 import defaultRequireGuildAdminModule from "../command-security/admin-access/adminPermissionGuard.js";
@@ -52,7 +52,7 @@ function normalizeGameName(value: string): string {
 
 function watchlistGameSuggestionLines(entries: WatchlistGameSuggestionEntry[]): string[] {
   if (!entries.length) return ["Nu exista jocuri propuse pentru watchlist pe acest server."];
-  const lines = entries.map(entry => `- \`${escapeInlineText(entry.gameName, 100)}\` propus de ${formatUserReference(entry.createdBy || "")}`);
+  const lines = entries.map(entry => `- ${inlineCode(entry.gameName, 100)} propus de ${formatUserReference(entry.createdBy || "")}`);
   return [`Jocuri propuse pentru watchlist (${entries.length}):`, ...lines];
 }
 

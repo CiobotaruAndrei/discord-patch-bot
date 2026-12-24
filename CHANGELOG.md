@@ -72,6 +72,9 @@
   - `/youtube add title-filter` putea arata detalii tehnice interne cand ceva esua. Raspunde cu motivul pentru o valoare nevalida si cu mesajul general pentru o eroare a bazei de date.
   - Canalele blocate cu `/lock-channel` raman blocate dupa un raid; inainte restaurarea le deschidea. `/unlock-channel` refuza cat timp canalul este blocat de anti-raid, ca sa nu il deschida in mijlocul raidului.
   - Scoasa o a doua cale de editare a sablonului YouTube, pe care nicio comanda nu o folosea; sablonul se schimba din `/template set`.
+  - `/permission-request`, `/permission-requests`, `/ad-request`, `/ad-permissions`, `/ad-attempts` si butoanele de aprobare confirma imediat comanda la Discord. Inainte, peste 3 secunde aparea „interaction failed”, desi cererea era trimisa sau decizia salvata.
+  - `/set role` avertizeaza cand botul nu are voie sa notifice rolul ales; inainte rolul se salva, dar ping-ul nu ajungea la nimeni.
+  - Listele de sugestii si de lansari arata numele exact; un nume cu `_` aparea cu `\_`.
   - `/anti-raid force-stop` si `/anti-raid participant-remove` au efect imediat asupra sanctiunilor care urmau; inainte interventia in curs le aplica pe toate.
   - `/security-log` numara ca sanctionati doar participantii la care sanctiunea a reusit.
   - `/ad-attempts list` nu mai scrie „warn emis” cand warn-ul automat a esuat.

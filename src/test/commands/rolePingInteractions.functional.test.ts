@@ -10,7 +10,7 @@ const rolePingInteractions = rolePingInteractionsModule;
 
 type MongoCall = unknown[];
 
-function makeSetRoleInteraction(sub: string, role: { id: string } | null = { id: "role-1" }) {
+function makeSetRoleInteraction(sub: string, role: { id: string; mentionable?: boolean } | null = { id: "role-1" }) {
   return {
     commandName: "set",
     guild: { id: "guild-1" },
@@ -119,4 +119,20 @@ test("role ping installer intercepts only /set role commands", async () => {
   assert.equal(replies[0], "OK: Rol pentru update-uri: <@&role-1> *(ping doar la prima notificare per ciclu)*");
   assert.deepEqual(delegated, ["latest"]);
   assert.equal(result, "delegated");
+});
+
+test("/set role avertizeaza cand botul nu poate notifica rolul ales", async () => {
+  const run = async (mentionable: boolean, mentionEveryone: boolean) => {
+    const replies: unknown[] = [];
+    const handlers = rolePingInteractions.createRolePingInteractionHandlers(makeBaseContext([], replies));
+    const interaction = {
+      ...makeSetRoleInteraction("updates", { id: "role-1", mentionable }),
+      guild: { id: "guild-1", members: { me: { permissions: { has: () => mentionEveryone } } } }
+    };
+    await handlers.handleSetRole(interaction, "updates", "guild-1");
+    return String(replies[0]);
+  };
+  assert.match(await run(false, false), /nu poate notifica acest rol/);
+  assert.doesNotMatch(await run(true, false), /nu poate notifica/);
+  assert.doesNotMatch(await run(false, true), /nu poate notifica/);
 });

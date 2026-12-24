@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { escapeInlineText, NO_MENTIONS } from "../shared/discordText.js";
+import { escapeInlineText, inlineCode, NO_MENTIONS } from "../shared/discordText.js";
 
 test("escapeInlineText neutralizeaza backtick-uri, mentiuni si newline-uri (R[P3] suggest-command)", () => {
   const escaped = escapeInlineText("`code` **bold**\n@everyone <@123> <#456>");
@@ -20,4 +20,14 @@ test("escapeInlineText taie la lungimea maxima si trateaza non-stringuri", () =>
 
 test("NO_MENTIONS dezactiveaza orice ping (parse gol)", () => {
   assert.deepEqual(NO_MENTIONS, { parse: [] });
+});
+
+test("escapeInlineText nu lasa un backslash singur cand taie textul", () => {
+  assert.equal(escapeInlineText("ab_cd", 3), "ab");
+  assert.equal(escapeInlineText("ab_cd", 4), "ab\\_");
+});
+
+test("inlineCode pastreaza numele exact, fara escape, si nu lasa textul sa inchida codul", () => {
+  assert.equal(inlineCode("half_life 2"), "`half_life 2`");
+  assert.equal(inlineCode("a`b\nc"), "`a'b c`");
 });

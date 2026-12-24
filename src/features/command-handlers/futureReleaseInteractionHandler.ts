@@ -16,7 +16,7 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import { deleteFutureReleaseGame, listFutureReleaseGames, saveFutureReleaseGame, startFutureReleaseNotifications, stopFutureReleaseNotifications } from "../admin-records/futureReleaseGamesRepository.js";
 import { parseReleaseTimestamp } from "../notifications/futureReleaseNotifications.js";
-import { escapeInlineText, NO_MENTIONS } from "../../shared/discordText.js";
+import { escapeInlineText, inlineCode, NO_MENTIONS } from "../../shared/discordText.js";
 
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -80,7 +80,7 @@ function futureReleaseListLines(entries: FutureReleaseGameEntry[], settings?: Gu
   const lines = entries.map(entry => {
     const release = entry.releaseDate ? `lansare: ${escapeInlineText(entry.releaseDate, 40)}` : "lansare: indisponibila";
     const preorder = entry.preorderPrice ? `preorder: ${escapeInlineText(entry.preorderPrice, 80)}` : "preorder: indisponibil";
-    return `- \`${escapeInlineText(entry.gameName, 120)}\` | ${release} | ${preorder}`;
+    return `- ${inlineCode(entry.gameName, 120)} | ${release} | ${preorder}`;
   });
   return [futureReleaseStateLine(settings), `Jocuri future-release (${entries.length}/20):`, ...lines];
 }

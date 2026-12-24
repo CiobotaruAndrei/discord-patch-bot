@@ -7,7 +7,7 @@ const HANDLERS = ["features", "command-handlers"];
 const PUBLIC_ONLY = new Set([
   "autocompleteInteractionHandler.ts", "dealScoreInteractionHandler.ts", "dlcInteractionHandler.ts", "fallbackInteractionHandler.ts",
   "gameInfoInteractionHandler.ts", "gameOverviewInteractionHandler.ts", "helpInteractionHandler.ts", "latestInteractionHandler.ts",
-  "playerCountAnalyticsHandler.ts", "priceCheckInteractionHandler.ts", "simpleCommandsHandler.ts", "suggestCommandInteractionHandler.ts"
+  "playerCountAnalyticsHandler.ts", "priceCheckInteractionHandler.ts", "simpleCommandsHandler.ts"
 ]);
 const REPORTS_ERROR = ["errorDetail", "formatUserError"];
 const REPLIES = ["safeEdit", "reply", "followUp"];

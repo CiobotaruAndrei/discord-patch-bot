@@ -13,14 +13,17 @@ import { applyGuildConfigUpdate } from "../guild-config/guildConfigRepository.js
 import type { DiscordReplyPayload, MongoWriteOutcome } from "../../types.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 
+import { PermissionFlagsBits } from "discord.js";
 import { errorDetail } from "../../shared/errors.js";
+import { fieldAt } from "../../shared/discordGuildReading.js";
+import { callMethod } from "../../shared/objectMethods.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 
 type InteractionPayload = DiscordReplyPayload;
 type MongoWriteResult = MongoWriteOutcome;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-type DiscordRole = { id: string };
+type DiscordRole = { id: string; mentionable?: boolean };
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & OptionalSubcommandGroupOption & RoleOption<DiscordRole>>;
 
@@ -36,6 +39,13 @@ type RolePingInteractionDeps = {
 };
 
 type RolePingContext = RolePingInteractionDeps;
+
+const UNPINGABLE_ROLE_NOTE = "Atentie: botul nu poate notifica acest rol. Bifeaza „Allow anyone to @mention this role” in setarile rolului sau da-i botului permisiunea Mention Everyone.";
+
+function roleCannotBePinged(role: DiscordRole, guild: unknown): boolean {
+  if (role.mentionable !== false) return false;
+  return callMethod(fieldAt(guild, "members", "me", "permissions"), "has", PermissionFlagsBits.MentionEveryone) === false;
+}
 
 const KNOWN_ROLE_SUBS: Record<string, { field: string; label: string }> = {
   updates: { field: "notificationRoleId", label: "update-uri" },
@@ -59,7 +69,8 @@ function createRolePingInteractionHandlers(deps: RolePingInteractionDeps) {
           return safeEdit(interaction, `Eroare: @everyone nu poate fi folosit ca rol pentru ${label}. Alege un rol creat pe server.`);
         }
         await applyGuildConfigUpdate(GuildModel, guildId, { [field]: role.id });
-        return safeEdit(interaction, `OK: Rol pentru ${label}: <@&${role.id}> *(ping doar la prima notificare per ciclu)*`);
+        const saved = `OK: Rol pentru ${label}: <@&${role.id}> *(ping doar la prima notificare per ciclu)*`;
+        return safeEdit(interaction, roleCannotBePinged(role, interaction.guild) ? `${saved}\n${UNPINGABLE_ROLE_NOTE}` : saved);
       }
 
       await applyGuildConfigUpdate(GuildModel, guildId, { [field]: null }, { upsert: false });

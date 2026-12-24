@@ -175,8 +175,8 @@ Pentru configurarea initiala: ruleaza `/youtube notify channel`, adauga unul sau
 
 | Comanda | Permisiuni | Ce face |
 | --- | --- | --- |
-| `/set role updates value:<role>` | Admin, Ephemeral | Seteaza rolul mentionat la notificarile de update-uri. Daca rolul lipseste, opreste ping-ul pentru update-uri. `@everyone` este refuzat. |
-| `/set role discounts value:<role>` | Admin, Ephemeral | Seteaza rolul mentionat la notificarile de reduceri. Daca rolul lipseste, opreste ping-ul pentru reduceri. `@everyone` este refuzat. |
+| `/set role updates value:<role>` | Admin, Ephemeral | Seteaza rolul mentionat la notificarile de update-uri. Daca rolul lipseste, opreste ping-ul pentru update-uri. `@everyone` este refuzat. Daca botul nu are voie sa notifice rolul, raspunsul spune ce trebuie schimbat. |
+| `/set role discounts value:<role>` | Admin, Ephemeral | Seteaza rolul mentionat la notificarile de reduceri. Daca rolul lipseste, opreste ping-ul pentru reduceri. `@everyone` este refuzat. Daca botul nu are voie sa notifice rolul, raspunsul spune ce trebuie schimbat. |
 
 ## Livrare interna a notificarilor
 
