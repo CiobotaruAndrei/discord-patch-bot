@@ -5,7 +5,7 @@ import type { NotificationMode } from "../notifications/notificationTypes.js";
 import type { DealInfo, EmbeddableUpdate } from "../../sources/sourceTypes.js";
 import type { ChainableEmbed } from "./presentationContracts.js";
 
-export interface NotificationEmbedsDeps<E extends ChainableEmbed = ChainableEmbed> {
+interface NotificationEmbedsDeps<E extends ChainableEmbed = ChainableEmbed> {
   EmbedBuilder: new () => E;
   COLORS: Record<string, number>;
   truncate(value: unknown, maxLen: number): string;

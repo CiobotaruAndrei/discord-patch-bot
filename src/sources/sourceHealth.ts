@@ -1,6 +1,6 @@
 "use strict";
 
-export type SourceHealthState = "healthy" | "degraded" | "cooling-down" | "schema-drift";
+type SourceHealthState = "healthy" | "degraded" | "cooling-down" | "schema-drift";
 
 export interface SourceHealthDoc {
   key: string;
@@ -9,7 +9,7 @@ export interface SourceHealthDoc {
   schemaDriftFails: number;
 }
 
-export function classifySourceHealth(doc: SourceHealthDoc, now: Date = new Date()): SourceHealthState {
+function classifySourceHealth(doc: SourceHealthDoc, now: Date = new Date()): SourceHealthState {
   const cooldown = doc.cooldownUntil ? new Date(doc.cooldownUntil) : null;
   if (cooldown && Number.isFinite(cooldown.getTime()) && now < cooldown) return "cooling-down";
   if ((doc.schemaDriftFails ?? 0) > 0) return "schema-drift";

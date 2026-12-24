@@ -31,7 +31,7 @@ type ResolveOutboundChannel = (options: {
   disableFn: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
 }) => Promise<ResolveOutboundChannelResult>;
 
-export interface PriceAlertServiceDeps {
+interface PriceAlertServiceDeps {
   GuildModel: GuildModelLike;
   logger: Logger;
   resolveOutboundChannel: ResolveOutboundChannel;
@@ -278,7 +278,7 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
     }
   }
 
-  return { processGuildPriceAlerts, claimTrigger, updateObservedPrice };
+  return { processGuildPriceAlerts };
 }
 
-export { numericPrice, dealMatchesPriceAlert, cheapestMatchingDeal, buildPriceAlertEmbed };
+export { numericPrice, dealMatchesPriceAlert, cheapestMatchingDeal };

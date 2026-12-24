@@ -138,22 +138,3 @@ export function createMetricRecorders(metrics: BotMetrics): MetricRecorders {
     }
   };
 }
-
-export type {
-  ChannelLockRecoveryMetricRecorder,
-  CommandMetricRecorder,
-  CronMetricRecorder,
-  HttpMetricRecorder,
-  HttpServerMetricRecorder,
-  InspectorMetricRecorder,
-  MetricRecorders,
-  OutboxDrainTotals,
-  OutboxMetricRecorder,
-  PermissionDelegationMetricRecorder,
-  RedisMetricRecorder,
-  ScheduledTaskMetricRecorder,
-  SecurityMetricRecorder,
-  ThreatSurfaceMetricRecorder,
-  ThreatEngineMetricRecorder,
-  ThreatEngineVersions
-} from "../../shared/metricRecorderPorts.js";

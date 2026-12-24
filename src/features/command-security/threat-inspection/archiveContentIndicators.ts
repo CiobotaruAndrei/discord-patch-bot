@@ -35,7 +35,7 @@ const STANDARDS_HOSTS = [
   "relaxng.org"
 ];
 
-export function isStandardsHost(host: string): boolean {
+function isStandardsHost(host: string): boolean {
   return STANDARDS_HOSTS.some(known => host === known || host.endsWith(`.${known}`));
 }
 

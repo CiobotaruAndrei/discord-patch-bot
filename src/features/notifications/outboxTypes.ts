@@ -43,15 +43,13 @@ export interface OutboxLeaseToken {
   leaseVersion?: number;
 }
 
-export interface UpdateOutboxJob extends OutboxJobBase { kind: "update" }
-export interface DiscountOutboxJob extends OutboxJobBase { kind: "discount" }
-export interface YouTubeOutboxJob extends OutboxJobBase { kind: "youtube" }
-export interface FutureReleaseOutboxJob extends OutboxJobBase { kind: "future-release" }
-export interface DlcOutboxJob extends OutboxJobBase { kind: "dlc" }
+interface UpdateOutboxJob extends OutboxJobBase { kind: "update" }
+interface DiscountOutboxJob extends OutboxJobBase { kind: "discount" }
+interface YouTubeOutboxJob extends OutboxJobBase { kind: "youtube" }
+interface FutureReleaseOutboxJob extends OutboxJobBase { kind: "future-release" }
+interface DlcOutboxJob extends OutboxJobBase { kind: "dlc" }
 
 export type OutboxJob = UpdateOutboxJob | DiscountOutboxJob | YouTubeOutboxJob | FutureReleaseOutboxJob | DlcOutboxJob;
-export type OutboxJobOfKind<K extends OutboxKind> = Extract<OutboxJob, { kind: K }>;
-
 export interface OutboxMessagePayload {
   content?: string;
   embeds?: Array<Record<string, unknown>>;
@@ -76,7 +74,7 @@ export interface OutboxSentModelLike {
   updateOne(filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions): Promise<unknown>;
 }
 
-export type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries?: number }) => Promise<T>;
+type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries?: number }) => Promise<T>;
 export type OutboxLogger = (level: string, context: string, msg: string, meta?: unknown) => void;
 
 export interface OutboxRuntimeDeps {

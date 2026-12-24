@@ -47,6 +47,17 @@ export const GameCatalogSchema = z.array(GameSchema).min(1).superRefine((games, 
       addSearchTerm(alias, [...path, "aliases", aliasIndex], `aliasul jocului ${game.key}`, i);
     }
 
+    for (const [fallbackIndex, fallback] of (game.fallbacks ?? []).entries()) {
+      const needsListing = fallback.type === "listing_based" || fallback.type === "epic_games";
+      if (needsListing && !fallback.listingUrl && !fallback.listingUrls && !game.listingUrl && !game.listingUrls) {
+        refinement.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [...path, "fallbacks", fallbackIndex, "listingUrl"],
+          message: `Fallback-ul de tip ${fallback.type} trebuie sa aiba listingUrl sau listingUrls`
+        });
+      }
+    }
+
     if (game.articleHrefRegex) {
       try {
         new RegExp(game.articleHrefRegex);

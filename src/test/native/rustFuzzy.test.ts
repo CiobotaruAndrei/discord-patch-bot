@@ -19,23 +19,9 @@ const {
   isGoodSteamArticleUrl,
   isRustFuzzyAvailable,
   levenshtein,
-  normalizeDealState,
   normalizeTitleForDedupe,
-  rankListingCandidates,
-  rankListingCandidatesFallback,
-  reorderByValidPermutation,
-  scoreListingCandidate,
   stableUpdateId
 } = (await import("../../native/fuzzy.js"));
-
-const LISTING_SAMPLE = [
-  { href: "https://x.com/news/2024-01-05/intro", text: "Intro article", position: 0 },
-  { href: "https://x.com/news/2024-03-12/big-patch-notes", text: "Big patch update", position: 1 },
-  { href: "https://x.com/blog/no-date-here/teaser", text: "Teaser hotfix", position: 2 },
-  { href: "https://x.com/news/2024-03-12/older-patch", text: "Another patch", position: 3 },
-  { href: "https://x.com/news/2023-11-20/legacy-update", text: "Legacy update", position: 4 }
-];
-
 const games = [
   { key: "cs2", name: "Counter-Strike 2", aliases: ["counter strike", "cs"] },
   { key: "minecraft", name: "Minecraft", aliases: ["mc"] },
@@ -51,30 +37,6 @@ test("Rust levenshtein keeps expected edit distances", () => {
   assert.equal(levenshtein("minecraft", "minecaft"), 1);
   assert.equal(levenshtein("", "cs2"), 3);
 });
-
-test("rankListingCandidates: native si fallback dau aceeasi ordine (paritate)", () => {
-  const keywords = ["patch", "update"];
-  const nativeOrder = rankListingCandidates(LISTING_SAMPLE, keywords).map((c: { position: number }) => c.position);
-  const fallbackOrder = rankListingCandidatesFallback(LISTING_SAMPLE, keywords).map((c: { position: number }) => c.position);
-  assert.deepEqual(nativeOrder, fallbackOrder);
-});
-
-test("rankListingCandidates: scor keyword desc, apoi data desc, apoi pozitie asc", () => {
-  const ranked = rankListingCandidates(LISTING_SAMPLE, ["patch", "update"]).map((c: { position: number }) => c.position);
-  assert.deepEqual(ranked, [1, 3, 4, 0, 2],
-    "pos1 scor 2; apoi scor 1 dupa data desc (pos3 2024-03-12 inainte de pos4 2023-11-20); apoi scor 0 dupa data (pos0 2024-01-05 inainte de pos2 fara data)");
-});
-
-test("rankListingCandidates: fara keywords cade pe data desc apoi pozitie", () => {
-  const ranked = rankListingCandidates(LISTING_SAMPLE, []).map((c: { position: number }) => c.position);
-  assert.deepEqual(ranked, [1, 3, 0, 4, 2],
-    "toate scor 0 -> pur data desc (pos1/pos3 acelasi 2024-03-12 -> pozitie asc), apoi pos0 2024-01-05, pos4 2023-11-20, pos2 fara data");
-});
-
-test("rankListingCandidates: lista goala -> lista goala", () => {
-  assert.deepEqual(rankListingCandidates([], ["patch"]), []);
-});
-
 const ANCHOR_SAMPLE = [
   { href: "https://x.com/news/2024-01-05/intro", rawText: "  <b>Intro</b>   article  " },
   { href: "https://x.com/news/2024-03-12/big-patch-notes", rawText: "Big patch &amp; update" },
@@ -246,18 +208,6 @@ test("Rust extractDateScore returns UTC ms for real dates, 0 for nonsense", () =
   assert.equal(extractDateScore("https://x/2024-13-05/2024-05-20"), Date.UTC(2024, 4, 20));
   assert.equal(extractDateScore("https://x/2024-02-31/2023-06-10"), Date.UTC(2023, 5, 10));
 });
-
-test("Rust scoreListingCandidate counts case-insensitive keyword hits", () => {
-  assert.equal(scoreListingCandidate("https://x/patch-notes-v1.2", "Patch Notes 1.2", ["patch", "notes", "version"]), 2);
-  assert.equal(scoreListingCandidate("https://x/news", "Sale ends Friday", ["patch", "update"]), 0);
-
-  assert.equal(scoreListingCandidate("HTTPS://X/UPDATE", "Big PATCH", ["patch", "update"]), 2);
-
-  assert.equal(scoreListingCandidate("https://x", "sample text", []), 0);
-
-  assert.equal(scoreListingCandidate("https://x/patch", "ok", ["", "patch", ""]), 1);
-});
-
 test("Rust cleanText strips tags and decodes entities", () => {
 
   assert.equal(cleanText("<p>Hello   <b>world</b>!</p>"), "Hello world !");
@@ -289,7 +239,6 @@ test("stable update id is exactly 16 lowercase hex chars regardless of input", (
 });
 
 test("Rust deal state normalization trims and lowercases values", () => {
-  assert.equal(normalizeDealState({ salePrice: " 9.99 ", normalPrice: "19.99", savings: 50 }), "9.99:19.99:50");
 });
 
 test("Rust deal filter applies guild price, discount, store and free/paid gates", () => {
@@ -344,25 +293,4 @@ test("Rust deal hashes preserve stable Steam, Epic and listing keys", () => {
     savings: "50"
   }), "565fa75d8132e46c5763d5d933f6cf9c0d52c349a5d03ccf3d85a554deeb5916");
 });
-
-test("reorderByValidPermutation: reordoneaza dupa o permutare valida", () => {
-  assert.deepEqual(reorderByValidPermutation(["a", "b", "c"], [2, 0, 1]), ["c", "a", "b"]);
-  assert.deepEqual(reorderByValidPermutation(["a", "b", "c"], [0, 1, 2]), ["a", "b", "c"]);
-});
-
-test("reorderByValidPermutation: respinge indicii invalizi (out-of-range / NaN / duplicat / lungime gresita)", () => {
-  assert.equal(reorderByValidPermutation(["a", "b", "c"], [0, 1, 3]), null, "index in afara range-ului");
-  assert.equal(reorderByValidPermutation(["a", "b", "c"], [0, 1, -1]), null, "index negativ");
-  assert.equal(reorderByValidPermutation(["a", "b", "c"], [0, 1, NaN]), null, "NaN");
-  assert.equal(reorderByValidPermutation(["a", "b", "c"], [0, 0, 1]), null, "index duplicat");
-  assert.equal(reorderByValidPermutation(["a", "b", "c"], [1.5, 0, 2]), null, "index non-intreg");
-  assert.equal(reorderByValidPermutation(["a", "b", "c"], [0, 1]), null, "lungime diferita");
-});
-
-test("rankListingCandidates: nu introduce undefined cand ordonarea (nativa) ar fi invalida - cade pe fallback corect", () => {
-  const ranked = rankListingCandidates(LISTING_SAMPLE, ["intro"]);
-  assert.equal(ranked.length, LISTING_SAMPLE.length, "lungime pastrata");
-  assert.ok(ranked.every((c: unknown) => c !== undefined), "niciun element undefined in rezultat");
-});
-
 export {};

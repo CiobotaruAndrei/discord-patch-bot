@@ -57,7 +57,7 @@ export function reconcileManifest(current: Manifest, checksums: ReadonlyMap<numb
   return next;
 }
 
-export function renderManifest(manifest: Manifest): string {
+function renderManifest(manifest: Manifest): string {
   const rows = Object.entries(manifest).map(([id, entry]) => {
     const equivalent = entry.equivalentTo?.length ? `, equivalentTo: ${JSON.stringify(entry.equivalentTo).replaceAll(",", ", ")}` : "";
     return `  ${id}: { checksum: "${entry.checksum}"${equivalent} }`;

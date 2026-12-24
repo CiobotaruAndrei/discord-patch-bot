@@ -139,9 +139,6 @@ export function createDealPriceHistoryService(deps: DealPriceHistoryDeps) {
 
   return { recordDealPriceSnapshots, readDealPriceHistory };
 }
-
-export default { createDealPriceHistoryService, dealPriceSeriesIdentity, summarizeDealPriceHistory };
-
 export const DEAL_PRICE_HISTORY_KEYS = [
   "DealPriceSnapshotModel"
 ] as const;

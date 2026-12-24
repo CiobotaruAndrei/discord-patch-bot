@@ -1,14 +1,14 @@
 "use strict";
 
-import { createBotAddSecurityRuntime } from "../bot-and-account-security/botAddSecurityRuntime.js";
-import { createRoleDelegationRuntime } from "./roleDelegationRuntime.js";
-import { createMassModerationRuntime } from "../guards/massModerationRuntime.js";
-import { createWebhookGuardRuntime } from "../guards/webhookGuardRuntime.js";
-import { createServerStructureGuardRuntime } from "../guards/serverStructureGuardRuntime.js";
-import { createProtectedResourceRuntime } from "../guards/protectedResourceRuntime.js";
-import { MODERATION_GUARD_TYPES } from "./moderationGuardDecision.js";
+import { createBotAddSecurityRuntime } from "../../features/command-security/bot-and-account-security/botAddSecurityRuntime.js";
+import { createRoleDelegationRuntime } from "../../features/command-security/permissions-and-delegation/roleDelegationRuntime.js";
+import { createMassModerationRuntime } from "../../features/command-security/guards/massModerationRuntime.js";
+import { createWebhookGuardRuntime } from "../../features/command-security/guards/webhookGuardRuntime.js";
+import { createServerStructureGuardRuntime } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
+import { createProtectedResourceRuntime } from "../../features/command-security/guards/protectedResourceRuntime.js";
+import { MODERATION_GUARD_TYPES } from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
 
-import type { PermissionRequestType } from "./permissionRequestTypes.js";
+import type { PermissionRequestType } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
 
 export interface ModerationGuardEnforcer {
   type: PermissionRequestType;

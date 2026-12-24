@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { loadModule, exportedTypeNames, reExports, membersOf } from "./sourceStructureQueries.js";
+import { loadModule, exportedTypeNames, membersOf } from "./sourceStructureQueries.js";
 
 const PRIMITIVE_PERMISE = new Set([
   "CurrencyCode",
@@ -44,10 +44,6 @@ test("contractele de paginare traiesc in domeniul lor, nu in barrel", () => {
     assert.ok(declarate.includes(nume), `${nume} se defineste in domeniu`);
     assert.ok(membersOf(domeniu, nume).length > 0, `${nume} chiar are o forma, nu doar un nume`);
   }
-  assert.ok(
-    reExports(barrel).some(entry => entry.module.endsWith("command-presentation/paginationTypes.js")),
-    "barrel-ul doar re-exporta, ca importurile existente sa continue sa functioneze"
-  );
 });
 
 test("lista de primitive permise nu contine forme cu comportament", () => {

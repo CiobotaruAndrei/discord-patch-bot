@@ -17,7 +17,6 @@ interface RedisCacheRuntime {
 interface RedisCache {
   getJson<T>(key: string, decode: (value: unknown) => T | null): Promise<T | null>;
   setJson(key: string, value: unknown, ttlSeconds: number): Promise<void>;
-  deleteKey(key: string): Promise<void>;
 }
 
 interface RedisCacheDeps {
@@ -62,19 +61,8 @@ function createRedisCache({ runtime, logger }: RedisCacheDeps): RedisCache {
     }
   }
 
-  async function deleteKey(key: string): Promise<void> {
-    const client = activeClient();
-    if (!client) return;
-    try {
-      await client.del(key);
-    } catch (err) {
-      redisMetrics.recordRedisError();
-      logger("WARN", "REDIS_CACHE", `deleteKey(${key}) a esuat — ignor (cache best-effort)`, errorMessage(err));
-    }
-  }
-
-  return { getJson, setJson, deleteKey };
+  return { getJson, setJson };
 }
 
 export { createRedisCache };
-export type { RedisCache, RedisCacheClient, RedisCacheRuntime, RedisCacheDeps };
+export type { RedisCache, RedisCacheClient, RedisCacheRuntime };

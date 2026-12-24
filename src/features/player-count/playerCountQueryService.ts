@@ -12,7 +12,7 @@ import type {
 } from "./playerCountTypes.js";
 import { validCount, validDate } from "./playerCountTypes.js";
 
-export interface PlayerCountQueryDeps {
+interface PlayerCountQueryDeps {
   PlayerCountSnapshotModel: PlayerCountSnapshotModelLike;
   PlayerCountHistoryModel: PlayerCountHistoryModelLike;
   PlayerCountRecordModel: PlayerCountRecordModelLike;

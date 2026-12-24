@@ -1,6 +1,6 @@
 "use strict";
 
-export type ProtectionCommand = "start" | "stop";
+type ProtectionCommand = "start" | "stop";
 
 export type ProtectionBackfillResult = {
   delivered: number;

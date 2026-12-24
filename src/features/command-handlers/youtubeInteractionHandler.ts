@@ -84,9 +84,7 @@ function buildYouTubeCommandHandler(target: YouTubeContext) {
 
 export default {
   createYouTubeInteractionHandler,
-  buildCommandHandler: buildYouTubeCommandHandler,
-  youTubeListLines,
-  formatYouTubeStatus
+  buildCommandHandler: buildYouTubeCommandHandler
 };
 
 export const YOUTUBE_HANDLER_KEYS = [

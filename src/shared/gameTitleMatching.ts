@@ -1,6 +1,6 @@
 "use strict";
 
-export type TitleMatchRank = 1 | 2 | 3;
+type TitleMatchRank = 1 | 2 | 3;
 
 export interface TitleMatch {
   rank: TitleMatchRank;

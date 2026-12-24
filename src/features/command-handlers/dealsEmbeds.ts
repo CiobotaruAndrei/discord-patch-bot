@@ -14,12 +14,12 @@ import {
   type FormatPrice
 } from "./gameInfoEmbedPrimitives.js";
 
-export interface EndingDealsEmbedDeps {
+interface EndingDealsEmbedDeps {
   enrichDealData(deal: DealInfo, currency?: string): Promise<DealInfo>;
   formatPrice: FormatPrice;
 }
 
-export function dealDiscount(deal: DealInfo): number {
+function dealDiscount(deal: DealInfo): number {
   const direct = typeof deal.discountPercent === "number" ? deal.discountPercent : Number(deal.savings);
   if (Number.isFinite(direct) && direct > 0) return Math.max(0, Math.min(100, Math.round(direct)));
   const normal = numericPrice(deal.normalPrice);
@@ -28,7 +28,7 @@ export function dealDiscount(deal: DealInfo): number {
   return 0;
 }
 
-export function dealScore(deal: DealInfo, budget: number, currency: string): number {
+function dealScore(deal: DealInfo, budget: number, currency: string): number {
   const price = comparableDealPrice(deal, currency) ?? budget;
   const discount = dealDiscount(deal);
   const quality = typeof deal.qualityScore === "number" && Number.isFinite(deal.qualityScore) ? deal.qualityScore : 50;
@@ -37,7 +37,7 @@ export function dealScore(deal: DealInfo, budget: number, currency: string): num
   return discount * 1.5 + quality * 0.4 + reviews + budgetFit;
 }
 
-export function formatDealLine(deal: DealInfo, currency: string, formatPrice: FormatPrice): string {
+function formatDealLine(deal: DealInfo, currency: string, formatPrice: FormatPrice): string {
   const priceText = dealPriceText(deal, currency, formatPrice);
   const discount = dealDiscount(deal);
   const store = String(deal.store || "magazin necunoscut");
@@ -47,7 +47,7 @@ export function formatDealLine(deal: DealInfo, currency: string, formatPrice: Fo
   return link ? `[${title}](${link}) - ${priceText}${discountText} (${store})` : `${title} - ${priceText}${discountText} (${store})`;
 }
 
-export function endText(deal: DealInfo): string {
+function endText(deal: DealInfo): string {
   if (deal.endsAt) {
     const time = parseDateMs(deal.endsAt);
     if (time !== null) return new Date(time).toISOString();

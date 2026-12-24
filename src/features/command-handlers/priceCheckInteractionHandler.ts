@@ -134,9 +134,7 @@ function buildPriceCheckCommandHandler(target: PriceCheckContext) {
 
 export default {
   createPriceCheckInteractionHandler,
-  buildPriceCheckEmbed,
-  buildCommandHandler: buildPriceCheckCommandHandler,
-  findComparableDeals
+  buildCommandHandler: buildPriceCheckCommandHandler
 };
 
 export const PRICE_CHECK_HANDLER_KEYS = [

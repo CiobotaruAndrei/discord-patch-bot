@@ -6,7 +6,7 @@ export interface WriteCounts {
   upsertedCount?: number;
 }
 
-export type WriteEffect = "created" | "updated" | "unchanged" | "missing";
+type WriteEffect = "created" | "updated" | "unchanged" | "missing";
 
 function count(value: number | undefined): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;

@@ -40,14 +40,11 @@ export function unusedNotificationPorts(): Pick<NotificationsRuntimeDeps, Unused
     },
     NotificationHistoryModel: {
       insertMany: unused("NotificationHistoryModel.insertMany"),
-      bulkWrite: unused("NotificationHistoryModel.bulkWrite"),
-      find: unused("NotificationHistoryModel.find")
+      bulkWrite: unused("NotificationHistoryModel.bulkWrite")
     },
     NotificationDeadLetterReplayModel: {
       create: unused("NotificationDeadLetterReplayModel.create"),
-      updateOne: unused("NotificationDeadLetterReplayModel.updateOne"),
-      find: unused("NotificationDeadLetterReplayModel.find"),
-      deleteMany: unused("NotificationDeadLetterReplayModel.deleteMany")
+      updateOne: unused("NotificationDeadLetterReplayModel.updateOne")
     },
     GuildSeenYoutubeModel: {
       create: unused("GuildSeenYoutubeModel.create"),

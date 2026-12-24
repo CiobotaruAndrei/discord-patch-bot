@@ -34,7 +34,7 @@ export function summarizeProfile(profiles: readonly FileProfile[], top = 20): Pr
   };
 }
 
-export function collectTestFiles(root: string): string[] {
+function collectTestFiles(root: string): string[] {
   const files: string[] = [];
   const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -76,7 +76,7 @@ function profileFile(file: string): Promise<FileProfile> {
   });
 }
 
-export async function profileTests(root = "dist/test"): Promise<FileProfile[]> {
+async function profileTests(root = "dist/test"): Promise<FileProfile[]> {
   const files = collectTestFiles(root);
   const profiles: FileProfile[] = [];
   let index = 0;

@@ -7,7 +7,7 @@ import { renderThresholdOutcome } from "../command-presentation/antiRaidThreshol
 import type { AntiRaidThresholds } from "../command-security/anti-raid/antiRaidThresholds.js";
 import type { SecurityOptions } from "../command-security/securityInteractionContracts.js";
 
-export interface AntiRaidThresholdsCommandDeps {
+interface AntiRaidThresholdsCommandDeps {
   readStored: () => { ok: true; stored: Record<string, unknown> | null | undefined } | { ok: false };
   persist: (thresholds: AntiRaidThresholds) => Promise<void>;
   onSaveFailure?: (error: unknown) => void;

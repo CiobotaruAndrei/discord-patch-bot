@@ -142,7 +142,7 @@ function buildCoverageAliasHandler(target: CoverageAliasDeps) {
   return { suite, ...command };
 }
 
-export default { createCoverageAliasHandler, capabilityLine, buildCommandHandler: buildCoverageAliasHandler };
+export default { createCoverageAliasHandler, buildCommandHandler: buildCoverageAliasHandler };
 
 export const COVERAGE_ALIAS_HANDLER_KEYS = [
   "GuildModel",

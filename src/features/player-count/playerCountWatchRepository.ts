@@ -32,7 +32,7 @@ export async function forgetGuildPlayerCounts(model: PlayerCountWatchCleanupMode
   await model.deleteMany({ guildId });
 }
 
-export interface ClaimedWatchUpdate {
+interface ClaimedWatchUpdate {
   playerCount: number;
   fetchedAt: Date;
   appId: string;
@@ -116,5 +116,3 @@ export function createPlayerCountWatchRepository(model: PlayerCountWatchModelLik
 
   return { listForGuilds, startWatching, seedMeasurement, claimObservation, releaseObservation };
 }
-
-export type PlayerCountWatchRepository = ReturnType<typeof createPlayerCountWatchRepository>;

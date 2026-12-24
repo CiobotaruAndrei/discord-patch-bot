@@ -51,7 +51,7 @@ export function readRulesSource(repoRoot: string): string {
   return fs.readFileSync(path.join(repoRoot, RULES_SOURCE), "utf8");
 }
 
-export function readIfPresent(file: string): string {
+function readIfPresent(file: string): string {
   try {
     return fs.readFileSync(file, "utf8");
   } catch (error) {

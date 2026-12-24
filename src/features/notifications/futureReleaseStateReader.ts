@@ -1,6 +1,6 @@
 import type { FutureReleaseGuildDoc } from "./futureReleaseNotificationService.js";
 
-export type FutureReleaseStateDoc = Pick<
+type FutureReleaseStateDoc = Pick<
   FutureReleaseGuildDoc,
   "_id" | "futureReleaseChannelId" | "futureReleaseActivationId" | "futureReleaseInitializing" | "futureReleaseGames"
 >;
@@ -13,7 +13,7 @@ export interface FutureReleaseStateModel {
   find(filter: Record<string, unknown>): LeanList<FutureReleaseStateDoc>;
 }
 
-export interface FutureReleaseGuildPreferencesModel {
+interface FutureReleaseGuildPreferencesModel {
   find(filter: Record<string, unknown>): LeanList<Pick<FutureReleaseGuildDoc, "_id" | "currency" | "outboxRecoveryVerify">>;
 }
 

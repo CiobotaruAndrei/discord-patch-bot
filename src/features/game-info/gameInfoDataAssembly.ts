@@ -15,7 +15,7 @@ export type FreshSnapshot = { playerCount: number };
 
 export type ReviewTrendData = { review: SteamReviewData; analysis: ReviewTrendAnalysis | null };
 
-export type ReviewTrendPorts = {
+type ReviewTrendPorts = {
   fetchReview: (appId: string | number) => Promise<SteamReviewData>;
   readHistory?: (appId: string | number, since: Date) => Promise<StoredReviewSnapshot[]>;
   recordSnapshot?: (appId: string | number, gameKey: string, review: SteamReviewData, at: Date) => Promise<boolean>;
@@ -41,7 +41,7 @@ export async function assembleReviewTrend(
 
 export type PlayerCountData = { players: SteamCurrentPlayersSummary; stats: PlayerCountStats | null };
 
-export type PlayerCountPorts = {
+type PlayerCountPorts = {
   readFreshSnapshots: (appIds: readonly string[]) => Promise<Map<string, FreshSnapshot>>;
   fetchCurrentPlayers: (appId: string | number) => Promise<SteamCurrentPlayersSummary>;
   readHistory?: (appIds: readonly string[], since: Date) => Promise<PlayerCountHistoryPoint[]>;
@@ -65,7 +65,7 @@ export type TopActiveEntry = { game: GameConfig; players: SteamCurrentPlayersSum
 
 export type TopActiveData = { playerCounts: TopActiveEntry[]; notChecked: number };
 
-export type TopActivePorts = {
+type TopActivePorts = {
   readFreshSnapshots: (appIds: readonly string[]) => Promise<Map<string, FreshSnapshot>>;
   fetchCurrentPlayers: (appId: string) => Promise<SteamCurrentPlayersSummary>;
   mapWithConcurrency: <T, R>(items: T[], concurrency: number, worker: (item: T) => Promise<R>) => Promise<R[]>;

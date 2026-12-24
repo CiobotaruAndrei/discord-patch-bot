@@ -26,7 +26,7 @@ type WatchlistGameGuildModel = GuildModelLike & {
 
 const MAX_WATCHLIST_GAME_SUGGESTIONS = 100;
 
-export function buildWatchlistGameSuggestionUpsertPipeline(record: WatchlistGameSuggestionEntry, maxItems: number): Array<Record<string, unknown>> {
+function buildWatchlistGameSuggestionUpsertPipeline(record: WatchlistGameSuggestionEntry, maxItems: number): Array<Record<string, unknown>> {
   return [{
     $set: {
       watchlistGameSuggestions: {

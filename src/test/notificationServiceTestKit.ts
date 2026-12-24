@@ -11,9 +11,9 @@ import type { DealInfo, NormalizedUpdate } from "../sources/sourceTypes.js";
 import { makeNotificationDiscordClient } from "./typedTestBuilders.js";
 
 export type UpdateDeps = Parameters<typeof createUpdateNotificationService>[0];
-export type DiscountDeps = Parameters<typeof createDiscountNotificationService>[0];
-export type UpdateService = ReturnType<typeof createUpdateNotificationService>;
-export type DiscountService = ReturnType<typeof createDiscountNotificationService>;
+type DiscountDeps = Parameters<typeof createDiscountNotificationService>[0];
+type UpdateService = ReturnType<typeof createUpdateNotificationService>;
+type DiscountService = ReturnType<typeof createDiscountNotificationService>;
 export type UpdateGuild = Parameters<UpdateService["processGuildUpdates"]>[1];
 export type UpdateResults = Parameters<UpdateService["processGuildUpdates"]>[2];
 export type DiscountGuild = Parameters<DiscountService["processGuildDiscounts"]>[1];
@@ -39,7 +39,7 @@ export function createDeadLetterCollection(deadLetterDocs: GuildDeadLetterRecord
   };
 }
 
-export function messageOf(value: unknown): string {
+function messageOf(value: unknown): string {
   return value && typeof value === "object" && "message" in value
     ? String((value as { message?: unknown }).message || value)
     : String(value);

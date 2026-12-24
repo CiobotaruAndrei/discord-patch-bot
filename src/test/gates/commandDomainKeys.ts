@@ -1,10 +1,10 @@
 "use strict";
 
-import { createCommandHandlerDescriptors } from "./commandHandlerDescriptors.js";
+import { createCommandHandlerDescriptors } from "../../features/command-registry/commandHandlerDescriptors.js";
 
-import type { CommandHandlerDomain } from "./commandHandlerDescriptors.js";
+import type { CommandHandlerDomain } from "../../features/command-registry/commandHandlerDescriptors.js";
 
-export type CommandDomainKeys = Readonly<Record<CommandHandlerDomain, readonly string[]>>;
+type CommandDomainKeys = Readonly<Record<CommandHandlerDomain, readonly string[]>>;
 
 export function deriveCommandDomainKeys(): CommandDomainKeys {
   const perDomain = new Map<CommandHandlerDomain, Set<string>>();

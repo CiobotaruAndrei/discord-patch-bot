@@ -1,16 +1,8 @@
-import type { CheerioAPI } from "cheerio";
 import type { GameConfig, GameSourceFallback } from "../../config/configTypes.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
-import type { ListingCandidate } from "../sourceApis.js";
-import {
-  extractDateScore as rustExtractDateScore,
-  isGoodSteamArticleUrl as rustIsGoodSteamArticleUrl,
-  scoreListingCandidate
-} from "../../native/fuzzy.js";
+import { extractDateScore as rustExtractDateScore, isGoodSteamArticleUrl as rustIsGoodSteamArticleUrl } from "../../native/fuzzy.js";
 
-type HttpResponse<T = unknown> = { data: T };
-type CheerioSelector = Parameters<CheerioAPI>[0];
-type HttpReq = (
+type HttpResponse<T = unknown> = { data: T };type HttpReq = (
   method: string,
   url: string,
   options?: HttpRequestOptions,
@@ -60,11 +52,6 @@ function getArticleHrefRegex(game: GameConfig): RegExp | null {
   articleHrefRegexCache.set(game, compiled);
   return compiled;
 }
-
-function scoreCandidate(candidate: ListingCandidate, keywords: readonly string[]): number {
-  return scoreListingCandidate(candidate.href, candidate.text, keywords);
-}
-
 function sourceConcurrencyGroup(game: GameConfig): string {
   const type = game.type;
   if (!type || type === "steam") return "steam";
@@ -91,8 +78,7 @@ export {
   isGoodSteamArticleUrl,
   extractDateScore,
   getArticleHrefRegex,
-  scoreCandidate,
   sourceConcurrencyGroup,
   applyFallbackSource
 };
-export type { HttpResponse, HttpReq, RssItem, RssParserLike, SchemaDriftErrorClass, SchemaDriftErrorInstance, TrackInflight, WithInflightTimeout, CheerioSelector };
+export type { HttpResponse, HttpReq, RssItem, RssParserLike, SchemaDriftErrorClass, SchemaDriftErrorInstance, TrackInflight, WithInflightTimeout };

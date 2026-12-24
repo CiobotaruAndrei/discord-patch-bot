@@ -51,5 +51,3 @@ export function createModerationLifecycleRuntime(GuildModel: ModerationGuildMode
 
   return Object.freeze({ cleanupExpired, reconcileClient });
 }
-
-export default { createModerationLifecycleRuntime };

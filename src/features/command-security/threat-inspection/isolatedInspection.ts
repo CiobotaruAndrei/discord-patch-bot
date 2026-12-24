@@ -24,7 +24,7 @@ export interface IsolatedInspectorClient {
   stop(): void;
 }
 
-export interface IsolatedInspectionDeps {
+interface IsolatedInspectionDeps {
   setting: IsolationSetting;
   platform: string;
   production: boolean;

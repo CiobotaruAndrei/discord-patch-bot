@@ -35,5 +35,3 @@ export function createUpdateNotificationRuntime(
     DISCORD_SEND_DELAY_MS, GUILD_PROCESS_CONCURRENCY
   });
 }
-
-export type UpdateNotificationRuntime = ReturnType<typeof createUpdateNotificationRuntime>;

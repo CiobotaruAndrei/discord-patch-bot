@@ -11,7 +11,7 @@ import {
   type DiscordEmbed
 } from "./gameInfoEmbedPrimitives.js";
 
-export function formatPlayerCount(count: number): string {
+function formatPlayerCount(count: number): string {
   return new Intl.NumberFormat("en-US").format(count);
 }
 

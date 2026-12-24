@@ -29,14 +29,14 @@ export interface GuildConfigBackupRecord {
   snapshot?: Record<string, unknown>;
 }
 
-export interface ConfigBackupQueryLike {
+interface ConfigBackupQueryLike {
   sort(spec: Record<string, 1 | -1>): ConfigBackupQueryLike;
   skip(count: number): ConfigBackupQueryLike;
   limit(count: number): ConfigBackupQueryLike;
   lean(): Promise<GuildConfigBackupRecord[]>;
 }
 
-export interface ConfigBackupFindOneLike {
+interface ConfigBackupFindOneLike {
   lean(): Promise<GuildConfigBackupRecord | null>;
 }
 
@@ -48,95 +48,6 @@ export interface ConfigBackupModelLike {
 }
 
 export const MAX_CONFIG_BACKUPS = 20;
-
-export type GuildSettingsFieldRole = "config" | "security" | "operational";
-
-export const GUILD_SETTINGS_FIELD_ROLES: Readonly<Record<string, GuildSettingsFieldRole>> = Object.freeze({
-  subscribed: "config",
-  notificationChannelId: "config",
-  discountsSubscribed: "config",
-  discountChannelId: "config",
-  minDiscountPercent: "config",
-  includeFreeGames: "config",
-  includePaidDiscounts: "config",
-  notificationMode: "config",
-  updateMessageTemplate: "config",
-  discountMessageTemplate: "config",
-  currency: "config",
-  outboxRecoveryVerify: "config",
-  enabledGames: "config",
-  gameAliases: "config",
-  timezone: "config",
-  commandSnoozes: "config",
-  enabledStores: "config",
-  maxAbsolutePrice: "config",
-  notificationRoleId: "config",
-  discountRoleId: "config",
-  adminAlertChannelId: "config",
-  priceAlerts: "config",
-  youtubeChannels: "config",
-  youtubeNotificationChannelId: "config",
-  youtubeNotificationsEnabled: "config",
-  youtubeHasActivated: "config",
-  youtubeFilters: "config",
-  youtubeMessageTemplate: "config",
-  youtubeChannelRoutes: "config",
-  youtubeTitleIncludeWords: "config",
-  watchlistGameSuggestions: "config",
-  playerCountSubscribed: "config",
-  playerCountChannelId: "config",
-  playerCountGames: "config",
-  futureReleaseGames: "config",
-  futureReleaseSubscribed: "config",
-  futureReleaseChannelId: "config",
-  dlcSubscribed: "config",
-  dlcChannelId: "config",
-  adminCommandAccess: "security",
-  adminCommandAccessByCommand: "security",
-  moderationTimeouts: "security",
-  moderationMutes: "security",
-  moderationWarnings: "security",
-  moderationWarnBanLimit: "security",
-  newAccountAlertChannelId: "security",
-  newAccountAlertsEnabled: "security",
-  threatAlertChannelId: "security",
-  threatProtectionEnabled: "security",
-  permissionRequestChannelId: "security",
-  antiRaidAlertChannelId: "security",
-  antiRaidThresholds: "security",
-  antiRaidEnabled: "security",
-  antiRaidDryRunEnabled: "security",
-  adAlertChannelId: "security",
-  adProtectionEnabled: "security",
-  moderationGuardEnabled: "security",
-  warningChannelId: "security",
-  purgeAmount: "security",
-  lockedChannelIds: "security",
-  lockedChannelPermissions: "security",
-  pendingUpdates: "operational",
-  pendingDiscounts: "operational",
-  lastProcessedGameKey: "operational",
-  seenHashVersionUpdates: "operational",
-  seenHashVersionDiscounts: "operational",
-  updatesInitializing: "operational",
-  updatesActivationId: "operational",
-  updatesLastError: "operational",
-  discountsInitializing: "operational",
-  discountsActivationId: "operational",
-  discountsLastError: "operational",
-  dlcInitializing: "operational",
-  dlcActivationId: "operational",
-  dlcBaselineSeeded: "operational",
-  dlcBaselinedGames: "operational",
-  updatesBaselinedGames: "operational",
-  dlcLastError: "operational",
-  futureReleaseInitializing: "operational",
-  futureReleaseActivationId: "operational",
-  playerCountInitializing: "operational",
-  playerCountActivationId: "operational",
-  botObservations: "operational"
-});
-
 export const CONFIG_BACKUP_KEYS: readonly (keyof GuildConfigurationSettings)[] = Object.freeze([
   "subscribed", "notificationChannelId", "discountsSubscribed", "discountChannelId",
   "minDiscountPercent", "includeFreeGames", "includePaidDiscounts", "notificationMode",
@@ -197,24 +108,6 @@ export async function findNewestConfigBackup(model: Pick<ConfigBackupModelLike, 
   const docs = await model.find({ guildId }).sort({ createdAt: -1 }).skip(0).limit(1).lean();
   return docs.length > 0 ? toBackupRecord(docs[0]) : null;
 }
-
-export async function saveConfigBackup(
-  model: Pick<ConfigBackupModelLike, "updateOne" | "find" | "deleteOne">,
-  guildId: string,
-  name: string,
-  createdBy: string,
-  settings: GuildSettings | null
-): Promise<ConfigBackupRecord | null> {
-  const normalized = normalizeBackupName(name);
-  const record: ConfigBackupRecord = {
-    name: normalized,
-    createdBy,
-    createdAt: new Date(),
-    snapshot: buildConfigSnapshot(settings)
-  };
-  return await saveConfigBackupRecord(model, guildId, record) ? record : null;
-}
-
 export async function saveConfigBackupRecord(
   model: Pick<ConfigBackupModelLike, "updateOne" | "find" | "deleteOne">,
   guildId: string,
@@ -254,19 +147,6 @@ export function buildConfigRestoreUpdate(backup: ConfigBackupRecord, activationI
   if (Object.keys(unset).length > 0) update.$unset = unset;
   return update;
 }
-
-export async function loadConfigBackup(
-  GuildModel: GuildModelLike,
-  guildId: string,
-  backup: ConfigBackupRecord
-): Promise<void> {
-  await GuildModel.updateOne(
-    { _id: guildId },
-    buildConfigRestoreUpdate(backup, randomUUID()),
-    { upsert: true }
-  );
-}
-
 export async function loadConfigBackupWithAudit(
   GuildModel: GuildModelLike,
   GuildAuditLogModel: GuildAuditLogModelLike,

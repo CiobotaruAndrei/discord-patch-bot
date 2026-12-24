@@ -5,14 +5,14 @@ import { createServerStructureGuardRuntime } from "../../features/command-securi
 import { createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
 import { moduleContext } from "../moduleContextStub.js";
-import { emptySnapshot } from "../../features/command-security/guards/protectedResourceTypes.js";
+import { emptyResourceSnapshot } from "./emptySnapshotFixtures.js";
 import { batchTarget } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
 import type { ServerStructureGuardDeps, StructureGuardGuild } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
 import { adaptStructureGuardGuild } from "../../app/runtime/serverStructureGuildAdapter.js";
 
 const NOW = Date.parse("2026-08-02T13:00:00.000Z");
 
-const SNAPSHOT = { ...emptySnapshot(), name: "anunturi", channelType: 0 };
+const SNAPSHOT = { ...emptyResourceSnapshot(), name: "anunturi", channelType: 0 };
 
 function harness(options: {
   guardEnabled?: boolean;

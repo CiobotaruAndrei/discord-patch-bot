@@ -9,7 +9,7 @@ export type FindGameResult = {
   suggestion: GameConfig | null;
 };
 
-export interface GameLookupCacheDeps {
+interface GameLookupCacheDeps {
   MAX_FUZZY_SEARCH_INPUT: number;
 }
 

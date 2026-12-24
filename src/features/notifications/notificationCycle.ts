@@ -20,13 +20,13 @@ export interface NotificationCycleEnvironment {
   sendDelayMs: number;
 }
 
-export interface CycleItemIdentity {
+interface CycleItemIdentity {
   itemId: string;
   describe: string;
   history: Omit<OutboundHistoryEntry, "kind">;
 }
 
-export interface GuildNotificationCycle<Candidate> {
+interface GuildNotificationCycle<Candidate> {
   kind: NotificationKind;
   guildId: string;
   channel: OutboundChannel;

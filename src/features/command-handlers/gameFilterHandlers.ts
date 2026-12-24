@@ -141,7 +141,7 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
     return handleGameFilterOperation(interaction, games, sub, guildId, "watchlist");
   }
 
-  return { handleGameFilterOperation, handleSetGames, handleSetGamesInteraction, handleWatchlistInteraction };
+  return { handleSetGames, handleSetGamesInteraction, handleWatchlistInteraction };
 }
 
 function isSetGamesCommand(interaction: unknown): boolean {

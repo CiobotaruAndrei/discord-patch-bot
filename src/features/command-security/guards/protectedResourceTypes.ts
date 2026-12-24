@@ -56,26 +56,6 @@ export interface ProtectedResourceRecord {
 
 export const RESOURCE_CHANGE_ACTIONS = ["delete", "rename", "move", "reposition", "permissions"] as const;
 export type ResourceChangeAction = (typeof RESOURCE_CHANGE_ACTIONS)[number];
-
-export function emptySnapshot(): ProtectedResourceSnapshot {
-  return {
-    name: "",
-    position: null,
-    parentId: null,
-    topic: null,
-    nsfw: null,
-    rateLimitPerUser: null,
-    bitrate: null,
-    userLimit: null,
-    channelType: null,
-    permissions: null,
-    color: null,
-    hoist: null,
-    mentionable: null,
-    overwrites: []
-  };
-}
-
 function optionalNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }

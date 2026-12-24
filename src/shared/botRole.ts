@@ -34,4 +34,3 @@ export {
   SCHEDULER_ONLY_INTENTS,
   BOT_ROLES
 };
-export type { GatewayIntentName };

@@ -11,7 +11,6 @@ import {
   addWatchlistGame,
   removeWatchlistGame,
   setCommandSnooze,
-  setLockedChannel,
   clearCommandSnooze
 } from "../../features/guild-config/guildConfigRepository.js";
 import { buildResetConfiguration } from "../../features/guild-config/guildConfigDefaults.js";
@@ -53,13 +52,6 @@ test("guildConfigRepository: scrierile /set (config/watchlist/snooze) pastreaza 
   assert.deepEqual(valueAt(calls[5].update, "$unset"), { "commandSnoozes.start:updates": "" });
   assert.equal(calls[5].options, undefined, "unsnooze nu face upsert");
 
-  await setLockedChannel(model, "g1", "chan-1", true);
-  assert.deepEqual(valueAt(calls[6].update, "$addToSet"), { lockedChannelIds: "chan-1" }, "lock-channel adauga in set prin repository, nu prin updateOne brut din handler (review nou, Mare #5)");
-  assert.equal(valueAt(calls[6].options, "upsert"), true);
-
-  await setLockedChannel(model, "g1", "chan-1", false);
-  assert.deepEqual(valueAt(calls[7].update, "$pull"), { lockedChannelIds: "chan-1" }, "unlock-channel scoate din set prin repository");
-  assert.equal(valueAt(calls[7].options, "upsert"), true);
 });
 
 test("guildConfigRepository: reset-ul scrie valorile implicite cu upsert si auditul in colectia guildAuditLogs (R7 #3 + #6 audit split)", async () => {

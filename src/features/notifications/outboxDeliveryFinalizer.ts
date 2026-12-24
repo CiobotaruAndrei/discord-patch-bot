@@ -4,7 +4,7 @@ import type { DeliverResult, OutboxHistoryEntry, OutboxJob, OutboxLeaseToken, Ou
 
 import { errorMessage } from "../../shared/errors.js";
 
-export interface OutboxDeliveryFinalizerDeps {
+interface OutboxDeliveryFinalizerDeps {
   deliver(job: OutboxJob): Promise<DeliverResult>;
   recordSentHistory?: (guildId: string, entries: OutboxHistoryEntry[]) => Promise<void>;
   markSent(dedupeKey: string | undefined): Promise<boolean>;
@@ -14,7 +14,7 @@ export interface OutboxDeliveryFinalizerDeps {
   logger: OutboxLogger;
 }
 
-export type FinalizeDeliveredResult = "finalized" | "lease-lost" | "delete-failed";
+type FinalizeDeliveredResult = "finalized" | "lease-lost" | "delete-failed";
 
 export interface DeliveryAttemptOutcome {
   result: DeliverResult;
@@ -90,5 +90,3 @@ export function createOutboxDeliveryFinalizer({ deliver, recordSentHistory, mark
 
   return { deliverClaimedJob, finalizeDeliveredJob };
 }
-
-export type OutboxDeliveryFinalizer = ReturnType<typeof createOutboxDeliveryFinalizer>;

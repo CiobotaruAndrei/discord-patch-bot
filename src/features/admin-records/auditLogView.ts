@@ -2,10 +2,7 @@
 
 import type { BotAuditLogEntry, ServerAuditLogEntry } from "./adminRecordsTypes.js";
 import { escapeInlineText, formatUserReference } from "../../shared/discordText.js";
-
-export { formatUserReference };
-
-export function formatAuditDate(value: Date | string): string {
+function formatAuditDate(value: Date | string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "data necunoscuta";
   return `<t:${Math.floor(date.getTime() / 1000)}:R>`;

@@ -80,10 +80,6 @@ export { createOperationJournal, OperationAlreadyRunningError };
 export type {
   OperationJournal,
   OperationJournalModelLike,
-  OperationExecutor,
   OperationJournalDoc,
-  OperationJournalStatus,
-  JournaledOperationOptions,
-  CreateOperationJournalDeps,
-  RecoverPendingResult
+  OperationJournalStatus
 } from "./operationJournalContracts.js";

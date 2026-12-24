@@ -134,4 +134,4 @@ function startFromEnv(): AppRuntime {
   return startBot(env.BOT_ROLE);
 }
 
-export { startBot, startFromEnv, buildAppRuntime, buildWebRuntime, buildWorkerRuntime };
+export { startBot, startFromEnv };

@@ -24,7 +24,6 @@ const MIGRATED_GATES: readonly string[] = [
   "mongoSchemaDomains.test.ts",
   "gameCatalogSeparation.test.ts",
   "notificationKindRegistry.test.ts",
-  "sourceTypeValidatorsLocality.test.ts",
   "raidIncidentReservedPath.test.ts",
   "failedAdminCommandsAreAudited.test.ts"
 ];

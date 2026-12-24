@@ -156,7 +156,7 @@ function loggerFailure(target: StatusDeclaredKeysDeps, error: unknown): void {
   target.logger("ERROR", "STATUS_INTERACTION", "Eroare in handler-ul /status", errorDetail(error));
 }
 
-export default { createStatusInteractionHandler, supportsServerStatus, buildCommandHandler: buildStatusCommandHandler };
+export default { createStatusInteractionHandler, buildCommandHandler: buildStatusCommandHandler };
 
 export const STATUS_HANDLER_KEYS = [
   "MessageFlags",

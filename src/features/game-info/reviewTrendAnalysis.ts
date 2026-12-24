@@ -16,7 +16,7 @@ export interface ReviewTrendAnalysis {
   note: string;
 }
 
-export interface ReviewTrendThresholds {
+interface ReviewTrendThresholds {
   stableBand: number;
   bombingQualityDrop: number;
   bombingInfluxRatio: number;
@@ -100,5 +100,3 @@ export function analyzeReviewTrend(
     note
   };
 }
-
-export default { analyzeReviewTrend };

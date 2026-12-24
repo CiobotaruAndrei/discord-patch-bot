@@ -12,12 +12,10 @@ function assertDeeplyFrozen(value: unknown, where: string): void {
 }
 
 test("catalogul livrat nu poate fi modificat de niciun consumator", () => {
-  const { config, games, catalog } = loadConfig();
+  const { config, games } = loadConfig();
   assert.ok(games.length > 0);
   assertDeeplyFrozen(config, "config");
   assertDeeplyFrozen(games, "games");
-  assertDeeplyFrozen(catalog.all(), "catalog.all()");
-  assertDeeplyFrozen(catalog.keys(), "catalog.keys()");
   assert.throws(() => Reflect.apply(Array.prototype.push, games, [games[0]]), TypeError);
 });
 

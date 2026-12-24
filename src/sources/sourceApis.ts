@@ -2,13 +2,7 @@ import type { AbortPredicate, CurrencyCode } from "../types.js";
 import type { GameConfig, GameSourceFallback } from "../config/configTypes.js";
 import type { DealInfo, FetchDealsOptions, FetchResult, NormalizedUpdate, SteamReviewData, SteamSearchItem } from "./sourceTypes.js";
 
-export type SourceCurrencyCode = CurrencyCode | string | null | undefined;
-
-export interface ListingCandidate {
-  href: string;
-  text: string;
-  position: number;
-}
+type SourceCurrencyCode = CurrencyCode | string | null | undefined;
 
 export interface ChooseBestSteamMatchOptions {
   forceGameOnly?: boolean;
@@ -88,7 +82,6 @@ export interface UpdatesApi {
   absoluteUrl: (base: string | undefined, maybeRelative: string | undefined) => string;
   isGoodSteamArticleUrl: (url: unknown) => boolean;
   extractDateScore: (url: string) => number;
-  scoreCandidate: (candidate: ListingCandidate, keywords: string[]) => number;
   fetchSteamUpdate: (game: GameConfig) => Promise<NormalizedUpdate>;
   fetchListingBasedUpdate: (game: GameConfig) => Promise<NormalizedUpdate>;
   fetchFortniteUpdate: () => Promise<NormalizedUpdate>;

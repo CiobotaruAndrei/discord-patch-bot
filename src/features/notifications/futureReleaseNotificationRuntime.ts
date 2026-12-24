@@ -20,5 +20,3 @@ export function createFutureReleaseNotificationRuntime(
     DEFAULT_CURRENCY: deps.DEFAULT_CURRENCY
   });
 }
-
-export default { createFutureReleaseNotificationRuntime };

@@ -49,7 +49,7 @@ export interface RaidGuildPort {
   restoreStructure?(incidentId: string): Promise<{ complete: boolean; blocked: number }>;
 }
 
-export interface InterventionDeps {
+interface InterventionDeps {
   RaidIncidentModel: RaidIncidentModelLike;
   thresholds: (guildId: string) => Promise<AntiRaidThresholds>;
   now?: () => number;
@@ -239,6 +239,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
 
   async function restore(guild: RaidGuildPort, incident: RaidIncidentRecord): Promise<{ step: InterventionStep; failed: number }> {
     const restored: string[] = [];
+    const remaining: string[] = [];
     let failed = 0;
     const pending = incident.lockedChannels.filter(entry => !entry.restoredAt);
     for (const entry of pending) {
@@ -248,10 +249,12 @@ export function createRaidIntervention(deps: InterventionDeps) {
         restored.push(entry.channelId);
       } else {
         failed += 1;
+        remaining.push(`deblocare <#${entry.channelId}>`);
         await incidents.recordError(incident._id, `Restaurarea canalului ${entry.channelId} a esuat`, new Date(now()));
       }
       await incidents.setRestoreProgress(incident._id, (restored.length / pending.length) * 100);
     }
+    await incidents.setPendingActions(incident._id, remaining);
     if (pending.length === 0) await incidents.setRestoreProgress(incident._id, 100);
     return { step: { kind: "restored", incidentId: incident._id, channelIds: restored }, failed };
   }
@@ -403,7 +406,5 @@ export function createRaidIntervention(deps: InterventionDeps) {
     return incidents.advance(incident._id, "containment", "cleanup", new Date(now()));
   }
 
-  return { advanceIncident, liftExpiredMute, markContained, sanctionWithRetry, restore };
+  return { advanceIncident, liftExpiredMute, markContained };
 }
-
-export type RaidIntervention = ReturnType<typeof createRaidIntervention>;

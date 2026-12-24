@@ -10,7 +10,6 @@ import type {
 } from "./discordInteractionPorts.js";
 import type { CurrencyCode, DiscordReplyPayload } from "../../types.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { buildResetConfiguration } from "../guild-config/guildConfigDefaults.js";
 import { setAdminAlertChannel, type ApprovalCancellationModel } from "../guild-config/guildConfigRepository.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import type { YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
@@ -168,7 +167,6 @@ function buildGuildConfigurationAdminCommandHandler(target: GuildConfigurationAd
 
 export default {
   createGuildConfigurationAdminHandler,
-  buildResetConfiguration,
   buildCommandHandler: buildGuildConfigurationAdminCommandHandler
 };
 

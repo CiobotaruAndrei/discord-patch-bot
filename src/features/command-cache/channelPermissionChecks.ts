@@ -1,10 +1,10 @@
 import { callMethod, hasMethod } from "../../shared/objectMethods.js";
 
-export interface PermissionsLike {
+interface PermissionsLike {
   has(permission: unknown): boolean;
 }
 
-export interface TextChannelLike {
+interface TextChannelLike {
   isTextBased(): boolean;
   permissionsFor(botId: string): PermissionsLike | null;
 }
@@ -17,7 +17,7 @@ export interface PermissionsBitFieldLike {
   };
 }
 
-export interface RequiredChannelPerm {
+interface RequiredChannelPerm {
   flag: unknown;
   label: string;
 }
@@ -26,7 +26,7 @@ function permissionsOf(value: unknown): PermissionsLike | null {
   return hasMethod(value, "has") ? { has: permission => callMethod(value, "has", permission) === true } : null;
 }
 
-export function textChannelOf(channel: unknown): TextChannelLike | null {
+function textChannelOf(channel: unknown): TextChannelLike | null {
   if (!hasMethod(channel, "isTextBased") || !hasMethod(channel, "permissionsFor")) return null;
   return {
     isTextBased: () => callMethod(channel, "isTextBased") === true,
@@ -34,7 +34,7 @@ export function textChannelOf(channel: unknown): TextChannelLike | null {
   };
 }
 
-export function requiredNotifyPerms(PermissionsBitField: PermissionsBitFieldLike): RequiredChannelPerm[] {
+function requiredNotifyPerms(PermissionsBitField: PermissionsBitFieldLike): RequiredChannelPerm[] {
   return [
     { flag: PermissionsBitField.Flags.ViewChannel, label: "View Channel" },
     { flag: PermissionsBitField.Flags.SendMessages, label: "Send Messages" },
@@ -57,7 +57,7 @@ export function formatMissingChannelPerms(missing: string[] | null | undefined):
   return "Eroare: Nu pot activa notificarile pe acest canal. Am nevoie de **View Channel**, **Send Messages** si **Embed Links**.";
 }
 
-export interface ChannelPermissionChecksDeps {
+interface ChannelPermissionChecksDeps {
   PermissionsBitField: PermissionsBitFieldLike;
 }
 

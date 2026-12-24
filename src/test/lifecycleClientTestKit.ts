@@ -32,7 +32,7 @@ type LifecycleEventArgs = {
   warn: [message: string];
 };
 
-export type LifecycleEventName = keyof LifecycleEventArgs;
+type LifecycleEventName = keyof LifecycleEventArgs;
 type Listener<E extends LifecycleEventName> = (...args: LifecycleEventArgs[E]) => unknown;
 type ListenerBuckets = { [E in LifecycleEventName]: Array<Listener<E>> };
 

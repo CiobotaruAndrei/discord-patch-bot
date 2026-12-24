@@ -7,8 +7,8 @@ import type { NotificationKind } from "./notificationKinds.js";
 
 export const DISCORD_PERMANENT_ERROR_CODES = new Set([10003, 10004, 50001, 50013]);
 
-export type NotificationLogger = (level: string, context: string, message: string, meta?: unknown) => void;
-export type DisableChannelFn = (guildId: string, channelId: string, message: string) => Promise<unknown> | unknown;
+type NotificationLogger = (level: string, context: string, message: string, meta?: unknown) => void;
+type DisableChannelFn = (guildId: string, channelId: string, message: string) => Promise<unknown> | unknown;
 
 export interface NotificationDiscordClient {
   user?: { id?: string } | null;
@@ -19,12 +19,12 @@ export interface NotificationDiscordClient {
 
 export type OutboxDiscordClient = NotificationDiscordClient & { isReady(): boolean };
 
-export interface OutboundChannelGuild {
+interface OutboundChannelGuild {
   _id: string | number;
   outboxRecoveryVerify?: boolean;
 }
 
-export interface ResolveOutboundChannelArgs {
+interface ResolveOutboundChannelArgs {
   client: NotificationDiscordClient;
   guild: OutboundChannelGuild;
   channelId: string | null | undefined;

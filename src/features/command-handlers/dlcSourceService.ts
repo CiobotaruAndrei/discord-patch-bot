@@ -66,5 +66,3 @@ export async function fetchGameDlcs(deps: DlcSourceDeps, appId: string | number,
     dlcs: rows.map(row => ({ dlcKey: normalizeDlcKey(row.id, row.name), name: row.name, price: row.price }))
   };
 }
-
-export default { fetchGameDlcs, normalizeDlcKey, currencyToSteamCountry };

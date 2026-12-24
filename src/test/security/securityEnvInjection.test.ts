@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasSensitiveUserAccess } from "../../features/command-security/admin-access/adminAccessResolver.js";
 
 import { z } from "zod";
 import attachEnv from "../../shared/env.js";
@@ -36,13 +35,6 @@ test("shared/env parseaza BOT_SENSITIVE_USER_IDS ca lista si expune secretele de
     }
   }
 });
-
-test("hasSensitiveUserAccess prefera allowlist-ul injectat prin env in fata lui process.env", () => {
-  assert.equal(hasSensitiveUserAccess({ user: { id: "op-1" } }, { BOT_SENSITIVE_USER_IDS: ["op-1"] }), true);
-  assert.equal(hasSensitiveUserAccess({ user: { id: "altcineva" } }, { BOT_SENSITIVE_USER_IDS: ["op-1"] }), false);
-  assert.equal(hasSensitiveUserAccess({ user: { id: "oricine" } }, { BOT_SENSITIVE_USER_IDS: [] }), true);
-});
-
 test("verifyGlobalAccessCode accepta env injectat (nu doar process.env)", () => {
   assert.equal(globalAccessCode.verifyGlobalAccessCode("secret-123", { BOT_GLOBAL_ACCESS_CODE: "secret-123" }), "valid");
   assert.equal(globalAccessCode.verifyGlobalAccessCode("gresit", { BOT_GLOBAL_ACCESS_CODE: "secret-123" }), "invalid");

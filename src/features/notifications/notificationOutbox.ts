@@ -19,18 +19,9 @@ import { createOutboxDeliveryFinalizer } from "./outboxDeliveryFinalizer.js";
 
 export type {
   DeliverResult,
-  DiscountOutboxJob,
-  FutureReleaseOutboxJob,
-  DrainOutboxOptions,
-  DrainOutboxResult,
   OutboxHistoryEntry,
   OutboxJob,
-  OutboxKind,
-  OutboxMessagePayload,
-  OutboxRuntime,
-  OutboxRuntimeDeps,
-  UpdateOutboxJob,
-  YouTubeOutboxJob
+  OutboxRuntimeDeps
 } from "./outboxTypes.js";
 
 const DEFAULT_LEASE_MS = 60_000;

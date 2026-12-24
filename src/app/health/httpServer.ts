@@ -150,5 +150,5 @@ function createHttpServer({
   });
 }
 
-export { createHttpServer, timingSafeEqualStr };
+export { createHttpServer };
 export type { CreateHttpServerDeps };

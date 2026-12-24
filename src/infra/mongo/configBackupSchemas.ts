@@ -1,6 +1,6 @@
 import type * as Mongoose from "mongoose";
 
-export interface ConfigBackupSchemasDeps {
+interface ConfigBackupSchemasDeps {
   mongoose: typeof Mongoose;
 }
 

@@ -94,7 +94,6 @@ function fallbackVersion(at: Date, key: string): string {
 export { OperationAlreadyRunningError, errorText, fallbackVersion };
 export type {
   JournalLogger,
-  MongoWriteResult,
   OperationJournal,
   OperationJournalDoc,
   OperationJournalModelLike,

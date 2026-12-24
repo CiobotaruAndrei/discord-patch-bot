@@ -3,7 +3,7 @@
 import type { CurrencyCode } from "../../types.js";
 import type { ResetPreservedField } from "./resetPreservedFields.js";
 
-export type ResetConfiguration = Record<string, unknown> & Partial<Record<ResetPreservedField, never>>;
+type ResetConfiguration = Record<string, unknown> & Partial<Record<ResetPreservedField, never>>;
 
 export function buildResetConfiguration(defaultCurrency: CurrencyCode): ResetConfiguration {
   return {

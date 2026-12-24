@@ -43,12 +43,3 @@ export function protectionToggleGate(interaction: SecurityInteraction, subcomman
       : null)
   };
 }
-
-export function botRemovalReadiness(interaction: Pick<SecurityInteraction, "guild">): string[] {
-  const me = interaction.guild?.members?.me;
-  const missing: string[] = [];
-  if (me?.permissions?.has(PermissionFlagsBits.ViewAuditLog) !== true) missing.push("View Audit Log");
-  if (me?.permissions?.has(PermissionFlagsBits.KickMembers) !== true) missing.push("Kick Members");
-  if ((me?.roles?.highest?.position ?? 0) <= 0) missing.push("rol pozitionat deasupra rolului @everyone (necesar pentru a elimina boti)");
-  return missing;
-}

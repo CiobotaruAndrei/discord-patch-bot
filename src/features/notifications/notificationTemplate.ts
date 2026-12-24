@@ -8,7 +8,7 @@ export function normalizeNotificationTemplate(value: string | null | undefined):
   return trimmed.slice(0, MAX_NOTIFICATION_TEMPLATE_LENGTH);
 }
 
-export interface NotificationTemplateVars {
+interface NotificationTemplateVars {
   count: number;
 }
 

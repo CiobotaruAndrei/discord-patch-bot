@@ -2,7 +2,7 @@ import type * as Mongoose from "mongoose";
 import type { MongoModelEnv } from "./mongoModelEnv.js";
 import { NOTIFICATION_KINDS } from "../../shared/notificationKinds.js";
 
-export interface OutboxSchemasDeps {
+interface OutboxSchemasDeps {
   mongoose: typeof Mongoose;
   ONE_DAY_MS: number;
   env: MongoModelEnv;

@@ -17,13 +17,13 @@ import type { DelegationSanctionContext } from "./permissions-and-delegation/per
 
 export type SecurityChannel = { id?: string; send?(payload: unknown): Promise<unknown> };
 export type SendableSecurityChannel = SecurityChannel & { send(payload: unknown): Promise<unknown> };
-export type SecurityClient = { channels?: { fetch(channelId: string): Promise<SecurityChannel | null> | SecurityChannel | null } };
-export type AuditEntry = {
+type SecurityClient = { channels?: { fetch(channelId: string): Promise<SecurityChannel | null> | SecurityChannel | null } };
+type AuditEntry = {
   target?: { id?: string } | null;
   executor?: { id?: string } | null;
   createdTimestamp?: number;
 };
-export type AuditCollection = { values(): IterableIterator<AuditEntry> };
+type AuditCollection = { values(): IterableIterator<AuditEntry> };
 export type SecurityGuild = {
   id?: string;
   ownerId?: string;
@@ -67,8 +67,8 @@ export type SecurityRuntimeDeps = {
   wait?: (ms: number) => Promise<void>;
 };
 
-export const AUDIT_LOG_MATCH_WINDOW_MS = 60_000;
-export const AUDIT_LOG_RETRY_DELAYS_MS: readonly number[] = [2_000, 5_000];
+const AUDIT_LOG_MATCH_WINDOW_MS = 60_000;
+const AUDIT_LOG_RETRY_DELAYS_MS: readonly number[] = [2_000, 5_000];
 
 export function ownerMention(ownerId: string | undefined): { prefix: string; allowedMentions: unknown } {
   return ownerId
@@ -83,7 +83,7 @@ export async function alertChannel(deps: SecurityRuntimeDeps, channelId: string)
   return { ...channel, send: payload => sendInPages(page => send.call(channel, page), payload) };
 }
 
-export async function botRequester(member: GuildMemberEvent, botId: string, eventTime: number): Promise<string | null> {
+async function botRequester(member: GuildMemberEvent, botId: string, eventTime: number): Promise<string | null> {
   const logs = await member.guild?.fetchAuditLogs?.({ type: AuditLogEvent.BotAdd, limit: 6 });
   const entries = logs?.entries ? [...logs.entries.values()] : [];
   const entry = entries.find(item =>

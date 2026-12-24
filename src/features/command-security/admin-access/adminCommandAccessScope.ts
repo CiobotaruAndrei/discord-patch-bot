@@ -1,6 +1,6 @@
 "use strict";
 
-export type AdminRoleAccessMode = "role" | "role-or-higher";
+type AdminRoleAccessMode = "role" | "role-or-higher";
 
 export type AdminCommandAccessConfig = {
   mode?: AdminRoleAccessMode | null;
@@ -13,7 +13,7 @@ export type AdminCommandAccessByCommand =
   | Record<string, AdminCommandAccessConfig | null | undefined>
   | Map<string, AdminCommandAccessConfig | null | undefined>;
 
-export type AdminCommandAccessDoc = {
+type AdminCommandAccessDoc = {
   adminCommandAccess?: AdminCommandAccessConfig | null;
   adminCommandAccessByCommand?: AdminCommandAccessByCommand | null;
 };

@@ -7,7 +7,7 @@ import type { AdminCommandAccessConfig } from "./adminCommandAccessScope.js";
 import type { AdminScopeId } from "./adminScopeIds.js";
 import type { GuildAdminAccessDoc, GuildAdminAccessQuery } from "./adminGuardContracts.js";
 
-export interface AdminAccessReadModelLike {
+interface AdminAccessReadModelLike {
   findOne?(filter: object): GuildAdminAccessQuery | Promise<GuildAdminAccessDoc | null>;
 }
 
@@ -18,7 +18,7 @@ export async function loadAdminAccessDoc(GuildModel: AdminAccessReadModelLike, g
   return doc || null;
 }
 
-export interface AdminAccessWriteModelLike {
+interface AdminAccessWriteModelLike {
   updateOne(filter: object, update: object, options?: object): Promise<unknown>;
 }
 

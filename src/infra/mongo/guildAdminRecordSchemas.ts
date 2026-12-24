@@ -1,6 +1,6 @@
 import type * as Mongoose from "mongoose";
 
-export interface GuildAdminRecordSchemasDeps {
+interface GuildAdminRecordSchemasDeps {
   mongoose: typeof Mongoose;
 }
 

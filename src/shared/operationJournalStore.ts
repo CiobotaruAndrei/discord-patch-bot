@@ -145,4 +145,4 @@ function createOperationJournalStore(deps: OperationJournalStoreDeps) {
 type OperationJournalStore = ReturnType<typeof createOperationJournalStore>;
 
 export { createOperationJournalStore };
-export type { OperationJournalStore, OperationJournalStoreDeps };
+export type { OperationJournalStore };

@@ -16,7 +16,7 @@ export interface GuildAuditLogRecord {
   at?: Date | string;
 }
 
-export interface GuildAuditLogQueryLike {
+interface GuildAuditLogQueryLike {
   sort(spec: Record<string, 1 | -1>): GuildAuditLogQueryLike;
   skip(count: number): GuildAuditLogQueryLike;
   limit(count: number): GuildAuditLogQueryLike;

@@ -167,7 +167,7 @@ function buildAutocompleteCommandHandler(target: AutocompleteContext) {
   return { handlers, ...command };
 }
 
-export default { createAutocompleteHandler, buildCommandHandler: buildAutocompleteCommandHandler };
+export default { buildCommandHandler: buildAutocompleteCommandHandler };
 
 export const AUTOCOMPLETE_HANDLER_KEYS = [
   "getGuildSettings",

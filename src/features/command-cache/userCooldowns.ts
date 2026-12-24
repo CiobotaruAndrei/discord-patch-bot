@@ -4,7 +4,7 @@ const USER_COOLDOWNS_THRESHOLD = 500;
 const COOLDOWN_CLEAN_EVERY_N_INSERTS = 100;
 const USER_COOLDOWNS_HARD_MAX = USER_COOLDOWNS_THRESHOLD * 10;
 
-export interface UserCooldownsDeps {
+interface UserCooldownsDeps {
   USER_COMMAND_COOLDOWN_MS: number;
 }
 

@@ -3,7 +3,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { normalizePermissionName } from "./permissionRequestTypes.js";
 
-export type ElevatedSurface = "role" | "member" | "overwrite";
+type ElevatedSurface = "role" | "member" | "overwrite";
 
 export interface ElevatedPermission {
   name: string;
@@ -26,7 +26,7 @@ export const ELEVATED_PERMISSIONS = [
   { name: "ModerateMembers", flag: PermissionFlagsBits.ModerateMembers, label: "Moderate Members", surfaces: ROLE_AND_MEMBER }
 ] as const satisfies readonly ElevatedPermission[];
 
-export type ElevatedPermissionName = (typeof ELEVATED_PERMISSIONS)[number]["name"];
+type ElevatedPermissionName = (typeof ELEVATED_PERMISSIONS)[number]["name"];
 
 export function elevatedOn(surface: ElevatedSurface): readonly ElevatedPermission[] {
   return ELEVATED_PERMISSIONS.filter(entry => entry.surfaces.includes(surface));
@@ -42,8 +42,4 @@ const ELEVATED_NAMES: ReadonlySet<string> = new Set(ELEVATED_PERMISSIONS.flatMap
 
 export function isElevatedPermissionName(value: string): boolean {
   return ELEVATED_NAMES.has(normalizePermissionName(value));
-}
-
-export function labelOf(name: string): string {
-  return ELEVATED_PERMISSIONS.find(entry => entry.name === name)?.label ?? name;
 }

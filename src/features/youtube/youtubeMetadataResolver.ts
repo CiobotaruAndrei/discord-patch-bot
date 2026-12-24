@@ -4,7 +4,7 @@ import type { YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
 
 export type MetadataResolver = (video: YouTubeVideo) => Promise<YouTubeVideoMetadata>;
 
-export interface YouTubeMetadataResolverDeps {
+interface YouTubeMetadataResolverDeps {
   fetchYouTubeVideoMetadata: MetadataResolver;
 }
 

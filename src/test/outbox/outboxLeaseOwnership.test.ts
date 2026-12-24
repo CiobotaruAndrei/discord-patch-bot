@@ -34,10 +34,9 @@ test("finalizeJob e no-op daca leaseVersion nu mai corespunde (worker cu lease e
   assert.equal(owner, 1, "proprietarul curent al lease-ului finalizeaza cu succes");
 });
 
-test("scheduleRetry si deleteJob folosesc si ele compare-and-set pe lease", async () => {
+test("scheduleRetry foloseste si el compare-and-set pe lease", async () => {
   const repo = makeRepo({ _id: "j1", lockedBy: "B", leaseVersion: 5 });
   assert.equal(await repo.scheduleRetry({ _id: "j1", lockedBy: "A", leaseVersion: 4 }, 1, new Date()), 0, "reprogramarea unui worker fara lease e no-op");
-  assert.equal(await repo.deleteJob({ _id: "j1", lockedBy: "A", leaseVersion: 4 }), 0, "stergerea unui worker fara lease e no-op");
   assert.equal(await repo.scheduleRetry({ _id: "j1", lockedBy: "B", leaseVersion: 5 }, 1, new Date()), 1, "proprietarul reprogrameaza");
 });
 

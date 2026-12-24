@@ -7,7 +7,7 @@ import { errorMessage } from "../../shared/errors.js";
 
 const INTERACTION_EDIT_WINDOW_MS = 14 * 60_000;
 
-export interface PaginationControlsDeps {
+interface PaginationControlsDeps {
   crypto: {
     randomBytes(size: number): { toString(encoding: BufferEncoding): string };
   };

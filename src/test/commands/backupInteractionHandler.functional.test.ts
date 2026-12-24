@@ -7,7 +7,7 @@ import type { GuildConfigBackupRecord } from "../../features/admin-records/confi
 import { valueAt } from "../recordedValuePath.js";
 
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
-import { isHandledCommandError } from "../../features/command-security/admin-access/commandOutcome.js";
+import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
 
 import installBackup from "../../features/command-handlers/backupInteractionHandler.js";
 import type {
@@ -253,7 +253,7 @@ test("/backup load: daca scrierea de restore esueaza, NIMIC nu e restaurat si co
   assert.equal(writes, 1, "o singura scriere pe guild incercata");
   assert.equal(auditDocs.length, 0, "daca scrierea principala esueaza, nu se scrie audit pentru o restaurare care nu a avut loc");
   assert.match(JSON.stringify(replies.at(-1)), /Eroare/, "userul afla ca operatia a esuat integral, nu primeste un succes partial");
-  assert.equal(isHandledCommandError(result), true, "esecul scrierii de restore e o eroare de comanda reala");
+  assert.equal(handledCommandErrorOf(result) !== null, true, "esecul scrierii de restore e o eroare de comanda reala");
 });
 
 test("/backup preview foloseste planul real fara sa creeze resurse Discord", async () => {
@@ -389,5 +389,5 @@ test("/backup load spune ce resursa nu a putut fi creata si nu schimba setarile"
 
   assert.match(String(replies.at(-1)), /Eroare: Nu am putut crea canalul .+ Manage Channels .+ Setarile serverului au ramas neschimbate/);
   assert.equal(calls.length, 0);
-  assert.equal(isHandledCommandError(result), true);
+  assert.equal(handledCommandErrorOf(result) !== null, true);
 });

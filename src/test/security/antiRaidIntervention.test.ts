@@ -15,6 +15,7 @@ function harness(options: {
   sanction?: (userId: string, step: SanctionStep) => SanctionOutcome;
   lockOk?: boolean;
   unlockOk?: boolean;
+  failingUnlocks?: readonly string[];
   thresholds?: Partial<typeof DEFAULT_ANTI_RAID_THRESHOLDS>;
   clock?: () => number;
 } = {}) {
@@ -35,7 +36,7 @@ function harness(options: {
       return { locked: true, previousSendMessages: true };
     },
     unlockChannel: async channelId => {
-      if (options.unlockOk === false) return false;
+      if (options.unlockOk === false || options.failingUnlocks?.includes(channelId)) return false;
       unlocked.push(channelId);
       return true;
     },
@@ -292,6 +293,7 @@ test("o restaurare esuata e notata, iar incidentul nu pretinde ca s-a terminat c
   const stored = await setup.incidents.read(id);
   assert.match(stored?.errors.at(-1) ?? "", /Restaurarea canalului c1 a esuat/);
   assert.equal(stored?.lockedChannels[0].restoredAt, null, "canalul ramane marcat ca blocat, ca ownerul sa stie ce a ramas");
+  assert.deepEqual(stored?.pendingActions, ["deblocare <#c1>"], "/anti-raid status trebuie sa arate ce a ramas de facut");
 });
 
 test("in dry-run nu se blocheaza si nu se sanctioneaza nimic, doar se raporteaza", async () => {
@@ -341,4 +343,20 @@ test("un participant scos sau o oprire ceruta in timpul interventiei opreste san
   await Promise.all(pending);
 
   assert.deepEqual(setup.sanctions.map(entry => entry.userId), ["u1", "u3"]);
+});
+
+test("la o restaurare partiala raman in asteptare doar canalele inca blocate", async () => {
+  let clock = T0;
+  const setup = harness({ clock: () => clock, failingUnlocks: ["c2"] });
+  const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
+  const id = incident?._id ?? "";
+  await setup.incidents.advance(id, "suspected", "recovery", new Date(T0));
+  await setup.incidents.lockChannel(id, "c1", true, new Date(T0));
+  await setup.incidents.lockChannel(id, "c2", true, new Date(T0));
+
+  clock = T0 + DEFAULT_ANTI_RAID_THRESHOLDS.safetyPeriodMs + 1_000;
+  await setup.intervention.advanceIncident(setup.guild, []);
+
+  assert.deepEqual(setup.unlocked, ["c1"]);
+  assert.deepEqual((await setup.incidents.read(id))?.pendingActions, ["deblocare <#c2>"]);
 });

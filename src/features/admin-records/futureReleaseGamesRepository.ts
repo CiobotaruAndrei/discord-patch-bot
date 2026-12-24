@@ -16,7 +16,7 @@ type GuildModelLike = {
   ): Promise<MongoWriteResult>;
 };
 
-export type FutureReleaseGuildModel = GuildModelLike & {
+type FutureReleaseGuildModel = GuildModelLike & {
   findOneAndUpdate(
     filter: Record<string, unknown>,
     update: Record<string, unknown> | Array<Record<string, unknown>>,
@@ -45,7 +45,7 @@ export function restoredFutureReleaseActivation(snapshot: Record<string, unknown
   };
 }
 
-export function buildFutureReleaseUpsertPipeline(
+function buildFutureReleaseUpsertPipeline(
   record: FutureReleaseGameEntry,
   maxGames: number
 ): Array<Record<string, unknown>> {
@@ -149,7 +149,7 @@ export async function stopFutureReleaseNotifications(GuildModel: GuildModelLike,
   );
 }
 
-export interface FutureReleaseStateUpdate {
+interface FutureReleaseStateUpdate {
   baselineDone: boolean;
   notifiedThresholdDays: number[];
   preorderSeen: boolean;
@@ -211,7 +211,7 @@ export async function persistFutureReleaseState(
   return updatedDocument(result);
 }
 
-export interface FutureReleaseDeliveryTarget {
+interface FutureReleaseDeliveryTarget {
   guildId: string;
   activationId: string;
   channelId: string;

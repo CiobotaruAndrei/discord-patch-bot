@@ -37,7 +37,7 @@ test("real Mongo: re-livrarea aceluiasi job.history dupa crash recovery NU duble
     await repo.recordSent(guildId, jobHistory);
     const count = await Model.countDocuments({ guildId });
     assert.equal(count, 1, "de 3 livrari (crash recovery / recoveryDuplicate) ramane un singur rand in /history datorita upsert-ului idempotent pe (guildId, dedupeKey)");
-    const recent = await repo.getRecent(guildId, "all", 25);
+    const recent = await Model.find({ guildId }).lean();
     assert.equal(recent.length, 1, "/history arata o singura intrare");
     assert.equal(recent[0].link, `https://x/${guildId}`);
   } finally {

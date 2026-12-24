@@ -167,4 +167,3 @@ function renderPrometheusMetrics(input: MetricsSnapshotInput): string {
 }
 
 export { renderPrometheusMetrics };
-export type { MetricsSnapshotInput };

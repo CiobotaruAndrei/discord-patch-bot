@@ -97,7 +97,7 @@ function buildSimpleCommandsCommandHandler(target: SimpleCommandsContext) {
   return { handlers, ...command };
 }
 
-export default { createSimpleCommandsHandler, buildCommandHandler: buildSimpleCommandsCommandHandler };
+export default { buildCommandHandler: buildSimpleCommandsCommandHandler };
 
 export const SIMPLE_HANDLER_KEYS = [
   "COMMAND_OUTPUT_MAX_CHARS",

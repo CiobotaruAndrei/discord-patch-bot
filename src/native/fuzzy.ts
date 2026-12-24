@@ -10,13 +10,7 @@ import {
   missingCriticalNativeExports,
   nativeFallbackAllowed
 } from "./fuzzyNativeBridge.js";
-import {
-  NATIVE_FALLBACK_FUNCTIONS,
-  getNativeFallbackTotal,
-  getNativeFallbackTotals,
-  recordNativeFallback,
-  resetNativeFallbackTotals
-} from "./fuzzyFallbackMetrics.js";
+import { NATIVE_FALLBACK_FUNCTIONS, getNativeFallbackTotals, recordNativeFallback } from "./fuzzyFallbackMetrics.js";
 import {
   HASH_VERSION,
   cleanTextFallback,
@@ -27,18 +21,14 @@ import {
   findGameKeysFallback,
   isGoodSteamArticleUrlFallback,
   levenshteinFallback,
-  normalizeDealStateFallback,
   normalizeTitleForDedupeFallback,
   chooseBestSteamMatchIndexFallback,
   dedupeAndRankDealsIndexFallback,
   rankListingCandidatesFallback,
-  reorderByValidPermutation,
-  scoreListingCandidateFallback,
   stableUpdateIdFallback,
   type DealCandidateInput,
   type FuzzyMatchKeys,
   type ListingAnchorInput,
-  type RankableListingCandidate,
   type RankedListingResult,
   type SteamMatchItemInput
 } from "./fuzzyFallbacks.js";
@@ -60,7 +50,6 @@ export {
   ensureNativeFuzzy,
   extractAndRankListingCandidatesFallback,
   findGameKeysFallback,
-  getNativeFallbackTotal,
   getNativeFallbackTotals,
   getNativeFuzzy,
   isRustFuzzyAvailable,
@@ -71,11 +60,9 @@ export {
   recordNativeFallback,
   chooseBestSteamMatchIndexFallback,
   dedupeAndRankDealsIndexFallback,
-  reorderByValidPermutation,
-  resetNativeFallbackTotals,
   stableUpdateIdFallback
 };
-export type { DealCandidateInput, ListingAnchorInput, RankableListingCandidate, RankedListingResult, SteamMatchItemInput };
+export type { ListingAnchorInput };
 
 export function levenshtein(a: string, b: string): number {
   const native = loadNativeFuzzy();
@@ -90,20 +77,6 @@ export function normalizeTitleForDedupe(value: unknown): string {
 export function cleanText(value: unknown): string {
   return callNativeText(native => native.cleanText ?? native.clean_text, String(value || "")) ?? cleanTextFallback(value);
 }
-
-export function scoreListingCandidate(href: unknown, text: unknown, keywords: unknown): number {
-  const native = loadNativeFuzzy();
-  if (native) {
-    const fn = typeof native.scoreListingCandidate === "function" ? native.scoreListingCandidate : native.score_listing_candidate;
-    if (typeof fn === "function") {
-      const kw = Array.isArray(keywords) ? keywords.map(k => String(k)) : [];
-      try { return fn.call(native, String(href || ""), String(text || ""), kw); }
-      catch (err) { recordNativeFallback("scoreListingCandidate", err); }
-    }
-  }
-  return scoreListingCandidateFallback(href, text, keywords);
-}
-
 export function isGoodSteamArticleUrl(url: unknown): boolean {
   const native = loadNativeFuzzy();
   if (native) {
@@ -127,31 +100,6 @@ export function extractDateScore(url: unknown): number {
   }
   return extractDateScoreFallback(url);
 }
-
-export function rankListingCandidates<T extends RankableListingCandidate>(candidates: T[], keywords: readonly string[]): T[] {
-  if (!Array.isArray(candidates) || candidates.length === 0) return Array.isArray(candidates) ? candidates : [];
-  const native: NativeFuzzyModule | null = loadNativeFuzzy();
-  if (native) {
-    const fn = typeof native.rankListingCandidates === "function" ? native.rankListingCandidates : native.rank_listing_candidates;
-    if (typeof fn === "function") {
-      try {
-        const payload = candidates.map(candidate => ({
-          href: String(candidate.href || ""),
-          text: String(candidate.text || ""),
-          position: Number(candidate.position) || 0
-        }));
-        const order = fn.call(native, payload, Array.isArray(keywords) ? keywords.map(k => String(k)) : []);
-        if (Array.isArray(order) && order.length === candidates.length) {
-          const ranked = reorderByValidPermutation(candidates, order);
-          if (ranked) return ranked;
-          recordNativeFallback("rankListingCandidates", new Error("ordonare nativa invalida (index out-of-range / NaN / duplicat)"));
-        }
-      } catch (err) { recordNativeFallback("rankListingCandidates", err); }
-    }
-  }
-  return rankListingCandidatesFallback(candidates, keywords);
-}
-
 export function extractAndRankListingCandidates(
   anchors: ListingAnchorInput[],
   keywords: readonly string[],
@@ -219,14 +167,6 @@ export function dedupeAndRankDealsIndex(deals: Array<{ title?: unknown; populari
 export function stableUpdateId(title: unknown, link: unknown): string {
   return callNativeText(native => native.stableUpdateId ?? native.stable_update_id, String(title || ""), String(link || "")) ?? stableUpdateIdFallback(title, link);
 }
-
-export function normalizeDealState(deal: DealInfo): string {
-  const salePrice = String(deal.salePrice ?? "");
-  const normalPrice = String(deal.normalPrice ?? "");
-  const savings = String(deal.savings ?? "");
-  return callNativeText(native => native.normalizeDealState ?? native.normalize_deal_state, salePrice, normalPrice, savings) ?? normalizeDealStateFallback(deal);
-}
-
 export function dealPassesFilters(deal: DealInfo, guild: GuildSettings | null | undefined): boolean {
   return dealPassesFiltersFallback(deal, guild);
 }

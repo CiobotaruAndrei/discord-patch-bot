@@ -2,7 +2,7 @@
 
 import type { ToggleProtectionOutcome } from "../toggleProtectionUseCase.js";
 
-export interface BaselineTriggerDeps {
+interface BaselineTriggerDeps {
   captureRaidBaseline?: (guildId: string) => Promise<boolean>;
   logger?: (level: string, context: string, message: string, meta?: unknown) => void;
   errorDetail: (error: unknown) => string;

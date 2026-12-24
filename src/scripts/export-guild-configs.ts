@@ -6,7 +6,7 @@ import { sliceOf } from "../shared/guildDomainSliceStore.js";
 
 import { buildConfigSnapshot } from "../features/admin-records/configBackupRepository.js";
 
-export type GuildExportMode = "config" | "raw";
+type GuildExportMode = "config" | "raw";
 
 export interface GuildExportDocument {
   readonly _id: string;
@@ -26,7 +26,7 @@ export function resolveGuildExportMode(args: readonly string[]): GuildExportMode
   throw new Error(`Argumente export invalide: ${args.join(" ")}`);
 }
 
-export interface GuildSliceCopies {
+interface GuildSliceCopies {
   fields: readonly string[];
   documents: readonly Record<string, unknown>[];
 }

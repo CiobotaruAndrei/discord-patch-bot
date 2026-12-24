@@ -1,6 +1,6 @@
 "use strict";
 
-export type InterventionRunner = (guildId: string, channelIds: readonly string[]) => Promise<void>;
+type InterventionRunner = (guildId: string, channelIds: readonly string[]) => Promise<void>;
 
 interface QueuedIntervention {
   channelIds: Set<string>;

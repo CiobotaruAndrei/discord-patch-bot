@@ -235,5 +235,5 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
     }
   }
 
-  return { handleGuildMemberAdd, beginBotObservation, observeBotMessage };
+  return { handleGuildMemberAdd, observeBotMessage };
 }

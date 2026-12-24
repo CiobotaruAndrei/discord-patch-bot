@@ -42,7 +42,7 @@ export interface BenchmarkRow {
   discounts: FlowMetrics;
 }
 
-export interface BenchmarkOptions {
+interface BenchmarkOptions {
   gamesPerCycle?: number;
 }
 

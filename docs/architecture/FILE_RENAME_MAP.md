@@ -11,7 +11,7 @@ Repo-ul de pe `main` foloseste deja nume descriptive pentru agregatoarele care e
 ## Importuri actualizate
 
 - `src/app/main.ts` foloseste `mongoContext`, `commandRegistry` si `sourceRegistry` direct.
-- `src/features/command-runtime/commandRuntimeContext.ts` si `src/sources/runtime.ts` folosesc noile nume, ca sa nu mai depinda de importuri implicite pe folder.
+- `src/features/command-runtime/commandRuntimeDependencies.ts` si `src/sources/runtime.ts` folosesc noile nume, ca sa nu mai depinda de importuri implicite pe folder.
 - Testele care foloseau agregatoarele importa fisierele cu nume explicit.
 
 ## Ce ramane intentionat

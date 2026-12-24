@@ -97,8 +97,7 @@ function buildConfigCommandHandler(target: ConfigContext) {
 
 export default {
   buildCommandHandler: buildConfigCommandHandler,
-  createConfigInteractionHandler,
-  buildConfigEmbed
+  createConfigInteractionHandler
 };
 
 export const CONFIGURATION_HANDLER_KEYS = [

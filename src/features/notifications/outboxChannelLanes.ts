@@ -1,8 +1,8 @@
-export interface ChannelJob {
+interface ChannelJob {
   channelId: string;
 }
 
-export interface ChannelLanesOptions<J extends ChannelJob> {
+interface ChannelLanesOptions<J extends ChannelJob> {
   limit: number;
   concurrency: number;
   claim(busyChannelIds: readonly string[]): Promise<J | null>;

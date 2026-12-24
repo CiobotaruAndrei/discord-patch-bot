@@ -159,4 +159,3 @@ function createPlatformUpdates(deps: PlatformUpdatesDeps) {
 }
 
 export { createPlatformUpdates };
-export type { PlatformUpdatesDeps };

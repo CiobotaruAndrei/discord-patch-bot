@@ -143,5 +143,3 @@ export function computeFutureReleaseUpdate(
     }
   };
 }
-
-export default { computeFutureReleaseUpdate, initialFutureReleaseState, parseReleaseTimestamp, FUTURE_RELEASE_THRESHOLD_DAYS };

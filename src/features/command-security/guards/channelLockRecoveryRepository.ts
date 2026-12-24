@@ -33,7 +33,7 @@ export interface ChannelLockRecoveryModelLike {
 
 const RECOVERY_RETENTION_MS = 30 * 86_400_000;
 
-export interface ChannelLockDivergence {
+interface ChannelLockDivergence {
   guildId: string;
   channelId: string;
   command: ChannelLockCommand;
@@ -119,11 +119,3 @@ export async function recordChannelLockRecoveryAttempt(
     return;
   }
 }
-
-export default {
-  recordChannelLockDivergence,
-  listChannelLockRecoveries,
-  countChannelLockRecoveries,
-  closeChannelLockRecovery,
-  recordChannelLockRecoveryAttempt
-};

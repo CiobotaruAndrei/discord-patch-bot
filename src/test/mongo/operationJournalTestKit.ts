@@ -9,7 +9,7 @@ export type JournalUpdate = Record<string, unknown>;
 type Filter = JournalFilter;
 type Update = JournalUpdate;
 
-export function valueMatches(value: unknown, condition: unknown): boolean {
+function valueMatches(value: unknown, condition: unknown): boolean {
   if (!condition || typeof condition !== "object" || Array.isArray(condition)) return value === condition;
   const operators = recordOf(condition);
   if ("$ne" in operators && value === operators.$ne) return false;

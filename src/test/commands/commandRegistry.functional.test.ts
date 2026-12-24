@@ -171,11 +171,11 @@ test("dispatcher: /ping si /games sunt rutate prin registry catre handler-ul lor
   }
 });
 
-test("createCommandRuntimeContext returns a fresh, isolated base on every call", async () => {
-  const runtimeContextModule = (await import("../../features/command-runtime/commandRuntimeContext.js")).default;
+test("createCommandRuntimeDependencies returns a fresh, isolated base on every call", async () => {
+  const { createCommandRuntimeDependencies } = await import("../../features/command-runtime/commandRuntimeDependencies.js");
 
-  const first = runtimeContextModule.createCommandRuntimeContext(commandRuntimeInput);
-  const second = runtimeContextModule.createCommandRuntimeContext(commandRuntimeInput);
+  const first = createCommandRuntimeDependencies(commandRuntimeInput);
+  const second = createCommandRuntimeDependencies(commandRuntimeInput);
 
   assert.notEqual(first, second);
   assert.equal(typeof first.discord.EmbedBuilder, "function");

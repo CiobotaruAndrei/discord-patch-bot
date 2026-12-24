@@ -1,10 +1,6 @@
 
 export type {
   ConfigBackupRecord,
-  BotAuditLogEntry,
-  ServerAuditLogEntry,
-  SuggestedCommandEntry,
-  WatchlistGameSuggestionEntry,
   FutureReleaseGameEntry
 } from "./features/admin-records/adminRecordsTypes.js";
 export type {
@@ -12,57 +8,28 @@ export type {
   PendingUpdate,
   PendingDiscount,
   LastErrorInfo,
-  PriceAlertRule,
-  DeadLetterEntry
+  PriceAlertRule
 } from "./features/notifications/notificationTypes.js";
 export type {
   YouTubeChannelSubscription,
-  YouTubeFilters,
-  YouTubeChannelRoute,
-  YouTubeErrorEntry,
   YouTubeVideo,
   YouTubeVideoMetadata
 } from "./features/youtube/youtubeTypes.js";
 export type {
-  PatchUpdate,
   NormalizedUpdate,
-  EmbeddableUpdate,
   FetchResult,
-  DealInfo,
-  ValidatedDealInfo,
-  EnrichedDealInfo,
-  DlcInfo,
-  DlcCacheEntry,
-  SteamSearchItem,
-  SteamReviewData,
-  FetchDealsOptions
+  DealInfo
 } from "./sources/sourceTypes.js";
 export type {
   GameType,
   GameSourceFallback,
   GameConfig,
-  NormalizedGameConfig,
-  NormalizedGameSourceFallback,
   BotConfig,
   ConfigLoadResult
 } from "./config/configTypes.js";
 export type {
-  GuildSettings,
-  GuildSettingsIdentity,
-  GuildConfigurationSettings,
-  GuildSecuritySettings,
-  GuildOperationalSettings
-} from "./features/guild-config/guildSettingsTypes.js";
-export type {
-  RuntimeEnv,
-  RuntimeIdentityEnv,
-  NotificationPersistenceEnv,
-  NetworkRuntimeEnv,
-  NotificationDeliveryEnv,
-  ReliabilityRuntimeEnv,
-  CacheRuntimeEnv
-} from "./config/runtimeEnvTypes.js";
-export type { BotMetrics } from "./app/health/metricsTypes.js";
+  GuildSettings
+} from "./features/guild-config/guildSettingsTypes.js";export type { BotMetrics } from "./app/health/metricsTypes.js";
 export type {
   RateLimitBucket,
   RateLimitRequest,
@@ -79,7 +46,7 @@ export type DiscordReplyPayload = string | Record<string, unknown>;
 export type AbortPredicate = (() => boolean) | null;
 export type MaybePromise<T> = T | Promise<T>;
 export type PriceValue = string | number;
-export type CurrencyPlacement = "prefix" | "suffix";
+type CurrencyPlacement = "prefix" | "suffix";
 export type LogLevel = "DEBUG" | "INFO" | "WARN" | "ERROR";
 export type LoggerFunction = (level: LogLevel | string, context: string, message: string, meta?: unknown) => void;
 export type ParseEnvNumber = (name: string, defaultValue: number, limits?: ParseEnvNumberLimits) => number;
@@ -111,19 +78,3 @@ export interface SystemTimes {
   reduceri: number;
   [key: string]: number;
 }
-
-export type {
-  CacheEntry,
-  CommandCacheSizes,
-  CommandRuntimeCache
-} from "./features/command-cache/commandCacheTypes.js";
-export type { CooldownResult } from "./features/command-cache/cooldownTypes.js";
-export type { HttpRequestOptions } from "./sources/httpRequestTypes.js";
-
-export type {
-  ComponentCollector,
-  InteractionMessage,
-  PaginationButtonInteraction
-} from "./features/command-presentation/paginationTypes.js";
-
-export type { RequestContextStore } from "./shared/requestContextTypes.js";

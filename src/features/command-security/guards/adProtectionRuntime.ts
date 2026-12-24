@@ -23,7 +23,7 @@ export interface AdMessage {
   deleteMessage: () => Promise<unknown>;
 }
 
-export interface AdProtectionRuntimeDeps {
+interface AdProtectionRuntimeDeps {
   fetchAttachmentBytes?: FetchAttachmentBytes;
   AdRequestModel: AdRequestModelLike;
   AdAttemptModel: AdAttemptModelLike;
@@ -148,11 +148,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
     return { kind: "deleted", outcome, warned, deleteFailed };
   }
 
-  async function stopProtection(guildId: string): Promise<void> {
-    await repository.cancelActiveRequests(guildId).catch(() => undefined);
-  }
-
-  return { handleMessage, stopProtection };
+  return { handleMessage };
 }
 
 export type AdProtectionRuntime = ReturnType<typeof createAdProtectionRuntime>;

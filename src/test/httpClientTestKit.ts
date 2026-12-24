@@ -2,7 +2,7 @@ import type { LookupFunction } from "node:net";
 import attachHttpClient from "../infra/http/client.js";
 import { moduleContext } from "./moduleContextStub.js";
 
-export type HttpClientDeps = Parameters<typeof attachHttpClient.buildFrom>[0];
+type HttpClientDeps = Parameters<typeof attachHttpClient.buildFrom>[0];
 
 export function stubHttpClientDeps(stub: Record<string, unknown>): HttpClientDeps & Record<string, unknown> {
   return moduleContext<HttpClientDeps>(stub);

@@ -7,7 +7,7 @@ const __dirname = __pathDirname(__filename);
 import fs from "fs";
 import path from "path";
 
-export interface NativeGameCandidate {
+interface NativeGameCandidate {
   key: string;
   name: string;
   aliases?: readonly string[];
@@ -21,16 +21,12 @@ export interface NativeFuzzyModule {
   normalize_title_for_dedupe?(value: string): string;
   stableUpdateId?(title: string, link: string): string;
   stable_update_id?(title: string, link: string): string;
-  normalizeDealState?(salePrice: string, normalPrice: string, savings: string): string;
-  normalize_deal_state?(salePrice: string, normalPrice: string, savings: string): string;
   dealPassesFilters?(salePriceNum: number, savingsNum: number, store: string, minDiscountPercent: number, includeFreeGames: boolean, includePaidDiscounts: boolean, maxAbsolutePrice: number, enabledStores: string[]): boolean;
   deal_passes_filters?(salePriceNum: number, savingsNum: number, store: string, minDiscountPercent: number, includeFreeGames: boolean, includePaidDiscounts: boolean, maxAbsolutePrice: number, enabledStores: string[]): boolean;
   dealHash?(store: string, steamAppId: string, id: string, title: string, salePrice: string, normalPrice: string, savings: string): string;
   deal_hash?(store: string, steamAppId: string, id: string, title: string, salePrice: string, normalPrice: string, savings: string): string;
   cleanText?(text: string): string;
   clean_text?(text: string): string;
-  scoreListingCandidate?(href: string, text: string, keywords: string[]): number;
-  score_listing_candidate?(href: string, text: string, keywords: string[]): number;
   isGoodSteamArticleUrl?(url: string): boolean;
   is_good_steam_article_url?(url: string): boolean;
   extractDateScore?(url: string): number;
@@ -49,7 +45,6 @@ export interface NativeFuzzyModule {
   loadYaraRules?(source: string): NativeYaraRulesetInfo;
   yaraRulesetInfo?(): NativeYaraRulesetInfo;
   loadPublicSuffixList?(source: string): NativeSuffixListInfo;
-  publicSuffixInfo?(): NativeSuffixListInfo;
   analyzeUrlHost?(host: string, brands: string[]): NativeUrlIdentityReport;
   inspectUntrustedContent?(input: NativeInspectionInput): Promise<NativeInspectionReport>;
   inspect_untrusted_content?(input: NativeInspectionInput): Promise<NativeInspectionReport>;
@@ -109,7 +104,7 @@ export interface NativeYaraRulesetInfo {
   available: boolean;
 }
 
-export interface NativeInspectionInput {
+interface NativeInspectionInput {
   bytes: Buffer;
   filename: string;
   mime: string;
@@ -240,4 +235,3 @@ export function isRustFuzzyAvailable(): boolean {
 export function getNativeFuzzy(): NativeFuzzyModule | null {
   return loadNativeFuzzy();
 }
-

@@ -1,6 +1,6 @@
 import { isGoodSteamArticleUrlFallback } from "../../native/fuzzyFallbacks.js";
 
-export interface SteamNewsItem {
+interface SteamNewsItem {
   title?: unknown;
   url?: unknown;
   tags?: unknown;
@@ -9,7 +9,7 @@ export interface SteamNewsItem {
   date?: unknown;
 }
 
-export type PatchNoteRank = 0 | 1 | 2;
+type PatchNoteRank = 0 | 1 | 2;
 
 const PATCH_WORDS = new Set([
   "update", "updates", "patch", "patches", "hotfix", "hotfixes", "bugfix", "bugfixes",

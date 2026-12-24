@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { isOneOf } from "../shared/unknownValues.js";
 "use strict";
 
-export type Layer = "app" | "features" | "domain" | "infra" | "sources" | "shared" | "config" | "native";
+type Layer = "app" | "features" | "domain" | "infra" | "sources" | "shared" | "config" | "native";
 
 export interface ModuleImport {
   from: string;
@@ -62,7 +62,7 @@ const FORBIDDEN_LAYER_EDGES: ReadonlyArray<{ from: Layer; to: Layer; rule: strin
 ];
 
 
-export function toPosix(relPath: string): string {
+function toPosix(relPath: string): string {
   return relPath.split(path.sep).join("/");
 }
 

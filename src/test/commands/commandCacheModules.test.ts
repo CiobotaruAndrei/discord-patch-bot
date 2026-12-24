@@ -112,7 +112,7 @@ test("createCommandCache compune modulele cu API-ul plat neschimbat", () => {
   for (const key of [
     "CACHE_TTL_MS", "COLORS", "OP_UPDATE_OPTS", "setGlobalCacheTtl", "normalizeCurrencyKey", "cache",
     "getUpdatesCacheData", "setUpdatesCache", "getDealsCacheData", "setDealsCache",
-    "cacheGetLRU", "evictLRU", "cacheSetLRU", "checkUserCooldown", "cleanUserCooldowns",
+    "cacheGetLRU", "cacheSetLRU", "checkUserCooldown", "cleanUserCooldowns",
     "cleanCache", "getCacheSizes", "smoothTime", "formatUserError", "canSendEmbeds",
     "listMissingChannelPerms", "missingChannelPermsMessage", "makeActivationId", "sleepIfPositive"
   ]) {

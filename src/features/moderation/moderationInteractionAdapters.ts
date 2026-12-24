@@ -7,8 +7,8 @@ import type { ModerationBotPermission, ModerationTarget } from "./moderationSanc
 import type { DiscordReplyPayload } from "../command-handlers/discordInteractionPorts.js";
 
 export type ModerationUser = { id: string; username?: string; bot?: boolean };
-export type ModerationRole = { position?: number };
-export type ModerationMember = {
+type ModerationRole = { position?: number };
+type ModerationMember = {
   id: string;
   user?: ModerationUser;
   roles?: { highest?: ModerationRole };
@@ -31,7 +31,7 @@ export type ModerationGuild = {
   channels?: { fetch(channelId: string): Promise<ModerationChannel | null> };
 };
 export type ModerationActorMember = { roles?: { highest?: ModerationRole } | readonly string[] | null };
-export type ModerationActor = { actorId: string | undefined; actorMember: ModerationActorMember | null | undefined };
+type ModerationActor = { actorId: string | undefined; actorMember: ModerationActorMember | null | undefined };
 
 export function parseDuration(value: string): number | null {
   const match = /^([1-9][0-9]{0,5})(s|m|h|d|w)$/i.exec(value.trim());
@@ -75,7 +75,7 @@ export function missingWarningChannelPermissions(channel: ModerationChannel, bot
   return required.filter(([permission]) => permissions.has(permission) !== true).map(([, label]) => label);
 }
 
-export function memberAsTarget(guild: ModerationGuild, actor: ModerationActor, member: ModerationMember): ModerationTarget {
+function memberAsTarget(guild: ModerationGuild, actor: ModerationActor, member: ModerationMember): ModerationTarget {
   return {
     canAct: canActOn(guild, actor, member),
     canTimeout: typeof member.timeout === "function",

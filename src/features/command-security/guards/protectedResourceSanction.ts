@@ -4,7 +4,7 @@ import { describeSanctionOutcome } from "../permissions-and-delegation/elevatedR
 
 import type { SanctionOutcome } from "../permissions-and-delegation/elevatedRoleSanction.js";
 
-export interface IncidentReport {
+interface IncidentReport {
   actorId: string | null;
   resourceLabel: string;
   actions: readonly string[];

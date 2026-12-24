@@ -27,8 +27,8 @@ export interface YaraRulesetInfo {
   available: boolean;
 }
 
-export const YARA_SCAN_TIMEOUT_MS = 2_000;
-export const YARA_MAX_MATCHES = 16;
+const YARA_SCAN_TIMEOUT_MS = 2_000;
+const YARA_MAX_MATCHES = 16;
 const YARA_MAX_RULESET_BYTES = 8 * 1024 * 1024;
 
 function unavailable(reason: string): YaraScanReport {
@@ -110,21 +110,6 @@ export function loadYaraRuleset(
     };
   }
 }
-
-export function yaraRulesetInfo(): YaraRulesetInfo {
-  const native = getNativeFuzzy();
-  if (!native || typeof native.yaraRulesetInfo !== "function") {
-    return { rulesetId: "", ruleCount: 0, loaded: false, available: false };
-  }
-  const info = native.yaraRulesetInfo();
-  return {
-    rulesetId: String(info.rulesetId ?? ""),
-    ruleCount: Number(info.ruleCount) || 0,
-    loaded: info.loaded === true,
-    available: info.available === true
-  };
-}
-
 export async function scanWithYara(
   buffer: Buffer,
   timeoutMs: number = YARA_SCAN_TIMEOUT_MS,
@@ -169,5 +154,3 @@ export function yaraIndicators(report: YaraScanReport): string[] {
   if (report.truncated) indicators.push("numarul de potriviri YARA a depasit plafonul raportat");
   return [...new Set(indicators)];
 }
-
-export default { loadYaraRuleset, scanWithYara, yaraIndicators, yaraRulesetInfo };

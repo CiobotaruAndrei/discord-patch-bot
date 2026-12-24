@@ -1,6 +1,6 @@
 "use strict";
 
-export type AdminAlertSeverity = "fatal" | "warning" | "info";
+type AdminAlertSeverity = "fatal" | "warning" | "info";
 
 export interface AdminAlertGuidance {
   severity: AdminAlertSeverity;

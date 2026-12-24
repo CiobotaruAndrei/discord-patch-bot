@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { MODERATION_GUARD_TYPES } from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
-import { MODERATION_GUARD_ENFORCERS, enforcerFor, typesWithoutEnforcer } from "../../features/command-security/permissions-and-delegation/moderationGuardEnforcers.js";
+import { MODERATION_GUARD_ENFORCERS, enforcerFor, typesWithoutEnforcer } from "./moderationGuardEnforcers.js";
 import { createDelegationAuthorizer } from "../../features/command-security/permissions-and-delegation/delegationAuthorization.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { calls, loadModule } from "./sourceStructureQueries.js";

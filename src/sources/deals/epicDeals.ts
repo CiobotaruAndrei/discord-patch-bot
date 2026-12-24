@@ -7,7 +7,7 @@ import { decodeEpicFreePromotions, decodeEpicGraphqlResponse, type EpicFreePromo
 
 const FREE_GAME_SCORE = 175;
 
-export interface EpicDealsDeps {
+interface EpicDealsDeps {
   httpReq: HttpReq;
   logger: LoggerFunction;
   EPIC_SPECIALS_LIMIT: number;

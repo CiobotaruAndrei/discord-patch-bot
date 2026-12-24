@@ -2,7 +2,7 @@
 
 import type { LockedChannelPermissionState } from "../../guild-config/guildConfigRepository.js";
 
-export type ChannelLockCommand = "lock-channel" | "unlock-channel";
+type ChannelLockCommand = "lock-channel" | "unlock-channel";
 
 export type ChannelLockOutcome =
   | { kind: "channel-not-editable" }
@@ -20,7 +20,7 @@ export type ChannelLockOutcome =
   | { kind: "applied"; command: ChannelLockCommand; reason: string | null }
   | { kind: "failed"; error: unknown };
 
-export type ChannelLockInput = {
+type ChannelLockInput = {
   command: ChannelLockCommand;
   rawReason: string | null;
   hasAttachment: boolean;

@@ -12,7 +12,7 @@ function timestamp(value: Date | null): string {
   return value ? new Date(value).toISOString().replace("T", " ").slice(0, 16) : "-";
 }
 
-export function displayProtectedResource(record: ProtectedResourceRecord): string {
+function displayProtectedResource(record: ProtectedResourceRecord): string {
   const lines = [
     `**${TYPE_LABELS[record.type] ?? record.type}** \`${record.resourceId}\` — ${record.snapshot.name || "(fara nume salvat)"}`,
     `Snapshot: ${timestamp(record.snapshotAt)}; overwrite-uri salvate: ${record.snapshot.overwrites.length}`,
@@ -24,10 +24,13 @@ export function displayProtectedResource(record: ProtectedResourceRecord): strin
   if (record.lastRestoredAt) {
     lines.push(`Ultima restaurare: ${timestamp(record.lastRestoredAt)}${record.recreatedFromId ? ` (recreata din \`${record.recreatedFromId}\`)` : ""}`);
   }
+  if (record.ownerInterventionAt) {
+    lines.push(`Interventia ownerului ceruta: ${timestamp(record.ownerInterventionAt)} (autorul ultimei modificari nu a putut fi sanctionat complet)`);
+  }
   return lines.join("\n");
 }
 
-export function orderProtectedResources(records: readonly ProtectedResourceRecord[]): ProtectedResourceRecord[] {
+function orderProtectedResources(records: readonly ProtectedResourceRecord[]): ProtectedResourceRecord[] {
   return [...records].sort((left, right) => {
     if (left.degraded !== right.degraded) return left.degraded ? -1 : 1;
     if (left.type !== right.type) return left.type.localeCompare(right.type);

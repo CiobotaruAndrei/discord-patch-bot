@@ -17,7 +17,7 @@ import { createYouTubeMetadataResolver, type MetadataResolver } from "./youtubeM
 import { createYouTubeFilterEngine } from "./youtubeFilterEngine.js";
 import { createYouTubeDeliveryExecutor } from "./youtubeDeliveryExecutor.js";
 import { createYouTubeRollbackPolicy } from "./youtubeRollbackPolicy.js";
-import { buildYouTubeEmbed, packYouTubeDeliveries, sortedVideos, type PreparedVideo } from "./youtubeDeliveryPlanner.js";
+import { sortedVideos, type PreparedVideo } from "./youtubeDeliveryPlanner.js";
 
 interface YouTubeNotificationServiceDeps {
   listActiveGuilds: () => Promise<GuildSettings[]>;
@@ -51,9 +51,6 @@ interface YouTubeNotificationServiceDeps {
   now?: () => Date;
   reportRollbackFailure?: ReportRollbackFailure;
 }
-
-export type { PreparedVideo } from "./youtubeDeliveryPlanner.js";
-
 export function createYouTubeNotificationService(deps: YouTubeNotificationServiceDeps) {
   const {
     listActiveGuilds,
@@ -193,5 +190,3 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
 
   return { checkForYouTube, processGuild, loadFeeds };
 }
-
-export { buildYouTubeEmbed, packYouTubeDeliveries, sortedVideos };

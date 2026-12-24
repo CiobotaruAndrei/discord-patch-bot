@@ -57,7 +57,7 @@ interface ObservationResult {
   sourceAppId?: string;
 }
 
-export interface FutureReleaseNotificationServiceDeps {
+interface FutureReleaseNotificationServiceDeps {
   GuildModel: FutureReleaseGuildModelLike;
   listSubscribedGuilds(): Promise<FutureReleaseGuildDoc[]>;
   logger: Logger;
@@ -309,7 +309,5 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
     }
   }
 
-  return { checkForFutureReleases, processGuild, fetchObservation };
+  return { checkForFutureReleases, fetchObservation };
 }
-
-export default { createFutureReleaseNotificationService };

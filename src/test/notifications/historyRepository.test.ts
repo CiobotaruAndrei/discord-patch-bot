@@ -4,7 +4,7 @@ import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 
 import * as mod from "../../features/notifications/historyRepository.js";
-const { sanitizeHistoryDocs, clampHistoryLimit, createHistoryRepository, buildHistoryDedupeKey } = mod;
+const { sanitizeHistoryDocs, createHistoryRepository, buildHistoryDedupeKey } = mod;
 
 const passThroughRetry = <T>(fn: () => Promise<T>): Promise<T> => fn();
 const noopLogger = () => undefined;
@@ -14,9 +14,6 @@ interface FakeModelOpts {
   insertThrows?: boolean;
   onBulkWrite?: (ops: unknown[]) => void;
   bulkWriteThrows?: boolean;
-  onFind?: (filter: unknown) => void;
-  onLimit?: (count: number) => void;
-  docs?: Array<Record<string, unknown>>;
 }
 
 function makeModel(opts: FakeModelOpts) {
@@ -28,15 +25,6 @@ function makeModel(opts: FakeModelOpts) {
     bulkWrite: async (ops: unknown[]) => {
       if (opts.bulkWriteThrows) throw new Error("mongo down");
       if (opts.onBulkWrite) opts.onBulkWrite(ops);
-    },
-    find: (filter: unknown) => {
-      if (opts.onFind) opts.onFind(filter);
-      const lean = async () => opts.docs || [];
-      const limit = (count: number) => {
-        if (opts.onLimit) opts.onLimit(count);
-        return { lean };
-      };
-      return { sort: () => ({ limit }) };
     }
   };
 }
@@ -65,14 +53,6 @@ test("sanitizeHistoryDocs trunchiaza campurile lungi", () => {
   assert.ok(docs[0].link.length <= 500);
   assert.ok(docs[0].gameKey.length <= 100);
 });
-
-test("clampHistoryLimit: implicit 10, minim 1, maxim 25", () => {
-  assert.equal(clampHistoryLimit(0), 10);
-  assert.equal(clampHistoryLimit(-5), 1);
-  assert.equal(clampHistoryLimit(5), 5);
-  assert.equal(clampHistoryLimit(100), 25);
-});
-
 test("recordSent e best-effort: nu arunca daca scrierea esueaza", async () => {
   let logged = false;
   const repo = createHistoryRepository({
@@ -134,35 +114,4 @@ test("recordSent nu apeleaza insertMany cand nu sunt intrari valide", async () =
   });
   await repo.recordSent("g1", []);
   assert.equal(called, false);
-});
-
-test("getRecent: aplica filtrul de tip, clamp pe limita si mapeaza documentele", async () => {
-  let capturedFilter: Record<string, unknown> | null = null;
-  let capturedLimit = 0;
-  const repo = createHistoryRepository({
-    NotificationHistoryModel: makeModel({
-      onFind: filter => { capturedFilter = recordOf(filter); },
-      onLimit: count => { capturedLimit = count; },
-      docs: [{ kind: "discount", gameKey: "", title: "Deal", link: "https://d", sentAt: new Date("2026-06-01T00:00:00Z") }]
-    }),
-    withMongoRetry: passThroughRetry,
-    logger: noopLogger
-  });
-  const records = await repo.getRecent("g1", "discount", 5);
-  assert.deepEqual(capturedFilter, { guildId: "g1", kind: "discount" });
-  assert.equal(capturedLimit, 5);
-  assert.equal(records.length, 1);
-  assert.equal(records[0].kind, "discount");
-  assert.ok(records[0].sentAt instanceof Date);
-});
-
-test("getRecent: kind 'all' nu filtreaza dupa kind", async () => {
-  let capturedFilter: Record<string, unknown> | null = null;
-  const repo = createHistoryRepository({
-    NotificationHistoryModel: makeModel({ onFind: filter => { capturedFilter = recordOf(filter); } }),
-    withMongoRetry: passThroughRetry,
-    logger: noopLogger
-  });
-  await repo.getRecent("g2", "all", 100);
-  assert.deepEqual(capturedFilter, { guildId: "g2" });
 });

@@ -14,7 +14,7 @@ export interface DeliveryState {
   totalDestinations: number;
 }
 
-export interface DeliveryResult {
+interface DeliveryResult {
   videos: number;
   batches: number;
   destinations: number;

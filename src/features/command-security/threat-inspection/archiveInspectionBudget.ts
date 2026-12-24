@@ -5,19 +5,6 @@ export interface PassiveArchiveFinding {
   indicators: string[];
   reason: string;
 }
-
-
-export interface InspectionReport {
-  status: "inspected" | "uncertain";
-  indicators: string[];
-  reason: string;
-  entriesInspected: number;
-  expandedBytes: number;
-  elapsedMs: number;
-  uninspectableFormat?: string;
-  analysisBlindSpots?: string[];
-}
-
 export interface InspectionLimits {
   maxDepth: number;
   maxEntries: number;
@@ -33,11 +20,11 @@ export interface InspectionBudget {
   limits: InspectionLimits;
 }
 
-export const MAX_DEPTH = 3;
-export const MAX_ENTRIES = 64;
-export const MAX_EXPANDED_BYTES = 8 * 1024 * 1024;
-export const MAX_COMPRESSION_RATIO = 100;
-export const MAX_INSPECTION_MS = 100;
+const MAX_DEPTH = 3;
+const MAX_ENTRIES = 64;
+const MAX_EXPANDED_BYTES = 8 * 1024 * 1024;
+const MAX_COMPRESSION_RATIO = 100;
+const MAX_INSPECTION_MS = 100;
 
 export const DEFAULT_INSPECTION_LIMITS: InspectionLimits = {
   maxDepth: MAX_DEPTH,

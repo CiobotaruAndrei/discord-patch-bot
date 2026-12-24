@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { documentIndicators } from "../../features/command-security/threat-inspection/passiveArchiveInspection.js";
 
-import { createThreatInspectionService, reputationEngineConfigured, describeResponseCompleteness, passiveDocumentIndicators } from "../../features/command-security/threat-inspection/threatInspectionService.js";
+import { createThreatInspectionService, describeResponseCompleteness } from "../../features/command-security/threat-inspection/threatInspectionService.js";
 import { hasObfuscatedPdfActionName, inspectCompoundFileBinary } from "../../features/command-security/threat-inspection/passiveArchiveInspection.js";
 import { isRecentAccount, recentAccountCutoff } from "../../features/command-security/bot-and-account-security/recentAccountPolicy.js";
 
@@ -61,10 +62,10 @@ test("inspectCompoundFileBinary: detecteaza obiect OLE incorporat si nu escalade
   assert.deepEqual(inspectCompoundFileBinary(Buffer.from("nu e CFB")), [], "buffer non-CFB -> fara indicatori");
 });
 
-test("passiveDocumentIndicators: ruteaza documentele OLE prin parserul structural CFB", () => {
+test("documentIndicators: ruteaza documentele OLE prin parserul structural CFB", () => {
   const doc = compoundFile([{ name: "Root Entry", type: 5 }, { name: "_VBA_PROJECT", type: 2 }]);
   assert.ok(
-    passiveDocumentIndicators(doc).includes("macro VBA in document OLE (parser structural CFB)"),
+    documentIndicators(doc).includes("macro VBA in document OLE (parser structural CFB)"),
     "un .doc OLE cu _VBA_PROJECT e prins structural, nu doar prin scanarea latin1 a primului MiB (unde numele UTF-16 nu se potrivesc)"
   );
 });
@@ -184,7 +185,6 @@ test("verdictul confirmed NU e produs de euristici fara un motor de reputatie co
       status: 200
     })
   });
-  assert.equal(reputationEngineConfigured({}), false, "fara reputationScan, motorul de reputatie NU e configurat");
 
   const result = await inspector.inspectMessage("", [{ id: "a", name: "installer", url: "https://cdn.example.test/file" }]);
 
@@ -205,7 +205,6 @@ test("cu un motor de reputatie configurat care raporteaza malware, verdictul esc
       return "malware";
     }
   });
-  assert.equal(reputationEngineConfigured({ reputationScan: async () => "clean" }), true);
 
   const result = await inspector.inspectMessage("", [{ id: "a", name: "installer", url: "https://cdn.example.test/file" }]);
 
@@ -475,33 +474,33 @@ test("verdict extern periculos pe obiectul complet ramane confirmed (audit, #7)"
   assert.equal(result.verdict, "confirmed", "un obiect complet confirmat de motorul extern ramane confirmed");
 });
 
-test("passiveDocumentIndicators detecteaza structuri PDF/Office periculoase suplimentare (audit, #5)", () => {
-  assert.deepEqual(passiveDocumentIndicators(Buffer.from("%PDF-1.7 << /OpenAction << /Launch (calc.exe) >> >>")), [
+test("documentIndicators detecteaza structuri PDF/Office periculoase suplimentare (audit, #5)", () => {
+  assert.deepEqual(documentIndicators(Buffer.from("%PDF-1.7 << /OpenAction << /Launch (calc.exe) >> >>")), [
     "indicator de script/actiune automata in document",
     "indicator de lansare de proces sau continut incorporat"
   ]);
-  assert.ok(passiveDocumentIndicators(Buffer.from("%PDF-1.7 /EmbeddedFile foo")).includes("indicator de lansare de proces sau continut incorporat"));
-  assert.ok(passiveDocumentIndicators(Buffer.from("%PDF-1.7 /RichMedia annot")).includes("indicator de lansare de proces sau continut incorporat"));
-  assert.ok(passiveDocumentIndicators(Buffer.from("catalog /AA << >>")).includes("indicator de script/actiune automata in document"));
-  assert.ok(passiveDocumentIndicators(Buffer.from("field DDEAUTO c:\\windows\\system32")).includes("indicator de camp DDE (executie externa)"));
-  assert.ok(passiveDocumentIndicators(Buffer.from("form /XFA data")).includes("formular XFA cu potential de script"));
-  assert.ok(passiveDocumentIndicators(Buffer.from("stream _VBA_PROJECT here")).includes("indicator de macro VBA"));
+  assert.ok(documentIndicators(Buffer.from("%PDF-1.7 /EmbeddedFile foo")).includes("indicator de lansare de proces sau continut incorporat"));
+  assert.ok(documentIndicators(Buffer.from("%PDF-1.7 /RichMedia annot")).includes("indicator de lansare de proces sau continut incorporat"));
+  assert.ok(documentIndicators(Buffer.from("catalog /AA << >>")).includes("indicator de script/actiune automata in document"));
+  assert.ok(documentIndicators(Buffer.from("field DDEAUTO c:\\windows\\system32")).includes("indicator de camp DDE (executie externa)"));
+  assert.ok(documentIndicators(Buffer.from("form /XFA data")).includes("formular XFA cu potential de script"));
+  assert.ok(documentIndicators(Buffer.from("stream _VBA_PROJECT here")).includes("indicator de macro VBA"));
 });
 
-test("passiveDocumentIndicators nu semnaleaza un document curat (audit, #5)", () => {
-  assert.deepEqual(passiveDocumentIndicators(Buffer.from("%PDF-1.7 continut simplu de text fara actiuni")), []);
+test("documentIndicators nu semnaleaza un document curat (audit, #5)", () => {
+  assert.deepEqual(documentIndicators(Buffer.from("%PDF-1.7 continut simplu de text fara actiuni")), []);
 });
 
-test("passiveDocumentIndicators detecteaza actiuni PDF ofuscate prin escape-uri hex de nume (audit #1)", () => {
+test("documentIndicators detecteaza actiuni PDF ofuscate prin escape-uri hex de nume (audit #1)", () => {
   assert.ok(
-    passiveDocumentIndicators(Buffer.from("%PDF-1.7 << /J#61vaScript (x) >>")).includes("indicator de script/actiune automata in document"),
+    documentIndicators(Buffer.from("%PDF-1.7 << /J#61vaScript (x) >>")).includes("indicator de script/actiune automata in document"),
     "numele PDF ofuscat /J#61vaScript se decodeaza in /JavaScript si e semnalat, desi scanarea directa de bytes nu l-ar prinde"
   );
   assert.ok(
-    passiveDocumentIndicators(Buffer.from("%PDF-1.7 << /OpenAct#69on << >> >>")).includes("indicator de script/actiune automata in document")
+    documentIndicators(Buffer.from("%PDF-1.7 << /OpenAct#69on << >> >>")).includes("indicator de script/actiune automata in document")
   );
   assert.deepEqual(
-    passiveDocumentIndicators(Buffer.from("%PDF-1.7 << /Titl#65 (doc) >>")),
+    documentIndicators(Buffer.from("%PDF-1.7 << /Titl#65 (doc) >>")),
     [],
     "un nume hex care se decodeaza intr-un token benign (/Title) nu produce fals-pozitiv"
   );

@@ -8,7 +8,7 @@ import { decodeSteamFeaturedCategories, decodeSteamPriceBatch, decodeSteamReview
 const STEAM_PRICE_BATCH_SIZE = 100;
 
 
-export interface SteamDealsDeps {
+interface SteamDealsDeps {
   httpReq: HttpReq;
   logger: LoggerFunction;
   STEAM_SPECIALS_LIMIT: number;

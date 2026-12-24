@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { embedCharCost, packEmbedsByBudget, DISCORD_MAX_EMBEDS_PER_MESSAGE, DISCORD_MAX_MESSAGE_EMBED_CHARS, DEFAULT_EMBED_CHAR_BUDGET } from "../shared/discordEmbedChunks.js";
+import { embedCharCost, packEmbedsByBudget, DISCORD_MAX_EMBEDS_PER_MESSAGE, DEFAULT_EMBED_CHAR_BUDGET } from "../shared/discordEmbedChunks.js";
 
 test("embedCharCost: insumeaza title + description + footer + author + fields (din toJSON)", () => {
   const builder = {
@@ -50,6 +50,6 @@ test("packEmbedsByBudget: un singur embed mai mare decat bugetul primeste propri
 test("packEmbedsByBudget: lista goala -> fara chunk-uri; constante Discord coerente", () => {
   assert.deepEqual(packEmbedsByBudget([], () => 1), []);
   assert.equal(DISCORD_MAX_EMBEDS_PER_MESSAGE, 10);
-  assert.equal(DISCORD_MAX_MESSAGE_EMBED_CHARS, 6000);
-  assert.ok(DEFAULT_EMBED_CHAR_BUDGET < DISCORD_MAX_MESSAGE_EMBED_CHARS, "bugetul implicit lasa marja sub 6000");
+  const discordMessageEmbedLimit = 6000;
+  assert.ok(DEFAULT_EMBED_CHAR_BUDGET < discordMessageEmbedLimit, "bugetul implicit lasa marja sub 6000");
 });

@@ -20,7 +20,7 @@ export const START_STOP_TOGGLE_FIELDS: Record<string, { channel: ProtectionChann
   "ad-protection": { channel: "adAlertChannelId", enabled: "adProtectionEnabled" }
 };
 
-export const SECURITY_THRESHOLD_SUBCOMMANDS: readonly string[] = ["anti-raid-thresholds"];
+const SECURITY_THRESHOLD_SUBCOMMANDS: readonly string[] = ["anti-raid-thresholds"];
 
 export function securitySetSubcommands(): string[] {
   return [...Object.keys(SET_CHANNEL_FIELDS), ...SECURITY_THRESHOLD_SUBCOMMANDS];

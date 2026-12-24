@@ -7,12 +7,12 @@ import { analyzeTypeEvidenceInParallel } from "./typeEvidenceShards.js";
 
 import type { TypeEvidence, TypeFinding } from "./typeEvidenceAnalysis.js";
 
-export const FORBIDDEN_CATEGORIES = ["declarations", "expressions", "directives"] as const;
-export const RATCHET_CATEGORIES = ["assertions", "predicates", "indexLosses", "nonNull", "writes"] as const;
+const FORBIDDEN_CATEGORIES = ["declarations", "expressions", "directives"] as const;
+const RATCHET_CATEGORIES = ["assertions", "predicates", "indexLosses", "nonNull", "writes"] as const;
 
-export type RatchetCategory = typeof RATCHET_CATEGORIES[number];
-export type FileCounts = Record<string, number>;
-export type EvidenceCeilings = Record<RatchetCategory, FileCounts>;
+type RatchetCategory = typeof RATCHET_CATEGORIES[number];
+type FileCounts = Record<string, number>;
+type EvidenceCeilings = Record<RatchetCategory, FileCounts>;
 
 const LABELS: Record<typeof FORBIDDEN_CATEGORIES[number] | RatchetCategory, string> = {
   declarations: "declaratie cu any ascuns",
@@ -55,7 +55,7 @@ export function parseCeilings(text: string): EvidenceCeilings {
   ));
 }
 
-export function totalOf(counts: FileCounts): number {
+function totalOf(counts: FileCounts): number {
   return Object.values(counts).reduce((sum, count) => sum + count, 0);
 }
 

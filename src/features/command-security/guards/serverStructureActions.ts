@@ -1,6 +1,6 @@
 "use strict";
 
-export const STRUCTURE_CHANGE_KINDS = ["channelCreate", "channelDelete", "roleCreate", "roleDelete"] as const;
+const STRUCTURE_CHANGE_KINDS = ["channelCreate", "channelDelete", "roleCreate", "roleDelete"] as const;
 
 export type StructureChangeKind = (typeof STRUCTURE_CHANGE_KINDS)[number];
 

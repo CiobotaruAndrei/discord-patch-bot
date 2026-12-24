@@ -74,7 +74,7 @@ function buildFallbackCommandHandler(target: RouterContext): CommandHandler<Disc
   };
 }
 
-export default { createFallbackInteractionHandler, buildCommandHandler: buildFallbackCommandHandler };
+export default { buildCommandHandler: buildFallbackCommandHandler };
 
 export const FALLBACK_HANDLER_KEYS = [
   "MessageFlags",

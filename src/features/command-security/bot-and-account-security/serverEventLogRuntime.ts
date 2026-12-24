@@ -264,5 +264,3 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
     handleGuildMemberRemove
   });
 }
-
-export default { createServerEventLogRuntime };

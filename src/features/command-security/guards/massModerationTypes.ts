@@ -1,7 +1,7 @@
 "use strict";
 
 export const MASS_MODERATION_WINDOW_MS = 5 * 60 * 1000;
-export const MASS_MODERATION_DISTINCT_LIMIT = 3;
+const MASS_MODERATION_DISTINCT_LIMIT = 3;
 
 export const MASS_MODERATION_ACTIONS = ["ban", "kick"] as const;
 

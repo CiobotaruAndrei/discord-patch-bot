@@ -2,7 +2,7 @@
 
 import type { SetThresholdsOutcome } from "../command-security/anti-raid/setAntiRaidThresholdsUseCase.js";
 
-export type ThresholdOutcome = SetThresholdsOutcome;
+type ThresholdOutcome = SetThresholdsOutcome;
 
 export function renderThresholdOutcome(
   outcome: ThresholdOutcome,

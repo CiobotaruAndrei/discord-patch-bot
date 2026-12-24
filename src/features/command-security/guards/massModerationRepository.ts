@@ -83,7 +83,5 @@ export function createMassModerationRepository(model: MassModerationModelLike) {
     );
   }
 
-  return { read, record, claimSanction, clear };
+  return { record, claimSanction, clear };
 }
-
-export type MassModerationRepository = ReturnType<typeof createMassModerationRepository>;

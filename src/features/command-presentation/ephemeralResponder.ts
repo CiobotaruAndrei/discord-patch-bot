@@ -2,7 +2,7 @@
 
 import type { DiscordReplyPayload } from "../command-handlers/discordInteractionPorts.js";
 
-export interface DeferrableInteraction {
+interface DeferrableInteraction {
   reply(payload: DiscordReplyPayload): Promise<unknown>;
   deferReply?(options: { ephemeral: boolean }): Promise<unknown>;
   editReply?(payload: DiscordReplyPayload): Promise<unknown>;

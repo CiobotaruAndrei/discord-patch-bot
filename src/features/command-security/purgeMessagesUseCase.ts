@@ -1,7 +1,7 @@
 "use strict";
 
-export const PURGE_MIN = 1;
-export const PURGE_MAX = 100;
+const PURGE_MIN = 1;
+const PURGE_MAX = 100;
 
 export type PurgeOutcome =
   | { kind: "invalid-amount"; min: number; max: number }
@@ -10,11 +10,11 @@ export type PurgeOutcome =
   | { kind: "purged"; requested: number; deleted: number; skipped: number }
   | { kind: "purge-failed"; error: unknown };
 
-export type PurgeInput = {
+type PurgeInput = {
   amount: number;
 };
 
-export type PurgeDeps = {
+type PurgeDeps = {
   canBulkDelete: () => boolean;
   missingPermissions: () => readonly string[];
   bulkDelete: (amount: number) => Promise<number>;

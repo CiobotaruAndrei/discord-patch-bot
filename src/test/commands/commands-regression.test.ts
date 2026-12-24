@@ -79,7 +79,7 @@ const expectAll = (source: string, patterns: RegExp[]) => {
 
 const commandsSource = [
   readBuiltFilesUnder("features"),
-  readBuiltFile("domain/deals/filters.js")
+  readBuiltFile("domain/deals/filtersCore.js")
 ].join("\n");
 const runtimeSource = runtimeFiles.map(readBuiltFile).join("\n");
 const allSource = `${commandsSource}\n${runtimeSource}`;

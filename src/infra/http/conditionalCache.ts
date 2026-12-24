@@ -42,4 +42,3 @@ function createConditionalGet<T>(httpReq: ConditionalHttpReq, maxSize: number) {
 }
 
 export { createConditionalGet };
-export type { ConditionalHttpReq, ConditionalHttpResponse };

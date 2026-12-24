@@ -11,7 +11,7 @@ type ReputationHttpRequest = (
   retries?: number
 ) => Promise<ReputationHttpResponse>;
 
-export interface ReputationEngineEnv {
+interface ReputationEngineEnv {
   THREAT_REPUTATION_URL?: string;
   THREAT_REPUTATION_TOKEN?: string;
   THREAT_REPUTATION_TIMEOUT_MS?: number;
@@ -26,7 +26,7 @@ export interface ReputationEngineDetails {
   complete: boolean;
 }
 
-export interface ReputationEngineDeps {
+interface ReputationEngineDeps {
   env: ReputationEngineEnv;
   httpReq?: ReputationHttpRequest;
   logger?: (level: string, context: string, message: string, meta?: unknown) => void;
@@ -141,5 +141,3 @@ export function createReputationEngine(deps: ReputationEngineDeps): ReputationSc
     }
   };
 }
-
-export default { createReputationEngine, resolveReputationEngineStatus };

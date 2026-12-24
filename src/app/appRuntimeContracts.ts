@@ -52,7 +52,7 @@ export interface CommandRuntime {
   setUpdatesCache(data: FetchResult[] | null): void;
 }
 
-export interface SchedulerCommandRuntime extends CommandRuntime {
+interface SchedulerCommandRuntime extends CommandRuntime {
   checkForUpdates(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
   checkForDiscounts(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
   checkForDlcs(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
@@ -77,7 +77,7 @@ export interface HttpServerLike {
 
 export type BootValidatedEnv = RuntimeEnv & { MONGO_URI: string; DISCORD_TOKEN: string };
 
-export interface RequestContextLike {
+interface RequestContextLike {
   run<T>(store: { requestId: string; abortSignal?: AbortSignal }, callback: () => T): T;
 }
 
@@ -138,12 +138,12 @@ export interface MongooseLike {
   };
 }
 
-export interface CryptoLike {
+interface CryptoLike {
   randomBytes(size: number): Buffer;
   timingSafeEqual(a: Buffer, b: Buffer): boolean;
 }
 
-export interface PerformanceLike {
+interface PerformanceLike {
   now(): number;
 }
 
@@ -229,4 +229,3 @@ export interface AppRuntime {
   httpServer: HttpServerLike;
   metrics: BotMetrics;
 }
-

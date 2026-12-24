@@ -1,5 +1,5 @@
 import test from "node:test";
-import __mod0 from "../../features/command-runtime/commandRuntimeContext.js";
+import { checkChannelPermissions, checkReadMessageHistory } from "../../features/command-runtime/commandRuntimeDependencies.js";
 import assert from "node:assert/strict";
 
 process.env.MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/itest-perms";
@@ -8,7 +8,6 @@ process.env.DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || "test-client-id
 process.env.METRICS_PUBLIC = process.env.METRICS_PUBLIC || "true";
 
 import { PermissionsBitField } from "discord.js";
-const { checkChannelPermissions, checkReadMessageHistory } = __mod0;
 
 const me = { id: "bot" };
 

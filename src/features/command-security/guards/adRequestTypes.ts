@@ -74,21 +74,21 @@ export function normalizeAdText(text: string): string {
     .trim();
 }
 
-export interface AdAttachmentIdentity {
+interface AdAttachmentIdentity {
   name?: string | null;
   size?: number | null;
   hash?: string | null;
 }
 
-export const UNHASHED_ATTACHMENT = "atasament-neverificat";
+const UNHASHED_ATTACHMENT = "atasament-neverificat";
 
-export function attachmentIdentity(attachment: AdAttachmentIdentity | null): string {
+function attachmentIdentity(attachment: AdAttachmentIdentity | null): string {
   if (!attachment) return "";
   const hash = typeof attachment.hash === "string" && attachment.hash ? attachment.hash : null;
   return hash ? `sha256:${hash}` : UNHASHED_ATTACHMENT;
 }
 
-export function attachmentUnverified(fingerprint: string): boolean {
+function attachmentUnverified(fingerprint: string): boolean {
   return fingerprint.endsWith(`::${UNHASHED_ATTACHMENT}`);
 }
 

@@ -20,7 +20,7 @@ import type { InspectionBudget } from "./archiveInspectionBudget.js";
 const PDF_MAX_STREAMS = 64;
 const PDF_DICT_LOOKBEHIND = 4096;
 
-export function isPdfDocument(buffer: Buffer): boolean {
+function isPdfDocument(buffer: Buffer): boolean {
   return buffer.length >= 5 && buffer.subarray(0, 5).toString("latin1") === "%PDF-";
 }
 

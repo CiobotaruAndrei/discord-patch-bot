@@ -1,4 +1,4 @@
-export interface NotificationFeedSnapshot {
+interface NotificationFeedSnapshot {
   payload: unknown;
   fetchedAt: Date;
 }

@@ -10,17 +10,11 @@ const noopLogger = () => undefined;
 function makeModel() {
   const created: Array<Record<string, unknown>> = [];
   const upserts: Array<{ filter: unknown; update: unknown; opts: unknown }> = [];
-  const deletes: Array<Record<string, unknown>> = [];
   const model = {
     create: async (doc: Record<string, unknown>) => { created.push(doc); return doc; },
     updateOne: async (filter: unknown, update: unknown, opts: unknown) => { upserts.push({ filter, update, opts }); return { upsertedCount: 1 }; },
-    find: (filter: Record<string, unknown>) => ({ sort: () => ({ limit: () => ({ lean: async () => [
-      { _id: "a", kind: "discount", channelId: "c9", payload: { content: "hi" }, dedupeKey: "dk", recoveryVerify: true, history: [{ kind: "discount", title: "Reducere X", link: "https://x", itemId: "deal-1" }] },
-      { _id: "b", kind: "weird", channelId: "c8", payload: { x: 1 } }
-    ] }) }), _filter: filter }),
-    deleteMany: async (filter: Record<string, unknown>) => { deletes.push(filter); return { deletedCount: 2 }; }
   };
-  return { model, created, upserts, deletes };
+  return { model, created, upserts };
 }
 
 test("isReplayableReason: reia esecurile reale, refuza delivered-marksent-failed si gol", () => {
@@ -49,7 +43,7 @@ test("recordPayload cu dedupeKey face upsert (dedup); fara dedupeKey face create
   assert.ok((created[0].createdAt instanceof Date) && (created[0].updatedAt instanceof Date), "create seteaza ambele timestampuri");
 });
 
-test("recordPayload persista history-ul, iar listForGuild il intoarce (ca replay-ul sa repopuleze /history)", async () => {
+test("recordPayload persista history-ul", async () => {
   const { model, created } = makeModel();
   const repo = createDeadLetterReplayRepository({ NotificationDeadLetterReplayModel: model, withMongoRetry: passthroughRetry, logger: noopLogger });
 
@@ -59,9 +53,6 @@ test("recordPayload persista history-ul, iar listForGuild il intoarce (ca replay
   });
   assert.deepEqual(created[0].history, [{ kind: "update", gameKey: "cs2", title: "Update CS2", link: "https://patch", itemId: "u-1" }], "history-ul e persistat in payload-ul de replay");
 
-  const docs = await repo.listForGuild("g1");
-  assert.deepEqual(docs[0].history, [{ kind: "discount", gameKey: undefined, title: "Reducere X", link: "https://x", itemId: "deal-1" }], "listForGuild intoarce history-ul (normalizat) pentru replay");
-  assert.deepEqual(docs[1].history, [], "docul fara history primeste o lista goala, nu undefined");
 });
 
 test("recordPayload sare peste motive ne-replayabile / fara payload / fara canal", async () => {
@@ -71,23 +62,4 @@ test("recordPayload sare peste motive ne-replayabile / fara payload / fara canal
   await repo.recordPayload({ guildId: "g1", kind: "update", channelId: "c1", payload: null, dedupeKey: "d", reason: "permanent" });
   await repo.recordPayload({ guildId: "g1", kind: "update", channelId: "", payload: { a: 1 }, dedupeKey: "d", reason: "permanent" });
   assert.equal(created.length + upserts.length, 0, "niciuna nu scrie");
-});
-
-test("listForGuild normalizeaza; deleteReplayed dupa id-uri; deleteAllForGuild dupa guild", async () => {
-  const { model, deletes } = makeModel();
-  const repo = createDeadLetterReplayRepository({ NotificationDeadLetterReplayModel: model, withMongoRetry: passthroughRetry, logger: noopLogger });
-
-  const docs = await repo.listForGuild("g1");
-  assert.equal(docs.length, 2);
-  assert.equal(docs[0].kind, "discount");
-  assert.equal(docs[0].recoveryVerify, true);
-  assert.equal(docs[1].kind, "update", "kind necunoscut cade pe 'update'");
-
-  await repo.deleteReplayed("g1", ["a", "b"]);
-  assert.deepEqual(deletes[0], { guildId: "g1", _id: { $in: ["a", "b"] } });
-  await repo.deleteReplayed("g1", []);
-  assert.equal(deletes.length, 1, "nu apeleaza deleteMany pentru lista goala");
-
-  await repo.deleteAllForGuild("g1");
-  assert.deepEqual(deletes[1], { guildId: "g1" }, "deleteAllForGuild sterge tot per guild");
 });

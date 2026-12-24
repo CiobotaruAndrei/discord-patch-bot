@@ -22,5 +22,3 @@ export function accountAgeLabel(createdTimestamp: number | undefined, now = Date
   const days = Math.max(0, (now - createdTimestamp) / 86_400_000);
   return `${days.toFixed(1)} zile`;
 }
-
-export default { recentAccountCutoff, isRecentAccount, accountAgeLabel };

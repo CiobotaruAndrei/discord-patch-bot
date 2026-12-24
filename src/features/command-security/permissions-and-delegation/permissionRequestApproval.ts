@@ -1,11 +1,11 @@
 "use strict";
 
-import { canonicalAction, canonicalTarget, isPermissionRequestType } from "./permissionRequestTypes.js";
+import { canonicalAction, canonicalTarget } from "./permissionRequestTypes.js";
 
 import { isElevatedPermissionName } from "./elevatedPermissions.js";
 
 import type { ApprovalRestriction } from "./permissionRequestRepository.js";
-import type { PermissionRequestRecord, PermissionRequestScope, PermissionRequestType } from "./permissionRequestTypes.js";
+import type { PermissionRequestRecord } from "./permissionRequestTypes.js";
 
 export const RESTRICTION_INPUT_IDS = {
   target: "permission-request-target",
@@ -48,11 +48,6 @@ function joinPermissionWords(segment: string): string[] {
 export function parsePermissionList(value: string | undefined): string[] {
   return String(value ?? "").split(/[,+]/).flatMap(joinPermissionWords);
 }
-
-export function parseRequestType(value: string | undefined): PermissionRequestType | null {
-  return isPermissionRequestType(value) ? value : null;
-}
-
 export function unreadableRestriction(raw: { amount?: string; duration?: string }): string | null {
   const amountText = String(raw.amount ?? "").trim();
   if (amountText && !(Number.isInteger(Number(amountText)) && Number(amountText) > 0)) {
@@ -88,17 +83,6 @@ export function restrictionFromModal(
   if (ttlMs !== null) restriction.ttlMs = ttlMs;
   return restriction;
 }
-
-export function attemptFromRequest(record: PermissionRequestRecord): PermissionRequestScope {
-  return {
-    target: record.approvedTarget ?? record.target,
-    action: record.approvedAction ?? record.action,
-    amount: record.approvedAmount ?? record.amount ?? null,
-    permissions: record.approvedPermissions ?? record.permissions,
-    botId: record.approvedBotId ?? record.botId ?? null
-  };
-}
-
 const NEWLINE = String.fromCharCode(10);
 
 function describeValue(value: unknown): string {

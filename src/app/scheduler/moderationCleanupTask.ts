@@ -3,7 +3,7 @@
 import { createScheduledTaskRunner, type ScheduledTaskRunner } from "./scheduledTaskRunner.js";
 import type { ScheduledTaskMetricRecorder } from "../../shared/metricRecorderPorts.js";
 
-export interface CreateModerationCleanupTaskDeps {
+interface CreateModerationCleanupTaskDeps {
   cleanupExpired(): Promise<void>;
   metrics: ScheduledTaskMetricRecorder;
   logger(level: string, context: string, message: string, meta?: unknown): void;
@@ -44,5 +44,3 @@ export function createModerationCleanupTask(deps: CreateModerationCleanupTaskDep
     }
   });
 }
-
-export default { createModerationCleanupTask, MODERATION_CLEANUP_INTERVAL_MS };

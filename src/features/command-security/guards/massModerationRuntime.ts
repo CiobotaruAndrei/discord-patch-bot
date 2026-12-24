@@ -14,7 +14,7 @@ import type { MassModerationModelLike } from "./massModerationRepository.js";
 import type { MassModerationAction, MassModerationEvent } from "./massModerationTypes.js";
 import type { LogLevel } from "../../../shared/logging.js";
 
-export interface MassModerationActor {
+interface MassModerationActor {
   roles: readonly SanctionRole[];
   removeRoles(roleIds: readonly string[], reason: string): Promise<unknown>;
 }
@@ -220,12 +220,4 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
   }
 
   return { handleModerationAction };
-}
-
-export interface MassModerationGatewayRuntime {
-  handleModerationAction: (
-    guild: MassModerationGuild,
-    actorId: string,
-    input: { auditId: string; targetId: string; action: MassModerationAction; reason?: string | null }
-  ) => Promise<MassModerationOutcome>;
 }

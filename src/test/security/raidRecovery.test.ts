@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { emptyRaidSnapshot } from "./emptySnapshotFixtures.js";
 import { isRecord, listOf, recordOf, textOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 
 import { createRaidRecoveryRuntime } from "../../features/command-security/anti-raid/raidRecoveryRuntime.js";
-import { describeRecovery, emptyProtections, emptySnapshot, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, unreadableRecoveryKinds, webhookAvatarUrl, withManualLocks } from "../../features/command-security/anti-raid/raidSnapshotTypes.js";
+import { describeRecovery, emptyProtections, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, unreadableRecoveryKinds, webhookAvatarUrl, withManualLocks } from "../../features/command-security/anti-raid/raidSnapshotTypes.js";
 import { adaptRecoveryGuild } from "../../app/runtime/raidRecoveryGuildAdapter.js";
 import { moduleContext } from "../moduleContextStub.js";
 import type { RecoveryGuildPort } from "../../features/command-security/anti-raid/raidRecoveryRuntime.js";
@@ -65,7 +66,7 @@ function snapshotModel(): RaidSnapshotModelLike & { docs: Map<string, Record<str
 }
 
 function snapshotWith(overrides: Partial<RaidSnapshot> = {}): RaidSnapshot {
-  return { ...emptySnapshot(new Date(NOW)), ...overrides };
+  return { ...emptyRaidSnapshot(new Date(NOW)), ...overrides };
 }
 
 function harness(options: {

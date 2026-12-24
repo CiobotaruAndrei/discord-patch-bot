@@ -5,9 +5,9 @@ import { isOneOf } from "../../../shared/unknownValues.js";
 import type { RaidStage } from "./antiRaidIncidentTypes.js";
 
 export const RAID_INTERVENTION_STAGES = ["confirmed", "containment", "cleanup", "recovery"] as const;
-export type RaidInterventionStage = (typeof RAID_INTERVENTION_STAGES)[number];
+type RaidInterventionStage = (typeof RAID_INTERVENTION_STAGES)[number];
 
-export function isInterventionStage(stage: string) {
+function isInterventionStage(stage: string) {
   return isOneOf(RAID_INTERVENTION_STAGES, stage);
 }
 

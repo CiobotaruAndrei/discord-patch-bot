@@ -1,6 +1,6 @@
 "use strict";
 
-export type KeyedSerial = <T>(key: string, task: () => Promise<T>) => Promise<T>;
+type KeyedSerial = <T>(key: string, task: () => Promise<T>) => Promise<T>;
 
 export function createKeyedSerial(): KeyedSerial {
   const tails = new Map<string, Promise<unknown>>();

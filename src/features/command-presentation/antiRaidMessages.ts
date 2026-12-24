@@ -17,7 +17,7 @@ function moment(value: Date | null): string {
   return value ? new Date(value).toISOString().replace("T", " ").slice(0, 19) : "-";
 }
 
-export function describeParticipant(participant: RaidParticipant): string {
+function describeParticipant(participant: RaidParticipant): string {
   const applied = participant.appliedSteps.length > 0 ? participant.appliedSteps.join(", ") : "niciuna";
   const failed = participant.failedSteps.length > 0 ? `; esuate: ${participant.failedSteps.join(", ")}` : "";
   const error = participant.lastError ? `; ultima eroare: ${participant.lastError}` : "";

@@ -6,7 +6,7 @@ import { packEmbedsByBudget, embedCharCost } from "../../shared/discordEmbedChun
 import { buildNotificationContent } from "./notificationTemplate.js";
 import { rollbackOrReport, type ReportRollbackFailure, type RollbackFailureContext } from "./rollbackReporter.js";
 
-export interface EmbedBatchSendInput<E> {
+interface EmbedBatchSendInput<E> {
   channel: OutboundChannel;
   batch: E[];
   embedOf(entry: E): unknown;

@@ -99,11 +99,6 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
     return filter;
   }
 
-  async function deleteJob(lease: OutboxLeaseToken): Promise<number> {
-    const res = await NotificationOutboxModel.deleteOne(leaseGuard(lease));
-    return res?.deletedCount ?? 0;
-  }
-
   async function finalizeJob(lease: OutboxLeaseToken, status: "delivered" | "dead-lettered" | "dropped", now: Date): Promise<number> {
     const res = await NotificationOutboxModel.updateOne(
       leaseGuard(lease),
@@ -176,7 +171,6 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
     insertJob,
     markSent,
     claimNextJob,
-    deleteJob,
     finalizeJob,
     markDeliveryAccepted,
     scheduleRetry,
@@ -187,5 +181,3 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
     deleteStaleJobIfLeaseFree
   };
 }
-
-export type OutboxRepository = ReturnType<typeof createOutboxRepository>;

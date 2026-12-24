@@ -6,7 +6,6 @@ import {
   dedupeIncidents,
   orderIncidents,
   securityIncident,
-  severityRank,
   toLogEntry
 } from "../../features/command-security/securityIncidentContract.js";
 import {
@@ -106,12 +105,6 @@ test("dovezile sunt redactate in contract, nu la afisare (F-44)", () => {
   assert.match(incident.evidence, /\[link redactat\]/);
   assert.doesNotMatch(incident.evidence, /123456789012345678/);
 });
-
-test("severitatea are o ordine verificabila, nu doar nume (F-44)", () => {
-  assert.ok(severityRank("critical") > severityRank("warning"));
-  assert.ok(severityRank("warning") > severityRank("info"));
-});
-
 test("in /security-log o reclama nestearsa nu e raportata ca stearsa (review PR #969)", () => {
   const [incident] = projectAdAttempts({
     _id: "g1:u3", guildId: "g1", userId: "u3", strikes: 1, totalDeleted: 0, totalWarns: 0,

@@ -6,11 +6,11 @@ import type { GuildSliceModel, SliceDoc, SliceUpdate } from "../../shared/guildD
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { SliceDomain } from "../../shared/guildSliceWritePlan.js";
 
-export interface RoutedSlice extends SliceDomain {
+interface RoutedSlice extends SliceDomain {
   model: GuildSliceModel;
 }
 
-export type LeanPromise = Promise<SliceDoc> & { lean(): Promise<SliceDoc> };
+type LeanPromise = Promise<SliceDoc> & { lean(): Promise<SliceDoc> };
 
 function withLean(document: Promise<SliceDoc>): LeanPromise {
   return Object.assign(document, { lean: () => document });
@@ -59,4 +59,3 @@ export function routeGuildSliceWrites<Reads extends object>(
   };
   return { ...unroutedReads, ...writes };
 }
-

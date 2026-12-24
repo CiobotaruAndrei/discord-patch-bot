@@ -21,14 +21,14 @@ export interface NewAccountAlertClaim {
   release(): Promise<boolean>;
 }
 
-export type NewAccountAlertOutcome = "delivered" | "sent-unconfirmed" | "undetermined" | "not-claimed";
+type NewAccountAlertOutcome = "delivered" | "sent-unconfirmed" | "undetermined" | "not-claimed";
 
 const CLAIM_LEASE_MS = 5 * 60_000;
 const SENDING_LEASE_MS = 100 * 365 * 86_400_000;
 const RETENTION_MS = 90 * 86_400_000;
 const RELEASED_RETENTION_MS = 86_400_000;
 
-export const NEW_ACCOUNT_SEND_RECONCILE_AFTER_MS = 15 * 60_000;
+const NEW_ACCOUNT_SEND_RECONCILE_AFTER_MS = 15 * 60_000;
 
 export function createNewAccountAlertDelivery(
   model: NewAccountAlertDeliveryModelLike,
@@ -166,10 +166,3 @@ export async function reconcileStuckNewAccountSends(
     return 0;
   }
 }
-
-export default {
-  createNewAccountAlertDelivery,
-  deliverNewAccountAlert,
-  reconcileStuckNewAccountSends,
-  countUnresolvedNewAccountSends
-};

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { MODERATION_FIELDS } from "../../features/moderation/moderationStore.js";
 import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
 import { updateTouchesSlice, sliceOf } from "../../shared/guildDomainSliceStore.js";
-import { deriveCommandDomainKeys } from "../../features/command-registry/commandDomainKeys.js";
+import { deriveCommandDomainKeys } from "./commandDomainKeys.js";
 
 import { loadModule, calls, callsWithin, functionNames, importedModules, membersOf } from "./sourceStructureQueries.js";
 

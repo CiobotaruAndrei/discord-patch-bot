@@ -1,5 +1,7 @@
 # Changelog
 
+- **Garda pentru cod mort.** `npm run check` pica acum daca ramane in repo cod nefolosit: functii, tipuri, metode, exporturi, fisiere, functii Rust sau cod de productie folosit doar de teste. Curatenia facuta cu ea a scos aproximativ 2.300 de linii, fara schimbari in comenzi. Ideea si cazurile de test vin din garda proiectelor HTML.
+  - Garda a gasit si trei legaturi lipsa, reparate: `/anti-raid status` arata acum in „Operatiuni ramase” canalele care nu au putut fi deblocate dupa raid; lista resurselor protejate arata cand este ceruta interventia ownerului, iar cererea se stinge la urmatoarea sanctiune reusita; un fallback `listing_based` sau `epic_games` fara pagina de listare este respins la pornire, nu ignorat la fiecare verificare.
 - **Verificarile de pe GitHub nu mai compileaza Rust inaintea testelor.** Validarea Rust are jobul ei (`native`), in paralel; suita foloseste addon-ul compilat din exact aceleasi surse, luat din cache. Aceleasi teste, plus o verificare ca addon-ul chiar se incarca; bibliotecile de sistem care lipsesc de pe runner se instaleaza si cand addon-ul vine din cache. Masuratori: `docs/architecture/ci-timings.md`.
 - **O citire esuata nu mai este tratata ca „nu exista” (runda 8).**
   - Recuperarea dupa raid nu mai porneste daca planul nu a fost salvat sau incidentul nu poate fi citit: inainte putea raporta restaurare completa desi operatiuni esuasera, ori lasa in urma canalele create de atacator. Un canal sau rol deja recreat nu se mai recreeaza la reincercare.

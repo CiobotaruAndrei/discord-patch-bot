@@ -5,7 +5,7 @@ import { asyncMethodOf, callMethod, recordsInCollection } from "../../../shared/
 
 export const PREVIOUS_ACCESS = ["allow", "deny", "inherit"] as const;
 
-export type PreviousAccess = typeof PREVIOUS_ACCESS[number];
+type PreviousAccess = typeof PREVIOUS_ACCESS[number];
 
 export interface PreventionTarget {
   id: string;
@@ -38,10 +38,10 @@ export interface PreventionPort {
   readDeniedTargets(): Promise<string[] | null>;
 }
 
-export const PREVENTION_REASON =
+const PREVENTION_REASON =
   "Protectie resurse: acces Manage Channels eliminat preventiv pentru o resursa protejata";
 
-export const PREVENTION_RESTORE_REASON =
+const PREVENTION_RESTORE_REASON =
   "Protectie resurse: resursa nu mai e protejata, accesul preventiv restrictionat a fost restaurat";
 
 export function planChannelPrevention(managers: readonly PreventionTarget[]): PreventionPlan {

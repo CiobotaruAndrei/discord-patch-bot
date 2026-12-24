@@ -69,17 +69,17 @@ export type MongoSnapshotsBundle = Pick<
 
 export type MongoAdministrationBundle = Pick<MongoContextValue, "adminAlert" | "setAdminAlertDiscordClient">;
 
-export type MongoPlatformBundle = Pick<
+type MongoPlatformBundle = Pick<
   MongoContextValue,
   "logger" | "env" | "parseEnvNumber" | "requestContext" | "guildSettingsBus" | "waitForMongoReady"
 >;
 
-export type MongoGuildCacheBundle = Pick<
+type MongoGuildCacheBundle = Pick<
   MongoContextValue,
   "getGuildSettings" | "invalidateGuildCache" | "cleanGuildCache" | "getGuildCacheSize"
 >;
 
-export type MongoOutboxStateBundle = Pick<MongoContextValue, "getOutboxPaused" | "setOutboxPaused">;
+type MongoOutboxStateBundle = Pick<MongoContextValue, "getOutboxPaused" | "setOutboxPaused">;
 
 export interface MongoContextBundles {
   repositories: MongoRepositoriesBundle;
@@ -92,7 +92,7 @@ export interface MongoContextBundles {
   outboxState: MongoOutboxStateBundle;
 }
 
-export function selectMongoRepositories(context: MongoRepositoriesBundle): MongoRepositoriesBundle {
+function selectMongoRepositories(context: MongoRepositoriesBundle): MongoRepositoriesBundle {
   return {
     GuildModel: context.GuildModel,
     GuildAuditLogModel: context.GuildAuditLogModel,
@@ -144,7 +144,7 @@ export function selectMongoRepositories(context: MongoRepositoriesBundle): Mongo
   };
 }
 
-export function selectMongoLocks(context: MongoLocksBundle): MongoLocksBundle {
+function selectMongoLocks(context: MongoLocksBundle): MongoLocksBundle {
   return {
     acquireDbLock: context.acquireDbLock,
     renewDbLock: context.renewDbLock,
@@ -153,14 +153,14 @@ export function selectMongoLocks(context: MongoLocksBundle): MongoLocksBundle {
   };
 }
 
-export function selectMongoMigrations(context: MongoMigrationsBundle): MongoMigrationsBundle {
+function selectMongoMigrations(context: MongoMigrationsBundle): MongoMigrationsBundle {
   return {
     runMigrations: context.runMigrations,
     ALL_MIGRATIONS: context.ALL_MIGRATIONS
   };
 }
 
-export function selectMongoSnapshots(context: MongoSnapshotsBundle): MongoSnapshotsBundle {
+function selectMongoSnapshots(context: MongoSnapshotsBundle): MongoSnapshotsBundle {
   return {
     saveFetchSnapshot: context.saveFetchSnapshot,
     loadFetchSnapshot: context.loadFetchSnapshot,
@@ -169,14 +169,14 @@ export function selectMongoSnapshots(context: MongoSnapshotsBundle): MongoSnapsh
   };
 }
 
-export function selectMongoAdministration(context: MongoAdministrationBundle): MongoAdministrationBundle {
+function selectMongoAdministration(context: MongoAdministrationBundle): MongoAdministrationBundle {
   return {
     adminAlert: context.adminAlert,
     setAdminAlertDiscordClient: context.setAdminAlertDiscordClient
   };
 }
 
-export function selectMongoPlatform(context: MongoPlatformBundle): MongoPlatformBundle {
+function selectMongoPlatform(context: MongoPlatformBundle): MongoPlatformBundle {
   return {
     logger: context.logger,
     env: context.env,
@@ -187,7 +187,7 @@ export function selectMongoPlatform(context: MongoPlatformBundle): MongoPlatform
   };
 }
 
-export function selectMongoGuildCache(context: MongoGuildCacheBundle): MongoGuildCacheBundle {
+function selectMongoGuildCache(context: MongoGuildCacheBundle): MongoGuildCacheBundle {
   return {
     getGuildSettings: context.getGuildSettings,
     invalidateGuildCache: context.invalidateGuildCache,
@@ -196,7 +196,7 @@ export function selectMongoGuildCache(context: MongoGuildCacheBundle): MongoGuil
   };
 }
 
-export function selectMongoOutboxState(context: MongoOutboxStateBundle): MongoOutboxStateBundle {
+function selectMongoOutboxState(context: MongoOutboxStateBundle): MongoOutboxStateBundle {
   return {
     getOutboxPaused: context.getOutboxPaused,
     setOutboxPaused: context.setOutboxPaused

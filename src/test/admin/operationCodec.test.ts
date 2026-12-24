@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import path from "path";
 
-import { decodeOrThrow, executorsFrom, resourceKeysFrom, schemaVersionsFrom } from "../../features/admin-records/operationCodec.js";
+import { decodeOrThrow, executorsFrom, schemaVersionsFrom } from "../../features/admin-records/operationCodec.js";
 
 type Map = { alfa: { guildId: string }; beta: { guildId: string } };
 
@@ -17,14 +17,12 @@ function tabel(executedInto: string[]) {
         const guildId = valueAt(value, "guildId");
         return typeof guildId === "string" ? { guildId } : null;
       },
-      execute: async (payload: { guildId: string }) => { executedInto.push(payload.guildId); },
-      resourceKey: (payload: { guildId: string }) => payload.guildId
+      execute: async (payload: { guildId: string }) => { executedInto.push(payload.guildId); }
     },
     beta: {
       schemaVersion: 5,
       decode: () => null,
-      execute: async () => undefined,
-      resourceKey: () => "beta"
+      execute: async () => undefined
     }
   };
 }
@@ -53,13 +51,6 @@ test("un payload valid ajunge decodat la executor", async () => {
   await executors.alfa({ guildId: "g1" }, "op-2");
   assert.deepEqual(executate, ["g1"]);
 });
-
-test("cheia de resursa se obtine din acelasi decodor, nu dintr-o a doua citire a payload-ului", () => {
-  const chei = resourceKeysFrom<Map>(tabel([]));
-  assert.equal(chei.alfa({ guildId: "g7" }), "g7");
-  assert.equal(chei.alfa({ fara: "guildId" }), null, "un payload invalid nu produce o cheie plauzibila");
-});
-
 test("decodeOrThrow nu lasa un `null` sa treaca drept payload", () => {
   const codec = tabel([]).beta;
   assert.throws(() => decodeOrThrow("beta", codec, {}), /schemaVersion 5/);

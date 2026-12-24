@@ -15,7 +15,7 @@ import type { FutureReleaseStateModel } from "./futureReleaseStateReader.js";
 import type { FutureReleaseGuildDoc } from "./futureReleaseNotificationService.js";
 import type { YoutubeSliceReaderModel } from "../youtube/youtubeStateReader.js";
 
-export type GeneratedUpdateDeps =
+type GeneratedUpdateDeps =
   | "resolveOutboundChannel"
   | "claimSeenUpdate"
   | "rollbackSeenUpdate"
@@ -25,7 +25,7 @@ export type GeneratedUpdateDeps =
   | "isPermanentDiscordError"
   | "transientErrorMessage";
 
-export type GeneratedDiscountDeps =
+type GeneratedDiscountDeps =
   | "resolveOutboundChannel"
   | "claimSeenDiscount"
   | "rollbackSeenDiscount"

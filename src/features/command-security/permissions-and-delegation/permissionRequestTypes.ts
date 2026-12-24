@@ -89,19 +89,6 @@ export function canonicalScope(type: PermissionRequestType, scope: PermissionReq
   if (scope.resourceKind) canonical.resourceKind = canonicalAction(scope.resourceKind);
   return canonical;
 }
-
-export function scopeFingerprint(type: PermissionRequestType, scope: PermissionRequestScope): string {
-  const canonical = canonicalScope(type, scope);
-  return [
-    type,
-    canonical.target,
-    canonical.action,
-    canonical.amount ?? "",
-    (canonical.permissions ?? []).join("+"),
-    canonical.botId ?? ""
-  ].join("|");
-}
-
 export function stripInapplicableFields(type: PermissionRequestType, scope: PermissionRequestScope): PermissionRequestScope {
   const kept: PermissionRequestScope = { target: scope.target, action: scope.action };
   if (appliesToType(type, "amount") && typeof scope.amount === "number") kept.amount = scope.amount;
@@ -141,7 +128,7 @@ export function canonicalAction(value: string): string {
   return value.trim().toLowerCase();
 }
 
-export function effectiveApprovedScope(record: PermissionRequestRecord): PermissionRequestScope {
+function effectiveApprovedScope(record: PermissionRequestRecord): PermissionRequestScope {
   return canonicalScope(record.type, {
     target: record.approvedTarget ?? record.target,
     action: record.approvedAction ?? record.action,

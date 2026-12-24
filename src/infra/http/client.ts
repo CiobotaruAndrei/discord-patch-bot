@@ -243,8 +243,6 @@ function buildHttpClientFrom(target: HttpClientDeps) {
     USER_AGENTS,
     PROXY_TEMPLATES,
     assertSafeExternalUrl,
-    assertSafeExternalDnsTarget: (rawUrl: unknown, label?: string) =>
-      assertSafeExternalDnsTarget(rawUrl, label, dnsLookup),
     attachMetrics,
     getHttpMetrics,
     ...contentNormalization,

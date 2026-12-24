@@ -12,7 +12,7 @@ const AUDIT_WINDOW_MS = 60_000;
 const AUDIT_AMBIGUITY_MS = 2_000;
 const AUDIT_RETRY_DELAYS_MS = [0, 1_000, 2_000] as const;
 
-export interface AuditCorrelationDeps {
+interface AuditCorrelationDeps {
   now?: () => number;
   processedAuditEntries?: Set<string>;
   claimAuditEntry?: (guildId: string, entryId: string) => Promise<boolean>;

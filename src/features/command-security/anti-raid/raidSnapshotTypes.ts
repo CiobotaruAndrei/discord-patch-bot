@@ -131,8 +131,8 @@ export interface CurrentServerState {
   roles?: readonly SnapshotRole[];
 }
 
-export const CHANNEL_DIFF_FIELDS = ["name", "channelType", "parentId", "position", "topic", "nsfw", "rateLimitPerUser"] as const;
-export const ROLE_DIFF_FIELDS = ["name", "permissions", "position", "color", "hoist", "mentionable"] as const;
+const CHANNEL_DIFF_FIELDS = ["name", "channelType", "parentId", "position", "topic", "nsfw", "rateLimitPerUser"] as const;
+const ROLE_DIFF_FIELDS = ["name", "permissions", "position", "color", "hoist", "mentionable"] as const;
 
 const SEND_MESSAGES_BIT = 1n << 11n;
 
@@ -174,13 +174,13 @@ function sameOverwrites(expected: readonly SnapshotOverwrite[], live: readonly S
   });
 }
 
-export function diffChannel(expected: SnapshotChannel, live: SnapshotChannel): string[] {
+function diffChannel(expected: SnapshotChannel, live: SnapshotChannel): string[] {
   const changed: string[] = CHANNEL_DIFF_FIELDS.filter(field => expected[field] !== live[field]);
   if (!sameOverwrites(expected.overwrites, live.overwrites)) changed.push("permissions");
   return changed;
 }
 
-export function diffRole(expected: SnapshotRole, live: SnapshotRole): string[] {
+function diffRole(expected: SnapshotRole, live: SnapshotRole): string[] {
   return ROLE_DIFF_FIELDS.filter(field => expected[field] !== live[field]);
 }
 
@@ -194,22 +194,9 @@ export function emptyProtections(): SnapshotProtections {
     newAccountAlertsEnabled: false
   };
 }
+const CATEGORY_CHANNEL_TYPE = 4;
 
-export function emptySnapshot(capturedAt: Date): RaidSnapshot {
-  return {
-    version: RAID_SNAPSHOT_VERSION,
-    capturedAt,
-    channels: [],
-    roles: [],
-    webhooks: [],
-    invites: [],
-    protections: emptyProtections()
-  };
-}
-
-export const CATEGORY_CHANNEL_TYPE = 4;
-
-export function isCategory(channel: SnapshotChannel): boolean {
+function isCategory(channel: SnapshotChannel): boolean {
   return channel.channelType === CATEGORY_CHANNEL_TYPE;
 }
 

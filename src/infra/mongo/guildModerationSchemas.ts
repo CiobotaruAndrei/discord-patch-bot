@@ -1,11 +1,8 @@
 import type * as Mongoose from "mongoose";
 
-export interface GuildModerationSchemasDeps {
+interface GuildModerationSchemasDeps {
   mongoose: typeof Mongoose;
-}
-
-export const BOT_ADD_PERMISSION_STATUSES = ["pending", "approved", "used", "rejected", "expired", "cancelled"] as const;
-export const MODERATION_RECORD_SCHEMA_VERSION = 1;
+}export const MODERATION_RECORD_SCHEMA_VERSION = 1;
 
 export function buildGuildModerationSchemas({ mongoose }: GuildModerationSchemasDeps) {
   const moderationRecordSchema = new mongoose.Schema({

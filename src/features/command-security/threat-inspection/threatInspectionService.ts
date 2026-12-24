@@ -2,11 +2,11 @@
 
 import { memberOf } from "../../../shared/unknownValues.js";
 import type { DirectAttachment } from "../../moderation/moderationInputPolicy.js";
-import { documentIndicators, inspectUntrustedContent } from "./passiveArchiveInspection.js";
+import { inspectUntrustedContent } from "./passiveArchiveInspection.js";
 import { describeMismatches, inspectMagic, isZipContainerMime, MISMATCH_DISGUISED_EXECUTABLE, type DetectedKind } from "./contentTypeDetection.js";
 import { scanWithYara, yaraIndicators } from "./yaraRuleset.js";
 
-export type ThreatVerdict = "safe" | "uncertain" | "policy-violation" | "risky-file" | "confirmed";
+type ThreatVerdict = "safe" | "uncertain" | "policy-violation" | "risky-file" | "confirmed";
 
 export interface ThreatInspectionResult {
   verdict: ThreatVerdict;
@@ -84,16 +84,11 @@ export function describeResponseCompleteness(
   return { complete: true, totalLength: null };
 }
 
-export interface ThreatInspectionDeps {
+interface ThreatInspectionDeps {
   httpReq?: HttpRequest;
   maxResources?: number;
   reputationScan?: ReputationScan;
 }
-
-export function reputationEngineConfigured(deps: ThreatInspectionDeps): boolean {
-  return typeof deps.reputationScan === "function";
-}
-
 const EXECUTABLE_MIME = new Set([
   "application/x-msdownload",
   "application/x-msdos-program",
@@ -140,9 +135,6 @@ function toResourceKind(kind: DetectedKind): ResourceKind {
   if (kind === "executable" || kind === "archive" || kind === "document" || kind === "script") return kind;
   return "other";
 }
-
-export const passiveDocumentIndicators = documentIndicators;
-
 async function classifyResource(mime: string, buffer: Buffer | null, filename = ""): Promise<ThreatInspectionResult & { kind: ResourceKind }> {
   const detection = buffer ? inspectMagic(buffer, filename, mime) : null;
   const magic: ResourceKind = detection ? toResourceKind(detection.kind) : "other";
@@ -216,7 +208,7 @@ function extractUrls(content: string): string[] {
   return [...new Set(raw.map(value => /^www\./i.test(value) ? `https://${value}` : value))];
 }
 
-export function resourceFilename(url: string): string {
+function resourceFilename(url: string): string {
   try {
     return decodeURIComponent(new URL(url).pathname.split("/").pop() ?? "");
   } catch {
@@ -387,5 +379,3 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
 
   return Object.freeze({ inspectMessage });
 }
-
-export default { createThreatInspectionService };

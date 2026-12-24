@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isHandledCommandError } from "../../features/command-security/admin-access/commandOutcome.js";
+import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
 import { createHarness, makeInteraction } from "../youtubeInteractionTestKit.js";
 
 test("/youtube notify channel valideaza permisiunile si /youtube notify on cere configuratie completa", async () => {
@@ -198,7 +198,7 @@ test("un cuvant nevalid pentru filtru primeste motivul, fara stack-ul erorii", a
   }));
   assert.equal(harness.writes.length, 0);
   assert.equal(harness.replies.at(-1), "Eroare: Cuvantul pentru filtrul de titlu poate avea cel mult 100 de caractere.");
-  assert.equal(isHandledCommandError(result), false);
+  assert.equal(handledCommandErrorOf(result), null);
 });
 
 test("o eroare a bazei de date la filtru ajunge la plasa comenzii, nu este aratata utilizatorului", async () => {

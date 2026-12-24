@@ -1,6 +1,6 @@
 "use strict";
 
-export interface ChannelSettingsLike {
+interface ChannelSettingsLike {
   antiRaidAlertChannelId?: string | null;
   permissionRequestChannelId?: string | null;
   newAccountAlertChannelId?: string | null;
@@ -17,7 +17,7 @@ export const PROTECTION_CHANNEL_FIELDS: Readonly<Record<string, readonly (keyof 
   "ad-protection": ["adAlertChannelId"]
 };
 
-export function channelFieldsFor(protectionKey: string): readonly (keyof ChannelSettingsLike)[] {
+function channelFieldsFor(protectionKey: string): readonly (keyof ChannelSettingsLike)[] {
   return PROTECTION_CHANNEL_FIELDS[protectionKey] ?? [];
 }
 
@@ -32,7 +32,7 @@ export function resolveProtectionChannel(
   return null;
 }
 
-export function usesFallbackChannel(
+function usesFallbackChannel(
   protectionKey: string,
   settings: ChannelSettingsLike | null | undefined
 ): boolean {

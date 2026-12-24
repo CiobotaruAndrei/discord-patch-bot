@@ -293,10 +293,7 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
 }
 
 export {
-  normalizeChannelId,
   normalizeYouTubeInput,
-  extractChannelId,
-  videoIdFromItem,
   parseLengthSeconds,
   videoPassesYouTubeFilters
 };

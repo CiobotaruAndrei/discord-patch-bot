@@ -9,14 +9,14 @@ import {
   type ChannelLockRecoveryRecord
 } from "./channelLockRecoveryRepository.js";
 
-export type RecoveryOutcome = "converged" | "superseded" | "unavailable" | "discord-failed" | "persist-failed";
+type RecoveryOutcome = "converged" | "superseded" | "unavailable" | "discord-failed" | "persist-failed";
 
-export interface LockOverwriteEntry {
+interface LockOverwriteEntry {
   allow?: { has(flag: "SendMessages"): boolean };
   deny?: { has(flag: "SendMessages"): boolean };
 }
 
-export interface LockOverwriteHolder {
+interface LockOverwriteHolder {
   permissionOverwrites?: { cache?: { get(id: string): LockOverwriteEntry | undefined } };
 }
 
@@ -36,7 +36,7 @@ export interface RecoveryChannel extends LockOverwriteHolder {
   };
 }
 
-export interface ChannelLockRecoveryDeps {
+interface ChannelLockRecoveryDeps {
   RecoveryModel: ChannelLockRecoveryModelLike;
   fetchChannel(guildId: string, channelId: string): Promise<RecoveryChannel | null>;
   readState?(channel: RecoveryChannel, everyoneId: string): LockedChannelPermissionState;
@@ -123,7 +123,5 @@ export function createChannelLockRecoveryRuntime(deps: ChannelLockRecoveryDeps) 
     return totals;
   }
 
-  return { recoverOne, runRecoveryCycle };
+  return { runRecoveryCycle };
 }
-
-export default { createChannelLockRecoveryRuntime, readLockedChannelPermissionState };

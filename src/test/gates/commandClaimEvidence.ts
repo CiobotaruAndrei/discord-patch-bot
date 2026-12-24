@@ -1,4 +1,4 @@
-export type ClaimEvidence = readonly [claim: string, ...testTitles: string[]];
+type ClaimEvidence = readonly [claim: string, ...testTitles: string[]];
 
 export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvidence[]>> = {
   "/ping": [

@@ -38,17 +38,6 @@ pub fn load_public_suffix_list(source: String) -> napi::Result<SuffixListInfoJs>
 }
 
 #[napi]
-pub fn public_suffix_info() -> SuffixListInfoJs {
-  let info = logic::public_suffix_info();
-  SuffixListInfoJs {
-    list_id: info.list_id,
-    rule_count: info.rule_count,
-    loaded: info.loaded,
-    available: logic::url_identity_available(),
-  }
-}
-
-#[napi]
 pub fn analyze_url_host(host: String, brands: Vec<String>) -> UrlIdentityReportJs {
   let report = logic::analyze_url_host(&host, &brands);
   UrlIdentityReportJs {

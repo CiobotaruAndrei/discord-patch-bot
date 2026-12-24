@@ -13,7 +13,7 @@ import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike } from "..
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
 
-export type SubscriptionLogger = (level: string, context: string, message: string, meta?: unknown) => void;
+type SubscriptionLogger = (level: string, context: string, message: string, meta?: unknown) => void;
 export type MongoWriteResult = MongoWriteOutcome;
 export type InteractionPayload = DiscordReplyPayload;
 
@@ -30,7 +30,7 @@ export type SubscriptionInteraction = ChatInputInteraction<
   client?: { user?: InteractionUserRef | null } | null;
 };
 
-export type GuildModelLike = {
+type GuildModelLike = {
   updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<MongoWriteResult>;
 };
 
@@ -67,4 +67,3 @@ export interface SubscriptionFamily {
 export type SubscriptionContext = SubscriptionInteractionDeps & {
   MessageFlags: { Ephemeral: number };
 };
-

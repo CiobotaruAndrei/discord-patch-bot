@@ -2,8 +2,6 @@
 import { createYouTubeNotificationService } from "../features/youtube/youtubeNotificationService.js";
 export { createYouTubeNotificationService } from "../features/youtube/youtubeNotificationService.js";
 export type ServiceDeps = Parameters<typeof createYouTubeNotificationService>[0];
-export type YouTubeService = ReturnType<typeof createYouTubeNotificationService>;
-
 export const channel = {
   channelId: "UC1234567890123456789012",
   channelName: "Canal Test",

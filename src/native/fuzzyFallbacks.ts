@@ -10,7 +10,7 @@ export interface FuzzyMatchKeys {
   suggestionKey: string | null;
 }
 
-export function normalizeCommandText(value: unknown): string {
+function normalizeCommandText(value: unknown): string {
   return String(value || "").toLowerCase().replace(/[-_]/g, " ").trim();
 }
 
@@ -41,7 +41,7 @@ export function normalizeTitleForDedupeFallback(value: unknown): string {
     .trim();
 }
 
-export function scoreListingCandidateFallback(href: unknown, text: unknown, keywords: unknown): number {
+function scoreListingCandidateFallback(href: unknown, text: unknown, keywords: unknown): number {
   if (!Array.isArray(keywords) || keywords.length === 0) return 0;
   const haystack = `${String(href || "")} ${String(text || "")}`.toLowerCase();
   let score = 0;
@@ -103,7 +103,7 @@ export function stableUpdateIdFallback(title: unknown, link: unknown): string {
   return crypto.createHash("sha256").update(base).digest("hex").substring(0, 16);
 }
 
-export function normalizeDealStateFallback(deal: DealInfo): string {
+function normalizeDealStateFallback(deal: DealInfo): string {
   return [
     deal.salePrice ?? "",
     deal.normalPrice ?? "",
@@ -195,7 +195,7 @@ export function findGameKeysFallback(text: unknown, games: readonly GameConfig[]
   return { gameKey: null, suggestionKey: null };
 }
 
-export interface RankableListingCandidate {
+interface RankableListingCandidate {
   href: string;
   text: string;
   position: number;
@@ -334,17 +334,4 @@ export function dedupeAndRankDealsIndexFallback(candidates: DealCandidateInput[]
   const order = kept.map((_, slot) => slot).sort((a, b) => kept[b].score - kept[a].score);
   const limit = maxDeals > 0 ? Math.min(maxDeals, order.length) : order.length;
   return order.slice(0, limit).map(slot => kept[slot].originalIndex);
-}
-
-export function reorderByValidPermutation<T>(items: T[], order: unknown[]): T[] | null {
-  if (order.length !== items.length) return null;
-  const seen = new Set<number>();
-  const result: T[] = [];
-  for (const raw of order) {
-    const index = Number(raw);
-    if (!Number.isInteger(index) || index < 0 || index >= items.length || seen.has(index)) return null;
-    seen.add(index);
-    result.push(items[index]);
-  }
-  return result;
 }

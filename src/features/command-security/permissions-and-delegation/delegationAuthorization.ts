@@ -6,9 +6,9 @@ import { ACTOR_UNKNOWN_OUTCOME, APPROVAL_UNREADABLE_OUTCOME, SANCTION_UNAVAILABL
 import type { PermissionDelegationRuntimeDeps } from "./permissionDelegationContext.js";
 import type { SanctionOutcome } from "./elevatedRoleSanction.js";
 
-export type DelegationVerdict = "allow" | "revert-guard" | "revert-unverified" | "revert-raid";
+type DelegationVerdict = "allow" | "revert-guard" | "revert-unverified" | "revert-raid";
 
-export type DelegationAuthorizer = (
+type DelegationAuthorizer = (
   guildId: string,
   actorId: string | null,
   labels: readonly string[],

@@ -172,7 +172,6 @@ function buildSuggestCommandHandler(target: SuggestCommandContext) {
 
 export default {
   createSuggestCommandInteractionHandler,
-  renderSuggestedCommandLines,
   buildCommandHandler: buildSuggestCommandHandler
 };
 

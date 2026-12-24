@@ -4,14 +4,27 @@ import assert from "node:assert/strict";
 import {
   MIN_FUZZY_LENGTH,
   NEAR_IDENTICAL_MAX_DISTANCE,
-  fingerprintDistance,
   fingerprintFor,
-  nearIdentical
+  parseFingerprint,
+  parsedNearIdentical
 } from "../../features/command-security/anti-raid/antiRaidFingerprint.js";
 import { MAX_CLUSTER_SCAN, createRaidDetector, normalizeMessageText, signalsFromMessage } from "../../features/command-security/anti-raid/antiRaidDetection.js";
 import { DEFAULT_ANTI_RAID_THRESHOLDS } from "../../features/command-security/anti-raid/antiRaidThresholds.js";
 
 import type { RaidDetectionVerdict } from "../../features/command-security/anti-raid/antiRaidDetection.js";
+
+function nearIdentical(left: string, right: string): boolean {
+  return parsedNearIdentical(parseFingerprint(left), parseFingerprint(right));
+}
+
+function smallestMatchingThreshold(left: string, right: string): number {
+  const first = parseFingerprint(left);
+  const second = parseFingerprint(right);
+  for (let limit = 0; limit <= 64; limit += 1) {
+    if (parsedNearIdentical(first, second, limit)) return limit;
+  }
+  return Number.POSITIVE_INFINITY;
+}
 
 function print(text: string): string {
   return fingerprintFor(normalizeMessageText(text));
@@ -42,9 +55,9 @@ test("distanta e marginita si simetrica, deci pragul e verificabil (F-35)", () =
   const first = print("intra pe serverul meu acum, avem cele mai bune reduceri la jocuri");
   const second = print("salut tuturor, cine mai joaca diseara ceva cooperativ pe steam");
 
-  const distance = fingerprintDistance(first, second);
-  assert.ok(distance !== null && distance > NEAR_IDENTICAL_MAX_DISTANCE);
-  assert.equal(fingerprintDistance(second, first), distance, "distanta Hamming e simetrica");
+  const distance = smallestMatchingThreshold(first, second);
+  assert.ok(distance > NEAR_IDENTICAL_MAX_DISTANCE);
+  assert.equal(smallestMatchingThreshold(second, first), distance, "distanta Hamming e simetrica");
 });
 
 test("mesajele scurte raman pe egalitate exacta, ca sa nu se ciocneasca intre ele (F-35)", () => {
@@ -77,8 +90,8 @@ test("pragul e calibrat pe o separare masurata, nu ales la intamplare (F-35)", (
     ["intra pe serverul meu acum, avem cele mai bune reduceri la jocuri", "salut tuturor, cine mai joaca diseara ceva cooperativ pe steam"]
   ];
 
-  const near = nearPairs.map(([left, right]) => fingerprintDistance(print(left), print(right)) ?? Number.NaN);
-  const far = farPairs.map(([left, right]) => fingerprintDistance(print(left), print(right)) ?? Number.NaN);
+  const near = nearPairs.map(([left, right]) => smallestMatchingThreshold(print(left), print(right)));
+  const far = farPairs.map(([left, right]) => smallestMatchingThreshold(print(left), print(right)));
 
   const worstNear = Math.max(...near);
   const bestFar = Math.min(...far);
@@ -131,9 +144,9 @@ test("un mesaj scurt de patru cuvinte se grupeaza tot fuzzy (review PR #955)", (
   const prints = variants.map(print);
 
   for (let index = 1; index < prints.length; index += 1) {
-    const distance = fingerprintDistance(prints[0], prints[index]);
+    const distance = smallestMatchingThreshold(prints[0], prints[index]);
     assert.ok(
-      distance !== null && distance <= NEAR_IDENTICAL_MAX_DISTANCE,
+      distance <= NEAR_IDENTICAL_MAX_DISTANCE,
       `amprenta pe cuvinte facea ca un mesaj de patru cuvinte sa sara peste prag; distanta masurata: ${distance}`
     );
   }

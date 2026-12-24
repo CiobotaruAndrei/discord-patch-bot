@@ -8,12 +8,12 @@ export interface InspectorLogger {
   (level: string, context: string, message: string, meta?: unknown): void;
 }
 
-export interface InspectorStream {
+interface InspectorStream {
   on(event: "data", listener: (chunk: Buffer) => void): unknown;
   removeAllListeners(): unknown;
 }
 
-export interface InspectorChild {
+interface InspectorChild {
   stdout: InspectorStream;
   stderr: InspectorStream;
   stdin: {
@@ -29,7 +29,7 @@ export interface InspectorChild {
 
 export type SpawnInspector = (command: string, args: string[], options: { stdio: ["pipe", "pipe", "pipe"] }) => InspectorChild;
 
-export interface InspectorDeps {
+interface InspectorDeps {
   binaryPath: string;
   spawnProcess?: SpawnInspector;
   logger?: InspectorLogger;
@@ -445,7 +445,6 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
   return {
     inspect,
     stop: dispose,
-    isSandboxed: () => sandboxed,
     restartCount: () => restarts
   };
 }

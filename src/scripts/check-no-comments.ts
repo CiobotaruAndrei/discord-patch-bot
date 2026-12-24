@@ -169,7 +169,7 @@ function run(): void {
   console.log(`No-comments OK: scanned ${files.length} files, ${ALLOWED_COMMENTS.length} documented exceptions allowed`);
 }
 
-export { findComments, findCommentsTsLike, findCommentsRust, isAllowed, ALLOWED_COMMENTS };
+export { findComments, findCommentsRust, isAllowed, ALLOWED_COMMENTS };
 
 if (process.argv[1] !== undefined && __pathToFileURL(process.argv[1]).href === import.meta.url) run();
 

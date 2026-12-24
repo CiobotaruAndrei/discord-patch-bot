@@ -104,8 +104,7 @@ function buildSourcesStatusCommandHandler(target: SourcesStatusContext) {
 
 export default {
   buildCommandHandler: buildSourcesStatusCommandHandler,
-  createSourcesStatusHandler,
-  buildSourcesStatusEmbed
+  createSourcesStatusHandler
 };
 
 export const SOURCE_STATUS_HANDLER_KEYS = [

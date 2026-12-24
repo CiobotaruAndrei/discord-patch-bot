@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 export type IsolationSetting = "auto" | "on" | "off";
 
-export interface IsolationInput {
+interface IsolationInput {
   setting: IsolationSetting;
   platform: string;
   production: boolean;

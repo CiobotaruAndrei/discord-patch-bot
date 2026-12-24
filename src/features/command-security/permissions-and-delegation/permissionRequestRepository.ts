@@ -13,8 +13,8 @@ import type {
   PermissionRequestType
 } from "./permissionRequestTypes.js";
 
-export const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
-export const APPROVED_TTL_MS = 60 * 60 * 1000;
+const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
+const APPROVED_TTL_MS = 60 * 60 * 1000;
 export const DELIVERY_FAILED_REASON = "delivery-failed";
 export const CLAIM_RECOVERY_MS = 60 * 1000;
 
@@ -60,7 +60,7 @@ function asRecords(documents: Array<Record<string, unknown>>): PermissionRequest
   return documents.flatMap(document => decodePermissionRequest(document) ?? []);
 }
 
-export interface CreatePermissionRequestInput extends PermissionRequestScope {
+interface CreatePermissionRequestInput extends PermissionRequestScope {
   requestId: string;
   guildId: string;
   type: PermissionRequestType;

@@ -83,8 +83,8 @@ type CommandSourceKey =
   | "enrichDealData" | "fetchSteamReviewData" | "extractOfferEndFromHtml" | "extractSteamOfferEndDate"
   | "cleanEnrichedCache" | "getEnrichedCacheSize" | "dealHash";
 
-export type CommandMongoDependencies = Pick<MongoContextExports, CommandMongoKey>;
-export type CommandSourceDependencies = Pick<SourceRegistryApi, CommandSourceKey>;
+type CommandMongoDependencies = Pick<MongoContextExports, CommandMongoKey>;
+type CommandSourceDependencies = Pick<SourceRegistryApi, CommandSourceKey>;
 export type CommandPlatformDependencies = {
   checkReadMessageHistory: typeof checkReadMessageHistory;
   checkChannelPermissions: typeof checkChannelPermissions;
@@ -99,7 +99,7 @@ export interface CommandRuntimeDependencies {
   platform: CommandPlatformDependencies;
 }
 
-export function createDiscordRuntimeBindings(): DiscordRuntimeBindings {
+function createDiscordRuntimeBindings(): DiscordRuntimeBindings {
   return {
     crypto,
     EmbedBuilder,
@@ -215,7 +215,7 @@ export function selectCommandMongoDependencies(source: MongoContextExports): Com
   };
 }
 
-export function selectCommandSourceDependencies(source: SourceRegistryApi): CommandSourceDependencies {
+function selectCommandSourceDependencies(source: SourceRegistryApi): CommandSourceDependencies {
   return {
     MAX_DEALS: source.MAX_DEALS,
     FETCH_CONCURRENCY: source.FETCH_CONCURRENCY,

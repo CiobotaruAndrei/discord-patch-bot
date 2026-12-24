@@ -51,11 +51,7 @@ function createLatestInteractionHandler(deps: LatestContextDeps) {
   }
 
   return {
-    handleLatestInteraction,
-    handleLatestUpdatesInteraction: latestUpdates.handleLatestUpdates,
-    handleLatestDealsInteraction: latestDeals.handleLatestDeals,
-    handleLatestSingleInteraction: latestSingle.handleLatestSingle,
-    handleLatestPriceInteraction: priceSearch.handlePriceSearch
+    handleLatestInteraction
   };
 }
 
@@ -131,7 +127,7 @@ function buildLatestCommandHandler(target: LatestContext) {
   return { handlers, ...command };
 }
 
-export default { createLatestInteractionHandler, buildCommandHandler: buildLatestCommandHandler };
+export default { buildCommandHandler: buildLatestCommandHandler };
 
 export const LATEST_HANDLER_KEYS = [
   "CACHE_TTL_MS",

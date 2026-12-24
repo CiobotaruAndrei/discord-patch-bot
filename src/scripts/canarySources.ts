@@ -22,7 +22,7 @@ export interface CanaryTypeSummary {
   brokenSource: boolean;
 }
 
-export interface CanaryCrashes {
+interface CanaryCrashes {
   gamesCrashed?: string;
   dealsCrashed?: string;
 }
@@ -59,7 +59,7 @@ export function summarizeDealsByStore(deals: Array<{ store?: unknown }>): DealsS
   return { byStore, epicMissing: !byStore["Epic Games"] };
 }
 
-export function summarizeByType(gameResults: CanaryGameResult[]): CanaryTypeSummary[] {
+function summarizeByType(gameResults: CanaryGameResult[]): CanaryTypeSummary[] {
   const byTypeMap = new Map<string, { total: number; ok: number }>();
   for (const result of gameResults) {
     const entry = byTypeMap.get(result.type) || { total: 0, ok: 0 };

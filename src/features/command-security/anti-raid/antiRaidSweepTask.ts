@@ -1,12 +1,12 @@
 "use strict";
 
-export const DEFAULT_SWEEP_INTERVAL_MS = 60_000;
+const DEFAULT_SWEEP_INTERVAL_MS = 60_000;
 
-export interface SweepTimer {
+interface SweepTimer {
   unref?: () => void;
 }
 
-export interface SweepTaskDeps {
+interface SweepTaskDeps {
   sweep: () => Promise<string[]>;
   intervalMs?: number;
   logger?: (level: string, scope: string, message: string, detail?: Record<string, unknown>) => void;
@@ -57,7 +57,5 @@ export function createAntiRaidSweepTask(deps: SweepTaskDeps) {
     handle = null;
   }
 
-  return { start, stop, runOnce, isRunning: () => handle !== null };
+  return { start, stop };
 }
-
-export type AntiRaidSweepTask = ReturnType<typeof createAntiRaidSweepTask>;

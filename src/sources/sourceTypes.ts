@@ -81,12 +81,7 @@ export interface ValidatedDealInfo extends DealInfo {
   salePrice: PriceValue;
   savings: PriceValue;
 }
-
-export interface EnrichedDealInfo extends DealInfo {
-  enriched: true;
-}
-
-export interface DlcInfo {
+interface DlcInfo {
   name: string;
   price: string;
 }

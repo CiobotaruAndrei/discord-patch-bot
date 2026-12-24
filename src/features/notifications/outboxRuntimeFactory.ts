@@ -19,10 +19,10 @@ import { createDefaultDiscordSendLimiter } from "./discordRateLimiter.js";
 import type { NotificationKind } from "./notificationKinds.js";
 import { notificationKindOr, subscriptionFilterFor } from "./notificationKinds.js";
 
-export const OUTBOX_MAX_ATTEMPTS = 5;
-export const OUTBOX_BACKOFF_MS = 60_000;
+const OUTBOX_MAX_ATTEMPTS = 5;
+const OUTBOX_BACKOFF_MS = 60_000;
 
-export interface OutboxJobShape { _id?: unknown; guildId: string; channelId: string; kind: NotificationKind; payload: unknown; attempts?: number; deliveries?: number; dedupeKey?: string; recoveryVerify?: boolean; manual?: boolean; history?: OutboxHistoryEntry[]; }
+interface OutboxJobShape { _id?: unknown; guildId: string; channelId: string; kind: NotificationKind; payload: unknown; attempts?: number; deliveries?: number; dedupeKey?: string; recoveryVerify?: boolean; manual?: boolean; history?: OutboxHistoryEntry[]; }
 
 export function outboxSubscriptionFilter(job: OutboxJobShape): Record<string, unknown> {
   return subscriptionFilterFor({
@@ -106,5 +106,5 @@ export function createOutboxServices(deps: NotificationsRuntimeDeps) {
   return { enqueueOutbox, resolveOutboundChannel, drainOutbox, deadLetterReplayRepository, historyRepository };
 }
 
-export type OutboxServices = ReturnType<typeof createOutboxServices>;
+type OutboxServices = ReturnType<typeof createOutboxServices>;
 export type OutboundChannelResolver = OutboxServices["resolveOutboundChannel"];

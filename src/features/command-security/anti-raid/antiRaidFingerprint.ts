@@ -2,8 +2,8 @@
 
 export const NEAR_IDENTICAL_MAX_DISTANCE = 8;
 export const MIN_FUZZY_LENGTH = 8;
-export const SHINGLE_SIZE = 3;
-export const MAX_FINGERPRINT_SHINGLES = 200;
+const SHINGLE_SIZE = 3;
+const MAX_FINGERPRINT_SHINGLES = 200;
 
 const EXACT_PREFIX = "exact:";
 const SIMILAR_PREFIX = "sim:";
@@ -57,7 +57,7 @@ export function fingerprintFor(normalized: string): string {
   return `${SIMILAR_PREFIX}${hi.toString(36)}:${lo.toString(36)}`;
 }
 
-export interface ParsedFingerprint {
+interface ParsedFingerprint {
   exact: string | null;
   hi: number;
   lo: number;
@@ -84,17 +84,4 @@ function parseSimilar(fingerprint: string): { hi: number; lo: number } | null {
   const parsedLo = Number.parseInt(lo ?? "", 36);
   if (!Number.isFinite(parsedHi) || !Number.isFinite(parsedLo)) return null;
   return { hi: parsedHi >>> 0, lo: parsedLo >>> 0 };
-}
-
-export function fingerprintDistance(left: string, right: string): number | null {
-  const first = parseSimilar(left);
-  const second = parseSimilar(right);
-  if (!first || !second) return null;
-  return popcount(first.hi ^ second.hi) + popcount(first.lo ^ second.lo);
-}
-
-export function nearIdentical(left: string, right: string, maxDistance = NEAR_IDENTICAL_MAX_DISTANCE): boolean {
-  if (left === right) return true;
-  const distance = fingerprintDistance(left, right);
-  return distance !== null && distance <= maxDistance;
 }

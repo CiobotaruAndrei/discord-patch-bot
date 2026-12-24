@@ -17,7 +17,8 @@ import {
   startFutureReleaseNotifications,
   stopFutureReleaseNotifications
 } from "../../features/admin-records/futureReleaseGamesRepository.js";
-import { buildConfigSnapshot, loadConfigBackup } from "../../features/admin-records/configBackupRepository.js";
+import { buildConfigSnapshot } from "../../features/admin-records/configBackupRepository.js";
+import { loadConfigBackup } from "../configBackupTestKit.js";
 import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";

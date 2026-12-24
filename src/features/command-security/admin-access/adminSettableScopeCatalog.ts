@@ -1,12 +1,7 @@
 "use strict";
 
 import { COMMAND_HELP_ENTRIES } from "../../command-help/commandHelpCatalog.js";
-import {
-  GLOBAL_ADMIN_SCOPE_ID,
-  isSettableAdminCommandPath,
-  listSettableAdminScopePaths,
-  parseAdminScopeId
-} from "./adminScopeIds.js";
+import { GLOBAL_ADMIN_SCOPE_ID, isSettableAdminCommandPath, listSettableAdminScopePaths } from "./adminScopeIds.js";
 
 export { listSettableAdminScopePaths };
 
@@ -14,11 +9,6 @@ type AdminScopeChoice = { name: string; value: string };
 
 const MAX_SCOPE_CHOICES = 25;
 const MAX_CHOICE_NAME_LEN = 100;
-
-export function isSettableAdminScope(scope: string): boolean {
-  return parseAdminScopeId(scope) !== null;
-}
-
 function scoreCommandPath(commandPath: string, input: string): number {
   if (!input) return 0;
   const key = commandPath.replace(/^\/+/, "").toLowerCase();

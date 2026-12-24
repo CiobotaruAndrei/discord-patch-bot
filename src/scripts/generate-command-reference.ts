@@ -5,7 +5,7 @@ import * as path from "node:path";
 
 import { renderCommandReferenceDoc, COMMAND_REFERENCE_DOC_RELATIVE_PATH } from "../features/command-catalog/commandReferenceDoc.js";
 
-export interface CommandReferenceEvaluation {
+interface CommandReferenceEvaluation {
   inSync: boolean;
   missing: boolean;
 }

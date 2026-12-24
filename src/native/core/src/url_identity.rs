@@ -194,10 +194,6 @@ mod engine {
     Err("analiza de identitate a domeniului nu este compilata in acest build".to_string())
   }
 
-  pub fn list_info() -> SuffixListInfo {
-    SuffixListInfo { list_id: String::new(), rule_count: 0, loaded: false, available: false }
-  }
-
   pub fn analyze(host: &str, _brands: &[String]) -> UrlIdentityReport {
     UrlIdentityReport {
       host_unicode: host.to_string(),
@@ -217,10 +213,6 @@ mod engine {
 
 pub fn load_public_suffix_list(bytes: &[u8]) -> Result<SuffixListInfo, String> {
   engine::load_list(bytes)
-}
-
-pub fn public_suffix_info() -> SuffixListInfo {
-  engine::list_info()
 }
 
 pub fn analyze_url_host(host: &str, brands: &[String]) -> UrlIdentityReport {
@@ -247,7 +239,6 @@ mod tests {
     assert!(info.loaded);
     assert!(info.rule_count > 0);
     assert!(!info.list_id.is_empty(), "identitatea listei intra in cheia de cache");
-    assert_eq!(public_suffix_info().list_id, info.list_id);
   }
 
   #[test]

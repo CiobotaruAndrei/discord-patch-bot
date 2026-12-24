@@ -6,13 +6,11 @@ import { decideAdminAccess, decideSensitiveAccess } from "./adminAccessPolicy.js
 import type { AdminAccessPolicyFacts } from "./adminAccessPolicy.js";
 import {
   guildIdOf,
-  hasSensitiveUserAccess,
   isAdminProtectedCommand,
   isGuildOwner,
   isOwnerOnlyAdminAccessCommand,
   isSensitiveAdminCommand,
   loadAdminAccessDoc,
-  loadAdminCommandAccessConfig,
   parseIdList
 } from "./adminAccessResolver.js";
 import { promptGlobalAccessCode } from "./globalAccessCodeModal.js";
@@ -137,11 +135,8 @@ const adminCommandRouterGuardModule = Object.freeze({
   createAdminCommandGuard,
   isAdminProtectedCommand,
   isSensitiveAdminCommand,
-  hasSensitiveUserAccess,
   isOwnerOnlyAdminAccessCommand,
   isGuildOwner,
-  loadAdminCommandAccessConfig,
-  loadAdminAccessDoc,
   promptGlobalAccessCode,
   requireGuildAdminWithConfiguredAccess
 });

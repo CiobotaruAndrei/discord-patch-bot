@@ -44,5 +44,5 @@ function computeBackoffWaitMs(baseBackoffMs: number, retryAfterMs: number | null
   return Math.round(baseBackoffMs * (0.5 + random()));
 }
 
-export { RETRY_ABLE_4XX, parseRetryAfter, classifyHttpFailure, computeBackoffWaitMs };
+export { parseRetryAfter, classifyHttpFailure, computeBackoffWaitMs };
 export type { HttpFailureClass };

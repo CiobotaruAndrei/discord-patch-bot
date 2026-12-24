@@ -11,16 +11,13 @@ import { assertNoUndefinedExports } from "../../shared/assertCompleteExports.js"
 import { createDeferredTransactionRunner } from "./transactionRunner.js";
 import { routeGuildSliceWrites, type RoutedGuildWrites } from "./sliceRoutedGuildModel.js";
 import type { TransactionRunner } from "../../shared/transactionPort.js";
-
-export type MongoContextExports = MongoRuntimeContext;
-
 type BuiltGuildModel = ReturnType<typeof attachModelsModule.buildFrom>["GuildModel"];
 
 function unroutedGuildReads(model: BuiltGuildModel) {
   return { find: model.find.bind(model), findById: model.findById.bind(model), db: model.db };
 }
 
-export type RoutedGuildModelPort = RoutedGuildWrites & ReturnType<typeof unroutedGuildReads>;
+type RoutedGuildModelPort = RoutedGuildWrites & ReturnType<typeof unroutedGuildReads>;
 
 type MongoRuntimeContext = {
   guildSettingsBus: GuildSettingsEventBus;
@@ -273,6 +270,6 @@ function createMongoContext(): MongoRuntimeContext {
   }), "mongoContext");
 }
 
-const mongoContext = Object.freeze({ ...createMongoContext(), createMongoContext });
+const mongoContext = Object.freeze({ ...createMongoContext() });
 
 export default mongoContext;

@@ -26,7 +26,7 @@ export interface DiscordEmbed {
 }
 
 export const RESULT_LIMIT_DEFAULT = 5;
-export const RESULT_LIMIT_MAX = 10;
+const RESULT_LIMIT_MAX = 10;
 export const INFO_COLOR = 0x3498db;
 export const DEAL_COLOR = 0x2ecc71;
 export const WARNING_COLOR = 0xf1c40f;
@@ -58,7 +58,7 @@ export function parseDateMs(value: string | Date | null | undefined): number | n
 const LINE_BREAKING_TAGS = "br, li, p, div, h1, h2, h3, tr";
 const EMPTY_LABEL = /^[^:]{1,40}:$/;
 
-export function htmlToText(value: string | null | undefined, load: SafeCheerioLoad): string {
+function htmlToText(value: string | null | undefined, load: SafeCheerioLoad): string {
   const raw = String(value || "").trim();
   if (!raw) return "";
   const page = load(raw);

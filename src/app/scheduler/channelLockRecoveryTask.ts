@@ -3,7 +3,7 @@
 import { createScheduledTaskRunner, type ScheduledTaskRunner } from "./scheduledTaskRunner.js";
 import type { ChannelLockRecoveryMetricRecorder } from "../../shared/metricRecorderPorts.js";
 
-export interface CreateChannelLockRecoveryTaskDeps {
+interface CreateChannelLockRecoveryTaskDeps {
   runRecoveryCycle(): Promise<{ converged: number }>;
   metrics: ChannelLockRecoveryMetricRecorder;
   logger(level: string, context: string, message: string, meta?: unknown): void;
@@ -14,7 +14,7 @@ export interface CreateChannelLockRecoveryTaskDeps {
   alertAfterConsecutiveFailures?: number;
 }
 
-export const CHANNEL_LOCK_RECOVERY_INTERVAL_MS = 2 * 60 * 1000;
+const CHANNEL_LOCK_RECOVERY_INTERVAL_MS = 2 * 60 * 1000;
 const ALERT_AFTER_CONSECUTIVE_FAILURES = 3;
 
 export function createChannelLockRecoveryTask(deps: CreateChannelLockRecoveryTaskDeps): ScheduledTaskRunner {
@@ -47,5 +47,3 @@ export function createChannelLockRecoveryTask(deps: CreateChannelLockRecoveryTas
     }
   });
 }
-
-export default { createChannelLockRecoveryTask, CHANNEL_LOCK_RECOVERY_INTERVAL_MS };

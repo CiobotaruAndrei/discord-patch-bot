@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { deriveCommandDomainKeys } from "../../features/command-registry/commandDomainKeys.js";
+import { deriveCommandDomainKeys } from "./commandDomainKeys.js";
 import { selectHandlerDeps } from "../../features/command-registry/commandDomainSelection.js";
 import { createCommandHandlerDescriptors } from "../../features/command-registry/commandHandlerDescriptors.js";
 import { selectCommandMongoDependencies } from "../../features/command-runtime/commandRuntimeDependencies.js";

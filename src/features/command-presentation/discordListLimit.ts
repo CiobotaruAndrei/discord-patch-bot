@@ -1,6 +1,6 @@
 "use strict";
 
-export interface ClampListOptions {
+interface ClampListOptions {
   separator?: string;
   overflowLabel?: (hidden: number) => string;
 }

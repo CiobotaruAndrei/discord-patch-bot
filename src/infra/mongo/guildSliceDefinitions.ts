@@ -3,7 +3,7 @@ import { MODERATION_FIELDS } from "../../shared/guildModerationFields.js";
 import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
 import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
 
-export interface GuildSliceModels<M> {
+interface GuildSliceModels<M> {
   GuildModerationModel: M;
   GuildSecurityModel: M;
   GuildYoutubeStateModel: M;

@@ -128,7 +128,7 @@ de Rust. Alerta `NativeFallbackActive` se declanseaza cand metrica creste.
 
 1. Identifica functia care cade pe fallback direct din metrica per-functie:
    `bot_native_fallback_total{fn="..."}` (functiile inca native-primary, emise mereu ca serie
-   stabila chiar la `0`: `scoreListingCandidate`, `rankListingCandidates`,
+   stabila chiar la `0`: `extractAndRankListingCandidates`, `chooseBestSteamMatch`,
    `isGoodSteamArticleUrl`, `extractDateScore`); agregatul e `sum(bot_native_fallback_total)`.
    Sau cauta in log-uri liniile `[NATIVE_FUZZY] Apelul nativ \`<functie>\` a esuat` (throttled la o
    data per minut per functie).

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { parseAdminScopeId } from "../../features/command-security/admin-access/adminScopeIds.js";
 
-import { listSettableAdminScopePaths, buildSettableAdminScopeChoices, isSettableAdminScope } from "../../features/command-security/admin-access/adminSettableScopeCatalog.js";
+import { listSettableAdminScopePaths, buildSettableAdminScopeChoices } from "../../features/command-security/admin-access/adminSettableScopeCatalog.js";
 
 const ROUTER_ENFORCED = ["/start updates", "/backup load", "/add price-alert", "/config", "/report list bugs", "/watchlist-game delete"];
 const NON_ROUTER_RUNTIME = ["/suggest-command list", "/suggest-command delete"];
@@ -19,7 +20,7 @@ test("settable admin scope catalog: exclude comenzile 'Admin runtime' care NU tr
   const paths = listSettableAdminScopePaths();
   for (const command of NON_ROUTER_RUNTIME) {
     assert.equal(paths.includes(command), false, `${command} foloseste guard-ul clasic, nu regula configurabila; a-l face settable e inselator`);
-    assert.equal(isSettableAdminScope(command), false, `${command} nu e un scope settable`);
+    assert.equal(parseAdminScopeId(command), null, `${command} nu e un scope settable`);
   }
 });
 
@@ -27,7 +28,7 @@ test("settable admin scope catalog: exclude comenzile owner-only (rolurile nu le
   const paths = listSettableAdminScopePaths();
   for (const command of OWNER_ONLY) {
     assert.equal(paths.includes(command), false, `${command} e owner-only; o regula de rol nu s-ar aplica`);
-    assert.equal(isSettableAdminScope(command), false, `${command} nu e un scope settable (owner-only)`);
+    assert.equal(parseAdminScopeId(command), null, `${command} nu e un scope settable (owner-only)`);
   }
 });
 
@@ -38,14 +39,14 @@ test("settable admin scope catalog: exclude comenzile publice", () => {
   }
 });
 
-test("isSettableAdminScope: accepta global si o comanda admin reala, respinge publicele/owner-only/non-router", () => {
-  assert.equal(isSettableAdminScope("global"), true);
-  assert.equal(isSettableAdminScope(""), true, "gol => fallback global");
-  assert.equal(isSettableAdminScope("/start updates"), true);
-  assert.equal(isSettableAdminScope("/backup load"), true);
-  assert.equal(isSettableAdminScope("/ping"), false);
-  assert.equal(isSettableAdminScope("/suggest-command list"), false);
-  assert.equal(isSettableAdminScope("/set admin-command-access"), false);
+test("parseAdminScopeId: accepta global si o comanda admin reala, respinge publicele/owner-only/non-router", () => {
+  assert.equal(parseAdminScopeId("global") !== null, true);
+  assert.equal(parseAdminScopeId("") !== null, true, "gol => fallback global");
+  assert.equal(parseAdminScopeId("/start updates") !== null, true);
+  assert.equal(parseAdminScopeId("/backup load") !== null, true);
+  assert.equal(parseAdminScopeId("/ping"), null);
+  assert.equal(parseAdminScopeId("/suggest-command list"), null);
+  assert.equal(parseAdminScopeId("/set admin-command-access"), null);
 });
 
 test("buildSettableAdminScopeChoices: global primul, exclude non-settable, filtreaza pe input", () => {

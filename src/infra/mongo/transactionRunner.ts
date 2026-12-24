@@ -14,9 +14,6 @@ type MongooseLike = {
     db?: { admin(): { command(cmd: Record<string, unknown>): Promise<Record<string, unknown>> } } | null;
   };
 };
-
-export type { TransactionRunner, TransactionSupport } from "../../shared/transactionPort.js";
-
 export async function detectTransactionSupport(mongoose: MongooseLike): Promise<TransactionSupport> {
   const admin = mongoose.connection?.db?.admin?.();
   if (!admin) return "unknown";
@@ -38,7 +35,6 @@ export function createTransactionRunner(
   const transactional = support === "replica-set" || support === "sharded";
 
   return {
-    support: () => support,
     async atomic<T>(label: string, work: (session: SessionLike | null) => Promise<T>): Promise<T> {
       if (!transactional || typeof mongoose.startSession !== "function") {
         return await work(null);
@@ -67,11 +63,10 @@ export function createTransactionRunner(
 
 export function createDeferredTransactionRunner(mongoose: MongooseLike, logger: Logger): TransactionRunner {
   let resolved: TransactionRunner | null = null;
-  let detected: TransactionSupport = "unknown";
 
   async function ensure(): Promise<TransactionRunner> {
     if (resolved) return resolved;
-    detected = await detectTransactionSupport(mongoose);
+    const detected = await detectTransactionSupport(mongoose);
     const runner = createTransactionRunner(mongoose, detected, logger);
     if (detected === "unknown") {
       logger("WARN", "MONGO_TX", "Suportul pentru tranzactii nu a putut fi detectat; operatia ruleaza secvential si detectia se reia la urmatoarea");
@@ -83,7 +78,6 @@ export function createDeferredTransactionRunner(mongoose: MongooseLike, logger: 
   }
 
   return {
-    support: () => detected,
     atomic: async (label, work) => (await ensure()).atomic(label, work)
   };
 }

@@ -3,22 +3,22 @@
 import { isOneOf } from "./unknownValues.js";
 import type { ExactKeys, Proven } from "./dependencyKeyContract.js";
 
-export interface DirectSubscriptionGate {
+interface DirectSubscriptionGate {
   mode: "direct";
   enabledField: string;
   channelField: string;
 }
 
-export interface RoutedSubscriptionGate {
+interface RoutedSubscriptionGate {
   mode: "routed";
   enabledField: string;
   channelField: string;
   routeField: string;
 }
 
-export type SubscriptionGate = DirectSubscriptionGate | RoutedSubscriptionGate;
+type SubscriptionGate = DirectSubscriptionGate | RoutedSubscriptionGate;
 
-export interface NotificationKindDescriptor {
+interface NotificationKindDescriptor {
   cronContext: string;
   subscription: SubscriptionGate;
 }
@@ -70,11 +70,6 @@ export function isNotificationKind(value: unknown) {
 export function notificationKindOr(value: unknown, fallback: NotificationKind = DEFAULT_NOTIFICATION_KIND): NotificationKind {
   return isNotificationKind(value) ? value : fallback;
 }
-
-export function descriptorFor(kind: NotificationKind): NotificationKindDescriptor {
-  return NOTIFICATION_KIND_REGISTRY[kind];
-}
-
 export function cronContextFor(kind: NotificationKind): string {
   return NOTIFICATION_KIND_REGISTRY[kind].cronContext;
 }
@@ -83,7 +78,7 @@ export function notificationKindForContext(context: string): NotificationKind | 
   return NOTIFICATION_KINDS.find(kind => NOTIFICATION_KIND_REGISTRY[kind].cronContext === context);
 }
 
-export interface SubscriptionFilterInput {
+interface SubscriptionFilterInput {
   kind: NotificationKind;
   guildId: string;
   channelId: string;

@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { emptyResourceSnapshot } from "./emptySnapshotFixtures.js";
 
 import {
   captureSnapshot,
   diffSnapshot,
-  emptySnapshot,
   isProtectedResourceType
 } from "../../features/command-security/guards/protectedResourceTypes.js";
 import { evaluateProtectionReadiness } from "../../features/command-security/guards/protectedResourceReadiness.js";
@@ -165,7 +165,7 @@ test("scoaterea din protectie nu sterge resursa si e idempotenta", async () => {
   const repository = createProtectedResourceRepository(model);
   await repository.add({
     guildId: "g1", resourceId: "c1", type: "channel", addedBy: "owner-1",
-    snapshot: emptySnapshot(), degraded: false, degradedReasons: [], preventionApplied: true
+    snapshot: emptyResourceSnapshot(), degraded: false, degradedReasons: [], preventionApplied: true
   });
 
   assert.equal(await repository.remove("g1", "c1"), true);
@@ -176,7 +176,7 @@ test("scoaterea din protectie nu sterge resursa si e idempotenta", async () => {
 test("resursele a doua servere nu se amesteca", async () => {
   const model = protectedResourceStore();
   const repository = createProtectedResourceRepository(model);
-  const base = { type: "channel" as const, addedBy: "o", snapshot: emptySnapshot(), degraded: false, degradedReasons: [], preventionApplied: true };
+  const base = { type: "channel" as const, addedBy: "o", snapshot: emptyResourceSnapshot(), degraded: false, degradedReasons: [], preventionApplied: true };
   await repository.add({ ...base, guildId: "g1", resourceId: "c1" });
   await repository.add({ ...base, guildId: "g2", resourceId: "c1" });
 
@@ -205,7 +205,7 @@ test("recrearea leaga inregistrarea de ID-ul nou si pastreaza snapshot-ul", asyn
 test("limita de resurse protejate este respectata", async () => {
   const model = protectedResourceStore();
   const repository = createProtectedResourceRepository(model);
-  const base = { guildId: "g1", type: "channel" as const, addedBy: "o", snapshot: emptySnapshot(), degraded: false, degradedReasons: [], preventionApplied: true };
+  const base = { guildId: "g1", type: "channel" as const, addedBy: "o", snapshot: emptyResourceSnapshot(), degraded: false, degradedReasons: [], preventionApplied: true };
   for (let index = 0; index < PROTECTED_RESOURCE_LIMIT; index += 1) {
     assert.equal((await repository.add({ ...base, resourceId: `c${index}` })).kind, "added");
   }
@@ -219,7 +219,7 @@ test("limita de resurse protejate este respectata", async () => {
 test("lista arata intai resursele degraded, cu numarul lor in antet", () => {
   const record = (id: string, degraded: boolean): ProtectedResourceRecord => ({
     _id: `g1:${id}`, guildId: "g1", resourceId: id, type: "channel", addedBy: "o",
-    addedAt: new Date("2026-08-01T00:00:00.000Z"), snapshot: { ...emptySnapshot(), name: id },
+    addedAt: new Date("2026-08-01T00:00:00.000Z"), snapshot: { ...emptyResourceSnapshot(), name: id },
     snapshotAt: new Date("2026-08-01T00:00:00.000Z"), degraded,
     degradedReasons: degraded ? ["Rolurile cu Administrator ignora overwrite-urile."] : [],
     preventionApplied: !degraded, lastRestoredAt: null, recreatedFromId: null

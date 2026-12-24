@@ -14,7 +14,6 @@ const SESSION_LABEL = "session-1";
 function recordingRunner(steps: Step[]) {
   const session: TransactionSession = { endSession: async () => undefined };
   const runner: TransactionRunner = {
-    support: () => "replica-set",
     async atomic(label, work) {
       steps.push({ step: `begin:${label}`, session: SESSION_LABEL });
       try {

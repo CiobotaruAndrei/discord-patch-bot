@@ -1,5 +1,4 @@
 "use strict";
-import { toEntryDate } from "../../shared/entryDate.js";
 
 import type { YouTubeErrorEntry } from "./youtubeTypes.js";
 
@@ -12,7 +11,7 @@ export interface GuildYoutubeErrorRecord {
   at?: Date | string;
 }
 
-export interface YoutubeErrorQueryLike {
+interface YoutubeErrorQueryLike {
   sort(spec: Record<string, 1 | -1>): YoutubeErrorQueryLike;
   skip(count: number): YoutubeErrorQueryLike;
   limit(count: number): YoutubeErrorQueryLike;
@@ -27,17 +26,6 @@ export interface YoutubeErrorModelLike {
 }
 
 export const YOUTUBE_ERROR_LIMIT = 20;
-
-
-function toEntry(doc: GuildYoutubeErrorRecord): YouTubeErrorEntry {
-  return {
-    channelId: doc.channelId || "",
-    channelName: doc.channelName || "",
-    message: doc.message || "",
-    at: toEntryDate(doc.at)
-  };
-}
-
 export async function recordYoutubeError(
   model: Pick<YoutubeErrorModelLike, "create" | "find" | "deleteMany">,
   guildId: string,
@@ -55,16 +43,6 @@ export async function recordYoutubeError(
     await model.deleteMany({ _id: { $in: overflow.map(doc => doc._id) } });
   }
 }
-
-export async function listYoutubeErrors(
-  model: Pick<YoutubeErrorModelLike, "find">,
-  guildId: string,
-  limit = YOUTUBE_ERROR_LIMIT
-): Promise<YouTubeErrorEntry[]> {
-  const docs = await model.find({ guildId }).sort({ at: -1 }).skip(0).limit(Math.max(0, limit)).lean();
-  return docs.map(toEntry);
-}
-
 export async function countYoutubeErrors(model: Pick<YoutubeErrorModelLike, "countDocuments">, guildId: string): Promise<number> {
   return model.countDocuments({ guildId });
 }

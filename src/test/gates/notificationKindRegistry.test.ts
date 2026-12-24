@@ -18,7 +18,6 @@ import { NOTIFICATION_KINDS, NOTIFICATION_KIND_REGISTRY, subscriptionFilterFor }
 
 const schemas = loadModule("infra", "mongo", "outboxSchemas.ts");
 const factory = loadModule("features", "notifications", "outboxRuntimeFactory.ts");
-const replay = loadModule("features", "notifications", "deadLetterReplayRepository.ts");
 const featureBarrel = loadModule("features", "notifications", "notificationKinds.ts");
 
 test("schemele Mongo isi iau enum-ul de kind din registru, nu dintr-o lista scrisa de mana", () => {
@@ -54,10 +53,10 @@ test("filtrul de abonament al outbox-ului deriva din registru, fara lant de if-u
 
 test("decodarea unui kind necunoscut trece prin registru, nu printr-un lant de ternare", () => {
   assert.ok(
-    calls(replay).some(call => call.callee === "notificationKindOr"),
+    calls(factory).some(call => call.callee === "notificationKindOr"),
     "decodarea trece prin registru"
   );
-  const literalChecks = comparisons(replay).filter(entry => entry.left.endsWith(".kind") && entry.right.startsWith('"'));
+  const literalChecks = comparisons(factory).filter(entry => entry.left.endsWith(".kind") && entry.right.startsWith('"'));
   assert.deepEqual(
     literalChecks,
     [],

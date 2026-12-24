@@ -18,7 +18,7 @@ export function onOff(value: boolean): string {
   return value ? "ON" : "OFF";
 }
 
-export function formatTime(value: Date | string | null | undefined): string {
+function formatTime(value: Date | string | null | undefined): string {
   const time = value ? new Date(value).getTime() : 0;
   return Number.isFinite(time) && time > 0 ? `<t:${Math.floor(time / 1000)}:R>` : "niciodata";
 }

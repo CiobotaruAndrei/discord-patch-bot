@@ -4,7 +4,7 @@ import type { GameDlc } from "../command-handlers/dlcSourceService.js";
 import { dlcSeenDedupKey, type SeenDlcEntry } from "./seenDlcKeys.js";
 import type { NotificationEmbed } from "./notificationTypes.js";
 
-export interface DlcGameRef {
+interface DlcGameRef {
   key: string;
   name: string;
   appId?: string | number | null;

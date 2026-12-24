@@ -118,7 +118,7 @@ function isPermissionRequestInteraction(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["permission-request", "permission-requests"] });
 }
 
-export function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
+function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   const repository = createPermissionRequestRepository(deps.PermissionRequestModel);
 
   async function decide(interaction: Interaction, guild: Guild, decision: "approve" | "reject", requestId: string): Promise<unknown> {
