@@ -220,7 +220,7 @@ test("un istoric epuizat inainte de plafon nu e raportat ca neparcurs (F-37)", a
   assert.deepEqual(outcome.unscanned, [], "pagina goala inseamna ca am ajuns la capatul canalului, nu ca ne-am oprit devreme");
 });
 
-test("lockdown-ul canalului de alerte ii pastreaza botului dreptul de a scrie acolo, iar celelalte canale primesc doar blocarea", async () => {
+test("lockdown-ul canalului de alerte ii pastreaza botului dreptul de a scrie acolo, iar celelalte canale primesc doar blocarea mesajelor si a thread-urilor", async () => {
   const edits: unknown[][] = [];
   const channel = { permissionOverwrites: { cache: new Map<string, unknown>(), edit: async (...args: unknown[]) => { edits.push(args.slice(0, 2)); } } };
   const guild = {
@@ -235,7 +235,9 @@ test("lockdown-ul canalului de alerte ii pastreaza botului dreptul de a scrie ac
   assert.deepEqual(edits, [
     ["bot-1", { ViewChannel: true, SendMessages: true }],
     ["g1", { SendMessages: false }],
-    ["g1", { SendMessages: false }]
+    ["g1", { SendMessagesInThreads: false }],
+    ["g1", { SendMessages: false }],
+    ["g1", { SendMessagesInThreads: false }]
   ]);
 });
 

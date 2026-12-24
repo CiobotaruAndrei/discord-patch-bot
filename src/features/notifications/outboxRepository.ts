@@ -13,6 +13,20 @@ export function countGuildQueuedJobs(
   return model.countDocuments({ guildId, ...ACTIVE_STATUS_FILTER });
 }
 
+export const DELAYED_JOB_MINUTES = 10;
+
+export function countGuildDelayedJobs(
+  model: { countDocuments(filter: Record<string, unknown>): PromiseLike<number> },
+  guildId: string,
+  now: number
+): PromiseLike<number> {
+  const dueBefore = new Date(now - DELAYED_JOB_MINUTES * 60_000);
+  return model.countDocuments({
+    guildId,
+    $and: [ACTIVE_STATUS_FILTER, { $or: [{ attempts: { $gt: 0 } }, { availableAt: { $lte: dueBefore } }] }]
+  });
+}
+
 export function createOutboxRepository({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry }: Omit<OutboxRuntimeDeps, "logger">) {
   async function alreadySent(dedupeKey: string): Promise<boolean> {
     return Boolean(await withMongoRetry(() => NotificationOutboxSentModel.exists({ dedupeKey })));

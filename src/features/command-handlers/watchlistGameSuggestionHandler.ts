@@ -14,7 +14,8 @@ import type { WatchlistGameSuggestionEntry } from "../admin-records/adminRecords
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
-import { deleteWatchlistGameSuggestion, listWatchlistGameSuggestions, saveWatchlistGameSuggestion } from "../admin-records/watchlistGameSuggestionsRepository.js";
+import { evictedSuggestionsNote } from "../command-presentation/suggestionCapacityMessages.js";
+import { deleteWatchlistGameSuggestion, listWatchlistGameSuggestions, MAX_WATCHLIST_GAME_SUGGESTIONS, saveWatchlistGameSuggestion } from "../admin-records/watchlistGameSuggestionsRepository.js";
 import { recordBotAuditEntry } from "../admin-records/auditLogRepository.js";
 import { requireGuildAdminAudited } from "../command-security/admin-access/runtimeAdminAudit.js";
 import { inlineCode, formatUserReference, NO_MENTIONS } from "../../shared/discordText.js";
@@ -63,12 +64,12 @@ function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps)
     if (!(await enforceCooldown(interaction, "watchlist-game:add"))) return undefined;
     const gameName = normalizeGameName(String(interaction.options.getString("game", true) || ""));
     if (!gameName) return safeEdit(interaction, "Eroare: trebuie sa scrii numele jocului propus.");
-    const { record, added } = await saveWatchlistGameSuggestion(GuildModel, guildId, {
+    const { record, added, evicted } = await saveWatchlistGameSuggestion(GuildModel, guildId, {
       gameName,
       createdBy: interaction.user?.id || ""
     });
     return added
-      ? safeEdit(interaction, `OK: jocul \`${record.gameName}\` a fost adaugat in lista de propuneri.`)
+      ? safeEdit(interaction, `OK: jocul \`${record.gameName}\` a fost adaugat in lista de propuneri.${evictedSuggestionsNote(evicted, MAX_WATCHLIST_GAME_SUGGESTIONS)}`)
       : safeEdit(interaction, `Info: jocul \`${record.gameName}\` e deja in lista de propuneri a serverului.`);
   }
 

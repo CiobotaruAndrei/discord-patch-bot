@@ -631,7 +631,9 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "/backup add salveaza backup-ul in colectia guildConfigBackups si auditul serverului",
       "/add backup (verb in fata) ruteaza la handleAdd si scrie in colectia guildConfigBackups"],
     ["Un server poate avea cel mult 20 de backup-uri; la limita comanda refuza si nu sterge niciunul.",
-      "/backup add refuza al 21-lea backup in loc sa il stearga pe cel mai vechi, dar accepta suprascrierea"]
+      "/backup add refuza al 21-lea backup in loc sa il stearga pe cel mai vechi, dar accepta suprascrierea"],
+    ["Setarile protectiilor, limita de warn-uri si regulile de acces admin nu intra in backup.",
+      "/backup add lasa in afara protectiile, limita de warn-uri si accesul admin, si o spune"]
   ],
   "/backup preview": [
     ["Arata ce setari, canale si roluri vor fi restaurate daca incarci backup-ul ales.",

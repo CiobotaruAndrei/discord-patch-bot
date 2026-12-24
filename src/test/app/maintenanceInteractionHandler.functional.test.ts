@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { listOf } from "../../shared/unknownValues.js";
 
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import type { GuildConfigBackupRecord } from "../../features/admin-records/configBackupRepository.js";
@@ -216,10 +217,10 @@ test("coada din /maintenance numara doar mesajele nelivrate, nu si pe cele pastr
     NotificationOutboxModel: { countDocuments: async (filter: Record<string, unknown> = {}) => { filters.push(filter); return 0; } }
   };
   await installMaintenance.buildMaintenanceReport(deps, "guild-1");
-  assert.deepEqual(filters, [{
-    guildId: "guild-1",
-    $or: [{ status: { $in: ["queued", "leased", "delivered-pending"] } }, { status: { $exists: false } }]
-  }]);
+  const undelivered = { $or: [{ status: { $in: ["queued", "leased", "delivered-pending"] } }, { status: { $exists: false } }] };
+  assert.deepEqual(filters[0], { guildId: "guild-1", ...undelivered });
+  assert.deepEqual(listOf(filters[1].$and)[0], undelivered, "si joburile intarziate se numara numai intre cele nelivrate");
+  assert.equal(filters.length, 2);
 });
 
 test("/maintenance accepta YouTube livrat doar prin rute speciale, dar verifica si canalele rutelor", async () => {
@@ -261,4 +262,26 @@ test("/maintenance arata de ce s-au oprit singure player-count si future-release
   }, 0, false), "guild-1");
   assert.match(report, /ATENTIE: player-count - Unknown Channel/);
   assert.match(report, /ATENTIE: future-release - Missing Access/);
+});
+
+test("buildMaintenanceReport nu alarmeaza pentru joburi aflate normal in coada, doar pentru cele intarziate", async () => {
+  const filters: Record<string, unknown>[] = [];
+  const report = (delayed: number) => installMaintenance.buildMaintenanceReport({
+    ...makeDeps({ _id: "guild-1" }, 0, false),
+    NotificationOutboxModel: {
+      countDocuments: async (filter: Record<string, unknown> = {}) => {
+        filters.push(filter);
+        return "$and" in filter ? delayed : 3;
+      }
+    }
+  }, "guild-1");
+  assert.match(await report(0), /OK: outbox - 3 joburi in coada, in curs de livrare/);
+  assert.match(await report(1), /ATENTIE: outbox - 3 joburi in coada, din care 1 intarziate/);
+  assert.ok(filters.every(filter => filter.guildId === "guild-1"));
+
+  const unreadable = await installMaintenance.buildMaintenanceReport({
+    ...makeDeps({ _id: "guild-1" }, 0, false),
+    NotificationOutboxModel: { countDocuments: async () => { throw new Error("mongo down"); } }
+  }, "guild-1");
+  assert.match(unreadable, /ATENTIE: outbox - nu am putut citi coada/);
 });

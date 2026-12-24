@@ -20,9 +20,21 @@ export interface RaidParticipant {
   lastError: string | null;
 }
 
+export interface RoleWritingAccess {
+  roleId: string;
+  sendMessages: boolean;
+  threadMessages: boolean;
+}
+
+export interface LockedChannelAccess {
+  threads: { previous: boolean | null } | null;
+  roles: RoleWritingAccess[];
+}
+
 export interface LockedChannel {
   channelId: string;
   previousSendMessages: boolean | null;
+  previousAccess?: LockedChannelAccess | null;
   lockedAt: Date;
   restoredAt: Date | null;
 }

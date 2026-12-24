@@ -264,3 +264,11 @@ test("/list suggest-command pagineaza toate intrarile pe mai multe mesaje; niciu
   const allContent = [replies[0], ...followUps].map(p => String(valueAt(p, "content") ?? p)).join("\n");
   for (let i = 0; i < 40; i++) assert.match(allContent, new RegExp(`comanda-${i}\``), `intrarea comanda-${i} este vizibila pe una din pagini`);
 });
+
+test("/suggest-command spune ce sugestie veche a fost scoasa la limita de 100", async () => {
+  const { handler, replies } = makeHarness(Array.from({ length: 100 }, (_, index) => ({
+    guildId: "guild-1", commandName: `sugestie-${index}`, description: "x", createdBy: "u2", createdAt: new Date(index + 1)
+  })));
+  await handler.handleSuggestCommandInteraction(makeInteraction("add", { name: "calendar", description: "Arata programul" }));
+  assert.match(String(replies[0]), /calendar` a fost salvata\..*scoasa: `sugestie-0`/);
+});

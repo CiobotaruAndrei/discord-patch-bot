@@ -797,3 +797,25 @@ test("un raid confirmat manual fara niciun participant se inchide singur dupa pe
   }
   assert.equal((await setup.incidents.read(incident?._id ?? ""))?.stage, "resolved");
 });
+
+test("mesajele obisnuite nu recitesc incidentul activ la fiecare mesaj, dar un raid deschis intre timp este vazut", async () => {
+  const setup = harness();
+  let reads = 0;
+  const findOne = setup.model.findOne.bind(setup.model);
+  setup.model.findOne = filter => { reads += 1; return findOne(filter); };
+  for (let index = 0; index < 20; index += 1) {
+    await setup.runtime.observeMessage("g1", message({ actorId: `u${index}`, content: `salut ${"abcdefghijklmnopqrst"[index].repeat(12)}` }));
+  }
+  assert.equal(reads, 1);
+
+  const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "manual", stage: "confirmed" }, new Date(T0));
+  setup.advance(2_000);
+  assert.deepEqual(await setup.runtime.observeMessage("g1", message({ actorId: "u99", content: "buna ziua" })), { kind: "existing", incidentId: incident?._id });
+});
+
+test("un val de spam deschide incidentul si imediat dupa mesaje obisnuite", async () => {
+  const setup = harness();
+  await setup.runtime.observeMessage("g1", message({ actorId: "u9", content: "salut tuturor" }));
+  for (const at of [T0, T0 + 1, T0 + 2]) await setup.runtime.observeMessage("g1", message({ at }));
+  assert.equal((await setup.incidents.active("g1"))?.participants[0]?.userId, "u1");
+});

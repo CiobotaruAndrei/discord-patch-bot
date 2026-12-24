@@ -24,7 +24,7 @@ type WatchlistGameGuildModel = GuildModelLike & {
   ): Promise<{ watchlistGameSuggestions?: WatchlistGameSuggestionEntry[] } | null>;
 };
 
-const MAX_WATCHLIST_GAME_SUGGESTIONS = 100;
+export const MAX_WATCHLIST_GAME_SUGGESTIONS = 100;
 
 function buildWatchlistGameSuggestionUpsertPipeline(record: WatchlistGameSuggestionEntry, maxItems: number): Array<Record<string, unknown>> {
   return [{
@@ -49,7 +49,7 @@ export async function saveWatchlistGameSuggestion(
   GuildModel: WatchlistGameGuildModel,
   guildId: string,
   entry: Omit<WatchlistGameSuggestionEntry, "createdAt">
-): Promise<{ record: WatchlistGameSuggestionEntry; added: boolean }> {
+): Promise<{ record: WatchlistGameSuggestionEntry; added: boolean; evicted: string[] }> {
   const record: WatchlistGameSuggestionEntry = {
     ...entry,
     createdAt: new Date()
@@ -59,9 +59,10 @@ export async function saveWatchlistGameSuggestion(
     buildWatchlistGameSuggestionUpsertPipeline(record, MAX_WATCHLIST_GAME_SUGGESTIONS),
     { upsert: true }
   );
-  const existed = (Array.isArray(before?.watchlistGameSuggestions) ? before.watchlistGameSuggestions : [])
-    .some(entryItem => entryItem.gameName === record.gameName);
-  return { record, added: !existed };
+  const previous = Array.isArray(before?.watchlistGameSuggestions) ? before.watchlistGameSuggestions : [];
+  if (previous.some(entryItem => entryItem.gameName === record.gameName)) return { record, added: false, evicted: [] };
+  const overflow = Math.max(0, previous.length + 1 - MAX_WATCHLIST_GAME_SUGGESTIONS);
+  return { record, added: true, evicted: previous.slice(0, overflow).map(entryItem => entryItem.gameName) };
 }
 
 export function listWatchlistGameSuggestions(settings: GuildSettings | null, limit: number): WatchlistGameSuggestionEntry[] {

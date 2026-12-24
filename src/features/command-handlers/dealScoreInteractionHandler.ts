@@ -107,12 +107,34 @@ export function scoreDeal(deal: DealInfo, requestedCurrency: string, history: De
   return { score, reasons, confidence: history.confidence };
 }
 
-export function findBestDeal(deals: DealInfo[], query: string, currency: string): DealInfo | null {
+type DealHistoryPort = Pick<DealScoreDeps, "logger" | "recordDealPriceSnapshots" | "readDealPriceHistory">;
+
+export async function selectBestDeal(
+  port: DealHistoryPort,
+  deals: readonly DealInfo[],
+  query: string,
+  currency: string
+): Promise<{ deal: DealInfo; scored: ReturnType<typeof scoreDeal> } | null> {
   const matches = closestDealCandidates(deals, query);
   if (!matches.length) return null;
-  return matches
-    .map(deal => ({ deal, scored: scoreDeal(deal, currency) }))
-    .sort((a, b) => b.scored.score - a.scored.score)[0].deal;
+  if (port.recordDealPriceSnapshots) {
+    await port.recordDealPriceSnapshots(matches, currency).catch(error => {
+      port.logger("WARN", "DEAL_PRICE_HISTORY", "Snapshot-urile curente nu au putut fi salvate", error);
+    });
+  }
+  const candidates = await Promise.all(matches.map(async deal => {
+    let history = summarizeDealPriceHistory([]);
+    if (port.readDealPriceHistory) {
+      try {
+        const points = await port.readDealPriceHistory(deal, currency, new Date(Date.now() - 365 * 86_400_000));
+        history = summarizeDealPriceHistory(points);
+      } catch (error) {
+        port.logger("WARN", "DEAL_PRICE_HISTORY", "Istoricul pretului nu a putut fi citit", error);
+      }
+    }
+    return { deal, scored: scoreDeal(deal, currency, history) };
+  }));
+  return candidates.sort((left, right) => right.scored.score - left.scored.score)[0];
 }
 
 function createDealScoreInteractionHandler(deps: DealScoreDeps) {
@@ -146,30 +168,12 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
       endLog("source_error", { errorMsg: loaded.error });
       return safeEdit(interaction, `Eroare: nu am putut incarca ofertele pentru scor acum: ${loaded.error}`);
     }
-    const matches = closestDealCandidates(loaded.deals, query);
-    if (!matches.length) {
+    const best = await selectBestDeal(deps, loaded.deals, query, currency);
+    if (!best) {
       endLog("not_found");
       return safeEdit(interaction, `Nu am gasit o oferta activa comparabila pentru \`${query}\`.`);
     }
-    if (deps.recordDealPriceSnapshots) {
-      await deps.recordDealPriceSnapshots(matches, currency).catch(error => {
-        deps.logger("WARN", "DEAL_PRICE_HISTORY", "Snapshot-urile curente nu au putut fi salvate", error);
-      });
-    }
-    const candidates = await Promise.all(matches.map(async deal => {
-      let history = summarizeDealPriceHistory([]);
-      if (deps.readDealPriceHistory) {
-        try {
-          const points = await deps.readDealPriceHistory(deal, currency, new Date(Date.now() - 365 * 86_400_000));
-          history = summarizeDealPriceHistory(points);
-        } catch (error) {
-          deps.logger("WARN", "DEAL_PRICE_HISTORY", "Istoricul pretului nu a putut fi citit", error);
-        }
-      }
-      return { deal, scored: scoreDeal(deal, currency, history) };
-    }));
-    candidates.sort((left, right) => right.scored.score - left.scored.score);
-    const { deal, scored } = candidates[0];
+    const { deal, scored } = best;
     const price = dealPriceText(deal, currency, formatPrice);
     endLog("ok", { score: scored.score, historyConfidence: scored.confidence });
     return safeEdit(interaction, {

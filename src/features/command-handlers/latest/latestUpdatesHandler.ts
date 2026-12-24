@@ -65,6 +65,15 @@ function publishedTime(timestamp: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+const MAX_LISTED_MISSING_GAMES = 15;
+
+function missingGamesNote(names: readonly string[]): string {
+  if (names.length === 0) return "";
+  const hidden = names.length - MAX_LISTED_MISSING_GAMES;
+  const listed = names.slice(0, MAX_LISTED_MISSING_GAMES).join(", ");
+  return `\nFara update disponibil acum pentru: ${listed}${hidden > 0 ? ` si inca ${hidden}` : ""}.`;
+}
+
 export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
   const {
     logger,
@@ -139,9 +148,14 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
       );
     }
     const mode: NotificationMode = guild?.notificationMode || "detailed";
-    const msg = await safeEdit(interaction, snapshotAgeMin === null
+    const shownKeys = new Set(valid.map(record => record.game.key));
+    const missingNote = missingGamesNote(games
+      .filter(game => (!enabledSet || enabledSet.has(game.key)) && !shownKeys.has(game.key))
+      .map(game => game.name));
+    const loadedNote = snapshotAgeMin === null
       ? "OK: Date incarcate!"
-      : `OK: Update-uri incarcate din ultimul snapshot salvat (fetch-ul live a esuat) - vechime ~${snapshotAgeMin} min.`);
+      : `OK: Update-uri incarcate din ultimul snapshot salvat (fetch-ul live a esuat) - vechime ~${snapshotAgeMin} min.`;
+    const msg = await safeEdit(interaction, `${loadedNote}${missingNote}`);
     const generateEmbeds = async (page: number, totalP: number, currentMode: NotificationMode) =>
       valid.slice(page * ITEMS_PER_PAGE, (page + 1) * ITEMS_PER_PAGE).map((r) =>
         buildUpdateEmbed(r.game.name, r.latest, currentMode).setFooter({ text: `${r.game.name} - Pagina ${page + 1}/${totalP}` })

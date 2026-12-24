@@ -3,6 +3,8 @@ import { listOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 import overviewHandler from "../../features/command-handlers/gameOverviewInteractionHandler.js";
+import dealScoreHandler from "../../features/command-handlers/dealScoreInteractionHandler.js";
+import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { PriceValue } from "../../types.js";
 import type { GameConfig } from "../../config/configTypes.js";
 
@@ -94,4 +96,46 @@ test("game overview foloseste istoricul de preturi pentru Deal score cand exista
   const fields = new Map(listOf(valueAt(payload, "embeds", 0, "fields")).map(field => [valueAt(field, "name"), valueAt(field, "value")]));
   assert.match(String(fields.get("Deal score")), /minim istoric 5/);
   assert.match(String(fields.get("Deal score")), /mediana recenta 10/);
+});
+
+test("game overview alege aceeasi oferta ca /deal-score cand istoricul schimba clasamentul", async () => {
+  const deals = [
+    { id: "gmg", title: "Portal", salePrice: "10.00", normalPrice: "20.00", savings: 52, store: "GreenManGaming", currency: "EUR" },
+    { id: "gog", title: "Portal", salePrice: "10.00", normalPrice: "20.00", savings: 50, store: "GOG", currency: "EUR" }
+  ];
+  const at = (day: number) => new Date(Date.UTC(2026, 0, day));
+  const readDealPriceHistory = async (deal: DealInfo) => (deal.id === "gog" ? [10, 18, 20] : [2, 3, 4]).map((price, index) => ({ price, at: at(index + 1) }));
+  const game: GameConfig = { key: "portal", name: "Portal", type: "steam", appId: "400" };
+  const edits: unknown[] = [];
+  const shared = {
+    logger: () => undefined,
+    enforceCooldown: async () => true,
+    safeDefer: async () => undefined,
+    safeEdit: async (_interaction: unknown, payload: unknown) => { edits.push(payload); return payload; },
+    getDealsCacheData: () => deals,
+    setDealsCache: () => undefined,
+    fetchDeals: async () => deals,
+    readDealPriceHistory,
+    getGuildSettings: async () => ({ _id: "guild-1", currency: "EUR" }),
+    formatPrice: (value: PriceValue) => `${value} EUR`,
+    DEFAULT_CURRENCY: "EUR",
+    MessageFlags: { Ephemeral: 64 }
+  };
+  const interaction = { guild: { id: "guild-1" }, options: { getString: () => "Portal" } };
+  await dealScoreHandler.createDealScoreInteractionHandler({ ...shared, startCommandLog: () => () => undefined })
+    .handleDealScore({ ...interaction, commandName: "deal-score" });
+  await overviewHandler.createGameOverviewHandler({
+    ...shared,
+    findGameAndSuggestion: () => ({ game, suggestion: null }),
+    executeFetchWithCircuitBreaker: async () => ({ game, latest: null, error: null }),
+    fetchSteamCurrentPlayers: async () => ({ playerCount: 1, success: true }),
+    fetchGameStatusSummary: async () => ({ state: "online", label: "Online", detail: "OK", checkedAt: at(1), statusUrl: "" }),
+    getCurrencyConfig: () => ({ cc: "RO" }),
+    httpReq: async () => ({ data: "" }),
+    safeCheerioLoad: () => { throw new Error("fara html"); }
+  }).handle({ ...interaction, commandName: "game" }, [game]);
+
+  assert.match(String(valueAt(edits[0], "embeds", 0, "description")), /Magazin: \*\*GOG\*\*/);
+  const overviewDeal = listOf(valueAt(edits[1], "embeds", 0, "fields")).find(field => valueAt(field, "name") === "Cea mai buna oferta");
+  assert.match(String(valueAt(overviewDeal, "value")), /la GOG/);
 });

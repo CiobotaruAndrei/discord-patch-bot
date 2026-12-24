@@ -1,6 +1,7 @@
 import {
   booleanOrNull,
   dateOrNull,
+  isRecord,
   memberOf,
   numberOrNull,
   optionalFieldsMatch,
@@ -17,7 +18,7 @@ import { PREVIOUS_ACCESS } from "./guards/protectedResourcePrevention.js";
 import { PROTECTED_RESOURCE_TYPES } from "./guards/protectedResourceTypes.js";
 
 import type { AdAttemptRecord, AdRequestRecord } from "./guards/adRequestTypes.js";
-import type { LockedChannel, RaidIncidentRecord, RaidParticipant, SanctionStep, TemporaryMute } from "./anti-raid/antiRaidIncidentTypes.js";
+import type { LockedChannel, LockedChannelAccess, RaidIncidentRecord, RaidParticipant, SanctionStep, TemporaryMute } from "./anti-raid/antiRaidIncidentTypes.js";
 import type { PermissionRequestRecord } from "./permissions-and-delegation/permissionRequestTypes.js";
 import type { ProtectedOverwrite, ProtectedResourceRecord, ProtectedResourceSnapshot } from "./guards/protectedResourceTypes.js";
 
@@ -151,12 +152,24 @@ function decodeParticipant(entry: Record<string, unknown>, startedAt: Date): Rai
   }];
 }
 
+function decodeLockedChannelAccess(value: unknown): LockedChannelAccess | null {
+  if (!isRecord(value)) return null;
+  return {
+    threads: isRecord(value.threads) ? { previous: booleanOrNull(value.threads.previous) } : null,
+    roles: recordsIn(value.roles).flatMap(entry => {
+      const roleId = textOf(entry.roleId);
+      return roleId ? [{ roleId, sendMessages: entry.sendMessages === true, threadMessages: entry.threadMessages === true }] : [];
+    })
+  };
+}
+
 function decodeLockedChannel(entry: Record<string, unknown>, startedAt: Date): LockedChannel[] {
   const channelId = textOf(entry.channelId);
   if (!channelId) return [];
   return [{
     channelId,
     previousSendMessages: booleanOrNull(entry.previousSendMessages),
+    previousAccess: decodeLockedChannelAccess(entry.previousAccess),
     lockedAt: dateOrNull(entry.lockedAt) ?? startedAt,
     restoredAt: dateOrNull(entry.restoredAt)
   }];

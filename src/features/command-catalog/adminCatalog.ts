@@ -42,7 +42,7 @@ export const ADMIN_COMMAND_ACCESS: readonly CommandAccessRule[] = [
 
 export const ADMIN_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   { command: "/backup list", topic: "administration", description: "Afiseaza backup-urile salvate pentru server si cine le-a creat.", example: "/backup list" },
-  { command: "/backup add", topic: "administration", description: "Salveaza configuratia curenta a botului intr-un backup numit; foloseste aceeasi logica precum aliasul /add backup. Un server poate avea cel mult 20 de backup-uri; la limita comanda refuza si nu sterge niciunul.", example: "/backup add name:inainte-youtube" },
+  { command: "/backup add", topic: "administration", description: "Salveaza configuratia curenta a botului intr-un backup numit; foloseste aceeasi logica precum aliasul /add backup. Un server poate avea cel mult 20 de backup-uri; la limita comanda refuza si nu sterge niciunul. Setarile protectiilor, limita de warn-uri si regulile de acces admin nu intra in backup.", example: "/backup add name:inainte-youtube" },
   { command: "/backup preview", topic: "administration", description: "Arata ce setari, canale si roluri vor fi restaurate daca incarci backup-ul ales.", example: "/backup preview name:inainte-youtube" },
   { command: "/backup load", topic: "administration", description: "Incarca un backup salvat si restaureaza configuratia botului pentru server. Cere confirmare explicita.", example: "/backup load name:inainte-youtube confirm:true" },
   { command: "/backup delete", topic: "administration", description: "Sterge un backup salvat. Cere confirmare explicita ca sa nu fie sters accidental.", example: "/backup delete name:inainte-youtube confirm:true" },

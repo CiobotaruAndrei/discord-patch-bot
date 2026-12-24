@@ -53,9 +53,16 @@ export function renderToggleProtectionOutcome(outcome: ToggleProtectionOutcome):
 ${outcome.degraded}` : status;
 }
 
+function openAccessNote(openRoleIds: readonly string[], openThreads: boolean): string {
+  const roles = openRoleIds.length > 0
+    ? ` Atentie: ${openRoleIds.map(id => `<@&${id}>`).join(", ")} au dreptul explicit de a scrie aici si pot scrie in continuare.`
+    : "";
+  return `${roles}${openThreads ? " Thread-urile deschise ale canalului nu sunt blocate." : ""}`;
+}
+
 export function renderChannelLockOutcome(
   outcome: ChannelLockOutcome,
-  context: { channelId: string; formatError: (error: unknown) => string }
+  context: { channelId: string; formatError: (error: unknown) => string; openRoleIds?: readonly string[]; openThreads?: boolean }
 ): string {
   if (outcome.kind === "channel-not-editable") return "Eroare: canalul selectat nu permite modificarea permisiunilor.";
   if (outcome.kind === "permissions-unreadable") {
@@ -84,7 +91,7 @@ export function renderChannelLockOutcome(
   if (outcome.kind === "failed") return context.formatError(outcome.error);
   if (outcome.kind === "applied") {
     return outcome.command === "lock-channel"
-      ? `OK: canalul a fost blocat${outcome.reason ? ` (motiv: ${outcome.reason})` : ""}.`
+      ? `OK: canalul a fost blocat${outcome.reason ? ` (motiv: ${outcome.reason})` : ""}.${openAccessNote(context.openRoleIds ?? [], context.openThreads === true)}`
       : "OK: canalul a fost deblocat.";
   }
   return renderDivergedLock(outcome, context.channelId);

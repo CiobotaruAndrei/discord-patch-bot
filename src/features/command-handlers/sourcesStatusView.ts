@@ -92,6 +92,17 @@ function renderHealthLines(summary: SourceHealthSummary): string {
   return `${head}\nSurse cu probleme: ${detail}${more}`;
 }
 
+const MAX_SOURCE_LINES_CHARS = 3_000;
+
+function linesWithinBudget(lines: readonly string[]): string[] {
+  let used = 0;
+  const fitting = lines.findIndex(line => {
+    used += line.length + 1;
+    return used > MAX_SOURCE_LINES_CHARS;
+  });
+  return fitting < 0 ? [...lines] : lines.slice(0, fitting);
+}
+
 export function buildSourcesStatusEmbed(
   games: readonly GameConfig[],
   updatesSnapshot: LoadedFetchSnapshot | null,
@@ -104,8 +115,8 @@ export function buildSourcesStatusEmbed(
     lineForDealStore("Epic", "epic", dealSnapshots),
     ...games.map(game => lineForUpdateGame(game, updatesSnapshot))
   ];
-  const visible = lines.slice(0, 22).map(renderLine);
-  if (lines.length > visible.length) visible.push(`... inca ${lines.length - visible.length} surse in snapshot`);
+  const visible = linesWithinBudget(lines.map(renderLine));
+  if (lines.length > visible.length) visible.push(`... inca ${lines.length - visible.length} surse care nu incap in mesaj`);
   const newest = newestFetchDate(updatesSnapshot, dealSnapshots);
   const failures = lines.filter(line => line.state === "eroare").length;
   const missing = lines.filter(line => line.state === "fara date").length;

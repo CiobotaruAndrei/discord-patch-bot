@@ -125,3 +125,15 @@ test("/sources status nu prezinta un joc neurmarit drept sursa cu probleme", () 
   assert.match(embed.description, /Update feed Dota 2: neverificata \(niciun server abonat nu urmareste jocul\)/);
   assert.equal(embed.color, 0x2ecc71);
 });
+
+test("buildSourcesStatusEmbed arata toate jocurile si se scurteaza numai la limita mesajului", () => {
+  const games = (count: number, prefix: string) => Array.from({ length: count }, (_, index) => ({ key: `${prefix}${index}`, name: `${prefix}${index}` }));
+  const full = buildSourcesStatusEmbed(games(26, "Joc"), null, []);
+  assert.match(full.description, /Update feed Joc25:/);
+  assert.doesNotMatch(full.description, /inca \d+ surse/);
+
+  const long = buildSourcesStatusEmbed(games(300, "Joc cu nume lung "), null, []);
+  assert.ok(long.description.length <= 4096, "descrierea unui embed Discord are cel mult 4096 de caractere");
+  const shown = long.description.match(/Update feed/g)?.length ?? 0;
+  assert.match(long.description, new RegExp(`inca ${302 - 2 - shown} surse care nu incap`));
+});

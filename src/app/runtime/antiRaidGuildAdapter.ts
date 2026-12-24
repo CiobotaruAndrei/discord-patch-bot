@@ -6,6 +6,7 @@ import { numberOrNull, recordOf, textOf, textOrNull } from "../../shared/unknown
 import { asyncMethodOf, callMethod, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { auditEntriesIn, botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 
+import { lockRaidChannel, unlockRaidChannel } from "./raidChannelLockdown.js";
 import { sendInPages } from "../../features/command-presentation/textPagination.js";
 import { resolveProtectionChannel } from "../../features/command-security/securityChannelResolution.js";
 import { assessMuteEffect, describeMuteEffect, resolveWriteProbe } from "../../features/command-security/permissions-and-delegation/muteEffectiveness.js";
@@ -155,25 +156,18 @@ export function adaptRaidGuild(
     id: guildId,
 
     async lockChannel(channelId) {
-      const overwrites = recordOf(channel(channelId)).permissionOverwrites;
-      const edit = asyncMethodOf(overwrites, "edit");
-      const everyoneId = everyoneRoleId(guild);
-      if (!edit || !everyoneId) {
-        return { locked: false, previousSendMessages: null };
-      }
-      const current = recordOf(callMethod(recordOf(overwrites).cache, "get", everyoneId));
-      const previousSendMessages = callMethod(current.allow, "has", "SendMessages") === true
-        ? true
-        : callMethod(current.deny, "has", "SendMessages") === true ? false : null;
-
-      await keepAlertChannelWritable(channelId, edit);
-      await edit(everyoneId, { SendMessages: false }, { reason: "Anti-raid: lockdown" });
-      return { locked: true, previousSendMessages };
+      return lockRaidChannel(
+        guild,
+        channel(channelId),
+        edit => keepAlertChannelWritable(channelId, edit),
+        (message, detail) => { logger?.("WARN", "ANTI_RAID", message, { guildId, channelId, ...detail }); }
+      );
     },
 
-    async unlockChannel(channelId, previousSendMessages) {
+    async unlockChannel(channelId, previousSendMessages, previousAccess = null) {
       const settings = await readGuildSettings(guildId);
-      if (settings?.lockedChannelIds?.includes(channelId)) return true;
+      const lockedManually = settings?.lockedChannelIds?.includes(channelId) === true;
+      if (lockedManually && !previousAccess) return true;
       let target = channel(channelId);
       if (!target) {
         const fetchChannel = asyncMethodOf(fieldAt(guild, "channels"), "fetch");
@@ -185,16 +179,8 @@ export function adaptRaidGuild(
         }
         if (!target) return true;
       }
-      const edit = asyncMethodOf(recordOf(target).permissionOverwrites, "edit");
-      const everyoneId = everyoneRoleId(guild);
-      if (!edit || !everyoneId) return false;
       try {
-        await edit(
-          everyoneId,
-          { SendMessages: previousSendMessages },
-          { reason: "Anti-raid: ridicarea lockdown-ului" }
-        );
-        return true;
+        return await unlockRaidChannel(guild, target, { sendMessages: previousSendMessages, access: previousAccess, lockedManually });
       } catch (error) {
         if (isUnknownChannelError(error)) return true;
         throw error;

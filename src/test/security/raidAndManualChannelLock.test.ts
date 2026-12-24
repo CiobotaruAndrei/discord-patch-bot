@@ -25,7 +25,9 @@ async function server() {
     id: "c1",
     permissionOverwrites: {
       cache: { get: () => ({ allow: { has: () => sendMessages === true }, deny: { has: () => sendMessages === false } }) },
-      edit: async (_roleId: string, permissions: { SendMessages: boolean | null }) => { sendMessages = permissions.SendMessages; }
+      edit: async (_roleId: string, permissions: { SendMessages?: boolean | null }) => {
+        if (permissions.SendMessages !== undefined) sendMessages = permissions.SendMessages;
+      }
     },
     send: async () => undefined,
     permissionsFor: () => ({ has: () => true })

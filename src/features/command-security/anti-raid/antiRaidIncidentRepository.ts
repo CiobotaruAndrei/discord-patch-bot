@@ -7,6 +7,7 @@ import { canAdvance, newIncidentId } from "./antiRaidIncidentTypes.js";
 import type { WriteCounts } from "../../../shared/persistenceOutcome.js";
 import type {
   LockedChannel,
+  LockedChannelAccess,
   RaidIncidentRecord,
   RaidParticipant,
   RaidStage,
@@ -251,7 +252,8 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     incidentId: string,
     channelId: string,
     previousSendMessages: boolean | null,
-    now = new Date()
+    now = new Date(),
+    previousAccess: LockedChannelAccess | null = null
   ): Promise<boolean> {
     const relocked = await model.updateOne(
       { _id: incidentId, lockedChannels: { $elemMatch: { channelId, restoredAt: { $ne: null } } } },
@@ -259,13 +261,14 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
         $set: {
           "lockedChannels.$.restoredAt": null,
           "lockedChannels.$.previousSendMessages": previousSendMessages,
+          "lockedChannels.$.previousAccess": previousAccess,
           "lockedChannels.$.lockedAt": now,
           lastActivityAt: now
         }
       }
     );
     if (updatedDocument(relocked)) return true;
-    const locked: LockedChannel = { channelId, previousSendMessages, lockedAt: now, restoredAt: null };
+    const locked: LockedChannel = { channelId, previousSendMessages, previousAccess, lockedAt: now, restoredAt: null };
     const result = await model.updateOne(
       { _id: incidentId, "lockedChannels.channelId": { $ne: channelId } },
       { $push: { lockedChannels: locked }, $set: { lastActivityAt: now } }

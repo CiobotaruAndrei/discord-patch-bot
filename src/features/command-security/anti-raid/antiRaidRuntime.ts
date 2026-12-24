@@ -41,6 +41,7 @@ export type ObserveOutcome =
   | { kind: "opened"; incidentId: string; reason: string; participants: string[] };
 
 const DETECTOR_IDLE_MS = 10 * 60_000;
+const NO_INCIDENT_REUSE_MS = 2_000;
 const MAX_TRACKED_CREATIONS = 500;
 const MAX_LISTED_MENTIONS = 20;
 
@@ -105,6 +106,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     for (const [guildId, entry] of detectors) {
       if (entry.touchedAt < cutoff) {
         detectors.delete(guildId);
+        noIncidentUntil.delete(guildId);
         if (guildId !== keepGuildId) {
           botActors.delete(guildId);
           creations.delete(guildId);
@@ -173,6 +175,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     await intervention.markContained(guildId).catch(() => false);
   });
 
+  const noIncidentUntil = new Map<string, number>();
   const botActors = new Map<string, Set<string>>();
   const reportedSimulations = new Map<string, SimulationReport>();
   const creations = new Map<string, StructureCreation[]>();
@@ -232,6 +235,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     rememberActor(guildId, observation.actorId, observation.bot);
     const detector = await detectorFor(guildId);
     const verdict = detector.observeAll(signalsFromMessage(observation), observation.at);
+    if (!verdict.triggered && now() < (noIncidentUntil.get(guildId) ?? 0)) return { kind: "quiet" };
 
     const active = await activeForCurrentMode(guildId);
     if (active) {
@@ -243,7 +247,11 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
       return { kind: "existing", incidentId: active._id };
     }
 
-    if (!verdict.triggered) return { kind: "quiet" };
+    if (!verdict.triggered) {
+      noIncidentUntil.set(guildId, now() + NO_INCIDENT_REUSE_MS);
+      return { kind: "quiet" };
+    }
+    noIncidentUntil.delete(guildId);
 
     const incident = await incidents.open(
       { guildId, triggerReason: verdict.reason, dryRun: await dryRunFor(guildId) },

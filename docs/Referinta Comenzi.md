@@ -127,7 +127,7 @@ Total comenzi documentate: 175.
 | `/youtube status` | Admin, Ephemeral | Afiseaza starea completa a modulului YouTube: notificari, canal Discord, canale urmarite, ultima verificare, erori si filtre. | `/youtube status` |
 | `/youtube clear-errors` | Admin, Ephemeral | Curata istoricul local al erorilor YouTube dupa ce problema a fost investigata sau rezolvata. | `/youtube clear-errors` |
 | `/backup list` | Admin, Ephemeral | Afiseaza backup-urile salvate pentru server si cine le-a creat. | `/backup list` |
-| `/backup add` | Admin, Ephemeral | Salveaza configuratia curenta a botului intr-un backup numit; foloseste aceeasi logica precum aliasul /add backup. Un server poate avea cel mult 20 de backup-uri; la limita comanda refuza si nu sterge niciunul. | `/backup add name:inainte-youtube` |
+| `/backup add` | Admin, Ephemeral | Salveaza configuratia curenta a botului intr-un backup numit; foloseste aceeasi logica precum aliasul /add backup. Un server poate avea cel mult 20 de backup-uri; la limita comanda refuza si nu sterge niciunul. Setarile protectiilor, limita de warn-uri si regulile de acces admin nu intra in backup. | `/backup add name:inainte-youtube` |
 | `/backup preview` | Admin, Ephemeral | Arata ce setari, canale si roluri vor fi restaurate daca incarci backup-ul ales. | `/backup preview name:inainte-youtube` |
 | `/backup load` | Admin, Ephemeral | Incarca un backup salvat si restaureaza configuratia botului pentru server. Cere confirmare explicita. | `/backup load name:inainte-youtube confirm:true` |
 | `/backup delete` | Admin, Ephemeral | Sterge un backup salvat. Cere confirmare explicita ca sa nu fie sters accidental. | `/backup delete name:inainte-youtube confirm:true` |

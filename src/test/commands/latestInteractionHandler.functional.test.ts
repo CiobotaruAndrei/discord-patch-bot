@@ -343,3 +343,27 @@ test("/latest updates: rezultatul partial (macar un joc cu date) se cacheaza ca 
   await context.handleInteraction(makeInteraction({ sub: "updates" }), [{ key: "cs2", name: "CS2" }, { key: "dota2", name: "Dota" }]);
   assert.equal(cacheWrites.length, 1, "cu date partiale, cache-ul se scrie exact o data");
 });
+
+test("/latest updates spune ce jocuri active nu au update disponibil, si din snapshot, si la fetch partial", async () => {
+  const games = ["cs2", "dota2", "oprit"].map(key => ({ key, name: key.toUpperCase() }));
+  const settings = async () => ({ _id: "guild-1", enabledGames: ["cs2", "dota2"] });
+  const cs2 = { game: { key: "cs2", name: "CS2" }, latest: { id: "u-cs2", title: "x" } };
+  const fromSnapshot = makeContext({
+    getGuildSettings: settings,
+    getLatestForAllGames: async () => { throw new Error("fetch live picat"); },
+    loadFetchSnapshot: async () => ({ payload: [cs2], fetchedAt: new Date(Date.now() - 10 * 60_000) })
+  });
+  await fromSnapshot.context.handleInteraction(makeInteraction({ sub: "updates" }), games);
+  assert.match(String(fromSnapshot.safeEditPayloads.at(-1)), /snapshot[^]*Fara update disponibil acum pentru: DOTA2\.$/);
+
+  const partial = makeContext({
+    getGuildSettings: settings,
+    getLatestForAllGames: async list => list.map(game => ({ game, latest: game.key === "cs2" ? normalizedUpdate({ id: "u", title: "x" }) : null, error: null }))
+  });
+  await partial.context.handleInteraction(makeInteraction({ sub: "updates" }), games);
+  assert.equal(partial.safeEditPayloads.at(-1), "OK: Date incarcate!\nFara update disponibil acum pentru: DOTA2.");
+
+  const complete = makeContext({ getGuildSettings: settings });
+  await complete.context.handleInteraction(makeInteraction({ sub: "updates" }), games);
+  assert.equal(complete.safeEditPayloads.at(-1), "OK: Date incarcate!");
+});
