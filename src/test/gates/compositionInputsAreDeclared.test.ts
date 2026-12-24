@@ -10,7 +10,6 @@ const SLICED = [
   "attachCommandCache.createCommandCache",
   "attachPlayerCountSnapshots.createPlayerCountSnapshotService",
   "createReviewTrendSnapshotService",
-  "attachFeedbackRepository.createFeedbackRepository",
   "createReportRepository",
   "attachSlashCommandDefinitions.createSlashCommandDefinitions"
 ];

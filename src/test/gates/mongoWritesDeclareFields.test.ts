@@ -6,13 +6,7 @@ import { buildOperationalSchemas } from "../../infra/mongo/operationalSchemas.js
 
 const schemas = buildOperationalSchemas({
   mongoose,
-  ONE_DAY_MS: 86_400_000,
-  env: {
-    GUILD_SEEN_DISCOUNT_TTL_DAYS: 60,
-    GUILD_AUDIT_LOG_TTL_DAYS: 180,
-    NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24,
-    FEEDBACK_REPORT_TTL_DAYS: 90,
-  }
+  ONE_DAY_MS: 86_400_000
 });
 
 const WRITTEN_FIELDS: ReadonlyArray<{ schema: keyof typeof schemas; fields: readonly string[] }> = [

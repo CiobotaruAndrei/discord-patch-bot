@@ -132,7 +132,6 @@ async function main(): Promise<void> {
       GUILD_SEEN_DISCOUNT_TTL_DAYS: 60,
       GUILD_AUDIT_LOG_TTL_DAYS: 180,
       NOTIFICATION_OUTBOX_SENT_TTL_HOURS: 24,
-      FEEDBACK_REPORT_TTL_DAYS: 90,
     }
   });
   const models: OutboxLoadModels = {

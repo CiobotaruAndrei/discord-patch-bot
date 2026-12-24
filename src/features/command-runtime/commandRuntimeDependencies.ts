@@ -70,7 +70,7 @@ type CommandMongoKey =
   | "DealPriceSnapshotModel"
   | "NewAccountAlertDeliveryModel"
   | "ChannelLockRecoveryModel"
-  | "PlayerCountRecordModel" | "FeedbackReportModel" | "PermissionRequestModel" | "ProtectedResourceModel" | "RaidSnapshotModel" | "RaidIncidentModel" | "runRaidIntervention" | "captureRaidBaseline" | "captureWebhookBaseline" | "AdRequestModel" | "AdAttemptModel" | "BugReportModel" | "UserComplaintModel"
+  | "PlayerCountRecordModel" | "PermissionRequestModel" | "ProtectedResourceModel" | "RaidSnapshotModel" | "RaidIncidentModel" | "runRaidIntervention" | "captureRaidBaseline" | "captureWebhookBaseline" | "AdRequestModel" | "AdAttemptModel" | "BugReportModel" | "UserComplaintModel"
   | "GuildSeenDiscountModel" | "GuildSeenUpdateModel" | "GuildSeenYoutubeModel" | "GuildSeenDlcModel" | "GuildYoutubeStateModel" | "GuildFutureReleaseModel" | "GuildModerationModel" | "PlayerCountWatchModel"
   | "NotificationOutboxModel" | "NotificationOutboxSentModel"
   | "OperationJournalModel" | "transactionRunner" | "runConcurrent";
@@ -187,7 +187,6 @@ export function selectCommandMongoDependencies(source: MongoContextExports): Com
     ChannelLockRecoveryModel: source.ChannelLockRecoveryModel,
     PlayerCountRecordModel: source.PlayerCountRecordModel,
     PlayerCountWatchModel: source.PlayerCountWatchModel,
-    FeedbackReportModel: source.FeedbackReportModel,
     PermissionRequestModel: source.PermissionRequestModel,
     ProtectedResourceModel: source.ProtectedResourceModel,
     RaidSnapshotModel: source.RaidSnapshotModel,

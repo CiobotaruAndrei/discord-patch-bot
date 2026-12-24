@@ -86,7 +86,6 @@ import attachCachedSteamPlayerCount from "../player-count/cachedSteamPlayerCount
 import { pickDeclaredKeys } from "../../shared/dependencyKeyContract.js";
 import { createReviewTrendSnapshotService, REVIEW_TREND_KEYS } from "../game-info/reviewTrendSnapshotService.js";
 import { createDealPriceHistoryService, DEAL_PRICE_HISTORY_KEYS } from "../game-info/dealPriceHistoryService.js";
-import attachFeedbackRepository, { FEEDBACK_REPOSITORY_KEYS } from "../feedback/feedbackRepository.js";
 import { createReportRepository, REPORT_REPOSITORY_KEYS } from "../feedback/reportRepository.js";
 import { mergeGuildGameAliases } from "../guild-config/gameAliasService.js";
 import attachSlashCommandDefinitions, { SLASH_DEFINITIONS_KEYS } from "../command-definitions/slashCommandDefinitions.js";
@@ -151,13 +150,9 @@ function createAppServices(
     ...playerCounts,
     ...createReviewTrendSnapshotService(pickDeclaredKeys(playerCounts, REVIEW_TREND_KEYS))
   };
-  const feedbackRepository = attachFeedbackRepository.createFeedbackRepository(pickDeclaredKeys(reviewTrends, FEEDBACK_REPOSITORY_KEYS));
   const reportRepository = createReportRepository(pickDeclaredKeys(reviewTrends, REPORT_REPOSITORY_KEYS));
   const feedback = {
     ...reviewTrends,
-    recordFeedbackReport: feedbackRepository.recordReport,
-    getRecentFeedbackReports: feedbackRepository.getRecent,
-    resolveFeedbackReport: feedbackRepository.resolveReport,
     ...reportRepository
   };
   const services = { ...feedback, ...attachSlashCommandDefinitions.createSlashCommandDefinitions(pickDeclaredKeys(feedback, SLASH_DEFINITIONS_KEYS)) };
