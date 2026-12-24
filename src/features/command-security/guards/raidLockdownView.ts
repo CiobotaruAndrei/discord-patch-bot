@@ -6,7 +6,7 @@ import type { ProtectedOverwrite, ProtectedResourceSnapshot } from "./protectedR
 
 const ROLE_OVERWRITE = 0;
 const MEMBER_OVERWRITE = 1;
-const LOCKED = PermissionFlagsBits.SendMessages;
+const LOCKED = PermissionFlagsBits.SendMessages | PermissionFlagsBits.SendMessagesInThreads;
 const ALERTS = PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages;
 
 interface RaidLockdownIdentities {
@@ -16,6 +16,14 @@ interface RaidLockdownIdentities {
 
 function overwriteOf(snapshot: ProtectedResourceSnapshot, id: string, type: number): ProtectedOverwrite {
   return snapshot.overwrites.find(entry => entry.id === id) ?? { id, type, allow: "0", deny: "0" };
+}
+
+function rolesClosedByLockdown(expected: ProtectedResourceSnapshot, current: ProtectedResourceSnapshot, everyoneRoleId: string): ProtectedOverwrite[] {
+  return expected.overwrites.flatMap(before => {
+    if (before.type !== ROLE_OVERWRITE || before.id === everyoneRoleId) return [];
+    const withdrawn = BigInt(before.allow) & LOCKED & ~BigInt(overwriteOf(current, before.id, ROLE_OVERWRITE).allow);
+    return withdrawn === 0n ? [] : [{ ...before, allow: (BigInt(before.allow) & ~withdrawn).toString() }];
+  });
 }
 
 export function withRaidLockdown(
@@ -32,6 +40,7 @@ export function withRaidLockdown(
       allow: (BigInt(before.allow) & ~locked).toString(),
       deny: (BigInt(before.deny) | locked).toString()
     });
+    kept.push(...rolesClosedByLockdown(expected, current, identities.everyoneRoleId));
   }
   const botId = identities.selfBotId;
   const granted = botId ? BigInt(overwriteOf(current, botId, MEMBER_OVERWRITE).allow) & ALERTS : 0n;

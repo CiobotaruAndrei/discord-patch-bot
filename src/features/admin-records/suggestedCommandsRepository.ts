@@ -44,7 +44,7 @@ export async function saveSuggestedCommand(
   model: Pick<SuggestedCommandModelLike, "updateOne" | "find" | "deleteMany">,
   guildId: string,
   entry: Omit<SuggestedCommandEntry, "createdAt">
-): Promise<{ record: SuggestedCommandEntry; added: boolean }> {
+): Promise<{ record: SuggestedCommandEntry; added: boolean; evicted: string[] }> {
   const record: SuggestedCommandEntry = {
     ...entry,
     createdAt: new Date()
@@ -54,14 +54,11 @@ export async function saveSuggestedCommand(
     { $setOnInsert: { description: record.description, createdBy: record.createdBy, createdAt: record.createdAt } },
     { upsert: true }
   );
-  const added = createdDocument(result);
-  if (added) {
-    const overflow = await model.find({ guildId }).sort({ createdAt: -1 }).skip(MAX_SUGGESTED_COMMANDS).limit(MAX_SUGGESTED_COMMANDS).lean();
-    if (overflow.length > 0) {
-      await model.deleteMany({ guildId, commandName: { $in: overflow.map(doc => doc.commandName) } });
-    }
-  }
-  return { record, added };
+  if (!createdDocument(result)) return { record, added: false, evicted: [] };
+  const overflow = await model.find({ guildId }).sort({ createdAt: -1 }).skip(MAX_SUGGESTED_COMMANDS).limit(MAX_SUGGESTED_COMMANDS).lean();
+  const evicted = overflow.map(doc => doc.commandName);
+  if (evicted.length > 0) await model.deleteMany({ guildId, commandName: { $in: evicted } });
+  return { record, added: true, evicted };
 }
 
 export async function listSuggestedCommands(

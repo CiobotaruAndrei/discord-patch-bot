@@ -17,17 +17,12 @@ import type { AuditEntryClaim } from "../../features/command-security/bot-and-ac
 import type { ServerStructureGuardDeps, ServerStructureGuardRuntime } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
 import { cachedGuild, fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
-import { recordOf } from "../../shared/unknownValues.js";
-import { createAntiRaidRuntime } from "../../features/command-security/anti-raid/antiRaidRuntime.js";
 import { applyWarnLimitBan } from "../../features/command-security/guards/warnLimitBan.js";
 import { createAdProtectionRuntime } from "../../features/command-security/guards/adProtectionRuntime.js";
 import type { AdProtectionRuntime } from "../../features/command-security/guards/adProtectionRuntime.js";
 import { addWarning } from "../../features/moderation/warningRepository.js";
 import type { AntiRaidRuntime } from "../../features/command-security/anti-raid/antiRaidRuntime.js";
-import { adaptRaidGuild, findRaidStructureActor } from "./antiRaidGuildAdapter.js";
-import { createRaidRecoveryRuntime } from "../../features/command-security/anti-raid/raidRecoveryRuntime.js";
-import { createRaidIncidentRepository } from "../../features/command-security/anti-raid/antiRaidIncidentRepository.js";
-import { adaptRecoveryGuild } from "./raidRecoveryGuildAdapter.js";
+import { createAntiRaidGatewayRuntime } from "./antiRaidGatewayRuntime.js";
 import type { ProtectedResourceRuntime } from "../../features/command-security/guards/protectedResourceRuntime.js";
 import { createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
 import { batchTarget } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
@@ -45,7 +40,6 @@ import type {
   ServerEventLogGatewayRuntime
 } from "../lifecycle/lifecycleContracts.js";
 import type { GatewayMongoContext, RuntimeServices, ScraperRuntime } from "../appRuntimeContracts.js";
-import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
 import { createProtectedResourceRepository } from "../../features/command-security/guards/protectedResourceRepository.js";
 
 export type ActiveGatewayFeatureRuntimes = {
@@ -115,83 +109,13 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
 
   const protectedResources = createProtectedResourceRepository(mongo.ProtectedResourceModel);
 
-  const raidIncidentModel = mongo.RaidIncidentModel;
-  const raidRecovery = createRaidRecoveryRuntime({
-    RaidSnapshotModel: mongo.RaidSnapshotModel,
-    readIncidentScope: async incidentId => {
-      const incident = await createRaidIncidentRepository(raidIncidentModel).read(incidentId);
-      return {
-        createdChannelIds: incident?.raidCreatedChannelIds ?? [],
-        createdRoleIds: incident?.raidCreatedRoleIds ?? []
-      };
-    },
-    onResourceRecreated: async (guildId, previousResourceId, nextResourceId) => {
-      const record = await protectedResources.read(guildId, previousResourceId).catch(() => null);
-      if (!record?.deletedDuringRaidAt) return undefined;
-      return protectedResources.rebind(guildId, previousResourceId, nextResourceId);
-    },
-    logger
-  });
-
-  const applyProtection = async (guildId: string, field: string, enabled: boolean): Promise<boolean> => {
-    const securityField = SECURITY_FIELDS.some(entry => entry === field);
-    const target = securityField ? mongo.GuildSecurityModel : mongo.GuildModel;
-    const result = await target
-      .updateOne({ _id: guildId }, { $set: { [field]: enabled } }, { upsert: true })
-      .catch(() => null);
-    return result !== null;
-  };
-
   const raidState: { check?: (guildId: string) => Promise<boolean> } = {};
   const raidConfirmedCheck = async (guildId: string): Promise<boolean> =>
     raidState.check ? raidState.check(guildId) : false;
 
   const permissionRequestModel = mongo.PermissionRequestModel;
   const readGuildSettings = mongo.getGuildSettings;
-  const antiRaidRuntime = createAntiRaidRuntime({
-    RaidIncidentModel: mongo.RaidIncidentModel,
-    readGuildSettings: guildId => readGuildSettings(guildId),
-    isGuildOwner: async (guildId, actorId) => recordOf(cachedGuild(client, guildId)).ownerId === actorId,
-    consumeStructureApproval: async (guildId, actorId, resourceId, action) => {
-      const approval = await createPermissionRequestRepository(permissionRequestModel)
-        .consume(guildId, "server-structure", actorId, { target: resourceId, action })
-        .catch(() => null);
-      return approval !== null;
-    },
-    resolveGuild: async guildId => {
-      const guild = cachedGuild(client, guildId);
-      if (!guild) return null;
-      const port = adaptRaidGuild(guild, guildId, readGuildSettings, logger);
-      const recovery = adaptRecoveryGuild(guild, readGuildSettings, applyProtection, body => port.publish(body));
-      if (!recovery) return port;
-      return {
-        ...port,
-        captureStructureSnapshot: (incidentId, incidentStartedAt) =>
-          raidRecovery.captureBeforeContainment(recovery, incidentId, incidentStartedAt),
-        freezeStructureBaseline: () => raidRecovery.freezeBaseline(guildId),
-        releaseStructureBaseline: async () => {
-          await raidRecovery.releaseBaseline(guildId);
-          return raidRecovery.refreshBaseline(recovery);
-        },
-        refreshStructureBaseline: () => raidRecovery.refreshBaseline(recovery),
-        restoreStructure: async incidentId => {
-          const outcome = await raidRecovery.restore(recovery, incidentId);
-          if (outcome.kind === "nothing-to-restore") return { complete: true, blocked: 0 };
-          if (outcome.kind === "unavailable") return { complete: false, blocked: 0 };
-          if (outcome.kind === "no-snapshot") return { complete: false, blocked: 1 };
-          return {
-            complete: outcome.complete,
-            blocked: outcome.operations.filter(entry => entry.status === "owner-intervention-required").length
-          };
-        }
-      };
-    },
-    findStructureActor: async (guildId, resourceId) => {
-      const guild = cachedGuild(client, guildId);
-      return guild ? findRaidStructureActor(guild, resourceId) : null;
-    },
-    logger
-  });
+  const { antiRaidRuntime, rememberRecreated } = createAntiRaidGatewayRuntime({ mongo, client, protectedResources });
 
 
   const publisherFor = (channelField: "adAlertChannelId" | "permissionRequestChannelId") =>
@@ -237,7 +161,6 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
     isRaidConfirmed: guildId => antiRaidRuntime.isRaidConfirmed(guildId)
   });
 
-  const rememberRecreated = raidRecovery.rememberRecreated;
   const signalStructureChange: ServerStructureGuardDeps["signalAntiRaid"] = (guildId, resourceId, change) => {
     const rawGuild = change.actorId ? cachedGuild(client, guildId) : null;
     const member = change.actorId ? callMethod(fieldAt(rawGuild, "members", "cache"), "get", change.actorId) : null;

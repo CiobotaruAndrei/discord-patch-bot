@@ -11,7 +11,7 @@ import {
 } from "./antiRaidIncidentTypes.js";
 
 import type { ExpiredMute, RaidIncidentModelLike } from "./antiRaidIncidentRepository.js";
-import type { RaidIncidentRecord, RaidParticipant, SanctionStep } from "./antiRaidIncidentTypes.js";
+import type { LockedChannelAccess, RaidIncidentRecord, RaidParticipant, SanctionStep } from "./antiRaidIncidentTypes.js";
 import type { AntiRaidThresholds } from "./antiRaidThresholds.js";
 
 export interface SanctionOutcome {
@@ -26,10 +26,16 @@ export interface PurgeOutcome {
   unscanned?: readonly { channelId: string; pagesScanned: number }[];
 }
 
+export interface ChannelLockResult {
+  locked: boolean;
+  previousSendMessages: boolean | null;
+  previousAccess?: LockedChannelAccess | null;
+}
+
 export interface RaidGuildPort {
   id: string;
-  lockChannel(channelId: string): Promise<{ locked: boolean; previousSendMessages: boolean | null }>;
-  unlockChannel(channelId: string, previousSendMessages: boolean | null): Promise<boolean>;
+  lockChannel(channelId: string): Promise<ChannelLockResult>;
+  unlockChannel(channelId: string, previousSendMessages: boolean | null, previousAccess?: LockedChannelAccess | null): Promise<boolean>;
   liftMute?(userId: string, reason: string): Promise<boolean>;
   applySanction(userId: string, step: SanctionStep, durationMs: number, reason: string): Promise<SanctionOutcome>;
   purgeMessages(
@@ -155,7 +161,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
     const unrecorded: string[] = [];
     for (const channelId of channelIds) {
       if (incident.lockedChannels.some(entry => entry.channelId === channelId && !entry.restoredAt)) continue;
-      const outcome = await guild.lockChannel(channelId).catch(() => ({ locked: false, previousSendMessages: null }));
+      const outcome = await guild.lockChannel(channelId).catch((): ChannelLockResult => ({ locked: false, previousSendMessages: null }));
       if (!outcome.locked) {
         await incidents
           .recordError(incident._id, `Lockdown esuat pentru canalul ${channelId}`, new Date(now()))
@@ -163,7 +169,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
         continue;
       }
       const recorded = await incidents
-        .lockChannel(incident._id, channelId, outcome.previousSendMessages, new Date(now()))
+        .lockChannel(incident._id, channelId, outcome.previousSendMessages, new Date(now()), outcome.previousAccess ?? null)
         .catch(() => false);
       if (!recorded) unrecorded.push(channelId);
       locked.push(channelId);
@@ -243,7 +249,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
     let failed = 0;
     const pending = incident.lockedChannels.filter(entry => !entry.restoredAt);
     for (const entry of pending) {
-      const done = await guild.unlockChannel(entry.channelId, entry.previousSendMessages).catch(() => false);
+      const done = await guild.unlockChannel(entry.channelId, entry.previousSendMessages, entry.previousAccess).catch(() => false);
       if (done) {
         await incidents.markChannelRestored(incident._id, entry.channelId, new Date(now()));
         restored.push(entry.channelId);

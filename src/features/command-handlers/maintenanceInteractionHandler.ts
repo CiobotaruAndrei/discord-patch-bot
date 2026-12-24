@@ -11,7 +11,7 @@ type MongoFilter = Record<string, unknown>;
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { findNewestConfigBackup, type ConfigBackupModelLike } from "../admin-records/configBackupRepository.js";
 import { countYoutubeErrors, type YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
-import { countGuildQueuedJobs } from "../notifications/outboxRepository.js";
+import { countGuildDelayedJobs, countGuildQueuedJobs, DELAYED_JOB_MINUTES } from "../notifications/outboxRepository.js";
 import { allYoutubeChannelsHaveDestination } from "../youtube/youtubeDeliveryPolicy.js";
 import { countDeadLetters, type DeadLetterModelLike } from "../notifications/deadLetterRepository.js";
 import { countUnresolvedNewAccountSends, type NewAccountAlertDeliveryModelLike } from "../command-security/bot-and-account-security/newAccountAlertDedup.js";
@@ -122,10 +122,20 @@ function readLastErrorMessage(value: unknown): string {
   return "";
 }
 
+function outboxLine(queued: number, delayed: number): string {
+  if (queued < 0 || delayed < 0) return issueLine(false, "outbox", "nu am putut citi coada");
+  if (delayed > 0) {
+    return issueLine(false, "outbox", `${queued} joburi in coada, din care ${delayed} intarziate (peste ${DELAYED_JOB_MINUTES} minute sau dupa o livrare esuata)`);
+  }
+  return issueLine(true, "outbox", queued > 0 ? `${queued} joburi in coada, in curs de livrare` : "0 joburi in coada");
+}
+
 async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, channelExists: ChannelExists = () => true): Promise<string> {
-  const [settings, queued, paused, newestBackup, youtubeErrors, deadLetters, unresolvedAlertSends, lockRecoveries] = await Promise.all([
+  const now = Date.now();
+  const [settings, queued, delayed, paused, newestBackup, youtubeErrors, deadLetters, unresolvedAlertSends, lockRecoveries] = await Promise.all([
     deps.getGuildSettings(guildId),
     countGuildQueuedJobs(deps.NotificationOutboxModel, guildId).then(count => count, () => -1),
+    countGuildDelayedJobs(deps.NotificationOutboxModel, guildId, now).then(count => count, () => -1),
     deps.getOutboxPaused().catch(() => null),
     findNewestConfigBackup(deps.GuildConfigBackupModel, guildId).then(found => ({ found }), () => null),
     countYoutubeErrors(deps.GuildYoutubeErrorModel, guildId),
@@ -133,7 +143,6 @@ async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, ch
     deps.NewAccountAlertDeliveryModel ? countUnresolvedNewAccountSends(deps.NewAccountAlertDeliveryModel, guildId) : Promise.resolve(0),
     deps.ChannelLockRecoveryModel ? countChannelLockRecoveries(deps.ChannelLockRecoveryModel, guildId) : Promise.resolve(0)
   ]);
-  const now = Date.now();
   const backupsOld = newestBackup === null || isOldBackup(newestBackup.found, now);
   const missingChannels = MAINTENANCE_MODULES
     .filter(module => isModuleEnabled(settings, module) && !isModuleChannelConfigured(settings, module))
@@ -159,7 +168,7 @@ async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, ch
     "**Maintenance check**",
     issueLine(youtubeErrors === 0, "surse YouTube", youtubeErrors === 0 ? "fara erori recente salvate" : `${youtubeErrors} erori recente`),
     ...moduleErrorLines,
-    issueLine(queued === 0, "outbox", queued < 0 ? "nu am putut citi coada" : `${queued} joburi in coada`),
+    outboxLine(queued, delayed),
     issueLine(deadLetters === 0, "dead-letter", deadLetters === 0 ? "gol" : `${deadLetters} livrari esuate definitiv`),
     issueLine(
       unresolvedAlertSends === 0,

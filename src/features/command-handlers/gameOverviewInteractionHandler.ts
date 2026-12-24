@@ -13,8 +13,8 @@ import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
 import type { GameServerStatus } from "../command-presentation/gameStatusEmbeds.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { findBestDeal, scoreDeal } from "./dealScoreInteractionHandler.js";
-import { summarizeDealPriceHistory, type DealPricePoint } from "../game-info/dealPriceHistoryService.js";
+import { selectBestDeal } from "./dealScoreInteractionHandler.js";
+import type { DealPricePoint } from "../game-info/dealPriceHistoryService.js";
 import { fetchGameDlcs } from "./dlcSourceService.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -31,6 +31,7 @@ interface GameOverviewDeps {
   getDealsCacheData(currency: string): DealInfo[] | null;
   setDealsCache(currency: string, deals: DealInfo[]): void;
   fetchDeals(options: { currency: string }): Promise<DealInfo[]>;
+  recordDealPriceSnapshots?(deals: readonly DealInfo[], fallbackCurrency: string, at?: Date): Promise<number>;
   readDealPriceHistory?(deal: DealInfo, fallbackCurrency: string, since: Date): Promise<DealPricePoint[]>;
   fetchSteamCurrentPlayers(appId: string | number): Promise<{ playerCount: number; success: boolean }>;
   fetchGameStatusSummary(game: GameConfig): Promise<GameServerStatus>;
@@ -90,17 +91,9 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
     const players = results[2].status === "fulfilled" ? results[2].value : null;
     const serverStatus = results[3].status === "fulfilled" ? results[3].value : null;
     const dlc = results[4].status === "fulfilled" ? results[4].value : null;
-    const deal = findBestDeal(deals, game.name, currency);
-    let history = summarizeDealPriceHistory([]);
-    if (deal && deps.readDealPriceHistory) {
-      try {
-        const points = await deps.readDealPriceHistory(deal, currency, new Date(Date.now() - 365 * 86_400_000));
-        history = summarizeDealPriceHistory(points);
-      } catch (error) {
-        deps.logger("WARN", "DEAL_PRICE_HISTORY", "Istoricul pretului nu a putut fi citit pentru /game overview", error);
-      }
-    }
-    const scored = deal ? scoreDeal(deal, currency, history) : null;
+    const best = await selectBestDeal(deps, deals, game.name, currency);
+    const deal = best?.deal ?? null;
+    const scored = best?.scored ?? null;
     const watched = !Array.isArray(settings?.enabledGames) || settings.enabledGames.length === 0 || settings.enabledGames.includes(game.key);
     const updateText = update?.latest
       ? `[${String(update.latest.title || "Ultimul update")}](${String(update.latest.link || game.url || "")})`
@@ -175,6 +168,7 @@ export const GAME_OVERVIEW_HANDLER_KEYS = [
   "httpReq",
   "logger",
   "readDealPriceHistory",
+  "recordDealPriceSnapshots",
   "safeCheerioLoad",
   "safeDefer",
   "safeEdit",

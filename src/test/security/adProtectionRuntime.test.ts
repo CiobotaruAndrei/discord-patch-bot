@@ -71,6 +71,21 @@ function message(setup: ReturnType<typeof harness>, overrides: Partial<AdMessage
   };
 }
 
+test("un mesaj fara semne de reclama nu citeste setarile serverului", async () => {
+  let reads = 0;
+  const runtime = createAdProtectionRuntime({
+    AdRequestModel: adStore(),
+    AdAttemptModel: adStore(),
+    readGuildSettings: async () => { reads += 1; return { adProtectionEnabled: true }; },
+    readOwnerId: () => null,
+    issueWarn: async () => null,
+    publish: async () => undefined
+  });
+  const setup = harness();
+  assert.deepEqual(await runtime.handleMessage(message(setup, { content: "salut, ce mai faci?" })), { kind: "not-an-ad" });
+  assert.equal(reads, 0);
+});
+
 test("cu protectia oprita nu se sterge nimic", async () => {
   const setup = harness({ enabled: false });
   const outcome = await setup.runtime.handleMessage(message(setup));

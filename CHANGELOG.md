@@ -1,5 +1,13 @@
 # Changelog
 
+- **Blocarea anti-raid inchide cu adevarat canalul.** Rolurile de membri cu drept explicit de a scrie si thread-urile ramaneau deschise. Acum se inchid si ele, iar la final revin exact la starea dinainte. Rolurile de moderare si cele ale botilor pastreaza accesul. Un raid dintr-un thread blocheaza thread-ul. Incidentele incepute inainte de actualizare se deblocheaza ca pana acum.
+- **`/lock-channel` spune cine poate scrie in continuare:** rolurile cu drept explicit si thread-urile deschise.
+- **`/game overview` si `/deal-score` aleg aceeasi oferta.** Ambele tin cont acum de istoricul de pret atunci cand compara magazinele.
+- **`/maintenance` nu mai da alarma pentru mesaje aflate normal in coada**, ci numai pentru cele intarziate peste 10 minute sau cu o livrare esuata.
+- **`/latest updates` numeste jocurile active fara update disponibil**, iar `/sources status` arata toate jocurile, nu primele 20.
+- **`/backup add` si `/backup load` spun ce nu face parte din backup:** protectiile, limita de warn-uri si regulile de acces admin.
+- **`/watchlist-game add` si `/suggest-command` spun ce propunere veche a fost scoasa** cand lista depaseste 100.
+- **Mai putine citiri din baza de date la fiecare mesaj.** Protectia de reclame verifica intai textul, iar anti-raid retine 2 secunde ca nu exista un incident activ. Un mesaj care declanseaza detectia citeste mereu starea reala.
 - **`/backup load` nu mai trimite update-uri si DLC-uri vechi.** Dupa restaurare, botul retine ce exista deja si anunta numai ce apare ulterior, la fel ca la reduceri.
 - **Un magazin care nu raspunde nu mai produce un val de reduceri la revenire.** Daca Epic Games lipsea la `/start reduceri`, toate ofertele lui pareau noi cand revenea. Prima lista completa a fiecarui magazin este acum doar linia de start; jocurile gratuite Epic din lista de rezerva se anunta in continuare. `/start reduceri` si `/latest reduceri` spun ce magazin nu a raspuns complet, iar o alerta de pret nu se mai rearmeaza (si nu se repeta) cat timp lipseste magazinul care a declansat-o.
 - **Player-count si future-release nu se mai opresc fara explicatie.** Cand canalul este sters sau inaccesibil, adminii primesc alerta, iar `/maintenance` arata motivul, ca la update-uri, reduceri si DLC.

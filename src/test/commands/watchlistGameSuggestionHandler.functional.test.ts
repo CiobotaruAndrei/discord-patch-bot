@@ -134,3 +134,14 @@ test("/watchlist-game add respecta cooldown-ul per user (R[Medium] #2)", async (
   assert.deepEqual(calls, [], "cooldown activ => nicio scriere in DB");
   assert.deepEqual(replies, []);
 });
+
+test("/watchlist-game add spune ce propunere veche a fost scoasa la limita de 100", async () => {
+  const suggestions = (count: number) => Array.from({ length: count }, (_, index) => ({ gameName: `joc-${index}`, createdBy: "u2", createdAt: new Date(index) }));
+  const full = makeHarness({ _id: "guild-1", watchlistGameSuggestions: suggestions(100) });
+  await full.handler.handleWatchlistGameSuggestion(makeInteraction("add", { game: "silksong" }));
+  assert.match(String(full.replies[0]), /cel mult 100 propuneri.*scoasa: `joc-0`/);
+
+  const room = makeHarness({ _id: "guild-1", watchlistGameSuggestions: suggestions(99) });
+  await room.handler.handleWatchlistGameSuggestion(makeInteraction("add", { game: "silksong" }));
+  assert.doesNotMatch(String(room.replies[0]), /scoasa/);
+});

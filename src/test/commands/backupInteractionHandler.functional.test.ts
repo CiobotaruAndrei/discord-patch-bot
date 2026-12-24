@@ -211,6 +211,29 @@ test("/backup add salveaza backup-ul in colectia guildConfigBackups si auditul s
   assert.match(String(replies[0]), /prod-backup/);
 });
 
+test("/backup add lasa in afara protectiile, limita de warn-uri si accesul admin, si o spune", async () => {
+  const stored = {
+    _id: "guild-1",
+    subscribed: true,
+    antiRaidEnabled: true,
+    antiRaidAlertChannelId: "raid-channel",
+    antiRaidThresholds: { messages: 9 },
+    threatProtectionEnabled: true,
+    adProtectionEnabled: true,
+    newAccountAlertsEnabled: true,
+    moderationWarnBanLimit: 5,
+    adminCommandAccess: { mode: "role", roleId: "role-1" } as const
+  };
+  const { handler, replies, backupDocs } = makeHarness(stored);
+
+  await handler.handleBackupInteraction(makeInteraction("add", { name: "prod" }));
+
+  const saved = Object.keys(backupDocs[0].snapshot ?? {});
+  assert.ok(saved.includes("subscribed"));
+  assert.deepEqual(saved.filter(key => key !== "subscribed" && key in stored), []);
+  assert.match(String(replies[0]), /anti-raid.*limita de warn-uri si regulile de acces admin nu intra in backup/);
+});
+
 test("/backup load cu confirmare restaureaza snapshot-ul pe guild si scrie server-log in colectia guildAuditLogs (R5 #7 + #6 audit split)", async () => {
   const { handler, calls, replies, auditDocs } = makeHarness({ _id: "guild-1", subscribed: false }, [PROD_BACKUP]);
 
@@ -223,6 +246,7 @@ test("/backup load cu confirmare restaureaza snapshot-ul pe guild si scrie serve
   assert.equal(valueAt(restore, "$push"), undefined, "auditul nu mai e $push pe documentul guild");
   assert.match(String(auditDocs[0].action), /backup_load/);
   assert.match(String(replies[0]), /incarcat/);
+  assert.match(String(replies[0]), /au ramas neschimbate/);
 });
 
 test("/backup load: daca scrierea de restore esueaza, NIMIC nu e restaurat si comanda raporteaza eroare (R5 #7)", async () => {

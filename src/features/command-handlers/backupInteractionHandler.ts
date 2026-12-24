@@ -93,6 +93,10 @@ function resourcePlan(interaction: DiscordInteraction, snapshot: Record<string, 
 
 const BACKUP_LIMIT_MESSAGE = `Eroare: serverul are deja ${MAX_CONFIG_BACKUPS} backup-uri, limita maxima. Sterge unul cu \`/backup delete\` sau refoloseste numele unuia existent; niciun backup nu a fost modificat.`;
 
+const NOT_IN_BACKUP = "Setarile protectiilor (anti-raid, moderation-guard, amenintari, reclame, alerte cont nou) cu canalele si pragurile lor, limita de warn-uri si regulile de acces admin";
+const BACKUP_SCOPE_NOTE = `${NOT_IN_BACKUP} nu intra in backup; noteaza-le separat.`;
+const RESTORE_SCOPE_NOTE = `${NOT_IN_BACKUP} nu fac parte din backup si au ramas neschimbate.`;
+
 function createBackupInteractionHandler(deps: BackupInteractionDeps) {
   const { GuildModel, GuildAuditLogModel, GuildConfigBackupModel, getGuildSettings, safeDefer, safeEdit, formatUserError } = deps;
   const operationJournal = createOperationJournalRuntime({
@@ -135,7 +139,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
     if (!(await findConfigBackup(GuildConfigBackupModel, guildId, backup.name))) {
       return safeEdit(interaction, BACKUP_LIMIT_MESSAGE);
     }
-    return safeEdit(interaction, `OK: backup-ul \`${backup.name}\` a fost salvat.`);
+    return safeEdit(interaction, `OK: backup-ul \`${backup.name}\` a fost salvat.\n${BACKUP_SCOPE_NOTE}`);
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -177,7 +181,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
       resourceKey: `guild-config:${guildId}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, `OK: backup-ul \`${backup.name}\` a fost incarcat. Resurse Discord create: ${materialized.created.length}.`);
+    return safeEdit(interaction, `OK: backup-ul \`${backup.name}\` a fost incarcat. Resurse Discord create: ${materialized.created.length}.\n${RESTORE_SCOPE_NOTE}`);
   }
 
   async function handleDelete(interaction: DiscordInteraction, guildId: string): Promise<unknown> {

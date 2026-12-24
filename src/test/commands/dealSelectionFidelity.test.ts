@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { closestTitleMatches, matchGameTitle } from "../../shared/gameTitleMatching.js";
-import { closestDealCandidates, findBestDeal } from "../../features/command-handlers/dealScoreInteractionHandler.js";
+import { closestDealCandidates, selectBestDeal } from "../../features/command-handlers/dealScoreInteractionHandler.js";
 import { findComparableDeals } from "../../features/command-handlers/priceCheckComparison.js";
 import { buildEndingDealsEmbed, findExternalStores } from "../../features/command-handlers/dealsEmbeds.js";
 import { parseDealEnd } from "../../domain/deals/dealEndDate.js";
@@ -33,7 +33,8 @@ test("potrivirea aproximativa nu trece la alta continuare sau la alt joc din ser
   assert.equal(matchGameTitle("grand theft auto san andreaz", "Grand Theft Auto San Andreas")?.rank, 1, "o greseala de tastare ramane acceptata");
 });
 
-test("deal-score si game overview puncteaza jocul cautat, nu DLC-ul mai ieftin cu reducere mai mare", () => {
+test("deal-score si game overview puncteaza jocul cautat, nu DLC-ul mai ieftin cu reducere mai mare", async () => {
+  const port = { logger: () => undefined };
   const deals: DealInfo[] = [
     makeDealInfo({ id: "dlc", title: "Elden Ring Shadow of the Erdtree", salePrice: "2.00", normalPrice: "40.00", savings: 95, store: "Fanatical" }),
     makeDealInfo({ id: "ost", title: "ELDEN RING Soundtrack", salePrice: "1.00", normalPrice: "20.00", savings: 95, store: "GOG" }),
@@ -41,9 +42,9 @@ test("deal-score si game overview puncteaza jocul cautat, nu DLC-ul mai ieftin c
     makeDealInfo({ id: "game-steam", title: "Elden Ring", salePrice: "36.00", normalPrice: "60.00", savings: 40, store: "Steam" })
   ];
   assert.deepEqual(closestDealCandidates(deals, "elden ring").map(deal => deal.id), ["game-gmg", "game-steam"]);
-  assert.equal(findBestDeal(deals, "elden ring", "USD")?.id, "game-gmg", "intre ofertele aceluiasi joc castiga cea mai buna");
-  assert.equal(findBestDeal(deals, "shadow of the erdtree", "USD")?.id, "dlc");
-  assert.equal(findBestDeal(deals, "hollow knight", "USD"), null);
+  assert.equal((await selectBestDeal(port, deals, "elden ring", "USD"))?.deal.id, "game-gmg", "intre ofertele aceluiasi joc castiga cea mai buna");
+  assert.equal((await selectBestDeal(port, deals, "shadow of the erdtree", "USD"))?.deal.id, "dlc");
+  assert.equal(await selectBestDeal(port, deals, "hollow knight", "USD"), null);
 });
 
 test("deal-score citeste istoric doar pentru un numar marginit de candidati", () => {

@@ -13,6 +13,7 @@ import type { DiscordReplyPayload } from "../../types.js";
 import type { SuggestedCommandEntry } from "../admin-records/adminRecordsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { paginateTextLines } from "../command-presentation/textPagination.js";
+import { evictedSuggestionsNote } from "../command-presentation/suggestionCapacityMessages.js";
 import { deleteSuggestedCommand, listSuggestedCommands, saveSuggestedCommand, MAX_SUGGESTED_COMMANDS, type SuggestedCommandModelLike } from "../admin-records/suggestedCommandsRepository.js";
 import { recordBotAuditEntry } from "../admin-records/auditLogRepository.js";
 import { requireGuildAdminAudited } from "../command-security/admin-access/runtimeAdminAudit.js";
@@ -73,13 +74,13 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
     if (!commandName || !description) {
       return safeEdit(interaction, "Eroare: trebuie sa completezi numele comenzii si ce ar trebui sa faca.");
     }
-    const { record, added } = await saveSuggestedCommand(GuildSuggestedCommandModel, guildId, {
+    const { record, added, evicted } = await saveSuggestedCommand(GuildSuggestedCommandModel, guildId, {
       commandName,
       description,
       createdBy: interaction.user?.id || ""
     });
     return added
-      ? safeEdit(interaction, `OK: sugestia \`/${record.commandName}\` a fost salvata.`)
+      ? safeEdit(interaction, `OK: sugestia \`/${record.commandName}\` a fost salvata.${evictedSuggestionsNote(evicted, MAX_SUGGESTED_COMMANDS)}`)
       : safeEdit(interaction, `Info: comanda \`/${record.commandName}\` e deja in lista de sugestii a serverului.`);
   }
 

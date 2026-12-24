@@ -39,6 +39,7 @@ import type {
   SecurityDeps,
   SecurityInteraction
 } from "../command-security/securityInteractionContracts.js";
+import { hasActiveThreads, rolesWithExplicitWriting } from "../command-security/guards/channelOpenAccess.js";
 import { readRaidChannelLock } from "../command-security/guards/channelLockRaidState.js";
 import { applyChannelLock, type ChannelLockOutcome } from "../command-security/guards/channelLockUseCase.js";
 import { purgeMessages } from "../command-security/purgeMessagesUseCase.js";
@@ -148,7 +149,9 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       const channelId = channel?.id;
       const renderLock = (outcome: ChannelLockOutcome): string => renderChannelLockOutcome(outcome, {
         channelId: channelId ?? "",
-        formatError: error => target.formatUserError(error, "Eroare la modificarea permisiunilor canalului.")
+        formatError: error => target.formatUserError(error, "Eroare la modificarea permisiunilor canalului."),
+        openRoleIds: rolesWithExplicitWriting(channel, everyone?.id ?? "").filter(access => access.sendMessages).map(access => access.roleId),
+        openThreads: hasActiveThreads(channel)
       });
       if (!channel || !channelId || !overwrites?.edit || !everyone) {
         return respond(interaction, renderLock({ kind: "channel-not-editable" }));
