@@ -4,6 +4,8 @@
 - **Anti-raid: un bot trecut pe lista de incredere nu mai poate implica alti membri intr-un raid.** Mesajele lui dinainte ramaneau in calcul pana la 20 de secunde si puteau aduce mute unui membru cu doar doua mesaje.
 - **Moderation-guard explica de ce a disparut un canal sau un rol.** Cand Audit Log nu arata autorul, modificarea era anulata fara niciun mesaj. Canalul de cereri primeste acum ce s-a anulat si ce poti face.
 - **Primul webhook dintr-un canal nou cere aprobare.** Canalele create dupa `/start moderation-guard` il acceptau fara verificare. Un canal ramas fara stare de referinta este semnalat.
+- **Botul primeste direct intrarile din Audit Log.** Pana acum intreba Discord dupa fiecare ban, kick, canal, rol sau webhook schimbat si uneori astepta si reincerca. Acum afla autorul din evenimentul trimis de Discord, deci protectiile reactioneaza mai repede si fac mai putine cereri. Daca evenimentul lipseste sau ar putea apartine unei modificari anterioare, jurnalul se citeste ca inainte. Nu trebuie schimbata nicio setare sau permisiune.
+- **Alerta pentru webhook-urile modificate de un bot nou functioneaza.** Botul cauta canalul intr-un camp pe care Discord nu il trimite, deci modificarea nu era observata niciodata.
 - **Un val mare de ban-uri sau kick-uri isi pastreaza autorii.** Botul citea ultimele 6 intrari din Audit Log si putea rata restul; acum citeste 100, cu acelasi numar de cereri.
 - **O alerta de cont nou nu se mai pierde in tacere** cand baza de date nu raspunde: adminii afla ce cont trebuie verificat manual.
 - **YouTube: un livestream permis nu mai este respins de durata minima** cat timp este in desfasurare.

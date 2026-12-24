@@ -7,6 +7,7 @@ import { resolveBotRole, roleRunsSchedulers, roleRunsInteractions } from "../../
 import { createMetrics } from "../../app/health/metrics.js";
 import type { BotRole } from "../../types.js";
 import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
+import { readAuditEntries } from "../../shared/auditLogReading.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -41,6 +42,7 @@ function makeRoleHarness(role: BotRole | undefined) {
   return {
     calls,
     registeredEvents,
+    emit,
     fireReady: async () => { await emit("ready"); }
   };
 }
@@ -99,4 +101,12 @@ test("registerDiscordEvents rol 'worker': schedulere de fundal, DAR fara interac
   assert.equal(h.calls.registerSlashCommands, 0, "worker NU inregistreaza slash commands");
   assert.ok(!h.registeredEvents.includes("interactionCreate"), "worker NU cableaza interactionCreate");
   assert.ok(!h.registeredEvents.includes("guildCreate"), "worker NU cableaza onboarding-ul guildCreate");
+});
+
+test("intrarile din Audit Log ajung la protectii numai in rolurile care asculta evenimentele serverului", async () => {
+  const guild = { id: "g1" };
+  const raw = { id: "e1", action: 22, executorId: "mod-1", targetId: "u1", createdTimestamp: Date.now() };
+  await makeRoleHarness("web").emit("guildAuditLogEntryCreate", raw, guild);
+  assert.deepEqual((await readAuditEntries(guild, [22], Date.now(), () => true)).map(entry => entry.executorId), ["mod-1"]);
+  assert.ok(!makeRoleHarness("worker").registeredEvents.includes("guildAuditLogEntryCreate"));
 });

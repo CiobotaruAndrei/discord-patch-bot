@@ -1,6 +1,7 @@
 "use strict";
 
-import { AUDIT_LOG_PAGE_SIZE, fieldAt, identifier } from "../../../shared/discordGuildReading.js";
+import { fieldAt, identifier } from "../../../shared/discordGuildReading.js";
+import { readAuditEntries, type AuditEntry } from "../../../shared/auditLogReading.js";
 import { recordsIn } from "../../../shared/unknownValues.js";
 import type { PermissionDelegationMetricRecorder } from "../../../shared/metricRecorderPorts.js";
 import { AuditLogEvent } from "discord.js";
@@ -42,15 +43,6 @@ export type MemberLike = {
     remove?(roleId: string, reason?: string): Promise<unknown>;
   };
 };
-export type AuditEntry = {
-  id?: AuditEntryId;
-  target?: { id?: string } | null;
-  executor?: { id?: string } | null;
-  createdTimestamp?: number;
-  extra?: { channel?: { id?: string } | null } | null;
-  changes?: ReadonlyArray<{ key: string; new?: unknown }>;
-};
-
 export interface AuditMatch {
   executorId: string | null;
   entryId: AuditEntryId | null;
@@ -58,7 +50,7 @@ export interface AuditMatch {
 export type GuildLike = {
   id: string;
   ownerId?: string;
-  fetchAuditLogs?(options: { type: AuditLogEvent; limit: number }): Promise<{ entries?: { values(): IterableIterator<AuditEntry> } }>;
+  fetchAuditLogs?(options: { type: AuditLogEvent; limit: number }): Promise<unknown>;
 };
 export interface GuardedDelegationGate {
   readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
@@ -83,7 +75,7 @@ export interface PermissionDelegationRuntimeDeps {
   reportRaidActor?: (guildId: string, actorId: string, surface: string) => Promise<unknown>;
 }
 
-export const AUDIT_LOG_MATCH_WINDOW_MS = 60_000;
+const AUDIT_LOG_MATCH_WINDOW_MS = 60_000;
 export const AUDIT_LOG_RETRY_DELAYS_MS: readonly number[] = [2_000, 5_000];
 
 export interface ProtectedPermission {
@@ -129,31 +121,39 @@ export function requireBitfield(permissions: PermissionSet, subject: string): bi
   return permissions.bitfield;
 }
 
-export async function auditMatch(guild: GuildLike, type: AuditLogEvent, targetId: string, eventTime: number, processed: Set<AuditEntryId>): Promise<AuditMatch> {
-  const logs = await guild.fetchAuditLogs?.({ type, limit: AUDIT_LOG_PAGE_SIZE });
-  const entries = logs?.entries ? [...logs.entries.values()] : [];
-  const candidate = entries
-    .filter(entry =>
-      entry.target?.id === targetId
-      && typeof entry.createdTimestamp === "number"
-      && Math.abs(eventTime - entry.createdTimestamp) <= AUDIT_LOG_MATCH_WINDOW_MS
-      && !(entry.id !== undefined && processed.has(entry.id))
-    )
-    .sort((left, right) => Math.abs(eventTime - (left.createdTimestamp ?? 0)) - Math.abs(eventTime - (right.createdTimestamp ?? 0)))[0];
-  if (!candidate) return { executorId: null, entryId: null };
-  return { executorId: candidate.executor?.id ?? null, entryId: candidate.id ?? null };
+export async function closestAuditMatch(
+  guild: GuildLike,
+  types: readonly AuditLogEvent[],
+  eventTime: number,
+  processed: ReadonlySet<AuditEntryId>,
+  concerns: (entry: AuditEntry) => boolean
+): Promise<AuditMatch> {
+  const entries = await recentAuditEntries(guild, types, eventTime, processed, concerns);
+  const distance = (entry: AuditEntry): number => Math.abs(eventTime - entry.createdTimestamp);
+  const [closest] = entries.sort((left, right) => distance(left) - distance(right));
+  return closest ? { executorId: closest.executorId, entryId: closest.id } : { executorId: null, entryId: null };
+}
+
+function recentAuditEntries(
+  guild: GuildLike,
+  types: readonly AuditLogEvent[],
+  eventTime: number,
+  processed: ReadonlySet<AuditEntryId>,
+  concerns: (entry: AuditEntry) => boolean
+): Promise<AuditEntry[]> {
+  return readAuditEntries(guild, types, eventTime, entry =>
+    concerns(entry)
+    && Math.abs(eventTime - entry.createdTimestamp) <= AUDIT_LOG_MATCH_WINDOW_MS
+    && !(entry.id !== null && processed.has(entry.id)));
+}
+
+export function auditMatch(guild: GuildLike, type: AuditLogEvent, targetId: string, eventTime: number, processed: ReadonlySet<AuditEntryId>): Promise<AuditMatch> {
+  return closestAuditMatch(guild, [type], eventTime, processed, entry => entry.targetId === targetId);
 }
 
 export async function recentlyAddedRoleIds(guild: GuildLike, memberId: string, eventTime: number, processed: ReadonlySet<AuditEntryId>): Promise<Set<string>> {
-  const logs = await guild.fetchAuditLogs?.({ type: AuditLogEvent.MemberRoleUpdate, limit: AUDIT_LOG_PAGE_SIZE });
-  const entries = logs?.entries ? [...logs.entries.values()] : [];
+  const entries = await recentAuditEntries(guild, [AuditLogEvent.MemberRoleUpdate], eventTime, processed, entry => entry.targetId === memberId);
   return new Set(entries
-    .filter(entry =>
-      entry.target?.id === memberId
-      && typeof entry.createdTimestamp === "number"
-      && Math.abs(eventTime - entry.createdTimestamp) <= AUDIT_LOG_MATCH_WINDOW_MS
-      && !(entry.id !== undefined && processed.has(entry.id))
-    )
     .flatMap(entry => entry.changes ?? [])
     .filter(change => change.key === "$add")
     .flatMap(change => recordsIn(change.new))
@@ -206,12 +206,14 @@ export function overwrites(channel: ChannelLike): OverwriteLike[] {
   return channel.permissionOverwrites?.cache ? [...channel.permissionOverwrites.cache.values()] : [];
 }
 
-export async function channelOverwriteMatch(guild: GuildLike, channelId: string, eventTime: number, processed: Set<AuditEntryId>): Promise<AuditMatch> {
-  for (const type of [AuditLogEvent.ChannelOverwriteUpdate, AuditLogEvent.ChannelOverwriteCreate]) {
-    const match = await auditMatch(guild, type, channelId, eventTime, processed);
-    if (match.executorId) return match;
-  }
-  return { executorId: null, entryId: null };
+export function channelOverwriteMatch(guild: GuildLike, channelId: string, eventTime: number, processed: ReadonlySet<AuditEntryId>): Promise<AuditMatch> {
+  return closestAuditMatch(
+    guild,
+    [AuditLogEvent.ChannelOverwriteUpdate, AuditLogEvent.ChannelOverwriteCreate],
+    eventTime,
+    processed,
+    entry => entry.targetId === channelId
+  );
 }
 
 export type { RecordedObservationEvent };

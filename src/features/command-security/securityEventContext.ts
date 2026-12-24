@@ -2,7 +2,7 @@
 
 import type { SecurityMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import { AuditLogEvent } from "discord.js";
-import { AUDIT_LOG_PAGE_SIZE } from "../../shared/discordGuildReading.js";
+import { readAuditEntries } from "../../shared/auditLogReading.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import { type BotRiskRoleLike } from "./bot-and-account-security/botRiskPolicy.js";
@@ -19,17 +19,11 @@ import type { DelegationSanctionContext } from "./permissions-and-delegation/per
 export type SecurityChannel = { id?: string; send?(payload: unknown): Promise<unknown> };
 export type SendableSecurityChannel = SecurityChannel & { send(payload: unknown): Promise<unknown> };
 type SecurityClient = { channels?: { fetch(channelId: string): Promise<SecurityChannel | null> | SecurityChannel | null } };
-type AuditEntry = {
-  target?: { id?: string } | null;
-  executor?: { id?: string } | null;
-  createdTimestamp?: number;
-};
-type AuditCollection = { values(): IterableIterator<AuditEntry> };
 export type SecurityGuild = {
   id?: string;
   ownerId?: string;
   roles?: { cache?: { size?: number } };
-  fetchAuditLogs?(options: { type: AuditLogEvent; limit: number }): Promise<{ entries?: AuditCollection }>;
+  fetchAuditLogs?(options: { type: AuditLogEvent; limit: number }): Promise<unknown>;
 };
 type MemberRoleCollection = { values(): IterableIterator<BotRiskRoleLike> };
 export type GuildMemberEvent = {
@@ -85,14 +79,9 @@ export async function alertChannel(deps: SecurityRuntimeDeps, channelId: string)
 }
 
 async function botRequester(member: GuildMemberEvent, botId: string, eventTime: number): Promise<string | null> {
-  const logs = await member.guild?.fetchAuditLogs?.({ type: AuditLogEvent.BotAdd, limit: AUDIT_LOG_PAGE_SIZE });
-  const entries = logs?.entries ? [...logs.entries.values()] : [];
-  const entry = entries.find(item =>
-    item.target?.id === botId
-    && typeof item.createdTimestamp === "number"
-    && Math.abs(eventTime - item.createdTimestamp) <= AUDIT_LOG_MATCH_WINDOW_MS
-  );
-  return entry?.executor?.id ?? null;
+  const [entry] = await readAuditEntries(member.guild, [AuditLogEvent.BotAdd], eventTime, item =>
+    item.targetId === botId && Math.abs(eventTime - item.createdTimestamp) <= AUDIT_LOG_MATCH_WINDOW_MS);
+  return entry?.executorId ?? null;
 }
 
 export async function botRequesterWithRetry(

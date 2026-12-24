@@ -27,6 +27,7 @@ type LifecycleEventArgs = {
   channelDelete: [channel: LifecycleDiscordDeletedChannel];
   channelUpdate: [previous: LifecycleDiscordDeletedChannel, next?: LifecycleDiscordDeletedChannel];
   webhookUpdate: [channel: LifecycleDiscordDeletedChannel];
+  guildAuditLogEntryCreate: [entry: unknown, guild: unknown];
   error: [err: unknown];
   shardError: [err: unknown];
   warn: [message: string];
@@ -60,6 +61,7 @@ export function recordingLifecycleClient(user: LifecycleEventClient["user"] = { 
     channelDelete: [],
     channelUpdate: [],
     webhookUpdate: [],
+    guildAuditLogEntryCreate: [],
     error: [],
     shardError: [],
     warn: []

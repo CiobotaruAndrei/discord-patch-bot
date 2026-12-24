@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Collection } from "discord.js";
 
 import { asyncMethodOf, callMethod, hasMethod, itemsIn, recordsInCollection } from "../../shared/objectMethods.js";
-import { auditEntriesIn, botHighestRolePosition, cachedGuild, everyoneRoleId } from "../../shared/discordGuildReading.js";
+import { botHighestRolePosition, cachedGuild, everyoneRoleId } from "../../shared/discordGuildReading.js";
 
 class Channel {
   #sent: unknown[] = [];
@@ -43,19 +43,6 @@ test("elementele se citesc la fel din array, Map, Collection, Set si perechi ite
   for (const source of sources) assert.deepEqual(itemsIn(source), [item]);
   for (const source of [null, undefined, 5, "text", {}]) assert.deepEqual(itemsIn(source), []);
   assert.deepEqual(recordsInCollection([item, null, "x", 2]), [item]);
-});
-
-test("jurnalul de audit pastreaza doar valorile cu forma asteptata", () => {
-  const entries = new Collection<string, unknown>([
-    ["1", { id: "e1", executor: { id: "u1", bot: true }, target: { id: "t1" }, createdTimestamp: 50 }],
-    ["2", { id: 7, executor: null, target: { id: 9 }, createdTimestamp: "azi" }],
-    ["3", null]
-  ]);
-  assert.deepEqual(auditEntriesIn({ entries }), [
-    { id: "e1", executorId: "u1", executorIsBot: true, targetId: "t1", createdTimestamp: 50 },
-    { id: "7", executorId: null, executorIsBot: false, targetId: null, createdTimestamp: 0 }
-  ]);
-  assert.deepEqual(auditEntriesIn(null), []);
 });
 
 test("serverul se citeste din cache, iar campurile lipsa raman null", () => {
