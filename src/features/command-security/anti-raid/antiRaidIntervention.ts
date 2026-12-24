@@ -164,7 +164,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
       }
       const recorded = await incidents
         .lockChannel(incident._id, channelId, outcome.previousSendMessages, new Date(now()))
-        .then(() => true, () => false);
+        .catch(() => false);
       if (!recorded) unrecorded.push(channelId);
       locked.push(channelId);
     }
@@ -259,6 +259,14 @@ export function createRaidIntervention(deps: InterventionDeps) {
     return { step: { kind: "restored", incidentId: incident._id, channelIds: restored }, failed };
   }
 
+  async function reopenForNewParticipants(incident: RaidIncidentRecord, moment: number): Promise<RaidIncidentRecord> {
+    if (incident.stage !== "cleanup" && incident.stage !== "recovery") return incident;
+    if (incident.sanctionsStoppedAt || incident.closeRequested === true) return incident;
+    if (incident.participants.every(entry => participantSettled(entry))) return incident;
+    const reopened = await incidents.reopenContainment(incident._id, incident.stage, new Date(moment)).catch(() => false);
+    return reopened ? { ...incident, stage: "containment" } : incident;
+  }
+
   async function advanceIncident(guild: RaidGuildPort, channelIds: readonly string[] = []): Promise<InterventionStep[]> {
     const incident = await incidents.active(guild.id);
     if (!incident) return [{ kind: "no-incident" }];
@@ -289,8 +297,9 @@ export function createRaidIntervention(deps: InterventionDeps) {
       await guild.publish(`Anti-raid ${incident._id}: raid confirmat. Motiv: ${incident.triggerReason}.`);
     }
 
-    const current = await incidents.read(incident._id);
-    if (!current) return steps;
+    const stored = await incidents.read(incident._id);
+    if (!stored) return steps;
+    const current = await reopenForNewParticipants(stored, moment);
 
     if (current.stage === "confirmed" || current.stage === "containment") {
       if (current.stage === "confirmed") {
@@ -400,7 +409,10 @@ export function createRaidIntervention(deps: InterventionDeps) {
   async function markContained(guildId: string): Promise<boolean> {
     const incident = await incidents.active(guildId);
     if (!incident || incident.stage !== "containment") return false;
-    if (incident.participants.length === 0) return false;
+    if (incident.participants.length === 0) {
+      const { safetyPeriodMs } = await deps.thresholds(guildId);
+      if (!safetyPeriodElapsed(incident, safetyPeriodMs, now())) return false;
+    }
     const unsettled = incident.participants.filter(entry => !participantSettled(entry));
     if (unsettled.length > 0) return false;
     return incidents.advance(incident._id, "containment", "cleanup", new Date(now()));

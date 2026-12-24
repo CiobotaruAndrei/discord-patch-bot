@@ -105,8 +105,10 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       return respond("Nu am putut porni incidentul. Reincearca.");
     }
     const started = await triggerIntervention(guild.id);
+    const { safetyPeriodMs } = await thresholdsFor(guild.id);
+    const nextSteps = `Niciun canal nu este blocat inca: canalele si participantii intra in incident cand botul detecteaza atacul, iar pe cine lipseste il adaugi cu \`/anti-raid participant-add\`. Fara participanti, incidentul trece singur in restaurare dupa ${formatDuration(safetyPeriodMs)} fara activitate.`;
     return respond(started
-      ? `Raid confirmat manual. Incident \`${incident._id}\`; interventia a pornit.`
+      ? `Raid confirmat manual. Incident \`${incident._id}\`; interventia a pornit. ${nextSteps}`
       : `Raid confirmat manual. Incident \`${incident._id}\`. Interventia automata nu este disponibila in acest proces; foloseste \`/anti-raid status\` ca sa urmaresti incidentul.`);
   }
 
@@ -152,7 +154,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     if (!incident) return interaction.reply({ content: "Nu exista niciun incident activ.", ephemeral: true });
     if (incident.stage === "recovery") {
       return interaction.reply({
-        content: `Incidentul \`${incident._id}\` este deja in restaurare si nu mai primeste participanti adaugati manual. Foloseste \`/anti-raid force-start\` pentru un incident nou daca atacul a reinceput.`,
+        content: `Incidentul \`${incident._id}\` este deja in restaurare si nu mai primeste participanti adaugati manual. Daca atacul a reinceput, inchide-l cu \`/anti-raid force-stop confirm:true\`, apoi porneste unul nou cu \`/anti-raid force-start\`.`,
         ephemeral: true
       });
     }
@@ -164,13 +166,26 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       return interaction.reply({ content: "Botul care aplica sanctiunile nu poate fi adaugat ca participant.", ephemeral: true });
     }
 
+    if (incident.participants.some(entry => entry.userId === target.id)) {
+      return interaction.reply({ content: `<@${target.id}> era deja in incidentul \`${incident._id}\`.`, ephemeral: true });
+    }
+
+    const respond = await deferredResponder(interaction);
     const added = await incidents.addParticipant(incident._id, target.id, target.bot === true);
-    return interaction.reply({
-      content: added
-        ? `<@${target.id}> a fost adaugat in incidentul \`${incident._id}\` si intra in fluxul Mute 24h -> Timeout 24h -> Ban.`
-        : `<@${target.id}> era deja in incidentul \`${incident._id}\`.`,
-      ephemeral: true
-    });
+    if (!added) {
+      return respond(`<@${target.id}> nu a putut fi adaugat in incidentul \`${incident._id}\`: a fost adaugat intre timp sau lista de participanti este plina. Verifica \`/anti-raid participant-list\`.`);
+    }
+    const started = await triggerIntervention(guild.id);
+    if (incident.dryRun) {
+      return respond(`<@${target.id}> a fost adaugat in simularea \`${incident._id}\`. Nicio sanctiune nu se aplica in modul de testare.`);
+    }
+    const flow = target.bot === true
+      ? "Fiind bot, primeste direct ban."
+      : "Intra in fluxul Mute 24h -> Timeout 24h -> Ban; treapta urmatoare se aplica numai daca cea dinainte esueaza.";
+    const outcome = started
+      ? "Rezultatul apare in `/anti-raid participant-list`."
+      : "Interventia porneste la urmatorul ciclu.";
+    return respond(`<@${target.id}> a fost adaugat in incidentul \`${incident._id}\`. ${flow} ${outcome}`);
   }
 
   async function removeParticipant(interaction: Interaction, guild: Guild): Promise<unknown> {

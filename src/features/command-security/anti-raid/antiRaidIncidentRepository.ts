@@ -128,6 +128,13 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     return updatedDocument(await model.updateOne({ _id: incidentId, stage: from }, update));
   }
 
+  async function reopenContainment(incidentId: string, from: "cleanup" | "recovery", now = new Date()): Promise<boolean> {
+    return updatedDocument(await model.updateOne(
+      { _id: incidentId, stage: from, closeRequested: { $ne: true } },
+      { $set: { stage: "containment", lastActivityAt: now } }
+    ));
+  }
+
   async function touch(incidentId: string, now = new Date()): Promise<boolean> {
     return updatedDocument(await model.updateOne({ _id: incidentId }, { $set: { lastActivityAt: now } }));
   }
@@ -246,6 +253,18 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     previousSendMessages: boolean | null,
     now = new Date()
   ): Promise<boolean> {
+    const relocked = await model.updateOne(
+      { _id: incidentId, lockedChannels: { $elemMatch: { channelId, restoredAt: { $ne: null } } } },
+      {
+        $set: {
+          "lockedChannels.$.restoredAt": null,
+          "lockedChannels.$.previousSendMessages": previousSendMessages,
+          "lockedChannels.$.lockedAt": now,
+          lastActivityAt: now
+        }
+      }
+    );
+    if (updatedDocument(relocked)) return true;
     const locked: LockedChannel = { channelId, previousSendMessages, lockedAt: now, restoredAt: null };
     const result = await model.updateOne(
       { _id: incidentId, "lockedChannels.channelId": { $ne: channelId } },
@@ -303,6 +322,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     history,
     open,
     advance,
+    reopenContainment,
     touch,
     addParticipant,
     removeParticipant,
