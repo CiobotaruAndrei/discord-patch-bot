@@ -130,3 +130,11 @@ test("scoreDeal foloseste valuta serverului cand oferta nu isi declara valuta", 
   const deal: DealInfo = { title: "Game", store: "Epic", salePrice: 25, discountPercent: 75 };
   assert.ok(installDealScore.scoreDeal(deal, "RON").score > installDealScore.scoreDeal(deal, "USD").score);
 });
+
+test("scoreDeal arata popularitatea ca numar de recenzii, nu scorul intern de ordonare", () => {
+  const steam = installDealScore.scoreDeal({ title: "Game", store: "Steam", salePrice: 10, discountPercent: 50, popularityScore: 165, qualityScore: 90, totalReviews: 1200 }, "USD");
+  assert.ok(steam.reasons.includes("popularitate 1200 recenzii"));
+  const epic = installDealScore.scoreDeal({ title: "Game", store: "Epic Games", salePrice: 10, discountPercent: 50, popularityScore: 135 }, "USD");
+  assert.ok(epic.reasons.includes("popularitate indisponibila"));
+  assert.ok(epic.reasons.includes("calitate indisponibila"));
+});

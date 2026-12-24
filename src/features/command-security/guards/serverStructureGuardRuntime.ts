@@ -56,6 +56,8 @@ export interface ServerStructureGuardDeps {
     resourceId: string,
     change: { surface: StructureSurface; action: string; actorId: string | null; approvalChecked: boolean }
   ) => Promise<unknown>;
+  isProtectedResource?: (guildId: string, resourceId: string) => Promise<boolean>;
+  rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
   logger?: (level: LogLevel, scope: string, message: string, meta?: Record<string, unknown>) => void;
 }
 
@@ -63,6 +65,7 @@ export type StructureGuardOutcome =
   | { kind: "allowed-owner" }
   | { kind: "allowed-approval"; requestId: string }
   | { kind: "guard-unavailable" }
+  | { kind: "protected-resource" }
   | { kind: "signalled"; actorId: string | null; rollback: StructureRollbackOutcome | null }
   | { kind: "approval-unreadable"; actorId: string; rollback: StructureRollbackOutcome }
   | { kind: "sanctioned"; actorId: string; rollback: StructureRollbackOutcome };
@@ -77,6 +80,7 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     snapshot: ProtectedResourceSnapshot | null
   ): Promise<StructureRollbackOutcome> {
     const outcome = await executeStructureRollback(guild, kind, resourceId, snapshot, REASON);
+    if (outcome.recreatedId) await deps.rememberRecreated?.(guild.id, resourceId, outcome.recreatedId).catch(() => undefined);
     if (!outcome.verified) {
       deps.logger?.("ERROR", "STRUCTURE_GUARD", "Revenirea structurii nu s-a confirmat", {
         guildId: guild.id,
@@ -142,6 +146,10 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     resourceId: string,
     snapshot: ProtectedResourceSnapshot | null = null
   ): Promise<StructureGuardOutcome> {
+    const deleted = kind === "channelDelete" || kind === "roleDelete";
+    const protectionCheck = deleted && deps.isProtectedResource
+      ? deps.isProtectedResource(guild.id, resourceId).catch(() => false)
+      : Promise.resolve(false);
     const situation = await deps.gate.readSituation(guild.id).catch(err => {
       deps.logger?.("WARN", "SERVER_STRUCTURE_GUARD", "Setarile guard-ului nu au putut fi citite", {
         guildId: guild.id,
@@ -150,6 +158,8 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
       return null;
     });
     if (!situation || situation.unavailable) return { kind: "guard-unavailable" };
+    const isProtected = await protectionCheck;
+    if (isProtected && situation.guardEnabled && !situation.raidConfirmed) return { kind: "protected-resource" };
     const actorId = await guild.findStructureActor(kind, resourceId).catch(() => null);
 
     if (actorId && ((guild.ownerId && actorId === guild.ownerId) || (guild.selfBotId && actorId === guild.selfBotId))) {
@@ -174,8 +184,7 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     if (!situation.guardEnabled) return { kind: "signalled", actorId, rollback: null };
 
     if (situation.raidConfirmed) {
-      const surface = kind === "channelDelete" || kind === "roleDelete" ? "delete" : "change";
-      if (!correctsDuringRaid("server-structure", surface)) return { kind: "signalled", actorId, rollback: null };
+      if (!correctsDuringRaid(isProtected ? "protected-resource" : "server-structure", deleted ? "delete" : "change")) return { kind: "signalled", actorId, rollback: null };
       const revertedInRaid = await rollback(guild, kind, resourceId, snapshot);
       return { kind: "signalled", actorId, rollback: revertedInRaid };
     }

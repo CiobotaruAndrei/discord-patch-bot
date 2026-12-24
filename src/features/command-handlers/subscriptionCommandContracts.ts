@@ -43,7 +43,7 @@ export type SubscriptionInteractionDeps = {
   getLatestForAllGames: (games: readonly GameConfig[]) => Promise<FetchResult[]>;
   fetchDeals: (options: { currency: string }) => Promise<DealInfo[]>;
   dealHash: (deal: DealInfo) => string;
-  seedSeenUpdates: (guildId: string, entries: Array<{ gameKey: string; updateId: string }>) => Promise<void>;
+  seedSeenUpdates: (guildId: string, entries: Array<{ gameKey: string; updateId: string; publishedAt?: string | Date | null }>) => Promise<void>;
   seedSeenDiscounts: (guildId: string, hashes: string[]) => Promise<void>;
   seedBaselineDlc?: (guildId: string, games: readonly GameConfig[]) => Promise<readonly string[]>;
   fetchSteamCurrentPlayers(appId: string | number): Promise<{ playerCount: number; success: boolean }>;

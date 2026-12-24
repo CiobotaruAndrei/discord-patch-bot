@@ -78,14 +78,15 @@ export function createRaidSnapshotRepository(model: RaidSnapshotModelLike) {
     return {
       guildId,
       snapshot: decodeRaidSnapshot(document.snapshot, new Date(0)),
-      frozenAt: document.frozenAt instanceof Date ? document.frozenAt : null
+      frozenAt: document.frozenAt instanceof Date ? document.frozenAt : null,
+      remaps: decodeRemaps(document.remaps)
     };
   }
 
   async function writeBaseline(guildId: string, snapshot: RaidSnapshot): Promise<boolean> {
     const result = await model.updateOne(
       { _id: baselineId(guildId), frozenAt: null },
-      { $set: { guildId, snapshot, capturedAt: snapshot.capturedAt, frozenAt: null } },
+      { $set: { guildId, snapshot, capturedAt: snapshot.capturedAt, frozenAt: null, remaps: [] } },
       { upsert: true }
     );
     return createdDocument(result) || updatedDocument(result);

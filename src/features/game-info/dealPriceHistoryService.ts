@@ -3,13 +3,9 @@ import type { PriceValue } from "../../types.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-interface DealPriceLeanDoc {
-  gameKey?: string;
-  title?: string;
-  store?: string;
-  currency?: string;
-  price?: number;
-  fetchedAt?: Date | string | number;
+interface DailyPriceDoc {
+  price?: unknown;
+  fetchedAt?: unknown;
 }
 
 interface DealPriceSnapshotModelLike {
@@ -20,9 +16,7 @@ interface DealPriceSnapshotModelLike {
       upsert: true;
     };
   }>): Promise<object>;
-  find(filter: Record<string, object | string>): {
-    sort(spec: { fetchedAt: 1 }): { lean(): Promise<DealPriceLeanDoc[]> };
-  };
+  aggregate(pipeline: Array<{ $match: Record<string, unknown> } | { $group: { _id: object; price: { $min: string }; fetchedAt: { $max: string } } } | { $sort: Record<string, 1> }>): PromiseLike<DailyPriceDoc[]>;
 }
 
 interface DealPriceSnapshotDocument {
@@ -126,14 +120,20 @@ export function createDealPriceHistoryService(deps: DealPriceHistoryDeps) {
   async function readDealPriceHistory(deal: DealInfo, fallbackCurrency: string, since: Date): Promise<DealPricePoint[]> {
     const identity = dealPriceSeriesIdentity(deal, fallbackCurrency);
     if (!identity) return [];
-    const docs = await deps.DealPriceSnapshotModel
-      .find({ ...identity, fetchedAt: { $gte: since } })
-      .sort({ fetchedAt: 1 })
-      .lean();
-    return docs.flatMap(doc => {
-      const at = new Date(doc.fetchedAt ?? Number.NaN);
-      const price = Number(doc.price);
-      return Number.isFinite(at.getTime()) && Number.isFinite(price) && price >= 0 ? [{ price, at }] : [];
+    const days = await deps.DealPriceSnapshotModel.aggregate([
+      { $match: { ...identity, fetchedAt: { $gte: since } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$fetchedAt" } },
+          price: { $min: "$price" },
+          fetchedAt: { $max: "$fetchedAt" }
+        }
+      },
+      { $sort: { fetchedAt: 1 } }
+    ]);
+    return days.flatMap(day => {
+      const price = Number(day.price);
+      return day.fetchedAt instanceof Date && Number.isFinite(price) && price >= 0 ? [{ price, at: day.fetchedAt }] : [];
     });
   }
 

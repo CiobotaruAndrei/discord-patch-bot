@@ -47,6 +47,8 @@ function harness(options: {
   const recreated: string[] = [];
   const removedRoles: string[][] = [];
   const consumeRequests: string[][] = [];
+  const signals: Array<string | null> = [];
+  const remembered: string[][] = [];
   const model = protectedResourceStore();
   const repository = createProtectedResourceRepository(model);
 
@@ -67,6 +69,8 @@ function harness(options: {
       }
     },
     publish: async (_guildId, body) => { published.push(body); return undefined; },
+    signalAntiRaid: async (_guildId, _resourceId, change) => { signals.push(change.actorId); },
+    rememberRecreated: async (...entry) => { remembered.push(entry); },
     now: () => NOW
   });
 
@@ -88,7 +92,7 @@ function harness(options: {
     recreateRole: async () => { recreated.push("role"); return options.recreatedId === undefined ? "rol-nou" : options.recreatedId; }
   };
 
-  return { runtime, guild, repository, model, published, restored, restoredSnapshots, recreated, removedRoles, consumeRequests };
+  return { runtime, guild, repository, model, published, restored, restoredSnapshots, recreated, removedRoles, consumeRequests, signals, remembered };
 }
 
 async function protect(harnessed: ReturnType<typeof harness>, type: "channel" | "role" = "channel") {
@@ -445,4 +449,17 @@ test("o resursa a carei protectie nu poate fi citita nu este raportata ca neprot
 
   assert.deepEqual(await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ name: "altul" })), { kind: "guard-unavailable" });
   assert.deepEqual(await setup.runtime.handleResourceDelete(setup.guild, "c1"), { kind: "guard-unavailable" });
+});
+
+test("numai stergerea neaprobata a unei resurse protejate ajunge semnal anti-raid", async () => {
+  const refused = harness();
+  await protect(refused);
+  await refused.runtime.handleResourceDelete(refused.guild, "c1");
+  assert.deepEqual(refused.signals, ["mod-1"]);
+  assert.deepEqual(refused.remembered, [["g1", "c1", "canal-nou"]]);
+
+  const approved = harness({ approvedActions: ["delete"] });
+  await protect(approved);
+  await approved.runtime.handleResourceDelete(approved.guild, "c1");
+  assert.deepEqual([approved.signals, approved.recreated], [[], []]);
 });

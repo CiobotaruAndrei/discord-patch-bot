@@ -1,6 +1,6 @@
 "use strict";
 
-import type { RaidSnapshot } from "./raidSnapshotTypes.js";
+import type { RaidSnapshot, ResourceRemap } from "./raidSnapshotTypes.js";
 
 export const BASELINE_REFRESH_MS = 6 * 60 * 60 * 1000;
 export const BASELINE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -13,6 +13,7 @@ export interface BaselineRecord {
   guildId: string;
   snapshot: RaidSnapshot;
   frozenAt: Date | null;
+  remaps: readonly ResourceRemap[];
 }
 
 export type BaselineChoice =

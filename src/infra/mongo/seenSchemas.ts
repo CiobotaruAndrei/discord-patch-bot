@@ -20,6 +20,7 @@ export function buildSeenSchemas({ mongoose, ONE_DAY_MS, env }: SeenSchemasDeps)
     guildId: { type: String, required: true },
     gameKey: { type: String, required: true },
     updateId: { type: String, required: true },
+    publishedAt: { type: Date },
     seenAt: { type: Date, default: Date.now }
   }, { minimize: false });
   guildSeenUpdateSchema.index({ guildId: 1, gameKey: 1, updateId: 1 }, { unique: true, background: true });

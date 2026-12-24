@@ -57,9 +57,8 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
     const savingsNum = Number(deal.savings);
     const savingsDisplay = Number.isFinite(savingsNum) ? Math.min(100, Math.max(0, Math.round(savingsNum))) : 0;
     let statsStr = "";
-    if (Number.isFinite(qualityNum) && qualityNum > 0) {
-      const popularity = Number.isFinite(reviewsNum) && reviewsNum > 0 ? `${reviewsNum} recenzii` : "Top Seller";
-      statsStr = `**Calitate:** ${Math.round(qualityNum)}% aprecieri | **Popularitate:** ${popularity}\n\n`;
+    if (qualityNum > 0 && reviewsNum > 0) {
+      statsStr = `**Calitate:** ${Math.round(qualityNum)}% aprecieri | **Popularitate:** ${reviewsNum} recenzii\n\n`;
     }
     embed.setAuthor({ name: truncate(deal.store, 256) })
       .setDescription(truncate(`**${deal.store}** ofera o reducere de **${savingsDisplay}%**!\n\n`

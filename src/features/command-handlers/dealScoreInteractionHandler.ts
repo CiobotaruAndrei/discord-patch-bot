@@ -47,6 +47,7 @@ interface DealScoreDeps {
 type DealScoreContext = DealScoreDeps;
 
 const MAX_SCORED_CANDIDATES = 10;
+const POPULAR_REVIEW_COUNT = 25_000;
 const PRICE_TIER_SCALE: Readonly<Record<CurrencyCode, number>> = { USD: 1, EUR: 1, GBP: 0.8, RON: 5 };
 
 function pricePoints(sale: number, currency: CurrencyCode): number {
@@ -78,13 +79,13 @@ export function scoreDeal(deal: DealInfo, requestedCurrency: string, history: De
   const sale = numericPrice(deal.salePrice);
   const normal = numericPrice(deal.normalPrice);
   const quality = typeof deal.qualityScore === "number" && Number.isFinite(deal.qualityScore) ? Math.max(0, Math.min(100, deal.qualityScore)) : 0;
-  const popularity = typeof deal.popularityScore === "number" && Number.isFinite(deal.popularityScore) ? Math.max(0, Math.min(100, deal.popularityScore)) : 0;
+  const reviews = typeof deal.totalReviews === "number" && Number.isFinite(deal.totalReviews) ? Math.max(0, deal.totalReviews) : 0;
   let points = 0;
   points += Math.min(4, discount / 20);
   if (sale !== null) points += pricePoints(sale, currency);
   if (normal !== null && sale !== null && normal > sale) points += Math.min(1, (normal - sale) / Math.max(normal, 1));
-  points += quality / 100;
-  points += popularity / 200;
+  points += quality > 0 ? quality / 100 : 0.5;
+  points += Math.min(1, reviews / POPULAR_REVIEW_COUNT) / 2;
   points += String(deal.store || "").toLowerCase().includes("steam") ? 0.4 : 0.2;
   if (history.confidence !== "low" && sale !== null && history.historicalMin !== null && history.recentMedian !== null) {
     const minimumRatio = history.historicalMin > 0 ? sale / history.historicalMin : 1;
@@ -98,9 +99,9 @@ export function scoreDeal(deal: DealInfo, requestedCurrency: string, history: De
     `reducere ${discount}%`,
     sale !== null ? `pret curent ${sale} ${currency}` : "pret curent necunoscut",
     quality > 0 ? `calitate ${Math.round(quality)}%` : "calitate indisponibila",
-    popularity > 0 ? `popularitate ${Math.round(popularity)}%` : "popularitate indisponibila",
+    reviews > 0 ? `popularitate ${reviews} recenzii` : "popularitate indisponibila",
     history.confidence === "low"
-      ? `istoric insuficient (${history.sampleCount}/3 snapshot-uri); incredere redusa`
+      ? `istoric insuficient (${history.sampleCount}/3 zile cu preturi); incredere redusa`
       : `minim istoric ${history.historicalMin} ${currency}; mediana recenta ${history.recentMedian} ${currency}; incredere ${history.confidence}`
   ];
   return { score, reasons, confidence: history.confidence };

@@ -322,6 +322,19 @@ export interface ResourceRemap {
   nextId: string;
 }
 
+export function liveReplacements(remaps: readonly ResourceRemap[], existing: ReadonlySet<string>): ResourceRemap[] {
+  const next = new Map(remaps.map(entry => [entry.previousId, entry.nextId]));
+  return [...next.keys()].flatMap(previousId => {
+    const visited = new Set([previousId]);
+    let current = next.get(previousId);
+    while (current && !existing.has(current) && !visited.has(current)) {
+      visited.add(current);
+      current = next.get(current);
+    }
+    return current && existing.has(current) ? [{ previousId, nextId: current }] : [];
+  });
+}
+
 export function remapChannelId(channelId: string | null, recreated: readonly ResourceRemap[]): string | null {
   if (!channelId) return null;
   const moved = recreated.find(entry => entry.previousId === channelId);

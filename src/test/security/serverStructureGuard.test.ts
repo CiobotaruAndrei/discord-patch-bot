@@ -25,10 +25,12 @@ function harness(options: {
   removeLeavesResource?: boolean;
   recreateFails?: boolean;
   recreateUnconfirmed?: boolean;
+  protectedIds?: readonly string[];
 } = {}) {
   const signals: Array<{ guildId: string; resourceId: string }> = [];
   const removedRoles: string[] = [];
   const published: string[] = [];
+  const remembered: string[][] = [];
   const audits: Array<{ action: string; details: string }> = [];
   const approvals = options.approvals ?? permissionRequestStore();
   const requests = createPermissionRequestRepository(approvals);
@@ -44,7 +46,9 @@ function harness(options: {
     },
     publish: async (_guildId, message) => { published.push(message); },
     recordAudit: async (_guildId, entry) => { audits.push({ action: entry.action, details: entry.details }); },
-    signalAntiRaid: async (guildId, resourceId) => { signals.push({ guildId, resourceId }); }
+    signalAntiRaid: async (guildId, resourceId) => { signals.push({ guildId, resourceId }); },
+    isProtectedResource: async (_guildId, resourceId) => options.protectedIds?.includes(resourceId) ?? false,
+    rememberRecreated: async (...entry) => { remembered.push(entry); }
   };
 
   const live = new Set<string>(options.live ?? []);
@@ -79,7 +83,7 @@ function harness(options: {
 
   return {
     runtime: createServerStructureGuardRuntime(deps), guild, signals, removedRoles, published, audits, approvals,
-    removedResources, recreated, live
+    removedResources, recreated, live, remembered
   };
 }
 
@@ -522,4 +526,31 @@ test("cand aprobarea nu poate fi citita, modificarea este anulata fara sanctiune
   assert.deepEqual(setup.removedResources, ["chan-1"]);
   assert.deepEqual(setup.removedRoles, []);
   assert.match(setup.published[0] ?? "", /nu a putut fi verificata/);
+});
+
+test("stergerea unei resurse protejate ramane la protectia ei: nu se recreeaza de doua ori si nu cere a doua aprobare", async () => {
+  const setup = harness({ protectedIds: ["chan-7"] });
+
+  const outcome = await setup.runtime.handleStructureChange(setup.guild, "channelDelete", "chan-7", SNAPSHOT);
+
+  assert.deepEqual(outcome, { kind: "protected-resource" });
+  assert.deepEqual([setup.recreated, setup.removedRoles, setup.signals, setup.published], [[], [], [], []]);
+});
+
+test("in raid, o resursa protejata stearsa se semnaleaza, dar recrearea ramane la planul de restaurare", async () => {
+  const setup = harness({ protectedIds: ["chan-7"], raidConfirmed: true });
+
+  const outcome = await setup.runtime.handleStructureChange(setup.guild, "channelDelete", "chan-7", SNAPSHOT);
+
+  assert.equal(outcome.kind, "signalled");
+  assert.equal(setup.signals.length, 1);
+  assert.deepEqual(setup.recreated, []);
+});
+
+test("canalul recreat de protectie este notat pentru planul de restaurare", async () => {
+  const setup = harness({ raidConfirmed: true });
+
+  await setup.runtime.handleStructureChange(setup.guild, "channelDelete", "chan-7", SNAPSHOT);
+
+  assert.deepEqual(setup.remembered, [["g1", "chan-7", "recreat-1"]]);
 });

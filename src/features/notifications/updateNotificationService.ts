@@ -15,6 +15,7 @@ import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./
 import { HASH_VERSION } from "../../native/fuzzy.js";
 import { persistGuildCycleState } from "./notificationCycleRepository.js";
 import { planActiveGameBaseline } from "./activeGameBaseline.js";
+import type { SeenUpdateEntry } from "./seenRepository.js";
 import { planPendingFailure, planRebaselineEntries, requeueFront, takeNextPending } from "./updateNotificationPlanner.js";
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
 import { loadNotificationFeed } from "./notificationFeedLoader.js";
@@ -54,7 +55,7 @@ export interface UpdateNotificationServiceDeps {
 
   claimSeenUpdate: (guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null) => Promise<MongoWriteResult>;
   rollbackSeenUpdate: (guildId: string, gameKey: string, updateId: string) => Promise<MongoWriteResult>;
-  seedSeenUpdates: (guildId: string, entries: Array<{ gameKey: string; updateId: string }>) => Promise<void>;
+  seedSeenUpdates: (guildId: string, entries: SeenUpdateEntry[]) => Promise<void>;
   setSeenHashVersion: (guildId: string, field: "seenHashVersionUpdates" | "seenHashVersionDiscounts", version: number) => Promise<MongoWriteResult>;
   disableUpdatesForChannelError: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
   reportRollbackFailure?: ReportRollbackFailure;

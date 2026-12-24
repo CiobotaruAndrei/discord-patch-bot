@@ -290,7 +290,7 @@ La `/start dlc`, `seedBaselineDlc` preia catalogul curent de DLC-uri pentru toat
 
 ## Update-uri vechi care reapar in sursa
 
-Cand cel mai nou articol al unui joc nu raspunde, sursa poate intoarce unul mai vechi, inca nevazut de server. Daca a fost publicat cu peste 3 zile inaintea ultimului update retinut pentru acel joc in `guildSeenUpdates`, este trecut ca vazut si nu se trimite. Un update fara data de publicare se trimite ca pana acum, la fel si unul pentru care istoricul nu poate fi citit.
+Cand cel mai nou articol al unui joc nu raspunde, sursa poate intoarce unul mai vechi, inca nevazut de server. Daca a fost publicat cu peste 3 zile inaintea celui mai nou update cunoscut al acelui joc (`publishedAt` din `guildSeenUpdates`, nu momentul in care botul l-a observat), este trecut ca vazut si nu se trimite. Un update fara data de publicare se trimite ca pana acum, la fel si unul pentru care istoricul nu poate fi citit sau contine doar intrari salvate inainte de campul `publishedAt`.
 
 ## Watchlist player-count (semantica implicita)
 

@@ -1375,3 +1375,46 @@ test("baseline-ul pastreaza webhook-urile si invitatiile cunoscute cand Discord 
   assert.deepEqual(listOf(stored().webhooks).map(hook => recordOf(hook).webhookId), ["w1"]);
   assert.deepEqual(listOf(stored().invites).map(invite => recordOf(invite).code), ["abc"]);
 });
+
+async function recoveryAfterGuardRecreation(restored: string[], live: readonly string[], aligned = true) {
+  const channel = { channelId: "c1", name: "general", channelType: 0, parentId: null, position: 0, topic: null, nsfw: null, rateLimitPerUser: null, overwrites: [] };
+  const setup = harness({ snapshot: snapshotWith({ channels: [channel], capturedAt: new Date(NOW - 60_000) }), current: { channelIds: live } });
+  const guild = { ...setup.guild, restoreChannel: async (entry: { channelId: string }) => { restored.push(entry.channelId); return aligned; } };
+  await setup.runtime.refreshBaseline(guild);
+  await setup.runtime.freezeBaseline("g1");
+  await setup.runtime.rememberRecreated("g1", "c1", "c2");
+  await setup.runtime.rememberRecreated("g1", "c2", "c3");
+  await setup.runtime.captureBeforeContainment(guild, INCIDENT, new Date(NOW));
+  return { ...setup, guild };
+}
+
+test("un canal deja recreat de moderation-guard este readus la starea din snapshot, nu creat inca o data", async () => {
+  const restored: string[] = [];
+  const setup = await recoveryAfterGuardRecreation(restored, ["c3"]);
+
+  const outcome = await setup.runtime.restore(setup.guild, INCIDENT);
+
+  assert.equal(outcome.kind === "restored" && outcome.complete, true);
+  assert.deepEqual(setup.created, []);
+  assert.deepEqual(restored, ["c3"], "urmeaza lantul de recreari pana la canalul care exista");
+});
+
+test("daca nici canalul recreat nu mai exista, planul il creeaza", async () => {
+  const setup = await recoveryAfterGuardRecreation([], []);
+  await setup.runtime.restore(setup.guild, INCIDENT);
+  assert.deepEqual(setup.created, ["channel:c1"]);
+});
+
+test("un canal recreat care nu poate fi readus la snapshot cere interventia ownerului", async () => {
+  const setup = await recoveryAfterGuardRecreation([], ["c3"], false);
+  const outcome = await setup.runtime.restore(setup.guild, INCIDENT);
+  assert.equal(outcome.kind === "restored" && outcome.operations[0].status, "owner-intervention-required");
+});
+
+test("un baseline nou uita recrearile vechi", async () => {
+  const setup = await recoveryAfterGuardRecreation([], ["c3"]);
+  await setup.runtime.releaseBaseline("g1");
+  const later = createRaidRecoveryRuntime({ RaidSnapshotModel: setup.model, now: () => NOW + 7 * 3_600_000 });
+  assert.equal(await later.refreshBaseline(setup.guild), true);
+  assert.deepEqual(setup.model.docs.get("baseline:g1")?.remaps, []);
+});

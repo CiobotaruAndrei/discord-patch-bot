@@ -14,7 +14,7 @@ import { adaptDelegationSanctionContext } from "./sanctionActorAdapter.js";
 import { createServerStructureGuardRuntime } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
 import { createAuditEntryClaim } from "../../features/command-security/bot-and-account-security/auditEntryClaim.js";
 import type { AuditEntryClaim } from "../../features/command-security/bot-and-account-security/auditEntryClaim.js";
-import type { ServerStructureGuardRuntime } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
+import type { ServerStructureGuardDeps, ServerStructureGuardRuntime } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
 import { cachedGuild, fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
 import { recordOf } from "../../shared/unknownValues.js";
@@ -250,6 +250,19 @@ async function applyWarnBan(
     isRaidConfirmed: guildId => antiRaidRuntime.isRaidConfirmed(guildId)
   });
 
+  const rememberRecreated = raidRecovery.rememberRecreated;
+  const signalStructureChange: ServerStructureGuardDeps["signalAntiRaid"] = (guildId, resourceId, change) => {
+    const rawGuild = change.actorId ? cachedGuild(client, guildId) : null;
+    const member = change.actorId ? callMethod(fieldAt(rawGuild, "members", "cache"), "get", change.actorId) : null;
+    const isBot = fieldAt(member, "user", "bot") === true;
+    return antiRaidRuntime.observeStructureChange(
+      guildId,
+      resourceId,
+      change.actorId ? { id: change.actorId, bot: isBot } : null,
+      { surface: change.surface, action: change.action, approvalChecked: change.approvalChecked }
+    );
+  };
+
   const protectedResourceRuntime = createProtectedResourceRuntime({
     ProtectedResourceModel: mongo.ProtectedResourceModel,
     guard: {
@@ -264,6 +277,9 @@ async function applyWarnBan(
           )
     },
     publish: publisherFor("permissionRequestChannelId"),
+    signalAntiRaid: (guildId, resourceId, change) =>
+      signalStructureChange(guildId, resourceId, { ...change, action: "delete", approvalChecked: true }),
+    rememberRecreated,
     logger
   });
 
@@ -286,6 +302,7 @@ async function applyWarnBan(
     recordAudit: async (guildId, entry) => {
       await recordServerAuditEntry(auditLogModel, guildId, entry);
     },
+    rememberRecreated,
     reportRaidActor: (guildId, actorId, surface) => antiRaidRuntime.escalateActor(guildId, actorId, surface),
     reportRaidWebhook: (guildId, webhookId) => antiRaidRuntime.observeRaidWebhook(guildId, webhookId),
     logger
@@ -336,17 +353,9 @@ async function applyWarnBan(
     recordAudit: async (guildId, entry) => {
       await recordServerAuditEntry(auditLogModel, guildId, entry);
     },
-    signalAntiRaid: (guildId, resourceId, change) => {
-      const rawGuild = change.actorId ? cachedGuild(client, guildId) : null;
-      const member = change.actorId ? callMethod(fieldAt(rawGuild, "members", "cache"), "get", change.actorId) : null;
-      const isBot = fieldAt(member, "user", "bot") === true;
-      return antiRaidRuntime.observeStructureChange(
-        guildId,
-        resourceId,
-        change.actorId ? { id: change.actorId, bot: isBot } : null,
-        { surface: change.surface, action: change.action, approvalChecked: change.approvalChecked }
-      );
-    },
+    signalAntiRaid: signalStructureChange,
+    isProtectedResource: async (guildId, resourceId) => await protectedResources.read(guildId, resourceId) !== null,
+    rememberRecreated,
     logger
   });
 

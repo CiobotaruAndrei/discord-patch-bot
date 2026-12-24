@@ -61,3 +61,9 @@ test("requeueFront: itemul reintra in fata cozii lui", () => {
   assert.deepEqual((queues.get("a") || []).map(item => item.id), ["a1", "a2"]);
   assert.deepEqual((queues.get("b") || []).map(item => item.id), ["b1"], "coada inexistenta e creata");
 });
+
+test("planRebaselineEntries pastreaza data publicarii articolului", () => {
+  const latest = { id: "u1", title: "T", link: "https://example.com", excerpt: "", fullText: "", image: null, thumbnail: null, timestamp: "2026-01-02T00:00:00.000Z" };
+  const entries = planRebaselineEntries(new Map([["cs2", { game: { key: "cs2", name: "CS2" }, latest, error: null }]]));
+  assert.deepEqual(entries, [{ gameKey: "cs2", updateId: "u1", publishedAt: latest.timestamp }]);
+});
