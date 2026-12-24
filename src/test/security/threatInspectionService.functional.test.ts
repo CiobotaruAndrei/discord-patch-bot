@@ -100,6 +100,8 @@ test("@everyone si invitatiile Discord sunt incalcari de politica, nu amenintari
   const inspector = createThreatInspectionService({});
 
   const mention = await inspector.inspectMessage("@everyone salut", []);
+  const shortInvite = await inspector.inspectMessage("intra pe https://dsc.gg/abcdef", []);
+  assert.equal(shortInvite.verdict, "policy-violation");
   const invite = await inspector.inspectMessage("intra pe https://discord.gg/abcdef", []);
 
   assert.equal(mention.verdict, "policy-violation");
