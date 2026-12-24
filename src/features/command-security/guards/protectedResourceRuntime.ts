@@ -51,6 +51,8 @@ export interface ProtectedResourceRuntimeDeps {
   ProtectedResourceModel: ProtectedResourceModelLike;
   guard: ProtectedResourceGuardGate;
   publish(guildId: string, body: string): Promise<unknown>;
+  signalAntiRaid?: (guildId: string, resourceId: string, change: { surface: "channel" | "role"; actorId: string | null }) => Promise<unknown>;
+  rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
   logger?: (level: string, scope: string, message: string, detail?: Record<string, unknown>) => void;
   now?: () => number;
 }
@@ -289,6 +291,11 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       return decision.outcome;
     }
 
+    await deps.signalAntiRaid?.(guild.id, resourceId, {
+      surface: record.type === "role" ? "role" : "channel",
+      actorId: decision.actorId
+    }).catch(() => undefined);
+
     if (!decision.actorId) {
       await sanction(guild, null, record, ["delete"], false, null);
       return { kind: "actor-unknown", actions: ["delete"], restored: false, recreatedId: null };
@@ -299,6 +306,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       : await guild.recreateChannel(record.snapshot).catch(() => null);
     if (recreatedId) {
       await repository.rebind(guild.id, resourceId, recreatedId, new Date(now())).catch(() => null);
+      await deps.rememberRecreated?.(guild.id, resourceId, recreatedId).catch(() => undefined);
     } else {
       deps.logger?.("WARN", "PROTECTED_RESOURCE", "Resursa protejata nu a putut fi recreata din snapshot", {
         guildId: guild.id,

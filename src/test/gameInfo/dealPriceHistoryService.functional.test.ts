@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { valueAt } from "../recordedValuePath.js";
 
 import {
   createDealPriceHistoryService,
@@ -19,6 +20,7 @@ interface StoredPrice {
 
 function harness() {
   const docs: StoredPrice[] = [];
+  const pipelines: unknown[] = [];
   const service = createDealPriceHistoryService({
     DealPriceSnapshotModel: {
       bulkWrite: async operations => {
@@ -30,18 +32,18 @@ function harness() {
         }
         return {};
       },
-      find: filter => ({
-        sort: () => ({
-          lean: async () => docs.filter(doc =>
-            doc.gameKey === filter.gameKey
-            && doc.store === filter.store
-            && doc.currency === filter.currency
-          )
-        })
-      })
+      aggregate: async pipeline => {
+        pipelines.push(pipeline);
+        const match = valueAt(pipeline, 0, "$match");
+        return docs.filter(doc =>
+          doc.gameKey === valueAt(match, "gameKey")
+          && doc.store === valueAt(match, "store")
+          && doc.currency === valueAt(match, "currency")
+        );
+      }
     }
   });
-  return { service, docs };
+  return { service, docs, pipelines };
 }
 
 test("snapshot-urile sunt idempotente pe ora si separate pe magazin si valuta", async () => {
@@ -73,4 +75,27 @@ test("identitatea seriei nu amesteca magazinul sau valuta", () => {
   const steamUsd = dealPriceSeriesIdentity({ appId: "10", store: "Steam", currency: "USD" }, "EUR");
   assert.notDeepEqual(steamEur, epicEur);
   assert.notDeepEqual(steamEur, steamUsd);
+});
+
+test("mediana recenta foloseste ultimele 90 de zile, iar minimul tot istoricul", () => {
+  const day = 86_400_000;
+  const newest = Date.parse("2026-12-01T00:00:00.000Z");
+  const points = [
+    ...[10, 10, 10, 10].map((price, index) => ({ price, at: new Date(newest - (300 + index) * day) })),
+    ...[30, 32, 34].map((price, index) => ({ price, at: new Date(newest - index * day) }))
+  ];
+  const summary = summarizeDealPriceHistory(points);
+  assert.equal(summary.historicalMin, 10);
+  assert.equal(summary.recentMedian, 32);
+  assert.equal(summary.sampleCount, 7);
+});
+
+test("istoricul se citeste ca un singur pret pe zi, cel mai mic", async () => {
+  const suite = harness();
+  const since = new Date("2026-01-01T00:00:00.000Z");
+  await suite.service.readDealPriceHistory({ appId: "10", store: "Steam", currency: "EUR" }, "EUR", since);
+  const pipeline = suite.pipelines[0];
+  assert.deepEqual(valueAt(pipeline, 0, "$match", "fetchedAt"), { $gte: since });
+  assert.deepEqual(valueAt(pipeline, 1, "$group", "_id"), { $dateToString: { format: "%Y-%m-%d", date: "$fetchedAt" } });
+  assert.deepEqual(valueAt(pipeline, 1, "$group", "price"), { $min: "$price" });
 });

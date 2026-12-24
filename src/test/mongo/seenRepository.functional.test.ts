@@ -14,7 +14,7 @@ test("dlcSeenDedupKey: codificare structurala fara coliziuni pentru valori cu de
 
 type MongoCall = { filter: unknown; update: unknown; opts?: unknown };
 
-function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: string[]; seenUpdateInserted?: boolean; guildSubscribed?: boolean; seenDlcInserted?: boolean; seenDlcKeys?: string[]; configuredChannel?: string }) {
+function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: string[]; seenUpdateInserted?: boolean; latestPublishedAt?: Date; previousSeenError?: Error; guildSubscribed?: boolean; seenDlcInserted?: boolean; seenDlcKeys?: string[]; configuredChannel?: string }) {
   const calls: MongoCall[] = [];
   const existsCalls: unknown[] = [];
   let updateOneCallCount = 0;
@@ -75,6 +75,12 @@ function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: stri
   };
 
   const GuildSeenUpdateModel = {
+    find: () => ({
+      lean: async () => {
+        if (opts?.previousSeenError) throw opts.previousSeenError;
+        return opts?.latestPublishedAt ? [{ publishedAt: opts.latestPublishedAt }] : [];
+      }
+    }),
     updateOne: async (filter: unknown, update: unknown, mongoOpts?: unknown) => {
       seenUpdateUpserts.push({ filter, update, opts: mongoOpts });
       return { upsertedCount: opts?.seenUpdateInserted === false ? 0 : 1 };
@@ -362,4 +368,35 @@ test("o eroare pe canalul vechi nu opreste notificarile mutate intre timp pe alt
     await repo[method]("g1", "canal-nou", "Unknown Channel");
     assert.equal(adminAlerts.length, 1, method);
   }
+});
+
+test("claimSeenUpdate: un update publicat cu mult inaintea celui mai nou update cunoscut este retinut ca vazut, dar nu se anunta", async () => {
+  const day = 86_400_000;
+  const latestPublishedAt = new Date(Date.now() - 10 * day);
+  const older = new Date(Date.now() - 30 * day).toISOString();
+  const newer = new Date(Date.now() - 9 * day).toISOString();
+
+  const stale = makeFakeDeps({ latestPublishedAt });
+  assert.equal((await stale.repo.claimSeenUpdate("g1", "ch1", "cs2", "vechi", older)).matchedCount, 0);
+  assert.equal(stale.seenUpdateUpserts.length, 1);
+  assert.deepEqual(valueAt(stale.seenUpdateUpserts, 0, "update", "$setOnInsert", "publishedAt"), new Date(older));
+
+  assert.equal((await makeFakeDeps({ latestPublishedAt }).repo.claimSeenUpdate("g1", "ch1", "cs2", "nou", newer)).matchedCount, 1);
+  assert.equal((await makeFakeDeps({ latestPublishedAt }).repo.claimSeenUpdate("g1", "ch1", "cs2", "fara-data", "")).matchedCount, 1);
+  assert.equal((await makeFakeDeps().repo.claimSeenUpdate("g1", "ch1", "cs2", "primul", older)).matchedCount, 1);
+  assert.equal((await makeFakeDeps({ previousSeenError: new Error("mongo") }).repo.claimSeenUpdate("g1", "ch1", "cs2", "eroare", older)).matchedCount, 1);
+});
+
+test("seedSeenUpdates retine data publicarii, iar o data din viitor nu trece de momentul curent", async () => {
+  const { repo, seenUpdateBulk } = makeFakeDeps();
+  const monthOld = new Date(Date.now() - 30 * 86_400_000);
+  await repo.seedSeenUpdates("g1", [
+    { gameKey: "cs2", updateId: "vechi", publishedAt: monthOld.toISOString() },
+    { gameKey: "cs2", updateId: "viitor", publishedAt: new Date(Date.now() + 86_400_000) },
+    { gameKey: "cs2", updateId: "fara-data" }
+  ]);
+  const published = (index: number) => valueAt(seenUpdateBulk, 0, "ops", index, "updateOne", "update", "$setOnInsert", "publishedAt");
+  assert.deepEqual(published(0), monthOld);
+  assert.ok(Number(published(1)) <= Date.now());
+  assert.equal(published(2), undefined);
 });

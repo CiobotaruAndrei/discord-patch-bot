@@ -21,7 +21,7 @@ import { NO_MENTIONS } from "../../shared/discordText.js";
 import { errorDetail } from "../../shared/errors.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import { botLogLines, serverLogLines } from "../admin-records/auditLogView.js";
-import { parseAuditDateRange, type AuditDateRange } from "../admin-records/auditLogDateRange.js";
+import { frozenAt, parseAuditDateRange, type AuditDateRange } from "../admin-records/auditLogDateRange.js";
 import {
   defaultAuditBatchScheduler,
   deliverAuditBatches,
@@ -153,7 +153,7 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
       if (!range) {
         return respond("Eroare: foloseste `period:zi` sau `period:saptamana` cu `start:YYYY-MM-DD`, ori `period:luna` cu `start:YYYY-MM`.");
       }
-      return deliverOlderBatches(interaction, guildId, range, offsetFromInteraction(interaction));
+      return deliverOlderBatches(interaction, guildId, frozenAt(range, new Date()), offsetFromInteraction(interaction));
     }
     const limit = limitFromInteraction(interaction);
     const lines = interaction.commandName === "bot-log"

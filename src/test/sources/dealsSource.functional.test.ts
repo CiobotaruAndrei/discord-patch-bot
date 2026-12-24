@@ -232,3 +232,14 @@ test("createDeals.enrichDealData reincearca oferta cand una dintre cereri a esua
   assert.equal(complete.enriched, true);
   assert.equal(complete.endDateStr, "31 Dec", "data expirarii nu lipseste pana la golirea cache-ului");
 });
+
+test("createDeals.enrichDealData nu inlocuieste pretul curent cu cel din cache", async () => {
+  const { deps } = makeDeps();
+  const api = attachDeals.createDeals(deps);
+  api.enrichCacheSet("enrich-price-1", { id: "enrich-price-1", store: "Steam", salePrice: "20.00", extraDetails: "Platforme", endDateStr: "31 Dec", enriched: true }, "USD");
+  const deal = await api.enrichDealData({ id: "enrich-price-1", store: "Steam", salePrice: "10.00", enriched: false }, "USD");
+  assert.equal(deal.salePrice, "10.00");
+  assert.equal(deal.extraDetails, "Platforme");
+  assert.equal(deal.endDateStr, "31 Dec");
+  assert.equal(deal.enriched, true);
+});

@@ -230,6 +230,13 @@ function registerDiscordEvents({
           adminAlert("security:member-role-update", "Protectia rolurilor membrilor a esuat", errorMessage(err), next.guild?.id).catch(() => null);
         });
       });
+      client.on("guildMemberAvailable", (member: LifecycleDiscordGuildMember) => {
+        track("handleGuildMemberAvailable", permissionDelegationRuntime.handleGuildMemberAvailable(member)).catch(err => {
+          metrics.security.runtimeErrored();
+          logger("ERROR", "PERMISSION_DELEGATION", "guildMemberAvailable a esuat", errorDetail(err));
+          adminAlert("security:member-role-update", "Protectia rolurilor membrilor a esuat", errorMessage(err), member.guild?.id).catch(() => null);
+        });
+      });
       client.on("roleCreate", (role: LifecycleDiscordRole) => {
         track("handleRoleCreate", permissionDelegationRuntime.handleRoleCreate(role)).catch(err => {
           metrics.security.runtimeErrored();

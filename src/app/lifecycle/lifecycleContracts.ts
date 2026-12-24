@@ -62,6 +62,7 @@ export interface LifecycleEventClient {
   on(event: "roleCreate", listener: (role: LifecycleDiscordRole) => unknown): unknown;
   on(event: "roleDelete", listener: (role: LifecycleDiscordRole) => unknown): unknown;
   on(event: "guildMemberUpdate", listener: (previous: LifecycleDiscordGuildMember, next?: LifecycleDiscordGuildMember) => unknown): unknown;
+  on(event: "guildMemberAvailable", listener: (member: LifecycleDiscordGuildMember) => unknown): unknown;
   on(event: "guildMemberRemove", listener: (member: LifecycleDiscordGuildMember) => unknown): unknown;
   on(event: "guildBanAdd", listener: (ban: LifecycleDiscordGuildMember) => unknown): unknown;
   on(event: "guildBanRemove", listener: (ban: LifecycleDiscordGuildMember) => unknown): unknown;
@@ -82,6 +83,7 @@ export interface SecurityGatewayRuntime {
 export interface PermissionDelegationGatewayRuntime {
   handleRoleUpdate(previous: LifecycleDiscordRole, next: LifecycleDiscordRole): Promise<void>;
   handleGuildMemberUpdate(previous: LifecycleDiscordGuildMember, next: LifecycleDiscordGuildMember): Promise<void>;
+  handleGuildMemberAvailable(member: LifecycleDiscordGuildMember): Promise<void>;
   handleRoleCreate(role: LifecycleDiscordRole): Promise<void>;
   handleChannelUpdate(previous: LifecycleDiscordDeletedChannel, next: LifecycleDiscordDeletedChannel): Promise<void>;
   handleWebhookUpdate(channel: LifecycleDiscordDeletedChannel): Promise<void>;

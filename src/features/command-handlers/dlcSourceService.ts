@@ -42,6 +42,8 @@ export function normalizeDlcKey(id: string | null | undefined, name: string): st
   return `name:${name.toLowerCase().replace(/\s+/g, " ").trim()}`;
 }
 
+export const STEAM_DLC_PAGE_LIMIT = 200;
+
 export async function fetchGameDlcs(deps: DlcSourceDeps, appId: string | number, currencyCode = "us"): Promise<FetchGameDlcsOutcome> {
   const url = `https://store.steampowered.com/app/${appId}?cc=${currencyCode}&l=english`;
   let html: unknown;

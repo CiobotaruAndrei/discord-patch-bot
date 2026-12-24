@@ -1,17 +1,18 @@
 "use strict";
 
 import type { PendingUpdate, UpdateFetchResult } from "./pendingUpdatesQueue.js";
+import type { SeenUpdateEntry } from "./seenRepository.js";
 import { planNotificationFailure } from "./notificationFailurePolicy.js";
 
 export type RotateAfter = <T>(arr: T[], lastSeen: T | null) => T[];
 
 export function planRebaselineEntries(
   resultByGameKey: Map<string, UpdateFetchResult>
-): Array<{ gameKey: string; updateId: string }> {
-  const entries: Array<{ gameKey: string; updateId: string }> = [];
+): SeenUpdateEntry[] {
+  const entries: SeenUpdateEntry[] = [];
   for (const [gameKey, result] of resultByGameKey) {
-    const updateId = result?.latest?.id;
-    if (updateId) entries.push({ gameKey: String(gameKey), updateId: String(updateId) });
+    const latest = result?.latest;
+    if (latest?.id) entries.push({ gameKey: String(gameKey), updateId: String(latest.id), ...(latest.timestamp ? { publishedAt: latest.timestamp } : {}) });
   }
   return entries;
 }

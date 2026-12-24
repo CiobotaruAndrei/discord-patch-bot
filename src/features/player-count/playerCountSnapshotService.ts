@@ -41,6 +41,7 @@ interface PlayerCountRefreshResult {
 
 const REFRESH_CONCURRENCY = 5;
 const CHANGE_COOLDOWN_MS = 6 * 60 * 60_000;
+const RECORD_ANNOUNCEMENT_COOLDOWN_MS = 24 * 60 * 60_000;
 
 
 
@@ -123,12 +124,14 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
     const previous = await PlayerCountRecordModel.findById(appId).lean();
     const previousCount = validCount(previous?.playerCount);
     if (previousCount !== null && players.playerCount <= previousCount) return false;
+    const announcedAt = validDate(previous?.announcedAt);
+    const announcementDue = !announcedAt || fetchedAt.getTime() - announcedAt.getTime() >= RECORD_ANNOUNCEMENT_COOLDOWN_MS;
     await PlayerCountRecordModel.updateOne(
       { _id: appId },
-      { $set: { gameKey: game.key, playerCount: players.playerCount, reachedAt: fetchedAt } },
+      { $set: { gameKey: game.key, playerCount: players.playerCount, reachedAt: fetchedAt, ...(announcementDue ? { announcedAt: fetchedAt } : {}) } },
       { upsert: true }
     );
-    if (previousCount !== null) await notifyMilestone(client, game, previousCount, players.playerCount, fetchedAt);
+    if (previousCount !== null && announcementDue) await notifyMilestone(client, game, previousCount, players.playerCount, fetchedAt);
     return previousCount !== null;
   }
 

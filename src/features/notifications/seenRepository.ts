@@ -22,6 +22,7 @@ interface GuildSeenDiscountModelLike {
 }
 
 interface GuildSeenUpdateModelLike {
+  find(filter: MongoFilter, projection?: MongoProjection, opts?: MongoQueryOptions): { lean(): Promise<Array<{ publishedAt?: unknown }>> };
   updateOne(filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions): Promise<{ upsertedCount?: number; matchedCount?: number }>;
   deleteOne(filter: MongoFilter): Promise<{ deletedCount?: number }>;
   bulkWrite(ops: unknown[], opts?: MongoQueryOptions): Promise<unknown>;
@@ -32,6 +33,24 @@ interface GuildSeenDlcModelLike {
   deleteOne(filter: MongoFilter): Promise<{ deletedCount?: number }>;
   find(filter: MongoFilter, projection?: MongoProjection): { lean(): Promise<Array<{ gameKey?: unknown; dlcKey?: unknown }>> };
   bulkWrite(ops: unknown[], opts?: MongoQueryOptions): Promise<unknown>;
+}
+
+const LATE_DISCOVERY_MARGIN_MS = 3 * 24 * 60 * 60_000;
+
+export interface SeenUpdateEntry {
+  gameKey: string;
+  updateId: string;
+  publishedAt?: string | Date | null;
+}
+
+function publicationDate(value: string | Date | null | undefined): Date | null {
+  const publishedMs = new Date(value || Number.NaN).getTime();
+  return Number.isFinite(publishedMs) ? new Date(Math.min(publishedMs, Date.now())) : null;
+}
+
+function firstSeenUpdate(guildId: string, entry: SeenUpdateEntry): Record<string, unknown> {
+  const publishedAt = publicationDate(entry.publishedAt);
+  return { guildId, gameKey: entry.gameKey, updateId: entry.updateId, seenAt: new Date(), ...(publishedAt ? { publishedAt } : {}) };
 }
 
 interface ChannelLossSpec {
@@ -83,9 +102,9 @@ export interface SeenRepositoryDeps {
 }
 
 export interface SeenRepository {
-  claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string): Promise<MongoWriteResult>;
+  claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null): Promise<MongoWriteResult>;
   rollbackSeenUpdate(guildId: string, gameKey: string, updateId: string): Promise<MongoWriteResult>;
-  seedSeenUpdates(guildId: string, entries: Array<{ gameKey: string; updateId: string }>): Promise<void>;
+  seedSeenUpdates(guildId: string, entries: SeenUpdateEntry[]): Promise<void>;
   disableUpdatesForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult>;
   claimSeenDiscount(guildId: string, channelId: string, hash: string): Promise<MongoWriteResult>;
   rollbackSeenDiscount(guildId: string, hash: string): Promise<MongoWriteResult>;
@@ -123,7 +142,21 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     return result;
   }
 
-  async function claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string): Promise<MongoWriteResult> {
+  async function olderThanKnownUpdates(guildId: string, gameKey: string, updateId: string, publishedAt: string | Date | null | undefined): Promise<boolean> {
+    const published = publicationDate(publishedAt);
+    if (!published || Date.now() - published.getTime() < LATE_DISCOVERY_MARGIN_MS) return false;
+    const [latest] = await withMongoRetry(
+      () => GuildSeenUpdateModel.find(
+        { guildId, gameKey, updateId: { $ne: updateId }, publishedAt: { $type: "date" } },
+        { publishedAt: 1 },
+        { sort: { publishedAt: -1 }, limit: 1 }
+      ).lean(),
+      { label: "claimSeenUpdate:previous" }
+    ).catch(() => []);
+    return latest?.publishedAt instanceof Date && latest.publishedAt.getTime() - published.getTime() > LATE_DISCOVERY_MARGIN_MS;
+  }
+
+  async function claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null): Promise<MongoWriteResult> {
     const subscribed = await withMongoRetry(() => GuildModel.exists({
       _id: guildId,
       subscribed: true,
@@ -134,10 +167,11 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
 
     const res = await withMongoRetry(() => GuildSeenUpdateModel.updateOne(
       { guildId, gameKey, updateId },
-      { $setOnInsert: { guildId, gameKey, updateId, seenAt: new Date() } },
+      { $setOnInsert: firstSeenUpdate(guildId, { gameKey, updateId, publishedAt }) },
       { upsert: true }
     ), { label: "claimSeenUpdate:seen" });
-    return { matchedCount: createdDocument(res) ? 1 : 0 };
+    if (!createdDocument(res)) return { matchedCount: 0 };
+    return { matchedCount: await olderThanKnownUpdates(guildId, gameKey, updateId, publishedAt) ? 0 : 1 };
   }
 
   async function rollbackSeenUpdate(guildId: string, gameKey: string, updateId: string): Promise<MongoWriteResult> {
@@ -148,13 +182,13 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     return { matchedCount: res.deletedCount ?? 0 };
   }
 
-  async function seedSeenUpdates(guildId: string, entries: Array<{ gameKey: string; updateId: string }>): Promise<void> {
+  async function seedSeenUpdates(guildId: string, entries: SeenUpdateEntry[]): Promise<void> {
     const ops = entries
       .filter(entry => entry && entry.gameKey && entry.updateId)
       .map(entry => ({
         updateOne: {
           filter: { guildId, gameKey: entry.gameKey, updateId: entry.updateId },
-          update: { $setOnInsert: { guildId, gameKey: entry.gameKey, updateId: entry.updateId, seenAt: new Date() } },
+          update: { $setOnInsert: firstSeenUpdate(guildId, entry) },
           upsert: true
         }
       }));

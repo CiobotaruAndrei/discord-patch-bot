@@ -5,6 +5,7 @@ import { recordOf } from "../../shared/unknownValues.js";
 
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 
+import { frozenAt, parseAuditDateRange } from "../../features/admin-records/auditLogDateRange.js";
 import installAuditLog from "../../features/command-handlers/auditLogInteractionHandler.js";
 
 function makeAuditModel(seed: GuildAuditLogRecord[]) {
@@ -178,7 +179,7 @@ test("/bot-log older filtreaza pe luna si finalizeaza imediat un lot exact de 25
   assert.doesNotMatch(text, /old/);
 });
 
-function makeAutomaticDeliveryHarness(count: number, failFollowUp = false, kind: "bot" | "server" = "bot", details = "") {
+function makeAutomaticDeliveryHarness(count: number, failFollowUp = false, kind: "bot" | "server" = "bot", details = "", month = "2025-08") {
   const entries: GuildAuditLogRecord[] = Array.from({ length: count }, (_value, index) => ({
     guildId: "guild-1",
     kind,
@@ -186,7 +187,7 @@ function makeAutomaticDeliveryHarness(count: number, failFollowUp = false, kind:
     command: "/set mode",
     result: "Access granted.",
     details,
-    at: new Date(`2025-08-01T${String(Math.floor(index / 60)).padStart(2, "0")}:${String(index % 60).padStart(2, "0")}:00.000Z`)
+    at: new Date(`${month}-01T${String(Math.floor(index / 60)).padStart(2, "0")}:${String(index % 60).padStart(2, "0")}:00.000Z`)
   }));
   const scheduled: Array<{ task: () => Promise<void>; delayMs: number; cancelled: boolean }> = [];
   const payloads: Array<Record<string, unknown>> = [];
@@ -201,7 +202,7 @@ function makeAutomaticDeliveryHarness(count: number, failFollowUp = false, kind:
     options: {
       getSubcommand: () => "older",
       getInteger: (name: string) => name === "offset" ? 0 : null,
-      getString: (name: string) => name === "period" ? "luna" : name === "start" ? "2025-08" : null
+      getString: (name: string) => name === "period" ? "luna" : name === "start" ? month : null
     },
     reply: async (payload: unknown) => payload,
     followUp: async (payload: unknown) => {
@@ -210,8 +211,9 @@ function makeAutomaticDeliveryHarness(count: number, failFollowUp = false, kind:
       return payload;
     }
   };
+  const model = makeAuditModel(entries);
   const handler = installAuditLog.createAuditLogInteractionHandler({
-    GuildAuditLogModel: makeAuditModel(entries),
+    GuildAuditLogModel: model,
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload) => { payloads.push(recordOf(payload)); return payload; },
     scheduleAuditBatch: (task, delayMs) => {
@@ -303,4 +305,19 @@ test("/bot-log older si recent arata fiecare intrare, chiar cand detaliile lungi
     options: { getSubcommand: () => "recent", getInteger: () => 25, getString: () => null }
   });
   assert.equal(shown(recent.payloads).size, 25);
+});
+
+test("capatul intervalului se fixeaza la momentul comenzii, ca intrarile noi sa nu decaleze loturile urmatoare", () => {
+  const range = parseAuditDateRange("luna", "2025-08");
+  assert.ok(range);
+  const during = new Date("2025-08-15T12:00:00.000Z");
+  assert.deepEqual(frozenAt(range, during), { ...range, end: during });
+  assert.equal(frozenAt(range, new Date("2025-09-02T00:00:00.000Z")), range);
+});
+
+test("/server-log older nu livreaza intrari de dupa momentul comenzii", async () => {
+  const suite = makeAutomaticDeliveryHarness(3, false, "server", "", "2999-01");
+  await suite.handler.handleAuditLogInteraction(suite.interaction);
+  await suite.runScheduled();
+  assert.match(String(suite.payloads[0]?.content), /Nu exista schimbari importante/);
 });

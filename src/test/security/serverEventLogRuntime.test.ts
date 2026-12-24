@@ -11,6 +11,7 @@ interface FakeAuditEntry {
   executor: { id: string; tag: string };
   target: { id: string; tag: string };
   createdTimestamp: number;
+  changes?: Array<{ key: string }>;
 }
 
 function auditRecordOf(value: unknown): GuildAuditLogRecord | null {
@@ -205,4 +206,21 @@ test("fara permisiunea View Audit Log cererea nu este repetata, iar evenimentul 
   });
   assert.equal(requests, 1);
   assert.deepEqual(actions, ["server-channel-created"]);
+});
+
+test("un timeout nu este atribuit celui care tocmai a schimbat porecla membrului", async () => {
+  const suite = harness({
+    [AuditLogEvent.MemberUpdate]: [
+      { ...audit("porecla", "mod-1", "u1"), changes: [{ key: "nick" }] },
+      { ...audit("timeout", "mod-2", "u1"), changes: [{ key: "communication_disabled_until" }] }
+    ]
+  });
+  const member = { user: { id: "u1", tag: "victima" }, guild: suite.guild };
+
+  await suite.runtime.handleGuildMemberTimeout(
+    { ...member, communicationDisabledUntil: null },
+    { ...member, communicationDisabledUntil: new Date(100_000 + 600_000) }
+  );
+
+  assert.deepEqual(suite.observeCalls.map(call => call.actorId), ["mod-2"]);
 });

@@ -8,6 +8,7 @@ export interface GuildSeenUpdateDoc {
   guildId: string;
   gameKey: string;
   updateId: string;
+  publishedAt?: Date;
   seenAt?: Date;
 }
 

@@ -435,3 +435,43 @@ test("permisiunile care nu pot fi retrase de pe un rol sunt raportate, iar autor
   assert.deepEqual(scenario.sanctioned, ["role-mod"]);
   assert.match(scenario.alerts[0]?.body ?? "", /permisiuni ramase: .*NU au putut fi anulate/);
 });
+
+test("cand starea protectiei nu poate fi citita, acordarea este semnalata ca neverificata, nu trecuta drept permisa", async () => {
+  const gate = createModerationGuardGate({
+    PermissionRequestModel: permissionRequestStore(),
+    readGuildSettings: async () => { throw new Error("Mongo indisponibil"); }
+  });
+  const scenario = roleUpdateScenario(gate);
+
+  await assert.rejects(scenario.runtime.handleRoleUpdate(scenario.previous, scenario.next), /au ramas neverificate/);
+  assert.deepEqual(scenario.reverts, []);
+});
+
+async function availableMember(addedRoleIds: readonly string[]) {
+  const scenario = roleUpdateScenario(undefined);
+  const guild = {
+    ...scenario.next.guild,
+    fetchAuditLogs: async () => ({
+      entries: new Map([["e", {
+        id: "audit-3", executor: { id: "mod-1" }, target: { id: "u1" }, createdTimestamp: NOW,
+        changes: [{ key: "$add", new: addedRoleIds.map(id => ({ id, name: id })) }]
+      }]])
+    })
+  };
+  const sensitive = (id: string) => [id, { id, name: id, guild, permissions: permissions(PermissionFlagsBits.BanMembers) }] as const;
+  const removed: string[] = [];
+  await scenario.runtime.handleGuildMemberAvailable({
+    id: "u1", guild,
+    roles: { cache: new Map([sensitive("vechi"), sensitive("nou")]), remove: async (id: string) => { removed.push(id); } }
+  });
+  return { removed, alerts: scenario.alerts };
+}
+
+test("un membru necunoscut din cache pierde doar rolul sensibil primit acum, nu si pe cel avut dinainte", async () => {
+  assert.deepEqual((await availableMember(["nou"])).removed, ["nou"]);
+});
+
+test("un moderator necunoscut din cache, caruia nu i s-a dat nimic sensibil acum, ramane neatins", async () => {
+  const outcome = await availableMember(["rol-simplu"]);
+  assert.deepEqual([outcome.removed, outcome.alerts], [[], []]);
+});

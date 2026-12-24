@@ -409,3 +409,15 @@ test("fetchMinecraftUpdate si fetchListingBasedUpdate dau data publicarii, ca /l
   }));
   assert.equal(article.timestamp, "2026-12-01T14:00:00.000Z");
 });
+
+test("createUpdates.fetchGameUpdate tip 'rss' alege cel mai nou articol, nu primul din feed", async () => {
+  const { deps } = makeDeps({
+    conditionalGet: async <T>(_url: string, parse: (raw: unknown) => T | Promise<T>) => parse("<rss/>"),
+    rssParser: { parseString: async () => ({ items: [
+      { title: "Anunt fixat", link: "https://ex/fixat", guid: "fixat", pubDate: "2026-01-01" },
+      { title: "Patch 2.0", link: "https://ex/patch", guid: "patch", pubDate: "2026-06-01" }
+    ] }) }
+  });
+  const update = await attachUpdates.createUpdates(deps).fetchGameUpdate({ key: "wow", name: "WoW", type: "rss", url: "https://ex/feed.xml" });
+  assert.equal(update.id, "patch");
+});

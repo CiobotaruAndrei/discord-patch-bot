@@ -30,3 +30,7 @@ export function parseAuditDateRange(period: string | null, start: string | null)
   if (days === 0) return null;
   return { start: from, end: new Date(from.getTime() + days * DAY_MS), label: normalizedPeriod === "zi" ? raw : `${raw} + 7 zile` };
 }
+
+export function frozenAt(range: AuditDateRange, now: Date): AuditDateRange {
+  return range.end.getTime() <= now.getTime() ? range : { ...range, end: now };
+}

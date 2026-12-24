@@ -53,6 +53,7 @@ export interface PlayerCountRecordDoc {
   gameKey?: string;
   playerCount?: number;
   reachedAt?: Date;
+  announcedAt?: Date;
 }
 
 export interface BugReportDoc {

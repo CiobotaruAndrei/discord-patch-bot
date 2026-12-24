@@ -43,6 +43,16 @@ interface AdminAlertsContext {
 
 let runtimeContext: Pick<AdminAlertsContext, "env" | "AdminAlertCooldownModel" | "GuildModel" | "axios" | "logger">;
 let discordClient: AdminAlertDiscordClient | null = null;
+const recentSends = new Map<string, number>();
+
+function claimInMemory(cooldownId: string, now: number, cooldownMs: number): boolean {
+  for (const [id, sentAt] of recentSends) {
+    if (now - sentAt >= cooldownMs) recentSends.delete(id);
+  }
+  if (recentSends.has(cooldownId)) return false;
+  recentSends.set(cooldownId, now);
+  return true;
+}
 
 function setAdminAlertDiscordClient(client: AdminAlertDiscordClient | null): void {
   discordClient = client;
@@ -91,6 +101,7 @@ async function sendDiscordAdminAlerts(
 
 async function resetCooldown(cooldownId: string): Promise<void> {
   const { AdminAlertCooldownModel, logger } = runtimeContext;
+  recentSends.delete(cooldownId);
   try {
     await AdminAlertCooldownModel.updateOne(
       { _id: cooldownId },
@@ -127,11 +138,12 @@ async function adminAlert(kind: string, title: string, body: unknown, guildId?: 
       }
     }
   } catch (err) {
-    logger("WARN", "ADMIN_ALERT", "Eroare la cooldown DB, sar alerta", errorMessage(err));
-    return;
+    logger("WARN", "ADMIN_ALERT", "Pauza alertelor nu a putut fi citita din baza de date; folosesc pauza din memorie", errorMessage(err));
+    allowed = claimInMemory(cooldownId, now.getTime(), env.ADMIN_ALERT_COOLDOWN_MS);
   }
 
   if (!allowed) return;
+  recentSends.set(cooldownId, now.getTime());
 
   const payload = buildAdminAlertEmbed(kind, title, body, now);
   let attempted = 0;
@@ -156,6 +168,7 @@ async function adminAlert(kind: string, title: string, body: unknown, guildId?: 
 }
 
 function buildAdminAlertsFrom(context: AdminAlertsContext) {
+  recentSends.clear();
   runtimeContext = {
     env: context.env,
     AdminAlertCooldownModel: context.AdminAlertCooldownModel,

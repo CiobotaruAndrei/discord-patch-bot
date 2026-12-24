@@ -20,7 +20,7 @@ export interface FutureReleaseGameState {
 }
 
 export type FutureReleaseNotification =
-  | { kind: "threshold"; gameName: string; days: FutureReleaseThresholdDay; releaseDate: string }
+  | { kind: "threshold"; gameName: string; days: FutureReleaseThresholdDay; remainingDays: number; releaseDate: string }
   | { kind: "preorder-available"; gameName: string; price: string }
   | { kind: "price-changed"; gameName: string; from: string; to: string }
   | { kind: "preorder-removed"; gameName: string };
@@ -111,7 +111,7 @@ export function computeFutureReleaseUpdate(
     if (pending.length > 0) {
       const nearest = pending.reduce((closest, threshold) => threshold < closest ? threshold : closest);
       for (const threshold of pending) notified.add(threshold);
-      notifications.push({ kind: "threshold", gameName: observation.gameName, days: nearest, releaseDate: observation.releaseDate });
+      notifications.push({ kind: "threshold", gameName: observation.gameName, days: nearest, remainingDays: Math.ceil(daysUntil(releaseTs, now)), releaseDate: observation.releaseDate });
     }
   }
 

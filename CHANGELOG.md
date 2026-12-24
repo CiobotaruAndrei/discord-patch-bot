@@ -46,6 +46,27 @@
   - Moderare in masa: setarile care nu pot fi citite nu mai trec drept protectie oprita, iar o eroare la salvarea sanctiunii nu mai lasa autorul nesanctionat si ban-urile neridicate.
   - Un webhook aprobat nu mai este sters la evenimentul urmator daca o alta corectie din acelasi eveniment a esuat.
   - `/game-alias remove`, `/future-release delete`, `/watchlist-game delete` si `/delete watchlist-game` sugereaza ce este salvat pe server.
+- **Anunturile spun doar ce este cu adevarat nou (runda 12).**
+  - Un update publicat cu mult inaintea celui mai nou update cunoscut al aceluiasi joc nu se mai trimite ca noutate. Se intampla cand articolul cel mai nou nu raspundea si sursa cadea pe unul mai vechi; articolul vechi este retinut ca vazut, fara mesaj. Marja este de 3 zile, ca un anunt descoperit cu intarziere sa plece in continuare.
+  - „Record nou” la numarul de jucatori se anunta cel mult o data la 24 de ore pentru un joc; inainte pleca la fiecare verificare cat timp numarul crestea. In primele 24 de ore de urmarire, cand orice valoare este record, nu se anunta nimic. Recordul se salveaza de fiecare data.
+  - Notificarea de lansare scrie zilele ramase cu adevarat, nu pragul: putea spune 7 zile cand mai erau 3.
+  - Semnalul de review bombing nu mai dispare cand comparatia acopera 7 zile si cateva minute.
+  - „Mediana recenta” din `/deal-score` foloseste ultimele 90 de zile de preturi, nu tot anul; minimul istoric ramane pe tot istoricul.
+  - Detaliile Steam pastrate in cache nu mai aduc si pretul vechi al ofertei.
+  - `/dlc` spune „cel putin 200” cand pagina Steam isi atinge limita de 200 de DLC-uri.
+  - Sursele de tip `rss` aleg articolul cel mai nou, nu primul din feed, care poate fi unul fixat.
+  - `ITEMS_PER_PAGE` are maximum 5: Discord refuza un mesaj cu peste 10 embed-uri sau 6000 de caractere, iar paginile mai mari nu se afisau.
+- **Ofertele nu mai afiseaza cifre inventate, iar resursele sterse se recreeaza o singura data (runda 13).**
+  - Ofertele Epic apareau cu „80% aprecieri” si „Top Seller”, valori fixe din cod: Epic nu ofera recenzii. Randul nu se mai afiseaza fara recenzii reale, iar `/deal-score` le socoteste neutru, nu ca pe un joc bun.
+  - `/deal-score` afisa ca „popularitate” scorul intern de ordonare, limitat la 100, deci aproape mereu 100%. Arata acum numarul de recenzii Steam.
+  - O resursa protejata stearsa era evaluata de doua protectii deodata: canalul se recrea de doua ori, iar o stergere aprobata ca `protected-resource-change` era anulata si sanctionata fiindca lipsea si aprobarea `server-structure`. Decide acum doar protectia resurselor.
+  - Dupa raid, canalele, rolurile si webhook-urile pe care moderation-guard le recrease deja nu mai sunt create inca o data; planul de restaurare le readuce la starea dinainte de raid.
+  - Cand MongoDB nu raspunde, alertele pentru administratori pleaca in continuare prin webhook, cu pauza tinuta in memorie; inainte se pierdeau toate, inclusiv cele despre baza de date.
+  - O permisiune sensibila acordata cat timp starea `moderation-guard` nu poate fi citita produce o alerta; inainte trecea drept permisa, fara urma.
+  - Rolurile sensibile date unui membru pe care botul nu il are inca in memorie (server abia adaugat, repornire) sunt verificate prin Audit Log; inainte Discord nu anunta deloc schimbarea catre protectie.
+  - Jurnalul nu mai atribuie un timeout celui care schimbase porecla membrului cu cateva secunde inainte.
+  - `/server-log older` si `/bot-log older` nu mai repeta intrari intre loturi cand apar evenimente noi in timpul livrarii.
+  - Increderea in istoricul de pret se masoara in zile, nu in verificari orare: „ridicata” se atingea dupa 12 ore. Istoricul se citeste ca un pret pe zi, cel mult 366 de valori in loc de 8.760 pentru un an.
 - **Fiecare incident isi trimite alerta, iar textul membrilor nu mai poate notifica serverul (runda 11).**
   - Alertele administrative aveau o singura pauza de 30 de minute pe tip si server: al doilea raport `/report bug` sau `/report complaint`, a doua delegare neautorizata, al doilea bot suspect sau al doilea canal YouTube stricat nu mai anuntau pe nimeni. Pauza se aplica acum pe subiect; acelasi incident repetat tot nu se anunta de doua ori.
   - Alertele pentru rapoarte si protectii spun ce trebuie facut (`/report list`, `/security-log`), in loc de „verifica log-urile".

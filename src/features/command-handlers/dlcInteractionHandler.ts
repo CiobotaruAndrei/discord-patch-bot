@@ -12,7 +12,7 @@ import type { CheerioAPI } from "cheerio";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import type { InteractionMessage } from "../command-presentation/paginationTypes.js";
 import type { NotificationMode } from "../notifications/notificationTypes.js";
-import { fetchGameDlcs } from "./dlcSourceService.js";
+import { fetchGameDlcs, STEAM_DLC_PAGE_LIMIT } from "./dlcSourceService.js";
 
 import { errorMessage, errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -152,7 +152,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
       }
 
       const { dlcList, title, appId, thumbUrl, totalExtracted } = dlcData;
-      const msg = await safeEdit(interaction, `OK: Am gasit **${totalExtracted}** DLC-uri pentru **${title}**!`);
+      const msg = await safeEdit(interaction, `OK: Am gasit ${totalExtracted >= STEAM_DLC_PAGE_LIMIT ? "cel putin " : ""}**${totalExtracted}** DLC-uri pentru **${title}**!`);
       const generateEmbeds = (page: number, totalP: number) => {
         const chunk = dlcList.slice(page * DLC_ITEMS_PER_PAGE, (page + 1) * DLC_ITEMS_PER_PAGE);
         const embed = new EmbedBuilder()

@@ -3,12 +3,12 @@
 import { createRaidSnapshotRepository } from "./raidSnapshotRepository.js";
 import { memberOf } from "../../../shared/unknownValues.js";
 import {
-  describeRecovery, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, SNAPSHOT_PROTECTION_KEYS,
+  describeRecovery, liveReplacements, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, SNAPSHOT_PROTECTION_KEYS,
   UNREADABLE_STATE_DETAIL, unreadableRecoveryKinds
 } from "./raidSnapshotTypes.js";
 
 import type { RaidSnapshotModelLike } from "./raidSnapshotRepository.js";
-import { chooseIncidentSnapshot, describeBaselineChoice, needsRefresh } from "./raidBaselineSnapshot.js";
+import { baselineId, chooseIncidentSnapshot, describeBaselineChoice, needsRefresh } from "./raidBaselineSnapshot.js";
 import type {
   CurrentServerState,
   RecoveryOperationKind,
@@ -63,7 +63,7 @@ export type RecoveryOutcome =
 
 const MAX_ATTEMPTS = 3;
 
-const RECREATED_WITH_REMAP: ReadonlySet<RecoveryOperationKind> = new Set<RecoveryOperationKind>(["recreate-role", "recreate-channel"]);
+const RECREATED_WITH_REMAP: ReadonlySet<RecoveryOperationKind> = new Set<RecoveryOperationKind>(["recreate-role", "recreate-channel", "recreate-webhook"]);
 
 export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
   const snapshots = createRaidSnapshotRepository(deps.RaidSnapshotModel);
@@ -126,6 +126,35 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       });
       return { kind: "capture-failed", error };
     }
+  }
+
+  async function rememberRecreated(guildId: string, previousId: string, nextId: string): Promise<boolean> {
+    return snapshots.rememberRemap(baselineId(guildId), { previousId, nextId }).catch(() => false);
+  }
+
+  async function adoptReplacement(
+    guild: RecoveryGuildPort,
+    snapshot: RaidSnapshot,
+    operation: RecoveryOperation,
+    nextId: string,
+    remaps: readonly RoleRemap[],
+    recreated: readonly ResourceRemap[]
+  ): Promise<{ status: RecoveryOperation["status"]; detail: string | null }> {
+    const role = operation.kind === "recreate-role" ? snapshot.roles.find(entry => entry.roleId === operation.resourceId) : undefined;
+    const channel = operation.kind === "recreate-channel" ? snapshot.channels.find(entry => entry.channelId === operation.resourceId) : undefined;
+    const aligned = role
+      ? await guild.restoreRole({ ...role, roleId: nextId })
+      : channel
+        ? await guild.restoreChannel({
+          ...channel,
+          channelId: nextId,
+          parentId: remapChannelId(channel.parentId, recreated),
+          overwrites: remapOverwrites(channel.overwrites, remaps)
+        })
+        : true;
+    return aligned
+      ? { status: "done", detail: `recreat de moderation-guard cu ID nou ${nextId}` }
+      : { status: "owner-intervention-required", detail: `recreat ca ${nextId}, dar nu a putut fi readus la starea din snapshot` };
   }
 
   async function pendingPosition(incidentId: string, roleId: string, role: SnapshotRole): Promise<boolean> {
@@ -280,8 +309,12 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     const current = await guild.readCurrentState().catch(() => null);
     if (!current) return { kind: "unavailable" };
 
-    const existing = new Set([...current.channelIds, ...current.roleIds]);
-    const persisted = record.remaps.filter(entry => existing.has(entry.nextId));
+    const baseline = await snapshots.readBaseline(guild.id).then(found => ({ found })).catch(() => null);
+    if (!baseline) return { kind: "unavailable" };
+
+    const existing = new Set([...current.channelIds, ...current.roleIds, ...(current.webhookIds ?? [])]);
+    const persisted = liveReplacements([...(baseline.found?.remaps ?? []), ...record.remaps], existing);
+    const ownRemaps = new Map(record.remaps.map(entry => [entry.previousId, entry.nextId]));
     const remaps: RoleRemap[] = persisted.map(entry => ({ previousRoleId: entry.previousId, nextRoleId: entry.nextId }));
     const recreated: ResourceRemap[] = [...persisted];
 
@@ -313,7 +346,8 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         continue;
       }
       const earlier = persisted.find(entry => entry.previousId === operation.resourceId);
-      if (earlier && RECREATED_WITH_REMAP.has(operation.kind)) {
+      const replaced = earlier !== undefined && RECREATED_WITH_REMAP.has(operation.kind);
+      if (replaced && ownRemaps.get(earlier.previousId) === earlier.nextId) {
         await snapshots
           .markOperation(incidentId, operation.kind, operation.resourceId, "done", `recreat anterior cu ID nou ${earlier.nextId}`)
           .catch(() => false);
@@ -331,7 +365,10 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       }
 
       const before = recreated.length;
-      const result = await applyOperation(guild, incidentId, record.snapshot, operation, remaps, recreated).catch(() => ({
+      const applied = replaced
+        ? adoptReplacement(guild, record.snapshot, operation, earlier.nextId, remaps, recreated)
+        : applyOperation(guild, incidentId, record.snapshot, operation, remaps, recreated);
+      const result = await applied.catch(() => ({
         status: "pending" as const,
         detail: "eroare la aplicare"
       }));
@@ -354,5 +391,5 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     return { kind: "restored", operations, complete };
   }
 
-  return { refreshBaseline, freezeBaseline, releaseBaseline, captureBeforeContainment, restore };
+  return { refreshBaseline, freezeBaseline, releaseBaseline, captureBeforeContainment, rememberRecreated, restore };
 }

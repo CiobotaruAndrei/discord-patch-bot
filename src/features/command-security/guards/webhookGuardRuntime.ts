@@ -48,6 +48,7 @@ export interface WebhookGuardDeps {
   publish: (guildId: string, message: string) => Promise<unknown>;
   recordAudit: (guildId: string, entry: { userId: string; action: string; details: string }) => Promise<void>;
   reportRaidActor?: (guildId: string, actorId: string, surface: string) => Promise<unknown>;
+  rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
   reportRaidWebhook?: (guildId: string, webhookId: string) => Promise<unknown>;
   logger?: (level: LogLevel, scope: string, message: string, meta?: Record<string, unknown>) => void;
   now?: () => number;
@@ -92,6 +93,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     }
     if (change.kind === "delete" && change.previous) {
       const recreated = await channel.recreateWebhook(change.previous, REASON);
+      if (recreated) await deps.rememberRecreated?.(channel.guildId, change.webhookId, recreated).catch(() => undefined);
       return recreated !== null;
     }
     return false;

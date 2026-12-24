@@ -3,13 +3,9 @@ import type { PriceValue } from "../../types.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-interface DealPriceLeanDoc {
-  gameKey?: string;
-  title?: string;
-  store?: string;
-  currency?: string;
-  price?: number;
-  fetchedAt?: Date | string | number;
+interface DailyPriceDoc {
+  price?: unknown;
+  fetchedAt?: unknown;
 }
 
 interface DealPriceSnapshotModelLike {
@@ -20,9 +16,7 @@ interface DealPriceSnapshotModelLike {
       upsert: true;
     };
   }>): Promise<object>;
-  find(filter: Record<string, object | string>): {
-    sort(spec: { fetchedAt: 1 }): { lean(): Promise<DealPriceLeanDoc[]> };
-  };
+  aggregate(pipeline: Array<{ $match: Record<string, unknown> } | { $group: { _id: object; price: { $min: string }; fetchedAt: { $max: string } } } | { $sort: Record<string, 1> }>): PromiseLike<DailyPriceDoc[]>;
 }
 
 interface DealPriceSnapshotDocument {
@@ -52,6 +46,12 @@ export interface DealPriceHistorySummary {
 }
 
 const HOUR_MS = 60 * 60_000;
+const RECENT_MEDIAN_WINDOW_MS = 90 * 24 * HOUR_MS;
+
+function medianOf(sorted: readonly number[]): number {
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];
+}
 
 
 function numericPrice(value: PriceValue | undefined): number | null {
@@ -78,10 +78,11 @@ function snapshotId(identity: { gameKey: string; store: string; currency: string
 }
 
 export function summarizeDealPriceHistory(points: readonly DealPricePoint[]): DealPriceHistorySummary {
-  const prices = points.map(point => point.price).filter(price => Number.isFinite(price) && price >= 0).sort((left, right) => left - right);
+  const valid = points.filter(point => Number.isFinite(point.price) && point.price >= 0).sort((left, right) => left.price - right.price);
+  const prices = valid.map(point => point.price);
   if (!prices.length) return { sampleCount: 0, historicalMin: null, recentMedian: null, confidence: "low" };
-  const middle = Math.floor(prices.length / 2);
-  const recentMedian = prices.length % 2 === 0 ? (prices[middle - 1] + prices[middle]) / 2 : prices[middle];
+  const newestAt = valid.reduce((newest, point) => Math.max(newest, point.at.getTime()), Number.NEGATIVE_INFINITY);
+  const recentMedian = medianOf(valid.filter(point => newestAt - point.at.getTime() <= RECENT_MEDIAN_WINDOW_MS).map(point => point.price));
   return {
     sampleCount: prices.length,
     historicalMin: prices[0],
@@ -119,14 +120,20 @@ export function createDealPriceHistoryService(deps: DealPriceHistoryDeps) {
   async function readDealPriceHistory(deal: DealInfo, fallbackCurrency: string, since: Date): Promise<DealPricePoint[]> {
     const identity = dealPriceSeriesIdentity(deal, fallbackCurrency);
     if (!identity) return [];
-    const docs = await deps.DealPriceSnapshotModel
-      .find({ ...identity, fetchedAt: { $gte: since } })
-      .sort({ fetchedAt: 1 })
-      .lean();
-    return docs.flatMap(doc => {
-      const at = new Date(doc.fetchedAt ?? Number.NaN);
-      const price = Number(doc.price);
-      return Number.isFinite(at.getTime()) && Number.isFinite(price) && price >= 0 ? [{ price, at }] : [];
+    const days = await deps.DealPriceSnapshotModel.aggregate([
+      { $match: { ...identity, fetchedAt: { $gte: since } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$fetchedAt" } },
+          price: { $min: "$price" },
+          fetchedAt: { $max: "$fetchedAt" }
+        }
+      },
+      { $sort: { fetchedAt: 1 } }
+    ]);
+    return days.flatMap(day => {
+      const price = Number(day.price);
+      return day.fetchedAt instanceof Date && Number.isFinite(price) && price >= 0 ? [{ price, at: day.fetchedAt }] : [];
     });
   }
 

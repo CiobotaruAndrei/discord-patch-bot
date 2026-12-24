@@ -248,3 +248,9 @@ test("firstHeaderValue: array → primul element, string → ca atare, undefined
   assert.equal(firstHeaderValue(undefined), null);
   assert.equal(firstHeaderValue([]), null);
 });
+
+test("buildDealEmbed nu inventeaza calitate si popularitate pentru ofertele fara recenzii", () => {
+  const { ui, embeds } = makePresentationContext();
+  ui.buildDealEmbed({ title: "Game", store: "Epic Games", salePrice: "10", normalPrice: "20", savings: 50, link: "https://x" }, "detailed", "USD");
+  assert.doesNotMatch(String(embeds[0]._state.description), /Calitate|Popularitate|Top Seller/);
+});
