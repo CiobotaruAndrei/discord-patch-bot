@@ -63,6 +63,7 @@ export interface GuildConfigurationSettings {
   antiRaidThresholds?: Record<string, unknown> | null;
   antiRaidEnabled?: boolean;
   antiRaidDryRunEnabled?: boolean;
+  antiRaidTrustedBotIds?: string[];
   adAlertChannelId?: string | null;
   adProtectionEnabled?: boolean;
   moderationGuardEnabled?: boolean;

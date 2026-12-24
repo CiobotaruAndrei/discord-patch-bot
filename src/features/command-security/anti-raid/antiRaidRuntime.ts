@@ -10,6 +10,7 @@ import { createGuildInterventionQueue } from "./guildInterventionQueue.js";
 import { raidConfirmed } from "./antiRaidIncidentTypes.js";
 import { DEFAULT_ANTI_RAID_THRESHOLDS, readThresholds } from "./antiRaidThresholds.js";
 
+import { trustedRaidBotIds, type TrustedRaidBotSettings } from "./trustedRaidBots.js";
 import type { RaidIncidentModelLike } from "./antiRaidIncidentRepository.js";
 import type { InterventionStep, RaidGuildPort } from "./antiRaidIntervention.js";
 import type { RaidIncidentRecord } from "./antiRaidIncidentTypes.js";
@@ -18,7 +19,7 @@ import type { MessageObservation, RaidDetector } from "./antiRaidDetection.js";
 
 interface AntiRaidRuntimeDeps {
   RaidIncidentModel: RaidIncidentModelLike;
-  readGuildSettings: (guildId: string) => Promise<{ antiRaidThresholds?: Record<string, unknown> | null; antiRaidAlertChannelId?: string | null; antiRaidEnabled?: boolean; antiRaidDryRunEnabled?: boolean } | null>;
+  readGuildSettings: (guildId: string) => Promise<(TrustedRaidBotSettings & { antiRaidThresholds?: Record<string, unknown> | null; antiRaidAlertChannelId?: string | null; antiRaidEnabled?: boolean; antiRaidDryRunEnabled?: boolean }) | null>;
   listActiveGuildIds?: () => Promise<string[]>;
   findStructureActor?: (guildId: string, resourceId: string) => Promise<{ id: string; bot: boolean } | null>;
   isGuildOwner?: (guildId: string, actorId: string) => Promise<boolean>;
@@ -95,6 +96,11 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   async function moduleActive(guildId: string): Promise<boolean> {
     const settings = await deps.readGuildSettings(guildId).catch(() => null);
     return settings?.antiRaidEnabled === true || settings?.antiRaidDryRunEnabled === true;
+  }
+
+  async function isTrustedBot(guildId: string, actorId: string): Promise<boolean> {
+    const settings = await deps.readGuildSettings(guildId).catch(() => null);
+    return trustedRaidBotIds(settings).includes(actorId);
   }
 
   function sameThresholds(left: AntiRaidThresholds, right: AntiRaidThresholds): boolean {
@@ -212,6 +218,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
 
   async function registerParticipants(guildId: string, incidentId: string, actorIds: readonly string[]): Promise<void> {
     for (const actorId of actorIds) {
+      if (await isTrustedBot(guildId, actorId)) continue;
       await incidents.addParticipant(incidentId, actorId, isBotActor(guildId, actorId), new Date(now())).catch(() => false);
     }
   }
@@ -231,6 +238,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     if (!observation.actorId) return { kind: "ignored" };
     if (!await moduleActive(guildId)) return { kind: "ignored" };
     if (await deps.isGuildOwner?.(guildId, observation.actorId).catch(() => false)) return { kind: "ignored" };
+    if (await isTrustedBot(guildId, observation.actorId)) return { kind: "ignored" };
 
     rememberActor(guildId, observation.actorId, observation.bot);
     const detector = await detectorFor(guildId);
@@ -287,6 +295,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     const bot = resolved.bot;
 
     if (deps.isGuildOwner && await deps.isGuildOwner(guildId, actorId).catch(() => false)) return { kind: "ignored" };
+    if (await isTrustedBot(guildId, actorId)) return { kind: "ignored" };
     if (deps.consumeStructureApproval && change.approvalChecked !== true) {
       const approved = await deps
         .consumeStructureApproval(guildId, actorId, resourceId, change.action ?? "create")
@@ -343,6 +352,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
 
   async function observeBotJoin(guildId: string, botId: string): Promise<ObserveOutcome> {
     if (!await moduleActive(guildId)) return { kind: "ignored" };
+    if (await isTrustedBot(guildId, botId)) return { kind: "ignored" };
     const active = await activeForCurrentMode(guildId);
     if (!active || !raidConfirmed(active.stage)) return { kind: "quiet" };
 
@@ -418,6 +428,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   async function escalateActor(guildId: string, actorId: string, surface: string): Promise<boolean> {
     const active = await incidents.active(guildId).catch(() => null);
     if (!active || !raidConfirmed(active.stage)) return false;
+    if (await isTrustedBot(guildId, actorId)) return false;
     rememberActor(guildId, actorId, false);
     const added = await incidents.addParticipant(active._id, actorId, false, new Date(now())).catch(() => false);
     if (!added) return false;

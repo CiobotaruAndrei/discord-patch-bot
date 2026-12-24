@@ -17,6 +17,7 @@ function harness(options: {
   structureActor?: { id: string; bot: boolean } | null;
   ownerId?: string;
   approvedStructure?: boolean;
+  trustedBots?: string[];
 } = {}) {
   const model = raidIncidentStore();
   const incidents = createRaidIncidentRepository(model);
@@ -42,7 +43,7 @@ function harness(options: {
 
   const runtime = createAntiRaidRuntime({
     RaidIncidentModel: model,
-    readGuildSettings: async () => ({ antiRaidThresholds: options.thresholds ?? null, antiRaidEnabled: options.enabled !== false, antiRaidDryRunEnabled: options.dryRun === true }),
+    readGuildSettings: async () => ({ antiRaidTrustedBotIds: options.trustedBots ?? [], antiRaidThresholds: options.thresholds ?? null, antiRaidEnabled: options.enabled !== false, antiRaidDryRunEnabled: options.dryRun === true }),
     findStructureActor: async () => options.structureActor ?? null,
     isGuildOwner: async (_guildId, actorId) => options.ownerId === actorId,
     consumeStructureApproval: async () => {
@@ -818,4 +819,39 @@ test("un val de spam deschide incidentul si imediat dupa mesaje obisnuite", asyn
   await setup.runtime.observeMessage("g1", message({ actorId: "u9", content: "salut tuturor" }));
   for (const at of [T0, T0 + 1, T0 + 2]) await setup.runtime.observeMessage("g1", message({ at }));
   assert.equal((await setup.incidents.active("g1"))?.participants[0]?.userId, "u1");
+});
+
+test("un bot de incredere nu deschide incident si nu este banat, iar unul obisnuit este", async () => {
+  const setup = harness({ trustedBots: ["bot-bun"] });
+  const spam = async (actorId: string) => {
+    for (const at of [T0, T0 + 1, T0 + 2]) await setup.runtime.observeMessage("g1", message({ actorId, bot: true, at }));
+  };
+  await spam("bot-bun");
+  for (const resourceId of ["c1", "c2", "c3", "c4"]) {
+    assert.deepEqual(await setup.runtime.observeStructureChange("g1", resourceId, { id: "bot-bun", bot: true }), { kind: "ignored" });
+  }
+  assert.equal(setup.model.records.length, 0);
+
+  await spam("bot-rau");
+  assert.deepEqual(setup.sanctions, [{ userId: "bot-rau", step: "ban" }]);
+});
+
+test("in timpul unui raid, botul de incredere care intra pe server sau modifica webhook-uri nu devine participant", async () => {
+  const setup = harness({ trustedBots: ["bot-bun"] });
+  await setup.incidents.open({ guildId: "g1", triggerReason: "manual", stage: "confirmed" }, new Date(T0));
+  assert.deepEqual(await setup.runtime.observeBotJoin("g1", "bot-bun"), { kind: "ignored" });
+  assert.equal(await setup.runtime.escalateActor("g1", "bot-bun", "webhook"), false);
+  assert.deepEqual(setup.sanctions, []);
+  assert.equal(await setup.runtime.escalateActor("g1", "bot-rau", "webhook"), true);
+});
+
+test("un bot adaugat pe lista dupa ce a inceput sa trimita mesaje nu mai este prins in incidentul altcuiva", async () => {
+  const trustedBots: string[] = [];
+  const setup = harness({ trustedBots });
+  await setup.runtime.observeMessage("g1", message({ actorId: "bot-bun", bot: true, at: T0 }));
+  await setup.runtime.observeMessage("g1", message({ actorId: "bot-bun", bot: true, at: T0 + 1 }));
+  trustedBots.push("bot-bun");
+  for (const at of [T0 + 2, T0 + 3, T0 + 4]) await setup.runtime.observeMessage("g1", message({ at }));
+  const participants = (await setup.incidents.active("g1"))?.participants.map(entry => entry.userId);
+  assert.deepEqual(participants, ["u1"]);
 });
