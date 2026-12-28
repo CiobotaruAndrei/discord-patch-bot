@@ -2,7 +2,7 @@ import * as ts from "typescript";
 import { eachNode, loadModulesUnder, type ModuleQuery } from "./sourceStructureQueries.js";
 
 const TEXT_ROOTS = ["features", "app", "domain", "shared", "sources", "infra"] as const;
-const SHOWN_PROPERTIES = new Set(["content", "title", "description", "placeholder", "label", "text"]);
+const SHOWN_PROPERTIES = new Set(["content", "title", "description", "placeholder", "label", "text", "reason"]);
 const SHOWING_CALLS = new Set(["safeEdit", "safeReply", "safeFollowUp", "publish", "alertOwner"]);
 
 export interface TextUse {
@@ -88,6 +88,7 @@ export function placeholdersOf(text: string): string {
   return [...new Set(text.match(/\{\d+\}/g) ?? [])].sort().join(" ");
 }
 
+const LANGUAGE_NAMES = new Set(["English", "Română"]);
 const ROMANIAN_WORDS = /(?:^|[^\p{L}])(?:a|ai|al|ale|am|au|ca|canal\p{L}*|care|ce|cel|cu|de|din|dupa|este|eroare|fara|fi|fost|in|intr|la|mai|motiv\p{L}*|necunoscut\p{L}*|nu|ori|pana|pe|pentru|poate|prin|sa|sau|serverul\p{L}*|setat\p{L}*|si|simplu|sunt|un|una|unui)(?=[^\p{L}]|$)/iu;
 
 export function romanianTextOf(node: ts.Node): string | null {
@@ -101,10 +102,34 @@ function isShown(node: ts.Node): boolean {
   let value = node;
   while (ts.isConditionalExpression(value.parent) || ts.isBinaryExpression(value.parent) || ts.isParenthesizedExpression(value.parent)) value = value.parent;
   const { parent } = value;
+  if (ts.isVariableDeclaration(parent)) return /(?:reason|title)$/i.test(parent.name.getText());
   if (ts.isPropertyAssignment(parent)) return parent.initializer === value && SHOWN_PROPERTIES.has(parent.name.getText());
   if (!ts.isCallExpression(parent)) return false;
   const callee = parent.expression.getText().split(".").at(-1) ?? "";
   return SHOWING_CALLS.has(callee) && parent.arguments.some(argument => argument === value);
+}
+
+function operandsOf(node: ts.Node): ts.StringLiteral[] {
+  if (ts.isStringLiteral(node)) return [node];
+  if (ts.isParenthesizedExpression(node)) return operandsOf(node.expression);
+  if (ts.isConditionalExpression(node)) return [...operandsOf(node.whenTrue), ...operandsOf(node.whenFalse)];
+  if (ts.isBinaryExpression(node) && [ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(node.operatorToken.kind)) {
+    return [...operandsOf(node.left), ...operandsOf(node.right)];
+  }
+  return [];
+}
+
+export function untranslatedInsertedWords(modules: readonly ModuleQuery[]): string[] {
+  const found: string[] = [];
+  for (const query of modules) {
+    eachNode(query, node => {
+      if (!ts.isTaggedTemplateExpression(node) || node.tag.getText() !== "tr" || !ts.isTemplateExpression(node.template)) return;
+      for (const word of node.template.templateSpans.flatMap(span => operandsOf(span.expression))) {
+        if (/\p{L}{3,}/u.test(word.text) && !word.text.startsWith("/") && !LANGUAGE_NAMES.has(word.text)) found.push(`${placeOf(query, word)}  ${word.text}`);
+      }
+    });
+  }
+  return found;
 }
 
 export function untranslatedShownTexts(modules: readonly ModuleQuery[]): string[] {

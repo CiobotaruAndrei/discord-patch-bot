@@ -1,4 +1,7 @@
 {
+  "Un timeout contestat nu a putut fi ridicat": "An appealed timeout could not be lifted",
+  "<@{0}> a revenit pe server cu timeout-ul inca activ, desi contestatia i-a fost acceptata. Verifica permisiunea Moderate Members a botului sau ruleaza `/remove-timeout`.": "<@{0}> came back to the server with the timeout still active, although the appeal was accepted. Check the bot's Moderate Members permission or run `/remove-timeout`.",
+  "Delegare neautorizata care NU a putut fi anulata complet": "Unauthorized delegation that could NOT be fully reverted",
   "Bug nou pentru {0}": "New bug for {0}",
   "Reclamatie noua impotriva {0}": "New complaint about {0}",
   "User {0} a introdus codul global gresit de {1} ori pentru {2}.": "User {0} entered the wrong global code {1} times for {2}.",

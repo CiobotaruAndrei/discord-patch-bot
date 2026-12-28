@@ -1,4 +1,4 @@
-import { msg, translated, type DeferredText } from "../../shared/language/botLanguage.js";
+import { msg, tr, translated, type DeferredText } from "../../shared/language/botLanguage.js";
 import { technicalText } from "../../shared/language/operatorText.js";
 
 const DETAIL_WORDS = new Map([
@@ -8,6 +8,7 @@ const DETAIL_WORDS = new Map([
   msg("da"), msg("nu")
 ].map(word => [word.romanian, word]));
 
+const UNTIL = "pana la ";
 const STATUS_FIELDS = new Set(["actor", "banRidicat", "revenire", "sanctiune"]);
 
 const RESULTS: ReadonlyMap<string, DeferredText> = new Map([
@@ -30,7 +31,7 @@ function shownWord(word: string): string {
 
 function shownPair(pair: string): string {
   const separator = pair.indexOf("=");
-  if (separator < 0) return shownWord(pair);
+  if (separator < 0) return pair.startsWith(UNTIL) ? tr`pana la ${pair.slice(UNTIL.length)}` : shownWord(pair);
   const field = pair.slice(0, separator);
   const value = pair.slice(separator + 1);
   const shownValue = STATUS_FIELDS.has(field) ? value.split(":").map(shownWord).join(":") : value;

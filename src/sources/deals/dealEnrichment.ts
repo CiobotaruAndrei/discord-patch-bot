@@ -136,12 +136,7 @@ export function createDealEnrichment(deps: DealEnrichmentDeps) {
               data.platforms.mac ? "Mac" : "",
               data.platforms.linux ? "Lin" : ""
             ].filter(Boolean);
-            if (platformList.length > 0) {
-              const platformLine = `**Platforme:** ${platformList.join(", ")}`;
-              enriched.extraDetails = enriched.extraDetails
-                ? `${enriched.extraDetails}\n${platformLine}`
-                : platformLine;
-            }
+            if (platformList.length > 0) enriched.extraDetails = platformList.join(", ");
           }
           if (htmlRes?.data && !enriched.endsAt) {
             const end = extractOfferEndFromHtml(String(htmlRes.data));

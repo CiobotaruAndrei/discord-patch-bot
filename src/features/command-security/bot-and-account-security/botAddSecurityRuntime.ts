@@ -143,7 +143,7 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
       let removed = typeof kick === "function";
       if (typeof kick === "function") {
         try {
-          await kick.call(member, "Bot adaugat fara aprobare owner valida si neconsumata");
+          await kick.call(member, tr`Bot adaugat fara aprobare owner valida si neconsumata`);
         } catch {
           removed = false;
         }

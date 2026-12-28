@@ -20,6 +20,7 @@ import type { AdProtectionRuntime } from "../../features/command-security/guards
 import type { WebhookGuardRuntime } from "../../features/command-security/guards/webhookGuardRuntime.js";
 import type { ServerStructureGuardRuntime } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
 import type { AuditEntryClaim } from "../../features/command-security/bot-and-account-security/auditEntryClaim.js";
+import type { ReturningMemberTimeoutRuntime } from "../../features/moderation/returningMemberTimeout.js";
 import type { StructureChangeKind } from "../../features/command-security/guards/serverStructureActions.js";
 import { adaptStructureGuardGuild } from "../runtime/serverStructureGuildAdapter.js";
 import { msg, translated, type TextPerLanguage } from "../../shared/language/botLanguage.js";
@@ -77,6 +78,7 @@ interface RegisterDiscordEventsDeps {
   webhookGuardRuntime?: WebhookGuardRuntime<unknown>;
   serverStructureGuardRuntime?: ServerStructureGuardRuntime;
   auditEntryClaim?: AuditEntryClaim;
+  returningMemberTimeoutRuntime?: ReturningMemberTimeoutRuntime;
   ingress?: IngressActivityTracker;
   isShuttingDown?: () => boolean;
 }
@@ -113,7 +115,7 @@ async function replyInteractionError(inter: LifecycleDiscordInteraction, content
 function registerDiscordEvents({
   client, logger, commands, metrics, env, adminAlert, requestContext,
   games, crypto, errorMessage, errorDetail, startHousekeeping, scheduleNextCron, startOutboxWorker, role, securityRuntime,
-  permissionDelegationRuntime, moderationLifecycleRuntime, serverEventLogRuntime, protectedResourceRuntime, antiRaidRuntime, adProtectionRuntime, webhookGuardRuntime, serverStructureGuardRuntime, auditEntryClaim,
+  permissionDelegationRuntime, moderationLifecycleRuntime, serverEventLogRuntime, protectedResourceRuntime, antiRaidRuntime, adProtectionRuntime, webhookGuardRuntime, serverStructureGuardRuntime, auditEntryClaim, returningMemberTimeoutRuntime,
   ingress, isShuttingDown
 }: RegisterDiscordEventsDeps): void {
   const track = <T>(label: string, work: Promise<T>): Promise<T> => ingress ? ingress.track(label, work) : work;
@@ -386,6 +388,11 @@ function registerDiscordEvents({
       });
       client.on("roleDelete", (role: LifecycleDiscordRole) => {
         guardResource("roleDelete", role?.guild, role?.id, null);
+      });
+    }
+    if (returningMemberTimeoutRuntime) {
+      client.on("guildMemberAdd", (member: LifecycleDiscordGuildMember) => {
+        track("returningMemberTimeout", returningMemberTimeoutRuntime.handleGuildMemberAdd(member)).catch(() => null);
       });
     }
     if (serverEventLogRuntime) {

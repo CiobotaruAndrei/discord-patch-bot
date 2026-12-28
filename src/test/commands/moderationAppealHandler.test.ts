@@ -20,6 +20,7 @@ function caseRecord(overrides: Record<string, unknown> = {}): Record<string, unk
 interface HarnessOptions {
   settings?: { adminAlertChannelId?: string };
   state?: Record<string, unknown>;
+  absent?: boolean;
   removeBan?: (userId: string, reason?: string) => Promise<unknown>;
   admin?: boolean;
   currentBanReason?: string;
@@ -58,7 +59,7 @@ function harness(record: Record<string, unknown>, options: HarnessOptions = {}, 
       guild: inGuild ? {
         id: "g1",
         name: "Serverul meu",
-        members: { fetch: async () => ({ id: "u1", timeout: async (duration: number | null) => { effects.push(`timeout:${duration}`); } }) },
+        members: { fetch: async () => { if (options.absent) throw Object.assign(new Error("Unknown Member"), { code: 10007 }); return { id: "u1", timeout: async (duration: number | null) => { effects.push(`timeout:${duration}`); } }; } },
         bans: { fetch: async () => ({ reason: options.currentBanReason ?? null }), remove: options.removeBan ?? (async (userId: string, reason?: string) => { effects.push(`unban:${userId}:${reason}`); }) }
       } : null,
       client: {
@@ -197,6 +198,15 @@ test("acceptarea ridica doar sanctiunea contestata, nu una mai noua", async () =
   await newer.press("moderation-appeal:accept:c1", "m1");
   assert.deepEqual(newer.effects, []);
   assert.match(JSON.stringify(newer.edits[0]), /nu mai era activa/);
+  assert.match(JSON.stringify(newer.privately[0].payload), /daca ai primit alta dupa ea, aceea ramane/, "membrul nu afla gresit ca sanctiunea noua a fost ridicata");
+});
+
+test("daca membrul a iesit de pe server, timeout-ul contestat se ridica la revenire si nimeni nu afla altceva", async () => {
+  const active = { userId: "u1", username: "Ana", moderatorId: "m1", appliedAt: APPLIED, expiresAt: EXPIRES };
+  const h = harness(caseRecord({ sanction: "timeout", expiresAt: EXPIRES, appealStatus: "pending" }), { absent: true, state: { moderationTimeouts: [active] } });
+  await h.press("moderation-appeal:accept:c1", "m1");
+  assert.match(JSON.stringify(h.edits[0]), /ii ridica timeout-ul cand revine/);
+  assert.match(JSON.stringify(h.privately[0].payload), /se ridica automat cand revii/);
 });
 
 test("avertismentul contestat si acceptat este sters", async () => {

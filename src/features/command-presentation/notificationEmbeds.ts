@@ -1,6 +1,7 @@
 "use strict";
 
 import { dealPriceText } from "../../domain/deals/comparablePrice.js";
+import { dealEndLabel } from "../../domain/deals/dealEndDate.js";
 import type { NotificationMode } from "../notifications/notificationTypes.js";
 import type { DealInfo, EmbeddableUpdate } from "../../sources/sourceTypes.js";
 import type { ChainableEmbed } from "./presentationContracts.js";
@@ -67,14 +68,15 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
     const reviewsNum = Number(deal.totalReviews);
     const savingsNum = Number(deal.savings);
     const savingsDisplay = Number.isFinite(savingsNum) ? Math.min(100, Math.max(0, Math.round(savingsNum))) : 0;
+    const ends = dealEndLabel(deal, Date.now());
     let statsStr = "";
     if (qualityNum > 0 && reviewsNum > 0) {
       statsStr = tr`**Calitate:** ${Math.round(qualityNum)}% aprecieri | **Popularitate:** ${reviewsNum} recenzii\n\n`;
     }
     embed.setAuthor({ name: truncate(deal.store, 256) })
       .setDescription(truncate(tr`**${deal.store}** ofera o reducere de **${savingsDisplay}%**!\n\n`
-        + statsStr + (deal.endDateStr && deal.endDateStr !== "Nespecificat"
-          ? `**${isFree ? tr`Gratis pana la` : tr`Expira la`}:** ${deal.endDateStr}\n\n`
+        + statsStr + (ends
+          ? `**${isFree ? tr`Gratis pana la` : tr`Expira la`}:** ${ends}\n\n`
           : ""), 4096))
       .addFields(
         { name: tr`Pret Vechi`, value: `~~${formatPrice(deal.normalPrice, String(cur))}~~`, inline: true },
@@ -83,7 +85,7 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
       );
     if (typeof deal.thumbnail === "string" && deal.thumbnail.startsWith("http")) embed.setThumbnail(deal.thumbnail);
     if (lowest) embed.addFields({ name: tr`Cel mai mic pret`, value: lowest, inline: false });
-    if (deal.extraDetails) embed.addFields({ name: tr`Detalii`, value: truncate(deal.extraDetails.trim(), 1024), inline: false });
+    if (deal.extraDetails) embed.addFields({ name: tr`Platforme`, value: truncate(deal.extraDetails.trim(), 1024), inline: false });
     return embed;
   }
 

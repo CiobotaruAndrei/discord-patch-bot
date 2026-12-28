@@ -1,6 +1,7 @@
 import { requestOptionsFor, SOURCE_POLICIES } from "../sourcePolicies.js";
 import type { LoggerFunction } from "../../types.js";
 import type { DealInfo, SteamReviewData } from "../sourceTypes.js";
+import { UNKNOWN_DEAL_END } from "../../domain/deals/dealEndDate.js";
 import { errorMessage } from "../../shared/errors.js";
 import type { DealCurrencyCode, HttpReq } from "./dealHelpers.js";
 import { decodeSteamFeaturedCategories, decodeSteamPriceBatch, decodeSteamReviewResponse } from "../responseDecoders.js";
@@ -116,7 +117,7 @@ export function createSteamDeals(deps: SteamDealsDeps) {
           popularityScore: hybridScore,
           totalReviews: revData.totalReviews,
           qualityScore: revData.success ? revData.qualityPercent : 0,
-          endDateStr: endsAt ? endsAt.toLocaleDateString("ro-RO") : "Nespecificat",
+          endDateStr: endsAt ? endsAt.toLocaleDateString("ro-RO") : UNKNOWN_DEAL_END,
           endsAt: endsAt?.toISOString() ?? null,
           extraDetails: "",
           enriched: false,

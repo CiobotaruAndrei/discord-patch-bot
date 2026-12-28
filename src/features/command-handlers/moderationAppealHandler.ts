@@ -200,7 +200,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
       }
     }
     const notified = await Promise.resolve(interaction.client?.users.send(record.userId, {
-      content: appealDecisionNotice(record, decision, guild.name ?? guild.id), allowedMentions: { parse: [] }
+      content: appealDecisionNotice(record, decision, lift, guild.name ?? guild.id), allowedMentions: { parse: [] }
     })).then(message => message !== undefined, () => false);
     return interaction.editReply?.({
       content: appealDecisionMessage(record, decision, moderatorId, lift, notified), components: [], allowedMentions: { parse: [] }

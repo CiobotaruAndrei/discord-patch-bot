@@ -133,6 +133,7 @@ export interface GatewayMongoContext extends MongoContextLike, ModerationMongoMo
   RaidIncidentModel: RaidIncidentModelLike;
   AdRequestModel: AdRequestModelLike;
   AdAttemptModel: AdAttemptModelLike;
+  ModerationCaseModel: ModerationCaseModelLike;
   raidIntervention: RaidInterventionSeam;
   NewAccountAlertDeliveryModel: NewAccountAlertDeliveryModelLike;
 }

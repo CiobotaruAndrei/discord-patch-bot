@@ -1,4 +1,5 @@
 {
+  "Timeout-ul unui membru revenit, cu contestatia acceptata, nu a putut fi ridicat": "The timeout of a returning member with an accepted appeal could not be lifted",
   "AMD RSS (sursa primara) a esuat — incerc pagina oficiala ca fallback": "AMD RSS (primary source) failed — trying the official page as fallback",
   "Abonarea s-a schimbat in timpul ciclului pentru guild {0}; nu mai livrez {1}": "The subscription changed during the cycle for guild {0}; no longer delivering {1}",
   "Activat, dar baseline-ul DLC a esuat": "Turned on, but the DLC baseline failed",
@@ -539,12 +540,8 @@
   "DISCORD_DEV_GUILD_ID trebuie sa fie snowflake numeric": "DISCORD_DEV_GUILD_ID must be a numeric snowflake",
   "DISCORD_TOKEN lipseste": "DISCORD_TOKEN is missing",
   "Fallback-ul de tip {0} trebuie sa aiba listingUrl sau listingUrls": "A fallback of type {0} must have listingUrl or listingUrls",
-  "ID-ul canalului Discord este invalid": "The Discord channel ID is invalid",
-  "ID-ul resursei nu este text": "The resource ID is not text",
   "In NODE_ENV=production trebuie setat METRICS_TOKEN. METRICS_PUBLIC=true nu mai e acceptat ca opt-in in productie - /metrics fara token ramane permis doar in dev/local.": "With NODE_ENV=production, METRICS_TOKEN must be set. METRICS_PUBLIC=true is no longer accepted as an opt-in in production - /metrics without a token is allowed only in dev/local.",
   "Intervalul trebuie sa fie una dintre valorile suportate: 10, 15, 30 sau 60 minute": "The interval must be one of the supported values: 10, 15, 30 or 60 minutes",
-  "Lista canalelor Discord nu este valida": "The list of Discord channels is not valid",
-  "Lista rutelor YouTube nu este valida": "The list of YouTube routes is not valid",
   "METRICS_TOKEN trebuie sa aiba cel putin 8 caractere": "METRICS_TOKEN must have at least 8 characters",
   "MONGO_URI lipseste": "MONGO_URI is missing",
   "NODE_ENV nu e setat — botul ruleaza cu comportamentul implicit non-production.": "NODE_ENV is not set — the bot runs with the default non-production behavior.",
@@ -560,7 +557,6 @@
   "Redis conectat, PING -> {0}.": "Redis connected, PING -> {0}.",
   "Regex invalid: {0}": "Invalid regex: {0}",
   "Rolul isi pastreaza dreptul explicit de a scrie in canalul blocat": "The role keeps its explicit right to write in the locked channel",
-  "Ruta YouTube nu este un obiect": "The YouTube route is not an object",
   "Sursele epic_games (non-fortnite) trebuie sa aiba baseUrl": "epic_games sources (non-fortnite) must have baseUrl",
   "Sursele epic_games (non-fortnite) trebuie sa aiba listingUrl sau listingUrls": "epic_games sources (non-fortnite) must have listingUrl or listingUrls",
   "Sursele listing_based trebuie sa aiba listingUrl sau listingUrls": "listing_based sources must have listingUrl or listingUrls",
@@ -603,5 +599,6 @@
   "Sanctiunea nu a putut fi inregistrata.": "The sanction could not be recorded.",
   "Un ban temporar expirat nu a putut fi ridicat; se reincearca peste o ora": "An expired temporary ban could not be lifted; retrying in one hour",
   "Utilizatorul nu poate primi mesaje private.": "The user cannot receive private messages.",
-  "Verificarea raportului saptamanal a esuat": "The weekly report check failed"
+  "Verificarea raportului saptamanal a esuat": "The weekly report check failed",
+  "Avertismentul automat nu a putut fi salvat": "The automatic warning could not be saved"
 }

@@ -5,12 +5,12 @@ import { COMMAND_CATALOG_HELP } from "../../features/command-catalog/commandCata
 import { ENGLISH_TEXTS } from "../../shared/language/english/index.js";
 import { realSlashCommandDefinitions } from "../slashDefinitionsTestKit.js";
 import { recordOf, listOf } from "../../shared/unknownValues.js";
-import { collectAdminAlertTexts, collectLanguageTexts, placeholdersOf, productionModules, untranslatedAlertTemplates, untranslatedShownTexts } from "./languageTexts.js";
+import { collectAdminAlertTexts, collectLanguageTexts, placeholdersOf, productionModules, untranslatedAlertTemplates, untranslatedInsertedWords, untranslatedShownTexts } from "./languageTexts.js";
 import { parseModule } from "./sourceStructureQueries.js";
 
 const modules = productionModules();
 const texts = collectLanguageTexts(modules);
-const SEPARATELY_CHECKED = /^features\/command-(catalog|definitions|security\/threat-inspection\/contentTypeDetection)/;
+const SEPARATELY_CHECKED = /^(?:features\/command-(?:catalog|definitions|security\/threat-inspection\/(?:contentTypeDetection|nativeInspectorRouting|reputationEngine|archiveInspectionBudget|passiveArchiveInspection))|shared\/operationJournalExecution)/;
 const ALERT_TEXTS = collectAdminAlertTexts(modules);
 const HELP_TEXTS = COMMAND_CATALOG_HELP.flatMap(entry => [entry.description, ...(entry.notes ?? [])]);
 
@@ -51,6 +51,12 @@ test("textele puse direct in raspunsuri si embed-uri trec prin traducere", () =>
   assert.deepEqual(untranslatedShownTexts(modules.filter(module => !SEPARATELY_CHECKED.test(module.relativePath))), []);
 });
 
+test("un cuvant pus in interiorul unui text tradus este si el tradus", () => {
+  assert.deepEqual(untranslatedInsertedWords(modules), []);
+  const sample = parseModule("sample.ts", "const show = (name?: string) => tr`Surse: ${name ?? 'indisponibile'}, ${name ? 'ok' : tr\`fara\`}`;");
+  assert.deepEqual(untranslatedInsertedWords([sample]), ["sample.ts:1  indisponibile"]);
+});
+
 test("alertele administrative au text traductibil, inclusiv explicatia si pasii de urmat", () => {
   assert.ok(ALERT_TEXTS.length > 80, "cititorul nu mai gaseste textele alertelor");
   assert.deepEqual(untranslatedAlertTemplates(modules), [], "un text compus trece prin tr`...` acolo unde este scris");
@@ -60,10 +66,11 @@ test("cititorul de texte prinde fiecare fel de abatere", () => {
   const sample = parseModule("sample.ts", [
     "const early = tr`Salut lume`;",
     "const late = msg(early);",
-    "function show(name: string) { safeEdit(interaction, `Salut ${name} din nou lume`); return { title: 'Titlu fara traducere', text: 'Top active games', id: 'cod intern oarecare' }; }"
+    "function show(name: string) { safeEdit(interaction, `Salut ${name} din nou lume`); return { title: 'Titlu fara traducere', text: 'Top active games', id: 'cod intern oarecare' }; }",
+    "const REVERT_TITLE = 'Nu a putut fi anulata'; const other = { reason: 'Ruta nu este un obiect' };"
   ].join("\n"));
   const found = collectLanguageTexts([sample]);
   assert.deepEqual(found.uses, [{ key: "Salut lume", place: "sample.ts:1" }]);
   assert.deepEqual([found.evaluatedAtLoad, found.computedDeferred], [["sample.ts:1"], ["sample.ts:2"]]);
-  assert.equal(untranslatedShownTexts([sample]).length, 2);
+  assert.equal(untranslatedShownTexts([sample]).length, 4);
 });

@@ -70,7 +70,7 @@ test("buildDealEmbed marcheaza jocurile gratuite cu culoarea FREE si titlul Grat
   assert.equal(discountDeal.fields.length, 3);
 });
 
-test("buildDealEmbed detailed plafoneaza savings la 0-100 si adauga extraDetails ca field separat", () => {
+test("buildDealEmbed detailed plafoneaza savings la 0-100 si arata platformele intr-un camp separat", () => {
   const weird = embeds.buildDealEmbed({
     title: "Joc",
     salePrice: "5",
@@ -78,11 +78,11 @@ test("buildDealEmbed detailed plafoneaza savings la 0-100 si adauga extraDetails
     store: "Steam",
     link: "https://z",
     savings: 250,
-    extraDetails: "  editie deluxe  "
+    extraDetails: "  Win, Mac  "
   });
   assert.ok(String(weird.description).includes("100%"));
-  const detailsField = weird.fields.find(field => valueAt(field, "name") === "Detalii");
-  assert.equal(valueAt(detailsField, "value"), "editie deluxe");
+  const detailsField = weird.fields.find(field => valueAt(field, "name") === "Platforme");
+  assert.equal(valueAt(detailsField, "value"), "Win, Mac");
 });
 
 test("notificarea de reducere arata cel mai mic pret vazut, pe scurt si detaliat, doar cand il stie", () => {

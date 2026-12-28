@@ -86,7 +86,8 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
     adProtectionRuntime: gateway.adProtectionRuntime,
     webhookGuardRuntime: gateway.webhookGuardRuntime,
     serverStructureGuardRuntime: gateway.serverStructureGuardRuntime,
-    auditEntryClaim: gateway.auditEntryClaim
+    auditEntryClaim: gateway.auditEntryClaim,
+    returningMemberTimeoutRuntime: gateway.returningMemberTimeoutRuntime
   });
   registerMongoEvents({ mongoose, logger, errorMessage });
 

@@ -1,6 +1,7 @@
 import { requestOptionsFor } from "../sourcePolicies.js";
 import type { LoggerFunction } from "../../types.js";
 import type { DealInfo } from "../sourceTypes.js";
+import { UNKNOWN_DEAL_END } from "../../domain/deals/dealEndDate.js";
 import { errorMessage } from "../../shared/errors.js";
 import type { DealCurrencyCode, HttpReq } from "./dealHelpers.js";
 import { decodeEpicFreePromotions, decodeEpicGraphqlResponse, type EpicFreePromotion } from "../responseDecoders.js";
@@ -107,7 +108,7 @@ export function createEpicDeals(deps: EpicDealsDeps) {
           const img = item.keyImages.find(i => i.type === "OfferImageWide" || i.type === "Thumbnail");
           if (img?.url) thumb = img.url;
         }
-        let endDate = "Nespecificat";
+        let endDate = UNKNOWN_DEAL_END;
         let endsAt: string | undefined;
         const promos = item.promotions?.promotionalOffers?.[0]?.promotionalOffers?.[0];
         if (promos && promos.endDate) {

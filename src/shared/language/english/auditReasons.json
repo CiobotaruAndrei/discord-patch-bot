@@ -1,4 +1,7 @@
 {
+  "Anti-raid {0}: participare confirmata la atac": "Anti-raid {0}: confirmed participation in the attack",
+  "Anti-raid {0}: a adaugat un bot in timpul unui raid confirmat": "Anti-raid {0}: added a bot during a confirmed raid",
+  "Bot adaugat fara aprobare owner valida si neconsumata": "Bot added without a valid, unused owner approval",
   "Anti-raid: alertele raman posibile in timpul lockdown-ului": "Anti-raid: alerts stay possible during the lockdown",
   "Anti-raid: lockdown": "Anti-raid: lockdown",
   "Anti-raid: ridicarea lockdown-ului": "Anti-raid: lifting the lockdown",

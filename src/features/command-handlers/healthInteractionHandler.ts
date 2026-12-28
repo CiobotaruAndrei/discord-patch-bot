@@ -77,7 +77,7 @@ function formatUptime(totalSeconds: number): string {
 function buildHealthEmbed(snapshot: HealthSnapshot): { title: string; description: string; color: number; fields: Array<{ name: string; value: string; inline: boolean }>; footer: { text: string } } {
   const mongoOk = snapshot.mongoReadyState === 1;
   const ok = snapshot.discordReady && mongoOk;
-  const discordLine = `Discord: ${snapshot.discordReady ? "🟢 conectat" : "🔴 neconectat"}${snapshot.discordPing >= 0 ? ` (ping ${snapshot.discordPing}ms)` : ""}`;
+  const discordLine = `Discord: ${snapshot.discordReady ? tr`🟢 conectat` : tr`🔴 neconectat`}${snapshot.discordPing >= 0 ? ` (ping ${snapshot.discordPing}ms)` : ""}`;
   const mongoLine = `MongoDB: ${mongoOk ? "🟢" : "🔴"} ${MONGO_STATE_LABELS[snapshot.mongoReadyState] || tr`necunoscut`}`;
   const redisLine = `Redis: ${REDIS_STATUS_LABELS[snapshot.redisStatus]}`;
   return {

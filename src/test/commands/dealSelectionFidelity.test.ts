@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { inLanguage } from "../../shared/language/botLanguage.js";
 
 import { closestTitleMatches, matchGameTitle } from "../../shared/gameTitleMatching.js";
 import { closestDealCandidates, selectBestDeal } from "../../features/command-handlers/dealScoreInteractionHandler.js";
@@ -129,4 +130,14 @@ test("ending deals citeste datele Steam fara an, inclusiv peste Anul Nou", async
   );
   assert.deepEqual((embed.fields ?? []).map(field => field.name), ["1. Oferta Steam"]);
   assert.match(embed.fields?.[0]?.value ?? "", /Expira: <t:\d+:D>/, "fara ora publicata se arata doar ziua");
+});
+
+test("/ending lasa deoparte ofertele fara termen cunoscut si pe un server in engleza", async () => {
+  const embed = await inLanguage("en", () => buildEndingDealsEmbed(
+    { enrichDealData: async deal => deal, formatPrice: value => `${value} EUR` },
+    [makeDealInfo({ id: "gog", title: "Fara termen", endDateStr: "Nespecificat", endsAt: null })],
+    "EUR",
+    5
+  ));
+  assert.equal(embed.fields, undefined);
 });

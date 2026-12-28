@@ -197,7 +197,7 @@ export function failedRevertNote(failed: readonly string[]): string {
 }
 
 export const INCOMPLETE_REVERT_ACTION = "protected-delegation-revert-incomplete";
-export const INCOMPLETE_REVERT_TITLE = "Delegare neautorizata care NU a putut fi anulata complet";
+export const INCOMPLETE_REVERT_TITLE = () => tr`Delegare neautorizata care NU a putut fi anulata complet`;
 
 export function roles(member: MemberLike): RoleLike[] {
   return member.roles?.cache ? [...member.roles.cache.values()] : [];

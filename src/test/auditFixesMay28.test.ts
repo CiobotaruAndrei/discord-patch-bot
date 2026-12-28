@@ -4,6 +4,7 @@ import attachCommandUi from "../features/command-presentation/commandPresentatio
 import { moduleContext } from "./moduleContextStub.js";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { inLanguage } from "../shared/language/botLanguage.js";
 import { createRateLimiter, firstHeaderValue } from "../app/health/rateLimit.js";
 
 type RecordingEmbed = Record<string, unknown> & { _state: Record<string, unknown> };
@@ -112,6 +113,23 @@ test("buildDealEmbed: savings peste 100 e clampat la 100% (snapshot corupt nu pr
   const desc = String(embeds[0]._state.description);
   assert.match(desc, /reducere de \*\*100%\*\*/, "savings 999 → clampat la 100%");
   assert.doesNotMatch(desc, /999/, "procentul brut corupt nu trebuie sa apara");
+});
+
+test("data expirarii apare ca data Discord, deci in limba si ora fiecarui cititor", () => {
+  const { ui, embeds } = makePresentationContext();
+  const end = Date.UTC(2027, 0, 4, 18) / 1000;
+  const describe = (deal: { endsAt?: string; endDateStr?: string }) => {
+    embeds.length = 0;
+    ui.buildDealEmbed({ title: "Game", store: "Steam", salePrice: "10", normalPrice: "20", savings: 50, link: "https://x", ...deal }, "detailed", "USD");
+    return String(embeds[0]._state.description);
+  };
+  assert.ok(describe({ endsAt: "2027-01-04T18:00:00.000Z", endDateStr: "04.01.2027" }).includes(`<t:${end}:f>`));
+  assert.match(describe({ endDateStr: "04.01.2027" }), /<t:\d+:D>/);
+  assert.doesNotMatch(describe({ endDateStr: "Nespecificat" }), /Expira/);
+  embeds.length = 0;
+  inLanguage("en", () => ui.buildSteamPriceEmbed({ type: "game", name: "Demo", is_free: false, price_overview: { initial: 2000, final: 1000, discount_percent: 50 } }, 1, null));
+  assert.match(String(embeds[0]._state.description), /unknown/);
+  assert.doesNotMatch(String(embeds[0]._state.description), /Nespecificat/);
 });
 
 test("buildDealEmbed: qualityScore string nu produce 'NaN% aprecieri'", () => {

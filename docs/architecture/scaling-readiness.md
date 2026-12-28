@@ -52,7 +52,7 @@ Pastram monolitul. Nu cream servicii separate; documentam doar granitele modular
 - `src/app/` — compunerea runtime-ului, lifecycle, scheduler, health/metrics (orchestratorul).
 - `src/infra/` — adaptoare de infrastructura: `http` (client/proxy/guard SSRF), `mongo` (conexiune/modele/locks/migratii), `redis` (conexiune/cache/metrici).
 - `src/features/` — logica de produs pe domenii (comenzi, notificari/outbox, player-count, youtube, admin-records etc.).
-- `src/sources/` — scraping si normalizare surse (Steam/Epic/listing/RSS) + registry.
+- `src/sources/` — scraping si normalizare surse (Steam/Epic/GOG/listing/RSS) + registry.
 - `src/shared/` — utilitare/tipuri comune; `src/native/` — addon Rust optional pentru hot-path.
 
 Candidati teoretici de extras in viitor, **daca** vreodata ar fi nevoie: `sources/` ca serviciu de scraping independent si `features/notifications` + outbox ca serviciu de livrare. Granitele actuale (deps injectate, fara stare globala partajata dincolo de context-urile explicite) fac o astfel de separare posibila fara rescriere — dar ramane strict documentata, nu implementata.

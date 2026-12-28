@@ -1,0 +1,49 @@
+import { errorDetail } from "../../shared/errors.js";
+import { fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
+import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
+import { asyncMethodOf } from "../../shared/objectMethods.js";
+import { numberOrNull } from "../../shared/unknownValues.js";
+import { createModerationCaseRepository, type ModerationCaseModelLike } from "./moderationCaseRepository.js";
+
+const SAME_TIMEOUT_TOLERANCE_MS = 60_000;
+
+interface ReturningMemberTimeoutDeps {
+  ModerationCaseModel: ModerationCaseModelLike;
+  logger(level: string, context: string, message: string, meta?: unknown): void;
+  adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<unknown>;
+  now?(): number;
+}
+
+export interface ReturningMemberTimeoutRuntime {
+  handleGuildMemberAdd(member: unknown): Promise<void>;
+}
+
+export function createReturningMemberTimeoutRuntime(deps: ReturningMemberTimeoutDeps): ReturningMemberTimeoutRuntime {
+  const cases = createModerationCaseRepository(deps.ModerationCaseModel);
+  const now = deps.now ?? Date.now;
+
+  async function handleGuildMemberAdd(member: unknown): Promise<void> {
+    const guildId = identifierAt(fieldAt(member, "guild"), "id");
+    const userId = identifierAt(fieldAt(member, "user"), "id");
+    const until = numberOrNull(fieldAt(member, "communicationDisabledUntilTimestamp"));
+    if (!guildId || !userId || until === null || until <= now()) return;
+    try {
+      const accepted = await cases.acceptedTimeoutsOf(guildId, userId, new Date(now()));
+      if (!accepted.some(record => Math.abs((record.expiresAt?.getTime() ?? 0) - until) <= SAME_TIMEOUT_TOLERANCE_MS)) return;
+      const timeout = asyncMethodOf(member, "timeout");
+      if (!timeout) throw new Error("Botul nu poate ridica timeout-ul acestui membru.");
+      await timeout(null, tr`Contestatie acceptata`);
+    } catch (error: unknown) {
+      deps.logger("WARN", "MODERATION_APPEAL", "Timeout-ul unui membru revenit, cu contestatia acceptata, nu a putut fi ridicat", { guildId, userId, error: errorDetail(error) });
+      await deps.adminAlert(
+        "moderation:appealed-timeout",
+        () => tr`Un timeout contestat nu a putut fi ridicat`,
+        () => tr`<@${userId}> a revenit pe server cu timeout-ul inca activ, desi contestatia i-a fost acceptata. Verifica permisiunea Moderate Members a botului sau ruleaza \`/remove-timeout\`.`,
+        guildId,
+        userId
+      ).catch(() => null);
+    }
+  }
+
+  return { handleGuildMemberAdd };
+}

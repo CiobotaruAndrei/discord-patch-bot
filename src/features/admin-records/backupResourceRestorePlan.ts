@@ -1,6 +1,7 @@
 "use strict";
 
 import { isRecord, jsonRecord } from "../../shared/unknownValues.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 const BACKUP_CHANNEL_REFERENCE_FIELDS: readonly string[] = Object.freeze([
   "notificationChannelId",
@@ -87,7 +88,7 @@ function collectTopLevelReferences(
     const value = snapshot[field];
     if (value === null || value === undefined || value === "") continue;
     if (typeof value !== "string") {
-      invalid.push({ path: field, reason: "ID-ul resursei nu este text" });
+      invalid.push({ path: field, reason: tr`ID-ul resursei nu este text` });
       continue;
     }
     addReference(entries, kind, field, value, field);
@@ -102,27 +103,27 @@ function collectYoutubeRouteReferences(
   const routes = snapshot.youtubeChannelRoutes;
   if (routes === undefined || routes === null) return;
   if (!Array.isArray(routes)) {
-    invalid.push({ path: "youtubeChannelRoutes", reason: "Lista rutelor YouTube nu este valida" });
+    invalid.push({ path: "youtubeChannelRoutes", reason: tr`Lista rutelor YouTube nu este valida` });
     return;
   }
   for (let routeIndex = 0; routeIndex < routes.length; routeIndex++) {
     const route = routes[routeIndex];
     const routePath = `youtubeChannelRoutes[${routeIndex}]`;
     if (!isRecord(route)) {
-      invalid.push({ path: routePath, reason: "Ruta YouTube nu este un obiect" });
+      invalid.push({ path: routePath, reason: tr`Ruta YouTube nu este un obiect` });
       continue;
     }
     const channelIds = route.discordChannelIds;
     if (channelIds === undefined || channelIds === null) continue;
     if (!Array.isArray(channelIds)) {
-      invalid.push({ path: `${routePath}.discordChannelIds`, reason: "Lista canalelor Discord nu este valida" });
+      invalid.push({ path: `${routePath}.discordChannelIds`, reason: tr`Lista canalelor Discord nu este valida` });
       continue;
     }
     for (let valueIndex = 0; valueIndex < channelIds.length; valueIndex++) {
       const value = channelIds[valueIndex];
       const path = `${routePath}.discordChannelIds[${valueIndex}]`;
       if (typeof value !== "string" || value.length === 0) {
-        invalid.push({ path, reason: "ID-ul canalului Discord este invalid" });
+        invalid.push({ path, reason: tr`ID-ul canalului Discord este invalid` });
         continue;
       }
       addReference(entries, "channel", "youtubeChannelRoutes", value, path);

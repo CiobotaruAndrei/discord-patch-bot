@@ -211,7 +211,7 @@ prin proxy, driverele prin Google News RSS) ruleaza intr-un **pas separat warnin
 daca warning-ul persista mai multe nopti, verifica manual cu `PROXY_URLS` setat.
 
 - Ruleaza **programat (nightly) + manual** prin workflow-ul `canary.yml` (`workflow_dispatch` sau cron),
-  **nu** ca check obligatoriu pe PR: poate pica din cauza Steam/Epic/internet, nu a codului, deci n-ar
+  **nu** ca check obligatoriu pe PR: poate pica din cauza Steam/Epic/GOG/internet, nu a codului, deci n-ar
   trebui sa blocheze merge-urile. Foloseste un serviciu Mongo doar pentru circuit breaker (fail-open daca
   lipseste).
 - **Pica (exit 1)** cand un **tip de sursa fiabila** are **0 jocuri** care intorc date valide — semnal ca

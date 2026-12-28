@@ -26,6 +26,7 @@ export function appealButtons(caseId: string): Array<Record<string, unknown>> {
 
 function liftText(record: ModerationCase, lift: AppealLift): string {
   if (lift === "inactive") return tr`Sanctiunea nu mai era activa, deci nu a fost nimic de ridicat.`;
+  if (lift === "on-return") return tr`Membrul nu este pe server acum. Botul ii ridica timeout-ul cand revine.`;
   if (record.sanction === "kick") return tr`Membrul poate reveni cu o invitatie noua.`;
   return record.sanction === "warn" ? tr`Avertismentul a fost sters.` : tr`Sanctiunea a fost ridicata.`;
 }
@@ -46,8 +47,10 @@ export function appealDecisionMessage(record: ModerationCase, decision: AppealDe
   ].join("\n");
 }
 
-export function appealDecisionNotice(record: ModerationCase, decision: AppealDecision, guildName: string): string {
+export function appealDecisionNotice(record: ModerationCase, decision: AppealDecision, lift: AppealLift | null, guildName: string): string {
   if (decision === "rejected") return tr`Contestatia ta de pe serverul **${guildName}** a fost respinsa. Sanctiunea ramane.`;
+  if (lift === "inactive") return tr`Contestatia ta de pe serverul **${guildName}** a fost acceptata. Sanctiunea contestata nu mai era activa; daca ai primit alta dupa ea, aceea ramane.`;
+  if (lift === "on-return") return tr`Contestatia ta de pe serverul **${guildName}** a fost acceptata. Timeout-ul se ridica automat cand revii pe server.`;
   if (record.sanction === "kick" || record.sanction === "ban") {
     return tr`Contestatia ta de pe serverul **${guildName}** a fost acceptata. Poti reveni cu o invitatie noua.`;
   }

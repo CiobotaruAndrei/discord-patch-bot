@@ -1,5 +1,11 @@
 # Changelog
 
+- **Avertismentul automat pentru reclame poate fi contestat.** Membrul primeste in privat motivul si `/contest`, ca la `/warn`. La fel si pentru banul automat dat cand atinge limita de avertismente.
+- **Contestatia acceptata nu mai promite ca poti reveni cand ai primit intre timp un ban mai nou.** Mesajul spune ca sanctiunea mai noua ramane.
+- **Timeout-ul contestat si acceptat se ridica si daca membrul iesise de pe server.** Botul il ridica atunci cand membrul revine; pana acum ramanea activ.
+- **Data la care expira o oferta apare in limba si ora fiecarui cititor.** Pe serverele in engleza era in format romanesc.
+- **`/ending` nu mai arata pe serverele in engleza oferte fara termen cunoscut.**
+- **Textele ramase in romana pe serverele in engleza sunt traduse:** platformele unui joc, motivele anti-raid din Audit Log, starea din `/health` si problemele gasite la previzualizarea unui backup.
 - **Reducerile GOG deja existente nu mai vin gramada pe serverele mai vechi.** Serverele fara linia de start pe magazine primesc doar ofertele GOG noi.
 - **O contestatie acceptata nu mai atinge un ban dat ulterior,** nici manual din Discord, nici temporar prin bot. Inainte, debanarea programata a banului mai nou se putea pierde.
 - **`/sources status` arata si GOG.**

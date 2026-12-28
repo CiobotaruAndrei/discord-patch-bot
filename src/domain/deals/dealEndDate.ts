@@ -1,5 +1,7 @@
 "use strict";
 
+export const UNKNOWN_DEAL_END = "Nespecificat";
+
 const DAY_MS = 86_400_000;
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const YEAR_ROLLOVER_MS = 183 * DAY_MS;
@@ -38,4 +40,25 @@ export function parseDealEnd(text: string, now: number): DealEnd | null {
   if (!/\b\d{4}\b/.test(raw)) return null;
   const parsed = Date.parse(raw);
   return Number.isFinite(parsed) ? { atMs: parsed, dayOnly: false } : null;
+}
+
+interface DealEndSource {
+  endsAt?: string | Date | null;
+  endDateStr?: string | null;
+}
+
+export function dealEndOf({ endsAt, endDateStr }: DealEndSource, now: number): DealEnd | null {
+  const exact = endsAt ? new Date(endsAt).getTime() : NaN;
+  if (Number.isFinite(exact)) return { atMs: exact, dayOnly: false };
+  return endDateStr ? parseDealEnd(endDateStr, now) : null;
+}
+
+export function dealEndLabel(deal: DealEndSource, now: number): string | null {
+  const end = dealEndOf(deal, now);
+  if (end) {
+    const seconds = Math.floor(end.atMs / 1000);
+    return `<t:${seconds}:${end.dayOnly ? "D" : "f"}> (<t:${seconds}:R>)`;
+  }
+  const text = deal.endDateStr?.trim() ?? "";
+  return text && text !== UNKNOWN_DEAL_END ? text : null;
 }

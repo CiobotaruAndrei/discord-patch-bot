@@ -69,6 +69,7 @@ test("/audit-log arata rezultatul si detaliile in limba serverului", () => {
     "numele dat de oameni nu se traduce"
   );
   assert.equal(inLanguage("en", () => auditDetailText("sanctiune=aplicata; retrase=2")), "sanction=applied; removed=2");
+  assert.equal(inLanguage("en", () => auditDetailText("actor=necunoscut; tinta=x; pana la 2027-01-01T00:00:00.000Z")), "actor=unknown; target=x; until 2027-01-01T00:00:00.000Z");
   assert.equal(auditDetailText("Saved backup zilnic"), "Backup salvat zilnic");
   assert.equal(auditResultText("Access denied."), "acces refuzat");
   assert.equal(inLanguage("en", () => auditResultText("Access denied.")), "access denied");

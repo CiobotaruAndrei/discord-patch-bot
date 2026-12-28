@@ -17,7 +17,7 @@ function displayProtectedResource(record: ProtectedResourceRecord): string {
   const lines = [
     `**${TYPE_LABELS[record.type] ?? record.type}** \`${record.resourceId}\` — ${record.snapshot.name || tr`(fara nume salvat)`}`,
     tr`Snapshot: ${timestamp(record.snapshotAt)}; overwrite-uri salvate: ${record.snapshot.overwrites.length}`,
-    tr`Stare: ${record.degraded ? "degraded" : tr`protectie completa`}; prevenire aplicata: ${record.preventionApplied ? tr`da` : tr`nu`}`
+    tr`Stare: ${record.degraded ? tr`degradata` : tr`protectie completa`}; prevenire aplicata: ${record.preventionApplied ? tr`da` : tr`nu`}`
   ];
   if (record.degraded && record.degradedReasons.length > 0) {
     lines.push(...record.degradedReasons.map(reason => `  - ${reason}`));
