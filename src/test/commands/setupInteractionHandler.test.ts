@@ -22,11 +22,12 @@ async function openSetup(canSend = true) {
   const command = attachSetup.buildCommandHandler({
     ...deps,
     canSendEmbeds: () => canSend,
+    listMissingChannelPerms: () => [],
     MessageFlags: { Ephemeral: 64 },
     COLLECTOR_TIMEOUT_MS: 60_000,
-    safeEdit: async (_interaction, payload) => {
+    safeEdit: async (_interaction: unknown, payload: unknown) => {
       show(payload);
-      return { edit: async next => show(next), createMessageComponentCollector: () => collector };
+      return { edit: async (next: unknown) => show(next), createMessageComponentCollector: () => collector };
     }
   });
   await command.handle({
@@ -60,7 +61,7 @@ test("/setup nu reporneste un modul deja pornit in acelasi canal, dar il poate o
   const setup = await openSetup();
   await setup.press("modules", ["dlc"]);
   await setup.press("start");
-  assert.deepEqual(setup.calls, []);
+  assert.equal(setup.calls.length, 0);
   assert.match(setup.shown(), /deja pornit in <#c1>/);
   await setup.press("modules", ["dlc"]);
   await setup.press("stop");
@@ -73,6 +74,6 @@ test("/setup refuza alt utilizator si un canal fara permisiuni", async () => {
   assert.equal(setup.refused.length, 1);
   await setup.press("modules", ["updates"]);
   await setup.press("start");
-  assert.deepEqual(setup.calls, []);
+  assert.equal(setup.calls.length, 0);
   assert.match(setup.shown(), /lipsesc permisiuni/);
 });
