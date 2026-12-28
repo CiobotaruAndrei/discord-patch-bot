@@ -182,6 +182,7 @@ test("notificarile player-count folosesc watchlist-ul, baseline persistent, cool
   const sends: unknown[] = [];
   let current = 1000;
   const watchModel = {
+    deleteMany: async () => ({ deletedCount: 0 }),
     find: (filter: Record<string, unknown>) => ({
       lean: async () => state
         .filter(entry => entry.gameKey === filter.gameKey)
