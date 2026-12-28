@@ -21,6 +21,7 @@ import { closestTitleMatches } from "../../shared/gameTitleMatching.js";
 
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, extra?: Record<string, unknown>) => void;
@@ -208,7 +209,7 @@ function buildDealScoreCommandHandler(target: DealScoreContext) {
           if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") await interaction.followUp(payload);
           else if (typeof interaction.reply === "function") await interaction.reply(payload);
         } catch {}
-        return undefined;
+        return handledCommandError(errorDetail(err));
       }
     }
   };

@@ -21,12 +21,14 @@ import { createConditionalGet } from "./conditionalCache.js";
 import { createContentNormalization } from "./contentNormalization.js";
 import { createInflightTracker } from "./inflightTracker.js";
 import { createProxyClient } from "./proxyClient.js";
+import { discardBody, readLeadingBytes } from "./leadingBytes.js";
 
 type CheerioModule = typeof import("cheerio");
 type CryptoModule = typeof import("crypto");
 type ContentNormalization = ReturnType<typeof createContentNormalization>;
 
 const HTTP_MAX_REDIRECTS = 5;
+const DEFAULT_TIMEOUT_MS = 15_000;
 
 function assertSafeRedirect(options: { href?: string; protocol?: string; hostname?: string; host?: string }): void {
   const href = options?.href
@@ -160,7 +162,7 @@ function buildHttpClientFrom(target: HttpClientDeps) {
     const reqConfig: AxiosRequestConfig = {
       method,
       url: safeUrl,
-      timeout: options.timeout || 15000,
+      timeout: options.timeout || DEFAULT_TIMEOUT_MS,
       maxContentLength: contentLimit,
       maxBodyLength: bodyLimit,
       headers: mergedHeaders
@@ -168,6 +170,11 @@ function buildHttpClientFrom(target: HttpClientDeps) {
     if (signal) reqConfig.signal = signal;
     if ("data" in options) reqConfig.data = options.data;
     if (options.responseType) reqConfig.responseType = options.responseType;
+    const leadingBytes = options.leadingBytesOnly;
+    if (leadingBytes !== undefined) {
+      reqConfig.responseType = "stream";
+      reqConfig.maxContentLength = -1;
+    }
     if (options.acceptNotModified) {
       reqConfig.validateStatus = (status: number) => (status >= 200 && status < 300) || status === 304;
     }
@@ -176,10 +183,13 @@ function buildHttpClientFrom(target: HttpClientDeps) {
 
     for (let i = 0; i <= retries; i++) {
       try {
-        return await axiosClient(reqConfig);
+        const received = await axiosClient(reqConfig);
+        if (leadingBytes === undefined) return received;
+        return { ...received, data: await readLeadingBytes(received.data, leadingBytes, options.timeout || DEFAULT_TIMEOUT_MS) };
       } catch (err) {
         const requestError = recordOf(err);
         const response = recordOf(requestError.response);
+        discardBody(response.data);
         if (requestError.code === "ERR_CANCELED" || requestError.name === "CanceledError" || requestError.name === "AbortError") {
           throw err;
         }

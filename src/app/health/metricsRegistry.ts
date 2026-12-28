@@ -130,7 +130,7 @@ function renderPrometheusMetrics(input: MetricsSnapshotInput): string {
     pushMetric(lines, seenMetricNames, "bot_commands_total", "counter", "Slash command interactions handled, per top-level command", metrics.commandRuns[commandName] || 0, { command: commandName });
   }
   for (const commandName of commandNames) {
-    pushMetric(lines, seenMetricNames, "bot_command_errors_total", "counter", "Slash command interactions that escaped to the top-level interaction handler, per command", metrics.commandErrors[commandName] || 0, { command: commandName });
+    pushMetric(lines, seenMetricNames, "bot_command_errors_total", "counter", "Slash command interactions that failed, per command (caught by the handler or escaped to the top level)", metrics.commandErrors[commandName] || 0, { command: commandName });
   }
   for (const commandName of commandNames) {
     pushMetric(lines, seenMetricNames, "bot_command_duration_ms_total", "counter", "Total handling time in ms per top-level command (avg = duration_ms_total / commands_total)", metrics.commandDurationMsTotal[commandName] || 0, { command: commandName });

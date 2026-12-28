@@ -559,3 +559,51 @@ test("un executabil trimis ca imagine este recunoscut ca deghizat si cand adresa
     assert.match(result.reason, /prezentat sub alt tip/);
   }
 });
+
+function partialResponse(data: Buffer, contentType: string) {
+  return createThreatInspectionService({
+    httpReq: async () => ({
+      data,
+      headers: { "content-type": contentType, "content-range": `bytes 0-${data.length - 1}/5000000` },
+      status: 206
+    })
+  });
+}
+
+const PNG_HEADER = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 4, 0, 0, 0, 3, 0, 8, 2, 0, 0, 0];
+
+test("o poza sau o pagina web mai mare decat limita de inspectie nu alerteaza adminii", async () => {
+  const image = Buffer.concat([Buffer.from(PNG_HEADER), Buffer.alloc(4096, 7)]);
+  const photo = await partialResponse(image, "image/png").inspectMessage("", [{ id: "a", name: "poza.png", url: "https://cdn.example.test/poza.png", contentType: "image/png" }]);
+  assert.equal(photo.verdict, "safe");
+
+  const page = Buffer.from(`<!DOCTYPE html><html><head><title>Video</title></head><body>${"text ".repeat(500)}`);
+  assert.equal((await partialResponse(page, "text/html; charset=utf-8").inspectMessage("https://video.example.test/watch", [])).verdict, "safe");
+});
+
+test("un fisier HTML atasat si un fisier necunoscut raman uncertain cand sunt verificate doar partial", async () => {
+  const page = Buffer.from(`<!DOCTYPE html><html><body>${"text ".repeat(500)}`);
+  const attached = await partialResponse(page, "text/html").inspectMessage("", [{ id: "a", name: "factura.html", url: "https://cdn.example.test/factura.html", contentType: "text/html" }]);
+  assert.equal(attached.verdict, "uncertain");
+  const unknown = await partialResponse(Buffer.alloc(4096, 0x99), "application/octet-stream").inspectMessage("https://example.test/fisier", []);
+  assert.equal(unknown.verdict, "uncertain");
+});
+
+test("inspectia cere doar primul megabyte si raspuns necomprimat", async () => {
+  const seen: Array<Record<string, unknown> | undefined> = [];
+  const inspector = createThreatInspectionService({
+    httpReq: async (_method, _url, options) => {
+      seen.push(options);
+      return { data: Buffer.from("ok"), headers: { "content-type": "text/plain" }, status: 200 };
+    }
+  });
+  await inspector.inspectMessage("https://example.test/a", []);
+  assert.equal(seen[0]?.leadingBytesOnly, 1_048_576);
+  assert.deepEqual(seen[0]?.headers, { Range: "bytes=0-1048575", "Accept-Encoding": "identity" });
+});
+
+test("describeResponseCompleteness: un raspuns decomprimat mai mare decat antetul nu trece drept complet cand citirea s-a oprit la limita", () => {
+  assert.deepEqual(describeResponseCompleteness(200, { "content-length": "300000" }, 1048576, 1048576), { complete: false, totalLength: 300000 });
+  assert.deepEqual(describeResponseCompleteness(206, { "content-range": "bytes 0-99999/900000" }, 950000, 1048576), { complete: false, totalLength: 900000 });
+  assert.deepEqual(describeResponseCompleteness(200, { "content-length": "1048576" }, 1048576, 1048576), { complete: true, totalLength: 1048576 });
+});

@@ -16,6 +16,7 @@ import { fetchGameDlcs, STEAM_DLC_PAGE_LIMIT } from "./dlcSourceService.js";
 
 import { errorMessage, errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption> & AlwaysReplies & { user?: InteractionUserRef };
 
@@ -175,7 +176,8 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
     } catch (err: unknown) {
       endLog("error", { errorMsg: errorMessage(err) });
       logger("ERROR", "DLC_SEARCH", "Eroare la extragere DLC-uri", errorMessage(err));
-      return safeEdit(interaction, "Eroare: A aparut o eroare la cautarea DLC-urilor. `[ERR_DLC_GENERAL]`");
+      await safeEdit(interaction, "Eroare: A aparut o eroare la cautarea DLC-urilor. `[ERR_DLC_GENERAL]`");
+      return handledCommandError(errorDetail(err));
     }
   }
 
@@ -231,7 +233,7 @@ function buildDlcCommandHandler(target: DlcContext) {
             await di.reply(payload);
           }
         } catch {  }
-        return undefined;
+        return handledCommandError(errorDetail(err));
       }
     }
   };

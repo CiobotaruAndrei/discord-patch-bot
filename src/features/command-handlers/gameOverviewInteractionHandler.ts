@@ -18,6 +18,7 @@ import type { DealPricePoint } from "../game-info/dealPriceHistoryService.js";
 import { fetchGameDlcs } from "./dlcSourceService.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
@@ -142,8 +143,8 @@ function buildGameOverviewHandler(target: GameOverviewDeps) {
       } catch (error: unknown) {
         target.logger("ERROR", "GAME_OVERVIEW", "Eroare la /game overview", errorDetail(error));
         const payload = { content: "Eroare: overview-ul jocului nu este disponibil acum.", flags: target.MessageFlags.Ephemeral };
-        if ((interaction.deferred || interaction.replied) && interaction.followUp) return interaction.followUp(payload);
-        return interaction.reply?.(payload);
+        await Promise.resolve((interaction.deferred || interaction.replied) && interaction.followUp ? interaction.followUp(payload) : interaction.reply?.(payload)).catch(() => undefined);
+        return handledCommandError(errorDetail(error));
       }
     }
   };

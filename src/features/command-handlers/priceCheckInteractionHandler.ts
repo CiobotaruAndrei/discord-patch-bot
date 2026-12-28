@@ -17,6 +17,7 @@ import {
 
 import { errorMessage, errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, extra?: Record<string, unknown>) => void;
@@ -97,7 +98,8 @@ function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
     } catch (err: unknown) {
       endLog("error", { errorMsg: errorMessage(err) });
       deps.logger("WARN", "PRICE_CHECK", "Eroare la /price-check", errorDetail(err));
-      return safeEdit(interaction, "Eroare: nu am putut face comparatia de pret acum.");
+      await safeEdit(interaction, "Eroare: nu am putut face comparatia de pret acum.");
+      return handledCommandError(errorDetail(err));
     }
   }
 
@@ -125,7 +127,7 @@ function buildPriceCheckCommandHandler(target: PriceCheckContext) {
             await interaction.reply(payload);
           }
         } catch {}
-        return undefined;
+        return handledCommandError(errorDetail(err));
       }
     }
   };

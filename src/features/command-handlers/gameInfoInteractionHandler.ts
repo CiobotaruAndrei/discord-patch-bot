@@ -37,9 +37,10 @@ import type { PlayerCountHistoryPoint, PlayerCountRecord } from "../player-count
 import type { StoredReviewSnapshot } from "../game-info/reviewTrendSnapshotService.js";
 import { assemblePlayerCount, assembleReviewTrend, assembleTopActive } from "../game-info/gameInfoDataAssembly.js";
 
-import { errorMessage } from "../../shared/errors.js";
+import { errorDetail, errorMessage } from "../../shared/errors.js";
 import ________shared_utilities from "../../shared/utilities.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 const { mapWithConcurrency } = ________shared_utilities;
 
 type Logger = (level: string, context: string, message: string, meta?: Record<string, string | number | boolean | null>) => void;
@@ -191,7 +192,8 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
       const msg = err instanceof Error ? err.message : String(err);
       deps.logger("WARN", "GAME_INFO", `Eroare la /${command}`, { errorMsg: msg });
       endLog("error", { errorMsg: msg });
-      return safeEdit(interaction, `Eroare: nu am putut procesa comanda acum: ${errorMessage(err)}`);
+      await safeEdit(interaction, `Eroare: nu am putut procesa comanda acum: ${errorMessage(err)}`);
+      return handledCommandError(errorDetail(err));
     }
   }
 
@@ -229,7 +231,7 @@ function buildGameInfoCommandHandler(target: GameInfoContext) {
           if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") await interaction.followUp(payload);
           else if (typeof interaction.reply === "function") await interaction.reply(payload);
         } catch {}
-        return undefined;
+        return handledCommandError(errorDetail(err));
       }
     }
   };
