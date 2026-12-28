@@ -76,7 +76,7 @@ export function formatYouTubeStatus(settings: GuildSettings | null, recentErrors
     .reduce((latest, value) => Math.max(latest, value), 0);
   return [
     tr`notificari: ${onOff(settings?.youtubeNotificationsEnabled === true)}`,
-    tr`canal Discord: ${settings?.youtubeNotificationChannelId ? `<#${settings.youtubeNotificationChannelId}>` : "neconfigurat"}`,
+    tr`canal Discord: ${settings?.youtubeNotificationChannelId ? `<#${settings.youtubeNotificationChannelId}>` : tr`neconfigurat`}`,
     tr`canale urmarite: ${channels.length}`,
     tr`rute speciale: ${(settings?.youtubeChannelRoutes || []).reduce((total, route) => total + route.discordChannelIds.length, 0)}`,
     tr`filtre titlu: ${settings?.youtubeTitleIncludeWords?.length || 0}`,

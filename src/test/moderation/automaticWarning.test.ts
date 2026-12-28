@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { createAutomaticWarning } from "../../features/moderation/automaticWarning.js";
+import type { ModerationGuildModel } from "../../features/moderation/moderationModel.js";
+import { recordOf, textOf } from "../../shared/unknownValues.js";
+import { moderationCaseStore } from "../moderationCaseStore.js";
+
+const REASON = "Reclame neautorizate: 3 tentative";
+
+function harness(options: { warnings: number; limit: number; banFails?: boolean; saveFails?: boolean; dmClosed?: boolean }) {
+  const store = moderationCaseStore();
+  const steps: string[] = [];
+  const messages: string[] = [];
+  const GuildModel: ModerationGuildModel = {
+    findOne: async () => null,
+    updateOne: async () => ({ matchedCount: 1 }),
+    findOneAndUpdate: async () => {
+      if (options.saveFails) throw new Error("Mongo indisponibil");
+      return {
+        moderationWarnings: Array.from({ length: options.warnings }, (_, index) => ({
+          warningId: `w${index}`, userId: "u1", username: "User", moderatorId: "bot", warnedAt: new Date()
+        })),
+        moderationWarnBanLimit: options.limit
+      };
+    }
+  };
+  let discordReason = "";
+  const guild = {
+    name: "Serverul meu",
+    members: {
+      fetch: async () => ({ bannable: true }),
+      ban: async (_userId: string, details: { reason: string }) => {
+        if (options.banFails) throw new Error("Missing Permissions");
+        discordReason = details.reason;
+        steps.push("ban");
+      }
+    },
+    bans: { fetch: async () => ({ reason: discordReason }) }
+  };
+  const warn = createAutomaticWarning({
+    GuildModel,
+    ModerationCaseModel: store,
+    readGuild: () => guild,
+    readUsers: () => ({
+      send: async (userId: string, payload: unknown) => {
+        if (options.dmClosed) throw new Error("Cannot send messages to this user");
+        steps.push(`dm:${userId}`);
+        messages.push(textOf(recordOf(payload).content));
+        return { delete: async () => { steps.push("dm-retras"); } };
+      }
+    }),
+    botUserId: () => "bot"
+  });
+  return { store, steps, messages, warn };
+}
+
+test("warn-ul automat pentru reclame poate fi contestat, iar membrul afla motivul", async () => {
+  const { store, messages, warn } = harness({ warnings: 1, limit: 3 });
+  assert.deepEqual(await warn("g1", "u1", "User", REASON), { count: 1, limit: 3, autoBan: "not-reached" });
+  assert.equal(store.records.length, 1);
+  assert.equal(store.records[0].sanction, "warn");
+  assert.equal(store.records[0].reason, REASON);
+  assert.ok(textOf(store.records[0].warningId), "fara warningId, contestatia acceptata nu ar avea ce avertisment sa stearga");
+  assert.match(messages[0], /avertisment pe serverul \*\*Serverul meu\*\*[\s\S]*3 tentative[\s\S]*\/contest/);
+});
+
+test("banul automat de la limita de warn-uri este anuntat inainte si ramane contestabil", async () => {
+  const { store, steps, messages, warn } = harness({ warnings: 3, limit: 3 });
+  assert.equal((await warn("g1", "u1", "User", REASON))?.autoBan, "applied");
+  assert.deepEqual(steps, ["dm:u1", "ban"]);
+  assert.match(messages[0], /banat permanent[\s\S]*Limita de warn-uri atinsa \(3\)/);
+  assert.deepEqual(store.records.map(record => [record.sanction, record.banReason]), [["ban", "Limita de warn-uri atinsa (3)"]]);
+});
+
+test("daca banul automat esueaza, membrul ramane doar cu avertismentul contestabil", async () => {
+  const { store, steps, messages, warn } = harness({ warnings: 3, limit: 3, banFails: true });
+  assert.equal((await warn("g1", "u1", "User", REASON))?.autoBan, "failed");
+  assert.deepEqual(steps, ["dm:u1", "dm-retras", "dm:u1"]);
+  assert.match(messages[1], /avertisment/);
+  assert.deepEqual(store.records.map(record => record.sanction), ["warn"]);
+});
+
+test("mesajele private inchise nu opresc avertismentul, iar baza de date cazuta il raporteaza ca neemis", async () => {
+  const closed = harness({ warnings: 1, limit: 0, dmClosed: true });
+  assert.equal((await closed.warn("g1", "u1", "User", REASON))?.count, 1);
+  assert.equal(closed.store.records.length, 1, "contestatia merge si fara mesajul privat, prin /contest");
+  const down = harness({ warnings: 1, limit: 0, saveFails: true });
+  assert.equal(await down.warn("g1", "u1", "User", REASON), null);
+  assert.deepEqual(down.steps, []);
+});

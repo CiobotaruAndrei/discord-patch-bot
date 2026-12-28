@@ -46,7 +46,7 @@ function capabilityLine(game: GameConfig): string {
   const players = Boolean(game.appId);
   const dlc = Boolean(game.appId);
   const sources = [game.type, ...(game.fallbacks || []).map(source => source.type)].filter(Boolean);
-  return tr`**${game.name}** (\`${game.key}\`)\nUpdate ${yes(updates)} | Reduceri ${yes(discounts)} | Status ${yes(status)} | Player count ${yes(players)} | DLC ${yes(dlc)} | Steam appId ${yes(Boolean(game.appId))}\nSurse: ${sources.length ? sources.join(", ") : "indisponibile"}`;
+  return tr`**${game.name}** (\`${game.key}\`)\nUpdate ${yes(updates)} | Reduceri ${yes(discounts)} | Status ${yes(status)} | Player count ${yes(players)} | DLC ${yes(dlc)} | Steam appId ${yes(Boolean(game.appId))}\nSurse: ${sources.length ? sources.join(", ") : tr`indisponibile`}`;
 }
 
 function createCoverageAliasHandler(deps: CoverageAliasDeps) {

@@ -4,6 +4,7 @@ import { decodeHostedStatusResponse, decodeStatusPageResponse } from "../../sour
 import type { GameConfig } from "../../config/configTypes.js";
 import type { ChainableEmbed, PresentationLogger } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
+import { dealEndLabel } from "../../domain/deals/dealEndDate.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 interface HttpResponse<T = unknown> {
@@ -131,7 +132,7 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
     const typeStr = gameData.type === "game" ? tr`Joc`
       : gameData.type === "dlc" ? tr`DLC / Extensie`
       : gameData.type === "music" ? tr`Coloana Sonora`
-      : gameData.type === "demo" ? tr`Demo` : "Aplicatie/Bundle";
+      : gameData.type === "demo" ? tr`Demo` : tr`Aplicatie/Bundle`;
     const priceOverview = gameData.price_overview;
     let embedDesc = tr`**Tip produs:** ${typeStr}\n\n`;
     let color = COLORS.DARK;
@@ -153,7 +154,7 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
         : (initialRaw > finalRaw ? Math.round(((initialRaw - finalRaw) / initialRaw) * 100) : 0);
       if (discountPct > 0) {
         embedDesc += tr`Este o reducere activa de **${discountPct}%**!\n\n~~${formatPrice(normalPrice, cur)}~~ -> **${formatPrice(currentPrice, cur)}**`;
-        embedDesc += tr`\n**Oferta expira la:** ${offerEndDate || "Nespecificat"}`;
+        embedDesc += tr`\n**Oferta expira la:** ${dealEndLabel({ endDateStr: offerEndDate }, Date.now()) ?? tr`necunoscut`}`;
         color = COLORS.ERROR;
       } else {
         embedDesc += tr`Nu este la reducere in acest moment.\n\nPret standard: **${formatPrice(normalPrice, cur)}**`;

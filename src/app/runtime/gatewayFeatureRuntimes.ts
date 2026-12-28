@@ -17,10 +17,9 @@ import type { AuditEntryClaim } from "../../features/command-security/bot-and-ac
 import type { ServerStructureGuardDeps, ServerStructureGuardRuntime } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
 import { cachedGuild, fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
 import { callMethod, hasMethod } from "../../shared/objectMethods.js";
-import { applyWarnLimitBan } from "../../features/command-security/guards/warnLimitBan.js";
 import { createAdProtectionRuntime } from "../../features/command-security/guards/adProtectionRuntime.js";
 import type { AdProtectionRuntime } from "../../features/command-security/guards/adProtectionRuntime.js";
-import { addWarning } from "../../features/moderation/warningRepository.js";
+import { createAutomaticWarning } from "../../features/moderation/automaticWarning.js";
 import type { AntiRaidRuntime } from "../../features/command-security/anti-raid/antiRaidRuntime.js";
 import { createAntiRaidGatewayRuntime } from "./antiRaidGatewayRuntime.js";
 import type { ProtectedResourceRuntime } from "../../features/command-security/guards/protectedResourceRuntime.js";
@@ -129,7 +128,6 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
 
   const adRequestModel = mongo.AdRequestModel;
   const adAttemptModel = mongo.AdAttemptModel;
-  const moderationGuildModel = mongo.GuildModel;
   const adProtectionRuntime = createAdProtectionRuntime({
     AdRequestModel: adRequestModel,
     AdAttemptModel: adAttemptModel,
@@ -137,17 +135,14 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
     readGuildSettings: guildId => readGuildSettings(guildId),
     readOwnerId: guildId => identifierAt(cachedGuild(client, guildId), "ownerId"),
     isRaidConfirmed: guildId => antiRaidRuntime.isRaidConfirmed(guildId),
-    issueWarn: async (guildId, userId, username) => {
-      const result = await addWarning(moderationGuildModel, guildId, {
-        warningId: `ad-${Date.now().toString(36)}`,
-        userId,
-        username,
-        moderatorId: client.user?.id ?? "",
-        warnedAt: new Date()
-      }).catch(() => null);
-      if (!result) return null;
-      return { ...result, autoBan: await applyWarnLimitBan(fieldAt(cachedGuild(client, guildId), "members"), userId, result.limit, result.count) };
-    },
+    issueWarn: createAutomaticWarning({
+      GuildModel: mongo.GuildModel,
+      ModerationCaseModel: mongo.ModerationCaseModel,
+      readGuild: guildId => cachedGuild(client, guildId),
+      readUsers: () => fieldAt(client, "users"),
+      botUserId: () => client.user?.id ?? "",
+      logger
+    }),
     publish: publisherFor("adAlertChannelId"),
     logger
   });

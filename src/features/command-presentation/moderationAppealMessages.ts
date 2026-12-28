@@ -46,8 +46,9 @@ export function appealDecisionMessage(record: ModerationCase, decision: AppealDe
   ].join("\n");
 }
 
-export function appealDecisionNotice(record: ModerationCase, decision: AppealDecision, guildName: string): string {
+export function appealDecisionNotice(record: ModerationCase, decision: AppealDecision, lift: AppealLift | null, guildName: string): string {
   if (decision === "rejected") return tr`Contestatia ta de pe serverul **${guildName}** a fost respinsa. Sanctiunea ramane.`;
+  if (lift === "inactive") return tr`Contestatia ta de pe serverul **${guildName}** a fost acceptata. Sanctiunea contestata nu mai era activa; daca ai primit alta dupa ea, aceea ramane.`;
   if (record.sanction === "kick" || record.sanction === "ban") {
     return tr`Contestatia ta de pe serverul **${guildName}** a fost acceptata. Poti reveni cu o invitatie noua.`;
   }

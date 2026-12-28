@@ -45,15 +45,6 @@ export function clampResultLimit(value: number | null): number {
   return Math.max(1, Math.min(RESULT_LIMIT_MAX, Math.round(value)));
 }
 
-export function parseDateMs(value: string | Date | null | undefined): number | null {
-  if (value instanceof Date) {
-    const time = value.getTime();
-    return Number.isFinite(time) ? time : null;
-  }
-  if (typeof value !== "string" || !value.trim()) return null;
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
 
 const LINE_BREAKING_TAGS = "br, li, p, div, h1, h2, h3, tr";
 const EMPTY_LABEL = /^[^:]{1,40}:$/;

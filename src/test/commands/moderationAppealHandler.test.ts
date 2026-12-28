@@ -197,6 +197,7 @@ test("acceptarea ridica doar sanctiunea contestata, nu una mai noua", async () =
   await newer.press("moderation-appeal:accept:c1", "m1");
   assert.deepEqual(newer.effects, []);
   assert.match(JSON.stringify(newer.edits[0]), /nu mai era activa/);
+  assert.match(JSON.stringify(newer.privately[0].payload), /daca ai primit alta dupa ea, aceea ramane/, "membrul nu afla gresit ca sanctiunea noua a fost ridicata");
 });
 
 test("avertismentul contestat si acceptat este sters", async () => {

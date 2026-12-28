@@ -249,7 +249,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
       participant.userId,
       step,
       durationMs,
-      `Anti-raid ${incident._id}: participare confirmata la atac`
+      tr`Anti-raid ${incident._id}: participare confirmata la atac`
     );
     if (step === "mute" && outcome.applied) {
       await incidents.rememberTemporaryMute(incident._id, participant.userId, new Date(now() + durationMs));

@@ -121,11 +121,11 @@ function withTypedText(message: string, typedText: string): string {
 }
 
 function bugLine(record: BugReportRecord): string {
-  return tr`\`${record.id || "fara-id"}\` **${reportTypeLabel(record.reportType)}** | joc: \`${record.gameKey}\` | autor: <@${record.authorId}> | <t:${Math.floor(record.createdAt.getTime() / 1000)}:R>\n${record.description}`;
+  return tr`\`${record.id || tr`fara-id`}\` **${reportTypeLabel(record.reportType)}** | joc: \`${record.gameKey}\` | autor: <@${record.authorId}> | <t:${Math.floor(record.createdAt.getTime() / 1000)}:R>\n${record.description}`;
 }
 
 function complaintLine(record: UserComplaintRecord): string {
-  return tr`\`${record.id || "fara-id"}\` reclamant: <@${record.reporterId}> | reclamat: <@${record.targetId}> | <t:${Math.floor(record.createdAt.getTime() / 1000)}:R>\n${record.reason}`;
+  return tr`\`${record.id || tr`fara-id`}\` reclamant: <@${record.reporterId}> | reclamat: <@${record.targetId}> | <t:${Math.floor(record.createdAt.getTime() / 1000)}:R>\n${record.reason}`;
 }
 
 type ModalSaveOutcome<TResult> =

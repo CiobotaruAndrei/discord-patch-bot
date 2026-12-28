@@ -398,6 +398,7 @@
   " Membrul nu a putut fi anuntat in privat.": " The member could not be told privately.",
   "Contestatia ta de pe serverul **{0}** a fost respinsa. Sanctiunea ramane.": "Your appeal on **{0}** was rejected. The sanction stays.",
   "Contestatia ta de pe serverul **{0}** a fost acceptata. Poti reveni cu o invitatie noua.": "Your appeal on **{0}** was accepted. You can come back with a new invite.",
+  "Contestatia ta de pe serverul **{0}** a fost acceptata. Sanctiunea contestata nu mai era activa; daca ai primit alta dupa ea, aceea ramane.": "Your appeal on **{0}** was accepted. The sanction you appealed was no longer active; if you received another one after it, that one stays.",
   "Contestatia ta de pe serverul **{0}** a fost acceptata. Sanctiunea a fost ridicata.": "Your appeal on **{0}** was accepted. The sanction was lifted.",
   "Eroare: durata trebuie sa fie intre 1s si {0}d (exemplu: 30m, 2h, 1d).": "Error: the duration must be between 1s and {0}d (example: 30m, 2h, 1d).",
   "OK: {0} a fost banat pana <t:{1}:F>; ban-ul se ridica singur.": "OK: {0} was banned until <t:{1}:F>; the ban is lifted automatically.",
@@ -410,5 +411,6 @@
   "Motiv:\n{0}": "Reason:\n{0}",
   "Moderatorul nu a scris un motiv.": "The moderator did not write a reason.",
   "Daca crezi ca este o greseala, scrie aici `/contest`, alege serverul si spune de ce, sau apasa butonul de mai jos. Contestatia ajunge doar la moderatorii acestui server si o poti trimite o singura data.": "If you think this is a mistake, type `/contest` here, pick the server and say why, or press the button below. The appeal reaches only the moderators of this server and you can send it once.",
+  "pana la {0}": "until {0}",
   "Contesta": "Appeal"
 }

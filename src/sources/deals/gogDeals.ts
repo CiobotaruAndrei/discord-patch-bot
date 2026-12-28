@@ -1,5 +1,6 @@
 import { requestOptionsFor } from "../sourcePolicies.js";
 import type { DealInfo } from "../sourceTypes.js";
+import { UNKNOWN_DEAL_END } from "../../domain/deals/dealEndDate.js";
 import { errorMessage } from "../../shared/errors.js";
 import type { DealCurrencyCode, HttpReq } from "./dealHelpers.js";
 import { decodeGogCatalog, type GogProduct } from "../responseDecoders.js";
@@ -31,7 +32,7 @@ function gogDeal(product: GogProduct): DealInfo[] {
     popularityScore: savings * 0.8 + (reviews > 0 ? quality : 50) + Math.min(25, Math.floor(reviews / 1000)),
     totalReviews: reviews,
     qualityScore: quality,
-    endDateStr: "Nespecificat",
+    endDateStr: UNKNOWN_DEAL_END,
     endsAt: null,
     extraDetails: "",
     enriched: true,

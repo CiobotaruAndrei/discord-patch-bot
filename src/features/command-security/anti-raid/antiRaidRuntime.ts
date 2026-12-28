@@ -398,7 +398,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     const added = await incidents.addParticipant(incidentId, adderId, false, new Date(now())).catch(() => false);
     if (!added) return;
 
-    const reason = `Anti-raid ${incidentId}: a adaugat un bot in timpul unui raid confirmat`;
+    const reason = tr`Anti-raid ${incidentId}: a adaugat un bot in timpul unui raid confirmat`;
     const plan = guild.stripElevatedRoles
       ? await guild.stripElevatedRoles(adderId, reason).catch(() => null)
       : null;
