@@ -1,3 +1,5 @@
+import type { DurationHistograms } from "../../shared/durationHistogram.js";
+
 export interface BotMetrics {
   fetchSuccess: number;
   fetchFail: number;
@@ -62,5 +64,9 @@ export interface BotMetrics {
   commandRuns: Record<string, number>;
   commandErrors: Record<string, number>;
   commandDurationMsTotal: Record<string, number>;
+  commandDurations: DurationHistograms;
+  jobDurations: DurationHistograms;
+  mongoDurations: DurationHistograms;
+  sourceRequestDurations: DurationHistograms;
   startedAt: number;
 }

@@ -24,7 +24,7 @@ interface GuildSeenDiscountModelLike {
 }
 
 interface GuildSeenUpdateModelLike {
-  find(filter: MongoFilter, projection?: MongoProjection, opts?: MongoQueryOptions): { lean(): Promise<Array<{ publishedAt?: unknown }>> };
+  find(filter: MongoFilter, projection?: MongoProjection, opts?: MongoQueryOptions): { lean(): Promise<Array<{ gameKey?: unknown; updateId?: unknown; publishedAt?: unknown }>> };
   updateOne(filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions): Promise<{ upsertedCount?: number; matchedCount?: number }>;
   deleteOne(filter: MongoFilter): Promise<{ deletedCount?: number }>;
   bulkWrite(ops: unknown[], opts?: MongoQueryOptions): Promise<unknown>;
@@ -77,6 +77,7 @@ export interface SeenRepository {
   claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null, aliasIds?: readonly string[]): Promise<MongoWriteResult>;
   rollbackSeenUpdate(guildId: string, gameKey: string, updateId: string, aliasIds?: readonly string[]): Promise<MongoWriteResult>;
   seedSeenUpdates(guildId: string, entries: SeenUpdateEntry[]): Promise<void>;
+  loadSeenUpdates(guildId: string, candidates: readonly SeenUpdateEntry[]): Promise<SeenUpdateEntry[]>;
   disableUpdatesForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult>;
   claimSeenDiscount(guildId: string, channelId: string, hash: string): Promise<MongoWriteResult>;
   rollbackSeenDiscount(guildId: string, hash: string): Promise<MongoWriteResult>;
@@ -173,6 +174,19 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
       }));
     if (!ops.length) return;
     await withMongoRetry(() => GuildSeenUpdateModel.bulkWrite(ops, { ordered: false }), { label: "seedSeenUpdates" });
+  }
+
+  async function loadSeenUpdates(guildId: string, candidates: readonly SeenUpdateEntry[]): Promise<SeenUpdateEntry[]> {
+    if (!candidates.length) return [];
+    const docs = await withMongoRetry(
+      () => GuildSeenUpdateModel.find({
+        guildId,
+        gameKey: { $in: Array.from(new Set(candidates.map(entry => entry.gameKey))) },
+        updateId: { $in: Array.from(new Set(candidates.map(entry => entry.updateId))) }
+      }, { gameKey: 1, updateId: 1 }).lean(),
+      { label: "loadSeenUpdates" }
+    );
+    return docs.flatMap(doc => doc.gameKey && doc.updateId ? [{ gameKey: String(doc.gameKey), updateId: String(doc.updateId) }] : []);
   }
 
   function disableUpdatesForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult> {
@@ -320,6 +334,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     claimSeenUpdate,
     rollbackSeenUpdate,
     seedSeenUpdates,
+    loadSeenUpdates,
     disableUpdatesForChannelError,
     claimSeenDiscount,
     rollbackSeenDiscount,

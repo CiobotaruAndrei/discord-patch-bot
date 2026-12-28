@@ -1,3 +1,5 @@
+import { observeDuration } from "../../shared/durationHistogram.js";
+import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { renderPrometheusMetrics } from "../../app/health/metricsRegistry.js";
@@ -12,7 +14,7 @@ function makeMetrics(overrides: Partial<BotMetrics> = {}): BotMetrics {
     outboxDeliveryMsTotal: 0, outboxOldestJobAgeSeconds: 0, outboxFutureScheduledJobs: 0, outboxLockAcquireFailures: 0, outboxPauseCheckFailures: 0,
     outboxRecoveryDuplicates: 0, outboxRecoveryFetches: 0, outboxRecoveryFailures: 0, outboxRecoveryMarkerMissing: 0, outboxMarkSentFailures: 0, outboxDeleteFailures: 0, outboxDeadLetterWriteFailures: 0, outboxRecoveryVerifyEnabledGuilds: 0, outboxLastDrainAt: 0,
     redisConnectSuccess: 0, redisConnectFailure: 0, redisCacheHit: 0, redisCacheMiss: 0, redisErrors: 0, guildSettingsListenerFailures: 0,
-    commandRuns: {}, commandErrors: {}, commandDurationMsTotal: {},
+    commandRuns: {}, commandErrors: {}, commandDurationMsTotal: {}, commandDurations: {}, jobDurations: {}, mongoDurations: {}, sourceRequestDurations: {},
     ...overrides
   };
 }
@@ -66,4 +68,30 @@ test("renderPrometheusMetrics: uptime deriva din startedAt (secunde intregi >= 0
   const match = body.match(/\nbot_uptime_seconds (\d+)/);
   assert.ok(match, "bot_uptime_seconds prezent");
   assert.ok(Number(match[1]) >= 12, "uptime reflecta startedAt");
+});
+
+test("renderPrometheusMetrics: duratele apar ca histograma Prometheus cumulativa, pe colectie si operatie", () => {
+  const metrics = makeMetrics();
+  for (const durationMs of [3, 40, 400, 999_999]) observeDuration(metrics.mongoDurations, "notificationOutbox.find", durationMs);
+  const body = renderPrometheusMetrics({ metrics, ...baseInput });
+  const labels = 'collection="notificationOutbox",operation="find"';
+  assert.match(body, /# TYPE bot_mongo_command_duration_ms histogram/);
+  assert.ok(body.includes(`bot_mongo_command_duration_ms_bucket{${labels},le="5"} 1\n`));
+  assert.ok(body.includes(`bot_mongo_command_duration_ms_bucket{${labels},le="100"} 2\n`), "transele sunt cumulative");
+  assert.ok(body.includes(`bot_mongo_command_duration_ms_bucket{${labels},le="120000"} 3\n`), "ce depaseste ultima transa ramane doar in +Inf");
+  assert.ok(body.includes(`bot_mongo_command_duration_ms_bucket{${labels},le="+Inf"} 4\n`));
+  assert.ok(body.includes(`bot_mongo_command_duration_ms_count{${labels}} 4\n`));
+  assert.ok(body.includes(`bot_mongo_command_duration_ms_sum{${labels}} 1000442\n`));
+  assert.doesNotMatch(body, /bot_cron_job_duration_ms/, "o familie fara masuratori nu apare");
+});
+
+test("createMetricRecorders: comenzile si verificarile periodice isi inregistreaza durata si anunta ce e lent", () => {
+  const metrics = makeMetrics();
+  const slow: string[] = [];
+  const recorders = createMetricRecorders(metrics, (kind, name) => slow.push(`${kind}:${name}`));
+  recorders.command.ran("ping", 12);
+  recorders.cron.jobFinished("checkForDlcs", 800);
+  assert.equal(metrics.commandDurations.ping.count, 1);
+  assert.equal(metrics.jobDurations.checkForDlcs.sumMs, 800);
+  assert.deepEqual(slow, ["command:/ping", "job:checkForDlcs"]);
 });

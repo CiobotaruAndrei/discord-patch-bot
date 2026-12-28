@@ -94,6 +94,7 @@ function makeUpdateDeps(counters: Counters, guilds: Array<GuildSettings & Record
     claimSeenUpdate: async () => { counters.mongoWrites++; return { matchedCount: 1, modifiedCount: 1 }; },
     rollbackSeenUpdate: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     seedSeenUpdates: async () => undefined,
+    loadSeenUpdates: async () => [],
     setSeenHashVersion: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     disableUpdatesForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     isPermanentDiscordError: () => false,

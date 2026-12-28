@@ -21,6 +21,8 @@ export type {
 } from "./appRuntimeContracts.js";
 
 import { createRuntimeServices } from "./runtime/runtimeServices.js";
+import { attachMongoCommandTimings } from "../infra/mongo/commandTimings.js";
+import { createSlowOperationLog } from "../shared/slowOperationLog.js";
 import { createSchedulers } from "./runtime/runtimeSchedulers.js";
 import { createBootSequence, connectMongoWithRetry, hydrateStartupCaches } from "./runtime/bootSequence.js";
 import { createGuildSettingsInvalidationChannel } from "../infra/redis/guildSettingsInvalidationChannel.js";
@@ -111,6 +113,10 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
     client,
     httpServer,
     guildInvalidationChannel,
+    onMongoConnected: () => attachMongoCommandTimings(deps.mongoose.connection.getClient(), {
+      durations: services.metrics.mongoDurations,
+      reportSlow: createSlowOperationLog({ logger: deps.mongo.logger })
+    }),
     recoverOperationJournal: deps.recoverOperationJournal,
     startOperationJournalRecovery: deps.startOperationJournalRecovery
   });

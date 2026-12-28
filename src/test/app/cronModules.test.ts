@@ -74,11 +74,13 @@ test("buildCronCycleJobs: fara shed ruleaza fiecare job, o singura data", async 
   assert.deepEqual(calls.sort(), ["discounts", "dlc", "future-release", "playercount", "reviews", "updates", "youtube"]);
 });
 
-test("runCronJobs: intoarce doar joburile care au aruncat, cu labelul lor", async () => {
+test("runCronJobs: intoarce doar joburile care au aruncat, cu labelul lor, si anunta sfarsitul fiecaruia", async () => {
+  const finished: string[] = [];
   const failures = await runCronJobs([
     { label: "ok", run: Promise.resolve(1) },
     { label: "boom", run: Promise.reject(new Error("x")) }
-  ]);
+  ], label => finished.push(label));
+  assert.deepEqual(finished.sort(), ["boom", "ok"], "si un job esuat isi raporteaza durata");
   assert.equal(failures.length, 1);
   assert.equal(failures[0].label, "boom");
 });

@@ -41,7 +41,7 @@ function makeGraphHarness<R extends BotRole>(role: R) {
     ports: stubRuntimePorts(),
     mongoose: {
       connect: async () => undefined,
-      connection: { readyState: 1, close: async () => undefined, on: () => undefined }
+      connection: { getClient: () => ({ on: () => undefined }), readyState: 1, close: async () => undefined, on: () => undefined }
     },
     crypto: { randomBytes: (size: number) => Buffer.alloc(size), timingSafeEqual: () => true },
     performance: { now: () => 0 },

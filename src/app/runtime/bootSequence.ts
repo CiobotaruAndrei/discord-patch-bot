@@ -31,7 +31,7 @@ async function connectMongoWithRetry(deps: ConnectMongoDeps): Promise<void> {
   let backoff = MONGO_CONNECT_INITIAL_BACKOFF_MS;
   for (let attempt = 1; attempt <= MONGO_CONNECT_MAX_ATTEMPTS; attempt++) {
     try {
-      await mongoose.connect(env.MONGO_URI, { maxPoolSize: env.MONGO_MAX_POOL_SIZE });
+      await mongoose.connect(env.MONGO_URI, { maxPoolSize: env.MONGO_MAX_POOL_SIZE, monitorCommands: true });
       if (attempt > 1) logger("INFO", "BOOT", `Mongo conectat la incercarea ${attempt}/${MONGO_CONNECT_MAX_ATTEMPTS}`);
       return;
     } catch (err) {
@@ -76,15 +76,19 @@ async function hydrateStartupCaches(deps: HydrateCachesDeps): Promise<void> {
   if (hydratedUpdates || hydratedDeals) logger("INFO", "BOOT", `Cache hidratat din snapshot DB: updates=${hydratedUpdates}, deals=${hydratedDeals}`);
 }
 
-function createBootSequence(deps: SharedRuntimeDeps, context: { games: readonly { key: string }[]; client: DiscordClientLike; httpServer: HttpServerLike; guildInvalidationChannel: { start(): Promise<void> }; recoverOperationJournal?: () => Promise<{ recovered: number; failed: number }>; startOperationJournalRecovery?: () => void }): () => Promise<void> {
+function createBootSequence(deps: SharedRuntimeDeps, context: { games: readonly { key: string }[]; client: DiscordClientLike; httpServer: HttpServerLike; guildInvalidationChannel: { start(): Promise<void> }; onMongoConnected: () => void; recoverOperationJournal?: () => Promise<{ recovered: number; failed: number }>; startOperationJournalRecovery?: () => void }): () => Promise<void> {
   const { errorMessage, errorDetail, redis, mongo } = deps;
   const { logger, env, adminAlert, waitForMongoReady, runMigrations } = mongo;
-  const { client, httpServer, guildInvalidationChannel, recoverOperationJournal, startOperationJournalRecovery } = context;
+  const { client, httpServer, guildInvalidationChannel, onMongoConnected, recoverOperationJournal, startOperationJournalRecovery } = context;
   return async function start(): Promise<void> {
     try {
       if (!ensureNativeFuzzy()) logger("WARN", "BOOT", "Addon Rust indisponibil; rulez cu fallback TypeScript permis de configuratia mediului.");
       await runDatabaseStartupPhase({
-        connectMongo: () => connectMongoWithRetry(deps), waitForMongoReady, runMigrations,
+        connectMongo: async () => {
+          await connectMongoWithRetry(deps);
+          onMongoConnected();
+        },
+        waitForMongoReady, runMigrations,
         migrationsContinueOnError: env.MIGRATIONS_CONTINUE_ON_ERROR,
         recoverOperationJournal,
         logger, adminAlert, errorMessage, errorDetail

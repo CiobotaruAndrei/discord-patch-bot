@@ -17,6 +17,24 @@ export function planRebaselineEntries(
   return entries;
 }
 
+export function pendingCandidates(pendingByGame: Map<string, PendingUpdate[]>): SeenUpdateEntry[] {
+  return [...pendingByGame].flatMap(([gameKey, items]) => items.map(item => ({ gameKey, updateId: item.id })));
+}
+
+export function dropSeenPending(pendingByGame: Map<string, PendingUpdate[]>, seen: readonly SeenUpdateEntry[]): void {
+  const seenIdsByGame = new Map<string, Set<string>>();
+  for (const { gameKey, updateId } of seen) {
+    const ids = seenIdsByGame.get(gameKey) ?? new Set<string>();
+    ids.add(updateId);
+    seenIdsByGame.set(gameKey, ids);
+  }
+  for (const [gameKey, ids] of seenIdsByGame) {
+    const unseen = (pendingByGame.get(gameKey) ?? []).filter(item => !ids.has(item.id));
+    if (unseen.length) pendingByGame.set(gameKey, unseen);
+    else pendingByGame.delete(gameKey);
+  }
+}
+
 export function takeNextPending(
   pendingByGame: Map<string, PendingUpdate[]>,
   lastProcessedGameKey: string | null,

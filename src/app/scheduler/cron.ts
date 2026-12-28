@@ -188,8 +188,9 @@ function createCronController({
             `Ciclul anterior a depasit bugetul de ${cronCycleBudgetMs}ms; sar peste reduceri in ciclul #${metrics.currentCycle()} pentru recuperare`);
         }
         logger("INFO", "CRON", `Pornire ciclu cron #${metrics.currentCycle()}`);
+        const jobsStartedAt = performance.now();
         const jobs = buildCronCycleJobs(commands, client, games, shedDiscounts, shouldAbortCron);
-        const failures = await runCronJobs(jobs);
+        const failures = await runCronJobs(jobs, label => metrics.jobFinished(label, performance.now() - jobsStartedAt));
 
         if (failures.length) {
           metrics.errored();

@@ -24,6 +24,22 @@ Pe scurt, instrumentele de operare:
   **Ce trebuie facut** (remediere per tip de alerta) — maparea kind -> ghidaj e in
   `src/infra/mongo/adminAlertContent.ts`.
 
+## Ce este lent
+
+Botul masoara singur patru feluri de operatii. Pe `/metrics` apar ca histograme, iar ce depaseste pragul apare si in log, cu contextul `PERFORMANCE`, cel mult o data la 10 minute pentru aceeasi operatie.
+
+| Histograma | Etichete | Ce masoara | Prag in log |
+|---|---|---|---|
+| `bot_command_duration_ms` | `command` | o comanda slash, de la primire pana la raspuns | 5 s |
+| `bot_cron_job_duration_ms` | `job` | o verificare periodica din ciclul cron | 2 min |
+| `bot_mongo_command_duration_ms` | `collection`, `operation` | o comanda MongoDB, masurata de driver, cu reteaua inclusa | 250 ms |
+| `bot_source_request_duration_ms` | `source` | o incercare HTTP catre o sursa externa, fara pauza dintre reincercari | 10 s |
+
+- Logul unei interogari lente contine colectia, operatia si numele campurilor din filtru, niciodata valorile lor.
+- Linkurile trimise de membri si verificate de bot apar toate sub `source="altele"`; adresa lor nu ajunge in metrici.
+- p95 pe comanda: `histogram_quantile(0.95, sum by (le, command) (rate(bot_command_duration_ms_bucket[15m])))`.
+- O colectie lenta: compara intai cu tabelul de index-uri de mai jos, apoi ruleaza `explain("executionStats")` pe filtrul din log. `hotQueryPlans.integration.test.ts` face acelasi lucru pentru interogarile cozii si ale update-urilor vazute si pica daca apare o citire integrala.
+
 ## Metrici pentru securitate si moderare
 
 - `bot_security_runtime_errors` creste cand un listener de securitate sau moderare nu poate finaliza operatia. Verifica logul asociat, disponibilitatea Mongo/Discord si alerta administrativa; incidentul nu trebuie tratat ca simplu mesaj ratat.
@@ -359,6 +375,7 @@ setat ESTE sincronizarea. Inventarul declarat curent:
 | `guilds` | `{ subscribed, notificationChannelId }` | — | enumerarea guild-urilor abonate la update-uri la dispatch |
 | `guilds` | `{ discountsSubscribed, discountChannelId }` | — | enumerarea guild-urilor abonate la reduceri |
 | `guilds` | `{ youtubeNotificationsEnabled, youtubeNotificationChannelId }` | — | enumerarea guild-urilor cu monitorizarea YouTube activa |
+| `guilds` | `{ outboxRecoveryVerify }` | partial pe `true` | numaratoarea facuta la fiecare drenare, fara citirea tuturor serverelor |
 | `guildSeenDiscounts` | `{ guildId, dealHash }` | unique | dedup per-guild al reducerilor deja trimise |
 | `guildSeenDiscounts` | `{ seenAt }` | TTL `GUILD_SEEN_DISCOUNT_TTL_DAYS` (implicit 60 zile) | curatare automata a istoricului de reduceri vazute; `seenAt` se reinnoieste dupa 7 zile pentru ofertele inca prezente in feed |
 | `guildSeenUpdates` | `{ guildId, gameKey, updateId }` | unique | dedup per-guild al update-urilor deja trimise |
@@ -386,7 +403,9 @@ setat ESTE sincronizarea. Inventarul declarat curent:
 | `guildSuggestedCommands` | `{ guildId, createdAt }` | — | listarea `/suggest-command list` cele mai noi primele si evictia celor mai vechi sugestii peste capul de 100 per guild la salvare |
 | `guildYoutubeErrors` | `{ guildId, at }` | — | jurnalul de erori YouTube per guild: cele mai noi primele, numaratoarea din `/youtube status` si `/maintenance`, evictia celor mai vechi erori peste capul de 20 per guild la inregistrare |
 | `guildDeadLetters` | `{ guildId, failedAt }` | — | auditul dead-letter per guild: cele mai noi primele, numaratoarea din `/maintenance`, stergerea la replay intern sau `/reset-config`, evictia celor mai vechi intrari peste capul de 50 per guild la inregistrare |
-| `notificationOutbox` | `{ availableAt, lockedUntil }` | — | claim-ul joburilor disponibile la drenare |
+| `notificationOutbox` | `{ availableAt, lockedUntil }` | — | cel mai vechi job disponibil si numarul celor programate |
+| `notificationOutbox` | `{ status, availableAt }` | — | claim-ul la drenare, numararea cozii si expirarea; fara el, fiecare claim reciteste joburile finalizate pastrate 24 h |
+| `notificationOutbox` | `{ guildId, status }` | — | numararea joburilor unui server |
 | `notificationOutbox` | `{ dedupeKey }` | unique, sparse | impiedica doua joburi pending cu acelasi `dedupeKey` (sparse: joburile fara cheie coexista) |
 | `notificationOutbox` | `{ statusChangedAt }` | TTL (NOTIFICATION_OUTBOX_SENT_TTL_HOURS), partial pe `status` in {delivered, dead-lettered, dropped} | curata automat joburile finalizate pastrate pentru observabilitate (masina de stari explicita) |
 | `notificationOutbox` | `{ createdAt }` | TTL 7 zile, partial pe `status` in {queued, leased} | plasa de siguranta pentru joburile care nu au ajuns la livrare; `delivered-pending` este pastrat pana la finalizarea persistentei |

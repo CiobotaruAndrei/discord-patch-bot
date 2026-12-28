@@ -184,3 +184,25 @@ groups:
         annotations:
           summary: "Reputation/AV engine configured but silent for >24h"
           description: "Motorul e configurat si a raspuns candva in viata acestui proces, dar nicio scanare reusita de peste 24h. Fie nu mai trece continut suspect prin inspectie (normal pe servere linistite), fie apelurile esueaza sistematic - coreleaza cu bot_threat_engine_failures_total. Versiunile observate raman in bot_threat_engine_info."
+
+  - name: discord-patch-bot-performance
+    rules:
+      - alert: SlashCommandsSlow
+        expr: histogram_quantile(0.95, sum by (le, command) (rate(bot_command_duration_ms_bucket[15m]))) > 10000
+        for: 15m
+        labels:
+          severity: warning
+          component: performance
+        annotations:
+          summary: "Slash command p95 above 10s"
+          description: "p95 pentru /{{ $labels.command }} depaseste 10s. Compara cu bot_source_request_duration_ms si bot_mongo_command_duration_ms ca sa afli unde se asteapta. Vezi OPERATIONS.md - sectiunea 'Ce este lent'."
+
+      - alert: MongoQueriesSlow
+        expr: histogram_quantile(0.95, sum by (le, collection, operation) (rate(bot_mongo_command_duration_ms_bucket[15m]))) > 500
+        for: 15m
+        labels:
+          severity: warning
+          component: performance
+        annotations:
+          summary: "MongoDB command p95 above 500ms"
+          description: "p95 pentru {{ $labels.collection }}.{{ $labels.operation }} depaseste 500ms. Campurile filtrului apar in logurile PERFORMANCE. Vezi OPERATIONS.md - sectiunea 'Ce este lent'."

@@ -22,6 +22,9 @@ import { createConditionalGet } from "./conditionalCache.js";
 import { createContentNormalization } from "./contentNormalization.js";
 import { createInflightTracker } from "./inflightTracker.js";
 import { createProxyClient } from "./proxyClient.js";
+import { observeDuration } from "../../shared/durationHistogram.js";
+import { createSlowOperationLog } from "../../shared/slowOperationLog.js";
+import { requestSourceLabel } from "./requestSourceLabel.js";
 import { discardBody, readLeadingBytes } from "./leadingBytes.js";
 
 type CheerioModule = typeof import("cheerio");
@@ -117,6 +120,15 @@ function buildHttpClientFrom(target: HttpClientDeps) {
   function attachMetrics(m: HttpMetricsRef): void { metricsHolder.ref = m; }
   function getHttpMetrics(): HttpMetricsRef { return metricsHolder.ref; }
 
+  const reportSlow = createSlowOperationLog({ logger });
+
+  function recordRequestDuration(url: string, startedAt: number): void {
+    const source = requestSourceLabel(url);
+    const durationMs = performance.now() - startedAt;
+    observeDuration(metrics().sourceRequestDurations, source, durationMs);
+    reportSlow("source", source, durationMs);
+  }
+
   const contentNormalization: ContentNormalization = createContentNormalization({ cheerio, maxHtmlBytes: MAX_HTML_BYTES });
 
   async function resolveSafeTarget(url: string, retries: number, backoff: number): Promise<string> {
@@ -184,7 +196,8 @@ function buildHttpClientFrom(target: HttpClientDeps) {
 
     for (let i = 0; i <= retries; i++) {
       try {
-        const received = await axiosClient(reqConfig);
+        const startedAt = performance.now();
+        const received = await axiosClient(reqConfig).finally(() => recordRequestDuration(safeUrl, startedAt));
         if (leadingBytes === undefined) return received;
         return { ...received, data: await readLeadingBytes(received.data, leadingBytes, options.timeout || DEFAULT_TIMEOUT_MS) };
       } catch (err) {

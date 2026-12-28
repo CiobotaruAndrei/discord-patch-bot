@@ -1,3 +1,4 @@
+import type { MongoCommandEvents } from "../infra/mongo/commandTimings.js";
 "use strict";
 
 import type { IngressActivityTracker } from "./lifecycle/ingressActivityTracker.js";
@@ -128,9 +129,12 @@ export interface SchedulerMongoContext extends MongoContextLike, ModerationMongo
   ChannelLockRecoveryModel: ChannelLockRecoveryModelLike;
 }
 
+
+
 export interface MongooseLike {
-  connect(uri: string, opts: { maxPoolSize: number }): Promise<unknown>;
+  connect(uri: string, opts: { maxPoolSize: number; monitorCommands: boolean }): Promise<unknown>;
   connection: {
+    getClient(): MongoCommandEvents;
     readyState: number;
     close(): Promise<void>;
     on(event: "connected" | "disconnected" | "reconnected", listener: () => unknown): unknown;

@@ -150,6 +150,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
   guildSchema.index({ discountsSubscribed: 1, discountChannelId: 1 }, { background: true });
   guildSchema.index({ dlcSubscribed: 1, dlcChannelId: 1 }, { background: true });
   guildSchema.index({ playerCountSubscribed: 1, playerCountChannelId: 1 }, { background: true });
+  guildSchema.index({ outboxRecoveryVerify: 1 }, { background: true, partialFilterExpression: { outboxRecoveryVerify: true } });
 
   const publishChange = guildChangePublisher(context.guildSettingsBus);
   guildSchema.post("updateOne", publishChange);

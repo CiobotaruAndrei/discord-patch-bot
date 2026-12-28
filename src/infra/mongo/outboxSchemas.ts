@@ -29,6 +29,8 @@ export function buildOutboxSchemas({ mongoose, ONE_DAY_MS, env }: OutboxSchemasD
     createdAt: { type: Date, default: Date.now }
   }, { minimize: false });
   notificationOutboxSchema.index({ availableAt: 1, lockedUntil: 1 }, { background: true });
+  notificationOutboxSchema.index({ status: 1, availableAt: 1 }, { background: true });
+  notificationOutboxSchema.index({ guildId: 1, status: 1 }, { background: true });
   notificationOutboxSchema.index(
     { createdAt: 1 },
     {

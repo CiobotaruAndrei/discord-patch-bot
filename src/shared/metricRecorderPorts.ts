@@ -53,6 +53,7 @@ export interface CronMetricRecorder {
   skippedByHealth(): void;
   aborted(): void;
   currentCycle(): number;
+  jobFinished(job: string, durationMs: number): void;
 }
 
 export interface OutboxDrainTotals {
