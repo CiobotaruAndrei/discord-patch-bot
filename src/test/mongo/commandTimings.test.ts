@@ -4,8 +4,14 @@ import { EventEmitter } from "node:events";
 import { attachMongoCommandTimings } from "../../infra/mongo/commandTimings.js";
 import type { DurationHistograms } from "../../shared/durationHistogram.js";
 
+interface CommandEventMap {
+  commandStarted: [{ requestId: number; commandName: string; command: unknown }];
+  commandSucceeded: [{ requestId: number; duration: number }];
+  commandFailed: [{ requestId: number; duration: number }];
+}
+
 function setup() {
-  const client = new EventEmitter();
+  const client = new EventEmitter<CommandEventMap>();
   const durations: DurationHistograms = {};
   const slow: Array<{ name: string; meta: unknown }> = [];
   attachMongoCommandTimings(client, { durations, reportSlow: (_kind, name, _durationMs, meta) => slow.push({ name, meta }) });

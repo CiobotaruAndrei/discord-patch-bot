@@ -1,4 +1,4 @@
-export type TimedOperationKind = "command" | "job" | "mongo" | "source";
+type TimedOperationKind = "command" | "job" | "mongo" | "source";
 
 const SLOW_AFTER_MS: Readonly<Record<TimedOperationKind, number>> = { command: 5_000, job: 120_000, mongo: 250, source: 10_000 };
 const REPEAT_AFTER_MS = 10 * 60_000;

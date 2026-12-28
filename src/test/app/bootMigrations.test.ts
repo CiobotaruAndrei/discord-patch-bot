@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 
 function buildBoot(runMigrations: () => Promise<{ applied: number[] }>, continueOnError = false) {
-  const calls = { login: 0, listen: 0 };
+  const calls = { login: 0, listen: 0, measured: 0 };
   const deps = {
     errorMessage: (e: unknown) => String(e),
     errorDetail: (e: unknown) => String(e),
@@ -26,13 +26,14 @@ function buildBoot(runMigrations: () => Promise<{ applied: number[] }>, continue
     client: { login: async () => { calls.login++; } },
     httpServer: { on() { }, listen: (_p: number, cb?: () => void) => { calls.listen++; if (cb) cb(); }, close() { } }
   };
-  return { start: createBootSequence(moduleContext<Parameters<typeof createBootSequence>[0]>(deps), moduleContext<Parameters<typeof createBootSequence>[1]>({ games: [], ...ctx, guildInvalidationChannel: { start: async () => undefined } })), calls };
+  return { start: createBootSequence(moduleContext<Parameters<typeof createBootSequence>[0]>(deps), moduleContext<Parameters<typeof createBootSequence>[1]>({ games: [], ...ctx, guildInvalidationChannel: { start: async () => undefined }, onMongoConnected: () => { calls.measured++; } })), calls };
 }
 
 test("P1.1: migrare esuata la boot -> fail-fast (start respinge, nu se ajunge la login)", async () => {
   const { start, calls } = buildBoot(async () => { throw new Error("migration boom"); });
   await assert.rejects(start(), /migration boom/, "boot-ul se opreste cand o migrare esueaza (implicit, env.MIGRATIONS_CONTINUE_ON_ERROR=false)");
   assert.equal(calls.login, 0, "nu s-a ajuns la client.login (boot abandonat inainte de pornirea efectiva)");
+  assert.equal(calls.measured, 1, "masurarea interogarilor porneste inaintea migrarilor");
 });
 
 test("P1.1: env.MIGRATIONS_CONTINUE_ON_ERROR=true -> boot continua peste migrarea esuata (escape hatch, injectat prin env)", async () => {
