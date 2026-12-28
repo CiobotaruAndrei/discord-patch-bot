@@ -416,7 +416,8 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
     ["Opreste rezumatul zilnic.",
       "/stop daily-digest revine la livrarea imediata"],
     ["Update-urile si reducerile vin din nou imediat, in canalele lor, inclusiv cele stranse pana atunci.",
-      "dupa oprirea rezumatului, ce s-a strans pleaca imediat in canalele obisnuite"]
+      "dupa oprirea rezumatului, ce s-a strans pleaca imediat in canalele obisnuite",
+      "un update vechi de peste 24 de ore, strans de rezumat, pleaca dupa oprirea lui"]
   ],
   "/start updates": [
     ["Porneste notificarile automate de update-uri pe canalul curent si face baseline, ca botul sa nu trimita retroactiv toate update-urile vechi.",

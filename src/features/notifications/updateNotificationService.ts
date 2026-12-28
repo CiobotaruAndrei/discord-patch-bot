@@ -128,7 +128,8 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
     const deadLettered: DeadLetterEntry[] = [];
     const { pendingByGame, resultByGameKey, enabledSet } = buildPendingUpdatesQueue({
       normalizePendingUpdateArray, toEntries,
-      PENDING_UPDATE_MAX_AGE_MS: deliversByDigest(guild) ? Math.max(PENDING_UPDATE_MAX_AGE_MS, DIGEST_PENDING_MAX_AGE_MS) : PENDING_UPDATE_MAX_AGE_MS,
+      PENDING_UPDATE_MAX_AGE_MS,
+      digestMaxAgeMs: deliversByDigest(guild) ? DIGEST_PENDING_MAX_AGE_MS : null,
       PENDING_UPDATE_MAX_ATTEMPTS,
       PENDING_UPDATES_PER_GAME_LIMIT
     }, { guild, latestResults });
@@ -164,7 +165,11 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
       subscriptionFilterFor({ kind: NOTIFICATION_KIND, guildId: String(guild._id), channelId: channel.id }),
       { pendingUpdates: mapToObject(pendingByGame), ...extra }, deadLettered
     );
-    if (deliversByDigest(guild)) return persistPending({});
+    if (deliversByDigest(guild)) {
+      const heldForDigestAt = new Date();
+      for (const items of pendingByGame.values()) for (const item of items) item.heldForDigestAt = heldForDigestAt;
+      return persistPending({});
+    }
 
     const notificationMode: NotificationMode = guild.notificationMode === "compact" ? "compact" : "detailed";
     type UpdateSelection = { gameKey: string; item: PendingUpdate };

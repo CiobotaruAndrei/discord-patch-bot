@@ -7,6 +7,7 @@ import { createDiscountNotificationService } from "../../features/notifications/
 import { dueDigestDay } from "../../features/notifications/dailyDigestSchedule.js";
 import { dealLines, takeFitting, updateLine } from "../../features/notifications/dailyDigestContent.js";
 import { loadModulesUnder, imports } from "../gates/sourceStructureQueries.js";
+import { testMongoModels } from "../mongoModelsTestKit.js";
 import { localMoment } from "../../shared/localDay.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { normalizePendingDiscountArray, normalizePendingUpdateArray, toEntries } from "../../domain/deals/filtersCore.js";
@@ -185,6 +186,29 @@ test("dupa oprirea rezumatului, ce s-a strans pleaca imediat in canalele obisnui
   }, []);
   assert.deepEqual(updates.claims, [{ guildId: "g1", gameKey: "cs2", updateId: "strans" }]);
   assert.equal(updates.sentPayloads.length, 1);
+});
+
+test("un update vechi de peste 24 de ore, strans de rezumat, pleaca dupa oprirea lui", async () => {
+  const collecting = makeUpdateDeps();
+  const guild = { _id: "g1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2, enabledGames: [] };
+  const old = { id: "vechi", title: "Vechi", createdAt: new Date(Date.now() - 30 * 60 * 60 * 1000) };
+  await createUpdateNotificationService(collecting.deps).processGuildUpdates(noopDiscordClient, {
+    ...guild, digestEnabled: true, digestChannelId: "ch-digest", pendingUpdates: { cs2: [old] }
+  }, []);
+  const held = recordOf(recordOf(recordOf(collecting.updateOneCalls.at(-1)?.update).$set).pendingUpdates);
+
+  async function claimsAfterStop(cs2: unknown): Promise<string[]> {
+    const stopped = makeUpdateDeps();
+    await createUpdateNotificationService(stopped.deps).processGuildUpdates(noopDiscordClient, {
+      ...guild, digestEnabled: false, digestChannelId: null, pendingUpdates: { cs2: normalizePendingUpdateArray(cs2) }
+    }, []);
+    return stopped.claims.map(claim => claim.updateId);
+  }
+
+  assert.deepEqual(await claimsAfterStop(held.cs2), ["vechi"]);
+  assert.deepEqual(await claimsAfterStop([old]), [], "fara rezumat, limita obisnuita ramane");
+  const guildPath = testMongoModels().GuildModel.schema.path("pendingUpdates.$*");
+  assert.match(JSON.stringify(Object.keys(recordOf(recordOf(recordOf(guildPath).schema).paths))), /heldForDigestAt/, "campul nu se pierde la salvarea in baza de date");
 });
 
 test("rezumatul zilnic amana doar update-urile si reducerile", () => {

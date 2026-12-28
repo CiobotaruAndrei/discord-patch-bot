@@ -312,7 +312,8 @@ O copie zilnica pastreaza datele sterse pana cand iese din cele `DATABASE_BACKUP
 
 Cat timp `digestEnabled` este pornit, verificarile de update-uri si reduceri doar strang in `pendingUpdates` si `pendingDiscounts`. Jobul zilnic ruleaza in fiecare ciclu cron si trimite cand ora locala a serverului a ajuns la `digestHour`, iar `digestLastSentDay` nu este ziua curenta.
 
-- Un update asteapta cel mult 48 de ore, chiar daca `PENDING_UPDATE_MAX_AGE_MS` este mai mic.
+- Un update asteapta cel mult 48 de ore, chiar daca `PENDING_UPDATE_MAX_AGE_MS` este mai mic. Dupa oprirea rezumatului, limita obisnuita se numara de la ultima verificare in care a fost strans (`heldForDigestAt`), deci coada apuca sa plece.
+- Jobul porneste dupa ce verificarile de update-uri si reduceri din acelasi ciclu si-au scris cozile; durata lui include aceasta asteptare.
 - O reducere care a expirat pana la ora rezumatului nu mai apare.
 - Daca trimiterea esueaza, elementele sunt eliberate si se reincearca la ciclul urmator.
 - Un canal sters opreste rezumatul, anunta adminii, iar notificarile vin din nou imediat. Motivul apare in `/maintenance`.

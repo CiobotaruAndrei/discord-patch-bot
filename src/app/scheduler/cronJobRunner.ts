@@ -36,12 +36,16 @@ export function buildCronCycleJobs(
   shedDiscounts: boolean,
   shouldAbort: ShouldAbort
 ): CronJob[] {
-  return [
+  const queueCollectors = [
     { label: "checkForUpdates", run: commands.checkForUpdates(client, games, shouldAbort) },
-    ...(shedDiscounts ? [] : [{ label: "checkForDiscounts", run: commands.checkForDiscounts(client, shouldAbort) }]),
+    ...(shedDiscounts ? [] : [{ label: "checkForDiscounts", run: commands.checkForDiscounts(client, shouldAbort) }])
+  ];
+  const queuesSettled = Promise.allSettled(queueCollectors.map(job => job.run));
+  return [
+    ...queueCollectors,
     { label: "checkForDlcs", run: commands.checkForDlcs(client, games, shouldAbort) },
     { label: "checkForFutureReleases", run: commands.checkForFutureReleases(client, shouldAbort) },
-    { label: "checkForDailyDigests", run: commands.checkForDailyDigests(client, games, shouldAbort) },
+    { label: "checkForDailyDigests", run: queuesSettled.then(() => commands.checkForDailyDigests(client, games, shouldAbort)) },
     { label: "checkForYouTube", run: commands.checkForYouTube(client, shouldAbort) },
     { label: "refreshPlayerCountSnapshots", run: commands.refreshPlayerCountSnapshots(games, shouldAbort, client.channels ? { user: client.user, channels: client.channels } : undefined) },
     { label: "refreshReviewTrendSnapshots", run: commands.refreshReviewTrendSnapshots(games, shouldAbort) }
