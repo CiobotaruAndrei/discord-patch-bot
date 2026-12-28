@@ -5,7 +5,9 @@ export type {
 } from "./gameInfoEmbedPrimitives.js";
 export {
   clampResultLimit
-} from "./gameInfoEmbedPrimitives.js";export {
+} from "./gameInfoEmbedPrimitives.js";
+
+export {
   buildBestDealsEmbed,
   buildEndingDealsEmbed,
   findExternalStores

@@ -122,8 +122,8 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
     createProtectionAlertPublisher({
       readChannelId: async guildId => (await readGuildSettings(guildId))?.[channelField],
       fetchChannel: async channelId => client.channels?.fetch?.(channelId),
-      reportUndelivered: (guildId, body) =>
-        adminAlert("security:protection-channel", "Alerta unei protectii nu a ajuns in canalul ei", body, guildId),
+      reportUndelivered: (guildId, body, subject) =>
+        adminAlert("security:protection-channel", "Alerta unei protectii nu a ajuns in canalul ei", body, guildId, subject),
       logger
     });
 

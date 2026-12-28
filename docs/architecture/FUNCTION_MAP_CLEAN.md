@@ -733,6 +733,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Compune `youtubeSource`, `youtubeRepository` si `youtubeNotificationService`, apoi expune functiile necesare comenzilor si cron-ului prin contractul inchis al registrului.
 - Verificarea abonarii din `drainOutbox` traieste in `createIsStillSubscribed(GuildModel)` + `outboxSubscriptionFilter(job)` (fara `.catch(() => true)`): o eroare Mongo se **propaga** la `notificationOutbox.drainOutbox`, care e **fail-closed** (amana livrarea / dead-letter, nu livreaza orbeste intr-un canal posibil dezabonat). Pentru job-urile YouTube automate filtrul cere `youtubeNotificationsEnabled: true` si existenta destinatiei. Acoperit de `outboxSubscriptionFilter.test.ts`.
 - Trebuie sa ramana wiring, nu locul principal pentru logica de notificari.
+- `checkForUpdates`, `checkForDiscounts` si `checkForDlcs` ruleaza intai `resumeInterruptedActivations` (`interruptedActivations.ts`); player-count o cheama din `refreshPlayerCountSnapshots`. O pornire cu `<modul>Initializing: true` mai veche de 20 de minute este reluata cu linie de start noua (la player-count se sterg intai masuratorile vechi). Varsta se citeste din `activationId` (`shared/activationId.ts`); un identificator fara moment este considerat vechi. Scrierea cere acelasi `activationId`, deci o pornire noua castiga.
 
 ### `src/features/notifications/notificationOutbox.ts` (+ `outboxTypes.ts`, `outboxDedupe.ts`, `outboxRepository.ts`, `outboxStateMachine.ts`, `outboxDeliveryFinalizer.ts`)
 

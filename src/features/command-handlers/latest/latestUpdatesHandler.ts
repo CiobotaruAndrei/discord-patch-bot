@@ -11,6 +11,7 @@ import type { EmbeddableUpdate, FetchResult } from "../../../sources/sourceTypes
 
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
+import { createLoadEstimate } from "./loadEstimate.js";
 
 const SNAPSHOT_FALLBACK_MAX_AGE_MS = 60 * 60 * 1000;
 
@@ -81,10 +82,10 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
     enforceCooldown, startCommandLog, safeDefer, safeEdit,
     getUpdatesCacheData, setUpdatesCache, getLatestForAllGames,
     loadFetchSnapshot, decodeUpdateFetchSnapshot,
-    getSystemTimes, saveSystemTime, smoothTime,
     getGuildSettings, formatUserError, buildUpdateEmbed, handlePagination,
     ITEMS_PER_PAGE
   } = deps;
+  const loadEstimate = createLoadEstimate(deps, "all");
 
   async function handleLatestUpdates(interaction: DiscordInteraction, games: readonly GameConfig[]) {
     if (!(await enforceCooldown(interaction, "latest updates"))) return;
@@ -104,7 +105,7 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
     let data = getUpdatesCacheData();
     let snapshotAgeMin: number | null = null;
     if (!data) {
-      const estMs = (await getSystemTimes()).all || 35000;
+      const estMs = await loadEstimate.read();
       await safeEdit(interaction, `Se incarca: *Durata estimata: **${Math.max(1, Math.ceil(estMs / 1000))} secunde***`);
       const startTime = Date.now();
       try {
@@ -112,7 +113,7 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
         const hasAnyData = data.some(record => record.latest !== null);
         if (hasAnyData) {
           setUpdatesCache(data);
-          await saveSystemTime("all", smoothTime(estMs, Date.now() - startTime));
+          await loadEstimate.record(estMs, Date.now() - startTime);
         } else {
           const fromSnapshot = await tryLoadUpdatesSnapshot();
           if (fromSnapshot) {

@@ -160,7 +160,9 @@ test("player-count: activarea este protejata de token, iar stop curata toata sta
 test("rollbackActivation: esecul scrierii de rollback nu arunca, dar tot logheaza si invalideaza", async () => {
   const { service, logs } = makeHarness({ rejectWrites: true });
   await service.rollbackActivation("discounts", "g3", "c3", "act-x", new Error("seed a picat"));
-  assert.deepEqual(logs, [{ level: "WARN", context: "START_DISCOUNTS", message: "Activat, dar baseline-ul de reduceri a esuat" }]);
+  assert.deepEqual(logs.map(log => log.level), ["ERROR", "WARN"]);
+  assert.match(logs[0].message, /nu a putut fi refacuta pentru guild g3/);
+  assert.equal(logs[1].message, "Activat, dar baseline-ul de reduceri a esuat");
 });
 
 test("player-count: o activare inlocuita intre timp nu scrie linia de start", async () => {
@@ -198,6 +200,8 @@ test("repornirea cu baseline esuat lasa abonamentul de dinainte activ pe canalul
     const rollback = setOf(writes[writes.length - 1]);
     assert.equal(rollback[subscribed], true, method);
     assert.equal(rollback[channel], "canal-vechi", method);
+    const lastError = Object.entries(rollback).find(([field]) => field.endsWith("LastError"))?.[1];
+    assert.equal(recordOf(lastError).message, "steam indisponibil", `${method}: /maintenance arata motivul`);
   }
 });
 

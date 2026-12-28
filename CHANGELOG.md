@@ -1,5 +1,13 @@
 # Changelog
 
+- **Notificarile nu mai raman blocate daca botul se opreste exact in timpul pornirii lor.** `/start updates`, `/start reduceri`, `/start dlc` si `/start player-count` intrerupte la jumatate pareau pornite, dar nu trimiteau nimic. Dupa 20 de minute, verificarea periodica le reia singura, cu linie de start noua, deci fara anunturi vechi.
+  - `/maintenance` arata si motivul pentru care nu a pornit player-count.
+- **Un patch aparut imediat dupa refacerea liniei de start nu se mai pierde.** Botul nu nota jocurile verificate, asa ca la ciclul urmator refacea linia de start si trata patch-ul nou ca deja vazut.
+- **`/latest` raspunde si cand durata estimata nu poate fi citita sau salvata.** O eroare la aceasta statistica arunca update-urile ori reducerile deja descarcate.
+- **O sursa care si-a revenit nu mai este numarata ca picata.** Daca starea ei nu putea fi resetata, update-ul primit se pierdea si se inregistra inca un esec.
+- **O alerta de cont nou oprita de baza de date este raportata.** Alerta tot nu pleaca fara protectia contra dublurilor, dar administratorii afla ce cont trebuie verificat manual.
+- **Alertele diferite ale protectiilor nu se mai ascund una pe alta** cand canalul lor lipseste. Aceeasi alerta repetata pentru mai multi membri ramane una singura in pauza.
+- **Erori care dispareau apar acum in log:** un ban sau kick pe care `moderation-mass` nu l-a putut numara, o pornire care nu a putut fi anulata, alertele de pret esuate odata cu reducerile, o modificare de structura sau de resursa protejata care nu a putut fi verificata.
 - **Alerta unei protectii nu se mai pierde cand canalul ei lipseste.** Daca nu poate fi trimisa acolo, ajunge in canalul de alerte administrative, cu motivul; inainte disparea fara urma, iar botul o considera trimisa.
 - **Un raid detectat cand baza de date nu raspunde nu mai este trecut sub tacere.** Ownerul afla ca blocarea automata nu a pornit si cine este implicat; botul reincearca la urmatorul semnal.
 - **`/report` nu mai pierde textul scris.** Daca formularul e refuzat pentru un link sau nu poate fi salvat, raspunsul iti da textul inapoi.

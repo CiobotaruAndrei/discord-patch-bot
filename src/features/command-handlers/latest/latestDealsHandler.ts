@@ -11,6 +11,7 @@ import type { DealInfo, ValidatedDealInfo } from "../../../sources/sourceTypes.j
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import { incompleteStoresNote } from "../../notifications/discountRebaseline.js";
 import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
+import { createLoadEstimate } from "./loadEstimate.js";
 
 type NotificationMode = "compact" | "detailed";
 
@@ -62,10 +63,10 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
   const {
     logger, enforceCooldown, startCommandLog, safeDefer, safeEdit,
     getDealsCacheData, setDealsCache, fetchDeals, loadFetchSnapshot, decodePendingDiscountSnapshot, enrichDealData, dealPassesFilters,
-    getSystemTimes, saveSystemTime, smoothTime,
     getGuildSettings, formatUserError, buildDealEmbed, handlePagination,
     DEFAULT_CURRENCY, ITEMS_PER_PAGE, MAX_DEALS
   } = deps;
+  const loadEstimate = createLoadEstimate(deps, "reduceri");
 
   async function handleLatestDeals(interaction: DiscordInteraction) {
     if (!(await enforceCooldown(interaction, "latest reduceri"))) return;
@@ -100,14 +101,14 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
         }
       }
       if (!deals) {
-        const estMs = (await getSystemTimes()).reduceri || 10000;
+        const estMs = await loadEstimate.read();
         await safeEdit(interaction, `Se incarca: *Durata estimata: **${Math.max(1, Math.ceil(estMs / 1000))} secunde***`);
         const startTime = Date.now();
         try {
           deals = await fetchDeals({ currency });
           liveFetchFailedAt.delete(currency);
           setDealsCache(currency, deals);
-          await saveSystemTime("reduceri", smoothTime(estMs, Date.now() - startTime));
+          await loadEstimate.record(estMs, Date.now() - startTime);
         } catch (err: unknown) {
           liveFetchFailedAt.set(currency, Date.now());
           const fromSnapshot = await tryLoadSnapshot();

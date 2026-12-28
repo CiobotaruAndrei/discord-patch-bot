@@ -1,5 +1,7 @@
 "use strict";
 
+import { errorMessage } from "../../shared/errors.js";
+
 type ProtectionCommand = "start" | "stop";
 
 export type ProtectionBackfillResult = {
@@ -94,7 +96,9 @@ export async function toggleProtection(
       const result = await deps.runBackfill();
       return { kind: "started-with-backfill", subcommand: input.subcommand, result };
     } catch (error: unknown) {
-      await deps.persistEnabled(false);
+      await deps.persistEnabled(false).catch((revertError: unknown) => {
+        throw new Error(`${errorMessage(error)}; in plus, protectia a ramas pornita fiindca oprirea ei nu a putut fi salvata (${errorMessage(revertError)})`, { cause: error });
+      });
       throw error;
     }
   }

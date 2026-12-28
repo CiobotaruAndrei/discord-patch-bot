@@ -78,11 +78,16 @@ function matchesValue(actual: unknown, condition: unknown): boolean {
     if (Array.isArray(actual)) return !actual.some(item => String(item) === String(expected));
     return actual !== expected;
   }
+  if (isRecord(condition) && typeof condition.$size === "number") return Array.isArray(actual) && actual.length === condition.$size;
+  if (condition === null) return actual === null || actual === undefined;
+  if (Array.isArray(actual) && !Array.isArray(condition)) return actual.includes(condition);
   return actual === condition;
 }
 
 function matchesFilter(guild: StoredGuild, filter: MongoFilter): boolean {
-  return Object.entries(filter).every(([path, condition]) => matchesValue(getPath(guild, path), condition));
+  return Object.entries(filter).every(([path, condition]) => path === "$or" && Array.isArray(condition)
+    ? condition.some(branch => isRecord(branch) && matchesFilter(guild, branch))
+    : matchesValue(getPath(guild, path), condition));
 }
 
 function applyUpdate(guild: StoredGuild, update: MongoUpdate): void {

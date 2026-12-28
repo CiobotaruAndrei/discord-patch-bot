@@ -157,9 +157,14 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
         $unset: { [spec.activationField]: "" }
       },
       OP_UPDATE_OPTS
-    ).catch(() => null);
+    ).catch((rollbackError: unknown) => reportRollbackFailure(spec.logContext, guildId, rollbackError));
     logger("WARN", spec.logContext, spec.baselineWarnMessage, errorMessage(error));
     return matchedDocument(result);
+  }
+
+  function reportRollbackFailure(logContext: string, guildId: string, error: unknown): null {
+    logger("ERROR", logContext, `Starea de dinaintea pornirii nu a putut fi refacuta pentru guild ${guildId}; pornirea neterminata se reia automat la verificarile periodice`, errorMessage(error));
+    return null;
   }
 
   function baselineFailed(error: unknown, keptChannelId: string | null): StartSubscriptionOutcome {
@@ -251,12 +256,13 @@ export function createSubscriptionService(deps: SubscriptionServiceDeps) {
           $set: {
             playerCountSubscribed: previousChannelId !== null,
             playerCountChannelId: previousChannelId,
-            playerCountInitializing: false
+            playerCountInitializing: false,
+            playerCountLastError: { message: errorMessage(error), channelId, at: new Date() }
           },
           $unset: { playerCountActivationId: "" }
         },
         OP_UPDATE_OPTS
-      ).catch(() => null);
+      ).catch((rollbackError: unknown) => reportRollbackFailure("START_PLAYER_COUNT", guildId, rollbackError));
       logger("WARN", "START_PLAYER_COUNT", "Baseline-ul player-count a esuat", errorMessage(error));
       return baselineFailed(error, matchedDocument(rolledBack) ? previousChannelId : null);
     }

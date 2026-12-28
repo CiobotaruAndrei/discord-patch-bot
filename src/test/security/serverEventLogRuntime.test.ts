@@ -248,3 +248,21 @@ test("un val de ban-uri rapide cu Audit Log lent isi pastreaza toti autorii", as
 
   assert.deepEqual(counted.sort(), [...targets].sort());
 });
+
+test("un ban pe care protectia moderation-mass nu il poate numara ramane in log", async () => {
+  const logs: Array<{ message: string; meta: unknown }> = [];
+  const runtime = createServerEventLogRuntime({
+    GuildAuditLogModel: harness().model,
+    now: () => 100_000,
+    sleep: async () => undefined,
+    logger: (_level, _context, message, meta) => { logs.push({ message, meta }); },
+    observeMassModeration: async () => { throw new Error("mongo down"); }
+  });
+  const guild = { id: "g1", fetchAuditLogs: async () => ({ entries: [audit("ban-1", "mod-1", "u1")] }) };
+
+  await runtime.handleGuildBanAdd({ user: { id: "u1" }, guild });
+
+  assert.equal(logs.length, 1);
+  assert.match(logs[0].message, /moderation-mass nu a putut numara un ban/);
+  assert.deepEqual(logs[0].meta, { guildId: "g1", actorId: "mod-1", targetId: "u1", error: "mongo down" });
+});

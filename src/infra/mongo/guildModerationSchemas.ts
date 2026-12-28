@@ -2,7 +2,9 @@ import type * as Mongoose from "mongoose";
 
 interface GuildModerationSchemasDeps {
   mongoose: typeof Mongoose;
-}export const MODERATION_RECORD_SCHEMA_VERSION = 1;
+}
+
+export const MODERATION_RECORD_SCHEMA_VERSION = 1;
 
 export function buildGuildModerationSchemas({ mongoose }: GuildModerationSchemasDeps) {
   const moderationRecordSchema = new mongoose.Schema({

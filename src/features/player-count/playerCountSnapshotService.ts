@@ -8,6 +8,7 @@ import type { ChannelLossAlert } from "../notifications/channelLoss.js";
 import { errorMessage } from "../../shared/errors.js";
 import ________shared_utilities from "../../shared/utilities.js";
 import { evaluatePlayerCountChange, type PlayerCountChange } from "./playerCountChangeSignal.js";
+import { resumeInterruptedActivations } from "../notifications/interruptedActivations.js";
 import { createPlayerCountNotifier } from "./playerCountNotifier.js";
 import { createPlayerCountQueryService } from "./playerCountQueryService.js";
 import { validCount, validDate } from "./playerCountTypes.js";
@@ -21,13 +22,13 @@ import type {
   SteamCurrentPlayersLike
 } from "./playerCountTypes.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { createPlayerCountWatchRepository } from "./playerCountWatchRepository.js";
-import type { PlayerCountWatchModelLike, PlayerCountWatchRecord } from "./playerCountWatchRepository.js";
+import { createPlayerCountWatchRepository, forgetGuildPlayerCounts } from "./playerCountWatchRepository.js";
+import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike, PlayerCountWatchRecord } from "./playerCountWatchRepository.js";
 const { mapWithConcurrency } = ________shared_utilities;
 
 interface PlayerCountSnapshotDeps {
   PlayerCountSnapshotModel: PlayerCountSnapshotModelLike;
-  PlayerCountWatchModel: PlayerCountWatchModelLike;
+  PlayerCountWatchModel: PlayerCountWatchModelLike & PlayerCountWatchCleanupModel;
   PlayerCountHistoryModel?: PlayerCountHistoryModelLike;
   PlayerCountRecordModel?: PlayerCountRecordModelLike;
   GuildModel?: GuildModelLike;
@@ -187,6 +188,11 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
     let failed = 0;
     let milestones = 0;
     if (!candidates.length) return { refreshed, failed, milestones };
+    await resumeInterruptedActivations({
+      GuildModel,
+      logger,
+      forgetMeasurements: guildId => forgetGuildPlayerCounts(deps.PlayerCountWatchModel, guildId)
+    }, "player-count");
     await mapWithConcurrency(candidates, REFRESH_CONCURRENCY, async game => {
       if (shouldAbort?.()) return null;
       const appId = String(game.appId);

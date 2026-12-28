@@ -193,3 +193,24 @@ test("/start updates baseline plus cron sends only the next unseen update", asyn
   assert.equal(guild.lastProcessedGameKey, "cs2");
   assert.equal(updatesCache.length, 1, "cron should refresh the updates cache once");
 });
+
+test("botul oprit in timpul pornirii: abonamentul se reia la cron, fara update-uri vechi", async () => {
+  const guild: StoredGuild = {
+    _id: "guild-1",
+    subscribed: true,
+    notificationChannelId: "channel-updates",
+    updatesInitializing: true,
+    updatesActivationId: "0123456789abcdef",
+    pendingUpdates: {}
+  };
+  const sentPayloads: SentPayload[] = [];
+  const channel = { id: "channel-updates", send: async (payload: SentPayload) => { sentPayloads.push(payload); return { id: "m1" }; } };
+  const { context, client } = buildContext(guild, channel);
+
+  await context.checkForUpdates(client, games);
+  assert.equal(guild.updatesInitializing, false);
+  assert.equal(sentPayloads.length, 0, "primul ciclu doar stabileste linia de start");
+
+  await context.checkForUpdates(client, games);
+  assert.deepEqual(sentPayloads.map(payload => payload.embeds?.[0]?.title), ["New patch"]);
+});

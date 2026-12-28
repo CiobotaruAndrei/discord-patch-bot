@@ -7,6 +7,7 @@ import {
   createChannelPermissionChecks,
   formatMissingChannelPerms
 } from "./channelPermissionChecks.js";
+import { buildActivationId } from "../../shared/activationId.js";
 import type { PermissionsBitFieldLike } from "./channelPermissionChecks.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
@@ -44,7 +45,7 @@ function createCommandCache(deps: CommandCacheDeps) {
   }
 
   function makeActivationId(): string {
-    return crypto.randomBytes(8).toString("hex");
+    return buildActivationId(Date.now(), crypto.randomBytes(8).toString("hex"));
   }
 
   async function sleepIfPositive(ms: number): Promise<void> {

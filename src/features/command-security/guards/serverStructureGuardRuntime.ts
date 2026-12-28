@@ -169,14 +169,15 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     const protectionCheck = deleted && deps.isProtectedResource
       ? deps.isProtectedResource(guild.id, resourceId).catch(() => false)
       : Promise.resolve(false);
-    const situation = await deps.gate.readSituation(guild.id).catch(err => {
-      deps.logger?.("WARN", "SERVER_STRUCTURE_GUARD", "Setarile guard-ului nu au putut fi citite", {
+    const situation = await deps.gate.readSituation(guild.id).catch(() => null);
+    if (!situation || situation.unavailable) {
+      deps.logger?.("ERROR", "STRUCTURE_GUARD", "Setarile guard-ului nu au putut fi citite; modificarea de structura nu a fost verificata", {
         guildId: guild.id,
-        error: err instanceof Error ? err.message : String(err)
+        resourceId,
+        change: kind
       });
-      return null;
-    });
-    if (!situation || situation.unavailable) return { kind: "guard-unavailable" };
+      return { kind: "guard-unavailable" };
+    }
     const isProtected = await protectionCheck;
     if (isProtected && situation.guardEnabled && !situation.raidConfirmed) return { kind: "protected-resource" };
     const actorId = await guild.findStructureActor(kind, resourceId).catch(() => null);

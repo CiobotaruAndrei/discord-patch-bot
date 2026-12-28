@@ -165,8 +165,7 @@ test("scrierea protectoare esuata INAINTE de send opreste trimiterea (fail-close
   assert.ok(claim);
 
   let sends = 0;
-  const outcome = await deliverNewAccountAlert(claim, async () => { sends++; });
-  assert.equal(outcome, "not-claimed");
+  await assert.rejects(deliverNewAccountAlert(claim, async () => { sends++; }), /user-1 nu a putut fi trimisa: baza de date nu a raspuns/);
   assert.equal(sends, 0, "fara starea protectoare persistata nu se trimite nimic");
   assert.equal(memory.rows.get("guild-1:user-1")?.status, "claimed", "documentul ramane doar revendicat, nu trece in starea de trimitere");
 

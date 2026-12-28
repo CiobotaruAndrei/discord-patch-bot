@@ -276,6 +276,10 @@ Diagnostic recomandat:
 
 Un canal Discord principal sters sau devenit permanent inaccesibil dezactiveaza notificarile YouTube pentru guild. O ruta speciala invalida este eliminata fara sa dezactiveze celelalte destinatii. Daca un canal YouTube nu mai are rute speciale, livrarea revine la canalul principal.
 
+## Porniri de notificari intrerupte
+
+Daca procesul se opreste intre inceputul unui `/start updates|reduceri|dlc|player-count` si finalul lui, serverul ramane cu `<modul>Initializing: true` si nu primeste notificari. Verificarea periodica a modulului reia pornirile mai vechi de 20 de minute: primul ciclu stabileste linia de start fara notificari, iar urmatoarele anunta normal. In log apare `ACTIVATION_RECOVERY`; nu necesita interventie. Un `/start` rulat intre timp are prioritate.
+
 ## Operare notificari DLC (`checkForDlcs`)
 
 Motorul DLC (`checkForDlcs`) ruleaza in ciclul cron pe aceeasi lista globala de jocuri ca `checkForUpdates`. Per ciclu, pentru fiecare joc cu `appId`, botul citeste o singura data pagina de magazin Steam prin `fetchGameDlcs`, cu o concurenta mica de preluare; un joc cu status `age-gate`, `parse-error` sau `unavailable` este sarit, restul continua. Moneda implicita a instantei este convertita in codul de tara Steam (`cc=`) prin `currencyToSteamCountry` (ex. `EUR` -> `de`, `RON` -> `ro`, necunoscut -> `us`), fiindca Steam asteapta cod de tara, nu cod de valuta. Fiecare guild abonat (`dlcSubscribed`, cu `dlcChannelId` valid si care nu este in curs de initializare) primeste apoi notificari doar pentru DLC-urile care ii sunt inca nevazute. Livrarea DLC foloseste trimitere directa (nu outbox), cu exact-once garantat de revendicarea atomica `claimSeenDlc` + rollback la esec.

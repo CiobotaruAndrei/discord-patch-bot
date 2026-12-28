@@ -26,7 +26,9 @@ function harness(options: {
   recreateFails?: boolean;
   recreateUnconfirmed?: boolean;
   protectedIds?: readonly string[];
+  settingsUnavailable?: boolean;
 } = {}) {
+  const logs: string[] = [];
   const signals: Array<{ guildId: string; resourceId: string }> = [];
   const removedRoles: string[] = [];
   const published: string[] = [];
@@ -39,7 +41,8 @@ function harness(options: {
     gate: {
       readSituation: async () => ({
         guardEnabled: options.guardEnabled ?? true,
-        raidConfirmed: options.raidConfirmed ?? false
+        raidConfirmed: options.raidConfirmed ?? false,
+        unavailable: options.settingsUnavailable ?? false
       }),
       consumeApproval: (guildId, actorId, resourceId, action) =>
         requests.consume(guildId, "server-structure", actorId, { target: resourceId, action }, new Date(NOW))
@@ -48,7 +51,8 @@ function harness(options: {
     recordAudit: async (_guildId, entry) => { audits.push({ action: entry.action, details: entry.details }); },
     signalAntiRaid: async (guildId, resourceId) => { signals.push({ guildId, resourceId }); },
     isProtectedResource: async (_guildId, resourceId) => options.protectedIds?.includes(resourceId) ?? false,
-    rememberRecreated: async (...entry) => { remembered.push(entry); }
+    rememberRecreated: async (...entry) => { remembered.push(entry); },
+    logger: (_level, _scope, message) => { logs.push(message); }
   };
 
   const live = new Set<string>(options.live ?? []);
@@ -83,7 +87,7 @@ function harness(options: {
 
   return {
     runtime: createServerStructureGuardRuntime(deps), guild, signals, removedRoles, published, audits, approvals,
-    removedResources, recreated, live, remembered
+    removedResources, recreated, live, remembered, logs
   };
 }
 
@@ -558,4 +562,12 @@ test("canalul recreat de protectie este notat pentru planul de restaurare", asyn
   await setup.runtime.handleStructureChange(setup.guild, "channelDelete", "chan-7", SNAPSHOT);
 
   assert.deepEqual(setup.remembered, [["g1", "chan-7", "recreat-1"]]);
+});
+
+test("o modificare de structura neverificata fiindca setarile nu pot fi citite ramane in log", async () => {
+  const setup = harness({ settingsUnavailable: true, live: ["chan-1"] });
+  const outcome = await setup.runtime.handleStructureChange(setup.guild, "channelCreate", "chan-1");
+  assert.deepEqual(outcome, { kind: "guard-unavailable" });
+  assert.equal(setup.logs.length, 1);
+  assert.match(setup.logs[0], /nu a fost verificata/);
 });

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { adaptRaidGuild } from "../../app/runtime/antiRaidGuildAdapter.js";
-import { createProtectionAlertPublisher } from "../../app/runtime/protectionAlertPublisher.js";
+import { createProtectionAlertPublisher, protectionAlertSubject } from "../../app/runtime/protectionAlertPublisher.js";
 
 function setup(options: { channelId?: string | null; channel?: unknown; settingsFail?: boolean }) {
   const undelivered: string[] = [];
@@ -48,4 +48,10 @@ test("alertOwner din adaptorul anti-raid nu declara livrata o alerta fara canal 
 
   await assert.rejects(port.alertOwner("interventie"), /nu este accesibil/);
   await assert.rejects(port.publish("raid confirmat"), /nu este accesibil/);
+});
+
+test("alertele diferite au subiecte diferite, iar aceeasi alerta repetata pentru alti membri are acelasi subiect", () => {
+  const removed = (userId: string) => protectionAlertSubject(`Reclama stearsa de la <@${userId}>. Tentativa ${userId.length}.`);
+  assert.equal(removed("111"), removed("2222"), "un val de membri nu inunda canalul administratorilor");
+  assert.notEqual(removed("111"), protectionAlertSubject("Raid confirmat"));
 });

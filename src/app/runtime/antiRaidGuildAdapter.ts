@@ -96,7 +96,7 @@ export function adaptRaidGuild(
   logger?: Logger,
   now: () => number = Date.now,
   wait: (ms: number) => Promise<void> = ms => new Promise<void>(resolve => setTimeout(resolve, ms)),
-  reportUndelivered: (guildId: string, body: string) => Promise<unknown> = async () => undefined
+  reportUndelivered: (guildId: string, body: string, subject: string) => Promise<unknown> = async () => undefined
 ): RaidGuildPort {
   function channel(channelId: string): unknown {
     return callMethod(fieldAt(guild, "channels", "cache"), "get", channelId);
