@@ -11,6 +11,7 @@ function segmentOversizedLine(line: string, maxLength: number): string[] {
 
 import type { DiscordReplyPayload } from "../../types.js";
 import { isRecord, recordOf } from "../../shared/unknownValues.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 const MESSAGE_MAX_LENGTH = 2000;
 
@@ -66,7 +67,7 @@ export async function sendPaginatedEdit(
 ): Promise<unknown> {
   const ephemeral = options.ephemeral ?? true;
   const mentions = options.allowedMentions;
-  const pages = paginateTextLines(lines.length ? lines : [options.emptyMessage ?? "Lista este goala."]);
+  const pages = paginateTextLines(lines.length ? lines : [options.emptyMessage ?? tr`Lista este goala.`]);
   const first = await safeEdit(mentions !== undefined ? { content: pages[0], allowedMentions: mentions } : { content: pages[0] });
   for (const page of pages.slice(1)) {
     if (interaction.followUp) {
@@ -81,7 +82,7 @@ export async function sendPaginatedEditFlags(
   safeEdit: (payload: { content: string }) => Promise<unknown>,
   ephemeralFlag: number,
   lines: readonly string[],
-  emptyMessage = "Lista este goala."
+  emptyMessage = tr`Lista este goala.`
 ): Promise<unknown> {
   const pages = paginateTextLines(lines.length ? lines : [emptyMessage]);
   const first = await safeEdit({ content: pages[0] });

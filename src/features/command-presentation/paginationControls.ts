@@ -4,6 +4,7 @@ import type { ComponentCollector, InteractionMessage } from "./paginationTypes.j
 import type { NotificationMode } from "../notifications/notificationTypes.js";
 import type { ActionRowComponent, ButtonComponent, PresentationLogger } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export const INTERACTION_EDIT_WINDOW_MS = 14 * 60_000;
 
@@ -27,8 +28,8 @@ export function createPaginationControls({ crypto, ActionRowBuilder, ButtonBuild
 
   function buildPaginationButtons(prefix: string, sessionId: string, page: number, totalPages: number): ActionRowComponent {
     return new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(`${prefix}_prev_${sessionId}`).setLabel("<- Ant").setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
-      new ButtonBuilder().setCustomId(`${prefix}_next_${sessionId}`).setLabel("Urm ->").setStyle(ButtonStyle.Primary).setDisabled(page >= totalPages - 1)
+      new ButtonBuilder().setCustomId(`${prefix}_prev_${sessionId}`).setLabel(tr`<- Ant`).setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
+      new ButtonBuilder().setCustomId(`${prefix}_next_${sessionId}`).setLabel(tr`Urm ->`).setStyle(ButtonStyle.Primary).setDisabled(page >= totalPages - 1)
     );
   }
 

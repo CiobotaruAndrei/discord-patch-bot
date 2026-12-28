@@ -5,6 +5,7 @@ import type { OutboundChannel } from "./outboundChannel.js";
 import { packEmbedsByBudget, embedCharCost } from "../../shared/discordEmbedChunks.js";
 import { buildNotificationContent } from "./notificationTemplate.js";
 import { rollbackOrReport, type ReportRollbackFailure, type RollbackFailureContext } from "./rollbackReporter.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 interface EmbedBatchSendInput<E> {
   channel: OutboundChannel;
@@ -48,7 +49,7 @@ export async function sendEmbedBatch<E>(input: EmbedBatchSendInput<E>): Promise<
         await rollbackOrReport(() => rollbackEntry(entry), logger, rollbackFailureContext(entry), reportRollbackFailure);
       }
       if (isPermanentDiscordError(err)) {
-        await onPermanentError(`Discord cod ${errorCode(err)}: ${transientErrorMessage(err)}`);
+        await onPermanentError(tr`Discord cod ${errorCode(err)}: ${transientErrorMessage(err)}`);
         return;
       }
       onTransientFailure(failed, err);

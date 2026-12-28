@@ -19,6 +19,7 @@ import { createYouTubeDeliveryExecutor } from "./youtubeDeliveryExecutor.js";
 import { createYouTubeRollbackPolicy } from "./youtubeRollbackPolicy.js";
 import { sortedVideos, type PreparedVideo } from "./youtubeDeliveryPlanner.js";
 import { pendingDeliveryKey, type YouTubePendingDeliveries } from "./youtubePendingDeliveries.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 interface YouTubeNotificationServiceDeps {
   listActiveGuilds: () => Promise<GuildSettings[]>;
@@ -126,7 +127,7 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
     const guildId = String(guild._id);
     if (shouldAbort()) return;
     if (!result || result.error) {
-      await recordChannelError(guildId, channel, result?.error || "Feed YouTube indisponibil.");
+      await recordChannelError(guildId, channel, result?.error || tr`Feed YouTube indisponibil.`);
       return;
     }
     const ordered = sortedVideos(result.videos);

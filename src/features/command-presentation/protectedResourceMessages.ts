@@ -1,11 +1,12 @@
 "use strict";
 
 import type { ProtectedResourceRecord } from "../command-security/guards/protectedResourceTypes.js";
+import { msg, tr } from "../../shared/language/botLanguage.js";
 
 const TYPE_LABELS: Record<string, string> = {
-  channel: "Canal",
-  category: "Categorie",
-  role: "Rol"
+  channel: msg("Canal"),
+  category: msg("Categorie"),
+  role: msg("Rol")
 };
 
 function timestamp(value: Date | null): string {
@@ -14,18 +15,18 @@ function timestamp(value: Date | null): string {
 
 function displayProtectedResource(record: ProtectedResourceRecord): string {
   const lines = [
-    `**${TYPE_LABELS[record.type] ?? record.type}** \`${record.resourceId}\` — ${record.snapshot.name || "(fara nume salvat)"}`,
-    `Snapshot: ${timestamp(record.snapshotAt)}; overwrite-uri salvate: ${record.snapshot.overwrites.length}`,
-    `Stare: ${record.degraded ? "degraded" : "protectie completa"}; prevenire aplicata: ${record.preventionApplied ? "da" : "nu"}`
+    `**${TYPE_LABELS[record.type] ?? record.type}** \`${record.resourceId}\` — ${record.snapshot.name || tr`(fara nume salvat)`}`,
+    tr`Snapshot: ${timestamp(record.snapshotAt)}; overwrite-uri salvate: ${record.snapshot.overwrites.length}`,
+    tr`Stare: ${record.degraded ? "degraded" : tr`protectie completa`}; prevenire aplicata: ${record.preventionApplied ? "da" : "nu"}`
   ];
   if (record.degraded && record.degradedReasons.length > 0) {
     lines.push(...record.degradedReasons.map(reason => `  - ${reason}`));
   }
   if (record.lastRestoredAt) {
-    lines.push(`Ultima restaurare: ${timestamp(record.lastRestoredAt)}${record.recreatedFromId ? ` (recreata din \`${record.recreatedFromId}\`)` : ""}`);
+    lines.push(tr`Ultima restaurare: ${timestamp(record.lastRestoredAt)}${record.recreatedFromId ? tr` (recreata din \`${record.recreatedFromId}\`)` : ""}`);
   }
   if (record.ownerInterventionAt) {
-    lines.push(`Interventia ownerului ceruta: ${timestamp(record.ownerInterventionAt)} (autorul ultimei modificari nu a putut fi sanctionat complet)`);
+    lines.push(tr`Interventia ownerului ceruta: ${timestamp(record.ownerInterventionAt)} (autorul ultimei modificari nu a putut fi sanctionat complet)`);
   }
   return lines.join("\n");
 }
@@ -42,7 +43,7 @@ export function protectedResourceLines(records: readonly ProtectedResourceRecord
   if (records.length === 0) return [];
   const degraded = records.filter(record => record.degraded).length;
   const header = degraded > 0
-    ? `Resurse protejate: ${records.length}, dintre care **${degraded} degraded** (protectia preventiva nu poate fi garantata).`
-    : `Resurse protejate: ${records.length}. Toate au protectie completa.`;
+    ? tr`Resurse protejate: ${records.length}, dintre care **${degraded} degraded** (protectia preventiva nu poate fi garantata).`
+    : tr`Resurse protejate: ${records.length}. Toate au protectie completa.`;
   return [header, ...orderProtectedResources(records).map(displayProtectedResource)];
 }

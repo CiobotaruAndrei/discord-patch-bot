@@ -4,6 +4,7 @@ import type { CheerioAPI } from "cheerio";
 import type { YouTubeFilters, YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
 import type { HttpRequestOptions } from "../../sources/httpRequestTypes.js";
 import { recordOf } from "../../shared/unknownValues.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type HttpReq = (
   method: string,
@@ -255,7 +256,7 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
         videoId,
         channelId: channel.channelId,
         channelName: channel.channelName,
-        title: String(item.title || "Videoclip nou").slice(0, 250),
+        title: String(item.title || tr`Videoclip nou`).slice(0, 250),
         link: `https://www.youtube.com/watch?v=${videoId}`,
         publishedAt: String(item.isoDate || item.pubDate || ""),
         thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,

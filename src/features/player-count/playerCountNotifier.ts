@@ -10,6 +10,7 @@ import type { MilestoneGuildDoc, GuildModelLike, PlayerCountLogger } from "./pla
 import { CHANNEL_LOSS_SPECS, stopModuleAfterChannelLoss, type ChannelLossAlert } from "../notifications/channelLoss.js";
 import { isPermanentDiscordError, sendTargetOf } from "../notifications/outboundChannel.js";
 import type { PlayerCountWatchRecord } from "./playerCountWatchRepository.js";
+import { tr } from "../../shared/language/botLanguage.js";
 const { mapWithConcurrency } = ________shared_utilities;
 
 interface PlayerCountNotifierDeps {
@@ -77,9 +78,9 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
       try {
         await target.send({
           embeds: [{
-            title: `Schimbare mare de player-count: ${game.name}`,
+            title: tr`Schimbare mare de player-count: ${game.name}`,
             color: change.direction === "up" ? 0x2ecc71 : 0xe74c3c,
-            description: `Anterior: **${(playerCount - change.absoluteChange).toLocaleString("en-US")}**\nAcum: **${playerCount.toLocaleString("en-US")}**\nSchimbare: **${sign}${change.absoluteChange.toLocaleString("en-US")} (${sign}${change.percentChange.toFixed(1)}%)**`
+            description: tr`Anterior: **${(playerCount - change.absoluteChange).toLocaleString("en-US")}**\nAcum: **${playerCount.toLocaleString("en-US")}**\nSchimbare: **${sign}${change.absoluteChange.toLocaleString("en-US")} (${sign}${change.percentChange.toFixed(1)}%)**`
           }]
         });
       } catch (err) {
@@ -112,9 +113,9 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
         if (!target) return null;
         await target.send({
           embeds: [{
-            title: `Record nou de jucatori: ${game.name}`,
+            title: tr`Record nou de jucatori: ${game.name}`,
             color: 0x2ecc71,
-            description: `Record vechi: **${previous.toLocaleString("en-US")}**\nRecord nou: **${current.toLocaleString("en-US")}**\nDiferenta: **+${(current - previous).toLocaleString("en-US")}**\nData: <t:${Math.floor(reachedAt.getTime() / 1000)}:F>`
+            description: tr`Record vechi: **${previous.toLocaleString("en-US")}**\nRecord nou: **${current.toLocaleString("en-US")}**\nDiferenta: **+${(current - previous).toLocaleString("en-US")}**\nData: <t:${Math.floor(reachedAt.getTime() / 1000)}:F>`
           }]
         });
       } catch (err: unknown) {

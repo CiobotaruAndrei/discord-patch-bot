@@ -7,6 +7,7 @@ import { sendEmbedBatch } from "./notificationBatchExecutor.js";
 import { rollbackOrReport, type ReportRollbackFailure } from "./rollbackReporter.js";
 import type { NotificationEmbed } from "./notificationTypes.js";
 import type { OutboundChannel } from "./outboundChannel.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
@@ -88,7 +89,7 @@ export async function runGuildNotificationCycle<Candidate>(
     rollback: release,
     describe: candidate => cycle.identify(candidate).describe,
     isPermanentError: cycle.claimFailureIsPermanent ?? isPermanentDiscordError,
-    onPermanentError: err => disableChannel(`Discord cod ${errorCode(err)}: ${transientErrorMessage(err)}`),
+    onPermanentError: err => disableChannel(tr`Discord cod ${errorCode(err)}: ${transientErrorMessage(err)}`),
     onTransientError: cycle.onClaimFailure,
     transientPolicy: cycle.transientPolicy,
     errorMessage: transientErrorMessage

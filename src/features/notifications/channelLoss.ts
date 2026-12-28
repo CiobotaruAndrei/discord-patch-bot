@@ -1,6 +1,7 @@
 "use strict";
 
 import { matchedDocument, type WriteCounts } from "../../shared/persistenceOutcome.js";
+import { msg } from "../../shared/language/botLanguage.js";
 
 export interface ChannelLossSpec {
   subscribedField: string;
@@ -19,7 +20,7 @@ export const CHANNEL_LOSS_SPECS = {
     initializingField: "updatesInitializing",
     lastErrorField: "updatesLastError",
     alertKind: "discord:updates-channel-disabled",
-    alertTitle: "Notificarile de update-uri au fost oprite automat"
+    alertTitle: msg("Notificarile de update-uri au fost oprite automat")
   },
   discounts: {
     subscribedField: "discountsSubscribed",
@@ -27,7 +28,7 @@ export const CHANNEL_LOSS_SPECS = {
     initializingField: "discountsInitializing",
     lastErrorField: "discountsLastError",
     alertKind: "discord:discounts-channel-disabled",
-    alertTitle: "Alertele de reduceri au fost oprite automat"
+    alertTitle: msg("Alertele de reduceri au fost oprite automat")
   },
   dlc: {
     subscribedField: "dlcSubscribed",
@@ -35,7 +36,7 @@ export const CHANNEL_LOSS_SPECS = {
     initializingField: "dlcInitializing",
     lastErrorField: "dlcLastError",
     alertKind: "discord:dlc-channel-disabled",
-    alertTitle: "Notificarile DLC au fost oprite automat"
+    alertTitle: msg("Notificarile DLC au fost oprite automat")
   },
   futureRelease: {
     subscribedField: "futureReleaseSubscribed",
@@ -44,7 +45,7 @@ export const CHANNEL_LOSS_SPECS = {
     activationField: "futureReleaseActivationId",
     lastErrorField: "futureReleaseLastError",
     alertKind: "discord:future-release-channel-disabled",
-    alertTitle: "Notificarile future-release au fost oprite automat"
+    alertTitle: msg("Notificarile future-release au fost oprite automat")
   },
   playerCount: {
     subscribedField: "playerCountSubscribed",
@@ -53,14 +54,14 @@ export const CHANNEL_LOSS_SPECS = {
     activationField: "playerCountActivationId",
     lastErrorField: "playerCountLastError",
     alertKind: "discord:player-count-channel-disabled",
-    alertTitle: "Alertele player-count au fost oprite automat"
+    alertTitle: msg("Alertele player-count au fost oprite automat")
   },
   digest: {
     subscribedField: "digestEnabled",
     channelField: "digestChannelId",
     lastErrorField: "digestLastError",
     alertKind: "discord:digest-channel-disabled",
-    alertTitle: "Rezumatul zilnic a fost oprit automat; notificarile vin din nou imediat"
+    alertTitle: msg("Rezumatul zilnic a fost oprit automat; notificarile vin din nou imediat")
   }
 } satisfies Record<string, ChannelLossSpec>;
 

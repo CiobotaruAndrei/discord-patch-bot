@@ -3,6 +3,7 @@ import type { LoggerFunction, MongoWriteOutcome } from "../../types.js";
 import type { YouTubeChannelSubscription, YouTubeVideo } from "./youtubeTypes.js";
 import { clearYoutubeErrors, recordYoutubeError, type YoutubeErrorModelLike } from "./youtubeErrorsRepository.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 interface MongoWriteResult extends MongoWriteOutcome {
   upsertedCount?: number;
@@ -173,7 +174,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     if (matchedDocument(result)) {
       await recordYoutubeError(GuildYoutubeErrorModel, guildId, {
         channelId: "",
-        channelName: "Canal Discord notificari",
+        channelName: tr`Canal Discord notificari`,
         message: message.slice(0, 500)
       });
       adminAlert(
@@ -205,7 +206,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     if (!matchedDocument(result)) return result;
     await recordYoutubeError(GuildYoutubeErrorModel, guildId, {
       channelId: "",
-      channelName: "Ruta Discord YouTube",
+      channelName: tr`Ruta Discord YouTube`,
       message: message.slice(0, 500)
     });
     await GuildModel.updateOne(

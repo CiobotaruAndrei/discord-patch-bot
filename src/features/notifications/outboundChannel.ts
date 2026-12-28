@@ -4,6 +4,7 @@ import { errorMessage, errorCode } from "../../shared/errors.js";
 import type { OutboxMessagePayload } from "./outboxTypes.js";
 import { notificationKindForContext, DEFAULT_NOTIFICATION_KIND } from "./notificationKinds.js";
 import type { NotificationKind } from "./notificationKinds.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export const DISCORD_PERMANENT_ERROR_CODES = new Set([10003, 10004, 50001, 50013]);
 
@@ -122,7 +123,7 @@ export function createOutboundChannelResolver({ logger, canSendEmbeds, acquireSe
       channel = await client.channels.fetch(channelId);
     } catch (err) {
       if (isPermanentDiscordError(err)) {
-        const reason = `Discord cod ${errorCode(err)}: ${transientErrorMessage(err)}`;
+        const reason = tr`Discord cod ${errorCode(err)}: ${transientErrorMessage(err)}`;
         await disableSafely(disableFn, String(guild._id), channelId, reason);
         logger("WARN", context, `Disable pentru guild ${guild._id} - eroare permanenta la fetch canal`, reason);
         return { channel: null, abort: true };
@@ -132,7 +133,7 @@ export function createOutboundChannelResolver({ logger, canSendEmbeds, acquireSe
     }
 
     if (!channel) {
-      const reason = "Canal inexistent (probabil sters).";
+      const reason = tr`Canal inexistent (probabil sters).`;
       await disableSafely(disableFn, String(guild._id), channelId, reason);
       logger("WARN", context, `Disable pentru guild ${guild._id} - ${reason}`);
       return { channel: null, abort: true };
@@ -140,7 +141,7 @@ export function createOutboundChannelResolver({ logger, canSendEmbeds, acquireSe
 
     const target = sendTargetOf(channel);
     if (!canSendEmbeds(channel, botId) || !target) {
-      const message = "Canal invalid sau fara permisiuni View Channel/Send Messages/Embed Links.";
+      const message = tr`Canal invalid sau fara permisiuni View Channel/Send Messages/Embed Links.`;
       await disableSafely(disableFn, String(guild._id), channelId, message);
       logger("WARN", context, `${message} Guild ${guild._id}`);
       return { channel: null, abort: true };

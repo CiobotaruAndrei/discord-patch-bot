@@ -11,6 +11,7 @@ import { rollbackOrReport, type ReportRollbackFailure } from "./rollbackReporter
 import { isSameGameOrEdition, normalizeGameTitle } from "../../shared/gameTitleMatching.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { errorMessage } from "../../shared/errors.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type MongoWriteResult = MongoWriteOutcome;
@@ -90,7 +91,7 @@ function triggeringStoreUnknown(deals: DealInfo[], alert: PriceAlertRule, missin
 function storePriceNote(deal: DealInfo, alert: PriceAlertRule, formatPrice: PriceAlertServiceDeps["formatPrice"]): string {
   const listed = numericPrice(deal.salePrice);
   if (!listed || !isForeignCurrencyDeal(deal, String(alert.currency || ""))) return "";
-  return ` (aproximativ, din ${formatPrice(listed, deal.currency)})`;
+  return tr` (aproximativ, din ${formatPrice(listed, deal.currency)})`;
 }
 
 function buildPriceAlertEmbed(
@@ -100,14 +101,14 @@ function buildPriceAlertEmbed(
   formatPrice: PriceAlertServiceDeps["formatPrice"]
 ): Record<string, unknown> {
   const link = String(deal.url || deal.link || "");
-  const store = String(deal.store || "magazin necunoscut");
+  const store = String(deal.store || tr`magazin necunoscut`);
   const embed: Record<string, unknown> = {
-    title: `Alerta de pret: ${alert.gameName}`,
-    description: `Pretul a ajuns la **${formatPrice(price, alert.currency)}**${storePriceNote(deal, alert, formatPrice)}, la sau sub pragul configurat de **${formatPrice(alert.threshold, alert.currency)}**.`,
+    title: tr`Alerta de pret: ${alert.gameName}`,
+    description: tr`Pretul a ajuns la **${formatPrice(price, alert.currency)}**${storePriceNote(deal, alert, formatPrice)}, la sau sub pragul configurat de **${formatPrice(alert.threshold, alert.currency)}**.`,
     color: 0x2ecc71,
     fields: [
-      { name: "Magazin", value: store, inline: true },
-      { name: "Comanda", value: `/remove price-alert joc:${alert.gameKey}`, inline: false }
+      { name: tr`Magazin`, value: store, inline: true },
+      { name: tr`Comanda`, value: `/remove price-alert joc:${alert.gameKey}`, inline: false }
     ],
     timestamp: new Date().toISOString()
   };

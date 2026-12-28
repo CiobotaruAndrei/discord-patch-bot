@@ -24,6 +24,7 @@ import {
 } from "../admin-records/futureReleaseGamesRepository.js";
 
 import { CHANNEL_LOSS_SPECS, stopModuleAfterChannelLoss, type ChannelLossAlert } from "./channelLoss.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type ResolveOutboundChannel = (opts: {
@@ -111,34 +112,34 @@ function manualObservation(entry: FutureReleaseGameEntry): FutureReleaseObservat
 }
 
 function launchCountdown(days: number): string {
-  if (days <= 0) return "se lanseaza astazi";
-  return days === 1 ? "lansare in o zi" : `lansare in ${days} ${days < 20 ? "zile" : "de zile"}`;
+  if (days <= 0) return tr`se lanseaza astazi`;
+  return days === 1 ? tr`lansare in o zi` : tr`lansare in ${days} ${days < 20 ? "zile" : tr`de zile`}`;
 }
 
 function notificationEmbed(notification: FutureReleaseNotification): Record<string, unknown> {
   if (notification.kind === "threshold") {
     return {
       title: `${notification.gameName}: ${launchCountdown(notification.remainingDays)}`,
-      description: `Data de lansare urmarita: ${notification.releaseDate}`,
+      description: tr`Data de lansare urmarita: ${notification.releaseDate}`,
       color: 0x5865f2
     };
   }
   if (notification.kind === "preorder-available") {
     return {
-      title: `${notification.gameName}: precomanda disponibila`,
-      description: `Pret observat: ${notification.price}`,
+      title: tr`${notification.gameName}: precomanda disponibila`,
+      description: tr`Pret observat: ${notification.price}`,
       color: 0x57f287
     };
   }
   if (notification.kind === "price-changed") {
     return {
-      title: `${notification.gameName}: pretul precomenzii s-a schimbat`,
+      title: tr`${notification.gameName}: pretul precomenzii s-a schimbat`,
       description: `${notification.from} -> ${notification.to}`,
       color: 0xfee75c
     };
   }
   return {
-    title: `${notification.gameName}: precomanda nu mai este disponibila`,
+    title: tr`${notification.gameName}: precomanda nu mai este disponibila`,
     color: 0xed4245
   };
 }

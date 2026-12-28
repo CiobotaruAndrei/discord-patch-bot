@@ -3,6 +3,7 @@
 import type { InteractionMessage } from "./paginationTypes.js";
 import type { CommandLogEnd, DeferEditInteraction, LoggableInteraction, PresentationLogger } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 interface InteractionReplyHelpersDeps {
   logger: PresentationLogger;
@@ -21,7 +22,7 @@ export function createInteractionReplyHelpers({ logger, checkUserCooldown, Messa
   async function enforceCooldown(interaction: DeferEditInteraction, command: string): Promise<boolean> {
     const { allowed, remainingMs = 0 } = checkUserCooldown(interaction.user?.id, command);
     if (allowed) return true;
-    const msg = `Cooldown: Comanda \`${command}\` are cooldown. Reincearca in **${Math.ceil(remainingMs / 1000)}s**.`;
+    const msg = tr`Cooldown: Comanda \`${command}\` are cooldown. Reincearca in **${Math.ceil(remainingMs / 1000)}s**.`;
     if (interaction.deferred || interaction.replied) await interaction.editReply?.(msg)?.catch(() => null);
     else await interaction.reply?.({ content: msg, flags: MessageFlags.Ephemeral })?.catch(() => null);
     return false;
@@ -67,7 +68,7 @@ export function createInteractionReplyHelpers({ logger, checkUserCooldown, Messa
       logger("WARN", "INTERACTION", "Eroare la editReply", errorMessage(err));
       try {
         await interaction.followUp?.({
-          content: "Eroare: nu am putut afisa raspunsul (prea lung sau eroare temporara). Reincearca sau restrange filtrele.",
+          content: tr`Eroare: nu am putut afisa raspunsul (prea lung sau eroare temporara). Reincearca sau restrange filtrele.`,
           flags: MessageFlags.Ephemeral
         });
       } catch (followErr) {

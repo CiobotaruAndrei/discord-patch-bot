@@ -1,3 +1,5 @@
+import { tr } from "../../shared/language/botLanguage.js";
+
 "use strict";
 
 interface ClampListOptions {
@@ -8,7 +10,7 @@ interface ClampListOptions {
 export function clampJoinedList(items: string[], maxChars: number, options: ClampListOptions = {}): string {
   const separator = options.separator ?? "\n";
   const overflowLabel = options.overflowLabel
-    ?? ((hidden: number) => `... si inca ${hidden} (lista scurtata ca sa incapa in limita Discord)`);
+    ?? ((hidden: number) => tr`... si inca ${hidden} (lista scurtata ca sa incapa in limita Discord)`);
   const joined = items.join(separator);
   if (joined.length <= maxChars) return joined;
 

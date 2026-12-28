@@ -3,6 +3,7 @@
 import type { GameDlc } from "../command-handlers/dlcSourceService.js";
 import { dlcSeenDedupKey, type SeenDlcEntry } from "./seenDlcKeys.js";
 import type { NotificationEmbed } from "./notificationTypes.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 interface DlcGameRef {
   key: string;
@@ -73,9 +74,9 @@ function dlcStoreUrl(candidate: DlcCandidate): string {
 
 export function buildDlcEmbed(candidate: DlcCandidate, color: number = DEFAULT_DLC_EMBED_COLOR): NotificationEmbed {
   const storeUrl = dlcStoreUrl(candidate);
-  const priceLine = candidate.dlc.price ? `\nPret: ${candidate.dlc.price}` : "";
+  const priceLine = candidate.dlc.price ? tr`\nPret: ${candidate.dlc.price}` : "";
   return {
-    title: `DLC nou: ${candidate.gameName}`,
+    title: tr`DLC nou: ${candidate.gameName}`,
     ...(storeUrl ? { url: storeUrl } : {}),
     description: `**${candidate.dlc.name}**${priceLine}`,
     color

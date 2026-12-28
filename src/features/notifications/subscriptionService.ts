@@ -5,6 +5,7 @@ import { HASH_VERSION } from "../../native/fuzzy.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { createPlayerCountWatchRepository, forgetGuildPlayerCounts } from "../player-count/playerCountWatchRepository.js";
 import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike } from "../player-count/playerCountWatchRepository.js";
+import { msg, tr } from "../../shared/language/botLanguage.js";
 
 type SubscriptionWriteResult = { matchedCount?: number };
 
@@ -38,7 +39,7 @@ export function activeSubscriptionChannel(state: ActiveSubscriptionState): strin
 }
 
 export function baselineFailureText(formatted: string, keptChannelId: string | undefined): string {
-  return keptChannelId ? `${formatted}\nAbonamentul de dinainte ramane activ in <#${keptChannelId}>.` : formatted;
+  return keptChannelId ? tr`${formatted}\nAbonamentul de dinainte ramane activ in <#${keptChannelId}>.` : formatted;
 }
 
 type PlayerCountBaseline = {
@@ -65,7 +66,7 @@ type SubscriptionModuleSpec = {
 const MODULE_SPECS: Record<SubscriptionModuleKind, SubscriptionModuleSpec> = {
   updates: {
     logContext: "START_UPDATES",
-    baselineWarnMessage: "Activat, dar baseline-ul initial a esuat",
+    baselineWarnMessage: msg("Activat, dar baseline-ul initial a esuat"),
     subscribedField: "subscribed",
     channelField: "notificationChannelId",
     initializingField: "updatesInitializing",
@@ -78,7 +79,7 @@ const MODULE_SPECS: Record<SubscriptionModuleKind, SubscriptionModuleSpec> = {
   },
   discounts: {
     logContext: "START_DISCOUNTS",
-    baselineWarnMessage: "Activat, dar baseline-ul de reduceri a esuat",
+    baselineWarnMessage: msg("Activat, dar baseline-ul de reduceri a esuat"),
     subscribedField: "discountsSubscribed",
     channelField: "discountChannelId",
     initializingField: "discountsInitializing",
@@ -91,7 +92,7 @@ const MODULE_SPECS: Record<SubscriptionModuleKind, SubscriptionModuleSpec> = {
   },
   dlc: {
     logContext: "START_DLC",
-    baselineWarnMessage: "Activat, dar baseline-ul DLC a esuat",
+    baselineWarnMessage: msg("Activat, dar baseline-ul DLC a esuat"),
     subscribedField: "dlcSubscribed",
     channelField: "dlcChannelId",
     initializingField: "dlcInitializing",
