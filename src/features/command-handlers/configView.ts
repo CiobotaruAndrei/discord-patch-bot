@@ -6,6 +6,7 @@ import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { NotificationMode } from "../notifications/notificationTypes.js";
 import { DEFAULT_DIGEST_HOUR, deliversByDigest, digestTimeZone } from "../notifications/dailyDigestSchedule.js";
 import { clampJoinedList } from "../command-presentation/discordListLimit.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export interface ConfigEmbed {
   title: string;
@@ -20,12 +21,12 @@ function onOff(value: boolean | undefined, fallback: boolean): string {
 
 function formatChannel(id: string | null | undefined, active: boolean | undefined): string {
   const target = id ? `<#${id}>` : "neconfigurat";
-  return active ? target : `${target} (oprit)`;
+  return active ? target : tr`${target} (oprit)`;
 }
 
 function formatDigest(settings: GuildSettings | null): string {
   if (!deliversByDigest(settings ?? {})) return "oprit";
-  return `${formatChannel(settings?.digestChannelId, true)}, ora ${settings?.digestHour ?? DEFAULT_DIGEST_HOUR}:00 (${digestTimeZone(settings)})`;
+  return tr`${formatChannel(settings?.digestChannelId, true)}, ora ${settings?.digestHour ?? DEFAULT_DIGEST_HOUR}:00 (${digestTimeZone(settings)})`;
 }
 
 function formatRole(id: string | null | undefined): string {
@@ -38,7 +39,7 @@ function formatAdminAlertChannel(id: string | null | undefined): string {
 
 function formatGames(settings: GuildSettings | null, games: readonly GameConfig[]): string {
   const enabled = Array.isArray(settings?.enabledGames) ? settings.enabledGames : [];
-  if (!enabled.length) return "toate jocurile configurate";
+  if (!enabled.length) return tr`toate jocurile configurate`;
   const byKey = new Map(games.map(game => [String(game.key).toLowerCase(), game]));
   const items = enabled.map(key => {
     const game = byKey.get(String(key).toLowerCase());
@@ -49,7 +50,7 @@ function formatGames(settings: GuildSettings | null, games: readonly GameConfig[
 
 function formatStores(settings: GuildSettings | null): string {
   const stores = Array.isArray(settings?.enabledStores) ? settings.enabledStores : [];
-  return stores.length ? stores.join(", ") : "toate magazinele";
+  return stores.length ? stores.join(", ") : tr`toate magazinele`;
 }
 
 export function buildConfigEmbed(settings: GuildSettings | null, games: readonly GameConfig[], defaultCurrency: CurrencyCode): ConfigEmbed {
@@ -59,12 +60,12 @@ export function buildConfigEmbed(settings: GuildSettings | null, games: readonly
   const currency = String(settings?.currency || defaultCurrency);
 
   return {
-    title: "Configuratie server",
-    description: "Setarile active pentru notificari, reduceri, roluri si canale.",
+    title: tr`Configuratie server`,
+    description: tr`Setarile active pentru notificari, reduceri, roluri si canale.`,
     color: 0x3498db,
     fields: [
       {
-        name: "Afisare si filtre",
+        name: tr`Afisare si filtre`,
         value: [
           `mode: ${mode}`,
           `mindiscount: ${minDiscount}%`,
@@ -77,12 +78,12 @@ export function buildConfigEmbed(settings: GuildSettings | null, games: readonly
         inline: false
       },
       {
-        name: "Jocuri",
+        name: tr`Jocuri`,
         value: formatGames(settings, games),
         inline: false
       },
       {
-        name: "Roluri si canale",
+        name: tr`Roluri si canale`,
         value: [
           `rol update: ${formatRole(settings?.notificationRoleId)}`,
           `rol reduceri: ${formatRole(settings?.discountRoleId)}`,
@@ -98,12 +99,12 @@ export function buildConfigEmbed(settings: GuildSettings | null, games: readonly
         inline: false
       },
       {
-        name: "Alerte de pret",
-        value: `${Array.isArray(settings?.priceAlerts) ? settings.priceAlerts.length : 0} configurate`,
+        name: tr`Alerte de pret`,
+        value: tr`${Array.isArray(settings?.priceAlerts) ? settings.priceAlerts.length : 0} configurate`,
         inline: false
       },
       {
-        name: "Liste propuse",
+        name: tr`Liste propuse`,
         value: [
           `${Array.isArray(settings?.watchlistGameSuggestions) ? settings.watchlistGameSuggestions.length : 0} jocuri propuse pentru watchlist`,
           `${Array.isArray(settings?.futureReleaseGames) ? settings.futureReleaseGames.length : 0} jocuri future-release`

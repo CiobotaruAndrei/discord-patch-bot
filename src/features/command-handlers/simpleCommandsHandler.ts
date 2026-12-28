@@ -13,6 +13,7 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type GameConfig = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
 type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & AlwaysFollowsUp;
@@ -34,7 +35,7 @@ function createSimpleCommandsHandler(deps: SimpleCommandsDeps) {
   }
 
   async function handleGamesInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]) {
-    if (!games.length) return interaction.reply("Nu sunt jocuri configurate.");
+    if (!games.length) return interaction.reply(tr`Nu sunt jocuri configurate.`);
     const maxLineLength = Math.max(1, COMMAND_OUTPUT_MAX_CHARS - 40);
     const segmentLine = (line: string): string[] => {
       if (line.length <= maxLineLength) return [line];
@@ -47,7 +48,7 @@ function createSimpleCommandsHandler(deps: SimpleCommandsDeps) {
       if (g.aliases && g.aliases.length > 0) item += ` *[Alias: ${g.aliases.join(", ")}]*`;
       return segmentLine(item);
     });
-    let currentMsg = "**Jocuri urmarite:**\n";
+    let currentMsg = tr`**Jocuri urmarite:**\n`;
     const messages: string[] = [];
     for (const line of lines) {
       if (currentMsg.length + line.length > COMMAND_OUTPUT_MAX_CHARS) {
@@ -57,7 +58,7 @@ function createSimpleCommandsHandler(deps: SimpleCommandsDeps) {
       currentMsg += line + "\n";
     }
     if (currentMsg.trim()) messages.push(currentMsg);
-    if (!messages.length) return interaction.reply("Nu sunt jocuri configurate.");
+    if (!messages.length) return interaction.reply(tr`Nu sunt jocuri configurate.`);
     await interaction.reply(messages[0]);
     for (let i = 1; i < messages.length; i++) await interaction.followUp(messages[i]).catch(() => null);
   }

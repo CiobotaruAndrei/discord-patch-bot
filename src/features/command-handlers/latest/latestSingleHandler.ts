@@ -11,6 +11,7 @@ import type { EmbeddableUpdate, NormalizedUpdate } from "../../../sources/source
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
 import { createLoadEstimate } from "./loadEstimate.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 type NotificationMode = "compact" | "detailed";
 
@@ -60,20 +61,20 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
   async function handleLatestSingle(interaction: DiscordInteraction, games: readonly GameConfig[]) {
     const gameText = interaction.options.getString("joc");
     if (!gameText) {
-      return interaction.reply({ content: "Eroare: Trebuie sa specifici un joc.", flags: MessageFlags.Ephemeral });
+      return interaction.reply({ content: tr`Eroare: Trebuie sa specifici un joc.`, flags: MessageFlags.Ephemeral });
     }
     if (!(await enforceCooldown(interaction, "latest update"))) return;
     const endLog = startCommandLog(interaction, "latest update", { query: gameText });
     await safeDefer(interaction);
 
     const estMs = await loadEstimate.read();
-    await safeEdit(interaction, `Se incarca: *Ma conectez... Durata estimata: **${Math.max(1, Math.ceil(estMs / 1000))} secunde**.*`);
+    await safeEdit(interaction, tr`Se incarca: *Ma conectez... Durata estimata: **${Math.max(1, Math.ceil(estMs / 1000))} secunde**.*`);
     const startTime = Date.now();
     const { game, suggestion } = findGameAndSuggestion(gameText, games);
     if (!game) {
       endLog("not_found", { suggestion: suggestion?.key });
-      let errText = "Eroare: Nu am gasit jocul.";
-      if (suggestion) errText += ` Te refereai cumva la **${suggestion.name}** (\`${suggestion.key}\`)?`;
+      let errText = tr`Eroare: Nu am gasit jocul.`;
+      if (suggestion) errText += tr` Te refereai cumva la **${suggestion.name}** (\`${suggestion.key}\`)?`;
       return safeEdit(interaction, errText);
     }
     try {
@@ -87,7 +88,7 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
       }
       if (!latest) {
         endLog("no_data", { gameKey: game.key });
-        return safeEdit(interaction, `Info: Nu am gasit niciun update pentru **${game.name}**.`);
+        return safeEdit(interaction, tr`Info: Nu am gasit niciun update pentru **${game.name}**.`);
       }
       const guildId = interaction.guild?.id;
       const guild = guildId ? await getGuildSettings(guildId) : null;
@@ -98,7 +99,7 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
       });
     } catch (err: unknown) {
       endLog("error", { gameKey: game.key, errorMsg: errorMessage(err) });
-      await safeEdit(interaction, formatUserError(err, "Nu am putut prelua acest update.", "ERR_LATEST_SINGLE"));
+      await safeEdit(interaction, formatUserError(err, tr`Nu am putut prelua acest update.`, "ERR_LATEST_SINGLE"));
       return handledCommandError(errorDetail(err));
     }
   }

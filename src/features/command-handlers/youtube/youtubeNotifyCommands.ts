@@ -17,6 +17,7 @@ import { YOUTUBE_ROUTES_EMPTY, formatYouTubeStatus, sendYouTubePages, youTubeRou
 import { listYoutubeErrors } from "../../youtube/youtubeErrorsRepository.js";
 
 import { allYoutubeChannelsHaveDestination } from "../../youtube/youtubeDeliveryPolicy.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
   const { GuildModel, GuildYoutubeErrorModel, getGuildSettings, checkChannelPermissions, safeEdit, MessageFlags } = deps;
@@ -25,35 +26,35 @@ export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
     const settings = await getGuildSettings(guildId);
     if (subcommand === "channel") {
       const channel = interaction.options.getChannel("channel", true);
-      if (!channel?.id) return safeEdit(interaction, "Eroare: trebuie sa alegi un canal Discord valid.");
+      if (!channel?.id) return safeEdit(interaction, tr`Eroare: trebuie sa alegi un canal Discord valid.`);
       const permissions = await checkChannelPermissions(interaction, channel.id);
-      if (!permissions) return safeEdit(interaction, "Eroare: nu am putut verifica permisiunile botului pe canal.");
+      if (!permissions) return safeEdit(interaction, tr`Eroare: nu am putut verifica permisiunile botului pe canal.`);
       const missing = [
         !permissions.viewChannel ? "View Channel" : "",
         !permissions.sendMessages ? "Send Messages" : "",
         !permissions.embedLinks ? "Embed Links" : ""
       ].filter(Boolean);
       if (missing.length) {
-        return safeEdit(interaction, `Eroare: botului ii lipsesc permisiunile ${missing.join(", ")} pe <#${channel.id}>.`);
+        return safeEdit(interaction, tr`Eroare: botului ii lipsesc permisiunile ${missing.join(", ")} pe <#${channel.id}>.`);
       }
       await setYouTubeNotificationChannel(GuildModel, guildId, channel.id);
-      return safeEdit(interaction, `OK: notificarile YouTube vor fi postate in <#${channel.id}>.`);
+      return safeEdit(interaction, tr`OK: notificarile YouTube vor fi postate in <#${channel.id}>.`);
     }
     if (subcommand === "on") {
       if (!settings || !allYoutubeChannelsHaveDestination(settings)) {
-        return safeEdit(interaction, "Eroare: seteaza mai intai canalul cu `/youtube notify channel`.");
+        return safeEdit(interaction, tr`Eroare: seteaza mai intai canalul cu \`/youtube notify channel\`.`);
       }
       if (!settings.youtubeChannels?.length) {
-        return safeEdit(interaction, "Eroare: adauga mai intai cel putin un canal cu `/youtube subscribe`.");
+        return safeEdit(interaction, tr`Eroare: adauga mai intai cel putin un canal cu \`/youtube subscribe\`.`);
       }
       await setYouTubeNotificationsEnabled(GuildModel, guildId, true);
       return safeEdit(interaction, settings.youtubeNotificationChannelId
-        ? `OK: notificarile YouTube sunt active in <#${settings.youtubeNotificationChannelId}>.`
-        : "OK: notificarile YouTube sunt active pe rutele speciale ale canalelor urmarite.");
+        ? tr`OK: notificarile YouTube sunt active in <#${settings.youtubeNotificationChannelId}>.`
+        : tr`OK: notificarile YouTube sunt active pe rutele speciale ale canalelor urmarite.`);
     }
     if (subcommand === "off") {
       await setYouTubeNotificationsEnabled(GuildModel, guildId, false);
-      return safeEdit(interaction, "OK: notificarile YouTube sunt oprite. Canalele urmarite raman salvate.");
+      return safeEdit(interaction, tr`OK: notificarile YouTube sunt oprite. Canalele urmarite raman salvate.`);
     }
     return safeEdit(interaction, formatYouTubeStatus(settings, await listYoutubeErrors(GuildYoutubeErrorModel, guildId)));
   }
@@ -68,43 +69,43 @@ export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
     const youtubeChannelId = interaction.options.getString("canal", true);
     const subscription = settings?.youtubeChannels?.find(channel => channel.channelId === youtubeChannelId);
     if (!youtubeChannelId || !subscription) {
-      return safeEdit(interaction, "Eroare: alege un canal YouTube urmarit.");
+      return safeEdit(interaction, tr`Eroare: alege un canal YouTube urmarit.`);
     }
     const existingRoute = (settings?.youtubeChannelRoutes || []).find(route => route.channelId === youtubeChannelId);
     if (subcommand === "add") {
       const discordChannel = interaction.options.getChannel("discord", true);
-      if (!discordChannel?.id) return safeEdit(interaction, "Eroare: alege un canal Discord valid.");
+      if (!discordChannel?.id) return safeEdit(interaction, tr`Eroare: alege un canal Discord valid.`);
       const permissions = await checkChannelPermissions(interaction, discordChannel.id);
       if (!permissions?.viewChannel || !permissions.sendMessages || !permissions.embedLinks) {
-        return safeEdit(interaction, "Eroare: botul are nevoie de View Channel, Send Messages si Embed Links pe canalul ales.");
+        return safeEdit(interaction, tr`Eroare: botul are nevoie de View Channel, Send Messages si Embed Links pe canalul ales.`);
       }
       const currentDestinations = existingRoute?.discordChannelIds || [];
       if (!currentDestinations.includes(discordChannel.id) && currentDestinations.length >= MAX_YOUTUBE_ROUTE_DESTINATIONS) {
-        return safeEdit(interaction, `Eroare: ai atins limita de ${MAX_YOUTUBE_ROUTE_DESTINATIONS} canale Discord pentru ruta lui **${escapeInlineText(subscription.channelName, 100)}**. Scoate o destinatie cu \`/youtube remove channel-route\` inainte sa adaugi alta.`);
+        return safeEdit(interaction, tr`Eroare: ai atins limita de ${MAX_YOUTUBE_ROUTE_DESTINATIONS} canale Discord pentru ruta lui **${escapeInlineText(subscription.channelName, 100)}**. Scoate o destinatie cu \`/youtube remove channel-route\` inainte sa adaugi alta.`);
       }
       const outcome = await addYouTubeRouteDestination(GuildModel, guildId, youtubeChannelId, discordChannel.id);
       if (!outcome.saved) {
-        return safeEdit(interaction, `Eroare: ai atins limita de ${MAX_YOUTUBE_ROUTE_DESTINATIONS} canale Discord pentru ruta lui **${escapeInlineText(subscription.channelName, 100)}** (o comanda concurenta a ocupat ultimul loc). Scoate o destinatie cu \`/youtube remove channel-route\` inainte sa adaugi alta.`);
+        return safeEdit(interaction, tr`Eroare: ai atins limita de ${MAX_YOUTUBE_ROUTE_DESTINATIONS} canale Discord pentru ruta lui **${escapeInlineText(subscription.channelName, 100)}** (o comanda concurenta a ocupat ultimul loc). Scoate o destinatie cu \`/youtube remove channel-route\` inainte sa adaugi alta.`);
       }
-      return safeEdit(interaction, `OK: videoclipurile de la **${escapeInlineText(subscription.channelName, 100)}** vor fi trimise exclusiv in rutele speciale configurate, inclusiv <#${discordChannel.id}>.`);
+      return safeEdit(interaction, tr`OK: videoclipurile de la **${escapeInlineText(subscription.channelName, 100)}** vor fi trimise exclusiv in rutele speciale configurate, inclusiv <#${discordChannel.id}>.`);
     }
     const requested = interaction.options.getString("discord", true);
-    if (!requested) return safeEdit(interaction, "Eroare: alege canalul Discord sau valoarea `toate`.");
-    if (!existingRoute) return safeEdit(interaction, "Info: canalul YouTube nu are rute speciale configurate.");
+    if (!requested) return safeEdit(interaction, tr`Eroare: alege canalul Discord sau valoarea \`toate\`.`);
+    if (!existingRoute) return safeEdit(interaction, tr`Info: canalul YouTube nu are rute speciale configurate.`);
     if (requested === "toate") {
       await removeYouTubeChannelRoute(GuildModel, guildId, youtubeChannelId);
-      return safeEdit(interaction, `OK: toate rutele speciale pentru **${escapeInlineText(subscription.channelName, 100)}** au fost sterse. Se foloseste din nou canalul principal.`);
+      return safeEdit(interaction, tr`OK: toate rutele speciale pentru **${escapeInlineText(subscription.channelName, 100)}** au fost sterse. Se foloseste din nou canalul principal.`);
     }
     const discordChannelId = parseDiscordChannelReference(requested);
     if (!discordChannelId || !existingRoute.discordChannelIds.includes(discordChannelId)) {
-      return safeEdit(interaction, "Eroare: ruta Discord aleasa nu exista pentru acest canal YouTube.");
+      return safeEdit(interaction, tr`Eroare: ruta Discord aleasa nu exista pentru acest canal YouTube.`);
     }
     if (existingRoute.discordChannelIds.length === 1) {
       await removeYouTubeChannelRoute(GuildModel, guildId, youtubeChannelId);
     } else {
       await removeYouTubeRouteDestination(GuildModel, guildId, youtubeChannelId, discordChannelId);
     }
-    return safeEdit(interaction, `OK: ruta <#${discordChannelId}> a fost stearsa pentru **${escapeInlineText(subscription.channelName, 100)}**.`);
+    return safeEdit(interaction, tr`OK: ruta <#${discordChannelId}> a fost stearsa pentru **${escapeInlineText(subscription.channelName, 100)}**.`);
   }
 
   return { notify, channelRoute };

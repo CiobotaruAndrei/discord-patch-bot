@@ -6,6 +6,7 @@ import type { InteractionPayload } from "./youtubeCommandTypes.js";
 import type { GuildYoutubeErrorRecord } from "../../youtube/youtubeErrorsRepository.js";
 import { paginateTextLines } from "../../command-presentation/textPagination.js";
 import { escapeInlineText } from "../../../shared/discordText.js";
+import { msg, tr } from "../../../shared/language/botLanguage.js";
 
 const SHOWN_ERRORS = 5;
 
@@ -27,16 +28,16 @@ function formatTime(value: Date | string | null | undefined): string {
   return Number.isFinite(time) && time > 0 ? `<t:${Math.floor(time / 1000)}:R>` : "niciodata";
 }
 
-export const YOUTUBE_LIST_EMPTY = "Nu exista canale YouTube urmarite.";
-export const YOUTUBE_ROUTES_EMPTY = "Nu exista rute speciale YouTube. Toate videoclipurile folosesc canalul principal.";
+export const YOUTUBE_LIST_EMPTY = msg("Nu exista canale YouTube urmarite.");
+export const YOUTUBE_ROUTES_EMPTY = msg("Nu exista rute speciale YouTube. Toate videoclipurile folosesc canalul principal.");
 
 export function youTubeListLines(settings: GuildSettings | null): string[] {
   const channels = settings?.youtubeChannels || [];
   if (!channels.length) return [];
-  const header = `Canale YouTube urmarite (${channels.length}):`;
+  const header = tr`Canale YouTube urmarite (${channels.length}):`;
   return [header, ...channels.map((channel, index) => {
-    const error = channel.lastError?.message ? `, ultima eroare: ${escapeInlineText(channel.lastError.message, 160)}` : "";
-    return `${index + 1}. **${escapeInlineText(channel.channelName, 100)}** (\`${channel.channelId}\`) - ultima verificare ${formatTime(channel.lastCheckedAt)}${error}`;
+    const error = channel.lastError?.message ? tr`, ultima eroare: ${escapeInlineText(channel.lastError.message, 160)}` : "";
+    return tr`${index + 1}. **${escapeInlineText(channel.channelName, 100)}** (\`${channel.channelId}\`) - ultima verificare ${formatTime(channel.lastCheckedAt)}${error}`;
   })];
 }
 
@@ -65,7 +66,7 @@ export function formatFilters(filters: Required<YouTubeFilters>): string {
 }
 
 function errorLine(error: GuildYoutubeErrorRecord): string {
-  return `- ${formatTime(error.at)} **${escapeInlineText(error.channelName || error.channelId || "canal necunoscut", 80)}**: ${escapeInlineText(error.message || "fara detalii", 160)}`;
+  return `- ${formatTime(error.at)} **${escapeInlineText(error.channelName || error.channelId || tr`canal necunoscut`, 80)}**: ${escapeInlineText(error.message || tr`fara detalii`, 160)}`;
 }
 
 export function formatYouTubeStatus(settings: GuildSettings | null, recentErrors: readonly GuildYoutubeErrorRecord[]): string {
@@ -93,6 +94,6 @@ export function youTubeRouteLines(settings: GuildSettings | null): string[] {
   const channelNames = new Map((settings?.youtubeChannels || []).map(channel => [channel.channelId, channel.channelName]));
   return routes.map(route => {
     const destinations = route.discordChannelIds.map(channelId => `<#${channelId}>`).join(", ");
-    return `- **${escapeInlineText(channelNames.get(route.channelId) || route.channelId, 100)}**: ${destinations || "fara destinatii"}`;
+    return `- **${escapeInlineText(channelNames.get(route.channelId) || route.channelId, 100)}**: ${destinations || tr`fara destinatii`}`;
   });
 }

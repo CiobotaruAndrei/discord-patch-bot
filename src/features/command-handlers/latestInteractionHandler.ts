@@ -22,6 +22,7 @@ import { createLatestSingleHandler } from "./latest/latestSingleHandler.js";
 import { createPriceSearchHandler } from "./latest/priceSearchHandler.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> & AlwaysReplies;
 
@@ -46,7 +47,7 @@ function createLatestInteractionHandler(deps: LatestContextDeps) {
     if (sub === "pret") return priceSearch.handlePriceSearch(interaction);
     deps.logger("WARN", "LATEST_COMMAND", `Subcomanda /latest necunoscuta: ${sub}`);
     return interaction.reply({
-      content: `Eroare: Subcomanda \`/latest ${sub}\` nu este recunoscuta.`,
+      content: tr`Eroare: Subcomanda \`/latest ${sub}\` nu este recunoscuta.`,
       flags: deps.MessageFlags.Ephemeral
     }).catch(() => null);
   }

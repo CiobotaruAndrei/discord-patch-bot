@@ -28,6 +28,7 @@ import { deferEphemeralResponder, type EphemeralResponder } from "../command-pre
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { isGuildOwnerOrGlobalCode } from "../command-security/admin-access/adminAccessResolver.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 const CATEGORY_CHANNEL_TYPE = 4;
 
@@ -138,7 +139,7 @@ function preventionTargets(guild: Guild, resource: unknown): PreventionTarget[] 
     .filter(role => (role.administrator || role.managesChannels) && !botRoleIds.has(role.id))
     .map(role => ({ id: role.id, name: role.name, kind: "role" as const, administrator: role.administrator }));
   for (const member of channelManagerMembers(guild, resource)) {
-    targets.push({ id: member.id, name: `membru ${member.id}`, kind: "member", administrator: member.administrator });
+    targets.push({ id: member.id, name: tr`membru ${member.id}`, kind: "member", administrator: member.administrator });
   }
   return targets;
 }
@@ -162,22 +163,22 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const rawType = interaction.options?.getString?.("type", false) ?? "";
     const targetId = (interaction.options?.getString?.("target", false) ?? "").trim();
     if (!isProtectedResourceType(rawType)) {
-      return responder.reply({ content: "Alege `type`: channel, category sau role.", ephemeral: true });
+      return responder.reply({ content: tr`Alege \`type\`: channel, category sau role.`, ephemeral: true });
     }
     if (!/^\d{17,20}$/.test(targetId)) {
-      return responder.reply({ content: "`target` trebuie sa fie ID-ul resursei, adica 17-20 de cifre.", ephemeral: true });
+      return responder.reply({ content: tr`\`target\` trebuie sa fie ID-ul resursei, adica 17-20 de cifre.`, ephemeral: true });
     }
 
     const resource = resolveResource(guild, rawType, targetId);
     if (!resource) {
-      return responder.reply({ content: `Nu am gasit resursa \`${targetId}\` pe acest server.`, ephemeral: true });
+      return responder.reply({ content: tr`Nu am gasit resursa \`${targetId}\` pe acest server.`, ephemeral: true });
     }
     const channelType = numberOrNull(resource.type);
     if (rawType === "category" && channelType !== CATEGORY_CHANNEL_TYPE) {
-      return responder.reply({ content: `Resursa \`${targetId}\` nu este o categorie.`, ephemeral: true });
+      return responder.reply({ content: tr`Resursa \`${targetId}\` nu este o categorie.`, ephemeral: true });
     }
     if (rawType === "channel" && channelType === CATEGORY_CHANNEL_TYPE) {
-      return responder.reply({ content: `Resursa \`${targetId}\` este o categorie; foloseste \`type:category\`.`, ephemeral: true });
+      return responder.reply({ content: tr`Resursa \`${targetId}\` este o categorie; foloseste \`type:category\`.`, ephemeral: true });
     }
 
     const verdict = evaluateProtectionReadiness(readBotCapability(guild), readinessInputFor(rawType, guild, resource));
@@ -194,11 +195,11 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     });
 
     if (outcome.kind === "already-protected") {
-      return responder.reply({ content: `Resursa \`${targetId}\` este deja protejata.`, ephemeral: true });
+      return responder.reply({ content: tr`Resursa \`${targetId}\` este deja protejata.`, ephemeral: true });
     }
     if (outcome.kind === "limit-reached") {
       return responder.reply({
-        content: `Limita de ${outcome.limit} resurse protejate a fost atinsa. Scoate una cu \`action:remove\` inainte sa adaugi alta.`,
+        content: tr`Limita de ${outcome.limit} resurse protejate a fost atinsa. Scoate una cu \`action:remove\` inainte sa adaugi alta.`,
         ephemeral: true
       });
     }
@@ -220,10 +221,10 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     if (prevention) await repository.refreshSnapshot(guild.id, targetId, captureSnapshot(resource)).catch(() => false);
 
     const suffix = degraded
-      ? `\nMarcata **degraded**:\n${reasons.map(reason => `- ${reason}`).join("\n")}`
-      : "\nProtectie completa: prevenirea si restaurarea sunt posibile.";
+      ? tr`\nMarcata **degraded**:\n${reasons.map(reason => `- ${reason}`).join("\n")}`
+      : tr`\nProtectie completa: prevenirea si restaurarea sunt posibile.`;
     const preventionNote = prevention ? `\n${describePrevention(prevention)}` : "";
-    const content = `Resursa \`${targetId}\` a fost adaugata, cu snapshot salvat. Prevenirea pe canal (Manage Channels) se aplica imediat si se restaureaza la \`action:remove\`; aplicarea automata in afara raidurilor porneste cu \`/start moderation-guard\`.${suffix}${preventionNote}`;
+    const content = tr`Resursa \`${targetId}\` a fost adaugata, cu snapshot salvat. Prevenirea pe canal (Manage Channels) se aplica imediat si se restaureaza la \`action:remove\`; aplicarea automata in afara raidurilor porneste cu \`/start moderation-guard\`.${suffix}${preventionNote}`;
     return sendTextPages(responder, content.split("\n"), content, true);
   }
 
@@ -247,13 +248,13 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const restored = await undoPrevention(guild, targetId, restorePoints);
     const withdrawn = await repository.remove(guild.id, targetId).catch(() => false);
     const access = restored === restorePoints.length
-      ? "Accesul Manage Channels restrictionat a fost restaurat."
-      : `Accesul Manage Channels a fost restaurat numai pentru ${restored} din ${restorePoints.length} tinte; verifica manual: ${restorePoints.map(point => point.id).join(", ").slice(0, 900)}.`;
+      ? tr`Accesul Manage Channels restrictionat a fost restaurat.`
+      : tr`Accesul Manage Channels a fost restaurat numai pentru ${restored} din ${restorePoints.length} tinte; verifica manual: ${restorePoints.map(point => point.id).join(", ").slice(0, 900)}.`;
     const next = withdrawn
-      ? "Incearca din nou comanda."
-      : "Inainte sa incerci din nou, ruleaza `action:remove` pentru aceeasi resursa.";
+      ? tr`Incearca din nou comanda.`
+      : tr`Inainte sa incerci din nou, ruleaza \`action:remove\` pentru aceeasi resursa.`;
     await responder.reply({
-      content: `Resursa \`${targetId}\` nu este protejata: baza de date nu a salvat accesul de dinainte, care trebuie restaurat la \`action:remove\`. ${access} ${next}`,
+      content: tr`Resursa \`${targetId}\` nu este protejata: baza de date nu a salvat accesul de dinainte, care trebuie restaurat la \`action:remove\`. ${access} ${next}`,
       ephemeral: true
     });
     return handledCommandError("Punctele de restaurare ale resursei protejate nu au putut fi salvate");
@@ -262,39 +263,39 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   async function removeResource(interaction: Interaction, responder: EphemeralResponder, guild: Guild): Promise<unknown> {
     const rawType = (interaction.options?.getString?.("type", false) ?? "").trim();
     if (rawType && !isProtectedResourceType(rawType)) {
-      return responder.reply({ content: "Alege `type`: channel, category sau role.", ephemeral: true });
+      return responder.reply({ content: tr`Alege \`type\`: channel, category sau role.`, ephemeral: true });
     }
     const targetId = (interaction.options?.getString?.("target", false) ?? "").trim();
     if (!/^\d{17,20}$/.test(targetId)) {
-      return responder.reply({ content: "`target` trebuie sa fie ID-ul resursei, adica 17-20 de cifre.", ephemeral: true });
+      return responder.reply({ content: tr`\`target\` trebuie sa fie ID-ul resursei, adica 17-20 de cifre.`, ephemeral: true });
     }
     let record: Awaited<ReturnType<typeof repository.read>>;
     try {
       record = await repository.read(guild.id, targetId);
     } catch (error: unknown) {
       await responder.reply({
-        content: `Starea resursei \`${targetId}\` nu a putut fi citita, deci accesul restrictionat preventiv nu poate fi restaurat acum. Resursa ramane protejata; incearca din nou.`,
+        content: tr`Starea resursei \`${targetId}\` nu a putut fi citita, deci accesul restrictionat preventiv nu poate fi restaurat acum. Resursa ramane protejata; incearca din nou.`,
         ephemeral: true
       });
       return handledCommandError(errorDetail(error));
     }
     if (record && rawType && record.type !== rawType) {
-      return responder.reply({ content: `Resursa \`${targetId}\` este protejata ca \`${record.type}\`, nu \`${rawType}\`.`, ephemeral: true });
+      return responder.reply({ content: tr`Resursa \`${targetId}\` este protejata ca \`${record.type}\`, nu \`${rawType}\`.`, ephemeral: true });
     }
     const saved = record?.preventionTargets ?? [];
     const restored = await undoPrevention(guild, targetId, saved);
     const removed = await repository.remove(guild.id, targetId);
     const restoredNote = restored > 0
-      ? ` Accesul Manage Channels restrictionat preventiv a fost restaurat pentru ${restored} tinte.`
+      ? tr` Accesul Manage Channels restrictionat preventiv a fost restaurat pentru ${restored} tinte.`
       : "";
     const missingNote = restored < saved.length
-      ? ` Atentie: pentru ${saved.length - restored} din ${saved.length} tinte accesul NU a putut fi restaurat; verifica manual permisiunea Manage Channels pentru: ${saved.map(entry => entry.id).join(", ").slice(0, 900)}.`
+      ? tr` Atentie: pentru ${saved.length - restored} din ${saved.length} tinte accesul NU a putut fi restaurat; verifica manual permisiunea Manage Channels pentru: ${saved.map(entry => entry.id).join(", ").slice(0, 900)}.`
       : "";
     const restoreNote = `${restoredNote}${missingNote}`;
     return responder.reply({
       content: removed
-        ? `Resursa \`${targetId}\` nu mai este protejata. Resursa in sine nu a fost stearsa.${restoreNote}`
-        : `Resursa \`${targetId}\` nu era protejata.`,
+        ? tr`Resursa \`${targetId}\` nu mai este protejata. Resursa in sine nu a fost stearsa.${restoreNote}`
+        : tr`Resursa \`${targetId}\` nu era protejata.`,
       ephemeral: true
     });
   }
@@ -303,10 +304,10 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const guild = interaction.guild;
     const actorId = interaction.user?.id;
     if (!guild || !actorId) {
-      return interaction.reply({ content: "Comanda este disponibila doar pe server.", ephemeral: true });
+      return interaction.reply({ content: tr`Comanda este disponibila doar pe server.`, ephemeral: true });
     }
     if (!(await isGuildOwnerOrGlobalCode(interaction))) {
-      return interaction.reply({ content: "Doar proprietarul serverului poate administra resursele protejate.", ephemeral: true });
+      return interaction.reply({ content: tr`Doar proprietarul serverului poate administra resursele protejate.`, ephemeral: true });
     }
 
     const responder = await deferEphemeralResponder(interaction);
@@ -318,7 +319,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     return sendTextPages(
       responder,
       protectedResourceLines(records),
-      "Nicio resursa protejata. Adauga una cu `/protected-resource action:add type:<channel|category|role> target:<id>`.",
+      tr`Nicio resursa protejata. Adauga una cu \`/protected-resource action:add type:<channel|category|role> target:<id>\`.`,
       true
     );
   }

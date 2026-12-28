@@ -5,6 +5,7 @@ import type { PriceValue } from "../../types.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { compareTitleMatches, matchGameTitle, normalizeGameTitle } from "../../shared/gameTitleMatching.js";
 import type { TitleMatch } from "../../shared/gameTitleMatching.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export interface SteamPriceData {
   name?: string;
@@ -15,17 +16,17 @@ export interface SteamPriceData {
 type FormatPrice = (value: PriceValue, currencyCode?: string | null) => string;
 
 function steamPriceLine(data: SteamPriceData, requestedCurrency: string, formatPrice: FormatPrice): string {
-  if (data.is_free) return "Steam [verde]: GRATUIT";
+  if (data.is_free) return tr`Steam [verde]: GRATUIT`;
   const overview = data.price_overview;
-  if (!overview) return "Steam [verde]: pret indisponibil";
+  if (!overview) return tr`Steam [verde]: pret indisponibil`;
   const currency = overview.currency || requestedCurrency;
   const current = overview.final / 100;
   const old = overview.initial / 100;
   const discount = overview.discount_percent;
   if (discount > 0 && old > current) {
-    return `Steam [verde]: ${formatPrice(current, currency)} (reducere ${discount}%, pret vechi ${formatPrice(old, currency)})`;
+    return tr`Steam [verde]: ${formatPrice(current, currency)} (reducere ${discount}%, pret vechi ${formatPrice(old, currency)})`;
   }
-  return `Steam [verde]: ${formatPrice(current, currency)}`;
+  return tr`Steam [verde]: ${formatPrice(current, currency)}`;
 }
 
 const SAME_APP_RANK = 4;
@@ -76,7 +77,7 @@ export function buildPriceCheckEmbed(
   if (externalDeals.length) {
     for (const deal of externalDeals) {
       const priceText = dealPriceText(deal, currency, formatPrice);
-      const store = String(deal.store || "magazin extern");
+      const store = String(deal.store || tr`magazin extern`);
       const link = String(deal.link || deal.url || "");
       fields.push({
         name: store,
@@ -86,8 +87,8 @@ export function buildPriceCheckEmbed(
     }
   } else {
     fields.push({
-      name: "Alte surse",
-      value: externalError || "Nu am gasit o oferta comparabila in sursele de reduceri active ale botului.",
+      name: tr`Alte surse`,
+      value: externalError || tr`Nu am gasit o oferta comparabila in sursele de reduceri active ale botului.`,
       inline: false
     });
   }
@@ -95,7 +96,7 @@ export function buildPriceCheckEmbed(
     title: `Price check: ${steamData.name || query}`,
     url: `https://store.steampowered.com/app/${appId}`,
     color: 0x2ecc71,
-    description: "Pretul Steam este afisat pe embed-ul verde; celelalte randuri sunt comparatii din sursele externe deja folosite de bot.",
+    description: tr`Pretul Steam este afisat pe embed-ul verde; celelalte randuri sunt comparatii din sursele externe deja folosite de bot.`,
     fields
   };
 }

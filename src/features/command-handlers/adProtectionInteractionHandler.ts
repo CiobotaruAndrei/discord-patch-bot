@@ -12,6 +12,7 @@ import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
 import { isGuildOwnerOrGlobalCode } from "../command-security/admin-access/adminAccessResolver.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
 type Guild = {
@@ -69,18 +70,18 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   async function createRequest(interaction: Interaction, guild: Guild, requesterId: string): Promise<unknown> {
     const adText = (interaction.options?.getString?.("reclama", true) ?? "").trim();
     if (adText.length < 3) {
-      return interaction.reply({ content: "Textul reclamei este prea scurt.", ephemeral: true });
+      return interaction.reply({ content: tr`Textul reclamei este prea scurt.`, ephemeral: true });
     }
 
     const responder = await deferEphemeralResponder(interaction);
     const respond = (content: string): Promise<unknown> => responder.reply({ content, ephemeral: true });
     const settings = await deps.getGuildSettings(guild.id);
     if (settings?.adProtectionEnabled !== true) {
-      return respond("Protectia impotriva reclamelor nu este pornita pe acest server, deci nu e nevoie de aprobare.");
+      return respond(tr`Protectia impotriva reclamelor nu este pornita pe acest server, deci nu e nevoie de aprobare.`);
     }
     const channelId = settings.adAlertChannelId;
     if (!channelId) {
-      return respond("Canalul pentru reclame nu este configurat. Un admin trebuie sa ruleze `/set ad-alert-channel`.");
+      return respond(tr`Canalul pentru reclame nu este configurat. Un admin trebuie sa ruleze \`/set ad-alert-channel\`.`);
     }
 
     const attachment = interaction.options?.getAttachment?.("atasament", false) ?? null;
@@ -106,7 +107,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       attachmentUrl,
       target: extractPromotedTarget(adText, attachmentUrl)
     });
-    if (!record) return respond("Nu am putut salva cererea. Reincearca.");
+    if (!record) return respond(tr`Nu am putut salva cererea. Reincearca.`);
 
     const channel = await guild.channels?.fetch?.(channelId).catch(() => null);
     const delivered = channel?.send
@@ -124,14 +125,14 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 
     if (!delivered) {
       await repository.cancelRequest(guild.id, requestId).catch(() => null);
-      return respond("Nu am putut livra cererea in canalul de reclame; cererea a fost anulata. Reincearca.");
+      return respond(tr`Nu am putut livra cererea in canalul de reclame; cererea a fost anulata. Reincearca.`);
     }
-    return respond("Cererea de reclama a fost trimisa proprietarului serverului.");
+    return respond(tr`Cererea de reclama a fost trimisa proprietarului serverului.`);
   }
 
   async function decide(interaction: Interaction, guild: Guild, approve: boolean, requestId: string): Promise<unknown> {
     if (!(await isOwner(interaction))) {
-      return interaction.reply({ content: "Doar proprietarul serverului poate decide cererile de reclama.", ephemeral: true });
+      return interaction.reply({ content: tr`Doar proprietarul serverului poate decide cererile de reclama.`, ephemeral: true });
     }
     const ownerId = interaction.user?.id ?? "";
     const acknowledged = interaction.deferUpdate !== undefined && interaction.editReply !== undefined;
@@ -153,26 +154,26 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 
   async function listRequests(interaction: Interaction, guild: Guild): Promise<unknown> {
     if (!(await isOwner(interaction))) {
-      return interaction.reply({ content: "Doar proprietarul serverului poate vedea cererile de reclama.", ephemeral: true });
+      return interaction.reply({ content: tr`Doar proprietarul serverului poate vedea cererile de reclama.`, ephemeral: true });
     }
     const responder = await deferEphemeralResponder(interaction);
     const records = await repository.listRequests(guild.id);
-    return sendTextPages(responder, adRequestLines(records), "Nu exista cereri de reclama pentru acest server.", true);
+    return sendTextPages(responder, adRequestLines(records), tr`Nu exista cereri de reclama pentru acest server.`, true);
   }
 
   async function listAttempts(interaction: Interaction, guild: Guild): Promise<unknown> {
     const target = interaction.options?.getUser?.("utilizator", true);
-    if (!target?.id) return interaction.reply({ content: "Alege un membru valid.", ephemeral: true });
+    if (!target?.id) return interaction.reply({ content: tr`Alege un membru valid.`, ephemeral: true });
     const responder = await deferEphemeralResponder(interaction);
     const record = await repository.readAttempts(guild.id, target.id);
-    return sendTextPages(responder, adAttemptLines(target.id, record), "Nu exista tentative de afisat.", true);
+    return sendTextPages(responder, adAttemptLines(target.id, record), tr`Nu exista tentative de afisat.`, true);
   }
 
   async function handle(interaction: Interaction): Promise<unknown> {
     const guild = interaction.guild;
     const actorId = interaction.user?.id;
     if (!guild || !actorId) {
-      return interaction.reply({ content: "Comanda este disponibila doar pe server.", ephemeral: true });
+      return interaction.reply({ content: tr`Comanda este disponibila doar pe server.`, ephemeral: true });
     }
 
     if (interaction.isButton?.() === true) {

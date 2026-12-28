@@ -14,6 +14,7 @@ import { callMethod } from "../../shared/objectMethods.js";
 import { isRecord } from "../../shared/unknownValues.js";
 import { createSubscriptionFamilies, SUBSCRIPTION_HANDLER_KEYS } from "./subscriptionNotificationHandlers.js";
 import { rolePingProblem } from "./rolePingHandlers.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type SetupInteraction = SubscriptionInteraction & { user?: { id: string } | null };
 
@@ -35,19 +36,19 @@ function buildSetupCommandHandler(target: SetupContext) {
       await run({ ...target, safeEdit: async (_interaction, payload) => { texts.push(typeof payload === "string" ? payload : String(payload.content ?? "")); } });
     } catch (err: unknown) {
       target.logger("ERROR", "SETUP", "Un modul nu a putut fi schimbat din /setup", errorDetail(err));
-      texts.push(target.formatUserError(err, "Eroare la baza de date."));
+      texts.push(target.formatUserError(err, tr`Eroare la baza de date.`));
     }
-    return texts.join(" ") || "Eroare: modulul nu a dat niciun raspuns.";
+    return texts.join(" ") || tr`Eroare: modulul nu a dat niciun raspuns.`;
   }
 
   async function saveRole(interaction: SetupInteraction, guildId: string, selection: SetupSelection, chosen: readonly SetupModule[]): Promise<string[]> {
     const fields = chosen.flatMap(module => module.roleField ? [module.roleField] : []);
     if (!selection.roleId || !fields.length) return [];
-    if (selection.roleId === guildId) return ["Eroare: @everyone nu poate fi folosit ca rol. Alege un rol creat pe server."];
+    if (selection.roleId === guildId) return [tr`Eroare: @everyone nu poate fi folosit ca rol. Alege un rol creat pe server.`];
     await applyGuildConfigUpdate(target.GuildModel, guildId, Object.fromEntries(fields.map(field => [field, selection.roleId])));
     const role = cached(interaction, "roles", selection.roleId);
     const problem = isRecord(role) ? rolePingProblem({ id: selection.roleId, mentionable: role.mentionable !== false }, interaction.guild) : null;
-    return [`OK: rolul notificat este <@&${selection.roleId}>.`, ...(problem ? [problem] : [])];
+    return [tr`OK: rolul notificat este <@&${selection.roleId}>.`, ...(problem ? [problem] : [])];
   }
 
   async function startModules(interaction: SetupInteraction, guildId: string, selection: SetupSelection, chosen: readonly (SetupModule & { key: SetupModuleKey })[], games: readonly GameConfig[]): Promise<string[]> {
@@ -61,7 +62,7 @@ function buildSetupCommandHandler(target: SetupContext) {
     for (const module of chosen) {
       const settings = await target.getGuildSettings(guildId);
       results.push(module.channelOf(settings ?? {}) === channel.id
-        ? `${module.label}: deja pornit in <#${channel.id}>.`
+        ? tr`${module.label}: deja pornit in <#${channel.id}>.`
         : `${module.label}: ${await familyResult(async deps => createSubscriptionFamilies(deps)[module.key].start(interaction, guildId, channel, games))}`);
     }
     return results;
@@ -103,7 +104,7 @@ function buildSetupCommandHandler(target: SetupContext) {
         selection = { ...selection, modules: [] };
       } catch (err: unknown) {
         target.logger("ERROR", "SETUP", "Eroare la aplicarea setarilor din /setup", errorDetail(err));
-        results = [target.formatUserError(err, "Eroare la salvarea setarilor.")];
+        results = [target.formatUserError(err, tr`Eroare la salvarea setarilor.`)];
       } finally {
         busy = false;
       }
@@ -145,7 +146,7 @@ function buildSetupCommandHandler(target: SetupContext) {
       const guildId = interaction.guild?.id;
       if (!guildId) return undefined;
       await target.safeDefer(interaction, true);
-      if (!interaction.channel) return target.safeEdit(interaction, "Eroare: ruleaza /setup intr-un canal text al serverului.");
+      if (!interaction.channel) return target.safeEdit(interaction, tr`Eroare: ruleaza /setup intr-un canal text al serverului.`);
       return openPanel(interaction, guildId, interaction.channel.id, games);
     }
   };

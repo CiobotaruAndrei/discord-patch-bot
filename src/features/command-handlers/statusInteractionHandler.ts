@@ -16,6 +16,7 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorMessage, errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<Partial<SubcommandOption> & StringOption> & AlwaysReplies & { user?: InteractionUserRef | null };
 
@@ -61,19 +62,19 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
 
   async function handleGame(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const gameText = interaction.options.getString("joc");
-    if (!gameText) return interaction.reply({ content: "Eroare: Trebuie sa specifici un joc.", flags: MessageFlags.Ephemeral });
+    if (!gameText) return interaction.reply({ content: tr`Eroare: Trebuie sa specifici un joc.`, flags: MessageFlags.Ephemeral });
     const endLog = startCommandLog(interaction, "status game", { query: gameText });
     await safeDefer(interaction);
     const { game, suggestion } = findGameAndSuggestion(gameText, games);
     if (!game) {
       endLog("not_found", { suggestion: suggestion?.key });
       return safeEdit(interaction, suggestion
-        ? `Eroare: Nu am gasit jocul. Te refereai cumva la **${suggestion.name}** (\`${suggestion.key}\`)?`
-        : "Eroare: Nu am gasit jocul in baza mea de date.");
+        ? tr`Eroare: Nu am gasit jocul. Te refereai cumva la **${suggestion.name}** (\`${suggestion.key}\`)?`
+        : tr`Eroare: Nu am gasit jocul in baza mea de date.`);
     }
     const embed = await fetchGameStatus(game);
     endLog("ok", { gameKey: game.key });
-    return safeEdit(interaction, { content: `OK: Informatii preluate pentru **${game.name}**:`, embeds: [embed] });
+    return safeEdit(interaction, { content: tr`OK: Informatii preluate pentru **${game.name}**:`, embeds: [embed] });
   }
 
   async function handleWatchlist(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
@@ -86,27 +87,27 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
     const watched = games.filter(game => (!enabled || enabled.size === 0 || enabled.has(game.key)) && supportsServerStatus(game));
     if (!watched.length) {
       endLog("no_supported_games");
-      return safeEdit(interaction, "Info: niciun joc din watchlist nu are o sursa de server status integrata.");
+      return safeEdit(interaction, tr`Info: niciun joc din watchlist nu are o sursa de server status integrata.`);
     }
     const settled = await Promise.allSettled(watched.map(async game => ({
       game,
       status: deps.fetchGameStatusSummary
         ? await deps.fetchGameStatusSummary(game)
-        : { state: "unknown", label: "Necunoscut", detail: "Indisponibil", checkedAt: new Date(), statusUrl: "" } as GameServerStatus
+        : { state: "unknown", label: tr`Necunoscut`, detail: tr`Indisponibil`, checkedAt: new Date(), statusUrl: "" } as GameServerStatus
     })));
     const results = settled.map((result, index) => result.status === "fulfilled"
       ? result.value
       : {
           game: watched[index],
-          status: { state: "unknown", label: "Necunoscut", detail: errorMessage(result.reason), checkedAt: new Date(), statusUrl: "" } as GameServerStatus
+          status: { state: "unknown", label: tr`Necunoscut`, detail: errorMessage(result.reason), checkedAt: new Date(), statusUrl: "" } as GameServerStatus
         });
     const render = (page: number, totalPages: number) => {
       const chunk = results.slice(page * STATUS_PAGE_SIZE, (page + 1) * STATUS_PAGE_SIZE);
       return [{
-        title: "Status servere pentru watchlist",
+        title: tr`Status servere pentru watchlist`,
         color: 0x5865f2,
         description: chunk.map(item => `${stateIcon(item.status.state)} **${item.game.name}** — ${item.status.label}\nUltima verificare: <t:${Math.floor(item.status.checkedAt.getTime() / 1000)}:R>`).join("\n\n"),
-        footer: { text: `Pagina ${page + 1}/${totalPages}` }
+        footer: { text: tr`Pagina ${page + 1}/${totalPages}` }
       }];
     };
     const message = await safeEdit(interaction, { embeds: render(0, Math.ceil(results.length / STATUS_PAGE_SIZE)) });
@@ -118,7 +119,7 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
   async function handleStatusInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const subcommand = interaction.options.getSubcommand?.(false) || "game";
     if (subcommand !== "watchlist" && !interaction.options.getString("joc")) {
-      return interaction.reply({ content: "Eroare: Trebuie sa specifici un joc.", flags: MessageFlags.Ephemeral });
+      return interaction.reply({ content: tr`Eroare: Trebuie sa specifici un joc.`, flags: MessageFlags.Ephemeral });
     }
     if (!(await enforceCooldown(interaction, "status"))) return undefined;
     return subcommand === "watchlist" ? handleWatchlist(interaction, games) : handleGame(interaction, games);
@@ -140,7 +141,7 @@ function buildStatusCommandHandler(target: StatusDeclaredKeysDeps) {
         return await handlers.handleStatusInteraction(interaction, games);
       } catch (err: unknown) {
         loggerFailure(target, err);
-        const payload = { content: "Eroare: nu am putut verifica starea serverelor.", flags: target.MessageFlags.Ephemeral };
+        const payload = { content: tr`Eroare: nu am putut verifica starea serverelor.`, flags: target.MessageFlags.Ephemeral };
         try {
           if ((interaction.deferred || interaction.replied) && interaction.followUp) await interaction.followUp(payload);
           else await interaction.reply(payload);

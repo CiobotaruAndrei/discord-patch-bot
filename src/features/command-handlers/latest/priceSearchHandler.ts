@@ -7,6 +7,7 @@ import type {
 } from "../discordInteractionPorts.js";
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 type DiscordInteraction = { guild?: InteractionGuildRef | null; options: StringOption } & AlwaysReplies;
 
@@ -52,7 +53,7 @@ export function createPriceSearchHandler(deps: PriceSearchHandlerDeps) {
   async function handlePriceSearch(interaction: DiscordInteraction) {
     const gameName = interaction.options.getString("joc");
     if (!gameName) {
-      return interaction.reply({ content: "Eroare: Trebuie sa specifici un joc.", flags: MessageFlags.Ephemeral });
+      return interaction.reply({ content: tr`Eroare: Trebuie sa specifici un joc.`, flags: MessageFlags.Ephemeral });
     }
     if (!(await enforceCooldown(interaction, "latest pret"))) return;
     const endLog = startCommandLog(interaction, "latest pret", { query: gameName });
@@ -61,35 +62,35 @@ export function createPriceSearchHandler(deps: PriceSearchHandlerDeps) {
     const guildId = interaction.guild?.id;
     const guild = guildId ? await getGuildSettings(guildId) : null;
     const currency = guild?.currency || DEFAULT_CURRENCY;
-    await safeEdit(interaction, `Se incarca: *Caut pretul pe Steam pentru **${gameName}**...*`);
+    await safeEdit(interaction, tr`Se incarca: *Caut pretul pe Steam pentru **${gameName}**...*`);
     try {
       const items = await searchSteamGameByName(gameName, currency);
       if (!items || !items.length) {
         endLog("not_found");
-        return safeEdit(interaction, `Eroare: Nu am gasit niciun rezultat pe Steam pentru "**${gameName}**".`);
+        return safeEdit(interaction, tr`Eroare: Nu am gasit niciun rezultat pe Steam pentru "**${gameName}**".`);
       }
       const bestMatch = chooseBestSteamMatch(items, gameName, { forceGameOnly: true });
       if (!bestMatch?.id) {
         endLog("no_match");
-        return safeEdit(interaction, "Eroare: Nu am putut selecta un rezultat valid de pe Steam.");
+        return safeEdit(interaction, tr`Eroare: Nu am putut selecta un rezultat valid de pe Steam.`);
       }
       const gameData = await fetchSteamPriceDetails(bestMatch.id, currency);
       if (!gameData) {
         endLog("no_details", { appId: bestMatch.id });
-        return safeEdit(interaction, "Eroare: Am gasit un rezultat, dar detaliile de pret nu sunt disponibile.");
+        return safeEdit(interaction, tr`Eroare: Am gasit un rezultat, dar detaliile de pret nu sunt disponibile.`);
       }
       const offerEndDate = (gameData.price_overview?.discount_percent ?? 0) > 0
         ? await extractSteamOfferEndDate(bestMatch.id, currency)
         : null;
       endLog("ok", { appId: bestMatch.id });
       return safeEdit(interaction, {
-        content: "OK: Am obtinut datele de pe Steam!",
+        content: tr`OK: Am obtinut datele de pe Steam!`,
         embeds: [buildSteamPriceEmbed(gameData, bestMatch.id, offerEndDate, currency)]
       });
     } catch (err: unknown) {
       endLog("error", { errorMsg: errorMessage(err) });
       logger("ERROR", "PRICE_SEARCH", "Eroare la cautare pret", errorMessage(err));
-      await safeEdit(interaction, "Eroare: A aparut o eroare la cautarea pretului. `[ERR_PRICE_GENERAL]`");
+      await safeEdit(interaction, tr`Eroare: A aparut o eroare la cautarea pretului. \`[ERR_PRICE_GENERAL]\``);
       return handledCommandError(errorDetail(err));
     }
   }

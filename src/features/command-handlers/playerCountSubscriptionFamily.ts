@@ -6,6 +6,7 @@ import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, Subsc
 import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../notifications/subscriptionService.js";
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import { resolveWatchedGames } from "../player-count/playerCountWatchlist.js";
+import { tr } from "../../shared/language/botLanguage.js";
 export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
   const { getGuildSettings, safeEdit, formatUserError, fetchSteamCurrentPlayers } = deps;
   const service = createSubscriptionService(deps);
@@ -14,7 +15,7 @@ export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractio
     const settings = await getGuildSettings(guildId);
     const watched = resolveWatchedGames(settings?.enabledGames, games);
     const eligible = watched.filter(game => Boolean(game.appId));
-    if (!eligible.length) return safeEdit(interaction, "Eroare: watchlist-ul nu contine niciun joc eligibil cu Steam appId.");
+    if (!eligible.length) return safeEdit(interaction, tr`Eroare: watchlist-ul nu contine niciun joc eligibil cu Steam appId.`);
     try {
       const outcome = await service.startPlayerCount(guildId, channel.id, async () => {
         const fetchedAt = new Date();
@@ -27,22 +28,22 @@ export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractio
         }));
         return values.filter((value) => value !== null);
       }, activeSubscriptionChannel({ subscribed: settings?.playerCountSubscribed, channelId: settings?.playerCountChannelId, initializing: settings?.playerCountInitializing }));
-      if (outcome.status === "superseded") return safeEdit(interaction, "Player-count nu a fost pornit deoarece activarea a fost oprita sau inlocuita intre timp.");
+      if (outcome.status === "superseded") return safeEdit(interaction, tr`Player-count nu a fost pornit deoarece activarea a fost oprita sau inlocuita intre timp.`);
       if (outcome.status === "baseline-failed") {
-        await safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, "Eroare la baseline-ul player-count."), outcome.keptChannelId));
+        await safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, tr`Eroare la baseline-ul player-count.`), outcome.keptChannelId));
         return handledCommandError(errorDetail(outcome.error));
       }
       const omitted = watched.length - eligible.length;
-      return safeEdit(interaction, `OK: player-count pornit pentru watchlist. Jocuri eligibile: ${eligible.length}; fara Steam appId: ${omitted}.`);
+      return safeEdit(interaction, tr`OK: player-count pornit pentru watchlist. Jocuri eligibile: ${eligible.length}; fara Steam appId: ${omitted}.`);
     } catch (err: unknown) {
-      await safeEdit(interaction, formatUserError(err, "Eroare la pornirea player-count."));
+      await safeEdit(interaction, formatUserError(err, tr`Eroare la pornirea player-count.`));
       return handledCommandError(errorDetail(err));
     }
   }
 
   async function stop(interaction: SubscriptionInteraction, guildId: string) {
     await service.stopPlayerCount(guildId);
-    return safeEdit(interaction, "OK: player-count oprit pentru intregul watchlist; starea pending a fost curatata.");
+    return safeEdit(interaction, tr`OK: player-count oprit pentru intregul watchlist; starea pending a fost curatata.`);
   }
 
   return { start, stop };

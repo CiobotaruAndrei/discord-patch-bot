@@ -46,6 +46,7 @@ import {
   type ModerationUser
 } from "../moderation/moderationInteractionAdapters.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type Interaction = ChatInputInteraction<
   Partial<SubcommandOption> & UserOption<ModerationUser> & StringOption & IntegerOption & AttachmentOption<DirectAttachment> & OptionalChannelOption<ModerationChannel>,
@@ -118,7 +119,7 @@ function createModerationInteractionHandler(deps: Deps) {
       return {
         status: "ready",
         send: (reason, count) => send({
-          content: `Warn pentru ${mention(user?.id ?? "", user?.username)} (${count} total) | moderator <@${moderatorId}> | motiv: ${reason ?? "atasament direct"}`,
+          content: tr`Warn pentru ${mention(user?.id ?? "", user?.username)} (${count} total) | moderator <@${moderatorId}> | motiv: ${reason ?? tr`atasament direct`}`,
           files: attachment?.url ? [attachment.url] : [],
           allowedMentions: { parse: [] }
         })
@@ -168,11 +169,11 @@ function createModerationInteractionHandler(deps: Deps) {
 
   async function handle(interaction: Interaction): Promise<unknown> {
     const guild = interaction.guild;
-    if (!guild) return interaction.reply({ content: "Eroare: comanda este disponibila doar pe server.", flags: MessageFlags.Ephemeral });
+    if (!guild) return interaction.reply({ content: tr`Eroare: comanda este disponibila doar pe server.`, flags: MessageFlags.Ephemeral });
     const command = interaction.commandName || "";
     if (LIST_ACTIONS.has(command)) return handleLists(interaction, command, guild.id);
     const moderationCommand = memberOf(ADMIN_ACTIONS, command);
-    if (moderationCommand === null) return interaction.reply({ content: "Eroare: comanda de moderare necunoscuta.", flags: MessageFlags.Ephemeral });
+    if (moderationCommand === null) return interaction.reply({ content: tr`Eroare: comanda de moderare necunoscuta.`, flags: MessageFlags.Ephemeral });
     await safeDefer(interaction, true);
 
     const user = optionUser(interaction);
@@ -207,7 +208,7 @@ function buildModerationCommandHandler(target: Deps) {
       try { return await handlers.handle(interaction); }
       catch (err: unknown) {
         target.logger?.("ERROR", "MODERATION", "Eroare la comanda de moderare", errorDetail(err));
-        const payload = { content: "Eroare: nu am putut executa actiunea de moderare.", flags: target.MessageFlags.Ephemeral };
+        const payload = { content: tr`Eroare: nu am putut executa actiunea de moderare.`, flags: target.MessageFlags.Ephemeral };
         try {
           if ((interaction.deferred || interaction.replied) && interaction.followUp) await interaction.followUp(payload);
           else await interaction.reply(payload);

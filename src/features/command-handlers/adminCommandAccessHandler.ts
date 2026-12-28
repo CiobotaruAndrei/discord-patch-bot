@@ -42,6 +42,7 @@ import adminCommandRouterGuard from "../command-security/admin-access/adminComma
 import { errorDetail } from "../../shared/errors.js";
 import type { MongoWriteOutcome } from "../../types.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = string | { content: string; flags?: number };
 
@@ -150,10 +151,10 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
     const role = interaction.options.getRole("role", true);
     const mode = normalizeMode(interaction.options.getString("mode", true));
     const scope = parseAdminScopeId(interaction.options.getString("command", false));
-    if (!role?.id) return safeEdit(interaction, "Eroare: trebuie sa alegi un rol valid.");
-    if (!mode) return safeEdit(interaction, "Eroare: mode accepta doar `role` sau `role-or-higher`.");
+    if (!role?.id) return safeEdit(interaction, tr`Eroare: trebuie sa alegi un rol valid.`);
+    if (!mode) return safeEdit(interaction, tr`Eroare: mode accepta doar \`role\` sau \`role-or-higher\`.`);
     if (!scope) {
-      return safeEdit(interaction, `Eroare: ${displayAdminCommandAccessScope(readTargetScope(interaction))} nu este o comanda admin pe care o pot restrictiona, deci regula nu ar fi aplicata niciodata. Alege o comanda admin reala din autocomplete sau lasa \`command\` gol pentru regula globala.`);
+      return safeEdit(interaction, tr`Eroare: ${displayAdminCommandAccessScope(readTargetScope(interaction))} nu este o comanda admin pe care o pot restrictiona, deci regula nu ar fi aplicata niciodata. Alege o comanda admin reala din autocomplete sau lasa \`command\` gol pentru regula globala.`);
     }
     const access = { mode, roleId: role.id, updatedBy: interaction.user?.id || "", updatedAt: new Date() };
     const legacyKeys = scope === "global" ? [] : buildAdminCommandAccessScopeLookupKeys(scope).filter(key => key !== scope);
@@ -172,7 +173,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
       resourceKey: `admin-access:${guildId}:${scope}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, `OK: ${displayAdminCommandAccessScope(scope)} poate fi folosita de Administrator si de ${labelMode(mode)}: <@&${role.id}>.`);
+    return safeEdit(interaction, tr`OK: ${displayAdminCommandAccessScope(scope)} poate fi folosita de Administrator si de ${labelMode(mode)}: <@&${role.id}>.`);
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -187,14 +188,14 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
   async function handleDelete(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     const scope = readTargetScope(interaction);
     if (interaction.options.getBoolean("confirm", true) !== true) {
-      return safeEdit(interaction, "Stergerea a fost anulata. Foloseste `confirm:true` numai daca vrei sa revii la accesul implicit.");
+      return safeEdit(interaction, tr`Stergerea a fost anulata. Foloseste \`confirm:true\` numai daca vrei sa revii la accesul implicit.`);
     }
     const before = await loadAdminAccessDoc(GuildModel, guildId);
     const fallback = scope !== "global" && before?.adminCommandAccess
-      ? "regula globala"
-      : "accesul implicit: Administrator sau cod global de acces";
+      ? tr`regula globala`
+      : tr`accesul implicit: Administrator sau cod global de acces`;
     if (!hasStoredRule(before, scope)) {
-      return safeEdit(interaction, `Info: nu exista o regula de rol pentru ${displayAdminCommandAccessScope(scope)}, deci nu am ce sterge. Se aplica ${fallback}.`);
+      return safeEdit(interaction, tr`Info: nu exista o regula de rol pentru ${displayAdminCommandAccessScope(scope)}, deci nu am ce sterge. Se aplica ${fallback}.`);
     }
     await operationJournal.runJournaled(operationKey(interaction, ADMIN_ACCESS_DELETE_KIND, scope), ADMIN_ACCESS_DELETE_KIND, {
       guildId,
@@ -210,7 +211,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
       resourceKey: `admin-access:${guildId}:${scope}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, `OK: regula de rol pentru ${displayAdminCommandAccessScope(scope)} a fost stearsa. Ramane ${fallback}.`);
+    return safeEdit(interaction, tr`OK: regula de rol pentru ${displayAdminCommandAccessScope(scope)} a fost stearsa. Ramane ${fallback}.`);
   }
 
   async function handleAdminCommandAccess(interaction: DiscordInteraction): Promise<unknown> {
@@ -223,7 +224,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
     if (authorizedInteraction.commandName === "set" && subcommand === "admin-command-access") return handleSet(authorizedInteraction, guildId);
     if (authorizedInteraction.commandName === "delete" && subcommand === "admin-command-access") return handleDelete(authorizedInteraction, guildId);
     if (authorizedInteraction.commandName === "admin-command-access" && subcommand === "list") return handleList(authorizedInteraction, guildId);
-    return safeEdit(authorizedInteraction, "Eroare: subcomanda de acces admin nu este recunoscuta.");
+    return safeEdit(authorizedInteraction, tr`Eroare: subcomanda de acces admin nu este recunoscuta.`);
   }
 
   return { handleAdminCommandAccess };
@@ -245,7 +246,7 @@ function buildAdminCommandAccessCommandHandler(target: AdminCommandAccessContext
         return await handlers.handleAdminCommandAccess(interaction);
       } catch (err: unknown) {
         target.logger("ERROR", "ADMIN_COMMAND_ACCESS", "Eroare la configurarea accesului admin", errorDetail(err));
-        const payload = { content: "Eroare: nu am putut actualiza accesul pentru comenzile admin.", flags: target.MessageFlags.Ephemeral };
+        const payload = { content: tr`Eroare: nu am putut actualiza accesul pentru comenzile admin.`, flags: target.MessageFlags.Ephemeral };
         try {
           if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
             await interaction.followUp(payload);

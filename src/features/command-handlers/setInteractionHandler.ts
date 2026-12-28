@@ -21,6 +21,7 @@ import { handledCommandError } from "../command-security/admin-access/commandOut
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { isSecuritySetSubcommand } from "../command-security/securityCommandFields.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandGroupOption & SubcommandOption & StringOption & IntegerOption> & AlwaysReplies;
 
@@ -65,7 +66,7 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
       if (allowed === false) missing.push(channelId);
     }
     if (!missing.length) return "";
-    return `\n:warning: Botul nu are permisiunea **Read Message History** pe ${missing.map(id => `<#${id}>`).join(", ")}; recovery-verify nu poate citi istoricul si va trata fiecare reluare ca duplicat nedetectat.`;
+    return tr`\n:warning: Botul nu are permisiunea **Read Message History** pe ${missing.map(id => `<#${id}>`).join(", ")}; recovery-verify nu poate citi istoricul si va trata fiecare reluare ca duplicat nedetectat.`;
   }
 
   async function currencyChange(guildId: string, updateDoc: Record<string, unknown>): Promise<{ warning: string } | null> {
@@ -75,7 +76,7 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
     const maxPrice = settings?.maxAbsolutePrice ?? 0;
     return {
       warning: maxPrice > 0
-        ? `\n:warning: Pretul maxim ramane ${maxPrice}, dar acum inseamna ${maxPrice} ${updateDoc.currency}. Daca nu mai e potrivit, schimba-l cu \`/set maxprice\`.`
+        ? tr`\n:warning: Pretul maxim ramane ${maxPrice}, dar acum inseamna ${maxPrice} ${updateDoc.currency}. Daca nu mai e potrivit, schimba-l cu \`/set maxprice\`.`
         : ""
     };
   }
@@ -95,7 +96,7 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
 
       const group = interaction.options.getSubcommandGroup(false);
       logger("WARN", "SET_COMMAND", `Subcomanda /set necunoscuta: ${sub} (group=${group || "none"})`);
-      return safeEdit(interaction, `Eroare: Subcomanda \`/set ${sub}\` nu este recunoscuta. Foloseste \`/help\` pentru lista.`);
+      return safeEdit(interaction, tr`Eroare: Subcomanda \`/set ${sub}\` nu este recunoscuta. Foloseste \`/help\` pentru lista.`);
     }
 
     const updateDoc: Record<string, unknown> = { ...plan.updateDoc };
@@ -105,12 +106,12 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
       const changedCurrency = await currencyChange(guildId, updateDoc);
       if (changedCurrency) Object.assign(updateDoc, discountRebaseline());
       await applyGuildConfigUpdate(GuildModel, guildId, updateDoc);
-      const tail = plan.isFilterChange ? " *(coada de pending a fost resetata)*" : "";
+      const tail = plan.isFilterChange ? tr` *(coada de pending a fost resetata)*` : "";
       const warning = updateDoc.outboxRecoveryVerify === true ? await readHistoryWarning(interaction, guildId) : "";
       return safeEdit(interaction, plan.confirmMsg + tail + (changedCurrency?.warning ?? "") + warning);
     } catch (err: unknown) {
       logger("WARN", "SET_COMMAND", `Eroare la salvarea preferintelor pentru ${guildId}`, errorMessage(err));
-      await safeEdit(interaction, formatUserError(err, "Eroare la salvarea preferintelor."));
+      await safeEdit(interaction, formatUserError(err, tr`Eroare la salvarea preferintelor.`));
       return handledCommandError(errorDetail(err));
     }
   }
@@ -148,7 +149,7 @@ function buildSetCommandHandler(target: SetContext) {
         return await handlers.handleSetInteraction(di);
       } catch (err: unknown) {
         target.logger?.("ERROR", "SET_INTERACTION", "Eroare in handler-ul /set", errorDetail(err));
-        const payload = { content: "Eroare: Eroare neasteptata la procesarea comenzii.", flags: target.MessageFlags.Ephemeral };
+        const payload = { content: tr`Eroare: Eroare neasteptata la procesarea comenzii.`, flags: target.MessageFlags.Ephemeral };
         try {
           if ((di.deferred || di.replied) && typeof di.followUp === "function") {
             await di.followUp(payload);

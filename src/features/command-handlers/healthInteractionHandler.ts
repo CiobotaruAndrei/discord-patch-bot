@@ -14,6 +14,7 @@ import type { RedisStatus } from "../../infra/redis/redisClient.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { msg, tr } from "../../shared/language/botLanguage.js";
 
 
 type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionGuildRef> & AlwaysReplies & {
@@ -51,8 +52,8 @@ type HealthContext = Omit<HealthDeclaredKeysDeps, "getMongoReadyState" | "getRed
 const MONGO_STATE_LABELS: Record<number, string> = {
   0: "deconectat",
   1: "conectat",
-  2: "se conecteaza",
-  3: "se deconecteaza"
+  2: msg("se conecteaza"),
+  3: msg("se deconecteaza")
 };
 
 const REDIS_STATUS_LABELS: Record<RedisStatus, string> = {
@@ -80,14 +81,14 @@ function buildHealthEmbed(snapshot: HealthSnapshot): { title: string; descriptio
   const mongoLine = `MongoDB: ${mongoOk ? "🟢" : "🔴"} ${MONGO_STATE_LABELS[snapshot.mongoReadyState] || "necunoscut"}`;
   const redisLine = `Redis: ${REDIS_STATUS_LABELS[snapshot.redisStatus]}`;
   return {
-    title: ok ? "Stare bot: OK 🟢" : "Stare bot: degradat 🟠",
+    title: ok ? tr`Stare bot: OK 🟢` : tr`Stare bot: degradat 🟠`,
     description: `${discordLine}\n${mongoLine}\n${redisLine}`,
     color: ok ? 0x2ecc71 : 0xe67e22,
     fields: [
       { name: "Uptime", value: formatUptime(snapshot.uptimeSeconds), inline: true },
       { name: "Cache", value: `single ${snapshot.cacheSizes.single} · dlc ${snapshot.cacheSizes.dlc}`, inline: true }
     ],
-    footer: { text: "Metrici detaliate (surse, coada outbox, cron) la /metrics" }
+    footer: { text: tr`Metrici detaliate (surse, coada outbox, cron) la /metrics` }
   };
 }
 

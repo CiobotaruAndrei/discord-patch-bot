@@ -1,6 +1,7 @@
 "use strict";
 
 import type { CheerioAPI } from "cheerio";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type DlcRowNode = ReturnType<CheerioAPI>;
 
@@ -35,7 +36,7 @@ export function parseDlcRows($: CheerioAPI): DlcRow[] {
   const seenDlcIds = new Set<string>();
   $(".game_area_dlc_row").each((_i, node) => {
     const dlcName = readDlcName($(node));
-    const dlcPrice = readDlcPrice($(node)) || "Pret indisponibil";
+    const dlcPrice = readDlcPrice($(node)) || tr`Pret indisponibil`;
     const dlcAppId = String($(node).attr("data-ds-appid") || dlcName);
     if (dlcName && !seenDlcIds.has(dlcAppId)) {
       seenDlcIds.add(dlcAppId);

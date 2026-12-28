@@ -42,6 +42,7 @@ import { errorDetail, errorMessage } from "../../shared/errors.js";
 import ________shared_utilities from "../../shared/utilities.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { tr } from "../../shared/language/botLanguage.js";
 const { mapWithConcurrency } = ________shared_utilities;
 
 type Logger = (level: string, context: string, message: string, meta?: Record<string, string | number | boolean | null>) => void;
@@ -118,7 +119,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
     if (command === "best") {
       const budget = interaction.options.getNumber("buget", true);
       if (typeof budget !== "number" || !Number.isFinite(budget) || budget <= 0) {
-        return safeEdit(interaction, "Eroare: `buget` trebuie sa fie un numar pozitiv.");
+        return safeEdit(interaction, tr`Eroare: \`buget\` trebuie sa fie un numar pozitiv.`);
       }
       return safeEdit(interaction, withNote(incompleteStoresNote(deals), buildBestDealsEmbed(deals, budget, currency, limit, deps.formatPrice)));
     }
@@ -127,10 +128,10 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
 
   async function handleSteamInfoCommand(interaction: DiscordInteraction): Promise<object | void | null> {
     const query = String(interaction.options.getString("game", true) || "").trim();
-    if (!query) return safeEdit(interaction, "Eroare: trebuie sa specifici jocul.");
+    if (!query) return safeEdit(interaction, tr`Eroare: trebuie sa specifici jocul.`);
     const currency = await resolveCurrency(interaction);
     const resolved = await lookup.resolveSteam(query, currency);
-    if (!resolved) return safeEdit(interaction, `Eroare: nu am gasit jocul \`${query}\` pe Steam.`);
+    if (!resolved) return safeEdit(interaction, tr`Eroare: nu am gasit jocul \`${query}\` pe Steam.`);
     const { appId, details } = resolved;
     if (interaction.commandName === "review-trend") {
       const { review, analysis } = await assembleReviewTrend(appId, query, {
@@ -164,7 +165,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
     });
     const stores = findExternalStores(deals ?? [], query, details.name || query, appId);
     return safeEdit(interaction, withNote(
-      deals ? incompleteStoresNote(deals) : "Magazinele din afara Steam nu au putut fi citite acum; lista de magazine poate fi incompleta.",
+      deals ? incompleteStoresNote(deals) : tr`Magazinele din afara Steam nu au putut fi citite acum; lista de magazine poate fi incompleta.`,
       buildPlatformsEmbed(query, appId, details, stores)
     ));
   }
@@ -173,7 +174,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
     const limit = clampResultLimit(interaction.options.getInteger("numar", false));
     const selectedGames = selectTopActiveGames(games);
     if (!selectedGames.length) {
-      return safeEdit(interaction, "Eroare: nu am jocuri cunoscute cu Steam appId pentru player-count.");
+      return safeEdit(interaction, tr`Eroare: nu am jocuri cunoscute cu Steam appId pentru player-count.`);
     }
     const { playerCounts, notChecked } = await assembleTopActive(selectedGames, {
       readFreshSnapshots: lookup.readFreshSnapshots,
@@ -204,7 +205,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
       const msg = err instanceof Error ? err.message : String(err);
       deps.logger("WARN", "GAME_INFO", `Eroare la /${command}`, { errorMsg: msg });
       endLog("error", { errorMsg: msg });
-      await safeEdit(interaction, `Eroare: nu am putut procesa comanda acum: ${errorMessage(err)}`);
+      await safeEdit(interaction, tr`Eroare: nu am putut procesa comanda acum: ${errorMessage(err)}`);
       return handledCommandError(errorDetail(err));
     }
   }
@@ -238,7 +239,7 @@ function buildGameInfoCommandHandler(target: GameInfoContext) {
         return await handlers.handleGameInfo(interaction, games);
       } catch (err) {
         target.logger("ERROR", "GAME_INFO", "Eroare neasteptata in handler-ul de game info", { errorMsg: err instanceof Error ? err.message : String(err) });
-        const payload = { content: "Eroare: nu am putut procesa comanda.", flags: target.MessageFlags.Ephemeral };
+        const payload = { content: tr`Eroare: nu am putut procesa comanda.`, flags: target.MessageFlags.Ephemeral };
         try {
           if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") await interaction.followUp(payload);
           else if (typeof interaction.reply === "function") await interaction.reply(payload);

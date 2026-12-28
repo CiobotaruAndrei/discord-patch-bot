@@ -37,6 +37,7 @@ import type { AdAttemptModelLike, AdRequestModelLike } from "../command-security
 import type { RaidSnapshotModelLike } from "../command-security/anti-raid/raidSnapshotRepository.js";
 import type { GuildSettingsLike } from "../command-security/securitySettingsContracts.js";
 import type { SecurityInteraction } from "../command-security/securityInteractionContracts.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type SecurityOverviewGuild = NonNullable<SecurityInteraction["guild"]>;
 
@@ -133,7 +134,7 @@ export async function liveReadinessGaps(
       const permissions = channel && guild.members?.me && channel.permissionsFor
         ? channel.permissionsFor(guild.members.me.id)
         : null;
-      if (!channel) missing.push("canalul configurat nu mai este accesibil");
+      if (!channel) missing.push(tr`canalul configurat nu mai este accesibil`);
       else if (!permissions) missing.push(...ALERT_CHANNEL_PERMISSIONS.map(entry => entry.label));
       else missing.push(...ALERT_CHANNEL_PERMISSIONS.filter(entry => permissions.has(entry.flag) !== true).map(entry => entry.label));
     }
@@ -205,7 +206,7 @@ export function buildCommandHandler(context: SecurityOverviewContext) {
       isSecurityOverviewInteraction(interaction),
     handle: async (interaction: OverviewInteraction): Promise<unknown> => {
       const request = readOverviewRequest(interaction);
-      if (!request) return interaction.reply({ content: "Comanda este disponibila doar pe server.", ephemeral: true });
+      if (!request) return interaction.reply({ content: tr`Comanda este disponibila doar pe server.`, ephemeral: true });
       const canDefer = typeof interaction.deferReply === "function" && typeof interaction.editReply === "function";
       if (canDefer) await interaction.deferReply?.({ ephemeral: true });
       const send = (content: string): Promise<unknown> => (canDefer && interaction.editReply
@@ -215,7 +216,7 @@ export function buildCommandHandler(context: SecurityOverviewContext) {
         const content = await runSecurityOverview(request, target);
         return await send(content);
       } catch (error: unknown) {
-        await send("Starea de securitate nu poate fi citita acum. Verifica MongoDB si incearca din nou.");
+        await send(tr`Starea de securitate nu poate fi citita acum. Verifica MongoDB si incearca din nou.`);
         return handledCommandError(errorDetail(error));
       }
     }

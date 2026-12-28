@@ -1,3 +1,5 @@
+import { tr } from "../../shared/language/botLanguage.js";
+
 "use strict";
 
 
@@ -25,22 +27,22 @@ export function buildSetUpdatePlan(
   if (sub === "mode") {
     const value = interaction.options.getString("value");
     if (value !== "compact" && value !== "detailed") {
-      plan.earlyReply = "Eroare: `mode` accepta doar `compact` sau `detailed`.";
+      plan.earlyReply = tr`Eroare: \`mode\` accepta doar \`compact\` sau \`detailed\`.`;
       return plan;
     }
     plan.updateDoc.notificationMode = value;
-    plan.confirmMsg = `OK: Mod setat: **${value}**`;
+    plan.confirmMsg = tr`OK: Mod setat: **${value}**`;
     return plan;
   }
 
   if (sub === "mindiscount") {
     const min = interaction.options.getInteger("value");
     if (typeof min !== "number" || !Number.isFinite(min) || min < 0 || min > 100) {
-      plan.earlyReply = "Eroare: `mindiscount` trebuie sa fie un intreg intre 0 si 100.";
+      plan.earlyReply = tr`Eroare: \`mindiscount\` trebuie sa fie un intreg intre 0 si 100.`;
       return plan;
     }
     plan.updateDoc.minDiscountPercent = min;
-    plan.confirmMsg = `OK: Reducere minima: **${min}%**`;
+    plan.confirmMsg = tr`OK: Reducere minima: **${min}%**`;
     plan.isFilterChange = true;
     return plan;
   }
@@ -48,13 +50,13 @@ export function buildSetUpdatePlan(
   if (sub === "maxprice") {
     const val = interaction.options.getInteger("value");
     if (typeof val !== "number" || !Number.isFinite(val) || val < 0 || val > 10000) {
-      plan.earlyReply = "Eroare: `maxprice` trebuie sa fie un intreg intre 0 si 10000 (0 = dezactivat).";
+      plan.earlyReply = tr`Eroare: \`maxprice\` trebuie sa fie un intreg intre 0 si 10000 (0 = dezactivat).`;
       return plan;
     }
     plan.updateDoc.maxAbsolutePrice = val;
     plan.confirmMsg = val === 0
-      ? "OK: Filtru pret maxim dezactivat."
-      : `OK: Pret maxim setat: **${val}**`;
+      ? tr`OK: Filtru pret maxim dezactivat.`
+      : tr`OK: Pret maxim setat: **${val}**`;
     plan.isFilterChange = true;
     return plan;
   }
@@ -62,11 +64,11 @@ export function buildSetUpdatePlan(
   if (sub === "free") {
     const value = String(interaction.options.getString("value") || "");
     if (value !== "on" && value !== "off") {
-      plan.earlyReply = "Eroare: `free` accepta doar `on` sau `off`.";
+      plan.earlyReply = tr`Eroare: \`free\` accepta doar \`on\` sau \`off\`.`;
       return plan;
     }
     plan.updateDoc.includeFreeGames = value === "on";
-    plan.confirmMsg = `OK: Jocuri free: **${value.toUpperCase()}**`;
+    plan.confirmMsg = tr`OK: Jocuri free: **${value.toUpperCase()}**`;
     plan.isFilterChange = true;
     return plan;
   }
@@ -74,11 +76,11 @@ export function buildSetUpdatePlan(
   if (sub === "paid") {
     const value = String(interaction.options.getString("value") || "");
     if (value !== "on" && value !== "off") {
-      plan.earlyReply = "Eroare: `paid` accepta doar `on` sau `off`.";
+      plan.earlyReply = tr`Eroare: \`paid\` accepta doar \`on\` sau \`off\`.`;
       return plan;
     }
     plan.updateDoc.includePaidDiscounts = value === "on";
-    plan.confirmMsg = `OK: Oferte platite: **${value.toUpperCase()}**`;
+    plan.confirmMsg = tr`OK: Oferte platite: **${value.toUpperCase()}**`;
     plan.isFilterChange = true;
     return plan;
   }
@@ -87,11 +89,11 @@ export function buildSetUpdatePlan(
     const value = interaction.options.getString("value");
     if (typeof value !== "string" || !value || !Object.hasOwn(supportedCurrencies, value)) {
       const supported = Object.keys(supportedCurrencies).join(", ");
-      plan.earlyReply = `Eroare: \`currency\` trebuie sa fie una dintre: ${supported}.`;
+      plan.earlyReply = tr`Eroare: \`currency\` trebuie sa fie una dintre: ${supported}.`;
       return plan;
     }
     plan.updateDoc.currency = value;
-    plan.confirmMsg = `OK: Valuta setata: **${value}**`;
+    plan.confirmMsg = tr`OK: Valuta setata: **${value}**`;
     plan.isFilterChange = true;
     return plan;
   }
@@ -100,14 +102,14 @@ export function buildSetUpdatePlan(
     const raw = String(interaction.options.getString("value") || "").trim().toLowerCase();
     if (raw === "reset" || raw === "") {
       plan.updateDoc.enabledStores = [];
-      plan.confirmMsg = "OK: Filtru store-uri resetat (toate active).";
+      plan.confirmMsg = tr`OK: Filtru store-uri resetat (toate active).`;
       plan.isFilterChange = true;
       return plan;
     }
     const tokens = raw.split(",").map(s => s.trim()).filter(Boolean);
     if (tokens.length === 0) {
       plan.updateDoc.enabledStores = [];
-      plan.confirmMsg = "OK: Filtru store-uri resetat (toate active).";
+      plan.confirmMsg = tr`OK: Filtru store-uri resetat (toate active).`;
       plan.isFilterChange = true;
       return plan;
     }
@@ -116,13 +118,13 @@ export function buildSetUpdatePlan(
       if (t === "steam") selected.push("Steam");
       else if (t === "epic" || t === "epicgames" || t === "epic games") selected.push("Epic Games");
       else {
-        plan.earlyReply = `Eroare: Store necunoscut: \`${t}\`. Valori valide: \`steam\`, \`epic\`. Pentru reset: \`reset\`.`;
+        plan.earlyReply = tr`Eroare: Store necunoscut: \`${t}\`. Valori valide: \`steam\`, \`epic\`. Pentru reset: \`reset\`.`;
         return plan;
       }
     }
     const enabledStores = Array.from(new Set(selected));
     plan.updateDoc.enabledStores = enabledStores;
-    plan.confirmMsg = `OK: Store-uri active: **${enabledStores.join(", ")}**`;
+    plan.confirmMsg = tr`OK: Store-uri active: **${enabledStores.join(", ")}**`;
     plan.isFilterChange = true;
     return plan;
   }

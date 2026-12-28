@@ -3,6 +3,7 @@
 import { isRecord } from "../../shared/unknownValues.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SourceHealthSummary } from "../../sources/sourceHealth.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export interface LoadedFetchSnapshot {
   payload: unknown;
@@ -37,14 +38,14 @@ function findUpdateEntry(payload: unknown, gameKey: string): Record<string, unkn
 }
 
 function lineForUpdateGame(game: GameConfig, snapshot: LoadedFetchSnapshot | null): SourceStatusLine {
-  if (!snapshot) return { label: `Update feed ${game.name}`, state: "fara date", detail: "nu exista snapshot" };
+  if (!snapshot) return { label: `Update feed ${game.name}`, state: tr`fara date`, detail: tr`nu exista snapshot` };
   const entry = findUpdateEntry(snapshot.payload, game.key);
-  if (!entry) return { label: `Update feed ${game.name}`, state: "neverificata", detail: "niciun server abonat nu urmareste jocul" };
+  if (!entry) return { label: `Update feed ${game.name}`, state: "neverificata", detail: tr`niciun server abonat nu urmareste jocul` };
   const error = typeof entry.error === "string" ? entry.error : "";
   if (error && error !== "abort") return { label: `Update feed ${game.name}`, state: "eroare", detail: error.slice(0, 80) };
-  if (entry.outcome === "no-update") return { label: `Update feed ${game.name}`, state: "OK", detail: "niciun patch note recent" };
+  if (entry.outcome === "no-update") return { label: `Update feed ${game.name}`, state: "OK", detail: tr`niciun patch note recent` };
   return entry.latest ? { label: `Update feed ${game.name}`, state: "OK", detail: "" }
-    : { label: `Update feed ${game.name}`, state: "fara date", detail: "fara update valid" };
+    : { label: `Update feed ${game.name}`, state: tr`fara date`, detail: tr`fara update valid` };
 }
 
 function dealsOfStore(payload: unknown, storeNeedle: string): Record<string, unknown>[] {
@@ -54,18 +55,18 @@ function dealsOfStore(payload: unknown, storeNeedle: string): Record<string, unk
 }
 
 function lineForDealStore(label: string, storeNeedle: string, snapshots: LoadedDealsFetchSnapshot[]): SourceStatusLine {
-  if (!snapshots.length) return { label, state: "fara date", detail: "nu exista snapshot deals" };
+  if (!snapshots.length) return { label, state: tr`fara date`, detail: tr`nu exista snapshot deals` };
   const feeds = snapshots.map(snapshot => dealsOfStore(snapshot.payload, storeNeedle)).filter(deals => deals.length > 0);
-  if (!feeds.length) return { label, state: "fara date", detail: "nu apare in snapshot" };
+  if (!feeds.length) return { label, state: tr`fara date`, detail: tr`nu apare in snapshot` };
   const partial = feeds.every(deals => deals.every(deal => deal.partialStoreFeed === true));
-  return { label, state: "OK", detail: partial ? "date partiale: magazinul a raspuns incomplet" : "" };
+  return { label, state: "OK", detail: partial ? tr`date partiale: magazinul a raspuns incomplet` : "" };
 }
 
 function formatAge(nowMs: number, date: Date): string {
   const minutes = Math.max(0, Math.round((nowMs - date.getTime()) / 60000));
-  if (minutes < 1) return "acum sub 1 minut";
-  if (minutes === 1) return "acum 1 minut";
-  return `acum ${minutes} minute`;
+  if (minutes < 1) return tr`acum sub 1 minut`;
+  if (minutes === 1) return tr`acum 1 minut`;
+  return tr`acum ${minutes} minute`;
 }
 
 function newestFetchDate(updates: LoadedFetchSnapshot | null, deals: LoadedDealsFetchSnapshot[]): Date | null {
@@ -81,14 +82,14 @@ function renderLine(line: SourceStatusLine): string {
 }
 
 function renderHealthLines(summary: SourceHealthSummary): string {
-  if (summary.total === 0) return "Sanatate surse (circuit breaker): nu exista date inca.";
-  const head = `Sanatate surse (circuit breaker): ${summary.healthy}/${summary.total} sanatoase`
-    + `, ${summary.degraded} degradate, ${summary.coolingDown} in cooldown, ${summary.schemaDrift} schema-drift`;
+  if (summary.total === 0) return tr`Sanatate surse (circuit breaker): nu exista date inca.`;
+  const head = tr`Sanatate surse (circuit breaker): ${summary.healthy}/${summary.total} sanatoase`
+    + tr`, ${summary.degraded} degradate, ${summary.coolingDown} in cooldown, ${summary.schemaDrift} schema-drift`;
   if (!summary.unhealthy.length) return head;
   const labels: Record<string, string> = { degraded: "degradata", "cooling-down": "in cooldown", "schema-drift": "schema-drift" };
   const detail = summary.unhealthy.slice(0, 10).map(item => `${item.key} (${labels[item.state] || item.state})`).join(", ");
   const more = summary.unhealthy.length > 10 ? `, +${summary.unhealthy.length - 10}` : "";
-  return `${head}\nSurse cu probleme: ${detail}${more}`;
+  return tr`${head}\nSurse cu probleme: ${detail}${more}`;
 }
 
 const MAX_SOURCE_LINES_CHARS = 3_000;
@@ -115,7 +116,7 @@ export function buildSourcesStatusEmbed(
     ...games.map(game => lineForUpdateGame(game, updatesSnapshot))
   ];
   const visible = linesWithinBudget(lines.map(renderLine));
-  if (lines.length > visible.length) visible.push(`... inca ${lines.length - visible.length} surse care nu incap in mesaj`);
+  if (lines.length > visible.length) visible.push(tr`... inca ${lines.length - visible.length} surse care nu incap in mesaj`);
   const newest = newestFetchDate(updatesSnapshot, dealSnapshots);
   const failures = lines.filter(line => line.state === "eroare").length;
   const missing = lines.filter(line => line.state === "fara date").length;
@@ -123,13 +124,13 @@ export function buildSourcesStatusEmbed(
   const color = failures > 0 || (healthSummary && (healthSummary.coolingDown > 0 || healthSummary.schemaDrift > 0))
     ? 0xe67e22
     : missing > 0 || unhealthySources > 0 ? 0xf1c40f : 0x2ecc71;
-  const lastFetch = newest ? formatAge(now.getTime(), newest) : "nu exista snapshot";
+  const lastFetch = newest ? formatAge(now.getTime(), newest) : tr`nu exista snapshot`;
   const healthBlock = healthSummary ? `\n\n${renderHealthLines(healthSummary)}` : "";
 
   return {
-    title: "Status surse",
-    description: `${visible.join("\n")}${healthBlock}\n\nUltimul fetch: ${lastFetch}`,
+    title: tr`Status surse`,
+    description: tr`${visible.join("\n")}${healthBlock}\n\nUltimul fetch: ${lastFetch}`,
     color,
-    footer: { text: "Status calculat din snapshot-urile persistate + starea circuit breaker-elor de surse." }
+    footer: { text: tr`Status calculat din snapshot-urile persistate + starea circuit breaker-elor de surse.` }
   };
 }

@@ -23,6 +23,7 @@ import { incompleteStoresNote } from "../notifications/discountRebaseline.js";
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, extra?: Record<string, unknown>) => void;
@@ -98,13 +99,13 @@ export function scoreDeal(deal: DealInfo, requestedCurrency: string, history: De
   }
   const score = Math.max(1, Math.min(10, Math.round(points * 10) / 10));
   const reasons = [
-    `reducere ${discount}%`,
-    sale !== null ? `pret curent ${sale} ${currency}` : "pret curent necunoscut",
-    quality > 0 ? `calitate ${Math.round(quality)}%` : "calitate indisponibila",
-    reviews > 0 ? `popularitate ${reviews} recenzii` : "popularitate indisponibila",
+    tr`reducere ${discount}%`,
+    sale !== null ? tr`pret curent ${sale} ${currency}` : tr`pret curent necunoscut`,
+    quality > 0 ? tr`calitate ${Math.round(quality)}%` : tr`calitate indisponibila`,
+    reviews > 0 ? tr`popularitate ${reviews} recenzii` : tr`popularitate indisponibila`,
     history.confidence === "low"
-      ? `istoric insuficient (${history.sampleCount}/3 zile cu preturi); incredere redusa`
-      : `minim istoric ${history.historicalMin} ${currency}; mediana recenta ${history.recentMedian} ${currency}; incredere ${history.confidence}`
+      ? tr`istoric insuficient (${history.sampleCount}/3 zile cu preturi); incredere redusa`
+      : tr`minim istoric ${history.historicalMin} ${currency}; mediana recenta ${history.recentMedian} ${currency}; incredere ${history.confidence}`
   ];
   return { score, reasons, confidence: history.confidence };
 }
@@ -159,7 +160,7 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
 
   async function handleDealScore(interaction: DiscordInteraction): Promise<unknown> {
     const query = String(interaction.options.getString("game", true) || "").trim();
-    if (!query) return interaction.reply?.({ content: "Eroare: trebuie sa specifici jocul.", flags: deps.MessageFlags.Ephemeral });
+    if (!query) return interaction.reply?.({ content: tr`Eroare: trebuie sa specifici jocul.`, flags: deps.MessageFlags.Ephemeral });
     if (!(await enforceCooldown(interaction, "deal-score"))) return undefined;
     const endLog = startCommandLog(interaction, "deal-score", { query });
     await safeDefer(interaction);
@@ -168,14 +169,14 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
     const loaded = await loadDeals(currency);
     if (loaded.error) {
       endLog("source_error", { errorMsg: loaded.error });
-      await safeEdit(interaction, `Eroare: nu am putut incarca ofertele pentru scor acum: ${loaded.error}`);
+      await safeEdit(interaction, tr`Eroare: nu am putut incarca ofertele pentru scor acum: ${loaded.error}`);
       return handledCommandError(loaded.error);
     }
     const best = await selectBestDeal(deps, loaded.deals, query, currency);
     if (!best) {
       endLog("not_found");
       const storesNote = incompleteStoresNote(loaded.deals);
-      return safeEdit(interaction, `Nu am gasit o oferta activa comparabila pentru \`${query}\`.${storesNote ? `\n${storesNote}` : ""}`);
+      return safeEdit(interaction, tr`Nu am gasit o oferta activa comparabila pentru \`${query}\`.${storesNote ? `\n${storesNote}` : ""}`);
     }
     const { deal, scored } = best;
     const price = dealPriceText(deal, currency, formatPrice);
@@ -185,8 +186,8 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
         title: `Deal score: ${deal.title || query}`,
         url: String(deal.link || deal.url || "") || undefined,
         color: scored.score >= 8 ? 0x2ecc71 : scored.score >= 6 ? 0xf1c40f : 0xe67e22,
-        description: `Scor: **${scored.score}/10**\nPret: **${price}**\nMagazin: **${deal.store || "necunoscut"}**`,
-        fields: [{ name: "Motive", value: scored.reasons.join("\n"), inline: false }]
+        description: tr`Scor: **${scored.score}/10**\nPret: **${price}**\nMagazin: **${deal.store || "necunoscut"}**`,
+        fields: [{ name: tr`Motive`, value: scored.reasons.join("\n"), inline: false }]
       }]
     });
   }
@@ -207,7 +208,7 @@ function buildDealScoreCommandHandler(target: DealScoreContext) {
         return await handlers.handleDealScore(interaction);
       } catch (err: unknown) {
         target.logger("ERROR", "DEAL_SCORE", "Eroare in /deal-score", errorDetail(err));
-        const payload = { content: "Eroare: nu am putut calcula scorul ofertei.", flags: target.MessageFlags.Ephemeral };
+        const payload = { content: tr`Eroare: nu am putut calcula scorul ofertei.`, flags: target.MessageFlags.Ephemeral };
         try {
           if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") await interaction.followUp(payload);
           else if (typeof interaction.reply === "function") await interaction.reply(payload);

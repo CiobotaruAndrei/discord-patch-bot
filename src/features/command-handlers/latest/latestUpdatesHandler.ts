@@ -12,6 +12,7 @@ import type { EmbeddableUpdate, FetchResult } from "../../../sources/sourceTypes
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
 import { createLoadEstimate } from "./loadEstimate.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 const SNAPSHOT_FALLBACK_MAX_AGE_MS = 60 * 60 * 1000;
 
@@ -73,7 +74,7 @@ function missingGamesNote(names: readonly string[]): string {
   if (names.length === 0) return "";
   const hidden = names.length - MAX_LISTED_MISSING_GAMES;
   const listed = names.slice(0, MAX_LISTED_MISSING_GAMES).join(", ");
-  return `\nFara update disponibil acum pentru: ${listed}${hidden > 0 ? ` si inca ${hidden}` : ""}.`;
+  return tr`\nFara update disponibil acum pentru: ${listed}${hidden > 0 ? tr` si inca ${hidden}` : ""}.`;
 }
 
 export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
@@ -106,7 +107,7 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
     let snapshotAgeMin: number | null = null;
     if (!data) {
       const estMs = await loadEstimate.read();
-      await safeEdit(interaction, `Se incarca: *Durata estimata: **${Math.max(1, Math.ceil(estMs / 1000))} secunde***`);
+      await safeEdit(interaction, tr`Se incarca: *Durata estimata: **${Math.max(1, Math.ceil(estMs / 1000))} secunde***`);
       const startTime = Date.now();
       try {
         data = await getLatestForAllGames(games);
@@ -126,7 +127,7 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
         const fromSnapshot = await tryLoadUpdatesSnapshot();
         if (!fromSnapshot) {
           endLog("error", { errorMsg: errorMessage(err) });
-          await safeEdit(interaction, formatUserError(err, "Nu am reusit sa obtin update-urile.", "ERR_LATEST_UPDATES"));
+          await safeEdit(interaction, formatUserError(err, tr`Nu am reusit sa obtin update-urile.`, "ERR_LATEST_UPDATES"));
           return handledCommandError(errorDetail(err));
         }
         logger("WARN", "LATEST_UPDATES", "Fetch live esuat, folosesc snapshot-ul persistat pentru update-uri", errorMessage(err));
@@ -146,8 +147,8 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
       return safeEdit(
         interaction,
         enabledSet
-          ? "Eroare: Nu am date disponibile pentru jocurile active ale acestui server."
-          : "Eroare: Nu am date disponibile."
+          ? tr`Eroare: Nu am date disponibile pentru jocurile active ale acestui server.`
+          : tr`Eroare: Nu am date disponibile.`
       );
     }
     const mode: NotificationMode = guild?.notificationMode || "detailed";
@@ -156,12 +157,12 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
       .filter(game => (!enabledSet || enabledSet.has(game.key)) && !shownKeys.has(game.key))
       .map(game => game.name));
     const loadedNote = snapshotAgeMin === null
-      ? "OK: Date incarcate!"
-      : `OK: Update-uri incarcate din ultimul snapshot salvat (fetch-ul live a esuat) - vechime ~${snapshotAgeMin} min.`;
+      ? tr`OK: Date incarcate!`
+      : tr`OK: Update-uri incarcate din ultimul snapshot salvat (fetch-ul live a esuat) - vechime ~${snapshotAgeMin} min.`;
     const msg = await safeEdit(interaction, `${loadedNote}${missingNote}`);
     const generateEmbeds = async (page: number, totalP: number, currentMode: NotificationMode) =>
       valid.slice(page * ITEMS_PER_PAGE, (page + 1) * ITEMS_PER_PAGE).map((r) =>
-        buildUpdateEmbed(r.game.name, r.latest, currentMode).setFooter({ text: `${r.game.name} - Pagina ${page + 1}/${totalP}` })
+        buildUpdateEmbed(r.game.name, r.latest, currentMode).setFooter({ text: tr`${r.game.name} - Pagina ${page + 1}/${totalP}` })
       );
     endLog("ok", { resultCount: valid.length });
     if (msg && interaction.user) {

@@ -23,6 +23,7 @@ import { validateUserText } from "../command-security/threat-inspection/userText
 import { errorDetail } from "../../shared/errors.js";
 import defaultRequireGuildAdminModule from "../command-security/admin-access/adminPermissionGuard.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { tr } from "../../shared/language/botLanguage.js";
 const defaultRequireGuildAdmin: RequireGuildAdmin = defaultRequireGuildAdminModule;
 
 type InteractionPayload = DiscordReplyPayload;
@@ -51,10 +52,10 @@ function normalizeCommandName(value: string): string {
 }
 
 export function renderSuggestedCommandLines(entries: SuggestedCommandEntry[]): string[] {
-  if (!entries.length) return ["Nu exista comenzi sugerate pentru acest server."];
+  if (!entries.length) return [tr`Nu exista comenzi sugerate pentru acest server.`];
   return [
-    `Comenzi sugerate (${entries.length}):`,
-    ...entries.map(entry => `- ${inlineCode(`/${entry.commandName}`, 81)} propusa de ${formatUserReference(entry.createdBy || "")}: ${escapeInlineText(entry.description, 500)}`)
+    tr`Comenzi sugerate (${entries.length}):`,
+    ...entries.map(entry => tr`- ${inlineCode(`/${entry.commandName}`, 81)} propusa de ${formatUserReference(entry.createdBy || "")}: ${escapeInlineText(entry.description, 500)}`)
   ];
 }
 
@@ -69,10 +70,10 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
       commandName = normalizeCommandName(validateUserText("suggest-command.name", String(interaction.options.getString("name", true) || "")));
       description = validateUserText("suggest-command.description", String(interaction.options.getString("description", true) || "")).slice(0, 500);
     } catch {
-      return safeEdit(interaction, "Eroare: numele si descrierea sugestiei nu pot contine linkuri.");
+      return safeEdit(interaction, tr`Eroare: numele si descrierea sugestiei nu pot contine linkuri.`);
     }
     if (!commandName || !description) {
-      return safeEdit(interaction, "Eroare: trebuie sa completezi numele comenzii si ce ar trebui sa faca.");
+      return safeEdit(interaction, tr`Eroare: trebuie sa completezi numele comenzii si ce ar trebui sa faca.`);
     }
     const { record, added, evicted } = await saveSuggestedCommand(GuildSuggestedCommandModel, guildId, {
       commandName,
@@ -80,8 +81,8 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
       createdBy: interaction.user?.id || ""
     });
     return added
-      ? safeEdit(interaction, `OK: sugestia \`/${record.commandName}\` a fost salvata.${evictedSuggestionsNote(evicted, MAX_SUGGESTED_COMMANDS)}`)
-      : safeEdit(interaction, `Info: comanda \`/${record.commandName}\` e deja in lista de sugestii a serverului.`);
+      ? safeEdit(interaction, tr`OK: sugestia \`/${record.commandName}\` a fost salvata.${evictedSuggestionsNote(evicted, MAX_SUGGESTED_COMMANDS)}`)
+      : safeEdit(interaction, tr`Info: comanda \`/${record.commandName}\` e deja in lista de sugestii a serverului.`);
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -100,7 +101,7 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
   async function handleDelete(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     if (!(await requireGuildAdminAudited(requireGuildAdmin, GuildAuditLogModel, interaction, guildId, "/delete suggest-command"))) return undefined;
     const commandName = normalizeCommandName(String(interaction.options.getString("name", true) || ""));
-    if (!commandName) return safeEdit(interaction, "Eroare: trebuie sa alegi numele comenzii sugerate.");
+    if (!commandName) return safeEdit(interaction, tr`Eroare: trebuie sa alegi numele comenzii sugerate.`);
     const deleted = await deleteSuggestedCommand(GuildSuggestedCommandModel, GuildAuditLogModel, guildId, commandName, {
       userId: interaction.user?.id || "",
       action: "suggest_command_delete",
@@ -113,8 +114,8 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
       details: deleted ? `stearsa: ${commandName}` : `negasita: ${commandName}`
     }).catch(() => undefined);
     return deleted
-      ? safeEdit(interaction, `OK: sugestia \`/${commandName}\` a fost stearsa.`)
-      : safeEdit(interaction, `Nu am gasit sugestia \`/${commandName}\`.`);
+      ? safeEdit(interaction, tr`OK: sugestia \`/${commandName}\` a fost stearsa.`)
+      : safeEdit(interaction, tr`Nu am gasit sugestia \`/${commandName}\`.`);
   }
 
   async function handleSuggestCommandInteraction(interaction: DiscordInteraction): Promise<unknown> {
@@ -126,7 +127,7 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
     if (interaction.commandName === "add" && resource === "suggestion") return handleAdd(interaction, guildId);
     if (interaction.commandName === "list" && resource === "suggest-command") return handleList(interaction, guildId);
     if (interaction.commandName === "delete" && resource === "suggest-command") return handleDelete(interaction, guildId);
-    return safeEdit(interaction, "Eroare: ruta pentru sugestii nu este recunoscuta.");
+    return safeEdit(interaction, tr`Eroare: ruta pentru sugestii nu este recunoscuta.`);
   }
 
   return { handleSuggestCommandInteraction };
@@ -156,7 +157,7 @@ function buildSuggestCommandHandler(target: SuggestCommandContext) {
         return await handlers.handleSuggestCommandInteraction(interaction);
       } catch (err: unknown) {
         target.logger("ERROR", "SUGGEST_COMMAND", "Eroare in /suggest-command", errorDetail(err));
-        const payload = { content: "Eroare: nu am putut procesa sugestia.", flags: target.MessageFlags.Ephemeral };
+        const payload = { content: tr`Eroare: nu am putut procesa sugestia.`, flags: target.MessageFlags.Ephemeral };
         try {
           if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
             await interaction.followUp(payload);

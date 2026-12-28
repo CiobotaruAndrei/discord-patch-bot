@@ -6,6 +6,7 @@ import type {
 } from "./discordInteractionPorts.js";
 import { errorMessage } from "../../shared/errors.js";
 import { gameAliasRecord } from "../guild-config/gameAliasService.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export type GameConfig = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
 export type AutocompleteChoice = { name: string; value: string };
@@ -59,7 +60,7 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
       const knownKeys = new Set(fromConfig.map(g => g.key));
       const stalePlaceholders: readonly GameConfig[] = enabled
         .filter((key) => typeof key === "string" && !knownKeys.has(key))
-        .map(key => ({ key, name: `${key} (cheie stale)`, aliases: [] }));
+        .map(key => ({ key, name: tr`${key} (cheie stale)`, aliases: [] }));
       return [...fromConfig, ...stalePlaceholders];
     } catch (err: unknown) {
       logger("WARN", "AUTOCOMPLETE", "Nu am putut citi setarile guild-ului", errorMessage(err));
@@ -82,7 +83,7 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
       const configuredKeys = new Set(configured.map(game => game.key));
       const stale = alertKeys
         .filter(key => !configuredKeys.has(key))
-        .map(key => ({ key, name: `${key} (cheie indisponibila)`, aliases: [] }));
+        .map(key => ({ key, name: tr`${key} (cheie indisponibila)`, aliases: [] }));
       return [...configured, ...stale];
     } catch (err: unknown) {
       logger("WARN", "AUTOCOMPLETE", "Nu am putut citi alertele de pret ale guild-ului", errorMessage(err));
@@ -109,7 +110,7 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
           || choice.value.toLowerCase().includes(input)))
         .slice(0, includeAll ? MAX_AUTOCOMPLETE_CHOICES - 1 : MAX_AUTOCOMPLETE_CHOICES);
       return includeAll
-        ? [{ name: "Toate canalele urmarite", value: "toate" }, ...choices]
+        ? [{ name: tr`Toate canalele urmarite`, value: "toate" }, ...choices]
         : choices;
     } catch (err: unknown) {
       logger("WARN", "AUTOCOMPLETE", "Nu am putut citi canalele YouTube ale guild-ului", errorMessage(err));
@@ -127,11 +128,11 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
       const routed = (route?.discordChannelIds || [])
         .map(channelId => {
           const channelName = interaction.guild?.channels?.cache?.get(channelId)?.name;
-          return { name: (channelName ? `#${channelName}` : `Canal inaccesibil (${channelId})`).slice(0, MAX_CHOICE_NAME_LEN), value: channelId };
+          return { name: (channelName ? `#${channelName}` : tr`Canal inaccesibil (${channelId})`).slice(0, MAX_CHOICE_NAME_LEN), value: channelId };
         })
         .filter(choice => !input || choice.name.toLowerCase().includes(input) || choice.value.includes(input))
         .slice(0, MAX_AUTOCOMPLETE_CHOICES - 1);
-      return [{ name: "Toate rutele speciale", value: "toate" }, ...routed];
+      return [{ name: tr`Toate rutele speciale`, value: "toate" }, ...routed];
     } catch (err: unknown) {
       logger("WARN", "AUTOCOMPLETE", "Nu am putut citi rutele YouTube ale guild-ului", errorMessage(err));
       return [];

@@ -18,6 +18,7 @@ import { errorDetail } from "../../shared/errors.js";
 import { addGameAlias, removeGameAlias, type GameAliasGuildModelLike } from "../guild-config/gameAliasRepository.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> & { user?: InteractionUserRef | null };
 
@@ -45,19 +46,19 @@ function capabilityLine(game: GameConfig): string {
   const players = Boolean(game.appId);
   const dlc = Boolean(game.appId);
   const sources = [game.type, ...(game.fallbacks || []).map(source => source.type)].filter(Boolean);
-  return `**${game.name}** (\`${game.key}\`)\nUpdate ${yes(updates)} | Reduceri ${yes(discounts)} | Status ${yes(status)} | Player count ${yes(players)} | DLC ${yes(dlc)} | Steam appId ${yes(Boolean(game.appId))}\nSurse: ${sources.length ? sources.join(", ") : "indisponibile"}`;
+  return tr`**${game.name}** (\`${game.key}\`)\nUpdate ${yes(updates)} | Reduceri ${yes(discounts)} | Status ${yes(status)} | Player count ${yes(players)} | DLC ${yes(dlc)} | Steam appId ${yes(Boolean(game.appId))}\nSurse: ${sources.length ? sources.join(", ") : "indisponibile"}`;
 }
 
 function createCoverageAliasHandler(deps: CoverageAliasDeps) {
   async function coverage(interaction: DiscordInteraction, games: readonly GameConfig[], settings: GuildSettings | null): Promise<unknown> {
     const enabled = Array.isArray(settings?.enabledGames) && settings.enabledGames.length ? settings.enabledGames : games.map(game => game.key);
     const byKey = new Map(games.map(game => [game.key, game]));
-    const rows = enabled.map(key => byKey.get(key) || ({ key, name: `${key} (joc necunoscut)` } as GameConfig));
+    const rows = enabled.map(key => byKey.get(key) || ({ key, name: tr`${key} (joc necunoscut)` } as GameConfig));
     const render = (page: number, totalPages: number) => [{
       title: "Watchlist coverage",
       color: 0x5865f2,
       description: rows.slice(page * COVERAGE_PAGE_SIZE, (page + 1) * COVERAGE_PAGE_SIZE).map(capabilityLine).join("\n\n"),
-      footer: { text: `Pagina ${page + 1}/${totalPages}` }
+      footer: { text: tr`Pagina ${page + 1}/${totalPages}` }
     }];
     const message = await deps.safeEdit(interaction, { embeds: render(0, Math.max(1, Math.ceil(rows.length / COVERAGE_PAGE_SIZE))) });
     if (message && interaction.user?.id) await deps.handlePagination(message, interaction.user.id, "watchlist_coverage", rows, COVERAGE_PAGE_SIZE, render);
@@ -67,42 +68,42 @@ function createCoverageAliasHandler(deps: CoverageAliasDeps) {
   async function aliasCommand(interaction: DiscordInteraction, games: readonly GameConfig[], settings: GuildSettings | null): Promise<unknown> {
     const query = String(interaction.options.getString("joc", true) || "").trim();
     const { game, suggestion } = deps.findGameAndSuggestion(query, games);
-    if (!game) return deps.safeEdit(interaction, suggestion ? `Nu am gasit jocul. Te refereai la **${suggestion.name}**?` : "Nu am gasit jocul.");
+    if (!game) return deps.safeEdit(interaction, suggestion ? tr`Nu am gasit jocul. Te refereai la **${suggestion.name}**?` : tr`Nu am gasit jocul.`);
     const subcommand = interaction.options.getSubcommand(false);
     const dynamic = gameAliasRecord(settings?.gameAliases);
     if (subcommand === "list") {
       const aliases = dynamic[game.key] || [];
-      if (!aliases.length) return deps.safeEdit(interaction, `**${game.name}** nu are aliasuri personalizate.`);
-      const lines = [`Aliasuri pentru **${game.name}** (${aliases.length}):`, ...aliases.map(alias => `- \`${alias}\``)];
+      if (!aliases.length) return deps.safeEdit(interaction, tr`**${game.name}** nu are aliasuri personalizate.`);
+      const lines = [tr`Aliasuri pentru **${game.name}** (${aliases.length}):`, ...aliases.map(alias => `- \`${alias}\``)];
       return sendPaginatedEdit(interaction, payload => deps.safeEdit(interaction, payload), lines, { ephemeral: true });
     }
     let alias = "";
     try {
       alias = normalizeGameAlias(validateUserText("game-alias.alias", interaction.options.getString("alias", true) || ""));
     } catch {
-      return deps.safeEdit(interaction, "Eroare: aliasul nu poate contine linkuri.");
+      return deps.safeEdit(interaction, tr`Eroare: aliasul nu poate contine linkuri.`);
     }
-    if (alias.length < 2) return deps.safeEdit(interaction, "Eroare: aliasul trebuie sa aiba cel putin 2 caractere.");
+    if (alias.length < 2) return deps.safeEdit(interaction, tr`Eroare: aliasul trebuie sa aiba cel putin 2 caractere.`);
     if (subcommand === "add") {
       const owner = aliasOwner(alias, games, dynamic);
-      if (owner && owner !== game.key) return deps.safeEdit(interaction, `Eroare: aliasul este deja folosit de jocul \`${owner}\`.`);
-      if (owner === game.key) return deps.safeEdit(interaction, `Aliasul \`${alias}\` exista deja pentru **${game.name}**.`);
+      if (owner && owner !== game.key) return deps.safeEdit(interaction, tr`Eroare: aliasul este deja folosit de jocul \`${owner}\`.`);
+      if (owner === game.key) return deps.safeEdit(interaction, tr`Aliasul \`${alias}\` exista deja pentru **${game.name}**.`);
       const currentForGame = dynamic[game.key] || [];
       if (currentForGame.length >= MAX_ALIASES_PER_GAME) {
-        return deps.safeEdit(interaction, `Eroare: **${game.name}** are deja limita de ${MAX_ALIASES_PER_GAME} aliasuri. Sterge unul cu \`/game-alias remove\`.`);
+        return deps.safeEdit(interaction, tr`Eroare: **${game.name}** are deja limita de ${MAX_ALIASES_PER_GAME} aliasuri. Sterge unul cu \`/game-alias remove\`.`);
       }
       if (countTotalGameAliases(dynamic) >= MAX_TOTAL_GAME_ALIASES) {
-        return deps.safeEdit(interaction, `Eroare: serverul a atins limita totala de ${MAX_TOTAL_GAME_ALIASES} aliasuri de joc. Sterge cateva inainte de a adauga altele.`);
+        return deps.safeEdit(interaction, tr`Eroare: serverul a atins limita totala de ${MAX_TOTAL_GAME_ALIASES} aliasuri de joc. Sterge cateva inainte de a adauga altele.`);
       }
       const { saved } = await addGameAlias(deps.GuildModel, String(interaction.guild?.id), game.key, alias);
       if (!saved) {
-        return deps.safeEdit(interaction, `Eroare: nu am putut adauga aliasul (o comanda concurenta a ocupat ultimul loc din limita de ${MAX_ALIASES_PER_GAME}/joc sau ${MAX_TOTAL_GAME_ALIASES}/server). Reincearca.`);
+        return deps.safeEdit(interaction, tr`Eroare: nu am putut adauga aliasul (o comanda concurenta a ocupat ultimul loc din limita de ${MAX_ALIASES_PER_GAME}/joc sau ${MAX_TOTAL_GAME_ALIASES}/server). Reincearca.`);
       }
-      return deps.safeEdit(interaction, `OK: aliasul \`${alias}\` a fost adaugat pentru **${game.name}** (${currentForGame.length + 1}/${MAX_ALIASES_PER_GAME}).`);
+      return deps.safeEdit(interaction, tr`OK: aliasul \`${alias}\` a fost adaugat pentru **${game.name}** (${currentForGame.length + 1}/${MAX_ALIASES_PER_GAME}).`);
     }
     const { removed } = await removeGameAlias(deps.GuildModel, String(interaction.guild?.id), game.key, alias);
-    if (!removed) return deps.safeEdit(interaction, `Aliasul \`${alias}\` nu exista pentru **${game.name}**.`);
-    return deps.safeEdit(interaction, `OK: aliasul \`${alias}\` a fost sters pentru **${game.name}**.`);
+    if (!removed) return deps.safeEdit(interaction, tr`Aliasul \`${alias}\` nu exista pentru **${game.name}**.`);
+    return deps.safeEdit(interaction, tr`OK: aliasul \`${alias}\` a fost sters pentru **${game.name}**.`);
   }
 
   async function handle(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
@@ -132,7 +133,7 @@ function buildCoverageAliasHandler(target: CoverageAliasDeps) {
         return await suite.handle(interaction, games);
       } catch (error: unknown) {
         target.logger("ERROR", "COVERAGE_ALIAS", "Eroare la coverage sau alias", errorDetail(error));
-        const payload = { content: "Eroare: operatia nu a putut fi finalizata.", flags: target.MessageFlags.Ephemeral };
+        const payload = { content: tr`Eroare: operatia nu a putut fi finalizata.`, flags: target.MessageFlags.Ephemeral };
         if ((interaction.deferred || interaction.replied) && interaction.followUp) await interaction.followUp(payload);
         else await interaction.reply?.(payload);
         return handledCommandError(errorDetail(error));

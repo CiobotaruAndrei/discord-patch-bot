@@ -3,6 +3,7 @@ import { handledCommandError } from "../command-security/admin-access/commandOut
 import { errorDetail } from "../../shared/errors.js";
 import { isTimeZone } from "../../shared/localDay.js";
 import { DEFAULT_DIGEST_HOUR, firstDigestToday } from "../notifications/dailyDigestSchedule.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 const LOCAL_TIME_ZONE = "Europe/Bucharest";
 
@@ -16,7 +17,7 @@ export function createDigestSubscriptionFamily(deps: SubscriptionInteractionDeps
       const chosenBefore = settings?.digestEnabled === true || (settings?.timezone ?? "UTC") !== "UTC";
       const saved = chosenBefore && settings?.timezone ? settings.timezone : LOCAL_TIME_ZONE;
       const timezone = interaction.options.getString?.("fus-orar") ?? saved;
-      if (!isTimeZone(timezone)) return safeEdit(interaction, `Eroare: fusul orar \`${timezone.slice(0, 60)}\` nu exista. Exemplu: Europe/Bucharest.`);
+      if (!isTimeZone(timezone)) return safeEdit(interaction, tr`Eroare: fusul orar \`${timezone.slice(0, 60)}\` nu exista. Exemplu: Europe/Bucharest.`);
       const first = firstDigestToday(hour, timezone, now());
       await GuildModel.updateOne(
         { _id: guildId },
@@ -28,18 +29,18 @@ export function createDigestSubscriptionFamily(deps: SubscriptionInteractionDeps
       );
       const sources = [settings?.subscribed ? "update-urile" : "", settings?.discountsSubscribed ? "reducerile" : ""].filter(Boolean);
       const covered = sources.length
-        ? `De acum ${sources.join(" si ")} nu mai vin pe rand, ci intr-un singur mesaj pe zi.`
-        : "Rezumatul strange update-urile si reducerile; porneste-le cu `/start updates` si `/start reduceri`.";
-      return safeEdit(interaction, `OK: rezumatul zilnic vine in <#${channel.id}> la ora ${hour}:00 (${timezone}), primul ${first.today ? "azi" : "maine"}. ${covered}`);
+        ? tr`De acum ${sources.join(" si ")} nu mai vin pe rand, ci intr-un singur mesaj pe zi.`
+        : tr`Rezumatul strange update-urile si reducerile; porneste-le cu \`/start updates\` si \`/start reduceri\`.`;
+      return safeEdit(interaction, tr`OK: rezumatul zilnic vine in <#${channel.id}> la ora ${hour}:00 (${timezone}), primul ${first.today ? "azi" : "maine"}. ${covered}`);
     } catch (err: unknown) {
-      await safeEdit(interaction, formatUserError(err, "Eroare la pornirea rezumatului zilnic."));
+      await safeEdit(interaction, formatUserError(err, tr`Eroare la pornirea rezumatului zilnic.`));
       return handledCommandError(errorDetail(err));
     }
   }
 
   async function stop(interaction: SubscriptionInteraction, guildId: string) {
     await GuildModel.updateOne({ _id: guildId }, { $set: { digestEnabled: false, digestChannelId: null, digestLastSentDay: null } }, OP_UPDATE_OPTS);
-    return safeEdit(interaction, "OK: rezumatul zilnic a fost oprit. Update-urile si reducerile vin din nou imediat, in canalele lor.");
+    return safeEdit(interaction, tr`OK: rezumatul zilnic a fost oprit. Update-urile si reducerile vin din nou imediat, in canalele lor.`);
   }
 
   return { start, stop };
