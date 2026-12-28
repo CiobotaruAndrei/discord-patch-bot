@@ -6,6 +6,7 @@ import { matchesCommand, readCommandRoute } from "../command-registry/commandMat
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { isValidPriceAlertThreshold } from "../notifications/priceAlertRepository.js";
+import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import { readPriceWatch } from "../personal-alerts/dealActionRow.js";
 import {
   MAX_PERSONAL_PRICE_ALERTS, createPersonalPriceAlertRepository, watchedGameKey,
@@ -28,6 +29,7 @@ interface PersonalAlertInteraction {
     getNumber(name: string, required?: boolean): number | null;
   };
   reply?(payload: DiscordReplyPayload): Promise<unknown>;
+  followUp?(payload: DiscordReplyPayload): Promise<unknown>;
 }
 
 interface PersonalPriceAlertDeps {
@@ -98,9 +100,9 @@ function buildCommandHandler(deps: PersonalPriceAlertDeps): CommandHandler<Perso
       return `- **${alert.gameName.slice(0, 60)}**: ${alert.pausedAt ? tr`${price}, oprita` : price}`;
     });
     if (mine.some(alert => alert.pausedAt)) {
-      lines.push(tr`Alertele oprite nu ti-au putut fi trimise in privat. Permite mesajele private de la membrii serverului, apoi adauga din nou una dintre ele: repornesc toate.`);
+      lines.push(tr`Alertele oprite nu ti-au putut fi trimise in privat. Ramai pe un server unde este botul si permite mesajele private de la membrii lui, apoi adauga din nou una dintre ele: repornesc toate.`);
     }
-    return show(interaction, lines.join("\n"));
+    return sendPaginatedEdit(interaction, payload => deps.safeEdit(interaction, payload), lines, { allowedMentions: { parse: [] } });
   }
 
   async function watchFromButton(interaction: PersonalAlertInteraction, userId: string): Promise<unknown> {

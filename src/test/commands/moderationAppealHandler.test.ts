@@ -22,6 +22,7 @@ interface HarnessOptions {
   state?: Record<string, unknown>;
   removeBan?: (userId: string, reason?: string) => Promise<unknown>;
   admin?: boolean;
+  currentBanReason?: string;
   text?: string;
   channelFails?: boolean;
 }
@@ -58,7 +59,7 @@ function harness(record: Record<string, unknown>, options: HarnessOptions = {}, 
         id: "g1",
         name: "Serverul meu",
         members: { fetch: async () => ({ id: "u1", timeout: async (duration: number | null) => { effects.push(`timeout:${duration}`); } }) },
-        bans: { remove: options.removeBan ?? (async (userId: string, reason?: string) => { effects.push(`unban:${userId}:${reason}`); }) }
+        bans: { fetch: async () => ({ reason: options.currentBanReason ?? null }), remove: options.removeBan ?? (async (userId: string, reason?: string) => { effects.push(`unban:${userId}:${reason}`); }) }
       } : null,
       client: {
         channels: { fetch: async channelId => ({ send: async (payload: unknown) => { channelIds.push(channelId); if (options.channelFails) throw new Error("canal lipsa"); channel.push(payload); } }) },
@@ -138,6 +139,23 @@ test("contestatia acceptata ridica ban-ul si anunta membrul", async () => {
   await h.press("moderation-appeal:reject:c1", "m2");
   assert.match(h.replies[0], /deja decisa/);
   assert.equal(h.store.records[0].appealStatus, "accepted");
+});
+
+test("contestatia acceptata nu ridica un ban dat ulterior, manual sau prin bot", async () => {
+  const pending = { appealStatus: "pending", appealText: "text" };
+  const manual = harness(caseRecord({ ...pending, banReason: "spam | moderator m1" }), { currentBanReason: "banat manual din Discord" });
+  await manual.press("moderation-appeal:accept:c1", "m1");
+  assert.deepEqual(manual.effects, []);
+  assert.match(JSON.stringify(manual.edits[0]), /nu mai era activa/);
+
+  const newer = harness(caseRecord(pending), {}, [caseRecord({ _id: "c2", appliedAt: new Date("2026-12-29T10:00:00Z"), expiresAt: EXPIRES, liftAt: EXPIRES })]);
+  await newer.press("moderation-appeal:accept:c1", "m1");
+  assert.deepEqual(newer.effects, []);
+  assert.equal(newer.store.records[1].liftAt, EXPIRES, "ban-ul temporar mai nou expira in continuare la termenul lui");
+
+  const same = harness(caseRecord({ ...pending, banReason: "spam | moderator m1" }), { currentBanReason: "spam | moderator m1" });
+  await same.press("moderation-appeal:accept:c1", "m1");
+  assert.equal(same.effects.length, 1);
 });
 
 test("contestatia respinsa lasa sanctiunea si anunta membrul", async () => {

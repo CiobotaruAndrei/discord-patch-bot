@@ -2,6 +2,7 @@ import { comparableDealPrice } from "../../domain/deals/comparablePrice.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { memberOf } from "../../shared/unknownValues.js";
 import { BOT_LANGUAGES, currentLanguage, tr, type BotLanguage } from "../../shared/language/botLanguage.js";
+import { isMatchableTitle } from "../notifications/priceAlertService.js";
 import { watchedGameOf, type WatchedGame } from "./personalPriceAlertRepository.js";
 
 const MAX_CUSTOM_ID_LENGTH = 100;
@@ -30,7 +31,7 @@ function priceWatchId(deal: DealInfo, currency: string): string | null {
   if (price === null || price <= 0 || !name) return null;
   const prefix = `price-watch:${currentLanguage()}:${currency}:${price.toFixed(2)}:${appId ?? ""}:`;
   const room = MAX_CUSTOM_ID_LENGTH - prefix.length;
-  if (name.length > room && !appId) return null;
+  if (!appId && (name.length > room || !isMatchableTitle(name))) return null;
   return `${prefix}${name.slice(0, room)}`;
 }
 

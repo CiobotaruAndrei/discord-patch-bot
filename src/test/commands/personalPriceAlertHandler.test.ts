@@ -31,6 +31,7 @@ function harness(overrides: Partial<Parameters<typeof personalPriceAlertHandler.
   const run = (subcommand: string, options: RunOptions = {}) => handler.handle({
     user: { id: options.userId ?? "u1" },
     guild: options.guild === false ? null : { id: "g1" },
+    followUp: async payload => { replies.push(String(valueAt(payload, "content"))); },
     options: {
       getSubcommand: () => subcommand,
       getString: name => (name === "joc" ? options.joc : options.valuta) ?? null,
@@ -103,6 +104,18 @@ test("/personal-price-alert list arata doar alertele proprii si pe cele oprite",
   store.records[0].pausedAt = new Date();
   await run("list");
   assert.match(replies.at(-1) ?? "", /5 RON, oprita\nAlertele oprite/);
+});
+
+test("/personal-price-alert list imparte in pagini 25 de alerte cu nume lungi", async () => {
+  const { store, replies, run } = harness();
+  await run("add", { joc: "cs2", pret: 5 });
+  const [first] = store.records;
+  store.records.splice(0, 1, ...Array.from({ length: 25 }, (_, index) => ({ ...first, _id: `u1:${index}`, gameKey: String(index), gameName: `${index} `.padEnd(80, "x"), pausedAt: new Date() })));
+  const before = replies.length;
+  await run("list");
+  const pages = replies.slice(before);
+  assert.ok(pages.length > 1 && pages.every(page => page.length <= 2000));
+  assert.equal(pages.join("\n").split("oprita").length - 1, 25);
 });
 
 test("butonul de sub o reducere cere un pret mai mic decat cel actual", async () => {

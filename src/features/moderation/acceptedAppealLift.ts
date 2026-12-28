@@ -1,9 +1,10 @@
-import { isBanMissingError, isMemberMissingError } from "../../shared/errors.js";
+import { isMemberMissingError } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
 import { attributeReason } from "./moderationAttribution.js";
 import type { ModerationCase, ModerationCaseRepository } from "./moderationCaseRepository.js";
 import type { ModerationGuild } from "./moderationInteractionAdapters.js";
 import type { ModerationGuildModel } from "./moderationModel.js";
+import { liftRecordedBan } from "./recordedBan.js";
 import { findModerationRecordsForUser, removeModeration } from "./sanctionRepository.js";
 import { removeWarningById } from "./warningRepository.js";
 
@@ -16,13 +17,9 @@ interface AppealLiftDeps {
 
 export function createAcceptedAppealLift({ cases, GuildModel }: AppealLiftDeps) {
   async function liftBan(guild: ModerationGuild, record: ModerationCase, reason: string | undefined): Promise<AppealLift> {
-    if (!(await cases.isNewestBan(record))) return "inactive";
     if (!guild.bans) throw new Error("Botul nu poate citi ban-urile serverului.");
-    const lifted = await guild.bans.remove(record.userId, reason).then(() => true, (error: unknown) => {
-      if (isBanMissingError(error)) return false;
-      throw error;
-    });
-    await cases.cancelPlannedUnbans(record.guildId, record.userId);
+    const lifted = await liftRecordedBan(cases, guild.bans, record, reason);
+    await cases.cancelPlannedUnban(record._id);
     return lifted ? "lifted" : "inactive";
   }
 

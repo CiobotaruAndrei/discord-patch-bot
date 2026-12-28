@@ -60,6 +60,13 @@ test("la ban, inregistrarea si mesajul privat vin inainte de actiune", async () 
   assert.equal(store.records[0].banReason, "spam | moderator m1");
 });
 
+test("motivul din Discord este retinut si pentru un ban permanent, ca o contestatie sa nu ridice alt ban", async () => {
+  const { store, notice } = harness();
+  await notice.removeAnnounced(announced({ expiresAt: null }), async () => undefined);
+  assert.equal(store.records[0].liftAt, null);
+  assert.equal(store.records[0].banReason, "spam | moderator m1");
+});
+
 test("daca Discord refuza ban-ul, mesajul trimis este retras si nu ramane nicio debanare programata", async () => {
   const { store, steps, notice } = harness();
   await assert.rejects(() => notice.removeAnnounced(announced(), async () => { throw new Error("Missing Permissions"); }), /Missing Permissions/);

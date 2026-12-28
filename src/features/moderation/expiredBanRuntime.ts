@@ -1,16 +1,12 @@
-import { errorDetail, isBanMissingError } from "../../shared/errors.js";
+import { errorDetail } from "../../shared/errors.js";
 import { inGuildLanguage } from "../../shared/language/guildLanguage.js";
 import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 import { loadGuildLanguage } from "../guild-config/guildLanguageLoading.js";
 import { createModerationCaseRepository, type ModerationCase, type ModerationCaseModelLike } from "./moderationCaseRepository.js";
+import { liftRecordedBan, type GuildBans } from "./recordedBan.js";
 
 const BATCH_LIMIT = 100;
 const RETRY_DELAY_MS = 60 * 60_000;
-
-interface GuildBans {
-  fetch?(options: { user: string; force: boolean }): Promise<{ reason?: string | null }>;
-  remove(userId: string, reason?: string): Promise<unknown>;
-}
 
 interface ExpiredBanClient {
   guilds?: { cache: { values(): IterableIterator<{ id: string; bans?: GuildBans }> } };
@@ -28,21 +24,9 @@ export function createExpiredBanRuntime(deps: ExpiredBanRuntimeDeps) {
   const cases = createModerationCaseRepository(deps.ModerationCaseModel);
   const now = deps.now ?? (() => new Date());
 
-  async function banStillOurs(bans: GuildBans, record: ModerationCase): Promise<boolean> {
-    if (!(await cases.isNewestBan(record))) return false;
-    if (record.banReason === null || !bans.fetch) return true;
-    const current = await bans.fetch({ user: record.userId, force: true });
-    return (current.reason ?? "") === record.banReason;
-  }
-
   async function lift(bans: GuildBans, record: ModerationCase): Promise<void> {
-    try {
-      if (await banStillOurs(bans, record)) {
-        await bans.remove(record.userId, tr`Ban temporar expirat`);
-        deps.logger("INFO", "TEMPORARY_BAN", "Ban temporar expirat, ridicat automat", { guildId: record.guildId, userId: record.userId });
-      }
-    } catch (error: unknown) {
-      if (!isBanMissingError(error)) throw error;
+    if (await liftRecordedBan(cases, bans, record, tr`Ban temporar expirat`)) {
+      deps.logger("INFO", "TEMPORARY_BAN", "Ban temporar expirat, ridicat automat", { guildId: record.guildId, userId: record.userId });
     }
     await cases.cancelPlannedUnban(record._id);
   }

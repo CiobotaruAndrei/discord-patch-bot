@@ -7,6 +7,12 @@ export function discountRebaseline(): { seenHashVersionDiscounts: number; pendin
 
 export const DISCOUNT_STORES = ["Steam", "Epic Games", "GOG"] as const;
 
+const STORES_BEFORE_TRACKING = ["Steam", "Epic Games"] as const;
+
+export function baselinedDiscountStores(stored: unknown): readonly unknown[] {
+  return Array.isArray(stored) ? stored : STORES_BEFORE_TRACKING;
+}
+
 export function confirmedDiscountStores(deals: readonly DealInfo[]): ReadonlySet<string> {
   return new Set(deals.flatMap(deal => deal.store && deal.partialStoreFeed !== true ? [deal.store] : []));
 }
