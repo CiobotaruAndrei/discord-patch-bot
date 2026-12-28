@@ -1,5 +1,7 @@
 # Changelog
 
+- **O reclama stearsa are mereu o explicatie.** Daca baza de date nu putea numara tentativa, mesajul disparea fara niciun anunt. Canalul de reclame primeste acum motivul si afla ca numararea nu a fost confirmata.
+- **Player-count nu mai anunta schimbari false dupa o pauza.** Un joc scos din watchlist si readaugat dupa luni era comparat cu masuratoarea veche. Peste 6 ore, masuratoarea curenta devine linie de start. O eroare la un server nu mai opreste verificarea celorlalte servere si a recordului.
 - **Linkurile obisnuite si pozele mari nu mai produc alerte false de securitate.** YouTube, GitHub sau eMAG erau semnalate ca `uncertain` fiindca pagina depasea 1 MB. Botul verifica acum primul fragment si se opreste acolo; fisierele descarcate doar partial raman `uncertain`.
   - Un site care refuza botul produce cel mult o alerta pe zi pe server, nu una la fiecare mesaj. Audit Log-ul le pastreaza pe toate.
   - Zece mesaje simultane cu acelasi site produc tot o singura alerta.

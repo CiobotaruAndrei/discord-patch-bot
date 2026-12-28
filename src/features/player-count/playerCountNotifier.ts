@@ -66,7 +66,10 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
       const target = sendTargetOf(channel);
       if (!target) return null;
       const previous = watched.get(guild._id);
-      const change = await claimChange(guild, game, playerCount, fetchedAt, previous);
+      const change = await claimChange(guild, game, playerCount, fetchedAt, previous).catch((error: unknown) => {
+        logger("WARN", "PLAYER_COUNT", `Schimbarea ${game.key} nu a putut fi verificata pentru guild ${guild._id}; celelalte servere continua`, errorMessage(error));
+        return null;
+      });
       if (!change) return null;
       const sign = change.absoluteChange > 0 ? "+" : "";
       try {

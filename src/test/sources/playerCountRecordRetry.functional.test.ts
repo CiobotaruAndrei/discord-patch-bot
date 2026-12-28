@@ -94,3 +94,46 @@ test("record de jucatori: un anunt ratat de peste 24 de ore nu se mai trimite", 
   assert.deepEqual(sent, []);
   assert.equal(state.record.missedAnnouncement, undefined);
 });
+
+function changeHarness(measuredHoursAgo: number, failingGuildId: string | null = null) {
+  const measuredAt = new Date(Date.now() - measuredHoursAgo * HOUR_MS);
+  const collection = createPlayerCountWatchCollection(["g1", "g2"].map(guildId => ({ guildId, gameKey: "cs2", appId: "10", playerCount: 1000, fetchedAt: measuredAt })));
+  const sent: string[] = [];
+  let recordReads = 0;
+  const service = attachPlayerCountSnapshots.createPlayerCountSnapshotService({
+    PlayerCountWatchModel: {
+      ...collection,
+      updateOne: async (filter, update) => {
+        if (filter.guildId === failingGuildId) throw new Error("mongo down");
+        return "$lt" in recordOf(filter.fetchedAt) ? collection.updateOne(filter, update) : { matchedCount: 1, modifiedCount: 1 };
+      }
+    },
+    PlayerCountSnapshotModel: { updateOne: async () => ({}), find: () => ({ lean: async () => [] }) },
+    PlayerCountRecordModel: {
+      findById: () => { recordReads += 1; return { lean: async () => ({ _id: "10", gameKey: "cs2", playerCount: 999_999, reachedAt: measuredAt }) }; },
+      find: () => ({ lean: async () => [] }),
+      updateOne: async () => ({})
+    },
+    GuildModel: { find: () => ({ lean: async () => ["g1", "g2"].map(id => ({ _id: id, playerCountChannelId: `ch-${id}`, playerCountSubscribed: true })) }) },
+    fetchSteamCurrentPlayers: async appId => ({ appId: String(appId), playerCount: 5000, success: true }),
+    logger: () => undefined
+  });
+  const client = { channels: { fetch: async (id: string) => ({ id, send: async () => { sent.push(id); } }) } };
+  const refresh = () => service.refreshPlayerCountSnapshots([{ key: "cs2", name: "CS2", appId: "10" }], null, client);
+  return { collection, sent, refresh, recordReads: () => recordReads };
+}
+
+test("schimbare de jucatori: o eroare la un server nu opreste celelalte servere si nici verificarea recordului", async () => {
+  const { sent, refresh, recordReads } = changeHarness(1, "g1");
+  const result = await refresh();
+  assert.deepEqual(sent, ["ch-g2"]);
+  assert.equal(recordReads(), 1);
+  assert.equal(result.failed, 0);
+});
+
+test("schimbare de jucatori: o masuratoare veche devine linie de start, nu alerta", async () => {
+  const { collection, sent, refresh } = changeHarness(24 * 60);
+  await refresh();
+  assert.deepEqual(sent, []);
+  assert.deepEqual(collection.records().map(entry => entry.playerCount), [5000, 5000]);
+});

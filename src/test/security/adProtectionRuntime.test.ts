@@ -382,3 +382,15 @@ test("un warn automat care nu a putut fi emis nu ramane in istoric ca warn emis"
   assert.deepEqual(stored?.history.map(entry => entry.warned), [false, false, false]);
   assert.match(setup.published.at(-1) ?? "", /NU a putut fi emis/);
 });
+
+test("cand numararea tentativei esueaza, membrul afla totusi de ce i-a disparut mesajul", async () => {
+  const setup = harness();
+  setup.attempts.updateOne = () => { throw new Error("Mongo picat"); };
+
+  const outcome = await setup.runtime.handleMessage(message(setup));
+
+  assert.deepEqual(outcome, { kind: "attempt-unconfirmed", deleteFailed: false });
+  assert.equal(setup.deleted.length, 1);
+  assert.deepEqual(setup.warns, []);
+  assert.match(setup.published[0] ?? "", /a fost sters pentru reclama neautorizata, dar baza de date nu a confirmat numararea tentativei/);
+});

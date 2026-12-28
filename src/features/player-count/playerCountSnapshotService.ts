@@ -44,6 +44,7 @@ interface PlayerCountRefreshResult {
 
 const REFRESH_CONCURRENCY = 5;
 const CHANGE_COOLDOWN_MS = 6 * 60 * 60_000;
+const COMPARABLE_MEASUREMENT_MS = 6 * 60 * 60_000;
 const RECORD_ANNOUNCEMENT_COOLDOWN_MS = 24 * 60 * 60_000;
 
 
@@ -81,11 +82,12 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
       await watchRepository.startWatching({ guildId: guild._id, gameKey: game.key, appId, playerCount, fetchedAt });
       return null;
     }
-    if (watched.appId !== appId) {
+    const previousAt = validDate(watched.fetchedAt);
+    const outdated = previousAt !== null && fetchedAt.getTime() - previousAt.getTime() > COMPARABLE_MEASUREMENT_MS;
+    if (watched.appId !== appId || outdated) {
       await watchRepository.seedMeasurement({ guildId: guild._id, gameKey: game.key, appId, playerCount, fetchedAt });
       return null;
     }
-    const previousAt = validDate(watched.fetchedAt);
     const previousCount = validCount(watched.playerCount);
     if (!previousAt || previousCount === null) return null;
     const change = evaluatePlayerCountChange(previousCount, playerCount);
