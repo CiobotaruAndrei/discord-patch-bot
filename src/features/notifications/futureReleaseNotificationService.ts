@@ -24,7 +24,7 @@ import {
 } from "../admin-records/futureReleaseGamesRepository.js";
 
 import { CHANNEL_LOSS_SPECS, stopModuleAfterChannelLoss, type ChannelLossAlert } from "./channelLoss.js";
-import { tr } from "../../shared/language/botLanguage.js";
+import { inLanguage, tr } from "../../shared/language/botLanguage.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type ResolveOutboundChannel = (opts: {
@@ -42,6 +42,7 @@ export interface FutureReleaseGuildDoc {
   futureReleaseInitializing?: boolean;
   futureReleaseGames?: FutureReleaseGameEntry[];
   currency?: string;
+  language?: string;
   outboxRecoveryVerify?: boolean;
 }
 
@@ -287,7 +288,7 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
     for (const guild of guilds) {
       if (shouldAbort?.()) return;
       try {
-        await processGuild(client, guild, shouldAbort);
+        await inLanguage(guild.language, () => processGuild(client, guild, shouldAbort));
       } catch (error) {
         logger("WARN", "CRON_FUTURE_RELEASE", `Procesarea future-release a esuat pentru guild ${guild._id}`, error);
       }

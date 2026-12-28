@@ -187,7 +187,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "gainers citeste doar capetele intervalului si ordoneaza dupa cresterea numerica"]
   ],
   "/player-count peak-time": [
-    ["Calculeaza zilele si intervalele orare cu cea mai mare medie de jucatori in UTC (implicit; nu exista inca o comanda de schimbare a fusului orar).",
+    ["Calculeaza zilele si intervalele orare cu cea mai mare medie de jucatori, in fusul orar ales la /start daily-digest (implicit UTC).",
       "/player-count peak-time alege ziua si ora cu cea mai mare medie, in UTC"]
   ],
   "/game overview": [

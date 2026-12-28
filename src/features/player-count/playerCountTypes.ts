@@ -77,6 +77,7 @@ export interface MilestoneGuildDoc {
   playerCountChannelId?: string | null;
   enabledGames?: string[];
   playerCountSubscribed?: boolean;
+  language?: string;
 }
 
 export interface GuildModelLike {

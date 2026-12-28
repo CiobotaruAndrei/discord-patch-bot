@@ -19,7 +19,7 @@ import { createYouTubeDeliveryExecutor } from "./youtubeDeliveryExecutor.js";
 import { createYouTubeRollbackPolicy } from "./youtubeRollbackPolicy.js";
 import { sortedVideos, type PreparedVideo } from "./youtubeDeliveryPlanner.js";
 import { pendingDeliveryKey, type YouTubePendingDeliveries } from "./youtubePendingDeliveries.js";
-import { tr } from "../../shared/language/botLanguage.js";
+import { inLanguage, tr } from "../../shared/language/botLanguage.js";
 
 interface YouTubeNotificationServiceDeps {
   listActiveGuilds: () => Promise<GuildSettings[]>;
@@ -205,7 +205,7 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
     const result = await runConcurrent(
       guilds,
       Math.max(1, GUILD_PROCESS_CONCURRENCY),
-      guild => processGuild(client, guild, feeds, abort, resolveMetadata)
+      guild => inLanguage(guild.language, () => processGuild(client, guild, feeds, abort, resolveMetadata))
     );
     if (result.errors.length === guilds.length && guilds.length > 0) {
       throw new Error(
