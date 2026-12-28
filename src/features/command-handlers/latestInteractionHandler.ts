@@ -21,6 +21,7 @@ import { createLatestDealsHandler } from "./latest/latestDealsHandler.js";
 import { createLatestSingleHandler } from "./latest/latestSingleHandler.js";
 import { createPriceSearchHandler } from "./latest/priceSearchHandler.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> & AlwaysReplies;
 
@@ -120,7 +121,7 @@ function buildLatestCommandHandler(target: LatestContext) {
             await di.reply(payload);
           }
         } catch {  }
-        return undefined;
+        return handledCommandError(errorDetail(err));
       }
     }
   };

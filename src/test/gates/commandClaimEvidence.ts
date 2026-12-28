@@ -864,7 +864,9 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "cererea salveaza reclama exacta si ajunge in canal cu butoane",
       "o aprobare exacta se consuma o singura data",
       "aprobarea nu acopera alta reclama si nici alt utilizator",
-      "o aprobare expirata nu mai trece"]
+      "o aprobare expirata nu mai trece"],
+    ["Decizia iti este trimisa in privat, iar o reclama aprobata poate fi publicata timp de o ora.",
+      "decizia pastreaza textul reclamei in canal si anunta solicitantul cat timp mai poate publica"]
   ],
   "/ad-permissions list": [
     ["Afiseaza cererile si aprobarile pentru reclame, cu ID, utilizator, rezumatul reclamei, status, data solicitarii, decizia ownerului, expirarea si folosirea.",

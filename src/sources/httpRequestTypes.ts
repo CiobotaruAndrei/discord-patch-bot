@@ -8,6 +8,7 @@ export interface HttpRequestOptions {
   largeBody?: boolean;
   maxContentLength?: number;
   maxBodyLength?: number;
+  leadingBytesOnly?: number;
   signal?: AbortSignal;
   acceptNotModified?: boolean;
   [key: string]: unknown;

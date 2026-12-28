@@ -1,3 +1,5 @@
+import { errorDetail } from "../../shared/errors.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, DiscordReplyPayload, StringOption } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
@@ -248,11 +250,12 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     let record: Awaited<ReturnType<typeof repository.read>>;
     try {
       record = await repository.read(guild.id, targetId);
-    } catch {
-      return responder.reply({
+    } catch (error: unknown) {
+      await responder.reply({
         content: `Starea resursei \`${targetId}\` nu a putut fi citita, deci accesul restrictionat preventiv nu poate fi restaurat acum. Resursa ramane protejata; incearca din nou.`,
         ephemeral: true
       });
+      return handledCommandError(errorDetail(error));
     }
     if (record && rawType && record.type !== rawType) {
       return responder.reply({ content: `Resursa \`${targetId}\` este protejata ca \`${record.type}\`, nu \`${rawType}\`.`, ephemeral: true });

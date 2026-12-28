@@ -8,8 +8,9 @@ import type { InteractionMessage } from "../../command-presentation/paginationTy
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { DealInfo, ValidatedDealInfo } from "../../../sources/sourceTypes.js";
 
-import { errorMessage } from "../../../shared/errors.js";
+import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import { missingDiscountStores } from "../../notifications/discountRebaseline.js";
+import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
 
 type NotificationMode = "compact" | "detailed";
 
@@ -112,7 +113,8 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
           const fromSnapshot = await tryLoadSnapshot();
           if (!fromSnapshot) {
             endLog("error", { errorMsg: errorMessage(err) });
-            return safeEdit(interaction, formatUserError(err, "Nu am putut interoga magazinele.", "ERR_LATEST_DEALS"));
+            await safeEdit(interaction, formatUserError(err, "Nu am putut interoga magazinele.", "ERR_LATEST_DEALS"));
+            return handledCommandError(errorDetail(err));
           }
           logger("WARN", "LATEST_DEALS", `Fetch live esuat, folosesc snapshot-ul persistat pentru ${currency}`, errorMessage(err));
           snapshotAgeMin = fromSnapshot.ageMin;

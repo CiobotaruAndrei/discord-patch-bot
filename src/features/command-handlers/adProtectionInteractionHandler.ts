@@ -6,7 +6,7 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { createAdProtectionRepository } from "../command-security/guards/adProtectionRepository.js";
 import type { AdAttemptModelLike, AdRequestModelLike } from "../command-security/guards/adProtectionRepository.js";
 import { adFingerprint, extractInvite, extractLink, extractPromotedTarget, quoteUntrusted } from "../command-security/guards/adRequestTypes.js";
-import { adAttemptLines, adRequestButtons, adRequestLines } from "../command-presentation/adProtectionMessages.js";
+import { adAttemptLines, adDecisionMessage, adDecisionNotice, adRequestButtons, adRequestLines, staleAdRequestMessage } from "../command-presentation/adProtectionMessages.js";
 import { deferEphemeralResponder } from "../command-presentation/ephemeralResponder.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -18,7 +18,9 @@ type Guild = {
   id: string;
   ownerId?: string;
   fetchOwner?: () => Promise<{ id?: string; user?: { id?: string } | null } | null>;
+  name?: string;
   channels?: { fetch?: (id: string) => Promise<Channel | null> };
+  members?: { fetch?: (id: string) => Promise<{ send?(payload: DiscordReplyPayload): Promise<unknown> } | null> };
 };
 
 type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
@@ -27,6 +29,7 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   globalAccessCodeAuthorized?: boolean;
   isButton?: () => boolean;
   update?(payload: DiscordReplyPayload): Promise<unknown>;
+  deferUpdate?(): Promise<unknown>;
   deferReply?(options: { ephemeral: boolean }): Promise<unknown>;
   editReply?(payload: DiscordReplyPayload): Promise<unknown>;
   followUp?(payload: DiscordReplyPayload): Promise<unknown>;
@@ -131,17 +134,21 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       return interaction.reply({ content: "Doar proprietarul serverului poate decide cererile de reclama.", ephemeral: true });
     }
     const ownerId = interaction.user?.id ?? "";
+    const acknowledged = interaction.deferUpdate !== undefined && interaction.editReply !== undefined;
+    if (acknowledged) await interaction.deferUpdate?.();
+    const respond = (content: string): Promise<unknown> | undefined => {
+      const payload = { content, components: [], allowedMentions: { parse: [] } };
+      if (acknowledged) return interaction.editReply?.(payload);
+      return interaction.update ? interaction.update(payload) : interaction.reply({ ...payload, ephemeral: true });
+    };
     const resolved = await repository.resolveRequest(guild.id, requestId, approve ? "approved" : "rejected", ownerId);
-    if (!resolved) {
-      return interaction.reply({ content: "Cererea nu mai este in asteptare (a expirat, a fost anulata sau deja decisa).", ephemeral: true });
-    }
-    const update = interaction.update ?? interaction.reply;
-    return update.call(interaction, {
-      content: approve
-        ? `Aprobata de <@${ownerId}>. Aprobarea e valabila doar pentru aceasta reclama si acest utilizator, se foloseste o singura data si expira.`
-        : `Respinsa de <@${ownerId}>.`,
-      components: []
-    });
+    if (!resolved) return respond(staleAdRequestMessage(await repository.readRequest(guild.id, requestId)));
+
+    const requester = await guild.members?.fetch?.(resolved.requesterId).catch(() => null);
+    const notified = requester?.send
+      ? await requester.send({ content: adDecisionNotice(resolved, guild.name), allowedMentions: { parse: [] } }).then(() => true, () => false)
+      : false;
+    return respond(adDecisionMessage(resolved, ownerId, notified));
   }
 
   async function listRequests(interaction: Interaction, guild: Guild): Promise<unknown> {

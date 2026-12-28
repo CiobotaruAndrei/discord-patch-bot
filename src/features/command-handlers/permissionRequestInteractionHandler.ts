@@ -1,3 +1,5 @@
+import { errorDetail } from "../../shared/errors.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { ComponentType, TextInputStyle, type APIModalInteractionResponseCallbackData } from "discord.js";
 import { matchesCommand, readCommandRoute } from "../command-registry/commandMatch.js";
 import { requestedDurationLabel, validateRestrictionIsSubset } from "../command-security/permissions-and-delegation/approvalSubsetPolicy.js";
@@ -273,12 +275,13 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
         components: permissionRequestButtons(record._id),
         allowedMentions: guild.ownerId ? { parse: [], users: [guild.ownerId] } : { parse: [] }
       });
-    } catch {
+    } catch (error: unknown) {
       await repository.cancelUndelivered(guild.id, requestId).catch(() => false);
-      return responder.reply({
+      await responder.reply({
         content: "Nu am putut livra cererea in canalul de aprobare; cererea a fost anulata. Reincearca.",
         ephemeral: true
       });
+      return handledCommandError(errorDetail(error));
     }
     return responder.reply({ content: "Cererea a fost trimisa proprietarului serverului.", ephemeral: true });
   }

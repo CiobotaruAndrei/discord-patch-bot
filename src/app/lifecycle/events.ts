@@ -4,6 +4,7 @@ import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { CommandMetricRecorder, SecurityMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import type { LifecycleDiscordChannel, LifecycleDiscordDeletedChannel, LifecycleDiscordGuild, LifecycleDiscordGuildMember, LifecycleDiscordInteraction, LifecycleDiscordMessage, LifecycleDiscordRole, LifecycleEventClient } from "./lifecycleContracts.js";
 import type { ModerationLifecycleGatewayRuntime, PermissionDelegationGatewayRuntime, SecurityGatewayRuntime, ServerEventLogGatewayRuntime } from "./lifecycleContracts.js";
+import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
 import { createGuildOnboarding } from "./guildOnboarding.js";
 import type { IngressActivityTracker } from "./ingressActivityTracker.js";
 import { roleRunsSchedulers, roleRunsInteractions } from "../../shared/botRole.js";
@@ -178,7 +179,8 @@ function registerDiscordEvents({
       try {
         const reqId = crypto.randomBytes(6).toString("hex");
         await requestContext.run({ requestId: reqId }, async () => {
-          await commands.handleInteraction(interaction, games);
+          const outcome = await commands.handleInteraction(interaction, games);
+          if (commandName && handledCommandErrorOf(outcome)) metrics.command.errored(commandName);
         });
       } catch (err) {
         if (commandName) metrics.command.errored(commandName);

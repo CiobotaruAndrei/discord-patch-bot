@@ -4,11 +4,7 @@ import assert from "node:assert/strict";
 import { calls, catchClauses, loadModulesUnder } from "./sourceStructureQueries.js";
 
 const HANDLERS = ["features", "command-handlers"];
-const PUBLIC_ONLY = new Set([
-  "autocompleteInteractionHandler.ts", "dealScoreInteractionHandler.ts", "dlcInteractionHandler.ts", "fallbackInteractionHandler.ts",
-  "gameInfoInteractionHandler.ts", "gameOverviewInteractionHandler.ts", "helpInteractionHandler.ts", "latestInteractionHandler.ts",
-  "playerCountAnalyticsHandler.ts", "priceCheckInteractionHandler.ts", "simpleCommandsHandler.ts"
-]);
+const NOT_COMMANDS = new Set(["autocompleteInteractionHandler.ts", "fallbackInteractionHandler.ts"]);
 const REPORTS_ERROR = ["errorDetail", "formatUserError"];
 const REPLIES = ["safeEdit", "reply", "followUp"];
 
@@ -16,9 +12,9 @@ function lastSegment(callee: string): string {
   return callee.split(".").at(-1) ?? "";
 }
 
-test("o comanda administrativa esuata ajunge in audit ca eroare, nu ca acces reusit", () => {
+test("o comanda esuata ajunge in audit si in metrici ca eroare, nu ca reusita", () => {
   const silent = loadModulesUnder(HANDLERS)
-    .filter(query => !query.relativePath.includes("/latest/") && !PUBLIC_ONLY.has(query.relativePath.split("/").at(-1) ?? ""))
+    .filter(query => !NOT_COMMANDS.has(query.relativePath.split("/").at(-1) ?? ""))
     .filter(query => catchClauses(query).some(clause => {
       const invoked = clause.calls.map(lastSegment);
       return clause.returns
@@ -26,7 +22,7 @@ test("o comanda administrativa esuata ajunge in audit ca eroare, nu ca acces reu
         && !invoked.includes("handledCommandError");
     }))
     .map(query => query.relativePath);
-  assert.deepEqual(silent, [], "handler-ul raspunde cu eroare, dar garda ar scrie Access granted.");
+  assert.deepEqual(silent, [], "handler-ul raspunde cu eroare, dar auditul si bot_command_errors_total ar vedea o reusita");
 });
 
 test("raspunsurile catre utilizator nu contin stack-ul erorii", () => {

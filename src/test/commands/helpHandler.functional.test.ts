@@ -1,4 +1,5 @@
 import test from "node:test";
+import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
 import { listOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import { routeThrough } from "../commandChainTestKit.js";
@@ -112,4 +113,16 @@ test("help handler real listeaza suita noua si nu mai afiseaza comenzile elimina
   assert.match(text, /\/report bug\|complaint/);
   assert.doesNotMatch(text, /\/outbox/);
   assert.doesNotMatch(text, /\/history/);
+});
+
+test("/help care nu poate construi meniul raspunde cu eroare si o raporteaza mai departe", async () => {
+  const { interaction, replies } = makeHelpInteraction();
+  const handler = helpHandler.buildCommandHandler({
+    MessageFlags: { Ephemeral: 64 },
+    logger: () => undefined,
+    buildHelpEmbed: () => { throw new Error("meniu indisponibil"); }
+  });
+  const outcome = await handler.handle(interaction, []);
+  assert.equal(replies.length, 1);
+  assert.match(handledCommandErrorOf(outcome)?.reason ?? "", /meniu indisponibil/);
 });

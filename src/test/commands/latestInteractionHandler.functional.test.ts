@@ -3,6 +3,7 @@ import { routeThrough } from "../commandChainTestKit.js";
 import { valueAt } from "../recordedValuePath.js";
 import { listOf } from "../../shared/unknownValues.js";
 import test from "node:test";
+import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
 import { decodeUpdateFetchSnapshot as _vUpd, decodePendingDiscountSnapshot as _vDisc } from "../../sources/fetchSnapshotDecoding.js";
 import assert from "node:assert/strict";
 
@@ -142,7 +143,8 @@ test("/latest updates: fetch live picat + fara snapshot -> eroarea ramane explic
     getLatestForAllGames: async () => { throw new Error("fetch live picat"); },
     loadFetchSnapshot: async () => null
   });
-  await context.handleInteraction(makeInteraction({ sub: "updates" }), [{ key: "cs2", name: "CS2" }]);
+  const outcome = await context.handleInteraction(makeInteraction({ sub: "updates" }), [{ key: "cs2", name: "CS2" }]);
+  assert.match(handledCommandErrorOf(outcome)?.reason ?? "", /fetch live picat/, "esecul ajunge in metrici");
   assert.ok(safeEditPayloads.some(p => String(p).includes("Nu am reusit sa obtin update-urile")), "fara snapshot proaspat, eroarea ramane explicita");
 });
 

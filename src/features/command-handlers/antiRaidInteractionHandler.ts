@@ -9,6 +9,7 @@ import { addTrustedBot, listTrustedBots, removeTrustedBot } from "./antiRaidTrus
 import type { TrustedRaidBotSettings } from "../command-security/anti-raid/trustedRaidBots.js";
 import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
+import { deferEphemeralResponder, type EphemeralResponder } from "../command-presentation/ephemeralResponder.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { isGuildOwnerOrGlobalCode } from "../command-security/admin-access/adminAccessResolver.js";
 
@@ -40,12 +41,8 @@ function isAntiRaidInteraction(interaction: unknown): boolean {
   return matchesCommand(interaction, { commandNames: ["anti-raid"], requireGuild: false });
 }
 
-async function deferredResponder(interaction: Interaction): Promise<(content: string) => Promise<unknown>> {
-  if (!interaction.deferReply || !interaction.editReply) {
-    return content => interaction.reply({ content, ephemeral: true });
-  }
-  await interaction.deferReply({ ephemeral: true });
-  return async content => interaction.editReply?.({ content });
+function plainAnswers(out: EphemeralResponder): (content: string) => Promise<unknown> {
+  return content => out.reply({ content, ephemeral: true });
 }
 
 function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
@@ -60,45 +57,45 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     return readThresholds(settings?.antiRaidThresholds);
   }
 
-  async function showStatus(interaction: Interaction, guild: Guild): Promise<unknown> {
+  async function showStatus(guild: Guild, out: EphemeralResponder): Promise<unknown> {
     const incident = await incidents.active(guild.id) ?? await incidents.latest(guild.id);
     const thresholds = await thresholdsFor(guild.id);
     return sendTextPages(
-      interaction,
+      out,
       statusLines(incident, thresholds.safetyPeriodMs, Date.now()),
       "Nu exista niciun incident anti-raid pentru acest server.",
       true
     );
   }
 
-  async function showParticipants(interaction: Interaction, guild: Guild): Promise<unknown> {
+  async function showParticipants(interaction: Interaction, guild: Guild, out: EphemeralResponder): Promise<unknown> {
     const requestedId = interaction.options?.getString?.("incident-id", false)?.trim();
     const incident = requestedId
       ? await incidents.read(requestedId)
       : await incidents.active(guild.id) ?? await incidents.latest(guild.id);
 
     if (requestedId && incident && incident.guildId !== guild.id) {
-      return interaction.reply({ content: "Incidentul cerut apartine altui server.", ephemeral: true });
+      return out.reply({ content: "Incidentul cerut apartine altui server.", ephemeral: true });
     }
     return sendTextPages(
-      interaction,
+      out,
       incident ? participantLines(incident) : [],
       "Nu exista participanti de afisat pentru incidentul cerut.",
       true
     );
   }
 
-  async function forceStart(interaction: Interaction, guild: Guild): Promise<unknown> {
+  async function forceStart(guild: Guild, out: EphemeralResponder): Promise<unknown> {
     const existing = await incidents.active(guild.id);
     if (existing?.dryRun) {
       await incidents.resolveDryRuns(guild.id);
     } else if (existing) {
-      return interaction.reply({
+      return out.reply({
         content: `Exista deja un incident activ: \`${existing._id}\` (etapa ${existing.stage}). Foloseste \`/anti-raid status\`.`,
         ephemeral: true
       });
     }
-    const respond = await deferredResponder(interaction);
+    const respond = plainAnswers(out);
     const incident = await incidents.open({
       guildId: guild.id,
       triggerReason: "confirmat manual de owner prin /anti-raid force-start",
@@ -116,21 +113,21 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       : `Raid confirmat manual. Incident \`${incident._id}\`. Interventia automata nu este disponibila in acest proces; foloseste \`/anti-raid status\` ca sa urmaresti incidentul.`);
   }
 
-  async function forceStop(interaction: Interaction, guild: Guild): Promise<unknown> {
+  async function forceStop(interaction: Interaction, guild: Guild, out: EphemeralResponder): Promise<unknown> {
     if (interaction.options?.getBoolean?.("confirm", true) !== true) {
-      return interaction.reply({ content: "Trebuie sa confirmi cu `confirm:true`.", ephemeral: true });
+      return out.reply({ content: "Trebuie sa confirmi cu `confirm:true`.", ephemeral: true });
     }
     const incident = await incidents.active(guild.id);
     if (!incident) {
-      return interaction.reply({ content: "Nu exista niciun incident activ de incheiat.", ephemeral: true });
+      return out.reply({ content: "Nu exista niciun incident activ de incheiat.", ephemeral: true });
     }
     if (incident.stage === "suspected") {
-      return interaction.reply({
+      return out.reply({
         content: "Comanda se poate folosi numai dupa un raid confirmat. Incidentul curent este doar suspectat.",
         ephemeral: true
       });
     }
-    const respond = await deferredResponder(interaction);
+    const respond = plainAnswers(out);
     if (incident.stage === "recovery") {
       if (!(await incidents.requestClose(incident._id))) {
         return respond(`Incidentul \`${incident._id}\` s-a inchis intre timp.`);
@@ -150,31 +147,31 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       : `Interventia pentru \`${incident._id}\` a fost incheiata. Restaurarea automata nu este disponibila in acest proces si va porni la urmatorul ciclu; sanctiunile aplicate raman.`);
   }
 
-  async function addParticipant(interaction: Interaction, guild: Guild): Promise<unknown> {
+  async function addParticipant(interaction: Interaction, guild: Guild, out: EphemeralResponder): Promise<unknown> {
     const target = interaction.options?.getUser?.("utilizator", true);
-    if (!target?.id) return interaction.reply({ content: "Alege un membru valid.", ephemeral: true });
+    if (!target?.id) return out.reply({ content: "Alege un membru valid.", ephemeral: true });
 
     const incident = await incidents.active(guild.id);
-    if (!incident) return interaction.reply({ content: "Nu exista niciun incident activ.", ephemeral: true });
+    if (!incident) return out.reply({ content: "Nu exista niciun incident activ.", ephemeral: true });
     if (incident.stage === "recovery") {
-      return interaction.reply({
+      return out.reply({
         content: `Incidentul \`${incident._id}\` este deja in restaurare si nu mai primeste participanti adaugati manual. Daca atacul a reinceput, inchide-l cu \`/anti-raid force-stop confirm:true\`, apoi porneste unul nou cu \`/anti-raid force-start\`.`,
         ephemeral: true
       });
     }
     if (guild.ownerId && target.id === guild.ownerId) {
-      return interaction.reply({ content: "Proprietarul serverului nu poate fi adaugat ca participant.", ephemeral: true });
+      return out.reply({ content: "Proprietarul serverului nu poate fi adaugat ca participant.", ephemeral: true });
     }
 
     if (interaction.client?.user?.id === target.id) {
-      return interaction.reply({ content: "Botul care aplica sanctiunile nu poate fi adaugat ca participant.", ephemeral: true });
+      return out.reply({ content: "Botul care aplica sanctiunile nu poate fi adaugat ca participant.", ephemeral: true });
     }
 
     if (incident.participants.some(entry => entry.userId === target.id)) {
-      return interaction.reply({ content: `<@${target.id}> era deja in incidentul \`${incident._id}\`.`, ephemeral: true });
+      return out.reply({ content: `<@${target.id}> era deja in incidentul \`${incident._id}\`.`, ephemeral: true });
     }
 
-    const respond = await deferredResponder(interaction);
+    const respond = plainAnswers(out);
     const added = await incidents.addParticipant(incident._id, target.id, target.bot === true);
     if (!added) {
       return respond(`<@${target.id}> nu a putut fi adaugat in incidentul \`${incident._id}\`: a fost adaugat intre timp sau lista de participanti este plina. Verifica \`/anti-raid participant-list\`.`);
@@ -192,30 +189,30 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     return respond(`<@${target.id}> a fost adaugat in incidentul \`${incident._id}\`. ${flow} ${outcome}`);
   }
 
-  async function removeParticipant(interaction: Interaction, guild: Guild): Promise<unknown> {
+  async function removeParticipant(interaction: Interaction, guild: Guild, out: EphemeralResponder): Promise<unknown> {
     const target = interaction.options?.getUser?.("utilizator", true);
-    if (!target?.id) return interaction.reply({ content: "Alege un membru valid.", ephemeral: true });
+    if (!target?.id) return out.reply({ content: "Alege un membru valid.", ephemeral: true });
 
     const incident = await incidents.active(guild.id);
-    if (!incident) return interaction.reply({ content: "Nu exista niciun incident activ.", ephemeral: true });
+    if (!incident) return out.reply({ content: "Nu exista niciun incident activ.", ephemeral: true });
 
     const participant = incident.participants.find(entry => entry.userId === target.id);
     if (!participant) {
-      return interaction.reply({ content: `<@${target.id}> nu figureaza in incidentul \`${incident._id}\`.`, ephemeral: true });
+      return out.reply({ content: `<@${target.id}> nu figureaza in incidentul \`${incident._id}\`.`, ephemeral: true });
     }
 
     await incidents.removeParticipant(incident._id, target.id);
     const applied = participant.appliedSteps.length > 0 ? participant.appliedSteps.join(", ") : "niciuna";
-    return interaction.reply({
+    return out.reply({
       content: `<@${target.id}> a fost scos din incidentul \`${incident._id}\`. Sanctiunile deja aplicate (${applied}) NU au fost anulate automat.`,
       ephemeral: true
     });
   }
 
-  async function trustedBots(interaction: Interaction, guild: Guild, subcommand: string): Promise<unknown> {
+  async function trustedBots(interaction: Interaction, guild: Guild, out: EphemeralResponder, subcommand: string): Promise<unknown> {
     const port = { GuildModel: deps.GuildModel, getGuildSettings: deps.getGuildSettings, incidents };
     if (subcommand === "trusted-bot-list") {
-      return interaction.reply({ content: await listTrustedBots(port, guild.id), ephemeral: true });
+      return out.reply({ content: await listTrustedBots(port, guild.id), ephemeral: true });
     }
     const request = {
       guildId: guild.id,
@@ -223,7 +220,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       selfId: interaction.client?.user?.id
     };
     const change = subcommand === "trusted-bot-add" ? addTrustedBot : removeTrustedBot;
-    return interaction.reply({ content: await change(port, request), ephemeral: true });
+    return out.reply({ content: await change(port, request), ephemeral: true });
   }
 
   async function handle(interaction: Interaction): Promise<unknown> {
@@ -238,13 +235,14 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       return interaction.reply({ content: "Doar proprietarul serverului poate folosi aceasta subcomanda.", ephemeral: true });
     }
 
-    if (subcommand === "participant-list") return showParticipants(interaction, guild);
-    if (subcommand === "force-start") return forceStart(interaction, guild);
-    if (subcommand === "force-stop") return forceStop(interaction, guild);
-    if (subcommand === "participant-add") return addParticipant(interaction, guild);
-    if (subcommand === "participant-remove") return removeParticipant(interaction, guild);
-    if (subcommand.startsWith("trusted-bot-")) return trustedBots(interaction, guild, subcommand);
-    return showStatus(interaction, guild);
+    const out = await deferEphemeralResponder(interaction);
+    if (subcommand === "participant-list") return showParticipants(interaction, guild, out);
+    if (subcommand === "force-start") return forceStart(guild, out);
+    if (subcommand === "force-stop") return forceStop(interaction, guild, out);
+    if (subcommand === "participant-add") return addParticipant(interaction, guild, out);
+    if (subcommand === "participant-remove") return removeParticipant(interaction, guild, out);
+    if (subcommand.startsWith("trusted-bot-")) return trustedBots(interaction, guild, out, subcommand);
+    return showStatus(guild, out);
   }
 
   return {

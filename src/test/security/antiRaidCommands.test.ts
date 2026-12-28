@@ -294,6 +294,31 @@ test("force-start si force-stop confirma interactiunea inainte de interventie, c
   assert.deepEqual(order, ["defer ephemeral", "interventie", "Raid confir", "defer ephemeral", "interventie", "Interventia"]);
 });
 
+test("fiecare subcomanda anti-raid confirma interactiunea inainte sa citeasca baza de date", async () => {
+  for (const subcommand of ["status", "participant-list", "participant-add", "participant-remove", "force-start", "force-stop", "trusted-bot-add", "trusted-bot-remove", "trusted-bot-list"]) {
+    const order: string[] = [];
+    const model = raidIncidentStore();
+    const readActive = model.findOne.bind(model);
+    const handler = attachAntiRaidHandler.buildCommandHandler(moduleContext<Parameters<typeof attachAntiRaidHandler.buildCommandHandler>[0]>({
+      RaidIncidentModel: { ...model, findOne: (filter: Record<string, unknown>) => { order.push("citire"); return readActive(filter); } },
+      GuildModel: { updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }) },
+      getGuildSettings: async () => { order.push("citire"); return { antiRaidThresholds: null, antiRaidTrustedBotIds: [] }; },
+      runRaidIntervention: async () => true
+    }));
+    const call = interaction(subcommand, {
+      booleans: { confirm: true },
+      target: { id: "bot-1", bot: true },
+      deferReply: async () => { order.push("confirmare"); },
+      editReply: async () => { order.push("raspuns"); }
+    });
+    await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), moduleContext<Parameters<typeof handler.handle>[1]>({}));
+    assert.equal(order[0], "confirmare", subcommand);
+    assert.ok(order.includes("citire"), subcommand);
+    assert.equal(order.at(-1), "raspuns", subcommand);
+    assert.deepEqual(call.replies, [], subcommand);
+  }
+});
+
 test("force-stop rulat din nou in restaurare inchide incidentul blocat", async () => {
   const model = raidIncidentStore();
   const repository = createRaidIncidentRepository(model);

@@ -9,7 +9,8 @@ import type { GameConfig } from "../../../config/configTypes.js";
 import type { InteractionMessage } from "../../command-presentation/paginationTypes.js";
 import type { EmbeddableUpdate, FetchResult } from "../../../sources/sourceTypes.js";
 
-import { errorMessage } from "../../../shared/errors.js";
+import { errorDetail, errorMessage } from "../../../shared/errors.js";
+import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
 
 const SNAPSHOT_FALLBACK_MAX_AGE_MS = 60 * 60 * 1000;
 
@@ -124,7 +125,8 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
         const fromSnapshot = await tryLoadUpdatesSnapshot();
         if (!fromSnapshot) {
           endLog("error", { errorMsg: errorMessage(err) });
-          return safeEdit(interaction, formatUserError(err, "Nu am reusit sa obtin update-urile.", "ERR_LATEST_UPDATES"));
+          await safeEdit(interaction, formatUserError(err, "Nu am reusit sa obtin update-urile.", "ERR_LATEST_UPDATES"));
+          return handledCommandError(errorDetail(err));
         }
         logger("WARN", "LATEST_UPDATES", "Fetch live esuat, folosesc snapshot-ul persistat pentru update-uri", errorMessage(err));
         snapshotAgeMin = fromSnapshot.ageMin;

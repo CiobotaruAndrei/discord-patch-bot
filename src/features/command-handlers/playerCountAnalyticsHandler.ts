@@ -19,6 +19,7 @@ import { PLAYER_COUNT_SNAPSHOT_FRESH_MS } from "./gameInfoLookupService.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 
 const PERIODS = ["24h", "7d", "30d"] as const;
 
@@ -226,8 +227,8 @@ function buildPlayerCountAnalyticsHandler(target: PlayerCountAnalyticsDeps) {
       } catch (error: unknown) {
         target.logger("ERROR", "PLAYER_COUNT_ANALYTICS", "Eroare la analiza player-count", errorDetail(error));
         const payload = { content: "Eroare: analiza player-count nu este disponibila acum.", flags: target.MessageFlags.Ephemeral };
-        if ((interaction.deferred || interaction.replied) && interaction.followUp) return interaction.followUp(payload);
-        return interaction.reply?.(payload);
+        await Promise.resolve((interaction.deferred || interaction.replied) && interaction.followUp ? interaction.followUp(payload) : interaction.reply?.(payload)).catch(() => undefined);
+        return handledCommandError(errorDetail(error));
       }
     }
   };

@@ -3,6 +3,7 @@
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.js";
 import { createThreatInspectionService } from "./threatInspectionService.js";
+import { createUnreachableHostNotices, type UnreachableHostNotice } from "./unreachableHostNotices.js";
 import type { SecurityRuntimeDeps, MessageEvent } from "../securityEventContext.js";
 import { alertChannel, attachments, deleteThreatMessage, ownerMention } from "../securityEventContext.js";
 
@@ -19,6 +20,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
   const now = deps.now ?? Date.now;
   const threatInspector = createThreatInspectionService({ httpReq: deps.httpReq, reputationScan: deps.reputationScan });
   const observeBotMessage = deps.observeBotMessage;
+  const unreachableNotices = createUnreachableHostNotices(now);
 
   function threatSeverityLabel(verdict: "uncertain" | "policy-violation" | "risky-file" | "confirmed"): string {
     if (verdict === "confirmed") return "ridicata (amenintare confirmata)";
@@ -39,6 +41,15 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
       await step();
     } catch (error: unknown) {
       failures.push(error);
+    }
+  }
+
+  async function deliverNotice(notice: UnreachableHostNotice, send: () => Promise<void>): Promise<void> {
+    try {
+      await send();
+    } catch (error: unknown) {
+      notice.release();
+      throw error;
     }
   }
 
@@ -84,13 +95,18 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     const observation = await observeBotMessage(guildId, authorId, message, result.verdict);
     if (result.verdict === "safe") return;
     if (observation.duplicate) return;
+    const notice = unreachableNotices.noticeFor(guildId, result.unreachableHosts);
+    if (notice.repeated && !observation.burstStarted) return;
     const owner = ownerMention(message.guild?.ownerId);
-    const channel = await alertChannel(deps, channelId);
-    await channel.send({
-      content: `${owner.prefix}:warning: Bot monitorizat: <@${authorId}> a postat continut clasificat ${result.verdict} (neconfirmat ca amenintare). Motiv: ${result.reason}. Botul aprobat NU e eliminat automat pentru suspiciune; verificare manuala recomandata.`,
-      allowedMentions: owner.allowedMentions
+    if (!notice.repeated) await deliverNotice(notice, async () => {
+      const channel = await alertChannel(deps, channelId);
+      await channel.send({
+        content: `${owner.prefix}:warning: Bot monitorizat: <@${authorId}> a postat continut clasificat ${result.verdict} (neconfirmat ca amenintare). Motiv: ${result.reason}${notice.detail}. Botul aprobat NU e eliminat automat pentru suspiciune; verificare manuala recomandata.`,
+        allowedMentions: owner.allowedMentions
+      });
     });
     if (observation.burstStarted) {
+      const channel = await alertChannel(deps, channelId);
       await channel.send({
         content: `${owner.prefix}:warning: Activitate agregata: botul <@${authorId}> a produs ${observation.recentCount} evenimente monitorizate intr-un minut. Incidentul este grupat pentru verificare, fara eliminare automata.`,
         allowedMentions: owner.allowedMentions
@@ -122,17 +138,21 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
       details: `verdict=${verdict}; channelId=${message.channel?.id ?? ""}; result=${action}`
     }));
     const alertChannelId = settings.threatAlertChannelId;
-    await attempt(failures, async () => (await alertChannel(deps, alertChannelId)).send({
-      content: [
-        `:warning: Alerta securitate ${verdict}.`,
-        `Severitate: ${threatSeverityLabel(verdict)}.`,
-        `Motiv: ${result.reason}.`,
-        `Utilizator: <@${authorId}>.`,
-        `Canal: <#${message.channel?.id ?? ""}>.`,
-        `Rezultat: ${action}.`,
-        `Moment: ${new Date(message.createdTimestamp ?? now()).toISOString()}.`
-      ].join("\n"),
-      allowedMentions: { parse: [] }
+    const notice = unreachableNotices.noticeFor(guildId, result.unreachableHosts);
+    if (!notice.repeated) await attempt(failures, () => deliverNotice(notice, async () => {
+      const channel = await alertChannel(deps, alertChannelId);
+      await channel.send({
+        content: [
+          `:warning: Alerta securitate ${verdict}.`,
+          `Severitate: ${threatSeverityLabel(verdict)}.`,
+          `Motiv: ${result.reason}${notice.detail}.`,
+          `Utilizator: <@${authorId}>.`,
+          `Canal: <#${message.channel?.id ?? ""}>.`,
+          `Rezultat: ${action}.`,
+          `Moment: ${new Date(message.createdTimestamp ?? now()).toISOString()}.`
+        ].join("\n"),
+        allowedMentions: { parse: [] }
+      });
     }));
     if (failures.length > 0) throw failures[0];
   }

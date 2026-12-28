@@ -5,7 +5,8 @@ import type {
   InteractionGuildRef,
   StringOption
 } from "../discordInteractionPorts.js";
-import { errorMessage } from "../../../shared/errors.js";
+import { errorDetail, errorMessage } from "../../../shared/errors.js";
+import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
 
 type DiscordInteraction = { guild?: InteractionGuildRef | null; options: StringOption } & AlwaysReplies;
 
@@ -88,7 +89,8 @@ export function createPriceSearchHandler(deps: PriceSearchHandlerDeps) {
     } catch (err: unknown) {
       endLog("error", { errorMsg: errorMessage(err) });
       logger("ERROR", "PRICE_SEARCH", "Eroare la cautare pret", errorMessage(err));
-      return safeEdit(interaction, "Eroare: A aparut o eroare la cautarea pretului. `[ERR_PRICE_GENERAL]`");
+      await safeEdit(interaction, "Eroare: A aparut o eroare la cautarea pretului. `[ERR_PRICE_GENERAL]`");
+      return handledCommandError(errorDetail(err));
     }
   }
 

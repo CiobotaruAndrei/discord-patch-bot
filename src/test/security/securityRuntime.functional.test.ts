@@ -777,3 +777,40 @@ test("o alerta mai lunga decat un mesaj Discord ajunge intreaga, pe mai multe pa
   assert.ok(sent.length > 1);
   assert.match(sent.join("\n"), /Rezultat: mesaj pastrat/);
 });
+
+test("un site care nu poate fi verificat produce o singura alerta pe zi, iar auditul ramane complet", async () => {
+  const sent: Array<{ content?: string }> = [];
+  const audits: GuildAuditLogRecord[] = [];
+  let time = 1_000_000;
+  let channelDown = true;
+  const runtime = createSecurityRuntime({
+    getGuildSettings: async () => ({ _id: "guild-1", threatProtectionEnabled: true, threatAlertChannelId: "security" }),
+    client: { channels: { fetch: async () => ({ send: async (payload: { content?: string }) => {
+      if (channelDown) throw new Error("Discord indisponibil");
+      sent.push(payload);
+    } }) } },
+    PermissionRequestModel: permissionRequestStore(),
+    GuildModel: emptyGuildModel(),
+    GuildAuditLogModel: auditModel(audits),
+    now: () => time,
+    httpReq: async () => { throw new Error("403"); }
+  });
+  const post = (content: string) => runtime.handleMessageCreate({ ...threatMessageBase, content });
+
+  await assert.rejects(() => post("https://magazin.example.test/a"), /Discord indisponibil/);
+  channelDown = false;
+  await post("https://magazin.example.test/a");
+  await post("https://magazin.example.test/b");
+  assert.equal(sent.length, 1, "o alerta netrimisa nu consuma dreptul la alerta");
+  assert.match(sent[0].content ?? "", /acelasi site/);
+  await post("https://alt-site.example.test/");
+  assert.equal(sent.length, 2);
+  await post("@everyone https://magazin.example.test/c");
+  assert.equal(sent.length, 3, "un alt motiv de alerta nu este ascuns de site-ul deja anuntat");
+  time += 24 * 60 * 60_000;
+  await post("https://magazin.example.test/a");
+  assert.equal(sent.length, 4);
+  assert.equal(audits.length, 6);
+  await Promise.all(Array.from({ length: 10 }, () => post("https://rafala.example.test/")));
+  assert.equal(sent.length, 5, "zece mesaje simultane cu acelasi site produc o singura alerta");
+});

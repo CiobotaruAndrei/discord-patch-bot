@@ -17,6 +17,7 @@ import {
 } from "../command-help/commandHelpCatalog.js";
 import { buildHelpMenuSections } from "../command-help/commandHelpMenu.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 
 type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & { options?: StringOption };
 
@@ -117,7 +118,7 @@ function buildHelpCommandHandler(target: HelpContext): CommandHandler<DiscordInt
             await di.reply(payload);
           }
         } catch {  }
-        return undefined;
+        return handledCommandError(errorDetail(err));
       }
     },
     buildHelpEmbed: resolvedBuildHelpEmbed

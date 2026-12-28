@@ -15,6 +15,7 @@ export interface ThreatInspectionResult {
   reason: string;
   source: "content" | "link" | "attachment";
   detectedVerdicts?: ThreatVerdict[];
+  unreachableHosts?: string[];
 }
 
 const VERDICT_SEVERITY: Record<ThreatVerdict, number> = {
@@ -72,16 +73,24 @@ export function describeResponseCompleteness(
   requestedMaxBytes: number
 ): { complete: boolean; totalLength: number | null } {
   let total: number | null = null;
+  let lastByte: number | null = null;
   const contentRange = completenessHeader(headers, "content-range");
   if (contentRange) {
-    const match = /\/\s*(\d+)\s*$/.exec(contentRange.trim());
-    if (match) total = Number(match[1]);
+    const match = /(?:-\s*(\d+)\s*)?\/\s*(\d+)\s*$/.exec(contentRange.trim());
+    if (match) {
+      total = Number(match[2]);
+      if (match[1] !== undefined) lastByte = Number(match[1]);
+    }
   }
   if (total === null && status !== 206) {
     const contentLength = completenessHeader(headers, "content-length");
     if (contentLength && /^\d+$/.test(contentLength.trim())) total = Number(contentLength.trim());
   }
-  if (total !== null) return { complete: receivedBytes >= total, totalLength: total };
+  if (total !== null) {
+    const stoppedAtLimit = receivedBytes >= requestedMaxBytes && receivedBytes !== total;
+    const coversResource = receivedBytes >= total && (lastByte === null || lastByte + 1 >= total);
+    return { complete: coversResource && !stoppedAtLimit, totalLength: total };
+  }
   if (status === 206) return { complete: false, totalLength: null };
   if (receivedBytes >= requestedMaxBytes) return { complete: false, totalLength: null };
   return { complete: true, totalLength: null };
@@ -104,6 +113,7 @@ const EXECUTABLE_MIME = new Set([
   "application/x-bat",
   "application/x-powershell"
 ]);
+const WEB_PAGE_MIME = new Set(["text/html", "application/xhtml+xml"]);
 const ARCHIVE_MIME = new Set([
   "application/zip",
   "application/x-7z-compressed",
@@ -138,7 +148,14 @@ function toResourceKind(kind: DetectedKind): ResourceKind {
   if (kind === "executable" || kind === "archive" || kind === "document" || kind === "script") return kind;
   return "other";
 }
-async function classifyResource(mime: string, buffer: Buffer | null, filename = ""): Promise<ThreatInspectionResult & { kind: ResourceKind }> {
+const PASSIVE_MEDIA: ReadonlySet<DetectedKind | undefined> = new Set<DetectedKind>(["image", "media"]);
+
+function harmlessWhenPartial(mime: string, detectedKind: DetectedKind | undefined, isLink: boolean): boolean {
+  if (PASSIVE_MEDIA.has(detectedKind)) return true;
+  return isLink && detectedKind === "text" && WEB_PAGE_MIME.has(mime);
+}
+
+async function classifyResource(mime: string, buffer: Buffer | null, filename = ""): Promise<ThreatInspectionResult & { kind: ResourceKind; detectedKind?: DetectedKind }> {
   const detection = buffer ? inspectMagic(buffer, filename, mime) : null;
   const magic: ResourceKind = detection ? toResourceKind(detection.kind) : "other";
   const mismatchNotes = detection ? describeMismatches(detection) : [];
@@ -195,7 +212,7 @@ async function classifyResource(mime: string, buffer: Buffer | null, filename = 
     }
     return { verdict: "uncertain", reason: `document sau arhiva care necesita analiza antivirus externa${yaraDetail}; confirmarea externa ramane obligatorie inainte de orice actiune`, source: "attachment", kind };
   }
-  return { verdict: "safe", reason: "nu au fost identificate semnaturi periculoase", source: "attachment", kind: magic };
+  return { verdict: "safe", reason: "nu au fost identificate semnaturi periculoase", source: "attachment", kind: magic, detectedKind: detection?.kind };
 }
 
 const TRAILING_PUNCTUATION = new Set(".,;:!?'\"*|]}`");
@@ -259,7 +276,16 @@ async function mapWithConcurrency<T, R>(items: readonly T[], limit: number, work
 
 type ScanCandidate = { url?: string; mime: string; buffer: Buffer | null; kind: ResourceKind; complete: boolean; totalLength: number | null };
 type ClassifiedResource = { base: ThreatInspectionResult; scan: ScanCandidate | null };
+type InspectionOrigin = "link" | "attachment";
 type ResourceRef = { type: "url"; url: string } | { type: "attachment"; attachment: DirectAttachment };
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
+}
 
 function attachmentPriority(attachment: DirectAttachment): number {
   const mime = normalizeMime(attachment.contentType);
@@ -298,32 +324,38 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
     return base;
   }
 
-  async function classifyUrl(url: string, filename = resourceFilename(url)): Promise<ClassifiedResource> {
+  async function classifyUrl(url: string, origin: InspectionOrigin = "link", filename = resourceFilename(url)): Promise<ClassifiedResource> {
     if (!deps.httpReq) return { base: { verdict: "uncertain", reason: "serviciul de inspectie HTTP nu este disponibil", source: "link" }, scan: null };
     try {
       const response = await deps.httpReq("GET", url, {
         timeout: 8000,
-        responseType: "arraybuffer",
-        maxContentLength: LOCAL_INSPECTION_MAX_BYTES,
-        maxBodyLength: LOCAL_INSPECTION_MAX_BYTES,
-        headers: { Range: `bytes=0-${LOCAL_INSPECTION_MAX_BYTES - 1}` }
+        leadingBytesOnly: LOCAL_INSPECTION_MAX_BYTES,
+        headers: { Range: `bytes=0-${LOCAL_INSPECTION_MAX_BYTES - 1}`, "Accept-Encoding": "identity" }
       }, 0);
       const mime = contentType(response.headers);
       const buffer = toBuffer(response.data);
       const { complete, totalLength } = describeResponseCompleteness(response.status, response.headers, buffer?.length ?? 0, LOCAL_INSPECTION_MAX_BYTES);
-      const { kind, ...result } = await classifyResource(mime, buffer, filename);
-      const base: ThreatInspectionResult = !complete && result.verdict === "safe"
+      const { kind, detectedKind, ...result } = await classifyResource(mime, buffer, filename);
+      const base: ThreatInspectionResult = !complete && result.verdict === "safe" && !harmlessWhenPartial(mime, detectedKind, origin === "link")
         ? { verdict: "uncertain", reason: "resursa depaseste limita locala de inspectie; a fost verificat doar primul fragment", source: "link" }
         : { ...result, source: "link" };
       return { base, scan: { url, mime, buffer, kind, complete, totalLength } };
     } catch {
-      return { base: { verdict: "uncertain", reason: "resursa externa nu a putut fi inspectata in siguranta", source: "link" }, scan: null };
+      return {
+        base: {
+          verdict: "uncertain",
+          reason: "resursa externa nu a putut fi inspectata in siguranta",
+          source: "link",
+          ...(origin === "link" ? { unreachableHosts: [hostOf(url)] } : {})
+        },
+        scan: null
+      };
     }
   }
 
   async function classifyAttachment(attachment: DirectAttachment): Promise<ClassifiedResource> {
     const declaredMime = normalizeMime(attachment.contentType);
-    const { kind: declaredKind, ...declaredResult } = await classifyResource(declaredMime, null, attachment.name ?? "");
+    const { kind: declaredKind, detectedKind: _detectedKind, ...declaredResult } = await classifyResource(declaredMime, null, attachment.name ?? "");
     const declaredScan: ScanCandidate = { url: attachment.url, mime: declaredMime, buffer: null, kind: declaredKind, complete: false, totalLength: null };
     if (!attachment.url || !deps.httpReq) {
       const base: ThreatInspectionResult = declaredResult.verdict === "safe"
@@ -331,7 +363,7 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
         : { ...declaredResult, source: "attachment" };
       return { base, scan: declaredScan };
     }
-    const remote = await classifyUrl(attachment.url, attachment.name || resourceFilename(attachment.url));
+    const remote = await classifyUrl(attachment.url, "attachment", attachment.name || resourceFilename(attachment.url));
     if (remote.base.verdict !== "safe") {
       return { base: { ...remote.base, source: "attachment" }, scan: remote.scan ?? declaredScan };
     }
@@ -381,11 +413,15 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
         : { verdict: "safe", reason: "mesaj fara resurse inspectabile", source: "content" };
     }
     const top = findings[0];
+    const unreachable = findings.every(finding => finding.unreachableHosts)
+      ? { unreachableHosts: [...new Set(findings.flatMap(finding => finding.unreachableHosts ?? []))] }
+      : {};
     return {
       verdict: top.verdict,
       reason: [...new Set(findings.map(finding => finding.reason))].join("; "),
       source: top.source,
-      detectedVerdicts: [...new Set(findings.map(finding => finding.verdict))]
+      detectedVerdicts: [...new Set(findings.map(finding => finding.verdict))],
+      ...unreachable
     };
   }
 

@@ -8,7 +8,8 @@ import type {
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { EmbeddableUpdate, NormalizedUpdate } from "../../../sources/sourceTypes.js";
 
-import { errorMessage } from "../../../shared/errors.js";
+import { errorDetail, errorMessage } from "../../../shared/errors.js";
+import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
 
 type NotificationMode = "compact" | "detailed";
 
@@ -96,7 +97,8 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
       });
     } catch (err: unknown) {
       endLog("error", { gameKey: game.key, errorMsg: errorMessage(err) });
-      return safeEdit(interaction, formatUserError(err, "Nu am putut prelua acest update.", "ERR_LATEST_SINGLE"));
+      await safeEdit(interaction, formatUserError(err, "Nu am putut prelua acest update.", "ERR_LATEST_SINGLE"));
+      return handledCommandError(errorDetail(err));
     }
   }
 
