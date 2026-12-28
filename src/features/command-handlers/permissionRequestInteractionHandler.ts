@@ -14,13 +14,15 @@ import {
   RESTRICTION_INPUT_IDS,
   parsePermissionList,
   restrictionFromModal,
-  unreadableRestriction,
-  compareRequestedApproved
+  unreadableRestriction
 } from "../command-security/permissions-and-delegation/permissionRequestApproval.js";
 import {
   displayPermissionRequest,
   orderPermissionRequests,
-  permissionRequestButtons
+  permissionDecisionMessage,
+  permissionDecisionNotice,
+  permissionRequestButtons,
+  stalePermissionRequestMessage
 } from "../command-presentation/permissionRequestMessages.js";
 import { validatePermissionRequest } from "../command-security/permissions-and-delegation/permissionRequestValidation.js";
 import { deferEphemeralResponder } from "../command-presentation/ephemeralResponder.js";
@@ -130,7 +132,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const ownerId = interaction.user?.id ?? "";
     const pending = await repository.read(guild.id, requestId);
     if (!pending || pending.status !== "pending") {
-      const notice = "Cererea nu mai este activa sau a expirat.";
+      const notice = stalePermissionRequestMessage(pending);
       return interaction.update ? interaction.update({ content: notice, components: [] }) : interaction.reply({ content: notice, ephemeral: true });
     }
 
@@ -187,24 +189,16 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     };
 
     const record = await repository.resolve(guild.id, requestId, decision === "approve" ? "approved" : "rejected", ownerId, restriction);
-    if (!record) {
-      const notice = "Cererea nu mai este activa sau a expirat.";
-      return respond({ content: notice });
-    }
+    if (!record) return respond({ content: stalePermissionRequestMessage(await repository.read(guild.id, requestId)) });
 
-    const decided = decision === "approve" ? "Aprobata" : "Respinsa";
-    const requesterNotice = decision === "approve"
-      ? "cererea ta de securitate a fost aprobata; ai o singura fereastra pentru operatiunea aprobata."
-      : "cererea ta de securitate a fost respinsa de owner.";
     const requester = guild.members?.fetch ? await guild.members.fetch(record.requesterId).catch(() => null) : null;
     const delivered = requester?.send
-      ? await requester.send({ content: requesterNotice, allowedMentions: { parse: [] } }).then(() => true).catch(() => false)
+      ? await requester.send({ content: permissionDecisionNotice(record), allowedMentions: { parse: [] } }).then(() => true).catch(() => false)
       : false;
-    const comparison = decision === "approve" ? compareRequestedApproved(record) + String.fromCharCode(10) : "";
-    const content = `${decided}: ${displayPermissionRequest(record)}\n${comparison}<@${record.requesterId}> ${requesterNotice}\n`
-      + (delivered ? "Notificare directa trimisa solicitantului." : "Notificarea directa nu a putut fi livrata; decizia ramane in acest canal.");
-    const allowedMentions = { parse: [], users: [record.requesterId] };
-    return respond({ content, allowedMentions });
+    return respond({
+      content: permissionDecisionMessage(record, delivered),
+      allowedMentions: { parse: [], users: [record.requesterId] }
+    });
   }
 
   async function listRequests(interaction: Interaction, guild: Guild): Promise<unknown> {

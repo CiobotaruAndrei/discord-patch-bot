@@ -7,6 +7,7 @@ import attachPermissionRequestHandler, { restrictionModal } from "../../features
 import { CLAIM_RECOVERY_MS, DELIVERY_FAILED_REASON, createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
 import { RESTRICTION_INPUT_IDS, compareRequestedApproved, parseDurationMs, restrictionFromModal } from "../../features/command-security/permissions-and-delegation/permissionRequestApproval.js";
 import { PERMISSION_REQUEST_TYPES } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
+import { permissionDecisionMessage } from "../../features/command-presentation/permissionRequestMessages.js";
 import { calls, loadModule } from "../gates/sourceStructureQueries.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
@@ -422,6 +423,45 @@ async function approveWithModal(model: ReturnType<typeof permissionRequestStore>
   await handler.handle(call, moduleContext<Parameters<typeof handler.handle>[1]>({}));
   return { replies, updates };
 }
+
+test("solicitantul afla in privat ce i s-a aprobat si pana cand, iar un buton vechi pastreaza detaliile cererii", async () => {
+  const model = permissionRequestStore();
+  const repository = createPermissionRequestRepository(model);
+  await repository.create({
+    requestId: "req-termen", guildId: "g1", type: "moderation-mass", requesterId: "u1",
+    target: "111111111111111111", action: "ban", amount: 10, reason: "curatenie"
+  });
+  const handler = handlerFor(model);
+  const notices: string[] = [];
+  const press = async () => {
+    const call = interaction({
+      isChatInputCommand: () => false,
+      isButton: () => true,
+      customId: "permission-request:approve:req-termen",
+      user: { id: "owner-1" },
+      guild: { id: "g1", ownerId: "owner-1", members: { fetch: async () => ({ id: "u1", send: async (payload: { content: string }) => { notices.push(payload.content); } }) } }
+    });
+    await handler.handle(moduleContext<Parameters<typeof handler.handle>[0]>(call), []);
+    return String(call.replies[0]?.content);
+  };
+
+  assert.match(await press(), /Aprobata.*Notificare directa trimisa/s);
+  assert.match(notices[0], /pana <t:\d+:f>/);
+  assert.match(notices[0], /cantitate: 10/);
+  assert.match(await press(), /nu mai este activa[^]*#req-termen/);
+  assert.equal(notices.length, 1);
+});
+
+test("decizia incape intr-un mesaj Discord si pentru cea mai lunga cerere", () => {
+  const permissions = Array.from({ length: 12 }, () => "UseExternalSoundsPermission");
+  const text = permissionDecisionMessage({
+    _id: "r1", guildId: "g1", type: "permission-grant", requesterId: "111111111111111111", target: "t".repeat(120), action: "a".repeat(60),
+    permissions, approvedPermissions: permissions, approvedTarget: "t".repeat(120), approvedAction: "a".repeat(60),
+    reason: "m".repeat(500), status: "approved", requestedAt: new Date(0)
+  }, false);
+  assert.ok(text.length <= 2000);
+  assert.match(text, /decizia ramane in acest canal/);
+});
 
 test("o restrictie care schimba tinta e refuzata inainte de a fi persistata (F-08)", async () => {
   const model = permissionRequestStore();

@@ -1,5 +1,6 @@
 "use strict";
 
+import { compareRequestedApproved } from "../command-security/permissions-and-delegation/permissionRequestApproval.js";
 import type { PermissionRequestRecord, PermissionRequestStatus } from "../command-security/permissions-and-delegation/permissionRequestTypes.js";
 
 const STATUS_LABELS: Record<PermissionRequestStatus, string> = {
@@ -51,6 +52,28 @@ export function orderPermissionRequests(records: readonly PermissionRequestRecor
     if (activeDelta !== 0) return activeDelta;
     return new Date(right.requestedAt).getTime() - new Date(left.requestedAt).getTime();
   });
+}
+
+const MESSAGE_LIMIT = 2000;
+
+export function permissionDecisionNotice(record: PermissionRequestRecord): string {
+  if (record.status === "rejected") return "cererea ta de securitate a fost respinsa de owner.";
+  const deadline = record.expiresAt ? `, pana <t:${Math.floor(new Date(record.expiresAt).getTime() / 1000)}:f>` : "";
+  return `cererea ta de securitate a fost aprobata; ai o singura fereastra pentru operatiunea aprobata${deadline}.\n${compareRequestedApproved(record)}`;
+}
+
+export function permissionDecisionMessage(record: PermissionRequestRecord, delivered: boolean): string {
+  const rejected = record.status === "rejected";
+  const decision = `${rejected ? "Respinsa" : "Aprobata"}: ${displayPermissionRequest(record)}`;
+  const ending = `<@${record.requesterId}> ${rejected ? "cererea ta a fost respinsa de owner." : "cererea ta a fost aprobata."} `
+    + (delivered ? "Notificare directa trimisa solicitantului." : "Notificarea directa nu a putut fi livrata; decizia ramane in acest canal.");
+  const complete = [decision, ...(rejected ? [] : [compareRequestedApproved(record)]), ending].join("\n");
+  return complete.length <= MESSAGE_LIMIT ? complete : `${decision.slice(0, MESSAGE_LIMIT - ending.length - 1)}\n${ending}`;
+}
+
+export function stalePermissionRequestMessage(record: PermissionRequestRecord | null): string {
+  const notice = "Cererea nu mai este activa sau a expirat.";
+  return record ? `${notice}\n${displayPermissionRequest(record)}`.slice(0, MESSAGE_LIMIT) : notice;
 }
 
 export function permissionRequestButtons(requestId: string): unknown[] {
