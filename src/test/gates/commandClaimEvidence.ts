@@ -385,6 +385,39 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
     ["Opreste notificarile future-release si sterge canalul salvat pentru acest modul.",
       "/future-release stop opreste modulul si curata activarea"]
   ],
+  "/setup": [
+    ["Deschide un panou cu starea notificarilor, din care alegi ce pornesti sau opresti, in ce canal si ce rol este notificat, fara sa scrii pe rand comenzile /start.",
+      "/setup porneste modulul ales in canalul ales, cu rolul lui"],
+    ["Porneste update-uri, reduceri, DLC, player-count si rezumatul zilnic; protectiile raman pe comenzile lor.",
+      "/setup porneste toate cele cinci module si arata protectiile fara sa le schimbe"],
+    ["Un modul deja pornit in canalul ales nu este repornit.",
+      "/setup nu reporneste un modul deja pornit in acelasi canal, dar il poate opri"],
+    ["Panoul raspunde doar celui care l-a deschis.",
+      "/setup refuza alt utilizator si un canal fara permisiuni"]
+  ],
+  "/start daily-digest": [
+    ["Aduna update-urile si reducerile noi si le trimite intr-un singur mesaj pe zi, pe canalul curent, in loc sa vina pe rand.",
+      "rezumatul zilnic: update-uri si reduceri intr-un singur mesaj, cu ambele roluri si reducerile mari primele",
+      "cu rezumatul pornit, verificarile de update-uri si reduceri doar strang, nu trimit"],
+    ["Ora implicita este 9:00, ora Romaniei.",
+      "/start daily-digest: ora trecuta porneste de maine, cu ora Romaniei implicita"],
+    ["Lucreaza peste /start updates si /start reduceri, care hotarasc ce se urmareste; canalele lor raman salvate.",
+      "rezumatul zilnic: un modul oprit sau un joc scos din watchlist nu apare"],
+    ["Alertele de pret, DLC, YouTube, player-count si future-release vin in continuare imediat.",
+      "rezumatul zilnic amana doar update-urile si reducerile"],
+    ["Ce nu incape intr-un mesaj ramane pentru ziua urmatoare.",
+      "rezumatul zilnic: ce nu incape ramane nerevendicat pentru a doua zi, iar mesajul respecta limita Discord"],
+    ["O zi fara noutati nu trimite nimic.",
+      "rezumatul zilnic: o zi fara noutati marcheaza ziua si nu trimite nimic"],
+    ["Daca ora aleasa a trecut deja, primul rezumat vine a doua zi.",
+      "/start daily-digest: ora trecuta porneste de maine, cu ora Romaniei implicita"]
+  ],
+  "/stop daily-digest": [
+    ["Opreste rezumatul zilnic.",
+      "/stop daily-digest revine la livrarea imediata"],
+    ["Update-urile si reducerile vin din nou imediat, in canalele lor, inclusiv cele stranse pana atunci.",
+      "dupa oprirea rezumatului, ce s-a strans pleaca imediat in canalele obisnuite"]
+  ],
   "/start updates": [
     ["Porneste notificarile automate de update-uri pe canalul curent si face baseline, ca botul sa nu trimita retroactiv toate update-urile vechi.",
       "/start updates baseline plus cron sends only the next unseen update"]

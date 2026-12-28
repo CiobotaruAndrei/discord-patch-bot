@@ -21,7 +21,7 @@ export interface BackupSource {
   collection(name: string): { find(filter: Record<string, never>, options: { promoteValues: false }): AsyncIterable<unknown> };
 }
 
-export interface RestoreTarget {
+interface RestoreTarget {
   collection(name: string): {
     countDocuments(): PromiseLike<number>;
     deleteMany(filter: Record<string, never>): PromiseLike<unknown>;
@@ -130,7 +130,8 @@ async function* linesOf(file: string): AsyncGenerator<string> {
   const input = createReadStream(file);
   const text = input.on("error", err => text.destroy(err)).pipe(createGunzip()).setEncoding("utf8");
   let rest = "";
-  for await (const chunk of text) {
+  const chunks: AsyncIterable<unknown> = text;
+  for await (const chunk of chunks) {
     const parts = `${rest}${String(chunk)}`.split("\n");
     rest = parts.pop() ?? "";
     yield* parts;

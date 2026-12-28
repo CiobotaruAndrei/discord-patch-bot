@@ -1,5 +1,4 @@
 import type { DealInfo } from "../../sources/sourceTypes.js";
-import type { PriceValue } from "../../types.js";
 import type { PendingDiscount, PendingUpdate } from "./notificationTypes.js";
 import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 import { escapeInlineText } from "../../shared/discordText.js";
@@ -36,7 +35,7 @@ function savingsOf(deal: DealInfo): number {
 export function dealLines(
   pending: readonly PendingDiscount[],
   currency: string,
-  formatPrice: (value: PriceValue, currencyCode?: string | null) => string
+  formatPrice: Parameters<typeof dealPriceText>[2]
 ): DigestLine<PendingDiscount>[] {
   return pending
     .flatMap(item => item.snapshot ? [{ item, deal: item.snapshot, savings: savingsOf(item.snapshot) }] : [])
@@ -70,7 +69,7 @@ function section(title: string, color: number, lines: readonly string[], left: n
   };
 }
 
-export interface DigestSections {
+interface DigestSections {
   updates: { lines: readonly string[]; left: number };
   deals: { lines: readonly string[]; left: number };
   roleIds: readonly (string | null | undefined)[];

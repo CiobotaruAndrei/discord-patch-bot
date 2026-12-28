@@ -33,7 +33,7 @@ async function openSetup(canSend = true) {
   await command.handle({
     commandName: "setup", guild: { id: "g1" }, channel: { id: "c1" }, user: { id: "admin" }, client: { user: { id: "bot" } },
     isChatInputCommand: () => true, options: { getSubcommand: () => "" }
-  }, []);
+  }, [{ key: "cs2", name: "CS2", appId: "730" }]);
   const controls = listOf(panels[0].components).flatMap(row => listOf(recordOf(row).components)).map(control => textOf(recordOf(control).custom_id));
   const press = async (action: string, values: string[] = [], userId = "admin") => collect({
     user: { id: userId }, values,
@@ -76,4 +76,19 @@ test("/setup refuza alt utilizator si un canal fara permisiuni", async () => {
   await setup.press("start");
   assert.equal(setup.calls.length, 0);
   assert.match(setup.shown(), /lipsesc permisiuni/);
+});
+
+test("/setup porneste toate cele cinci module si arata protectiile fara sa le schimbe", async () => {
+  const setup = await openSetup();
+  await setup.press("modules", ["updates", "reduceri", "dlc", "player-count", "daily-digest"]);
+  await setup.press("channel", ["c9"]);
+  await setup.press("start");
+  const written = Object.assign({}, ...setup.calls.map(call => recordOf(call.update.$set)));
+  const channels = recordOf(written);
+  assert.deepEqual(
+    ["notificationChannelId", "discountChannelId", "dlcChannelId", "playerCountChannelId", "digestChannelId"].map(field => channels[field]),
+    ["c9", "c9", "c9", "c9", "c9"]
+  );
+  assert.deepEqual(Object.keys(channels).filter(field => /threat|antiRaid|moderationGuard|adProtection/.test(field)), []);
+  assert.match(setup.shown(), /Protectii pornite: niciuna/);
 });

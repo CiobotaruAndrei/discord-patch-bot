@@ -8,6 +8,12 @@ const context = loadModule("infra", "mongo", "mongoContext.ts");
 const bundles = loadModule("infra", "mongo", "mongoContextBundles.ts");
 const commandDeps = loadModule("features", "command-runtime", "commandRuntimeDependencies.ts");
 
+const REACHED_THROUGH_STORE: ReadonlyMap<string, string> = new Map([["GuildDepartureModel", "departedGuildStore"]]);
+
+function runtimeName(model: string): string {
+  return REACHED_THROUGH_STORE.get(model) ?? model;
+}
+
 function modelsCreatedInModelsModule(): string[] {
   return callBoundLocals(models, "buildMongoModelsFrom")
     .filter(local => local.callee === "mongoose.model")
@@ -23,7 +29,7 @@ test("fiecare model creat in models.ts este expus pe contextul Mongo", () => {
   const created = modelsCreatedInModelsModule();
   assert.ok(created.length >= 20, `nu am gasit modelele in models.ts (${created.length})`);
 
-  const missing = created.filter(name => !exposed.has(name));
+  const missing = created.filter(name => !exposed.has(runtimeName(name)));
 
   assert.deepEqual(
     missing,
@@ -35,7 +41,7 @@ test("fiecare model creat in models.ts este expus pe contextul Mongo", () => {
 
 test("fiecare model ajunge intr-un compunator care il trimite mai departe la runtime", () => {
   const declared = new Set([...identifierNames(bundles), ...identifierNames(commandDeps)]);
-  const missing = modelsCreatedInModelsModule().filter(name => !declared.has(name));
+  const missing = modelsCreatedInModelsModule().filter(name => !declared.has(runtimeName(name)));
 
   assert.deepEqual(
     missing,

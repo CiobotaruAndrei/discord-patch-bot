@@ -292,6 +292,31 @@ Diagnostic recomandat:
 
 Un canal Discord principal sters sau devenit permanent inaccesibil dezactiveaza notificarile YouTube pentru guild. O ruta speciala invalida este eliminata fara sa dezactiveze celelalte destinatii. Daca un canal YouTube nu mai are rute speciale, livrarea revine la canalul principal.
 
+## Copia zilnica a bazei de date
+
+Rolurile `worker` si `all` scriu cel mult o copie la 24 de ore in `DATABASE_BACKUP_DIR` (`baza-<data>.ndjson.gz`). Fisierul se scrie intai ca `.partial`, apoi se redenumeste si se reciteste; o copie care nu trece verificarea conteaza ca esec. Dupa trei esecuri la rand, adminii primesc o alerta. Seriile `bot_database_backup_runs` si `bot_database_backup_failures` numara verificarile.
+
+- **Verificare:** `npm run db:restore -- <fisier> --verify` citeste copia fara sa atinga baza.
+- **Restaurare:** opreste botul, apoi `npm run db:restore -- <fisier>` in baza din `MONGO_URI`. Comanda refuza o baza care contine date; `--replace` le sterge si le inlocuieste.
+- **Ce lipseste intentionat:** lock-urile si coada `notificationOutbox`, ca mesajele vechi sa nu fie retrimise dupa restaurare.
+- **Limita:** colectiile se citesc pe rand, deci copia nu este o fotografie a unui singur moment.
+- **Copiile stau pe acelasi server ca botul.** Pentru o defectiune de disc, copiaza-le regulat in alta parte sau foloseste si backup-ul furnizorului MongoDB.
+
+## Servere pe care botul nu mai este
+
+La fiecare ora, botul compara serverele din baza de date cu cele in care se afla. Un server lipsa este notat in `guildDepartures`; daca botul revine, nota se sterge. Dupa 30 de zile, botul intreaba Discord si sterge datele doar daca raspunsul confirma ca nu mai are acces (codurile 10004 sau 50001). Cat timp clientul nu este gata sau lista de servere este goala, nu se intampla nimic. Seriile sunt `bot_departed_guilds_runs` si `bot_departed_guilds_failures`.
+
+O copie zilnica pastreaza datele sterse pana cand iese din cele `DATABASE_BACKUP_KEEP` pastrate.
+
+## Rezumatul zilnic (`checkForDailyDigests`)
+
+Cat timp `digestEnabled` este pornit, verificarile de update-uri si reduceri doar strang in `pendingUpdates` si `pendingDiscounts`. Jobul zilnic ruleaza in fiecare ciclu cron si trimite cand ora locala a serverului a ajuns la `digestHour`, iar `digestLastSentDay` nu este ziua curenta.
+
+- Un update asteapta cel mult 48 de ore, chiar daca `PENDING_UPDATE_MAX_AGE_MS` este mai mic.
+- O reducere care a expirat pana la ora rezumatului nu mai apare.
+- Daca trimiterea esueaza, elementele sunt eliberate si se reincearca la ciclul urmator.
+- Un canal sters opreste rezumatul, anunta adminii, iar notificarile vin din nou imediat. Motivul apare in `/maintenance`.
+
 ## Porniri de notificari intrerupte
 
 Daca procesul se opreste intre inceputul unui `/start updates|reduceri|dlc|player-count` si finalul lui, serverul ramane cu `<modul>Initializing: true` si nu primeste notificari. Verificarea periodica a modulului reia pornirile mai vechi de 20 de minute: primul ciclu stabileste linia de start fara notificari, iar urmatoarele anunta normal. In log apare `ACTIVATION_RECOVERY`; nu necesita interventie. Un `/start` rulat intre timp are prioritate.
@@ -465,7 +490,7 @@ Daca livrarile sunt incetinite de rate-limit:
 
 `/maintenance` (ephemeral, admin) genereaza un raport de sanatate per guild din `buildMaintenanceReport`. Pe langa outbox, dead-letter, pauza de drenare, backup-ul de configuratie si erorile YouTube, raportul verifica un **inventar declarativ de module** (`MAINTENANCE_MODULES`): fiecare modul are un camp de activare, un camp de canal si, optional, un camp de ultima eroare. Un modul activ fara canalul configurat apare la linia `canale notificari`, iar linia `notificari` semnaleaza `ATENTIE` doar cand niciun modul din inventar nu este activ.
 
-Inventarul acopera: update-uri (`subscribed`/`notificationChannelId`/`updatesLastError`), reduceri (`discountsSubscribed`/`discountChannelId`/`discountsLastError`), YouTube (`youtubeNotificationsEnabled`/`youtubeNotificationChannelId`), future-release (`futureReleaseSubscribed`/`futureReleaseChannelId`), DLC (`dlcSubscribed`/`dlcChannelId`/`dlcLastError`), player-count (`playerCountSubscribed`/`playerCountChannelId`), alerte cont nou (`newAccountAlertsEnabled`/`newAccountAlertChannelId`), protectie amenintari (`threatProtectionEnabled`/`threatAlertChannelId`) si protectie adaugare boti (`botAddProtectionEnabled`/`botAddAlertChannelId`). La adaugarea unui modul nou de notificare/protectie, extinde inventarul cu o singura intrare, ca `/maintenance` sa nu ramana in urma fata de comportamentul real.
+Inventarul acopera: update-uri (`subscribed`/`notificationChannelId`/`updatesLastError`), reduceri (`discountsSubscribed`/`discountChannelId`/`discountsLastError`), YouTube (`youtubeNotificationsEnabled`/`youtubeNotificationChannelId`), future-release (`futureReleaseSubscribed`/`futureReleaseChannelId`), DLC (`dlcSubscribed`/`dlcChannelId`/`dlcLastError`), rezumat zilnic (`digestEnabled`/`digestChannelId`/`digestLastError`), player-count (`playerCountSubscribed`/`playerCountChannelId`), alerte cont nou (`newAccountAlertsEnabled`/`newAccountAlertChannelId`), protectie amenintari (`threatProtectionEnabled`/`threatAlertChannelId`) si protectie adaugare boti (`botAddProtectionEnabled`/`botAddAlertChannelId`). La adaugarea unui modul nou de notificare/protectie, extinde inventarul cu o singura intrare, ca `/maintenance` sa nu ramana in urma fata de comportamentul real.
 
 ## Mentenanta: oprirea temporara a drenarii
 

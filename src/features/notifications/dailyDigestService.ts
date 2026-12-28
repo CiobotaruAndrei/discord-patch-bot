@@ -1,6 +1,6 @@
 import type { GameConfig } from "../../config/configTypes.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
-import type { MongoWriteOutcome, PriceValue } from "../../types.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { PendingDiscount, PendingUpdate } from "./notificationTypes.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./outboundChannel.js";
@@ -14,12 +14,12 @@ import { cronContextFor, subscriptionFilterFor, type NotificationKind } from "..
 const NOTIFICATION_KIND: NotificationKind = "digest";
 const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
 
-type SeenWrite = Promise<MongoWriteOutcome>;
+type SeenWrite = Promise<WriteCounts>;
 
 export interface DailyDigestServiceDeps {
   GuildModel: {
     find(filter: Record<string, unknown>): { lean(): Promise<GuildSettings[]> };
-    updateOne(filter: Record<string, unknown>, update: Record<string, unknown>): Promise<MongoWriteOutcome>;
+    updateOne(filter: Record<string, unknown>, update: Record<string, unknown>): Promise<WriteCounts>;
   };
   logger: (level: string, context: string, message: string, meta?: unknown) => void;
   runConcurrent: RunConcurrent;
@@ -28,7 +28,7 @@ export interface DailyDigestServiceDeps {
     guild: GuildSettings;
     channelId: string | null | undefined;
     context: string;
-    disableFn: (guildId: string, channelId: string, message: string) => Promise<MongoWriteOutcome>;
+    disableFn: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
   }) => Promise<ResolveOutboundChannelResult>;
   claimSeenUpdate: (guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null, aliasIds?: readonly string[]) => SeenWrite;
   rollbackSeenUpdate: (guildId: string, gameKey: string, updateId: string, aliasIds?: readonly string[]) => SeenWrite;
@@ -41,7 +41,7 @@ export interface DailyDigestServiceDeps {
   normalizePendingUpdateArray: (value: unknown) => PendingUpdate[];
   normalizePendingDiscountArray: (value: unknown) => PendingDiscount[];
   toEntries: (map: Map<string, unknown> | Record<string, unknown> | undefined) => Array<[string, unknown]>;
-  formatPrice: (value: PriceValue, currencyCode?: string | null) => string;
+  formatPrice: Parameters<typeof dealLines>[2];
   DEFAULT_CURRENCY: string;
   GUILD_PROCESS_CONCURRENCY: number;
   now?: () => Date;

@@ -53,7 +53,7 @@ export interface SetupSelection {
   roleId: string | null;
 }
 
-export type SetupAction = "modules" | "channel" | "role" | "start" | "stop";
+type SetupAction = "modules" | "channel" | "role" | "start" | "stop";
 
 const ACTION_ROW = 1;
 const BUTTON = 2;
@@ -96,7 +96,7 @@ function selectionLine(selection: SetupSelection): string {
     : `Alege din primul meniu ce vrei sa pornesti sau sa opresti. Canalul ales: <#${selection.channelId}>${role}.`;
 }
 
-export interface SetupPanelView {
+interface SetupPanelView {
   settings: GuildSettings | null;
   selection: SetupSelection;
   sessionId: string;

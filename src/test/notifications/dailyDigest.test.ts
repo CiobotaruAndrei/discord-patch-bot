@@ -6,6 +6,7 @@ import { createUpdateNotificationService } from "../../features/notifications/up
 import { createDiscountNotificationService } from "../../features/notifications/discountNotificationService.js";
 import { dueDigestDay } from "../../features/notifications/dailyDigestSchedule.js";
 import { dealLines, takeFitting, updateLine } from "../../features/notifications/dailyDigestContent.js";
+import { loadModulesUnder, imports } from "../gates/sourceStructureQueries.js";
 import { localMoment } from "../../shared/localDay.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { normalizePendingDiscountArray, normalizePendingUpdateArray, toEntries } from "../../domain/deals/filtersCore.js";
@@ -173,4 +174,24 @@ test("cu rezumatul pornit, verificarile de update-uri si reduceri doar strang, n
   assert.deepEqual([discounts.sentPayloads.length, discounts.claims.length], [0, 0]);
   const pendingDiscounts = listOf(recordOf(recordOf(discounts.updateOneCalls.at(-1)?.update).$set).pendingDiscounts);
   assert.deepEqual(pendingDiscounts.map(item => recordOf(item).hash), ["d1"]);
+});
+
+test("dupa oprirea rezumatului, ce s-a strans pleaca imediat in canalele obisnuite", async () => {
+  const stopped = { digestEnabled: false, digestChannelId: null };
+  const updates = makeUpdateDeps();
+  await createUpdateNotificationService(updates.deps).processGuildUpdates(noopDiscordClient, {
+    _id: "g1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2, enabledGames: [], ...stopped,
+    pendingUpdates: { cs2: [{ id: "strans", title: "Strans", createdAt: new Date() }] }
+  }, []);
+  assert.deepEqual(updates.claims, [{ guildId: "g1", gameKey: "cs2", updateId: "strans" }]);
+  assert.equal(updates.sentPayloads.length, 1);
+});
+
+test("rezumatul zilnic amana doar update-urile si reducerile", () => {
+  const delayed = loadModulesUnder(["features"], file => file.endsWith("NotificationService.ts") || file.endsWith("Notifier.ts") || file.endsWith("AlertService.ts"));
+  assert.ok(delayed.length >= 5);
+  assert.deepEqual(
+    delayed.filter(module => imports(module).some(entry => JSON.stringify(entry).includes("dailyDigestSchedule"))).map(module => module.relativePath.split("/").at(-1)).sort(),
+    ["discountNotificationService.ts", "updateNotificationService.ts"]
+  );
 });

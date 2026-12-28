@@ -1,3 +1,4 @@
+import attachModelsModule from "./models.js";
 import type { DepartedGuildStore } from "../../features/guild-config/departedGuildCleanup.js";
 
 interface GuildOwnedModel {
@@ -54,3 +55,10 @@ export function createDepartedGuildStore(models: DepartedGuildModels & Readonly<
     }
   };
 }
+
+export const mongoModelsWithDepartedGuilds = {
+  buildFrom(context: Parameters<typeof attachModelsModule.buildFrom>[0]) {
+    const models = attachModelsModule.buildFrom(context);
+    return { ...models, departedGuildStore: createDepartedGuildStore(models) };
+  }
+};

@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { DatabaseNotEmptyError, restoreDatabaseBackup, verifyBackup, type BackupSummary } from "../infra/mongo/databaseBackup.js";
 import { errorMessage } from "../shared/errors.js";
 
-export interface RestoreRequest {
+interface RestoreRequest {
   file: string;
   mode: "verify" | "restore" | "replace";
 }

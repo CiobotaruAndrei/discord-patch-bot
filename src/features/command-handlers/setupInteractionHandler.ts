@@ -35,7 +35,7 @@ function buildSetupCommandHandler(target: SetupContext) {
       await run({ ...target, safeEdit: async (_interaction, payload) => { texts.push(typeof payload === "string" ? payload : String(payload.content ?? "")); } });
     } catch (err: unknown) {
       target.logger("ERROR", "SETUP", "Un modul nu a putut fi schimbat din /setup", errorDetail(err));
-      return target.formatUserError(err, "Eroare la baza de date.");
+      texts.push(target.formatUserError(err, "Eroare la baza de date."));
     }
     return texts.join(" ") || "Eroare: modulul nu a dat niciun raspuns.";
   }

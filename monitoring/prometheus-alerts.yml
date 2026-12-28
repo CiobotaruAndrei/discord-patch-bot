@@ -206,3 +206,13 @@ groups:
         annotations:
           summary: "MongoDB command p95 above 500ms"
           description: "p95 pentru {{ $labels.collection }}.{{ $labels.operation }} depaseste 500ms. Campurile filtrului apar in logurile PERFORMANCE. Vezi OPERATIONS.md - sectiunea 'Ce este lent'."
+
+      - alert: DatabaseBackupFailing
+        expr: increase(bot_database_backup_failures[1h]) > 3
+        for: 10m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "Daily database backup is failing"
+          description: "Copia zilnica a bazei de date esueaza repetat. Verifica spatiul si drepturile pe DATABASE_BACKUP_DIR. Vezi OPERATIONS.md - sectiunea 'Copia zilnica a bazei de date'."

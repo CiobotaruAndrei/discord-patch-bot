@@ -34,6 +34,7 @@ import attachRolePingHandlers from "../../features/command-handlers/rolePingHand
 import attachSecurityInteractionHandler from "../../features/command-handlers/securityInteractionHandler.js";
 import attachSecurityOverviewHandler from "../../features/command-handlers/securityOverviewHandler.js";
 import attachSetInteractionHandler from "../../features/command-handlers/setInteractionHandler.js";
+import attachSetupInteractionHandler from "../../features/command-handlers/setupInteractionHandler.js";
 import attachSimpleCommandsHandler from "../../features/command-handlers/simpleCommandsHandler.js";
 import attachSnoozeInteractionHandler from "../../features/command-handlers/snoozeInteractionHandler.js";
 import attachSourcesStatusHandler from "../../features/command-handlers/sourcesStatusHandler.js";
@@ -79,6 +80,7 @@ const ACCEPTS_REAL_DISCORD_INTERACTIONS = {
   attachSecurityInteractionHandler: (interaction: ChatInputCommandInteraction): HandledBy<typeof attachSecurityInteractionHandler> => interaction,
   attachSecurityOverviewHandler: (interaction: ChatInputCommandInteraction): HandledBy<typeof attachSecurityOverviewHandler> => interaction,
   attachSetInteractionHandler: (interaction: ChatInputCommandInteraction): HandledBy<typeof attachSetInteractionHandler> => interaction,
+  attachSetupInteractionHandler: (interaction: ChatInputCommandInteraction): HandledBy<typeof attachSetupInteractionHandler> => interaction,
   attachSimpleCommandsHandler: (interaction: ChatInputCommandInteraction): HandledBy<typeof attachSimpleCommandsHandler> => interaction,
   attachSnoozeInteractionHandler: (interaction: ChatInputCommandInteraction): HandledBy<typeof attachSnoozeInteractionHandler> => interaction,
   attachSourcesStatusHandler: (interaction: ChatInputCommandInteraction): HandledBy<typeof attachSourcesStatusHandler> => interaction,
