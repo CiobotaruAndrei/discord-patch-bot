@@ -9,6 +9,8 @@ import { protectedResourceLines } from "../../features/command-presentation/prot
 import { renderIncident } from "../../features/command-security/guards/protectedResourceSanction.js";
 import { planRoleSanction } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
 import { protectedResourceStore } from "./protectedResourceStore.js";
+import { adaptProtectedResourceGuild } from "../../app/runtime/protectedResourceGuildAdapter.js";
+import { valueAt } from "../recordedValuePath.js";
 
 import type { ProtectedResourceGuild } from "../../features/command-security/guards/protectedResourceRuntime.js";
 import type { ProtectedResourceSnapshot } from "../../features/command-security/guards/protectedResourceTypes.js";
@@ -233,6 +235,42 @@ test("un canal protejat sters este recreat din snapshot, cu ID nou legat de cel 
   assert.equal(rebound?.recreatedFromId, "c1");
   assert.equal(rebound?.snapshot.name, "reguli", "snapshot-ul trece la resursa recreata");
   assert.match(setup.published[0], /nu pot fi recuperate/);
+});
+
+test("un rol sau o categorie cu ID nou nu face ca urmatoarea modificare aprobata sa para neautorizata", async () => {
+  const setup = harness({ approvedActions: ["rename"] });
+  const overwrites = (id: string) => ({ cache: new Map([[id, { id, type: 0, allow: 0n, deny: 16n }]]) });
+  await setup.repository.add({
+    guildId: "g1", resourceId: "c1", type: "channel", addedBy: "owner-1",
+    snapshot: captureSnapshot(channel({ parentId: "cat-veche", permissionOverwrites: overwrites("rol-vechi") })),
+    degraded: false, degradedReasons: [], preventionApplied: true, preventionTargets: [{ id: "rol-vechi", previous: "allow" }]
+  });
+
+  await setup.repository.replaceReferences("g1", "cat-veche", "cat-noua");
+  await setup.repository.replaceReferences("g1", "rol-vechi", "rol-nou");
+  const outcome = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ name: "aprobat", parentId: "cat-noua", permissionOverwrites: overwrites("rol-nou") }));
+
+  assert.deepEqual(outcome, { kind: "allowed-approval", requestId: "req-rename" });
+  assert.equal((await setup.repository.read("g1", "c1"))?.preventionTargets?.[0]?.id, "rol-nou", "la remove se restaureaza accesul rolului existent");
+});
+
+test("dupa recreare, interventia ceruta ownerului ramane pe resursa noua", async () => {
+  const setup = harness({ actorRoles: [role("r-sus", "Sef", 60, true)] });
+  await protect(setup);
+
+  await setup.runtime.handleResourceDelete(setup.guild, "c1");
+
+  assert.ok((await setup.repository.read("g1", "canal-nou"))?.ownerInterventionAt);
+});
+
+test("daca ID-ul nou nu poate fi salvat, ownerul afla ca resursa recreata nu mai este protejata", async () => {
+  const setup = harness({ actorRoles: [role("r-mod", "Moderator", 10, true)] });
+  await protect(setup);
+  setup.model.updateOne = async () => { throw new Error("mongo cazut"); };
+
+  await setup.runtime.handleResourceDelete(setup.guild, "c1");
+
+  assert.match(setup.published.at(-1) ?? "", /canal-nou.*NU mai este protejata/);
 });
 
 test("cand recrearea esueaza, incidentul o spune in loc sa pretinda ca s-a restaurat", async () => {
@@ -479,4 +517,17 @@ test("cererea de interventie a ownerului apare in lista si dispare dupa o sancti
   const solved = await setup.repository.list("g1");
   assert.equal(solved[0]?.ownerInterventionAt ?? null, null);
   assert.doesNotMatch(protectedResourceLines(solved).join("\n"), /Interventia ownerului ceruta/);
+});
+
+test("un canal fara categorie si fara subiect este scos din categoria in care a fost mutat", async () => {
+  const edits: unknown[] = [];
+  const target = { edit: async (payload: unknown) => { edits.push(payload); } };
+  const guild = adaptProtectedResourceGuild({ channels: { cache: new Map([["c1", target], ["cat", target]]) } }, "g1");
+
+  await guild.restoreChannel("c1", captureSnapshot(channel({ type: 0, parentId: null, topic: null })));
+  await guild.restoreChannel("cat", captureSnapshot(channel({ type: 4, parentId: null, topic: null })));
+
+  assert.equal(valueAt(edits[0], "parent"), null, "fara null explicit, Discord pastreaza categoria pusa de autor");
+  assert.equal(valueAt(edits[0], "topic"), null);
+  assert.equal(valueAt(edits[1], "parent"), undefined, "o categorie nu are parinte");
 });

@@ -4,6 +4,7 @@ import { createRaidRecoveryRuntime } from "../../features/command-security/anti-
 import { createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
 import { cachedGuild } from "../../shared/discordGuildReading.js";
 import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
+import { errorMessage } from "../../shared/errors.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { adaptRaidGuild, findRaidStructureActor } from "./antiRaidGuildAdapter.js";
 import { adaptRecoveryGuild } from "./raidRecoveryGuildAdapter.js";
@@ -32,9 +33,9 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
       };
     },
     onResourceRecreated: async (guildId, previousResourceId, nextResourceId) => {
-      const record = await protectedResources.read(guildId, previousResourceId).catch(() => null);
-      if (!record?.deletedDuringRaidAt) return undefined;
-      return protectedResources.rebind(guildId, previousResourceId, nextResourceId);
+      const record = await protectedResources.read(guildId, previousResourceId);
+      if (record?.deletedDuringRaidAt) await protectedResources.rebind(guildId, previousResourceId, nextResourceId);
+      await protectedResources.replaceReferences(guildId, previousResourceId, nextResourceId);
     },
     logger
   });
@@ -93,5 +94,12 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
     logger
   });
 
-  return { antiRaidRuntime, rememberRecreated: raidRecovery.rememberRecreated };
+  const rememberRecreated = async (guildId: string, previousId: string, nextId: string): Promise<boolean> => {
+    await protectedResources.replaceReferences(guildId, previousId, nextId).catch((error: unknown) => {
+      logger("WARN", "PROTECTED_RESOURCE", "ID-ul recreat nu a putut fi trecut in resursele protejate", { guildId, previousId, nextId, error: errorMessage(error) });
+    });
+    return raidRecovery.rememberRecreated(guildId, previousId, nextId);
+  };
+
+  return { antiRaidRuntime, rememberRecreated };
 }

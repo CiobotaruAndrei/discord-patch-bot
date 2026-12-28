@@ -145,8 +145,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       })
       : ACTOR_UNKNOWN_OUTCOME;
 
+    const storedId = recreatedId ?? record.resourceId;
     if (outcome.ownerInterventionRequired) {
-      await repository.markOwnerInterventionRequired(guild.id, record.resourceId, new Date(now())).catch(() => false);
+      await repository.markOwnerInterventionRequired(guild.id, storedId, new Date(now())).catch(() => false);
       deps.logger?.("ERROR", "PROTECTED_RESOURCE", "Sanctiunea autorului nu s-a aplicat complet", {
         guildId: guild.id,
         actorId,
@@ -156,7 +157,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
         verified: outcome.verified
       });
     } else {
-      await repository.clearOwnerIntervention(guild.id, record.resourceId).catch(() => false);
+      await repository.clearOwnerIntervention(guild.id, storedId).catch(() => false);
     }
 
     await deps
@@ -306,8 +307,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     const recreatedId = record.type === "role"
       ? await guild.recreateRole(record.snapshot).catch(() => null)
       : await guild.recreateChannel(record.snapshot).catch(() => null);
+    let stillProtected = true;
     if (recreatedId) {
-      await repository.rebind(guild.id, resourceId, recreatedId, new Date(now())).catch(() => null);
+      stillProtected = await repository.rebind(guild.id, resourceId, recreatedId, new Date(now())).then(rebound => rebound !== null, () => false);
       await deps.rememberRecreated?.(guild.id, resourceId, recreatedId).catch(() => undefined);
     } else {
       deps.logger?.("WARN", "PROTECTED_RESOURCE", "Resursa protejata nu a putut fi recreata din snapshot", {
@@ -317,6 +319,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     }
 
     await sanction(guild, decision.actorId, record, ["delete"], Boolean(recreatedId), recreatedId, decision.approvalReadable);
+    if (recreatedId && !stillProtected) {
+      await deps.publish(guild.id, `Resursa recreata \`${recreatedId}\` NU mai este protejata: baza de date nu a salvat ID-ul nou. Scoate \`${resourceId}\` cu \`/protected-resource action:remove\` si adauga ID-ul nou.`).catch(() => undefined);
+    }
     return { kind: "corrected", actions: ["delete"], restored: Boolean(recreatedId), recreatedId };
   }
 

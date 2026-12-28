@@ -345,6 +345,24 @@ test("resursele protejate recreate sunt rebindate la ID-ul nou, nu doar marcate 
   ], "fara asta, inregistrarea de protectie ramane legata de un ID Discord inexistent");
 });
 
+test("cand protectia nu poate fi mutata pe ID-ul nou, ownerul afla care resursa a ramas nelegata", async () => {
+  const snapshot = snapshotWith({
+    channels: [{ channelId: "c1", name: "general", channelType: 0, parentId: null, position: 0, topic: null, nsfw: null, rateLimitPerUser: null, overwrites: [] }]
+  });
+  const runtime = createRaidRecoveryRuntime({
+    RaidSnapshotModel: snapshotModel(),
+    now: () => NOW,
+    onResourceRecreated: async () => { throw new Error("mongo cazut"); }
+  });
+  const published: string[] = [];
+  const guild: RecoveryGuildPort = { ...harness({ snapshot }).guild, publish: async body => { published.push(body); return undefined; } };
+  await runtime.captureBeforeContainment(guild, INCIDENT);
+
+  await runtime.restore(guild, INCIDENT);
+
+  assert.match(published.join("\n"), /nu a putut fi mutata pe ID-urile noi: c1-nou/);
+});
+
 test("o resursa care NU a putut fi recreata nu produce rebind (review #945)", async () => {
   const rebinds: string[] = [];
   const snapshot = snapshotWith({

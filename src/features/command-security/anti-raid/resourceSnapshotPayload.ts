@@ -3,6 +3,7 @@
 import type { ProtectedResourceSnapshot } from "../guards/protectedResourceTypes.js";
 
 const CATEGORY_CHANNEL_TYPE = 4;
+const TOPIC_CHANNEL_TYPES: ReadonlySet<number | null> = new Set([0, 5, 15, 16]);
 
 function overwritePayload(snapshot: ProtectedResourceSnapshot): Array<Record<string, unknown>> {
   return snapshot.overwrites.map(overwrite => ({
@@ -18,9 +19,9 @@ export function channelEditPayload(snapshot: ProtectedResourceSnapshot): Record<
     name: snapshot.name,
     permissionOverwrites: overwritePayload(snapshot)
   };
-  if (snapshot.parentId !== null) payload.parent = snapshot.parentId;
+  if (snapshot.channelType !== CATEGORY_CHANNEL_TYPE) payload.parent = snapshot.parentId;
   if (snapshot.position !== null) payload.position = snapshot.position;
-  if (snapshot.topic !== null) payload.topic = snapshot.topic;
+  if (snapshot.topic !== null || TOPIC_CHANNEL_TYPES.has(snapshot.channelType)) payload.topic = snapshot.topic;
   if (snapshot.nsfw !== null) payload.nsfw = snapshot.nsfw;
   if (snapshot.rateLimitPerUser !== null) payload.rateLimitPerUser = snapshot.rateLimitPerUser;
   if (snapshot.bitrate !== null) payload.bitrate = snapshot.bitrate;
@@ -41,6 +42,5 @@ export function roleEditPayload(snapshot: ProtectedResourceSnapshot): Record<str
 export function channelCreatePayload(snapshot: ProtectedResourceSnapshot): Record<string, unknown> {
   const payload = channelEditPayload(snapshot);
   payload.type = snapshot.channelType ?? 0;
-  if (snapshot.channelType === CATEGORY_CHANNEL_TYPE) delete payload.parent;
   return payload;
 }

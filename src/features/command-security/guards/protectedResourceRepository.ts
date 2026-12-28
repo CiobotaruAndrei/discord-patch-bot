@@ -46,6 +46,16 @@ export type AddProtectedResourceOutcome =
   | { kind: "already-protected" }
   | { kind: "limit-reached"; limit: number };
 
+function withReplacedReference(snapshot: ProtectedResourceSnapshot, previousId: string, nextId: string): ProtectedResourceSnapshot {
+  return {
+    ...snapshot,
+    parentId: snapshot.parentId === previousId ? nextId : snapshot.parentId,
+    overwrites: snapshot.overwrites
+      .map(overwrite => overwrite.id === previousId ? { ...overwrite, id: nextId } : overwrite)
+      .sort((left, right) => left.id.localeCompare(right.id))
+  };
+}
+
 export function createProtectedResourceRepository(model: ProtectedResourceModelLike) {
   function documentId(guildId: string, resourceId: string): string {
     return `${guildId}:${resourceId}`;
@@ -180,6 +190,28 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
     return record;
   }
 
+  async function replaceReferences(guildId: string, previousId: string, nextId: string): Promise<number> {
+    let replaced = 0;
+    for (const record of await list(guildId)) {
+      const targets = record.preventionTargets ?? [];
+      const referenced = record.snapshot.parentId === previousId
+        || record.snapshot.overwrites.some(overwrite => overwrite.id === previousId)
+        || targets.some(target => target.id === previousId);
+      if (!referenced) continue;
+      const result = await model.updateOne(
+        { _id: record._id, snapshotAt: record.snapshotAt },
+        {
+          $set: {
+            snapshot: withReplacedReference(record.snapshot, previousId, nextId),
+            preventionTargets: targets.map(target => target.id === previousId ? { ...target, id: nextId } : target)
+          }
+        }
+      );
+      if (updatedDocument(result)) replaced += 1;
+    }
+    return replaced;
+  }
+
   return {
     list,
     read,
@@ -189,6 +221,7 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
     markReadiness,
     markRestored,
     rebind,
+    replaceReferences,
     markDeletedDuringRaid,
     markOwnerInterventionRequired,
     clearOwnerIntervention

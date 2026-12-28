@@ -12,11 +12,18 @@ const ROLE_ID = "400000000000000004";
 
 type Handler = ReturnType<typeof protectedResourceHandler.buildCommandHandler>;
 
-function setup(options: { action: string; editFails?: boolean; records?: Record<string, unknown>[]; readFails?: boolean }) {
+function setup(options: { action: string; editFails?: boolean; records?: Record<string, unknown>[]; readFails?: boolean; saveFails?: boolean }) {
   const steps: string[] = [];
   const replies: string[] = [];
   const store = protectedResourceStore(options.records);
   if (options.readFails) store.findOne = () => ({ lean: async () => { throw new Error("mongo cazut"); } });
+  if (options.saveFails) {
+    const insert = store.updateOne.bind(store);
+    store.updateOne = async (filter, update, settings) => {
+      if (!settings?.upsert) throw new Error("mongo cazut");
+      return insert(filter, update, settings);
+    };
+  }
   const denied = new Set<string>();
   const channel = {
     id: CHANNEL_ID, name: "anunturi", type: 0,
@@ -46,7 +53,7 @@ function setup(options: { action: string; editFails?: boolean; records?: Record<
     reply: async () => { steps.push("reply"); }
   });
   const handler = protectedResourceHandler.buildCommandHandler({ ProtectedResourceModel: store });
-  return { run: () => handler.handle(interaction, []), steps, replies, store };
+  return { run: () => handler.handle(interaction, []), denied, steps, replies, store };
 }
 
 test("/protected-resource add confirma interactiunea inainte sa scrie permisiunile si salveaza starea finala", async () => {
@@ -58,6 +65,16 @@ test("/protected-resource add confirma interactiunea inainte sa scrie permisiuni
   assert.match(command.replies[0] ?? "", /Prevenire aplicata si verificata/);
   const snapshot = command.store.records[0]?.snapshot;
   assert.match(JSON.stringify(snapshot), new RegExp(ROLE_ID), "snapshot-ul include restrictia pusa de bot, altfel propria modificare pare neautorizata");
+});
+
+test("/protected-resource add ridica restrictia cand accesul de dinainte nu poate fi salvat", async () => {
+  const command = setup({ action: "add", saveFails: true });
+
+  await command.run();
+
+  assert.equal(command.denied.size, 0, "fara puncte de restaurare salvate, restrictia ar ramane definitiva");
+  assert.equal(command.store.records.length, 0, "resursa poate fi adaugata din nou");
+  assert.match(command.replies[0] ?? "", /nu este protejata.*a fost restaurat\. Incearca din nou/s);
 });
 
 function savedRecord(): Record<string, unknown> {
