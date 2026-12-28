@@ -2,6 +2,7 @@ import type { AsyncLocalStorage } from "async_hooks";
 import type { LogLevel, LoggerFunction, ParseEnvNumber, ParseEnvNumberLimits } from "../types.js";
 import type { RequestContextStore } from "./requestContextTypes.js";
 import { recordOf } from "./unknownValues.js";
+import { operatorText } from "./language/operatorText.js";
 
 export type { LogLevel, LoggerFunction } from "../types.js";
 
@@ -54,8 +55,13 @@ function classifyEnvNumber(name: string, raw: string | undefined, defaultValue: 
 function readableMeta(meta: unknown): unknown {
   return JSON.parse(JSON.stringify(meta, function keepErrors(this: unknown, key: string, value: unknown): unknown {
     const original: unknown = key === "" ? meta : recordOf(this)[key];
-    return original instanceof Error ? { message: original.message, stack: original.stack } : value;
+    if (original instanceof Error) return { message: operatorText(original.message), stack: readableStack(original) };
+    return typeof value === "string" ? operatorText(value) : value;
   }));
+}
+
+function readableStack(error: Error): string | undefined {
+  return error.stack?.replace(error.message, () => operatorText(error.message));
 }
 
 function buildLoggingFrom(context: LoggingContext) {
@@ -78,7 +84,7 @@ function buildLoggingFrom(context: LoggingContext) {
   const USE_JSON_LOGS = LOG_FORMAT === "json"
     || (LOG_FORMAT !== "text" && !process.stdout.isTTY);
 
-  function logger(level: LogLevel | string, context: string, message: string, meta: unknown = ""): void {
+  function logger(level: LogLevel | string, context: string, text: string, meta: unknown = ""): void {
     const lvlKey = String(level || "INFO").toUpperCase();
     const lvl = LOG_LEVEL_BY_NAME.get(lvlKey) ?? LOG_LEVELS.INFO;
     if (lvl < ACTIVE_LOG_LEVEL) return;
@@ -88,6 +94,7 @@ function buildLoggingFrom(context: LoggingContext) {
       if (sampleCounter !== 0) return;
     }
 
+    const message = operatorText(text);
     const ts = new Date().toISOString();
     const currentContext = requestContext.getStore();
     const reqId = currentContext?.requestId;
@@ -97,7 +104,7 @@ function buildLoggingFrom(context: LoggingContext) {
       if (reqId) entry.requestId = reqId;
       if (meta !== "" && meta !== null && meta !== undefined) {
         if (typeof meta === "string") {
-          entry.meta = meta;
+          entry.meta = operatorText(meta);
         } else {
           try { entry.meta = readableMeta(meta); }
           catch { entry.meta = String(meta); }
@@ -114,7 +121,7 @@ function buildLoggingFrom(context: LoggingContext) {
 
     let metaStr = "";
     if (meta) {
-      try { metaStr = typeof meta === "string" ? meta : meta instanceof Error ? meta.stack ?? meta.message : JSON.stringify(readableMeta(meta)); }
+      try { metaStr = typeof meta === "string" ? operatorText(meta) : meta instanceof Error ? readableStack(meta) ?? operatorText(meta.message) : JSON.stringify(readableMeta(meta)); }
       catch { metaStr = String(meta); }
     }
     const reqStr = reqId ? ` [req=${reqId}]` : "";
@@ -127,7 +134,7 @@ function buildLoggingFrom(context: LoggingContext) {
   function parseEnvNumber(name: string, defaultValue: number, limits: ParseEnvNumberLimits = {}): number {
     const resolution = classifyEnvNumber(name, process.env[name], defaultValue, limits);
     if (resolution.kind === "invalid") {
-      logger("ERROR", "ENV", `Pornire blocata: ${resolution.message}. Corecteaza variabila in mediu (vezi src/.env.example) si reporneste.`);
+      logger("ERROR", "ENV", `Pornire blocata: ${operatorText(resolution.message)}. Corecteaza variabila in mediu (vezi src/.env.example) si reporneste.`);
       process.exit(1);
     }
     if (resolution.kind === "clamped") logger("WARN", "ENV", resolution.message);

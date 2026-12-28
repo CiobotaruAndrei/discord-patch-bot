@@ -15,9 +15,9 @@ import type {
   SnapshotRole,
   SnapshotWebhook
 } from "../../features/command-security/anti-raid/raidSnapshotTypes.js";
-import { tr } from "../../shared/language/botLanguage.js";
+import { tr, msg, translated } from "../../shared/language/botLanguage.js";
 
-const RECOVERY_REASON = "Recovery anti-raid: resursa distrusa in incident este recreata din snapshot";
+const RECOVERY_REASON = msg("Recovery anti-raid: resursa distrusa in incident este recreata din snapshot");
 
 type ProtectionSettings = { [Field in keyof SnapshotProtections]?: boolean } & { lockedChannelIds?: readonly string[] };
 type ProtectionReader = (guildId: string) => Promise<ProtectionSettings | null>;
@@ -191,7 +191,7 @@ export function adaptRecoveryGuild(
           deny: BigInt(overwrite.deny)
         })),
         ...voicePayload(channel),
-        reason: RECOVERY_REASON
+        reason: translated(RECOVERY_REASON)
       };
       if (channel.parentId !== null) payload.parent = channel.parentId;
       if (channel.position !== null) payload.position = channel.position;
@@ -211,7 +211,7 @@ export function adaptRecoveryGuild(
         color: role.color ?? undefined,
         hoist: role.hoist,
         mentionable: role.mentionable,
-        reason: RECOVERY_REASON
+        reason: translated(RECOVERY_REASON)
       }).catch(() => null);
 
       const roleId = identifierAt(created, "id");
@@ -251,7 +251,7 @@ export function adaptRecoveryGuild(
           allow: BigInt(overwrite.allow),
           deny: BigInt(overwrite.deny)
         })),
-        reason: RECOVERY_REASON
+        reason: translated(RECOVERY_REASON)
       };
       if (channel.position !== null) payload.position = channel.position;
       if (channel.channelType !== null) payload.type = channel.channelType;
@@ -268,7 +268,7 @@ export function adaptRecoveryGuild(
         color: role.color ?? undefined,
         hoist: role.hoist,
         mentionable: role.mentionable,
-        reason: RECOVERY_REASON
+        reason: translated(RECOVERY_REASON)
       }).then(() => true).catch(() => false);
       if (!edited) return false;
 
@@ -283,15 +283,15 @@ export function adaptRecoveryGuild(
         : callMethod(fieldAt(guild, "channels", "cache"), "get", resourceId);
       const remove = asyncMethodOf(live, "delete");
       if (!remove) return false;
-      return remove(RECOVERY_REASON).then(() => true).catch(() => false);
+      return remove(translated(RECOVERY_REASON)).then(() => true).catch(() => false);
     },
 
     async recreateWebhook(webhook) {
       const create = asyncMethodOf(await textChannel(webhook.channelId), "createWebhook");
       if (!create) return null;
       const avatar = webhookAvatarUrl(webhook.webhookId, webhook.avatar);
-      const created = await create({ name: webhook.name || "webhook", avatar: avatar ?? undefined, reason: RECOVERY_REASON }).catch(() => avatar
-        ? create({ name: webhook.name || "webhook", reason: RECOVERY_REASON }).catch(() => null)
+      const created = await create({ name: webhook.name || "webhook", avatar: avatar ?? undefined, reason: translated(RECOVERY_REASON) }).catch(() => avatar
+        ? create({ name: webhook.name || "webhook", reason: translated(RECOVERY_REASON) }).catch(() => null)
         : null);
       return identifierAt(created, "id");
     },
@@ -305,7 +305,7 @@ export function adaptRecoveryGuild(
         maxUses: invite.maxUses ?? 0,
         temporary: invite.temporary,
         unique: true,
-        reason: RECOVERY_REASON
+        reason: translated(RECOVERY_REASON)
       }).catch(() => null);
       return identifierAt(created, "code");
     },

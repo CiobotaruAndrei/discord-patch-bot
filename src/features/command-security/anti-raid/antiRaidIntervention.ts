@@ -128,7 +128,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
       await incidents.forgetTemporaryMute(mute.incidentId, mute.userId);
       return false;
     }
-    const lifted = await guild.liftMute(mute.userId, `Anti-raid ${mute.incidentId}: mute-ul a expirat`).catch(() => false);
+    const lifted = await guild.liftMute(mute.userId, tr`Anti-raid ${mute.incidentId}: mute-ul a expirat`).catch(() => false);
     if (lifted) {
       alertedAt.delete(key);
       return incidents.forgetTemporaryMute(mute.incidentId, mute.userId);

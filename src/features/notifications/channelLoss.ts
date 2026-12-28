@@ -1,7 +1,8 @@
 "use strict";
 
+import { technicalText } from "../../shared/language/operatorText.js";
 import { matchedDocument, type WriteCounts } from "../../shared/persistenceOutcome.js";
-import { tr } from "../../shared/language/botLanguage.js";
+import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
 export interface ChannelLossSpec {
   subscribedField: string;
@@ -65,7 +66,7 @@ export const CHANNEL_LOSS_SPECS = {
   }
 } satisfies Record<string, ChannelLossSpec>;
 
-export type ChannelLossAlert = (kind: string, title: string, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
+export type ChannelLossAlert = (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
 
 interface ChannelLossDeps {
   GuildModel: {
@@ -96,7 +97,7 @@ export async function stopModuleAfterChannelLoss(
     deps.updateOptions
   );
   if (matchedDocument(result)) {
-    deps.adminAlert?.(spec.alertKind, spec.alertTitle, tr`Canal: ${channelId}\nMotiv: ${message}`, guildId, channelId).catch(() => undefined);
+    deps.adminAlert?.(spec.alertKind, spec.alertTitle, () => tr`Canal: ${channelId}\nMotiv: ${technicalText(message)}`, guildId, channelId).catch(() => undefined);
   }
   return result;
 }

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { TextPerLanguage } from "../../../shared/language/botLanguage.js";
 import type { GuildAuditLogModelLike } from "../../admin-records/auditLogRepository.js";
 import type { AdminCommandAccessByCommand, AdminCommandAccessConfig } from "./adminCommandAccessScope.js";
 
@@ -88,7 +89,7 @@ export type AdminCommandGuardContext = {
   GuildModel?: GuildModelLike;
   GuildAuditLogModel?: AdminGuardAuditModel;
   env?: SecurityEnvSlice;
-  adminAlert?: (kind: string, title: string, body: string, guildId?: string, subject?: string) => Promise<unknown>;
+  adminAlert?: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
 };
 
 export type DefaultRequireGuildAdmin = RequireGuildAdmin & {

@@ -21,7 +21,7 @@ import { containsExternalLink } from "../moderation/moderationInputPolicy.js";
 
 import { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { tr } from "../../shared/language/botLanguage.js";
+import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
 interface DiscordUser {
   id: string;
@@ -61,7 +61,7 @@ interface ReportDeclaredKeysDeps {
   listComplaints(guildId: string): Promise<UserComplaintRecord[]>;
   removeBug(guildId: string, id: string): Promise<boolean>;
   removeComplaint(guildId: string, id: string): Promise<boolean>;
-  adminAlert(kind: string, title: string, body: string, guildId?: string, subject?: string): Promise<unknown>;
+  adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<unknown>;
   handlePagination<TItem, TEmbed>(message: InteractionMessage, userId: string, prefix: string, items: TItem[], pageSize: number, render: (page: number, totalPages: number) => TEmbed[]): Promise<void>;
   MessageFlags: { Ephemeral: number };
 }
@@ -162,7 +162,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     if (!outcome.saved) return outcome.failure;
     const { result } = outcome;
     if (!result.created) return replyModal(modal.submit, tr`Problema exista deja. ID raport: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
-    deps.adminAlert("report:bug", tr`Bug nou pentru ${game.name}`, `${result.record.description}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
+    deps.adminAlert("report:bug", () => tr`Bug nou pentru ${game.name}`, () => `${result.record.description}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
     return replyModal(modal.submit, tr`OK: raportul de bug a fost salvat cu ID \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
   }
 
@@ -180,7 +180,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     if (!outcome.saved) return outcome.failure;
     const { result } = outcome;
     if (!result.created) return replyModal(modal.submit, tr`Ai trimis deja aceasta reclamatie. ID: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
-    deps.adminAlert("report:complaint", tr`Reclamatie noua impotriva ${target.username || target.id}`, `${result.record.reason}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
+    deps.adminAlert("report:complaint", () => tr`Reclamatie noua impotriva ${target.username || target.id}`, () => `${result.record.reason}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
     return replyModal(modal.submit, tr`OK: reclamatia a fost salvata cu ID \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
   }
 

@@ -4,7 +4,7 @@ import { isDuplicateKeyError } from "../../../shared/errors.js";
 import type { ModerationGuildModel } from "../../moderation/moderationModel.js";
 import { dateOrNull, isRecord, listOf, memberOf, recordsIn, textOf } from "../../../shared/unknownValues.js";
 import { matchedDocument, updatedDocument } from "../../../shared/persistenceOutcome.js";
-import { tr } from "../../../shared/language/botLanguage.js";
+import { tr, type TextPerLanguage } from "../../../shared/language/botLanguage.js";
 
 interface BotObservationEvent {
   key: string;
@@ -174,7 +174,7 @@ export async function recordBotObservationEvent(
   };
 }
 
-type ObservationAdminAlert = (kind: string, title: string, body: string, guildId?: string, subject?: string) => Promise<unknown>;
+type ObservationAdminAlert = (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
 
 export async function observeConfirmedBotAction(
   model: BotObservationModelLike,
@@ -196,7 +196,7 @@ export async function observeConfirmedBotAction(
     await adminAlert(
       "security:bot-observation-burst",
       "Rafala de activitate sensibila a unui bot monitorizat",
-      tr`Bot ${actorId}; ${observation.recentCount} actiuni corelate precis prin Audit Log intr-un minut; verificare owner urgenta`,
+      () => tr`Bot ${actorId}; ${observation.recentCount} actiuni corelate precis prin Audit Log intr-un minut; verificare owner urgenta`,
       guildId,
       actorId
     );

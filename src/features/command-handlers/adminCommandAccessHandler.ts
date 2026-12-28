@@ -42,7 +42,7 @@ import adminCommandRouterGuard from "../command-security/admin-access/adminComma
 import { errorDetail } from "../../shared/errors.js";
 import type { MongoWriteOutcome } from "../../types.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { tr } from "../../shared/language/botLanguage.js";
+import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = string | { content: string; flags?: number };
 
@@ -91,7 +91,7 @@ type AdminCommandAccessDeps = {
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   logger: Logger;
   MessageFlags: { Ephemeral: number };
-  adminAlert?: (kind: string, title: string, body: string, guildId?: string, subject?: string) => Promise<unknown>;
+  adminAlert?: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
 };
 
 type AdminCommandAccessContext = AdminCommandAccessDeps;

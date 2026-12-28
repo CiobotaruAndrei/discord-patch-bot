@@ -1,3 +1,4 @@
+import { tr } from "../../../shared/language/botLanguage.js";
 import { asyncMethodOf } from "../../../shared/objectMethods.js";
 import { recordOf } from "../../../shared/unknownValues.js";
 
@@ -13,5 +14,5 @@ export async function applyWarnLimitBan(
   const member = await asyncMethodOf(members, "fetch")?.(userId).catch(() => null);
   const ban = asyncMethodOf(members, "ban");
   if (!ban || recordOf(member).bannable === false) return "failed";
-  return ban(userId, { reason: `Limita de warn-uri atinsa (${limit})` }).then(() => "applied" as const).catch(() => "failed" as const);
+  return ban(userId, { reason: tr`Limita de warn-uri atinsa (${limit})` }).then(() => "applied" as const).catch(() => "failed" as const);
 }

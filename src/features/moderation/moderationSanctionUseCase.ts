@@ -261,7 +261,7 @@ async function recordWarning(
       autoBan = "skipped";
     } else {
       try {
-        await target.ban(`Limita de warn-uri atinsa (${result.limit})`);
+        await target.ban(tr`Limita de warn-uri atinsa (${result.limit})`);
         autoBan = "applied";
       } catch (error: unknown) {
         deps.reportFailedAutoBan(error);

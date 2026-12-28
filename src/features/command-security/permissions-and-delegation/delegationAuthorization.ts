@@ -1,5 +1,6 @@
 "use strict";
 
+import { msg, translated } from "../../../shared/language/botLanguage.js";
 import { lookupApproval } from "./approvalLookup.js";
 import { ACTOR_UNKNOWN_OUTCOME, APPROVAL_UNREADABLE_OUTCOME, SANCTION_UNAVAILABLE_OUTCOME, describeSanctionOutcome, executeElevatedRoleSanction } from "./elevatedRoleSanction.js";
 
@@ -37,7 +38,7 @@ export function createDelegationAuthorizer(deps: PermissionDelegationRuntimeDeps
 }
 
 const DELEGATION_SANCTION_REASON =
-  "Protectie moderation-guard: acordare neautorizata de permisiuni ridicate; rolurile ridicate ale autorului au fost retrase";
+  msg("Protectie moderation-guard: acordare neautorizata de permisiuni ridicate; rolurile ridicate ale autorului au fost retrase");
 
 export async function sanctionDelegationAuthor(
   deps: PermissionDelegationRuntimeDeps,
@@ -55,7 +56,7 @@ export async function sanctionDelegationAuthor(
     resolveActor: () => context.resolveActor(actorId),
     botHighestRolePosition: context.botHighestRolePosition,
     everyoneRoleId: context.everyoneRoleId,
-    reason: DELEGATION_SANCTION_REASON
+    reason: translated(DELEGATION_SANCTION_REASON)
   });
 }
 

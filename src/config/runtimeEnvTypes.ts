@@ -7,6 +7,7 @@ export interface RuntimeIdentityEnv {
   DISCORD_DEV_GUILD_ID: string;
   PORT: string;
   NODE_ENV: string;
+  BOT_OPERATOR_LANGUAGE: "ro" | "en";
   LOG_LEVEL: string;
   THREAT_REPUTATION_URL?: string;
   YARA_RULES_PATH?: string;

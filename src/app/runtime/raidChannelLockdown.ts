@@ -1,3 +1,4 @@
+import { tr } from "../../shared/language/botLanguage.js";
 import { everyoneRoleId, fieldAt } from "../../shared/discordGuildReading.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
 import { errorMessage } from "../../shared/errors.js";
@@ -14,8 +15,8 @@ import type { RoleWritingAccess, LockedChannelAccess } from "../../features/comm
 type Report = (message: string, detail: Record<string, unknown>) => void;
 type OverwriteEdit = (...args: readonly unknown[]) => Promise<unknown>;
 
-const LOCK_REASON = { reason: "Anti-raid: lockdown" };
-const UNLOCK_REASON = { reason: "Anti-raid: ridicarea lockdown-ului" };
+const lockReason = () => ({ reason: tr`Anti-raid: lockdown` });
+const unlockReason = () => ({ reason: tr`Anti-raid: ridicarea lockdown-ului` });
 const NOT_LOCKED: ChannelLockResult = { locked: false, previousSendMessages: null };
 
 function isThread(channel: unknown): boolean {
@@ -46,7 +47,7 @@ async function lockThread(thread: unknown): Promise<ChannelLockResult> {
   const edit = asyncMethodOf(thread, "edit");
   if (!edit) return NOT_LOCKED;
   const alreadyLocked = fieldAt(thread, "locked") === true;
-  if (!alreadyLocked) await edit({ locked: true, ...LOCK_REASON });
+  if (!alreadyLocked) await edit({ locked: true, ...lockReason() });
   return { locked: true, previousSendMessages: alreadyLocked ? false : null };
 }
 
@@ -55,7 +56,7 @@ async function unlockThread(thread: unknown, previousSendMessages: boolean | nul
   const edit = asyncMethodOf(thread, "edit");
   if (!edit) return false;
   const archived = fieldAt(thread, "archived") === true;
-  await edit({ ...(archived ? { archived: false } : {}), locked: false, ...UNLOCK_REASON });
+  await edit({ ...(archived ? { archived: false } : {}), locked: false, ...unlockReason() });
   return true;
 }
 
@@ -65,7 +66,7 @@ async function closeRoles(guild: unknown, channel: unknown, everyoneId: string, 
     const role = guildRole(guild, access.roleId);
     if (!role || keepsWriting(role)) continue;
     try {
-      await edit(access.roleId, writingFields(access, null), LOCK_REASON);
+      await edit(access.roleId, writingFields(access, null), lockReason());
       closed.push(access);
     } catch (error) {
       report("Rolul isi pastreaza dreptul explicit de a scrie in canalul blocat", { roleId: access.roleId, error: errorMessage(error) });
@@ -89,11 +90,11 @@ export async function lockRaidChannel(
   const previousThreadMessages = overwriteState(current, "SendMessagesInThreads");
 
   await beforeLock(edit);
-  const threadsClosed = await edit(everyoneId, { SendMessages: false, SendMessagesInThreads: false }, LOCK_REASON).then(() => true, error => {
+  const threadsClosed = await edit(everyoneId, { SendMessages: false, SendMessagesInThreads: false }, lockReason()).then(() => true, error => {
     report("Canalul nu a putut fi blocat impreuna cu thread-urile; se blocheaza doar canalul", { error: errorMessage(error) });
     return false;
   });
-  if (!threadsClosed) await edit(everyoneId, { SendMessages: false }, LOCK_REASON);
+  if (!threadsClosed) await edit(everyoneId, { SendMessages: false }, lockReason());
   const roles = await closeRoles(guild, channel, everyoneId, edit, report);
   return {
     locked: true,
@@ -111,7 +112,7 @@ async function reopenRoles(guild: unknown, channel: unknown, roles: readonly Rol
       sendMessages: access.sendMessages && !overwriteDenies(current, "SendMessages"),
       threadMessages: access.threadMessages && !overwriteDenies(current, "SendMessagesInThreads")
     }, true);
-    if (Object.keys(fields).length > 0) await edit(access.roleId, fields, UNLOCK_REASON);
+    if (Object.keys(fields).length > 0) await edit(access.roleId, fields, unlockReason());
   }
 }
 
@@ -129,6 +130,6 @@ export async function unlockRaidChannel(
     ...(previous.lockedManually ? {} : { SendMessages: previous.sendMessages }),
     ...(previous.access?.threads ? { SendMessagesInThreads: previous.access.threads.previous } : {})
   };
-  if (Object.keys(everyoneFields).length > 0) await edit(everyoneId, everyoneFields, UNLOCK_REASON);
+  if (Object.keys(everyoneFields).length > 0) await edit(everyoneId, everyoneFields, unlockReason());
   return true;
 }

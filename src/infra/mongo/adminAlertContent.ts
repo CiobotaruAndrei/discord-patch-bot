@@ -1,5 +1,6 @@
 "use strict";
 
+import { technicalText } from "../../shared/language/operatorText.js";
 import { shownText, tr, translated, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
 type AdminAlertSeverity = "fatal" | "warning" | "info";
@@ -194,7 +195,7 @@ export function toAdminAlertWebhookPayload(payload: AdminAlertEmbedPayload): Adm
 export function buildAdminAlertEmbed(kind: string, title: TextPerLanguage, body: unknown, now: Date): AdminAlertEmbedPayload {
   const guidance = getAlertGuidance(kind);
   const meta = SEVERITY_META[guidance.severity];
-  const cause = shownText(typeof body === "function" ? String(body()) : String(body ?? "")).slice(0, 1024) || tr`(fara detalii)`;
+  const cause = (typeof body === "function" ? String(body()) : technicalText(String(body ?? ""))).slice(0, 1024) || tr`(fara detalii)`;
   return {
     embeds: [{
       title: `${meta.emoji} [${meta.label}] ${shownText(title)}`.slice(0, 256),

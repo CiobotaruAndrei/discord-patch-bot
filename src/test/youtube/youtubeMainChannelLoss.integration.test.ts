@@ -1,3 +1,4 @@
+import { shownText } from "../../shared/language/botLanguage.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
@@ -24,7 +25,7 @@ test("real Mongo: pierderea canalului principal nu opreste rutele speciale YouTu
       GuildSeenYoutubeModel: { create: async doc => doc, bulkWrite: async () => ({}), deleteOne: async () => ({}), deleteMany: async () => ({}) },
       GuildYoutubeErrorModel: { create: async doc => doc, find: () => chain, deleteMany: async () => ({ deletedCount: 0 }) },
       withMongoRetry: async work => work(),
-      adminAlert: async (_kind, title) => { alerts.push(title); },
+      adminAlert: async (_kind, title) => { alerts.push(shownText(title)); },
       logger: () => undefined
     });
     await repository.disableNotificationsForChannelError("cu-rute", "principal", "Missing Access");
