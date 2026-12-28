@@ -80,15 +80,14 @@ test("jobul de CI nu mai are nevoie de variabila per-workflow", () => {
 });
 
 test("binarul de inspectie se compileaza cu acelasi triplet si ajunge in imaginea de runtime", () => {
-  assert.match(
-    dockerfile,
-    /RUN npm run build:inspector:prebuilt/,
+  assert.ok(
+    dockerfile.includes(`cargo ${inspectorBuildArgs('"$TARGET"').join(" ")}`),
     "`napi build` compileaza doar addon-ul cdylib, deci binarul de inspectie cere un pas separat; " +
       "fara el, productia Linux ar cadea mereu inapoi pe addon-ul in-proces"
   );
   assert.match(
     dockerfile,
-    /COPY --from=build \/app\/src\/native\/native-inspector \.\/native\//,
+    /COPY --from=native-build \/app\/src\/native\/native-inspector \/native\/[\s\S]*COPY --from=native-artifacts \/native\/ \.\/native\//,
     "binarul compilat in stratul de build nu exista in imaginea finala daca nu e copiat explicit"
   );
   const target = "x86_64-unknown-linux-gnu";

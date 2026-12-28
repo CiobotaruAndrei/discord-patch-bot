@@ -1,6 +1,6 @@
 FROM rust:1.96.0-slim-bookworm@sha256:4732ca96fd086cb9be682050c3f0176288eebaac2b80aa2bcefccfaf198e1950 AS rust-toolchain
 
-FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS build
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS native-build
 
 WORKDIR /app/src
 
@@ -53,13 +53,37 @@ RUN npm ci
 COPY src/native/ ./native/
 RUN npm run build:rust
 
+# Binarul de inspectie izolata nu e produs de `napi build` (acela compileaza doar addon-ul cdylib), deci
+# se compileaza separat, cu aceleasi argumente ca scripts/build-native-inspector.ts (gard in
+# nativeBuildCaching.test.ts). Scriptul nu ruleaza aici fiindca ar cere TypeScript-ul compilat, adica
+# tot arborele de surse, si pasul s-ar reface la orice PR. Fara --target, cargo ar scrie in
+# target/release si ar recompila de la zero acelasi set de librarii C/C++.
+RUN TARGET="$(rustc -vV | sed -n 's/^host: //p')" \
+  && cargo build --release --target "$TARGET" --manifest-path native/Cargo.toml -p native-inspector --bin native-inspector \
+  && cp "native/target/$TARGET/release/native-inspector" native/native-inspector
+
+# Doar fisierele livrate, intr-un strat de cativa MB. Stage-ul native-build are ~900 MB comprimati
+# (toolchain Rust, compilatoare C, target/), iar un strat gasit in cache tot trebuie descarcat cand
+# ceva se construieste peste el. Copiind de aici, un PR care nu atinge codul nativ nu-l mai descarca.
+FROM scratch AS native-artifacts
+COPY --from=native-build /app/src/native/*.node /native/
+COPY --from=native-build /app/src/native/native-inspector /native/
+COPY --from=native-build /app/src/native/index.js /native/
+COPY --from=native-build /app/src/native/index.d.ts /native/
+
+# TypeScript se compileaza peste imaginea Node simpla, nu peste stage-ul nativ: se schimba la aproape
+# orice PR si nu foloseste nimic produs de Rust. Cand statea peste toolchain, fiecare rulare descarca
+# ~900 MB de straturi din cache; cu cache-ul GitHub lent, build-ul a durat 12m39s in loc de ~1m15s.
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS ts-build
+
+WORKDIR /app/src
+
+COPY src/package.json src/package-lock.json ./
+COPY src/vendor/ ./vendor/
+RUN npm ci
+
 COPY src/ ./
 RUN npm run build:ts
-# Binarul de inspectie izolata nu e produs de `napi build` (acela compileaza doar addon-ul cdylib), deci
-# se compileaza separat. Pasul trece prin scripts/build-native-inspector.ts, care citeste tripletul din
-# `rustc -vV` si il transmite lui cargo: fara --target, cargo ar scrie in target/release, adica alt
-# director decat cel incalzit mai sus, si ar recompila de la zero acelasi set de librarii C/C++.
-RUN npm run build:inspector:prebuilt
 
 FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS runtime
 
@@ -77,12 +101,9 @@ COPY src/package.json src/package-lock.json ./
 COPY src/vendor/ ./vendor/
 RUN npm ci --omit=dev && npm cache clean --force
 
-COPY --from=build /app/src/dist ./dist
-COPY --from=build /app/src/native/*.node ./native/
-COPY --from=build /app/src/native/native-inspector ./native/
-COPY --from=build /app/src/native/index.js ./native/
-COPY --from=build /app/src/native/index.d.ts ./native/
-COPY --from=build /app/src/config.json ./config.json
+COPY --from=native-artifacts /native/ ./native/
+COPY --from=ts-build /app/src/dist ./dist
+COPY --from=ts-build /app/src/config.json ./config.json
 
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
   && mkdir -p /app/src/backups \
