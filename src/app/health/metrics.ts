@@ -65,6 +65,10 @@ function createMetrics(): BotMetrics {
     commandRuns: {},
     commandErrors: {},
     commandDurationMsTotal: {},
+    commandDurations: {},
+    jobDurations: {},
+    mongoDurations: {},
+    sourceRequestDurations: {},
     startedAt: Date.now()
   };
 }

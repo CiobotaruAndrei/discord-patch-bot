@@ -1,4 +1,6 @@
 import type { BotMetrics } from "./metricsTypes.js";
+import { observeDuration } from "../../shared/durationHistogram.js";
+import type { ReportSlowOperation } from "../../shared/slowOperationLog.js";
 import type { MetricRecorders } from "../../shared/metricRecorderPorts.js";
 
 type CounterField = {
@@ -14,7 +16,7 @@ function assign(metrics: BotMetrics, field: CounterField, value: number): void {
   metrics[field] = value;
 }
 
-export function createMetricRecorders(metrics: BotMetrics): MetricRecorders {
+export function createMetricRecorders(metrics: BotMetrics, reportSlow?: ReportSlowOperation): MetricRecorders {
   return {
     security: {
       threatDeleted: () => bump(metrics, "securityThreatsDeleted"),
@@ -70,7 +72,11 @@ export function createMetricRecorders(metrics: BotMetrics): MetricRecorders {
       skippedByLock: () => bump(metrics, "cronSkippedDueToLock"),
       skippedByHealth: () => bump(metrics, "cronSkippedDueToHealth"),
       aborted: () => bump(metrics, "cronAborted"),
-      currentCycle: () => metrics.cronRuns ?? 0
+      currentCycle: () => metrics.cronRuns ?? 0,
+      jobFinished: (job, durationMs) => {
+        observeDuration(metrics.jobDurations, job, durationMs);
+        reportSlow?.("job", job, durationMs);
+      }
     },
     outbox: {
       drained: (totals, at) => {
@@ -104,6 +110,8 @@ export function createMetricRecorders(metrics: BotMetrics): MetricRecorders {
       ran: (command, durationMs) => {
         metrics.commandRuns[command] = (metrics.commandRuns[command] || 0) + 1;
         metrics.commandDurationMsTotal[command] = (metrics.commandDurationMsTotal[command] || 0) + durationMs;
+        observeDuration(metrics.commandDurations, command, durationMs);
+        reportSlow?.("command", `/${command}`, durationMs);
       },
       errored: command => {
         metrics.commandErrors[command] = (metrics.commandErrors[command] || 0) + 1;

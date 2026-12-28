@@ -83,6 +83,7 @@ export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
     },
     disableUpdatesForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     seedSeenUpdates: async () => undefined,
+    loadSeenUpdates: async () => [],
     setSeenHashVersion: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     isPermanentDiscordError: () => false,
     transientErrorMessage: messageOf,

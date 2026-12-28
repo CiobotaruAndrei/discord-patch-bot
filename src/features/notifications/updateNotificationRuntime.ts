@@ -21,12 +21,12 @@ export function createUpdateNotificationRuntime(
     PENDING_UPDATE_MAX_AGE_MS, PENDING_UPDATE_MAX_ATTEMPTS, PENDING_UPDATES_PER_GAME_LIMIT,
     MAX_UPDATES_PER_CYCLE, DISCORD_SEND_DELAY_MS, GUILD_PROCESS_CONCURRENCY
   } = deps;
-  const { claimSeenUpdate, rollbackSeenUpdate, seedSeenUpdates, disableUpdatesForChannelError, setSeenHashVersion } = seenRepository;
+  const { claimSeenUpdate, rollbackSeenUpdate, seedSeenUpdates, loadSeenUpdates, disableUpdatesForChannelError, setSeenHashVersion } = seenRepository;
   const reportRollbackFailure = createReportRollbackFailure(deps);
 
   return createUpdateNotificationService({
     GuildModel, GuildDeadLetterModel, logger, runConcurrent, resolveOutboundChannel,
-    claimSeenUpdate, rollbackSeenUpdate, seedSeenUpdates, setSeenHashVersion, disableUpdatesForChannelError, reportRollbackFailure,
+    claimSeenUpdate, rollbackSeenUpdate, seedSeenUpdates, loadSeenUpdates, setSeenHashVersion, disableUpdatesForChannelError, reportRollbackFailure,
     isPermanentDiscordError, transientErrorMessage,
     normalizePendingUpdateArray, toEntries, rotateAfter, mapToObject,
     getLatestForAllGames, decodeUpdateFetchSnapshot, setUpdatesCache, persistFetchSnapshot: saveFetchSnapshot, loadFetchSnapshot, buildUpdateEmbed, sleepIfPositive,

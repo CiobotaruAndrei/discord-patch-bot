@@ -5,6 +5,7 @@ import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { SteamSearchItem } from "../sourceTypes.js";
 import { chooseBestSteamMatchIndex, levenshtein } from "../../native/fuzzy.js";
 import type { SteamSourceApi, ChooseBestSteamMatchOptions, SteamAppDetailsSummary, SteamCurrentPlayersSummary, SteamLatestUpdateSizeSummary } from "../sourceApis.js";
+import { createSteamLookupCache } from "./steamLookupCache.js";
 import { errorMessage } from "../../shared/errors.js";
 import { decodeSteamDetailsResponse, decodeSteamSearchResponse } from "../responseDecoders.js";
 
@@ -42,8 +43,10 @@ function chooseBestSteamMatch(
 function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
   const { logger, getCurrencyConfig, httpReq, safeCheerioLoad } = deps;
 
-  async function searchSteamGameByName(query: string, currencyCode?: SteamCurrencyCode): Promise<SteamSearchItem[]> {
-    const cc = getCurrencyConfig(currencyCode).cc;
+  const searches = createSteamLookupCache<SteamSearchItem[]>({ worthKeeping: items => items.length > 0 });
+  const priceDetails = createSteamLookupCache<SteamAppDetailsSummary | null>({ worthKeeping: details => details !== null });
+
+  async function requestSearch(query: string, cc: string): Promise<SteamSearchItem[]> {
     const searchRes = await httpReq("GET",
       `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(query)}&cc=${cc}&l=english`,
       requestOptionsFor("steam-search"));
@@ -51,8 +54,12 @@ function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
     return data?.items || [];
   }
 
-  async function fetchSteamPriceDetails(appId: string | number, currencyCode?: SteamCurrencyCode): Promise<SteamAppDetailsSummary | null> {
+  function searchSteamGameByName(query: string, currencyCode?: SteamCurrencyCode): Promise<SteamSearchItem[]> {
     const cc = getCurrencyConfig(currencyCode).cc;
+    return searches(`${cc}:${query.trim().toLowerCase()}`, () => requestSearch(query, cc));
+  }
+
+  async function requestPriceDetails(appId: string | number, cc: string): Promise<SteamAppDetailsSummary | null> {
     const detailsUrl = new URL("https://store.steampowered.com/api/appdetails");
     detailsUrl.searchParams.set("appids", String(appId));
     detailsUrl.searchParams.set("cc", cc);
@@ -60,6 +67,11 @@ function createSteamSource(deps: SteamSourceDeps): SteamSourceApi {
     const detailsRes = await httpReq("GET", detailsUrl.toString(), requestOptionsFor("steam-appdetails"));
     const data = decodeSteamDetailsResponse(detailsRes.data || {});
     return data[String(appId)]?.data || null;
+  }
+
+  function fetchSteamPriceDetails(appId: string | number, currencyCode?: SteamCurrencyCode): Promise<SteamAppDetailsSummary | null> {
+    const cc = getCurrencyConfig(currencyCode).cc;
+    return priceDetails(`${cc}:${appId}`, () => requestPriceDetails(appId, cc));
   }
 
   function recordValue(value: unknown, key: string): unknown {

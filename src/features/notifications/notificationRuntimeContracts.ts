@@ -20,6 +20,7 @@ type GeneratedUpdateDeps =
   | "claimSeenUpdate"
   | "rollbackSeenUpdate"
   | "seedSeenUpdates"
+  | "loadSeenUpdates"
   | "setSeenHashVersion"
   | "disableUpdatesForChannelError"
   | "isPermanentDiscordError"

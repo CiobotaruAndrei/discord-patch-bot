@@ -46,8 +46,8 @@ export function buildCronCycleJobs(
   ];
 }
 
-export async function runCronJobs(jobs: CronJob[]): Promise<CronJobFailure[]> {
-  const settled = await Promise.allSettled(jobs.map(job => job.run));
+export async function runCronJobs(jobs: CronJob[], onFinished: (label: string) => void): Promise<CronJobFailure[]> {
+  const settled = await Promise.allSettled(jobs.map(job => job.run.finally(() => onFinished(job.label))));
   const failures: CronJobFailure[] = [];
   settled.forEach((result, index) => {
     if (result.status === "rejected") failures.push({ label: jobs[index].label, reason: result.reason });

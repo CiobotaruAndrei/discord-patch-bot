@@ -250,3 +250,12 @@ test("o adresa fara parametri secreti ramane neschimbata in log", () => {
   assert.equal(loggableUrl("https://example.com/a?page=2&cc=ro"), "https://example.com/a?page=2&cc=ro");
   assert.equal(loggableUrl("nu este adresa"), "nu este adresa");
 });
+
+test("HTTP client: durata fiecarei cereri ajunge in metrica sursei, inclusiv cand cererea esueaza", async () => {
+  const ok = createHttpClientTestContext();
+  await ok.context.httpReq("GET", "https://store.steampowered.com/api/storesearch/?term=x");
+  assert.equal(ok.context.getHttpMetrics().sourceRequestDurations.steam.count, 1);
+  const failing = createHttpClientTestContext(async () => { throw Object.assign(new Error("respins"), { response: { status: 404 } }); });
+  await assert.rejects(failing.context.httpReq("GET", "https://store.steampowered.com/x", {}, 0));
+  assert.equal(failing.context.getHttpMetrics().sourceRequestDurations.steam.count, 1);
+});

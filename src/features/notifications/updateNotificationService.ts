@@ -16,7 +16,7 @@ import { HASH_VERSION } from "../../native/fuzzy.js";
 import { persistGuildCycleState } from "./notificationCycleRepository.js";
 import { planActiveGameBaseline } from "./activeGameBaseline.js";
 import type { SeenUpdateEntry } from "./seenRepository.js";
-import { planPendingFailure, planRebaselineEntries, requeueFront, takeNextPending } from "./updateNotificationPlanner.js";
+import { dropSeenPending, pendingCandidates, planPendingFailure, planRebaselineEntries, requeueFront, takeNextPending } from "./updateNotificationPlanner.js";
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
 import { loadNotificationFeed } from "./notificationFeedLoader.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "./notificationCycle.js";
@@ -56,6 +56,7 @@ export interface UpdateNotificationServiceDeps {
   claimSeenUpdate: (guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null, aliasIds?: readonly string[]) => Promise<MongoWriteResult>;
   rollbackSeenUpdate: (guildId: string, gameKey: string, updateId: string, aliasIds?: readonly string[]) => Promise<MongoWriteResult>;
   seedSeenUpdates: (guildId: string, entries: SeenUpdateEntry[]) => Promise<void>;
+  loadSeenUpdates: (guildId: string, candidates: readonly SeenUpdateEntry[]) => Promise<SeenUpdateEntry[]>;
   setSeenHashVersion: (guildId: string, field: "seenHashVersionUpdates" | "seenHashVersionDiscounts", version: number) => Promise<MongoWriteResult>;
   disableUpdatesForChannelError: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
   reportRollbackFailure?: ReportRollbackFailure;
@@ -94,7 +95,7 @@ export interface UpdateNotificationService {
 export function createUpdateNotificationService(deps: UpdateNotificationServiceDeps): UpdateNotificationService {
   const {
     GuildModel, GuildDeadLetterModel, logger, runConcurrent, resolveOutboundChannel,
-    claimSeenUpdate, rollbackSeenUpdate, seedSeenUpdates, setSeenHashVersion, disableUpdatesForChannelError, reportRollbackFailure,
+    claimSeenUpdate, rollbackSeenUpdate, seedSeenUpdates, loadSeenUpdates, setSeenHashVersion, disableUpdatesForChannelError, reportRollbackFailure,
     isPermanentDiscordError, transientErrorMessage,
     normalizePendingUpdateArray, toEntries, rotateAfter, mapToObject,
     getLatestForAllGames, decodeUpdateFetchSnapshot, setUpdatesCache, persistFetchSnapshot, loadFetchSnapshot, buildUpdateEmbed, sleepIfPositive,
@@ -153,6 +154,8 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
     if (baseline.changed) {
       await GuildModel.updateOne({ _id: guild._id }, { $set: { updatesBaselinedGames: baseline.next } });
     }
+
+    dropSeenPending(pendingByGame, await loadSeenUpdates(String(guild._id), pendingCandidates(pendingByGame)));
 
     const notificationMode: NotificationMode = guild.notificationMode === "compact" ? "compact" : "detailed";
     type UpdateSelection = { gameKey: string; item: PendingUpdate };

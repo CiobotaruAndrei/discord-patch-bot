@@ -403,3 +403,25 @@ test("UpdateService: cu watchlist pe toate serverele, snapshot-ul se salveaza, d
   assert.deepEqual(persistCalls, ["updates"]);
   assert.deepEqual(cached, []);
 });
+
+test("UpdateService: update-urile deja vazute se afla dintr-o singura citire, fara revendicare pentru fiecare joc", async () => {
+  const reads: string[][] = [];
+  const { deps, sentPayloads, claims } = makeUpdateDeps({
+    loadSeenUpdates: async (_guildId, candidates) => {
+      reads.push(candidates.map(entry => `${entry.gameKey}:${entry.updateId}`));
+      return [{ gameKey: "cs2", updateId: "u-1" }, { gameKey: "dota2", updateId: "u-1" }];
+    }
+  });
+  const guild: UpdateGuild = {
+    _id: "guild-1", subscribed: true, notificationChannelId: "channel-1", seenHashVersionUpdates: 2, pendingUpdates: {}, enabledGames: []
+  };
+  const latestResults: UpdateResults = [
+    { game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "u-1", title: "vechi" }), error: null },
+    { game: { key: "dota2", name: "Dota2" }, latest: normalizedUpdate({ id: "u-1", title: "vechi" }), error: null },
+    { game: { key: "fortnite", name: "Fortnite" }, latest: normalizedUpdate({ id: "u-1", title: "nou" }), error: null }
+  ];
+  await createUpdateNotificationService(deps).processGuildUpdates(noopDiscordClient, guild, latestResults);
+  assert.deepEqual(reads, [["cs2:u-1", "dota2:u-1", "fortnite:u-1"]]);
+  assert.deepEqual(claims, [{ guildId: "guild-1", gameKey: "fortnite", updateId: "u-1" }], "acelasi id la alt joc ramane nevazut");
+  assert.equal(sentPayloads.length, 1);
+});

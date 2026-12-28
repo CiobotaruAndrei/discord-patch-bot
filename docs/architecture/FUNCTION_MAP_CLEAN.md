@@ -957,3 +957,12 @@ Teste E2E:
 ### `src/sources/sourceHealth.ts` + `src/infra/mongo/sourceHealth.ts`
 
 - `sourceHealth.ts` (pur): `classifySourceHealth` (healthy/degraded/cooling-down/schema-drift din starea circuit breaker-ului per joc) + `summarizeSourceHealth`. `infra/mongo/sourceHealth.ts` incarca starea din `CircuitBreakerModel` (`loadSourceHealth`, wired in `mongoContext` dupa fetchSnapshots). `/sources status` afiseaza sumarul + sursele cu probleme. Acoperit de `sourceHealth.test.ts` si `sourcesStatusHandler.functional.test.ts`.
+
+## Masurarea duratelor si citirile grupate
+
+- `src/shared/durationHistogram.ts` - `observeDuration` adauga o masuratoare in transele fixe `DURATION_BUCKETS_MS`; `metricsRegistry.ts` le scrie ca histograme Prometheus cumulative.
+- `src/shared/slowOperationLog.ts` - `createSlowOperationLog` scrie in log operatiile peste prag, cel mult o data la 10 minute pentru aceeasi operatie.
+- `src/infra/mongo/commandTimings.ts` - `attachMongoCommandTimings` asculta evenimentele driverului imediat dupa conectare, inainte de migrari; nicio functie care interogheaza baza nu se masoara separat.
+- `src/infra/http/requestSourceLabel.ts` - `requestSourceLabel` transforma adresa intr-un nume din lista fixa; orice alt domeniu devine `altele`.
+- `src/sources/steam/steamLookupCache.ts` - `createSteamLookupCache` retine 5 minute cautarile si preturile Steam (cel mult 300 de fiecare) si uneste cererile identice simultane. Cine astepta o cerere esuata face propria cerere.
+- `loadSeenUpdates` (`seenRepository.ts`) + `dropSeenPending` (`updateNotificationPlanner.ts`) - scot din coada unui server update-urile deja anuntate, dintr-o singura citire. Revendicarea atomica `claimSeenUpdate` ramane pentru cele nevazute, deci doua instante tot nu pot trimite acelasi update.

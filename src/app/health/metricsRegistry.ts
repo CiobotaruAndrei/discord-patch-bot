@@ -1,9 +1,10 @@
 import type { BotMetrics } from "./metricsTypes.js";
+import { DURATION_BUCKETS_MS, type DurationHistograms } from "../../shared/durationHistogram.js";
 import type { CommandCacheSizes } from "../../features/command-cache/commandCacheTypes.js";
 import { getNativeFallbackTotals, NATIVE_FALLBACK_FUNCTIONS } from "../../native/fuzzy.js";
 import { getAnalysisBlindSpotTotals, getUninspectableFormatTotals } from "../../features/command-security/coverageGapMetrics.js";
 
-type PrometheusMetricType = "counter" | "gauge";
+type PrometheusMetricType = "counter" | "gauge" | "histogram";
 
 interface MetricsSnapshotInput {
   metrics: BotMetrics;
@@ -43,6 +44,32 @@ function pushMetric(
     );
   }
   lines.push(`${name}${formatLabels(labels)} ${value}`);
+}
+
+function pushDurations(lines: string[], name: string, help: string, histograms: DurationHistograms, labelsOf: (key: string) => Record<string, string>): void {
+  const keys = Object.keys(histograms).sort();
+  if (keys.length === 0) return;
+  const type: PrometheusMetricType = "histogram";
+  lines.push(`# HELP ${name} ${help}`, `# TYPE ${name} ${type}`);
+  for (const key of keys) {
+    const { count, sumMs, bucketCounts } = histograms[key];
+    const labels = labelsOf(key);
+    let cumulative = 0;
+    for (const [index, limit] of DURATION_BUCKETS_MS.entries()) {
+      cumulative += bucketCounts[index];
+      lines.push(`${name}_bucket${formatLabels({ ...labels, le: String(limit) })} ${cumulative}`);
+    }
+    lines.push(
+      `${name}_bucket${formatLabels({ ...labels, le: "+Inf" })} ${count}`,
+      `${name}_sum${formatLabels(labels)} ${sumMs}`,
+      `${name}_count${formatLabels(labels)} ${count}`
+    );
+  }
+}
+
+function mongoLabels(key: string): Record<string, string> {
+  const separator = key.lastIndexOf(".");
+  return { collection: key.slice(0, separator), operation: key.slice(separator + 1) };
 }
 
 function renderPrometheusMetrics(input: MetricsSnapshotInput): string {
@@ -135,6 +162,10 @@ function renderPrometheusMetrics(input: MetricsSnapshotInput): string {
   for (const commandName of commandNames) {
     pushMetric(lines, seenMetricNames, "bot_command_duration_ms_total", "counter", "Total handling time in ms per top-level command (avg = duration_ms_total / commands_total)", metrics.commandDurationMsTotal[commandName] || 0, { command: commandName });
   }
+  pushDurations(lines, "bot_command_duration_ms", "Handling time per top-level command", metrics.commandDurations, command => ({ command }));
+  pushDurations(lines, "bot_cron_job_duration_ms", "Duration of each periodic check inside a cron cycle", metrics.jobDurations, job => ({ job }));
+  pushDurations(lines, "bot_mongo_command_duration_ms", "MongoDB command duration measured by the driver, per collection and operation", metrics.mongoDurations, mongoLabels);
+  pushDurations(lines, "bot_source_request_duration_ms", "Outgoing HTTP attempt duration per external source (retries counted separately, backoff excluded)", metrics.sourceRequestDurations, source => ({ source }));
   const nativeFallbackTotals = getNativeFallbackTotals();
   const nativeFallbackFns = Array.from(new Set([...NATIVE_FALLBACK_FUNCTIONS, ...Object.keys(nativeFallbackTotals)]));
   for (const fnName of nativeFallbackFns) {
