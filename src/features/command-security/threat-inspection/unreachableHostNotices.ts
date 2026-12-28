@@ -6,11 +6,11 @@ const MAX_TRACKED_HOSTS = 5_000;
 export interface UnreachableHostNotice {
   repeated: boolean;
   detail: string;
-  markSent: () => void;
+  release: () => void;
 }
 
 const REPEAT_NOTE = " (pentru acelasi site nu mai trimit alta alerta timp de 24 de ore)";
-const NOTHING_TO_MARK = (): void => undefined;
+const NOTHING_TO_RELEASE = (): void => undefined;
 
 export function createUnreachableHostNotices(now: () => number) {
   const announcedAt = new Map<string, number>();
@@ -25,18 +25,19 @@ export function createUnreachableHostNotices(now: () => number) {
   }
 
   function noticeFor(guildId: string, hosts: readonly string[] | undefined): UnreachableHostNotice {
-    if (!hosts || hosts.length === 0) return { repeated: false, detail: "", markSent: NOTHING_TO_MARK };
+    if (!hosts || hosts.length === 0) return { repeated: false, detail: "", release: NOTHING_TO_RELEASE };
     const at = now();
     const fresh = hosts.filter(host => {
       const previous = announcedAt.get(`${guildId}:${host}`);
       return previous === undefined || at - previous >= NOTICE_WINDOW_MS;
     });
-    if (fresh.length === 0) return { repeated: true, detail: "", markSent: NOTHING_TO_MARK };
+    if (fresh.length === 0) return { repeated: true, detail: "", release: NOTHING_TO_RELEASE };
+    for (const host of fresh) remember(`${guildId}:${host}`, at);
     return {
       repeated: false,
       detail: REPEAT_NOTE,
-      markSent: () => {
-        for (const host of fresh) remember(`${guildId}:${host}`, at);
+      release: () => {
+        for (const host of fresh) announcedAt.delete(`${guildId}:${host}`);
       }
     };
   }

@@ -3,7 +3,7 @@
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.js";
 import { createThreatInspectionService } from "./threatInspectionService.js";
-import { createUnreachableHostNotices } from "./unreachableHostNotices.js";
+import { createUnreachableHostNotices, type UnreachableHostNotice } from "./unreachableHostNotices.js";
 import type { SecurityRuntimeDeps, MessageEvent } from "../securityEventContext.js";
 import { alertChannel, attachments, deleteThreatMessage, ownerMention } from "../securityEventContext.js";
 
@@ -41,6 +41,15 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
       await step();
     } catch (error: unknown) {
       failures.push(error);
+    }
+  }
+
+  async function deliverNotice(notice: UnreachableHostNotice, send: () => Promise<void>): Promise<void> {
+    try {
+      await send();
+    } catch (error: unknown) {
+      notice.release();
+      throw error;
     }
   }
 
@@ -89,15 +98,15 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     const notice = unreachableNotices.noticeFor(guildId, result.unreachableHosts);
     if (notice.repeated && !observation.burstStarted) return;
     const owner = ownerMention(message.guild?.ownerId);
-    const channel = await alertChannel(deps, channelId);
-    if (!notice.repeated) {
+    if (!notice.repeated) await deliverNotice(notice, async () => {
+      const channel = await alertChannel(deps, channelId);
       await channel.send({
         content: `${owner.prefix}:warning: Bot monitorizat: <@${authorId}> a postat continut clasificat ${result.verdict} (neconfirmat ca amenintare). Motiv: ${result.reason}${notice.detail}. Botul aprobat NU e eliminat automat pentru suspiciune; verificare manuala recomandata.`,
         allowedMentions: owner.allowedMentions
       });
-      notice.markSent();
-    }
+    });
     if (observation.burstStarted) {
+      const channel = await alertChannel(deps, channelId);
       await channel.send({
         content: `${owner.prefix}:warning: Activitate agregata: botul <@${authorId}> a produs ${observation.recentCount} evenimente monitorizate intr-un minut. Incidentul este grupat pentru verificare, fara eliminare automata.`,
         allowedMentions: owner.allowedMentions
@@ -130,7 +139,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     }));
     const alertChannelId = settings.threatAlertChannelId;
     const notice = unreachableNotices.noticeFor(guildId, result.unreachableHosts);
-    if (!notice.repeated) await attempt(failures, async () => {
+    if (!notice.repeated) await attempt(failures, () => deliverNotice(notice, async () => {
       const channel = await alertChannel(deps, alertChannelId);
       await channel.send({
         content: [
@@ -144,8 +153,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
         ].join("\n"),
         allowedMentions: { parse: [] }
       });
-      notice.markSent();
-    });
+    }));
     if (failures.length > 0) throw failures[0];
   }
 

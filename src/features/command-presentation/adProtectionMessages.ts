@@ -1,7 +1,8 @@
 "use strict";
 
-import { AD_STRIKE_LIMIT } from "../command-security/guards/adRequestTypes.js";
+import { AD_STRIKE_LIMIT, quoteUntrusted } from "../command-security/guards/adRequestTypes.js";
 
+import { escapeInlineText } from "../../shared/discordText.js";
 import type { AdAttemptRecord, AdRequestRecord } from "../command-security/guards/adRequestTypes.js";
 
 const STATUS_ORDER: Record<string, number> = {
@@ -64,6 +65,46 @@ export function adAttemptLines(userId: string, record: AdAttemptRecord | null): 
     }
   }
   return lines;
+}
+
+const CLOSED_REQUEST_LABELS: Record<string, string> = {
+  approved: "a fost deja aprobata",
+  rejected: "a fost deja respinsa",
+  used: "a fost aprobata si folosita",
+  expired: "a expirat",
+  cancelled: "a fost anulata"
+};
+
+function until(value: Date | null): string {
+  return value ? ` pana <t:${Math.floor(new Date(value).getTime() / 1000)}:t>` : "";
+}
+
+export function adDecisionMessage(record: AdRequestRecord, ownerId: string, notified: boolean): string {
+  return [
+    record.status === "rejected"
+      ? `Respinsa de <@${ownerId}>. Solicitant: <@${record.requesterId}>.`
+      : `Aprobata de <@${ownerId}> pentru <@${record.requesterId}>. Aprobarea e valabila doar pentru aceasta reclama si acest utilizator, o singura data${until(record.expiresAt)}.`,
+    quoteUntrusted(record.adText),
+    notified
+      ? "Solicitantul a fost anuntat in privat."
+      : "Solicitantul nu a putut fi anuntat in privat; spune-i tu decizia."
+  ].join("\n");
+}
+
+export function adDecisionNotice(record: AdRequestRecord, guildName: string | undefined): string {
+  const place = guildName ? ` pe serverul ${escapeInlineText(guildName, 200)}` : "";
+  return [
+    record.status === "rejected"
+      ? `Cererea ta de reclama${place} a fost respinsa de proprietar.`
+      : `Cererea ta de reclama${place} a fost aprobata. O poti publica o singura data, exact cum ai trimis-o${until(record.expiresAt)}.`,
+    quoteUntrusted(record.adText)
+  ].join("\n");
+}
+
+export function staleAdRequestMessage(record: AdRequestRecord | null): string {
+  const reason = record ? CLOSED_REQUEST_LABELS[record.status] ?? "nu mai poate fi decisa" : "nu mai exista";
+  const notice = `Cererea nu mai este in asteptare: ${reason}.`;
+  return record ? `${notice} Solicitant: <@${record.requesterId}>.\n${quoteUntrusted(record.adText)}` : notice;
 }
 
 export function adRequestButtons(requestId: string): Array<Record<string, unknown>> {

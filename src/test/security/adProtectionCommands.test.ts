@@ -148,6 +148,46 @@ test("o cerere deja decisa nu mai poate fi decisa a doua oara", async () => {
   assert.equal(setup.requests.records[0].status, "rejected");
 });
 
+test("decizia pastreaza textul reclamei in canal si anunta solicitantul cat timp mai poate publica", async () => {
+  for (const decision of ["approve", "reject"]) {
+    const setup = harness();
+    await run(setup, { strings: { reclama: "Intra pe serverul meu" } });
+    const requestId = String(setup.requests.records[0]._id);
+    const order: string[] = [];
+    const edits: Record<string, unknown>[] = [];
+    const notices: string[] = [];
+    await run(setup, {
+      isButton: () => true,
+      customId: `ad-request:${decision}:${requestId}`,
+      user: { id: "owner-1" },
+      guild: {
+        id: "g1", ownerId: "owner-1", name: "Serverul_Meu",
+        members: { fetch: async (id: string) => ({ send: async (payload: { content: string }) => { order.push(`privat ${id}`); notices.push(payload.content); } }) }
+      },
+      deferUpdate: async () => { order.push(`confirmare ${setup.requests.records[0].status}`); },
+      editReply: async (payload: Record<string, unknown>) => { edits.push(payload); }
+    });
+    assert.deepEqual(order, ["confirmare pending", "privat u1"]);
+    assert.match(String(edits[0]?.content), /> Intra pe serverul meu/);
+    assert.match(String(edits[0]?.content), /anuntat in privat/);
+    assert.deepEqual(edits[0]?.components, []);
+    assert.match(notices[0], decision === "approve" ? /Serverul\\_Meu a fost aprobata.*o singura data.*pana <t:\d+:t>/ : /respinsa de proprietar/);
+  }
+});
+
+test("un buton vechi arata de ce cererea nu mai poate fi decisa, scoate butoanele si nu anunta pe nimeni", async () => {
+  const setup = harness();
+  await run(setup, { strings: { reclama: "Intra pe serverul meu" } });
+  const requestId = String(setup.requests.records[0]._id);
+  setup.requests.records[0].status = "expired";
+  const call = await run(setup, { isButton: () => true, customId: `ad-request:approve:${requestId}`, user: { id: "owner-1" } });
+  assert.match(String(call.replies[0]?.content), /nu mai este in asteptare: a expirat/);
+  assert.deepEqual(call.replies[0]?.components, []);
+
+  const missing = await run(setup, { isButton: () => true, customId: "ad-request:approve:lipsa", user: { id: "owner-1" } });
+  assert.match(String(missing.replies[0]?.content), /nu mai exista/);
+});
+
 test("ad-attempts arata contorul si istoricul, iar un membru curat primeste 0/3", async () => {
   const setup = harness();
   await setup.repo.recordAttempt("g1", "u9", "c1", "invitatie", T0);

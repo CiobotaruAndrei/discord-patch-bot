@@ -811,4 +811,6 @@ test("un site care nu poate fi verificat produce o singura alerta pe zi, iar aud
   await post("https://magazin.example.test/a");
   assert.equal(sent.length, 4);
   assert.equal(audits.length, 6);
+  await Promise.all(Array.from({ length: 10 }, () => post("https://rafala.example.test/")));
+  assert.equal(sent.length, 5, "zece mesaje simultane cu acelasi site produc o singura alerta");
 });
