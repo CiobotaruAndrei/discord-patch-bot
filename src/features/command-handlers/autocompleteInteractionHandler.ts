@@ -15,7 +15,7 @@ import {
   MAX_AUTOCOMPLETE_INPUT_LEN,
   MAX_AUTOCOMPLETE_CHOICES,
   type AutocompleteChoice,
-  type GameConfig,
+  type AutocompleteGame,
   type GuildSettingsLite,
   type Logger,
   type StoredValueKind
@@ -75,7 +75,7 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
     return commandName === "sources" && subcommand === "refresh";
   }
 
-  async function handleAutocomplete(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
+  async function handleAutocomplete(interaction: DiscordInteraction, games: readonly AutocompleteGame[]): Promise<unknown> {
     try {
       const focused = interaction.options.getFocused(true);
       if (!focused) {

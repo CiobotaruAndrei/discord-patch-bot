@@ -10,7 +10,8 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import { applyGuildConfigUpdate } from "../guild-config/guildConfigRepository.js";
-import type { DiscordReplyPayload, MongoWriteOutcome } from "../../types.js";
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 
 import { PermissionFlagsBits } from "discord.js";
@@ -22,7 +23,7 @@ import { type DeferredText, msg, tr, translated } from "../../shared/language/bo
 
 
 type InteractionPayload = DiscordReplyPayload;
-type MongoWriteResult = MongoWriteOutcome;
+type MongoWriteResult = WriteCounts;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type DiscordRole = { id: string; mentionable?: boolean };
 

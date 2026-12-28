@@ -1,11 +1,11 @@
 "use strict";
 
-import type { MongoWriteOutcome } from "../../types.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { YouTubeChannelSubscription } from "./youtubeTypes.js";
 import { MAX_YOUTUBE_ROUTE_DESTINATIONS, YOUTUBE_TITLE_WORD_LIMIT } from "./youtubeDeliveryPolicy.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
 
-type MongoWriteResult = MongoWriteOutcome;
+type MongoWriteResult = WriteCounts;
 
 export interface YouTubeConfigGuildModel {
   updateOne(filter: object, update: object, options?: object): Promise<MongoWriteResult>;

@@ -10,7 +10,8 @@ import { loadModulesUnder, imports } from "../gates/sourceStructureQueries.js";
 import { testMongoModels } from "../mongoModelsTestKit.js";
 import { localMoment } from "../../shared/localDay.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
-import { normalizePendingDiscountArray, normalizePendingUpdateArray, toEntries } from "../../domain/deals/filtersCore.js";
+import { toEntries } from "../../domain/deals/filtersCore.js";
+import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../../features/notifications/pendingQueueNormalization.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import { makeDiscountDeps, makeUpdateDeps, noopDiscordClient, normalizedUpdate } from "../notificationServiceTestKit.js";
 

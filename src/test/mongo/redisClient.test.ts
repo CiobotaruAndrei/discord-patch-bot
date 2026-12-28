@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import * as mod from "../../infra/redis/redisClient.js";
 import type { RedisClientLike, RedisClientFactory, RedisClientOptions } from "../../infra/redis/redisClient.js";
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 
 function makeFakeClient(opts: { isOpen?: boolean; isReady?: boolean } = {}) {
   const calls = { connect: 0, quit: 0, destroy: 0, errorListeners: [] as Array<(err: unknown) => void> };

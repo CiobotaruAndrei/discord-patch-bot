@@ -1,5 +1,7 @@
-import type { CurrencyCode, PriceValue } from "../types.js";
+import type { CurrencyCode, PriceValue } from "../shared/currencyTypes.js";
 import type { GameConfig } from "../config/configTypes.js";
+
+export type AbortPredicate = (() => boolean) | null;
 
 export interface PatchUpdate {
   id?: string;

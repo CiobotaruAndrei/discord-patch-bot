@@ -10,7 +10,8 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import { addWatchlistGame, applyGuildConfigUpdate, removeWatchlistGame } from "../guild-config/guildConfigRepository.js";
-import type { DiscordReplyPayload, MongoWriteOutcome } from "../../types.js";
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
@@ -24,7 +25,7 @@ import { tr } from "../../shared/language/botLanguage.js";
 
 
 type InteractionPayload = DiscordReplyPayload;
-type MongoWriteResult = MongoWriteOutcome;
+type MongoWriteResult = WriteCounts;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type GameFilterSurface = "set-games" | "watchlist";
 

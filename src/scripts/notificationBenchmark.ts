@@ -1,4 +1,4 @@
-import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../domain/deals/filtersCore.js";
+import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../features/notifications/pendingQueueNormalization.js";
 import { pathToFileURL as __pathToFileURL } from "node:url";
 import type { ConcurrentRunResult } from "../shared/concurrencyPort.js";
 

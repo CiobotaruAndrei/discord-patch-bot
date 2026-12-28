@@ -1,6 +1,8 @@
-import type { ActiveLocks, LockToken } from "../../types.js";
 import { errorMessage, isDuplicateKeyError } from "../../shared/errors.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
+
+export type LockToken = string;
+export type ActiveLocks = Map<string, LockToken>;
 
 type MongoFilter = Record<string, unknown>;
 type MongoUpdate = Record<string, unknown>;

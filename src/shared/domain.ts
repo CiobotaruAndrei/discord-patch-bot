@@ -1,6 +1,6 @@
 import { memberOf } from "./unknownValues.js";
 import type { ExactKeys, Proven } from "./dependencyKeyContract.js";
-import type { CurrencyCode, CurrencyConfig, CurrencyRegistry, PriceValue } from "../types.js";
+import type { CurrencyCode, CurrencyConfig, CurrencyRegistry, PriceValue } from "./currencyTypes.js";
 
 class SchemaDriftError extends Error {
   code: "SCHEMA_DRIFT";

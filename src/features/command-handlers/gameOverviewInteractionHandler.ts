@@ -7,7 +7,7 @@ import type {
   StringOption
 } from "./discordInteractionPorts.js";
 import type { CheerioAPI } from "cheerio";
-import type { PriceValue } from "../../types.js";
+import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";

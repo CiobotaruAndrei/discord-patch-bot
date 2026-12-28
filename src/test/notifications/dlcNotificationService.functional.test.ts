@@ -6,7 +6,7 @@ import * as cheerio from "cheerio";
 
 import { createDlcNotificationService } from "../../features/notifications/dlcNotificationService.js";
 import type { DlcNotificationServiceDeps } from "../../features/notifications/dlcNotificationService.js";
-import type { MongoWriteOutcome } from "../../types.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient } from "../../features/notifications/outboundChannel.js";
 import type { FetchGameDlcsOutcome } from "../../features/command-handlers/dlcSourceService.js";
@@ -66,11 +66,11 @@ function makeHarness(opts?: {
       return { processed, errors };
     },
     resolveOutboundChannel: async () => ({ abort: false, channel }),
-    claimSeenDlc: async (_g, _c, gameKey, dlcKey): Promise<MongoWriteOutcome> => {
+    claimSeenDlc: async (_g, _c, gameKey, dlcKey): Promise<WriteCounts> => {
       claims.push(`${gameKey}:${dlcKey}`);
       return { matchedCount: opts?.claim ? opts.claim(gameKey, dlcKey) : 1 };
     },
-    rollbackSeenDlc: async (_g, gameKey, dlcKey): Promise<MongoWriteOutcome> => {
+    rollbackSeenDlc: async (_g, gameKey, dlcKey): Promise<WriteCounts> => {
       rollbacks.push(`${gameKey}:${dlcKey}`);
       return { matchedCount: 1 };
     },
@@ -79,7 +79,7 @@ function makeHarness(opts?: {
       return { gameKey, dlcKey };
     }),
     seedSeenDlcs: async (guildId, entries) => { seeded.push({ guildId, entries }); },
-    disableDlcForChannelError: async (guildId): Promise<MongoWriteOutcome> => { disabled.push(guildId); return { matchedCount: 1 }; },
+    disableDlcForChannelError: async (guildId): Promise<WriteCounts> => { disabled.push(guildId); return { matchedCount: 1 }; },
     isPermanentDiscordError: opts?.permanent ?? (() => false),
     transientErrorMessage: (err) => String(recordOf(err).message ?? err),
     fetchGameDlcs: async (_deps, appId, currency) => {

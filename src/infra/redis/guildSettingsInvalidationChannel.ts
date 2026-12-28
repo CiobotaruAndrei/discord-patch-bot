@@ -1,4 +1,4 @@
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { RedisRuntime, RedisSubscriberLike } from "./redisClient.js";
 import type { GuildSettingsEventBus } from "../mongo/guildSettingsEventBus.js";
 import { closeRedisConnection } from "./redisClient.js";

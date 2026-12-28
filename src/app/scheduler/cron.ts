@@ -9,7 +9,7 @@ import { createRearmingTimer } from "./rearmingTimer.js";
 import { createLockHeartbeat } from "./lockHeartbeat.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-type ParseEnvNumber = (name: string, defaultValue: number, limits: { min?: number; max?: number }) => number;
+import type { ParseEnvNumber } from "../../shared/envNumberTypes.js";
 type ErrorFormatter = (err: unknown) => string;
 type AdminAlert = (kind: string, title: string, body: string) => Promise<unknown>;
 type AcquireDbLock = (jobName: string, ttlMs: number) => Promise<string | null>;

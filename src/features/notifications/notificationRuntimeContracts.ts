@@ -1,7 +1,7 @@
 "use strict";
 
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
-import type { PriceValue } from "../../types.js";
+import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { SeenRepositoryDeps } from "./seenRepository.js";
 import type { UpdateNotificationServiceDeps } from "./updateNotificationService.js";

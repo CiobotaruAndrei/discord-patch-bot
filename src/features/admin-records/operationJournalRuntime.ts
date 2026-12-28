@@ -1,7 +1,7 @@
 import { isOneOf, isRecord } from "../../shared/unknownValues.js";
 import type { TransactionRunner } from "../../shared/transactionPort.js";
 import type { SliceUpdate } from "../../shared/guildDomainSliceStore.js";
-import type { CurrencyCode } from "../../types.js";
+import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { ConfigBackupRecord, ServerAuditLogEntry } from "./adminRecordsTypes.js";
 import { createOperationJournal, type OperationJournal, type OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
 import { resetGuildConfigurationWithAudit, type ApprovalCancellationModel, type GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";

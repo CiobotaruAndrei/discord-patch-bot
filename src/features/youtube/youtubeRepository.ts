@@ -1,11 +1,12 @@
 import { isDuplicateKeyError } from "../../shared/errors.js";
-import type { LoggerFunction, MongoWriteOutcome } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { YouTubeChannelSubscription, YouTubeVideo } from "./youtubeTypes.js";
 import { clearYoutubeErrors, recordYoutubeError, type YoutubeErrorModelLike } from "./youtubeErrorsRepository.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
-interface MongoWriteResult extends MongoWriteOutcome {
+interface MongoWriteResult extends WriteCounts {
   upsertedCount?: number;
 }
 

@@ -1,4 +1,5 @@
-import { normalizePendingDiscountArray, normalizePendingUpdateArray, toEntries } from "../domain/deals/filtersCore.js";
+import { toEntries } from "../domain/deals/filtersCore.js";
+import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../features/notifications/pendingQueueNormalization.js";
 import { createUpdateNotificationService } from "../features/notifications/updateNotificationService.js";
 import { recordOf, textOf } from "../shared/unknownValues.js";
 import type { ConcurrentRunResult } from "../shared/concurrencyPort.js";

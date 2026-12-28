@@ -2,7 +2,7 @@ import { pathToFileURL as __pathToFileURL } from "node:url";
 import { Client, GatewayIntentBits, REST, Routes, EmbedBuilder, SlashCommandBuilder, PermissionsBitField } from "discord.js";
 import { buildSmokeResult, writeSmokeResult } from "./smokeResult.js";
 import type { SmokeCheck } from "./smokeResult.js";
-import type { CurrencyRegistry } from "../types.js";
+import type { CurrencyRegistry } from "../shared/currencyTypes.js";
 import { callMethod, hasMethod } from "../shared/objectMethods.js";
 import { recordsIn, textOrNull } from "../shared/unknownValues.js";
 import attachSlashCommands from "../features/command-definitions/slashCommandDefinitions.js";

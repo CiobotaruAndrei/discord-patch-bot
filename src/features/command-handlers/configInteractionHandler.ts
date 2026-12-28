@@ -8,7 +8,7 @@ import type {
   PartialInteractionGuildRef
 } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import type { CurrencyCode } from "../../types.js";
+import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { buildConfigEmbed, type ConfigEmbed } from "./configView.js";

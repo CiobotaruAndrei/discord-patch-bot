@@ -10,7 +10,7 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import type { CheerioAPI } from "cheerio";
-import type { PriceValue } from "../../types.js";
+import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo, SteamReviewData } from "../../sources/sourceTypes.js";

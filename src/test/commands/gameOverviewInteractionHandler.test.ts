@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import overviewHandler from "../../features/command-handlers/gameOverviewInteractionHandler.js";
 import dealScoreHandler from "../../features/command-handlers/dealScoreInteractionHandler.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
-import type { PriceValue } from "../../types.js";
+import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { GameConfig } from "../../config/configTypes.js";
 
 test("game overview pastreaza rezultatele utile cand sursele independente esueaza", async () => {

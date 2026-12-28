@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { DiscordReplyPayload } from "../types.js";
+import type { DiscordReplyPayload } from "../shared/discordReplyPayload.js";
 import type { InteractionPayload } from "../features/command-handlers/subscriptionCommandContracts.js";
 import { valueAt } from "./recordedValuePath.js";
 

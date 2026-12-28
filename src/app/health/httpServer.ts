@@ -1,7 +1,7 @@
 import * as http from "http";
 import type { HttpServerMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import type { IncomingMessage, Server } from "http";
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { BotMetrics } from "./metricsTypes.js";
 import type { RateLimiter } from "./rateLimitTypes.js";
 import type { CronController, CronHealthSnapshot } from "../scheduler/schedulerTypes.js";

@@ -5,7 +5,7 @@ import type {
   ChatInputInteraction,
   StringOption
 } from "./discordInteractionPorts.js";
-import type { PriceValue } from "../../types.js";
+import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";

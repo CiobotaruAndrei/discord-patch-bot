@@ -275,36 +275,10 @@ explicite.
 
 ## Separarea tipurilor brute de sursa de tipurile normalizate (datorie de tipare, review manual R12 #3)
 
-**Starea curenta.** Cateva tipuri de domeniu pastreaza inca un index `[key: string]: unknown`:
-`GameConfig` (config + campuri per-sursa, in `types.ts`), `PatchUpdate` (iesirea bruta a scraper-elor) si
-`DealInfo` (oferta bruta de la Steam/Epic) — ambele in `sources/sourceTypes.ts`, re-exportate prin
-agregatorul `types.ts` — si `GuildSettings` (documentul Mongo, in `types.ts`). Indexul e un type-safe escape (nu
-`any`, permis de regula 2) si reflecta realitatea ca **datele de sursa** au forme variabile/in evolutie.
-Riscul semnalat: acelasi tip e folosit si ca model **normalizat** in interiorul botului, deci drift-ul de
-schema/scraper se poate strecura nedetectat in logica normalizata.
-
-**Ce e deja facut (pattern-ul tinta).** Pentru update-uri, separarea exista: `PatchUpdate` (brut, cu index)
--> `NormalizedUpdate` (inchis, exact `id`/`title`/`link`/`excerpt`/`fullText`/`image`/`thumbnail`/`timestamp`),
-iar logica de notificari consuma `NormalizedUpdate`. **Vederile loose redundante de pe calea update au fost
-eliminate:** `UpdateFetchResult` (`pendingUpdatesQueue`) si `UpdateRecord` (`latestUpdatesHandler`) tipau
-`latest` ca `({ id: string } & Record<string, unknown>) | null` desi sursele produc deja `FetchResult`
-(`latest: NormalizedUpdate`); sunt acum alias-uri `= FetchResult`, deci calea update e complet normalizata
-end-to-end (a fost si pasul care a deblocat compunerea explicita a `commandRegistry`). Acelasi pattern extins:
-- `DealInfo` — EXECUTAT (runda 10): index signature-ul `[key: string]: unknown` a fost eliminat, iar
-  `DealInfo` e acum un tip INCHIS consumat de filtrare/embed/dedupe. S-a dovedit ca niciun consumator nu se
-  baza pe chei dinamice tipate (compilarea a trecut fara nicio modificare de call-site; casturile explicite
-  `item as DealInfo` de la snapshot-urile Mongo raman escape-ul corect pentru date dinamice).
-  `ValidatedDealInfo`/`EnrichedDealInfo` raman rafinari (`extends DealInfo`). Gardat de un test in
-  `domainTypesLocality.test.ts` (DealInfo fara index signature).
-- `GuildSettings` -> un tip inchis pentru campurile pe care botul chiar le citeste (restul raman in stratul Mongo);
-- `GameConfig` ramane cu index la **incarcarea** configului (sursa de adevar externa), dar consumatorii interni
-  primesc un `Pick<>` ingust (ce folosesc efectiv), nu intregul `GameConfig`.
-
-**De ce restul e amanat / efort dedicat.** Nu e o incalcare de reguli (indexul e permis), ci o strangere catre
-nota 10. `GuildSettings` (~56 de fisiere) si `GameConfig` (~34) raman refactoruri mari: eliminarea indexului cere
-auditarea fiecarui acces pe cheie dinamica si fie tiparea campului, fie un `Pick<>` la consumator. Se face
-incremental, un tip pe rand (cum s-a facut `PatchUpdate`/`NormalizedUpdate` si acum `DealInfo`), cu suita verde
-la fiecare pas — declansatorul practic e atingerea zonei respective sau un bug de cheie dinamica gresita.
+**Incheiat.** `GameConfig` (`config/configTypes.ts`), `GuildSettings` (`features/guild-config/guildSettingsTypes.ts`),
+`DealInfo` si `NormalizedUpdate` (`sources/sourceTypes.ts`) sunt tipuri inchise, fara index `[key: string]: unknown`.
+Indexul a ramas doar pe datele brute de la surse, de exemplu `PatchUpdate`, care se normalizeaza in `NormalizedUpdate`
+inainte sa ajunga la notificari. `domainTypesLocality.test.ts` si `registryClosedContracts.test.ts` impiedica revenirea.
 
 ## Partitionarea `buildOptimizedGameList` (filtered vs unfiltered) la scara mare
 

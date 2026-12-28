@@ -1,6 +1,6 @@
 "use strict";
 
-import type { CurrencyCode } from "../../types.js";
+import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { NotificationMode } from "../notifications/notificationTypes.js";

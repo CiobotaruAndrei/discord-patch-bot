@@ -1,7 +1,7 @@
 "use strict";
 
 import type { CheerioAPI } from "cheerio";
-import type { CurrencyCode, PriceValue } from "../types.js";
+import type { CurrencyCode, PriceValue } from "../shared/currencyTypes.js";
 import type { HttpRequestOptions } from "./httpRequestTypes.js";
 import type { DealInfo, NormalizedUpdate, PatchUpdate } from "./sourceTypes.js";
 import type { HttpMetricsRef } from "../infra/http/httpMetrics.js";

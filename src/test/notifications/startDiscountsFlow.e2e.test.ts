@@ -8,14 +8,8 @@ import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createDeadLetterCollection } from "../notificationServiceTestKit.js";
 import attachUtilities from "../../shared/utilities.js";
 import assert from "node:assert/strict";
-import {
-  dealPassesFilters,
-  mapToObject,
-  normalizePendingDiscountArray,
-  normalizePendingUpdateArray,
-  rotateAfter,
-  toEntries
-} from "../../domain/deals/filtersCore.js";
+import { dealPassesFilters, mapToObject, rotateAfter, toEntries } from "../../domain/deals/filtersCore.js";
+import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../../features/notifications/pendingQueueNormalization.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";

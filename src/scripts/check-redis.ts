@@ -1,6 +1,6 @@
 "use strict";
 
-import type { LoggerFunction } from "../types.js";
+import type { LoggerFunction } from "../shared/logging.js";
 
 import { createRedisRuntime } from "../infra/redis/redisClient.js";
 import { runRedisConnectivityCheck } from "../infra/redis/redisConnectivityCheck.js";

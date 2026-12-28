@@ -1,7 +1,7 @@
 "use strict";
 
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
-import type { DiscordReplyPayload } from "../../types.js";
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { InteractionMessage } from "../command-presentation/paginationTypes.js";
 import type {

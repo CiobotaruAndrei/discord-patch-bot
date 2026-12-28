@@ -1,6 +1,6 @@
 "use strict";
 
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { PreparedVideo } from "./youtubeDeliveryPlanner.js";
 import type { DeliveryState } from "./youtubeDeliveryExecutor.js";
 import type { VideoKey, YouTubePendingDeliveries } from "./youtubePendingDeliveries.js";

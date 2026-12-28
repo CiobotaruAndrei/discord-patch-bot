@@ -1,4 +1,4 @@
-import type { CurrencyRegistry } from "../../types.js";
+import type { CurrencyRegistry } from "../../shared/currencyTypes.js";
 import type { PermissionsBitFieldLike, SlashChoice, SlashCommandJson, SlashDefinitionTools } from "./slashDefinitionTools.js";
 import { buildAdminCommandDefinitions } from "./adminCommandDefinitions.js";
 import { buildCoreCommandDefinitions } from "./coreCommandDefinitions.js";

@@ -3,7 +3,7 @@ import http from "http";
 import https from "https";
 import dns from "dns";
 import type { AxiosRequestConfig, AxiosResponse, AxiosStatic } from "axios";
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import { numberOrNull, recordOf } from "../../shared/unknownValues.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { HttpRequestOptions } from "../../sources/httpRequestTypes.js";

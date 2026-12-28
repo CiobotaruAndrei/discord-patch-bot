@@ -11,16 +11,10 @@ import type { HelpEmbed } from "../command-handlers/helpInteractionHandler.js";
 import type { Interaction } from "discord.js";
 import type { CommandGame, InteractionRoute } from "./commandHandler.js";
 import { chatInputRoute } from "./commandHandler.js";
-import {
-  dealPassesFilters,
-  mapToObject,
-  normalizePendingDiscountArray,
-  normalizePendingUpdateArray,
-  rotateAfter,
-  toEntries
-} from "../../domain/deals/filtersCore.js";
+import { dealPassesFilters, mapToObject, rotateAfter, toEntries } from "../../domain/deals/filtersCore.js";
+import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../notifications/pendingQueueNormalization.js";
 
-type MaybePromise<T> = T | Promise<T>;
+import type { MaybePromise } from "../../shared/utilities.js";
 type GuildGameFilter = Pick<GuildSettings, "enabledGames">;
 
 interface CommandRegistryContext {

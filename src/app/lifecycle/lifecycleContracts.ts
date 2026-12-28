@@ -2,6 +2,10 @@
 
 import type { Interaction } from "discord.js";
 
+export interface LifecycleState {
+  isShuttingDown: boolean;
+}
+
 export type LifecycleDiscordInteraction = Interaction;
 
 export interface LifecycleDiscordChannel {

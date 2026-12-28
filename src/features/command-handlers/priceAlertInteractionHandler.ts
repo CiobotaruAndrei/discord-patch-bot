@@ -7,7 +7,8 @@ import type {
   StringOption,
   SubcommandOption
 } from "./discordInteractionPorts.js";
-import type { DiscordReplyPayload, MongoWriteOutcome } from "../../types.js";
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { PriceAlertRule } from "../notifications/notificationTypes.js";
@@ -31,7 +32,7 @@ import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
-type MongoWriteResult = MongoWriteOutcome;
+type MongoWriteResult = WriteCounts;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption & NumberOption>;

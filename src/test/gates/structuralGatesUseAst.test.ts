@@ -166,8 +166,8 @@ test("gate-urile care inca citesc text sunt numarate, ca restul migrarii sa nu s
     return source.includes("readFileSync") && /\.ts"|\.ts'|"\.ts|endsWith\("\.ts"\)/.test(source);
   });
   assert.ok(
-    remaining.length <= 13,
-    `${remaining.length} gate-uri citesc inca sursa TypeScript ca text; plafonul e 13 si poate doar sa scada: ` +
+    remaining.length <= 11,
+    `${remaining.length} gate-uri citesc inca sursa TypeScript ca text; plafonul e 11 si poate doar sa scada: ` +
       remaining.join(", ")
   );
 });

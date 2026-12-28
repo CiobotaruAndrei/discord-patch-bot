@@ -8,14 +8,15 @@ import type {
   StringOption,
   SubcommandOption
 } from "./discordInteractionPorts.js";
-import type { DiscordReplyPayload, MongoWriteOutcome } from "../../types.js";
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike } from "../player-count/playerCountWatchRepository.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
 
 type SubscriptionLogger = (level: string, context: string, message: string, meta?: unknown) => void;
-export type MongoWriteResult = MongoWriteOutcome;
+export type MongoWriteResult = WriteCounts;
 export type InteractionPayload = DiscordReplyPayload;
 
 export interface DiscordChannel {

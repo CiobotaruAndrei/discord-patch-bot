@@ -1,8 +1,10 @@
 import type { Mongoose } from "mongoose";
 import type { ConcurrentRunOptions, ConcurrentRunResult } from "./concurrencyPort.js";
-import type { LoggerFunction, MaybePromise } from "../types.js";
+import type { LoggerFunction } from "./logging.js";
 import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
 import { errorMessage } from "./errors.js";
+
+export type MaybePromise<T> = T | Promise<T>;
 
 interface MongoRetryOptions {
   retries?: number;

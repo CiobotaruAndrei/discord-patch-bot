@@ -1,7 +1,10 @@
 "use strict";
 
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
-import type { ActiveLocks, CurrencyCode, CurrencyConfig, CurrencyRegistry, LoggerFunction, PriceValue, SystemTimes } from "../../types.js";
+import type { ActiveLocks } from "./locks.js";
+import type { CurrencyCode, CurrencyConfig, CurrencyRegistry, PriceValue } from "../../shared/currencyTypes.js";
+import type { LoggerFunction } from "../../shared/logging.js";
+import type { SystemTimes } from "./systemState.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";

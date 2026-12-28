@@ -1,5 +1,5 @@
 import type * as Mongoose from "mongoose";
-import type { CurrencyRegistry } from "../../types.js";
+import type { CurrencyRegistry } from "../../shared/currencyTypes.js";
 
 interface GuildNotificationSchemasDeps {
   mongoose: typeof Mongoose;

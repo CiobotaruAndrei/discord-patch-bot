@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 import * as mod from "../../infra/redis/redisCache.js";
 import type { RedisCacheClient, RedisCacheRuntime } from "../../infra/redis/redisCache.js";
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 
 function makeStoreClient() {
   const store = new Map<string, string>();

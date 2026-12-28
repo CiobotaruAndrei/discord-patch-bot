@@ -1,5 +1,5 @@
 import type { GameConfig } from "../config/configTypes.js";
-import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.js";
+import type { DealFilterFields, DealFilterRules } from "./dealFilterTypes.js";
 import type { DealInfo } from "../sources/sourceTypes.js";
 import type { NativeFuzzyModule } from "./fuzzyNativeBridge.js";
 import {
@@ -167,7 +167,7 @@ export function dedupeAndRankDealsIndex(deals: Array<{ title?: unknown; populari
 export function stableUpdateId(title: unknown, link: unknown): string {
   return callNativeText(native => native.stableUpdateId ?? native.stable_update_id, String(title || ""), String(link || "")) ?? stableUpdateIdFallback(title, link);
 }
-export function dealPassesFilters(deal: DealInfo, guild: GuildSettings | null | undefined): boolean {
+export function dealPassesFilters(deal: DealFilterFields, guild: DealFilterRules | null | undefined): boolean {
   return dealPassesFiltersFallback(deal, guild);
 }
 

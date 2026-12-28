@@ -3,7 +3,7 @@ import { parseNumericPrice } from "../../shared/priceParsing.js";
 
 import { recordOf } from "../../shared/unknownValues.js";
 import type { CheerioAPI } from "cheerio";
-import type { PriceValue } from "../../types.js";
+import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
 
 export type SafeCheerioLoad = (html: string) => CheerioAPI;

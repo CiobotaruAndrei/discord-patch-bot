@@ -1,4 +1,4 @@
-import type { ParseEnvNumber } from "../types.js";
+import type { ParseEnvNumber } from "./envNumberTypes.js";
 
 interface TuningDurations {
   ONE_HOUR_MS: number;

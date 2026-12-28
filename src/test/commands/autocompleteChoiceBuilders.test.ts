@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   createAutocompleteChoiceBuilders,
-  type GameConfig,
+  type AutocompleteGame,
   type GuildSettingsLite
 } from "../../features/command-handlers/autocompleteChoiceBuilders.js";
 
@@ -21,7 +21,7 @@ function makeBuilders(settings: GuildSettingsLite | null, onError?: () => never)
   return { builders, warnings };
 }
 
-const GAMES: GameConfig[] = [
+const GAMES: AutocompleteGame[] = [
   { key: "cyberpunk", name: "Cyberpunk 2077" },
   { key: "witcher", name: "The Witcher 3" },
   { key: "hades", name: "Hades" }

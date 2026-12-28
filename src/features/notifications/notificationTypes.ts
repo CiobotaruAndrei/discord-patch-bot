@@ -1,4 +1,4 @@
-import type { CurrencyCode } from "../../types.js";
+import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { DealInfo, PatchUpdate } from "../../sources/sourceTypes.js";
 
 export type NotificationMode = "compact" | "detailed";

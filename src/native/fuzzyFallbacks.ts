@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import type { GameConfig } from "../config/configTypes.js";
-import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.js";
+import type { DealFilterFields, DealFilterRules } from "./dealFilterTypes.js";
 import type { DealInfo } from "../sources/sourceTypes.js";
 
 export const HASH_VERSION = 2;
@@ -111,7 +111,7 @@ function normalizeDealStateFallback(deal: DealInfo): string {
   ].map(value => String(value).trim().toLowerCase()).join(":");
 }
 
-export function dealPassesFiltersFallback(deal: DealInfo, guild: GuildSettings | null | undefined): boolean {
+export function dealPassesFiltersFallback(deal: DealFilterFields, guild: DealFilterRules | null | undefined): boolean {
   const minDisc = guild?.minDiscountPercent ?? 0;
   const incFree = guild?.includeFreeGames !== false;
   const incPaid = guild?.includePaidDiscounts !== false;

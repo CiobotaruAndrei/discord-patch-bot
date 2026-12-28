@@ -1,4 +1,10 @@
-import type { SystemTimes } from "../../types.js";
+
+export interface SystemTimes {
+  all: number;
+  single: number;
+  reduceri: number;
+  [key: string]: number;
+}
 type MongoFilter = Record<string, unknown>;
 type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;

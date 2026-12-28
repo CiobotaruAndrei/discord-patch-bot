@@ -8,7 +8,7 @@ import { errorMessage } from "../../shared/errors.js";
 import { gameAliasRecord } from "../guild-config/gameAliasService.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-export type GameConfig = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
+export type AutocompleteGame = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
 export type AutocompleteChoice = { name: string; value: string };
 export type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
 export type GuildSettingsLite = {
@@ -36,7 +36,7 @@ export const MAX_AUTOCOMPLETE_CHOICES = 25;
 export const MAX_CHOICE_NAME_LEN = 100;
 export const MAX_CHOICE_VALUE_LEN = 100;
 
-function storedValues(kind: StoredValueKind, settings: GuildSettingsLite | null, gameQuery: string, games: readonly GameConfig[]): string[] {
+function storedValues(kind: StoredValueKind, settings: GuildSettingsLite | null, gameQuery: string, games: readonly AutocompleteGame[]): string[] {
   if (kind === "future-release") return (settings?.futureReleaseGames ?? []).map(entry => String(entry.gameName ?? ""));
   if (kind === "watchlist-game") return (settings?.watchlistGameSuggestions ?? []).map(entry => String(entry.gameName ?? ""));
   const aliases = gameAliasRecord(settings?.gameAliases);
@@ -48,7 +48,7 @@ function storedValues(kind: StoredValueKind, settings: GuildSettingsLite | null,
 export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilderDeps) {
   const { logger, getGuildSettings } = deps;
 
-  async function buildSetGamesRemovePool(interaction: ChoiceBuilderInteraction, games: readonly GameConfig[]): Promise<readonly GameConfig[]> {
+  async function buildSetGamesRemovePool(interaction: ChoiceBuilderInteraction, games: readonly AutocompleteGame[]): Promise<readonly AutocompleteGame[]> {
     if (!interaction.guild) return games;
     try {
       const guild = await getGuildSettings(interaction.guild.id);
@@ -58,7 +58,7 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
       const enabledSet = new Set(enabled);
       const fromConfig = games.filter(g => enabledSet.has(g.key));
       const knownKeys = new Set(fromConfig.map(g => g.key));
-      const stalePlaceholders: readonly GameConfig[] = enabled
+      const stalePlaceholders: readonly AutocompleteGame[] = enabled
         .filter((key) => typeof key === "string" && !knownKeys.has(key))
         .map(key => ({ key, name: tr`${key} (cheie stale)`, aliases: [] }));
       return [...fromConfig, ...stalePlaceholders];
@@ -68,7 +68,7 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
     }
   }
 
-  async function buildPriceAlertRemovePool(interaction: ChoiceBuilderInteraction, games: readonly GameConfig[]): Promise<readonly GameConfig[]> {
+  async function buildPriceAlertRemovePool(interaction: ChoiceBuilderInteraction, games: readonly AutocompleteGame[]): Promise<readonly AutocompleteGame[]> {
     if (!interaction.guild) return games;
     try {
       const guild = await getGuildSettings(interaction.guild.id);
@@ -158,7 +158,7 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
     interaction: ChoiceBuilderInteraction,
     kind: StoredValueKind,
     inputValue: unknown,
-    games: readonly GameConfig[]
+    games: readonly AutocompleteGame[]
   ): Promise<AutocompleteChoice[]> {
     if (!interaction.guild) return [];
     try {

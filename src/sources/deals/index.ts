@@ -1,4 +1,5 @@
-import type { CurrencyConfig, LoggerFunction } from "../../types.js";
+import type { CurrencyConfig } from "../../shared/currencyTypes.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo, FetchDealsOptions } from "../sourceTypes.js";
 import type { DealsApi } from "../sourceApis.js";
 import type { DealCurrencyCode, HttpReq, TrackInflight, WithInflightTimeout } from "./dealHelpers.js";

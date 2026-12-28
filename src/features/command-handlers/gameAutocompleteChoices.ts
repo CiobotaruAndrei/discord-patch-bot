@@ -1,12 +1,12 @@
 import { scoreTitleSuggestion } from "../../shared/gameTitleMatching.js";
 import { MAX_AUTOCOMPLETE_CHOICES, MAX_CHOICE_NAME_LEN, MAX_CHOICE_VALUE_LEN } from "./autocompleteChoiceBuilders.js";
-import type { AutocompleteChoice, GameConfig } from "./autocompleteChoiceBuilders.js";
+import type { AutocompleteChoice, AutocompleteGame } from "./autocompleteChoiceBuilders.js";
 
-function gameScore(game: GameConfig, input: string): number {
+function gameScore(game: AutocompleteGame, input: string): number {
   return Math.max(...[game.name, game.key, ...(game.aliases ?? [])].map(identifier => scoreTitleSuggestion(input, String(identifier))));
 }
 
-export function buildGameChoices(games: readonly GameConfig[], input: string, useNameAsValue: boolean): AutocompleteChoice[] {
+export function buildGameChoices(games: readonly AutocompleteGame[], input: string, useNameAsValue: boolean): AutocompleteChoice[] {
   const typed = input.trim();
   return games
     .map(game => ({ game, score: typed ? gameScore(game, typed) : 1 }))

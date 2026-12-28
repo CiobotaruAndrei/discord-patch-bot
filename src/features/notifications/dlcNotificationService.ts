@@ -1,6 +1,6 @@
 "use strict";
 
-import type { MongoWriteOutcome } from "../../types.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./outboundChannel.js";
@@ -22,7 +22,7 @@ const DISCORD_EMBEDS_PER_MESSAGE = 10;
 const CANDIDATE_SAFETY_LIMIT = 1000;
 
 type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
-type MongoWriteResult = MongoWriteOutcome;
+type MongoWriteResult = WriteCounts;
 
 interface DlcGuildDoc {
   _id: string | number;

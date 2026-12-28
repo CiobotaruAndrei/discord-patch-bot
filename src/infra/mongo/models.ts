@@ -1,7 +1,7 @@
 "use strict";
 
 import type * as Mongoose from "mongoose";
-import type { CurrencyCode, CurrencyRegistry } from "../../types.js";
+import type { CurrencyCode, CurrencyRegistry } from "../../shared/currencyTypes.js";
 import type { MongoModelEnv } from "./mongoModelEnv.js";
 import { BOT_LANGUAGES, DEFAULT_BOT_LANGUAGE } from "../../shared/language/botLanguage.js";
 import { buildGuildNotificationSchemas } from "./guildNotificationSchemas.js";

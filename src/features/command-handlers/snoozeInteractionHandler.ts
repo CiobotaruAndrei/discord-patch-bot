@@ -10,7 +10,7 @@ import type {
 } from "./discordInteractionPorts.js";
 import { clearCommandSnooze, setCommandSnooze } from "../guild-config/guildConfigRepository.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import type { MongoWriteOutcome } from "../../types.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
@@ -25,7 +25,7 @@ import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = string | { content: string; flags?: number };
-type MongoWriteResult = MongoWriteOutcome;
+type MongoWriteResult = WriteCounts;
 type SnoozeSetUpdate = { $set: Record<string, Date> };
 type SnoozeUnsetUpdate = { $unset: Record<string, string> };
 type SnoozeUpdate = SnoozeSetUpdate | SnoozeUnsetUpdate;

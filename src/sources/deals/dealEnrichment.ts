@@ -1,5 +1,6 @@
 import { requestOptionsFor } from "../sourcePolicies.js";
-import type { CurrencyConfig, LoggerFunction } from "../../types.js";
+import type { CurrencyConfig } from "../../shared/currencyTypes.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo } from "../sourceTypes.js";
 import { errorMessage } from "../../shared/errors.js";
 import { decodeSteamDetailsResponse } from "../responseDecoders.js";

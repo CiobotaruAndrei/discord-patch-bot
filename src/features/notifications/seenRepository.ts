@@ -1,12 +1,12 @@
 
-type MongoWriteResult = MongoWriteOutcome;
+type MongoWriteResult = WriteCounts;
 interface GuildModelLike {
   updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, opts?: Record<string, unknown>): Promise<MongoWriteResult>;
   exists(filter: Record<string, unknown>): Promise<{ _id: unknown } | null>;
 }
 type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries?: number }) => Promise<T>;
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
-import type { MongoWriteOutcome } from "../../types.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { PriceAlertRule } from "./notificationTypes.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";
 import { CHANNEL_LOSS_SPECS, stopModuleAfterChannelLoss, type ChannelLossSpec } from "./channelLoss.js";

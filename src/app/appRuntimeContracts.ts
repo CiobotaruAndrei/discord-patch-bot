@@ -1,3 +1,4 @@
+import type { ParseEnvNumber } from "../shared/envNumberTypes.js";
 import type { TextPerLanguage } from "../shared/language/botLanguage.js";
 import type { MongoCommandEvents } from "../infra/mongo/commandTimings.js";
 "use strict";
@@ -6,7 +7,7 @@ import type { IngressActivityTracker } from "./lifecycle/ingressActivityTracker.
 import type { GuildSettingsEventBus } from "../infra/mongo/guildSettingsEventBus.js";
 import type { HttpServerMetricRecorder, MetricRecorders } from "../shared/metricRecorderPorts.js";
 import type { HttpRequestOptions } from "../sources/httpRequestTypes.js";
-import type { ActiveLocks, LifecycleState } from "../types.js";
+import type { ActiveLocks } from "../infra/mongo/locks.js";
 import type { BotMetrics } from "./health/metricsTypes.js";
 import type { RateLimiter } from "./health/rateLimitTypes.js";
 import type { CronController } from "./scheduler/schedulerTypes.js";
@@ -21,7 +22,7 @@ import type { SourcePorts } from "../sources/sourceRegistryPorts.js";
 import type { CreateOutboxWorkerDeps, OutboxDrainResult, OutboxWorker } from "./scheduler/outboxWorker.js";
 import type { CreateHttpServerDeps } from "./health/httpServer.js";
 import type { RegisterDiscordEventsDeps, RegisterMongoEventsDeps } from "./lifecycle/events.js";
-import type { LifecycleDiscordChannel, LifecycleDiscordInteraction, LifecycleEventClient } from "./lifecycle/lifecycleContracts.js";
+import type { LifecycleDiscordChannel, LifecycleDiscordInteraction, LifecycleEventClient, LifecycleState } from "./lifecycle/lifecycleContracts.js";
 import type { CreateShutdownControllerDeps, ShutdownController } from "./lifecycle/shutdown.js";
 import type { OutboxDiscordClient } from "../features/notifications/outboundChannel.js";
 import type { RedisRuntime } from "../infra/redis/redisClient.js";
@@ -96,7 +97,7 @@ interface RequestContextLike {
 export interface MongoContextLike {
   logger: (level: string, context: string, message: string, meta?: unknown) => void;
   env: BootValidatedEnv;
-  parseEnvNumber: (name: string, def: number, limits: { min?: number; max?: number }) => number;
+  parseEnvNumber: ParseEnvNumber;
   acquireDbLock: (jobName: string, ttlMs: number) => Promise<string | null>;
   renewDbLock: (jobName: string, token: string, ttlMs: number) => Promise<boolean>;
   releaseDbLock: (jobName: string, token: string) => Promise<void>;

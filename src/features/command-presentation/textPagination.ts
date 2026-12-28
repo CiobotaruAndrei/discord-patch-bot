@@ -9,7 +9,7 @@ function segmentOversizedLine(line: string, maxLength: number): string[] {
   return segments;
 }
 
-import type { DiscordReplyPayload } from "../../types.js";
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import { isRecord, recordOf } from "../../shared/unknownValues.js";
 import { tr } from "../../shared/language/botLanguage.js";
 

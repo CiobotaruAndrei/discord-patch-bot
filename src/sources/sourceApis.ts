@@ -1,6 +1,6 @@
-import type { AbortPredicate, CurrencyCode } from "../types.js";
+import type { CurrencyCode } from "../shared/currencyTypes.js";
 import type { GameConfig, GameSourceFallback } from "../config/configTypes.js";
-import type { DealInfo, FetchDealsOptions, FetchResult, NormalizedUpdate, SteamReviewData, SteamSearchItem } from "./sourceTypes.js";
+import type { DealInfo, FetchDealsOptions, FetchResult, NormalizedUpdate, SteamReviewData, SteamSearchItem, AbortPredicate } from "./sourceTypes.js";
 
 type SourceCurrencyCode = CurrencyCode | string | null | undefined;
 

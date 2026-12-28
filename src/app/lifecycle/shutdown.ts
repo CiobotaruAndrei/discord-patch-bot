@@ -1,5 +1,6 @@
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
-import type { ActiveLocks, LifecycleState } from "../../types.js";
+import type { ActiveLocks } from "../../infra/mongo/locks.js";
+import type { LifecycleState } from "./lifecycleContracts.js";
 import type { CronController } from "../scheduler/schedulerTypes.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { IngressActivityTracker } from "./ingressActivityTracker.js";

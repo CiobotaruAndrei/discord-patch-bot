@@ -287,11 +287,9 @@ test("tipurile de update fetch (notifications + latest) sunt aliniate la FetchRe
 });
 
 test("notifications: serviciile folosesc GuildSettings tipat fara intersectii sau index signature", () => {
-  const barrel = loadModule("types.ts");
-  const guildSettings = membersOf(barrel, "GuildSettings");
-  if (guildSettings.length > 0) {
-    assert.deepEqual(indexSignatures(barrel), [], "GuildSettings ramane contract inchis, fara index signature in barrel");
-  }
+  const settings = loadModule("features", "guild-config", "guildSettingsTypes.ts");
+  assert.ok(declaresType(settings, "GuildSettings"), "GuildSettings este declarat in modulul lui");
+  assert.deepEqual(indexSignatures(settings), [], "GuildSettings ramane contract inchis, fara index signature");
   for (const file of ["updateNotificationService.ts", "discountNotificationService.ts"]) {
     const query = loadModule("features", "notifications", file);
     assert.ok(

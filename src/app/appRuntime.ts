@@ -1,6 +1,6 @@
 "use strict";
 
-import type { BotRole } from "../types.js";
+import type { BotRole } from "../shared/botRole.js";
 
 import type {
   AppRuntimeDeps,
@@ -77,17 +77,8 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
     scheduleNextCron: schedulers?.cronController.scheduleNextCron,
     startOutboxWorker: schedulers?.outboxEnabled === true ? schedulers.outboxWorker.start : undefined,
     role: composition.role,
-    securityRuntime: gateway.securityRuntime,
-    permissionDelegationRuntime: gateway.permissionDelegationRuntime,
     moderationLifecycleRuntime,
-    serverEventLogRuntime: gateway.serverEventLogRuntime,
-    protectedResourceRuntime: gateway.protectedResourceRuntime,
-    antiRaidRuntime: gateway.antiRaidRuntime,
-    adProtectionRuntime: gateway.adProtectionRuntime,
-    webhookGuardRuntime: gateway.webhookGuardRuntime,
-    serverStructureGuardRuntime: gateway.serverStructureGuardRuntime,
-    auditEntryClaim: gateway.auditEntryClaim,
-    returningMemberTimeoutRuntime: gateway.returningMemberTimeoutRuntime
+    eventModules: gateway.eventModules
   });
   registerMongoEvents({ mongoose, logger, errorMessage });
 
