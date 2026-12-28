@@ -111,9 +111,9 @@
     "node": ">=24"
   },
   "dependencies": {
-    "axios": "1.22.0",
+    "axios": "1.23.0",
     "cheerio": "1.2.0",
-    "discord.js": "14.28.1",
+    "discord.js": "14.29.0",
     "domutils": "file:vendor/domutils-compat",
     "mongoose": "9.13.6",
     "redis": "6.4.0",
