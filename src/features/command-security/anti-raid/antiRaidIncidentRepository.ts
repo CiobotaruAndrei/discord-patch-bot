@@ -110,6 +110,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
       pendingActions: [],
       errors: [],
       raidWebhookIds: [],
+      openChannelIds: [],
       temporaryMutes: [],
       closeRequested: false,
       restoreProgress: 0
@@ -291,6 +292,13 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     ));
   }
 
+  async function recordOpenChannel(incidentId: string, channelId: string): Promise<boolean> {
+    return updatedDocument(await model.updateOne(
+      { _id: incidentId, openChannelIds: { $ne: channelId } },
+      { $push: { openChannelIds: channelId } }
+    ));
+  }
+
   async function recordRaidResource(incidentId: string, surface: "channel" | "role", resourceId: string): Promise<boolean> {
     const field = surface === "role" ? "raidCreatedRoleIds" : "raidCreatedChannelIds";
     return updatedDocument(await model.updateOne(
@@ -342,6 +350,7 @@ export function createRaidIncidentRepository(model: RaidIncidentModelLike) {
     markChannelRestored,
     recordError,
     recordRaidWebhook,
+    recordOpenChannel,
     recordRaidResource,
     setPendingActions,
     setRestoreProgress

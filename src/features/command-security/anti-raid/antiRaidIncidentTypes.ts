@@ -61,6 +61,7 @@ export interface RaidIncidentRecord {
   pendingActions: string[];
   errors: string[];
   raidWebhookIds: string[];
+  openChannelIds?: string[];
   raidCreatedChannelIds?: string[];
   raidCreatedRoleIds?: string[];
   temporaryMutes?: TemporaryMute[];

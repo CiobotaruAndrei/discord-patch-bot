@@ -360,3 +360,65 @@ test("la o restaurare partiala raman in asteptare doar canalele inca blocate", a
   assert.deepEqual(setup.unlocked, ["c1"]);
   assert.deepEqual((await setup.incidents.read(id))?.pendingActions, ["deblocare <#c2>"]);
 });
+
+test("un canal de alerte inaccesibil nu opreste blocarea si sanctiunile in timpul raidului", async () => {
+  const setup = harness({ sanction: () => ({ applied: false, retryable: false, error: "ierarhie Discord" }) });
+  setup.guild.publish = async () => { throw new Error("Missing Access"); };
+  setup.guild.alertOwner = async () => { throw new Error("Missing Access"); };
+  const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
+  const id = incident?._id ?? "";
+  await setup.incidents.addParticipant(id, "bot-1", true, new Date(T0));
+  await setup.incidents.addParticipant(id, "u2", false, new Date(T0));
+
+  await setup.intervention.advanceIncident(setup.guild, ["c1"]);
+
+  assert.deepEqual(setup.locked, ["c1"]);
+  assert.deepEqual(setup.sanctions.map(entry => entry.userId), ["bot-1", "u2"]);
+  assert.match((await setup.incidents.read(id))?.errors[0] ?? "", /Anuntul in canalul de alerte a esuat: Missing Access/);
+});
+
+test("o sanctiune care nu poate fi salvata nu opreste blocarea canalului, iar mute-ul ramane programat pentru ridicare", async () => {
+  const setup = harness();
+  const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
+  const id = incident?._id ?? "";
+  await setup.incidents.addParticipant(id, "u1", false, new Date(T0));
+  const write = setup.model.updateOne.bind(setup.model);
+  setup.model.updateOne = async (filter, update, options) => {
+    if (JSON.stringify(update).includes("appliedSteps")) throw new Error("Mongo picat");
+    return write(filter, update, options);
+  };
+
+  await setup.intervention.advanceIncident(setup.guild, ["c1"]);
+
+  assert.deepEqual(setup.locked, ["c1"]);
+  const stored = await setup.incidents.read(id);
+  assert.deepEqual(stored?.temporaryMutes?.map(entry => entry.userId), ["u1"]);
+  assert.match(stored?.errors[0] ?? "", /Sanctiunea pentru u1 nu a putut fi salvata/);
+});
+
+test("un canal care nu poate fi blocat este anuntat o singura data si curatat la final", async () => {
+  const setup = harness({ lockOk: false });
+  const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
+  const id = incident?._id ?? "";
+  await setup.incidents.addParticipant(id, "u1", false, new Date(T0));
+
+  await setup.intervention.advanceIncident(setup.guild, ["c1"]);
+  await setup.intervention.advanceIncident(setup.guild, ["c1"]);
+  await setup.intervention.markContained("g1");
+  await setup.intervention.advanceIncident(setup.guild, []);
+
+  assert.equal(setup.ownerAlerts.length, 1);
+  assert.match(setup.ownerAlerts[0], /<#c1> NU a putut fi blocat/);
+  assert.deepEqual(setup.purged, [{ channelIds: ["c1"], userIds: ["u1"] }]);
+});
+
+test("o curatare esuata este anuntata, nu trece drept reusita", async () => {
+  const setup = harness();
+  setup.guild.purgeMessages = async () => { throw new Error("Discord 503"); };
+  const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
+  await setup.incidents.advance(incident?._id ?? "", "suspected", "cleanup", new Date(T0));
+
+  await setup.intervention.advanceIncident(setup.guild, []);
+
+  assert.match(setup.ownerAlerts[0] ?? "", /NU au putut fi curatate \(Discord 503\)/);
+});

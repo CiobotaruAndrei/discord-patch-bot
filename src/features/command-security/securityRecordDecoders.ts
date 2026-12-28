@@ -205,6 +205,7 @@ export function decodeRaidIncident(document: StoredDocument): RaidIncidentRecord
     pendingActions: textsIn(document.pendingActions),
     errors: textsIn(document.errors),
     raidWebhookIds: textsIn(document.raidWebhookIds),
+    openChannelIds: textsIn(document.openChannelIds),
     raidCreatedChannelIds: optionalTexts(document.raidCreatedChannelIds),
     raidCreatedRoleIds: optionalTexts(document.raidCreatedRoleIds),
     temporaryMutes: recordsIn(document.temporaryMutes).flatMap(decodeTemporaryMute),

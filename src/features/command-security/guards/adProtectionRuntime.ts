@@ -1,5 +1,6 @@
 "use strict";
 
+import { errorMessage } from "../../../shared/errors.js";
 import { createAdProtectionRepository } from "./adProtectionRepository.js";
 import { hashAttachment } from "./adAttachmentHash.js";
 import { lookupApproval } from "../permissions-and-delegation/approvalLookup.js";
@@ -43,6 +44,7 @@ export type AdOutcome =
   | { kind: "allowed-owner" }
   | { kind: "allowed-approval"; requestId: string }
   | { kind: "approval-unreadable"; deleteFailed: boolean }
+  | { kind: "attempt-unconfirmed"; deleteFailed: boolean }
   | { kind: "deleted"; outcome: StrikeOutcome; warned: boolean; deleteFailed: boolean };
 
 export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
@@ -55,7 +57,13 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
     const detection = detectAd(message.content, message.attachmentCount);
     if (!detection.isAd) return { kind: "not-an-ad" };
 
-    const settings = await deps.readGuildSettings(message.guildId).catch(() => null);
+    const settings = await deps.readGuildSettings(message.guildId).catch((error: unknown) => {
+      deps.logger?.("WARN", "AD_PROTECTION", "Setarile serverului nu au putut fi citite; mesajul nu a fost verificat", {
+        guildId: message.guildId,
+        error: errorMessage(error)
+      });
+      return null;
+    });
     if (settings?.adProtectionEnabled !== true) return { kind: "protection-off" };
 
     if (deps.isRaidConfirmed && await deps.isRaidConfirmed(message.guildId).catch(() => false)) {
@@ -84,16 +92,17 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
       deps.logger?.("WARN", "AD_PROTECTION", "Reclama nu a putut fi stearsa", {
         guildId: message.guildId,
         authorId: message.authorId,
-        error: error instanceof Error ? error.message : String(error)
+        error: errorMessage(error)
       });
     });
 
+    const removal = deleteFailed ? "trebuia sters" : "a fost sters";
     const suffix = deleteFailed ? " Verificare manuala necesara: mesajul e inca pe server." : "";
     if (!lookup.readable) {
       await deps
         .publish(
           message.guildId,
-          `<@${message.authorId}> — Aprobarea reclamei nu a putut fi verificata, asa ca mesajul ${deleteFailed ? "trebuia sters" : "a fost sters"}, `
+          `<@${message.authorId}> — Aprobarea reclamei nu a putut fi verificata, asa ca mesajul ${removal}, `
             + `dar tentativa nu se numara. Daca reclama este aprobata, poate fi trimisa din nou. Motiv: ${detection.reasons.join("; ")}.${suffix}`
         )
         .catch(() => undefined);
@@ -108,7 +117,23 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
       detection.reasons.join("; "),
       attemptedAt,
       !deleteFailed
-    );
+    ).catch((error: unknown) => {
+      deps.logger?.("ERROR", "AD_PROTECTION", "Numararea tentativei de reclama nu a fost confirmata", {
+        guildId: message.guildId,
+        authorId: message.authorId,
+        error: errorMessage(error)
+      });
+      return null;
+    });
+    if (!outcome) {
+      await deps
+        .publish(
+          message.guildId,
+          `<@${message.authorId}> — Mesajul ${removal} pentru reclama neautorizata, dar baza de date nu a confirmat numararea tentativei. Motiv: ${detection.reasons.join("; ")}.${suffix}`
+        )
+        .catch(() => undefined);
+      return { kind: "attempt-unconfirmed", deleteFailed };
+    }
 
     let warned = false;
     let banNote = "";

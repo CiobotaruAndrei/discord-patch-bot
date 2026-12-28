@@ -254,6 +254,7 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSch
     guildId: { type: String, required: true },
     activeKey: { type: String, default: undefined },
     raidWebhookIds: { type: [String], default: [] },
+    openChannelIds: { type: [String], default: [] },
     raidCreatedChannelIds: { type: [String], default: [] },
     raidCreatedRoleIds: { type: [String], default: [] },
     temporaryMutes: { type: [new mongoose.Schema({ userId: { type: String, required: true }, expiresAt: { type: Date, required: true } }, { _id: false })], default: [] },
