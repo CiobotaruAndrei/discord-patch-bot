@@ -36,6 +36,8 @@ export interface SnapshotChannel {
   topic: string | null;
   nsfw: boolean | null;
   rateLimitPerUser: number | null;
+  bitrate?: number | null;
+  userLimit?: number | null;
   overwrites: SnapshotOverwrite[];
 }
 
@@ -132,6 +134,7 @@ export interface CurrentServerState {
 }
 
 const CHANNEL_DIFF_FIELDS = ["name", "channelType", "parentId", "position", "topic", "nsfw", "rateLimitPerUser"] as const;
+const VOICE_DIFF_FIELDS = ["bitrate", "userLimit"] as const;
 const ROLE_DIFF_FIELDS = ["name", "permissions", "position", "color", "hoist", "mentionable"] as const;
 
 const SEND_MESSAGES_BIT = 1n << 11n;
@@ -176,6 +179,7 @@ function sameOverwrites(expected: readonly SnapshotOverwrite[], live: readonly S
 
 function diffChannel(expected: SnapshotChannel, live: SnapshotChannel): string[] {
   const changed: string[] = CHANNEL_DIFF_FIELDS.filter(field => expected[field] !== live[field]);
+  changed.push(...VOICE_DIFF_FIELDS.filter(field => typeof expected[field] === "number" && expected[field] !== live[field]));
   if (!sameOverwrites(expected.overwrites, live.overwrites)) changed.push("permissions");
   return changed;
 }

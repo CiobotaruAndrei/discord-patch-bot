@@ -1,6 +1,7 @@
 import type { AsyncLocalStorage } from "async_hooks";
 import type { LogLevel, LoggerFunction, ParseEnvNumber, ParseEnvNumberLimits } from "../types.js";
 import type { RequestContextStore } from "./requestContextTypes.js";
+import { recordOf } from "./unknownValues.js";
 
 export type { LogLevel, LoggerFunction } from "../types.js";
 
@@ -50,6 +51,13 @@ function classifyEnvNumber(name: string, raw: string | undefined, defaultValue: 
   return { kind: "ok", value: parsed };
 }
 
+function readableMeta(meta: unknown): unknown {
+  return JSON.parse(JSON.stringify(meta, function keepErrors(this: unknown, key: string, value: unknown): unknown {
+    const original: unknown = key === "" ? meta : recordOf(this)[key];
+    return original instanceof Error ? { message: original.message, stack: original.stack } : value;
+  }));
+}
+
 function buildLoggingFrom(context: LoggingContext) {
   const { AsyncLocalStorage } = context;
 
@@ -88,12 +96,10 @@ function buildLoggingFrom(context: LoggingContext) {
       const entry: LogEntry = { ts, level: lvlKey, context, message };
       if (reqId) entry.requestId = reqId;
       if (meta !== "" && meta !== null && meta !== undefined) {
-        if (meta instanceof Error) {
-          entry.meta = { message: meta.message, stack: meta.stack };
-        } else if (typeof meta === "string") {
+        if (typeof meta === "string") {
           entry.meta = meta;
         } else {
-          try { entry.meta = JSON.parse(JSON.stringify(meta)); }
+          try { entry.meta = readableMeta(meta); }
           catch { entry.meta = String(meta); }
         }
       }
@@ -108,7 +114,7 @@ function buildLoggingFrom(context: LoggingContext) {
 
     let metaStr = "";
     if (meta) {
-      try { metaStr = typeof meta === "string" ? meta : JSON.stringify(meta); }
+      try { metaStr = typeof meta === "string" ? meta : meta instanceof Error ? meta.stack ?? meta.message : JSON.stringify(readableMeta(meta)); }
       catch { metaStr = String(meta); }
     }
     const reqStr = reqId ? ` [req=${reqId}]` : "";

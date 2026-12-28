@@ -33,6 +33,8 @@ function decodeChannel(entry: Record<string, unknown>): SnapshotChannel[] {
     topic: textOrNull(entry.topic),
     nsfw: typeof entry.nsfw === "boolean" ? entry.nsfw : null,
     rateLimitPerUser: numberOrNull(entry.rateLimitPerUser),
+    bitrate: numberOrNull(entry.bitrate),
+    userLimit: numberOrNull(entry.userLimit),
     overwrites: recordsIn(entry.overwrites).flatMap(decodeOverwrite)
   }];
 }

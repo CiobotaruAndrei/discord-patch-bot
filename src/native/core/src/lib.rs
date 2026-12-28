@@ -300,6 +300,17 @@ mod tests {
   }
 
   #[test]
+  fn choose_best_steam_match_reads_whole_words_and_the_app_type() {
+    let items = vec![
+      match_item("Frostpunk Original Soundtrack", "app"),
+      match_item("Frostpunk", "app"),
+      match_item("Democracy 4", "app"),
+    ];
+    assert_eq!(choose_best_steam_match(&items, "frostpunk original", true), Some(1), "steam trimite tipul app, iar ost din frostpunk nu e soundtrack");
+    assert_eq!(choose_best_steam_match(&items, "democracy", true), Some(2), "demo din democracy nu e o versiune demo");
+  }
+
+  #[test]
   fn choose_best_steam_match_empty_is_none() {
     assert_eq!(choose_best_steam_match(&[], "anything", false), None);
   }

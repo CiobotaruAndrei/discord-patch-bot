@@ -42,7 +42,7 @@ test("formatCurrentAccess: rol + mod + audit", () => {
   assert.match(text, /rol sau rol mai mare/);
   assert.match(text, /<@&123>/);
   assert.match(text, /<@456>/);
-  assert.match(text, /2024-01-01/);
+  assert.match(text, /<t:1704067200:f>/);
 });
 
 test("formatAccessList: linia globala implicita + o regula scoped", () => {

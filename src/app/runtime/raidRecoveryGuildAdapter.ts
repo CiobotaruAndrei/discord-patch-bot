@@ -45,6 +45,8 @@ function readChannels(guild: unknown): SnapshotChannel[] {
       topic: identifier(channel.topic),
       nsfw: booleanOrNull(channel.nsfw),
       rateLimitPerUser: numberOrNull(channel.rateLimitPerUser),
+      bitrate: numberOrNull(channel.bitrate),
+      userLimit: numberOrNull(channel.userLimit),
       overwrites: recordsInCollection(recordOf(channel.permissionOverwrites).cache).flatMap(overwrite => {
         const id = identifier(overwrite.id);
         if (!id) return [];
@@ -58,6 +60,13 @@ function readChannels(guild: unknown): SnapshotChannel[] {
     });
   }
   return snapshot;
+}
+
+function voicePayload(channel: SnapshotChannel): Record<string, number> {
+  const payload: Record<string, number> = {};
+  if (typeof channel.bitrate === "number") payload.bitrate = channel.bitrate;
+  if (typeof channel.userLimit === "number") payload.userLimit = channel.userLimit;
+  return payload;
 }
 
 function readRoles(guild: unknown): SnapshotRole[] {
@@ -179,7 +188,9 @@ export function adaptRecoveryGuild(
           type: overwrite.type,
           allow: BigInt(overwrite.allow),
           deny: BigInt(overwrite.deny)
-        }))
+        })),
+        ...voicePayload(channel),
+        reason: RECOVERY_REASON
       };
       if (channel.parentId !== null) payload.parent = channel.parentId;
       if (channel.position !== null) payload.position = channel.position;
@@ -232,6 +243,7 @@ export function adaptRecoveryGuild(
         topic: channel.topic,
         nsfw: channel.nsfw,
         rateLimitPerUser: channel.rateLimitPerUser,
+        ...voicePayload(channel),
         permissionOverwrites: channel.overwrites.map(overwrite => ({
           id: overwrite.id,
           type: overwrite.type,

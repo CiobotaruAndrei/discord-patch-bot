@@ -1,5 +1,9 @@
 # Changelog
 
+- **Cautarea unui joc pe Steam nu mai alege demo-ul sau soundtrack-ul.** Filtrul „doar jocuri” astepta tipul `game`, dar Steam trimite `app`, deci nu actiona. In plus, „ost” era gasit in „Ghost” sau „Frostpunk” si trata jocul ca soundtrack. Editiile Remastered sau Collection raman jocuri.
+- **Canalele de voce recreate dupa raid isi pastreaza bitrate-ul si limita de membri.** O limita schimbata in raid este si ea restaurata, iar Audit Log arata motivul recrearii.
+- **Logurile in format text arata eroarea.** Afisau `{}` in locul mesajului, iar in JSON se pierdeau erorile aflate in interiorul detaliilor.
+- **`/admin-command-access list` arata data in ora fiecarui utilizator,** nu in formatul intern al serverului.
 - **Comenzile de preturi spun cand un magazin nu a raspuns.** `/best`, `/ending`, `/deal-score`, `/price-check` si `/platforms` tratau un magazin cazut ca pe unul fara oferte. `/sources status` arata si el datele partiale.
 - **`/set currency` avertizeaza cand exista un pret maxim.** Limita ramane acelasi numar: 20 EUR devine 20 RON.
 - **Alerta despre lock-ul cron explica problema reala.** Pleca doar cand baza de date nu raspundea, dar spunea ca este o situatie normala. Curatarea sanctiunilor expirate are acum propria explicatie.
