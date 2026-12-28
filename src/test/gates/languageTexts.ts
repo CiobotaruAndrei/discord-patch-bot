@@ -29,10 +29,6 @@ function templateKeyOf(template: ts.TemplateLiteral): string {
   return template.templateSpans.reduce((text, span, index) => `${text}{${index}}${span.literal.text}`, template.head.text);
 }
 
-function isTag(node: ts.Node): node is ts.TaggedTemplateExpression {
-  return ts.isTaggedTemplateExpression(node) && node.tag.getText() === "tr";
-}
-
 function insideFunction(node: ts.Node): boolean {
   for (let parent = node.parent; parent; parent = parent.parent) if (ts.isFunctionLike(parent)) return true;
   return false;
@@ -42,7 +38,7 @@ export function collectLanguageTexts(modules: readonly ModuleQuery[]): LanguageT
   const found: LanguageTexts = { uses: [], evaluatedAtLoad: [], computedDeferred: [] };
   for (const query of modules) {
     eachNode(query, node => {
-      if (isTag(node)) {
+      if (ts.isTaggedTemplateExpression(node) && node.tag.getText() === "tr") {
         found.uses.push({ key: templateKeyOf(node.template), place: placeOf(query, node) });
         if (!insideFunction(node)) found.evaluatedAtLoad.push(placeOf(query, node));
       }

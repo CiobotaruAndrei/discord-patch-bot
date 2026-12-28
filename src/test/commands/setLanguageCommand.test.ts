@@ -4,6 +4,7 @@ import type { Interaction } from "discord.js";
 
 import commandRegistry from "../../features/command-registry/commandRegistry.js";
 import { loadModule } from "../gates/sourceStructureQueries.js";
+import { ENGLISH_TEXTS } from "../../shared/language/english/index.js";
 import { rememberGuildLanguage } from "../../shared/language/guildLanguage.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { moduleContext } from "../moduleContextStub.js";
@@ -57,7 +58,9 @@ test("descrierile comenzilor au varianta engleza si incap in limitele Discord", 
     let total = 0;
     for (const node of nodesOf(command)) {
       if (node.description) {
-        assert.deepEqual(Object.keys(recordOf(node.description_localizations)).sort(), ["en-GB", "en-US"], `${command.name}: ${node.description}`);
+        const english = ENGLISH_TEXTS[String(node.description)];
+        const localized = english === node.description ? undefined : { "en-US": english, "en-GB": english };
+        assert.deepEqual(node.description_localizations ?? undefined, localized, `${command.name}: ${node.description}`);
         assert.ok(longest(node.description, node.description_localizations) <= 100, `${command.name}: ${node.description}`);
       }
       assert.ok(longest(node.name, node.name_localizations) <= 100);

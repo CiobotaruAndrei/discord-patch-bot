@@ -8,7 +8,7 @@ import { rememberGuildLanguage } from "../../shared/language/guildLanguage.js";
 
 test("fiecare eveniment Discord ruleaza in limba serverului din care vine", () => {
   rememberGuildLanguage("ev-en", "en");
-  const client = new EventEmitter();
+  const client = new EventEmitter<Record<string, unknown[]>>();
   deliverEventsInGuildLanguage(client);
   const heard: string[] = [];
   const events: [string, unknown[]][] = [
