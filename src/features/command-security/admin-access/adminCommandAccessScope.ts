@@ -31,10 +31,9 @@ type CommandPathInteraction = {
 const GLOBAL_SCOPE = "global";
 const START_STOP_SCOPE = "start-stop";
 
-function readCommandPart(read?: (required?: boolean) => string | null): string {
-  if (typeof read !== "function") return "";
+function readCommandPart(read: () => string | null | undefined): string {
   try {
-    return read(false) || "";
+    return read() || "";
   } catch {
     return "";
   }
@@ -59,8 +58,8 @@ export function normalizeAdminCommandAccessScope(value: string | null | undefine
 export function buildAdminCommandAccessScope(interaction: CommandPathInteraction): string {
   const parts = [
     interaction.commandName || "",
-    readCommandPart(interaction.options?.getSubcommandGroup),
-    readCommandPart(interaction.options?.getSubcommand)
+    readCommandPart(() => interaction.options?.getSubcommandGroup?.(false)),
+    readCommandPart(() => interaction.options?.getSubcommand?.(false))
   ].filter(Boolean);
   return normalizeAdminCommandAccessScope(parts.join(" "));
 }
