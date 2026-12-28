@@ -8,7 +8,10 @@ export interface ProtectedResourceStore extends ProtectedResourceModelLike {
 }
 
 function matches(record: Doc, filter: Doc): boolean {
-  return Object.entries(filter).every(([key, expected]) => record[key] === expected);
+  return Object.entries(filter).every(([key, expected]) => {
+    const actual = record[key];
+    return expected instanceof Date && actual instanceof Date ? expected.getTime() === actual.getTime() : actual === expected;
+  });
 }
 
 export function protectedResourceStore(records: Doc[] = []): ProtectedResourceStore {

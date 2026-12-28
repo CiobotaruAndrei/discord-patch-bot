@@ -235,6 +235,23 @@ test("un canal protejat sters este recreat din snapshot, cu ID nou legat de cel 
   assert.match(setup.published[0], /nu pot fi recuperate/);
 });
 
+test("un rol sau o categorie cu ID nou nu face ca urmatoarea modificare aprobata sa para neautorizata", async () => {
+  const setup = harness({ approvedActions: ["rename"] });
+  const overwrites = (id: string) => ({ cache: new Map([[id, { id, type: 0, allow: 0n, deny: 16n }]]) });
+  await setup.repository.add({
+    guildId: "g1", resourceId: "c1", type: "channel", addedBy: "owner-1",
+    snapshot: captureSnapshot(channel({ parentId: "cat-veche", permissionOverwrites: overwrites("rol-vechi") })),
+    degraded: false, degradedReasons: [], preventionApplied: true, preventionTargets: [{ id: "rol-vechi", previous: "allow" }]
+  });
+
+  await setup.repository.replaceReferences("g1", "cat-veche", "cat-noua");
+  await setup.repository.replaceReferences("g1", "rol-vechi", "rol-nou");
+  const outcome = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ name: "aprobat", parentId: "cat-noua", permissionOverwrites: overwrites("rol-nou") }));
+
+  assert.deepEqual(outcome, { kind: "allowed-approval", requestId: "req-rename" });
+  assert.equal((await setup.repository.read("g1", "c1"))?.preventionTargets?.[0]?.id, "rol-nou", "la remove se restaureaza accesul rolului existent");
+});
+
 test("dupa recreare, interventia ceruta ownerului ramane pe resursa noua", async () => {
   const setup = harness({ actorRoles: [role("r-sus", "Sef", 60, true)] });
   await protect(setup);

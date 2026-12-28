@@ -380,8 +380,12 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, result.status, result.detail).catch(() => false);
     }
 
+    const unlinked: string[] = [];
     for (const entry of recreated) {
-      await deps.onResourceRecreated?.(guild.id, entry.previousId, entry.nextId).catch(() => undefined);
+      await deps.onResourceRecreated?.(guild.id, entry.previousId, entry.nextId).catch(() => { unlinked.push(entry.nextId); });
+    }
+    if (unlinked.length > 0) {
+      await guild.publish(`Protectia resurselor nu a putut fi mutata pe ID-urile noi: ${unlinked.slice(0, 20).join(", ")}${unlinked.length > 20 ? ` si inca ${unlinked.length - 20}` : ""}. Verifica-le cu \`/protected-resource action:list\`.`).catch(() => undefined);
     }
 
     const after = await snapshots.read(incidentId).catch(() => null);

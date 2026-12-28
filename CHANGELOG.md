@@ -4,6 +4,7 @@
   - Un site care refuza botul produce cel mult o alerta pe zi pe server, nu una la fiecare mesaj. Audit Log-ul le pastreaza pe toate.
   - Zece mesaje simultane cu acelasi site produc tot o singura alerta.
 - **`/ad-request`: solicitantul afla decizia.** Primeste in privat aprobarea sau respingerea si ora pana la care poate publica; aprobarea dura o ora fara sa i se spuna. Mesajul din canal pastreaza textul reclamei dupa decizie, iar un buton vechi arata de ce cererea nu mai poate fi decisa.
+- **Resursele protejate urmaresc ID-urile noi.** Dupa ce botul recreeaza un rol sau o categorie, resursele protejate care le folosesc trec pe ID-ul nou. Inainte, urmatoarea modificare aprobata aparea ca neautorizata si autorul era sanctionat. Daca mutarea dupa un raid esueaza, ownerul este anuntat.
 - **O resursa protejata stearsa si recreata pastreaza avertismentul pentru owner.** Marcajul ca autorul nu a putut fi sanctionat complet se scria pe ID-ul vechi si se pierdea. Daca ID-ul nou nu poate fi salvat, ownerul afla ca resursa nu mai este protejata.
 - **`/permission-request`: mesajul privat spune ce s-a aprobat si pana cand.** Cand ownerul restrangea cererea, solicitantul nu afla. Un buton vechi nu mai sterge detaliile cererii din canal.
 - **`/protected-resource action:add` nu mai lasa o restrictie fara cale de intoarcere.** Daca baza de date nu salveaza accesul de dinainte, botul ridica restrictia si spune ca resursa nu este protejata. Un raspuns foarte lung se imparte in mai multe mesaje.
