@@ -400,6 +400,7 @@ setat ESTE sincronizarea. Inventarul declarat curent:
 | `guilds` | `{ subscribed, notificationChannelId }` | — | enumerarea guild-urilor abonate la update-uri la dispatch |
 | `guilds` | `{ discountsSubscribed, discountChannelId }` | — | enumerarea guild-urilor abonate la reduceri |
 | `guilds` | `{ youtubeNotificationsEnabled, youtubeNotificationChannelId }` | — | enumerarea guild-urilor cu monitorizarea YouTube activa |
+| `guilds` | `{ digestEnabled, digestChannelId }` | — | serverele cu rezumat zilnic |
 | `guilds` | `{ outboxRecoveryVerify }` | partial pe `true` | numaratoarea facuta la fiecare drenare, fara citirea tuturor serverelor |
 | `guildSeenDiscounts` | `{ guildId, dealHash }` | unique | dedup per-guild al reducerilor deja trimise |
 | `guildSeenDiscounts` | `{ seenAt }` | TTL `GUILD_SEEN_DISCOUNT_TTL_DAYS` (implicit 60 zile) | curatare automata a istoricului de reduceri vazute; `seenAt` se reinnoieste dupa 7 zile pentru ofertele inca prezente in feed |
