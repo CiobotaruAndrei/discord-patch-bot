@@ -1,4 +1,5 @@
 import { parseNonNegativePrice } from "../../shared/priceParsing.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 interface PricedDeal {
   salePrice?: number | string | null;
@@ -24,8 +25,8 @@ export function dealPriceText(
   formatPrice: (value: number, currencyCode?: string) => string
 ): string {
   const price = parseNonNegativePrice(deal.salePrice);
-  if (price === null) return String(deal.salePrice || "pret indisponibil");
+  if (price === null) return String(deal.salePrice || tr`pret indisponibil`);
   const text = formatPrice(price, String(deal.currency || currency));
   const comparable = price > 0 && isForeignCurrencyDeal(deal, currency) ? comparableDealPrice(deal, currency) : null;
-  return comparable === null ? text : `${text} (aprox. ${formatPrice(comparable, currency)})`;
+  return comparable === null ? text : tr`${text} (aprox. ${formatPrice(comparable, currency)})`;
 }

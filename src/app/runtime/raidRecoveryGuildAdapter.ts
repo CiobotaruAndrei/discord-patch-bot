@@ -15,6 +15,7 @@ import type {
   SnapshotRole,
   SnapshotWebhook
 } from "../../features/command-security/anti-raid/raidSnapshotTypes.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 const RECOVERY_REASON = "Recovery anti-raid: resursa distrusa in incident este recreata din snapshot";
 
@@ -220,9 +221,9 @@ export function adaptRecoveryGuild(
       const positioned = setPosition ? await setPosition(role.position).then(() => true).catch(() => false) : false;
       if (!positioned) {
         await publish(
-          `Recovery anti-raid: rolul \`${role.name}\` a fost recreat ca \`${roleId}\`, dar nu a putut fi mutat la pozitia `
-            + `${role.position} (probabil era peste rolul botului). Rolul exista si e urmarit, insa recovery-ul ramane `
-            + "incomplet pana cand pozitia e restaurata sau ownerul decide altfel."
+          tr`Recovery anti-raid: rolul \`${role.name}\` a fost recreat ca \`${roleId}\`, dar nu a putut fi mutat la pozitia `
+            + tr`${role.position} (probabil era peste rolul botului). Rolul exista si e urmarit, insa recovery-ul ramane `
+            + tr`incomplet pana cand pozitia e restaurata sau ownerul decide altfel.`
         ).catch(() => undefined);
       }
       return { roleId, positioned };

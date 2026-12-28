@@ -9,11 +9,12 @@ export interface DirectAttachment {
 }
 
 import { containsExternalLink, validateUserText } from "../command-security/threat-inspection/userTextPolicy.js";
+import { tr } from "../../shared/language/botLanguage.js";
 export { containsExternalLink };
 
 export function attachmentLabel(attachment: DirectAttachment | null | undefined): string {
   const name = attachment?.name?.trim();
-  return name ? ` [atasament: ${name}]` : "";
+  return name ? tr` [atasament: ${name}]` : "";
 }
 
 export function validateModerationText(value: string | undefined): string | null {

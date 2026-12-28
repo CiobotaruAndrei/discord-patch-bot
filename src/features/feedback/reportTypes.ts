@@ -1,3 +1,5 @@
+import { msg } from "../../shared/language/botLanguage.js";
+
 "use strict";
 
 export interface ReportType {
@@ -6,9 +8,9 @@ export interface ReportType {
 }
 
 export const REPORT_TYPES: readonly ReportType[] = [
-  { value: "update-gresit", label: "Update gresit/inexact" },
-  { value: "duplicat", label: "Notificare duplicata" },
-  { value: "joc-lipsa", label: "Joc sau sursa lipsa" },
-  { value: "sursa-stricata", label: "Sursa stricata (nu mai vin update-uri)" },
-  { value: "altceva", label: "Altceva" }
+  { value: "update-gresit", label: msg("Update gresit/inexact") },
+  { value: "duplicat", label: msg("Notificare duplicata") },
+  { value: "joc-lipsa", label: msg("Joc sau sursa lipsa") },
+  { value: "sursa-stricata", label: msg("Sursa stricata (nu mai vin update-uri)") },
+  { value: "altceva", label: msg("Altceva") }
 ];

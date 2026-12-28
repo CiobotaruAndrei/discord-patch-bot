@@ -1,6 +1,7 @@
 "use strict";
 
 import type { ProtectedResourceType } from "./protectedResourceTypes.js";
+import { msg, tr } from "../../../shared/language/botLanguage.js";
 
 export interface GuardCapability {
   botHighestRolePosition: number | null;
@@ -30,7 +31,7 @@ export interface ReadinessVerdict {
   preventable: boolean;
 }
 
-const AUDIT_LOG_REASON = "Botul nu are View Audit Log, deci autorul unei modificari nu poate fi confirmat si nu se aplica nicio sanctiune.";
+const AUDIT_LOG_REASON = msg("Botul nu are View Audit Log, deci autorul unei modificari nu poate fi confirmat si nu se aplica nicio sanctiune.");
 
 export function evaluateProtectionReadiness(capability: GuardCapability, input: ReadinessInput): ReadinessVerdict {
   const reasons: string[] = [];
@@ -45,21 +46,21 @@ export function evaluateProtectionReadiness(capability: GuardCapability, input: 
 
 function evaluateChannel(capability: GuardCapability, input: ChannelReadinessInput, reasons: string[]): boolean {
   if (!capability.botCanManageChannels) {
-    reasons.push("Botul nu are Manage Channels, deci nu poate elimina accesul neautorizat si nu poate restaura resursa.");
+    reasons.push(tr`Botul nu are Manage Channels, deci nu poate elimina accesul neautorizat si nu poate restaura resursa.`);
     return false;
   }
 
   const adminRoles = input.managerRoles.filter(role => role.administrator);
   if (adminRoles.length > 0) {
     reasons.push(
-      `Rolurile cu Administrator ignora overwrite-urile canalului, deci prevenirea nu poate fi garantata pentru: ${adminRoles.map(role => role.name).join(", ")}.`
+      tr`Rolurile cu Administrator ignora overwrite-urile canalului, deci prevenirea nu poate fi garantata pentru: ${adminRoles.map(role => role.name).join(", ")}.`
     );
   }
 
   const adminMembers = input.managerMembers.filter(member => member.administrator);
   if (adminMembers.length > 0) {
     reasons.push(
-      `${adminMembers.length} membri au Administrator direct si ignora overwrite-urile canalului; raman doar Audit Log si reactia de dupa eveniment.`
+      tr`${adminMembers.length} membri au Administrator direct si ignora overwrite-urile canalului; raman doar Audit Log si reactia de dupa eveniment.`
     );
   }
 
@@ -67,7 +68,7 @@ function evaluateChannel(capability: GuardCapability, input: ChannelReadinessInp
   const unreachable = botPosition === null ? adminRoles : adminRoles.filter(role => role.position >= botPosition);
   if (unreachable.length > 0) {
     reasons.push(
-      `Rolul botului nu este deasupra rolurilor ${unreachable.map(role => role.name).join(", ")}, deci autorii cu aceste roluri nu pot fi sanctionati.`
+      tr`Rolul botului nu este deasupra rolurilor ${unreachable.map(role => role.name).join(", ")}, deci autorii cu aceste roluri nu pot fi sanctionati.`
     );
   }
 
@@ -76,18 +77,18 @@ function evaluateChannel(capability: GuardCapability, input: ChannelReadinessInp
 
 function evaluateRole(capability: GuardCapability, input: RoleReadinessInput, reasons: string[]): boolean {
   if (!capability.botCanManageRoles) {
-    reasons.push("Botul nu are Manage Roles, deci nu poate restaura rolul si nu poate elimina rolurile autorului.");
+    reasons.push(tr`Botul nu are Manage Roles, deci nu poate restaura rolul si nu poate elimina rolurile autorului.`);
     return false;
   }
 
   if (capability.botHighestRolePosition === null || capability.botHighestRolePosition <= input.rolePosition) {
-    reasons.push("Rolul botului nu este deasupra rolului protejat, deci Discord nu ii permite sa il restaureze sau sa il recreeze.");
+    reasons.push(tr`Rolul botului nu este deasupra rolului protejat, deci Discord nu ii permite sa il restaureze sau sa il recreeze.`);
     return false;
   }
 
   if (input.rolesAbove.length > 0) {
     reasons.push(
-      `Rolul protejat nu este deasupra tuturor rolurilor care il pot administra; sunt mai sus: ${input.rolesAbove.map(role => role.name).join(", ")}.`
+      tr`Rolul protejat nu este deasupra tuturor rolurilor care il pot administra; sunt mai sus: ${input.rolesAbove.map(role => role.name).join(", ")}.`
     );
   }
 

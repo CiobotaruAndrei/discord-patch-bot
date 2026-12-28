@@ -1,6 +1,7 @@
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { errorMessage } from "../../shared/errors.js";
 import { sendInPages } from "../../features/command-presentation/textPagination.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 interface ProtectionAlertPublisherDeps {
   readChannelId(guildId: string): Promise<string | null | undefined>;
@@ -29,7 +30,7 @@ export function createProtectionAlertPublisher(deps: ProtectionAlertPublisherDep
       return await deliver(guildId, body);
     } catch (error: unknown) {
       deps.logger?.("WARN", "PROTECTION_ALERT", "Alerta unei protectii nu a ajuns in canalul ei", { guildId, error: errorMessage(error) });
-      await deps.reportUndelivered(guildId, `${body}\n\nCanalul protectiei nu a putut fi folosit: ${errorMessage(error)}`, protectionAlertSubject(body)).catch((reportError: unknown) => {
+      await deps.reportUndelivered(guildId, tr`${body}\n\nCanalul protectiei nu a putut fi folosit: ${errorMessage(error)}`, protectionAlertSubject(body)).catch((reportError: unknown) => {
         deps.logger?.("WARN", "PROTECTION_ALERT", "Nici administratorii nu au putut fi anuntati despre alerta nelivrata", { guildId, error: errorMessage(reportError) });
       });
       throw error;

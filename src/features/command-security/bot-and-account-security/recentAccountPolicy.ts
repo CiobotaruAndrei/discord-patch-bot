@@ -1,3 +1,5 @@
+import { tr } from "../../../shared/language/botLanguage.js";
+
 "use strict";
 
 const RECENT_ACCOUNT_MONTHS = 3;
@@ -18,7 +20,7 @@ export function isRecentAccount(createdTimestamp: number | undefined, now = new 
 }
 
 export function accountAgeLabel(createdTimestamp: number | undefined, now = Date.now()): string {
-  if (typeof createdTimestamp !== "number" || !Number.isFinite(createdTimestamp)) return "varsta necunoscuta";
+  if (typeof createdTimestamp !== "number" || !Number.isFinite(createdTimestamp)) return tr`varsta necunoscuta`;
   const days = Math.max(0, (now - createdTimestamp) / 86_400_000);
-  return `${days.toFixed(1)} zile`;
+  return tr`${days.toFixed(1)} zile`;
 }

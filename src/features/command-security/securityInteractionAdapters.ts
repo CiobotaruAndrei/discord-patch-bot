@@ -17,6 +17,7 @@ import type {
   SecurityInteraction,
   SecurityLogger
 } from "./securityInteractionContracts.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export function botChannelPermissions(channel: SecurityChannel, guild: SecurityInteraction["guild"]): { has(flag: bigint): boolean } | null {
   const me = guild?.members?.me;
@@ -91,7 +92,7 @@ export async function sendExistingAccountAlerts(
     if (claim && !ticket) continue;
     const outcome = await deliverNewAccountAlert(ticket, async () => {
       await send.call(channel, {
-        content: `:shield: Cont existent mai nou de 3 luni: <@${user.id}> (${user.tag ?? user.id}), creat acum ${accountAgeLabel(user.createdTimestamp, now.getTime())}.`,
+        content: tr`:shield: Cont existent mai nou de 3 luni: <@${user.id}> (${user.tag ?? user.id}), creat acum ${accountAgeLabel(user.createdTimestamp, now.getTime())}.`,
         allowedMentions: { parse: [] }
       });
     });

@@ -2,6 +2,7 @@
 
 import { COMMAND_HELP_ENTRIES } from "../../command-help/commandHelpCatalog.js";
 import { GLOBAL_ADMIN_SCOPE_ID, isSettableAdminCommandPath, listSettableAdminScopePaths } from "./adminScopeIds.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export { listSettableAdminScopePaths };
 
@@ -30,6 +31,6 @@ export function buildSettableAdminScopeChoices(inputValue: unknown): AdminScopeC
       value: entry.command
     }));
   const includeGlobal = !input || GLOBAL_ADMIN_SCOPE_ID.includes(input) || "toate".includes(input);
-  const head = includeGlobal ? [{ name: "global (toate comenzile admin)", value: GLOBAL_ADMIN_SCOPE_ID as string }] : [];
+  const head = includeGlobal ? [{ name: tr`global (toate comenzile admin)`, value: GLOBAL_ADMIN_SCOPE_ID as string }] : [];
   return [...head, ...matched].slice(0, MAX_SCOPE_CHOICES);
 }

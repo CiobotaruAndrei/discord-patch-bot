@@ -4,6 +4,7 @@ import { MODERATION_GUARD_TYPES } from "./permissions-and-delegation/moderationG
 import { describeChannelSource, resolveProtectionChannel } from "./securityChannelResolution.js";
 
 import type { GuildSettingsLike, ProtectionEnabledField } from "./securitySettingsContracts.js";
+import { msg, tr } from "../../shared/language/botLanguage.js";
 
 type ProtectionState = "pornit" | "oprit" | "incomplet" | "degradat";
 
@@ -34,21 +35,21 @@ export interface SecurityStatusReport {
 }
 
 const PROTECTIONS: ReadonlyArray<{ key: string; label: string; enabled: ProtectionEnabledField }> = [
-  { key: "new-account-alerts", label: "Alerte cont nou", enabled: "newAccountAlertsEnabled" },
-  { key: "threat-protection", label: "Protectie amenintari", enabled: "threatProtectionEnabled" },
+  { key: "new-account-alerts", label: msg("Alerte cont nou"), enabled: "newAccountAlertsEnabled" },
+  { key: "threat-protection", label: msg("Protectie amenintari"), enabled: "threatProtectionEnabled" },
   { key: "moderation-guard", label: "Moderation guard", enabled: "moderationGuardEnabled" },
   { key: "anti-raid", label: "Anti-raid", enabled: "antiRaidEnabled" },
-  { key: "anti-raid-dry-run", label: "Anti-raid (testare)", enabled: "antiRaidDryRunEnabled" },
-  { key: "ad-protection", label: "Protectie reclame", enabled: "adProtectionEnabled" }
+  { key: "anti-raid-dry-run", label: msg("Anti-raid (testare)"), enabled: "antiRaidDryRunEnabled" },
+  { key: "ad-protection", label: msg("Protectie reclame"), enabled: "adProtectionEnabled" }
 ];
 
 const SUBPROTECTION_LABELS: Readonly<Record<string, string>> = {
-  "bot-add": "Adaugare boti",
-  "permission-grant": "Acordare de permisiuni",
-  "moderation-mass": "Moderare in masa",
+  "bot-add": msg("Adaugare boti"),
+  "permission-grant": msg("Acordare de permisiuni"),
+  "moderation-mass": msg("Moderare in masa"),
   "webhook": "Webhook-uri",
-  "server-structure": "Structura serverului",
-  "protected-resource-change": "Resurse protejate"
+  "server-structure": msg("Structura serverului"),
+  "protected-resource-change": msg("Resurse protejate")
 };
 
 function stateFor(enabled: boolean, channelSet: boolean, gaps: readonly string[]): ProtectionState {
@@ -94,19 +95,19 @@ export function buildSecurityStatus(input: SecurityStatusInput): SecurityStatusR
 
 export function renderSecurityStatus(report: SecurityStatusReport): string {
   const line = (entry: ProtectionStatus): string => {
-    const gaps = entry.gaps.length > 0 ? ` (lipseste: ${entry.gaps.join(", ")})` : "";
+    const gaps = entry.gaps.length > 0 ? tr` (lipseste: ${entry.gaps.join(", ")})` : "";
     const note = entry.channelNote ? ` - ${entry.channelNote}` : "";
     return `- ${entry.label}: **${entry.state}**${gaps}${note}`;
   };
 
-  const lines = ["**Protectii**", ...report.protections.map(line), "", "**Subprotectii moderation-guard**", ...report.subprotections.map(line), ""];
+  const lines = [tr`**Protectii**`, ...report.protections.map(line), "", tr`**Subprotectii moderation-guard**`, ...report.subprotections.map(line), ""];
 
-  lines.push(`Aprobari active: ${report.activeApprovals}`);
-  if (report.degradedResources > 0) lines.push(`Resurse protejate degradate: ${report.degradedResources}`);
+  lines.push(tr`Aprobari active: ${report.activeApprovals}`);
+  if (report.degradedResources > 0) lines.push(tr`Resurse protejate degradate: ${report.degradedResources}`);
   if (report.ownerInterventionOperations > 0) {
-    lines.push(`Operatiuni de restaurare care cer interventia ownerului: ${report.ownerInterventionOperations}`);
+    lines.push(tr`Operatiuni de restaurare care cer interventia ownerului: ${report.ownerInterventionOperations}`);
   }
-  lines.push(report.raidStage ? `Incident anti-raid activ, etapa: ${report.raidStage}` : "Niciun incident anti-raid activ.");
+  lines.push(report.raidStage ? tr`Incident anti-raid activ, etapa: ${report.raidStage}` : tr`Niciun incident anti-raid activ.`);
 
   return lines.join("\n");
 }

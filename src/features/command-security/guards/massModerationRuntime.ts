@@ -13,6 +13,7 @@ import { createKeyedSerial } from "../../../shared/keyedSerial.js";
 import type { MassModerationModelLike } from "./massModerationRepository.js";
 import type { MassModerationAction, MassModerationEvent } from "./massModerationTypes.js";
 import type { LogLevel } from "../../../shared/logging.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 interface MassModerationActor {
   roles: readonly SanctionRole[];
@@ -112,13 +113,13 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     }).catch(() => undefined);
 
     const lines = [
-      `<@${actorId}> a moderat in masa fara aprobare.`,
-      `Motiv: ${describeWindow(events)}, fara aprobare activa de tip moderation-mass`,
+      tr`<@${actorId}> a moderat in masa fara aprobare.`,
+      tr`Motiv: ${describeWindow(events)}, fara aprobare activa de tip moderation-mass`,
       bans.failed === 0
         ? bans.lifted > 0
-          ? `Ban-urile au fost ridicate (${bans.lifted}); membrii trebuie reinvitati manual.`
-          : "Nu existau ban-uri de ridicat; kick-urile nu pot fi anulate, membrii trebuie reinvitati manual."
-        : `${bans.lifted} ban-uri ridicate, ${bans.failed} NU au putut fi ridicate; verificare manuala necesara.`,
+          ? tr`Ban-urile au fost ridicate (${bans.lifted}); membrii trebuie reinvitati manual.`
+          : tr`Nu existau ban-uri de ridicat; kick-urile nu pot fi anulate, membrii trebuie reinvitati manual.`
+        : tr`${bans.lifted} ban-uri ridicate, ${bans.failed} NU au putut fi ridicate; verificare manuala necesara.`,
       describeSanctionOutcome(outcome)
     ];
     await deps.publish(guild.id, lines.join("\n")).catch(() => undefined);
@@ -139,8 +140,8 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
       details: `tinta=${input.targetId}; banRidicat=${liftedBan ? "da" : "nu"}`
     }).catch(() => undefined);
     await deps.publish(guild.id, liftedBan
-      ? `<@${actorId}> a mai dat un ban dupa sanctiunea pentru moderare in masa. Banul lui <@${input.targetId}> a fost ridicat; membrul trebuie reinvitat manual.`
-      : `<@${actorId}> a mai dat un ban dupa sanctiunea pentru moderare in masa. Banul lui <@${input.targetId}> NU a putut fi ridicat; verificare manuala necesara.`
+      ? tr`<@${actorId}> a mai dat un ban dupa sanctiunea pentru moderare in masa. Banul lui <@${input.targetId}> a fost ridicat; membrul trebuie reinvitat manual.`
+      : tr`<@${actorId}> a mai dat un ban dupa sanctiunea pentru moderare in masa. Banul lui <@${input.targetId}> NU a putut fi ridicat; verificare manuala necesara.`
     ).catch(() => undefined);
     return { kind: "already-sanctioned", liftedBan };
   }

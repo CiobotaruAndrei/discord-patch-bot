@@ -1,6 +1,7 @@
 "use strict";
 
 import type { LockedChannelPermissionState } from "../../guild-config/guildConfigRepository.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 type ChannelLockCommand = "lock-channel" | "unlock-channel";
 
@@ -62,7 +63,7 @@ export async function applyChannelLock(input: ChannelLockInput, deps: ChannelLoc
   try {
     reason = locking ? deps.validateReason(input.rawReason) : null;
   } catch (error: unknown) {
-    return { kind: "invalid-reason", message: error instanceof Error ? error.message : "Eroare: motivul nu este valid." };
+    return { kind: "invalid-reason", message: error instanceof Error ? error.message : tr`Eroare: motivul nu este valid.` };
   }
   if (locking && !reason && !input.hasAttachment) return { kind: "reason-required" };
 

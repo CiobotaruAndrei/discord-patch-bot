@@ -17,6 +17,7 @@ import type { WritableChannelProbe } from "../../features/command-security/permi
 import type { RaidGuildPort, SanctionOutcome } from "../../features/command-security/anti-raid/antiRaidIntervention.js";
 import type { SanctionStep } from "../../features/command-security/anti-raid/antiRaidIncidentTypes.js";
 import { ELEVATED_PERMISSION_FLAGS } from "../../features/command-security/permissions-and-delegation/elevatedPermissions.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 const PURGE_BATCH = 100;
 const PURGE_MAX_PAGES = 50;
@@ -221,29 +222,29 @@ export function adaptRaidGuild(
             return { applied: true, retryable: false, error: null };
           }
           const ban = asyncMethodOf(await member(userId), "ban");
-          if (!ban) return { applied: false, retryable: false, error: "banul nu este disponibil" };
+          if (!ban) return { applied: false, retryable: false, error: tr`banul nu este disponibil` };
           await ban({ reason });
           return { applied: true, retryable: false, error: null };
         }
 
         const target = await member(userId);
-        if (!target) return { applied: false, retryable: false, error: "membrul nu a putut fi gasit" };
+        if (!target) return { applied: false, retryable: false, error: tr`membrul nu a putut fi gasit` };
 
         if (step === "mute") {
           const role = mutedRole();
           const addRole = asyncMethodOf(recordOf(target).roles, "add");
           if (!role || !addRole) {
-            return { applied: false, retryable: false, error: "nu exista un rol Muted aplicabil, deci mute-ul nu poate opri scrisul" };
+            return { applied: false, retryable: false, error: tr`nu exista un rol Muted aplicabil, deci mute-ul nu poate opri scrisul` };
           }
           const botPosition = botHighestRolePosition(guild);
           if (botPosition === null || role.position >= botPosition) {
-            return { applied: false, retryable: false, error: "rolul Muted este peste rolul botului" };
+            return { applied: false, retryable: false, error: tr`rolul Muted este peste rolul botului` };
           }
           await addRole(role.id, reason);
           await asyncMethodOf(recordOf(target).voice, "setMute")?.(true, reason).catch(() => undefined);
           const after = await member(userId);
           if (callMethod(fieldAt(after, "roles", "cache"), "has", role.id) !== true) {
-            return { applied: false, retryable: true, error: "rolul Muted nu a ramas aplicat dupa verificare" };
+            return { applied: false, retryable: true, error: tr`rolul Muted nu a ramas aplicat dupa verificare` };
           }
 
           const effect = assessMuteEffect(probeWritableChannels(after));
@@ -261,11 +262,11 @@ export function adaptRaidGuild(
         }
 
         const timeout = asyncMethodOf(target, "timeout");
-        if (!timeout) return { applied: false, retryable: false, error: "timeout-ul nu este disponibil" };
+        if (!timeout) return { applied: false, retryable: false, error: tr`timeout-ul nu este disponibil` };
         await timeout(Math.min(durationMs, TIMEOUT_CAP_MS), reason);
         const until = numberOrNull(recordOf(await member(userId)).communicationDisabledUntilTimestamp);
         if (until === null || until <= now()) {
-          return { applied: false, retryable: true, error: "timeout-ul nu a ramas aplicat dupa verificare" };
+          return { applied: false, retryable: true, error: tr`timeout-ul nu a ramas aplicat dupa verificare` };
         }
         return { applied: true, retryable: false, error: null };
       } catch (error: unknown) {
@@ -398,7 +399,7 @@ export function adaptRaidGuild(
     },
 
     async alertOwner(body) {
-      return sendAlert(`**Interventie necesara** ${body}`);
+      return sendAlert(tr`**Interventie necesara** ${body}`);
     }
   };
 }

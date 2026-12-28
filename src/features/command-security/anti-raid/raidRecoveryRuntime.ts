@@ -25,6 +25,7 @@ import type {
   SnapshotWebhook
 } from "./raidSnapshotTypes.js";
 import type { LogLevel } from "../../../shared/logging.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export interface RecoveryGuildPort {
   id: string;
@@ -153,8 +154,8 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         })
         : true;
     return aligned
-      ? { status: "done", detail: `recreat de moderation-guard cu ID nou ${nextId}` }
-      : { status: "owner-intervention-required", detail: `recreat ca ${nextId}, dar nu a putut fi readus la starea din snapshot` };
+      ? { status: "done", detail: tr`recreat de moderation-guard cu ID nou ${nextId}` }
+      : { status: "owner-intervention-required", detail: tr`recreat ca ${nextId}, dar nu a putut fi readus la starea din snapshot` };
   }
 
   async function pendingPosition(incidentId: string, roleId: string, role: SnapshotRole): Promise<boolean> {
@@ -164,7 +165,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       label: role.roleId,
       status: "pending",
       attempts: 0,
-      detail: `pozitia ${role.position} nu a putut fi aplicata la recreare`
+      detail: tr`pozitia ${role.position} nu a putut fi aplicata la recreare`
     }).catch(() => false);
   }
 
@@ -178,41 +179,41 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
   ): Promise<{ status: RecoveryOperation["status"]; detail: string | null }> {
     if (operation.kind === "recreate-role") {
       const role = snapshot.roles.find(entry => entry.roleId === operation.resourceId);
-      if (!role) return { status: "skipped", detail: "rolul nu mai este in snapshot" };
+      if (!role) return { status: "skipped", detail: tr`rolul nu mai este in snapshot` };
       const created = await guild.recreateRole(role);
-      if (!created.roleId) return { status: "owner-intervention-required", detail: "rolul nu a putut fi recreat" };
+      if (!created.roleId) return { status: "owner-intervention-required", detail: tr`rolul nu a putut fi recreat` };
 
       remaps.push({ previousRoleId: role.roleId, nextRoleId: created.roleId });
       recreated.push({ previousId: role.roleId, nextId: created.roleId });
 
-      if (created.positioned) return { status: "done", detail: `recreat cu ID nou ${created.roleId}` };
+      if (created.positioned) return { status: "done", detail: tr`recreat cu ID nou ${created.roleId}` };
 
       const tracked = await pendingPosition(incidentId, created.roleId, role);
       if (!tracked) {
         return {
           status: "owner-intervention-required",
-          detail: `recreat ca ${created.roleId}, dar pozitia ${role.position} nu a fost aplicata si nici nu a putut fi `
-            + "inregistrata pentru reincercare; muta rolul manual"
+          detail: tr`recreat ca ${created.roleId}, dar pozitia ${role.position} nu a fost aplicata si nici nu a putut fi `
+            + tr`inregistrata pentru reincercare; muta rolul manual`
         };
       }
       return {
         status: "done",
-        detail: `recreat cu ID nou ${created.roleId}; pozitia ${role.position} a ramas de restaurat`
+        detail: tr`recreat cu ID nou ${created.roleId}; pozitia ${role.position} a ramas de restaurat`
       };
     }
 
     if (operation.kind === "restore-position") {
       const role = snapshot.roles.find(entry => entry.roleId === operation.label);
-      if (!role) return { status: "skipped", detail: "rolul nu mai este in snapshot" };
+      if (!role) return { status: "skipped", detail: tr`rolul nu mai este in snapshot` };
       const moved = await guild.restoreRolePosition(operation.resourceId, role.position);
       return moved
-        ? { status: "done", detail: `pozitia ${role.position} a fost restaurata` }
-        : { status: "owner-intervention-required", detail: `rolul nu poate fi mutat la pozitia ${role.position}` };
+        ? { status: "done", detail: tr`pozitia ${role.position} a fost restaurata` }
+        : { status: "owner-intervention-required", detail: tr`rolul nu poate fi mutat la pozitia ${role.position}` };
     }
 
     if (operation.kind === "recreate-channel") {
       const stored = snapshot.channels.find(entry => entry.channelId === operation.resourceId);
-      if (!stored) return { status: "skipped", detail: "canalul nu mai este in snapshot" };
+      if (!stored) return { status: "skipped", detail: tr`canalul nu mai este in snapshot` };
       const channel = {
         ...stored,
         parentId: remapChannelId(stored.parentId, recreated),
@@ -221,22 +222,22 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       const created = await guild.recreateChannel(channel);
       if (created) recreated.push({ previousId: channel.channelId, nextId: created });
       return created
-        ? { status: "done", detail: `recreat cu ID nou ${created}` }
-        : { status: "owner-intervention-required", detail: "canalul nu a putut fi recreat" };
+        ? { status: "done", detail: tr`recreat cu ID nou ${created}` }
+        : { status: "owner-intervention-required", detail: tr`canalul nu a putut fi recreat` };
     }
 
     if (operation.kind === "restore-role") {
       const role = snapshot.roles.find(entry => entry.roleId === operation.resourceId);
-      if (!role) return { status: "skipped", detail: "rolul nu mai este in snapshot" };
+      if (!role) return { status: "skipped", detail: tr`rolul nu mai este in snapshot` };
       const restored = await guild.restoreRole(role);
       return restored
-        ? { status: "done", detail: "proprietatile alterate au fost readuse la valorile din snapshot" }
-        : { status: "owner-intervention-required", detail: "rolul nu a putut fi readus la starea din snapshot" };
+        ? { status: "done", detail: tr`proprietatile alterate au fost readuse la valorile din snapshot` }
+        : { status: "owner-intervention-required", detail: tr`rolul nu a putut fi readus la starea din snapshot` };
     }
 
     if (operation.kind === "restore-channel") {
       const stored = snapshot.channels.find(entry => entry.channelId === operation.resourceId);
-      if (!stored) return { status: "skipped", detail: "canalul nu mai este in snapshot" };
+      if (!stored) return { status: "skipped", detail: tr`canalul nu mai este in snapshot` };
       const channel = {
         ...stored,
         parentId: remapChannelId(stored.parentId, recreated),
@@ -244,8 +245,8 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       };
       const restored = await guild.restoreChannel(channel);
       return restored
-        ? { status: "done", detail: "proprietatile alterate au fost readuse la valorile din snapshot" }
-        : { status: "owner-intervention-required", detail: "canalul nu a putut fi readus la starea din snapshot" };
+        ? { status: "done", detail: tr`proprietatile alterate au fost readuse la valorile din snapshot` }
+        : { status: "owner-intervention-required", detail: tr`canalul nu a putut fi readus la starea din snapshot` };
     }
 
     if (operation.kind === "remove-extra-channel" || operation.kind === "remove-extra-role") {
@@ -254,46 +255,46 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         operation.resourceId
       );
       return removed
-        ? { status: "done", detail: "resursa creata in incident a fost eliminata" }
-        : { status: "owner-intervention-required", detail: "resursa creata in incident nu a putut fi eliminata" };
+        ? { status: "done", detail: tr`resursa creata in incident a fost eliminata` }
+        : { status: "owner-intervention-required", detail: tr`resursa creata in incident nu a putut fi eliminata` };
     }
 
     if (operation.kind === "recreate-webhook") {
       const webhook = snapshot.webhooks.find(entry => entry.webhookId === operation.resourceId);
-      if (!webhook) return { status: "skipped", detail: "webhook-ul nu mai este in snapshot" };
+      if (!webhook) return { status: "skipped", detail: tr`webhook-ul nu mai este in snapshot` };
       const channelId = remapChannelId(webhook.channelId, recreated);
-      if (!channelId) return { status: "skipped", detail: "webhook-ul nu mai are canal in snapshot" };
+      if (!channelId) return { status: "skipped", detail: tr`webhook-ul nu mai are canal in snapshot` };
       const created = await guild.recreateWebhook({ ...webhook, channelId });
-      const moved = channelId !== webhook.channelId ? ` in canalul recreat ${channelId}` : "";
+      const moved = channelId !== webhook.channelId ? tr` in canalul recreat ${channelId}` : "";
       return created
         ? {
           status: "done",
-          detail: `recreat ca ${created}${moved}; URL-ul nou se ia din Server Settings > Integrations, `
-            + "fiindca e o credentiala si nu se salveaza in incident"
+          detail: tr`recreat ca ${created}${moved}; URL-ul nou se ia din Server Settings > Integrations, `
+            + tr`fiindca e o credentiala si nu se salveaza in incident`
         }
-        : { status: "owner-intervention-required", detail: "webhook-ul nu a putut fi recreat" };
+        : { status: "owner-intervention-required", detail: tr`webhook-ul nu a putut fi recreat` };
     }
 
     if (operation.kind === "restore-invite") {
       const invite = snapshot.invites.find(entry => entry.code === operation.resourceId);
-      if (!invite) return { status: "skipped", detail: "invitatia nu mai este in snapshot" };
+      if (!invite) return { status: "skipped", detail: tr`invitatia nu mai este in snapshot` };
       const inviteChannelId = remapChannelId(invite.channelId, recreated);
-      if (!inviteChannelId) return { status: "skipped", detail: "invitatia nu mai are canal in snapshot" };
+      if (!inviteChannelId) return { status: "skipped", detail: tr`invitatia nu mai are canal in snapshot` };
       const created = await guild.restoreInvite({ ...invite, channelId: inviteChannelId });
-      const inviteMoved = inviteChannelId !== invite.channelId ? ` in canalul recreat ${inviteChannelId}` : "";
+      const inviteMoved = inviteChannelId !== invite.channelId ? tr` in canalul recreat ${inviteChannelId}` : "";
       return created
-        ? { status: "done", detail: `invitatie noua ${created}${inviteMoved}; codul vechi nu poate fi reatribuit` }
-        : { status: "owner-intervention-required", detail: "invitatia nu a putut fi recreata" };
+        ? { status: "done", detail: tr`invitatie noua ${created}${inviteMoved}; codul vechi nu poate fi reatribuit` }
+        : { status: "owner-intervention-required", detail: tr`invitatia nu a putut fi recreata` };
     }
 
     const field = memberOf(SNAPSHOT_PROTECTION_KEYS, operation.resourceId);
-    if (field === null) return { status: "skipped", detail: "protectia nu mai exista" };
+    if (field === null) return { status: "skipped", detail: tr`protectia nu mai exista` };
     const expected = snapshot.protections[field];
-    if (expected === undefined) return { status: "skipped", detail: "protectia nu mai exista" };
+    if (expected === undefined) return { status: "skipped", detail: tr`protectia nu mai exista` };
     const restored = await guild.restoreProtection(field, expected);
     return restored
-      ? { status: "done", detail: `readusa la ${expected ? "pornita" : "oprita"}` }
-      : { status: "owner-intervention-required", detail: "protectia nu a putut fi readusa" };
+      ? { status: "done", detail: tr`readusa la ${expected ? "pornita" : "oprita"}` }
+      : { status: "owner-intervention-required", detail: tr`protectia nu a putut fi readusa` };
   }
 
   async function restore(guild: RecoveryGuildPort, incidentId: string): Promise<RecoveryOutcome> {
@@ -344,20 +345,20 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       const liveSet = live[operation.kind];
       const alreadyThere = liveSet !== undefined && liveSet.has(operation.resourceId);
       if (alreadyThere) {
-        await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "skipped", "resursa exista deja").catch(() => false);
+        await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "skipped", tr`resursa exista deja`).catch(() => false);
         continue;
       }
       const earlier = persisted.find(entry => entry.previousId === operation.resourceId);
       const replaced = earlier !== undefined && RECREATED_WITH_REMAP.has(operation.kind);
       if (replaced && ownRemaps.get(earlier.previousId) === earlier.nextId) {
         await snapshots
-          .markOperation(incidentId, operation.kind, operation.resourceId, "done", `recreat anterior cu ID nou ${earlier.nextId}`)
+          .markOperation(incidentId, operation.kind, operation.resourceId, "done", tr`recreat anterior cu ID nou ${earlier.nextId}`)
           .catch(() => false);
         continue;
       }
       if (operation.attempts >= MAX_ATTEMPTS) {
         await snapshots
-          .markOperation(incidentId, operation.kind, operation.resourceId, "owner-intervention-required", `esuat de ${operation.attempts} ori`)
+          .markOperation(incidentId, operation.kind, operation.resourceId, "owner-intervention-required", tr`esuat de ${operation.attempts} ori`)
           .catch(() => false);
         continue;
       }
@@ -372,7 +373,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         : applyOperation(guild, incidentId, expected, operation, remaps, recreated);
       const result = await applied.catch(() => ({
         status: "pending" as const,
-        detail: "eroare la aplicare"
+        detail: tr`eroare la aplicare`
       }));
       for (const remap of recreated.slice(before)) {
         await snapshots.rememberRemap(incidentId, remap).catch(() => false);
@@ -385,7 +386,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       await deps.onResourceRecreated?.(guild.id, entry.previousId, entry.nextId).catch(() => { unlinked.push(entry.nextId); });
     }
     if (unlinked.length > 0) {
-      await guild.publish(`Protectia resurselor nu a putut fi mutata pe ID-urile noi: ${unlinked.slice(0, 20).join(", ")}${unlinked.length > 20 ? ` si inca ${unlinked.length - 20}` : ""}. Verifica-le cu \`/protected-resource action:list\`.`).catch(() => undefined);
+      await guild.publish(tr`Protectia resurselor nu a putut fi mutata pe ID-urile noi: ${unlinked.slice(0, 20).join(", ")}${unlinked.length > 20 ? tr` si inca ${unlinked.length - 20}` : ""}. Verifica-le cu \`/protected-resource action:list\`.`).catch(() => undefined);
     }
 
     const after = await snapshots.read(incidentId).catch(() => null);

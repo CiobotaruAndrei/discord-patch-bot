@@ -1,14 +1,15 @@
 "use strict";
 
 import type { ToggleProtectionOutcome } from "../toggleProtectionUseCase.js";
+import { msg } from "../../../shared/language/botLanguage.js";
 
 interface WebhookBaselineTriggerDeps {
   captureWebhookBaseline?: (guildId: string) => Promise<boolean>;
 }
 
-const CAPTURED = "Baseline-ul webhook a fost capturat pentru canalele serverului.";
-const NOT_CAPTURED = "Atentie: baseline-ul webhook nu a putut fi capturat. Verifica Manage Webhooks si ca nu exista un raid confirmat, apoi ruleaza din nou comanda; "
-  + "pana atunci prima modificare dintr-un canal fara baseline nu poate fi evaluata.";
+const CAPTURED = msg("Baseline-ul webhook a fost capturat pentru canalele serverului.");
+const NOT_CAPTURED = msg("Atentie: baseline-ul webhook nu a putut fi capturat. Verifica Manage Webhooks si ca nu exista un raid confirmat, apoi ruleaza din nou comanda; ")
+  + msg("pana atunci prima modificare dintr-un canal fara baseline nu poate fi evaluata.");
 
 export async function webhookBaselineNoteOnStart(
   outcome: ToggleProtectionOutcome,

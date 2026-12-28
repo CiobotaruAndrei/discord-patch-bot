@@ -2,6 +2,7 @@
 
 import { recordOf } from "../../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../../shared/objectMethods.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export const PREVIOUS_ACCESS = ["allow", "deny", "inherit"] as const;
 
@@ -109,11 +110,11 @@ export function preventionGaps(outcome: PreventionOutcome): string[] {
   const gaps: string[] = [];
   if (outcome.failed.length > 0) {
     gaps.push(outcome.verified
-      ? `Prevenirea nu s-a aplicat pentru ${names(outcome.failed)}, deci acele tinte pot inca administra canalul.`
-      : `Prevenirea nu a putut fi verificata dupa scriere pentru ${names(outcome.failed)}.`);
+      ? tr`Prevenirea nu s-a aplicat pentru ${names(outcome.failed)}, deci acele tinte pot inca administra canalul.`
+      : tr`Prevenirea nu a putut fi verificata dupa scriere pentru ${names(outcome.failed)}.`);
   }
   if (outcome.blocked.length > 0) {
-    gaps.push(`${names(outcome.blocked)} au Administrator si ignora overwrite-urile canalului, deci prevenirea nu se poate garanta.`);
+    gaps.push(tr`${names(outcome.blocked)} au Administrator si ignora overwrite-urile canalului, deci prevenirea nu se poate garanta.`);
   }
   return gaps;
 }
@@ -121,10 +122,10 @@ export function preventionGaps(outcome: PreventionOutcome): string[] {
 export function describePrevention(outcome: PreventionOutcome): string {
   const lines: string[] = [];
   if (outcome.applied.length > 0) {
-    lines.push(`Prevenire aplicata si verificata: Manage Channels eliminat pentru ${names(outcome.applied)}.`);
+    lines.push(tr`Prevenire aplicata si verificata: Manage Channels eliminat pentru ${names(outcome.applied)}.`);
   }
   lines.push(...preventionGaps(outcome));
-  if (lines.length === 0) lines.push("Nu exista roluri sau membri de restrictionat preventiv pe acest canal.");
+  if (lines.length === 0) lines.push(tr`Nu exista roluri sau membri de restrictionat preventiv pe acest canal.`);
   return lines.join("\n");
 }
 

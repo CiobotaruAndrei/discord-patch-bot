@@ -1,6 +1,7 @@
 "use strict";
 
 import { paginateTextLines } from "../command-presentation/textPagination.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export type ScheduledAuditBatch = { cancel(): void };
 
@@ -33,11 +34,11 @@ export function batchStatusLine(
   deliveredCount: number
 ): string {
   if (reachedBudget) {
-    return `Livrare oprita dupa ${deliveredCount} intrari: intervalul depaseste fereastra sigura a tokenului Discord. Alege un interval mai mic.`;
+    return tr`Livrare oprita dupa ${deliveredCount} intrari: intervalul depaseste fereastra sigura a tokenului Discord. Alege un interval mai mic.`;
   }
   return hasMore
-    ? `Lot ${batchNumber}: ${visibleCount} intrari. Urmatorul lot va fi trimis automat.`
-    : `Livrare finalizata: lot ${batchNumber}, ${visibleCount} intrari.`;
+    ? tr`Lot ${batchNumber}: ${visibleCount} intrari. Urmatorul lot va fi trimis automat.`
+    : tr`Livrare finalizata: lot ${batchNumber}, ${visibleCount} intrari.`;
 }
 
 export function defaultAuditBatchScheduler(task: () => Promise<void>, delayMs: number): ScheduledAuditBatch {

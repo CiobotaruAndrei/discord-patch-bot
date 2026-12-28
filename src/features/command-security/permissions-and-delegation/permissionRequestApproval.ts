@@ -6,6 +6,7 @@ import { isElevatedPermissionName } from "./elevatedPermissions.js";
 
 import type { ApprovalRestriction } from "./permissionRequestRepository.js";
 import type { PermissionRequestRecord } from "./permissionRequestTypes.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export const RESTRICTION_INPUT_IDS = {
   target: "permission-request-target",
@@ -51,11 +52,11 @@ export function parsePermissionList(value: string | undefined): string[] {
 export function unreadableRestriction(raw: { amount?: string; duration?: string }): string | null {
   const amountText = String(raw.amount ?? "").trim();
   if (amountText && !(Number.isInteger(Number(amountText)) && Number(amountText) > 0)) {
-    return `Cantitatea \`${amountText}\` nu este valida: scrie un numar intreg mai mare ca zero sau lasa campul gol.`;
+    return tr`Cantitatea \`${amountText}\` nu este valida: scrie un numar intreg mai mare ca zero sau lasa campul gol.`;
   }
   const durationText = String(raw.duration ?? "").trim();
   if (durationText && parseDurationMs(durationText) === null) {
-    return `Valabilitatea \`${durationText}\` nu este valida: foloseste un format ca 30m, 2h sau 1d.`;
+    return tr`Valabilitatea \`${durationText}\` nu este valida: foloseste un format ca 30m, 2h sau 1d.`;
   }
   return null;
 }
@@ -97,7 +98,7 @@ export function compareRequestedApproved(record: PermissionRequestRecord): strin
     ["actiune", record.action, record.approvedAction ?? record.action],
     ["cantitate", record.amount, record.approvedAmount ?? record.amount],
     ["permisiuni", record.permissions, record.approvedPermissions ?? record.permissions],
-    ["bot executor", record.botId, record.approvedBotId ?? record.botId]
+    [tr`bot executor`, record.botId, record.approvedBotId ?? record.botId]
   ];
 
   const lines = rows.map(([label, requested, approved]) => {

@@ -1,6 +1,7 @@
 "use strict";
 
 import type { ExactKeys, Proven } from "../../../shared/dependencyKeyContract.js";
+import { msg, tr } from "../../../shared/language/botLanguage.js";
 export const RAID_SNAPSHOT_VERSION = 1;
 
 export interface RoleRemap {
@@ -288,7 +289,7 @@ export function planRecovery(
   return operations;
 }
 
-export const UNREADABLE_STATE_DETAIL = "starea curenta nu a putut fi citita";
+export const UNREADABLE_STATE_DETAIL = msg("starea curenta nu a putut fi citita");
 
 export function unreadableRecoveryKinds(current: CurrentServerState): ReadonlySet<RecoveryOperationKind> {
   const kinds = new Set<RecoveryOperationKind>();
@@ -304,33 +305,33 @@ export function recoveryComplete(operations: readonly RecoveryOperation[]): bool
 }
 
 export function describeRecovery(operations: readonly RecoveryOperation[]): string {
-  if (operations.length === 0) return "Nu a ramas nimic de recreat: structura serverului este cea din snapshot.";
+  if (operations.length === 0) return tr`Nu a ramas nimic de recreat: structura serverului este cea din snapshot.`;
   const done = operations.filter(operation => operation.status === "done").length;
   const blocked = operations.filter(operation => operation.status === "owner-intervention-required");
   const skipped = operations.filter(operation => operation.status === "skipped").length;
 
-  const parts = [`${done} din ${operations.length} operatiuni de restaurare au reusit.`];
-  if (skipped > 0) parts.push(`${skipped} nu mai erau necesare.`);
+  const parts = [tr`${done} din ${operations.length} operatiuni de restaurare au reusit.`];
+  if (skipped > 0) parts.push(tr`${skipped} nu mai erau necesare.`);
   const unread = operations.filter(operation => operation.status === "pending" && operation.detail === UNREADABLE_STATE_DETAIL).length;
-  if (unread > 0) parts.push(`${unread} nu au putut fi verificate inca si se reincearca.`);
+  if (unread > 0) parts.push(tr`${unread} nu au putut fi verificate inca si se reincearca.`);
   if (blocked.length > 0) {
     parts.push(
-      `Cer interventia ownerului: ${blocked.map(operation => `${operation.label} (${operation.detail ?? "motiv necunoscut"})`).join(", ")}.`
+      tr`Cer interventia ownerului: ${blocked.map(operation => `${operation.label} (${operation.detail ?? "motiv necunoscut"})`).join(", ")}.`
     );
   }
-  parts.push("Resursele recreate au ID-uri noi, deci permisiunile per-membru, mesajele si linkurile vechi nu pot fi recuperate.");
+  parts.push(tr`Resursele recreate au ID-uri noi, deci permisiunile per-membru, mesajele si linkurile vechi nu pot fi recuperate.`);
 
   const webhooks = operations.filter(operation => operation.kind === "recreate-webhook" && operation.status === "done");
   if (webhooks.length > 0) {
     parts.push(
-      `${webhooks.length} webhook-uri au fost recreate: ${webhooks.map(operation => operation.label).join(", ")}. `
-        + "URL-urile lor sunt noi si se iau din Server Settings > Integrations - sunt credentiale, deci nu se publica aici."
+      tr`${webhooks.length} webhook-uri au fost recreate: ${webhooks.map(operation => operation.label).join(", ")}. `
+        + tr`URL-urile lor sunt noi si se iau din Server Settings > Integrations - sunt credentiale, deci nu se publica aici.`
     );
   }
 
   const invites = operations.filter(operation => operation.kind === "restore-invite" && operation.status === "done");
   if (invites.length > 0) {
-    parts.push(`${invites.length} invitatii au fost recreate cu coduri noi; cele vechi nu mai functioneaza.`);
+    parts.push(tr`${invites.length} invitatii au fost recreate cu coduri noi; cele vechi nu mai functioneaza.`);
   }
 
   return parts.join(" ");

@@ -38,14 +38,14 @@ function findUpdateEntry(payload: unknown, gameKey: string): Record<string, unkn
 }
 
 function lineForUpdateGame(game: GameConfig, snapshot: LoadedFetchSnapshot | null): SourceStatusLine {
-  if (!snapshot) return { label: `Update feed ${game.name}`, state: tr`fara date`, detail: tr`nu exista snapshot` };
+  if (!snapshot) return { label: `Update feed ${game.name}`, state: "fara date", detail: tr`nu exista snapshot` };
   const entry = findUpdateEntry(snapshot.payload, game.key);
   if (!entry) return { label: `Update feed ${game.name}`, state: "neverificata", detail: tr`niciun server abonat nu urmareste jocul` };
   const error = typeof entry.error === "string" ? entry.error : "";
   if (error && error !== "abort") return { label: `Update feed ${game.name}`, state: "eroare", detail: error.slice(0, 80) };
   if (entry.outcome === "no-update") return { label: `Update feed ${game.name}`, state: "OK", detail: tr`niciun patch note recent` };
   return entry.latest ? { label: `Update feed ${game.name}`, state: "OK", detail: "" }
-    : { label: `Update feed ${game.name}`, state: tr`fara date`, detail: tr`fara update valid` };
+    : { label: `Update feed ${game.name}`, state: "fara date", detail: tr`fara update valid` };
 }
 
 function dealsOfStore(payload: unknown, storeNeedle: string): Record<string, unknown>[] {
@@ -55,9 +55,9 @@ function dealsOfStore(payload: unknown, storeNeedle: string): Record<string, unk
 }
 
 function lineForDealStore(label: string, storeNeedle: string, snapshots: LoadedDealsFetchSnapshot[]): SourceStatusLine {
-  if (!snapshots.length) return { label, state: tr`fara date`, detail: tr`nu exista snapshot deals` };
+  if (!snapshots.length) return { label, state: "fara date", detail: tr`nu exista snapshot deals` };
   const feeds = snapshots.map(snapshot => dealsOfStore(snapshot.payload, storeNeedle)).filter(deals => deals.length > 0);
-  if (!feeds.length) return { label, state: tr`fara date`, detail: tr`nu apare in snapshot` };
+  if (!feeds.length) return { label, state: "fara date", detail: tr`nu apare in snapshot` };
   const partial = feeds.every(deals => deals.every(deal => deal.partialStoreFeed === true));
   return { label, state: "OK", detail: partial ? tr`date partiale: magazinul a raspuns incomplet` : "" };
 }

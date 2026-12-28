@@ -15,6 +15,7 @@ import {
 import { type NewAccountAlertClaim } from "./bot-and-account-security/newAccountAlertDedup.js";
 import type { PermissionRequestModelLike } from "./permissions-and-delegation/permissionRequestRepository.js";
 import type { DelegationSanctionContext } from "./permissions-and-delegation/permissionDelegationContext.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export type SecurityChannel = { id?: string; send?(payload: unknown): Promise<unknown> };
 export type SendableSecurityChannel = SecurityChannel & { send(payload: unknown): Promise<unknown> };
@@ -110,15 +111,15 @@ export function attachments(message: MessageEvent): DirectAttachment[] {
 export async function deleteThreatMessage(message: MessageEvent, metrics: SecurityMetricRecorder | undefined): Promise<string> {
   if (typeof message.delete !== "function") {
     metrics?.threatDeleteFailed();
-    return "mesaj nesters: lipseste permisiunea sau operatia de stergere";
+    return tr`mesaj nesters: lipseste permisiunea sau operatia de stergere`;
   }
   try {
     await message.delete();
     metrics?.threatDeleted();
-    return "mesaj sters";
+    return tr`mesaj sters`;
   } catch (error: unknown) {
     metrics?.threatDeleteFailed();
-    const reason = error instanceof Error ? error.message : "eroare Discord necunoscuta";
-    return `mesaj nesters: ${reason}`;
+    const reason = error instanceof Error ? error.message : tr`eroare Discord necunoscuta`;
+    return tr`mesaj nesters: ${reason}`;
   }
 }

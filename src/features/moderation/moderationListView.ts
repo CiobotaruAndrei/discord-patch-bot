@@ -1,6 +1,7 @@
 "use strict";
 
 import type { ModerationRecord, WarningRecord } from "./moderationRecords.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export function mention(userId: string, name?: string): string {
   return name ? `${name} (<@${userId}>)` : `<@${userId}>`;
@@ -13,7 +14,7 @@ export function formatModerationRecord(record: ModerationRecord, now: number = D
   const remaining = expiryDate ? Math.max(0, expiryDate.getTime() - now) : null;
   const remainingLabel = remaining === null ? "permanent" : remaining >= 3_600_000 ? `${Math.ceil(remaining / 3_600_000)}h` : `${Math.ceil(remaining / 60_000)}m`;
   const reason = record.reason && record.reason.trim() ? record.reason.trim() : "-";
-  return `${mention(record.userId, record.username)} | ID ${record.userId} | aplicat de <@${record.moderatorId}> la <t:${applied}:F> (<t:${applied}:R>) | expira ${expiry} | ramas ${remainingLabel} | motiv: ${reason}`;
+  return tr`${mention(record.userId, record.username)} | ID ${record.userId} | aplicat de <@${record.moderatorId}> la <t:${applied}:F> (<t:${applied}:R>) | expira ${expiry} | ramas ${remainingLabel} | motiv: ${reason}`;
 }
 
 export function summarizeWarnings(warnings: readonly WarningRecord[]): string[] {
@@ -34,6 +35,6 @@ export function summarizeWarnings(warnings: readonly WarningRecord[]): string[] 
   return [...totalsByUser.values()]
     .sort((left, right) => right.count - left.count || right.lastWarnedAt - left.lastWarnedAt)
     .map(entry =>
-      `${mention(entry.userId, entry.username)} | ${entry.count === 1 ? "1 warn activ" : `${entry.count} warn-uri active`} | ultimul <t:${Math.floor(entry.lastWarnedAt / 1000)}:R>`
+      tr`${mention(entry.userId, entry.username)} | ${entry.count === 1 ? tr`1 warn activ` : tr`${entry.count} warn-uri active`} | ultimul <t:${Math.floor(entry.lastWarnedAt / 1000)}:R>`
     );
 }

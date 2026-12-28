@@ -3,6 +3,7 @@
 import { attributeReason } from "./moderationAttribution.js";
 
 import type { ModerationRecord } from "./moderationRecords.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export type ModerationBotPermission = "ModerateMembers" | "KickMembers" | "BanMembers";
 
@@ -276,7 +277,7 @@ export async function applyModerationCommand(input: ModerationInput, deps: Moder
   try {
     reason = deps.validateReason(input.rawReason);
   } catch (error: unknown) {
-    return { kind: "invalid-reason", message: error instanceof Error ? error.message : "Motivul nu este valid." };
+    return { kind: "invalid-reason", message: error instanceof Error ? error.message : tr`Motivul nu este valid.` };
   }
   const discordReason = deps.discordReason(reason);
 

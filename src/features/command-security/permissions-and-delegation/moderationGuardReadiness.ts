@@ -4,6 +4,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { MODERATION_GUARD_TYPES } from "./moderationGuardDecision.js";
 
 import type { PermissionRequestType } from "./permissionRequestTypes.js";
+import { msg, tr } from "../../../shared/language/botLanguage.js";
 
 type SubprotectionState = "ready" | "degraded" | "blocked";
 
@@ -45,7 +46,7 @@ const REQUIREMENTS: Readonly<Record<PermissionRequestType, SubprotectionRequirem
   "server-structure": { blocking: [AUDIT], degrading: [CHANNELS, ROLES], hierarchyBlocks: false },
   "protected-resource-change": { blocking: [AUDIT], degrading: [CHANNELS, ROLES], hierarchyBlocks: false }
 };
-const HIERARCHY_GAP = "rol pozitionat deasupra rolului @everyone (necesar pentru sanctionarea autorului)";
+const HIERARCHY_GAP = msg("rol pozitionat deasupra rolului @everyone (necesar pentru sanctionarea autorului)");
 
 function lacks(holder: PermissionHolder | null | undefined, requirement: Requirement): boolean {
   return holder?.permissions?.has(requirement.flag) !== true;
@@ -82,16 +83,16 @@ export function degradedSubprotections(report: readonly SubprotectionReadiness[]
 export function describeGuardReadiness(report: readonly SubprotectionReadiness[]): string {
   const blocked = report.filter(entry => entry.state === "blocked");
   const degraded = degradedSubprotections(report);
-  if (blocked.length === 0 && degraded.length === 0) return "Toate cele sase subprotectii pot detecta si corecta.";
+  if (blocked.length === 0 && degraded.length === 0) return tr`Toate cele sase subprotectii pot detecta si corecta.`;
 
   const lines: string[] = [];
   if (blocked.length > 0) {
-    lines.push("Subprotectii BLOCATE (nu pot nici macar identifica autorul):");
-    lines.push(...blocked.map(entry => `- ${entry.type}: lipseste ${entry.blocking.join(", ")}`));
+    lines.push(tr`Subprotectii BLOCATE (nu pot nici macar identifica autorul):`);
+    lines.push(...blocked.map(entry => tr`- ${entry.type}: lipseste ${entry.blocking.join(", ")}`));
   }
   if (degraded.length > 0) {
-    lines.push("Subprotectii pornite dar degradate (detecteaza si alerteaza, dar NU pot corecta):");
-    lines.push(...degraded.map(entry => `- ${entry.type}: lipseste ${entry.missing.join(", ")}`));
+    lines.push(tr`Subprotectii pornite dar degradate (detecteaza si alerteaza, dar NU pot corecta):`);
+    lines.push(...degraded.map(entry => tr`- ${entry.type}: lipseste ${entry.missing.join(", ")}`));
   }
   return lines.join("\n");
 }

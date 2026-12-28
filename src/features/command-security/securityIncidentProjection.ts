@@ -7,6 +7,7 @@ import type { ServerAuditLogEntry } from "../admin-records/adminRecordsTypes.js"
 import type { RaidIncidentRecord } from "./anti-raid/antiRaidIncidentTypes.js";
 import type { PermissionRequestRecord } from "./permissions-and-delegation/permissionRequestTypes.js";
 import type { AdRequestRecord, AdAttemptRecord } from "./guards/adRequestTypes.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 const CRITICAL_AUDIT_MARKERS = ["owner-intervention", "reverted", "sanctioned", "raid"];
 
@@ -30,7 +31,7 @@ export function projectAuditEntry(record: ServerAuditLogEntry): SecurityIncident
     actorId: record.userId || null,
     target: record.targetId ?? null,
     actions: [record.action],
-    result: "inregistrat in auditul serverului",
+    result: tr`inregistrat in auditul serverului`,
     severity: auditSeverity(record.action),
     evidence: record.details ?? ""
   });
@@ -43,12 +44,12 @@ export function projectRaidIncident(record: RaidIncidentRecord): SecurityInciden
     module: "anti-raid",
     source: "raid",
     at: dateOf(record.startedAt),
-    actions: [`incident ${record.stage}`, ...(record.dryRun ? ["simulare"] : [])],
+    actions: [tr`incident ${record.stage}`, ...(record.dryRun ? ["simulare"] : [])],
     result: record.stage === "resolved"
-      ? `incident inchis; participanti sanctionati: ${sanctioned}/${record.participants.length}`
-      : `incident activ in etapa ${record.stage}; participanti: ${record.participants.length}`,
+      ? tr`incident inchis; participanti sanctionati: ${sanctioned}/${record.participants.length}`
+      : tr`incident activ in etapa ${record.stage}; participanti: ${record.participants.length}`,
     severity: record.dryRun ? "info" : record.stage === "resolved" ? "warning" : "critical",
-    evidence: `${record.triggerReason}${record.errors.length > 0 ? `; erori: ${record.errors.join(" | ")}` : ""}`
+    evidence: `${record.triggerReason}${record.errors.length > 0 ? tr`; erori: ${record.errors.join(" | ")}` : ""}`
   });
 }
 
@@ -62,7 +63,7 @@ export function projectPermissionRequest(record: PermissionRequestRecord): Secur
     target: record.target ?? null,
     approvalId: record._id,
     actions: [record.type, record.action ?? "cerere"],
-    result: `aprobare ${record.status}`,
+    result: tr`aprobare ${record.status}`,
     severity: record.status === "approved" ? "warning" : "info",
     evidence: record.reason ?? ""
   });
@@ -78,7 +79,7 @@ export function projectAdRequest(record: AdRequestRecord): SecurityIncident {
     target: record.requesterId,
     approvalId: record._id,
     actions: ["reclama"],
-    result: `aprobare ${record.status}`,
+    result: tr`aprobare ${record.status}`,
     severity: record.status === "approved" ? "warning" : "info",
     evidence: record.target ?? record.adText
   });
@@ -87,7 +88,7 @@ export function projectAdRequest(record: AdRequestRecord): SecurityIncident {
 export function projectAdAttempts(record: AdAttemptRecord): SecurityIncident[] {
   return record.history.map((event, index) => {
     const removed = event.deleted !== false;
-    const primary = removed ? "reclama stearsa" : "reclama detectata, NU a putut fi stearsa";
+    const primary = removed ? tr`reclama stearsa` : tr`reclama detectata, NU a putut fi stearsa`;
     return securityIncident({
       incidentId: `ad-attempt:${record.guildId}:${record.userId}:${dateOf(event.at).getTime()}:${index}`,
       module: "ad-protection",
@@ -95,8 +96,8 @@ export function projectAdAttempts(record: AdAttemptRecord): SecurityIncident[] {
       at: dateOf(event.at),
       actorId: record.userId,
       target: record.userId,
-      actions: event.warned ? [primary, "warn automat"] : [primary],
-      result: event.warned ? `${primary} si warn emis` : primary,
+      actions: event.warned ? [primary, tr`warn automat`] : [primary],
+      result: event.warned ? tr`${primary} si warn emis` : primary,
       severity: removed && !event.warned ? "info" : "warning",
       evidence: event.summary
     });

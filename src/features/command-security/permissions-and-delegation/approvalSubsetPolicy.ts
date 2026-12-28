@@ -4,6 +4,7 @@ import { canonicalAction, canonicalTarget, normalizePermissionName } from "./per
 
 import type { ApprovalRestriction } from "./permissionRequestRepository.js";
 import type { PermissionRequestRecord } from "./permissionRequestTypes.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export const DEFAULT_APPROVED_TTL_MS = 60 * 60 * 1000;
 
@@ -24,16 +25,16 @@ export function validateRestrictionIsSubset(
   if (restriction.target !== undefined && canonicalTarget(restriction.target) !== canonicalTarget(record.target)) {
     return {
       ok: false,
-      problem: `Tinta nu poate fi schimbata la aprobare: cererea era pentru \`${record.target}\`. `
-        + "O tinta diferita e alta operatiune, nu o restrangere a celei cerute; respinge cererea si cere una noua."
+      problem: tr`Tinta nu poate fi schimbata la aprobare: cererea era pentru \`${record.target}\`. `
+        + tr`O tinta diferita e alta operatiune, nu o restrangere a celei cerute; respinge cererea si cere una noua.`
     };
   }
 
   if (restriction.action !== undefined && canonicalAction(restriction.action) !== canonicalAction(record.action)) {
     return {
       ok: false,
-      problem: `Actiunea nu poate fi schimbata la aprobare: cererea era pentru \`${record.action}\`. `
-        + "O actiune diferita e alta operatiune, nu o restrangere."
+      problem: tr`Actiunea nu poate fi schimbata la aprobare: cererea era pentru \`${record.action}\`. `
+        + tr`O actiune diferita e alta operatiune, nu o restrangere.`
     };
   }
 
@@ -42,8 +43,8 @@ export function validateRestrictionIsSubset(
     if (requestedBot !== null && restriction.botId !== requestedBot) {
       return {
         ok: false,
-        problem: `Botul executor nu poate fi schimbat la aprobare: cererea era pentru \`${requestedBot}\`. `
-          + "Restrangerea inseamna limitarea la botul cerut, nu inlocuirea lui."
+        problem: tr`Botul executor nu poate fi schimbat la aprobare: cererea era pentru \`${requestedBot}\`. `
+          + tr`Restrangerea inseamna limitarea la botul cerut, nu inlocuirea lui.`
       };
     }
   }
@@ -53,7 +54,7 @@ export function validateRestrictionIsSubset(
     if (restriction.amount > requestedAmount) {
       return {
         ok: false,
-        problem: `Cantitatea aprobata (${restriction.amount}) nu poate depasi cantitatea ceruta (${requestedAmount}).`
+        problem: tr`Cantitatea aprobata (${restriction.amount}) nu poate depasi cantitatea ceruta (${requestedAmount}).`
       };
     }
   }
@@ -64,7 +65,7 @@ export function validateRestrictionIsSubset(
     if (extra.length > 0) {
       return {
         ok: false,
-        problem: `Aprobarea nu poate adauga permisiuni necerute: ${extra.join(", ")}.`
+        problem: tr`Aprobarea nu poate adauga permisiuni necerute: ${extra.join(", ")}.`
       };
     }
   }
@@ -74,7 +75,7 @@ export function validateRestrictionIsSubset(
     if (restriction.ttlMs > maximum) {
       return {
         ok: false,
-        problem: `Valabilitatea aprobata nu poate depasi durata ceruta (${Math.round(maximum / 60_000)} minute).`
+        problem: tr`Valabilitatea aprobata nu poate depasi durata ceruta (${Math.round(maximum / 60_000)} minute).`
       };
     }
   }

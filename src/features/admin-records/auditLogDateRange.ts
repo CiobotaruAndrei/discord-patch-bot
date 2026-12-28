@@ -1,3 +1,5 @@
+import { tr } from "../../shared/language/botLanguage.js";
+
 "use strict";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -28,7 +30,7 @@ export function parseAuditDateRange(period: string | null, start: string | null)
 
   const days = normalizedPeriod === "zi" ? 1 : normalizedPeriod === "saptamana" ? 7 : 0;
   if (days === 0) return null;
-  return { start: from, end: new Date(from.getTime() + days * DAY_MS), label: normalizedPeriod === "zi" ? raw : `${raw} + 7 zile` };
+  return { start: from, end: new Date(from.getTime() + days * DAY_MS), label: normalizedPeriod === "zi" ? raw : tr`${raw} + 7 zile` };
 }
 
 export function frozenAt(range: AuditDateRange, now: Date): AuditDateRange {

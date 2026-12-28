@@ -1,6 +1,7 @@
 import { COMMAND_CATALOG_HELP, permissionsLabelFor } from "../command-catalog/commandCatalog.js";
 import type { CommandCatalogHelpEntry, CommandHelpTopic } from "../command-catalog/commandCatalogTypes.js";
 import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
+import { msg } from "../../shared/language/botLanguage.js";
 
 export interface HelpMenuSection {
   name: string;
@@ -8,16 +9,16 @@ export interface HelpMenuSection {
 }
 
 const TOPIC_TITLES: Readonly<Record<CommandHelpTopic, string>> = {
-  general: "Utilitare",
-  games: "Jocuri, preturi si update-uri",
-  notifications: "Notificari automate",
-  preferences: "Preferinte server",
-  watchlist: "Watchlist si aliasuri",
+  general: msg("Utilitare"),
+  games: msg("Jocuri, preturi si update-uri"),
+  notifications: msg("Notificari automate"),
+  preferences: msg("Preferinte server"),
+  watchlist: msg("Watchlist si aliasuri"),
   youtube: "YouTube",
-  moderation: "Moderare",
-  security: "Securitate si anti-raid",
-  administration: "Acces, backup si jurnale",
-  feedback: "Sugestii si rapoarte"
+  moderation: msg("Moderare"),
+  security: msg("Securitate si anti-raid"),
+  administration: msg("Acces, backup si jurnale"),
+  feedback: msg("Sugestii si rapoarte")
 };
 
 const TOPIC_ORDER = [

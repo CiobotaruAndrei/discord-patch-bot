@@ -21,6 +21,7 @@ import type { SanctionOutcome } from "../permissions-and-delegation/elevatedRole
 import { UserFlags } from "discord.js";
 import type { SecurityRuntimeDeps, GuildMemberEvent, MessageEvent } from "../securityEventContext.js";
 import { alertChannel, botRequesterWithRetry, memberRoles, ownerMention } from "../securityEventContext.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 const BOT_ADD_SANCTION_REASON =
   "Protectie moderation-guard: bot adaugat fara aprobare; rolurile ridicate ale solicitantului au fost retrase";
@@ -129,7 +130,7 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
     }, currentTime);
     if (addedByOwner) {
       await notify({
-        content: `${owner.prefix}:white_check_mark: Bot adaugat direct de ownerul serverului. Bot: ${tag} (${botId}). Ownerul nu are nevoie de aprobare one-time.`,
+        content: tr`${owner.prefix}:white_check_mark: Bot adaugat direct de ownerul serverului. Bot: ${tag} (${botId}). Ownerul nu are nevoie de aprobare one-time.`,
         allowedMentions: owner.allowedMentions
       });
       await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
@@ -155,7 +156,7 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
 
       if (!removed) {
         await notify({
-          content: `${owner.prefix}:rotating_light: INCIDENT CRITIC: botul neaprobat ${tag} (${botId}) NU a putut fi eliminat (rolul botului de securitate e sub rolul botului adaugat sau lipseste Kick Members). Muta botul de securitate mai sus in ierarhie sau elimina manual botul. Solicitant audit: ${requesterId ? `<@${requesterId}>` : "nedetectat dupa reincercari"}.\n${sanctionLine}`,
+          content: tr`${owner.prefix}:rotating_light: INCIDENT CRITIC: botul neaprobat ${tag} (${botId}) NU a putut fi eliminat (rolul botului de securitate e sub rolul botului adaugat sau lipseste Kick Members). Muta botul de securitate mai sus in ierarhie sau elimina manual botul. Solicitant audit: ${requesterId ? `<@${requesterId}>` : tr`nedetectat dupa reincercari`}.\n${sanctionLine}`,
           allowedMentions: owner.allowedMentions
         });
         await steps.attempt(() => beginBotObservation(member, botId, requesterId, "unapproved-removal-failed", risk.level, currentTime));
@@ -168,7 +169,7 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
       }
       deps.metrics?.botAddBlocked();
       await notify({
-        content: `${owner.prefix}:shield: Bot neaprobat eliminat. Bot: ${tag} (${botId}). Solicitant audit: ${requesterId ? `<@${requesterId}>` : "nedetectat dupa reincercari"}.\n${sanctionLine}`,
+        content: tr`${owner.prefix}:shield: Bot neaprobat eliminat. Bot: ${tag} (${botId}). Solicitant audit: ${requesterId ? `<@${requesterId}>` : tr`nedetectat dupa reincercari`}.\n${sanctionLine}`,
         allowedMentions: owner.allowedMentions
       });
       await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
@@ -178,7 +179,7 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
       }));
     } else {
       await notify({
-        content: `${owner.prefix}:white_check_mark: Bot aprobat adaugat. Bot: ${tag} (${botId}). Solicitant audit: <@${requesterId}>. Aprobarea one-time a fost consumata.`,
+        content: tr`${owner.prefix}:white_check_mark: Bot aprobat adaugat. Bot: ${tag} (${botId}). Solicitant audit: <@${requesterId}>. Aprobarea one-time a fost consumata.`,
         allowedMentions: owner.allowedMentions
       });
       await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
@@ -190,15 +191,15 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
     if (approved) {
       await steps.attempt(() => beginBotObservation(member, botId, requesterId, addedByOwner ? "owner" : "one-time", risk.level, currentTime));
     }
-    const approvalLabel = addedByOwner ? "owner direct" : permission ? "valida si consumata" : "absenta";
+    const approvalLabel = addedByOwner ? tr`owner direct` : permission ? tr`valida si consumata` : "absenta";
     if (risk.level === "suspicious" || risk.level === "dangerous") {
       const classification = risk.level === "dangerous"
-        ? `${owner.prefix}:rotating_light: Bot cu risc ridicat detectat (scor ${risk.score}). Bot: ${tag} (${botId}). Semnale: ${risk.signals.join("; ")}.`
-        : `${owner.prefix}:warning: Bot suspect detectat (scor ${risk.score}). Bot: ${tag} (${botId}). Semnale: ${risk.signals.join("; ")}. Varsta cont: ${accountAgeLabel(member.user?.createdTimestamp, currentTime)}.`;
+        ? tr`${owner.prefix}:rotating_light: Bot cu risc ridicat detectat (scor ${risk.score}). Bot: ${tag} (${botId}). Semnale: ${risk.signals.join("; ")}.`
+        : tr`${owner.prefix}:warning: Bot suspect detectat (scor ${risk.score}). Bot: ${tag} (${botId}). Semnale: ${risk.signals.join("; ")}. Varsta cont: ${accountAgeLabel(member.user?.createdTimestamp, currentTime)}.`;
       await notify({ content: classification, allowedMentions: owner.allowedMentions });
       const action = risk.level === "dangerous"
-        ? `${owner.prefix}:shield: Actiune recomandata pentru bot cu risc ridicat: ${approved ? "monitorizare owner necesara — verifica permisiunile si activitatea botului." : "botul a fost eliminat automat; verifica cine a incercat sa il adauge."} Aprobare: ${approvalLabel}.`
-        : `${owner.prefix}:shield: Actiune recomandata pentru bot suspect: verifica manual permisiunile, rolurile si comportamentul botului si retrage accesul daca nu il recunosti. Aprobare: ${approvalLabel}.`;
+        ? tr`${owner.prefix}:shield: Actiune recomandata pentru bot cu risc ridicat: ${approved ? tr`monitorizare owner necesara — verifica permisiunile si activitatea botului.` : tr`botul a fost eliminat automat; verifica cine a incercat sa il adauge.`} Aprobare: ${approvalLabel}.`
+        : tr`${owner.prefix}:shield: Actiune recomandata pentru bot suspect: verifica manual permisiunile, rolurile si comportamentul botului si retrage accesul daca nu il recunosti. Aprobare: ${approvalLabel}.`;
       await notify({ content: action, allowedMentions: owner.allowedMentions });
     }
   }

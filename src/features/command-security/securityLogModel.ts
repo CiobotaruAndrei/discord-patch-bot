@@ -1,3 +1,5 @@
+import { tr } from "../../shared/language/botLanguage.js";
+
 "use strict";
 
 export type SecurityLogSource = "audit" | "raid" | "ad" | "approval";
@@ -46,12 +48,12 @@ const SOURCE_LABELS: Readonly<Record<SecurityLogSource, string>> = {
 };
 
 export function renderSecurityLog(entries: readonly SecurityLogEntry[], page: number): string {
-  if (entries.length === 0) return "Nu exista incidente de securitate inregistrate pentru acest server.";
+  if (entries.length === 0) return tr`Nu exista incidente de securitate inregistrate pentru acest server.`;
 
   const total = pageCount(entries);
   const current = Math.min(Math.max(1, page), total);
   const rows = pageOf(entries, current).map(entry => {
-    const actor = entry.actorId ? `<@${entry.actorId}>` : "actor nedetectat";
+    const actor = entry.actorId ? `<@${entry.actorId}>` : tr`actor nedetectat`;
     return `\`${entry.at.toISOString()}\` **${SOURCE_LABELS[entry.source]}** ${entry.action} — ${actor}: ${redact(entry.summary)}`;
   });
 

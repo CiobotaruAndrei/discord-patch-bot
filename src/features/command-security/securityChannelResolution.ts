@@ -1,3 +1,5 @@
+import { tr } from "../../shared/language/botLanguage.js";
+
 "use strict";
 
 interface ChannelSettingsLike {
@@ -44,5 +46,5 @@ function usesFallbackChannel(
 
 export function describeChannelSource(protectionKey: string, settings: ChannelSettingsLike | null | undefined): string | null {
   if (!usesFallbackChannel(protectionKey, settings)) return null;
-  return "foloseste canalul de cereri de securitate, fiindca nu are unul dedicat";
+  return tr`foloseste canalul de cereri de securitate, fiindca nu are unul dedicat`;
 }

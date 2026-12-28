@@ -1,6 +1,7 @@
 "use strict";
 
 import { DISCORD_INVITE_PATTERN } from "../../../shared/discordInvites.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export const AD_REQUEST_STATUSES = ["pending", "approved", "rejected", "used", "expired", "cancelled"] as const;
 export type AdRequestStatus = (typeof AD_REQUEST_STATUSES)[number];
@@ -204,12 +205,12 @@ export function detectAd(text: string, attachmentCount: number): AdDetection {
   const link = extractLink(text);
   const reasons: string[] = [];
 
-  if (invite) reasons.push("invitatie catre alt server");
+  if (invite) reasons.push(tr`invitatie catre alt server`);
   const phrase = PROMO_MATCHERS.find(candidate => candidate.pattern.test(normalized))?.phrase
     ?? contextPhrase(normalized, Boolean(invite || link || HANDLE_PATTERN.test(text) || attachmentCount > 0));
-  if (phrase) reasons.push(`formulare de promovare: „${phrase}"`);
-  if (link && phrase) reasons.push("link insotit de text de promovare");
-  if (!invite && !phrase && link && attachmentCount > 0) reasons.push("link plus atasament promotional");
+  if (phrase) reasons.push(tr`formulare de promovare: „${phrase}"`);
+  if (link && phrase) reasons.push(tr`link insotit de text de promovare`);
+  if (!invite && !phrase && link && attachmentCount > 0) reasons.push(tr`link plus atasament promotional`);
 
   return { isAd: reasons.length > 0, reasons, invite, link };
 }
@@ -233,14 +234,14 @@ export function strikeOutcome(strikesAfter: number): StrikeOutcome {
 
 export function describeStrike(outcome: StrikeOutcome, deleted = true, warned = true): string {
   const head = deleted
-    ? "Reclama a fost stearsa."
-    : "Reclama a fost detectata, dar NU a putut fi stearsa si este in continuare vizibila.";
+    ? tr`Reclama a fost stearsa.`
+    : tr`Reclama a fost detectata, dar NU a putut fi stearsa si este in continuare vizibila.`;
   if (outcome.kind === "warn-issued") {
-    const warnText = warned ? "a fost adaugat automat un warn" : "trebuia adaugat automat un warn";
-    return `${head} Tentativa ${AD_STRIKE_LIMIT}/${AD_STRIKE_LIMIT}: ${warnText}. Contorul revine la 0/${AD_STRIKE_LIMIT}, iar istoricul ramane salvat.`;
+    const warnText = warned ? tr`a fost adaugat automat un warn` : tr`trebuia adaugat automat un warn`;
+    return tr`${head} Tentativa ${AD_STRIKE_LIMIT}/${AD_STRIKE_LIMIT}: ${warnText}. Contorul revine la 0/${AD_STRIKE_LIMIT}, iar istoricul ramane salvat.`;
   }
   if (outcome.kind === "warning") {
-    return `${head} Tentativa ${outcome.strikes}/${AD_STRIKE_LIMIT}. Urmatoarea tentativa produce un warn automat.`;
+    return tr`${head} Tentativa ${outcome.strikes}/${AD_STRIKE_LIMIT}. Urmatoarea tentativa produce un warn automat.`;
   }
-  return `${head} Tentativa ${outcome.strikes}/${AD_STRIKE_LIMIT}.`;
+  return tr`${head} Tentativa ${outcome.strikes}/${AD_STRIKE_LIMIT}.`;
 }

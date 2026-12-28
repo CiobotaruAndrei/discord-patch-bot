@@ -12,6 +12,7 @@ import {
   type BotObservationModelLike,
   type RecordedObservationEvent
 } from "../bot-and-account-security/botObservationRepository.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 type PermissionSet = { has(flag: bigint): boolean; bitfield?: bigint };
 export type AuditEntryId = string | number;
@@ -192,7 +193,7 @@ export async function revertEach<T>(
 export function failedRevertNote(failed: readonly string[]): string {
   return failed.length === 0
     ? ""
-    : ` NU au putut fi anulate: ${failed.join(", ")} (rol peste rolul botului sau permisiuni lipsa); verificare manuala necesara.`;
+    : tr` NU au putut fi anulate: ${failed.join(", ")} (rol peste rolul botului sau permisiuni lipsa); verificare manuala necesara.`;
 }
 
 export const INCOMPLETE_REVERT_ACTION = "protected-delegation-revert-incomplete";

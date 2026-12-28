@@ -4,6 +4,7 @@ import { DISCORD_INVITE_PATTERN } from "../../../shared/discordInvites.js";
 import { fingerprintFor, parseFingerprint, parsedNearIdentical } from "./antiRaidFingerprint.js";
 
 import type { AntiRaidThresholds } from "./antiRaidThresholds.js";
+import { msg, tr } from "../../../shared/language/botLanguage.js";
 
 const SPAM_KINDS = ["identical", "mention", "invite", "link", "channel-structure", "role-structure"] as const;
 type SpamKind = (typeof SPAM_KINDS)[number];
@@ -28,12 +29,12 @@ export interface RaidDetectionVerdict {
 }
 
 const KIND_LABELS: Record<SpamKind, string> = {
-  identical: "mesaje identice sau aproape identice",
-  mention: "spam cu taguri",
-  invite: "spam cu servere, invitatii sau reclame",
-  link: "spam cu linkuri sau atasamente",
-  "channel-structure": "canale create ori sterse fara autorizatie",
-  "role-structure": "roluri create ori sterse fara autorizatie"
+  identical: msg("mesaje identice sau aproape identice"),
+  mention: msg("spam cu taguri"),
+  invite: msg("spam cu servere, invitatii sau reclame"),
+  link: msg("spam cu linkuri sau atasamente"),
+  "channel-structure": msg("canale create ori sterse fara autorizatie"),
+  "role-structure": msg("roluri create ori sterse fara autorizatie")
 };
 
 function windowFor(kind: SpamKind, thresholds: AntiRaidThresholds): { count: number; windowMs: number } {
@@ -195,7 +196,7 @@ export function createRaidDetector(options: DetectorOptions) {
       actorIds: [...coordinated ? coordinatedActors : actorIds].sort(),
       channelIds: [...channelIds].sort(),
       coordinated,
-      reason: `${kinds.map(kind => KIND_LABELS[kind]).join(", ")}${coordinated ? ` (coordonat, ${coordinatedActors.size} participanti)` : ""}`
+      reason: `${kinds.map(kind => KIND_LABELS[kind]).join(", ")}${coordinated ? tr` (coordonat, ${coordinatedActors.size} participanti)` : ""}`
     };
   }
 

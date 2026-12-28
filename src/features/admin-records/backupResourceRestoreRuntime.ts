@@ -5,6 +5,7 @@ import type {
   BackupResourceKind,
   BackupResourceRestorePlan
 } from "./backupResourceRestorePlan.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export interface BackupDiscordResource {
   id: string;
@@ -54,14 +55,14 @@ export class BackupRestoreError extends Error {
 }
 
 export function describeResourceCleanup(result: { deleted: number; failed: number }): string {
-  if (result.failed > 0) return ` Resursele nou-create au fost sterse partial (${result.deleted} sterse, ${result.failed} necesita curatare manuala).`;
-  return result.deleted > 0 ? ` Cele ${result.deleted} resurse nou-create au fost sterse.` : "";
+  if (result.failed > 0) return tr` Resursele nou-create au fost sterse partial (${result.deleted} sterse, ${result.failed} necesita curatare manuala).`;
+  return result.deleted > 0 ? tr` Cele ${result.deleted} resurse nou-create au fost sterse.` : "";
 }
 
 function creationFailureText(kind: BackupResourceKind, name: string): string {
   return kind === "channel"
-    ? `Nu am putut crea canalul \`${name}\`; verifica permisiunea Manage Channels a botului.`
-    : `Nu am putut crea rolul \`${name}\`; verifica permisiunea Manage Roles a botului.`;
+    ? tr`Nu am putut crea canalul \`${name}\`; verifica permisiunea Manage Channels a botului.`
+    : tr`Nu am putut crea rolul \`${name}\`; verifica permisiunea Manage Roles a botului.`;
 }
 
 function resources(manager: BackupDiscordResourceManager): BackupDiscordResource[] {

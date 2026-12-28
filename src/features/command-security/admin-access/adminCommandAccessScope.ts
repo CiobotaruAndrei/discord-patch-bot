@@ -1,3 +1,5 @@
+import { tr } from "../../../shared/language/botLanguage.js";
+
 "use strict";
 
 type AdminRoleAccessMode = "role" | "role-or-higher";
@@ -65,9 +67,9 @@ export function buildAdminCommandAccessScope(interaction: CommandPathInteraction
 
 export function displayAdminCommandAccessScope(scope: string): string {
   const normalized = normalizeAdminCommandAccessScope(scope);
-  if (normalized === GLOBAL_SCOPE) return "toate comenzile admin";
+  if (normalized === GLOBAL_SCOPE) return tr`toate comenzile admin`;
   const parts = normalized.split(":");
-  if (parts[0] === START_STOP_SCOPE && parts.length > 1) return `/start sau /stop ${parts.slice(1).join(" ")}`;
+  if (parts[0] === START_STOP_SCOPE && parts.length > 1) return tr`/start sau /stop ${parts.slice(1).join(" ")}`;
   return `/${parts.join(" ")}`;
 }
 
