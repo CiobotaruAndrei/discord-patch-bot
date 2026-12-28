@@ -63,7 +63,7 @@ test("/audit-log arata rezultatul si detaliile in limba serverului", () => {
   assert.equal(auditDetailText(details), details);
   assert.equal(inLanguage("en", () => auditDetailText(details)), "type=channel; resource=77; revert=restore:confirmed");
   assert.equal(inLanguage("en", () => auditDetailText("role=nu e voie (5); actor=necunoscut")), "role=nu e voie (5); actor=unknown");
-  assert.equal(auditDetailText("Saved backup zilnic"), "Backup salvat: zilnic");
+  assert.equal(auditDetailText("Saved backup zilnic"), "Backup salvat zilnic");
   assert.equal(auditResultText("Access denied."), "acces refuzat");
   assert.equal(inLanguage("en", () => auditResultText("Access denied.")), "access denied");
 });

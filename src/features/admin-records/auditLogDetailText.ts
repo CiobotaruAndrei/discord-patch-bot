@@ -41,7 +41,7 @@ export function auditResultText(result: string): string {
 export function auditDetailText(details: string): string {
   const backup = /^(\w+ backup) (.+)$/s.exec(details);
   const action = BACKUP_ACTIONS.get(backup?.[1] ?? "");
-  if (action) return `${translated(action)}: ${backup?.[2] ?? ""}`;
+  if (action) return `${translated(action)} ${backup?.[2] ?? ""}`;
   if (/^\w+=/.test(details)) return details.split("; ").map(shownPair).join("; ");
   return technicalText(details);
 }
