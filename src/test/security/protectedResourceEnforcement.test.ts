@@ -9,6 +9,8 @@ import { protectedResourceLines } from "../../features/command-presentation/prot
 import { renderIncident } from "../../features/command-security/guards/protectedResourceSanction.js";
 import { planRoleSanction } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
 import { protectedResourceStore } from "./protectedResourceStore.js";
+import { adaptProtectedResourceGuild } from "../../app/runtime/protectedResourceGuildAdapter.js";
+import { valueAt } from "../recordedValuePath.js";
 
 import type { ProtectedResourceGuild } from "../../features/command-security/guards/protectedResourceRuntime.js";
 import type { ProtectedResourceSnapshot } from "../../features/command-security/guards/protectedResourceTypes.js";
@@ -515,4 +517,17 @@ test("cererea de interventie a ownerului apare in lista si dispare dupa o sancti
   const solved = await setup.repository.list("g1");
   assert.equal(solved[0]?.ownerInterventionAt ?? null, null);
   assert.doesNotMatch(protectedResourceLines(solved).join("\n"), /Interventia ownerului ceruta/);
+});
+
+test("un canal fara categorie si fara subiect este scos din categoria in care a fost mutat", async () => {
+  const edits: unknown[] = [];
+  const target = { edit: async (payload: unknown) => { edits.push(payload); } };
+  const guild = adaptProtectedResourceGuild({ channels: { cache: new Map([["c1", target], ["cat", target]]) } }, "g1");
+
+  await guild.restoreChannel("c1", captureSnapshot(channel({ type: 0, parentId: null, topic: null })));
+  await guild.restoreChannel("cat", captureSnapshot(channel({ type: 4, parentId: null, topic: null })));
+
+  assert.equal(valueAt(edits[0], "parent"), null, "fara null explicit, Discord pastreaza categoria pusa de autor");
+  assert.equal(valueAt(edits[0], "topic"), null);
+  assert.equal(valueAt(edits[1], "parent"), undefined, "o categorie nu are parinte");
 });
