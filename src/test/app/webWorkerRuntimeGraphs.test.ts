@@ -303,7 +303,7 @@ test("rolurile cu interactiuni construiesc toate protectiile, nu doar pe cele cu
   const events = web.getEventsOpts();
   const protections = [
     "securityRuntime", "permissionDelegationRuntime", "serverEventLogRuntime", "protectedResourceRuntime", "antiRaidRuntime",
-    "adProtectionRuntime", "webhookGuardRuntime", "serverStructureGuardRuntime", "auditEntryClaim"
+    "adProtectionRuntime", "webhookGuardRuntime", "serverStructureGuardRuntime", "auditEntryClaim", "returningMemberTimeoutRuntime"
   ] as const;
   assert.deepEqual(protections.filter(name => events[name] === undefined), []);
 });

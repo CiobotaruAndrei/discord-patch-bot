@@ -399,6 +399,8 @@
   "Contestatia ta de pe serverul **{0}** a fost respinsa. Sanctiunea ramane.": "Your appeal on **{0}** was rejected. The sanction stays.",
   "Contestatia ta de pe serverul **{0}** a fost acceptata. Poti reveni cu o invitatie noua.": "Your appeal on **{0}** was accepted. You can come back with a new invite.",
   "Contestatia ta de pe serverul **{0}** a fost acceptata. Sanctiunea contestata nu mai era activa; daca ai primit alta dupa ea, aceea ramane.": "Your appeal on **{0}** was accepted. The sanction you appealed was no longer active; if you received another one after it, that one stays.",
+  "Contestatia ta de pe serverul **{0}** a fost acceptata. Timeout-ul se ridica automat cand revii pe server.": "Your appeal on **{0}** was accepted. The timeout is lifted automatically when you come back to the server.",
+  "Membrul nu este pe server acum. Botul ii ridica timeout-ul cand revine.": "The member is not on the server now. The bot lifts the timeout when they come back.",
   "Contestatia ta de pe serverul **{0}** a fost acceptata. Sanctiunea a fost ridicata.": "Your appeal on **{0}** was accepted. The sanction was lifted.",
   "Eroare: durata trebuie sa fie intre 1s si {0}d (exemplu: 30m, 2h, 1d).": "Error: the duration must be between 1s and {0}d (example: 30m, 2h, 1d).",
   "OK: {0} a fost banat pana <t:{1}:F>; ban-ul se ridica singur.": "OK: {0} was banned until <t:{1}:F>; the ban is lifted automatically.",

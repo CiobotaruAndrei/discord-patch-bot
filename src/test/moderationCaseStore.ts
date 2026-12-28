@@ -17,6 +17,8 @@ function matches(record: Doc, filter: Doc): boolean {
     if (!isRecord(expected) || expected instanceof Date) return comparable(actual) === comparable(expected);
     if (expected.$type === "date" && !(actual instanceof Date)) return false;
     if ("$ne" in expected && comparable(actual) === comparable(expected.$ne)) return false;
+    if (Array.isArray(expected.$in) && !expected.$in.includes(actual)) return false;
+    if ("$gt" in expected && !(Number(comparable(actual)) > Number(comparable(expected.$gt)))) return false;
     if ("$lte" in expected && !(Number(comparable(actual)) <= Number(comparable(expected.$lte)))) return false;
     return true;
   });

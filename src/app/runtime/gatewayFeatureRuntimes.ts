@@ -33,6 +33,7 @@ import { loadYaraRuleset } from "../../features/command-security/threat-inspecti
 
 import type { BotMetrics } from "../health/metricsTypes.js";
 import type { MetricRecorders, ThreatSurfaceMetricRecorder } from "../../shared/metricRecorderPorts.js";
+import { createReturningMemberTimeoutRuntime, type ReturningMemberTimeoutRuntime } from "../../features/moderation/returningMemberTimeout.js";
 import type {
   PermissionDelegationGatewayRuntime,
   SecurityGatewayRuntime,
@@ -51,6 +52,7 @@ export type ActiveGatewayFeatureRuntimes = {
   readonly webhookGuardRuntime: WebhookGuardRuntime<unknown>;
   readonly serverStructureGuardRuntime: ServerStructureGuardRuntime;
   readonly auditEntryClaim: AuditEntryClaim;
+  readonly returningMemberTimeoutRuntime: ReturningMemberTimeoutRuntime;
 };
 
 export type GatewayFeatureRuntimes = Partial<ActiveGatewayFeatureRuntimes>;
@@ -302,9 +304,11 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
 
   const auditEntryClaim = createAuditEntryClaim(mongo.AuditEntryClaimModel);
 
+  const returningMemberTimeoutRuntime = createReturningMemberTimeoutRuntime({ ModerationCaseModel: mongo.ModerationCaseModel, logger, adminAlert });
+
   return {
     securityRuntime, permissionDelegationRuntime, serverEventLogRuntime, protectedResourceRuntime,
-    antiRaidRuntime, adProtectionRuntime, webhookGuardRuntime, serverStructureGuardRuntime, auditEntryClaim
+    antiRaidRuntime, adProtectionRuntime, webhookGuardRuntime, serverStructureGuardRuntime, auditEntryClaim, returningMemberTimeoutRuntime
   };
 }
 

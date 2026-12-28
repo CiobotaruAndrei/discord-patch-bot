@@ -11,6 +11,7 @@ export type AppealDecision = Extract<AppealStatus, "accepted" | "rejected">;
 
 const DAY_MS = 86_400_000;
 const CASE_RETENTION_MS = 180 * DAY_MS;
+const MAX_ACTIVE_TIMEOUTS_READ = 20;
 
 export interface ModerationCase {
   _id: string;
@@ -125,6 +126,12 @@ export function createModerationCaseRepository(model: ModerationCaseModelLike) {
     return documents.flatMap(document => decodeModerationCase(document) ?? []);
   }
 
+  async function acceptedTimeoutsOf(guildId: string, userId: string, after: Date): Promise<ModerationCase[]> {
+    const documents = await model.find({ guildId, userId, sanction: { $in: ["timeout", "mute"] }, appealStatus: "accepted", expiresAt: { $gt: after } })
+      .sort({ appliedAt: -1 }).limit(MAX_ACTIVE_TIMEOUTS_READ).lean();
+    return documents.flatMap(document => decodeModerationCase(document) ?? []);
+  }
+
   async function appealsOf(guildId: string, status: (typeof SUBMITTED_APPEAL_STATUSES)[number] | null | undefined, limit: number): Promise<ModerationCase[]> {
     const documents = await model.find({ guildId, appealedAt: { $type: "date" }, ...(status ? { appealStatus: status } : {}) })
       .sort({ appealedAt: status === "pending" ? 1 : -1 }).limit(limit).lean();
@@ -151,7 +158,7 @@ export function createModerationCaseRepository(model: ModerationCaseModelLike) {
 
   return {
     read, open, discard, rememberBanReason, dueBans, isNewestBan, cancelPlannedUnbans, cancelPlannedUnban, postponeUnban,
-    sanctionsOf, appealsOf, submitAppeal, decideAppeal, reopenAppeal
+    sanctionsOf, acceptedTimeoutsOf, appealsOf, submitAppeal, decideAppeal, reopenAppeal
   };
 }
 

@@ -8,7 +8,7 @@ import { liftRecordedBan } from "./recordedBan.js";
 import { findModerationRecordsForUser, removeModeration } from "./sanctionRepository.js";
 import { removeWarningById } from "./warningRepository.js";
 
-export type AppealLift = "lifted" | "inactive";
+export type AppealLift = "lifted" | "inactive" | "on-return";
 
 interface AppealLiftDeps {
   cases: ModerationCaseRepository;
@@ -35,7 +35,8 @@ export function createAcceptedAppealLift({ cases, GuildModel }: AppealLiftDeps) 
       await member.timeout(null, reason);
     }
     await removeModeration(GuildModel, record.guildId, sanction === "timeout" ? "moderationTimeouts" : "moderationMutes", record.userId);
-    return member ? "lifted" : "inactive";
+    if (member) return "lifted";
+    return active.expiresAt.getTime() > Date.now() ? "on-return" : "inactive";
   }
 
   return async function liftAppealed(guild: ModerationGuild, record: ModerationCase, moderatorId: string): Promise<AppealLift> {
