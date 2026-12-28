@@ -35,7 +35,7 @@ const handleInteractionReturnsPromise: [HandleInteractionReturn] extends [Promis
 const cleanEnrichedCacheReturnsVoid: [ReturnType<ScraperRuntime["cleanEnrichedCache"]>] extends [void] ? true : never = true;
 const cleanGuildCacheReturnsVoid: [ReturnType<MongoContextLike["cleanGuildCache"]>] extends [void] ? true : never = true;
 const releaseDbLockReturnsVoid: [Awaited<ReturnType<MongoContextLike["releaseDbLock"]>>] extends [void] ? true : never = true;
-const adminAlertReturnsVoid: [Awaited<ReturnType<MongoContextLike["adminAlert"]>>] extends [void] ? true : never = true;
+const adminAlertReturnsDelivery: [Awaited<ReturnType<MongoContextLike["adminAlert"]>>] extends [boolean] ? true : never = true;
 
 test("contract compile-time: suprafata interna a registrului si a runtime-ului nu mai expune unknown gratuit (review nou, Mediu #19)", () => {
   assert.equal(registerSlashCommandsReturnsVoid, true, "registerSlashCommands promite void, nu Promise<unknown>");
@@ -47,7 +47,7 @@ test("contract compile-time: suprafata interna a registrului si a runtime-ului n
   assert.equal(cleanEnrichedCacheReturnsVoid, true, "cleanEnrichedCache promite void");
   assert.equal(cleanGuildCacheReturnsVoid, true, "cleanGuildCache promite void");
   assert.equal(releaseDbLockReturnsVoid, true, "releaseDbLock promite void");
-  assert.equal(adminAlertReturnsVoid, true, "adminAlert promite void");
+  assert.equal(adminAlertReturnsDelivery, true, "adminAlert spune daca alerta a ajuns");
   assert.equal(updateEmbedIsNotUnknown, true, "buildUpdateEmbed promite NotificationEmbed (obiect opac), nu unknown (review nou, Mediu #13)");
   assert.equal(dealEmbedIsNotUnknown, true, "buildDealEmbed promite NotificationEmbed (obiect opac), nu unknown (review nou, Mediu #13)");
 });

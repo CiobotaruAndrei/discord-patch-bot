@@ -223,8 +223,8 @@ Concepte utile pentru admini:
 
 | Comanda | Permisiuni | Ce face |
 | --- | --- | --- |
-| `/report bug tip:<tip> joc:<name>` | Public, Ephemeral | Deschide un modal cu descriere obligatorie, salveaza bug-ul separat si blocheaza duplicatele aceluiasi tip, joc si text, returnand ID-ul existent. |
-| `/report complaint target:<membru>` | Public, Ephemeral | Deschide un modal pentru reclamarea unui membru. Blocheaza auto-raportarea si botii, refuza aceeasi reclamatie trimisa de doua ori de acelasi membru si aplica cooldown. Reclamatiile identice ale altor membri se pastreaza. |
+| `/report bug tip:<tip> joc:<name>` | Public, Ephemeral | Deschide un modal cu descriere obligatorie, salveaza bug-ul separat si blocheaza duplicatele aceluiasi tip, joc si text, returnand ID-ul existent. Daca formularul este refuzat pentru un link sau nu poate fi salvat, raspunsul contine textul scris, ca sa poata fi copiat. |
+| `/report complaint target:<membru>` | Public, Ephemeral | Deschide un modal pentru reclamarea unui membru. Blocheaza auto-raportarea si botii, refuza aceeasi reclamatie trimisa de doua ori de acelasi membru si aplica cooldown. Reclamatiile identice ale altor membri se pastreaza. Daca formularul este refuzat pentru un link sau nu poate fi salvat, raspunsul contine textul scris, ca sa poata fi copiat. |
 | `/report list bugs` | Admin runtime, Ephemeral | Listeaza paginat numai rapoartele de bug, cu ID-urile necesare stergerii. |
 | `/report list users` | Admin runtime, Ephemeral | Listeaza paginat numai reclamatiile impotriva membrilor. |
 | `/report remove bug id:<id>` | Admin runtime, Ephemeral | Sterge ID-ul exclusiv din colectia rapoartelor de bug. |

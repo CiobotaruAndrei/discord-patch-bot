@@ -115,6 +115,10 @@ async function replyModal(submit: ModalSubmit, payload: DiscordReplyPayload, fla
   return submit.reply?.({ ...(typeof payload === "object" && payload ? payload : { content: String(payload) }), flags });
 }
 
+function withTypedText(message: string, typedText: string): string {
+  return `${message}\nTextul tau, ca sa nu il scrii din nou:\n\`\`\`\n${typedText.replaceAll("```", "'''")}\n\`\`\``;
+}
+
 function bugLine(record: BugReportRecord): string {
   return `\`${record.id || "fara-id"}\` **${reportTypeLabel(record.reportType)}** | joc: \`${record.gameKey}\` | autor: <@${record.authorId}> | <t:${Math.floor(record.createdAt.getTime() / 1000)}:R>\n${record.description}`;
 }
@@ -128,13 +132,13 @@ type ModalSaveOutcome<TResult> =
   | { saved: false; failure: ReturnType<typeof handledCommandError> };
 
 function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
-  async function saveFromModal<TResult>(submit: ModalSubmit, save: () => Promise<TResult>): Promise<ModalSaveOutcome<TResult>> {
+  async function saveFromModal<TResult>({ submit, description }: { submit: ModalSubmit; description: string }, save: () => Promise<TResult>): Promise<ModalSaveOutcome<TResult>> {
     if (submit.deferReply) await submit.deferReply({ flags: deps.MessageFlags.Ephemeral });
     try {
       return { saved: true, result: await save() };
     } catch (error: unknown) {
       deps.logger("ERROR", "REPORT_INTERACTION", "Raportul trimis prin formular nu a putut fi salvat", errorDetail(error));
-      await replyModal(submit, "Eroare: raportul nu a putut fi salvat. Incearca din nou.", deps.MessageFlags.Ephemeral);
+      await replyModal(submit, withTypedText("Eroare: raportul nu a putut fi salvat. Incearca din nou.", description), deps.MessageFlags.Ephemeral);
       return { saved: false, failure: handledCommandError(errorDetail(error)) };
     }
   }
@@ -146,8 +150,8 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     if (!game) return interaction.reply?.({ content: suggestion ? `Nu am gasit jocul. Te refereai la **${suggestion.name}**?` : "Nu am gasit jocul.", flags: deps.MessageFlags.Ephemeral });
     const modal = await awaitDescription(interaction, "Raport de bug", "Descrie problema", deps.MessageFlags.Ephemeral);
     if (!modal) return undefined;
-    if (containsExternalLink(modal.description)) return replyModal(modal.submit, "Descrierea nu poate contine linkuri. Descrie problema in text fara linkuri.", deps.MessageFlags.Ephemeral);
-    const outcome = await saveFromModal(modal.submit, () => deps.saveBug({
+    if (containsExternalLink(modal.description)) return replyModal(modal.submit, withTypedText("Descrierea nu poate contine linkuri. Descrie problema in text fara linkuri.", modal.description), deps.MessageFlags.Ephemeral);
+    const outcome = await saveFromModal(modal, () => deps.saveBug({
       guildId,
       reportType: String(interaction.options.getString("tip", true) || "altceva"),
       gameKey: game.key,
@@ -169,8 +173,8 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     if (target.bot) return interaction.reply?.({ content: "Eroare: botii nu pot fi reclamati prin aceasta comanda.", flags: deps.MessageFlags.Ephemeral });
     const modal = await awaitDescription(interaction, "Reclamatie membru", "Motivul reclamatiei", deps.MessageFlags.Ephemeral);
     if (!modal) return undefined;
-    if (containsExternalLink(modal.description)) return replyModal(modal.submit, "Motivul reclamatiei nu poate contine linkuri. Descrie motivul in text fara linkuri.", deps.MessageFlags.Ephemeral);
-    const outcome = await saveFromModal(modal.submit, () =>
+    if (containsExternalLink(modal.description)) return replyModal(modal.submit, withTypedText("Motivul reclamatiei nu poate contine linkuri. Descrie motivul in text fara linkuri.", modal.description), deps.MessageFlags.Ephemeral);
+    const outcome = await saveFromModal(modal, () =>
       deps.saveComplaint({ guildId, reporterId: interaction.user?.id || "", targetId: target.id, reason: modal.description }));
     if (!outcome.saved) return outcome.failure;
     const { result } = outcome;

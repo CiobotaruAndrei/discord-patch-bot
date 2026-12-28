@@ -42,7 +42,7 @@ interface OutboxDrainResult {
   recoveryVerifyEnabledGuilds?: number;
 }
 
-type AdminAlert = (kind: string, title: string, body: string) => Promise<void>;
+type AdminAlert = (kind: string, title: string, body: string) => Promise<unknown>;
 
 interface CreateOutboxWorkerDeps {
   mongoose: MongooseLike;

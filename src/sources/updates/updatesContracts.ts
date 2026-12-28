@@ -31,7 +31,7 @@ export interface UpdatesDeps {
   rssParser: RssParserLike;
   circuitBreakerStore: CircuitBreakerStore;
   logger: LoggerFunction;
-  adminAlert: (kind: string, title: string, body: string) => Promise<void>;
+  adminAlert: (kind: string, title: string, body: string) => Promise<boolean>;
   runConcurrent: RunConcurrent;
   SchemaDriftError: SchemaDriftErrorClass;
   FETCH_CONCURRENCY: number;

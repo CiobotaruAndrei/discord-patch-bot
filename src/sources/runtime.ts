@@ -15,7 +15,7 @@ export interface SourceRuntimeDeps {
   getCurrencyConfig(code?: CurrencyCode | string | null): CurrencyConfig;
   formatPrice(value: PriceValue, currencyCode?: CurrencyCode | string | null): string;
   runConcurrent: RunConcurrent;
-  adminAlert(kind: string, title: string, body: unknown, guildId?: string): Promise<void>;
+  adminAlert(kind: string, title: string, body: unknown, guildId?: string): Promise<boolean>;
   SchemaDriftError: new (message: string, source?: string) => Error;
   circuitBreakerStore: CircuitBreakerStore;
 }

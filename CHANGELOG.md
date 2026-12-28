@@ -1,5 +1,7 @@
 # Changelog
 
+- **`/report` nu mai pierde textul scris.** Daca formularul e refuzat pentru un link sau nu poate fi salvat, raspunsul iti da textul inapoi.
+- **Alerta despre o sursa picata se reincearca daca nu a ajuns.** Sursa era trecuta ca anuntata inainte de trimitere, deci un esec de livrare o ascundea pana isi revenea.
 - **`/start anti-raid` cere si Manage Messages si Read Message History.** Fara ele pornea, dar nu putea sterge mesajele raidului.
 - **`/future-release add` spune cand jocul era deja in lista** si ca i-a actualizat datele, nu ca l-a adaugat din nou.
 - **Numele canalelor YouTube apar exact asa cum sunt.** Un nume cu `*` sau `_` strica formatarea listei si a notificarilor.

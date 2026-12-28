@@ -112,10 +112,10 @@ async function resetCooldown(cooldownId: string): Promise<void> {
   }
 }
 
-async function adminAlert(kind: string, title: string, body: unknown, guildId?: string, subject?: string): Promise<void> {
+async function adminAlert(kind: string, title: string, body: unknown, guildId?: string, subject?: string): Promise<boolean> {
   const { env, AdminAlertCooldownModel, axios, logger } = runtimeContext;
   const url = env.ADMIN_WEBHOOK_URL;
-  if (!url && !discordClient?.user?.id) return;
+  if (!url && !discordClient?.user?.id) return false;
   const now = new Date();
   const cooldownThreshold = new Date(now.getTime() - env.ADMIN_ALERT_COOLDOWN_MS);
   const cooldownId = [kind, guildId, subject].filter(Boolean).join(":");
@@ -142,7 +142,7 @@ async function adminAlert(kind: string, title: string, body: unknown, guildId?: 
     allowed = claimInMemory(cooldownId, now.getTime(), env.ADMIN_ALERT_COOLDOWN_MS);
   }
 
-  if (!allowed) return;
+  if (!allowed) return true;
   recentSends.set(cooldownId, now.getTime());
 
   const payload = buildAdminAlertEmbed(kind, title, body, now);
@@ -162,9 +162,10 @@ async function adminAlert(kind: string, title: string, body: unknown, guildId?: 
   succeeded += discordResult.succeeded;
   if (succeeded > 0) {
     logger("INFO", "ADMIN_ALERT", `Alerta trimisa: ${kind} - ${title} (${succeeded}/${attempted} destinatii)`);
-    return;
+    return true;
   }
   await resetCooldown(cooldownId);
+  return false;
 }
 
 function buildAdminAlertsFrom(context: AdminAlertsContext) {
