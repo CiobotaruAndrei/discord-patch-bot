@@ -880,3 +880,22 @@ test("canalele create de un bot inainte sa devina de incredere nu se aduna la mo
   for (const resourceId of ["c3", "c4", "c5"]) await setup.runtime.observeStructureChange("g1", resourceId, { id: "mod-1", bot: false });
   assert.deepEqual(setup.sanctions, [{ userId: "mod-1", step: "mute" }]);
 });
+
+test("un raid detectat fara baza de date anunta ownerul o singura data si porneste interventia cand ea revine", async () => {
+  const setup = harness();
+  const save = setup.model.updateOne;
+  setup.model.updateOne = async () => { throw new Error("Mongo picat"); };
+  for (const offset of [0, 1_000]) await setup.runtime.observeMessage("g1", message({ at: T0 + offset }));
+  const outcome = await setup.runtime.observeMessage("g1", message({ at: T0 + 2_000 }));
+  await setup.runtime.observeMessage("g1", message({ at: T0 + 3_000 }));
+
+  assert.deepEqual(outcome, { kind: "unrecorded" });
+  assert.equal(setup.published.length, 1, "alerta nu se repeta la fiecare mesaj al raidului");
+  assert.match(setup.published[0], /baza de date nu a salvat incidentul.*<@u1>.*Intervino manual/);
+  assert.deepEqual(setup.locked, []);
+
+  setup.model.updateOne = save;
+  const recovered = await setup.runtime.observeMessage("g1", message({ at: T0 + 4_000 }));
+  assert.equal(recovered.kind, "opened");
+  assert.deepEqual(setup.locked, ["c1"]);
+});
