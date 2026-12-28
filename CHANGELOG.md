@@ -1,5 +1,6 @@
 # Changelog
 
+- **Alerta unei protectii nu se mai pierde cand canalul ei lipseste.** Daca nu poate fi trimisa acolo, ajunge in canalul de alerte administrative, cu motivul; inainte disparea fara urma, iar botul o considera trimisa.
 - **Un raid detectat cand baza de date nu raspunde nu mai este trecut sub tacere.** Ownerul afla ca blocarea automata nu a pornit si cine este implicat; botul reincearca la urmatorul semnal.
 - **`/report` nu mai pierde textul scris.** Daca formularul e refuzat pentru un link sau nu poate fi salvat, raspunsul iti da textul inapoi.
 - **Alerta despre o sursa picata se reincearca daca nu a ajuns.** Sursa era trecuta ca anuntata inainte de trimitere, deci un esec de livrare o ascundea pana isi revenea.

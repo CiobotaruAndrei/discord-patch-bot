@@ -19,6 +19,11 @@ const EXACT_GUIDANCE: Record<string, AdminAlertGuidance> = {
     meaning: "Migrari DB au esuat la boot, dar botul a pornit oricum (MIGRATIONS_CONTINUE_ON_ERROR=true).",
     action: "Schema poate fi inconsistenta (risc de notificari duplicate). Remediaza datele/migrarea, apoi scoate MIGRATIONS_CONTINUE_ON_ERROR ca sa revii la fail-fast. Vezi OPERATIONS.md - 'Migrari DB la boot'."
   },
+  "security:protection-channel": {
+    severity: "warning",
+    meaning: "O protectie a actionat, dar alerta ei nu a putut fi trimisa in canalul configurat.",
+    action: "Verifica daca exista canalul din /set anti-raid-alert-channel, /set permission-request-channel sau /set ad-alert-channel si daca botul poate scrie in el. Vezi /security-status."
+  },
   "boot:housekeeping": {
     severity: "warning",
     meaning: "Job-ul de housekeeping (curatare periodica) nu a pornit.",

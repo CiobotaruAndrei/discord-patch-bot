@@ -89,7 +89,7 @@ O alerta declansata nu este retrimisa la fiecare ciclu. Ea ramane marcata ca dec
 
 | Comanda | Permisiuni | Ce face |
 | --- | --- | --- |
-| `/admin-alerts set channel:<canal>` | Admin, Ephemeral | Configureaza canalul pentru embed-uri administrative. Inainte de salvare verifica permisiunile `View Channel`, `Send Messages` si `Embed Links`. |
+| `/admin-alerts set channel:<canal>` | Admin, Ephemeral | Configureaza canalul pentru embed-uri administrative. Primeste si alertele protectiilor care nu au putut fi trimise in canalul lor, cu motivul. Inainte de salvare verifica permisiunile `View Channel`, `Send Messages` si `Embed Links`. |
 | `/admin-alerts off` | Admin, Ephemeral | Opreste alertele administrative Discord pentru server. Webhook-ul global, daca este configurat prin env, ramane independent. |
 | `/maintenance` | Admin, Ephemeral | Afiseaza intr-un singur raspuns zonele care trebuie verificate operational: erori YouTube/update-uri/reduceri, joburi in outbox, dead-letter, drenare pusa pe pauza, backup vechi, canale lipsa sau devenite inaccesibile pentru modulele si protectiile active si daca exista macar un modul de notificare pornit. Pentru update-uri, reduceri, DLC, player-count si future-release arata si motivul ultimei opriri automate. Coada este semnalata numai cand are mesaje intarziate peste 10 minute sau cu o livrare esuata. |
 
