@@ -62,7 +62,7 @@ function createDriverUpdates(deps: DriverUpdatesDeps) {
       logger("WARN", "SCRAPE", "AMD RSS (sursa primara) a esuat — incerc pagina oficiala ca fallback", errorMessage(rssErr));
     }
     const rawContent = await fetchWithProxy("https://www.amd.com/en/support/download/drivers.html");
-    const match = rawContent.match(/Adrenalin Edition\s+([\d\.]+)/i);
+    const match = rawContent.match(/Adrenalin Edition\s+(\d+(?:\.\d+)+)/i);
     if (!match) throw new Error("Eșec AMD: RSS-ul primar a esuat, iar pagina oficiala nu expune versiunea in HTML static (regex `Adrenalin Edition X.Y.Z` fara match).");
     return normalizeUpdate({
       id: match[1],

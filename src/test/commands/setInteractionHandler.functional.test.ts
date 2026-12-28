@@ -42,7 +42,7 @@ function makeContext(opts: {
   prevDelegated?: InteractionRoute;
   updateOneResult?: { matchedCount: number; modifiedCount: number };
   updateOneThrows?: Error;
-  guildSettings?: { notificationChannelId?: string | null; discountChannelId?: string | null; currency?: string | null };
+  guildSettings?: { notificationChannelId?: string | null; discountChannelId?: string | null; currency?: string | null; maxAbsolutePrice?: number };
   readHistory?: (channelId: string) => boolean | null;
 }) {
   const updateCalls: Array<{ filter: unknown; update: unknown; opts?: unknown }> = [];
@@ -206,4 +206,15 @@ test("/set currency cere linie de start noua doar cand valuta chiar se schimba, 
   const { context, updateCalls } = makeContext({ guildSettings: { currency: "USD" } });
   await context.handleInteraction(makeInteraction({ command: "set", group: null, sub: "mode", string: { value: "compact" } }), []);
   assert.equal(valueAt(updateCalls[0].update, "$set", "seenHashVersionDiscounts"), undefined);
+});
+
+test("/set currency spune ca pretul maxim ramane acelasi numar in noua valuta", async () => {
+  const confirmationFor = async (maxAbsolutePrice: number, currency: string): Promise<string> => {
+    const { context, replies } = makeContext({ guildSettings: { currency: "EUR", maxAbsolutePrice } });
+    await context.handleInteraction(makeInteraction({ command: "set", group: null, sub: "currency", string: { value: currency } }), []);
+    return replies[0];
+  };
+  assert.match(await confirmationFor(20, "RON"), /inseamna 20 RON.*\/set maxprice/);
+  assert.doesNotMatch(await confirmationFor(0, "RON"), /maxprice/, "fara limita nu exista ce sa fie corectat");
+  assert.doesNotMatch(await confirmationFor(20, "EUR"), /maxprice/, "valuta nu s-a schimbat");
 });

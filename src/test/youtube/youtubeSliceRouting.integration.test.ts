@@ -113,7 +113,7 @@ test("real Mongo: findOneAndUpdate pe canale YouTube e oglindit, nu doar updateO
   await store.findOneAndUpdate(
     { _id: guildId },
     { $addToSet: { youtubeChannels: { channelId: "UC123", channelName: "canal" } } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
 
   const dedicated = await GuildYoutubeStateModel.findOne({ _id: guildId }).lean();

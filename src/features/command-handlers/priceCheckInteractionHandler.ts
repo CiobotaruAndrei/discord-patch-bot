@@ -15,6 +15,7 @@ import {
   type SteamPriceData
 } from "./priceCheckComparison.js";
 
+import { incompleteStoresNote } from "../notifications/discountRebaseline.js";
 import { errorMessage, errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
@@ -47,6 +48,11 @@ interface PriceCheckDeps {
 }
 
 type PriceCheckContext = PriceCheckDeps;
+
+function noComparableDealText(deals: readonly DealInfo[]): string | null {
+  const storesNote = incompleteStoresNote(deals);
+  return storesNote ? `Nu am gasit o oferta comparabila. ${storesNote}` : null;
+}
 
 function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
   const {
@@ -93,7 +99,7 @@ function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
       endLog("ok", { appId: best.id, externalDeals: externalDeals.length });
       return safeEdit(interaction, {
         content: "OK: comparatia de pret este gata.",
-        embeds: [buildPriceCheckEmbed(query, best.id, steamData, externalDeals, currency, formatPrice, comparable.error)]
+        embeds: [buildPriceCheckEmbed(query, best.id, steamData, externalDeals, currency, formatPrice, comparable.error ?? noComparableDealText(comparable.deals))]
       });
     } catch (err: unknown) {
       endLog("error", { errorMsg: errorMessage(err) });

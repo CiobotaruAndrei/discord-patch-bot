@@ -125,7 +125,7 @@ async function adminAlert(kind: string, title: string, body: unknown, guildId?: 
     const result = await AdminAlertCooldownModel.findOneAndUpdate(
       { _id: cooldownId, lastSentAt: { $lte: cooldownThreshold } },
       { $set: { lastSentAt: now } },
-      { new: false }
+      { returnDocument: "before" }
     );
     if (result) {
       allowed = true;

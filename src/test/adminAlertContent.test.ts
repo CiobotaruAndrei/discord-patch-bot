@@ -34,8 +34,16 @@ test("getAlertGuidance: familia cb si process", () => {
   assert.match(getAlertGuidance("process:SIGTERM").action, /SIGTERM|stack|oprire/i);
 });
 
-test("getAlertGuidance: cron:lock e doar info (multi-instanta normal)", () => {
-  assert.equal(getAlertGuidance("cron:lock").severity, "info");
+test("getAlertGuidance: cron:lock spune ca baza de date nu a raspuns, fiindca alerta pleaca numai la eroare", () => {
+  const guidance = getAlertGuidance("cron:lock");
+  assert.equal(guidance.severity, "warning");
+  assert.match(guidance.meaning, /Baza de date nu a raspuns/);
+});
+
+test("getAlertGuidance: curatarea sanctiunilor are explicatie proprie", () => {
+  for (const kind of ["moderation:cleanup-failed", "moderation:cleanup-periodic"]) {
+    assert.match(getAlertGuidance(kind).meaning, /sanctiunilor expirate/);
+  }
 });
 
 test("getAlertGuidance: http:listen indruma catre env-ul real PORT, nu spre variabile inexistente", () => {

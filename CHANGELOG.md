@@ -1,5 +1,9 @@
 # Changelog
 
+- **Comenzile de preturi spun cand un magazin nu a raspuns.** `/best`, `/ending`, `/deal-score`, `/price-check` si `/platforms` tratau un magazin cazut ca pe unul fara oferte. `/sources status` arata si el datele partiale.
+- **`/set currency` avertizeaza cand exista un pret maxim.** Limita ramane acelasi numar: 20 EUR devine 20 RON.
+- **Alerta despre lock-ul cron explica problema reala.** Pleca doar cand baza de date nu raspundea, dar spunea ca este o situatie normala. Curatarea sanctiunilor expirate are acum propria explicatie.
+- **Un driver AMD nu mai poate fi anuntat de doua ori din cauza unui punct.** Pagina de rezerva putea da versiunea `25.12.1.` in loc de `25.12.1`.
 - **Anti-raid actioneaza si cand nu poate scrie in canalul de alerte.** Un anunt esuat oprea interventia inainte de blocarea canalelor si de sanctiuni. Acum acestea continua, iar eroarea apare in `/anti-raid status`.
   - Ownerul afla ce canal nu a putut fi blocat, iar mesajele raidului se sterg si de acolo. O curatare esuata este anuntata.
   - Un mute anti-raid nu mai poate ramane permanent daca baza de date cade imediat dupa aplicare.

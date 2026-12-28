@@ -7,7 +7,7 @@ export interface NewAccountAlertDeliveryModelLike {
   findOneAndUpdate(
     filter: Record<string, object | string | object[]>,
     update: Record<string, object>,
-    options: Record<string, boolean>
+    options: Record<string, boolean | string>
   ): Promise<{ claimToken?: string | null } | null>;
   updateOne(filter: Record<string, unknown>, update: Record<string, object>): Promise<{ modifiedCount?: number }>;
   updateMany?(filter: Record<string, unknown>, update: Record<string, object>): Promise<{ modifiedCount?: number }>;
@@ -56,7 +56,7 @@ export function createNewAccountAlertDelivery(
           $set: { guildId, userId, status: "claimed", claimToken: token, leaseUntil, expiresAt },
           $setOnInsert: { deliveredAt: null }
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: "after" }
       );
     } catch (error: unknown) {
       if (isDuplicateKeyError(error)) return null;

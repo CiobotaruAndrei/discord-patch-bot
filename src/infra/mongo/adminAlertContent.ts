@@ -45,9 +45,9 @@ const EXACT_GUIDANCE: Record<string, AdminAlertGuidance> = {
     action: "Verifica DISCORD_TOKEN / DISCORD_CLIENT_ID si permisiunile aplicatiei (scope applications.commands), apoi reporneste."
   },
   "cron:lock": {
-    severity: "info",
-    meaning: "Botul nu a obtinut lock-ul cron — alta instanta ruleaza deja ciclul.",
-    action: "Normal intr-un setup multi-instanta. Daca rulezi o singura instanta si persista, verifica un lock ramas in colectia joblocks. Vezi OPERATIONS.md."
+    severity: "warning",
+    meaning: "Baza de date nu a raspuns cand botul a cerut dreptul de a rula ciclul de verificare, asa ca ciclul a fost sarit. Cand alta instanta ruleaza deja ciclul, nu se trimite nicio alerta.",
+    action: "Verifica conexiunea catre MongoDB si log-urile [CRON]. Ciclul urmator se reia singur; daca alerta se repeta, notificarile nu se mai trimit pana revine baza de date."
   },
   "cron:fatal": {
     severity: "warning",
@@ -111,6 +111,11 @@ const FAMILY_GUIDANCE: Record<string, AdminAlertGuidance> = {
     severity: "info",
     meaning: "Un membru a trimis un raport prin comanda /report.",
     action: "Citeste raportul cu /report list si sterge-l dupa rezolvare cu /report remove."
+  },
+  moderation: {
+    severity: "warning",
+    meaning: "Curatarea sanctiunilor expirate a esuat, deci inregistrarile terminate raman in baza de date.",
+    action: "Verifica conexiunea catre MongoDB si log-urile [MODERATION_LIFECYCLE]. Curatarea se reia singura la fiecare 5 minute."
   },
   security: {
     severity: "warning",

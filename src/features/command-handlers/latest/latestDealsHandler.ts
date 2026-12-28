@@ -9,7 +9,7 @@ import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { DealInfo, ValidatedDealInfo } from "../../../sources/sourceTypes.js";
 
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
-import { missingDiscountStores } from "../../notifications/discountRebaseline.js";
+import { incompleteStoresNote } from "../../notifications/discountRebaseline.js";
 import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
 
 type NotificationMode = "compact" | "detailed";
@@ -124,8 +124,8 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
     }
     const filterGuild: GuildSettings = guild ?? { _id: guildId || "", minDiscountPercent: 70 };
     const top = deals.filter(d => dealPassesFilters(d, filterGuild)).slice(0, MAX_DEALS);
-    const missing = missingDiscountStores(deals);
-    const incompleteNote = missing.length ? `\nNu a raspuns complet: ${missing.join(", ")}; pot lipsi oferte de acolo.` : "";
+    const storesNote = incompleteStoresNote(deals);
+    const incompleteNote = storesNote ? `\n${storesNote}` : "";
     if (!top.length) {
       endLog("no_data");
       return safeEdit(interaction, `Eroare: Nu am gasit oferte care sa corespunda setarilor serverului.${incompleteNote}`);
