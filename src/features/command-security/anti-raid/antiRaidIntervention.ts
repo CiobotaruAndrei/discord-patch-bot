@@ -1,5 +1,6 @@
 "use strict";
 
+import { errorMessage } from "../../../shared/errors.js";
 import { createRaidIncidentRepository } from "./antiRaidIncidentRepository.js";
 import {
   lockdownOverdue,
@@ -101,12 +102,21 @@ export function createRaidIntervention(deps: InterventionDeps) {
     const previous = alertedAt.get(key);
     if (previous !== undefined && moment - previous < intervalMs) return;
     alertedAt.set(key, moment);
-    await guild.alertOwner(body);
+    await guild.alertOwner(body).catch(() => { alertedAt.delete(key); });
   }
 
   function forgetAlerts(incidentId: string): void {
-    alertedAt.delete(`${incidentId}:lockdown`);
-    alertedAt.delete(`${incidentId}:recovery`);
+    for (const key of [...alertedAt.keys()]) {
+      if (key.startsWith(`${incidentId}:`) && !key.startsWith(`${incidentId}:mute:`)) alertedAt.delete(key);
+    }
+  }
+
+  async function announce(incidentId: string, send: () => Promise<unknown>): Promise<void> {
+    await send().catch(async (error: unknown) => {
+      await incidents
+        .recordError(incidentId, `Anuntul in canalul de alerte a esuat: ${errorMessage(error)}`, new Date(now()))
+        .catch(() => false);
+    });
   }
 
   async function liftExpiredMute(guild: RaidGuildPort, mute: ExpiredMute): Promise<boolean> {
@@ -155,7 +165,8 @@ export function createRaidIntervention(deps: InterventionDeps) {
   async function lockAffectedChannels(
     guild: RaidGuildPort,
     incident: RaidIncidentRecord,
-    channelIds: readonly string[]
+    channelIds: readonly string[],
+    repeatAlertMs: number
   ): Promise<InterventionStep> {
     const locked: string[] = [];
     const unrecorded: string[] = [];
@@ -163,6 +174,13 @@ export function createRaidIntervention(deps: InterventionDeps) {
       if (incident.lockedChannels.some(entry => entry.channelId === channelId && !entry.restoredAt)) continue;
       const outcome = await guild.lockChannel(channelId).catch((): ChannelLockResult => ({ locked: false, previousSendMessages: null }));
       if (!outcome.locked) {
+        await incidents.recordOpenChannel(incident._id, channelId).catch(() => false);
+        await alertOwnerAtMostEvery(
+          guild,
+          `${incident._id}:open:${channelId}`,
+          repeatAlertMs,
+          `Anti-raid ${incident._id}: canalul <#${channelId}> NU a putut fi blocat si ramane deschis. Verifica permisiunea Manage Channels a botului in acel canal sau blocheaza-l manual.`
+        );
         await incidents
           .recordError(incident._id, `Lockdown esuat pentru canalul ${channelId}`, new Date(now()))
           .catch(() => false);
@@ -199,45 +217,62 @@ export function createRaidIntervention(deps: InterventionDeps) {
     const steps: InterventionStep[] = [];
     for (const known of incident.participants) {
       if (participantSettled(known)) continue;
-      const participant = await sanctionTarget(incident, known.userId);
-      if (!participant) continue;
-      const step = nextSanctionStep(participant);
-      if (!step) continue;
-
-      const durationMs = step === "mute"
-        ? thresholds.muteDurationMs
-        : step === "timeout" ? thresholds.timeoutDurationMs : 0;
-      const outcome = await sanctionWithRetry(
-        guild,
-        participant.userId,
-        step,
-        durationMs,
-        `Anti-raid ${incident._id}: participare confirmata la atac`
-      );
-      await incidents.recordSanction(incident._id, participant.userId, step, outcome.applied, outcome.error, new Date(now()));
-      if (step === "mute" && outcome.applied) {
-        await incidents.rememberTemporaryMute(incident._id, participant.userId, new Date(now() + durationMs));
+      try {
+        steps.push(...await sanctionParticipant(guild, incident, thresholds, known.userId));
+      } catch (error: unknown) {
+        await incidents
+          .recordError(incident._id, `Sanctiunea pentru ${known.userId} nu a putut fi salvata: ${errorMessage(error)}`, new Date(now()))
+          .catch(() => false);
       }
-      steps.push({ kind: "sanctioned", incidentId: incident._id, userId: participant.userId, step, applied: outcome.applied });
+    }
+    return steps;
+  }
 
-      if (!outcome.applied) {
-        const remaining = nextSanctionStep({
-          bot: participant.bot,
-          appliedSteps: participant.appliedSteps,
-          failedSteps: [...participant.failedSteps, step]
-        });
-        if (!remaining) {
-          await incidents.markParticipantFailed(
-            incident._id,
-            participant.userId,
-            outcome.error ?? "toate treptele au esuat",
-            new Date(now())
-          );
-          await guild.alertOwner(
-            `Anti-raid ${incident._id}: participantul <@${participant.userId}> nu a putut fi oprit (mute, timeout si ban au esuat). Lockdown-ul ramane activ; e nevoie de interventie manuala.`
-          );
-          steps.push({ kind: "escalation-exhausted", incidentId: incident._id, userId: participant.userId });
-        }
+  async function sanctionParticipant(
+    guild: RaidGuildPort,
+    incident: RaidIncidentRecord,
+    thresholds: AntiRaidThresholds,
+    userId: string
+  ): Promise<InterventionStep[]> {
+    const steps: InterventionStep[] = [];
+    const participant = await sanctionTarget(incident, userId);
+    if (!participant) return steps;
+    const step = nextSanctionStep(participant);
+    if (!step) return steps;
+
+    const durationMs = step === "mute"
+      ? thresholds.muteDurationMs
+      : step === "timeout" ? thresholds.timeoutDurationMs : 0;
+    const outcome = await sanctionWithRetry(
+      guild,
+      participant.userId,
+      step,
+      durationMs,
+      `Anti-raid ${incident._id}: participare confirmata la atac`
+    );
+    if (step === "mute" && outcome.applied) {
+      await incidents.rememberTemporaryMute(incident._id, participant.userId, new Date(now() + durationMs));
+    }
+    await incidents.recordSanction(incident._id, participant.userId, step, outcome.applied, outcome.error, new Date(now()));
+    steps.push({ kind: "sanctioned", incidentId: incident._id, userId: participant.userId, step, applied: outcome.applied });
+
+    if (!outcome.applied) {
+      const remaining = nextSanctionStep({
+        bot: participant.bot,
+        appliedSteps: participant.appliedSteps,
+        failedSteps: [...participant.failedSteps, step]
+      });
+      if (!remaining) {
+        await incidents.markParticipantFailed(
+          incident._id,
+          participant.userId,
+          outcome.error ?? "toate treptele au esuat",
+          new Date(now())
+        );
+        await announce(incident._id, () => guild.alertOwner(
+          `Anti-raid ${incident._id}: participantul <@${participant.userId}> nu a putut fi oprit (mute, timeout si ban au esuat). Lockdown-ul ramane activ; e nevoie de interventie manuala.`
+        ));
+        steps.push({ kind: "escalation-exhausted", incidentId: incident._id, userId: participant.userId });
       }
     }
     return steps;
@@ -283,9 +318,9 @@ export function createRaidIntervention(deps: InterventionDeps) {
     if (incident.dryRun) {
       if (safetyPeriodElapsed(incident, thresholds.safetyPeriodMs, moment)) {
         const closed = await incidents.resolveDryRuns(guild.id, new Date(moment));
-        await guild.publish(
+        await announce(incident._id, () => guild.publish(
           `Anti-raid ${incident._id}: simularea s-a incheiat dupa perioada de siguranta si a fost inchisa. Nicio actiune reala nu a fost aplicata.`
-        );
+        ));
         return [{ kind: "dry-run-finished", incidentId: incident._id, closed: closed.length }];
       }
       return [{
@@ -300,7 +335,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
 
     if (incident.stage === "suspected") {
       await incidents.advance(incident._id, "suspected", "confirmed", new Date(moment));
-      await guild.publish(`Anti-raid ${incident._id}: raid confirmat. Motiv: ${incident.triggerReason}.`);
+      await announce(incident._id, () => guild.publish(`Anti-raid ${incident._id}: raid confirmat. Motiv: ${incident.triggerReason}.`));
     }
 
     const stored = await incidents.read(incident._id);
@@ -315,7 +350,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
         await incidents.advance(current._id, "confirmed", "containment", new Date(moment));
       }
       const lockFirst = coordinatedRaid(current);
-      const lockdown = async (): Promise<InterventionStep> => lockAffectedChannels(guild, current, channelIds)
+      const lockdown = async (): Promise<InterventionStep> => lockAffectedChannels(guild, current, channelIds, thresholds.maxLockdownMs)
         .catch(() => ({ kind: "locked" as const, incidentId: current._id, channelIds: [] }));
 
       if (lockFirst) steps.push(await lockdown());
@@ -340,18 +375,23 @@ export function createRaidIntervention(deps: InterventionDeps) {
       const settled = current.participants.filter(entry => participantSettled(entry)).map(entry => entry.userId);
       const purge = await guild
         .purgeMessages(
-          current.lockedChannels.map(entry => entry.channelId),
+          [...new Set([...current.lockedChannels.map(entry => entry.channelId), ...(current.openChannelIds ?? [])])],
           settled,
           current.raidWebhookIds ?? [],
           new Date(current.startedAt).getTime()
         )
-        .catch((): PurgeOutcome => ({ deleted: 0, unreachable: 0, unscanned: [] }));
+        .catch(async (error: unknown): Promise<PurgeOutcome> => {
+          await announce(current._id, () => guild.alertOwner(
+            `Anti-raid ${current._id}: mesajele raidului NU au putut fi curatate (${errorMessage(error)}). Verifica manual canalele afectate.`
+          ));
+          return { deleted: 0, unreachable: 0, unscanned: [] };
+        });
       const unscanned = purge.unscanned ?? [];
       if (unscanned.length > 0) {
         await guild.alertOwner(
-          `Anti-raid ${current._id}: curatarea s-a oprit la plafonul de siguranta in ${unscanned.length} canale `
+          `Anti-raid ${current._id}: curatarea s-a oprit inainte de inceputul incidentului in ${unscanned.length} canale `
             + `(${unscanned.map(entry => `<#${entry.channelId}> dupa ${entry.pagesScanned} pagini`).join(", ")}), `
-            + "deci istoricul NU a fost parcurs pana la inceputul incidentului. Verifica manual mesajele mai vechi."
+            + "fie la plafonul de siguranta, fie fiindca botul nu are acces (Read Message History, Manage Messages). Verifica manual mesajele ramase."
         ).catch(() => undefined);
       }
       if (purge.unreachable > 0) {
@@ -387,9 +427,9 @@ export function createRaidIntervention(deps: InterventionDeps) {
           await incidents.advance(current._id, "recovery", "resolved", new Date(moment));
           forgetAlerts(current._id);
           if (guild.releaseStructureBaseline) await guild.releaseStructureBaseline().catch(() => undefined);
-          await guild.publish(
+          await announce(current._id, () => guild.publish(
             `Anti-raid ${current._id}: incident inchis de proprietar, cu restaurarea incompleta (${parts.join("; ")}). Ce a ramas nu se mai reincearca automat; verifica manual canalele: ${pendingChannels(current, restoredOutcome.step)}.`
-          );
+          ));
           return [...steps, { kind: "closed-by-owner", incidentId: current._id }];
         }
         await alertOwnerAtMostEvery(
@@ -403,9 +443,9 @@ export function createRaidIntervention(deps: InterventionDeps) {
       await incidents.advance(current._id, "recovery", "resolved", new Date(moment));
       forgetAlerts(current._id);
       if (guild.releaseStructureBaseline) await guild.releaseStructureBaseline().catch(() => undefined);
-      await guild.publish(
+      await announce(current._id, () => guild.publish(
         `Anti-raid ${current._id}: incident inchis. Lockdown-ul a fost ridicat, structura a fost restaurata, iar mute-urile si timeout-urile (pana la expirarea lor), banurile si eliminarile de roluri raman aplicate.`
-      );
+      ));
       return steps;
     }
 

@@ -1,5 +1,8 @@
 # Changelog
 
+- **Anti-raid actioneaza si cand nu poate scrie in canalul de alerte.** Un anunt esuat oprea interventia inainte de blocarea canalelor si de sanctiuni. Acum acestea continua, iar eroarea apare in `/anti-raid status`.
+  - Ownerul afla ce canal nu a putut fi blocat, iar mesajele raidului se sterg si de acolo. O curatare esuata este anuntata.
+  - Un mute anti-raid nu mai poate ramane permanent daca baza de date cade imediat dupa aplicare.
 - **O reclama stearsa are mereu o explicatie.** Daca baza de date nu putea numara tentativa, mesajul disparea fara niciun anunt. Canalul de reclame primeste acum motivul si afla ca numararea nu a fost confirmata.
 - **Player-count nu mai anunta schimbari false dupa o pauza.** Un joc scos din watchlist si readaugat dupa luni era comparat cu masuratoarea veche. Peste 6 ore, masuratoarea curenta devine linie de start. O eroare la un server nu mai opreste verificarea celorlalte servere si a recordului.
 - **Linkurile obisnuite si pozele mari nu mai produc alerte false de securitate.** YouTube, GitHub sau eMAG erau semnalate ca `uncertain` fiindca pagina depasea 1 MB. Botul verifica acum primul fragment si se opreste acolo; fisierele descarcate doar partial raman `uncertain`.
