@@ -8,6 +8,7 @@ import { fakeTimer } from "../fakeTimer.js";
 const IDLE_JOBS = {
   checkForDlcs: async () => undefined,
   checkForFutureReleases: async () => undefined,
+  checkForDailyDigests: async () => undefined,
   refreshPlayerCountSnapshots: async () => undefined,
   refreshReviewTrendSnapshots: async () => undefined
 };

@@ -103,6 +103,8 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
     redis: deps.redis, guildInvalidationChannel, stopOperationJournalRecovery: deps.stopOperationJournalRecovery,
     stopModerationCleanup: tasks.moderationCleanup ? tasks.moderationCleanup.stop : undefined,
     stopChannelLockRecovery: tasks.channelLockRecovery ? tasks.channelLockRecovery.stop : undefined,
+    stopDatabaseBackup: tasks.databaseBackup ? tasks.databaseBackup.stop : undefined,
+    stopDepartedGuilds: tasks.departedGuilds ? tasks.departedGuilds.stop : undefined,
     stopIsolatedInspection,
     stopAntiRaidSweep: antiRaidSweep ? antiRaidSweep.stop : undefined,
     errorMessage, errorDetail
@@ -126,6 +128,8 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
     await moderationLifecycleRuntime.reconcileClient(client);
     tasks.moderationCleanup?.start();
     tasks.channelLockRecovery?.start();
+    tasks.databaseBackup?.start();
+    tasks.departedGuilds?.start();
     antiRaidSweep?.start();
   }
 
@@ -174,6 +178,7 @@ function composeSchedulerTasks(
 ): SchedulerFeatureTasks {
   return createSchedulerFeatureTasks({
     mongo: deps.mongo,
+    database: () => deps.mongoose.connection.db,
     client: services.client,
     recorders: services.recorders,
     moderationLifecycleRuntime,

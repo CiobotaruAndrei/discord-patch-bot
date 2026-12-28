@@ -2,7 +2,7 @@
 
 > Fisier generat automat din `COMMAND_CATALOG_HELP` (`src/features/command-catalog/commandCatalog.ts`), aceeasi sursa unica pe care o foloseste comanda `/help` in Discord. Nu edita manual acest fisier: ruleaza `npm run docs:commands` din `src/`. Sincronizarea catalog <-> fisier este verificata de `commandReferenceDoc.test.ts` si de `npm run check:docs-commands`.
 
-Total comenzi documentate: 178.
+Total comenzi documentate: 181.
 
 | Comanda | Permisiuni | Ce face | Exemplu |
 | --- | --- | --- | --- |
@@ -77,10 +77,13 @@ Total comenzi documentate: 178.
 | `/future-release delete` | Admin runtime, Ephemeral | Sterge un joc din lista future-release. | `/future-release delete game:silksong` |
 | `/future-release start` | Admin runtime, Ephemeral | Configureaza canalul curent pentru notificarile future-release si marcheaza modulul activ pentru server. | `/future-release start` |
 | `/future-release stop` | Admin runtime, Ephemeral | Opreste notificarile future-release si sterge canalul salvat pentru acest modul. | `/future-release stop` |
+| `/setup` | Admin, Ephemeral | Deschide un panou cu starea notificarilor, din care alegi ce pornesti sau opresti, in ce canal si ce rol este notificat, fara sa scrii pe rand comenzile /start. Nota: Porneste update-uri, reduceri, DLC, player-count si rezumatul zilnic; protectiile raman pe comenzile lor. Nota: Un modul deja pornit in canalul ales nu este repornit. Nota: Panoul raspunde doar celui care l-a deschis. | `/setup` |
 | `/start updates` | Admin, Ephemeral | Porneste notificarile automate de update-uri pe canalul curent si face baseline, ca botul sa nu trimita retroactiv toate update-urile vechi. | `/start updates` |
 | `/start reduceri` | Admin, Ephemeral | Porneste alertele automate de reduceri pe canalul curent si face baseline, ca botul sa trimita doar reducerile noi gasite dupa activare. | `/start reduceri` |
 | `/start dlc` | Admin, Ephemeral | Activeaza notificarile DLC automate pe canalul curent pentru jocurile active ale serverului. | `/start dlc` |
 | `/start player-count` | Admin, Ephemeral | Porneste urmarirea player-count pentru intregul watchlist eligibil (jocuri cu Steam appId) si salveaza canalul curent. | `/start player-count` |
+| `/start daily-digest` | Admin, Ephemeral | Aduna update-urile si reducerile noi si le trimite intr-un singur mesaj pe zi, pe canalul curent, in loc sa vina pe rand. Ora implicita este 9:00, ora Romaniei. Nota: Lucreaza peste /start updates si /start reduceri, care hotarasc ce se urmareste; canalele lor raman salvate. Nota: Alertele de pret, DLC, YouTube, player-count si future-release vin in continuare imediat. Nota: Ce nu incape intr-un mesaj ramane pentru ziua urmatoare. O zi fara noutati nu trimite nimic. Nota: Daca ora aleasa a trecut deja, primul rezumat vine a doua zi. | `/start daily-digest ora:18` |
+| `/stop daily-digest` | Admin, Ephemeral | Opreste rezumatul zilnic. Update-urile si reducerile vin din nou imediat, in canalele lor, inclusiv cele stranse pana atunci. | `/stop daily-digest` |
 | `/stop updates` | Admin, Ephemeral | Opreste notificarile automate de update-uri pentru server. | `/stop updates` |
 | `/stop reduceri` | Admin, Ephemeral | Opreste alertele automate de reduceri pentru server. | `/stop reduceri` |
 | `/stop dlc` | Admin, Ephemeral | Opreste notificarile DLC si sterge canalul salvat pentru acest modul. | `/stop dlc` |

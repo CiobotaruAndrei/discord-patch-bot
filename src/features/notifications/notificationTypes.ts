@@ -9,6 +9,7 @@ export interface PendingUpdate extends PatchUpdate {
   id: string;
   attempts?: number;
   createdAt?: Date | string;
+  heldForDigestAt?: Date;
 }
 
 export interface PendingDiscount {

@@ -50,6 +50,9 @@ export interface GuildConfigurationSettings {
   futureReleaseChannelId?: string | null;
   dlcSubscribed?: boolean;
   dlcChannelId?: string | null;
+  digestEnabled?: boolean;
+  digestChannelId?: string | null;
+  digestHour?: number;
   dlcBaselineSeeded?: boolean;
   dlcBaselinedGames?: string[];
   updatesBaselinedGames?: string[];
@@ -98,6 +101,8 @@ export interface GuildOperationalSettings {
   dlcInitializing?: boolean;
   dlcActivationId?: string | null;
   dlcLastError?: LastErrorInfo;
+  digestLastSentDay?: string | null;
+  digestLastError?: LastErrorInfo;
   seenHashVersionUpdates?: number;
   seenHashVersionDiscounts?: number;
 }

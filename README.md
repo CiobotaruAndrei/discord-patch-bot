@@ -21,8 +21,10 @@ Bot Discord pentru notificari despre update-uri, DLC-uri, reduceri si videoclipu
 
 ## Comenzi principale
 
-La adaugarea botului pe un server nou, acesta trimite automat un mesaj de bun venit (pe system channel sau primul canal unde poate posta) care ghideaza configurarea: `/start updates`, `/start reduceri`, `/add watchlist`, `/set role updates`, `/help`.
+La adaugarea botului pe un server nou, acesta trimite automat un mesaj de bun venit (pe system channel sau primul canal unde poate posta) care ghideaza configurarea: `/setup` (panoul cu toate notificarile), `/start updates`, `/start reduceri`, `/add watchlist`, `/set role updates`, `/help`.
 
+- `/setup` - panou din care se pornesc si se opresc notificarile, cu canal si rol.
+- `/start daily-digest` - aduna update-urile si reducerile intr-un singur mesaj pe zi.
 - `/start updates` - activeaza notificarile de update-uri pentru server.
 - `/start reduceri` - activeaza notificarile de reduceri pentru server.
 - `/start dlc` - (admin) activeaza notificarile DLC automate pentru jocurile active ale serverului.
@@ -136,6 +138,9 @@ Variabile utile suplimentare:
 - `NOTIFICATION_OUTBOX_RECOVERY_STRICT` - mod strict optional (implicit `false`) pentru recovery-verify: cand fetch-ul de istoric esueaza (nu poate citi mesajele), in loc sa trimita oricum (fail-open), nu trimite, reprogrameaza jobul cu backoff si numara `recoveryFailures` + trimite admin alert (fail-closed). Util pe servere unde duplicatele sunt foarte grave.
 - `NOTIFICATION_OUTBOX_GLOBAL_ADMIN_IDS` - lista separata prin virgula de operatori tehnici pastrata pentru compatibilitatea configuratiei interne a outbox-ului.
 - `GUILD_SEEN_DISCOUNT_TTL_DAYS` - fereastra de deduplicare (zile) pentru setul `guildSeenDiscounts` (hash-urile de reduceri deja notificate per guild). Un index TTL pe `seenAt` expira hash-urile vechi, deci colectia ramane marginita si incarcarea ei la fiecare ciclu (`loadSeenDiscountHashes`) nu creste la nesfarsit (implicit `60`; clamp `30`..`365`). Trebuie tinut confortabil peste durata celui mai lung sale (sezonierele Steam tin ~2 saptamani), ca o oferta care lipseste temporar din feed sa nu fie re-notificata; pentru ofertele care apar in feed, `seenAt` se reinnoieste dupa 7 zile, deci record-ul lor nu expira cat timp sunt active; o reducere identica ce revine dupa fereastra e anuntata din nou. `guildSeenUpdates` **nu** are TTL intentionat: „latest"-ul unui joc poate ramane valid la nesfarsit, deci expirarea lui ar re-notifica jocurile dormante.
+- `DATABASE_BACKUP_ENABLED` - copia zilnica a bazei de date (implicit `true`). Ruleaza doar in rolurile `worker` si `all`.
+- `DATABASE_BACKUP_DIR` - folderul copiilor (implicit `backups`, relativ la `src`; in Docker este volumul `bot-backups`). Contine datele tuturor serverelor: nu se publica si nu se comite.
+- `DATABASE_BACKUP_KEEP` - cate copii se pastreaza (implicit `7`; min `1`, max `90`).
 - `GUILD_AUDIT_LOG_TTL_DAYS` - retentia (zile) a audit-ului admin din colectia `guildAuditLogs` (intrarile `/bot-log` si `/server-log`). Un index TTL pe `at` expira intrarile vechi, inlocuind vechiul cap de 100 de intrari per array de pe documentul guild: intrarile expira dupa timp, nu dupa numar, deci un val de comenzi nu mai poate impinge afara istoricul recent (implicit `180`; clamp `30`..`730`).
 - `NATIVE_INSPECTOR_ISOLATION` - unde ruleaza inspectia de continut netrusted: `auto` (implicit), `on` sau `off`. Pe `auto`, inspectia ruleaza in procesul separat cu filtru de syscall **doar in productie Linux** (`NODE_ENV=production` + `process.platform === "linux"`) si doar daca binarul `native-inspector` exista; in rest ramane addon-ul in-proces. `on` forteaza procesul izolat oriunde exista binarul (fara filtru seccomp pe alte platforme), `off` il opreste complet. Cand ruta izolata e activa si procesul nu produce verdict (ucis, termen depasit, raspuns necitibil), inspectia **nu** se intoarce la addon-ul in-proces, ci cade pe parserul TypeScript: un input care doboara parserul nativ in sandbox nu trebuie rulat prin acelasi parser nativ fara sandbox.
 - `NATIVE_INSPECTOR_PROCESSES` - cate procese de inspectie ruleaza in paralel cand ruta izolata e activa (implicit `2`, plafon `8`). Protocolul e o cerere per proces, deci numarul de procese e si limita de atasamente inspectate simultan.

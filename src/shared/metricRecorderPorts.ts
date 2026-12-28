@@ -119,6 +119,8 @@ export interface MetricRecorders {
   command: CommandMetricRecorder;
   channelLockRecovery: ChannelLockRecoveryMetricRecorder;
   moderationCleanup: ScheduledTaskMetricRecorder;
+  databaseBackup: ScheduledTaskMetricRecorder;
+  departedGuilds: ScheduledTaskMetricRecorder;
   threatSurface: ThreatSurfaceMetricRecorder;
   httpServer: HttpServerMetricRecorder;
 }

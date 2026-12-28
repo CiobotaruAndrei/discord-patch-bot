@@ -20,6 +20,10 @@ export function buildNotificationCommandDefinitions({ SlashCommandBuilder, Permi
       .addSubcommand(subcommand => subcommand.setName("start").setDescription("Porneste canalul pentru notificarile future-release"))
       .addSubcommand(subcommand => subcommand.setName("stop").setDescription("Opreste notificarile future-release")),
     new SlashCommandBuilder()
+      .setName("setup")
+      .setDescription("Panou pentru pornirea si oprirea notificarilor, cu canal si rol (admin)")
+      .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator.toString()),
+    new SlashCommandBuilder()
       .setName("start")
       .setDescription("Porneste notificarile automate (admin)")
       .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator.toString())
@@ -27,6 +31,9 @@ export function buildNotificationCommandDefinitions({ SlashCommandBuilder, Permi
       .addSubcommand(subcommand => subcommand.setName("reduceri").setDescription("Porneste alertele de reduceri pe acest canal"))
       .addSubcommand(subcommand => subcommand.setName("dlc").setDescription("Configureaza canalul pentru notificarile DLC"))
       .addSubcommand(subcommand => subcommand.setName("player-count").setDescription("Porneste urmarirea player-count pentru watchlist"))
+      .addSubcommand(subcommand => subcommand.setName("daily-digest").setDescription("Trimite update-urile si reducerile intr-un singur mesaj pe zi, pe acest canal")
+        .addIntegerOption(option => option.setName("ora").setDescription("Ora locala la care vine rezumatul (0-23, implicit 9)").setRequired(false).setMinValue(0).setMaxValue(23))
+        .addStringOption(option => option.setName("fus-orar").setDescription("Fusul orar, de exemplu Europe/Bucharest (implicit)").setRequired(false).setMaxLength(60)))
       .addSubcommand(subcommand => subcommand.setName("new-account-alerts").setDescription("Porneste alertele pentru conturi noi"))
       .addSubcommand(subcommand => subcommand.setName("threat-protection").setDescription("Porneste protectia la amenintari"))
       .addSubcommand(subcommand => subcommand.setName("moderation-guard").setDescription("Porneste protectiile administrative bazate pe aprobare"))
@@ -41,6 +48,7 @@ export function buildNotificationCommandDefinitions({ SlashCommandBuilder, Permi
       .addSubcommand(subcommand => subcommand.setName("reduceri").setDescription("Opreste alertele de reduceri"))
       .addSubcommand(subcommand => subcommand.setName("dlc").setDescription("Opreste notificarile DLC"))
       .addSubcommand(subcommand => subcommand.setName("player-count").setDescription("Opreste urmarirea player-count pentru watchlist"))
+      .addSubcommand(subcommand => subcommand.setName("daily-digest").setDescription("Opreste rezumatul zilnic; notificarile vin din nou imediat"))
       .addSubcommand(subcommand => subcommand.setName("new-account-alerts").setDescription("Opreste alertele pentru conturi noi"))
       .addSubcommand(subcommand => subcommand.setName("threat-protection").setDescription("Opreste protectia la amenintari"))
       .addSubcommand(subcommand => subcommand.setName("moderation-guard").setDescription("Opreste protectiile administrative bazate pe aprobare"))

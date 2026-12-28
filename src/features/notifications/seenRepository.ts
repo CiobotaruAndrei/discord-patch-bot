@@ -89,6 +89,7 @@ export interface SeenRepository {
   seedSeenDlcs(guildId: string, entries: Array<{ gameKey: string; dlcKey: string }>): Promise<void>;
   loadSeenDlcs(guildId: string): Promise<SeenDlcEntry[]>;
   disableDlcForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult>;
+  disableDigestForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult>;
   setSeenHashVersion(guildId: string, field: "seenHashVersionUpdates" | "seenHashVersionDiscounts", version: number): Promise<MongoWriteResult>;
   rollbackTriggeredAlert(guildId: string, alert: PriceAlertRule): Promise<MongoWriteResult>;
 }
@@ -312,6 +313,10 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     return disableForChannelError(CHANNEL_LOSS_SPECS.dlc, guildId, channelId, message);
   }
 
+  function disableDigestForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult> {
+    return disableForChannelError(CHANNEL_LOSS_SPECS.digest, guildId, channelId, message);
+  }
+
   async function setSeenHashVersion(guildId: string, field: "seenHashVersionUpdates" | "seenHashVersionDiscounts", version: number): Promise<MongoWriteResult> {
     return withMongoRetry(
       () => GuildModel.updateOne({ _id: guildId }, { $set: { [field]: version } }, OP_UPDATE_OPTS),
@@ -346,6 +351,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     seedSeenDlcs,
     loadSeenDlcs,
     disableDlcForChannelError,
+    disableDigestForChannelError,
     setSeenHashVersion,
     rollbackTriggeredAlert
   };

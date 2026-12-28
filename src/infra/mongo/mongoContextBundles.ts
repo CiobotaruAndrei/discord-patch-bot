@@ -45,6 +45,7 @@ export type MongoRepositoriesBundle = Pick<
   | "RaidIncidentModel"
   | "AdRequestModel"
   | "AdAttemptModel"
+  | "departedGuildStore"
   | "runRaidIntervention"
   | "raidIntervention"
   | "PlayerCountWatchModel"
@@ -130,6 +131,7 @@ function selectMongoRepositories(context: MongoRepositoriesBundle): MongoReposit
     RaidIncidentModel: context.RaidIncidentModel,
     AdRequestModel: context.AdRequestModel,
     AdAttemptModel: context.AdAttemptModel,
+    departedGuildStore: context.departedGuildStore,
     runRaidIntervention: context.runRaidIntervention,
     raidIntervention: context.raidIntervention,
     PlayerCountWatchModel: context.PlayerCountWatchModel,

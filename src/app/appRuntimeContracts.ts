@@ -41,6 +41,9 @@ import type { MassModerationModelLike } from "../features/command-security/guard
 import type { AuditEntryClaimModelLike } from "../features/command-security/bot-and-account-security/auditEntryClaim.js";
 import type { RaidSnapshotModelLike } from "../features/command-security/anti-raid/raidSnapshotRepository.js";
 
+import type { DepartedGuildStore } from "../features/guild-config/departedGuildCleanup.js";
+import type { BackupSource } from "../infra/mongo/databaseBackup.js";
+
 export interface CommandRuntime {
   cleanCache(): void;
   drainOutbox(client: OutboxDiscordClient, shouldAbort?: () => boolean): Promise<OutboxDrainResult> | OutboxDrainResult;
@@ -58,6 +61,7 @@ interface SchedulerCommandRuntime extends CommandRuntime {
   checkForDiscounts(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
   checkForDlcs(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
   checkForFutureReleases(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
+  checkForDailyDigests(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
   checkForYouTube(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
   refreshPlayerCountSnapshots(games: readonly GameConfig[], shouldAbort: () => boolean, client?: DiscordClientLike): Promise<unknown>;
   refreshReviewTrendSnapshots(games: readonly GameConfig[], shouldAbort: () => boolean): Promise<unknown>;
@@ -127,6 +131,7 @@ export interface GatewayMongoContext extends MongoContextLike, ModerationMongoMo
 
 export interface SchedulerMongoContext extends MongoContextLike, ModerationMongoModels {
   ChannelLockRecoveryModel: ChannelLockRecoveryModelLike;
+  departedGuildStore: DepartedGuildStore;
 }
 
 
@@ -135,6 +140,7 @@ export interface MongooseLike {
   connect(uri: string, opts: { maxPoolSize: number; monitorCommands: boolean }): Promise<unknown>;
   connection: {
     getClient(): MongoCommandEvents;
+    db?: BackupSource;
     readyState: number;
     close(): Promise<void>;
     on(event: "connected" | "disconnected" | "reconnected", listener: () => unknown): unknown;
@@ -153,7 +159,7 @@ interface PerformanceLike {
 
 export interface DiscordClientLike extends LifecycleEventClient {
   channels: { fetch(channelId: string): Promise<LifecycleDiscordChannel | null> | LifecycleDiscordChannel | null };
-  guilds?: { cache: { values(): IterableIterator<{ id: string; members: { fetch(): Promise<{ values(): IterableIterator<{ id: string; communicationDisabledUntil?: Date | null }> }> } }> } };
+  guilds?: { fetch?(guildId: string): Promise<unknown>; cache: { values(): IterableIterator<{ id: string; members: { fetch(): Promise<{ values(): IterableIterator<{ id: string; communicationDisabledUntil?: Date | null }> }> } }> } };
   login(token: string): Promise<unknown>;
   destroy(): void | Promise<void>;
   isReady(): boolean;

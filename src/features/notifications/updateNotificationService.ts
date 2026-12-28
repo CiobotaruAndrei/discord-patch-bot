@@ -13,6 +13,7 @@ import { buildDeadLetterEntry, DeadLetterEntry } from "./deadLetter.js";
 import type { DeadLetterModelLike } from "./deadLetterRepository.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./outboundChannel.js";
 import { HASH_VERSION } from "../../native/fuzzy.js";
+import { deliversByDigest, DIGEST_PENDING_MAX_AGE_MS } from "./dailyDigestSchedule.js";
 import { persistGuildCycleState } from "./notificationCycleRepository.js";
 import { planActiveGameBaseline } from "./activeGameBaseline.js";
 import type { SeenUpdateEntry } from "./seenRepository.js";
@@ -127,7 +128,9 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
     const deadLettered: DeadLetterEntry[] = [];
     const { pendingByGame, resultByGameKey, enabledSet } = buildPendingUpdatesQueue({
       normalizePendingUpdateArray, toEntries,
-      PENDING_UPDATE_MAX_AGE_MS, PENDING_UPDATE_MAX_ATTEMPTS,
+      PENDING_UPDATE_MAX_AGE_MS,
+      digestMaxAgeMs: deliversByDigest(guild) ? DIGEST_PENDING_MAX_AGE_MS : null,
+      PENDING_UPDATE_MAX_ATTEMPTS,
       PENDING_UPDATES_PER_GAME_LIMIT
     }, { guild, latestResults });
 
@@ -156,6 +159,17 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
     }
 
     dropSeenPending(pendingByGame, await loadSeenUpdates(String(guild._id), pendingCandidates(pendingByGame)));
+
+    const persistPending = (extra: Record<string, unknown>) => persistGuildCycleState(
+      GuildModel, GuildDeadLetterModel, String(guild._id),
+      subscriptionFilterFor({ kind: NOTIFICATION_KIND, guildId: String(guild._id), channelId: channel.id }),
+      { pendingUpdates: mapToObject(pendingByGame), ...extra }, deadLettered
+    );
+    if (deliversByDigest(guild)) {
+      const heldForDigestAt = new Date();
+      for (const items of pendingByGame.values()) for (const item of items) item.heldForDigestAt = heldForDigestAt;
+      return persistPending({});
+    }
 
     const notificationMode: NotificationMode = guild.notificationMode === "compact" ? "compact" : "detailed";
     type UpdateSelection = { gameKey: string; item: PendingUpdate };
@@ -205,15 +219,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
       },
       messageTemplate: guild.updateMessageTemplate,
       roleId: guild.notificationRoleId,
-      persist: async () => {
-        const setDoc: Record<string, unknown> = { pendingUpdates: mapToObject(pendingByGame) };
-        if (lastProcessedGameKey) setDoc.lastProcessedGameKey = lastProcessedGameKey;
-        await persistGuildCycleState(
-          GuildModel, GuildDeadLetterModel, String(guild._id),
-          subscriptionFilterFor({ kind: NOTIFICATION_KIND, guildId: String(guild._id), channelId: channel.id }),
-          setDoc, deadLettered
-        );
-      }
+      persist: () => persistPending(lastProcessedGameKey ? { lastProcessedGameKey } : {})
     });
   }
 

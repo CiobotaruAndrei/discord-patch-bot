@@ -48,12 +48,16 @@ export const NOTIFICATION_KIND_REGISTRY = {
   dlc: {
     cronContext: "CRON_DLC",
     subscription: { mode: "direct", enabledField: "dlcSubscribed", channelField: "dlcChannelId" }
+  },
+  digest: {
+    cronContext: "CRON_DIGEST",
+    subscription: { mode: "direct", enabledField: "digestEnabled", channelField: "digestChannelId" }
   }
 } as const satisfies Record<string, NotificationKindDescriptor>;
 
 export type NotificationKind = keyof typeof NOTIFICATION_KIND_REGISTRY;
 
-export const NOTIFICATION_KINDS = ["update", "discount", "youtube", "future-release", "dlc"] as const satisfies readonly NotificationKind[];
+export const NOTIFICATION_KINDS = ["update", "discount", "youtube", "future-release", "dlc", "digest"] as const satisfies readonly NotificationKind[];
 
 export const DEAD_LETTER_KINDS = [...NOTIFICATION_KINDS, "price-alert"] as const;
 

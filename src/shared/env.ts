@@ -99,7 +99,8 @@ function buildEnvFrom(context: EnvContext) {
     NOTIFICATION_OUTBOX_RECOVERY_VERIFY: optionalBooleanEnv("NOTIFICATION_OUTBOX_RECOVERY_VERIFY"),
     NOTIFICATION_OUTBOX_RECOVERY_STRICT: optionalBooleanEnv("NOTIFICATION_OUTBOX_RECOVERY_STRICT"),
     MIGRATIONS_CONTINUE_ON_ERROR: optionalBooleanEnv("MIGRATIONS_CONTINUE_ON_ERROR"),
-    ALLOW_DEFAULT_PROXIES: optionalBooleanEnv("ALLOW_DEFAULT_PROXIES")
+    ALLOW_DEFAULT_PROXIES: optionalBooleanEnv("ALLOW_DEFAULT_PROXIES"),
+    DATABASE_BACKUP_ENABLED: optionalBooleanEnv("DATABASE_BACKUP_ENABLED")
   }).superRefine((env, validationContext) => {
     if (isProd) {
       const hasToken = !!env.METRICS_TOKEN;
@@ -135,7 +136,8 @@ function buildEnvFrom(context: EnvContext) {
       NOTIFICATION_OUTBOX_RECOVERY_VERIFY: process.env.NOTIFICATION_OUTBOX_RECOVERY_VERIFY,
       NOTIFICATION_OUTBOX_RECOVERY_STRICT: process.env.NOTIFICATION_OUTBOX_RECOVERY_STRICT,
       MIGRATIONS_CONTINUE_ON_ERROR: process.env.MIGRATIONS_CONTINUE_ON_ERROR,
-      ALLOW_DEFAULT_PROXIES: process.env.ALLOW_DEFAULT_PROXIES
+      ALLOW_DEFAULT_PROXIES: process.env.ALLOW_DEFAULT_PROXIES,
+      DATABASE_BACKUP_ENABLED: process.env.DATABASE_BACKUP_ENABLED
     });
   } catch (err) {
     const problems = formatEnvValidationErrors(err);
@@ -173,6 +175,9 @@ function buildEnvFrom(context: EnvContext) {
     GUILD_AUDIT_LOG_TTL_DAYS: parseEnvNumber("GUILD_AUDIT_LOG_TTL_DAYS", 180, { min: 30, max: 730 }),
     MIGRATIONS_CONTINUE_ON_ERROR: parseBooleanEnv(process.env.MIGRATIONS_CONTINUE_ON_ERROR),
     ALLOW_DEFAULT_PROXIES: parseBooleanEnv(process.env.ALLOW_DEFAULT_PROXIES),
+    DATABASE_BACKUP_ENABLED: parseBooleanEnv(process.env.DATABASE_BACKUP_ENABLED || "true"),
+    DATABASE_BACKUP_DIR: process.env.DATABASE_BACKUP_DIR || "backups",
+    DATABASE_BACKUP_KEEP: parseEnvNumber("DATABASE_BACKUP_KEEP", 7, { min: 1, max: 90 }),
     TRUST_PROXY: parseBooleanEnv(process.env.TRUST_PROXY),
     TRUSTED_PROXY_COUNT: parseEnvNumber("TRUSTED_PROXY_COUNT", 1, { min: 0, max: 20 }),
     ADMIN_WEBHOOK_URL: process.env.ADMIN_WEBHOOK_URL || "",

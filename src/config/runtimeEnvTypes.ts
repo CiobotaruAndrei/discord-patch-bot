@@ -31,6 +31,12 @@ export interface NotificationPersistenceEnv {
   GUILD_AUDIT_LOG_TTL_DAYS: number;
 }
 
+export interface DatabaseBackupEnv {
+  DATABASE_BACKUP_ENABLED: boolean;
+  DATABASE_BACKUP_DIR: string;
+  DATABASE_BACKUP_KEEP: number;
+}
+
 export interface NetworkRuntimeEnv {
   ALLOW_DEFAULT_PROXIES: boolean;
   TRUST_PROXY: boolean;
@@ -109,6 +115,7 @@ export interface CacheRuntimeEnv {
 
 export type RuntimeEnv = RuntimeIdentityEnv
   & NotificationPersistenceEnv
+  & DatabaseBackupEnv
   & NetworkRuntimeEnv
   & NotificationDeliveryEnv
   & ReliabilityRuntimeEnv

@@ -14,6 +14,7 @@ export interface BuildPendingUpdatesQueueDeps {
   PENDING_UPDATE_MAX_AGE_MS: number;
   PENDING_UPDATE_MAX_ATTEMPTS: number;
   PENDING_UPDATES_PER_GAME_LIMIT: number;
+  digestMaxAgeMs?: number | null;
 }
 
 export interface BuildPendingUpdatesQueueInput {
@@ -39,6 +40,12 @@ export function buildPendingUpdatesQueue(
   } = deps;
   const { guild, latestResults } = input;
   const now = input.now ?? Date.now();
+  const digestMaxAgeMs = deps.digestMaxAgeMs ?? null;
+
+  function expired(item: PendingUpdate): boolean {
+    if (digestMaxAgeMs !== null) return now - new Date(item.createdAt ?? now).getTime() > Math.max(PENDING_UPDATE_MAX_AGE_MS, digestMaxAgeMs);
+    return now - new Date(item.heldForDigestAt ?? item.createdAt ?? now).getTime() > PENDING_UPDATE_MAX_AGE_MS;
+  }
 
   const resultByGameKey = new Map<string, UpdateFetchResult>();
   for (const result of latestResults) {
@@ -52,11 +59,7 @@ export function buildPendingUpdatesQueue(
   const pendingByGame = new Map<string, PendingUpdate[]>();
   for (const [gameKey, arr] of toEntries(guild.pendingUpdates)) {
     if (enabledSet && !enabledSet.has(gameKey)) continue;
-    const cleaned = normalizePendingUpdateArray(arr).filter(item => {
-      const age = now - new Date(item.createdAt ?? now).getTime();
-      return age <= PENDING_UPDATE_MAX_AGE_MS
-        && (item.attempts ?? 0) < PENDING_UPDATE_MAX_ATTEMPTS;
-    }).slice(-PENDING_UPDATES_PER_GAME_LIMIT);
+    const cleaned = normalizePendingUpdateArray(arr).filter(item => !expired(item) && (item.attempts ?? 0) < PENDING_UPDATE_MAX_ATTEMPTS).slice(-PENDING_UPDATES_PER_GAME_LIMIT);
     if (cleaned.length) pendingByGame.set(gameKey, cleaned);
   }
 

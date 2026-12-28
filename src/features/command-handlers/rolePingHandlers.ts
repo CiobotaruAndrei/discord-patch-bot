@@ -47,6 +47,10 @@ function roleCannotBePinged(role: DiscordRole, guild: unknown): boolean {
   return callMethod(fieldAt(guild, "members", "me", "permissions"), "has", PermissionFlagsBits.MentionEveryone) === false;
 }
 
+export function rolePingProblem(role: DiscordRole, guild: unknown): string | null {
+  return roleCannotBePinged(role, guild) ? UNPINGABLE_ROLE_NOTE : null;
+}
+
 const KNOWN_ROLE_SUBS: Record<string, { field: string; label: string }> = {
   updates: { field: "notificationRoleId", label: "update-uri" },
   discounts: { field: "discountRoleId", label: "reduceri" }

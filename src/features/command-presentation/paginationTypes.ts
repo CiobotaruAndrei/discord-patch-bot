@@ -7,8 +7,12 @@ export interface PaginationButtonInteraction {
   deferUpdate(): Promise<unknown>;
 }
 
+export interface MessageComponentInteraction extends PaginationButtonInteraction {
+  values?: readonly string[];
+}
+
 export interface ComponentCollector {
-  on(event: "collect", listener: (button: PaginationButtonInteraction) => unknown): this;
+  on(event: "collect", listener: (component: MessageComponentInteraction) => unknown): this;
   on(event: "end", listener: () => unknown): this;
   stop(reason?: string): void;
 }

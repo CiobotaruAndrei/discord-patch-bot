@@ -33,6 +33,7 @@ interface CommandRegistryContext {
   checkForDiscounts?: (client: NotificationDiscordClient, shouldAbort?: (() => boolean) | null) => Promise<void>;
   checkForDlcs?: (client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<void>;
   checkForFutureReleases?: (client: NotificationDiscordClient, shouldAbort?: (() => boolean) | null) => Promise<void>;
+  checkForDailyDigests?: (client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<void>;
   checkForYouTube?: (client: NotificationDiscordClient, shouldAbort?: (() => boolean) | null) => Promise<void>;
   refreshPlayerCountSnapshots?: (games: readonly GameConfig[], shouldAbort?: (() => boolean) | null, client?: NotificationDiscordClient | null) => Promise<{ refreshed: number; failed: number; milestones: number }>;
   refreshReviewTrendSnapshots?: (games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<{ refreshed: number; failed: number }>;
@@ -59,6 +60,7 @@ type RequiredCommandRegistryKey =
   | "checkForDiscounts"
   | "checkForDlcs"
   | "checkForFutureReleases"
+  | "checkForDailyDigests"
   | "checkForYouTube"
   | "refreshPlayerCountSnapshots"
   | "refreshReviewTrendSnapshots"
@@ -234,6 +236,7 @@ function createCommandRegistry(
     checkForDiscounts: ctx.checkForDiscounts,
     checkForDlcs: ctx.checkForDlcs,
     checkForFutureReleases: ctx.checkForFutureReleases,
+    checkForDailyDigests: ctx.checkForDailyDigests,
     checkForYouTube: ctx.checkForYouTube,
     refreshPlayerCountSnapshots: ctx.refreshPlayerCountSnapshots,
     refreshReviewTrendSnapshots: ctx.refreshReviewTrendSnapshots,

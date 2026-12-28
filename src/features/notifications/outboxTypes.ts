@@ -39,8 +39,9 @@ interface DiscountOutboxJob extends OutboxJobBase { kind: "discount" }
 interface YouTubeOutboxJob extends OutboxJobBase { kind: "youtube" }
 interface FutureReleaseOutboxJob extends OutboxJobBase { kind: "future-release" }
 interface DlcOutboxJob extends OutboxJobBase { kind: "dlc" }
+interface DigestOutboxJob extends OutboxJobBase { kind: "digest" }
 
-export type OutboxJob = UpdateOutboxJob | DiscountOutboxJob | YouTubeOutboxJob | FutureReleaseOutboxJob | DlcOutboxJob;
+export type OutboxJob = UpdateOutboxJob | DiscountOutboxJob | YouTubeOutboxJob | FutureReleaseOutboxJob | DlcOutboxJob | DigestOutboxJob;
 export interface OutboxMessagePayload {
   content?: string;
   embeds?: Array<Record<string, unknown>>;

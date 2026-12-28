@@ -17,6 +17,7 @@ export function buildGuildNotificationSchemas({ mongoose, SUPPORTED_CURRENCIES }
     timestamp: { type: String, default: "" },
     aliasIds: { type: [String], default: undefined },
     createdAt: { type: Date, default: Date.now },
+    heldForDigestAt: Date,
     attempts: { type: Number, default: 0 }
   }, { _id: false });
 

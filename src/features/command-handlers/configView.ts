@@ -4,6 +4,7 @@ import type { CurrencyCode } from "../../types.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { NotificationMode } from "../notifications/notificationTypes.js";
+import { DEFAULT_DIGEST_HOUR, deliversByDigest, digestTimeZone } from "../notifications/dailyDigestSchedule.js";
 import { clampJoinedList } from "../command-presentation/discordListLimit.js";
 
 export interface ConfigEmbed {
@@ -20,6 +21,11 @@ function onOff(value: boolean | undefined, fallback: boolean): string {
 function formatChannel(id: string | null | undefined, active: boolean | undefined): string {
   const target = id ? `<#${id}>` : "neconfigurat";
   return active ? target : `${target} (oprit)`;
+}
+
+function formatDigest(settings: GuildSettings | null): string {
+  if (!deliversByDigest(settings ?? {})) return "oprit";
+  return `${formatChannel(settings?.digestChannelId, true)}, ora ${settings?.digestHour ?? DEFAULT_DIGEST_HOUR}:00 (${digestTimeZone(settings)})`;
 }
 
 function formatRole(id: string | null | undefined): string {
@@ -86,6 +92,7 @@ export function buildConfigEmbed(settings: GuildSettings | null, games: readonly
           `canal future-release: ${formatChannel(settings?.futureReleaseChannelId, settings?.futureReleaseSubscribed)}`,
           `canal DLC automat: ${formatChannel(settings?.dlcChannelId, settings?.dlcSubscribed)}`,
           `canal player-count: ${formatChannel(settings?.playerCountChannelId, settings?.playerCountSubscribed)}`,
+          `rezumat zilnic: ${formatDigest(settings)}`,
           `canal alerte admin: ${formatAdminAlertChannel(settings?.adminAlertChannelId)}`
         ].join("\n"),
         inline: false

@@ -1,5 +1,10 @@
 # Changelog
 
+- **`/setup`: un singur panou pentru notificari.** Alegi din meniuri ce pornesti sau opresti (update-uri, reduceri, DLC, player-count, rezumat zilnic), in ce canal si ce rol este notificat. Panoul arata si starea curenta. Mesajul de bun venit il recomanda primul.
+- **`/start daily-digest`: update-urile si reducerile intr-un singur mesaj pe zi.** Ora implicita este 9:00, ora Romaniei; se schimba cu `ora` si `fus-orar`. O zi fara noutati nu trimite nimic, iar ce nu incape ramane pentru a doua zi. Alertele de pret si celelalte notificari vin in continuare imediat. `/stop daily-digest` revine la livrarea obisnuita.
+- **Baza de date are o copie zilnica, verificata dupa scriere.** Botul pastreaza ultimele 7 copii in `backups` si anunta adminii dupa trei esecuri la rand. Restaurarea se face cu `npm run db:restore -- <fisier>` si refuza o baza care contine deja date, daca nu ceri explicit inlocuirea.
+- **Datele unui server pe care botul nu mai este se sterg dupa 30 de zile.** Daca botul revine mai devreme, setarile raman. Inainte de stergere, botul confirma cu Discord ca nu mai are acces la server.
+- **`/start threat-protection` recunoaste si adresele scrise gresit intentionat,** ca `steamcomunity.com`, `dlscord.com` sau `disc0rd.org`. Ca si celelalte imitatii, cer verificare: mesajul nu este sters.
 - **Notificarile nu mai raman blocate daca botul se opreste exact in timpul pornirii lor.** `/start updates`, `/start reduceri`, `/start dlc` si `/start player-count` intrerupte la jumatate pareau pornite, dar nu trimiteau nimic. Dupa 20 de minute, verificarea periodica le reia singura, cu linie de start noua, deci fara anunturi vechi.
   - `/maintenance` arata si motivul pentru care nu a pornit player-count.
 - **Un patch aparut imediat dupa refacerea liniei de start nu se mai pierde.** Botul nu nota jocurile verificate, asa ca la ciclul urmator refacea linia de start si trata patch-ul nou ca deja vazut.

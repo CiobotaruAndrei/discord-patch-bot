@@ -40,6 +40,7 @@ export function normalizePendingUpdateArray(arr: unknown): PendingUpdate[] {
     timestamp: candidate.timestamp instanceof Date ? candidate.timestamp : textOf(candidate.timestamp),
     createdAt: coerceValidDate(candidate.createdAt),
     attempts: countOf(candidate.attempts),
+    ...(candidate.heldForDigestAt instanceof Date ? { heldForDigestAt: candidate.heldForDigestAt } : {}),
     ...pendingAliasIds(candidate.aliasIds)
   }));
 }

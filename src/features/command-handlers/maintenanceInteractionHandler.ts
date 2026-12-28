@@ -79,6 +79,7 @@ const MAINTENANCE_MODULES: readonly MaintenanceModule[] = [
   { label: "future-release", enabledField: "futureReleaseSubscribed", channelField: "futureReleaseChannelId", lastErrorField: "futureReleaseLastError" },
   { label: "DLC", enabledField: "dlcSubscribed", channelField: "dlcChannelId", lastErrorField: "dlcLastError" },
   { label: "player-count", enabledField: "playerCountSubscribed", channelField: "playerCountChannelId", lastErrorField: "playerCountLastError" },
+  { label: "rezumat zilnic", enabledField: "digestEnabled", channelField: "digestChannelId", lastErrorField: "digestLastError" },
   { label: "alerte cont nou", enabledField: "newAccountAlertsEnabled", channelField: "newAccountAlertChannelId" },
   { label: "protectie amenintari", protection: true, enabledField: "threatProtectionEnabled", channelField: "threatAlertChannelId" },
   { label: "anti-raid", protection: true, enabledField: "antiRaidEnabled", channelField: "antiRaidAlertChannelId" },

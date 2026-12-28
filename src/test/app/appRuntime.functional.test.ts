@@ -110,6 +110,7 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
       checkForFutureReleases: async () => undefined,
       refreshPlayerCountSnapshots: async () => undefined,
       refreshReviewTrendSnapshots: async () => undefined,
+      checkForDailyDigests: async () => undefined,
       checkForYouTube: async () => undefined,
       cleanCache: () => undefined,
       drainOutbox: async () => ({}),

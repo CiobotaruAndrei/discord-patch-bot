@@ -1,46 +1,22 @@
-"use strict";
+import { createAlertingScheduledTask, type ScheduledTaskReporting } from "./alertingScheduledTask.js";
+import type { ScheduledTaskRunner } from "./scheduledTaskRunner.js";
 
-import { createScheduledTaskRunner, type ScheduledTaskRunner } from "./scheduledTaskRunner.js";
-import type { ScheduledTaskMetricRecorder } from "../../shared/metricRecorderPorts.js";
-
-interface CreateModerationCleanupTaskDeps {
+interface CreateModerationCleanupTaskDeps extends ScheduledTaskReporting {
   cleanupExpired(): Promise<void>;
-  metrics: ScheduledTaskMetricRecorder;
-  logger(level: string, context: string, message: string, meta?: unknown): void;
-  adminAlert(kind: string, title: string, body: string): Promise<unknown>;
-  errorMessage(err: unknown): string;
-  errorDetail(err: unknown): string;
   intervalMs?: number;
   alertAfterConsecutiveFailures?: number;
 }
 
 export const MODERATION_CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
-const ALERT_AFTER_CONSECUTIVE_FAILURES = 3;
 
 export function createModerationCleanupTask(deps: CreateModerationCleanupTaskDeps): ScheduledTaskRunner {
-  const alertThreshold = deps.alertAfterConsecutiveFailures ?? ALERT_AFTER_CONSECUTIVE_FAILURES;
-  let consecutiveFailures = 0;
-  return createScheduledTaskRunner({
+  return createAlertingScheduledTask({
+    ...deps,
     intervalMs: deps.intervalMs ?? MODERATION_CLEANUP_INTERVAL_MS,
     task: () => deps.cleanupExpired(),
-    onResult: result => {
-      if (result.status === "completed") {
-        consecutiveFailures = 0;
-        deps.metrics.ran();
-        return;
-      }
-      if (result.status !== "failed") return;
-      consecutiveFailures++;
-      deps.metrics.failed();
-      deps.logger("ERROR", "MODERATION_LIFECYCLE", "Curatarea periodica a sanctiunilor expirate a esuat", deps.errorDetail(result.error));
-      if (consecutiveFailures >= alertThreshold) {
-        deps.adminAlert(
-          "moderation:cleanup-periodic",
-          "Curatarea periodica a sanctiunilor esueaza repetat",
-          deps.errorMessage(result.error)
-        ).catch(() => null);
-        consecutiveFailures = 0;
-      }
-    }
+    logContext: "MODERATION_LIFECYCLE",
+    failureMessage: "Curatarea periodica a sanctiunilor expirate a esuat",
+    alertKind: "moderation:cleanup-periodic",
+    alertTitle: "Curatarea periodica a sanctiunilor esueaza repetat"
   });
 }

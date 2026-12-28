@@ -9,7 +9,8 @@ const BACKUP_CHANNEL_REFERENCE_FIELDS: readonly string[] = Object.freeze([
   "youtubeNotificationChannelId",
   "playerCountChannelId",
   "futureReleaseChannelId",
-  "dlcChannelId"
+  "dlcChannelId",
+  "digestChannelId"
 ]);
 
 const BACKUP_ROLE_REFERENCE_FIELDS: readonly string[] = Object.freeze([

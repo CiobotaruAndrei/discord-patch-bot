@@ -59,7 +59,8 @@ export const CONFIG_BACKUP_KEYS: readonly (keyof GuildConfigurationSettings)[] =
   "youtubeHasActivated", "youtubeFilters", "youtubeMessageTemplate", "youtubeChannelRoutes",
   "youtubeTitleIncludeWords", "watchlistGameSuggestions", "playerCountSubscribed",
   "playerCountChannelId", "playerCountGames", "futureReleaseGames", "futureReleaseSubscribed",
-  "futureReleaseChannelId", "dlcSubscribed", "dlcChannelId"
+  "futureReleaseChannelId", "dlcSubscribed", "dlcChannelId",
+  "digestEnabled", "digestChannelId", "digestHour"
 ]);
 
 function cloneRecord(value: Record<string, unknown>): Record<string, unknown> {

@@ -137,6 +137,10 @@ function renderPrometheusMetrics(input: MetricsSnapshotInput): string {
     engine_version: metrics.threatEngineVersion !== undefined && metrics.threatEngineVersion !== "" ? metrics.threatEngineVersion : "unknown",
     database_version: metrics.threatEngineDatabaseVersion !== undefined && metrics.threatEngineDatabaseVersion !== "" ? metrics.threatEngineDatabaseVersion : "unknown"
   });
+  pushMetric(lines, seenMetricNames, "bot_database_backup_runs", "counter", "Database backup checks completed (a copy is written at most once a day)", metrics.databaseBackupRuns ?? 0);
+  pushMetric(lines, seenMetricNames, "bot_database_backup_failures", "counter", "Database backup checks failed", metrics.databaseBackupFailures ?? 0);
+  pushMetric(lines, seenMetricNames, "bot_departed_guilds_runs", "counter", "Departed server checks completed", metrics.departedGuildsRuns ?? 0);
+  pushMetric(lines, seenMetricNames, "bot_departed_guilds_failures", "counter", "Departed server checks failed", metrics.departedGuildsFailures ?? 0);
   pushMetric(lines, seenMetricNames, "bot_moderation_cleanup_runs", "counter", "Periodic moderation cleanup completed runs", metrics.moderationCleanupRuns ?? 0);
   pushMetric(lines, seenMetricNames, "bot_moderation_cleanup_failures", "counter", "Periodic moderation cleanup failed runs", metrics.moderationCleanupFailures ?? 0);
   pushMetric(lines, seenMetricNames, "bot_yara_rules_loaded", "gauge", "YARA rules currently compiled into the running ruleset", metrics.yaraRulesLoaded ?? 0);

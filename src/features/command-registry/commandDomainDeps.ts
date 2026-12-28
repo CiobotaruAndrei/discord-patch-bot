@@ -1,6 +1,7 @@
 
 import attachFallbackInteractionHandler from "../command-handlers/fallbackInteractionHandler.js";
 import attachSimpleCommandsHandler from "../command-handlers/simpleCommandsHandler.js";
+import attachSetupInteractionHandler from "../command-handlers/setupInteractionHandler.js";
 import attachSubscriptionNotificationHandlers from "../command-handlers/subscriptionNotificationHandlers.js";
 import attachGameFilterHandlers from "../command-handlers/gameFilterHandlers.js";
 import attachRolePingHandlers from "../command-handlers/rolePingHandlers.js";
@@ -70,7 +71,8 @@ export type NotificationCommandDeps =
   & HandlerDeps<typeof attachDlcInteractionHandler>
   & HandlerDeps<typeof attachPriceAlertInteractionHandler>
   & HandlerDeps<typeof attachFutureReleaseInteractionHandler>
-  & HandlerDeps<typeof attachSubscriptionNotificationHandlers>;
+  & HandlerDeps<typeof attachSubscriptionNotificationHandlers>
+  & HandlerDeps<typeof attachSetupInteractionHandler>;
 
 type ConfigurationCommandDeps =
   HandlerDeps<typeof attachCoverageAliasHandler>
