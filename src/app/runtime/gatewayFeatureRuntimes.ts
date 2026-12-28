@@ -1,4 +1,4 @@
-import { sendInPages } from "../../features/command-presentation/textPagination.js";
+import { createProtectionAlertPublisher } from "./protectionAlertPublisher.js";
 import { createSecurityRuntime } from "../../features/command-security/securityRuntime.js";
 import { createReputationEngine } from "../../features/command-security/threat-inspection/reputationEngine.js";
 import { createPermissionDelegationRuntime } from "../../features/command-security/permissions-and-delegation/permissionDelegationRuntime.js";
@@ -16,7 +16,7 @@ import { createAuditEntryClaim } from "../../features/command-security/bot-and-a
 import type { AuditEntryClaim } from "../../features/command-security/bot-and-account-security/auditEntryClaim.js";
 import type { ServerStructureGuardDeps, ServerStructureGuardRuntime } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
 import { cachedGuild, fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
-import { asyncMethodOf, callMethod, hasMethod } from "../../shared/objectMethods.js";
+import { callMethod, hasMethod } from "../../shared/objectMethods.js";
 import { applyWarnLimitBan } from "../../features/command-security/guards/warnLimitBan.js";
 import { createAdProtectionRuntime } from "../../features/command-security/guards/adProtectionRuntime.js";
 import type { AdProtectionRuntime } from "../../features/command-security/guards/adProtectionRuntime.js";
@@ -119,14 +119,13 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
 
 
   const publisherFor = (channelField: "adAlertChannelId" | "permissionRequestChannelId") =>
-    async (guildId: string, body: string): Promise<unknown> => {
-      const settings = await readGuildSettings(guildId).catch(() => null);
-      const channelId = settings?.[channelField];
-      if (!channelId) return undefined;
-      const channel = await Promise.resolve(client.channels?.fetch?.(channelId)).catch(() => null);
-      const send = asyncMethodOf(channel, "send");
-      return send ? sendInPages(send, { content: body }) : undefined;
-    };
+    createProtectionAlertPublisher({
+      readChannelId: async guildId => (await readGuildSettings(guildId))?.[channelField],
+      fetchChannel: async channelId => client.channels?.fetch?.(channelId),
+      reportUndelivered: (guildId, body) =>
+        adminAlert("security:protection-channel", "Alerta unei protectii nu a ajuns in canalul ei", body, guildId),
+      logger
+    });
 
   const adRequestModel = mongo.AdRequestModel;
   const adAttemptModel = mongo.AdAttemptModel;

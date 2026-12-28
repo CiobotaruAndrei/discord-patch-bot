@@ -260,48 +260,45 @@ export interface SteamMatchItemInput {
   type?: unknown;
 }
 
-const STEAM_MATCH_DLC_KEYWORDS = ["dlc", "soundtrack", "demo", "expansion", "deluxe upgrade", "season pass", "ost", "artbook", "collection", "remaster", "bundle", "definitive edition"];
+const STEAM_MATCH_EXTRA_KEYWORDS = ["dlc", "soundtrack", "demo", "expansion", "deluxe upgrade", "season pass", "ost", "artbook"];
+const STEAM_MATCH_EDITION_KEYWORDS = ["collection", "remaster", "remastered", "bundle", "definitive edition"];
+const STEAM_MATCH_GAME_TYPES = new Set(["", "game", "app"]);
+const STEAM_MATCH_EXTRA_TYPES = new Set(["dlc", "demo", "music"]);
+const STEAM_MATCH_EXTRA_PENALTY = 50;
+const STEAM_MATCH_EDITION_PENALTY = 5;
 
 function normalizeSteamMatch(str: unknown): string {
   return String(str).toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 }
 
+function namesAny(normalized: string, keywords: readonly string[]): boolean {
+  const padded = ` ${normalized} `;
+  return keywords.some(keyword => padded.includes(` ${keyword} `));
+}
+
 export function chooseBestSteamMatchIndexFallback(items: SteamMatchItemInput[], query: string, forceGameOnly: boolean): number {
   if (!Array.isArray(items) || items.length === 0) return -1;
-  const searchTarget = String(query).toLowerCase().trim();
   const normTarget = normalizeSteamMatch(query);
-  const wantsDLC = STEAM_MATCH_DLC_KEYWORDS.some(kw => searchTarget.includes(kw));
-  const extraTypes = new Set(["dlc", "demo", "music"]);
+  const wantsExtra = namesAny(normTarget, STEAM_MATCH_EXTRA_KEYWORDS);
+  const wantsEdition = namesAny(normTarget, STEAM_MATCH_EDITION_KEYWORDS);
+  const candidates = items.map((item, index) => {
+    const name = normalizeSteamMatch(String(item.name || ""));
+    const type = typeof item.type === "string" ? item.type.toLowerCase() : "";
+    return { index, name, type, namedExtra: namesAny(name, STEAM_MATCH_EXTRA_KEYWORDS) };
+  });
+  const gamesOnly = forceGameOnly && !wantsExtra
+    ? candidates.filter(candidate => STEAM_MATCH_GAME_TYPES.has(candidate.type) && !candidate.namedExtra)
+    : [];
 
-  let pool: number[] = items.map((_, index) => index);
-  if (forceGameOnly && !wantsDLC) {
-    const gamesOnly = pool.filter(index => {
-      const item = items[index];
-      const type = String(item.type || "").toLowerCase();
-      const nameHasExtra = STEAM_MATCH_DLC_KEYWORDS.some(kw => String(item.name || "").toLowerCase().includes(kw));
-      if (type && type !== "game") return false;
-      if (nameHasExtra) return false;
-      return true;
-    });
-    if (gamesOnly.length > 0) pool = gamesOnly;
-  }
-  if (!pool.length) return -1;
-
-  let bestIndex = pool[0];
+  let bestIndex = -1;
   let bestScore = Infinity;
-  for (const index of pool) {
-    const item = items[index];
-    const itemName = String(item.name || "").toLowerCase();
-    const normItemName = normalizeSteamMatch(itemName);
-    let score = levenshteinFallback(normTarget, normItemName);
-    if (normItemName === normTarget) score -= 100;
-    else if (normItemName.startsWith(normTarget)) score -= 20;
-    else if (normItemName.includes(normTarget)) score -= 10;
-    if (!wantsDLC) {
-      const isExtraByName = STEAM_MATCH_DLC_KEYWORDS.some(kw => itemName.includes(kw));
-      const isExtraByType = typeof item.type === "string" && extraTypes.has(item.type.toLowerCase());
-      if (isExtraByName || isExtraByType) score += 50;
-    }
+  for (const { index, name, type, namedExtra } of gamesOnly.length > 0 ? gamesOnly : candidates) {
+    let score = levenshteinFallback(normTarget, name);
+    if (name === normTarget) score -= 100;
+    else if (name.startsWith(normTarget)) score -= 20;
+    else if (name.includes(normTarget)) score -= 10;
+    if (!wantsExtra && (namedExtra || STEAM_MATCH_EXTRA_TYPES.has(type))) score += STEAM_MATCH_EXTRA_PENALTY;
+    if (!wantsEdition && namesAny(name, STEAM_MATCH_EDITION_KEYWORDS)) score += STEAM_MATCH_EDITION_PENALTY;
     if (score < bestScore) { bestScore = score; bestIndex = index; }
   }
   return bestIndex;

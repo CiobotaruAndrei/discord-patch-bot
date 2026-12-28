@@ -114,6 +114,7 @@ test("/report bug refuza descrierea cu linkuri fara sa salveze (politica linkuri
   await handler.handle(interaction, [{ key: "cs2", name: "Counter-Strike 2", appId: "730" }]);
   assert.equal(saveCalls, 0, "raportul cu link nu e salvat");
   assert.match(String(response), /nu poate contine linkuri/);
+  assert.match(String(response), /Textul tau, ca sa nu il scrii din nou:\n```\n.+\n```$/s);
 });
 
 test("/report complaint respinge auto-raportarea si nu deschide formular", async () => {
@@ -190,6 +191,7 @@ test("/report raspunde pe formular cand salvarea esueaza, fara sa lase formularu
 
   assert.equal(responses.length, 1);
   assert.match(String(responses[0]), /nu a putut fi salvat/);
+  assert.match(String(responses[0]), /Textul tau, ca sa nu il scrii din nou/);
 });
 
 test("/report complaint: fiecare reclamatie isi trimite propria alerta, legata de ID-ul ei", async () => {

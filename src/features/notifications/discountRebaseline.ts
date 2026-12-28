@@ -15,6 +15,11 @@ export function missingDiscountStores(deals: readonly DealInfo[]): string[] {
   return DISCOUNT_STORES.filter(store => !confirmed.has(store));
 }
 
+export function incompleteStoresNote(deals: readonly DealInfo[]): string {
+  const missing = missingDiscountStores(deals);
+  return missing.length ? `Nu a raspuns complet: ${missing.join(", ")}; pot lipsi oferte de acolo.` : "";
+}
+
 export function steamDealsMissing(deals: readonly DealInfo[]): boolean {
   return deals.length > 0 && deals.every(deal => deal.store === "Epic Games");
 }

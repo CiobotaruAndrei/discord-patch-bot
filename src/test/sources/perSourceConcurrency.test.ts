@@ -32,7 +32,7 @@ function makeUpdatesContext() {
     rssParser: { parseString: async () => ({ items: [] }) },
     circuitBreakerStore: unusedCircuitBreakerStore(),
     logger: () => undefined,
-    adminAlert: async () => undefined,
+    adminAlert: async () => true,
     runConcurrent: async (items, concurrency, fn) => {
       runCalls.push({ group: "", count: items.length, concurrency });
       for (let i = 0; i < items.length; i++) await fn(items[i], i);

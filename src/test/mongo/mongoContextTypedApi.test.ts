@@ -24,7 +24,7 @@ export type _OutboxPausedIsBoolPromiseFn = Expect<
   Mod["getOutboxPaused"] extends () => Promise<boolean> ? true : false
 >;
 export type _AdminAlertIsTyped = Expect<
-  Mod["adminAlert"] extends (kind: string, title: string, body: unknown) => Promise<void> ? true : false
+  Mod["adminAlert"] extends (kind: string, title: string, body: unknown) => Promise<boolean> ? true : false
 >;
 export type _ActiveLocksIsMap = Expect<
   Mod["activeLocks"] extends Map<string, unknown> ? true : false

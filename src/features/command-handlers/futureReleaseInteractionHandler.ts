@@ -111,7 +111,7 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
     if (!saved) {
       return safeEdit(interaction, "Eroare: lista future-release poate avea maxim 20 de jocuri (o comanda concurenta a ocupat ultimul loc).");
     }
-    return safeEdit(interaction, `OK: \`${record.gameName}\` a fost adaugat in lista future-release.${releaseDateNote(writtenDate)}`);
+    return safeEdit(interaction, `OK: \`${record.gameName}\` ${previous ? "era deja in lista future-release; am actualizat datele lui" : "a fost adaugat in lista future-release"}.${releaseDateNote(writtenDate)}`);
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {

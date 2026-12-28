@@ -54,12 +54,12 @@ export function createUpdatesCircuitBreaker(deps: UpdatesDeps, fetchGameUpdate: 
             const jitter = Math.floor(Math.random() * CIRCUIT_BREAKER_JITTER_MS);
             await circuitBreakerStore.openCircuit(game.key, new Date(Date.now() + CIRCUIT_BREAKER_COOLDOWN_MS + jitter));
             if (!updatedCb.schemaDriftAlertSent) {
-              await circuitBreakerStore.markSchemaDriftAlertSent(game.key);
-              await adminAlert(
+              const delivered = await adminAlert(
                 `drift:${game.key}`,
                 `Schema drift suspectat: ${game.name}`,
                 `Sursa pentru \`${game.key}\` returnează HTTP OK dar 0 rezultate valide după ${updatedCb.schemaDriftFails} cicluri consecutive. Probabil selectorii CSS/HTML s-au schimbat.\nSursă: ${error.source}\nMesaj: ${error.message}\nCooldown ~${Math.round(CIRCUIT_BREAKER_COOLDOWN_MS/60000)}-${Math.round((CIRCUIT_BREAKER_COOLDOWN_MS+CIRCUIT_BREAKER_JITTER_MS)/60000)} min.`
               );
+              if (delivered) await circuitBreakerStore.markSchemaDriftAlertSent(game.key);
             }
           }
           getHttpMetrics().fetchFail++;
@@ -72,12 +72,12 @@ export function createUpdatesCircuitBreaker(deps: UpdatesDeps, fetchGameUpdate: 
           const jitter = Math.floor(Math.random() * CIRCUIT_BREAKER_JITTER_MS);
           await circuitBreakerStore.openCircuit(game.key, new Date(Date.now() + CIRCUIT_BREAKER_COOLDOWN_MS + jitter));
           if (!updatedCb.alertSent) {
-            await circuitBreakerStore.markAlertSent(game.key);
-            await adminAlert(
+            const delivered = await adminAlert(
               `cb:${game.key}`,
               `Circuit breaker activat: ${game.name}`,
               `Sursa pentru \`${game.key}\` a eșuat de ${updatedCb.fails} ori consecutiv. Cooldown ~${Math.round(CIRCUIT_BREAKER_COOLDOWN_MS/60000)}-${Math.round((CIRCUIT_BREAKER_COOLDOWN_MS+CIRCUIT_BREAKER_JITTER_MS)/60000)} min.\nUltima eroare: ${errorMessage(error)}`
             );
+            if (delivered) await circuitBreakerStore.markAlertSent(game.key);
           }
         }
       } catch (bookkeepingErr) {

@@ -8,7 +8,7 @@ import { readAuditEntries } from "../../shared/auditLogReading.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 
 import { lockRaidChannel, unlockRaidChannel } from "./raidChannelLockdown.js";
-import { sendInPages } from "../../features/command-presentation/textPagination.js";
+import { createProtectionAlertPublisher } from "./protectionAlertPublisher.js";
 import { resolveProtectionChannel } from "../../features/command-security/securityChannelResolution.js";
 import { assessMuteEffect, describeMuteEffect, resolveWriteProbe } from "../../features/command-security/permissions-and-delegation/muteEffectiveness.js";
 
@@ -95,17 +95,22 @@ export function adaptRaidGuild(
   readGuildSettings: (guildId: string) => Promise<{ antiRaidAlertChannelId?: string | null; permissionRequestChannelId?: string | null; lockedChannelIds?: readonly string[] } | null>,
   logger?: Logger,
   now: () => number = Date.now,
-  wait: (ms: number) => Promise<void> = ms => new Promise<void>(resolve => setTimeout(resolve, ms))
+  wait: (ms: number) => Promise<void> = ms => new Promise<void>(resolve => setTimeout(resolve, ms)),
+  reportUndelivered: (guildId: string, body: string) => Promise<unknown> = async () => undefined
 ): RaidGuildPort {
   function channel(channelId: string): unknown {
     return callMethod(fieldAt(guild, "channels", "cache"), "get", channelId);
   }
 
+  const publishAlert = createProtectionAlertPublisher({
+    readChannelId: async id => identifier(resolveProtectionChannel("anti-raid", await readGuildSettings(id))),
+    fetchChannel: async channelId => channel(channelId),
+    reportUndelivered,
+    logger
+  });
+
   async function sendAlert(content: string): Promise<unknown> {
-    const settings = await readGuildSettings(guildId).catch(() => null);
-    const channelId = identifier(resolveProtectionChannel("anti-raid", settings));
-    const send = channelId ? asyncMethodOf(channel(channelId), "send") : undefined;
-    return send ? sendInPages(send, { content }) : undefined;
+    return publishAlert(guildId, content);
   }
 
   async function keepAlertChannelWritable(channelId: string, edit: (...args: unknown[]) => Promise<unknown>): Promise<void> {
@@ -333,6 +338,7 @@ export function adaptRaidGuild(
 
         let reachedIncidentStart = false;
         let pagesScanned = 0;
+        let readable = true;
 
         for (let page = 0; page < PURGE_MAX_PAGES; page += 1) {
           try {
@@ -364,6 +370,7 @@ export function adaptRaidGuild(
               break;
             }
           } catch (error: unknown) {
+            readable = false;
             logger?.("WARN", "ANTI_RAID", "Curatarea mesajelor a esuat pentru un canal", {
               guildId,
               channelId,
@@ -375,7 +382,7 @@ export function adaptRaidGuild(
 
         if (!reachedIncidentStart) {
           unscanned.push({ channelId, pagesScanned });
-          logger?.("WARN", "ANTI_RAID", "Curatarea s-a oprit la plafonul de siguranta inainte de inceputul incidentului", {
+          if (readable) logger?.("WARN", "ANTI_RAID", "Curatarea s-a oprit la plafonul de siguranta inainte de inceputul incidentului", {
             guildId,
             channelId,
             pagesScanned,

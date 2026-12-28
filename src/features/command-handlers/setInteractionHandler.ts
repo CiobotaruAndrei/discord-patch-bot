@@ -30,7 +30,7 @@ type GuildModelLike = {
 
 type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
 
-type GuildChannelSettings = { notificationChannelId?: string | null; discountChannelId?: string | null; currency?: string | null } | null;
+type GuildChannelSettings = { notificationChannelId?: string | null; discountChannelId?: string | null; currency?: string | null; maxAbsolutePrice?: number } | null;
 
 type SetInteractionDeps = {
   GuildModel: GuildModelLike;
@@ -68,10 +68,16 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
     return `\n:warning: Botul nu are permisiunea **Read Message History** pe ${missing.map(id => `<#${id}>`).join(", ")}; recovery-verify nu poate citi istoricul si va trata fiecare reluare ca duplicat nedetectat.`;
   }
 
-  async function changesCurrency(guildId: string, updateDoc: Record<string, unknown>): Promise<boolean> {
-    if (typeof updateDoc.currency !== "string") return false;
+  async function currencyChange(guildId: string, updateDoc: Record<string, unknown>): Promise<{ warning: string } | null> {
+    if (typeof updateDoc.currency !== "string") return null;
     const settings = await getGuildSettings?.(guildId).catch(() => null);
-    return settings?.currency !== updateDoc.currency;
+    if (settings?.currency === updateDoc.currency) return null;
+    const maxPrice = settings?.maxAbsolutePrice ?? 0;
+    return {
+      warning: maxPrice > 0
+        ? `\n:warning: Pretul maxim ramane ${maxPrice}, dar acum inseamna ${maxPrice} ${updateDoc.currency}. Daca nu mai e potrivit, schimba-l cu \`/set maxprice\`.`
+        : ""
+    };
   }
 
   async function handleSetInteraction(interaction: DiscordInteraction): Promise<unknown> {
@@ -96,11 +102,12 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
     if (plan.isFilterChange) updateDoc.pendingDiscounts = [];
 
     try {
-      if (await changesCurrency(guildId, updateDoc)) Object.assign(updateDoc, discountRebaseline());
+      const changedCurrency = await currencyChange(guildId, updateDoc);
+      if (changedCurrency) Object.assign(updateDoc, discountRebaseline());
       await applyGuildConfigUpdate(GuildModel, guildId, updateDoc);
       const tail = plan.isFilterChange ? " *(coada de pending a fost resetata)*" : "";
       const warning = updateDoc.outboxRecoveryVerify === true ? await readHistoryWarning(interaction, guildId) : "";
-      return safeEdit(interaction, plan.confirmMsg + tail + warning);
+      return safeEdit(interaction, plan.confirmMsg + tail + (changedCurrency?.warning ?? "") + warning);
     } catch (err: unknown) {
       logger("WARN", "SET_COMMAND", `Eroare la salvarea preferintelor pentru ${guildId}`, errorMessage(err));
       await safeEdit(interaction, formatUserError(err, "Eroare la salvarea preferintelor."));

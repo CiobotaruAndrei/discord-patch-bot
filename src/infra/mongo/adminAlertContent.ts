@@ -19,6 +19,11 @@ const EXACT_GUIDANCE: Record<string, AdminAlertGuidance> = {
     meaning: "Migrari DB au esuat la boot, dar botul a pornit oricum (MIGRATIONS_CONTINUE_ON_ERROR=true).",
     action: "Schema poate fi inconsistenta (risc de notificari duplicate). Remediaza datele/migrarea, apoi scoate MIGRATIONS_CONTINUE_ON_ERROR ca sa revii la fail-fast. Vezi OPERATIONS.md - 'Migrari DB la boot'."
   },
+  "security:protection-channel": {
+    severity: "warning",
+    meaning: "O protectie a actionat, dar alerta ei nu a putut fi trimisa in canalul configurat.",
+    action: "Verifica daca exista canalul din /set anti-raid-alert-channel, /set permission-request-channel sau /set ad-alert-channel si daca botul poate scrie in el. Vezi /security-status."
+  },
   "boot:housekeeping": {
     severity: "warning",
     meaning: "Job-ul de housekeeping (curatare periodica) nu a pornit.",
@@ -45,9 +50,9 @@ const EXACT_GUIDANCE: Record<string, AdminAlertGuidance> = {
     action: "Verifica DISCORD_TOKEN / DISCORD_CLIENT_ID si permisiunile aplicatiei (scope applications.commands), apoi reporneste."
   },
   "cron:lock": {
-    severity: "info",
-    meaning: "Botul nu a obtinut lock-ul cron — alta instanta ruleaza deja ciclul.",
-    action: "Normal intr-un setup multi-instanta. Daca rulezi o singura instanta si persista, verifica un lock ramas in colectia joblocks. Vezi OPERATIONS.md."
+    severity: "warning",
+    meaning: "Baza de date nu a raspuns cand botul a cerut dreptul de a rula ciclul de verificare, asa ca ciclul a fost sarit. Cand alta instanta ruleaza deja ciclul, nu se trimite nicio alerta.",
+    action: "Verifica conexiunea catre MongoDB si log-urile [CRON]. Ciclul urmator se reia singur; daca alerta se repeta, notificarile nu se mai trimit pana revine baza de date."
   },
   "cron:fatal": {
     severity: "warning",
@@ -111,6 +116,11 @@ const FAMILY_GUIDANCE: Record<string, AdminAlertGuidance> = {
     severity: "info",
     meaning: "Un membru a trimis un raport prin comanda /report.",
     action: "Citeste raportul cu /report list si sterge-l dupa rezolvare cu /report remove."
+  },
+  moderation: {
+    severity: "warning",
+    meaning: "Curatarea sanctiunilor expirate a esuat, deci inregistrarile terminate raman in baza de date.",
+    action: "Verifica conexiunea catre MongoDB si log-urile [MODERATION_LIFECYCLE]. Curatarea se reia singura la fiecare 5 minute."
   },
   security: {
     severity: "warning",

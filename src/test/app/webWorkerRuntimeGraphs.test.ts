@@ -107,7 +107,7 @@ function makeGraphHarness<R extends BotRole>(role: R) {
       waitForMongoReady: async () => true,
       cleanGuildCache: () => undefined,
       getGuildCacheSize: () => 0,
-      adminAlert: async () => undefined,
+      adminAlert: async () => true,
       setAdminAlertDiscordClient: () => undefined,
       getOutboxPaused: async () => false,
       runMigrations: async () => ({ applied: [] }),

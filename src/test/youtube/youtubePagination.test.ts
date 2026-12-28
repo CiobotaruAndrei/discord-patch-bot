@@ -51,3 +51,18 @@ test("youTubeListLines / youTubeRouteLines: fara canale/rute returneaza lista go
   assert.deepEqual(youTubeListLines(null), []);
   assert.deepEqual(youTubeRouteLines(null), []);
 });
+
+test("un nume de canal YouTube cu caractere Markdown apare exact cum este in lista si la rute", () => {
+  const settings = {
+    _id: "g1",
+    youtubeChannels: [{
+      channelId: "UC1", channelName: "Dev*Log_RO", channelUrl: "https://www.youtube.com/channel/UC1", subscribedAt: new Date(0),
+      lastError: { message: "raspuns *gol*", at: new Date(0) }
+    }],
+    youtubeChannelRoutes: [{ channelId: "UC1", discordChannelIds: ["1"] }]
+  };
+
+  assert.match(youTubeListLines(settings)[1], /\*\*Dev\\\*Log\\_RO\*\*/);
+  assert.match(youTubeListLines(settings)[1], /raspuns \\\*gol\\\*/);
+  assert.match(youTubeRouteLines(settings)[0], /\*\*Dev\\\*Log\\_RO\*\*/);
+});

@@ -9,7 +9,7 @@ const COMPLETE = {
   version: 1,
   capturedAt: CAPTURED,
   channels: [{
-    channelId: "c1", name: "general", channelType: 0, parentId: null, position: 2, topic: null, nsfw: false, rateLimitPerUser: 5,
+    channelId: "c1", name: "general", channelType: 0, parentId: null, position: 2, topic: null, nsfw: false, rateLimitPerUser: 5, bitrate: 64000, userLimit: 10,
     overwrites: [{ id: "r1", type: 0, allow: "1024", deny: "0" }]
   }],
   roles: [{ roleId: "r1", name: "mod", permissions: "8", position: 3, color: 1, hoist: true, mentionable: false, managed: false }],

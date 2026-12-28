@@ -1,5 +1,23 @@
 # Changelog
 
+- **Alerta unei protectii nu se mai pierde cand canalul ei lipseste.** Daca nu poate fi trimisa acolo, ajunge in canalul de alerte administrative, cu motivul; inainte disparea fara urma, iar botul o considera trimisa.
+- **Un raid detectat cand baza de date nu raspunde nu mai este trecut sub tacere.** Ownerul afla ca blocarea automata nu a pornit si cine este implicat; botul reincearca la urmatorul semnal.
+- **`/report` nu mai pierde textul scris.** Daca formularul e refuzat pentru un link sau nu poate fi salvat, raspunsul iti da textul inapoi.
+- **Alerta despre o sursa picata se reincearca daca nu a ajuns.** Sursa era trecuta ca anuntata inainte de trimitere, deci un esec de livrare o ascundea pana isi revenea.
+- **`/start anti-raid` cere si Manage Messages si Read Message History.** Fara ele pornea, dar nu putea sterge mesajele raidului.
+- **`/future-release add` spune cand jocul era deja in lista** si ca i-a actualizat datele, nu ca l-a adaugat din nou.
+- **Numele canalelor YouTube apar exact asa cum sunt.** Un nume cu `*` sau `_` strica formatarea listei si a notificarilor.
+- **Cheile din adresele proxy nu mai apar in loguri.** O cerere esuata scria adresa intreaga; acum valorile parametrilor ca `api_key` sau `token` sunt ascunse.
+- **Alertele de securitate ajung la owner si cand baza de date nu raspunde.** Daca jurnalul nu putea fi scris, se pierdeau alerta despre permisiunile retrase, avertismentul despre un bot riscant si cea despre un webhook modificat fara autor cunoscut.
+- **Curatarea dupa raid nu mai scrie in log ca a atins plafonul de siguranta** cand de fapt nu a putut citi canalul.
+- **Cautarea unui joc pe Steam nu mai alege demo-ul sau soundtrack-ul.** Filtrul „doar jocuri” astepta tipul `game`, dar Steam trimite `app`, deci nu actiona. In plus, „ost” era gasit in „Ghost” sau „Frostpunk” si trata jocul ca soundtrack. Editiile Remastered sau Collection raman jocuri.
+- **Canalele de voce recreate dupa raid isi pastreaza bitrate-ul si limita de membri.** O limita schimbata in raid este si ea restaurata, iar Audit Log arata motivul recrearii.
+- **Logurile in format text arata eroarea.** Afisau `{}` in locul mesajului, iar in JSON se pierdeau erorile aflate in interiorul detaliilor.
+- **`/admin-command-access list` arata data in ora fiecarui utilizator,** nu in formatul intern al serverului.
+- **Comenzile de preturi spun cand un magazin nu a raspuns.** `/best`, `/ending`, `/deal-score`, `/price-check` si `/platforms` tratau un magazin cazut ca pe unul fara oferte. `/sources status` arata si el datele partiale.
+- **`/set currency` avertizeaza cand exista un pret maxim.** Limita ramane acelasi numar: 20 EUR devine 20 RON.
+- **Alerta despre lock-ul cron explica problema reala.** Pleca doar cand baza de date nu raspundea, dar spunea ca este o situatie normala. Curatarea sanctiunilor expirate are acum propria explicatie.
+- **Un driver AMD nu mai poate fi anuntat de doua ori din cauza unui punct.** Pagina de rezerva putea da versiunea `25.12.1.` in loc de `25.12.1`.
 - **Anti-raid actioneaza si cand nu poate scrie in canalul de alerte.** Un anunt esuat oprea interventia inainte de blocarea canalelor si de sanctiuni. Acum acestea continua, iar eroarea apare in `/anti-raid status`.
   - Ownerul afla ce canal nu a putut fi blocat, iar mesajele raidului se sterg si de acolo. O curatare esuata este anuntata.
   - Un mute anti-raid nu mai poate ramane permanent daca baza de date cade imediat dupa aplicare.

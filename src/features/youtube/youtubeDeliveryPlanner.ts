@@ -1,5 +1,6 @@
 "use strict";
 
+import { escapeInlineText } from "../../shared/discordText.js";
 import type { YouTubeChannelSubscription, YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
 import { embedCharCost } from "../../shared/discordEmbedChunks.js";
 import { YOUTUBE_BATCH_SIZE, renderYouTubeMessageTemplate } from "./youtubeDeliveryPolicy.js";
@@ -18,12 +19,12 @@ export function buildYouTubeEmbed(item: PreparedVideo): Record<string, unknown> 
   return {
     title: item.video.title,
     url: item.video.link,
-    description: `Videoclip nou de la **${item.channel.channelName}**`,
+    description: `Videoclip nou de la **${escapeInlineText(item.channel.channelName, 100)}**`,
     color: 0xff0000,
     thumbnail: { url: item.video.thumbnail },
     fields: [
       { name: "Durata", value: duration, inline: true },
-      { name: "Canal", value: `[${item.channel.channelName}](${item.channel.channelUrl})`, inline: true }
+      { name: "Canal", value: `[${escapeInlineText(item.channel.channelName, 100)}](${item.channel.channelUrl})`, inline: true }
     ],
     timestamp: item.video.publishedAt || new Date().toISOString()
   };

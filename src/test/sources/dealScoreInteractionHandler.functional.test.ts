@@ -7,6 +7,7 @@ import type { GuildSettings } from "../../features/guild-config/guildSettingsTyp
 import type { DealInfo } from "../../sources/sourceTypes.js";
 
 import installDealScore from "../../features/command-handlers/dealScoreInteractionHandler.js";
+import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
 import type { DealPricePoint } from "../../features/game-info/dealPriceHistoryService.js";
 
 function makeInteraction(game: string) {
@@ -24,7 +25,12 @@ function makeInteraction(game: string) {
   };
 }
 
-function makeHarness(settings: GuildSettings | null, deals: DealInfo[], history: DealPricePoint[] = []) {
+function brokenSourcesHarness() {
+  const { handler, replies } = makeHarness(null, null);
+  return { command: handler, replies };
+}
+
+function makeHarness(settings: GuildSettings | null, deals: DealInfo[] | null, history: DealPricePoint[] = []) {
   const replies: unknown[] = [];
   const logs: string[] = [];
   const handler = installDealScore.createDealScoreInteractionHandler({
@@ -35,8 +41,8 @@ function makeHarness(settings: GuildSettings | null, deals: DealInfo[], history:
     safeEdit: async (_interaction, payload) => { replies.push(payload); return payload; },
     getDealsCacheData: () => deals,
     setDealsCache: () => undefined,
-    fetchDeals: async () => [],
-    recordDealPriceSnapshots: async () => deals.length,
+    fetchDeals: async () => { throw new Error("magazine indisponibile"); },
+    recordDealPriceSnapshots: async () => deals?.length ?? 0,
     readDealPriceHistory: async () => history,
     getGuildSettings: async () => settings,
     formatPrice: (value: PriceValue, currencyCode?: string | null) => `${currencyCode || "USD"} ${value}`,
@@ -137,4 +143,17 @@ test("scoreDeal arata popularitatea ca numar de recenzii, nu scorul intern de or
   const epic = installDealScore.scoreDeal({ title: "Game", store: "Epic Games", salePrice: 10, discountPercent: 50, popularityScore: 135 }, "USD");
   assert.ok(epic.reasons.includes("popularitate indisponibila"));
   assert.ok(epic.reasons.includes("calitate indisponibila"));
+});
+
+test("/deal-score fara oferta spune ce magazin nu a raspuns complet", async () => {
+  const { handler, replies } = makeHarness(null, [{ title: "Portal", store: "Steam", salePrice: 3, currency: "USD" }]);
+  await handler.handleDealScore(makeInteraction("Hades"));
+  assert.match(String(replies.at(-1)), /Nu am gasit o oferta activa comparabila.*\nNu a raspuns complet: Epic Games/);
+});
+
+test("/deal-score raporteaza sursele cazute ca eroare de comanda", async () => {
+  const { command, replies } = brokenSourcesHarness();
+  const result = await command.handleDealScore(makeInteraction("Hades"));
+  assert.match(String(replies.at(-1)), /nu am putut incarca ofertele/);
+  assert.equal(handledCommandErrorOf(result)?.reason, "magazine indisponibile");
 });

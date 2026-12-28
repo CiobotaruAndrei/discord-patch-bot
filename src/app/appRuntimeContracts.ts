@@ -92,7 +92,7 @@ export interface MongoContextLike {
   waitForMongoReady: (timeoutMs: number) => Promise<boolean>;
   cleanGuildCache: () => void;
   getGuildCacheSize: () => number;
-  adminAlert: (kind: string, title: string, body: string, guildId?: string, subject?: string) => Promise<void>;
+  adminAlert: (kind: string, title: string, body: string, guildId?: string, subject?: string) => Promise<boolean>;
   guildSettingsBus: GuildSettingsEventBus;
   setAdminAlertDiscordClient(client: DiscordClientLike | null): void;
   getOutboxPaused: () => Promise<boolean>;

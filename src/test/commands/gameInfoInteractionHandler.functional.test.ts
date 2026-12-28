@@ -309,3 +309,28 @@ test("/player-count foloseste snapshot-ul proaspat si sare peste fetch-ul live (
   const payload = replies[0];
   assert.match(String(valueAt(payload, "embeds", 0, "description")), /4,321/, "embed-ul afiseaza player count-ul din snapshot");
 });
+
+test("/best si /ending spun ce magazin nu a raspuns complet", async () => {
+  const steamOnly: DealInfo[] = [{ title: "Portal", store: "Steam", salePrice: 3, normalPrice: 10, currency: "EUR", savings: 70 }];
+  const contentFor = async (command: string, deals: DealInfo[]): Promise<unknown> => {
+    const { deps, replies } = makeDeps(deals);
+    await installGameInfo.createGameInfoInteractionHandler(deps).handleGameInfo(makeInteraction(command, { buget: 5 }));
+    return valueAt(replies[0], "content");
+  };
+  for (const command of ["best", "ending"]) {
+    assert.match(String(await contentFor(command, steamOnly)), /Nu a raspuns complet: Epic Games/);
+    assert.equal(await contentFor(command, [...steamOnly, { title: "Hades", store: "Epic Games", salePrice: 4, currency: "EUR" }]), undefined);
+  }
+});
+
+test("/platforms spune ca magazinele externe nu au putut fi citite, in loc sa arate numai Steam", async () => {
+  const { deps, replies } = makeDeps();
+  const handler = installGameInfo.createGameInfoInteractionHandler({
+    ...deps,
+    getDealsCacheData: () => null,
+    fetchDeals: async () => { throw new Error("magazine indisponibile"); }
+  });
+  await handler.handleGameInfo(makeInteraction("platforms", { game: "Portal" }));
+  assert.match(String(valueAt(replies[0], "content")), /nu au putut fi citite/);
+  assert.equal(listOf(valueAt(replies[0], "embeds")).length, 1, "platformele Steam raman afisate");
+});

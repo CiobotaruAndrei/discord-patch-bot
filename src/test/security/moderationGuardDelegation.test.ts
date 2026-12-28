@@ -31,7 +31,7 @@ function auditModel(records: GuildAuditLogRecord[]) {
 function roleUpdateScenario(
   guard: GuardedDelegationGate | undefined,
   reportRaidActor?: (guildId: string, actorId: string, surface: string) => Promise<unknown>,
-  options: { withoutActor?: boolean; actorId?: string; actorRoles?: readonly SanctionRole[]; keepRolesAfterRemoval?: boolean } = {}
+  options: { databaseDown?: boolean; withoutActor?: boolean; actorId?: string; actorRoles?: readonly SanctionRole[]; keepRolesAfterRemoval?: boolean } = {}
 ) {
   const reverts: bigint[] = [];
   const audits: GuildAuditLogRecord[] = [];
@@ -65,7 +65,9 @@ function roleUpdateScenario(
       })
     }),
     GuildModel: { findOne: async () => null, findOneAndUpdate: async () => null, updateOne: async () => ({ modifiedCount: 1 }) },
-    GuildAuditLogModel: auditModel(audits),
+    GuildAuditLogModel: options.databaseDown
+      ? { ...auditModel(audits), create: async () => { throw new Error("Mongo picat"); } }
+      : auditModel(audits),
     adminAlert: async (kind: string, _title: string, body: string) => { alerts.push({ kind, body }); },
     now: () => NOW,
     wait: async () => undefined,
@@ -474,4 +476,13 @@ test("un membru necunoscut din cache pierde doar rolul sensibil primit acum, nu 
 test("un moderator necunoscut din cache, caruia nu i s-a dat nimic sensibil acum, ramane neatins", async () => {
   const outcome = await availableMember(["rol-simplu"]);
   assert.deepEqual([outcome.removed, outcome.alerts], [[], []]);
+});
+
+test("daca jurnalul nu poate fi scris, ownerul primeste totusi alerta despre permisiunea retrasa", async () => {
+  const scenario = roleUpdateScenario(undefined, undefined, { databaseDown: true });
+
+  await assert.rejects(scenario.runtime.handleRoleUpdate(scenario.previous, scenario.next), /Mongo picat/);
+
+  assert.equal(scenario.reverts.length, 1);
+  assert.equal(scenario.alerts.length, 1, "esecul jurnalului ramane raportat, dar nu opreste alerta");
 });

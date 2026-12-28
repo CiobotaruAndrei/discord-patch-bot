@@ -164,7 +164,7 @@ test("driver Intel: linkurile din config duc la pagini diferite pentru Arc si Ar
 test("driver AMD: cand RSS-ul primar pica, pagina oficiala ramane fallback (versiune din HTML)", async () => {
   const deps = makeUpdatesDeps({
     conditionalGet: async () => { throw new Error("Google News indisponibil"); },
-    fetchWithProxy: async () => "<html>AMD Software: Adrenalin Edition 25.12.1 Release Notes</html>"
+    fetchWithProxy: async () => "<html>Descarca Adrenalin Edition 25.12.1. Citeste notele.</html>"
   });
   const api = attachUpdates.createUpdates(moduleContext<Parameters<typeof attachUpdates.createUpdates>[0]>(deps));
   const fetchAmdUpdate = api.fetchAmdUpdate;

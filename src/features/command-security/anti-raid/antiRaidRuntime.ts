@@ -38,11 +38,13 @@ interface StructureChangeInput {
 export type ObserveOutcome =
   | { kind: "ignored" }
   | { kind: "quiet" }
+  | { kind: "unrecorded" }
   | { kind: "existing"; incidentId: string }
   | { kind: "opened"; incidentId: string; reason: string; participants: string[] };
 
 const DETECTOR_IDLE_MS = 10 * 60_000;
 const NO_INCIDENT_REUSE_MS = 2_000;
+const UNRECORDED_RAID_ALERT_COOLDOWN_MS = 10 * 60_000;
 const MAX_TRACKED_CREATIONS = 500;
 const MAX_LISTED_MENTIONS = 20;
 
@@ -186,6 +188,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   });
 
   const noIncidentUntil = new Map<string, number>();
+  const unrecordedRaidAlertedAt = new Map<string, number>();
   const botActors = new Map<string, Set<string>>();
   const reportedSimulations = new Map<string, SimulationReport>();
   const creations = new Map<string, StructureCreation[]>();
@@ -208,6 +211,20 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     if (!bot) return;
     const known = botActors.get(guildId);
     if (known) known.add(actorId); else botActors.set(guildId, new Set([actorId]));
+  }
+
+  async function reportUnrecordedRaid(guildId: string, reason: string, actorIds: readonly string[]): Promise<ObserveOutcome> {
+    if (now() - (unrecordedRaidAlertedAt.get(guildId) ?? Number.NEGATIVE_INFINITY) < UNRECORDED_RAID_ALERT_COOLDOWN_MS) return { kind: "unrecorded" };
+    unrecordedRaidAlertedAt.set(guildId, now());
+    deps.logger?.("ERROR", "ANTI_RAID", "Raid detectat, dar incidentul nu a putut fi salvat; interventia nu a pornit", { guildId, reason });
+    const guild = await deps.resolveGuild(guildId).catch(() => null);
+    const alerted = guild ? await guild.alertOwner([
+      `ATENTIE: detectorul anti-raid vede un raid (${reason}), dar baza de date nu a salvat incidentul, deci blocarea si sanctiunile automate nu au pornit.`,
+      actorIds.length > 0 ? `Implicati: ${listedMentions(actorIds, "@")}.` : "",
+      "Intervino manual. Botul reincearca automat la urmatorul semnal."
+    ].filter(Boolean).join(" ")).then(() => true, () => false) : false;
+    if (!alerted) unrecordedRaidAlertedAt.delete(guildId);
+    return { kind: "unrecorded" };
   }
 
   function isBotActor(guildId: string, actorId: string): boolean {
@@ -271,7 +288,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     );
     if (!incident) {
       const existing = await incidents.active(guildId).catch(() => null);
-      if (!existing) return { kind: "quiet" };
+      if (!existing) return reportUnrecordedRaid(guildId, verdict.reason, verdict.actorIds);
       await touchIfAssociated(existing, observation.actorId, verdict.actorIds);
       await registerParticipants(guildId, existing._id, verdict.actorIds);
       await runIntervention(guildId, verdict.channelIds);
@@ -338,7 +355,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
         openedNew = true;
       } else {
         const concurrent = await incidents.active(guildId).catch(() => null);
-        if (!concurrent) return { kind: "quiet" };
+        if (!concurrent) return reportUnrecordedRaid(guildId, verdict.reason, verdict.actorIds);
         await touchIfAssociated(concurrent, actorId, verdict.actorIds);
         incident = concurrent;
       }

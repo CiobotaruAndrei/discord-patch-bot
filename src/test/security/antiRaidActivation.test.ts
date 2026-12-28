@@ -57,7 +57,7 @@ test("/start anti-raid refuza activarea cand botul nu poate sanctiona sau bloca 
 
   const missing = antiRaidReadiness(interaction);
 
-  for (const permission of ["View Audit Log", "Moderate Members", "Mute Members", "Ban Members", "Manage Channels", "Manage Roles"]) {
+  for (const permission of ["View Audit Log", "Moderate Members", "Mute Members", "Ban Members", "Manage Channels", "Manage Roles", "Manage Messages", "Read Message History"]) {
     assert.ok(missing.includes(permission), `${permission} lipseste din verificarea de pregatire`);
   }
   assert.ok(missing.some(entry => entry.includes("@everyone")), "pozitia ierarhica trebuie verificata");

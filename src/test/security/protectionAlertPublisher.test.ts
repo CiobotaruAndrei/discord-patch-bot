@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { adaptRaidGuild } from "../../app/runtime/antiRaidGuildAdapter.js";
+import { createProtectionAlertPublisher } from "../../app/runtime/protectionAlertPublisher.js";
+
+function setup(options: { channelId?: string | null; channel?: unknown; settingsFail?: boolean }) {
+  const undelivered: string[] = [];
+  const publish = createProtectionAlertPublisher({
+    readChannelId: async () => {
+      if (options.settingsFail) throw new Error("Mongo picat");
+      return options.channelId ?? null;
+    },
+    fetchChannel: async () => options.channel ?? null,
+    reportUndelivered: async (_guildId, body) => { undelivered.push(body); }
+  });
+  return { publish, undelivered };
+}
+
+test("alerta unei protectii ajunge in canalul ei, fara alerta de rezerva", async () => {
+  const sent: unknown[] = [];
+  const { publish, undelivered } = setup({ channelId: "c1", channel: { send: async (payload: unknown) => { sent.push(payload); } } });
+
+  await publish("g1", "raid confirmat");
+
+  assert.equal(sent.length, 1);
+  assert.deepEqual(undelivered, []);
+});
+
+test("o alerta care nu are unde ajunge este raportata ca esec si pleaca spre administratori", async () => {
+  for (const [options, reason] of [
+    [{ channelId: null }, /nu este configurat/],
+    [{ channelId: "c1", channel: null }, /nu este accesibil/],
+    [{ settingsFail: true }, /Mongo picat/],
+    [{ channelId: "c1", channel: { send: async () => { throw new Error("Missing Access"); } } }, /Missing Access/]
+  ] as const) {
+    const { publish, undelivered } = setup(options);
+    await assert.rejects(publish("g1", "raid confirmat"), reason);
+    assert.equal(undelivered.length, 1);
+    assert.match(undelivered[0], /raid confirmat/);
+    assert.match(undelivered[0], reason);
+  }
+});
+
+test("alertOwner din adaptorul anti-raid nu declara livrata o alerta fara canal in cache", async () => {
+  const guild = { id: "g1", channels: { cache: new Map<string, unknown>() } };
+  const port = adaptRaidGuild(guild, "g1", async () => ({ antiRaidAlertChannelId: "sters" }));
+
+  await assert.rejects(port.alertOwner("interventie"), /nu este accesibil/);
+  await assert.rejects(port.publish("raid confirmat"), /nu este accesibil/);
+});

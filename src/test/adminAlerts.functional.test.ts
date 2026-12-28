@@ -92,7 +92,7 @@ test("adminAlert resets cooldown when webhook POST fails (transient 5xx / timeou
     axiosPostFails: true
   });
 
-  await adminAlert("cron:fatal", "Cron a esuat", "Mongo down");
+  assert.equal(await adminAlert("cron:fatal", "Cron a esuat", "Mongo down"), false, "apelantul afla ca alerta nu a ajuns");
 
   assert.equal(posts.length, 1, "webhook trebuie sa fie incercat");
 

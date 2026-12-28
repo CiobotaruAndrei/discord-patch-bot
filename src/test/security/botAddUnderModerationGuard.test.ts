@@ -21,6 +21,8 @@ interface ScenarioOptions {
   withoutSanctionContext?: boolean;
   kickFails?: boolean;
   observationFails?: boolean;
+  auditFails?: boolean;
+  createdTimestamp?: number;
   approvalChannelMissing?: boolean;
   keepsRolesAfterRemoval?: boolean;
 }
@@ -50,7 +52,7 @@ function scenario(options: ScenarioOptions = {}) {
     client: { channels: { fetch: async () => options.approvalChannelMissing ? null : ({ send: async (payload: unknown) => { sent.push(JSON.stringify(payload)); return undefined; } }) } },
     GuildModel: { updateOne: async () => { if (options.observationFails) throw new Error("Mongo picat"); return { modifiedCount: 1 }; }, findOne: () => ({ lean: async () => null }) },
     GuildAuditLogModel: {
-      create: async (record: unknown) => record,
+      create: async (record: unknown) => { if (options.auditFails) throw new Error("Jurnal picat"); return record; },
       find: () => ({ sort() { return this; }, skip() { return this; }, limit() { return this; }, lean: async () => [] })
     },
     adminAlert: async () => undefined,
@@ -73,7 +75,7 @@ function scenario(options: ScenarioOptions = {}) {
     id: BOT_ID,
     guild,
     joinedTimestamp: NOW,
-    user: { id: BOT_ID, bot: true, tag: "Bot#0001", createdTimestamp: NOW - 90 * 86_400_000 },
+    user: { id: BOT_ID, bot: true, tag: "Bot#0001", createdTimestamp: options.createdTimestamp ?? NOW - 90 * 86_400_000 },
     kick: async (reason: string) => {
       if (options.kickFails) throw new Error("ierarhie insuficienta");
       kicks.push(reason);
@@ -244,4 +246,14 @@ test("alerta critica pleaca si cand observarea botului ramas nu poate fi salvata
   await assert.rejects(() => run.runtime.handleGuildMemberAdd(run.member), /Mongo picat/);
 
   assert.match(run.sent.join(" "), /INCIDENT CRITIC/);
+});
+
+test("un bot aprobat, dar cu cont nou, este semnalat ca riscant chiar daca jurnalul si observarea esueaza", async () => {
+  const healthy = scenario({ model: await approvedRequest(), createdTimestamp: NOW - 3_600_000 });
+  await healthy.runtime.handleGuildMemberAdd(healthy.member);
+  assert.ok(healthy.sent.length > 1, "scenariul trebuie sa produca si avertismentul de risc");
+
+  const broken = scenario({ model: await approvedRequest(), createdTimestamp: NOW - 3_600_000, auditFails: true, observationFails: true });
+  await assert.rejects(broken.runtime.handleGuildMemberAdd(broken.member), /Jurnal picat/);
+  assert.deepEqual(broken.sent, healthy.sent);
 });

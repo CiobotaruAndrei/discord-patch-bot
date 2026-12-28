@@ -47,19 +47,18 @@ function lineForUpdateGame(game: GameConfig, snapshot: LoadedFetchSnapshot | nul
     : { label: `Update feed ${game.name}`, state: "fara date", detail: "fara update valid" };
 }
 
-function storeFoundInDeals(payload: unknown, storeNeedle: string): boolean {
-  if (!Array.isArray(payload)) return false;
+function dealsOfStore(payload: unknown, storeNeedle: string): Record<string, unknown>[] {
+  if (!Array.isArray(payload)) return [];
   const needle = storeNeedle.toLowerCase();
-  return payload.some(item => {
-    if (!isRecord(item)) return false;
-    return String(item.store || item.source || "").toLowerCase().includes(needle);
-  });
+  return payload.filter(isRecord).filter(item => String(item.store || item.source || "").toLowerCase().includes(needle));
 }
 
 function lineForDealStore(label: string, storeNeedle: string, snapshots: LoadedDealsFetchSnapshot[]): SourceStatusLine {
   if (!snapshots.length) return { label, state: "fara date", detail: "nu exista snapshot deals" };
-  const found = snapshots.some(snapshot => storeFoundInDeals(snapshot.payload, storeNeedle));
-  return found ? { label, state: "OK", detail: "" } : { label, state: "fara date", detail: "nu apare in snapshot" };
+  const feeds = snapshots.map(snapshot => dealsOfStore(snapshot.payload, storeNeedle)).filter(deals => deals.length > 0);
+  if (!feeds.length) return { label, state: "fara date", detail: "nu apare in snapshot" };
+  const partial = feeds.every(deals => deals.every(deal => deal.partialStoreFeed === true));
+  return { label, state: "OK", detail: partial ? "date partiale: magazinul a raspuns incomplet" : "" };
 }
 
 function formatAge(nowMs: number, date: Date): string {

@@ -88,7 +88,8 @@ cazuri overhead-ul apelului nativ depaseste castigul, deci Rust e mai lent decat
   NAPI); acum filtrarea games-only + scoringul complet (bonus egal/prefix/includere, penalizare
   DLC/demo/music) se fac intr-un **singur** apel batch care intoarce doar indexul castigatorului
   (`steam/index.ts` reconstruieste `items[index]`). Pragul de warn e mai ridicat (`1.3x`) fiindca
-  avantajul masurat e clar.
+  avantajul masurat e clar. Dupa ce cautarea a inceput sa compare cuvinte intregi si sa penalizeze separat editiile,
+  `npm run benchmark:guard` masoara 1.78x (28.12.2026), deci decizia ramane Rust.
 - `buildAutocompleteChoices` a fost scoasa din Rust si din benchmark: pierdea de ~11 ori, iar autocomplete foloseste acum
   regula unica de titluri din `shared/gameTitleMatching.ts` (vezi `gameAutocompleteChoices.ts`).
 - `findGameKeys`, `dealPassesFilters`, `dedupeAndRankDeals` sunt acum

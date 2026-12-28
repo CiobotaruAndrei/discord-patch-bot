@@ -1464,3 +1464,36 @@ test("o suprascriere goala ramasa dupa ridicarea lockdown-ului nu cere restaurar
   });
   assert.deepEqual(operations, []);
 });
+
+const VOICE_CHANNEL = { ...BASE_CHANNEL, channelType: 2, topic: null, bitrate: 96000, userLimit: 5 };
+
+test("un canal de voce sters in raid este recreat cu bitrate-ul, limita si motivul lui", async () => {
+  const payloads: Array<Record<string, unknown>> = [];
+  const guild = moduleContext<Parameters<typeof adaptRecoveryGuild>[0]>({
+    id: "g1",
+    channels: {
+      cache: new Map<string, unknown>(),
+      create: async (payload: Record<string, unknown>) => {
+        payloads.push(payload);
+        return { id: "voce-nou" };
+      }
+    }
+  });
+  const port = adaptRecoveryGuild(guild, async () => ({}), async () => true, async () => undefined);
+
+  assert.equal(await port?.recreateChannel(VOICE_CHANNEL), "voce-nou");
+  assert.equal(payloads[0].bitrate, 96000);
+  assert.equal(payloads[0].userLimit, 5);
+  assert.match(String(payloads[0].reason), /Recovery anti-raid/);
+});
+
+test("limita schimbata a unui canal de voce este restaurata, dar un snapshot vechi fara limite nu cere nimic", () => {
+  const changed = stateWith({ channelIds: ["chan-1"], channels: [{ ...VOICE_CHANNEL, userLimit: 1 }] });
+  const operations = planRecovery(snapshotWith({ channels: [VOICE_CHANNEL] }), changed);
+  assert.deepEqual(operations.map(entry => entry.kind), ["restore-channel"]);
+  assert.match(operations[0].label, /userLimit/);
+  assert.doesNotMatch(operations[0].label, /bitrate/);
+
+  const older = { ...VOICE_CHANNEL, bitrate: null, userLimit: null };
+  assert.deepEqual(planRecovery(snapshotWith({ channels: [older] }), changed), []);
+});

@@ -8,6 +8,7 @@ import { numberOrNull, recordOf } from "../../shared/unknownValues.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { HttpRequestOptions } from "../../sources/httpRequestTypes.js";
 import { errorCode, errorMessage } from "../../shared/errors.js";
+import { loggableUrl } from "../../shared/loggableUrl.js";
 import {
   assertSafeExternalUrl,
   assertSafeExternalDnsTarget,
@@ -200,7 +201,7 @@ function buildHttpClientFrom(target: HttpClientDeps) {
           throw err;
         }
         if (i === retries) {
-          logger("ERROR", "HTTP", `Esec final request [${status}] dupa ${retries} incercari: ${safeUrl}`, errorMessage(err));
+          logger("ERROR", "HTTP", `Esec final request [${status}] dupa ${retries} incercari: ${loggableUrl(safeUrl)}`, errorMessage(err));
           throw err;
         }
 
@@ -211,13 +212,13 @@ function buildHttpClientFrom(target: HttpClientDeps) {
         }
         const waitMs = computeBackoffWaitMs(backoff, retryAfterMs);
         metrics().httpRetries++;
-        logger("WARN", "HTTP", `Esec request [${status}] (incercarea ${i + 1}/${retries}), reincerc in ${waitMs}ms: ${safeUrl}`,
+        logger("WARN", "HTTP", `Esec request [${status}] (incercarea ${i + 1}/${retries}), reincerc in ${waitMs}ms: ${loggableUrl(safeUrl)}`,
           { errMsg: errorMessage(err), is5xx, isNetworkErr, isRetryable4xx });
         await new Promise(res => setTimeout(res, waitMs));
         backoff *= 2;
       }
     }
-    throw new Error(`Request failed without result: ${safeUrl}`);
+    throw new Error(`Request failed without result: ${loggableUrl(safeUrl)}`);
   }
 
   const conditionalGet = createConditionalGet<NormalizedUpdate>(httpReq, CONDITIONAL_CACHE_MAX);

@@ -137,3 +137,10 @@ test("buildSourcesStatusEmbed arata toate jocurile si se scurteaza numai la limi
   const shown = long.description.match(/Update feed/g)?.length ?? 0;
   assert.match(long.description, new RegExp(`inca ${302 - 2 - shown} surse care nu incap`));
 });
+
+test("/sources status arata cand un magazin a raspuns numai partial", () => {
+  const fetchedAt = new Date();
+  const epicLine = (payload: object[]) => buildSourcesStatusEmbed([], null, [{ currency: "USD", fetchedAt, payload }]).description.split("\n")[1];
+  assert.equal(epicLine([{ store: "Epic Games", partialStoreFeed: true }]), "Epic: OK (date partiale: magazinul a raspuns incomplet)");
+  assert.equal(epicLine([{ store: "Epic Games" }]), "Epic: OK");
+});

@@ -61,7 +61,7 @@ function makeDeps(cbModel: CircuitBreakerModelLike, overrides: Partial<UpdatesDe
     rssParser: { parseString: async () => ({ items: [] }) },
     circuitBreakerStore: createCircuitBreakerStore(cbModel),
     logger: () => undefined,
-    adminAlert: async (kind: string) => { alerts.push({ kind }); },
+    adminAlert: async (kind: string) => { alerts.push({ kind }); return true; },
     runConcurrent: async () => ({ processed: 0, errors: [] }),
     SchemaDriftError: TestSchemaDriftError,
     FETCH_CONCURRENCY: 10, FETCH_CONCURRENCY_STEAM: 4, FETCH_CONCURRENCY_EPIC: 2,
@@ -189,4 +189,20 @@ test("un feed fara patch note este o stare sanatoasa: reseteaza breaker-ul si nu
   assert.equal(doc.fails, 0);
   assert.equal(deps.alerts.length, 0);
   assert.equal(httpMetrics.fetchFail, 0);
+});
+
+test("o alerta despre sursa picata care nu a fost livrata se reincearca la urmatoarea deschidere", async () => {
+  const { model, doc } = makeCbModel({ fails: 2 });
+  const attempts: string[] = [];
+  const outcomes = [false, true];
+  const deps = makeDeps(model, { adminAlert: async kind => { attempts.push(kind); return outcomes.shift() ?? true; } });
+  const { executeFetchWithCircuitBreaker } = createUpdatesCircuitBreaker(deps, async () => { throw new Error("sursa moarta"); });
+
+  for (let cycle = 0; cycle < 3; cycle++) {
+    await executeFetchWithCircuitBreaker(game);
+    doc.cooldownUntil = null;
+  }
+
+  assert.deepEqual(attempts, ["cb:g", "cb:g"], "a doua incercare ajunge, a treia nu mai este necesara");
+  assert.equal(doc.alertSent, true);
 });

@@ -19,6 +19,7 @@ import {
 } from "../game-info/dealPriceHistoryService.js";
 import { closestTitleMatches } from "../../shared/gameTitleMatching.js";
 
+import { incompleteStoresNote } from "../notifications/discountRebaseline.js";
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
@@ -167,12 +168,14 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
     const loaded = await loadDeals(currency);
     if (loaded.error) {
       endLog("source_error", { errorMsg: loaded.error });
-      return safeEdit(interaction, `Eroare: nu am putut incarca ofertele pentru scor acum: ${loaded.error}`);
+      await safeEdit(interaction, `Eroare: nu am putut incarca ofertele pentru scor acum: ${loaded.error}`);
+      return handledCommandError(loaded.error);
     }
     const best = await selectBestDeal(deps, loaded.deals, query, currency);
     if (!best) {
       endLog("not_found");
-      return safeEdit(interaction, `Nu am gasit o oferta activa comparabila pentru \`${query}\`.`);
+      const storesNote = incompleteStoresNote(loaded.deals);
+      return safeEdit(interaction, `Nu am gasit o oferta activa comparabila pentru \`${query}\`.${storesNote ? `\n${storesNote}` : ""}`);
     }
     const { deal, scored } = best;
     const price = dealPriceText(deal, currency, formatPrice);

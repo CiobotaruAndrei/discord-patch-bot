@@ -37,6 +37,7 @@ import type { PlayerCountHistoryPoint, PlayerCountRecord } from "../player-count
 import type { StoredReviewSnapshot } from "../game-info/reviewTrendSnapshotService.js";
 import { assemblePlayerCount, assembleReviewTrend, assembleTopActive } from "../game-info/gameInfoDataAssembly.js";
 
+import { incompleteStoresNote } from "../notifications/discountRebaseline.js";
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import ________shared_utilities from "../../shared/utilities.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -93,6 +94,10 @@ const GAME_INFO_COMMANDS = new Set(["best", "ending", "review-trend", "crossplay
 const TOP_ACTIVE_PLAYER_COUNT_CONCURRENCY = 5;
 const TOP_ACTIVE_CANDIDATE_CAP = 25;
 
+function withNote(note: string, embed: DiscordEmbed): { content?: string; embeds: DiscordEmbed[] } {
+  return note ? { content: note, embeds: [embed] } : { embeds: [embed] };
+}
+
 function createGameInfoInteractionHandler(deps: GameInfoDeps) {
   const {
     enforceCooldown, startCommandLog, safeDefer, safeEdit,
@@ -115,9 +120,9 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
       if (typeof budget !== "number" || !Number.isFinite(budget) || budget <= 0) {
         return safeEdit(interaction, "Eroare: `buget` trebuie sa fie un numar pozitiv.");
       }
-      return safeEdit(interaction, { embeds: [buildBestDealsEmbed(deals, budget, currency, limit, deps.formatPrice)] });
+      return safeEdit(interaction, withNote(incompleteStoresNote(deals), buildBestDealsEmbed(deals, budget, currency, limit, deps.formatPrice)));
     }
-    return safeEdit(interaction, { embeds: [await buildEndingDealsEmbed(deps, deals, currency, limit)] });
+    return safeEdit(interaction, withNote(incompleteStoresNote(deals), await buildEndingDealsEmbed(deps, deals, currency, limit)));
   }
 
   async function handleSteamInfoCommand(interaction: DiscordInteraction): Promise<object | void | null> {
@@ -153,8 +158,15 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
       });
       return safeEdit(interaction, { embeds: [buildPlayerCountEmbed(query, appId, details, players, stats, record)] });
     }
-    const deals = await lookup.loadDeals(currency).catch(() => []);
-    return safeEdit(interaction, { embeds: [buildPlatformsEmbed(query, appId, details, findExternalStores(deals, query, details.name || query, appId))] });
+    const deals = await lookup.loadDeals(currency).catch((error: unknown) => {
+      deps.logger("WARN", "GAME_INFO", "Ofertele pentru /platforms nu au putut fi citite", { errorMsg: errorMessage(error) });
+      return null;
+    });
+    const stores = findExternalStores(deals ?? [], query, details.name || query, appId);
+    return safeEdit(interaction, withNote(
+      deals ? incompleteStoresNote(deals) : "Magazinele din afara Steam nu au putut fi citite acum; lista de magazine poate fi incompleta.",
+      buildPlatformsEmbed(query, appId, details, stores)
+    ));
   }
 
   async function handleTopActiveCommand(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<object | void | null> {

@@ -117,6 +117,29 @@ test("chooseBestSteamMatchIndex: potrivire exacta si force-game-only", () => {
   assert.equal(chooseBestSteamMatchIndex([], "orice", false), -1, "lista goala -> -1");
 });
 
+const STEAM_APP_SAMPLE = [
+  { name: "Ghost of Tsushima: Legends Demo", type: "app" },
+  { name: "Ghost of Tsushima DIRECTOR'S CUT", type: "app" },
+  { name: "Frostpunk Original Soundtrack", type: "app" },
+  { name: "Frostpunk", type: "app" },
+  { name: "Democracy 4", type: "app" },
+  { name: "Marvel's Spider-Man Remastered", type: "app" }
+];
+
+test("chooseBestSteamMatchIndex: tipul app trimis de Steam trece filtrul, iar ost si demo conteaza doar ca intregi", () => {
+  const cases = [
+    { query: "ghost of tsushima", expected: 1 },
+    { query: "frostpunk original", expected: 3 },
+    { query: "democracy", expected: 4 },
+    { query: "frostpunk soundtrack", expected: 2 },
+    { query: "marvel's spider-man", expected: 5 }
+  ];
+  for (const { query, expected } of cases) {
+    assert.equal(chooseBestSteamMatchIndex(STEAM_APP_SAMPLE, query, true), expected, query);
+    assert.equal(chooseBestSteamMatchIndexFallback(STEAM_APP_SAMPLE, query, true), expected, `fallback: ${query}`);
+  }
+});
+
 const DEAL_SAMPLE = [
   { title: "Hades", popularityScore: 30, id: "a" },
   { title: "Celeste", popularityScore: 80, id: "b" },
