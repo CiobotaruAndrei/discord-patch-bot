@@ -8,6 +8,8 @@ const DETAIL_WORDS = new Map([
   msg("da"), msg("nu")
 ].map(word => [word.romanian, word]));
 
+const STATUS_FIELDS = new Set(["actor", "banRidicat", "revenire", "sanctiune"]);
+
 const RESULTS: ReadonlyMap<string, DeferredText> = new Map([
   ["Access granted.", msg("acces permis")],
   ["Access denied.", msg("acces refuzat")],
@@ -29,8 +31,10 @@ function shownWord(word: string): string {
 function shownPair(pair: string): string {
   const separator = pair.indexOf("=");
   if (separator < 0) return shownWord(pair);
-  const value = pair.slice(separator + 1).split(":").map(shownWord).join(":");
-  return `${shownWord(pair.slice(0, separator))}=${value}`;
+  const field = pair.slice(0, separator);
+  const value = pair.slice(separator + 1);
+  const shownValue = STATUS_FIELDS.has(field) ? value.split(":").map(shownWord).join(":") : value;
+  return `${shownWord(field)}=${shownValue}`;
 }
 
 export function auditResultText(result: string): string {
