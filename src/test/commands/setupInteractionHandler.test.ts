@@ -83,8 +83,7 @@ test("/setup porneste toate cele cinci module si arata protectiile fara sa le sc
   await setup.press("modules", ["updates", "reduceri", "dlc", "player-count", "daily-digest"]);
   await setup.press("channel", ["c9"]);
   await setup.press("start");
-  const written = Object.assign({}, ...setup.calls.map(call => recordOf(call.update.$set)));
-  const channels = recordOf(written);
+  const channels = Object.fromEntries(setup.calls.flatMap(call => Object.entries(recordOf(call.update.$set))));
   assert.deepEqual(
     ["notificationChannelId", "discountChannelId", "dlcChannelId", "playerCountChannelId", "digestChannelId"].map(field => channels[field]),
     ["c9", "c9", "c9", "c9", "c9"]
