@@ -1,3 +1,4 @@
+import { shownText } from "../../shared/language/botLanguage.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
@@ -135,7 +136,7 @@ function makeFakeDeps(opts?: { seenDiscountInserted?: boolean; seenHashes?: stri
     DEALS_HISTORY_LIMIT: 300,
     OP_UPDATE_OPTS: { strict: false },
     adminAlert: async (kind, title, body, guildId) => {
-      adminAlerts.push({ kind, title, body, guildId });
+      adminAlerts.push({ kind, title: shownText(title), body: typeof body === "function" ? String(body()) : body, guildId });
     }
   });
 

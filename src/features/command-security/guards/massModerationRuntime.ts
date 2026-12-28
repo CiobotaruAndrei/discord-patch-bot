@@ -13,7 +13,7 @@ import { createKeyedSerial } from "../../../shared/keyedSerial.js";
 import type { MassModerationModelLike } from "./massModerationRepository.js";
 import type { MassModerationAction, MassModerationEvent } from "./massModerationTypes.js";
 import type { LogLevel } from "../../../shared/logging.js";
-import { tr } from "../../../shared/language/botLanguage.js";
+import { tr, msg, translated } from "../../../shared/language/botLanguage.js";
 
 interface MassModerationActor {
   roles: readonly SanctionRole[];
@@ -60,7 +60,7 @@ export type MassModerationOutcome =
   | { kind: "already-sanctioned"; liftedBan: boolean }
   | { kind: "sanctioned"; targets: readonly string[]; liftedBans: number; failedBans: number };
 
-const REASON = "Protectie moderation-guard: moderare in masa fara aprobare de tip moderation-mass";
+const REASON = msg("Protectie moderation-guard: moderare in masa fara aprobare de tip moderation-mass");
 
 export function createMassModerationRuntime(deps: MassModerationDeps) {
   const windows = createMassModerationRepository(deps.MassModerationModel);
@@ -74,7 +74,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     let lifted = 0;
     let failed = 0;
     for (const targetId of distinctTargets(events.filter(event => event.action === "ban"))) {
-      const done = await guild.liftBan(targetId, REASON).catch(() => false);
+      const done = await guild.liftBan(targetId, translated(REASON)).catch(() => false);
       if (done) lifted += 1;
       else failed += 1;
     }
@@ -90,7 +90,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
       resolveActor: () => guild.resolveActor(actorId),
       botHighestRolePosition: guild.botHighestRolePosition,
       everyoneRoleId: guild.everyoneRoleId,
-      reason: REASON
+      reason: translated(REASON)
     });
 
     if (outcome.ownerInterventionRequired) {
@@ -133,7 +133,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     input: { targetId: string; action: MassModerationAction }
   ): Promise<MassModerationOutcome> {
     if (input.action !== "ban") return { kind: "already-sanctioned", liftedBan: false };
-    const liftedBan = await guild.liftBan(input.targetId, REASON).catch(() => false);
+    const liftedBan = await guild.liftBan(input.targetId, translated(REASON)).catch(() => false);
     await deps.recordAudit(guild.id, {
       userId: actorId,
       action: "mass-moderation-ban-after-sanction",

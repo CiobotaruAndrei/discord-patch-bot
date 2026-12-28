@@ -3,7 +3,7 @@ import type { LoggerFunction, MongoWriteOutcome } from "../../types.js";
 import type { YouTubeChannelSubscription, YouTubeVideo } from "./youtubeTypes.js";
 import { clearYoutubeErrors, recordYoutubeError, type YoutubeErrorModelLike } from "./youtubeErrorsRepository.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
-import { tr } from "../../shared/language/botLanguage.js";
+import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
 interface MongoWriteResult extends MongoWriteOutcome {
   upsertedCount?: number;
@@ -30,7 +30,7 @@ export interface YouTubeRepositoryDeps {
   GuildSeenYoutubeModel: SeenYoutubeModelLike;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "create" | "find" | "deleteMany">;
   withMongoRetry: WithMongoRetry;
-  adminAlert(kind: string, title: string, body: string, guildId?: string, subject?: string): Promise<void>;
+  adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<void>;
   logger: LoggerFunction;
 }
 
@@ -132,7 +132,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     });
     adminAlert(
       "youtube:source",
-      tr`Eroare YouTube: ${channel.channelName}`,
+      () => tr`Eroare YouTube: ${channel.channelName}`,
       message,
       guildId,
       channel.channelId

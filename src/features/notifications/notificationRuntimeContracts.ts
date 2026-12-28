@@ -1,5 +1,6 @@
 "use strict";
 
+import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { PriceValue } from "../../types.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { SeenRepositoryDeps } from "./seenRepository.js";
@@ -71,7 +72,7 @@ export type NotificationsRuntimeDeps = SeenRepositoryDeps
     fetchSteamPriceDetails: SourceRegistryApi["fetchSteamPriceDetails"];
     FETCH_CONCURRENCY: number;
     PRICE_ALERT_REARM_ABSENT_CYCLES: number;
-    adminAlert?: (kind: string, title: string, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
+    adminAlert?: (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
   };
 
 export function createReportRollbackFailure(deps: Pick<NotificationsRuntimeDeps, "GuildDeadLetterModel" | "logger" | "adminAlert">): ReportRollbackFailure {

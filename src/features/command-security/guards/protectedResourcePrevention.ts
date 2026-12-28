@@ -2,7 +2,7 @@
 
 import { recordOf } from "../../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../../shared/objectMethods.js";
-import { tr } from "../../../shared/language/botLanguage.js";
+import { tr, msg, translated } from "../../../shared/language/botLanguage.js";
 
 export const PREVIOUS_ACCESS = ["allow", "deny", "inherit"] as const;
 
@@ -40,10 +40,10 @@ export interface PreventionPort {
 }
 
 const PREVENTION_REASON =
-  "Protectie resurse: acces Manage Channels eliminat preventiv pentru o resursa protejata";
+  msg("Protectie resurse: acces Manage Channels eliminat preventiv pentru o resursa protejata");
 
 const PREVENTION_RESTORE_REASON =
-  "Protectie resurse: resursa nu mai e protejata, accesul preventiv restrictionat a fost restaurat";
+  msg("Protectie resurse: resursa nu mai e protejata, accesul preventiv restrictionat a fost restaurat");
 
 export function planChannelPrevention(managers: readonly PreventionTarget[]): PreventionPlan {
   const deny: PreventionTarget[] = [];
@@ -64,7 +64,7 @@ export async function applyChannelPrevention(plan: PreventionPlan, port: Prevent
   for (const target of plan.deny) {
     const previous = await port.readAccess(target.id).catch<PreviousAccess>(() => "inherit");
     restorePoints.push({ id: target.id, previous });
-    await port.setManageChannels(target.id, false, PREVENTION_REASON).catch(() => undefined);
+    await port.setManageChannels(target.id, false, translated(PREVENTION_REASON)).catch(() => undefined);
   }
 
   const denied = await port.readDeniedTargets().catch(() => null);
@@ -91,7 +91,7 @@ export async function restoreChannelPrevention(
   for (const point of saved) {
     const value = point.previous === "allow" ? true : point.previous === "deny" ? false : null;
     const done = await port
-      .setManageChannels(point.id, value, PREVENTION_RESTORE_REASON)
+      .setManageChannels(point.id, value, translated(PREVENTION_RESTORE_REASON))
       .then(() => true, () => false);
     if (done) restored += 1;
   }

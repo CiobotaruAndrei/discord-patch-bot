@@ -1,7 +1,9 @@
 "use strict";
 
+import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
+
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-type AdminAlert = (kind: string, title: string, body: string, guildId?: string) => Promise<unknown>;
+type AdminAlert = (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string) => Promise<unknown>;
 type ErrorFormatter = (err: unknown) => string;
 
 interface DatabaseStartupDeps {

@@ -1,3 +1,4 @@
+import { isOperatorLanguage, operatorLanguage, operatorText } from "./language/operatorText.js";
 import { recordOf, recordsIn, textOf } from "./unknownValues.js";
 import type { z as ZodNamespace } from "zod";
 import type { LoggerFunction, ParseEnvNumber } from "../types.js";
@@ -64,6 +65,7 @@ function buildEnvFrom(context: EnvContext) {
     MONGO_URI: z.string().min(1, "MONGO_URI lipseste"),
     DISCORD_TOKEN: z.string().min(1, "DISCORD_TOKEN lipseste"),
     DISCORD_CLIENT_ID: z.string().min(1, "DISCORD_CLIENT_ID lipseste (necesar pentru slash commands)"),
+    BOT_OPERATOR_LANGUAGE: z.string().refine(value => value.trim() === "" || isOperatorLanguage(value), "BOT_OPERATOR_LANGUAGE trebuie sa fie ro sau en").optional(),
     DISCORD_DEV_GUILD_ID: z.string().regex(/^\d+$/, "DISCORD_DEV_GUILD_ID trebuie sa fie snowflake numeric").optional(),
     PORT: z.string().regex(/^\d+$/, "PORT trebuie sa fie numar TCP valid")
       .refine(s => { const n = Number(s); return n >= 1 && n <= 65535; }, "PORT trebuie sa fie intre 1 si 65535")
@@ -118,6 +120,7 @@ function buildEnvFrom(context: EnvContext) {
       MONGO_URI: process.env.MONGO_URI,
       DISCORD_TOKEN: process.env.DISCORD_TOKEN,
       DISCORD_CLIENT_ID: process.env.DISCORD_CLIENT_ID,
+      BOT_OPERATOR_LANGUAGE: process.env.BOT_OPERATOR_LANGUAGE,
       DISCORD_DEV_GUILD_ID: process.env.DISCORD_DEV_GUILD_ID,
       PORT: process.env.PORT,
       NODE_ENV: process.env.NODE_ENV,
@@ -141,7 +144,7 @@ function buildEnvFrom(context: EnvContext) {
     });
   } catch (err) {
     const problems = formatEnvValidationErrors(err);
-    const summary = problems.map(p => `${p.variable} (${p.problem})`).join("; ");
+    const summary = problems.map(p => `${p.variable} (${operatorText(p.problem)})`).join("; ");
     logger("ERROR", "ENV", `Pornire blocata: ${problems.length} variabila(e) de mediu lipsa sau invalida(e) — ${summary}. Completeaza-le (vezi src/.env.example) si reporneste.`, problems);
     process.exit(1);
   }
@@ -157,6 +160,7 @@ function buildEnvFrom(context: EnvContext) {
     DISCORD_DEV_GUILD_ID: process.env.DISCORD_DEV_GUILD_ID || "",
     PORT: process.env.PORT || "3000",
     NODE_ENV: process.env.NODE_ENV || "development",
+    BOT_OPERATOR_LANGUAGE: operatorLanguage(),
     METRICS_TOKEN: effectiveMetricsToken,
     METRICS_PUBLIC: String(process.env.METRICS_PUBLIC || "").toLowerCase() === "true",
     NOTIFICATION_OUTBOX_ENABLED: parseBooleanEnv(process.env.NOTIFICATION_OUTBOX_ENABLED),

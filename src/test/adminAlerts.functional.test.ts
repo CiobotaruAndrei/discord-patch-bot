@@ -1,7 +1,7 @@
 import attachAdminAlerts from "../infra/mongo/adminAlerts.js";
 import { valueAt } from "./recordedValuePath.js";
 import { testRuntimeEnv } from "./runtimeEnvTestKit.js";
-import { tr } from "../shared/language/botLanguage.js";
+import { inLanguage, tr } from "../shared/language/botLanguage.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -223,4 +223,18 @@ test("o alerta generala ajunge la fiecare server in limba lui, iar webhook-ul op
   for (const romanian of [sent.get("c-ro") ?? "", JSON.stringify(posts)]) {
     for (const text of ["Cron-ul nu a putut fi programat", "Canal: c1", "Ce inseamna"]) assert.ok(romanian.includes(text), text);
   }
+});
+
+test("webhook-ul operatorului urmeaza BOT_OPERATOR_LANGUAGE, chiar daca alerta porneste de pe un server in romana", async () => {
+  const { adminAlert, posts } = makeAdminAlertsContext({});
+  const before = process.env.BOT_OPERATOR_LANGUAGE;
+  process.env.BOT_OPERATOR_LANGUAGE = "en";
+  try {
+    assert.equal(await inLanguage("ro", () => adminAlert("security:roleUpdate", () => tr`Protectia ${"roleUpdate"} a esuat`, "Baza de date nu este conectata", "g1")), true);
+  } finally {
+    if (before === undefined) delete process.env.BOT_OPERATOR_LANGUAGE;
+    else process.env.BOT_OPERATOR_LANGUAGE = before;
+  }
+  const sent = JSON.stringify(posts);
+  for (const text of ["The roleUpdate protection failed", "The database is not connected", "What to do"]) assert.ok(sent.includes(text), text);
 });

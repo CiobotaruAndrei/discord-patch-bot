@@ -697,7 +697,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   ],
   "/bot-log recent": [
     ["Afiseaza cele mai recente comenzi admin executate pe server, cu user, comanda, data si rezultat.",
-      "/bot-log render include rezultatul Access granted si nu creeaza mentiuni invalide pentru user lipsa"]
+      "/bot-log render arata rezultatul in limba serverului si nu creeaza mentiuni invalide pentru user lipsa"]
   ],
   "/bot-log older": [
     ["Afiseaza comenzi admin dintr-o zi, o saptamana sau o luna anume.",

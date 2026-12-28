@@ -1,3 +1,4 @@
+import { shownText } from "../../shared/language/botLanguage.js";
 import { createMetrics } from "../../app/health/metrics.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import test from "node:test";
@@ -70,7 +71,7 @@ test("webhookUpdate atribuit precis unui bot observat este persistat si alertat 
     }),
     GuildModel,
     GuildAuditLogModel: auditModel(audits),
-    adminAlert: async (_kind, _title, body) => { alerts.push(body); },
+    adminAlert: async (_kind, _title, body) => { alerts.push(shownText(body)); },
     now: () => now,
     wait: async () => undefined
   });
@@ -122,7 +123,7 @@ test("restaurarea la roleUpdate elimina DOAR permisiunile protejate adaugate; sc
     }),
     wait: async () => undefined,
     GuildAuditLogModel: auditModel(audits),
-    adminAlert: async (_kind, _title, body, _guildId, subject) => { alerts.push(body); alertSubjects.push(subject); },
+    adminAlert: async (_kind, _title, body, _guildId, subject) => { alerts.push(shownText(body)); alertSubjects.push(subject); },
     metrics: recorders.permissionDelegation,
     now: () => now
   });
@@ -265,7 +266,7 @@ test("un rol NOU creat cu permisiuni sensibile de un non-owner pierde DOAR cele 
     }),
     wait: async () => undefined,
     GuildAuditLogModel: auditModel(audits),
-    adminAlert: async (_kind, _title, body) => { alerts.push(body); },
+    adminAlert: async (_kind, _title, body) => { alerts.push(shownText(body)); },
     metrics: recorders.permissionDelegation,
     now: () => now
   });
@@ -316,7 +317,7 @@ test("roleCreate: ownerul poate crea roluri sensibile; rolurile gestionate de in
     }),
     wait: async () => undefined,
     GuildAuditLogModel: auditModel(audits),
-    adminAlert: async (_kind, _title, body) => { alerts.push(body); },
+    adminAlert: async (_kind, _title, body) => { alerts.push(shownText(body)); },
     now: () => now
   });
 
@@ -374,7 +375,7 @@ test("channelUpdate: overwrite-urile care acorda Manage Webhooks sau Manage Role
     }),
     wait: async () => undefined,
     GuildAuditLogModel: auditModel(audits),
-    adminAlert: async (_kind, _title, body) => { alerts.push(body); },
+    adminAlert: async (_kind, _title, body) => { alerts.push(shownText(body)); },
     metrics: recorders.permissionDelegation,
     now: () => now
   });

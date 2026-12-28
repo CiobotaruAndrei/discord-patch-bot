@@ -21,10 +21,10 @@ import type { SanctionOutcome } from "../permissions-and-delegation/elevatedRole
 import { UserFlags } from "discord.js";
 import type { SecurityRuntimeDeps, GuildMemberEvent, MessageEvent } from "../securityEventContext.js";
 import { alertChannel, botRequesterWithRetry, memberRoles, ownerMention } from "../securityEventContext.js";
-import { tr } from "../../../shared/language/botLanguage.js";
+import { tr, msg, translated } from "../../../shared/language/botLanguage.js";
 
 const BOT_ADD_SANCTION_REASON =
-  "Protectie moderation-guard: bot adaugat fara aprobare; rolurile ridicate ale solicitantului au fost retrase";
+  msg("Protectie moderation-guard: bot adaugat fara aprobare; rolurile ridicate ale solicitantului au fost retrase");
 
 export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
   const now = deps.now ?? Date.now;
@@ -63,7 +63,7 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
       resolveActor: () => context.resolveActor(requesterId),
       botHighestRolePosition: context.botHighestRolePosition,
       everyoneRoleId: context.everyoneRoleId,
-      reason: BOT_ADD_SANCTION_REASON
+      reason: translated(BOT_ADD_SANCTION_REASON)
     });
 
     if (outcome.ownerInterventionRequired) {

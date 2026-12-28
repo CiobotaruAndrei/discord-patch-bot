@@ -145,7 +145,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
         resolveActor: () => guild.resolveActor(actorId),
         botHighestRolePosition: guild.botHighestRolePosition,
         everyoneRoleId: guild.everyoneRoleId,
-        reason: "Protectie resurse: modificare neautorizata a unei resurse protejate"
+        reason: tr`Protectie resurse: modificare neautorizata a unei resurse protejate`
       })
       : ACTOR_UNKNOWN_OUTCOME;
 

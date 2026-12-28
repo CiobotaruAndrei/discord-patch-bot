@@ -2,7 +2,8 @@ import { asyncMethodOf } from "../../shared/objectMethods.js";
 import type { LoggerFunction } from "../../types.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import { errorMessage, errorCode, isDuplicateKeyError } from "../../shared/errors.js";
-import { DEFAULT_BOT_LANGUAGE, inLanguage, shownText, type TextPerLanguage } from "../../shared/language/botLanguage.js";
+import { operatorLanguage } from "../../shared/language/operatorText.js";
+import { inLanguage, shownText, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 import { buildAdminAlertEmbed, toAdminAlertChannelPayload, toAdminAlertWebhookPayload } from "./adminAlertContent.js";
 import type { AdminAlertEmbedPayload } from "./adminAlertContent.js";
 
@@ -158,7 +159,7 @@ async function adminAlert(kind: string, title: TextPerLanguage, body: unknown, g
   if (url) {
     attempted++;
     try {
-      await axios.post(url, toAdminAlertWebhookPayload(inLanguage(DEFAULT_BOT_LANGUAGE, buildPayload)), { timeout: 5000 });
+      await axios.post(url, toAdminAlertWebhookPayload(inLanguage(operatorLanguage(), buildPayload)), { timeout: 5000 });
       succeeded++;
     } catch (err) {
       logger("WARN", "ADMIN_ALERT", "Nu am putut trimite webhook admin", errorMessage(err));
@@ -168,7 +169,7 @@ async function adminAlert(kind: string, title: TextPerLanguage, body: unknown, g
   attempted += discordResult.attempted;
   succeeded += discordResult.succeeded;
   if (succeeded > 0) {
-    logger("INFO", "ADMIN_ALERT", `Alerta trimisa: ${kind} - ${inLanguage(DEFAULT_BOT_LANGUAGE, () => shownText(title))} (${succeeded}/${attempted} destinatii)`);
+    logger("INFO", "ADMIN_ALERT", `Alerta trimisa: ${kind} - ${inLanguage(operatorLanguage(), () => shownText(title))} (${succeeded}/${attempted} destinatii)`);
     return true;
   }
   await resetCooldown(cooldownId);

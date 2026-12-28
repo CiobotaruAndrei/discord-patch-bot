@@ -1,5 +1,6 @@
 "use strict";
 
+import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { ActiveLocks, CurrencyCode, CurrencyConfig, CurrencyRegistry, LoggerFunction, PriceValue, SystemTimes } from "../../types.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
@@ -101,7 +102,7 @@ type MongoRuntimeContext = {
   invalidateGuildCache: (guildId: string) => void;
   cleanGuildCache: () => void;
   getGuildCacheSize: () => number;
-  adminAlert: (kind: string, title: string, body: unknown, guildId?: string, subject?: string) => Promise<boolean>;
+  adminAlert: (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<boolean>;
   setAdminAlertDiscordClient: (client: { user?: { id?: string } | null; channels: { fetch(channelId: string): Promise<unknown> | unknown } } | null) => void;
   SchemaDriftError: ReturnType<typeof attachDomainModule.buildFrom>["SchemaDriftError"];
   SUPPORTED_CURRENCIES: CurrencyRegistry;

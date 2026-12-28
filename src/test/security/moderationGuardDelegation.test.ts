@@ -1,3 +1,4 @@
+import { shownText, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
@@ -68,7 +69,7 @@ function roleUpdateScenario(
     GuildAuditLogModel: options.databaseDown
       ? { ...auditModel(audits), create: async () => { throw new Error("Mongo picat"); } }
       : auditModel(audits),
-    adminAlert: async (kind: string, _title: string, body: string) => { alerts.push({ kind, body }); },
+    adminAlert: async (kind: string, _title: TextPerLanguage, body: TextPerLanguage) => { alerts.push({ kind, body: shownText(body) }); },
     now: () => NOW,
     wait: async () => undefined,
     guard,

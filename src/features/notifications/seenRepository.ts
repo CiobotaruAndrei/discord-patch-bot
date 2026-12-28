@@ -5,6 +5,7 @@ interface GuildModelLike {
   exists(filter: Record<string, unknown>): Promise<{ _id: unknown } | null>;
 }
 type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries?: number }) => Promise<T>;
+import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { MongoWriteOutcome } from "../../types.js";
 import type { PriceAlertRule } from "./notificationTypes.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";
@@ -70,7 +71,7 @@ export interface SeenRepositoryDeps {
   SEEN_PER_GAME_LIMIT: number;
   DEALS_HISTORY_LIMIT: number;
   OP_UPDATE_OPTS: Record<string, unknown>;
-  adminAlert?: (kind: string, title: string, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
+  adminAlert?: (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
 }
 
 export interface SeenRepository {

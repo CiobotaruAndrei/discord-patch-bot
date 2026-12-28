@@ -1,3 +1,4 @@
+import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CHANNEL_LOSS_SPECS, stopModuleAfterChannelLoss } from "../../features/notifications/channelLoss.js";
@@ -12,7 +13,7 @@ function recorder(matchedCount = 1) {
     writes,
     alerts,
     updateOne: async (filter: unknown, update: unknown) => { writes.push({ filter, update }); return { matchedCount, modifiedCount: matchedCount }; },
-    adminAlert: async (kind: string, _title: string, body: unknown, guildId?: string) => { alerts.push({ kind, body: String(body), guildId }); }
+    adminAlert: async (kind: string, _title: TextPerLanguage, body: unknown, guildId?: string) => { alerts.push({ kind, body: typeof body === "function" ? String(body()) : String(body), guildId }); }
   };
 }
 

@@ -12,7 +12,7 @@ import {
   type BotObservationModelLike,
   type RecordedObservationEvent
 } from "../bot-and-account-security/botObservationRepository.js";
-import { tr } from "../../../shared/language/botLanguage.js";
+import { tr, type TextPerLanguage } from "../../../shared/language/botLanguage.js";
 
 type PermissionSet = { has(flag: bigint): boolean; bitfield?: bigint };
 export type AuditEntryId = string | number;
@@ -68,7 +68,7 @@ export interface PermissionDelegationRuntimeDeps {
   sanctionContext(guildId: string): Promise<DelegationSanctionContext | null>;
   GuildModel?: BotObservationModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;
-  adminAlert(kind: string, title: string, body: string, guildId?: string, subject?: string): Promise<unknown>;
+  adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<unknown>;
   metrics?: PermissionDelegationMetricRecorder;
   now?: () => number;
   wait?: (ms: number) => Promise<void>;

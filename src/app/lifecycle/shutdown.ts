@@ -1,3 +1,4 @@
+import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { ActiveLocks, LifecycleState } from "../../types.js";
 import type { CronController } from "../scheduler/schedulerTypes.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
@@ -5,7 +6,7 @@ import type { IngressActivityTracker } from "./ingressActivityTracker.js";
 
 type ShutdownLogger = (level: "INFO" | "WARN" | "ERROR", context: string, message: string, meta?: unknown) => void;
 type ErrorFormatter = (err: unknown) => string;
-type AdminAlert = (kind: string, title: string, body: string) => Promise<unknown>;
+type AdminAlert = (kind: string, title: TextPerLanguage, body: TextPerLanguage) => Promise<unknown>;
 
 type ShutdownSignal = NodeJS.Signals | "uncaughtException" | "unhandledRejection" | string;
 

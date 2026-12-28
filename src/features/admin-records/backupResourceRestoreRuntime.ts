@@ -86,7 +86,7 @@ export async function rollbackMaterializedResources(resourcesToDelete: readonly 
   let failed = 0;
   for (const resource of [...resourcesToDelete].reverse()) {
     try {
-      await resource.delete("Compensare dupa esecul restaurarii backup-ului");
+      await resource.delete(tr`Compensare dupa esecul restaurarii backup-ului`);
       deleted++;
     } catch {
       failed++;
@@ -124,7 +124,7 @@ export async function materializeBackupResources(
           permissionOverwrites: entry.kind === "channel" && entry.references.some(reference => PRIVATE_CHANNEL_REFERENCES.has(reference.path))
             ? privateOverwrites(guild)
             : undefined,
-          reason: `Restaurare backup: ${entry.references.map(reference => reference.path).join(", ")}`
+          reason: tr`Restaurare backup: ${entry.references.map(reference => reference.path).join(", ")}`
         });
         existing.push(resource);
         created.push(resource);

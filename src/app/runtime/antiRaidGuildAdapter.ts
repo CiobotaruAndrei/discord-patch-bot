@@ -121,7 +121,7 @@ export function adaptRaidGuild(
     await edit(
       botId,
       { ViewChannel: true, SendMessages: true },
-      { reason: "Anti-raid: alertele raman posibile in timpul lockdown-ului" }
+      { reason: tr`Anti-raid: alertele raman posibile in timpul lockdown-ului` }
     ).catch(() => undefined);
   }
 

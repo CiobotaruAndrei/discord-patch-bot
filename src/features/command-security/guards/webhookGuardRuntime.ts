@@ -10,7 +10,7 @@ import { APPROVAL_UNREADABLE_OUTCOME, describeSanctionOutcome, executeElevatedRo
 import type { WebhookSnapshotModelLike } from "./webhookSnapshotRepository.js";
 import type { WebhookChange, WebhookSnapshotEntry } from "./webhookGuardTypes.js";
 import type { LogLevel } from "../../../shared/logging.js";
-import { tr } from "../../../shared/language/botLanguage.js";
+import { tr, msg, translated } from "../../../shared/language/botLanguage.js";
 
 interface WebhookGuardActor {
   roles: readonly SanctionRole[];
@@ -66,7 +66,7 @@ export type WebhookGuardOutcome =
   | { kind: "allowed-approval"; requestId: string }
   | { kind: "reverted"; changes: readonly WebhookChange[]; corrected: number; failed: number };
 
-const REASON = "Protectie moderation-guard: webhook modificat fara aprobare de tip webhook";
+const REASON = msg("Protectie moderation-guard: webhook modificat fara aprobare de tip webhook");
 
 export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
   const snapshots = createWebhookSnapshotRepository(deps.WebhookSnapshotModel);
@@ -85,15 +85,15 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
 
   async function correct(channel: WebhookGuardChannel, change: WebhookChange): Promise<boolean> {
     if (change.kind === "create") {
-      await channel.deleteWebhook(change.webhookId, REASON);
+      await channel.deleteWebhook(change.webhookId, translated(REASON));
       return true;
     }
     if (change.kind === "update" && change.previous) {
-      await channel.editWebhook(change.webhookId, { name: change.previous.name, avatar: change.previous.avatar }, REASON);
+      await channel.editWebhook(change.webhookId, { name: change.previous.name, avatar: change.previous.avatar }, translated(REASON));
       return true;
     }
     if (change.kind === "delete" && change.previous) {
-      const recreated = await channel.recreateWebhook(change.previous, REASON);
+      const recreated = await channel.recreateWebhook(change.previous, translated(REASON));
       if (recreated) await deps.rememberRecreated?.(channel.guildId, change.webhookId, recreated).catch(() => undefined);
       return recreated !== null;
     }
@@ -139,7 +139,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       resolveActor: () => channel.resolveActor(actorId),
       botHighestRolePosition: channel.botHighestRolePosition,
       everyoneRoleId: channel.everyoneRoleId,
-      reason: REASON
+      reason: translated(REASON)
     });
 
     if (outcome.ownerInterventionRequired) {
