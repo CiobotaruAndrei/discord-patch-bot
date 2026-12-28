@@ -18,8 +18,11 @@ services:
       NODE_ENV: production
       MONGO_URI: mongodb://mongo:27017/discord-patch-bot
       PORT: "3000"
+    volumes:
+      - bot-backups:/app/src/backups
     ports:
       - "127.0.0.1:3000:3000"
 
 volumes:
   mongo-data:
+  bot-backups:

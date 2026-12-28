@@ -85,6 +85,7 @@ COPY --from=build /app/src/native/index.d.ts ./native/
 COPY --from=build /app/src/config.json ./config.json
 
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+  && mkdir -p /app/src/backups \
   && chown -R node:node /app
 USER node
 

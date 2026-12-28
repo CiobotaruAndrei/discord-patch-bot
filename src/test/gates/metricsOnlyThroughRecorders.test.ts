@@ -40,7 +40,7 @@ test("recorderele acopera fiecare familie de metrici pe care o scrie runtime-ul"
   const recorders = createMetricRecorders(createMetrics());
   for (const family of [
     "security", "inspector", "threatEngine", "permissionDelegation", "http", "redis", "cron",
-    "outbox", "command", "channelLockRecovery", "moderationCleanup", "threatSurface", "httpServer"
+    "outbox", "command", "channelLockRecovery", "moderationCleanup", "databaseBackup", "departedGuilds", "threatSurface", "httpServer"
   ]) {
     assert.ok(family in recorders, `familia ${family} are un recorder`);
   }
@@ -53,7 +53,7 @@ test("contractul de recordere e in shared, ca sa nu lege consumatorii de forma c
   assert.deepEqual(
     membersOf(contract, "MetricRecorders").map(member => member.name).sort(),
     [
-      "channelLockRecovery", "command", "cron", "http", "httpServer", "inspector", "moderationCleanup",
+      "channelLockRecovery", "command", "cron", "databaseBackup", "departedGuilds", "http", "httpServer", "inspector", "moderationCleanup",
       "outbox", "permissionDelegation", "redis", "security", "threatEngine", "threatSurface"
     ],
     "orice familie noua trece prin contractul din shared, nu printr-un camp scris direct"

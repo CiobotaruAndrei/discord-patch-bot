@@ -194,6 +194,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     systemSchema,
     jobLockSchema,
     adminAlertCooldownSchema,
+    guildDepartureSchema,
     fetchSnapshotSchema,
     playerCountSnapshotSchema,
     playerCountHistorySchema,
@@ -220,6 +221,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
   const SystemModel = mongoose.model("System", systemSchema);
   const JobLockModel = mongoose.model("JobLock", jobLockSchema);
   const AdminAlertCooldownModel = mongoose.model("AdminAlertCooldown", adminAlertCooldownSchema);
+  const GuildDepartureModel = mongoose.model("GuildDeparture", guildDepartureSchema, "guildDepartures");
   const FetchSnapshotModel = mongoose.model("FetchSnapshot", fetchSnapshotSchema);
   const PlayerCountSnapshotModel = mongoose.model("PlayerCountSnapshot", playerCountSnapshotSchema, "playerCountSnapshots");
   const PlayerCountHistoryModel = mongoose.model("PlayerCountHistory", playerCountHistorySchema, "playerCountHistory");
@@ -290,6 +292,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     SystemModel,
     JobLockModel,
     AdminAlertCooldownModel,
+    GuildDepartureModel,
     FetchSnapshotModel,
     PlayerCountSnapshotModel,
     PlayerCountHistoryModel,

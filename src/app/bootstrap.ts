@@ -99,7 +99,8 @@ function buildAppRuntime(role: BotRole): AppRuntime {
       AdAttemptModel: repositories.AdAttemptModel,
       NewAccountAlertDeliveryModel: repositories.NewAccountAlertDeliveryModel,
       ChannelLockRecoveryModel: repositories.ChannelLockRecoveryModel,
-      raidIntervention: repositories.raidIntervention
+      raidIntervention: repositories.raidIntervention,
+      departedGuildStore: repositories.departedGuildStore
     },
     commands, scrapers,
     recoverOperationJournal: () => operationJournal.recoverPending({ olderThanMs: OPERATION_JOURNAL_RECOVERY_MIN_AGE_MS, limit: OPERATION_JOURNAL_RECOVERY_LIMIT }),

@@ -44,6 +44,10 @@ export interface BotMetrics {
   securityBotAddsBlocked?: number;
   permissionDelegationsReverted?: number;
   moderationCleanupRuns?: number;
+  databaseBackupRuns?: number;
+  databaseBackupFailures?: number;
+  departedGuildsRuns?: number;
+  departedGuildsFailures?: number;
   yaraRulesLoaded?: number;
   nativeInspectorKills?: number;
   nativeInspectorRestarts?: number;

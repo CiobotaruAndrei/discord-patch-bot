@@ -85,6 +85,7 @@ type MongoRuntimeContext = {
   loadFetchSnapshot: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
   loadDealsFetchSnapshots: () => Promise<Array<{ currency: string; payload: unknown; fetchedAt: Date }>>;
   loadSourceHealth: () => Promise<import("../../sources/sourceHealth.js").SourceHealthDoc[]>;
+  departedGuildStore: DepartedGuildStore;
   acquireDbLock: (jobName: string, ttlMs?: number) => Promise<string | null>;
   renewDbLock: (jobName: string, token: string, ttlMs?: number) => Promise<boolean>;
   releaseDbLock: (jobName: string, token: string) => Promise<void>;
@@ -118,6 +119,8 @@ import attachEnvModule from "../../shared/env.js";
 import attachUtilitiesModule from "../../shared/utilities.js";
 import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import attachModelsModule from "./models.js";
+import { createDepartedGuildStore } from "./departedGuildStore.js";
+import type { DepartedGuildStore } from "../../features/guild-config/departedGuildCleanup.js";
 import attachLocksModule from "./locks.js";
 import attachMigrationsModule from "./migrations.js";
 import attachSystemStateModule from "./systemState.js";
@@ -198,6 +201,7 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     loadFetchSnapshot: context.loadFetchSnapshot,
     loadSourceHealth: context.loadSourceHealth,
     loadDealsFetchSnapshots: context.loadDealsFetchSnapshots,
+    departedGuildStore: context.departedGuildStore,
     acquireDbLock: context.acquireDbLock,
     renewDbLock: context.renewDbLock,
     releaseDbLock: context.releaseDbLock,
@@ -240,7 +244,8 @@ function createMongoContext(): MongoRuntimeContext {
   const withDomain = { ...withLogging, ...attachDomainModule.buildFrom({}) };
   const withEnv = { ...withDomain, ...attachEnvModule.buildFrom(withDomain) };
   const withUtilities = { ...withEnv, ...attachUtilitiesModule.buildFrom(withEnv), decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot, guildSettingsBus };
-  const withModels = { ...withUtilities, ...attachModelsModule.buildFrom(withUtilities) };
+  const models = attachModelsModule.buildFrom(withUtilities);
+  const withModels = { ...withUtilities, ...models, departedGuildStore: createDepartedGuildStore(models) };
   const withLocks = { ...withModels, ...attachLocksModule.buildFrom(withModels) };
   const withMigrations = { ...withLocks, ...attachMigrationsModule.buildFrom(withLocks) };
   const withSystemState = { ...withMigrations, ...attachSystemStateModule.buildFrom(withMigrations) };

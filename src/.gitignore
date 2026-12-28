@@ -1,5 +1,6 @@
 dist/
 node_modules/
+backups/
 native/target/
 native/*.node
 native/*.dll

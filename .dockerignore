@@ -6,3 +6,4 @@
 **/native/target
 **/*.log
 src/.env
+src/backups

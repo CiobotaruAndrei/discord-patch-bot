@@ -126,6 +126,14 @@ export function createMetricRecorders(metrics: BotMetrics, reportSlow?: ReportSl
       ran: () => bump(metrics, "moderationCleanupRuns"),
       failed: () => bump(metrics, "moderationCleanupFailures")
     },
+    databaseBackup: {
+      ran: () => bump(metrics, "databaseBackupRuns"),
+      failed: () => bump(metrics, "databaseBackupFailures")
+    },
+    departedGuilds: {
+      ran: () => bump(metrics, "departedGuildsRuns"),
+      failed: () => bump(metrics, "departedGuildsFailures")
+    },
     threatSurface: {
       reset: () => {
         assign(metrics, "yaraRulesLoaded", 0);

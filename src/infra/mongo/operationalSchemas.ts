@@ -35,6 +35,11 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSch
     ownerToken: { type: String, default: null }
   }, { minimize: false });
 
+  const guildDepartureSchema = new mongoose.Schema({
+    _id: String,
+    leftAt: { type: Date, required: true }
+  }, { minimize: false });
+
   const adminAlertCooldownSchema = new mongoose.Schema({
     _id: String,
     lastSentAt: { type: Date, default: Date.now, expires: 7 * ONE_DAY_MS / 1000 }
@@ -371,6 +376,7 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSch
     systemSchema,
     jobLockSchema,
     adminAlertCooldownSchema,
+    guildDepartureSchema,
     fetchSnapshotSchema,
     playerCountSnapshotSchema,
     playerCountHistorySchema,
