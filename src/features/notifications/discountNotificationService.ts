@@ -321,8 +321,10 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       if (shouldAbort?.()) return;
       const currency = normalizeCurrencyKey((guild as { currency?: string }).currency || DEFAULT_CURRENCY);
       const discounts = await settle(async () => processGuildDiscounts(client, guild, await dealsForCurrency(currency)));
-      await processPriceAlerts(client, guild);
+      const alerts = await settle(() => processPriceAlerts(client, guild));
+      if (!discounts.ok && !alerts.ok) logger("WARN", "PRICE_ALERT", `Alertele de pret au esuat si ele pentru guild ${guild._id}`, transientErrorMessage(alerts.error));
       if (!discounts.ok) throw discounts.error;
+      if (!alerts.ok) throw alerts.error;
     }, {
       errorLogger: (guild, err) =>
         logger("WARN", CRON_CONTEXT, `Eroare procesare guild ${guild._id}`, transientErrorMessage(err))

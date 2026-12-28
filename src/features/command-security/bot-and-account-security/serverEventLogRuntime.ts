@@ -1,7 +1,7 @@
 "use strict";
 
 import { AuditLogEvent } from "discord.js";
-import { errorCode } from "../../../shared/errors.js";
+import { errorCode, errorMessage } from "../../../shared/errors.js";
 import { readAuditEntries, type AuditEntry } from "../../../shared/auditLogReading.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../../admin-records/auditLogRepository.js";
 
@@ -200,7 +200,9 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
   ): Promise<void> {
     const guild = member?.guild;
     if (!deps.observeMassModeration || !guild || !actorId) return;
-    await deps.observeMassModeration({ guild, actorId, auditId, targetId: affectedId, action, reason }).catch(() => undefined);
+    await deps.observeMassModeration({ guild, actorId, auditId, targetId: affectedId, action, reason }).catch((error: unknown) => {
+      deps.logger?.("ERROR", "SERVER_EVENT_LOG", `Protectia moderation-mass nu a putut numara un ${action}`, { guildId: guildId(member), actorId, targetId: affectedId, error: errorMessage(error) });
+    });
   }
 
   async function handleGuildMemberRemove(member: { user?: EventUser } & GuildRef): Promise<void> {

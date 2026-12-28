@@ -62,8 +62,8 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
     resolveGuild: async guildId => {
       const guild = cachedGuild(client, guildId);
       if (!guild) return null;
-      const port = adaptRaidGuild(guild, guildId, readGuildSettings, logger, Date.now, undefined, (id, body) =>
-        mongo.adminAlert("security:protection-channel", "O alerta anti-raid nu a ajuns in canalul ei", body, id));
+      const port = adaptRaidGuild(guild, guildId, readGuildSettings, logger, Date.now, undefined, (id, body, subject) =>
+        mongo.adminAlert("security:protection-channel", "O alerta anti-raid nu a ajuns in canalul ei", body, id, subject));
       const recovery = adaptRecoveryGuild(guild, readGuildSettings, applyProtection, body => port.publish(body));
       if (!recovery) return port;
       return {

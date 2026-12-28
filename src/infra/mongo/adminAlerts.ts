@@ -45,10 +45,14 @@ let runtimeContext: Pick<AdminAlertsContext, "env" | "AdminAlertCooldownModel" |
 let discordClient: AdminAlertDiscordClient | null = null;
 const recentSends = new Map<string, number>();
 
-function claimInMemory(cooldownId: string, now: number, cooldownMs: number): boolean {
+function forgetExpiredSends(now: number, cooldownMs: number): void {
   for (const [id, sentAt] of recentSends) {
     if (now - sentAt >= cooldownMs) recentSends.delete(id);
   }
+}
+
+function claimInMemory(cooldownId: string, now: number, cooldownMs: number): boolean {
+  forgetExpiredSends(now, cooldownMs);
   if (recentSends.has(cooldownId)) return false;
   recentSends.set(cooldownId, now);
   return true;
@@ -143,6 +147,7 @@ async function adminAlert(kind: string, title: string, body: unknown, guildId?: 
   }
 
   if (!allowed) return true;
+  forgetExpiredSends(now.getTime(), env.ADMIN_ALERT_COOLDOWN_MS);
   recentSends.set(cooldownId, now.getTime());
 
   const payload = buildAdminAlertEmbed(kind, title, body, now);

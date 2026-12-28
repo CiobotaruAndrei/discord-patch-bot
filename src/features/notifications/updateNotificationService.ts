@@ -133,6 +133,8 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
     if (Number(guild.seenHashVersionUpdates) !== HASH_VERSION) {
       const entries = planRebaselineEntries(resultByGameKey);
       if (entries.length) await seedSeenUpdates(String(guild._id), entries);
+      const baselinedGames = [...resultByGameKey].flatMap(([gameKey, result]) => result.latest ? [gameKey] : []);
+      await GuildModel.updateOne({ _id: guild._id }, { $set: { updatesBaselinedGames: baselinedGames } });
       await setSeenHashVersion(String(guild._id), "seenHashVersionUpdates", HASH_VERSION);
       logger("INFO", CRON_CONTEXT, `Re-baseline dedup update-uri pentru guild ${guild._id} (hashVersion -> ${HASH_VERSION}); ciclul curent nu trimite notificari`);
       return;

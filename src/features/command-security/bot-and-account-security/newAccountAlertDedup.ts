@@ -3,6 +3,10 @@
 import { errorMessage, isDuplicateKeyError } from "../../../shared/errors.js";
 import { modifiedDocuments, updatedDocument } from "../../../shared/persistenceOutcome.js";
 
+function alertNotSent(userId: string, error: unknown): Error {
+  return new Error(`Alerta de cont nou pentru ${userId} nu a putut fi trimisa: baza de date nu a raspuns (${errorMessage(error)}). Verifica manual contul.`, { cause: error });
+}
+
 export interface NewAccountAlertDeliveryModelLike {
   findOneAndUpdate(
     filter: Record<string, object | string | object[]>,
@@ -60,7 +64,7 @@ export function createNewAccountAlertDelivery(
       );
     } catch (error: unknown) {
       if (isDuplicateKeyError(error)) return null;
-      throw new Error(`Alerta de cont nou pentru ${userId} nu a putut fi trimisa: baza de date nu a raspuns (${errorMessage(error)}). Verifica manual contul.`, { cause: error });
+      throw alertNotSent(userId, error);
     }
     if (document?.claimToken !== token) return null;
     const id = `${guildId}:${userId}`;
@@ -77,7 +81,9 @@ export function createNewAccountAlertDelivery(
               expiresAt: new Date(now() + RETENTION_MS)
             }
           }
-        );
+        ).catch((error: unknown) => {
+          throw alertNotSent(userId, error);
+        });
         return updatedDocument(result);
       },
       async markDelivered(): Promise<boolean> {
@@ -123,8 +129,7 @@ export async function deliverNewAccountAlert(
     await send();
     return "delivered";
   }
-  const started = await claim.beginSend().catch(() => false);
-  if (!started) return "not-claimed";
+  if (!(await claim.beginSend())) return "not-claimed";
   try {
     await send();
   } catch (error) {

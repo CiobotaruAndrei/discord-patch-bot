@@ -8,6 +8,7 @@ import type { ChannelLossAlert } from "../notifications/channelLoss.js";
 import { errorMessage } from "../../shared/errors.js";
 import ________shared_utilities from "../../shared/utilities.js";
 import { evaluatePlayerCountChange, type PlayerCountChange } from "./playerCountChangeSignal.js";
+import { resumeInterruptedActivations } from "../notifications/interruptedActivations.js";
 import { createPlayerCountNotifier } from "./playerCountNotifier.js";
 import { createPlayerCountQueryService } from "./playerCountQueryService.js";
 import { validCount, validDate } from "./playerCountTypes.js";
@@ -187,6 +188,7 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
     let failed = 0;
     let milestones = 0;
     if (!candidates.length) return { refreshed, failed, milestones };
+    await resumeInterruptedActivations({ GuildModel, logger }, "player-count");
     await mapWithConcurrency(candidates, REFRESH_CONCURRENCY, async game => {
       if (shouldAbort?.()) return null;
       const appId = String(game.appId);

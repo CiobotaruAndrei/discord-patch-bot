@@ -228,3 +228,16 @@ test("DiscountService: linia de start asteapta ofertele Steam, ca la revenirea l
   assert.equal(versions.length, 1);
   assert.equal(sentPayloads.length, 0);
 });
+
+test("DiscountService: cand pica si reducerile, si alertele de pret, eroarea reducerilor nu se pierde", async () => {
+  const guild = { _id: "g1", discountsSubscribed: true, discountChannelId: "channel-d", seenHashVersionDiscounts: 2, pendingDiscounts: [], currency: "USD", priceAlerts: [{ gameKey: "joc", gameName: "Joc", threshold: 5, currency: "USD" }] };
+  const logs: string[] = [];
+  const { deps } = makeDiscountDeps({
+    GuildModel: { find: () => ({ lean: async () => [guild] }), updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }) },
+    logger: (_level, _context, message) => { logs.push(message); },
+    fetchDeals: async () => { throw new Error("magazine cazute"); },
+    processGuildPriceAlerts: async () => { throw new Error("alerte cazute"); }
+  });
+  await assert.rejects(createDiscountNotificationService(deps).checkForDiscounts(noopDiscordClient), /magazine cazute/);
+  assert.ok(logs.some(message => /Alertele de pret au esuat si ele/.test(message)));
+});

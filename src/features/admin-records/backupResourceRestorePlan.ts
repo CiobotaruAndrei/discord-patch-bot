@@ -1,5 +1,6 @@
 "use strict";
 
+import { isRecord, jsonRecord } from "../../shared/unknownValues.js";
 const BACKUP_CHANNEL_REFERENCE_FIELDS: readonly string[] = Object.freeze([
   "notificationChannelId",
   "discountChannelId",

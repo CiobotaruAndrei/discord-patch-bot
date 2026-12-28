@@ -1,3 +1,4 @@
+import { activationStartedAt } from "../../shared/activationId.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { RuntimeLimitsEnv } from "../../features/command-cache/runtimeLimits.js";
@@ -118,6 +119,9 @@ test("createCommandCache compune modulele cu API-ul plat neschimbat", () => {
   ]) {
     assert.ok(key in runtime, `API-ul plat pastreaza cheia ${key}`);
   }
-  assert.equal(runtime.makeActivationId(), "abcd");
+  const activationId = runtime.makeActivationId();
+  assert.match(activationId, /^[0-9a-z]+-abcd$/);
+  const startedAt = activationStartedAt(activationId, Date.now());
+  assert.ok(startedAt !== null && Date.now() - startedAt < 60_000, "momentul pornirii se poate citi din identificator");
   assert.equal(runtime.normalizeCurrencyKey(null), "USD");
 });

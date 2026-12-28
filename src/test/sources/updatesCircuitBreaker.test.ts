@@ -206,3 +206,15 @@ test("o alerta despre sursa picata care nu a fost livrata se reincearca la urmat
   assert.deepEqual(attempts, ["cb:g", "cb:g"], "a doua incercare ajunge, a treia nu mai este necesara");
   assert.equal(doc.alertSent, true);
 });
+
+test("executeFetchWithCircuitBreaker: resetarea esuata nu pierde update-ul si nu numara un esec al sursei", async () => {
+  const { model, doc } = makeCbModel({ fails: 1 });
+  const logs: string[] = [];
+  const deps = makeDeps({ ...model, updateOne: async () => { throw new Error("mongo down"); } }, { logger: (_level, _context, message) => { logs.push(message); } });
+  const { executeFetchWithCircuitBreaker } = createUpdatesCircuitBreaker(deps, async () => makeUpdate("ok"));
+  const result = await executeFetchWithCircuitBreaker(game);
+  assert.equal(result.latest?.id, "ok");
+  assert.equal(result.error, null);
+  assert.equal(doc.fails, 1);
+  assert.equal(logs.length, 1);
+});

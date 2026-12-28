@@ -10,6 +10,7 @@ import type { EmbeddableUpdate, NormalizedUpdate } from "../../../sources/source
 
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
+import { createLoadEstimate } from "./loadEstimate.js";
 
 type NotificationMode = "compact" | "detailed";
 
@@ -51,10 +52,10 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
     enforceCooldown, startCommandLog, safeDefer, safeEdit,
     findGameAndSuggestion, executeFetchWithCircuitBreaker,
     cache, cacheGetLRU, cacheSetLRU, CACHE_TTL_MS, SINGLE_CACHE_MAX_SIZE,
-    getSystemTimes, saveSystemTime, smoothTime,
     getGuildSettings, formatUserError, buildUpdateEmbed,
     MessageFlags
   } = deps;
+  const loadEstimate = createLoadEstimate(deps, "single");
 
   async function handleLatestSingle(interaction: DiscordInteraction, games: readonly GameConfig[]) {
     const gameText = interaction.options.getString("joc");
@@ -65,7 +66,7 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
     const endLog = startCommandLog(interaction, "latest update", { query: gameText });
     await safeDefer(interaction);
 
-    const estMs = (await getSystemTimes()).single || 2000;
+    const estMs = await loadEstimate.read();
     await safeEdit(interaction, `Se incarca: *Ma conectez... Durata estimata: **${Math.max(1, Math.ceil(estMs / 1000))} secunde**.*`);
     const startTime = Date.now();
     const { game, suggestion } = findGameAndSuggestion(gameText, games);
@@ -82,7 +83,7 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
         if (res.error) throw new Error(res.error);
         latest = res.latest ?? null;
         if (latest) cacheSetLRU(cache.single, game.key, latest, CACHE_TTL_MS, SINGLE_CACHE_MAX_SIZE);
-        await saveSystemTime("single", smoothTime(estMs, Date.now() - startTime));
+        await loadEstimate.record(estMs, Date.now() - startTime);
       }
       if (!latest) {
         endLog("no_data", { gameKey: game.key });

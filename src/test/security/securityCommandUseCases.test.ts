@@ -212,3 +212,17 @@ test("toggle: pornirea obisnuita doar scrie comutatorul", async () => {
   assert.deepEqual(outcome, { kind: "toggled", subcommand: "threat-protection", command: "start", degraded: null });
   assert.deepEqual(log, ["persist:true"]);
 });
+
+test("toggle: cand nici oprirea dupa un backfill esuat nu se salveaza, eroarea spune ambele lucruri", async () => {
+  const { deps } = toggleDeps({
+    runBackfill: async () => { throw new Error("discord down"); },
+    persistEnabled: async enabled => { if (!enabled) throw new Error("mongo down"); }
+  });
+  await assert.rejects(
+    toggleProtection(
+      { command: "start", subcommand: "new-account-alerts", hasToggleFields: true, needsReadinessCheck: false, needsAtomicStop: false, needsBackfill: true },
+      deps
+    ),
+    /discord down; in plus, protectia a ramas pornita.*mongo down/
+  );
+});

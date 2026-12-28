@@ -1,4 +1,6 @@
-"use strict";export {
+"use strict";
+
+export {
   COMMAND_ACCESS_MANIFEST,
   isOwnerOnlyCommandPath,
   isRouterAdminCommandPath,

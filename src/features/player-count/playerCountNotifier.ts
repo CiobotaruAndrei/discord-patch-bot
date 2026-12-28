@@ -37,7 +37,9 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
     if (!updateOne || !channelId) return true;
     logger("WARN", context, `Dezactivez player-count pentru guild ${guildId} (eroare Discord permanenta)`, errorMessage(err));
     await stopModuleAfterChannelLoss({ GuildModel: { updateOne }, adminAlert: deps.adminAlert }, CHANNEL_LOSS_SPECS.playerCount, guildId, channelId, errorMessage(err))
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        logger("WARN", context, `Dezactivarea player-count nu a fost confirmata pentru guild ${guildId}`, errorMessage(error));
+      });
     return true;
   }
 

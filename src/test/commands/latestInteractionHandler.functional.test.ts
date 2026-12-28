@@ -369,3 +369,19 @@ test("/latest updates spune ce jocuri active nu au update disponibil, si din sna
   await complete.context.handleInteraction(makeInteraction({ sub: "updates" }), games);
   assert.equal(complete.safeEditPayloads.at(-1), "OK: Date incarcate!");
 });
+
+test("/latest raspunde si cand duratele estimate nu pot fi citite sau salvate", async () => {
+  for (const [sub, fetched] of [["updates", "getLatestForAllGames"], ["update", "executeFetch"], ["reduceri", "fetchDeals"]] as const) {
+    const logs: string[] = [];
+    const { context, calls, safeEditPayloads } = makeContext({
+      logger: (_level, logContext) => { logs.push(logContext); },
+      getSystemTimes: async () => { throw new Error("mongo down"); },
+      saveSystemTime: async () => { throw new Error("mongo down"); },
+      formatUserError: () => "EROARE"
+    });
+    await context.handleInteraction(makeInteraction({ sub, joc: "cs2" }), [{ key: "cs2", name: "CS2" }]);
+    assert.ok(calls.some(call => call.name === fetched), sub);
+    assert.equal(safeEditPayloads.includes("EROARE"), false, sub);
+    assert.deepEqual(logs, ["LOAD_ESTIMATE", "LOAD_ESTIMATE"], sub);
+  }
+});

@@ -41,7 +41,9 @@ export function createUpdatesCircuitBreaker(deps: UpdatesDeps, fetchGameUpdate: 
     try {
       const latest = await latestOrNothing(game);
       if ((cb.fails ?? 0) > 0 || cb.cooldownUntil || cb.alertSent || (cb.schemaDriftFails ?? 0) > 0 || cb.schemaDriftAlertSent) {
-        await circuitBreakerStore.reset(game.key);
+        await circuitBreakerStore.reset(game.key).catch((resetError: unknown) => {
+          deps.logger("WARN", "CIRCUIT_BREAKER", `Sursa ${game.key} raspunde din nou, dar starea ei nu a putut fi resetata`, errorMessage(resetError));
+        });
       }
       getHttpMetrics().fetchSuccess++;
       return { game, latest, error: null, outcome: latest ? "ok" : "no-update" };

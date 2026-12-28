@@ -14,10 +14,6 @@ type AdminCommandAccessConfig = {
   roleId?: string | null;
 };
 
-function parseIdList(value: string | undefined): string[] {
-  return String(value || "").split(",").map(id => id.trim()).filter(Boolean);
-}
-
 function isGuildAdmin(interaction: Pick<AdminGuardInteraction, "memberPermissions">): boolean {
   return interaction.memberPermissions?.has(PermissionsBitField.Flags.Administrator) === true;
 }
@@ -90,7 +86,6 @@ const adminPermissionGuard = Object.assign(requireGuildAdmin, {
   isGuildAdmin,
   hasConfiguredAdminRole,
   roleHas,
-  parseIdList,
   rejectNonAdmin
 });
 

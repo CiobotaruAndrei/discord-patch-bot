@@ -3,6 +3,7 @@
 import type { NotificationsRuntimeDeps } from "./notificationRuntimeContracts.js";
 import type { OutboundChannelResolver } from "./outboxRuntimeFactory.js";
 import type { SeenServices } from "./seenRuntimeFactory.js";
+import type { RecoverableActivation } from "./interruptedActivations.js";
 
 import {
   DISCORD_PERMANENT_ERROR_CODES,
@@ -11,6 +12,7 @@ import {
 } from "./outboundChannel.js";
 import { createOutboxServices, createIsStillSubscribed, outboxSubscriptionFilter } from "./outboxRuntimeFactory.js";
 import { createSeenServices } from "./seenRuntimeFactory.js";
+import { resumeInterruptedActivations } from "./interruptedActivations.js";
 import { createUpdateNotificationRuntime } from "./updateNotificationRuntime.js";
 import { createDiscountNotificationRuntime } from "./discountNotificationRuntime.js";
 import { createDlcNotificationRuntime } from "./dlcNotificationRuntime.js";
@@ -59,6 +61,13 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
     claimSeenDlc, rollbackSeenDlc, seedSeenDlcs, loadSeenDlcs, disableDlcForChannelError
   } = seenRepository;
 
+  function afterRecovering<Args extends unknown[]>(kind: RecoverableActivation, check: (...args: Args) => Promise<void>) {
+    return async (...args: Args): Promise<void> => {
+      await resumeInterruptedActivations(deps, kind);
+      return check(...args);
+    };
+  }
+
   return {
     DISCORD_PERMANENT_ERROR_CODES,
     isPermanentDiscordError,
@@ -70,21 +79,21 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
     disableUpdatesForChannelError,
     processGuildUpdates: updateService.processGuildUpdates,
     buildOptimizedGameList: updateService.buildOptimizedGameList,
-    checkForUpdates: updateService.checkForUpdates,
+    checkForUpdates: afterRecovering("updates", updateService.checkForUpdates),
     claimSeenDiscount,
     rollbackSeenDiscount,
     seedSeenDiscounts,
     disableDiscountsForChannelError,
     processGuildDiscounts: discountService.processGuildDiscounts,
     processGuildPriceAlerts: priceAlertService.processGuildPriceAlerts,
-    checkForDiscounts: discountService.checkForDiscounts,
+    checkForDiscounts: afterRecovering("discounts", discountService.checkForDiscounts),
     claimSeenDlc,
     rollbackSeenDlc,
     seedSeenDlcs,
     loadSeenDlcs,
     disableDlcForChannelError,
     processGuildDlcs: dlcService.processGuildDlcs,
-    checkForDlcs: dlcService.checkForDlcs,
+    checkForDlcs: afterRecovering("dlc", dlcService.checkForDlcs),
     seedBaselineDlc: dlcService.seedBaselineDlc,
     checkForFutureReleases: futureReleaseService.checkForFutureReleases,
     resolveYouTubeChannel: youtubeSource.resolveYouTubeChannel,
