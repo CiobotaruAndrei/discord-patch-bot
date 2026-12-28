@@ -4,7 +4,7 @@ interface TextTemplate {
   english: string;
 }
 
-export interface ComposedTextOptions {
+interface ComposedTextOptions {
   acceptsEmptyValues?: boolean;
   maxDepth?: number;
 }

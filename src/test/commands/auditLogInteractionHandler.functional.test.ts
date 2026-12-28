@@ -39,7 +39,7 @@ function makeAuditModel(seed: GuildAuditLogRecord[]) {
   };
 }
 
-test("/bot-log render include rezultatul Access granted si nu creeaza mentiuni invalide pentru user lipsa", () => {
+test("/bot-log render arata rezultatul in limba serverului si nu creeaza mentiuni invalide pentru user lipsa", () => {
   const text = installAuditLog.botLogLines([
     {
       userId: "user-1",
@@ -57,7 +57,7 @@ test("/bot-log render include rezultatul Access granted si nu creeaza mentiuni i
     }
   ]).join("\n");
 
-  assert.match(text, /Access granted\./);
+  assert.match(text, /rezultat: acces permis/);
   assert.match(text, /Access denied\./);
   assert.match(text, /<@user-1>/);
   assert.match(text, /user necunoscut/);
@@ -76,7 +76,7 @@ test("/server-log render afiseaza actiunea si detaliile auditului server", () =>
   ]).join("\n");
 
   assert.match(text, /backup_load/);
-  assert.match(text, /Loaded backup prod/);
+  assert.match(text, /Backup incarcat: prod/);
   assert.match(text, /<@user-1>/);
 });
 
