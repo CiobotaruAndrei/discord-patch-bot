@@ -68,7 +68,9 @@ function makeAdminAlertsContext(opts: {
     }
   };
 
+  const counted: string[] = [];
   const target: AdminAlertsTarget = {
+    operatorActivity: { record: async event => { counted.push(`${event.kind}|${event.name}|${event.title}`); } },
     env: testRuntimeEnv({ ADMIN_WEBHOOK_URL: opts.webhookUrl ?? "https://discord.example/webhook", ADMIN_ALERT_COOLDOWN_MS: 60_000 }),
     AdminAlertCooldownModel,
     GuildModel: {
@@ -82,7 +84,8 @@ function makeAdminAlertsContext(opts: {
   return {
     adminAlert: runtime.adminAlert,
     setAdminAlertDiscordClient: runtime.setAdminAlertDiscordClient,
-    updates, creates, posts, logs,
+    sendOperatorReport: runtime.sendOperatorReport,
+    updates, creates, posts, logs, counted,
     getCooldownState: () => cooldownState
   };
 }
@@ -127,6 +130,7 @@ test("adminAlert does NOT reset cooldown when webhook succeeds", async () => {
 
 test("adminAlert skip when ADMIN_WEBHOOK_URL is empty", async () => {
   const target: AdminAlertsTarget = {
+    operatorActivity: { record: async () => undefined },
     env: testRuntimeEnv({ ADMIN_WEBHOOK_URL: "", ADMIN_ALERT_COOLDOWN_MS: 60_000 }),
     AdminAlertCooldownModel: {
       findOneAndUpdate: async () => { throw new Error("trebuie sa nu fie apelat"); },
@@ -237,4 +241,24 @@ test("webhook-ul operatorului urmeaza BOT_OPERATOR_LANGUAGE, chiar daca alerta p
   }
   const sent = JSON.stringify(posts);
   for (const text of ["The roleUpdate protection failed", "The database is not connected", "What to do"]) assert.ok(sent.includes(text), text);
+});
+
+test("raportul operatorului numara doar problemele globale, nu alertele unui server, rapoartele membrilor sau opririle controlate", async () => {
+  const { adminAlert, counted } = makeAdminAlertsContext({});
+  await adminAlert("cron:fatal", "Cron a esuat", "Mongo down");
+  await adminAlert("cron:fatal", "Cron a esuat", "din nou, in pauza alertei");
+  await adminAlert("drift:epic", "Sursa Epic nu mai raspunde", "0 rezultate");
+  await adminAlert("security:role-update", "Rol schimbat", "detalii", "guild-1");
+  await adminAlert("report:bug", "Bug nou", "detalii");
+  await adminAlert("process:SIGTERM", "Oprire", "deploy");
+
+  assert.deepEqual(counted, ["problem|cron:fatal|Cron a esuat", "source|drift:epic|Sursa Epic nu mai raspunde"]);
+});
+
+test("raportul operatorului pleaca pe webhook, iar un webhook picat ajunge ca eroare la apelant", async () => {
+  const payload = { embeds: [], allowed_mentions: { parse: [] } };
+  const working = makeAdminAlertsContext({});
+  await working.sendOperatorReport(() => payload);
+  assert.deepEqual(working.posts, [{ url: "https://discord.example/webhook", payload }]);
+  await assert.rejects(makeAdminAlertsContext({ axiosPostFails: true }).sendOperatorReport(() => payload), /503/);
 });

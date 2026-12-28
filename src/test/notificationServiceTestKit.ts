@@ -161,6 +161,7 @@ export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
     getDealsCacheData: () => null,
     setDealsCache: () => undefined,
     enrichDealData: async (deal: DealInfo) => deal,
+    readDealPriceHistory: async () => [],
     buildDealEmbed: (deal: DealInfo) => ({ deal: deal.id }),
     sleepIfPositive: async () => undefined,
     processGuildPriceAlerts: async () => undefined,

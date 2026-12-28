@@ -62,8 +62,9 @@ function makeStartDiscountsInteraction(channel: { id: string }) {
 }
 
 const epicDeal: DealDoc = { ...oldDeal, id: "epic-old", title: "Epic old discount", store: "Epic Games" };
+const gogDeal: DealDoc = { ...oldDeal, id: "gog-old", title: "GOG old discount", store: "GOG" };
 
-function buildContext(guild: StoredGuild, channel: { id: string; send(payload: SentPayload): Promise<unknown> }, feeds: DealDoc[][] = [[oldDeal, epicDeal], [oldDeal, epicDeal, newDeal]]) {
+function buildContext(guild: StoredGuild, channel: { id: string; send(payload: SentPayload): Promise<unknown> }, feeds: DealDoc[][] = [[oldDeal, epicDeal, gogDeal], [oldDeal, epicDeal, gogDeal, newDeal]]) {
   let fetchDealsCallCount = 0;
   const replies: unknown[] = [];
   const dealsCacheWrites: Array<{ currency: string; deals: DealDoc[] }> = [];
@@ -90,6 +91,7 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
       return feeds[Math.min(fetchDealsCallCount, feeds.length) - 1];
     },
     enrichDealData: async (deal: DealDoc) => ({ ...deal, enriched: true }),
+    readDealPriceHistory: async () => [],
     dealHash: (deal: DealDoc) => deal.id ?? "",
     canSendEmbeds: () => true,
     missingChannelPermsMessage: () => "Missing channel permissions",
@@ -194,7 +196,7 @@ test("/start reduceri baseline plus cron sends only the next unseen deal", async
   assert.equal(dealsCacheWrites.length, 2, "start reduceri should cache the baseline, then cron should refresh the deals cache");
   assert.deepEqual(
     dealsCacheWrites.map(write => write.deals.map(deal => deal.id)),
-    [["old-deal", "epic-old"], ["old-deal", "epic-old", "new-deal"]]
+    [["old-deal", "epic-old", "gog-old"], ["old-deal", "epic-old", "gog-old", "new-deal"]]
   );
 });
 
@@ -210,7 +212,7 @@ test("/start reduceri cu Epic cazut: ofertele Epic existente la revenire nu se a
   const { context, client, replies } = buildContext(guild, channel, [[oldDeal], [oldDeal, freeGame], [oldDeal, epicDeal], [oldDeal, epicDeal, epicNew]]);
 
   await context.handleStartInteraction(makeStartDiscountsInteraction(channel), []);
-  assert.match(String(replies[0]), /Nu a raspuns complet: Epic Games/);
+  assert.match(String(replies[0]), /Nu a raspuns complet: Epic Games, GOG/);
   assert.deepEqual(guild.discountsBaselinedStores, ["Steam"]);
 
   await context.checkForDiscounts(client);

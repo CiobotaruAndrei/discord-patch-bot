@@ -10,13 +10,24 @@ export function buildModerationCommandDefinitions({ SlashCommandBuilder, Permiss
     admin(new SlashCommandBuilder().setName("unmute").setDescription("Elimina mute-ul unui utilizator").addUserOption(option => option.setName("utilizator").setDescription("Utilizatorul").setRequired(true))),
     new SlashCommandBuilder().setName("mute-list").setDescription("Afiseaza mute-urile active").setDMPermission(false),
     admin(new SlashCommandBuilder().setName("kick").setDescription("Elimina un utilizator de pe server").addUserOption(option => option.setName("utilizator").setDescription("Utilizatorul").setRequired(true)).addStringOption(option => option.setName("motiv").setDescription("Motiv optional").setRequired(false).setMaxLength(500)).addAttachmentOption(option => option.setName("atasament").setDescription("Atasament direct optional").setRequired(false))),
-    admin(new SlashCommandBuilder().setName("ban").setDescription("Baneaza un utilizator").addUserOption(option => option.setName("utilizator").setDescription("Utilizatorul").setRequired(true)).addStringOption(option => option.setName("motiv").setDescription("Motiv optional").setRequired(false).setMaxLength(500)).addAttachmentOption(option => option.setName("atasament").setDescription("Atasament direct optional").setRequired(false))),
+    admin(new SlashCommandBuilder().setName("ban").setDescription("Baneaza un utilizator").addUserOption(option => option.setName("utilizator").setDescription("Utilizatorul").setRequired(true)).addStringOption(option => option.setName("durata").setDescription("Durata: 12h, 7d, 4w; fara durata, ban-ul e permanent").setRequired(false).setMaxLength(10)).addStringOption(option => option.setName("motiv").setDescription("Motiv optional").setRequired(false).setMaxLength(500)).addAttachmentOption(option => option.setName("atasament").setDescription("Atasament direct optional").setRequired(false))),
     admin(new SlashCommandBuilder().setName("unban").setDescription("Debaneaza un utilizator").addUserOption(option => option.setName("utilizator").setDescription("Utilizatorul").setRequired(true)).addStringOption(option => option.setName("motiv").setDescription("Motiv optional").setRequired(false).setMaxLength(500)).addAttachmentOption(option => option.setName("atasament").setDescription("Atasament direct optional").setRequired(false))),
     admin(new SlashCommandBuilder().setName("warn").setDescription("Avertizeaza un utilizator").addUserOption(option => option.setName("utilizator").setDescription("Utilizatorul").setRequired(true)).addStringOption(option => option.setName("motiv").setDescription("Motiv optional daca exista atasament").setRequired(false).setMaxLength(500)).addAttachmentOption(option => option.setName("atasament").setDescription("Atasament direct optional").setRequired(false)).addChannelOption(option => option.setName("canal").setDescription("Canalul de warn, necesar la prima configurare").setRequired(false))),
     admin(new SlashCommandBuilder().setName("remove-warn").setDescription("Elimina cel mai recent warn").addUserOption(option => option.setName("utilizator").setDescription("Utilizatorul").setRequired(true))),
     new SlashCommandBuilder().setName("warn-list").setDescription("Afiseaza avertismentele active").setDMPermission(false),
     admin(new SlashCommandBuilder().setName("warn-ban-limit").setDescription("Seteaza limita de warn-uri pentru ban automat").addIntegerOption(option => option.setName("numar").setDescription("Limita pozitiva").setRequired(true).setMinValue(1).setMaxValue(100)))
 
+    ,new SlashCommandBuilder().setName("contest").setDescription("Contesta o sanctiune primita pe un server; merge si in mesajele private cu botul")
+      .addStringOption(option => option.setName("server").setDescription("Serverul de unde ai fost sanctionat").setRequired(true).setAutocomplete(true).setMaxLength(100))
+      .addStringOption(option => option.setName("motiv").setDescription("De ce crezi ca ai fost sanctionat pe nedrept").setRequired(true).setMinLength(5).setMaxLength(1000))
+    ,admin(new SlashCommandBuilder().setName("contest-list").setDescription("Afiseaza contestatiile de pe acest server si cine le-a facut")
+      .addStringOption(option => option.setName("stare").setDescription("Implicit cele in asteptare").setRequired(false)
+        .addChoices(
+          { name: "in asteptare", value: "pending" },
+          { name: "acceptate", value: "accepted" },
+          { name: "respinse", value: "rejected" },
+          { name: "toate", value: "all" }
+        )))
     ,new SlashCommandBuilder().setName("permission-request").setDescription("Cere aprobarea ownerului pentru o operatiune de securitate").setDMPermission(false)
       .addStringOption(option => option.setName("type").setDescription("Tipul operatiunii").setRequired(true)
         .addChoices(

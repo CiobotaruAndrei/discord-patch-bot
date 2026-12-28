@@ -3,11 +3,11 @@
 import { PermissionFlagsBits } from "discord.js";
 
 import { isBanMissingError, isMemberMissingError } from "../../shared/errors.js";
-import type { ModerationBotPermission, ModerationTarget } from "./moderationSanctionUseCase.js";
+import { MAX_TIMEOUT_DAYS, type ModerationBotPermission, type ModerationTarget } from "./moderationSanctionUseCase.js";
 import type { DiscordReplyPayload } from "../command-handlers/discordInteractionPorts.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-export type ModerationUser = { id: string; username?: string; bot?: boolean };
+export type ModerationUser = { id: string; username?: string; bot?: boolean; send?(payload: DiscordReplyPayload): Promise<unknown> };
 type ModerationRole = { position?: number };
 type ModerationMember = {
   id: string;
@@ -27,10 +27,12 @@ export type ModerationChannel = {
 };
 export type ModerationGuild = {
   id: string;
+  name?: string;
   ownerId?: string;
   members: { me?: ModerationMember | null; fetch(userId: string): Promise<ModerationMember> };
   bans?: {
     remove(userId: string, reason?: string): Promise<unknown>;
+    fetch?(options: { user: string; force: boolean }): Promise<{ reason?: string | null }>;
     create?(userId: string, options?: { reason?: string }): Promise<unknown>;
   };
   channels?: { fetch(channelId: string): Promise<ModerationChannel | null> };
@@ -38,12 +40,12 @@ export type ModerationGuild = {
 export type ModerationActorMember = { roles?: { highest?: ModerationRole } | readonly string[] | null };
 type ModerationActor = { actorId: string | undefined; actorMember: ModerationActorMember | null | undefined };
 
-export function parseDuration(value: string): number | null {
+export function parseDuration(value: string, maxDays: number = MAX_TIMEOUT_DAYS): number | null {
   const match = /^([1-9][0-9]{0,5})(s|m|h|d|w)$/i.exec(value.trim());
   if (!match) return null;
   const units: Record<string, number> = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000, w: 604_800_000 };
   const result = Number(match[1]) * units[match[2].toLowerCase()];
-  return result > 0 && result <= 28 * 86_400_000 ? result : null;
+  return result > 0 && result <= maxDays * 86_400_000 ? result : null;
 }
 
 function highestRole(member: ModerationMember | null | undefined): number {

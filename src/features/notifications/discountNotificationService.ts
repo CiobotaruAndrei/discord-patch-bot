@@ -19,13 +19,15 @@ import { persistGuildCycleState } from "./notificationCycleRepository.js";
 import { buildDealsHashIndex, planDiscountFailure, planPendingDiscounts } from "./discountNotificationPlanner.js";
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
 import { loadNotificationFeed } from "./notificationFeedLoader.js";
+import { dealActionRows } from "../personal-alerts/dealActionRow.js";
+import { withLowestSeenPrice, type DealPricePoint } from "../game-info/dealPriceHistoryService.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "./notificationCycle.js";
 import { cronContextFor, subscriptionFilterFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
 
 const NOTIFICATION_KIND: NotificationKind = "discount";
 const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
-const DISCORD_EMBEDS_PER_MESSAGE = 10;
+const DISCORD_ACTION_ROWS_PER_MESSAGE = 5;
 const SNAPSHOT_FALLBACK_MAX_AGE_MS = 60 * 60 * 1000;
 
 type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
@@ -77,6 +79,7 @@ export interface DiscountNotificationServiceDeps {
   persistFetchSnapshot?: (id: string, payload: unknown) => Promise<void>;
   loadFetchSnapshot?: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
   enrichDealData: (deal: DealInfo, currency: string) => Promise<DealInfo>;
+  readDealPriceHistory: (deal: DealInfo, fallbackCurrency: string, since: Date) => Promise<DealPricePoint[]>;
   buildDealEmbed: (deal: DealInfo, mode: NotificationMode, currency: string) => NotificationEmbed;
 
   sleepIfPositive: (ms: number) => Promise<void>;
@@ -114,7 +117,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
     isPermanentDiscordError, transientErrorMessage,
     normalizePendingDiscountArray, decodePendingDiscountSnapshot,
     normalizeCurrencyKey, dealPassesFilters, dealHash,
-    fetchDeals, fetchSteamAppPrices, getDealsCacheData, setDealsCache, persistFetchSnapshot, loadFetchSnapshot, enrichDealData, buildDealEmbed,
+    fetchDeals, fetchSteamAppPrices, getDealsCacheData, setDealsCache, persistFetchSnapshot, loadFetchSnapshot, enrichDealData, readDealPriceHistory, buildDealEmbed,
     sleepIfPositive, processGuildPriceAlerts,
     DEFAULT_CURRENCY, PENDING_DISCOUNT_MAX_ATTEMPTS, PENDING_DISCOUNT_GRACE_CYCLES,
     PENDING_DISCOUNTS_LIMIT, MAX_DEALS_PER_CYCLE, DISCORD_SEND_DELAY_MS,
@@ -123,7 +126,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
 
   const cycleEnvironment: NotificationCycleEnvironment = {
     logger, isPermanentDiscordError, transientErrorMessage, sleepIfPositive, reportRollbackFailure,
-    maxEmbedsPerMessage: DISCORD_EMBEDS_PER_MESSAGE,
+    maxEmbedsPerMessage: DISCORD_ACTION_ROWS_PER_MESSAGE,
     sendDelayMs: DISCORD_SEND_DELAY_MS
   };
 
@@ -221,8 +224,14 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       buildEmbed: async item => {
         const snapshot = item.snapshot;
         if (!snapshot) throw new Error(`PendingDiscount ${item.hash} fara snapshot valid`);
-        return buildDealEmbed(await enrichDealData(snapshot, currency), notificationMode, currency);
+        const enriched = await enrichDealData(snapshot, currency);
+        const priced = await withLowestSeenPrice(readDealPriceHistory, enriched, currency).catch((error: unknown) => {
+          logger("WARN", "DEAL_PRICE_HISTORY", "Istoricul pretului nu a putut fi citit", transientErrorMessage(error));
+          return enriched;
+        });
+        return buildDealEmbed(priced, notificationMode, currency);
       },
+      buildComponents: items => dealActionRows(items.flatMap(item => item.snapshot ?? []), currency),
       releaseClaim: item => rollbackSeenDiscount(String(guild._id), item.hash),
       disableChannel: reason => disableDiscountsForChannelError(String(guild._id), channel.id, reason),
       onClaimFailure: (item, err) => { retryOrDeadLetter(item, err, claimRetries); },

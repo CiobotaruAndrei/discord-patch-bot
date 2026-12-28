@@ -75,6 +75,8 @@ type MongoRuntimeContext = {
   RaidSnapshotModel: ReturnType<typeof attachModelsModule.buildFrom>["RaidSnapshotModel"];
   AuditEntryClaimModel: ReturnType<typeof attachModelsModule.buildFrom>["AuditEntryClaimModel"];
   RaidIncidentModel: ReturnType<typeof attachModelsModule.buildFrom>["RaidIncidentModel"];
+  ModerationCaseModel: ReturnType<typeof attachModelsModule.buildFrom>["ModerationCaseModel"];
+  PersonalPriceAlertModel: ReturnType<typeof attachModelsModule.buildFrom>["PersonalPriceAlertModel"];
   AdRequestModel: ReturnType<typeof attachModelsModule.buildFrom>["AdRequestModel"];
   AdAttemptModel: ReturnType<typeof attachModelsModule.buildFrom>["AdAttemptModel"];
   raidIntervention: RaidInterventionSeam;
@@ -87,6 +89,7 @@ type MongoRuntimeContext = {
   loadDealsFetchSnapshots: () => Promise<Array<{ currency: string; payload: unknown; fetchedAt: Date }>>;
   loadSourceHealth: () => Promise<import("../../sources/sourceHealth.js").SourceHealthDoc[]>;
   departedGuildStore: DepartedGuildStore;
+  operatorActivity: OperatorActivityStore;
   acquireDbLock: (jobName: string, ttlMs?: number) => Promise<string | null>;
   renewDbLock: (jobName: string, token: string, ttlMs?: number) => Promise<boolean>;
   releaseDbLock: (jobName: string, token: string) => Promise<void>;
@@ -103,6 +106,7 @@ type MongoRuntimeContext = {
   cleanGuildCache: () => void;
   getGuildCacheSize: () => number;
   adminAlert: (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<boolean>;
+  sendOperatorReport: (buildPayload: () => OperatorReportPayload) => Promise<void>;
   setAdminAlertDiscordClient: (client: { user?: { id?: string } | null; channels: { fetch(channelId: string): Promise<unknown> | unknown } } | null) => void;
   SchemaDriftError: ReturnType<typeof attachDomainModule.buildFrom>["SchemaDriftError"];
   SUPPORTED_CURRENCIES: CurrencyRegistry;
@@ -121,6 +125,9 @@ import attachUtilitiesModule from "../../shared/utilities.js";
 import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import { mongoModelsWithDepartedGuilds as attachModelsModule } from "./departedGuildStore.js";
 import type { DepartedGuildStore } from "../../features/guild-config/departedGuildCleanup.js";
+import { operatorActivityModule } from "./operatorActivityStore.js";
+import type { OperatorActivityStore } from "../../features/operator-report/operatorActivity.js";
+import type { OperatorReportPayload } from "../../features/operator-report/weeklyOperatorReport.js";
 import attachLocksModule from "./locks.js";
 import attachMigrationsModule from "./migrations.js";
 import attachSystemStateModule from "./systemState.js";
@@ -190,6 +197,8 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     RaidSnapshotModel: context.RaidSnapshotModel,
     AuditEntryClaimModel: context.AuditEntryClaimModel,
     RaidIncidentModel: context.RaidIncidentModel,
+    ModerationCaseModel: context.ModerationCaseModel,
+    PersonalPriceAlertModel: context.PersonalPriceAlertModel,
     AdRequestModel: context.AdRequestModel,
     AdAttemptModel: context.AdAttemptModel,
     runRaidIntervention: context.runRaidIntervention,
@@ -202,6 +211,7 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     loadSourceHealth: context.loadSourceHealth,
     loadDealsFetchSnapshots: context.loadDealsFetchSnapshots,
     departedGuildStore: context.departedGuildStore,
+    operatorActivity: context.operatorActivity,
     acquireDbLock: context.acquireDbLock,
     renewDbLock: context.renewDbLock,
     releaseDbLock: context.releaseDbLock,
@@ -218,6 +228,7 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     cleanGuildCache: context.cleanGuildCache,
     getGuildCacheSize: context.getGuildCacheSize,
     adminAlert: context.adminAlert,
+    sendOperatorReport: context.sendOperatorReport,
     setAdminAlertDiscordClient: context.setAdminAlertDiscordClient,
     SchemaDriftError: context.SchemaDriftError,
     SUPPORTED_CURRENCIES: context.SUPPORTED_CURRENCIES,
@@ -250,7 +261,8 @@ function createMongoContext(): MongoRuntimeContext {
   const withSystemState = { ...withMigrations, ...attachSystemStateModule.buildFrom(withMigrations) };
   const withGuildSlices = { ...withSystemState, ...attachGuildSliceSourcesModule.buildFrom(withSystemState) };
   const withGuildSettings = { ...withGuildSlices, ...attachGuildSettingsModule.buildFrom(withGuildSlices) };
-  const withAdminAlerts = { ...withGuildSettings, ...attachAdminAlertsModule.buildFrom(withGuildSettings) };
+  const withOperatorActivity = { ...withGuildSettings, ...operatorActivityModule.buildFrom(withGuildSettings) };
+  const withAdminAlerts = { ...withOperatorActivity, ...attachAdminAlertsModule.buildFrom(withOperatorActivity) };
   const withFetchSnapshots = { ...withAdminAlerts, ...attachFetchSnapshotsModule.buildFrom(withAdminAlerts) };
   const withSourceHealth = { ...withFetchSnapshots, ...attachSourceHealthModule.buildFrom(withFetchSnapshots) };
   guildSettingsBus.setErrorReporter((guildId, error) => {

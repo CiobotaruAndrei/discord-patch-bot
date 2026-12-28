@@ -25,6 +25,9 @@ import { errorMessage, errorDetail } from "../../shared/errors.js";
 import { buildGameChoices } from "./gameAutocompleteChoices.js";
 import { buildCommandHelpChoices } from "../command-help/commandHelpCatalog.js";
 import { buildSettableAdminScopeChoices } from "../command-security/admin-access/adminSettableScopeCatalog.js";
+import { contestableServerChoices } from "../moderation/contestableSanctions.js";
+import { createModerationCaseRepository, type ModerationCaseModelLike } from "../moderation/moderationCaseRepository.js";
+import { createPersonalPriceAlertRepository, type PersonalPriceAlertModelLike } from "../personal-alerts/personalPriceAlertRepository.js";
 import { NOTIFICATION_TEMPLATE_SPECS } from "../notifications/templateCatalog.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
@@ -32,6 +35,7 @@ type FocusedOption = { name?: string; value?: unknown };
 type DiscordInteraction = {
   commandName?: string;
   guild?: InteractionGuildRef | null;
+  user?: { id: string } | null;
   isAutocomplete?: () => boolean;
   isChatInputCommand?: () => boolean;
   options: FocusedOptionReader<FocusedOption> & OptionalSubcommandOption & SubcommandGroupOption & StringOption;
@@ -40,6 +44,8 @@ type DiscordInteraction = {
 type AutocompleteDeclaredKeysDeps = {
   logger: Logger;
   getGuildSettings: (guildId: string) => Promise<GuildSettingsLite | null>;
+  ModerationCaseModel: ModerationCaseModelLike;
+  PersonalPriceAlertModel: PersonalPriceAlertModelLike;
 };
 
 type AutocompleteContext = AutocompleteDeclaredKeysDeps;
@@ -54,6 +60,8 @@ function storedValueKind(command: string | undefined, subcommand: string | null,
 
 function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
   const { logger, getGuildSettings } = deps;
+  const cases = createModerationCaseRepository(deps.ModerationCaseModel);
+  const personalAlerts = createPersonalPriceAlertRepository(deps.PersonalPriceAlertModel);
   const builders = createAutocompleteChoiceBuilders({ logger, getGuildSettings });
 
   const gameInfoAutocompleteCommands = new Set(["review-trend", "crossplay", "platforms", "co-op", "game-size"]);
@@ -84,6 +92,17 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
       }
       if ((cmd === "set" || cmd === "delete" || cmd === "admin-command-access") && focused.name === "command") {
         return interaction.respond(buildSettableAdminScopeChoices(focused.value)).catch(() => null);
+      }
+      if (cmd === "contest" && focused.name === "server") {
+        return interaction.respond(await contestableServerChoices(cases, interaction.user?.id ?? "", String(focused.value ?? ""))).catch(() => null);
+      }
+      if (cmd === "personal-price-alert" && sub === "remove") {
+        const input = String(focused.value ?? "").toLowerCase();
+        const mine = await personalAlerts.ofUser(interaction.user?.id ?? "");
+        return interaction.respond(mine
+          .filter(alert => alert.gameName.toLowerCase().includes(input))
+          .map(alert => ({ name: alert.gameName.slice(0, 100), value: alert.gameKey }))
+          .slice(0, MAX_AUTOCOMPLETE_CHOICES)).catch(() => null);
       }
       if (cmd === "youtube" && focused.name === "canal") {
         return interaction.respond(await builders.buildYouTubeChannelChoices(
@@ -148,7 +167,9 @@ function isAutocompleteInteraction(interaction: unknown): boolean {
 function buildAutocompleteCommandHandler(target: AutocompleteContext) {
   const handlers = createAutocompleteHandler({
     logger: target.logger,
-    getGuildSettings: target.getGuildSettings
+    getGuildSettings: target.getGuildSettings,
+    ModerationCaseModel: target.ModerationCaseModel,
+    PersonalPriceAlertModel: target.PersonalPriceAlertModel
   });
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isAutocompleteInteraction(interaction),
@@ -170,6 +191,8 @@ function buildAutocompleteCommandHandler(target: AutocompleteContext) {
 export default { buildCommandHandler: buildAutocompleteCommandHandler };
 
 export const AUTOCOMPLETE_HANDLER_KEYS = [
+  "ModerationCaseModel",
+  "PersonalPriceAlertModel",
   "getGuildSettings",
   "logger"
 ] as const;

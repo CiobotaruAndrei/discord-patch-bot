@@ -136,7 +136,7 @@ test("handles /set stores with steam,epic + rejects unknown store", async () => 
   assert.deepEqual(update.enabledStores, ["Steam", "Epic Games"]);
 
   await context.handleInteraction(
-    makeInteraction({ command: "set", group: null, sub: "stores", string: { value: "gog" } }),
+    makeInteraction({ command: "set", group: null, sub: "stores", string: { value: "humble" } }),
     []
   );
   assert.equal(updateCalls.length, 1, "nu trebuie scriere pe store necunoscut");

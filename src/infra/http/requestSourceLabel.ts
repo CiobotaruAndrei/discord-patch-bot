@@ -1,6 +1,7 @@
 const SOURCE_DOMAINS: ReadonlyArray<readonly [string, string]> = [
   ["steampowered.com", "steam"],
   ["epicgames.com", "epic"],
+  ["gog.com", "gog"],
   ["fortnite.com", "fortnite"],
   ["youtube.com", "youtube"],
   ["minecraft.net", "minecraft"],

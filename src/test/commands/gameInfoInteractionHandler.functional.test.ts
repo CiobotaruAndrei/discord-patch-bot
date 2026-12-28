@@ -319,7 +319,9 @@ test("/best si /ending spun ce magazin nu a raspuns complet", async () => {
   };
   for (const command of ["best", "ending"]) {
     assert.match(String(await contentFor(command, steamOnly)), /Nu a raspuns complet: Epic Games/);
-    assert.equal(await contentFor(command, [...steamOnly, { title: "Hades", store: "Epic Games", salePrice: 4, currency: "EUR" }]), undefined);
+    assert.equal(await contentFor(command, [
+      ...steamOnly, { title: "Hades", store: "Epic Games", salePrice: 4, currency: "EUR" }, { title: "Gothic", store: "GOG", salePrice: 4, currency: "EUR" }
+    ]), undefined);
   }
 });
 

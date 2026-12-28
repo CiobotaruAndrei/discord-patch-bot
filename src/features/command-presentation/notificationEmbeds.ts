@@ -37,19 +37,29 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
     return embed;
   }
 
+  function lowestPriceText(deal: DealInfo, currency: string): string | null {
+    if (!deal.lowestSeen) return null;
+    const { price, isCurrent, days } = deal.lowestSeen;
+    return isCurrent
+      ? tr`Acum este la cel mai mic pret vazut de bot in ultimul an (${days} zile urmarite).`
+      : tr`${formatPrice(price, currency)} in ultimul an (${days} zile urmarite).`;
+  }
+
   function buildDealEmbed(deal: DealInfo, mode: NotificationMode = "detailed", currency?: string): E {
     const requested = String(currency || deal.currency || DEFAULT_CURRENCY);
     const cur = deal.currency || requested;
     const salePrice = dealPriceText(deal, requested, formatPrice);
     const isFree = parseFloat(String(deal.salePrice)) === 0;
     const isCompact = mode === "compact";
+    const lowest = lowestPriceText(deal, String(cur));
     const embed = new EmbedBuilder();
     embed
       .setColor(isFree ? COLORS.FREE : COLORS.ERROR)
       .setTitle(truncate(`${isFree ? tr`Gratuit: ` : tr`Reducere: `}${deal.title}`, 256));
     if (deal.link) embed.setURL(deal.link);
     if (isCompact) {
-      embed.setDescription(tr`**${deal.store}** | ~~${formatPrice(deal.normalPrice, String(cur))}~~ -> **${isFree ? tr`GRATUIT` : salePrice}**\n[Apasa aici pentru link](${deal.link})`);
+      embed.setDescription(tr`**${deal.store}** | ~~${formatPrice(deal.normalPrice, String(cur))}~~ -> **${isFree ? tr`GRATUIT` : salePrice}**\n[Apasa aici pentru link](${deal.link})`
+        + (lowest ? `\n${tr`Cel mai mic pret`}: ${lowest}` : ""));
       return embed;
     }
 
@@ -72,6 +82,7 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
         { name: tr`Link`, value: tr`[Apasa aici](${deal.link})`, inline: false }
       );
     if (typeof deal.thumbnail === "string" && deal.thumbnail.startsWith("http")) embed.setThumbnail(deal.thumbnail);
+    if (lowest) embed.addFields({ name: tr`Cel mai mic pret`, value: lowest, inline: false });
     if (deal.extraDetails) embed.addFields({ name: tr`Detalii`, value: truncate(deal.extraDetails.trim(), 1024), inline: false });
     return embed;
   }

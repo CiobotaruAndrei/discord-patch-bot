@@ -54,6 +54,7 @@ export interface NetworkRuntimeEnv {
   MAX_DEALS: number;
   STEAM_SPECIALS_LIMIT: number;
   EPIC_SPECIALS_LIMIT: number;
+  GOG_SPECIALS_LIMIT: number;
   STEAM_REVIEW_BATCH_SIZE: number;
   STEAM_REVIEW_BATCH_DELAY_MS: number;
   HTTP_RATE_LIMIT_REQ: number;

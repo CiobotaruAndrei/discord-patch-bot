@@ -10,6 +10,7 @@ import { statusLines } from "../../features/command-presentation/antiRaidMessage
 import { SET_CHANNEL_FIELDS } from "../../features/command-security/securityCommandFields.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { valueAt } from "../recordedValuePath.js";
+import { moderationCaseStore } from "../moderationCaseStore.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
 
 const AT = new Date("2026-12-20T10:00:00Z");
@@ -121,6 +122,7 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
   };
   const handler = moderationModule.createModerationInteractionHandler(moduleContext({
     GuildModel: { findOne: async () => { order.push("citire"); return state; }, findOneAndUpdate: save, updateOne: async (filter: unknown, update: unknown) => { await save(filter, update); return { matchedCount: 1, modifiedCount: 1 }; } },
+    ModerationCaseModel: moderationCaseStore(),
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => ({ warningChannelId: "warns" }),
     safeDefer: async (_interaction: unknown, ephemeral: unknown) => { order.push(ephemeral === true ? "confirmare privata" : "confirmare publica"); },

@@ -31,6 +31,8 @@ import type { GuildAuditLogModelLike } from "../features/admin-records/auditLogR
 import type { PermissionRequestModelLike } from "../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
 import type { ProtectedResourceModelLike } from "../features/command-security/guards/protectedResourceRepository.js";
 import type { RaidIncidentModelLike } from "../features/command-security/anti-raid/antiRaidIncidentRepository.js";
+import type { PrivateMessageClient } from "../features/personal-alerts/personalPriceAlertRuntime.js";
+import type { ModerationCaseModelLike } from "../features/moderation/moderationCaseRepository.js";
 import type { AdRequestModelLike, AdAttemptModelLike } from "../features/command-security/guards/adProtectionRepository.js";
 import type { RaidInterventionSeam } from "../features/command-security/anti-raid/antiRaidInterventionSeam.js";
 import type { ModerationGuildModel } from "../features/moderation/moderationModel.js";
@@ -42,6 +44,9 @@ import type { MassModerationModelLike } from "../features/command-security/guard
 import type { AuditEntryClaimModelLike } from "../features/command-security/bot-and-account-security/auditEntryClaim.js";
 import type { RaidSnapshotModelLike } from "../features/command-security/anti-raid/raidSnapshotRepository.js";
 
+import type { OperatorActivityStore } from "../features/operator-report/operatorActivity.js";
+import type { OperatorReportPayload } from "../features/operator-report/weeklyOperatorReport.js";
+import type { SourceHealthDoc } from "../sources/sourceHealth.js";
 import type { DepartedGuildStore } from "../features/guild-config/departedGuildCleanup.js";
 import type { BackupSource } from "../infra/mongo/databaseBackup.js";
 
@@ -63,6 +68,7 @@ interface SchedulerCommandRuntime extends CommandRuntime {
   checkForDlcs(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
   checkForFutureReleases(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
   checkForDailyDigests(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
+  checkForPersonalPriceAlerts(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
   checkForYouTube(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
   refreshPlayerCountSnapshots(games: readonly GameConfig[], shouldAbort: () => boolean, client?: DiscordClientLike): Promise<unknown>;
   refreshReviewTrendSnapshots(games: readonly GameConfig[], shouldAbort: () => boolean): Promise<unknown>;
@@ -100,6 +106,7 @@ export interface MongoContextLike {
   getGuildCacheSize: () => number;
   adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<boolean>;
   guildSettingsBus: GuildSettingsEventBus;
+  operatorActivity: OperatorActivityStore;
   setAdminAlertDiscordClient(client: DiscordClientLike | null): void;
   getOutboxPaused: () => Promise<boolean>;
   runMigrations: (logger: MongoContextLike["logger"]) => Promise<{ applied: number[] }>;
@@ -132,7 +139,11 @@ export interface GatewayMongoContext extends MongoContextLike, ModerationMongoMo
 
 export interface SchedulerMongoContext extends MongoContextLike, ModerationMongoModels {
   ChannelLockRecoveryModel: ChannelLockRecoveryModelLike;
+  ModerationCaseModel: ModerationCaseModelLike;
+  getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
   departedGuildStore: DepartedGuildStore;
+  loadSourceHealth(): Promise<SourceHealthDoc[]>;
+  sendOperatorReport(buildPayload: () => OperatorReportPayload): Promise<void>;
 }
 
 
@@ -158,9 +169,9 @@ interface PerformanceLike {
   now(): number;
 }
 
-export interface DiscordClientLike extends LifecycleEventClient {
+export interface DiscordClientLike extends LifecycleEventClient, PrivateMessageClient {
   channels: { fetch(channelId: string): Promise<LifecycleDiscordChannel | null> | LifecycleDiscordChannel | null };
-  guilds?: { fetch?(guildId: string): Promise<unknown>; cache: { values(): IterableIterator<{ id: string; members: { fetch(): Promise<{ values(): IterableIterator<{ id: string; communicationDisabledUntil?: Date | null }> }> } }> } };
+  guilds?: { fetch?(guildId: string): Promise<unknown>; cache: { values(): IterableIterator<{ id: string; bans?: { fetch?(options: { user: string; force: boolean }): Promise<{ reason?: string | null }>; remove(userId: string, reason?: string): Promise<unknown> }; members: { fetch(): Promise<{ values(): IterableIterator<{ id: string; communicationDisabledUntil?: Date | null }> }> } }> } };
   emit?(event: string, ...args: readonly unknown[]): boolean;
   login(token: string): Promise<unknown>;
   destroy(): void | Promise<void>;

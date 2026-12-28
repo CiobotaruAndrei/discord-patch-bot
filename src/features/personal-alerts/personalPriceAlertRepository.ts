@@ -1,0 +1,106 @@
+import type { DealInfo } from "../../sources/sourceTypes.js";
+import type { PriceAlertRule } from "../notifications/notificationTypes.js";
+import { memberOf, dateOrNull, isRecord, listOf, textOf } from "../../shared/unknownValues.js";
+import { normalizeGameTitle } from "../../shared/gameTitleMatching.js";
+import { BOT_LANGUAGES, type BotLanguage } from "../../shared/language/botLanguage.js";
+
+export const MAX_PERSONAL_PRICE_ALERTS = 25;
+const ALERT_LIFETIME_MS = 365 * 86_400_000;
+
+export type PersonalPriceAlert = Pick<PriceAlertRule, "gameKey" | "gameName" | "threshold" | "currency"> & {
+  _id: string;
+  userId: string;
+  appId: string;
+  aliases: string[];
+  language: BotLanguage;
+  createdAt: Date;
+  pausedAt: Date | null;
+};
+
+export interface PersonalPriceAlertModelLike {
+  find(filter: Record<string, unknown>): { sort(spec: Record<string, 1 | -1>): { lean(): PromiseLike<readonly unknown[]> } };
+  updateMany(filter: Record<string, unknown>, update: Record<string, unknown>): PromiseLike<unknown>;
+  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): PromiseLike<unknown>;
+  deleteOne(filter: Record<string, unknown>): PromiseLike<{ deletedCount?: number }>;
+}
+
+export interface WatchedGame {
+  name: string;
+  appId?: string | null;
+  aliases?: readonly string[];
+}
+
+export function watchedGameKey(game: WatchedGame): string {
+  return game.appId ? `steam-${game.appId}` : normalizeGameTitle(game.name).replace(/\s+/g, "-").slice(0, 80);
+}
+
+export function watchedGameOf(deal: DealInfo): WatchedGame {
+  return { name: String(deal.title ?? ""), appId: String(deal.appId || deal.steamAppID || "") };
+}
+
+function decodeAlert(document: unknown): PersonalPriceAlert | null {
+  if (!isRecord(document)) return null;
+  const createdAt = dateOrNull(document.createdAt);
+  const threshold = Number(document.threshold);
+  const alert = {
+    _id: textOf(document._id),
+    userId: textOf(document.userId),
+    gameKey: textOf(document.gameKey),
+    gameName: textOf(document.gameName),
+    currency: textOf(document.currency)
+  };
+  if (!createdAt || !Number.isFinite(threshold) || Object.values(alert).some(value => !value)) return null;
+  return {
+    ...alert,
+    threshold,
+    createdAt,
+    appId: textOf(document.appId),
+    aliases: listOf(document.aliases).map(String),
+    language: memberOf(BOT_LANGUAGES, document.language) ?? BOT_LANGUAGES[0],
+    pausedAt: dateOrNull(document.pausedAt)
+  };
+}
+
+export function createPersonalPriceAlertRepository(model: PersonalPriceAlertModelLike) {
+  async function read(filter: Record<string, unknown>): Promise<PersonalPriceAlert[]> {
+    const documents = await model.find(filter).sort({ createdAt: 1 }).lean();
+    return documents.flatMap(document => decodeAlert(document) ?? []);
+  }
+
+  async function save(input: { userId: string; game: WatchedGame; threshold: number; currency: string; language: BotLanguage }): Promise<void> {
+    const gameKey = watchedGameKey(input.game);
+    const createdAt = new Date();
+    await model.updateOne({ _id: `${input.userId}:${gameKey}` }, {
+      $set: {
+        userId: input.userId,
+        gameKey,
+        gameName: input.game.name,
+        appId: input.game.appId ?? "",
+        aliases: [...(input.game.aliases ?? [])],
+        threshold: input.threshold,
+        currency: input.currency,
+        language: input.language,
+        createdAt,
+        pausedAt: null,
+        purgeAt: new Date(createdAt.getTime() + ALERT_LIFETIME_MS)
+      }
+    }, { upsert: true });
+    await model.updateMany({ userId: input.userId, pausedAt: { $ne: null } }, { $set: { pausedAt: null } });
+  }
+
+  async function finish(alert: PersonalPriceAlert): Promise<void> {
+    await model.deleteOne({ _id: alert._id, createdAt: alert.createdAt });
+  }
+
+  return {
+    ofUser: (userId: string) => read({ userId }),
+    active: () => read({ pausedAt: null }),
+    save,
+    finish,
+    remove: async (userId: string, gameKey: string): Promise<boolean> => (await model.deleteOne({ _id: `${userId}:${gameKey}`, userId })).deletedCount === 1,
+    pause: async (userId: string): Promise<void> => {
+      await model.updateMany({ userId, pausedAt: null }, { $set: { pausedAt: new Date() } });
+    }
+  };
+}
+

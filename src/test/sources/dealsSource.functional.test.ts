@@ -19,6 +19,7 @@ interface DealsDepsShape {
   ENRICHED_DEAL_CACHE_MAX_SIZE: number;
   STEAM_SPECIALS_LIMIT: number;
   EPIC_SPECIALS_LIMIT: number;
+  GOG_SPECIALS_LIMIT: number;
   MAX_DEALS: number;
 }
 
@@ -41,6 +42,7 @@ function makeDeps(overrides: Partial<DealsDepsShape> = {}): { deps: DealsDepsSha
     ENRICHED_DEAL_CACHE_MAX_SIZE: 50,
     STEAM_SPECIALS_LIMIT: 10,
     EPIC_SPECIALS_LIMIT: 10,
+    GOG_SPECIALS_LIMIT: 10,
     MAX_DEALS: 10,
     ...overrides
   };
@@ -120,7 +122,7 @@ test("createDeals.fetchDeals coaleseaza apelurile in curs pe acelasi context", a
     api.fetchDeals({ currency: "RON", fromCron: true })
   ]);
   assert.equal(r1, r2, "ambele apeluri rezolva la acelasi array (promisiune in curs refolosita)");
-  assert.equal(httpCalls, 2, "o singura executie _fetchDealsImpl (Steam + Epic), nu duplicata");
+  assert.equal(httpCalls, 3, "o singura executie _fetchDealsImpl (Steam + Epic + GOG), nu duplicata");
 });
 
 test("createDeals.enrichDealData imbogateste oferta Steam folosind deps", async () => {

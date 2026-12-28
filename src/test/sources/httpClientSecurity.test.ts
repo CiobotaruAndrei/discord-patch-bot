@@ -25,6 +25,7 @@ function createHttpClientTestContext(respond: () => Promise<{ data: string }> = 
       MAX_DEALS: 50,
       STEAM_SPECIALS_LIMIT: 30,
       EPIC_SPECIALS_LIMIT: 20,
+      GOG_SPECIALS_LIMIT: 20,
       STEAM_REVIEW_BATCH_SIZE: 5,
       STEAM_REVIEW_BATCH_DELAY_MS: 500,
       INFLIGHT_PROMISE_TIMEOUT_MS: 10_000,

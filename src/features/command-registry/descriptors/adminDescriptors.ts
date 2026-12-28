@@ -10,6 +10,7 @@ import { CONFIGURATION_ADMIN_HANDLER_KEYS } from "../../command-handlers/guildCo
 import { HEALTH_HANDLER_KEYS } from "../../command-handlers/healthInteractionHandler.js";
 import { MAINTENANCE_HANDLER_KEYS } from "../../command-handlers/maintenanceInteractionHandler.js";
 import { MODERATION_HANDLER_KEYS } from "../../command-handlers/moderationInteractionHandler.js";
+import { MODERATION_APPEAL_HANDLER_KEYS } from "../../command-handlers/moderationAppealHandler.js";
 import { SECURITY_HANDLER_KEYS } from "../../command-security/securityHandlerKeys.js";
 import { SOURCE_STATUS_HANDLER_KEYS } from "../../command-handlers/sourcesStatusHandler.js";
 import { chatInputOrButtonRoute, chatInputRoute } from "../commandHandler.js";
@@ -26,6 +27,7 @@ import attachGuildConfigurationAdminHandler from "../../command-handlers/guildCo
 import attachHealthInteractionHandler from "../../command-handlers/healthInteractionHandler.js";
 import attachMaintenanceInteractionHandler from "../../command-handlers/maintenanceInteractionHandler.js";
 import attachModerationInteractionHandler from "../../command-handlers/moderationInteractionHandler.js";
+import attachModerationAppealHandler from "../../command-handlers/moderationAppealHandler.js";
 import attachSecurityInteractionHandler from "../../command-handlers/securityInteractionHandler.js";
 import attachSourcesStatusHandler from "../../command-handlers/sourcesStatusHandler.js";
 
@@ -43,6 +45,7 @@ export function adminDescriptors(
     define({ id: "ad-protection", needs: AD_PROTECTION_HANDLER_KEYS, domain: "admin", help: ["ad-request", "ad-permissions list", "ad-attempts list"], build: context => chatInputOrButtonRoute(attachAdProtectionInteractionHandler.buildCommandHandler(context)) }),
     define({ id: "admin-access", needs: ADMIN_ACCESS_HANDLER_KEYS, domain: "admin", access: "owner", help: ["admin-command-access"], build: context => chatInputRoute(attachAdminCommandAccessHandler.buildCommandHandler(context)) }),
     define({ id: "moderation", needs: MODERATION_HANDLER_KEYS, domain: "admin", access: "mixed", help: ["timeout", "remove-timeout", "timeout-list", "mute", "unmute", "mute-list", "kick", "ban", "unban", "warn", "remove-warn", "warn-list", "warn-ban-limit"], build: context => chatInputRoute(attachModerationInteractionHandler.buildCommandHandler(context)) }),
+    define({ id: "moderation-appeal", needs: MODERATION_APPEAL_HANDLER_KEYS, domain: "admin", scope: "global", access: "mixed", help: ["contest", "contest-list"], autocomplete: ["contest server"], build: context => chatInputOrButtonRoute(attachModerationAppealHandler.buildCommandHandler(context)) }),
     define({ id: "backup", needs: BACKUP_HANDLER_KEYS, domain: "admin", help: ["backup"], build: context => chatInputRoute(attachBackupInteractionHandler.buildCommandHandler(context)) }),
     define({ id: "audit-log", needs: AUDIT_LOG_HANDLER_KEYS, domain: "admin", help: ["bot-log", "server-log"], build: context => chatInputRoute(attachAuditLogInteractionHandler.buildCommandHandler(context)) }),
     define({ id: "maintenance", needs: MAINTENANCE_HANDLER_KEYS, domain: "admin", help: ["maintenance"], build: context => chatInputRoute(attachMaintenanceInteractionHandler.buildCommandHandler(context)) }),

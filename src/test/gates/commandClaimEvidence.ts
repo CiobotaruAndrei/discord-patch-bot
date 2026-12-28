@@ -33,6 +33,29 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "/price-alert list marcheaza livrarea activa cand reducerile au canal (audit #6)",
       "price alert service rearmeaza alerta dupa ce pretul urca peste prag"]
   ],
+  "/personal-price-alert add": [
+    ["Te anunta in privat cand un joc ajunge la pretul ales de tine sau sub el.",
+      "/personal-price-alert add salveaza jocul din catalog sau de pe Steam, doar pentru cel care a cerut",
+      "alerta personala vine in privat o singura data, cand pretul ajunge la prag, si apoi se incheie"],
+    ["Mesajul vine o singura data, apoi alerta se incheie; poti avea cel mult 25.",
+      "alerta personala vine in privat o singura data, cand pretul ajunge la prag, si apoi se incheie",
+      "adaugarea aceluiasi joc schimba pretul, iar dupa 25 de jocuri diferite se opreste"],
+    ["Merge si din mesajele private cu botul, si din butonul de sub notificarile de reduceri.",
+      "fara valuta, alerta personala foloseste valuta serverului, iar in privat pe cea implicita",
+      "butonul de sub o reducere cere un pret mai mic decat cel actual"],
+    ["Fara valuta, foloseste valuta serverului.",
+      "fara valuta, alerta personala foloseste valuta serverului, iar in privat pe cea implicita"]
+  ],
+  "/personal-price-alert remove": [
+    ["Sterge alerta ta personala pentru jocul ales.",
+      "/personal-price-alert remove sterge doar alerta proprie, dupa cheie sau nume",
+      "/personal-price-alert remove sugereaza doar alertele celui care scrie"]
+  ],
+  "/personal-price-alert list": [
+    ["Afiseaza alertele tale personale de pret si care sunt oprite fiindca nu ti-am putut scrie in privat.",
+      "/personal-price-alert list arata doar alertele proprii si pe cele oprite",
+      "cine are mesajele private inchise isi pastreaza alertele oprite, iar o alerta noua le reporneste"]
+  ],
   "/remove price-alert": [
     ["Sterge toate alertele de pret configurate pentru jocul ales.",
       "/price-alert remove sterge toate valutele jocului"]
@@ -491,7 +514,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "handles /set currency with USD and rejects unknown codes"]
   ],
   "/set stores": [
-    ["Filtreaza reducerile dupa magazine, de exemplu Steam si Epic, sau reseteaza filtrul.",
+    ["Filtreaza reducerile dupa magazine, de exemplu Steam, Epic si GOG, sau reseteaza filtrul.",
       "handles /set stores with steam,epic + rejects unknown store",
       "stores: reset/gol -> lista goala; tokens mapati; token necunoscut respins"]
   ],
@@ -561,7 +584,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "/latest pret <joc> calls searchSteamGameByName + buildSteamPriceEmbed"]
   ],
   "/sources status": [
-    ["Afiseaza starea ultimelor snapshot-uri pentru sursele de date: reduceri Steam/Epic, feed-uri de update si vechimea ultimului fetch.",
+    ["Afiseaza starea ultimelor snapshot-uri pentru sursele de date: reduceri Steam/Epic/GOG, feed-uri de update si vechimea ultimului fetch.",
       "buildSourcesStatusEmbed afiseaza store-uri, feed-uri si vechimea ultimului fetch"]
   ],
   "/youtube subscribe": [
@@ -813,7 +836,9 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   "/timeout": [
     ["Aplica timeout atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct.",
       "timeout: daca persistenta cade, sanctiunea aplicata pe Discord e ridicata inainte de a arunca",
-      "motivul invalid nu ajunge niciodata la Discord"]
+      "motivul invalid nu ajunge niciodata la Discord"],
+    ["Membrul afla in privat motivul, termenul si cum poate contesta.",
+      "mesajul privat spune ce sanctiune, de ce si pana cand, in limba serverului"]
   ],
   "/remove-timeout": [
     ["Elimina timeout-ul unui membru.",
@@ -827,7 +852,9 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   "/mute": [
     ["Aplica mute atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct.",
       "/mute retrage mute-ul daca salvarea esueaza",
-      "motivul invalid nu ajunge niciodata la Discord"]
+      "motivul invalid nu ajunge niciodata la Discord"],
+    ["Membrul afla in privat motivul, termenul si cum poate contesta.",
+      "mesajul privat spune ce sanctiune, de ce si pana cand, in limba serverului"]
   ],
   "/unmute": [
     ["Elimina mute-ul unui membru.",
@@ -840,13 +867,22 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   "/kick": [
     ["Elimina un membru de pe server.",
       "/kick si /ban aplica doar actiunea ceruta pe membrul ales"],
+    ["Membrul afla in privat motivul si cum poate contesta.",
+      "mesajul privat spune ce sanctiune, de ce si pana cand, in limba serverului",
+      "mesajele private inchise nu opresc sanctiunea, iar moderatorul afla"],
     ["In motivul din Audit Log apare moderatorul care a rulat comanda; moderation-guard il numara pe el, nu botul.",
       "/kick si /ban scriu moderatorul in motivul din Audit Log",
       "ban-urile date prin /ban se atribuie moderatorului care a rulat comanda, nu botului"]
   ],
   "/ban": [
-    ["Baneaza un membru.",
-      "/kick si /ban aplica doar actiunea ceruta pe membrul ales"],
+    ["Baneaza un membru; cu durata (pana la 365 de zile), botul il debaneaza singur in cel mult cateva minute dupa termen.",
+      "/kick si /ban aplica doar actiunea ceruta pe membrul ales",
+      "/ban fara durata ramane permanent, iar cu durata anunta cand expira",
+      "/ban cu durata gresita nu devine ban permanent",
+      "ban-ul temporar expirat este ridicat o singura data"],
+    ["Membrul afla in privat motivul, termenul si cum poate contesta.",
+      "mesajul privat spune ce sanctiune, de ce si pana cand, in limba serverului",
+      "la ban, inregistrarea si mesajul privat vin inainte de actiune"],
     ["In motivul din Audit Log apare moderatorul care a rulat comanda; moderation-guard il numara pe el, nu botul.",
       "/kick si /ban scriu moderatorul in motivul din Audit Log",
       "ban-urile date prin /ban se atribuie moderatorului care a rulat comanda, nu botului"]
@@ -858,10 +894,31 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "unban scrie moderatorul in motivul din Audit Log"]
   ],
   "/warn": [
-    ["Publica dovada intr-un canal dedicat, persista doar metadatele si poate declansa auto-ban.",
+    ["Publica dovada intr-un canal dedicat si poate declansa auto-ban.",
       "warn livreaza mesajul cu this legat de canal, nu printr-un send detasat (audit #3)",
-      "warn: la atingerea limitei se aplica ban automat, iar esecul lui nu anuleaza avertismentul",
-      "/warn publica dovada pe canal si salveaza doar metadatele, fara motiv"]
+      "warn: la atingerea limitei se aplica ban automat, iar esecul lui nu anuleaza avertismentul"],
+    ["Botul pastreaza motivul 180 de zile, pentru contestatie.",
+      "sanctiunile, motivul lor si contestatiile se pastreaza 180 de zile in baza de date reala"],
+    ["Membrul afla in privat motivul si cum poate contesta.",
+      "mesajul privat spune ce sanctiune, de ce si pana cand, in limba serverului",
+      "mesajele private inchise nu opresc sanctiunea, iar moderatorul afla"]
+  ],
+  "/contest": [
+    ["Contesta o sanctiune primita prin bot: alegi serverul si scrii de ce crezi ca este pe nedrept.",
+      "/contest trimite contestatia doar adminilor serverului unde a fost data sanctiunea",
+      "autocomplete-ul pentru server arata doar sanctiunile inca necontestate ale membrului"],
+    ["Contestatia ajunge doar la moderatorii acelui server, o singura data pentru fiecare sanctiune, iar raspunsul vine in privat.",
+      "/contest trimite contestatia doar adminilor serverului unde a fost data sanctiunea",
+      "/contest refuza un server unde membrul nu are sanctiuni si o a doua contestatie",
+      "contestatia respinsa lasa sanctiunea si anunta membrul"]
+  ],
+  "/contest-list": [
+    ["Afiseaza contestatiile facute pe acest server: cine contesta, ce sanctiune, motivul ei si ce spune membrul.",
+      "contestatia ramane in /contest-list si cand canalul moderatorilor nu merge",
+      "/contest-list arata cine a decis contestatiile vechi, dupa starea ceruta"],
+    ["Cele in asteptare au butoane de acceptare si respingere; acceptarea ridica sanctiunea.",
+      "contestatia acceptata ridica ban-ul si anunta membrul",
+      "acceptarea ridica doar sanctiunea contestata, nu una mai noua"]
   ],
   "/remove-warn": [
     ["Elimina cel mai recent avertisment.",

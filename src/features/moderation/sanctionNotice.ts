@@ -1,0 +1,131 @@
+import { randomUUID } from "node:crypto";
+import { quoteUntrusted } from "../command-security/guards/adRequestTypes.js";
+import { errorDetail } from "../../shared/errors.js";
+import { recordOf } from "../../shared/unknownValues.js";
+import { asyncMethodOf } from "../../shared/objectMethods.js";
+import { tr } from "../../shared/language/botLanguage.js";
+import type { CaseSanction, ModerationCaseRepository } from "./moderationCaseRepository.js";
+
+export interface AnnouncedSanction {
+  sanction: CaseSanction;
+  reason: string | undefined;
+  appliedAt: Date;
+  expiresAt: Date | null;
+  warningId?: string;
+  warningCount?: number;
+}
+
+type NoticePayload = {
+  content: string;
+  components: Array<Record<string, unknown>>;
+  allowedMentions: { parse: [] };
+};
+
+interface SanctionNoticeDeps {
+  cases: ModerationCaseRepository;
+  guild: { id: string; name?: string };
+  userId: string;
+  sendPrivately(payload: NoticePayload): Promise<unknown>;
+  currentBanReason(): Promise<string | null>;
+  logger?(level: string, context: string, message: string, meta?: unknown): void;
+}
+
+function headline(sanction: AnnouncedSanction, guildName: string): string {
+  const until = sanction.expiresAt ? `<t:${Math.floor(sanction.expiresAt.getTime() / 1000)}:F>` : "";
+  switch (sanction.sanction) {
+    case "timeout":
+      return tr`Ai primit timeout pe serverul **${guildName}** pana ${until}. Pana atunci nu poti scrie si nu poti vorbi acolo.`;
+    case "mute":
+      return tr`Ai primit mute pe serverul **${guildName}** pana ${until}. Pana atunci nu poti scrie si nu poti vorbi acolo.`;
+    case "kick":
+      return tr`Ai fost eliminat de pe serverul **${guildName}**.`;
+    case "warn":
+      return tr`Ai primit un avertisment pe serverul **${guildName}** (${sanction.warningCount ?? 1} in total).`;
+    case "ban":
+      return until
+        ? tr`Ai fost banat de pe serverul **${guildName}** pana ${until}. Dupa aceea poti reveni cu o invitatie noua.`
+        : tr`Ai fost banat permanent de pe serverul **${guildName}**.`;
+  }
+}
+
+export function sanctionNoticePayload(sanction: AnnouncedSanction, guildName: string, appealCaseId: string | null): NoticePayload {
+  const lines = [
+    headline(sanction, guildName),
+    sanction.reason ? tr`Motiv:\n${quoteUntrusted(sanction.reason)}` : tr`Moderatorul nu a scris un motiv.`
+  ];
+  if (appealCaseId) lines.push(tr`Daca crezi ca este o greseala, scrie aici \`/contest\`, alege serverul si spune de ce, sau apasa butonul de mai jos. Contestatia ajunge doar la moderatorii acestui server si o poti trimite o singura data.`);
+  return {
+    content: lines.join("\n"),
+    components: appealCaseId
+      ? [{ type: 1, components: [{ type: 2, style: 1, label: tr`Contesta`, custom_id: `moderation-appeal:open:${appealCaseId}` }] }]
+      : [],
+    allowedMentions: { parse: [] }
+  };
+}
+
+export function createSanctionNotice(deps: SanctionNoticeDeps) {
+  const guildName = deps.guild.name ?? deps.guild.id;
+
+  function warn(message: string, error: unknown): void {
+    deps.logger?.("WARN", "MODERATION_CASE", message, errorDetail(error));
+  }
+
+  async function openCase(sanction: AnnouncedSanction): Promise<string> {
+    const caseId = randomUUID();
+    await deps.cases.open({
+      _id: caseId,
+      guildId: deps.guild.id,
+      guildName,
+      userId: deps.userId,
+      sanction: sanction.sanction,
+      reason: sanction.reason ?? "",
+      appliedAt: sanction.appliedAt,
+      expiresAt: sanction.expiresAt,
+      warningId: sanction.warningId ?? null
+    });
+    return caseId;
+  }
+
+  async function openOptionalCase(sanction: AnnouncedSanction): Promise<string | null> {
+    return openCase(sanction).catch((error: unknown) => {
+      warn("Sanctiunea nu a putut fi inregistrata; membrul este anuntat fara buton de contestatie", error);
+      return null;
+    });
+  }
+
+  async function announce(sanction: AnnouncedSanction, caseId: string | null): Promise<{ delivered: boolean; withdraw(): Promise<void> }> {
+    try {
+      const message = await deps.sendPrivately(sanctionNoticePayload(sanction, guildName, caseId));
+      return {
+        delivered: true,
+        withdraw: async () => { await asyncMethodOf(recordOf(message), "delete")?.(); }
+      };
+    } catch {
+      return { delivered: false, withdraw: async () => undefined };
+    }
+  }
+
+  async function removeAnnounced(sanction: AnnouncedSanction, act: () => Promise<unknown>): Promise<boolean> {
+    const caseId = sanction.sanction === "ban" ? await openCase(sanction) : await openOptionalCase(sanction);
+    const notice = await announce(sanction, caseId);
+    try {
+      await act();
+    } catch (error: unknown) {
+      await notice.withdraw().catch((failure: unknown) => warn("Mesajul despre o sanctiune neaplicata nu a putut fi retras", failure));
+      if (caseId) await deps.cases.discard(caseId).catch((failure: unknown) => warn("Inregistrarea unei sanctiuni neaplicate nu a putut fi stearsa", failure));
+      throw error;
+    }
+    if (caseId && sanction.sanction === "ban" && sanction.expiresAt) {
+      await deps.currentBanReason()
+        .then(async reason => { if (reason !== null) await deps.cases.rememberBanReason(caseId, reason); })
+        .catch((failure: unknown) => warn("Motivul ban-ului temporar nu a putut fi retinut", failure));
+    }
+    return notice.delivered;
+  }
+
+  async function announceApplied(sanction: AnnouncedSanction): Promise<boolean> {
+    return (await announce(sanction, await openOptionalCase(sanction))).delivered;
+  }
+
+  return { removeAnnounced, announceApplied };
+}

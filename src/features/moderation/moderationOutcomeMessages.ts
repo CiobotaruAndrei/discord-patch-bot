@@ -27,6 +27,12 @@ const AUTO_BAN_SUFFIX: Record<"not-reached" | "applied" | "failed" | "skipped", 
   skipped: msg(" Limita de auto-ban a fost atinsa, dar ban-ul nu a putut fi aplicat (lipseste permisiunea Ban Members sau ierarhia Discord nu permite).")
 };
 
+function memberNoticeSuffix(notified: boolean): string {
+  return notified
+    ? tr` Membrul a fost anuntat in privat.`
+    : tr` Membrul nu a putut fi anuntat in privat.`;
+}
+
 export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: string): string {
   switch (outcome.kind) {
     case "invalid-reason":
@@ -46,13 +52,13 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
     case "target-unavailable":
       return tr`Eroare: utilizatorul nu poate fi sanctionat din cauza ierarhiei, a tipului de cont sau a absentei pe server.`;
     case "invalid-duration":
-      return tr`Eroare: durata trebuie sa fie intre 1s si 28d (exemplu: 30m, 2h, 1d).`;
+      return tr`Eroare: durata trebuie sa fie intre 1s si ${outcome.maxDays}d (exemplu: 30m, 2h, 1d).`;
     case "bot-missing-permission":
       return tr`Eroare: botul nu are permisiunea ${PERMISSION_LABELS[outcome.permission] ?? outcome.permission}.`;
     case "discord-action-unavailable":
       return translated(UNAVAILABLE_ACTIONS[outcome.action]);
     case "sanctioned":
-      return tr`OK: ${subject} a primit ${SANCTION_LABELS[outcome.command]} pana <t:${Math.floor(outcome.expiresAt.getTime() / 1000)}:F>.`;
+      return tr`OK: ${subject} a primit ${SANCTION_LABELS[outcome.command]} pana <t:${Math.floor(outcome.expiresAt.getTime() / 1000)}:F>.` + memberNoticeSuffix(outcome.memberNotified);
     case "conflicting-sanctions":
       return tr`Eroare: persistenta contine simultan timeout si mute pentru acest utilizator. Ruleaza reconcilierea inainte de eliminare.`;
     case "wrong-sanction-type":
@@ -70,7 +76,9 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
       }
       return tr`Atentie: timeout-ul Discord a fost ridicat pentru ${subject}, dar stergerea din persistenta si restaurarea timeout-ului au esuat. Verifica manual /${LIFT_COMMANDS[outcome.asked]}.`;
     case "member-removed":
-      return tr`OK: ${subject} a fost ${outcome.command === "kick" ? tr`eliminat` : tr`banat`}.`;
+      return (outcome.expiresAt
+        ? tr`OK: ${subject} a fost banat pana <t:${Math.floor(outcome.expiresAt.getTime() / 1000)}:F>; ban-ul se ridica singur.`
+        : tr`OK: ${subject} a fost ${outcome.command === "kick" ? tr`eliminat` : tr`banat`}.`) + memberNoticeSuffix(outcome.memberNotified);
     case "warn-removed":
       return tr`OK: ${subject} are ${outcome.remaining} warn(uri) ramase.`;
     case "no-warnings":
@@ -88,7 +96,7 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
     case "warn-orphaned":
       return tr`Atentie: warn-ul pentru ${subject} a fost salvat, dar mesajul pe canal nu a putut fi livrat si compensarea a esuat. Inregistrarea ramane si necesita interventie manuala (\`/remove-warn\`).`;
     case "warned":
-      return tr`OK: ${subject} a primit warn-ul #${outcome.count}.${AUTO_BAN_SUFFIX[outcome.autoBan]}`;
+      return tr`OK: ${subject} a primit warn-ul #${outcome.count}.${AUTO_BAN_SUFFIX[outcome.autoBan]}` + memberNoticeSuffix(outcome.memberNotified);
     case "unknown-command":
       return tr`Eroare: comanda de moderare nu este recunoscuta.`;
   }

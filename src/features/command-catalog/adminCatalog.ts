@@ -31,6 +31,8 @@ export const ADMIN_COMMAND_ACCESS: readonly CommandAccessRule[] = [
   ,{ command: "warn-ban-limit", access: "admin", discordAdminPermissions: true }
   ,{ command: "security-log", access: "admin", discordAdminPermissions: true }
   ,{ command: "security-status", access: "admin", discordAdminPermissions: true }
+  ,{ command: "contest", access: "public", discordAdminPermissions: false }
+  ,{ command: "contest-list", access: "admin", discordAdminPermissions: true }
   ,{ command: "permission-request", access: "public", discordAdminPermissions: false }
   ,{ command: "permission-requests", access: "admin", discordAdminPermissions: true, ownerOnly: true, ownerOnlySubcommands: ["list"], sensitiveSubcommands: "all" }
   ,{ command: "protected-resource", access: "admin", discordAdminPermissions: true, ownerOnly: true, sensitiveSubcommands: "all" }
@@ -69,19 +71,21 @@ export const ADMIN_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   ,{ command: "/unlock-channel", topic: "moderation", description: "Restaureaza exact permisiunea Send Messages existenta inainte de blocare.", example: "/unlock-channel canal:#general" }
   ,{ command: "/purge", topic: "moderation", description: "Sterge pana la 50 de mesaje recente si explica limita Discord de 14 zile si mesajele omise.", example: "/purge" }
   ,{ command: "/purge-amount", topic: "moderation", description: "Sterge pana la numarul indicat de mesaje recente si raporteaza mesajele omise.", example: "/purge-amount numar:50" }
-  ,{ command: "/timeout", topic: "moderation", description: "Aplica timeout atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct.", example: "/timeout utilizator:@user durata:30m" }
+  ,{ command: "/timeout", topic: "moderation", description: "Aplica timeout atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct. Membrul afla in privat motivul, termenul si cum poate contesta.", example: "/timeout utilizator:@user durata:30m" }
   ,{ command: "/remove-timeout", topic: "moderation", description: "Elimina timeout-ul unui membru.", example: "/remove-timeout utilizator:@user" }
   ,{ command: "/timeout-list", topic: "moderation", ephemeral: true, description: "Afiseaza timeout-urile active din starea persistata a botului (nu reconciliaza live cu Discord).", example: "/timeout-list" }
-  ,{ command: "/mute", topic: "moderation", description: "Aplica mute atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct.", example: "/mute utilizator:@user durata:1h" }
+  ,{ command: "/mute", topic: "moderation", description: "Aplica mute atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct. Membrul afla in privat motivul, termenul si cum poate contesta.", example: "/mute utilizator:@user durata:1h" }
   ,{ command: "/unmute", topic: "moderation", description: "Elimina mute-ul unui membru.", example: "/unmute utilizator:@user" }
   ,{ command: "/mute-list", topic: "moderation", ephemeral: true, description: "Afiseaza mute-urile active din starea persistata a botului (nu reconciliaza live cu Discord).", example: "/mute-list" }
-  ,{ command: "/kick", topic: "moderation", description: "Elimina un membru de pe server. In motivul din Audit Log apare moderatorul care a rulat comanda; moderation-guard il numara pe el, nu botul.", example: "/kick utilizator:@user" }
-  ,{ command: "/ban", topic: "moderation", description: "Baneaza un membru. In motivul din Audit Log apare moderatorul care a rulat comanda; moderation-guard il numara pe el, nu botul.", example: "/ban utilizator:@user" }
+  ,{ command: "/kick", topic: "moderation", description: "Elimina un membru de pe server. Membrul afla in privat motivul si cum poate contesta. In motivul din Audit Log apare moderatorul care a rulat comanda; moderation-guard il numara pe el, nu botul.", example: "/kick utilizator:@user" }
+  ,{ command: "/ban", topic: "moderation", description: "Baneaza un membru; cu durata (pana la 365 de zile), botul il debaneaza singur in cel mult cateva minute dupa termen. Membrul afla in privat motivul, termenul si cum poate contesta. In motivul din Audit Log apare moderatorul care a rulat comanda; moderation-guard il numara pe el, nu botul.", example: "/ban utilizator:@user" }
   ,{ command: "/unban", topic: "moderation", description: "Debaneaza utilizatorul prin API-ul guild.bans.remove. In motivul din Audit Log apare moderatorul care a rulat comanda.", example: "/unban utilizator:@user" }
-  ,{ command: "/warn", topic: "moderation", description: "Publica dovada intr-un canal dedicat, persista doar metadatele si poate declansa auto-ban.", example: "/warn utilizator:@user motiv:spam" }
+  ,{ command: "/warn", topic: "moderation", description: "Publica dovada intr-un canal dedicat si poate declansa auto-ban. Botul pastreaza motivul 180 de zile, pentru contestatie. Membrul afla in privat motivul si cum poate contesta.", example: "/warn utilizator:@user motiv:spam" }
   ,{ command: "/remove-warn", topic: "moderation", description: "Elimina cel mai recent avertisment.", example: "/remove-warn utilizator:@user" }
   ,{ command: "/warn-list", topic: "moderation", ephemeral: true, description: "Afiseaza sumarul avertismentelor grupat pe utilizator: totalul de warn-uri active, sortat descrescator, cu data ultimului warn.", example: "/warn-list" }
   ,{ command: "/warn-ban-limit", topic: "moderation", description: "Seteaza limita de avertismente pentru ban automat.", example: "/warn-ban-limit numar:3" }
+  ,{ command: "/contest", topic: "moderation", ephemeral: true, description: "Contesta o sanctiune primita prin bot: alegi serverul si scrii de ce crezi ca este pe nedrept. Contestatia ajunge doar la moderatorii acelui server, o singura data pentru fiecare sanctiune, iar raspunsul vine in privat.", example: "/contest server:Serverul meu motiv:Nu eu am scris mesajul" }
+  ,{ command: "/contest-list", topic: "moderation", description: "Afiseaza contestatiile facute pe acest server: cine contesta, ce sanctiune, motivul ei si ce spune membrul. Cele in asteptare au butoane de acceptare si respingere; acceptarea ridica sanctiunea.", example: "/contest-list stare:toate" }
   ,{ command: "/security-log", topic: "security", description: "Afiseaza paginat cronologia incidentelor tuturor protectiilor, cu date periculoase redactate.", example: "/security-log sursa:anti-raid pagina:2" }
   ,{ command: "/security-status", topic: "security", description: "Arata pornit/oprit/incomplet/degradat pentru fiecare protectie si pentru cele sase subprotectii moderation-guard.", example: "/security-status" }
   ,{ command: "/permission-request", topic: "security", ephemeral: true, description: "Cere aprobarea ownerului pentru o operatiune de securitate: bot-add, permission-grant, moderation-mass, webhook, server-structure sau protected-resource-change.", example: "/permission-request type:webhook target:#anunturi action:create reason:integrare RSS" }

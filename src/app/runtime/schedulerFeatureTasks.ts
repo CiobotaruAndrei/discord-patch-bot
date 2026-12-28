@@ -1,8 +1,11 @@
 import { createModerationCleanupTask } from "../scheduler/moderationCleanupTask.js";
 import { createDatabaseBackupTask } from "../scheduler/databaseBackupTask.js";
 import { createDepartedGuildsTask } from "../scheduler/departedGuildsTask.js";
+import { createWeeklyOperatorReportTask } from "../scheduler/weeklyOperatorReportTask.js";
+import { createWeeklyOperatorReport } from "../../features/operator-report/weeklyOperatorReport.js";
 import { createDailyDatabaseBackup, type BackupSource } from "../../infra/mongo/databaseBackup.js";
 import { createDepartedGuildCleanup } from "../../features/guild-config/departedGuildCleanup.js";
+import { createExpiredBanRuntime } from "../../features/moderation/expiredBanRuntime.js";
 import { createChannelLockRecoveryTask } from "../scheduler/channelLockRecoveryTask.js";
 import { createChannelLockRecoveryRuntime } from "../../features/command-security/guards/channelLockRecoveryRuntime.js";
 import { setLockedChannelPermissionState } from "../../features/guild-config/guildConfigRepository.js";
@@ -18,6 +21,7 @@ export type SchedulerFeatureTasks = {
   readonly channelLockRecovery: ScheduledTaskRunner | null;
   readonly databaseBackup: ScheduledTaskRunner | null;
   readonly departedGuilds: ScheduledTaskRunner | null;
+  readonly weeklyOperatorReport: ScheduledTaskRunner | null;
 };
 
 type SchedulerFeatureInput = {
@@ -30,15 +34,18 @@ type SchedulerFeatureInput = {
   readonly errorDetail: (err: unknown) => string;
 };
 
-const NO_TASKS: SchedulerFeatureTasks = { moderationCleanup: null, channelLockRecovery: null, databaseBackup: null, departedGuilds: null };
+const NO_TASKS: SchedulerFeatureTasks = { moderationCleanup: null, channelLockRecovery: null, databaseBackup: null, departedGuilds: null, weeklyOperatorReport: null };
 
 export function createSchedulerFeatureTasks(input: SchedulerFeatureInput): SchedulerFeatureTasks {
   const { mongo, database, client, recorders, moderationLifecycleRuntime, errorMessage, errorDetail } = input;
   const { logger, adminAlert, env } = mongo;
   const reporting = { logger, adminAlert, errorMessage, errorDetail };
 
+  const expiredBans = createExpiredBanRuntime({ ModerationCaseModel: mongo.ModerationCaseModel, getGuildSettings: mongo.getGuildSettings, logger, adminAlert });
+
   const moderationCleanup = createModerationCleanupTask({
     cleanupExpired: async () => {
+      await expiredBans.liftExpired(client);
       await moderationLifecycleRuntime.cleanupExpired();
       await moderationLifecycleRuntime.reconcileClient(client);
     },
@@ -79,7 +86,17 @@ export function createSchedulerFeatureTasks(input: SchedulerFeatureInput): Sched
     reconcile: createDepartedGuildCleanup({ store: mongo.departedGuildStore, client, logger })
   });
 
-  return { moderationCleanup, channelLockRecovery, databaseBackup, departedGuilds };
+  const weeklyOperatorReport = env.ADMIN_WEBHOOK_URL
+    ? createWeeklyOperatorReportTask({
+      sendIfDue: createWeeklyOperatorReport({
+        activity: mongo.operatorActivity, client, loadSourceHealth: mongo.loadSourceHealth, send: mongo.sendOperatorReport, logger
+      }),
+      logger,
+      errorDetail
+    })
+    : null;
+
+  return { moderationCleanup, channelLockRecovery, databaseBackup, departedGuilds, weeklyOperatorReport };
 }
 
 export function createIdleSchedulerFeatureTasks(): SchedulerFeatureTasks {

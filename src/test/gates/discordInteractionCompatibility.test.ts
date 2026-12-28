@@ -23,6 +23,8 @@ import attachHealthInteractionHandler from "../../features/command-handlers/heal
 import attachHelpInteractionHandler from "../../features/command-handlers/helpInteractionHandler.js";
 import attachLatestInteractionHandler from "../../features/command-handlers/latestInteractionHandler.js";
 import attachMaintenanceInteractionHandler from "../../features/command-handlers/maintenanceInteractionHandler.js";
+import attachModerationAppealHandler from "../../features/command-handlers/moderationAppealHandler.js";
+import attachPersonalPriceAlertHandler from "../../features/command-handlers/personalPriceAlertHandler.js";
 import attachModerationInteractionHandler from "../../features/command-handlers/moderationInteractionHandler.js";
 import attachPermissionRequestInteractionHandler from "../../features/command-handlers/permissionRequestInteractionHandler.js";
 import attachPlayerCountAnalyticsHandler from "../../features/command-handlers/playerCountAnalyticsHandler.js";
@@ -69,8 +71,10 @@ const ACCEPTS_REAL_DISCORD_INTERACTIONS = {
   attachHelpInteractionHandler: (interaction: ChatInputCommandInteraction): HandledBy<typeof attachHelpInteractionHandler> => interaction,
   attachLatestInteractionHandler: (interaction: ChatInputCommandInteraction): HandledBy<typeof attachLatestInteractionHandler> => interaction,
   attachMaintenanceInteractionHandler: (interaction: ChatInputCommandInteraction): HandledBy<typeof attachMaintenanceInteractionHandler> => interaction,
+  attachModerationAppealHandler: (interaction: ChatInputCommandInteraction | ButtonInteraction): HandledBy<typeof attachModerationAppealHandler> => interaction,
   attachModerationInteractionHandler: (interaction: ChatInputCommandInteraction): HandledBy<typeof attachModerationInteractionHandler> => interaction,
   attachPermissionRequestInteractionHandler: (interaction: ChatInputCommandInteraction | ButtonInteraction): HandledBy<typeof attachPermissionRequestInteractionHandler> => interaction,
+  attachPersonalPriceAlertHandler: (interaction: ChatInputCommandInteraction | ButtonInteraction): HandledBy<typeof attachPersonalPriceAlertHandler> => interaction,
   attachPlayerCountAnalyticsHandler: (interaction: ChatInputCommandInteraction): HandledBy<typeof attachPlayerCountAnalyticsHandler> => interaction,
   attachPriceAlertInteractionHandler: (interaction: ChatInputCommandInteraction): HandledBy<typeof attachPriceAlertInteractionHandler> => interaction,
   attachPriceCheckInteractionHandler: (interaction: ChatInputCommandInteraction): HandledBy<typeof attachPriceCheckInteractionHandler> => interaction,

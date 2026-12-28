@@ -43,9 +43,12 @@ export type MongoRepositoriesBundle = Pick<
   | "RaidSnapshotModel"
   | "AuditEntryClaimModel"
   | "RaidIncidentModel"
+  | "ModerationCaseModel"
+  | "PersonalPriceAlertModel"
   | "AdRequestModel"
   | "AdAttemptModel"
   | "departedGuildStore"
+  | "operatorActivity"
   | "runRaidIntervention"
   | "raidIntervention"
   | "PlayerCountWatchModel"
@@ -65,7 +68,7 @@ export type MongoSnapshotsBundle = Pick<
   "saveFetchSnapshot" | "loadFetchSnapshot" | "loadDealsFetchSnapshots" | "loadSourceHealth"
 >;
 
-export type MongoAdministrationBundle = Pick<MongoContextValue, "adminAlert" | "setAdminAlertDiscordClient">;
+export type MongoAdministrationBundle = Pick<MongoContextValue, "adminAlert" | "sendOperatorReport" | "setAdminAlertDiscordClient">;
 
 type MongoPlatformBundle = Pick<
   MongoContextValue,
@@ -129,9 +132,12 @@ function selectMongoRepositories(context: MongoRepositoriesBundle): MongoReposit
     RaidSnapshotModel: context.RaidSnapshotModel,
     AuditEntryClaimModel: context.AuditEntryClaimModel,
     RaidIncidentModel: context.RaidIncidentModel,
+    ModerationCaseModel: context.ModerationCaseModel,
+    PersonalPriceAlertModel: context.PersonalPriceAlertModel,
     AdRequestModel: context.AdRequestModel,
     AdAttemptModel: context.AdAttemptModel,
     departedGuildStore: context.departedGuildStore,
+    operatorActivity: context.operatorActivity,
     runRaidIntervention: context.runRaidIntervention,
     raidIntervention: context.raidIntervention,
     PlayerCountWatchModel: context.PlayerCountWatchModel,
@@ -168,6 +174,7 @@ function selectMongoSnapshots(context: MongoSnapshotsBundle): MongoSnapshotsBund
 function selectMongoAdministration(context: MongoAdministrationBundle): MongoAdministrationBundle {
   return {
     adminAlert: context.adminAlert,
+    sendOperatorReport: context.sendOperatorReport,
     setAdminAlertDiscordClient: context.setAdminAlertDiscordClient
   };
 }

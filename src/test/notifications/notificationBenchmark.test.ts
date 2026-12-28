@@ -20,8 +20,8 @@ test("benchmark: trimiterile Discord scaleaza cu numarul de guild-uri (batch -> 
 
   assert.equal(rows[0].updates.discordSends, 3, "3 guild-uri -> 3 mesaje batch de update-uri");
   assert.equal(rows[1].updates.discordSends, 6, "6 guild-uri -> 6 mesaje batch de update-uri");
-  assert.equal(rows[0].discounts.discordSends, 3, "3 guild-uri -> 3 mesaje batch de reduceri");
-  assert.equal(rows[1].discounts.discordSends, 6, "6 guild-uri -> 6 mesaje batch de reduceri");
+  assert.equal(rows[0].discounts.discordSends, 6, "8 oferte cu butoane incap in doua mesaje per guild");
+  assert.equal(rows[1].discounts.discordSends, 12, "costul creste liniar cu numarul de guild-uri");
   assert.ok(rows[0].updates.mongoWrites > 0, "exista write-uri Mongo (claim + persist pending)");
 });
 

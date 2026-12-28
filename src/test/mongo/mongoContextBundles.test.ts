@@ -57,7 +57,7 @@ test("composeMongoContextBundles ruteaza fiecare membru catre bundle-ul corect s
   assert.equal(Object.keys(bundles.locks).length, 4, "cele 4 primitive de lock sunt in bundle-ul locks");
   assert.equal(Object.keys(bundles.migrations).length, 2, "runMigrations + ALL_MIGRATIONS in bundle-ul migrations");
   assert.equal(Object.keys(bundles.snapshots).length, 4, "cele 4 operatii de snapshot in bundle-ul snapshots");
-  assert.equal(Object.keys(bundles.administration).length, 2, "adminAlert + setAdminAlertDiscordClient in bundle-ul administration");
+  assert.equal(Object.keys(bundles.administration).length, 3, "adminAlert + sendOperatorReport + setAdminAlertDiscordClient in bundle-ul administration");
 
   assert.ok(bundles.repositories.GuildModel !== undefined, "repositories expune GuildModel");
   assert.ok(bundles.repositories.ReviewTrendSnapshotModel !== undefined, "repositories expune istoricul review-trend");

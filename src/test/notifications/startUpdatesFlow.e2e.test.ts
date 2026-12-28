@@ -89,6 +89,7 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
     fetchSteamAppPrices: async () => [],
     fetchDeals: async () => [],
     enrichDealData: async (deal: DealInfo) => deal,
+    readDealPriceHistory: async () => [],
     dealHash: (deal: unknown) => JSON.stringify(deal),
     canSendEmbeds: () => true,
     listMissingChannelPerms: () => null,

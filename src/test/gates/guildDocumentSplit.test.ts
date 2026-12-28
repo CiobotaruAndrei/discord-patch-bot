@@ -47,7 +47,8 @@ test("rutarea scrierilor de felie se compune o singura data, in contextul Mongo"
     "GuildModel iese rutat din contextul Mongo; o fatada compusa de fiecare apelant a lasat sase cai sa scrie in documentul vechi"
   );
   const moderationComposition = callsWithin(moderationHandler, "createModerationInteractionHandler").map(call => call.callee);
-  assert.ok(moderationComposition.includes("createModerationStore"), "handler-ul de moderare citeste starea din colectia dedicata");
+  assert.ok(moderationComposition.includes("moderationStateModel"), "handler-ul de moderare citeste starea din colectia dedicata");
+  assert.ok(callsWithin(moderationStore, "moderationStateModel").some(call => call.callee === "createModerationStore"), "modelul de stare trece prin fatada colectiei dedicate");
 });
 
 test("logica de oglindire are un singur loc: modulul comun din shared", () => {

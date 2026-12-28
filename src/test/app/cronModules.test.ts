@@ -54,6 +54,7 @@ function makeCommands(calls: string[]): CronCommandsForJobs {
     checkForDlcs: async () => { calls.push("dlc"); },
     checkForFutureReleases: async () => { calls.push("future-release"); },
     checkForDailyDigests: async () => { calls.push("digest"); },
+    checkForPersonalPriceAlerts: async () => { calls.push("personal"); },
     checkForYouTube: async () => { calls.push("youtube"); },
     refreshPlayerCountSnapshots: async () => { calls.push("playercount"); },
     refreshReviewTrendSnapshots: async () => { calls.push("reviews"); }
@@ -72,7 +73,7 @@ test("buildCronCycleJobs: fara shed ruleaza fiecare job, o singura data", async 
   const calls: string[] = [];
   const jobs = buildCronCycleJobs(makeCommands(calls), {}, [], false, () => false);
   await Promise.all(jobs.map(j => j.run));
-  assert.deepEqual(calls.sort(), ["digest", "discounts", "dlc", "future-release", "playercount", "reviews", "updates", "youtube"]);
+  assert.deepEqual(calls.sort(), ["digest", "discounts", "dlc", "future-release", "personal", "playercount", "reviews", "updates", "youtube"]);
 });
 
 test("rezumatul zilnic porneste abia dupa ce update-urile si reducerile au terminat de scris cozile", async () => {
@@ -89,7 +90,7 @@ test("rezumatul zilnic porneste abia dupa ce update-urile si reducerile au termi
   assert.ok(!calls.includes("digest"), "coada de reduceri inca se scrie");
   finishDiscounts();
   assert.deepEqual((await finished).map(failure => failure.label), ["checkForUpdates"]);
-  assert.deepEqual(calls.slice(-2), ["discounts", "digest"]);
+  assert.deepEqual(calls.slice(-3), ["discounts", "digest", "personal"]);
 });
 
 test("runCronJobs: intoarce doar joburile care au aruncat, cu labelul lor, si anunta sfarsitul fiecaruia", async () => {

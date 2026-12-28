@@ -123,6 +123,7 @@ function makeGraphHarness<R extends BotRole>(role: R) {
       refreshPlayerCountSnapshots: async () => undefined,
       refreshReviewTrendSnapshots: async () => undefined,
       checkForDailyDigests: async () => undefined,
+      checkForPersonalPriceAlerts: async () => undefined,
       checkForYouTube: async () => undefined,
       cleanCache: () => undefined,
       drainOutbox: async () => ({}),

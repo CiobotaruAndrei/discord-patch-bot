@@ -34,6 +34,7 @@ interface CommandRegistryContext {
   checkForDlcs?: (client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<void>;
   checkForFutureReleases?: (client: NotificationDiscordClient, shouldAbort?: (() => boolean) | null) => Promise<void>;
   checkForDailyDigests?: (client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<void>;
+  checkForPersonalPriceAlerts?: (client: PrivateMessageClient, shouldAbort?: (() => boolean) | null) => Promise<void>;
   checkForYouTube?: (client: NotificationDiscordClient, shouldAbort?: (() => boolean) | null) => Promise<void>;
   refreshPlayerCountSnapshots?: (games: readonly GameConfig[], shouldAbort?: (() => boolean) | null, client?: NotificationDiscordClient | null) => Promise<{ refreshed: number; failed: number; milestones: number }>;
   refreshReviewTrendSnapshots?: (games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<{ refreshed: number; failed: number }>;
@@ -61,6 +62,7 @@ type RequiredCommandRegistryKey =
   | "checkForDlcs"
   | "checkForFutureReleases"
   | "checkForDailyDigests"
+  | "checkForPersonalPriceAlerts"
   | "checkForYouTube"
   | "refreshPlayerCountSnapshots"
   | "refreshReviewTrendSnapshots"
@@ -98,6 +100,7 @@ import { createCommandHandlerDescriptors } from "./commandHandlerDescriptors.js"
 import { assertExclusiveCommandOwnership } from "./commandOwnership.js";
 import type { CommandOwnerCandidate } from "./commandOwnership.js";
 
+import { PERSONAL_PRICE_ALERT_RUNTIME_KEYS, createPersonalPriceAlertRuntime, type PrivateMessageClient } from "../personal-alerts/personalPriceAlertRuntime.js";
 import { inGuildLanguage } from "../../shared/language/guildLanguage.js";
 import { loadGuildLanguage } from "../guild-config/guildLanguageLoading.js";
 import { createCommandRuntimeDependencies } from "../command-runtime/commandRuntimeDependencies.js";
@@ -150,9 +153,13 @@ function createAppServices(
       pickDeclaredKeys({ ...notifications, fetchSteamCurrentPlayers: cachedFetchSteamCurrentPlayers }, PLAYER_COUNT_SNAPSHOT_KEYS)
     )
   };
-  const reviewTrends = {
+  const personalAlerts = {
     ...playerCounts,
-    ...createReviewTrendSnapshotService(pickDeclaredKeys(playerCounts, REVIEW_TREND_KEYS))
+    ...createPersonalPriceAlertRuntime(pickDeclaredKeys(playerCounts, PERSONAL_PRICE_ALERT_RUNTIME_KEYS))
+  };
+  const reviewTrends = {
+    ...personalAlerts,
+    ...createReviewTrendSnapshotService(pickDeclaredKeys(personalAlerts, REVIEW_TREND_KEYS))
   };
   const reportRepository = createReportRepository(pickDeclaredKeys(reviewTrends, REPORT_REPOSITORY_KEYS));
   const feedback = {
@@ -245,6 +252,7 @@ function createCommandRegistry(
     checkForDlcs: ctx.checkForDlcs,
     checkForFutureReleases: ctx.checkForFutureReleases,
     checkForDailyDigests: ctx.checkForDailyDigests,
+    checkForPersonalPriceAlerts: ctx.checkForPersonalPriceAlerts,
     checkForYouTube: ctx.checkForYouTube,
     refreshPlayerCountSnapshots: ctx.refreshPlayerCountSnapshots,
     refreshReviewTrendSnapshots: ctx.refreshReviewTrendSnapshots,

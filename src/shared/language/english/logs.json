@@ -586,5 +586,22 @@
   "{0}=\"{1}\" nu este un numar valid{2}": "{0}=\"{1}\" is not a valid number{2}",
   "{0}={1} peste maximul {2}, folosesc maximul": "{0}={1} above the maximum {2}, using the maximum",
   "{0}={1} sub minimul {2}, folosesc minimul": "{0}={1} below the minimum {2}, using the minimum",
-  "BOT_OPERATOR_LANGUAGE trebuie sa fie ro sau en": "BOT_OPERATOR_LANGUAGE must be ro or en"
+  "BOT_OPERATOR_LANGUAGE trebuie sa fie ro sau en": "BOT_OPERATOR_LANGUAGE must be ro or en",
+  "Ban temporar expirat, ridicat automat": "Temporary ban expired, lifted automatically",
+  "Botul nu poate citi ban-urile serverului.": "The bot cannot read the server's bans.",
+  "Botul nu poate ridica timeout-ul acestui membru.": "The bot cannot lift this member's timeout.",
+  "Contestatia este salvata, dar nu a putut fi anuntata in canalul moderatorilor": "The appeal is saved but could not be announced in the moderators' channel",
+  "Eroare catalog GOG": "GOG catalog error",
+  "Eroare in /personal-price-alert": "Error in /personal-price-alert",
+  "Niciun produs GOG nu mai are forma asteptata": "No GOG product has the expected shape anymore",
+  "Nu am putut numara un eveniment pentru raportul saptamanal": "Could not count an event for the weekly report",
+  "O alerta personala de pret nu a putut fi trimisa; se reincearca la ciclul urmator": "A personal price alert could not be sent; it is retried on the next cycle",
+  "Preturile din {0} nu au putut fi citite; alertele personale se verifica din nou la ciclul urmator": "Prices from {0} could not be read; personal alerts are checked again on the next cycle",
+  "Raportul saptamanal nu a putut fi trimis; reincerc la urmatoarea verificare": "The weekly report could not be sent; retrying at the next check",
+  "Raspuns GOG catalog invalid": "Invalid GOG catalog response",
+  "Sanctiunea contestata nu a putut fi ridicata": "The appealed sanction could not be lifted",
+  "Sanctiunea nu a putut fi inregistrata.": "The sanction could not be recorded.",
+  "Un ban temporar expirat nu a putut fi ridicat; se reincearca peste o ora": "An expired temporary ban could not be lifted; retrying in one hour",
+  "Utilizatorul nu poate primi mesaje private.": "The user cannot receive private messages.",
+  "Verificarea raportului saptamanal a esuat": "The weekly report check failed"
 }

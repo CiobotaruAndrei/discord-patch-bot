@@ -196,6 +196,7 @@ test("fixture deals reale: fetchDeals combina Steam specials + Epic GraphQL si c
     ENRICHED_DEAL_CACHE_MAX_SIZE: 0,
     STEAM_SPECIALS_LIMIT: 10,
     EPIC_SPECIALS_LIMIT: 10,
+    GOG_SPECIALS_LIMIT: 10,
     MAX_DEALS: 50
   };
   const api = attachDeals.createDeals(moduleContext<Parameters<typeof attachDeals.createDeals>[0]>(deps));

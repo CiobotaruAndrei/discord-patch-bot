@@ -37,14 +37,14 @@ test("filterCanaryGames: include toate API-urile JSON fiabile (steam implicit, m
   assert.ok(RELIABLE_CANARY_TYPES.has("minecraft") && RELIABLE_CANARY_TYPES.has("roblox"));
 });
 
-test("summarizeDealsByStore: numara ofertele per store si semnaleaza lipsa totala a Epic", () => {
+test("summarizeDealsByStore: numara ofertele per store si semnaleaza magazinele fara nicio oferta", () => {
   const mixed = summarizeDealsByStore([{ store: "Steam" }, { store: "Epic Games" }, { store: "Steam" }]);
   assert.deepEqual(mixed.byStore, { Steam: 2, "Epic Games": 1 });
-  assert.equal(mixed.epicMissing, false);
+  assert.deepEqual(mixed.missingStores, ["GOG"]);
   const steamOnly = summarizeDealsByStore([{ store: "Steam" }, { store: "Steam" }]);
-  assert.equal(steamOnly.epicMissing, true,
+  assert.deepEqual(steamOnly.missingStores, ["Epic Games", "GOG"],
     "regresie: dealsOk=count>0 nu vedea ca Epic a disparut (graphql.epicgames.com retras) cat timp Steam dadea oferte");
-  assert.equal(summarizeDealsByStore([]).epicMissing, true);
+  assert.deepEqual(summarizeDealsByStore([]).missingStores, ["Steam", "Epic Games", "GOG"]);
 });
 
 test("summarizeCanary: o sursa cu cel putin un joc OK NU e considerata rupta (esec partial = tranzitoriu)", () => {

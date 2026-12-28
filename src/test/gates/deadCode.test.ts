@@ -22,7 +22,9 @@ import { shared } from "./barrel.js";
 import face from "./face.js";
 import { runGeneric } from "./generic.js";
 import { createIndexed } from "./indexed.js";
+import { buildAll, describe } from "./domains.js";
 import "./startup.js";
+buildAll([describe("a", () => 1), describe("b", () => 2)], { x: 1, y: 2 });
 createIndexed()["byText"]();
 for (const name of ["first", "second"] as const) createIndexed()[name]();
 const store: Port = createStore();
@@ -71,6 +73,14 @@ export function runGeneric(): number { return createJournal<{ a: number }>().run
   "indexed.ts": `export function createIndexed() {
   return { byText(): number { return 1; }, first(): number { return 1; }, second(): number { return 2; }, ignored(): number { return 0; } };
 }
+`,
+  "domains.ts": `interface Domains { a: { x: number }; b: { y: number } }
+interface Described<D extends keyof Domains> { domain: D; build(context: Domains[D]): number }
+type AnyDescribed = { [D in keyof Domains]: Described<D> }[keyof Domains];
+export function describe<D extends keyof Domains>(domain: D, count: (context: Domains[D]) => number): Described<D> {
+  return { domain, build: (context: Domains[D]) => count(context) };
+}
+export function buildAll(items: readonly AnyDescribed[], context: Domains["a"] & Domains["b"]): number[] { return items.map(item => item.build(context)); }
 `,
   "startup.ts": `function setup(): number { console.log("pornit"); return 1; }
 function later(): number { return 2; }

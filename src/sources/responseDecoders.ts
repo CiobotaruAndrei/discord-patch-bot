@@ -59,6 +59,29 @@ export function decodeSteamPriceBatch(value: unknown): SteamAppPrice[] {
   });
 }
 
+const GogMoneySchema = z.object({ amount: z.string(), currency: z.string() });
+const GogProductSchema = z.object({
+  id: z.string().min(1),
+  slug: z.string().regex(/^[a-z0-9_-]+$/i),
+  title: z.string().min(1),
+  coverHorizontal: z.string().nullable().optional(),
+  price: z.object({ finalMoney: GogMoneySchema, baseMoney: GogMoneySchema }),
+  reviewsRating: z.number().nullable().optional(),
+  reviewsCount: z.number().nullable().optional()
+});
+export type GogProduct = z.infer<typeof GogProductSchema>;
+
+export function decodeGogCatalog(value: unknown): GogProduct[] {
+  const catalog = z.object({ products: z.array(z.unknown()) }).safeParse(value);
+  if (!catalog.success) throw new Error("Raspuns GOG catalog invalid");
+  const products = catalog.data.products.flatMap(product => {
+    const parsed = GogProductSchema.safeParse(product);
+    return parsed.success ? [parsed.data] : [];
+  });
+  if (catalog.data.products.length && !products.length) throw new Error("Niciun produs GOG nu mai are forma asteptata");
+  return products;
+}
+
 const EpicPromotionWindowSchema = z.object({ startDate: z.string().nullable().optional(), endDate: z.string().nullable().optional() });
 const EpicPageMappingSchema = z.object({ pageSlug: z.string().nullable().optional() });
 const EpicFreePromotionSchema = z.object({

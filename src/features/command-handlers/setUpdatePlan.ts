@@ -125,9 +125,10 @@ export function buildSetUpdatePlan(
     const selected: string[] = [];
     for (const t of tokens) {
       if (t === "steam") selected.push("Steam");
+      else if (t === "gog") selected.push("GOG");
       else if (t === "epic" || t === "epicgames" || t === "epic games") selected.push("Epic Games");
       else {
-        plan.earlyReply = tr`Eroare: Store necunoscut: \`${t}\`. Valori valide: \`steam\`, \`epic\`. Pentru reset: \`reset\`.`;
+        plan.earlyReply = tr`Eroare: Store necunoscut: \`${t}\`. Valori valide: \`steam\`, \`epic\`, \`gog\`. Pentru reset: \`reset\`.`;
         return plan;
       }
     }

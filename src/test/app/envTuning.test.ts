@@ -30,7 +30,7 @@ test("buildSourcesTuningEnv: cheile de fetch/deal/discord-send cu default-urile 
   assert.deepEqual(callFor(calls, "FETCH_CONCURRENCY"), { name: "FETCH_CONCURRENCY", def: 10, limits: { min: 1, max: 50 } });
   assert.deepEqual(callFor(calls, "MAX_HTML_BYTES").limits, { min: 50_000, max: 50_000_000 });
   assert.deepEqual(callFor(calls, "DISCORD_SEND_RATE_MAX_WAIT_MS"), { name: "DISCORD_SEND_RATE_MAX_WAIT_MS", def: 5000, limits: { min: 1, max: 60000 } });
-  assert.equal(slice.MAX_DEALS, 50);
+  assert.equal(slice.MAX_DEALS, 80);
   assert.ok(!("MAX_UPDATES_PER_CYCLE" in slice), "campurile de ciclu nu apartin subsistemului de surse");
 });
 
