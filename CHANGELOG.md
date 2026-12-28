@@ -5,7 +5,8 @@
   - Zece mesaje simultane cu acelasi site produc tot o singura alerta.
 - **`/ad-request`: solicitantul afla decizia.** Primeste in privat aprobarea sau respingerea si ora pana la care poate publica; aprobarea dura o ora fara sa i se spuna. Mesajul din canal pastreaza textul reclamei dupa decizie, iar un buton vechi arata de ce cererea nu mai poate fi decisa.
 - **`/permission-request`: mesajul privat spune ce s-a aprobat si pana cand.** Cand ownerul restrangea cererea, solicitantul nu afla. Un buton vechi nu mai sterge detaliile cererii din canal.
-- **`/anti-raid` confirma comanda inainte sa citeasca baza de date.** Cand Mongo raspundea lent, Discord anula comanda dupa 3 secunde, exact in timpul unui raid.
+- **`/protected-resource action:add` nu mai lasa o restrictie fara cale de intoarcere.** Daca baza de date nu salveaza accesul de dinainte, botul ridica restrictia si spune ca resursa nu este protejata. Un raspuns foarte lung se imparte in mai multe mesaje.
+- **`/anti-raid`, `/timeout-list`, `/mute-list` si `/warn-list` confirma comanda inainte sa citeasca baza de date.** Cand Mongo raspundea lent, Discord anula comanda dupa 3 secunde, de exemplu in timpul unui raid.
 - **`bot_command_errors_total` numara comenzile care chiar esueaza.** Ramanea la 0, fiindca handler-ele isi prind singure erorile.
 - **Depozitul vechi de rapoarte a fost scos.** Colectia `feedbackReports` nu mai era scrisa sau citita de nicio comanda dupa ce `/report` a trecut pe `bugReports` si `userComplaints`. Variabila `FEEDBACK_REPORT_TTL_DAYS` nu mai are efect si poate fi stearsa din `.env`. Datele vechi nu sunt atinse; indexul din baza de date le expira in continuare.
 - **Anti-raid: un bot trecut pe lista de incredere nu mai poate implica alti membri intr-un raid.** Mesajele lui dinainte ramaneau in calcul pana la 20 de secunde si puteau aduce mute unui membru cu doar doua mesaje.

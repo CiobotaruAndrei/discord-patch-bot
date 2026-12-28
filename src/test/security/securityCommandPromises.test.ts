@@ -110,6 +110,7 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
   const actions: string[] = [];
   const saved: unknown[] = [];
   const replies: string[] = [];
+  const order: string[] = [];
   const sent: unknown[] = [];
   const auditReasons: string[] = [];
   const act = (name: string) => async (input: unknown) => { actions.push(name); auditReasons.push(JSON.stringify(input)); };
@@ -119,11 +120,11 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
     return { ...state };
   };
   const handler = moderationModule.createModerationInteractionHandler(moduleContext({
-    GuildModel: { findOne: async () => state, findOneAndUpdate: save, updateOne: async (filter: unknown, update: unknown) => { await save(filter, update); return { matchedCount: 1, modifiedCount: 1 }; } },
+    GuildModel: { findOne: async () => { order.push("citire"); return state; }, findOneAndUpdate: save, updateOne: async (filter: unknown, update: unknown) => { await save(filter, update); return { matchedCount: 1, modifiedCount: 1 }; } },
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => ({ warningChannelId: "warns" }),
-    safeDefer: async () => undefined,
-    safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(String(payload)); return payload; }
+    safeDefer: async (_interaction: unknown, ephemeral: unknown) => { order.push(ephemeral === true ? "confirmare privata" : "confirmare publica"); },
+    safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(String(valueAt(payload, "content") ?? payload)); return payload; }
   }));
   const send = (commandName: string, values: Record<string, string> = {}) => handler.handle(moduleContext({
     commandName,
@@ -148,7 +149,7 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
     reply: async (payload: unknown) => { replies.push(String(valueAt(payload, "content"))); return payload; },
     followUp: async (payload: unknown) => payload
   }));
-  return { actions, auditReasons, saved, replies, sent, send };
+  return { actions, order, auditReasons, saved, replies, sent, send };
 }
 
 const SANCTION = { userId: "u1", username: "Ana", moderatorId: "admin-1", appliedAt: new Date(), expiresAt: new Date(Date.now() + 3_600_000), reason: "spam" };
@@ -191,6 +192,7 @@ test("/timeout-list si /mute-list arata sanctiunile salvate, fara sa intrebe Dis
     await run.send(command);
     assert.match(run.replies[0], /Ana \(<@u1>\).*motiv: spam/);
     assert.deepEqual(run.actions, []);
+    assert.deepEqual(run.order, ["confirmare privata", "citire"], "confirmarea nu asteapta baza de date");
   }
 });
 

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import moderationInteractionHandler from "../../features/command-handlers/moderationInteractionHandler.js";
+import { valueAt } from "../recordedValuePath.js";
 
 type TestTarget = {
   id: string;
@@ -116,13 +117,9 @@ test("/warn-list grupeaza dupa utilizator: total activ per user, sortat descresc
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => ({}),
     safeDefer: async () => undefined,
-    safeEdit: async (_value, payload) => payload
+    safeEdit: async (_value, payload) => { replies.push({ content: String(valueAt(payload, "content")) }); return payload; }
   });
-  const guild = guildWithTarget({ id: "user-1" });
-  const listInteraction = {
-    ...interaction("warn-list", guild),
-    reply: async (payload: { content?: string }) => { replies.push(payload); return payload; }
-  };
+  const listInteraction = interaction("warn-list", guildWithTarget({ id: "user-1" }));
 
   await handler.handle(listInteraction);
 

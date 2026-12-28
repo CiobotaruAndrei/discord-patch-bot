@@ -206,14 +206,16 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const prevention = rawType === "role" ? null : await runPrevention(guild, resource);
     const reasons = [...verdict.reasons, ...(prevention ? preventionGaps(prevention) : [])];
     const degraded = reasons.length > 0;
-    await repository.markReadiness(
+    const restorePoints = prevention?.restorePoints ?? [];
+    const saved = await repository.markReadiness(
       guild.id,
       targetId,
       degraded,
       reasons,
       prevention !== null && preventionHolds(prevention),
-      prevention?.restorePoints ?? []
+      restorePoints
     ).catch(() => false);
+    if (!saved && restorePoints.length > 0) return withdrawResource(responder, guild, targetId, restorePoints);
 
     if (prevention) await repository.refreshSnapshot(guild.id, targetId, captureSnapshot(resource)).catch(() => false);
 
@@ -221,10 +223,8 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       ? `\nMarcata **degraded**:\n${reasons.map(reason => `- ${reason}`).join("\n")}`
       : "\nProtectie completa: prevenirea si restaurarea sunt posibile.";
     const preventionNote = prevention ? `\n${describePrevention(prevention)}` : "";
-    return responder.reply({
-      content: `Resursa \`${targetId}\` a fost adaugata, cu snapshot salvat. Prevenirea pe canal (Manage Channels) se aplica imediat si se restaureaza la \`action:remove\`; aplicarea automata in afara raidurilor porneste cu \`/start moderation-guard\`.${suffix}${preventionNote}`,
-      ephemeral: true
-    });
+    const content = `Resursa \`${targetId}\` a fost adaugata, cu snapshot salvat. Prevenirea pe canal (Manage Channels) se aplica imediat si se restaureaza la \`action:remove\`; aplicarea automata in afara raidurilor porneste cu \`/start moderation-guard\`.${suffix}${preventionNote}`;
+    return sendTextPages(responder, content.split("\n"), content, true);
   }
 
   async function undoPrevention(
@@ -236,6 +236,27 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const port = adaptPreventionPort(callMethod(guild.channels?.cache, "get", targetId));
     if (!port) return 0;
     return restoreChannelPrevention(port, saved).catch(() => 0);
+  }
+
+  async function withdrawResource(
+    responder: EphemeralResponder,
+    guild: Guild,
+    targetId: string,
+    restorePoints: readonly RestoredTarget[]
+  ): Promise<unknown> {
+    const restored = await undoPrevention(guild, targetId, restorePoints);
+    const withdrawn = await repository.remove(guild.id, targetId).catch(() => false);
+    const access = restored === restorePoints.length
+      ? "Accesul Manage Channels restrictionat a fost restaurat."
+      : `Accesul Manage Channels a fost restaurat numai pentru ${restored} din ${restorePoints.length} tinte; verifica manual: ${restorePoints.map(point => point.id).join(", ").slice(0, 900)}.`;
+    const next = withdrawn
+      ? "Incearca din nou comanda."
+      : "Inainte sa incerci din nou, ruleaza `action:remove` pentru aceeasi resursa.";
+    await responder.reply({
+      content: `Resursa \`${targetId}\` nu este protejata: baza de date nu a salvat accesul de dinainte, care trebuie restaurat la \`action:remove\`. ${access} ${next}`,
+      ephemeral: true
+    });
+    return handledCommandError("Punctele de restaurare ale resursei protejate nu au putut fi salvate");
   }
 
   async function removeResource(interaction: Interaction, responder: EphemeralResponder, guild: Guild): Promise<unknown> {

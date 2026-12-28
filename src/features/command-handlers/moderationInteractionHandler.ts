@@ -24,7 +24,7 @@ import { createModerationStore } from "../moderation/moderationStore.js";
 
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
 import { attachmentLabel, validateModerationText, type DirectAttachment } from "../moderation/moderationInputPolicy.js";
-import { sendTextPages } from "../command-presentation/textPagination.js";
+import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import {
   applyModerationCommand,
   type ModerationCommand,
@@ -86,10 +86,11 @@ function createModerationInteractionHandler(deps: Deps) {
     : deps.GuildModel;
 
   async function handleLists(interaction: Interaction, command: string, guildId: string): Promise<unknown> {
+    await safeDefer(interaction, true);
     const state = await getModerationState(GuildModel, guildId);
     const records = command === "timeout-list" ? state.moderationTimeouts : command === "mute-list" ? state.moderationMutes : undefined;
     const rows = records ? records.map(record => formatModerationRecord(record)) : summarizeWarnings(state.moderationWarnings);
-    return sendTextPages(interaction, rows, "Lista este goala.", true);
+    return sendPaginatedEdit(interaction, payload => safeEdit(interaction, payload), rows);
   }
 
   function warningChannelPort(interaction: Interaction, guild: ModerationGuild, user: ModerationUser | null): () => Promise<WarningChannel> {
