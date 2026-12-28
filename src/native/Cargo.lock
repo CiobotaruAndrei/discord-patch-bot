@@ -1081,9 +1081,9 @@ checksum = "d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea"
 
 [[package]]
 name = "qpdf"
-version = "0.3.6"
+version = "0.3.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "847f91531d2821599b02d01078799c3cfdc87624918d29fe7c9ebd08432c3542"
+checksum = "0481afa21ee289f5acf2d67545de0c8bf70312c36a7dfebb09f8ecc5f27889bc"
 dependencies = [
  "libc",
  "qpdf-sys",
@@ -1091,11 +1091,11 @@ dependencies = [
 
 [[package]]
 name = "qpdf-sys"
-version = "0.3.5"
+version = "0.3.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c5d81ec9d12352c949c7b6da9869f06d6b9e1d61f619adde6c77352e7d58a345"
+checksum = "ba0deb57111485b72b8bdfe5c86543fe74fb92e678e237e3c8cecc89500f88e9"
 dependencies = [
- "bindgen 0.72.1",
+ "bindgen 0.73.2",
  "cc",
  "pkg-config",
 ]
