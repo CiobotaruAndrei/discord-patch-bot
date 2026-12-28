@@ -15,6 +15,8 @@ export function antiRaidReadiness(interaction: Pick<SecurityInteraction, "guild"
   if (me?.permissions?.has(PermissionFlagsBits.BanMembers) !== true) missing.push("Ban Members");
   if (me?.permissions?.has(PermissionFlagsBits.ManageChannels) !== true) missing.push("Manage Channels");
   if (me?.permissions?.has(PermissionFlagsBits.ManageRoles) !== true) missing.push("Manage Roles");
+  if (me?.permissions?.has(PermissionFlagsBits.ManageMessages) !== true) missing.push("Manage Messages");
+  if (me?.permissions?.has(PermissionFlagsBits.ReadMessageHistory) !== true) missing.push("Read Message History");
   if ((me?.roles?.highest?.position ?? 0) <= 0) missing.push("rol pozitionat deasupra rolului @everyone (necesar pentru sanctiuni si lockdown)");
   return missing;
 }

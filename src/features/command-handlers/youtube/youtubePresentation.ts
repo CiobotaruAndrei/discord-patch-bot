@@ -35,8 +35,8 @@ export function youTubeListLines(settings: GuildSettings | null): string[] {
   if (!channels.length) return [];
   const header = `Canale YouTube urmarite (${channels.length}):`;
   return [header, ...channels.map((channel, index) => {
-    const error = channel.lastError?.message ? `, ultima eroare: ${channel.lastError.message}` : "";
-    return `${index + 1}. **${channel.channelName}** (\`${channel.channelId}\`) - ultima verificare ${formatTime(channel.lastCheckedAt)}${error}`;
+    const error = channel.lastError?.message ? `, ultima eroare: ${escapeInlineText(channel.lastError.message, 160)}` : "";
+    return `${index + 1}. **${escapeInlineText(channel.channelName, 100)}** (\`${channel.channelId}\`) - ultima verificare ${formatTime(channel.lastCheckedAt)}${error}`;
   })];
 }
 
@@ -93,6 +93,6 @@ export function youTubeRouteLines(settings: GuildSettings | null): string[] {
   const channelNames = new Map((settings?.youtubeChannels || []).map(channel => [channel.channelId, channel.channelName]));
   return routes.map(route => {
     const destinations = route.discordChannelIds.map(channelId => `<#${channelId}>`).join(", ");
-    return `- **${channelNames.get(route.channelId) || route.channelId}**: ${destinations || "fara destinatii"}`;
+    return `- **${escapeInlineText(channelNames.get(route.channelId) || route.channelId, 100)}**: ${destinations || "fara destinatii"}`;
   });
 }

@@ -2,6 +2,7 @@
 
 import type { PermissionDelegationRuntimeDeps, AuditMatch, ChannelLike, GuildLike } from "./permissionDelegationContext.js";
 import { revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, channelOverwriteMatch, closestAuditMatch, isTrustedActor, matchWithRetry, explicitlyHas, requireBitfield, overwrites, CHANNEL_PROTECTED_PERMISSIONS } from "./permissionDelegationContext.js";
+import { collectStepFailures } from "../../../shared/stepFailures.js";
 import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "../bot-and-account-security/sensitiveActionObserver.js";
@@ -41,6 +42,7 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
     const overwriteManager = next.permissionOverwrites;
     if (!overwriteManager?.edit) throw new Error(`Overwrite-urile canalului ${next.id} nu pot fi restaurate.`);
     markProcessed(match);
+    const steps = collectStepFailures();
     const editOverwrite = overwriteManager.edit.bind(overwriteManager);
     const failed = await revertEach(violations, entry => `overwrite ${entry.overwrite.id}`, async ({ overwrite, granted }) => {
       const before = previousByTarget.get(overwrite.id);
@@ -54,12 +56,12 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
     if (failed.length < violations.length) deps.metrics?.reverted(violations.length - failed.length);
     const sanction = await sanctionDelegationAuthor(deps, guild.id, actorId, verdict);
     const needsOwner = sanction.ownerInterventionRequired || failed.length > 0;
-    await recordServerAuditEntry(deps.GuildAuditLogModel, guild.id, {
+    await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guild.id, {
       userId: actorId ?? "",
       action: failed.length > 0 ? INCOMPLETE_REVERT_ACTION : "protected-channel-overwrite-reverted",
       details: `channelId=${next.id}; targets=${violations.map(entry => `${entry.overwrite.id}:${entry.granted.map(item => item.option).join("+")}`).join(",")}`
-    });
-    const observation = await observeSensitiveAction(guild.id, actorId, match, "channel-overwrite", eventTime);
+    }));
+    const observation = await steps.attempt(() => observeSensitiveAction(guild.id, actorId, match, "channel-overwrite", eventTime));
     if (shouldSendIndividualAlert(observation) || needsOwner) await deps.adminAlert(
       needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
       failed.length > 0 ? INCOMPLETE_REVERT_TITLE : "Overwrite de canal cu permisiuni sensibile restaurat",
@@ -67,6 +69,7 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
       guild.id,
       delegationAlertSubject(actorId, next.id)
     );
+    steps.rethrowFirst();
   }
 
   async function webhookAuditMatch(guild: GuildLike, channelId: string, eventTime: number): Promise<AuditMatch> {
@@ -84,24 +87,27 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
     if (!guild?.id) return;
     const eventTime = now();
     const match = await matchWithRetry(() => webhookAuditMatch(guild, channel.id, eventTime), wait);
-    if (!match.executorId || match.entryId === null) return;
+    const actorId = match.executorId;
+    if (!actorId || match.entryId === null) return;
     markProcessed(match);
-    const observation = await observeSensitiveAction(guild.id, match.executorId, match, "webhook-change", eventTime);
+    const observation = await observeSensitiveAction(guild.id, actorId, match, "webhook-change", eventTime);
     if (!observation?.observed) return;
-    await recordServerAuditEntry(deps.GuildAuditLogModel, guild.id, {
-      userId: match.executorId,
+    const steps = collectStepFailures();
+    await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guild.id, {
+      userId: actorId,
       action: "observed-bot-webhook-change",
       details: `channelId=${channel.id}; auditEntryId=${String(match.entryId)}`
-    });
+    }));
     if (shouldSendIndividualAlert(observation)) {
       await deps.adminAlert(
         "security:bot-webhook-observation",
         "Bot monitorizat a modificat un webhook",
-        `Bot ${match.executorId}; canal ${channel.id}; actiune atribuita precis prin Audit Log; verificare owner necesara`,
+        `Bot ${actorId}; canal ${channel.id}; actiune atribuita precis prin Audit Log; verificare owner necesara`,
         guild.id,
-        delegationAlertSubject(match.executorId, channel.id)
+        delegationAlertSubject(actorId, channel.id)
       );
     }
+    steps.rethrowFirst();
   }
 
 

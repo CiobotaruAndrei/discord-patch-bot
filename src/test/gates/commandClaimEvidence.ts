@@ -292,7 +292,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "/start anti-raid porneste cand botul are tot ce ii trebuie (F-24)"],
     ["Refuza activarea daca botul nu poate sanctiona sau bloca canale.",
       "/start anti-raid refuza activarea cand botul nu poate sanctiona sau bloca canale (F-24)"],
-    ["Necesita View Audit Log, Moderate Members, Mute Members, Ban Members, Manage Channels, Manage Roles si un rol deasupra @everyone.",
+    ["Necesita View Audit Log, Moderate Members, Mute Members, Ban Members, Manage Channels, Manage Roles, Manage Messages, Read Message History si un rol deasupra @everyone.",
       "/start anti-raid refuza activarea cand botul nu poate sanctiona sau bloca canale (F-24)"],
     ["Fara activare explicita detectorul nu acumuleaza semnale.",
       "fara activare explicita, detectorul nu acumuleaza nimic (audit, F-24)"],

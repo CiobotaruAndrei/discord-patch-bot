@@ -89,7 +89,7 @@ test("/future-release add salveaza jocul cu data si pretul de preorder", async (
   assert.ok(Array.isArray(calls[0].update), "update-ul e un aggregation pipeline atomic");
   assert.match(JSON.stringify(calls[0].update), /futureReleaseGames/);
   assert.match(JSON.stringify(calls[0].update), /silksong/);
-  assert.match(String(replies[0]), /silksong/);
+  assert.match(String(replies[0]), /silksong` a fost adaugat/);
 });
 
 test("/future-release list afiseaza canalul cand modulul e activ", async () => {
@@ -166,8 +166,9 @@ test("/future-release stop opreste modulul si curata activarea", async () => {
 
 test("/future-release add pe un joc existent schimba doar ce a fost scris", async () => {
   const games = [{ gameName: "silksong", addedBy: "admin", addedAt: new Date(), releaseDate: "2027-02-01", preorderPrice: "19.99 EUR" }];
-  const { handler, calls } = makeHarness({ _id: "guild-1", futureReleaseGames: games });
+  const { handler, calls, replies } = makeHarness({ _id: "guild-1", futureReleaseGames: games });
   await handler.handleFutureRelease(makeInteraction("add", { game: "Silksong", preorderPrice: "24.99 EUR" }));
+  assert.match(String(replies[0]), /era deja in lista future-release; am actualizat/);
   const record = recordFromPipeline(calls[0].update);
   assert.equal(record.releaseDate, "2027-02-01");
   assert.equal(record.preorderPrice, "24.99 EUR");

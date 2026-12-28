@@ -1472,7 +1472,7 @@ test("un canal de voce sters in raid este recreat cu bitrate-ul, limita si motiv
   const guild = moduleContext<Parameters<typeof adaptRecoveryGuild>[0]>({
     id: "g1",
     channels: {
-      cache: new Map(),
+      cache: new Map<string, unknown>(),
       create: async (payload: Record<string, unknown>) => {
         payloads.push(payload);
         return { id: "voce-nou" };

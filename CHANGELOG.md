@@ -1,5 +1,11 @@
 # Changelog
 
+- **`/start anti-raid` cere si Manage Messages si Read Message History.** Fara ele pornea, dar nu putea sterge mesajele raidului.
+- **`/future-release add` spune cand jocul era deja in lista** si ca i-a actualizat datele, nu ca l-a adaugat din nou.
+- **Numele canalelor YouTube apar exact asa cum sunt.** Un nume cu `*` sau `_` strica formatarea listei si a notificarilor.
+- **Cheile din adresele proxy nu mai apar in loguri.** O cerere esuata scria adresa intreaga; acum valorile parametrilor ca `api_key` sau `token` sunt ascunse.
+- **Alertele de securitate ajung la owner si cand baza de date nu raspunde.** Daca jurnalul nu putea fi scris, se pierdeau alerta despre permisiunile retrase si avertismentul despre un bot riscant.
+- **Curatarea dupa raid nu mai scrie in log ca a atins plafonul de siguranta** cand de fapt nu a putut citi canalul.
 - **Cautarea unui joc pe Steam nu mai alege demo-ul sau soundtrack-ul.** Filtrul „doar jocuri” astepta tipul `game`, dar Steam trimite `app`, deci nu actiona. In plus, „ost” era gasit in „Ghost” sau „Frostpunk” si trata jocul ca soundtrack. Editiile Remastered sau Collection raman jocuri.
 - **Canalele de voce recreate dupa raid isi pastreaza bitrate-ul si limita de membri.** O limita schimbata in raid este si ea restaurata, iar Audit Log arata motivul recrearii.
 - **Logurile in format text arata eroarea.** Afisau `{}` in locul mesajului, iar in JSON se pierdeau erorile aflate in interiorul detaliilor.

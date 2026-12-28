@@ -43,7 +43,7 @@ export async function runDatabaseStartupPhase(deps: DatabaseStartupDeps): Promis
         logger("INFO", "BOOT", `Jurnal operatii: ${result.recovered} operatii recuperate dupa crash, ${result.failed} inca in asteptare`);
       }
     } catch (journalErr) {
-      logger("WARN", "BOOT", "Recuperarea jurnalului de operatii la boot a esuat (best-effort; se reia la urmatorul restart)", errorMessage(journalErr));
+      logger("WARN", "BOOT", "Recuperarea jurnalului de operatii la boot a esuat (botul porneste; recuperarea periodica o reia automat)", errorMessage(journalErr));
     }
   }
 }

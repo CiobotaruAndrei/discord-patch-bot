@@ -1,6 +1,7 @@
 "use strict";
 
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
+import { collectStepFailures } from "../../../shared/stepFailures.js";
 import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.js";
 import { createThreatInspectionService } from "./threatInspectionService.js";
 import { createUnreachableHostNotices, type UnreachableHostNotice } from "./unreachableHostNotices.js";
@@ -36,14 +37,6 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     return verdicts.includes("confirmed");
   }
 
-  async function attempt(failures: unknown[], step: () => Promise<unknown>): Promise<void> {
-    try {
-      await step();
-    } catch (error: unknown) {
-      failures.push(error);
-    }
-  }
-
   async function deliverNotice(notice: UnreachableHostNotice, send: () => Promise<void>): Promise<void> {
     try {
       await send();
@@ -62,25 +55,25 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
   ): Promise<void> {
     const deletedNote = await deleteThreatMessage(message, deps.metrics);
     const owner = ownerMention(message.guild?.ownerId);
-    const failures: unknown[] = [];
+    const steps = collectStepFailures();
     let duplicate = false;
-    await attempt(failures, async () => {
+    await steps.attempt(async () => {
       duplicate = (await observeBotMessage(guildId, botId, message, "confirmed")).duplicate;
     });
     if (duplicate) return;
-    await attempt(failures, () => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
+    await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
       userId: botId,
       action: "bot-confirmed-dangerous-activity",
       details: `botId=${botId}; verdict=confirmed; channelId=${message.channel?.id ?? ""}`
     }));
-    await attempt(failures, async () => {
+    await steps.attempt(async () => {
       const channel = await alertChannel(deps, channelId);
       await channel.send({
         content: `${owner.prefix}:rotating_light: INCIDENT CRITIC: botul <@${botId}> a postat continut confirmat periculos. Motiv: ${reason}. Rezultat: ${deletedNote}. Interventie urgenta: verifica si elimina manual botul daca e necesar.`,
         allowedMentions: owner.allowedMentions
       });
     });
-    if (failures.length > 0) throw failures[0];
+    steps.rethrowFirst();
   }
 
   async function handleBotMessageCreate(message: MessageEvent, guildId: string, authorId: string, settings: GuildSettings): Promise<void> {
@@ -131,15 +124,15 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
       const deletion = await deleteThreatMessage(message, deps.metrics);
       action = `${deletion} (amenintare confirmata); autorul nu a fost sanctionat automat`;
     }
-    const failures: unknown[] = [];
-    await attempt(failures, () => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
+    const steps = collectStepFailures();
+    await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
       userId: authorId,
       action: verdict === "confirmed" ? "confirmed-threat-message" : "security-message-reviewed",
       details: `verdict=${verdict}; channelId=${message.channel?.id ?? ""}; result=${action}`
     }));
     const alertChannelId = settings.threatAlertChannelId;
     const notice = unreachableNotices.noticeFor(guildId, result.unreachableHosts);
-    if (!notice.repeated) await attempt(failures, () => deliverNotice(notice, async () => {
+    if (!notice.repeated) await steps.attempt(() => deliverNotice(notice, async () => {
       const channel = await alertChannel(deps, alertChannelId);
       await channel.send({
         content: [
@@ -154,7 +147,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
         allowedMentions: { parse: [] }
       });
     }));
-    if (failures.length > 0) throw failures[0];
+    steps.rethrowFirst();
   }
 
   return { handleMessageCreate };

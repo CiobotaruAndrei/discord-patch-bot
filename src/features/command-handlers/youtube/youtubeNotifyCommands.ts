@@ -1,5 +1,6 @@
 "use strict";
 
+import { escapeInlineText } from "../../../shared/discordText.js";
 import type { DiscordInteraction, YouTubeInteractionDeps } from "./youtubeCommandTypes.js";
 import {
   MAX_YOUTUBE_ROUTE_DESTINATIONS,
@@ -79,20 +80,20 @@ export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
       }
       const currentDestinations = existingRoute?.discordChannelIds || [];
       if (!currentDestinations.includes(discordChannel.id) && currentDestinations.length >= MAX_YOUTUBE_ROUTE_DESTINATIONS) {
-        return safeEdit(interaction, `Eroare: ai atins limita de ${MAX_YOUTUBE_ROUTE_DESTINATIONS} canale Discord pentru ruta lui **${subscription.channelName}**. Scoate o destinatie cu \`/youtube remove channel-route\` inainte sa adaugi alta.`);
+        return safeEdit(interaction, `Eroare: ai atins limita de ${MAX_YOUTUBE_ROUTE_DESTINATIONS} canale Discord pentru ruta lui **${escapeInlineText(subscription.channelName, 100)}**. Scoate o destinatie cu \`/youtube remove channel-route\` inainte sa adaugi alta.`);
       }
       const outcome = await addYouTubeRouteDestination(GuildModel, guildId, youtubeChannelId, discordChannel.id);
       if (!outcome.saved) {
-        return safeEdit(interaction, `Eroare: ai atins limita de ${MAX_YOUTUBE_ROUTE_DESTINATIONS} canale Discord pentru ruta lui **${subscription.channelName}** (o comanda concurenta a ocupat ultimul loc). Scoate o destinatie cu \`/youtube remove channel-route\` inainte sa adaugi alta.`);
+        return safeEdit(interaction, `Eroare: ai atins limita de ${MAX_YOUTUBE_ROUTE_DESTINATIONS} canale Discord pentru ruta lui **${escapeInlineText(subscription.channelName, 100)}** (o comanda concurenta a ocupat ultimul loc). Scoate o destinatie cu \`/youtube remove channel-route\` inainte sa adaugi alta.`);
       }
-      return safeEdit(interaction, `OK: videoclipurile de la **${subscription.channelName}** vor fi trimise exclusiv in rutele speciale configurate, inclusiv <#${discordChannel.id}>.`);
+      return safeEdit(interaction, `OK: videoclipurile de la **${escapeInlineText(subscription.channelName, 100)}** vor fi trimise exclusiv in rutele speciale configurate, inclusiv <#${discordChannel.id}>.`);
     }
     const requested = interaction.options.getString("discord", true);
     if (!requested) return safeEdit(interaction, "Eroare: alege canalul Discord sau valoarea `toate`.");
     if (!existingRoute) return safeEdit(interaction, "Info: canalul YouTube nu are rute speciale configurate.");
     if (requested === "toate") {
       await removeYouTubeChannelRoute(GuildModel, guildId, youtubeChannelId);
-      return safeEdit(interaction, `OK: toate rutele speciale pentru **${subscription.channelName}** au fost sterse. Se foloseste din nou canalul principal.`);
+      return safeEdit(interaction, `OK: toate rutele speciale pentru **${escapeInlineText(subscription.channelName, 100)}** au fost sterse. Se foloseste din nou canalul principal.`);
     }
     const discordChannelId = parseDiscordChannelReference(requested);
     if (!discordChannelId || !existingRoute.discordChannelIds.includes(discordChannelId)) {
@@ -103,7 +104,7 @@ export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
     } else {
       await removeYouTubeRouteDestination(GuildModel, guildId, youtubeChannelId, discordChannelId);
     }
-    return safeEdit(interaction, `OK: ruta <#${discordChannelId}> a fost stearsa pentru **${subscription.channelName}**.`);
+    return safeEdit(interaction, `OK: ruta <#${discordChannelId}> a fost stearsa pentru **${escapeInlineText(subscription.channelName, 100)}**.`);
   }
 
   return { notify, channelRoute };

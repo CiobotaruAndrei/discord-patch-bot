@@ -333,6 +333,7 @@ export function adaptRaidGuild(
 
         let reachedIncidentStart = false;
         let pagesScanned = 0;
+        let readable = true;
 
         for (let page = 0; page < PURGE_MAX_PAGES; page += 1) {
           try {
@@ -364,6 +365,7 @@ export function adaptRaidGuild(
               break;
             }
           } catch (error: unknown) {
+            readable = false;
             logger?.("WARN", "ANTI_RAID", "Curatarea mesajelor a esuat pentru un canal", {
               guildId,
               channelId,
@@ -375,7 +377,7 @@ export function adaptRaidGuild(
 
         if (!reachedIncidentStart) {
           unscanned.push({ channelId, pagesScanned });
-          logger?.("WARN", "ANTI_RAID", "Curatarea s-a oprit la plafonul de siguranta inainte de inceputul incidentului", {
+          if (readable) logger?.("WARN", "ANTI_RAID", "Curatarea s-a oprit la plafonul de siguranta inainte de inceputul incidentului", {
             guildId,
             channelId,
             pagesScanned,

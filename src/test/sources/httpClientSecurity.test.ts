@@ -2,6 +2,7 @@ import { isPrivateIPv4, isPrivateIPv6 } from "../../infra/http/ssrfGuard.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import attachHttpClient from "../../infra/http/client.js";
+import { loggableUrl } from "../../shared/loggableUrl.js";
 
 import { fakeDnsLookup, stubHttpClientDeps } from "../httpClientTestKit.js";
 
@@ -231,4 +232,21 @@ test("garda de retea blocheaza doar blocurile rezervate, nu si vecinii lor publi
   assert.equal(isPrivateIPv6("2002:7f00:1::1"), true, "6to4 care ascunde 127.0.0.1");
   assert.equal(isPrivateIPv6("2002:0a00:1::1"), true, "6to4 care ascunde 10.0.0.1");
   assert.equal(isPrivateIPv6("2002:c000:4e11::1"), false, "6to4 peste o adresa publica");
+});
+
+test("logul unei cereri esuate ascunde cheia proxy-ului, dar pastreaza sursa ceruta", async () => {
+  const { deps } = createHttpClientTestContext(async () => { throw new Error("conexiune picata"); });
+  const lines: string[] = [];
+  const context = attachHttpClient.buildFrom({ ...deps, logger: (_level, _context, message) => { lines.push(message); } });
+
+  await assert.rejects(() => context.httpReq("GET", "https://proxy.example/fetch?api_key=foarte-secret&url=https%3A%2F%2Fexample.com%2Fpatch", {}, 0));
+
+  assert.equal(lines.length, 1);
+  assert.doesNotMatch(lines[0], /foarte-secret/);
+  assert.match(lines[0], /example\.com%2Fpatch/);
+});
+
+test("o adresa fara parametri secreti ramane neschimbata in log", () => {
+  assert.equal(loggableUrl("https://example.com/a?page=2&cc=ro"), "https://example.com/a?page=2&cc=ro");
+  assert.equal(loggableUrl("nu este adresa"), "nu este adresa");
 });

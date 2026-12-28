@@ -3,6 +3,7 @@
 import { lookupApproval } from "../permissions-and-delegation/approvalLookup.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import { createPermissionRequestRepository } from "../permissions-and-delegation/permissionRequestRepository.js";
+import { collectStepFailures } from "../../../shared/stepFailures.js";
 import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.js";
 import { accountAgeLabel, isRecentAccount } from "./recentAccountPolicy.js";
 import { assessBotRisk } from "./botRiskPolicy.js";
@@ -15,6 +16,7 @@ import {
   describeSanctionOutcome,
   executeElevatedRoleSanction
 } from "../permissions-and-delegation/elevatedRoleSanction.js";
+import type { StepFailures } from "../../../shared/stepFailures.js";
 import type { SanctionOutcome } from "../permissions-and-delegation/elevatedRoleSanction.js";
 import { UserFlags } from "discord.js";
 import type { SecurityRuntimeDeps, GuildMemberEvent, MessageEvent } from "../securityEventContext.js";
@@ -94,19 +96,14 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
   async function handleBotAdd(member: GuildMemberEvent, settings: GuildSettings, botId: string): Promise<void> {
     const channelId = settings.permissionRequestChannelId;
     if (!settings.moderationGuardEnabled || !channelId) return;
-    const failures: unknown[] = [];
-    await enforceBotAdd(member, botId, async payload => {
-      try {
-        const channel = await alertChannel(deps, channelId);
-        await channel.send(payload);
-      } catch (error: unknown) {
-        failures.push(error);
-      }
+    const steps = collectStepFailures();
+    await enforceBotAdd(member, botId, steps, async payload => {
+      await steps.attempt(async () => (await alertChannel(deps, channelId)).send(payload));
     });
-    if (failures.length > 0) throw failures[0];
+    steps.rethrowFirst();
   }
 
-  async function enforceBotAdd(member: GuildMemberEvent, botId: string, notify: (payload: unknown) => Promise<void>): Promise<void> {
+  async function enforceBotAdd(member: GuildMemberEvent, botId: string, steps: StepFailures, notify: (payload: unknown) => Promise<void>): Promise<void> {
     if (!approvals) return;
     const guildId = String(member.guild?.id ?? "");
     if (deps.isRaidConfirmed && await deps.isRaidConfirmed(guildId).catch(() => false)) return;
@@ -135,11 +132,11 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
         content: `${owner.prefix}:white_check_mark: Bot adaugat direct de ownerul serverului. Bot: ${tag} (${botId}). Ownerul nu are nevoie de aprobare one-time.`,
         allowedMentions: owner.allowedMentions
       });
-      await recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
+      await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
         userId: requesterId ?? "",
         action: "bot-add-owner-direct",
         details: `botId=${botId}; ownerId=${requesterId ?? "unknown"}; result=allowed`
-      });
+      }));
     } else if (!permission) {
       const kick = member.kick;
       let removed = typeof kick === "function";
@@ -161,12 +158,12 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
           content: `${owner.prefix}:rotating_light: INCIDENT CRITIC: botul neaprobat ${tag} (${botId}) NU a putut fi eliminat (rolul botului de securitate e sub rolul botului adaugat sau lipseste Kick Members). Muta botul de securitate mai sus in ierarhie sau elimina manual botul. Solicitant audit: ${requesterId ? `<@${requesterId}>` : "nedetectat dupa reincercari"}.\n${sanctionLine}`,
           allowedMentions: owner.allowedMentions
         });
-        await beginBotObservation(member, botId, requesterId, "unapproved-removal-failed", risk.level, currentTime);
-        await recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
+        await steps.attempt(() => beginBotObservation(member, botId, requesterId, "unapproved-removal-failed", risk.level, currentTime));
+        await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
           userId: requesterId ?? "",
           action: "bot-add-removal-failed",
           details: `botId=${botId}; requesterId=${requesterId ?? "unknown"}; result=removal-failed-hierarchy; ${sanctionDetail}`
-        });
+        }));
         return;
       }
       deps.metrics?.botAddBlocked();
@@ -174,24 +171,24 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
         content: `${owner.prefix}:shield: Bot neaprobat eliminat. Bot: ${tag} (${botId}). Solicitant audit: ${requesterId ? `<@${requesterId}>` : "nedetectat dupa reincercari"}.\n${sanctionLine}`,
         allowedMentions: owner.allowedMentions
       });
-      await recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
+      await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
         userId: requesterId ?? "",
         action: "bot-add-blocked",
         details: `botId=${botId}; requesterId=${requesterId ?? "unknown"}; result=kicked; ${sanctionDetail}`
-      });
+      }));
     } else {
       await notify({
         content: `${owner.prefix}:white_check_mark: Bot aprobat adaugat. Bot: ${tag} (${botId}). Solicitant audit: <@${requesterId}>. Aprobarea one-time a fost consumata.`,
         allowedMentions: owner.allowedMentions
       });
-      await recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
+      await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
         userId: requesterId ?? "",
         action: "bot-add-approved-used",
         details: `botId=${botId}; requesterId=${requesterId}; requestId=${permission._id}`
-      });
+      }));
     }
     if (approved) {
-      await beginBotObservation(member, botId, requesterId, addedByOwner ? "owner" : "one-time", risk.level, currentTime);
+      await steps.attempt(() => beginBotObservation(member, botId, requesterId, addedByOwner ? "owner" : "one-time", risk.level, currentTime));
     }
     const approvalLabel = addedByOwner ? "owner direct" : permission ? "valida si consumata" : "absenta";
     if (risk.level === "suspicious" || risk.level === "dangerous") {

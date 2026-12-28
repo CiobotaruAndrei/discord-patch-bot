@@ -1,5 +1,6 @@
 "use strict";
 
+import { escapeInlineText } from "../../../shared/discordText.js";
 import type { YouTubeChannelSubscription } from "../../youtube/youtubeTypes.js";
 import type { DiscordInteraction, YouTubeInteractionDeps } from "./youtubeCommandTypes.js";
 import { isRecentYouTubeVideo } from "../../youtube/youtubeDeliveryPolicy.js";
@@ -32,7 +33,7 @@ export function createYouTubeSubscriptionCommands(deps: YouTubeInteractionDeps) 
     }
     const resolved = await resolveYouTubeChannel(input);
     if (channels.some(channel => channel.channelId === resolved.channelId)) {
-      return safeEdit(interaction, `Info: **${resolved.channelName}** este deja urmarit.`);
+      return safeEdit(interaction, `Info: **${escapeInlineText(resolved.channelName, 100)}** este deja urmarit.`);
     }
     const videos = await fetchYouTubeFeed(resolved);
     const now = new Date();
@@ -53,7 +54,7 @@ export function createYouTubeSubscriptionCommands(deps: YouTubeInteractionDeps) 
       throw error;
     }
     if (outcome.alreadySubscribed) {
-      return safeEdit(interaction, `Info: **${resolved.channelName}** este deja urmarit.`);
+      return safeEdit(interaction, `Info: **${escapeInlineText(resolved.channelName, 100)}** este deja urmarit.`);
     }
     if (outcome.limitReached) {
       await rollbackSeenBaseline(guildId, resolved.channelId, "limita de canale a fost ocupata concurent");
@@ -61,7 +62,7 @@ export function createYouTubeSubscriptionCommands(deps: YouTubeInteractionDeps) 
     }
     return safeEdit(
       interaction,
-      `OK: **${resolved.channelName}** a fost adaugat. Am ignorat ${olderVideos.length} videoclipuri mai vechi de o luna; cele recente pot fi livrate la prima activare.`
+      `OK: **${escapeInlineText(resolved.channelName, 100)}** a fost adaugat. Am ignorat ${olderVideos.length} videoclipuri mai vechi de o luna; cele recente pot fi livrate la prima activare.`
     );
   }
 
@@ -79,7 +80,7 @@ export function createYouTubeSubscriptionCommands(deps: YouTubeInteractionDeps) 
     } catch (error) {
       deps.logger("WARN", "YOUTUBE_COMMAND", `Curatarea colectiei seen pentru canalul ${channelId} a esuat (best-effort, abonarea a fost deja scoasa)`, errorDetail(error));
     }
-    return safeEdit(interaction, `OK: **${channel?.channelName || channelId}** nu mai este urmarit.`);
+    return safeEdit(interaction, `OK: **${escapeInlineText(channel?.channelName || channelId, 100)}** nu mai este urmarit.`);
   }
 
   return { subscribe, unsubscribe };
