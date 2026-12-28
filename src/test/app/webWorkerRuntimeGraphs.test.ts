@@ -12,7 +12,7 @@ import { createAppRuntime, createWebRuntime, createWorkerRuntime } from "../../a
 import type { AppRuntimeDeps, CombinedRuntimeDeps } from "../../app/appRuntime.js";
 import { createShutdownController } from "../../app/lifecycle/shutdown.js";
 import { registerDiscordEvents } from "../../app/lifecycle/events.js";
-import type { BotRole } from "../../types.js";
+import type { BotRole } from "../../shared/botRole.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { RegisterDiscordEventsDeps } from "../../app/lifecycle/events.js";
 import { createMetrics } from "../../app/health/metrics.js";
@@ -226,20 +226,16 @@ test("web construieste feature-urile de gateway; worker NU le construieste deloc
   const web = makeGraphHarness("web");
   createWebRuntime(web.deps);
   const webEvents = web.getEventsOpts();
-  assert.notEqual(webEvents.securityRuntime, undefined, "web reacționeaza la guildMemberAdd/messageCreate, deci are runtime de securitate");
-  assert.notEqual(webEvents.permissionDelegationRuntime, undefined, "web reacționeaza la roleUpdate, deci are runtime de delegare");
-  assert.notEqual(webEvents.serverEventLogRuntime, undefined, "web reacționeaza la evenimentele de server, deci are jurnal de evenimente");
+  assert.ok((webEvents.eventModules ?? []).length > 0, "web reactioneaza la evenimentele de gateway, deci are module care le asculta");
 
   const worker = makeGraphHarness("worker");
   createWorkerRuntime(worker.deps);
   const workerEvents = worker.getEventsOpts();
-  assert.equal(
-    workerEvents.securityRuntime,
-    undefined,
-    "worker-ul primeste doar intent-ul Guilds: fara GuildMembers/MessageContent, runtime-ul de securitate nu poate fi apelat niciodata"
+  assert.deepEqual(
+    workerEvents.eventModules ?? [],
+    [],
+    "worker-ul primeste doar intent-ul Guilds: fara GuildMembers/MessageContent/GuildModeration, modulele de gateway ar fi cod mort"
   );
-  assert.equal(workerEvents.permissionDelegationRuntime, undefined, "fara intent-ul GuildModeration, delegarea de permisiuni e cod mort pe worker");
-  assert.equal(workerEvents.serverEventLogRuntime, undefined, "fara intent-urile de moderare, jurnalul de evenimente e cod mort pe worker");
 });
 
 test("worker-ul nu incarca YARA si nu raporteaza un motor pe care nu il foloseste", () => {
@@ -291,7 +287,7 @@ test("rolul 'all' pastreaza comportamentul dinainte: ambele jumatati sunt constr
   const app = createAppRuntime(combined.deps);
   await app.start();
   const events = combined.getEventsOpts();
-  assert.notEqual(events.securityRuntime, undefined, "'all' ruleaza si interactiunile");
+  assert.ok((events.eventModules ?? []).length > 0, "'all' ruleaza si interactiunile");
   assert.equal(typeof combined.getShutdownOpts().stopModerationCleanup, "function", "'all' ruleaza si schedulerele");
   assert.equal(combined.modelCalls.newAccountReconcile, 1, "'all' reconciliaza o singura data dupa boot");
   assert.notEqual(app.cronController, null);
@@ -300,12 +296,10 @@ test("rolul 'all' pastreaza comportamentul dinainte: ambele jumatati sunt constr
 test("rolurile cu interactiuni construiesc toate protectiile, nu doar pe cele cu dependinte la indemana", () => {
   const web = makeGraphHarness("web");
   createWebRuntime(web.deps);
-  const events = web.getEventsOpts();
-  const protections = [
-    "securityRuntime", "permissionDelegationRuntime", "serverEventLogRuntime", "protectedResourceRuntime", "antiRaidRuntime",
-    "adProtectionRuntime", "webhookGuardRuntime", "serverStructureGuardRuntime", "auditEntryClaim", "returningMemberTimeoutRuntime"
-  ] as const;
-  assert.deepEqual(protections.filter(name => events[name] === undefined), []);
+  assert.deepEqual((web.getEventsOpts().eventModules ?? []).map(module => module.name), [
+    "security", "permission-delegation", "webhook-guard", "ad-protection", "anti-raid",
+    "protected-resource", "returning-member-timeout", "server-event-log"
+  ]);
 });
 
 test("createWebRuntime cu registerDiscordEvents real porneste housekeeping la ready fara cron/outbox", async () => {

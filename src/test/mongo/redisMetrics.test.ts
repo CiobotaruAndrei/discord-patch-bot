@@ -7,7 +7,7 @@ import * as cacheMod from "../../infra/redis/redisCache.js";
 import * as clientMod from "../../infra/redis/redisClient.js";
 import type { RedisCacheClient, RedisCacheRuntime } from "../../infra/redis/redisCache.js";
 import type { RedisClientLike } from "../../infra/redis/redisClient.js";
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 
 const noop: LoggerFunction = () => undefined;
 

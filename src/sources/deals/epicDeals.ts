@@ -1,5 +1,5 @@
 import { requestOptionsFor } from "../sourcePolicies.js";
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo } from "../sourceTypes.js";
 import { UNKNOWN_DEAL_END } from "../../domain/deals/dealEndDate.js";
 import { errorMessage } from "../../shared/errors.js";

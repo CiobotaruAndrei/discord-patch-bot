@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import mod from "../../features/player-count/cachedSteamPlayerCount.js";
 import * as cacheMod from "../../infra/redis/redisCache.js";
 import type { RedisCacheClient } from "../../infra/redis/redisCache.js";
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 
 type SteamPlayers = { appId: string; playerCount: number; success: boolean };
 

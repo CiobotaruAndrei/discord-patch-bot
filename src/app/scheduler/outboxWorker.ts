@@ -1,5 +1,5 @@
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-type ParseEnvNumber = (name: string, defaultValue: number, limits: { min?: number; max?: number }) => number;
+import type { ParseEnvNumber } from "../../shared/envNumberTypes.js";
 type AcquireDbLock = (jobName: string, ttlMs: number) => Promise<string | null>;
 type RenewDbLock = (jobName: string, token: string, ttlMs: number) => Promise<boolean>;
 type ReleaseDbLock = (jobName: string, token: string) => Promise<void>;

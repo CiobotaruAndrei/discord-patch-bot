@@ -7,7 +7,7 @@ import type {
   AlwaysReplies,
   BaseChatInputInteraction
 } from "./discordInteractionPorts.js";
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 
 import { errorDetail } from "../../shared/errors.js";

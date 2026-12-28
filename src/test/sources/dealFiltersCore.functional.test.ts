@@ -1,13 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  dealPassesFilters,
-  mapToObject,
-  normalizePendingDiscountArray,
-  normalizePendingUpdateArray,
-  rotateAfter,
-  toEntries
-} from "../../domain/deals/filtersCore.js";
+import { dealPassesFilters, mapToObject, rotateAfter, toEntries } from "../../domain/deals/filtersCore.js";
+import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../../features/notifications/pendingQueueNormalization.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 

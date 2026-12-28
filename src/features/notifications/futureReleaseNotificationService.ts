@@ -2,7 +2,7 @@
 
 import { isOneOf } from "../../shared/unknownValues.js";
 import { FUTURE_RELEASE_THRESHOLD_DAYS } from "./futureReleaseNotifications.js";
-import type { MongoWriteOutcome } from "../../types.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { SteamSearchItem } from "../../sources/sourceTypes.js";
 import type { FutureReleaseGameEntry } from "../admin-records/adminRecordsTypes.js";
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
@@ -32,7 +32,7 @@ type ResolveOutboundChannel = (opts: {
   guild: FutureReleaseGuildDoc;
   channelId: string | null | undefined;
   context: string;
-  disableFn: (guildId: string, channelId: string, message: string) => Promise<MongoWriteOutcome>;
+  disableFn: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
 }) => Promise<ResolveOutboundChannelResult>;
 
 export interface FutureReleaseGuildDoc {
@@ -52,7 +52,7 @@ interface FutureReleaseGuildModelLike {
     filter: Record<string, unknown>,
     update: Record<string, unknown> | Array<Record<string, unknown>>,
     options?: Record<string, unknown>
-  ): Promise<MongoWriteOutcome>;
+  ): Promise<WriteCounts>;
 }
 
 interface ObservationResult {

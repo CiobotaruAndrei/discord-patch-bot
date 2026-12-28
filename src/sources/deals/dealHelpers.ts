@@ -1,4 +1,4 @@
-import type { CurrencyCode } from "../../types.js";
+import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { DealInfo } from "../sourceTypes.js";
 import { dedupeAndRankDealsIndex } from "../../native/fuzzy.js";

@@ -2,7 +2,7 @@ import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { fakeTimer, makeFakeTimer } from "../fakeTimer.js";
 import { createShutdownController } from "../../app/lifecycle/shutdown.js";
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 
 function makeBaseDeps() {
   const order: string[] = [];

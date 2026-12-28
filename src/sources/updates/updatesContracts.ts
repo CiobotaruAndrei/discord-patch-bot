@@ -1,7 +1,7 @@
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { CheerioAPI } from "cheerio";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { FetchResult, NormalizedUpdate, PatchUpdate } from "../sourceTypes.js";

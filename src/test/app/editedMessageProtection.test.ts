@@ -6,6 +6,8 @@ import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createMetrics } from "../../app/health/metrics.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import { registerDiscordEvents } from "../../app/lifecycle/events.js";
+import { adProtectionEvents } from "../../app/lifecycle/gatewayEvents/adProtectionEvents.js";
+import { securityEvents } from "../../app/lifecycle/gatewayEvents/securityEvents.js";
 import type { AdMessage } from "../../features/command-security/guards/adProtectionRuntime.js";
 
 function harness() {
@@ -24,14 +26,13 @@ function harness() {
     crypto: { randomBytes: () => Buffer.from("abcdef") },
     errorMessage: (err: unknown) => String(err),
     errorDetail: (err: unknown) => String(err),
-    securityRuntime: {
+    eventModules: [securityEvents({
       handleGuildMemberAdd: async () => undefined,
       handleMessageCreate: async (message: { content?: string | null }) => { scanned.push(message.content ?? ""); },
       handleChannelDelete: async () => undefined
-    },
-    adProtectionRuntime: {
+    }), adProtectionEvents({
       handleMessage: async message => { ads.push(message); return { kind: "not-an-ad" as const }; }
-    }
+    })]
   });
   const post = (content: string, bot = false) => ({ guild: { id: "g1" }, author: { id: "u1", bot }, channel: { id: "c1" }, content });
   return { emit, scanned, ads, post };

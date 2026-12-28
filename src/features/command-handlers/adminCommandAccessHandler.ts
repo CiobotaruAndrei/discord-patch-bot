@@ -40,7 +40,7 @@ import {
 import { parseAdminScopeId } from "../command-security/admin-access/adminScopeIds.js";
 import adminCommandRouterGuard from "../command-security/admin-access/adminCommandRouterGuard.js";
 import { errorDetail } from "../../shared/errors.js";
-import type { MongoWriteOutcome } from "../../types.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
@@ -76,7 +76,7 @@ type GuildFindQuery = {
 };
 
 type GuildModelLike = {
-  updateOne(filter: object, update: object, options?: object): Promise<MongoWriteOutcome>;
+  updateOne(filter: object, update: object, options?: object): Promise<WriteCounts>;
   findOne(filter: object): GuildFindQuery | Promise<GuildAdminAccessDoc | null>;
 };
 

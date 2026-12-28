@@ -1,6 +1,7 @@
 "use strict";
 
-import type { CurrencyCode, MongoWriteOutcome } from "../../types.js";
+import type { CurrencyCode } from "../../shared/currencyTypes.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { ServerAuditLogEntry } from "../admin-records/adminRecordsTypes.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
@@ -9,7 +10,7 @@ import { clearYoutubeErrors, type YoutubeErrorModelLike } from "../youtube/youtu
 import { clearDeadLetters, type DeadLetterModelLike } from "../notifications/deadLetterRepository.js";
 import { sequentialRunner, type TransactionRunner } from "../../shared/transactionPort.js";
 
-export type GuildConfigWriteResult = MongoWriteOutcome;
+export type GuildConfigWriteResult = WriteCounts;
 export type LockedChannelPermissionState = "allow" | "deny" | "inherit";
 
 export interface GuildConfigWriteModelLike {

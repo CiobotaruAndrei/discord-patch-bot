@@ -1,5 +1,5 @@
 import type { GameConfig, GameType } from "../config/configTypes.js";
-import type { PriceValue } from "../types.js";
+import type { PriceValue } from "../shared/currencyTypes.js";
 import type { FetchResult, NormalizedUpdate, SourceFetchOutcome, ValidatedDealInfo } from "./sourceTypes.js";
 import { isRecord, memberOf, textOrNull } from "../shared/unknownValues.js";
 

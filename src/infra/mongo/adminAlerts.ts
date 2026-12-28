@@ -1,5 +1,5 @@
 import { asyncMethodOf } from "../../shared/objectMethods.js";
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import { errorMessage, errorCode, isDuplicateKeyError } from "../../shared/errors.js";
 import { operatorLanguage } from "../../shared/language/operatorText.js";

@@ -1,5 +1,5 @@
 import { requestOptionsFor, SOURCE_POLICIES } from "../sourcePolicies.js";
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo, SteamReviewData } from "../sourceTypes.js";
 import { UNKNOWN_DEAL_END } from "../../domain/deals/dealEndDate.js";
 import { errorMessage } from "../../shared/errors.js";

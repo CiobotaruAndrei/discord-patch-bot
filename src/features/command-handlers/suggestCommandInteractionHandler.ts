@@ -9,7 +9,7 @@ import type {
   StringOption,
   SubcommandOption
 } from "./discordInteractionPorts.js";
-import type { DiscordReplyPayload } from "../../types.js";
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { SuggestedCommandEntry } from "../admin-records/adminRecordsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { paginateTextLines } from "../command-presentation/textPagination.js";

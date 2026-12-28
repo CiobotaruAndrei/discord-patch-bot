@@ -1,40 +1,34 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 
-import { calls, loadModule, topLevelMembersOf } from "./sourceStructureQueries.js";
+import { calls, loadModule } from "./sourceStructureQueries.js";
 
-const gateway = loadModule("app", "runtime", "gatewayFeatureRuntimes.ts");
-const appRuntime = loadModule("app", "appRuntime.ts");
+const EVENT_MODULES_DIR = path.join(process.cwd(), "app", "lifecycle", "gatewayEvents");
+const PORT_FILE = "gatewayEventModule.ts";
 
-function gatewayRuntimeNames(): string[] {
-  return topLevelMembersOf(gateway, "ActiveGatewayFeatureRuntimes").map(member => member.name);
+function eventModuleNames(): string[] {
+  return fs.readdirSync(EVENT_MODULES_DIR).filter(file => file !== PORT_FILE).map(file => path.basename(file, ".ts"));
 }
 
-function forwardedNames(): string[] {
-  const registration = calls(appRuntime).find(call => call.callee === "registerDiscordEvents");
-  assert.ok(registration, "registerDiscordEvents nu mai este apelat din appRuntime");
-  const argument = registration.args[0] ?? "";
-  return [...argument.matchAll(/(\w+)\s*:\s*gateway\.(\w+)/g)].map(match => match[2]);
-}
-
-test("fiecare runtime produs de gateway ajunge la registerDiscordEvents", () => {
-  const produced = gatewayRuntimeNames();
-  assert.ok(produced.length >= 6, `nu am gasit runtime-urile in GatewayFeatureRuntimes (${produced.length})`);
-
-  const forwarded = new Set(forwardedNames());
-  const missing = produced.filter(name => !forwarded.has(name));
-
+test("fiecare modul de evenimente este pornit de gateway", () => {
+  const names = eventModuleNames();
+  assert.ok(names.length >= 8, `nu am gasit modulele de evenimente (${names.length})`);
+  const started = new Set(calls(loadModule("app", "runtime", "gatewayFeatureRuntimes.ts")).map(call => call.callee));
   assert.deepEqual(
-    missing,
+    names.filter(name => !started.has(name)),
     [],
-    "un runtime returnat de gateway dar netransmis la registerDiscordEvents este mereu undefined in productie: "
-      + "codul exista, testele lui trec, si protectia nu ruleaza niciodata"
+    "un modul care exista dar nu e pornit are cod si teste, dar protectia lui nu ruleaza niciodata in productie"
   );
 });
 
-test("niciun runtime transmis nu e inventat pe langa cele produse de gateway", () => {
-  const produced = new Set(gatewayRuntimeNames());
-  const extra = forwardedNames().filter(name => !produced.has(name));
+test("modulele pornite de gateway ajung la registerDiscordEvents", () => {
+  const registration = calls(loadModule("app", "appRuntime.ts")).find(call => call.callee === "registerDiscordEvents");
+  assert.match(registration?.args[0] ?? "", /eventModules:\s*gateway\.eventModules/);
+});
 
-  assert.deepEqual(extra, [], "appRuntime citeste de pe gateway un camp care nu exista in GatewayFeatureRuntimes");
+test("doar modulele asculta evenimentele de protectie, nu si fisierul care porneste clientul", () => {
+  const listened = calls(loadModule("app", "lifecycle", "events.ts")).filter(call => call.callee === "client.on").map(call => call.args[0].replaceAll("\"", ""));
+  assert.deepEqual(listened, ["interactionCreate", "guildCreate", "guildAuditLogEntryCreate", "error", "warn", "shardError"]);
 });

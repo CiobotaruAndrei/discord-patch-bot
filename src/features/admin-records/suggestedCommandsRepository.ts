@@ -1,7 +1,7 @@
 "use strict";
 import { toEntryDate } from "../../shared/entryDate.js";
 
-import type { MongoWriteOutcome } from "../../types.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { ServerAuditLogEntry, SuggestedCommandEntry } from "./adminRecordsTypes.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "./auditLogRepository.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";
@@ -22,7 +22,7 @@ interface SuggestedCommandQueryLike {
 }
 
 export interface SuggestedCommandModelLike {
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<MongoWriteOutcome>;
+  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<WriteCounts>;
   deleteOne(filter: Record<string, unknown>): Promise<{ deletedCount?: number }>;
   deleteMany(filter: Record<string, unknown>): Promise<{ deletedCount?: number }>;
   find(filter: Record<string, unknown>): SuggestedCommandQueryLike;

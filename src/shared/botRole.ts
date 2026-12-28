@@ -1,7 +1,7 @@
 import { memberOf } from "./unknownValues.js";
-import type { BotRole } from "../types.js";
 
-const BOT_ROLES = ["all", "web", "worker"] as const satisfies readonly BotRole[];
+const BOT_ROLES = ["all", "web", "worker"] as const;
+export type BotRole = (typeof BOT_ROLES)[number];
 
 function resolveBotRole(raw: string | undefined): BotRole {
   const normalized = String(raw ?? "").trim().toLowerCase();

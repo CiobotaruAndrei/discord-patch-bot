@@ -1,7 +1,7 @@
 "use strict";
 import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 
-import type { PriceValue } from "../../types.js";
+import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { compareTitleMatches, matchGameTitle, normalizeGameTitle } from "../../shared/gameTitleMatching.js";
 import type { TitleMatch } from "../../shared/gameTitleMatching.js";

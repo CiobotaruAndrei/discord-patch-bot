@@ -10,7 +10,7 @@ import type {
   SubcommandGroupOption,
   SubcommandOption
 } from "../discordInteractionPorts.js";
-import type { LoggerFunction } from "../../../types.js";
+import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { YouTubeVideo } from "../../youtube/youtubeTypes.js";
 import type { NotificationDiscordClient } from "../../notifications/outboundChannel.js";

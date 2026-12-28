@@ -1,4 +1,5 @@
-import type { LockToken, LoggerFunction } from "../../types.js";
+import type { LockToken } from "./locks.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { Migration, MigrationCollectionLike, MigrationConnectionLike, MigrationMongooseLike } from "./migrations/migrationTypes.js";
 import { errorMessage } from "../../shared/errors.js";
 import { createLedgerWriter, MIGRATION_LEDGER_COLLECTION, planMigrations, readLedger } from "./migrations/migrationLedger.js";

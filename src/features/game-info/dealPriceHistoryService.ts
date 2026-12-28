@@ -1,5 +1,5 @@
 import { parseNumericPrice } from "../../shared/priceParsing.js";
-import type { PriceValue } from "../../types.js";
+import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 

@@ -1,4 +1,4 @@
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 
 import { errorMessage } from "../../shared/errors.js";
 import redisMetrics from "./redisMetrics.js";

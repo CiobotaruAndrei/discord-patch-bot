@@ -1,7 +1,7 @@
 import type { BotConfig } from "../../config/configTypes.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-type ParseEnvNumber = (name: string, defaultValue: number, limits: { min?: number; max?: number }) => number;
+import type { ParseEnvNumber } from "../../shared/envNumberTypes.js";
 
 export interface CronScheduleConfig {
   cronIntervalMs: number;

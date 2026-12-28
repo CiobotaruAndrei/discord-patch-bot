@@ -6,7 +6,7 @@ import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { NotificationMode } from "./notificationTypes.js";
 import type { EmbeddableUpdate } from "../../sources/sourceTypes.js";
 type MongoUpdate = Record<string, unknown>;
-import type { MongoWriteOutcome } from "../../types.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import { buildPendingUpdatesQueue, PendingUpdate, UpdateFetchResult } from "./pendingUpdatesQueue.js";
 import type { NotificationEmbed } from "./notificationTypes.js";
 import { buildDeadLetterEntry, DeadLetterEntry } from "./deadLetter.js";
@@ -31,7 +31,7 @@ const SNAPSHOT_FALLBACK_MAX_AGE_MS = 60 * 60 * 1000;
 
 type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
 
-type MongoWriteResult = MongoWriteOutcome;
+type MongoWriteResult = WriteCounts;
 type GuildGameFilter = Pick<GuildSettings, "enabledGames">;
 type GuildSettingsDoc = GuildSettings;
 

@@ -1,6 +1,6 @@
 "use strict";
 
-import type { CurrencyCode } from "../../types.js";
+import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { ResetPreservedField } from "./resetPreservedFields.js";
 
 type ResetConfiguration = Record<string, unknown> & Partial<Record<ResetPreservedField, never>>;

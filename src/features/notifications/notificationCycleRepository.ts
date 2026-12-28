@@ -1,13 +1,13 @@
 "use strict";
 
-import type { MongoWriteOutcome } from "../../types.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 type MongoUpdate = Record<string, unknown>;
 import type { DeadLetterEntry } from "./deadLetter.js";
 import { recordDeadLetters, type DeadLetterModelLike } from "./deadLetterRepository.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 
 interface CycleGuildModelLike {
-  updateOne(filter: Record<string, unknown>, update: MongoUpdate): Promise<MongoWriteOutcome>;
+  updateOne(filter: Record<string, unknown>, update: MongoUpdate): Promise<WriteCounts>;
 }
 
 export async function persistGuildCycleState(

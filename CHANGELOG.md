@@ -1,5 +1,7 @@
 # Changelog
 
+- **Intern: fiecare protectie isi inregistreaza singura evenimentele Discord.** Un eveniment nou se adauga intr-un singur fisier, nu in trei. Comportamentul nu se schimba.
+- **Intern: `types.ts` a disparut.** Fiecare tip se importa din modulul care il detine, iar un test impiedica reaparitia fisierului comun.
 - **Avertismentul automat pentru reclame poate fi contestat.** Membrul primeste in privat motivul si `/contest`, ca la `/warn`. La fel si pentru banul automat dat cand atinge limita de avertismente.
 - **Contestatia acceptata nu mai promite ca poti reveni cand ai primit intre timp un ban mai nou.** Mesajul spune ca sanctiunea mai noua ramane.
 - **Timeout-ul contestat si acceptat se ridica si daca membrul iesise de pe server.** Botul il ridica atunci cand membrul revine; pana acum ramanea activ.

@@ -6,13 +6,13 @@ import { discountRebaseline } from "../notifications/discountRebaseline.js";
 import { restoredFutureReleaseActivation } from "./futureReleaseGamesRepository.js";
 import { jsonRecord } from "../../shared/unknownValues.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";
-import type { MongoWriteOutcome } from "../../types.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import { sequentialRunner, type TransactionRunner } from "../../shared/transactionPort.js";
 import type { ConfigBackupRecord, ServerAuditLogEntry } from "./adminRecordsTypes.js";
 import type { GuildConfigurationSettings, GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "./auditLogRepository.js";
 
-type MongoWriteResult = MongoWriteOutcome;
+type MongoWriteResult = WriteCounts;
 
 type GuildModelLike = {
   updateOne(

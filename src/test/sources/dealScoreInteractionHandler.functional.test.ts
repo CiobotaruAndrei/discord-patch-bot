@@ -2,7 +2,7 @@ import test from "node:test";
 import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 
-import type { PriceValue } from "../../types.js";
+import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 

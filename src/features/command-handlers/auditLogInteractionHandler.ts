@@ -7,7 +7,7 @@ import type {
   StringOption,
   SubcommandOption
 } from "./discordInteractionPorts.js";
-import type { DiscordReplyPayload } from "../../types.js";
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import {
   listBotAuditEntries,

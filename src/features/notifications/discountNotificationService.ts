@@ -1,6 +1,6 @@
 "use strict";
 
-import type { MongoWriteOutcome } from "../../types.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { NotificationMode, PendingDiscount, PriceAlertRule } from "./notificationTypes.js";
@@ -32,7 +32,7 @@ const SNAPSHOT_FALLBACK_MAX_AGE_MS = 60 * 60 * 1000;
 
 type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
 
-type MongoWriteResult = MongoWriteOutcome;
+type MongoWriteResult = WriteCounts;
 
 interface GuildModelLike {
   find(filter: Record<string, unknown>): { lean(): Promise<Array<GuildSettings>> };

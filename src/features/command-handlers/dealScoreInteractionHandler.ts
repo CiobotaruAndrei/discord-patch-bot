@@ -8,7 +8,7 @@ import type {
   ChatInputInteraction,
   StringOption
 } from "./discordInteractionPorts.js";
-import type { CurrencyCode, PriceValue } from "../../types.js";
+import type { CurrencyCode, PriceValue } from "../../shared/currencyTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";

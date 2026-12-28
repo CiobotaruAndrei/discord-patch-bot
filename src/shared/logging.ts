@@ -1,10 +1,11 @@
 import type { AsyncLocalStorage } from "async_hooks";
-import type { LogLevel, LoggerFunction, ParseEnvNumber, ParseEnvNumberLimits } from "../types.js";
+import type { ParseEnvNumber, ParseEnvNumberLimits } from "./envNumberTypes.js";
 import type { RequestContextStore } from "./requestContextTypes.js";
 import { recordOf } from "./unknownValues.js";
 import { operatorText } from "./language/operatorText.js";
 
-export type { LogLevel, LoggerFunction } from "../types.js";
+export type LogLevel = "DEBUG" | "INFO" | "WARN" | "ERROR";
+export type LoggerFunction = (level: LogLevel | string, context: string, message: string, meta?: unknown) => void;
 
 type AsyncLocalStorageCtor = new <T>() => AsyncLocalStorage<T>;
 

@@ -13,16 +13,13 @@ import { createAttachmentBytesReader } from "../../infra/http/attachmentBytes.js
 import { adaptDelegationSanctionContext } from "./sanctionActorAdapter.js";
 import { createServerStructureGuardRuntime } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
 import { createAuditEntryClaim } from "../../features/command-security/bot-and-account-security/auditEntryClaim.js";
-import type { AuditEntryClaim } from "../../features/command-security/bot-and-account-security/auditEntryClaim.js";
 import type { ServerStructureGuardDeps, ServerStructureGuardRuntime } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
 import { cachedGuild, fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
 import { callMethod, hasMethod } from "../../shared/objectMethods.js";
 import { createAdProtectionRuntime } from "../../features/command-security/guards/adProtectionRuntime.js";
-import type { AdProtectionRuntime } from "../../features/command-security/guards/adProtectionRuntime.js";
 import { createAutomaticWarning } from "../../features/moderation/automaticWarning.js";
 import type { AntiRaidRuntime } from "../../features/command-security/anti-raid/antiRaidRuntime.js";
 import { createAntiRaidGatewayRuntime } from "./antiRaidGatewayRuntime.js";
-import type { ProtectedResourceRuntime } from "../../features/command-security/guards/protectedResourceRuntime.js";
 import { createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
 import { batchTarget } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
 import { createServerEventLogRuntime } from "../../features/command-security/bot-and-account-security/serverEventLogRuntime.js";
@@ -33,26 +30,23 @@ import { loadYaraRuleset } from "../../features/command-security/threat-inspecti
 
 import type { BotMetrics } from "../health/metricsTypes.js";
 import type { MetricRecorders, ThreatSurfaceMetricRecorder } from "../../shared/metricRecorderPorts.js";
-import { createReturningMemberTimeoutRuntime, type ReturningMemberTimeoutRuntime } from "../../features/moderation/returningMemberTimeout.js";
-import type {
-  PermissionDelegationGatewayRuntime,
-  SecurityGatewayRuntime,
-  ServerEventLogGatewayRuntime
-} from "../lifecycle/lifecycleContracts.js";
+import { createReturningMemberTimeoutRuntime } from "../../features/moderation/returningMemberTimeout.js";
+import type { GatewayEventModule } from "../lifecycle/gatewayEvents/gatewayEventModule.js";
+import { adProtectionEvents } from "../lifecycle/gatewayEvents/adProtectionEvents.js";
+import { antiRaidEvents } from "../lifecycle/gatewayEvents/antiRaidEvents.js";
+import { permissionDelegationEvents } from "../lifecycle/gatewayEvents/permissionDelegationEvents.js";
+import { protectedResourceEvents } from "../lifecycle/gatewayEvents/protectedResourceEvents.js";
+import { returningMemberTimeoutEvents } from "../lifecycle/gatewayEvents/returningMemberTimeoutEvents.js";
+import { securityEvents } from "../lifecycle/gatewayEvents/securityEvents.js";
+import { serverEventLogEvents } from "../lifecycle/gatewayEvents/serverEventLogEvents.js";
+import { webhookGuardEvents } from "../lifecycle/gatewayEvents/webhookGuardEvents.js";
 import type { GatewayMongoContext, RuntimeServices, ScraperRuntime } from "../appRuntimeContracts.js";
 import { createProtectedResourceRepository } from "../../features/command-security/guards/protectedResourceRepository.js";
 
 export type ActiveGatewayFeatureRuntimes = {
-  readonly securityRuntime: SecurityGatewayRuntime;
-  readonly permissionDelegationRuntime: PermissionDelegationGatewayRuntime;
-  readonly serverEventLogRuntime: ServerEventLogGatewayRuntime;
-  readonly protectedResourceRuntime: ProtectedResourceRuntime;
   readonly antiRaidRuntime: AntiRaidRuntime;
-  readonly adProtectionRuntime: AdProtectionRuntime;
   readonly webhookGuardRuntime: WebhookGuardRuntime<unknown>;
-  readonly serverStructureGuardRuntime: ServerStructureGuardRuntime;
-  readonly auditEntryClaim: AuditEntryClaim;
-  readonly returningMemberTimeoutRuntime: ReturningMemberTimeoutRuntime;
+  readonly eventModules: readonly GatewayEventModule[];
 };
 
 export type GatewayFeatureRuntimes = Partial<ActiveGatewayFeatureRuntimes>;
@@ -307,8 +301,18 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
   const returningMemberTimeoutRuntime = createReturningMemberTimeoutRuntime({ ModerationCaseModel: mongo.ModerationCaseModel, logger, adminAlert });
 
   return {
-    securityRuntime, permissionDelegationRuntime, serverEventLogRuntime, protectedResourceRuntime,
-    antiRaidRuntime, adProtectionRuntime, webhookGuardRuntime, serverStructureGuardRuntime, auditEntryClaim, returningMemberTimeoutRuntime
+    antiRaidRuntime,
+    webhookGuardRuntime,
+    eventModules: [
+      securityEvents(securityRuntime),
+      permissionDelegationEvents(permissionDelegationRuntime),
+      webhookGuardEvents(webhookGuardRuntime),
+      adProtectionEvents(adProtectionRuntime),
+      antiRaidEvents(antiRaidRuntime, serverStructureGuardRuntime),
+      protectedResourceEvents(protectedResourceRuntime, auditEntryClaim),
+      returningMemberTimeoutEvents(returningMemberTimeoutRuntime),
+      serverEventLogEvents(serverEventLogRuntime)
+    ]
   };
 }
 

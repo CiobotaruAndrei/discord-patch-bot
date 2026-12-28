@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { registerDiscordEvents } from "../../app/lifecycle/events.js";
 import { resolveBotRole, roleRunsSchedulers, roleRunsInteractions } from "../../shared/botRole.js";
 import { createMetrics } from "../../app/health/metrics.js";
-import type { BotRole } from "../../types.js";
+import type { BotRole } from "../../shared/botRole.js";
 import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
 import { readAuditEntries } from "../../shared/auditLogReading.js";
 

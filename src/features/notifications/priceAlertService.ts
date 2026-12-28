@@ -2,7 +2,8 @@
 import { parseNonNegativePrice } from "../../shared/priceParsing.js";
 
 import { comparableDealPrice, isForeignCurrencyDeal } from "../../domain/deals/comparablePrice.js";
-import type { MongoWriteOutcome, PriceValue } from "../../types.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
+import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { PriceAlertRule } from "./notificationTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
@@ -14,7 +15,7 @@ import { errorMessage } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-type MongoWriteResult = MongoWriteOutcome;
+type MongoWriteResult = WriteCounts;
 
 interface GuildModelLike {
   updateOne(

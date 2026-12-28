@@ -3,7 +3,7 @@ import type { NotificationMode, PendingUpdate, PendingDiscount, LastErrorInfo, P
 import type { YouTubeChannelSubscription, YouTubeFilters, YouTubeChannelRoute } from "../youtube/youtubeTypes.js";
 import type { AdminCommandAccessByCommand, AdminCommandAccessConfig } from "../command-security/admin-access/adminCommandAccessScope.js";
 import type { BotLanguage } from "../../shared/language/botLanguage.js";
-import type { CurrencyCode } from "../../types.js";
+import type { CurrencyCode } from "../../shared/currencyTypes.js";
 
 export interface GuildSettingsIdentity {
   _id: string;

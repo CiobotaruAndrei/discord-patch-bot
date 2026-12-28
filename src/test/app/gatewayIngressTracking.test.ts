@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { createMetrics } from "../../app/health/metrics.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import { registerDiscordEvents } from "../../app/lifecycle/events.js";
+import { securityEvents } from "../../app/lifecycle/gatewayEvents/securityEvents.js";
 import { createIngressActivityTracker } from "../../app/lifecycle/ingressActivityTracker.js";
 
 test("handler-ele de securitate lansate din gateway sunt urmarite pana se termina, ca shutdown-ul sa le astepte (B03)", async () => {
@@ -25,11 +26,11 @@ test("handler-ele de securitate lansate din gateway sunt urmarite pana se termin
     errorMessage: (err: unknown) => String(err),
     errorDetail: (err: unknown) => String(err),
     ingress,
-    securityRuntime: {
+    eventModules: [securityEvents({
       handleGuildMemberAdd: async () => undefined,
       handleMessageCreate: () => new Promise<void>(resolve => { release = resolve; }),
       handleChannelDelete: async () => undefined
-    }
+    })]
   });
 
   const delivered = emit("messageCreate", { guild: { id: "g1" }, author: { id: "u1" } });

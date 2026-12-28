@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { SystemTimes } from "../types.js";
+import type { SystemTimes } from "../infra/mongo/systemState.js";
 
 import attachSystemState from "../infra/mongo/systemState.js";
 type SystemStateContext = Parameters<typeof attachSystemState>[0];

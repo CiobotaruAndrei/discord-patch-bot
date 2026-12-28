@@ -1,6 +1,7 @@
 "use strict";
 
-import type { LoggerFunction } from "../../../types.js";
+import type { LoggerFunction } from "../../../shared/logging.js";
+import type { MaybePromise } from "../../../shared/utilities.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 
 import {
@@ -11,7 +12,6 @@ import {
 } from "../../command-snooze/commandSnoozeState.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
-type MaybePromise<T> = T | Promise<T>;
 type InteractionPayload = { content: string; flags: number };
 type DiscordInteraction = {
   commandName?: string;

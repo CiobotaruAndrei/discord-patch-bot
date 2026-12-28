@@ -396,6 +396,18 @@ export function indexSignatures(query: ModuleQuery): string[] {
   });
   return found;
 }
+export function indexSignaturesOf(query: ModuleQuery, typeName: string): string[] {
+  const found: string[] = [];
+  eachNode(query, node => {
+    if ((ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && node.name.text === typeName) {
+      walk(node, inner => {
+        if (ts.isIndexSignatureDeclaration(inner)) found.push(normalize(inner.getText()));
+      });
+    }
+  });
+  return found;
+}
+
 export function typeReferenceTexts(query: ModuleQuery): string[] {
   const texts: string[] = [];
   eachNode(query, node => {

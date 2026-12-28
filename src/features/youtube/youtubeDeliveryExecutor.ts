@@ -1,6 +1,6 @@
 "use strict";
 
-import type { LoggerFunction } from "../../types.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "../notifications/outboundChannel.js";
 import { renderYouTubeMessageTemplate, youtubeDestinationIds } from "./youtubeDeliveryPolicy.js";

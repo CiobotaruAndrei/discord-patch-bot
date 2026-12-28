@@ -1,6 +1,6 @@
 "use strict";
 
-import type { DiscordReplyPayload } from "../../types.js";
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 export type { DiscordReplyPayload };
 
 export interface InteractionGuildRef {

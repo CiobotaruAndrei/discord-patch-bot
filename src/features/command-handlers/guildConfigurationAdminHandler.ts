@@ -8,7 +8,8 @@ import type {
   PartialInteractionUserRef,
   SubcommandOption
 } from "./discordInteractionPorts.js";
-import type { CurrencyCode, DiscordReplyPayload } from "../../types.js";
+import type { CurrencyCode } from "../../shared/currencyTypes.js";
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { setAdminAlertChannel, type ApprovalCancellationModel } from "../guild-config/guildConfigRepository.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
