@@ -5,7 +5,7 @@ import { matchedDocument, type WriteCounts } from "../../shared/persistenceOutco
 export interface ChannelLossSpec {
   subscribedField: string;
   channelField: string;
-  initializingField: string;
+  initializingField?: string;
   activationField?: string;
   lastErrorField: string;
   alertKind: string;
@@ -54,6 +54,13 @@ export const CHANNEL_LOSS_SPECS = {
     lastErrorField: "playerCountLastError",
     alertKind: "discord:player-count-channel-disabled",
     alertTitle: "Alertele player-count au fost oprite automat"
+  },
+  digest: {
+    subscribedField: "digestEnabled",
+    channelField: "digestChannelId",
+    lastErrorField: "digestLastError",
+    alertKind: "discord:digest-channel-disabled",
+    alertTitle: "Rezumatul zilnic a fost oprit automat; notificarile vin din nou imediat"
   }
 } satisfies Record<string, ChannelLossSpec>;
 
@@ -80,7 +87,7 @@ export async function stopModuleAfterChannelLoss(
       $set: {
         [spec.subscribedField]: false,
         [spec.channelField]: null,
-        [spec.initializingField]: false,
+        ...(spec.initializingField ? { [spec.initializingField]: false } : {}),
         [spec.lastErrorField]: { message, channelId, at: new Date() }
       },
       ...(spec.activationField ? { $unset: { [spec.activationField]: "" } } : {})

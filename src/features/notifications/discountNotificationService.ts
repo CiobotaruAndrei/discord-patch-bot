@@ -14,6 +14,7 @@ import { confirmedDiscountStores, DISCOUNT_STORES, missingDiscountStores, steamD
 import { planActiveGameBaseline } from "./activeGameBaseline.js";
 import { HASH_VERSION } from "../../native/fuzzy.js";
 
+import { deliversByDigest } from "./dailyDigestSchedule.js";
 import { persistGuildCycleState } from "./notificationCycleRepository.js";
 import { buildDealsHashIndex, planDiscountFailure, planPendingDiscounts } from "./discountNotificationPlanner.js";
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
@@ -183,6 +184,13 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       decodeSnapshot: decodePendingDiscountSnapshot
     });
 
+    const persistPending = (items: PendingDiscount[], dead: DeadLetterEntry[]) => persistGuildCycleState(
+      GuildModel, GuildDeadLetterModel, String(guild._id),
+      { ...subscriptionFilterFor({ kind: NOTIFICATION_KIND, guildId: String(guild._id), channelId: channel.id }), seenHashVersionDiscounts: HASH_VERSION },
+      { pendingDiscounts: items.slice(-PENDING_DISCOUNTS_LIMIT) }, dead
+    );
+    if (deliversByDigest(guild)) return persistPending(pending, []);
+
     const claimRetries: PendingDiscount[] = [];
     const sendRetries: PendingDiscount[] = [];
     const deadLettered: DeadLetterEntry[] = [];
@@ -223,14 +231,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       transientPolicy: "stop",
       messageTemplate: guild.discountMessageTemplate,
       roleId: guild.discountRoleId,
-      persist: async outcome => {
-        const pendingOut = [...claimRetries, ...outcome.unclaimed, ...sendRetries];
-        await persistGuildCycleState(
-          GuildModel, GuildDeadLetterModel, String(guild._id),
-          { ...subscriptionFilterFor({ kind: NOTIFICATION_KIND, guildId: String(guild._id), channelId: channel.id }), seenHashVersionDiscounts: HASH_VERSION },
-          { pendingDiscounts: pendingOut.slice(-PENDING_DISCOUNTS_LIMIT) }, deadLettered
-        );
-      }
+      persist: outcome => persistPending([...claimRetries, ...outcome.unclaimed, ...sendRetries], deadLettered)
     });
   }
 

@@ -8,6 +8,7 @@ import type { SubscriptionContext, SubscriptionInteraction, SubscriptionInteract
 import { createStartStopHandlers } from "./startStopCommandFactory.js";
 import { createUpdatesSubscriptionFamily } from "./updatesSubscriptionFamily.js";
 import { createDiscountsSubscriptionFamily } from "./discountsSubscriptionFamily.js";
+import { createDigestSubscriptionFamily } from "./digestSubscriptionFamily.js";
 import { createDlcSubscriptionFamily } from "./dlcSubscriptionFamily.js";
 import { createPlayerCountSubscriptionFamily } from "./playerCountSubscriptionFamily.js";
 
@@ -20,7 +21,8 @@ function createSubscriptionInteractionHandlers(deps: SubscriptionInteractionDeps
     updates: createUpdatesSubscriptionFamily(deps),
     reduceri: createDiscountsSubscriptionFamily(deps),
     dlc: createDlcSubscriptionFamily(deps),
-    "player-count": createPlayerCountSubscriptionFamily(deps)
+    "player-count": createPlayerCountSubscriptionFamily(deps),
+    "daily-digest": createDigestSubscriptionFamily(deps)
   };
   return createStartStopHandlers(deps, families);
 }

@@ -2,6 +2,7 @@
 
 import type {
   ChatInputInteraction,
+  IntegerOption,
   InteractionGuildRef,
   InteractionUserRef,
   StringOption,
@@ -22,7 +23,7 @@ export interface DiscordChannel {
 }
 
 export type SubscriptionInteraction = ChatInputInteraction<
-  SubcommandOption & Partial<StringOption>,
+  SubcommandOption & Partial<StringOption> & Partial<IntegerOption>,
   InteractionGuildRef,
   InteractionPayload
 > & {

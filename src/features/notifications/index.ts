@@ -16,6 +16,7 @@ import { resumeInterruptedActivations } from "./interruptedActivations.js";
 import { createUpdateNotificationRuntime } from "./updateNotificationRuntime.js";
 import { createDiscountNotificationRuntime } from "./discountNotificationRuntime.js";
 import { createDlcNotificationRuntime } from "./dlcNotificationRuntime.js";
+import { createDailyDigestRuntime } from "./dailyDigestRuntime.js";
 import { createYouTubeNotificationRuntime } from "./youtubeNotificationRuntime.js";
 import { createFutureReleaseNotificationRuntime } from "./futureReleaseNotificationRuntime.js";
 
@@ -29,8 +30,10 @@ function createNotificationDispatchServices(
   const { dlcService } = createDlcNotificationRuntime(deps, resolveOutboundChannel, seenRepository);
   const { youtubeSource, youtubeRepository, youtubeService } = createYouTubeNotificationRuntime(deps, resolveOutboundChannel);
   const futureReleaseService = createFutureReleaseNotificationRuntime(deps, resolveOutboundChannel);
+  const digestService = createDailyDigestRuntime(deps, resolveOutboundChannel, seenRepository);
 
   return {
+    digestService,
     updateService,
     discountService,
     priceAlertService,
@@ -46,6 +49,7 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
   const { enqueueOutbox, resolveOutboundChannel, drainOutbox } = createOutboxServices(deps);
   const seenRepository = createSeenServices(deps);
   const {
+    digestService,
     updateService,
     discountService,
     priceAlertService,
@@ -96,6 +100,7 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
     checkForDlcs: afterRecovering("dlc", dlcService.checkForDlcs),
     seedBaselineDlc: dlcService.seedBaselineDlc,
     checkForFutureReleases: futureReleaseService.checkForFutureReleases,
+    checkForDailyDigests: digestService.checkForDailyDigests,
     resolveYouTubeChannel: youtubeSource.resolveYouTubeChannel,
     fetchYouTubeFeed: youtubeSource.fetchYouTubeFeed,
     fetchYouTubeVideoMetadata: youtubeSource.fetchYouTubeVideoMetadata,

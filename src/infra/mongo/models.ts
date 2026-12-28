@@ -122,6 +122,10 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     },
     gameAliases: { type: Map, of: [String], default: {} },
     timezone: { type: String, default: "UTC", maxlength: 100 },
+    digestEnabled: { type: Boolean, default: false },
+    digestChannelId: { type: String, default: null },
+    digestHour: { type: Number, default: 9, min: 0, max: 23 },
+    digestLastSentDay: { type: String, default: null },
     dlcSubscribed: { type: Boolean, default: false },
     dlcChannelId: { type: String, default: null },
     dlcInitializing: { type: Boolean, default: false },
@@ -130,6 +134,11 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     dlcBaselinedGames: { type: [String], default: undefined },
     updatesBaselinedGames: { type: [String], default: undefined },
     discountsBaselinedStores: { type: [String], default: undefined },
+    digestLastError: {
+      message: { type: String, default: "" },
+      channelId: { type: String, default: null },
+      at: { type: Date, default: null }
+    },
     dlcLastError: {
       message: { type: String, default: "" },
       channelId: { type: String, default: null },
@@ -149,6 +158,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
   guildSchema.index({ subscribed: 1, notificationChannelId: 1 }, { background: true });
   guildSchema.index({ discountsSubscribed: 1, discountChannelId: 1 }, { background: true });
   guildSchema.index({ dlcSubscribed: 1, dlcChannelId: 1 }, { background: true });
+  guildSchema.index({ digestEnabled: 1, digestChannelId: 1 }, { background: true });
   guildSchema.index({ playerCountSubscribed: 1, playerCountChannelId: 1 }, { background: true });
   guildSchema.index({ outboxRecoveryVerify: 1 }, { background: true, partialFilterExpression: { outboxRecoveryVerify: true } });
 

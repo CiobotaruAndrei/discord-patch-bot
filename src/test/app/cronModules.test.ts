@@ -53,6 +53,7 @@ function makeCommands(calls: string[]): CronCommandsForJobs {
     checkForDiscounts: async () => { calls.push("discounts"); },
     checkForDlcs: async () => { calls.push("dlc"); },
     checkForFutureReleases: async () => { calls.push("future-release"); },
+    checkForDailyDigests: async () => { calls.push("digest"); },
     checkForYouTube: async () => { calls.push("youtube"); },
     refreshPlayerCountSnapshots: async () => { calls.push("playercount"); },
     refreshReviewTrendSnapshots: async () => { calls.push("reviews"); }
@@ -63,7 +64,7 @@ test("buildCronCycleJobs: shedDiscounts omite jobul de reduceri, restul raman", 
   const calls: string[] = [];
   const jobs = buildCronCycleJobs(makeCommands(calls), {}, [], true, () => false);
   await Promise.all(jobs.map(j => j.run));
-  assert.deepEqual(calls.sort(), ["dlc", "future-release", "playercount", "reviews", "updates", "youtube"]);
+  assert.deepEqual(calls.sort(), ["digest", "dlc", "future-release", "playercount", "reviews", "updates", "youtube"]);
   assert.ok(!jobs.some(j => j.label === "checkForDiscounts"));
 });
 
@@ -71,7 +72,7 @@ test("buildCronCycleJobs: fara shed ruleaza fiecare job, o singura data", async 
   const calls: string[] = [];
   const jobs = buildCronCycleJobs(makeCommands(calls), {}, [], false, () => false);
   await Promise.all(jobs.map(j => j.run));
-  assert.deepEqual(calls.sort(), ["discounts", "dlc", "future-release", "playercount", "reviews", "updates", "youtube"]);
+  assert.deepEqual(calls.sort(), ["digest", "discounts", "dlc", "future-release", "playercount", "reviews", "updates", "youtube"]);
 });
 
 test("runCronJobs: intoarce doar joburile care au aruncat, cu labelul lor, si anunta sfarsitul fiecaruia", async () => {
