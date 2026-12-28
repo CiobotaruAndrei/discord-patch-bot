@@ -207,7 +207,13 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     }
 
     const current = await channel.listWebhooks().catch(() => null);
-    if (!current) return { kind: "no-change" };
+    if (!current) {
+      deps.logger?.("WARN", "WEBHOOK_GUARD", "Webhook-urile canalului nu au putut fi citite; modificarea nu a fost verificata", {
+        guildId: channel.guildId,
+        channelId: channel.channelId
+      });
+      return { kind: "guard-unavailable" };
+    }
 
     if (!record) {
       if (!situation.guardEnabled) return { kind: "guard-disabled" };
@@ -237,7 +243,7 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     if (!actorId) {
       const firstReport = await snapshots
         .markOwnerIntervention(channel.guildId, channel.channelId, new Date(now()))
-        .catch(() => false);
+        .catch(() => true);
       deps.logger?.("ERROR", "WEBHOOK_GUARD", "Webhook modificat fara autor identificabil; snapshotul anterior se pastreaza", {
         guildId: channel.guildId,
         channelId: channel.channelId,

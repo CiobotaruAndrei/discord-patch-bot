@@ -517,3 +517,24 @@ test("cu protectia oprita, un canal nou nu primeste stare de referinta", async (
   await setup.runtime.handleChannelCreate("g1", "chan-1");
   assert.equal(setup.model.stored, null);
 });
+
+test("un webhook modificat fara autor este anuntat si cand baza de date nu poate salva marcajul", async () => {
+  const setup = harness({ before: [hook("w1", "vechi")], after: [hook("w1", "vechi"), hook("w2", "nou")], actorId: null });
+  setup.model.updateOne = async () => { throw new Error("Mongo picat"); };
+
+  const outcome = await setup.runtime.handleWebhookUpdate(setup.channel);
+
+  assert.equal(outcome.kind, "actor-unknown");
+  assert.equal(setup.published.length, 1);
+  assert.match(setup.published[0], /fara autor identificabil/);
+});
+
+test("webhook-uri care nu pot fi citite nu trec drept canal neschimbat", async () => {
+  const setup = harness({ before: [hook("w1", "vechi")], after: [] });
+  const channel = moduleContext<WebhookGuardChannel>({
+    ...setup.channel,
+    listWebhooks: async () => { throw new Error("Missing Permissions"); }
+  });
+
+  assert.deepEqual(await setup.runtime.handleWebhookUpdate(channel), { kind: "guard-unavailable" });
+});
