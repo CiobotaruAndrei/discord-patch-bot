@@ -1,6 +1,7 @@
 "use strict";
 
 import { isRecord, jsonRecord } from "../../shared/unknownValues.js";
+
 const BACKUP_CHANNEL_REFERENCE_FIELDS: readonly string[] = Object.freeze([
   "notificationChannelId",
   "discountChannelId",
@@ -199,4 +200,4 @@ export function validateBackupResourceReferences(
   existingRoleIds: Iterable<string>
 ): BackupResourceRestorePlan {
   return planBackupResourceRestore(snapshot, existingChannelIds, existingRoleIds);
-}import { isRecord, jsonRecord } from "../../shared/unknownValues.js";
+}

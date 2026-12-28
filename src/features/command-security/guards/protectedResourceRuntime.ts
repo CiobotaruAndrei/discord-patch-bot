@@ -96,9 +96,12 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     }
   }
 
-  async function gateOpen(guildId: string): Promise<EnforcementOutcome | null> {
+  async function gateOpen(guildId: string, resourceId: string): Promise<EnforcementOutcome | null> {
     const situation = await deps.guard.readSituation(guildId).catch(() => null);
-    if (!situation || situation.unavailable) return { kind: "guard-unavailable" };
+    if (!situation || situation.unavailable) {
+      deps.logger?.("ERROR", "PROTECTED_RESOURCE", "Setarile guard-ului nu au putut fi citite; modificarea resursei protejate nu a fost verificata", { guildId, resourceId });
+      return { kind: "guard-unavailable" };
+    }
     if (!situation.guardEnabled) return { kind: "guard-off" };
     if (situation.raidConfirmed) return { kind: "raid-active", corrected: false, restored: false };
     return null;
@@ -235,7 +238,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     if (unreadable) return { kind: "guard-unavailable" };
     if (!record) return { kind: "not-protected" };
 
-    const blocked = await gateOpen(guild.id);
+    const blocked = await gateOpen(guild.id, resourceId);
     if (blocked) {
       if (blocked.kind === "guard-unavailable") return blocked;
       if (blocked.kind !== "raid-active") {
@@ -275,7 +278,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     if (unreadable) return { kind: "guard-unavailable" };
     if (!record) return { kind: "not-protected" };
 
-    const blocked = await gateOpen(guild.id);
+    const blocked = await gateOpen(guild.id, resourceId);
     if (blocked) {
       if (blocked.kind === "guard-unavailable") return blocked;
       if (blocked.kind === "raid-active") {

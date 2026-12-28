@@ -43,7 +43,9 @@ function harness(options: {
   restoreOk?: boolean;
   recreatedId?: string | null;
   ownerId?: string;
+  settingsUnavailable?: boolean;
 } = {}) {
+  const logs: string[] = [];
   const published: string[] = [];
   const restored: string[] = [];
   const restoredSnapshots: ProtectedResourceSnapshot[] = [];
@@ -60,7 +62,8 @@ function harness(options: {
     guard: {
       readSituation: async () => ({
         guardEnabled: options.guardEnabled ?? true,
-        raidConfirmed: options.raidConfirmed ?? false
+        raidConfirmed: options.raidConfirmed ?? false,
+        unavailable: options.settingsUnavailable ?? false
       }),
       consumeResourceApproval: async (_guildId, _requesterId, _resourceId, actions) => {
         if (options.approvalsUnavailable) throw new Error("Mongo indisponibil");
@@ -74,6 +77,7 @@ function harness(options: {
     publish: async (_guildId, body) => { published.push(body); return undefined; },
     signalAntiRaid: async (_guildId, _resourceId, change) => { signals.push(change.actorId); },
     rememberRecreated: async (...entry) => { remembered.push(entry); },
+    logger: (_level, _scope, message) => { logs.push(message); },
     now: () => NOW
   });
 
@@ -95,7 +99,7 @@ function harness(options: {
     recreateRole: async () => { recreated.push("role"); return options.recreatedId === undefined ? "rol-nou" : options.recreatedId; }
   };
 
-  return { runtime, guild, repository, model, published, restored, restoredSnapshots, recreated, removedRoles, consumeRequests, signals, remembered };
+  return { runtime, guild, repository, model, published, restored, restoredSnapshots, recreated, removedRoles, consumeRequests, signals, remembered, logs };
 }
 
 async function protect(harnessed: ReturnType<typeof harness>, type: "channel" | "role" = "channel") {
@@ -488,6 +492,15 @@ test("o resursa a carei protectie nu poate fi citita nu este raportata ca neprot
 
   assert.deepEqual(await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ name: "altul" })), { kind: "guard-unavailable" });
   assert.deepEqual(await setup.runtime.handleResourceDelete(setup.guild, "c1"), { kind: "guard-unavailable" });
+});
+
+test("o modificare neverificata fiindca setarile nu pot fi citite ramane in log", async () => {
+  const setup = harness({ settingsUnavailable: true });
+  await protect(setup);
+  assert.deepEqual(await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ name: "altul" })), { kind: "guard-unavailable" });
+  assert.deepEqual(await setup.runtime.handleResourceDelete(setup.guild, "c1"), { kind: "guard-unavailable" });
+  assert.equal(setup.logs.length, 2);
+  assert.match(setup.logs[0], /nu a fost verificata/);
 });
 
 test("numai stergerea neaprobata a unei resurse protejate ajunge semnal anti-raid", async () => {

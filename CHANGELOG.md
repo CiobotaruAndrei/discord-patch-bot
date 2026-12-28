@@ -7,7 +7,7 @@
 - **O sursa care si-a revenit nu mai este numarata ca picata.** Daca starea ei nu putea fi resetata, update-ul primit se pierdea si se inregistra inca un esec.
 - **O alerta de cont nou oprita de baza de date este raportata.** Alerta tot nu pleaca fara protectia contra dublurilor, dar administratorii afla ce cont trebuie verificat manual.
 - **Alertele diferite ale protectiilor nu se mai ascund una pe alta** cand canalul lor lipseste. Aceeasi alerta repetata pentru mai multi membri ramane una singura in pauza.
-- **Erori care dispareau apar acum in log:** un ban sau kick pe care `moderation-mass` nu l-a putut numara, o pornire care nu a putut fi anulata, alertele de pret esuate odata cu reducerile.
+- **Erori care dispareau apar acum in log:** un ban sau kick pe care `moderation-mass` nu l-a putut numara, o pornire care nu a putut fi anulata, alertele de pret esuate odata cu reducerile, o modificare de structura sau de resursa protejata care nu a putut fi verificata.
 - **Alerta unei protectii nu se mai pierde cand canalul ei lipseste.** Daca nu poate fi trimisa acolo, ajunge in canalul de alerte administrative, cu motivul; inainte disparea fara urma, iar botul o considera trimisa.
 - **Un raid detectat cand baza de date nu raspunde nu mai este trecut sub tacere.** Ownerul afla ca blocarea automata nu a pornit si cine este implicat; botul reincearca la urmatorul semnal.
 - **`/report` nu mai pierde textul scris.** Daca formularul e refuzat pentru un link sau nu poate fi salvat, raspunsul iti da textul inapoi.
