@@ -86,7 +86,7 @@ test("un membru sanctionat care paraseste serverul ramane in evidenta, fiindca t
   const guild = { id: "guild-1", members: { fetch: async () => ({ values: () => [{ id: "altcineva", communicationDisabledUntil: null }].values() }) } };
 
   assert.equal(await runtime.reconcileClient({ guilds: { cache: { values: () => [guild].values() } } }), 0);
-  assert.doesNotMatch(JSON.stringify(writes), /plecat/, "/remove-timeout trebuie sa il gaseasca dupa ce revine");
+  assert.doesNotMatch(JSON.stringify(writes), /plecat/, "/timeout remove trebuie sa il gaseasca dupa ce revine");
 });
 
 test("un timeout dat in timpul reconcilierii ramane in evidenta", async () => {

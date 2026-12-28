@@ -12,7 +12,7 @@ test("catalogul reflecta API-ul curent pentru player-count, anti-raid si comenzi
   assert.match(byCommand.get("/set mode")?.description ?? "", /\/latest update\b/);
   assert.match(byCommand.get("/template set")?.description ?? "", /500/);
 
-  for (const command of ["/permission-request", "/ad-request", "/timeout-list", "/mute-list", "/warn-list"]) {
+  for (const command of ["/permission-request", "/ad request", "/timeout list", "/mute list", "/warn list"]) {
     assert.equal(byCommand.get(command)?.ephemeral, true, `${command} trebuie marcat ephemeral: true`);
   }
 });

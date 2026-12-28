@@ -169,18 +169,18 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
     ["Afiseaza semnalul curent al review-urilor Steam pentru joc: procent pozitiv, numar de review-uri si interpretare operationala.",
       "/review-trend arata procentul pozitiv, numarul de review-uri si interpretarea"]
   ],
-  "/crossplay game": [
+  "/game crossplay": [
     ["Verifica metadatele Steam pentru semnale de crossplay si cross-save.",
       "comparisonEmbeds: crossplay detectat, co-op enumera modurile, platforms listeaza platformele Steam"],
     ["Daca sursa nu confirma, raspunsul spune explicit ca nu este detectat.",
-      "/crossplay spune explicit cand sursa nu confirma crossplay sau cross-save"]
+      "/game crossplay spune explicit cand sursa nu confirma crossplay sau cross-save"]
   ],
-  "/platforms game": [
+  "/game platforms": [
     ["Afiseaza platformele Steam detectate si magazinele externe gasite in sursele de reduceri pentru jocul cautat.",
       "comparisonEmbeds: crossplay detectat, co-op enumera modurile, platforms listeaza platformele Steam",
       "platforms listeaza magazinele aceluiasi joc pe cuvinte intregi, nu pe subsiruri de caractere"]
   ],
-  "/co-op game": [
+  "/game co-op": [
     ["Afiseaza modurile detectate in Steam pentru joc: single-player, co-op (online, LAN, local/split-screen sau neprecizat), PvP, MMO ori multiplayer.",
       "co-op numeste si modurile pe care Steam le da generic sau doar in LAN",
       "comparisonEmbeds: crossplay detectat, co-op enumera modurile, platforms listeaza platformele Steam"]
@@ -189,7 +189,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
     ["Afiseaza cerintele minime si recomandate returnate de Steam pentru joc.",
       "/system requirements arata cerintele minime si recomandate din Steam"]
   ],
-  "/game-size game": [
+  "/game size": [
     ["Extrage dimensiunea aproximativa de instalare din cerintele de sistem Steam, cand informatia este disponibila.",
       "steamMetadataEmbeds: game-size extrage dimensiunea din cerinte, altfel mesaj de indisponibilitate"]
   ],
@@ -743,9 +743,9 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "/reset-config confirm:true reseteaza toate suprafetele de configurare"],
     ["Cererile de aprobare active sunt anulate.",
       "/reset-config anuleaza aprobarile active, ca sa nu reinvie cand protectiile sunt repornite"],
-    ["Istoricul rapoartelor ramane pastrat, la fel timeout-urile, mute-urile si canalele blocate active, ca sa poata fi ridicate dupa reset cu /remove-timeout, /unmute si /unlock-channel.",
+    ["Istoricul rapoartelor ramane pastrat, la fel timeout-urile, mute-urile si canalele blocate active, ca sa poata fi ridicate dupa reset cu /timeout remove, /mute remove si /unlock-channel.",
       "reset-config nu sterge starea canalelor blocate, deci /unlock-channel le poate restaura exact"],
-    ["Avertismentele membrilor raman si ele in /warn-list, dar canalul lor si limita din /warn-ban-limit se reseteaza, deci banul automat ramane oprit pana setezi din nou o limita.",
+    ["Avertismentele membrilor raman si ele in /warn list, dar canalul lor si limita din /warn ban-limit se reseteaza, deci banul automat ramane oprit pana setezi din nou o limita.",
       "/reset-config pastreaza avertismentele membrilor si reseteaza doar canalul si limita lor"],
     ["Resetarea ruleaza numai cand confirm este true.",
       "/reset-config refuza operatia fara confirm:true (nu sterge lista dead-letter)"]
@@ -833,36 +833,36 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
     ["Sterge pana la numarul indicat de mesaje recente si raporteaza mesajele omise.",
       "/purge-amount cere exact numarul indicat si spune cate mesaje au fost omise"]
   ],
-  "/timeout": [
+  "/timeout add": [
     ["Aplica timeout atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct.",
       "timeout: daca persistenta cade, sanctiunea aplicata pe Discord e ridicata inainte de a arunca",
       "motivul invalid nu ajunge niciodata la Discord"],
     ["Membrul afla in privat motivul, termenul si cum poate contesta.",
       "mesajul privat spune ce sanctiune, de ce si pana cand, in limba serverului"]
   ],
-  "/remove-timeout": [
+  "/timeout remove": [
     ["Elimina timeout-ul unui membru.",
       "remove-timeout: persistenta care nu confirma stergerea readuce sanctiunea cu timpul ramas",
-      "/remove-timeout si /unmute ridica sanctiunea si o scot din starea salvata"]
+      "/timeout remove si /mute remove ridica sanctiunea si o scot din starea salvata"]
   ],
-  "/timeout-list": [
+  "/timeout list": [
     ["Afiseaza timeout-urile active din starea persistata a botului (nu reconciliaza live cu Discord).",
-      "/timeout-list si /mute-list arata sanctiunile salvate, fara sa intrebe Discord"]
+      "/timeout list si /mute list arata sanctiunile salvate, fara sa intrebe Discord"]
   ],
-  "/mute": [
+  "/mute add": [
     ["Aplica mute atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct.",
-      "/mute retrage mute-ul daca salvarea esueaza",
+      "/mute add retrage mute-ul daca salvarea esueaza",
       "motivul invalid nu ajunge niciodata la Discord"],
     ["Membrul afla in privat motivul, termenul si cum poate contesta.",
       "mesajul privat spune ce sanctiune, de ce si pana cand, in limba serverului"]
   ],
-  "/unmute": [
+  "/mute remove": [
     ["Elimina mute-ul unui membru.",
-      "/remove-timeout si /unmute ridica sanctiunea si o scot din starea salvata"]
+      "/timeout remove si /mute remove ridica sanctiunea si o scot din starea salvata"]
   ],
-  "/mute-list": [
+  "/mute list": [
     ["Afiseaza mute-urile active din starea persistata a botului (nu reconciliaza live cu Discord).",
-      "/timeout-list si /mute-list arata sanctiunile salvate, fara sa intrebe Discord"]
+      "/timeout list si /mute list arata sanctiunile salvate, fara sa intrebe Discord"]
   ],
   "/kick": [
     ["Elimina un membru de pe server.",
@@ -893,7 +893,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
     ["In motivul din Audit Log apare moderatorul care a rulat comanda.",
       "unban scrie moderatorul in motivul din Audit Log"]
   ],
-  "/warn": [
+  "/warn add": [
     ["Publica dovada intr-un canal dedicat si poate declansa auto-ban.",
       "warn livreaza mesajul cu this legat de canal, nu printr-un send detasat (audit #3)",
       "warn: la atingerea limitei se aplica ban automat, iar esecul lui nu anuleaza avertismentul"],
@@ -920,15 +920,15 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "contestatia acceptata ridica ban-ul si anunta membrul",
       "acceptarea ridica doar sanctiunea contestata, nu una mai noua"]
   ],
-  "/remove-warn": [
+  "/warn remove": [
     ["Elimina cel mai recent avertisment.",
       "remove-warn elimina un singur avertisment si raporteaza numarul ramas"]
   ],
-  "/warn-list": [
+  "/warn list": [
     ["Afiseaza sumarul avertismentelor grupat pe utilizator: totalul de warn-uri active, sortat descrescator, cu data ultimului warn.",
-      "/warn-list grupeaza dupa utilizator: total activ per user, sortat descrescator, o singura intrare (raport post-#699, #5)"]
+      "/warn list grupeaza dupa utilizator: total activ per user, sortat descrescator, o singura intrare (raport post-#699, #5)"]
   ],
-  "/warn-ban-limit": [
+  "/warn ban-limit": [
     ["Seteaza limita de avertismente pentru ban automat.",
       "warn-ban-limit afiseaza valoarea anterioara si valoarea noua",
       "warn: la atingerea limitei se aplica ban automat, iar esecul lui nu anuleaza avertismentul"]
@@ -955,7 +955,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
     ["Listeaza cererile de aprobare de securitate, cu filtre optionale dupa status si tip; cele active apar inaintea istoricului.",
       "/permission-requests list filtreaza dupa status si tip si pune cererile active primele"]
   ],
-  "/ad-request": [
+  "/ad request": [
     ["Cere aprobarea proprietarului inainte sa publici o reclama.",
       "cu protectia oprita, cererea e refuzata cu explicatie in loc sa fie salvata",
       "cererea salveaza reclama exacta si ajunge in canal cu butoane"],
@@ -967,15 +967,15 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
     ["Decizia iti este trimisa in privat, iar o reclama aprobata poate fi publicata timp de o ora.",
       "decizia pastreaza textul reclamei in canal si anunta solicitantul cat timp mai poate publica"]
   ],
-  "/ad-permissions list": [
+  "/ad permissions": [
     ["Afiseaza cererile si aprobarile pentru reclame, cu ID, utilizator, rezumatul reclamei, status, data solicitarii, decizia ownerului, expirarea si folosirea.",
-      "/ad-permissions list arata toate campurile promise pentru o cerere"],
+      "/ad permissions arata toate campurile promise pentru o cerere"],
     ["Cererile active apar inaintea istoricului.",
       "lista de cereri pune activele inaintea istoricului"]
   ],
-  "/ad-attempts list": [
+  "/ad attempts": [
     ["Afiseaza tentativele active 0/3, 1/3 sau 2/3 ale unui membru, totalul reclamelor sterse, warn-urile automate, ultima tentativa, canalul si istoricul grupurilor de trei tentative.",
-      "ad-attempts arata contorul si istoricul, iar un membru curat primeste 0/3",
+      "/ad attempts arata contorul si istoricul, iar un membru curat primeste 0/3",
       "raportul de tentative spune cate warn-uri au fost emise, nu doar contorul curent"]
   ],
   "/anti-raid status": [

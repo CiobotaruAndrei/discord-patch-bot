@@ -48,7 +48,6 @@ type Deps = {
 };
 
 const NEWLINE = String.fromCharCode(10);
-const AD_COMMANDS = new Set(["ad-request", "ad-permissions", "ad-attempts"]);
 
 function newRequestId(): string {
   return `ad-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -57,7 +56,7 @@ function newRequestId(): string {
 function isAdInteraction(interaction: unknown): boolean {
   const route = readCommandRoute(interaction);
   if (route.kind === "button") return route.customId.startsWith("ad-request:");
-  return route.kind === "command" && AD_COMMANDS.has(route.commandName);
+  return route.kind === "command" && route.commandName === "ad";
 }
 
 function isOwner(interaction: Interaction): Promise<boolean> {
@@ -182,9 +181,12 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       return decide(interaction, guild, match[1] === "approve", match[2]);
     }
 
-    if (interaction.commandName === "ad-permissions") return listRequests(interaction, guild);
-    if (interaction.commandName === "ad-attempts") return listAttempts(interaction, guild);
-    return createRequest(interaction, guild, actorId);
+    switch (readCommandRoute(interaction).subcommand) {
+      case "permissions": return listRequests(interaction, guild);
+      case "attempts": return listAttempts(interaction, guild);
+      case "request": return createRequest(interaction, guild, actorId);
+      default: return interaction.reply({ content: tr`Subcomanda necunoscuta.`, ephemeral: true });
+    }
   }
 
   return {

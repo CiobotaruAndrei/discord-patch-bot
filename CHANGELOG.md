@@ -1,5 +1,13 @@
 # Changelog
 
+- **Mai putine comenzi in meniu: 17 comenzi inrudite sunt grupate in 5.** Fac exact acelasi lucru, cu aceleasi drepturi:
+  - `/timeout add`, `/timeout remove`, `/timeout list` (inainte `/timeout`, `/remove-timeout`, `/timeout-list`);
+  - `/mute add`, `/mute remove`, `/mute list` (inainte `/mute`, `/unmute`, `/mute-list`);
+  - `/warn add`, `/warn remove`, `/warn list`, `/warn ban-limit` (inainte `/warn`, `/remove-warn`, `/warn-list`, `/warn-ban-limit`);
+  - `/ad request`, `/ad permissions`, `/ad attempts` (inainte `/ad-request`, `/ad-permissions list`, `/ad-attempts list`);
+  - `/game crossplay`, `/game platforms`, `/game co-op`, `/game size` (inainte `/crossplay game`, `/platforms game`, `/co-op game`, `/game-size game`), cu optiunea `joc`, ca `/game overview`.
+- **Rolul ales in `/set admin-command-access` pentru o comanda cu subcomanda functioneaza.** Botul nu citea subcomanda, deci regula dedicata (de exemplu pentru `/start updates`) nu se aplica niciodata; ramanea valabila doar regula globala.
+- **Setarile facute pe numele vechi ale comenzilor grupate nu se preiau.** Rolurile din `/set admin-command-access`, pauzele din `/snooze` si permisiunile puse direct in Discord se refac pe comenzile noi.
 - **Intern: fiecare protectie isi inregistreaza singura evenimentele Discord.** Un eveniment nou se adauga intr-un singur fisier, nu in trei. Comportamentul nu se schimba.
 - **Intern: `types.ts` a disparut.** Fiecare tip se importa din modulul care il detine, iar un test impiedica reaparitia fisierului comun.
 - **Avertismentul automat pentru reclame poate fi contestat.** Membrul primeste in privat motivul si `/contest`, ca la `/warn`. La fel si pentru banul automat dat cand atinge limita de avertismente.

@@ -210,7 +210,7 @@ test("amprenta atasamentului foloseste hash-ul continutului, nu URL-ul CDN (F-39
   assert.equal(
     adFingerprint("Intra pe serverul meu", uploaded),
     adFingerprint("Intra pe serverul meu", reposted),
-    "URL-ul CDN difera intre incarcarea din /ad-request si mesajul publicat; cu el in amprenta, o reclama aprobata cu atasament nu s-ar potrivi niciodata"
+    "URL-ul CDN difera intre incarcarea din /ad request si mesajul publicat; cu el in amprenta, o reclama aprobata cu atasament nu s-ar potrivi niciodata"
   );
   assert.notEqual(
     adFingerprint("Intra pe serverul meu", uploaded),
@@ -230,7 +230,7 @@ test("bootstrap-ul de comenzi furnizeaza cititorul de octeti, altfel orice aprob
 
   assert.ok(
     used.has("createAttachmentBytesReader"),
-    "fara cititor, /ad-request salveaza o amprenta neverificata pe care consumul o refuza explicit"
+    "fara cititor, /ad request salveaza o amprenta neverificata pe care consumul o refuza explicit"
   );
 });
 

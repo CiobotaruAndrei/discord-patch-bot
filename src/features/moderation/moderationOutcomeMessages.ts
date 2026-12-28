@@ -11,7 +11,7 @@ const PERMISSION_LABELS: Record<string, string> = {
 
 const SANCTION_LABELS: Record<"timeout" | "mute", string> = { timeout: "timeout", mute: "mute" };
 
-const LIFT_COMMANDS: Record<"timeout" | "mute", string> = { timeout: "remove-timeout", mute: "unmute" };
+const LIFT_COMMANDS: Record<"timeout" | "mute", string> = { timeout: "timeout remove", mute: "mute remove" };
 
 const UNAVAILABLE_ACTIONS: Record<"timeout" | "remove-timeout" | "kick" | "ban", DeferredText> = {
   timeout: msg("Eroare: Discord nu permite timeout pentru acest utilizator."),
@@ -94,7 +94,7 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
     case "warn-channel-unavailable":
       return tr`Eroare: canalul de warn nu mai este disponibil.`;
     case "warn-orphaned":
-      return tr`Atentie: warn-ul pentru ${subject} a fost salvat, dar mesajul pe canal nu a putut fi livrat si compensarea a esuat. Inregistrarea ramane si necesita interventie manuala (\`/remove-warn\`).`;
+      return tr`Atentie: warn-ul pentru ${subject} a fost salvat, dar mesajul pe canal nu a putut fi livrat si compensarea a esuat. Inregistrarea ramane si necesita interventie manuala (\`/warn remove\`).`;
     case "warned":
       return tr`OK: ${subject} a primit warn-ul #${outcome.count}.${AUTO_BAN_SUFFIX[outcome.autoBan]}` + memberNoticeSuffix(outcome.memberNotified);
     case "unknown-command":

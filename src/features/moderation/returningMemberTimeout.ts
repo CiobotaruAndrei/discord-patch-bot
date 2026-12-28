@@ -38,7 +38,7 @@ export function createReturningMemberTimeoutRuntime(deps: ReturningMemberTimeout
       await deps.adminAlert(
         "moderation:appealed-timeout",
         () => tr`Un timeout contestat nu a putut fi ridicat`,
-        () => tr`<@${userId}> a revenit pe server cu timeout-ul inca activ, desi contestatia i-a fost acceptata. Verifica permisiunea Moderate Members a botului sau ruleaza \`/remove-timeout\`.`,
+        () => tr`<@${userId}> a revenit pe server cu timeout-ul inca activ, desi contestatia i-a fost acceptata. Verifica permisiunea Moderate Members a botului sau ruleaza \`/timeout remove\`.`,
         guildId,
         userId
       ).catch(() => null);

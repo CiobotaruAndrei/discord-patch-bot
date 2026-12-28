@@ -299,7 +299,7 @@
   "Nu s-a putut verifica daca resursa este protejata; modificarea nu a fost evaluata": "Could not check whether the resource is protected; the change was not evaluated",
   "Numararea tentativei de reclama nu a fost confirmata": "Counting the ad attempt was not confirmed",
   "Observarea {0} a esuat": "Observing {0} failed",
-  "Ofertele pentru /platforms nu au putut fi citite": "The offers for /platforms could not be read",
+  "Ofertele pentru /game platforms nu au putut fi citite": "The offers for /game platforms could not be read",
   "Operatia jurnalizata '{0}' ({1}) a esuat": "Journaled operation '{0}' ({1}) failed",
   "Operatie jurnalizata cu 'kind' necunoscut la recovery: '{0}' ({1})": "Journaled operation with an unknown 'kind' at recovery: '{0}' ({1})",
   "Oprirea {0} a esuat": "Stopping {0} failed",

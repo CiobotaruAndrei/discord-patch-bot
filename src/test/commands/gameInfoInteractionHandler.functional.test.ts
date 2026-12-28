@@ -8,7 +8,7 @@ import type { DealInfo } from "../../sources/sourceTypes.js";
 
 import installGameInfo from "../../features/command-handlers/gameInfoInteractionHandler.js";
 
-function makeInteraction(commandName: string, values: Record<string, string | number | null>) {
+function makeInteraction(commandName: string, values: Record<string, string | number | null>, subcommand = "game") {
   return {
     commandName,
     guild: { id: "guild-1" },
@@ -16,7 +16,7 @@ function makeInteraction(commandName: string, values: Record<string, string | nu
     replied: false,
     isChatInputCommand: () => true,
     options: {
-      getSubcommand: () => commandName === "best" ? "under" : commandName === "ending" ? "deals" : commandName === "top" ? "games" : "game",
+      getSubcommand: () => commandName === "best" ? "under" : commandName === "ending" ? "deals" : commandName === "top" ? "games" : subcommand,
       getSubcommandGroup: () => commandName === "best" ? "deals" : commandName === "system" ? "requirements" : commandName === "top" ? "active" : null,
       getString: (name: string) => typeof values[name] === "string" ? String(values[name]) : null,
       getNumber: (name: string) => typeof values[name] === "number" ? Number(values[name]) : null,
@@ -325,14 +325,14 @@ test("/best si /ending spun ce magazin nu a raspuns complet", async () => {
   }
 });
 
-test("/platforms spune ca magazinele externe nu au putut fi citite, in loc sa arate numai Steam", async () => {
+test("/game platforms spune ca magazinele externe nu au putut fi citite, in loc sa arate numai Steam", async () => {
   const { deps, replies } = makeDeps();
   const handler = installGameInfo.createGameInfoInteractionHandler({
     ...deps,
     getDealsCacheData: () => null,
     fetchDeals: async () => { throw new Error("magazine indisponibile"); }
   });
-  await handler.handleGameInfo(makeInteraction("platforms", { game: "Portal" }));
+  await handler.handleGameInfo(makeInteraction("game", { joc: "Portal" }, "platforms"));
   assert.match(String(valueAt(replies[0], "content")), /nu au putut fi citite/);
   assert.equal(listOf(valueAt(replies[0], "embeds")).length, 1, "platformele Steam raman afisate");
 });

@@ -1,5 +1,7 @@
 "use strict";
 
+import { isOneOf, memberOf } from "../../shared/unknownValues.js";
+import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   IntegerOption,
@@ -91,7 +93,18 @@ interface GameInfoDeps {
 
 type GameInfoContext = GameInfoDeps;
 
-const GAME_INFO_COMMANDS = new Set(["best", "ending", "review-trend", "crossplay", "platforms", "co-op", "system", "game-size", "player-count", "top"]);
+const GAME_INFO_COMMANDS = ["best", "ending", "review-trend", "system", "player-count", "top"] as const;
+const GAME_SUBCOMMANDS = ["crossplay", "platforms", "co-op", "size"] as const;
+type GameInfoKind = (typeof GAME_INFO_COMMANDS)[number] | (typeof GAME_SUBCOMMANDS)[number];
+
+function gameInfoKind(interaction: unknown): GameInfoKind | null {
+  const route = readGuildCommand(interaction);
+  if (route === null) return null;
+  if (route.commandName === "game") return memberOf(GAME_SUBCOMMANDS, route.subcommand);
+  if (route.commandName === "player-count" && route.subcommand !== "game") return null;
+  return memberOf(GAME_INFO_COMMANDS, route.commandName);
+}
+
 const TOP_ACTIVE_PLAYER_COUNT_CONCURRENCY = 5;
 const TOP_ACTIVE_CANDIDATE_CAP = 25;
 
@@ -111,8 +124,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
     return lookup.resolveCurrency(interaction.options.getString("currency", false), interaction.guild?.id ?? null);
   }
 
-  async function handleDealsCommand(interaction: DiscordInteraction): Promise<object | void | null> {
-    const command = interaction.commandName || "";
+  async function handleDealsCommand(interaction: DiscordInteraction, command: GameInfoKind): Promise<object | void | null> {
     const currency = await resolveCurrency(interaction);
     const limit = clampResultLimit(interaction.options.getInteger("numar", false));
     const deals = await lookup.loadDeals(currency);
@@ -126,14 +138,14 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
     return safeEdit(interaction, withNote(incompleteStoresNote(deals), await buildEndingDealsEmbed(deps, deals, currency, limit)));
   }
 
-  async function handleSteamInfoCommand(interaction: DiscordInteraction): Promise<object | void | null> {
-    const query = String(interaction.options.getString("game", true) || "").trim();
+  async function handleSteamInfoCommand(interaction: DiscordInteraction, kind: GameInfoKind): Promise<object | void | null> {
+    const query = String(interaction.options.getString(isOneOf(GAME_SUBCOMMANDS, kind) ? "joc" : "game", true) || "").trim();
     if (!query) return safeEdit(interaction, tr`Eroare: trebuie sa specifici jocul.`);
     const currency = await resolveCurrency(interaction);
     const resolved = await lookup.resolveSteam(query, currency);
     if (!resolved) return safeEdit(interaction, tr`Eroare: nu am gasit jocul \`${query}\` pe Steam.`);
     const { appId, details } = resolved;
-    if (interaction.commandName === "review-trend") {
+    if (kind === "review-trend") {
       const { review, analysis } = await assembleReviewTrend(appId, query, {
         fetchReview: fetchSteamReviewData,
         readHistory: deps.readReviewTrendHistory,
@@ -142,14 +154,14 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
       });
       return safeEdit(interaction, { embeds: [buildReviewTrendEmbed(query, appId, details, review, analysis)] });
     }
-    if (interaction.commandName === "crossplay") return safeEdit(interaction, { embeds: [buildCrossplayEmbed(query, appId, details)] });
-    if (interaction.commandName === "co-op") return safeEdit(interaction, { embeds: [buildCoopEmbed(query, appId, details)] });
-    if (interaction.commandName === "system") return safeEdit(interaction, { embeds: [buildSystemRequirementsEmbed(query, appId, details, deps.safeCheerioLoad)] });
-    if (interaction.commandName === "game-size") {
+    if (kind === "crossplay") return safeEdit(interaction, { embeds: [buildCrossplayEmbed(query, appId, details)] });
+    if (kind === "co-op") return safeEdit(interaction, { embeds: [buildCoopEmbed(query, appId, details)] });
+    if (kind === "system") return safeEdit(interaction, { embeds: [buildSystemRequirementsEmbed(query, appId, details, deps.safeCheerioLoad)] });
+    if (kind === "size") {
       const latestUpdate = await deps.fetchSteamLatestUpdateSize(appId).catch(() => ({ size: null, title: null, publishedAt: null, sourceUrl: null }));
       return safeEdit(interaction, { embeds: [buildGameSizeEmbed(query, appId, details, deps.safeCheerioLoad, latestUpdate)] });
     }
-    if (interaction.commandName === "player-count") {
+    if (kind === "player-count") {
       const { players, stats, record } = await assemblePlayerCount(appId, {
         readFreshSnapshots: lookup.readFreshSnapshots,
         fetchCurrentPlayers: fetchSteamCurrentPlayers,
@@ -160,7 +172,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
       return safeEdit(interaction, { embeds: [buildPlayerCountEmbed(query, appId, details, players, stats, record)] });
     }
     const deals = await lookup.loadDeals(currency).catch((error: unknown) => {
-      deps.logger("WARN", "GAME_INFO", "Ofertele pentru /platforms nu au putut fi citite", { errorMsg: errorMessage(error) });
+      deps.logger("WARN", "GAME_INFO", "Ofertele pentru /game platforms nu au putut fi citite", { errorMsg: errorMessage(error) });
       return null;
     });
     const stores = findExternalStores(deals ?? [], query, details.name || query, appId);
@@ -189,16 +201,18 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
   }
 
   async function handleGameInfo(interaction: DiscordInteraction, games: readonly GameConfig[] = []): Promise<object | void | null> {
-    const command = interaction.commandName || "";
+    const kind = gameInfoKind(interaction);
+    if (kind === null) return undefined;
+    const command = isOneOf(GAME_SUBCOMMANDS, kind) ? `game ${kind}` : kind;
     if (!(await enforceCooldown(interaction, command))) return undefined;
     const endLog = startCommandLog(interaction, command);
     await safeDefer(interaction);
     try {
-      const result = command === "best" || command === "ending"
-        ? await handleDealsCommand(interaction)
-        : command === "top"
+      const result = kind === "best" || kind === "ending"
+        ? await handleDealsCommand(interaction, kind)
+        : kind === "top"
           ? await handleTopActiveCommand(interaction, games)
-        : await handleSteamInfoCommand(interaction);
+        : await handleSteamInfoCommand(interaction, kind);
       endLog("ok");
       return result;
     } catch (err) {
@@ -214,20 +228,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
 }
 
 function isGameInfoCommand(interaction: unknown): boolean {
-  if (typeof interaction !== "object" || interaction === null) return false;
-  const commandName = Reflect.get(interaction, "commandName");
-  const isChatInputCommand = Reflect.get(interaction, "isChatInputCommand");
-  const guild = Reflect.get(interaction, "guild");
-  const options = Reflect.get(interaction, "options");
-  const getSubcommand = options instanceof Object ? Reflect.get(options, "getSubcommand") : null;
-  const selected: unknown = commandName === "player-count" && typeof getSubcommand === "function" ? getSubcommand.call(options, false) : null;
-  const subcommand = typeof selected === "string" ? selected : "";
-  return typeof commandName === "string"
-    && GAME_INFO_COMMANDS.has(commandName)
-    && (commandName !== "player-count" || subcommand === "game")
-    && typeof isChatInputCommand === "function"
-    && isChatInputCommand.call(interaction) === true
-    && Boolean(guild);
+  return gameInfoKind(interaction) !== null;
 }
 
 function buildGameInfoCommandHandler(target: GameInfoContext) {

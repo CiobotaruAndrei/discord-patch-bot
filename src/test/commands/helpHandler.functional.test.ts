@@ -107,7 +107,7 @@ test("help handler real listeaza suita noua si nu mai afiseaza comenzile elimina
   await runtime.handleInteraction(interaction, []);
   const payload = replies[0];
   const text = listOf(valueAt(payload, "embeds", 0, "fields")).map(field => `${valueAt(field, "name")}\n${valueAt(field, "value")}`).join("\n");
-  assert.match(text, /\/game overview/);
+  assert.match(text, /\/game crossplay\|platforms\|co-op\|size\|overview/);
   assert.match(text, /\/anti-raid status/);
   assert.match(text, /\/template set/);
   assert.match(text, /\/report bug\|complaint/);

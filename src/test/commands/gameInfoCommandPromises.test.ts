@@ -97,7 +97,7 @@ test("/review-trend arata procentul pozitiv, numarul de review-uri si interpreta
   assert.match(state(20), /\(negativ\)/);
 });
 
-test("/crossplay spune explicit cand sursa nu confirma crossplay sau cross-save", () => {
+test("/game crossplay spune explicit cand sursa nu confirma crossplay sau cross-save", () => {
   const fields = fieldValues(buildCrossplayEmbed("q", 1, { name: "Joc", categories: [] }));
   assert.match(fields.Crossplay, /^Nedetectat/);
   assert.match(fields["Cross-save/progression"], /^Nedetectat/);

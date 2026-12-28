@@ -23,7 +23,7 @@ test("descriptorFor gaseste comanda cu domeniul de provenienta corect", () => {
   assert.equal(descriptorFor("youtube")?.domain, "youtube");
   assert.equal(descriptorFor("backup")?.domain, "admin");
   assert.equal(descriptorFor("price-alert")?.domain, "notifications");
-  assert.equal(descriptorFor("crossplay")?.domain, "game-info");
+  assert.equal(descriptorFor("game")?.domain, "game-info");
   assert.equal(descriptorFor("ping")?.domain, "core");
   assert.equal(descriptorFor("inexistenta"), null);
 });
@@ -53,7 +53,7 @@ const MANDATORY_COMMANDS: ReadonlyArray<{ command: string; domain: string }> = [
   { command: "ping", domain: "core" },
   { command: "help", domain: "core" },
   { command: "games", domain: "core" },
-  { command: "crossplay", domain: "game-info" },
+  { command: "game", domain: "game-info" },
   { command: "price-check", domain: "game-info" },
   { command: "start", domain: "notifications" },
   { command: "stop", domain: "notifications" },

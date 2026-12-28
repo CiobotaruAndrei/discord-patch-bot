@@ -5,7 +5,7 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { appealButtons, appealDecisionMessage, appealDecisionNotice, appealMessage, appealSummary } from "../command-presentation/moderationAppealMessages.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import { loadAdminAccessDoc } from "../command-security/admin-access/adminAccessResolver.js";
-import { resolveAdminCommandAccessForScope } from "../command-security/admin-access/adminCommandAccessScope.js";
+import { displayAdminCommandAccessScope, resolveAdminCommandAccessForScope } from "../command-security/admin-access/adminCommandAccessScope.js";
 import adminPermissionGuard from "../command-security/admin-access/adminPermissionGuard.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import type { AdminGuardInteraction, GuildModelLike } from "../command-security/admin-access/adminGuardContracts.js";
@@ -182,7 +182,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
 
   async function decideAppeal(interaction: AppealInteraction, guild: ModerationGuild, record: ModerationCase, decision: AppealDecision): Promise<unknown> {
     const moderatorId = interaction.user?.id ?? "";
-    if (!(await mayDecide(interaction, record))) return interaction.reply(ephemeral(tr`Doar un moderator care poate folosi \`/${record.sanction}\` decide contestatiile.`));
+    if (!(await mayDecide(interaction, record))) return interaction.reply(ephemeral(tr`Doar un moderator care poate folosi \`${displayAdminCommandAccessScope(record.sanction)}\` decide contestatiile.`));
     if (moderatorId === record.userId) return interaction.reply(ephemeral(tr`Nu poti decide propria contestatie.`));
     await interaction.deferUpdate?.();
     if (!(await cases.decideAppeal(guild.id, record._id, decision, moderatorId))) {

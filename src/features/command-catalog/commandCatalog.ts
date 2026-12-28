@@ -68,7 +68,7 @@ export function permissionsLabelFor(path: string, ephemeral?: boolean): string {
   const rule = ruleFor(commandName);
   if (!rule) return ephemeral ? "Public, Ephemeral" : "Public";
   if (isOwnerOnlyCommandPath(commandName, subcommand)) {
-    return "Admin top-level, owner-only runtime, Ephemeral";
+    return rule.discordAdminPermissions ? "Admin top-level, owner-only runtime, Ephemeral" : "Admin runtime, owner-only, Ephemeral";
   }
   if (rule.access === "admin" && !(rule.publicSubcommands?.includes(subcommand) ?? false)) {
     return rule.discordAdminPermissions ? "Admin, Ephemeral" : "Admin runtime, Ephemeral";

@@ -376,14 +376,14 @@ test("respond rejection is swallowed (Discord side closed connection)", async ()
 
 test("autocomplete accepta optiunea game si trimite game.name pe comenzile game-info si /price-check", async () => {
   const { context } = makeContext();
-  for (const command of ["review-trend", "crossplay", "platforms", "co-op", "game-size"]) {
+  for (const [command, sub, option] of [["review-trend", "game", "game"], ["game", "crossplay", "joc"], ["game", "platforms", "joc"], ["game", "co-op", "joc"], ["game", "size", "joc"]] as const) {
     const { interaction, responses } = makeInteraction({
       command,
-      sub: "game",
-      focused: { name: "game", value: "cs" }
+      sub,
+      focused: { name: option, value: "cs" }
     });
     await context.handleInteraction(interaction, GAMES);
-    assert.ok(responses[0].length > 0, `${command} trebuie sa returneze optiuni`);
+    assert.ok(responses[0].length > 0, `${command} ${sub} trebuie sa returneze optiuni`);
     assert.equal(responses[0][0].value, "Counter-Strike 2");
   }
   const sys = makeInteraction({
