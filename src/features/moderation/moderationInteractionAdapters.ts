@@ -5,6 +5,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { isBanMissingError, isMemberMissingError } from "../../shared/errors.js";
 import type { ModerationBotPermission, ModerationTarget } from "./moderationSanctionUseCase.js";
 import type { DiscordReplyPayload } from "../command-handlers/discordInteractionPorts.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export type ModerationUser = { id: string; username?: string; bot?: boolean };
 type ModerationRole = { position?: number };
@@ -68,9 +69,9 @@ export function botHasPermission(guild: ModerationGuild, permission: ModerationB
 }
 
 export function missingWarningChannelPermissions(channel: ModerationChannel, bot: ModerationMember | null | undefined): string[] {
-  if (!channel.id || !bot || channel.isTextBased?.() === false || typeof channel.send !== "function") return ["canal text valid"];
+  if (!channel.id || !bot || channel.isTextBased?.() === false || typeof channel.send !== "function") return [tr`canal text valid`];
   const permissions = channel.permissionsFor?.(bot.id);
-  if (!permissions) return ["permisiuni verificabile"];
+  if (!permissions) return [tr`permisiuni verificabile`];
   const required: Array<[bigint, string]> = [
     [PermissionFlagsBits.ViewChannel, "View Channel"],
     [PermissionFlagsBits.SendMessages, "Send Messages"],

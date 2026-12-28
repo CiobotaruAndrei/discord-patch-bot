@@ -1,5 +1,7 @@
 "use strict";
 
+import { tr } from "../../shared/language/botLanguage.js";
+
 type CommandSnoozeValue = Date | string | number;
 type CommandSnoozeStore = Map<string, CommandSnoozeValue> | Record<string, CommandSnoozeValue>;
 
@@ -44,7 +46,7 @@ export function commandCanBeSnoozed(value: string): boolean {
 export function parseSnoozeDuration(raw: string, nowMs = Date.now()): SnoozeDurationParse {
   const match = raw.trim().toLowerCase().match(/^(\d+)\s*(m|min|minut|minute|h|hour|ora|ore|d|day|zi|zile)$/);
   if (!match) {
-    return { ok: false, message: "Durata trebuie sa fie de forma `30m`, `2h` sau `1d`." };
+    return { ok: false, message: tr`Durata trebuie sa fie de forma \`30m\`, \`2h\` sau \`1d\`.` };
   }
   const amount = Number(match[1]);
   const unit = match[2];
@@ -55,10 +57,10 @@ export function parseSnoozeDuration(raw: string, nowMs = Date.now()): SnoozeDura
       : 24 * 60 * 60;
   const seconds = amount * multiplier;
   if (!Number.isFinite(seconds) || seconds < MIN_SNOOZE_SECONDS) {
-    return { ok: false, message: "Durata minima este `1m`." };
+    return { ok: false, message: tr`Durata minima este \`1m\`.` };
   }
   if (seconds > MAX_SNOOZE_SECONDS) {
-    return { ok: false, message: "Durata maxima este `30d`." };
+    return { ok: false, message: tr`Durata maxima este \`30d\`.` };
   }
   return { ok: true, seconds, until: new Date(nowMs + seconds * 1000) };
 }

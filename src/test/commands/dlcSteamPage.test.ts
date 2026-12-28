@@ -29,14 +29,14 @@ test("parseDlcRows: extrage nume + pret din randurile DLC", () => {
   ]);
 });
 
-test("parseDlcRows: pret lipsa -> 'Pret indisponibil'", () => {
+test("parseDlcRows: pretul lipsa ramane gol, textul se alege la afisare", () => {
   const html = `
     <div class="game_area_dlc_row" data-ds-appid="7">
       <div class="game_area_dlc_name">DLC Gratis</div>
       <div class="game_area_dlc_price"></div>
     </div>`;
   const rows = parseDlcRows(load(html));
-  assert.deepEqual(rows, [{ id: "7", name: "DLC Gratis", price: "Pret indisponibil" }]);
+  assert.deepEqual(rows, [{ id: "7", name: "DLC Gratis", price: "" }]);
 });
 
 test("parseDlcRows: deduplica dupa data-ds-appid si ignora randurile fara nume", () => {
@@ -79,7 +79,7 @@ test("parseDlcRows: pagina reala cu eticheta, reducere si pret special da nume s
   ].join("")));
   assert.deepEqual(rows, [
     { id: "1", name: "ELDEN RING Tarnished Pack", price: "4,99€" },
-    { id: "2", name: "Baldur's Gate 3 - Digital Deluxe Edition DLC", price: "6,33€ (-35%, pret intreg 9,75€)" },
+    { id: "2", name: "Baldur's Gate 3 - Digital Deluxe Edition DLC", price: "6,33€ (-35%, ~~9,75€~~)" },
     { id: "3", name: "Winds of Change", price: "15,99€" }
   ]);
 });

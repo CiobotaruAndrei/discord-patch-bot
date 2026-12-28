@@ -17,6 +17,7 @@ export function buildResetConfiguration(defaultCurrency: CurrencyCode): ResetCon
     includeFreeGames: true,
     includePaidDiscounts: true,
     notificationMode: "detailed",
+    language: "ro",
     updateMessageTemplate: null,
     discountMessageTemplate: null,
     currency: defaultCurrency,

@@ -12,6 +12,7 @@ import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import { incompleteStoresNote } from "../../notifications/discountRebaseline.js";
 import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
 import { createLoadEstimate } from "./loadEstimate.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 type NotificationMode = "compact" | "detailed";
 
@@ -102,7 +103,7 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
       }
       if (!deals) {
         const estMs = await loadEstimate.read();
-        await safeEdit(interaction, `Se incarca: *Durata estimata: **${Math.max(1, Math.ceil(estMs / 1000))} secunde***`);
+        await safeEdit(interaction, tr`Se incarca: *Durata estimata: **${Math.max(1, Math.ceil(estMs / 1000))} secunde***`);
         const startTime = Date.now();
         try {
           deals = await fetchDeals({ currency });
@@ -114,7 +115,7 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
           const fromSnapshot = await tryLoadSnapshot();
           if (!fromSnapshot) {
             endLog("error", { errorMsg: errorMessage(err) });
-            await safeEdit(interaction, formatUserError(err, "Nu am putut interoga magazinele.", "ERR_LATEST_DEALS"));
+            await safeEdit(interaction, formatUserError(err, tr`Nu am putut interoga magazinele.`, "ERR_LATEST_DEALS"));
             return handledCommandError(errorDetail(err));
           }
           logger("WARN", "LATEST_DEALS", `Fetch live esuat, folosesc snapshot-ul persistat pentru ${currency}`, errorMessage(err));
@@ -129,11 +130,11 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
     const incompleteNote = storesNote ? `\n${storesNote}` : "";
     if (!top.length) {
       endLog("no_data");
-      return safeEdit(interaction, `Eroare: Nu am gasit oferte care sa corespunda setarilor serverului.${incompleteNote}`);
+      return safeEdit(interaction, tr`Eroare: Nu am gasit oferte care sa corespunda setarilor serverului.${incompleteNote}`);
     }
     const msg = await safeEdit(interaction, `${snapshotAgeMin === null
-      ? "OK: Oferte incarcate!"
-      : `OK: Oferte incarcate din ultimul snapshot salvat (fetch-ul live a esuat) - vechime ~${snapshotAgeMin} min.`}${incompleteNote}`);
+      ? tr`OK: Oferte incarcate!`
+      : tr`OK: Oferte incarcate din ultimul snapshot salvat (fetch-ul live a esuat) - vechime ~${snapshotAgeMin} min.`}${incompleteNote}`);
     const generateEmbeds = async (page: number, totalP: number, currentMode: NotificationMode) => {
       const chunk = top.slice(page * ITEMS_PER_PAGE, (page + 1) * ITEMS_PER_PAGE);
       const dealsToRender = currentMode === "compact"
@@ -145,7 +146,7 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
               return deal;
             }
           }));
-      return dealsToRender.map((d) => buildDealEmbed(d, currentMode, currency).setFooter({ text: `Pagina ${page + 1}/${totalP}` }));
+      return dealsToRender.map((d) => buildDealEmbed(d, currentMode, currency).setFooter({ text: tr`Pagina ${page + 1}/${totalP}` }));
     };
     endLog("ok", { resultCount: top.length });
     if (msg && interaction.user) {

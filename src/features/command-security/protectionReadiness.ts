@@ -5,6 +5,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { blockingGaps, describeGuardReadiness, moderationGuardReadiness } from "./permissions-and-delegation/moderationGuardReadiness.js";
 
 import type { SecurityInteraction } from "./securityInteractionContracts.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export function antiRaidReadiness(interaction: Pick<SecurityInteraction, "guild">): string[] {
   const me = interaction.guild?.members?.me;
@@ -17,7 +18,7 @@ export function antiRaidReadiness(interaction: Pick<SecurityInteraction, "guild"
   if (me?.permissions?.has(PermissionFlagsBits.ManageRoles) !== true) missing.push("Manage Roles");
   if (me?.permissions?.has(PermissionFlagsBits.ManageMessages) !== true) missing.push("Manage Messages");
   if (me?.permissions?.has(PermissionFlagsBits.ReadMessageHistory) !== true) missing.push("Read Message History");
-  if ((me?.roles?.highest?.position ?? 0) <= 0) missing.push("rol pozitionat deasupra rolului @everyone (necesar pentru sanctiuni si lockdown)");
+  if ((me?.roles?.highest?.position ?? 0) <= 0) missing.push(tr`rol pozitionat deasupra rolului @everyone (necesar pentru sanctiuni si lockdown)`);
   return missing;
 }
 

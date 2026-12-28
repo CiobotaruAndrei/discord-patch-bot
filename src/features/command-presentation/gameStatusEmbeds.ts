@@ -4,6 +4,7 @@ import { decodeHostedStatusResponse, decodeStatusPageResponse } from "../../sour
 import type { GameConfig } from "../../config/configTypes.js";
 import type { ChainableEmbed, PresentationLogger } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 interface HttpResponse<T = unknown> {
   data: T;
@@ -53,10 +54,10 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
   }
 
   function labelFor(state: GameServerState): string {
-    if (state === "online") return "Online";
-    if (state === "maintenance") return "In mentenanta";
-    if (state === "degraded") return "Degradat";
-    return "Necunoscut";
+    if (state === "online") return tr`Online`;
+    if (state === "maintenance") return tr`In mentenanta`;
+    if (state === "degraded") return tr`Degradat`;
+    return tr`Necunoscut`;
   }
 
   function classifyHostedStatus(code: number | undefined): GameServerState {
@@ -87,7 +88,7 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
       return { state, label: labelFor(state), detail: description || labelFor(state), checkedAt, statusUrl };
     } catch (err: unknown) {
       logger("WARN", "STATUS", `Esec la verificarea ${apiUrl}`, errorMessage(err));
-      return { state: "unknown", label: labelFor("unknown"), detail: "Sursa de status nu a putut fi verificata.", checkedAt, statusUrl };
+      return { state: "unknown", label: labelFor("unknown"), detail: tr`Sursa de status nu a putut fi verificata.`, checkedAt, statusUrl };
     }
   }
 
@@ -106,7 +107,7 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
     return {
       state: "unknown",
       label: labelFor("unknown"),
-      detail: "Jocul nu are o sursa live de status integrata.",
+      detail: tr`Jocul nu are o sursa live de status integrata.`,
       checkedAt: new Date(),
       statusUrl
     };
@@ -117,32 +118,32 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
     const color = status.state === "online" ? COLORS.POSITIVE : status.state === "unknown" ? COLORS.INFO : COLORS.ERROR;
     const embed = new EmbedBuilder()
       .setColor(color)
-      .setTitle(`Status servere: ${game.name}`)
-      .setDescription(`**Stare:** ${status.label}\n${status.detail}`)
-      .setFooter({ text: `Ultima verificare: ${status.checkedAt.toISOString()}` });
-    if (status.statusUrl.startsWith("http")) embed.addFields({ name: "Sursa", value: `[Verifica pagina oficiala](${status.statusUrl})` });
+      .setTitle(tr`Status servere: ${game.name}`)
+      .setDescription(tr`**Stare:** ${status.label}\n${status.detail}`)
+      .setFooter({ text: tr`Ultima verificare: ${status.checkedAt.toISOString()}` });
+    if (status.statusUrl.startsWith("http")) embed.addFields({ name: tr`Sursa`, value: tr`[Verifica pagina oficiala](${status.statusUrl})` });
     if (game.thumbnail) embed.setThumbnail(game.thumbnail);
     return embed;
   }
 
   function buildSteamPriceEmbed(gameData: SteamAppDetails, appId: string | number, offerEndDate?: string | null, currency?: string): ChainableEmbed {
     const cur = gameData.price_overview?.currency || currency || DEFAULT_CURRENCY;
-    const typeStr = gameData.type === "game" ? "Joc"
-      : gameData.type === "dlc" ? "DLC / Extensie"
-      : gameData.type === "music" ? "Coloana Sonora"
-      : gameData.type === "demo" ? "Demo" : "Aplicatie/Bundle";
+    const typeStr = gameData.type === "game" ? tr`Joc`
+      : gameData.type === "dlc" ? tr`DLC / Extensie`
+      : gameData.type === "music" ? tr`Coloana Sonora`
+      : gameData.type === "demo" ? tr`Demo` : "Aplicatie/Bundle";
     const priceOverview = gameData.price_overview;
-    let embedDesc = `**Tip produs:** ${typeStr}\n\n`;
+    let embedDesc = tr`**Tip produs:** ${typeStr}\n\n`;
     let color = COLORS.DARK;
 
     const initialRaw = priceOverview ? Number(priceOverview.initial) : NaN;
     const finalRaw = priceOverview ? Number(priceOverview.final) : NaN;
     const pricesValid = Number.isFinite(initialRaw) && Number.isFinite(finalRaw);
     if (gameData.is_free) {
-      embedDesc += "Acest titlu este in prezent **GRATUIT** (Free to Play).";
+      embedDesc += tr`Acest titlu este in prezent **GRATUIT** (Free to Play).`;
       color = COLORS.FREE;
     } else if (!priceOverview || !pricesValid) {
-      embedDesc += "Pretul nu este disponibil in acest moment.";
+      embedDesc += tr`Pretul nu este disponibil in acest moment.`;
     } else {
       const normalPrice = (initialRaw / 100).toFixed(2);
       const currentPrice = (finalRaw / 100).toFixed(2);
@@ -151,18 +152,18 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
         ? rawDiscount
         : (initialRaw > finalRaw ? Math.round(((initialRaw - finalRaw) / initialRaw) * 100) : 0);
       if (discountPct > 0) {
-        embedDesc += `Este o reducere activa de **${discountPct}%**!\n\n~~${formatPrice(normalPrice, cur)}~~ -> **${formatPrice(currentPrice, cur)}**`;
-        embedDesc += `\n**Oferta expira la:** ${offerEndDate || "Nespecificat"}`;
+        embedDesc += tr`Este o reducere activa de **${discountPct}%**!\n\n~~${formatPrice(normalPrice, cur)}~~ -> **${formatPrice(currentPrice, cur)}**`;
+        embedDesc += tr`\n**Oferta expira la:** ${offerEndDate || "Nespecificat"}`;
         color = COLORS.ERROR;
       } else {
-        embedDesc += `Nu este la reducere in acest moment.\n\nPret standard: **${formatPrice(normalPrice, cur)}**`;
+        embedDesc += tr`Nu este la reducere in acest moment.\n\nPret standard: **${formatPrice(normalPrice, cur)}**`;
         color = COLORS.SUCCESS;
       }
     }
 
     const embed = new EmbedBuilder()
       .setColor(color)
-      .setTitle(`Pret curent pe Steam: ${gameData.name}`)
+      .setTitle(tr`Pret curent pe Steam: ${gameData.name}`)
       .setURL(`https://store.steampowered.com/app/${appId}`)
       .setDescription(embedDesc);
     if (gameData.header_image) embed.setImage(gameData.header_image);

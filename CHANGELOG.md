@@ -1,5 +1,8 @@
 # Changelog
 
+- **`/set language value:en`: botul vorbeste engleza pe serverele care aleg asta.** Raspunsurile la comenzi, `/help`, panourile, notificarile, alertele protectiilor si cele din `/admin-alerts` vin in limba aleasa; romana ramane limba implicita. Numele comenzilor nu se schimba, iar descrierile lor apar in engleza celor care au aplicatia Discord in engleza. Limba intra in backup-ul configuratiei. Logurile, motivele din Audit Log si alertele trimise operatorului prin webhook raman in romana.
+- **`/player-count peak-time` spune corect ce fus orar foloseste:** cel ales la `/start daily-digest`, altfel UTC. Descrierea sustinea ca nu poate fi schimbat.
+- **Preturile DLC reduse arata pretul intreg taiat,** de exemplu `6,33€ (-35%, ~~9,75€~~)`.
 - **`/setup`: un singur panou pentru notificari.** Alegi din meniuri ce pornesti sau opresti (update-uri, reduceri, DLC, player-count, rezumat zilnic), in ce canal si ce rol este notificat. Panoul arata si starea curenta. Mesajul de bun venit il recomanda primul.
 - **`/start daily-digest`: update-urile si reducerile intr-un singur mesaj pe zi.** Ora implicita este 9:00, ora Romaniei; se schimba cu `ora` si `fus-orar`. O zi fara noutati nu trimite nimic, iar ce nu incape ramane pentru a doua zi. Alertele de pret si celelalte notificari vin in continuare imediat. `/stop daily-digest` revine la livrarea obisnuita.
 - **Baza de date are o copie zilnica, verificata dupa scriere.** Botul pastreaza ultimele 7 copii in `backups` si anunta adminii dupa trei esecuri la rand. Restaurarea se face cu `npm run db:restore -- <fisier>` si refuza o baza care contine deja date, daca nu ceri explicit inlocuirea.

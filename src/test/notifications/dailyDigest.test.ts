@@ -219,3 +219,11 @@ test("rezumatul zilnic amana doar update-urile si reducerile", () => {
     ["discountNotificationService.ts", "updateNotificationService.ts"]
   );
 });
+
+test("rezumatul zilnic pleaca in limba aleasa de server", async () => {
+  const digest = makeDigest(digestGuild({ language: "en" }));
+  await digest.run();
+  const text = JSON.stringify(digest.sent);
+  assert.match(text, /Digest for 28\.12\.2026/);
+  assert.doesNotMatch(text, /Rezumatul/);
+});

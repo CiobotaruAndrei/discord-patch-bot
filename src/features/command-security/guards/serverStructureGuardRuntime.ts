@@ -13,12 +13,13 @@ import type { StructureRollbackOutcome, StructureRollbackPort } from "./serverSt
 import type { ProtectedResourceSnapshot } from "./protectedResourceTypes.js";
 import type { StructureSurface } from "../anti-raid/antiRaidDetection.js";
 import type { LogLevel } from "../../../shared/logging.js";
+import { type DeferredText, msg, tr } from "../../../shared/language/botLanguage.js";
 
-const STRUCTURE_LABELS: Record<StructureChangeKind, string> = {
-  channelCreate: "canal creat",
-  channelDelete: "canal sters",
-  roleCreate: "rol creat",
-  roleDelete: "rol sters"
+const STRUCTURE_LABELS: Record<StructureChangeKind, DeferredText> = {
+  channelCreate: msg("canal creat"),
+  channelDelete: msg("canal sters"),
+  roleCreate: msg("rol creat"),
+  roleDelete: msg("rol sters")
 };
 
 interface StructureGuardActor {
@@ -128,12 +129,12 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
 
     const lines = [
       approvalReadable
-        ? `<@${actorId}> a modificat structura serverului fara aprobare.`
-        : `<@${actorId}> a modificat structura serverului, iar aprobarea nu a putut fi verificata.`,
-      `Modificare: ${STRUCTURE_LABELS[kind]} \`${resourceId}\``,
+        ? tr`<@${actorId}> a modificat structura serverului fara aprobare.`
+        : tr`<@${actorId}> a modificat structura serverului, iar aprobarea nu a putut fi verificata.`,
+      tr`Modificare: ${STRUCTURE_LABELS[kind]} \`${resourceId}\``,
       approvalReadable
-        ? "Motiv: fara aprobare activa de tip server-structure"
-        : "Motiv: aprobarea de tip server-structure nu a putut fi citita",
+        ? tr`Motiv: fara aprobare activa de tip server-structure`
+        : tr`Motiv: aprobarea de tip server-structure nu a putut fi citita`,
       describeStructureRollback(reverted),
       describeSanctionOutcome(outcome)
     ];
@@ -152,10 +153,10 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
       details: `tip=${kind}; resursa=${resourceId}; revenire=${reverted.operation}:${reverted.verified ? "confirmata" : "neconfirmata"}`
     }).catch(() => undefined);
     await deps.publish(guildId, [
-      "Structura serverului a fost modificata, dar Audit Log nu a aratat autorul.",
-      `Modificare: ${STRUCTURE_LABELS[kind]} \`${resourceId}\``,
+      tr`Structura serverului a fost modificata, dar Audit Log nu a aratat autorul.`,
+      tr`Modificare: ${STRUCTURE_LABELS[kind]} \`${resourceId}\``,
       describeStructureRollback(reverted),
-      "Nimeni nu a fost sanctionat. Daca modificarea iti apartine, verifica permisiunea View Audit Log a botului si refa-o."
+      tr`Nimeni nu a fost sanctionat. Daca modificarea iti apartine, verifica permisiunea View Audit Log a botului si refa-o.`
     ].join("\n")).catch(() => undefined);
   }
 

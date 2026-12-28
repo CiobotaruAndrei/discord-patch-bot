@@ -13,6 +13,7 @@ import {
 import { defaultFilters, formatFilters, onOff, sendYouTubePages } from "./youtubePresentation.js";
 
 import { checkedInput } from "./youtubeCheckedInput.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export function createYouTubeFilterCommands(deps: YouTubeInteractionDeps) {
   const { GuildModel, getGuildSettings, safeEdit, MessageFlags } = deps;
@@ -29,19 +30,19 @@ export function createYouTubeFilterCommands(deps: YouTubeInteractionDeps) {
     if (subcommand === "min-duration") {
       const seconds = interaction.options.getInteger("seconds", true);
       if (seconds === null || seconds < 0 || seconds > 86400) {
-        return safeEdit(interaction, "Eroare: durata minima trebuie sa fie intre 0 si 86400 secunde.");
+        return safeEdit(interaction, tr`Eroare: durata minima trebuie sa fie intre 0 si 86400 secunde.`);
       }
       await setYouTubeMinDurationSeconds(GuildModel, guildId, seconds);
-      return safeEdit(interaction, `OK: durata minima YouTube este ${seconds}s.`);
+      return safeEdit(interaction, tr`OK: durata minima YouTube este ${seconds}s.`);
     }
     const field = fieldBySubcommand[subcommand];
     const state = interaction.options.getString("state", true);
     if (!field || (state !== "on" && state !== "off")) {
-      return safeEdit(interaction, "Eroare: filtrul sau starea on/off nu este valida.");
+      return safeEdit(interaction, tr`Eroare: filtrul sau starea on/off nu este valida.`);
     }
     const enabled = state === "on";
     await setYouTubeFilterFlag(GuildModel, guildId, field, enabled);
-    return safeEdit(interaction, `OK: filtrul YouTube ${subcommand} este ${onOff(enabled)}.`);
+    return safeEdit(interaction, tr`OK: filtrul YouTube ${subcommand} este ${onOff(enabled)}.`);
   }
 
   async function titleFilter(
@@ -52,33 +53,33 @@ export function createYouTubeFilterCommands(deps: YouTubeInteractionDeps) {
     const settings = await getGuildSettings(guildId);
     const words = settings?.youtubeTitleIncludeWords || [];
     if (subcommand === "list") {
-      const header = "Filtrul inclusiv accepta titluri care contin cel putin una dintre valorile:";
+      const header = tr`Filtrul inclusiv accepta titluri care contin cel putin una dintre valorile:`;
       const lines = words.length ? [header, ...words.map(word => `- \`${word}\``)] : [];
-      return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, lines, "Filtrul inclusiv de titlu este gol. Toate titlurile trec acest filtru.");
+      return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, lines, tr`Filtrul inclusiv de titlu este gol. Toate titlurile trec acest filtru.`);
     }
     if (subcommand === "clear") {
       await clearYouTubeTitleWords(GuildModel, guildId);
-      return safeEdit(interaction, "OK: filtrul inclusiv de titlu a fost golit.");
+      return safeEdit(interaction, tr`OK: filtrul inclusiv de titlu a fost golit.`);
     }
     const rawWord = interaction.options.getString("word", true);
-    if (!rawWord) return safeEdit(interaction, "Eroare: introdu o valoare pentru filtrul de titlu.");
+    if (!rawWord) return safeEdit(interaction, tr`Eroare: introdu o valoare pentru filtrul de titlu.`);
     const checked = checkedInput(() => normalizeYouTubeTitleWord(rawWord));
-    if (!checked.valid) return safeEdit(interaction, `Eroare: ${checked.problem}`);
+    if (!checked.valid) return safeEdit(interaction, tr`Eroare: ${checked.problem}`);
     const word = checked.value;
     if (subcommand === "add") {
       if (words.length >= YOUTUBE_TITLE_WORD_LIMIT && !words.includes(word)) {
-        return safeEdit(interaction, `Eroare: filtrul poate avea cel mult ${YOUTUBE_TITLE_WORD_LIMIT} valori.`);
+        return safeEdit(interaction, tr`Eroare: filtrul poate avea cel mult ${YOUTUBE_TITLE_WORD_LIMIT} valori.`);
       }
       const outcome = await addYouTubeTitleWord(GuildModel, guildId, word);
       if (!outcome.saved) {
-        return safeEdit(interaction, `Eroare: filtrul poate avea cel mult ${YOUTUBE_TITLE_WORD_LIMIT} valori (o comanda concurenta a ocupat ultimul loc).`);
+        return safeEdit(interaction, tr`Eroare: filtrul poate avea cel mult ${YOUTUBE_TITLE_WORD_LIMIT} valori (o comanda concurenta a ocupat ultimul loc).`);
       }
-      return safeEdit(interaction, `OK: \`${word}\` a fost adaugat in filtrul inclusiv de titlu.`);
+      return safeEdit(interaction, tr`OK: \`${word}\` a fost adaugat in filtrul inclusiv de titlu.`);
     }
     if (!await removeYouTubeTitleWord(GuildModel, guildId, word)) {
-      return safeEdit(interaction, `Info: \`${word}\` nu este in filtrul inclusiv de titlu. Vezi valorile cu \`/youtube title-filter list\`.`);
+      return safeEdit(interaction, tr`Info: \`${word}\` nu este in filtrul inclusiv de titlu. Vezi valorile cu \`/youtube title-filter list\`.`);
     }
-    return safeEdit(interaction, `OK: \`${word}\` a fost eliminat din filtrul inclusiv de titlu.`);
+    return safeEdit(interaction, tr`OK: \`${word}\` a fost eliminat din filtrul inclusiv de titlu.`);
   }
 
   return { filter, titleFilter };

@@ -7,6 +7,7 @@ import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.j
 import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "../bot-and-account-security/sensitiveActionObserver.js";
 import { createDelegationAuthorizer, delegationAlertSubject, describeSanctionOutcome, reportRaidEscalation, reverts, sanctionDelegationAuthor } from "./delegationAuthorization.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDeps, observer: SensitiveActionObserver) {
   const now = deps.now ?? Date.now;
@@ -18,8 +19,8 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
 
   async function handleRoleUpdate(previous: RoleLike, next: RoleLike): Promise<void> {
     const granted = grantedProtectedPermissions(
-      requireBitfield(previous.permissions, `rolul ${next.id} (stare anterioara)`),
-      requireBitfield(next.permissions, `rolul ${next.id}`)
+      requireBitfield(previous.permissions, tr`rolul ${next.id} (stare anterioara)`),
+      requireBitfield(next.permissions, tr`rolul ${next.id}`)
     );
     if (!granted.length) return;
     const eventTime = now();
@@ -27,7 +28,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     const actorId = match.executorId;
     if (isTrustedActor(next.guild, actorId)) return;
     if (!next.setPermissions) throw new Error(`Permisiunile rolului ${next.id} nu pot fi restaurate.`);
-    const currentBits = requireBitfield(next.permissions, `rolul ${next.id} (stare curenta)`);
+    const currentBits = requireBitfield(next.permissions, tr`rolul ${next.id} (stare curenta)`);
     const stillGranted = granted.filter(({ flag }) => explicitlyHas(currentBits, flag));
     if (!stillGranted.length) return;
     const verdict = await authorized(next.guild.id, actorId, stillGranted.map(({ label }) => label), next.id);
@@ -49,7 +50,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     if (shouldSendIndividualAlert(observation) || needsOwner) await deps.adminAlert(
       needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
       failed.length > 0 ? INCOMPLETE_REVERT_TITLE : "Delegare neautorizata de permisiuni restaurata",
-      `Rol ${next.name ?? next.id}; ${failed.length > 0 ? "permisiuni ramase" : "permisiuni eliminate"}: ${stillGranted.map(({ label }) => label).join(", ")}; restul modificarilor raman; actor ${actorId ?? "nedetectat"}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
+      tr`Rol ${next.name ?? next.id}; ${failed.length > 0 ? tr`permisiuni ramase` : tr`permisiuni eliminate`}: ${stillGranted.map(({ label }) => label).join(", ")}; restul modificarilor raman; actor ${actorId ?? tr`nedetectat`}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
       next.guild.id,
       delegationAlertSubject(actorId, next.id)
     );
@@ -60,7 +61,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     const previousRoleIds = new Set(roles(previous).map(role => role.id));
     const addedProtected = roles(next).filter(role =>
       !previousRoleIds.has(role.id)
-      && explicitProtectedPermissions(requireBitfield(role.permissions, `rolul ${role.id}`)).length > 0
+      && explicitProtectedPermissions(requireBitfield(role.permissions, tr`rolul ${role.id}`)).length > 0
     );
     if (!addedProtected.length) return;
     const eventTime = now();
@@ -68,7 +69,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     const actorId = match.executorId;
     if (isTrustedActor(next.guild, actorId)) return;
     if (!next.roles?.remove) throw new Error(`Rolurile sensibile ale membrului ${next.id} nu pot fi restaurate.`);
-    const addedLabels = addedProtected.flatMap(role => explicitProtectedPermissions(requireBitfield(role.permissions, `rolul ${role.id}`)).map(({ label }) => label));
+    const addedLabels = addedProtected.flatMap(role => explicitProtectedPermissions(requireBitfield(role.permissions, tr`rolul ${role.id}`)).map(({ label }) => label));
     const verdict = await authorized(next.guild.id, actorId, addedLabels, next.id);
     if (!reverts(verdict)) return;
     if (verdict === "revert-raid") await reportRaidEscalation(deps, next.guild.id, actorId, "member-sensitive-role");
@@ -88,7 +89,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     if (shouldSendIndividualAlert(observation) || needsOwner) await deps.adminAlert(
       needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
       failed.length > 0 ? INCOMPLETE_REVERT_TITLE : "Roluri sensibile acordate neautorizat si eliminate",
-      `Membru ${next.id}; roluri ${addedProtected.map(role => role.name ?? role.id).join(", ")}; actor ${actorId ?? "nedetectat"}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
+      tr`Membru ${next.id}; roluri ${addedProtected.map(role => role.name ?? role.id).join(", ")}; actor ${actorId ?? tr`nedetectat`}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
       next.guild.id,
       delegationAlertSubject(actorId, next.id)
     );
@@ -96,7 +97,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
   }
 
   async function handleGuildMemberAvailable(member: MemberLike): Promise<void> {
-    const sensitive = roles(member).filter(role => explicitProtectedPermissions(requireBitfield(role.permissions, `rolul ${role.id}`)).length > 0);
+    const sensitive = roles(member).filter(role => explicitProtectedPermissions(requireBitfield(role.permissions, tr`rolul ${role.id}`)).length > 0);
     if (!sensitive.length) return;
     const eventTime = now();
     let added = await recentlyAddedRoleIds(member.guild, member.id, eventTime, processedAuditEntries);
@@ -111,7 +112,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
   }
 
   async function handleRoleCreate(role: RoleLike): Promise<void> {
-    const grantedAtCreate = explicitProtectedPermissions(requireBitfield(role.permissions, `rolul nou ${role.id}`));
+    const grantedAtCreate = explicitProtectedPermissions(requireBitfield(role.permissions, tr`rolul nou ${role.id}`));
     if (!grantedAtCreate.length) return;
     const eventTime = now();
     const match = await matchWithRetry(() => auditMatch(role.guild, AuditLogEvent.RoleCreate, role.id, eventTime, processedAuditEntries), wait);
@@ -129,7 +130,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
       if (shouldSendIndividualAlert(observation)) await deps.adminAlert(
         "security:permission-delegation",
         "Rol gestionat de integrare creat cu permisiuni sensibile",
-        `Rol ${role.name ?? role.id} (gestionat de integrare/bot, permisiunile lui nu se restaureaza automat); actor ${actorId ?? "nedetectat"}; verificare owner necesara`,
+        tr`Rol ${role.name ?? role.id} (gestionat de integrare/bot, permisiunile lui nu se restaureaza automat); actor ${actorId ?? tr`nedetectat`}; verificare owner necesara`,
         role.guild.id,
         delegationAlertSubject(actorId, role.id)
       );
@@ -137,7 +138,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
       return;
     }
     if (!role.setPermissions) throw new Error(`Permisiunile sensibile ale rolului nou ${role.id} nu pot fi eliminate.`);
-    const currentBits = requireBitfield(role.permissions, `rolul nou ${role.id} (stare curenta)`);
+    const currentBits = requireBitfield(role.permissions, tr`rolul nou ${role.id} (stare curenta)`);
     const stillGranted = grantedAtCreate.filter(({ flag }) => explicitlyHas(currentBits, flag));
     if (!stillGranted.length) return;
     const verdict = await authorized(role.guild.id, actorId, stillGranted.map(({ label }) => label), role.id);
@@ -159,7 +160,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     if (shouldSendIndividualAlert(observation) || needsOwner) await deps.adminAlert(
       needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
       failed.length > 0 ? INCOMPLETE_REVERT_TITLE : "Rol nou creat cu permisiuni sensibile; permisiunile sensibile au fost eliminate",
-      `Rol ${role.name ?? role.id}; ${failed.length > 0 ? "permisiuni ramase" : "permisiuni eliminate"}: ${stillGranted.map(({ label }) => label).join(", ")}; permisiunile neprotejate raman; actor ${actorId ?? "nedetectat"}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
+      tr`Rol ${role.name ?? role.id}; ${failed.length > 0 ? tr`permisiuni ramase` : tr`permisiuni eliminate`}: ${stillGranted.map(({ label }) => label).join(", ")}; permisiunile neprotejate raman; actor ${actorId ?? tr`nedetectat`}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
       role.guild.id,
       delegationAlertSubject(actorId, role.id)
     );

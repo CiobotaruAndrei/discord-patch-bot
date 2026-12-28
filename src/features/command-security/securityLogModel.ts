@@ -1,5 +1,7 @@
 "use strict";
 
+import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
+
 export type SecurityLogSource = "audit" | "raid" | "ad" | "approval";
 
 export interface SecurityLogEntry {
@@ -38,27 +40,27 @@ export function pageCount(entries: readonly SecurityLogEntry[]): number {
   return Math.max(1, Math.ceil(entries.length / SECURITY_LOG_PAGE_SIZE));
 }
 
-const SOURCE_LABELS: Readonly<Record<SecurityLogSource, string>> = {
+const SOURCE_LABELS: Readonly<Record<SecurityLogSource, string | DeferredText>> = {
   audit: "audit",
   raid: "anti-raid",
-  ad: "reclame",
-  approval: "aprobari"
+  ad: msg("reclame"),
+  approval: msg("aprobari")
 };
 
 export function renderSecurityLog(entries: readonly SecurityLogEntry[], page: number): string {
-  if (entries.length === 0) return "Nu exista incidente de securitate inregistrate pentru acest server.";
+  if (entries.length === 0) return tr`Nu exista incidente de securitate inregistrate pentru acest server.`;
 
   const total = pageCount(entries);
   const current = Math.min(Math.max(1, page), total);
   const rows = pageOf(entries, current).map(entry => {
-    const actor = entry.actorId ? `<@${entry.actorId}>` : "actor nedetectat";
+    const actor = entry.actorId ? `<@${entry.actorId}>` : tr`actor nedetectat`;
     return `\`${entry.at.toISOString()}\` **${SOURCE_LABELS[entry.source]}** ${entry.action} — ${actor}: ${redact(entry.summary)}`;
   });
 
   const limitedRows = rows.map(row => row.length <= SECURITY_LOG_ROW_MAX_LENGTH
     ? row
     : `${row.slice(0, SECURITY_LOG_ROW_MAX_LENGTH - 3)}...`);
-  return [`Incidente de securitate (pagina ${current}/${total}, cele mai recente primele):`, ...limitedRows]
+  return [tr`Incidente de securitate (pagina ${current}/${total}, cele mai recente primele):`, ...limitedRows]
     .join("\n")
     .slice(0, SECURITY_LOG_MAX_LENGTH);
 }

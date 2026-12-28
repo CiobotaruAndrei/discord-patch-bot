@@ -1,6 +1,7 @@
 "use strict";
 
 import type { ExactKeys, Proven } from "../../../shared/dependencyKeyContract.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export interface AntiRaidThresholds {
   identicalMessages: number;
@@ -105,7 +106,7 @@ export function applyThresholdOverrides(
     if (countBound) {
       const parsed = typeof value === "number" ? value : Number(value);
       if (!Number.isInteger(parsed) || parsed < countBound.min || parsed > countBound.max) {
-        rejected.push({ key, reason: `trebuie sa fie un numar intreg intre ${countBound.min} si ${countBound.max}` });
+        rejected.push({ key, reason: tr`trebuie sa fie un numar intreg intre ${countBound.min} si ${countBound.max}` });
         continue;
       }
       Object.assign(thresholds, { [key]: parsed });
@@ -114,14 +115,14 @@ export function applyThresholdOverrides(
 
     const durationBound = DURATION_BOUNDS[key];
     if (!durationBound) {
-      rejected.push({ key, reason: "nu este un prag anti-raid cunoscut" });
+      rejected.push({ key, reason: tr`nu este un prag anti-raid cunoscut` });
       continue;
     }
     const parsed = typeof value === "number" ? value : parseDuration(String(value));
     if (parsed === null || !Number.isFinite(parsed) || parsed < durationBound.min || parsed > durationBound.max) {
       rejected.push({
         key,
-        reason: `trebuie sa fie o durata intre ${formatDuration(durationBound.min)} si ${formatDuration(durationBound.max)}`
+        reason: tr`trebuie sa fie o durata intre ${formatDuration(durationBound.min)} si ${formatDuration(durationBound.max)}`
       });
       continue;
     }

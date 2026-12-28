@@ -11,6 +11,7 @@ import {
 } from "../../youtube/youtubeGuildConfigRepository.js";
 
 import { errorDetail } from "../../../shared/errors.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export function createYouTubeSubscriptionCommands(deps: YouTubeInteractionDeps) {
   const { GuildModel, getGuildSettings, resolveYouTubeChannel, fetchYouTubeFeed, seedSeenVideos, removeSeenChannel, safeEdit } = deps;
@@ -25,15 +26,15 @@ export function createYouTubeSubscriptionCommands(deps: YouTubeInteractionDeps) 
 
   async function subscribe(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     const input = interaction.options.getString("canal", true);
-    if (!input) return safeEdit(interaction, "Eroare: trebuie sa introduci canalul YouTube.");
+    if (!input) return safeEdit(interaction, tr`Eroare: trebuie sa introduci canalul YouTube.`);
     const settings = await getGuildSettings(guildId);
     const channels = settings?.youtubeChannels || [];
     if (channels.length >= MAX_YOUTUBE_CHANNELS) {
-      return safeEdit(interaction, `Eroare: serverul a atins limita de ${MAX_YOUTUBE_CHANNELS} canale YouTube.`);
+      return safeEdit(interaction, tr`Eroare: serverul a atins limita de ${MAX_YOUTUBE_CHANNELS} canale YouTube.`);
     }
     const resolved = await resolveYouTubeChannel(input);
     if (channels.some(channel => channel.channelId === resolved.channelId)) {
-      return safeEdit(interaction, `Info: **${escapeInlineText(resolved.channelName, 100)}** este deja urmarit.`);
+      return safeEdit(interaction, tr`Info: **${escapeInlineText(resolved.channelName, 100)}** este deja urmarit.`);
     }
     const videos = await fetchYouTubeFeed(resolved);
     const now = new Date();
@@ -54,33 +55,33 @@ export function createYouTubeSubscriptionCommands(deps: YouTubeInteractionDeps) 
       throw error;
     }
     if (outcome.alreadySubscribed) {
-      return safeEdit(interaction, `Info: **${escapeInlineText(resolved.channelName, 100)}** este deja urmarit.`);
+      return safeEdit(interaction, tr`Info: **${escapeInlineText(resolved.channelName, 100)}** este deja urmarit.`);
     }
     if (outcome.limitReached) {
       await rollbackSeenBaseline(guildId, resolved.channelId, "limita de canale a fost ocupata concurent");
-      return safeEdit(interaction, `Eroare: serverul a atins limita de ${MAX_YOUTUBE_CHANNELS} canale YouTube (o comanda concurenta a ocupat ultimul loc).`);
+      return safeEdit(interaction, tr`Eroare: serverul a atins limita de ${MAX_YOUTUBE_CHANNELS} canale YouTube (o comanda concurenta a ocupat ultimul loc).`);
     }
     return safeEdit(
       interaction,
-      `OK: **${escapeInlineText(resolved.channelName, 100)}** a fost adaugat. Am ignorat ${olderVideos.length} videoclipuri mai vechi de o luna; cele recente pot fi livrate la prima activare.`
+      tr`OK: **${escapeInlineText(resolved.channelName, 100)}** a fost adaugat. Am ignorat ${olderVideos.length} videoclipuri mai vechi de o luna; cele recente pot fi livrate la prima activare.`
     );
   }
 
   async function unsubscribe(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     const channelId = interaction.options.getString("canal", true);
-    if (!channelId) return safeEdit(interaction, "Eroare: trebuie sa alegi un canal urmarit.");
+    if (!channelId) return safeEdit(interaction, tr`Eroare: trebuie sa alegi un canal urmarit.`);
     const settings = await getGuildSettings(guildId);
     const channel = settings?.youtubeChannels?.find(item => item.channelId === channelId);
     const removed = await removeYouTubeChannelSubscription(GuildModel, guildId, channelId);
     if (!removed) {
-      return safeEdit(interaction, `Info: canalul \`${channelId}\` nu era urmarit.`);
+      return safeEdit(interaction, tr`Info: canalul \`${channelId}\` nu era urmarit.`);
     }
     try {
       await removeSeenChannel(guildId, channelId);
     } catch (error) {
       deps.logger("WARN", "YOUTUBE_COMMAND", `Curatarea colectiei seen pentru canalul ${channelId} a esuat (best-effort, abonarea a fost deja scoasa)`, errorDetail(error));
     }
-    return safeEdit(interaction, `OK: **${escapeInlineText(channel?.channelName || channelId, 100)}** nu mai este urmarit.`);
+    return safeEdit(interaction, tr`OK: **${escapeInlineText(channel?.channelName || channelId, 100)}** nu mai este urmarit.`);
   }
 
   return { subscribe, unsubscribe };

@@ -1,5 +1,7 @@
 "use strict";
 
+import { tr } from "../../../shared/language/botLanguage.js";
+
 export interface SanctionRole {
   id: string;
   name: string;
@@ -147,28 +149,28 @@ function names(roles: readonly SanctionRole[]): string {
 
 export function describeSanctionOutcome(outcome: SanctionOutcome): string {
   if (!outcome.actorKnown) {
-    return "Autorul nu a putut fi confirmat, deci nicio sanctiune nu a fost aplicata; interventia ownerului este necesara.";
+    return tr`Autorul nu a putut fi confirmat, deci nicio sanctiune nu a fost aplicata; interventia ownerului este necesara.`;
   }
   if (outcome.approvalUnreadable) {
-    return "Aprobarea autorului nu a putut fi citita, deci rolurile lui nu au fost retrase; ownerul verifica daca actiunea era aprobata.";
+    return tr`Aprobarea autorului nu a putut fi citita, deci rolurile lui nu au fost retrase; ownerul verifica daca actiunea era aprobata.`;
   }
   if (!outcome.attempted) {
-    return "Sanctionarea autorului nu a putut fi initiata pentru ca serverul nu a putut fi citit; interventia ownerului este necesara.";
+    return tr`Sanctionarea autorului nu a putut fi initiata pentru ca serverul nu a putut fi citit; interventia ownerului este necesara.`;
   }
 
   const parts: string[] = [];
-  if (outcome.removed.length > 0) parts.push(`Roluri eliminate si verificate: ${names(outcome.removed)}.`);
+  if (outcome.removed.length > 0) parts.push(tr`Roluri eliminate si verificate: ${names(outcome.removed)}.`);
   if (outcome.blocked.length > 0) {
-    parts.push(`Roluri care NU au putut fi eliminate (gestionate de integrare sau peste rolul botului): ${names(outcome.blocked)}.`);
+    parts.push(tr`Roluri care NU au putut fi eliminate (gestionate de integrare sau peste rolul botului): ${names(outcome.blocked)}.`);
   }
   if (outcome.failed.length > 0) {
     parts.push(
       outcome.verified
-        ? `Roluri pe care autorul le are inca dupa incercarea de eliminare: ${names(outcome.failed)}.`
-        : `Eliminarea nu a putut fi verificata; autorul poate avea inca: ${names(outcome.failed)}.`
+        ? tr`Roluri pe care autorul le are inca dupa incercarea de eliminare: ${names(outcome.failed)}.`
+        : tr`Eliminarea nu a putut fi verificata; autorul poate avea inca: ${names(outcome.failed)}.`
     );
   }
-  if (parts.length === 0) return "Autorul nu avea roluri cu permisiuni ridicate.";
-  if (outcome.ownerInterventionRequired) parts.push("Interventia ownerului este necesara.");
+  if (parts.length === 0) return tr`Autorul nu avea roluri cu permisiuni ridicate.`;
+  if (outcome.ownerInterventionRequired) parts.push(tr`Interventia ownerului este necesara.`);
   return parts.join(" ");
 }

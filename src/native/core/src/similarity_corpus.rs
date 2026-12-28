@@ -58,7 +58,7 @@ pub fn known_sample_indicators(bytes: &[u8]) -> Vec<String> {
   let Some(sample) = lookup_by_digest(&digest_of(bytes)) else {
     return similar_sample_indicators(bytes);
   };
-  let eticheta = if sample.hostile { "ostila" } else { "beningna" };
+  let eticheta = if sample.hostile { "ostila" } else { "benigna" };
   vec![format!(
     "identic cu mostra {eticheta} cunoscuta {} din corpusul etichetat (categoria {})",
     sample.id, sample.category
@@ -91,7 +91,7 @@ pub fn similar_sample_indicators(bytes: &[u8]) -> Vec<String> {
   let Some(proximitate) = crate::similarity_hash::classify_distance(distance, &limits) else {
     return Vec::new();
   };
-  let eticheta = if sample.hostile { "ostila" } else { "beningna" };
+  let eticheta = if sample.hostile { "ostila" } else { "benigna" };
   let cat_de_aproape = match proximitate {
     crate::similarity_hash::Proximity::Near => "foarte apropiat de",
     crate::similarity_hash::Proximity::Related => "inrudit cu",

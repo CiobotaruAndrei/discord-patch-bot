@@ -1,4 +1,5 @@
 import type { DealInfo } from "../../sources/sourceTypes.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export function discountRebaseline(): { seenHashVersionDiscounts: number; pendingDiscounts: never[] } {
   return { seenHashVersionDiscounts: 0, pendingDiscounts: [] };
@@ -17,7 +18,7 @@ export function missingDiscountStores(deals: readonly DealInfo[]): string[] {
 
 export function incompleteStoresNote(deals: readonly DealInfo[]): string {
   const missing = missingDiscountStores(deals);
-  return missing.length ? `Nu a raspuns complet: ${missing.join(", ")}; pot lipsi oferte de acolo.` : "";
+  return missing.length ? tr`Nu a raspuns complet: ${missing.join(", ")}; pot lipsi oferte de acolo.` : "";
 }
 
 export function steamDealsMissing(deals: readonly DealInfo[]): boolean {

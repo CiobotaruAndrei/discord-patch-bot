@@ -13,6 +13,7 @@ import {
   type DiscordEmbed,
   type FormatPrice
 } from "./gameInfoEmbedPrimitives.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 interface EndingDealsEmbedDeps {
   enrichDealData(deal: DealInfo, currency?: string): Promise<DealInfo>;
@@ -40,10 +41,10 @@ function dealScore(deal: DealInfo, budget: number, currency: string): number {
 function formatDealLine(deal: DealInfo, currency: string, formatPrice: FormatPrice): string {
   const priceText = dealPriceText(deal, currency, formatPrice);
   const discount = dealDiscount(deal);
-  const store = String(deal.store || "magazin necunoscut");
+  const store = String(deal.store || tr`magazin necunoscut`);
   const link = String(deal.link || deal.url || "");
-  const title = String(deal.title || "Oferta fara titlu");
-  const discountText = discount > 0 ? `, reducere ${discount}%` : "";
+  const title = String(deal.title || tr`Oferta fara titlu`);
+  const discountText = discount > 0 ? tr`, reducere ${discount}%` : "";
   return link ? `[${title}](${link}) - ${priceText}${discountText} (${store})` : `${title} - ${priceText}${discountText} (${store})`;
 }
 
@@ -53,7 +54,7 @@ function endText(deal: DealInfo): string {
     if (time !== null) return new Date(time).toISOString();
   }
   const text = String(deal.endDateStr || "").trim();
-  return text && text.toLowerCase() !== "nespecificat" ? text : "termen necunoscut";
+  return text && text.toLowerCase() !== "nespecificat" ? text : tr`termen necunoscut`;
 }
 
 export function buildBestDealsEmbed(deals: DealInfo[], budget: number, currency: string, limit: number, formatPrice: FormatPrice): DiscordEmbed {
@@ -68,15 +69,15 @@ export function buildBestDealsEmbed(deals: DealInfo[], budget: number, currency:
     return {
       title: `Best deals under ${formatPrice(budget, currency)}`,
       color: WARNING_COLOR,
-      description: "Nu am gasit reduceri sub bugetul cerut in sursele active."
+      description: tr`Nu am gasit reduceri sub bugetul cerut in sursele active.`
     };
   }
   return {
     title: `Best deals under ${formatPrice(budget, currency)}`,
     color: DEAL_COLOR,
-    description: "Cautarea foloseste toate sursele de reduceri active, nu doar watchlist-ul serverului.",
+    description: tr`Cautarea foloseste toate sursele de reduceri active, nu doar watchlist-ul serverului.`,
     fields: filtered.map((deal, index) => ({
-      name: `${index + 1}. ${String(deal.title || "Oferta fara titlu").slice(0, 80)}`,
+      name: `${index + 1}. ${String(deal.title || tr`Oferta fara titlu`).slice(0, 80)}`,
       value: formatDealLine(deal, currency, formatPrice),
       inline: false
     }))
@@ -114,16 +115,16 @@ export async function buildEndingDealsEmbed(deps: EndingDealsEmbedDeps, deals: D
     return {
       title: "Ending deals",
       color: WARNING_COLOR,
-      description: "Nu am gasit oferte cu termen de expirare clar in sursele active."
+      description: tr`Nu am gasit oferte cu termen de expirare clar in sursele active.`
     };
   }
   return {
     title: "Ending deals",
     color: DEAL_COLOR,
-    description: "Oferte sortate dupa termenul de expirare detectat din sursele de reduceri.",
+    description: tr`Oferte sortate dupa termenul de expirare detectat din sursele de reduceri.`,
     fields: ending.map((item, index) => ({
-      name: `${index + 1}. ${String(item.deal.title || "Oferta fara titlu").slice(0, 80)}`,
-      value: `${formatDealLine(item.deal, currency, deps.formatPrice)}\nExpira: ${endLabel(item.end, item.text)}`,
+      name: `${index + 1}. ${String(item.deal.title || tr`Oferta fara titlu`).slice(0, 80)}`,
+      value: tr`${formatDealLine(item.deal, currency, deps.formatPrice)}\nExpira: ${endLabel(item.end, item.text)}`,
       inline: false
     }))
   };

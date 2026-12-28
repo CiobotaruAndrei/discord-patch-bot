@@ -9,6 +9,7 @@ import {
 } from "../command-security/admin-access/adminCommandAccessScope.js";
 import { dateOrNull } from "../../shared/unknownValues.js";
 import { listSettableAdminScopePaths } from "../command-security/admin-access/adminScopeIds.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type AdminAccessMode = "role" | "role-or-higher";
 
@@ -23,7 +24,7 @@ export type GuildAdminAccessDoc = {
 };
 
 export function labelMode(mode: string | null | undefined): string {
-  return mode === "role-or-higher" ? "rol sau rol mai mare" : "rol exact";
+  return mode === "role-or-higher" ? tr`rol sau rol mai mare` : tr`rol exact`;
 }
 
 export function normalizeMode(value: string | null): AdminAccessMode | null {
@@ -36,12 +37,12 @@ export function normalizeMode(value: string | null): AdminAccessMode | null {
 export function formatCurrentAccess(scope: string, access: GuildAdminAccessDoc["adminCommandAccess"]): string {
   const scopeText = displayAdminCommandAccessScope(scope);
   if (!access?.roleId || !access.mode) {
-    return `Acces admin pentru ${scopeText}: implicit. Pana ownerul seteaza o regula de rol, comenzile admin raman disponibile prin \`Administrator\` sau codul global de acces.`;
+    return tr`Acces admin pentru ${scopeText}: implicit. Pana ownerul seteaza o regula de rol, comenzile admin raman disponibile prin \`Administrator\` sau codul global de acces.`;
   }
   const changedAt = dateOrNull(access.updatedAt);
-  const updatedAt = changedAt ? `\nActualizat la: <t:${Math.floor(changedAt.getTime() / 1000)}:f>` : "";
-  const updatedBy = access.updatedBy ? `\nActualizat de: <@${access.updatedBy}>` : "";
-  return `Acces admin pentru ${scopeText}: ${labelMode(access.mode)} pentru <@&${access.roleId}>.${updatedBy}${updatedAt}`;
+  const updatedAt = changedAt ? tr`\nActualizat la: <t:${Math.floor(changedAt.getTime() / 1000)}:f>` : "";
+  const updatedBy = access.updatedBy ? tr`\nActualizat de: <@${access.updatedBy}>` : "";
+  return tr`Acces admin pentru ${scopeText}: ${labelMode(access.mode)} pentru <@&${access.roleId}>.${updatedBy}${updatedAt}`;
 }
 
 export function formatAccessList(doc: GuildAdminAccessDoc | null, scopePaths: readonly string[] = listSettableAdminScopePaths()): string {
@@ -55,7 +56,7 @@ export function formatAccessList(doc: GuildAdminAccessDoc | null, scopePaths: re
     seen.add(label);
     const dedicated = readAdminCommandAccessForScope(doc?.adminCommandAccessByCommand, path);
     if (dedicated?.roleId && dedicated.mode) {
-      dedicatedLines.push(`- ${label}: ${labelMode(dedicated.mode)} pentru <@&${dedicated.roleId}>`);
+      dedicatedLines.push(tr`- ${label}: ${labelMode(dedicated.mode)} pentru <@&${dedicated.roleId}>`);
     } else {
       fallbackScopes.push(label);
     }
@@ -65,19 +66,19 @@ export function formatAccessList(doc: GuildAdminAccessDoc | null, scopePaths: re
     const label = displayAdminCommandAccessScope(scope);
     if (seen.has(label) || !access?.roleId || !access.mode) continue;
     seen.add(label);
-    extraLines.push(`- ${label}: ${labelMode(access.mode)} pentru <@&${access.roleId}> (in afara catalogului admin curent - nu se aplica, poti sterge regula)`);
+    extraLines.push(tr`- ${label}: ${labelMode(access.mode)} pentru <@&${access.roleId}> (in afara catalogului admin curent - nu se aplica, poti sterge regula)`);
   }
-  const catalogParts = ["**Catalog complet de comenzi admin** (fiecare foloseste o regula dedicata sau fallback-ul global):"];
-  if (dedicatedLines.length) catalogParts.push(["Reguli dedicate:", ...dedicatedLines].join("\n"));
-  if (fallbackScopes.length) catalogParts.push(`Folosesc fallback-ul global (${fallbackScopes.length}): ${fallbackScopes.join(", ")}`);
-  if (extraLines.length) catalogParts.push(["Reguli in afara catalogului:", ...extraLines].join("\n"));
+  const catalogParts = [tr`**Catalog complet de comenzi admin** (fiecare foloseste o regula dedicata sau fallback-ul global):`];
+  if (dedicatedLines.length) catalogParts.push([tr`Reguli dedicate:`, ...dedicatedLines].join("\n"));
+  if (fallbackScopes.length) catalogParts.push(tr`Folosesc fallback-ul global (${fallbackScopes.length}): ${fallbackScopes.join(", ")}`);
+  if (extraLines.length) catalogParts.push([tr`Reguli in afara catalogului:`, ...extraLines].join("\n"));
   lines.push(catalogParts.join("\n"));
   const conflicts = findAdminCommandAccessScopeConflicts(doc?.adminCommandAccessByCommand);
   if (conflicts.length) {
     const conflictLines = conflicts.map(conflict =>
-      `- ${displayAdminCommandAccessScope(conflict.scope)}: chei vechi diferite ${conflict.keys.map(key => `\`${key}\``).join(", ")}. Ruleaza din nou \`/set admin-command-access\` pe acest modul ca sa unifici regula (regula noua le inlocuieste).`
+      tr`- ${displayAdminCommandAccessScope(conflict.scope)}: chei vechi diferite ${conflict.keys.map(key => `\`${key}\``).join(", ")}. Ruleaza din nou \`/set admin-command-access\` pe acest modul ca sa unifici regula (regula noua le inlocuieste).`
     );
-    lines.push([":warning: **Reguli in conflict** (chei vechi `start:`/`stop:` cu roluri diferite pentru acelasi modul, altfel ascunse la listare):", ...conflictLines].join("\n"));
+    lines.push([tr`:warning: **Reguli in conflict** (chei vechi \`start:\`/\`stop:\` cu roluri diferite pentru acelasi modul, altfel ascunse la listare):`, ...conflictLines].join("\n"));
   }
   return lines.join("\n\n");
 }
@@ -87,7 +88,7 @@ export function formatScopedAccess(doc: GuildAdminAccessDoc | null, scope: strin
   if (exact) return formatCurrentAccess(scope, exact);
   const fallback = doc?.adminCommandAccess || null;
   if (fallback) {
-    return `${displayAdminCommandAccessScope(scope)} nu are regula dedicata si foloseste fallback-ul global.\n\n${formatCurrentAccess("global", fallback)}`;
+    return tr`${displayAdminCommandAccessScope(scope)} nu are regula dedicata si foloseste fallback-ul global.\n\n${formatCurrentAccess("global", fallback)}`;
   }
   return formatCurrentAccess(scope, null);
 }

@@ -18,6 +18,7 @@ import {
 import { buildHelpMenuSections } from "../command-help/commandHelpMenu.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & { options?: StringOption };
 
@@ -49,8 +50,8 @@ type HelpContext = {
 function buildHelpEmbedFromDeps(EmbedBuilder: EmbedBuilderCtor, COLORS: { DARK: number }) {
   return new EmbedBuilder()
     .setColor(COLORS.DARK)
-    .setTitle("Meniul de Ajutor - Big Master")
-    .setDescription("Toate comenzile sunt slash commands. Pentru explicatia unei comenzi foloseste `/help command:<comanda>`.")
+    .setTitle(tr`Meniul de Ajutor - Big Master`)
+    .setDescription(tr`Toate comenzile sunt slash commands. Pentru explicatia unei comenzi foloseste \`/help command:<comanda>\`.`)
     .addFields(...buildHelpMenuSections());
 }
 
@@ -74,7 +75,7 @@ function createHelpHandler(deps: HelpDeclaredKeysDeps) {
       const renderEntry = deps.renderCommandHelpEntry || renderCommandHelpEntry;
       const entry = findEntry(requestedCommand);
       if (!entry) {
-        return interaction.reply(commandHelpPayload(`Eroare: Nu am gasit comanda \`${requestedCommand}\`. Alege o comanda din autocomplete la \`/help command:\`.`, deps.MessageFlags));
+        return interaction.reply(commandHelpPayload(tr`Eroare: Nu am gasit comanda \`${requestedCommand}\`. Alege o comanda din autocomplete la \`/help command:\`.`, deps.MessageFlags));
       }
       return interaction.reply(commandHelpPayload(renderEntry(entry), deps.MessageFlags));
     }

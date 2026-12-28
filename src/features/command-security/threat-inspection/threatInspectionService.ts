@@ -6,7 +6,9 @@ import type { DirectAttachment } from "../../moderation/moderationInputPolicy.js
 import { inspectUntrustedContent } from "./passiveArchiveInspection.js";
 import { describeMismatches, inspectMagic, isZipContainerMime, MISMATCH_DISGUISED_EXECUTABLE, type DetectedKind } from "./contentTypeDetection.js";
 import { brandImitations } from "./linkIdentityPolicy.js";
+import { scannerText } from "../../../shared/language/scannerText.js";
 import { scanWithYara, yaraIndicators } from "./yaraRuleset.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 type ThreatVerdict = "safe" | "uncertain" | "policy-violation" | "risky-file" | "confirmed";
 
@@ -159,14 +161,14 @@ async function classifyResource(mime: string, buffer: Buffer | null, filename = 
   const detection = buffer ? inspectMagic(buffer, filename, mime) : null;
   const magic: ResourceKind = detection ? toResourceKind(detection.kind) : "other";
   const mismatchNotes = detection ? describeMismatches(detection) : [];
-  const mismatchDetail = mismatchNotes.length > 0 ? `; ${mismatchNotes.join("; ")}` : "";
+  const mismatchDetail = mismatchNotes.length > 0 ? `; ${mismatchNotes.map(scannerText).join("; ")}` : "";
   if (magic === "executable" || magic === "script") {
     const disguised = detection && (detection.mismatchFlags & MISMATCH_DISGUISED_EXECUTABLE) !== 0;
     const yaraOnExecutable = buffer ? yaraIndicators(await scanWithYara(buffer)) : [];
-    const executableDetail = yaraOnExecutable.length > 0 ? `; ${yaraOnExecutable.join("; ")}` : "";
+    const executableDetail = yaraOnExecutable.length > 0 ? `; ${yaraOnExecutable.map(scannerText).join("; ")}` : "";
     return {
       verdict: "risky-file",
-      reason: `tip de fisier executabil sau script confirmat prin continut (${detection?.description ?? magic}); tipul e confirmat, nu si intentia malware${disguised ? "; fisierul era prezentat sub alt tip" : ""}${mismatchDetail}${executableDetail}`,
+      reason: tr`tip de fisier executabil sau script confirmat prin continut (${scannerText(detection?.description ?? magic)}); tipul e confirmat, nu si intentia malware${disguised ? tr`; fisierul era prezentat sub alt tip` : ""}${mismatchDetail}${executableDetail}`,
       source: "attachment",
       kind: magic
     };
@@ -174,21 +176,21 @@ async function classifyResource(mime: string, buffer: Buffer | null, filename = 
   if (detection && mismatchNotes.length > 0 && magic === "other") {
     return {
       verdict: "uncertain",
-      reason: `tipul real al continutului nu corespunde cu ce a fost declarat${mismatchDetail} - necesita confirmare externa inainte de orice actiune`,
+      reason: tr`tipul real al continutului nu corespunde cu ce a fost declarat${mismatchDetail} - necesita confirmare externa inainte de orice actiune`,
       source: "attachment",
       kind: magic
     };
   }
   if (EXECUTABLE_MIME.has(mime)) {
-    return { verdict: "uncertain", reason: "MIME executabil declarat fara confirmare suficienta prin continut", source: "attachment", kind: "executable" };
+    return { verdict: "uncertain", reason: tr`MIME executabil declarat fara confirmare suficienta prin continut`, source: "attachment", kind: "executable" };
   }
   const yaraReport = buffer ? await scanWithYara(buffer) : null;
   const yaraNotes = yaraReport ? yaraIndicators(yaraReport) : [];
-  const yaraDetail = yaraNotes.length > 0 ? `; ${yaraNotes.join("; ")}` : "";
+  const yaraDetail = yaraNotes.length > 0 ? `; ${yaraNotes.map(scannerText).join("; ")}` : "";
   if (yaraNotes.length > 0 && magic !== "archive" && magic !== "document" && !ARCHIVE_MIME.has(mime) && !DOCUMENT_MIME.has(mime)) {
     return {
       verdict: "uncertain",
-      reason: `potriviri de reguli YARA pe continutul descarcat${yaraDetail} - regulile locale semnaleaza, dar confirmarea externa ramane obligatorie inainte de orice actiune`,
+      reason: tr`potriviri de reguli YARA pe continutul descarcat${yaraDetail} - regulile locale semnaleaza, dar confirmarea externa ramane obligatorie inainte de orice actiune`,
       source: "attachment",
       kind: magic
     };
@@ -198,21 +200,21 @@ async function classifyResource(mime: string, buffer: Buffer | null, filename = 
     const detectedMime = detection ? detection.mime : mime;
     if (buffer && (kind === "archive" || isZipContainerMime(detectedMime))) {
       const archive = await inspectUntrustedContent(buffer, filename, detectedMime, "archive");
-      const details = archive.indicators.length > 0 ? `; ${archive.indicators.join(" si ")}` : "";
+      const details = archive.indicators.length > 0 ? `; ${archive.indicators.map(scannerText).join(tr` si `)}` : "";
       return {
         verdict: archive.indicators.some(indicator => /executabil|script/i.test(indicator)) ? "risky-file" : "uncertain",
-        reason: `${archive.reason}${details}${mismatchDetail}${yaraDetail}; confirmarea externa ramane obligatorie inainte de orice actiune`,
+        reason: tr`${scannerText(archive.reason)}${details}${mismatchDetail}${yaraDetail}; confirmarea externa ramane obligatorie inainte de orice actiune`,
         source: "attachment",
         kind
       };
     }
     const indicators = buffer ? (await inspectUntrustedContent(buffer, filename, detectedMime, "document")).indicators : [];
     if (indicators.length > 0) {
-      return { verdict: "uncertain", reason: `document/arhiva cu ${indicators.join(" si ")}${mismatchDetail}${yaraDetail} - necesita confirmare de motor antivirus extern inainte de orice actiune`, source: "attachment", kind };
+      return { verdict: "uncertain", reason: tr`document/arhiva cu ${indicators.map(scannerText).join(tr` si `)}${mismatchDetail}${yaraDetail} - necesita confirmare de motor antivirus extern inainte de orice actiune`, source: "attachment", kind };
     }
-    return { verdict: "uncertain", reason: `document sau arhiva care necesita analiza antivirus externa${yaraDetail}; confirmarea externa ramane obligatorie inainte de orice actiune`, source: "attachment", kind };
+    return { verdict: "uncertain", reason: tr`document sau arhiva care necesita analiza antivirus externa${yaraDetail}; confirmarea externa ramane obligatorie inainte de orice actiune`, source: "attachment", kind };
   }
-  return { verdict: "safe", reason: "nu au fost identificate semnaturi periculoase", source: "attachment", kind: magic, detectedKind: detection?.kind };
+  return { verdict: "safe", reason: tr`nu au fost identificate semnaturi periculoase`, source: "attachment", kind: magic, detectedKind: detection?.kind };
 }
 
 const TRAILING_PUNCTUATION = new Set(".,;:!?'\"*|]}`");
@@ -240,17 +242,17 @@ function imitationThreats(urls: readonly string[]): ThreatInspectionResult[] {
   const findings = brandImitations(urls);
   if (findings.length === 0) return [];
   const omitted = findings.length - MAX_REPORTED_IMITATIONS;
-  const rest = omitted > 0 ? `; inca ${omitted} asemenea linkuri` : "";
-  return [{ verdict: "uncertain", reason: `link suspect de imitare: ${findings.slice(0, MAX_REPORTED_IMITATIONS).join("; ")}${rest}`, source: "link" }];
+  const rest = omitted > 0 ? tr`; inca ${omitted} asemenea linkuri` : "";
+  return [{ verdict: "uncertain", reason: tr`link suspect de imitare: ${findings.slice(0, MAX_REPORTED_IMITATIONS).map(scannerText).join("; ")}${rest}`, source: "link" }];
 }
 
 function policyThreats(content: string): ThreatInspectionResult[] {
   const findings: ThreatInspectionResult[] = [];
   if (/@everyone|@here/i.test(content)) {
-    findings.push({ verdict: "policy-violation", reason: "mentionare in masa interzisa de politica de protectie", source: "content" });
+    findings.push({ verdict: "policy-violation", reason: tr`mentionare in masa interzisa de politica de protectie`, source: "content" });
   }
   if (DISCORD_INVITE_PATTERN.test(content)) {
-    findings.push({ verdict: "policy-violation", reason: "invitatie Discord externa interzisa de politica de protectie", source: "content" });
+    findings.push({ verdict: "policy-violation", reason: tr`invitatie Discord externa interzisa de politica de protectie`, source: "content" });
   }
   return findings;
 }
@@ -306,17 +308,17 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
       if (confirmedVerdict !== null) {
         if (!input.complete) {
           return base.verdict === "safe"
-            ? { verdict: "uncertain", reason: "motorul extern a semnalat continut periculos, dar numai fragmentul descarcat a fost analizat; obiectul complet nu poate fi confirmat local", source: base.source }
+            ? { verdict: "uncertain", reason: tr`motorul extern a semnalat continut periculos, dar numai fragmentul descarcat a fost analizat; obiectul complet nu poate fi confirmat local`, source: base.source }
             : base;
         }
         const label: Record<Exclude<ReputationVerdict, "clean" | "unknown">, string> = {
           malware: "malware",
           phishing: "phishing",
-          fraud: "frauda",
-          "data-theft": "furt de date",
+          fraud: tr`frauda`,
+          "data-theft": tr`furt de date`,
           exploit: "exploit"
         };
-        return { verdict: "confirmed", reason: `${label[confirmedVerdict]} confirmat de motorul extern de reputatie`, source: base.source };
+        return { verdict: "confirmed", reason: tr`${label[confirmedVerdict]} confirmat de motorul extern de reputatie`, source: base.source };
       }
     } catch {
       return base;
@@ -325,7 +327,7 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
   }
 
   async function classifyUrl(url: string, origin: InspectionOrigin = "link", filename = resourceFilename(url)): Promise<ClassifiedResource> {
-    if (!deps.httpReq) return { base: { verdict: "uncertain", reason: "serviciul de inspectie HTTP nu este disponibil", source: "link" }, scan: null };
+    if (!deps.httpReq) return { base: { verdict: "uncertain", reason: tr`serviciul de inspectie HTTP nu este disponibil`, source: "link" }, scan: null };
     try {
       const response = await deps.httpReq("GET", url, {
         timeout: 8000,
@@ -337,14 +339,14 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
       const { complete, totalLength } = describeResponseCompleteness(response.status, response.headers, buffer?.length ?? 0, LOCAL_INSPECTION_MAX_BYTES);
       const { kind, detectedKind, ...result } = await classifyResource(mime, buffer, filename);
       const base: ThreatInspectionResult = !complete && result.verdict === "safe" && !harmlessWhenPartial(mime, detectedKind, origin === "link")
-        ? { verdict: "uncertain", reason: "resursa depaseste limita locala de inspectie; a fost verificat doar primul fragment", source: "link" }
+        ? { verdict: "uncertain", reason: tr`resursa depaseste limita locala de inspectie; a fost verificat doar primul fragment`, source: "link" }
         : { ...result, source: "link" };
       return { base, scan: { url, mime, buffer, kind, complete, totalLength } };
     } catch {
       return {
         base: {
           verdict: "uncertain",
-          reason: "resursa externa nu a putut fi inspectata in siguranta",
+          reason: tr`resursa externa nu a putut fi inspectata in siguranta`,
           source: "link",
           ...(origin === "link" ? { unreachableHosts: [hostOf(url)] } : {})
         },
@@ -359,7 +361,7 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
     const declaredScan: ScanCandidate = { url: attachment.url, mime: declaredMime, buffer: null, kind: declaredKind, complete: false, totalLength: null };
     if (!attachment.url || !deps.httpReq) {
       const base: ThreatInspectionResult = declaredResult.verdict === "safe"
-        ? { verdict: "uncertain", reason: "atasamentul nu a putut fi descarcat pentru verificarea continutului", source: "attachment" }
+        ? { verdict: "uncertain", reason: tr`atasamentul nu a putut fi descarcat pentru verificarea continutului`, source: "attachment" }
         : { ...declaredResult, source: "attachment" };
       return { base, scan: declaredScan };
     }
@@ -400,7 +402,7 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
     );
 
     const omitted: ThreatInspectionResult[] = omittedCount > 0
-      ? [{ verdict: "uncertain", reason: `${omittedCount} resurse suplimentare nu au fost inspectate (plafon de ${maxResources} resurse pe mesaj)`, source: "content" }]
+      ? [{ verdict: "uncertain", reason: tr`${omittedCount} resurse suplimentare nu au fost inspectate (plafon de ${maxResources} resurse pe mesaj)`, source: "content" }]
       : [];
 
     const results = [...policyThreats(content), ...imitationThreats(urls), ...inspected, ...omitted];
@@ -409,8 +411,8 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
       .sort((left, right) => VERDICT_SEVERITY[right.verdict] - VERDICT_SEVERITY[left.verdict]);
     if (!findings.length) {
       return capped.length
-        ? { verdict: "safe", reason: "toate resursele inspectate au trecut verificarile", source: "content" }
-        : { verdict: "safe", reason: "mesaj fara resurse inspectabile", source: "content" };
+        ? { verdict: "safe", reason: tr`toate resursele inspectate au trecut verificarile`, source: "content" }
+        : { verdict: "safe", reason: tr`mesaj fara resurse inspectabile`, source: "content" };
     }
     const top = findings[0];
     const unreachable = findings.every(finding => finding.unreachableHosts)

@@ -14,7 +14,7 @@ export interface FutureReleaseStateModel {
 }
 
 interface FutureReleaseGuildPreferencesModel {
-  find(filter: Record<string, unknown>): LeanList<Pick<FutureReleaseGuildDoc, "_id" | "currency" | "outboxRecoveryVerify">>;
+  find(filter: Record<string, unknown>): LeanList<Pick<FutureReleaseGuildDoc, "_id" | "currency" | "language" | "outboxRecoveryVerify">>;
 }
 
 const ACTIVE_FILTER = {
@@ -41,6 +41,7 @@ export function createFutureReleaseStateReader(
         futureReleaseInitializing: state.futureReleaseInitializing,
         futureReleaseGames: state.futureReleaseGames,
         currency: guild?.currency,
+        language: guild?.language,
         outboxRecoveryVerify: guild?.outboxRecoveryVerify
       };
     });

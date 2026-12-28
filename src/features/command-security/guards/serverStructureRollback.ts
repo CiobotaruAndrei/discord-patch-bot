@@ -2,6 +2,7 @@
 
 import type { StructureChangeKind } from "./serverStructureActions.js";
 import type { ProtectedResourceSnapshot } from "./protectedResourceTypes.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 type StructureRollbackOperation = "remove-created" | "recreate-deleted";
 
@@ -45,7 +46,7 @@ async function removeCreated(
       reverted: false,
       verified: false,
       recreatedId: null,
-      reason: "stergerea resursei create fara aprobare a esuat"
+      reason: tr`stergerea resursei create fara aprobare a esuat`
     };
   }
 
@@ -56,7 +57,7 @@ async function removeCreated(
     reverted: !stillThere,
     verified: !stillThere,
     recreatedId: null,
-    reason: stillThere ? "resursa creata fara aprobare inca exista dupa stergere" : null
+    reason: stillThere ? tr`resursa creata fara aprobare inca exista dupa stergere` : null
   };
 }
 
@@ -65,7 +66,7 @@ async function recreateDeleted(
   kind: StructureChangeKind,
   snapshot: ProtectedResourceSnapshot | null
 ): Promise<StructureRollbackOutcome> {
-  if (!snapshot) return skipped("recreate-deleted", "resursa stearsa nu avea snapshot de recreat");
+  if (!snapshot) return skipped("recreate-deleted", tr`resursa stearsa nu avea snapshot de recreat`);
 
   const recreatedId = await port.recreateDeletedResource(kind, snapshot).catch(() => null);
   if (!recreatedId) {
@@ -75,7 +76,7 @@ async function recreateDeleted(
       reverted: false,
       verified: false,
       recreatedId: null,
-      reason: "recrearea resursei sterse fara aprobare a esuat"
+      reason: tr`recrearea resursei sterse fara aprobare a esuat`
     };
   }
 
@@ -86,7 +87,7 @@ async function recreateDeleted(
     reverted: true,
     verified: exists,
     recreatedId,
-    reason: exists ? null : "resursa recreata nu a putut fi confirmata"
+    reason: exists ? null : tr`resursa recreata nu a putut fi confirmata`
   };
 }
 
@@ -104,14 +105,14 @@ export async function executeStructureRollback(
 }
 
 export function describeStructureRollback(outcome: StructureRollbackOutcome): string {
-  if (!outcome.attempted) return `Revenire neincercata: ${outcome.reason ?? "motiv necunoscut"}.`;
+  if (!outcome.attempted) return tr`Revenire neincercata: ${outcome.reason ?? tr`motiv necunoscut`}.`;
   if (outcome.operation === "remove-created") {
     return outcome.verified
-      ? "Revenire: resursa creata fara aprobare a fost stearsa si absenta ei e confirmata."
-      : `Revenire incompleta: ${outcome.reason ?? "stergerea nu a putut fi confirmata"}.`;
+      ? tr`Revenire: resursa creata fara aprobare a fost stearsa si absenta ei e confirmata.`
+      : tr`Revenire incompleta: ${outcome.reason ?? tr`stergerea nu a putut fi confirmata`}.`;
   }
-  if (!outcome.recreatedId) return `Revenire incompleta: ${outcome.reason ?? "recrearea nu a reusit"}.`;
+  if (!outcome.recreatedId) return tr`Revenire incompleta: ${outcome.reason ?? tr`recrearea nu a reusit`}.`;
   return outcome.verified
-    ? `Revenire: resursa stearsa a fost recreata ca \`${outcome.recreatedId}\`; permisiunile si pozitia se verifica de owner.`
-    : `Revenire partiala: resursa a fost recreata ca \`${outcome.recreatedId}\`, dar prezenta ei nu a putut fi confirmata.`;
+    ? tr`Revenire: resursa stearsa a fost recreata ca \`${outcome.recreatedId}\`; permisiunile si pozitia se verifica de owner.`
+    : tr`Revenire partiala: resursa a fost recreata ca \`${outcome.recreatedId}\`, dar prezenta ei nu a putut fi confirmata.`;
 }

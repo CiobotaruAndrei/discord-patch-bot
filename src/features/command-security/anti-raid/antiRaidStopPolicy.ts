@@ -3,6 +3,7 @@
 import { isOneOf } from "../../../shared/unknownValues.js";
 
 import type { RaidStage } from "./antiRaidIncidentTypes.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export const RAID_INTERVENTION_STAGES = ["confirmed", "containment", "cleanup", "recovery"] as const;
 type RaidInterventionStage = (typeof RAID_INTERVENTION_STAGES)[number];
@@ -26,15 +27,15 @@ export function decideAntiRaidStop(incident: { _id: string; stage: RaidStage } |
 
 export function describeAntiRaidStopRefusal(decision: AntiRaidStopDecision): string | null {
   if (decision.kind === "no-incident") {
-    return "Protectia anti-raid nu poate fi oprita: nu exista niciun incident activ. "
-      + "Oprirea e prevazuta pentru situatia in care un raid confirmat a fost tratat si serverul trece prin recovery, "
-      + "nu ca dezactivare generala a protectiei.";
+    return tr`Protectia anti-raid nu poate fi oprita: nu exista niciun incident activ. `
+      + tr`Oprirea e prevazuta pentru situatia in care un raid confirmat a fost tratat si serverul trece prin recovery, `
+      + tr`nu ca dezactivare generala a protectiei.`;
   }
   if (decision.kind === "stage-too-early") {
-    return `Protectia anti-raid nu poate fi oprita: incidentul \`${decision.incidentId}\` e in etapa \`${decision.stage}\`, `
-      + `nu intr-una de interventie (${RAID_INTERVENTION_STAGES.join(", ")}). `
-      + "Un incident doar suspectat inca se evalueaza; oprirea acum ar lasa serverul fara protectie exact in fereastra "
-      + "in care raidul se confirma.";
+    return tr`Protectia anti-raid nu poate fi oprita: incidentul \`${decision.incidentId}\` e in etapa \`${decision.stage}\`, `
+      + tr`nu intr-una de interventie (${RAID_INTERVENTION_STAGES.join(", ")}). `
+      + tr`Un incident doar suspectat inca se evalueaza; oprirea acum ar lasa serverul fara protectie exact in fereastra `
+      + tr`in care raidul se confirma.`;
   }
   return null;
 }

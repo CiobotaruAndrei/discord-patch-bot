@@ -22,6 +22,8 @@ import type { ServerStructureGuardRuntime } from "../../features/command-securit
 import type { AuditEntryClaim } from "../../features/command-security/bot-and-account-security/auditEntryClaim.js";
 import type { StructureChangeKind } from "../../features/command-security/guards/serverStructureActions.js";
 import { adaptStructureGuardGuild } from "../runtime/serverStructureGuildAdapter.js";
+import { msg, translated } from "../../shared/language/botLanguage.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 const FRESH_EDIT_WINDOW_MS = 5 * 60_000;
 
@@ -96,12 +98,12 @@ interface RegisterMongoEventsDeps {
 
 const EPHEMERAL_MESSAGE_FLAG = 64;
 
-const INTERACTION_ERROR_MESSAGE = "A aparut o eroare la procesarea comenzii. Incearca din nou mai tarziu.";
-const SHUTTING_DOWN_MESSAGE = "Botul se reporneste chiar acum, deci comanda nu a fost pornita. Incearca din nou in cateva secunde.";
+const INTERACTION_ERROR_MESSAGE = msg("A aparut o eroare la procesarea comenzii. Incearca din nou mai tarziu.");
+const SHUTTING_DOWN_MESSAGE = msg("Botul se reporneste chiar acum, deci comanda nu a fost pornita. Incearca din nou in cateva secunde.");
 
 async function replyInteractionError(inter: LifecycleDiscordInteraction, content = INTERACTION_ERROR_MESSAGE): Promise<void> {
   if (typeof inter?.isRepliable !== "function" || !inter.isRepliable()) return;
-  const payload = { content, flags: EPHEMERAL_MESSAGE_FLAG };
+  const payload = { content: translated(content), flags: EPHEMERAL_MESSAGE_FLAG };
   const send = (inter.deferred || inter.replied) && typeof inter.followUp === "function"
     ? inter.followUp(payload)
     : (typeof inter.reply === "function" ? inter.reply(payload) : Promise.resolve(undefined));
@@ -200,7 +202,7 @@ function registerDiscordEvents({
       const reportSecurityFailure = (event: string, guildId: string | undefined, err: unknown): void => {
         metrics.security.runtimeErrored();
         logger("ERROR", "SECURITY_RUNTIME", `${event} a esuat`, errorDetail(err));
-        adminAlert(`security:${event}`, `Protectia ${event} a esuat`, errorMessage(err), guildId).catch(() => null);
+        adminAlert(`security:${event}`, tr`Protectia ${event} a esuat`, errorMessage(err), guildId).catch(() => null);
       };
       client.on("guildMemberAdd", (member: LifecycleDiscordGuildMember) => {
         track("handleGuildMemberAdd", securityRuntime.handleGuildMemberAdd(member)).catch(err => reportSecurityFailure("guild-member-add", member.guild?.id, err));

@@ -7,6 +7,7 @@ import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.j
 import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "../bot-and-account-security/sensitiveActionObserver.js";
 import { createDelegationAuthorizer, delegationAlertSubject, describeSanctionOutcome, reportRaidEscalation, reverts, sanctionDelegationAuthor } from "./delegationAuthorization.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export function createChannelDelegationRuntime(deps: PermissionDelegationRuntimeDeps, observer: SensitiveActionObserver) {
   const now = deps.now ?? Date.now;
@@ -22,8 +23,8 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
     const violations = overwrites(next)
       .map(overwrite => {
         const before = previousByTarget.get(overwrite.id);
-        const allowBits = requireBitfield(overwrite.allow, `overwrite ${overwrite.id} (allow)`);
-        const beforeAllowBits = before ? requireBitfield(before.allow, `overwrite ${overwrite.id} (allow anterior)`) : 0n;
+        const allowBits = requireBitfield(overwrite.allow, tr`overwrite ${overwrite.id} (allow)`);
+        const beforeAllowBits = before ? requireBitfield(before.allow, tr`overwrite ${overwrite.id} (allow anterior)`) : 0n;
         return {
           overwrite,
           granted: CHANNEL_PROTECTED_PERMISSIONS.filter(({ flag }) => explicitlyHas(allowBits, flag) && !explicitlyHas(beforeAllowBits, flag))
@@ -44,9 +45,9 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
     markProcessed(match);
     const steps = collectStepFailures();
     const editOverwrite = overwriteManager.edit.bind(overwriteManager);
-    const failed = await revertEach(violations, entry => `overwrite ${entry.overwrite.id}`, async ({ overwrite, granted }) => {
+    const failed = await revertEach(violations, entry => tr`overwrite ${entry.overwrite.id}`, async ({ overwrite, granted }) => {
       const before = previousByTarget.get(overwrite.id);
-      const beforeDenyBits = before ? requireBitfield(before.deny, `overwrite ${overwrite.id} (deny anterior)`) : 0n;
+      const beforeDenyBits = before ? requireBitfield(before.deny, tr`overwrite ${overwrite.id} (deny anterior)`) : 0n;
       const restore: Record<string, boolean | null> = {};
       for (const { flag, option } of granted) {
         restore[option] = explicitlyHas(beforeDenyBits, flag) ? false : null;
@@ -65,7 +66,7 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
     if (shouldSendIndividualAlert(observation) || needsOwner) await deps.adminAlert(
       needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
       failed.length > 0 ? INCOMPLETE_REVERT_TITLE : "Overwrite de canal cu permisiuni sensibile restaurat",
-      `Canal ${next.name ?? next.id}; tinte ${violations.map(entry => entry.overwrite.id).join(", ")}; actor ${actorId ?? "nedetectat"}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
+      tr`Canal ${next.name ?? next.id}; tinte ${violations.map(entry => entry.overwrite.id).join(", ")}; actor ${actorId ?? tr`nedetectat`}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
       guild.id,
       delegationAlertSubject(actorId, next.id)
     );
@@ -102,7 +103,7 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
       await deps.adminAlert(
         "security:bot-webhook-observation",
         "Bot monitorizat a modificat un webhook",
-        `Bot ${actorId}; canal ${channel.id}; actiune atribuita precis prin Audit Log; verificare owner necesara`,
+        tr`Bot ${actorId}; canal ${channel.id}; actiune atribuita precis prin Audit Log; verificare owner necesara`,
         guild.id,
         delegationAlertSubject(actorId, channel.id)
       );

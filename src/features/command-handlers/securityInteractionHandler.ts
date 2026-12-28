@@ -50,6 +50,7 @@ import {
   renderSetChannelOutcome,
   renderToggleProtectionOutcome
 } from "../command-presentation/securityCommandMessages.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<SecurityInteraction> {
   const { adRequests, guardRequests, raidIncidents } = securityRepositories(target);
@@ -77,7 +78,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
           failure = error;
           target.logger?.("WARN", "SECURITY_COMMAND", "Salvarea pragurilor anti-raid a esuat", errorDetail(error));
         },
-        formatError: error => target.formatUserError(error, "Eroare la salvare.")
+        formatError: error => target.formatUserError(error, tr`Eroare la salvare.`)
       });
       return respond(interaction, message, failure);
     }
@@ -99,7 +100,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       if (outcome.kind === "save-failed") {
         target.logger?.("WARN", "SECURITY_COMMAND", "Salvarea setarii de securitate a esuat", errorDetail(outcome.error));
       }
-      const message = renderSetChannelOutcome(outcome, error => target.formatUserError(error, "Eroare la salvarea setarii."));
+      const message = renderSetChannelOutcome(outcome, error => target.formatUserError(error, tr`Eroare la salvarea setarii.`));
       return message === null ? undefined : respond(interaction, message, outcomeFailure(outcome));
     }
     if (command === "start" || command === "stop") {
@@ -149,7 +150,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       const channelId = channel?.id;
       const renderLock = (outcome: ChannelLockOutcome): string => renderChannelLockOutcome(outcome, {
         channelId: channelId ?? "",
-        formatError: error => target.formatUserError(error, "Eroare la modificarea permisiunilor canalului."),
+        formatError: error => target.formatUserError(error, tr`Eroare la modificarea permisiunilor canalului.`),
         openRoleIds: rolesWithExplicitWriting(channel, everyone?.id ?? "").filter(access => access.sendMessages).map(access => access.roleId),
         openThreads: hasActiveThreads(channel)
       });
@@ -212,9 +213,9 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
             : false,
           sendNotice: async reason => {
             const send = channel.send;
-            if (typeof send !== "function") throw new Error("Canalul nu mai poate primi mesajul de blocare.");
+            if (typeof send !== "function") throw new Error(tr`Canalul nu mai poate primi mesajul de blocare.`);
             const notice = await send.call(channel, {
-              content: ":lock: Canal blocat de <@" + (interaction.user?.id ?? "administrator") + ">. Motiv: " + (reason ?? "atasament direct") + ".",
+              content: tr`:lock: Canal blocat de <@` + (interaction.user?.id ?? "administrator") + tr`>. Motiv: ` + (reason ?? tr`atasament direct`) + ".",
               files: attachment?.url ? [attachment.url] : [],
               allowedMentions: { parse: [] }
             });
@@ -252,7 +253,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       );
       return respond(
         interaction,
-        renderPurgeOutcome(outcome, error => target.formatUserError(error, "Eroare la stergerea mesajelor.")),
+        renderPurgeOutcome(outcome, error => target.formatUserError(error, tr`Eroare la stergerea mesajelor.`)),
         outcomeFailure(outcome)
       );
     }

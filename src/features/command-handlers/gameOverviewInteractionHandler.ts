@@ -19,6 +19,7 @@ import { fetchGameDlcs } from "./dlcSourceService.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
@@ -45,14 +46,14 @@ interface GameOverviewDeps {
   MessageFlags: { Ephemeral: number };
 }
 
-function unavailable(reason = "Indisponibil"): string {
+function unavailable(reason = tr`Indisponibil`): string {
   return `⚪ ${reason}`;
 }
 
 function dealPrice(deal: DealInfo, deps: GameOverviewDeps, currency: string): string {
   const raw = deal.salePrice;
   const missing = raw === null || raw === undefined || (typeof raw === "string" ? !raw.trim() : !Number.isFinite(raw));
-  return missing ? "indisponibil" : dealPriceText(deal, currency, deps.formatPrice);
+  return missing ? tr`indisponibil` : dealPriceText(deal, currency, deps.formatPrice);
 }
 
 function createGameOverviewHandler(deps: GameOverviewDeps) {
@@ -68,16 +69,16 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
     if (!game.appId) return [];
     const outcome = await fetchGameDlcs(deps, game.appId, deps.getCurrencyConfig(currency).cc);
     if (outcome.status !== "ok") return null;
-    return outcome.dlcs.slice(0, 3).map(item => `${item.name} — ${item.price}`);
+    return outcome.dlcs.slice(0, 3).map(item => `${item.name} — ${item.price || tr`Pret indisponibil`}`);
   }
 
   async function handle(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const query = String(interaction.options.getString("joc", true) || "").trim();
-    if (!query) return interaction.reply?.({ content: "Eroare: trebuie sa specifici jocul.", flags: deps.MessageFlags.Ephemeral });
+    if (!query) return interaction.reply?.({ content: tr`Eroare: trebuie sa specifici jocul.`, flags: deps.MessageFlags.Ephemeral });
     if (!(await deps.enforceCooldown(interaction, "game overview"))) return undefined;
     await deps.safeDefer(interaction);
     const { game, suggestion } = deps.findGameAndSuggestion(query, games);
-    if (!game) return deps.safeEdit(interaction, suggestion ? `Nu am gasit jocul. Te refereai la **${suggestion.name}**?` : "Nu am gasit jocul.");
+    if (!game) return deps.safeEdit(interaction, suggestion ? tr`Nu am gasit jocul. Te refereai la **${suggestion.name}**?` : tr`Nu am gasit jocul.`);
     const settings = interaction.guild?.id ? await deps.getGuildSettings(interaction.guild.id) : null;
     const currency = String(settings?.currency || deps.DEFAULT_CURRENCY);
     const results = await Promise.allSettled([
@@ -97,31 +98,31 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
     const scored = best?.scored ?? null;
     const watched = !Array.isArray(settings?.enabledGames) || settings.enabledGames.length === 0 || settings.enabledGames.includes(game.key);
     const updateText = update?.latest
-      ? `[${String(update.latest.title || "Ultimul update")}](${String(update.latest.link || game.url || "")})`
-      : unavailable(update?.error ? "Sursa de update a esuat" : "Fara update disponibil");
+      ? `[${String(update.latest.title || tr`Ultimul update`)}](${String(update.latest.link || game.url || "")})`
+      : unavailable(update?.error ? tr`Sursa de update a esuat` : tr`Fara update disponibil`);
     const dealText = deal
-      ? `**${deal.title || game.name}** — ${dealPrice(deal, deps, currency)} la ${deal.store || "magazin necunoscut"}`
-      : unavailable(results[1].status === "fulfilled" ? "Fara oferta activa" : "Magazinele nu raspund acum");
-    const playerText = players?.success ? `🟢 ${players.playerCount.toLocaleString("en-US")} jucatori activi` : unavailable(game.appId ? "Player count indisponibil" : "Fara Steam appId");
-    const statusText = serverStatus ? `${serverStatus.state === "online" ? "🟢" : serverStatus.state === "unknown" ? "⚪" : "🟠"} ${serverStatus.label}` : unavailable("Status indisponibil");
+      ? tr`**${deal.title || game.name}** — ${dealPrice(deal, deps, currency)} la ${deal.store || tr`magazin necunoscut`}`
+      : unavailable(results[1].status === "fulfilled" ? tr`Fara oferta activa` : tr`Magazinele nu raspund acum`);
+    const playerText = players?.success ? tr`🟢 ${players.playerCount.toLocaleString("en-US")} jucatori activi` : unavailable(game.appId ? tr`Player count indisponibil` : tr`Fara Steam appId`);
+    const statusText = serverStatus ? `${serverStatus.state === "online" ? "🟢" : serverStatus.state === "unknown" ? "⚪" : "🟠"} ${serverStatus.label}` : unavailable(tr`Status indisponibil`);
     const dlcText = dlc?.length
       ? dlc.join("\n")
-      : unavailable(!game.appId ? "Fara Steam appId" : dlc ? "Niciun DLC detectat" : "Pagina Steam nu a putut fi citita");
+      : unavailable(!game.appId ? tr`Fara Steam appId` : dlc ? tr`Niciun DLC detectat` : tr`Pagina Steam nu a putut fi citita`);
     return deps.safeEdit(interaction, {
       embeds: [{
         title: `Game overview: ${game.name}`,
         color: 0x5865f2,
         thumbnail: game.thumbnail ? { url: game.thumbnail } : undefined,
         fields: [
-          { name: "Ultimul update", value: updateText, inline: false },
-          { name: "Cea mai buna oferta", value: dealText, inline: false },
+          { name: tr`Ultimul update`, value: updateText, inline: false },
+          { name: tr`Cea mai buna oferta`, value: dealText, inline: false },
           { name: "Deal score", value: scored ? `**${scored.score}/10** — ${scored.reasons.join(", ")}` : unavailable(), inline: false },
           { name: "Player count", value: playerText, inline: true },
           { name: "Server status", value: statusText, inline: true },
-          { name: "Watchlist", value: watched ? "✅ Da" : "❌ Nu", inline: true },
-          { name: "DLC-uri recente", value: dlcText, inline: false }
+          { name: "Watchlist", value: watched ? tr`✅ Da` : tr`❌ Nu`, inline: true },
+          { name: tr`DLC-uri recente`, value: dlcText, inline: false }
         ],
-        footer: { text: "Sursele sunt izolate: o eroare nu ascunde datele obtinute din celelalte surse." }
+        footer: { text: tr`Sursele sunt izolate: o eroare nu ascunde datele obtinute din celelalte surse.` }
       }]
     });
   }
@@ -142,7 +143,7 @@ function buildGameOverviewHandler(target: GameOverviewDeps) {
         return await overview.handle(interaction, games);
       } catch (error: unknown) {
         target.logger("ERROR", "GAME_OVERVIEW", "Eroare la /game overview", errorDetail(error));
-        const payload = { content: "Eroare: overview-ul jocului nu este disponibil acum.", flags: target.MessageFlags.Ephemeral };
+        const payload = { content: tr`Eroare: overview-ul jocului nu este disponibil acum.`, flags: target.MessageFlags.Ephemeral };
         await Promise.resolve((interaction.deferred || interaction.replied) && interaction.followUp ? interaction.followUp(payload) : interaction.reply?.(payload)).catch(() => undefined);
         return handledCommandError(errorDetail(error));
       }

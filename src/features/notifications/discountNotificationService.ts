@@ -21,6 +21,7 @@ import type { ReportRollbackFailure } from "./rollbackReporter.js";
 import { loadNotificationFeed } from "./notificationFeedLoader.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "./notificationCycle.js";
 import { cronContextFor, subscriptionFilterFor, type NotificationKind } from "../../shared/notificationKinds.js";
+import { inLanguage } from "../../shared/language/botLanguage.js";
 
 const NOTIFICATION_KIND: NotificationKind = "discount";
 const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
@@ -318,7 +319,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       await processGuildPriceAlerts(alertClient, guild, dealsByCurrency, incomplete, missingStores);
     }
 
-    const dispatch = await runConcurrent(guilds, GUILD_PROCESS_CONCURRENCY, async (guild) => {
+    const dispatch = await runConcurrent(guilds, GUILD_PROCESS_CONCURRENCY, guild => inLanguage(guild.language, async () => {
       if (shouldAbort?.()) return;
       const currency = normalizeCurrencyKey((guild as { currency?: string }).currency || DEFAULT_CURRENCY);
       const discounts = await settle(async () => processGuildDiscounts(client, guild, await dealsForCurrency(currency)));
@@ -326,7 +327,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       if (!discounts.ok && !alerts.ok) logger("WARN", "PRICE_ALERT", `Alertele de pret au esuat si ele pentru guild ${guild._id}`, transientErrorMessage(alerts.error));
       if (!discounts.ok) throw discounts.error;
       if (!alerts.ok) throw alerts.error;
-    }, {
+    }), {
       errorLogger: (guild, err) =>
         logger("WARN", CRON_CONTEXT, `Eroare procesare guild ${guild._id}`, transientErrorMessage(err))
     });

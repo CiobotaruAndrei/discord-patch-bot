@@ -14,6 +14,7 @@ import type { ReportRollbackFailure } from "./rollbackReporter.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "./notificationCycle.js";
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { resolveWatchedGames } from "../player-count/playerCountWatchlist.js";
+import { inLanguage } from "../../shared/language/botLanguage.js";
 
 const NOTIFICATION_KIND: NotificationKind = "dlc";
 const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
@@ -30,6 +31,7 @@ interface DlcGuildDoc {
   dlcBaselinedGames?: readonly string[];
   enabledGames?: readonly string[] | null;
   currency?: string | null;
+  language?: string | null;
 }
 
 interface GuildModelLike {
@@ -210,7 +212,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     if (!confirmedKeys.size) return;
     const localPrices: LocalPriceCache = new Map();
 
-    await runConcurrent(guilds, GUILD_PROCESS_CONCURRENCY, async (guild) => {
+    await runConcurrent(guilds, GUILD_PROCESS_CONCURRENCY, guild => inLanguage(guild.language, async () => {
       if (shouldAbort?.()) return;
       const guildId = String(guild._id);
       const watched = resolveWatchedGames(guild.enabledGames, games);
@@ -226,7 +228,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
       if (entries.length) await seedSeenDlcs(guildId, entries);
       if (baseline.changed) await GuildModel.updateOne?.({ _id: guildId }, { $set: { dlcBaselinedGames: baseline.next } });
       await processGuildDlcs(client, guild, watched.filter(game => !baseline.newlyActive.has(String(game.key))), dlcsByGame, seen, localPrices);
-    }, {
+    }), {
       errorLogger: (guild, err) => logger("WARN", CRON_CONTEXT, `Eroare la procesarea guild-ului ${guild._id}`, transientErrorMessage(err))
     });
   }

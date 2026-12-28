@@ -10,6 +10,7 @@ import { APPROVAL_UNREADABLE_OUTCOME, describeSanctionOutcome, executeElevatedRo
 import type { WebhookSnapshotModelLike } from "./webhookSnapshotRepository.js";
 import type { WebhookChange, WebhookSnapshotEntry } from "./webhookGuardTypes.js";
 import type { LogLevel } from "../../../shared/logging.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 interface WebhookGuardActor {
   roles: readonly SanctionRole[];
@@ -153,14 +154,14 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
 
     const lines = [
       approvalReadable
-        ? `<@${actorId}> a modificat webhook-uri fara aprobare.`
-        : `<@${actorId}> a modificat webhook-uri, iar aprobarea nu a putut fi verificata.`,
-      `Canal: ${channel.channelName || channel.channelId}`,
-      `Modificari: ${describeChanges(changes)}`,
+        ? tr`<@${actorId}> a modificat webhook-uri fara aprobare.`
+        : tr`<@${actorId}> a modificat webhook-uri, iar aprobarea nu a putut fi verificata.`,
+      tr`Canal: ${channel.channelName || channel.channelId}`,
+      tr`Modificari: ${describeChanges(changes)}`,
       failed === 0
-        ? "Toate modificarile au fost corectate din snapshot."
-        : `${failed} din ${changes.length} modificari NU au putut fi corectate; verificare manuala necesara.`,
-      "Un webhook recreat primeste un URL nou; integrarile care foloseau URL-ul vechi trebuie reconfigurate.",
+        ? tr`Toate modificarile au fost corectate din snapshot.`
+        : tr`${failed} din ${changes.length} modificari NU au putut fi corectate; verificare manuala necesara.`,
+      tr`Un webhook recreat primeste un URL nou; integrarile care foloseau URL-ul vechi trebuie reconfigurate.`,
       describeSanctionOutcome(outcome)
     ];
     await deps.publish(channel.guildId, lines.join("\n")).catch(() => undefined);
@@ -221,8 +222,8 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       await capture(channel, current);
       if (current.length > 0) {
         await deps.publish(channel.guildId, [
-          `Canalul ${channel.channelName || channel.channelId} nu avea o stare de referinta pentru webhook-uri; cea curenta a fost acceptata fara verificare.`,
-          `Webhook-uri existente: ${current.length}. Verifica-le manual: numai modificarile urmatoare vor cere aprobare.`
+          tr`Canalul ${channel.channelName || channel.channelId} nu avea o stare de referinta pentru webhook-uri; cea curenta a fost acceptata fara verificare.`,
+          tr`Webhook-uri existente: ${current.length}. Verifica-le manual: numai modificarile urmatoare vor cere aprobare.`
         ].join("\n")).catch(() => undefined);
       }
       return { kind: "baseline-captured" };
@@ -252,10 +253,10 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       });
       if (firstReport) {
         await deps.publish(channel.guildId, [
-          `Webhook-uri modificate in ${channel.channelName || channel.channelId} fara autor identificabil in Audit Log.`,
-          `Modificari: ${describeChanges(changes)}`,
-          "Snapshotul de referinta NU a fost actualizat: o modificare neautorizata nu are voie sa devina baseline doar fiindca Audit Log a intarziat.",
-          "Verifica manual webhook-urile canalului. Dupa ce confirmi starea corecta, ruleaza din nou protectia cu `/start moderation-guard`, ca sa se recaptureze baseline-ul."
+          tr`Webhook-uri modificate in ${channel.channelName || channel.channelId} fara autor identificabil in Audit Log.`,
+          tr`Modificari: ${describeChanges(changes)}`,
+          tr`Snapshotul de referinta NU a fost actualizat: o modificare neautorizata nu are voie sa devina baseline doar fiindca Audit Log a intarziat.`,
+          tr`Verifica manual webhook-urile canalului. Dupa ce confirmi starea corecta, ruleaza din nou protectia cu \`/start moderation-guard\`, ca sa se recaptureze baseline-ul.`
         ].join("\n")).catch(() => undefined);
       }
       return { kind: "actor-unknown", changes };

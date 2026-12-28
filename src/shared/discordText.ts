@@ -1,5 +1,7 @@
 "use strict";
 
+import { tr } from "./language/botLanguage.js";
+
 const MARKDOWN_AND_MENTION = /[\\`*_~|>@<:#]/g;
 
 function singleLine(value: unknown): string {
@@ -21,7 +23,7 @@ export function inlineCode(value: unknown, maxLength = 300): string {
 }
 
 export function formatUserReference(userId: string): string {
-  return userId ? `<@${userId}>` : "user necunoscut";
+  return userId ? `<@${userId}>` : tr`user necunoscut`;
 }
 
 export const NO_MENTIONS = { parse: [] as string[] };

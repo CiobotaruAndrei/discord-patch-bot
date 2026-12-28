@@ -6,6 +6,7 @@ import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { confirmedDiscountStores, DISCOUNT_STORES, missingDiscountStores, steamDealsMissing } from "../notifications/discountRebaseline.js";
 import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../notifications/subscriptionService.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
   const {
@@ -28,25 +29,25 @@ export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionD
         return DISCOUNT_STORES.filter(store => confirmed.has(store));
       }, activeSubscriptionChannel({ subscribed: existingGuild?.discountsSubscribed, channelId: existingGuild?.discountChannelId, initializing: existingGuild?.discountsInitializing }));
       if (outcome.status === "superseded") {
-        return safeEdit(interaction, "Activarea reducerilor a fost intrerupta de o comanda stop/start mai noua. Ruleaza din nou /start reduceri daca mai vrei activarea.");
+        return safeEdit(interaction, tr`Activarea reducerilor a fost intrerupta de o comanda stop/start mai noua. Ruleaza din nou /start reduceri daca mai vrei activarea.`);
       }
       if (outcome.status === "baseline-failed") {
-        await safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, "Nu am activat reducerile fiindca baseline-ul initial nu a putut fi incarcat."), outcome.keptChannelId));
+        await safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, tr`Nu am activat reducerile fiindca baseline-ul initial nu a putut fi incarcat.`), outcome.keptChannelId));
         return handledCommandError(errorDetail(outcome.error));
       }
       setDealsCache(currency, deals);
       const missing = missingDiscountStores(deals);
-      const pendingStores = missing.length ? `\nNu a raspuns complet: ${missing.join(", ")}. Ofertele de acolo care exista deja la primul raspuns complet nu se anunta; de atunci primesti doar ofertele noi.` : "";
-      return safeEdit(interaction, `OK: Alerte reduceri activate pe acest canal. Valuta: **${currency}**.${pendingStores}`);
+      const pendingStores = missing.length ? tr`\nNu a raspuns complet: ${missing.join(", ")}. Ofertele de acolo care exista deja la primul raspuns complet nu se anunta; de atunci primesti doar ofertele noi.` : "";
+      return safeEdit(interaction, tr`OK: Alerte reduceri activate pe acest canal. Valuta: **${currency}**.${pendingStores}`);
     } catch (err: unknown) {
-      await safeEdit(interaction, formatUserError(err, "Eroare la activarea reducerilor."));
+      await safeEdit(interaction, formatUserError(err, tr`Eroare la activarea reducerilor.`));
       return handledCommandError(errorDetail(err));
     }
   }
 
   async function stop(interaction: SubscriptionInteraction, guildId: string) {
     await service.stopDiscounts(guildId);
-    return safeEdit(interaction, "OK: Reduceri oprite.");
+    return safeEdit(interaction, tr`OK: Reduceri oprite.`);
   }
 
   return { start, stop };

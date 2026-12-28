@@ -30,6 +30,7 @@ import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
 import { isGuildOwnerOrGlobalCode } from "../command-security/admin-access/adminAccessResolver.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
 type RequesterMember = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
@@ -87,20 +88,20 @@ function isOwner(interaction: Interaction): Promise<boolean> {
 
 export function restrictionModal(record: PermissionRequestRecord, customId: string): APIModalInteractionResponseCallbackData {
   const optional = [
-    { field: "amount" as const, id: RESTRICTION_INPUT_IDS.amount, label: "Cantitate maxima (gol = cea ceruta)", value: record.amount != null ? String(record.amount) : "" },
-    { field: "permissions" as const, id: RESTRICTION_INPUT_IDS.permissions, label: "Permisiuni (gol = cele cerute)", value: (record.permissions ?? []).join(", ") },
-    { field: "botId" as const, id: RESTRICTION_INPUT_IDS.botId, label: "Bot executor (gol = cel cerut)", value: record.botId ?? "" }
+    { field: "amount" as const, id: RESTRICTION_INPUT_IDS.amount, label: tr`Cantitate maxima (gol = cea ceruta)`, value: record.amount != null ? String(record.amount) : "" },
+    { field: "permissions" as const, id: RESTRICTION_INPUT_IDS.permissions, label: tr`Permisiuni (gol = cele cerute)`, value: (record.permissions ?? []).join(", ") },
+    { field: "botId" as const, id: RESTRICTION_INPUT_IDS.botId, label: tr`Bot executor (gol = cel cerut)`, value: record.botId ?? "" }
   ].filter(entry => appliesToType(record.type, entry.field));
 
   const rows = [
-    { id: RESTRICTION_INPUT_IDS.target, label: "Tinta aprobata", value: record.target ?? "", required: true },
-    { id: RESTRICTION_INPUT_IDS.action, label: "Actiunea aprobata", value: record.action ?? "", required: true },
+    { id: RESTRICTION_INPUT_IDS.target, label: tr`Tinta aprobata`, value: record.target ?? "", required: true },
+    { id: RESTRICTION_INPUT_IDS.action, label: tr`Actiunea aprobata`, value: record.action ?? "", required: true },
     ...optional.map(entry => ({ id: entry.id, label: entry.label, value: entry.value, required: false })),
-    { id: RESTRICTION_INPUT_IDS.duration, label: "Valabilitate (ex. 30m, 2h, 1d)", value: requestedDurationLabel(record), required: false }
+    { id: RESTRICTION_INPUT_IDS.duration, label: tr`Valabilitate (ex. 30m, 2h, 1d)`, value: requestedDurationLabel(record), required: false }
   ];
   return {
     custom_id: customId,
-    title: "Aproba cererea (poti restrange)",
+    title: tr`Aproba cererea (poti restrange)`,
     components: rows.map(row => ({
       type: ComponentType.ActionRow,
       components: [{
@@ -127,7 +128,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 
   async function decide(interaction: Interaction, guild: Guild, decision: "approve" | "reject", requestId: string): Promise<unknown> {
     if (!(await isOwner(interaction))) {
-      return interaction.reply({ content: "Doar proprietarul serverului poate decide cererile de securitate.", ephemeral: true });
+      return interaction.reply({ content: tr`Doar proprietarul serverului poate decide cererile de securitate.`, ephemeral: true });
     }
     const ownerId = interaction.user?.id ?? "";
     const pending = await repository.read(guild.id, requestId);
@@ -149,7 +150,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       modalSubmission = submission;
       const read = (id: string): string => submission.fields?.getTextInputValue?.(id) ?? "";
       const refuse = (problem: string): Promise<unknown> | undefined => submission.reply
-        ? submission.reply({ content: `Aprobarea nu a fost aplicata. ${problem}`, ephemeral: true })
+        ? submission.reply({ content: tr`Aprobarea nu a fost aplicata. ${problem}`, ephemeral: true })
         : undefined;
       const submitted = {
         target: read(RESTRICTION_INPUT_IDS.target),
@@ -203,7 +204,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 
   async function listRequests(interaction: Interaction, guild: Guild): Promise<unknown> {
     if (!(await isOwner(interaction))) {
-      return interaction.reply({ content: "Doar proprietarul serverului poate vedea lista cererilor de securitate.", ephemeral: true });
+      return interaction.reply({ content: tr`Doar proprietarul serverului poate vedea lista cererilor de securitate.`, ephemeral: true });
     }
     const statusOption = interaction.options?.getString("status", false)?.trim();
     const typeOption = interaction.options?.getString("type", false)?.trim();
@@ -213,13 +214,13 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const responder = await deferEphemeralResponder(interaction);
     const records = await repository.list(guild.id, filters, 200);
     const ordered = orderPermissionRequests(records, Date.now());
-    return sendTextPages(responder, ordered.map(displayPermissionRequest), "Nu exista cereri de securitate.", true);
+    return sendTextPages(responder, ordered.map(displayPermissionRequest), tr`Nu exista cereri de securitate.`, true);
   }
 
   async function createRequest(interaction: Interaction, guild: Guild): Promise<unknown> {
     const typeOption = interaction.options?.getString("type", true)?.trim();
     if (!isPermissionRequestType(typeOption)) {
-      return interaction.reply({ content: "Tipul cererii nu este valid.", ephemeral: true });
+      return interaction.reply({ content: tr`Tipul cererii nu este valid.`, ephemeral: true });
     }
     const reason = interaction.options?.getString("reason", true)?.trim() ?? "";
     const validation = validatePermissionRequest({
@@ -242,7 +243,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const channelId = settings?.permissionRequestChannelId;
     const channel = channelId && guild.channels?.fetch ? await guild.channels.fetch(channelId).catch(() => null) : null;
     if (!channel?.send) {
-      return responder.reply({ content: "Canalul de cereri de securitate nu este configurat sau nu este disponibil.", ephemeral: true });
+      return responder.reply({ content: tr`Canalul de cereri de securitate nu este configurat sau nu este disponibil.`, ephemeral: true });
     }
 
     const requestId = newRequestId();
@@ -260,30 +261,30 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       ttlMs: validated.ttlMs
     });
     if (!record) {
-      return responder.reply({ content: "Cererea nu a putut fi salvata. Reincearca.", ephemeral: true });
+      return responder.reply({ content: tr`Cererea nu a putut fi salvata. Reincearca.`, ephemeral: true });
     }
 
     try {
       await channel.send({
-        content: `${guild.ownerId ? `<@${guild.ownerId}> ` : ""}Cerere de aprobare de securitate: ${displayPermissionRequest(record)}`,
+        content: tr`${guild.ownerId ? `<@${guild.ownerId}> ` : ""}Cerere de aprobare de securitate: ${displayPermissionRequest(record)}`,
         components: permissionRequestButtons(record._id),
         allowedMentions: guild.ownerId ? { parse: [], users: [guild.ownerId] } : { parse: [] }
       });
     } catch (error: unknown) {
       await repository.cancelUndelivered(guild.id, requestId).catch(() => false);
       await responder.reply({
-        content: "Nu am putut livra cererea in canalul de aprobare; cererea a fost anulata. Reincearca.",
+        content: tr`Nu am putut livra cererea in canalul de aprobare; cererea a fost anulata. Reincearca.`,
         ephemeral: true
       });
       return handledCommandError(errorDetail(error));
     }
-    return responder.reply({ content: "Cererea a fost trimisa proprietarului serverului.", ephemeral: true });
+    return responder.reply({ content: tr`Cererea a fost trimisa proprietarului serverului.`, ephemeral: true });
   }
 
   async function handle(interaction: Interaction): Promise<unknown> {
     const guild = interaction.guild;
     if (!guild || !interaction.user?.id) {
-      return interaction.reply({ content: "Comanda este disponibila doar pe server.", ephemeral: true });
+      return interaction.reply({ content: tr`Comanda este disponibila doar pe server.`, ephemeral: true });
     }
     if (interaction.isButton?.() === true) {
       const match = /^permission-request:(approve|reject):(.+)$/.exec(interaction.customId ?? "");

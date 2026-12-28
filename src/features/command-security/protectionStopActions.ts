@@ -6,6 +6,7 @@ import { decideAntiRaidStop, describeAntiRaidStopRefusal } from "./anti-raid/ant
 import type { AdProtectionRepository } from "./guards/adProtectionRepository.js";
 import type { PermissionRequestRepository } from "./permissions-and-delegation/permissionRequestRepository.js";
 import type { RaidIncidentRepository } from "./anti-raid/antiRaidIncidentRepository.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 interface ProtectionStopDeps {
   guardRequests?: PermissionRequestRepository;
@@ -39,8 +40,8 @@ export function protectionStopActions(
     readStopRefusal: async () => {
       if (!usesRaid) return null;
       if (!deps.raidIncidents) {
-        return "Protectia anti-raid nu poate fi oprita: starea incidentelor nu e disponibila, "
-          + "deci nu se poate verifica daca exista un raid tratat. Reincearca dupa ce baza de date redevine accesibila.";
+        return tr`Protectia anti-raid nu poate fi oprita: starea incidentelor nu e disponibila, `
+          + tr`deci nu se poate verifica daca exista un raid tratat. Reincearca dupa ce baza de date redevine accesibila.`;
       }
       const incident = await deps.raidIncidents.active(guildId);
       return describeAntiRaidStopRefusal(decideAntiRaidStop(incident));
@@ -60,8 +61,8 @@ export function protectionStopActions(
         const closed = await deps.raidIncidents.resolveDryRuns(guildId);
         await deps.disableProtection();
         return closed.length > 0
-          ? `Simulari inchise: ${closed.length} (${closed.join(", ")}). Nicio actiune reala nu a fost aplicata, iar incidentele apar in /security-log.`
-          : "Nu exista nicio simulare activa de inchis.";
+          ? tr`Simulari inchise: ${closed.length} (${closed.join(", ")}). Nicio actiune reala nu a fost aplicata, iar incidentele apar in /security-log.`
+          : tr`Nu exista nicio simulare activa de inchis.`;
       }
       if (usesAds && deps.adRequests) {
         await deps.adRequests.cancelActiveRequests(guildId);

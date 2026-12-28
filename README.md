@@ -35,6 +35,7 @@ La adaugarea botului pe un server nou, acesta trimite automat un mesaj de bun ve
 - `/stop player-count` - (admin) opreste urmarirea player-count pentru intregul watchlist al serverului.
 - `/watchlist show | reset` - (admin) afiseaza si reseteaza jocurile urmarite explicit pe server; `reset` revine la toate jocurile configurate. Adaugarea/scoaterea unui joc se face cu `/add watchlist` si `/remove watchlist`.
 - `/set add games`, `/set remove games`, `/set games reset` - (admin) gestioneaza acelasi filtru per-joc prin suprafata veche, fara listare; pentru afisare foloseste `/watchlist show`.
+- `/set language` - (admin) limba botului pe server: romana (implicit) sau engleza.
 - `/set mode | mindiscount | maxprice | free | paid | currency | stores` - (admin) configurari de afisare si filtrare per-server.
 - `/template set | reset | status` si `/notification preview` - (admin) gestioneaza template-urile active pentru update-uri, reduceri si YouTube si permite randarea lor cu date demo fara efecte secundare.
 - `/set admin-command-access`, `/admin-command-access list` si `/delete admin-command-access` - (owner-only) configureaza sau sterge regula prin care un rol exact ori un rol egal/mai mare poate folosi comenzi admin pe langa `Administrator` si codul global de acces. Fara `command`, regula este fallback global; cu `command`, regula se aplica doar unei comenzi sau unui pachet precum `/start updates`; pachetele `start`/`stop` pentru acelasi modul folosesc aceeasi regula, deci `/start player-count` acopera automat si `/stop player-count`.

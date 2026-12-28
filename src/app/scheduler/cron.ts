@@ -200,7 +200,7 @@ function createCronController({
           }
 
           const combinedMessage = failures.map(f => `${f.label}: ${errorMessage(f.reason)}`).join(" | ");
-          adminAlert("cron:fatal", `Eroare cron ciclu #${metrics.currentCycle()}`, combinedMessage).catch(() => null);
+          adminAlert("cron:fatal", "Eroare in ciclul de verificare", `#${metrics.currentCycle()}: ${combinedMessage}`).catch(() => null);
         } else if (currentCronAbortController?.signal.aborted) {
           metrics.aborted();
           logger("WARN", "CRON", "Ciclu abandonat (shutdown sau abort)");
@@ -213,7 +213,7 @@ function createCronController({
 
         metrics.errored();
         logger("ERROR", "CRON", `Eroare in ciclul cron #${metrics.currentCycle()}`, errorDetail(err));
-        adminAlert("cron:fatal", `Eroare cron ciclu #${metrics.currentCycle()}`, errorMessage(err)).catch(() => null);
+        adminAlert("cron:fatal", "Eroare in ciclul de verificare", `#${metrics.currentCycle()}: ${errorMessage(err)}`).catch(() => null);
       } finally {
         const durationMs = Math.round(performance.now() - cycleStart);
         health.recordHealth(success, durationMs);

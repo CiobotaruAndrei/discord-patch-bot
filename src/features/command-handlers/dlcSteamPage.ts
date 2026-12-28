@@ -22,7 +22,7 @@ function readDlcPrice(row: DlcRowNode): string {
   if (!final) return collapsedText(price.text());
   const original = collapsedText(price.find(".discount_original_price").first().text());
   const percent = collapsedText(price.find(".discount_pct").first().text());
-  const details = [percent, original ? `pret intreg ${original}` : ""].filter(Boolean).join(", ");
+  const details = [percent, original ? `~~${original}~~` : ""].filter(Boolean).join(", ");
   return details ? `${final} (${details})` : final;
 }
 
@@ -35,7 +35,7 @@ export function parseDlcRows($: CheerioAPI): DlcRow[] {
   const seenDlcIds = new Set<string>();
   $(".game_area_dlc_row").each((_i, node) => {
     const dlcName = readDlcName($(node));
-    const dlcPrice = readDlcPrice($(node)) || "Pret indisponibil";
+    const dlcPrice = readDlcPrice($(node));
     const dlcAppId = String($(node).attr("data-ds-appid") || dlcName);
     if (dlcName && !seenDlcIds.has(dlcAppId)) {
       seenDlcIds.add(dlcAppId);

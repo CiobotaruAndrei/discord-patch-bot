@@ -1,5 +1,7 @@
 "use strict";
 
+import { type DeferredText, msg } from "../../../shared/language/botLanguage.js";
+
 export interface WebhookSnapshotEntry {
   webhookId: string;
   channelId: string;
@@ -29,10 +31,10 @@ export interface WebhookChange {
   current: WebhookSnapshotEntry | null;
 }
 
-const WEBHOOK_AUDIT_ACTIONS: Record<WebhookChangeKind, string> = {
-  create: "creare",
-  update: "editare",
-  delete: "stergere"
+const WEBHOOK_AUDIT_ACTIONS: Record<WebhookChangeKind, DeferredText> = {
+  create: msg("creare"),
+  update: msg("editare"),
+  delete: msg("stergere")
 };
 
 function sameEntry(left: WebhookSnapshotEntry, right: WebhookSnapshotEntry): boolean {

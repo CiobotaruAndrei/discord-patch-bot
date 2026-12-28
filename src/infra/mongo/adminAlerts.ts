@@ -2,6 +2,7 @@ import { asyncMethodOf } from "../../shared/objectMethods.js";
 import type { LoggerFunction } from "../../types.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import { errorMessage, errorCode, isDuplicateKeyError } from "../../shared/errors.js";
+import { DEFAULT_BOT_LANGUAGE, inLanguage, shownText, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 import { buildAdminAlertEmbed, toAdminAlertChannelPayload, toAdminAlertWebhookPayload } from "./adminAlertContent.js";
 import type { AdminAlertEmbedPayload } from "./adminAlertContent.js";
 
@@ -13,6 +14,7 @@ interface AdminAlertCooldownDoc {
 interface AdminAlertGuildDoc {
   _id: string;
   adminAlertChannelId?: string | null;
+  language?: string | null;
 }
 
 interface AdminAlertDiscordClient {
@@ -67,7 +69,7 @@ function isPermanentDiscordChannelError(err: unknown): boolean {
 }
 
 async function sendDiscordAdminAlerts(
-  payload: AdminAlertEmbedPayload,
+  buildPayload: () => AdminAlertEmbedPayload,
   guildId: string | undefined
 ): Promise<{ attempted: number; succeeded: number }> {
   const { GuildModel, logger } = runtimeContext;
@@ -75,7 +77,7 @@ async function sendDiscordAdminAlerts(
   if (!client?.user?.id) return { attempted: 0, succeeded: 0 };
   const filter: Record<string, unknown> = { adminAlertChannelId: { $ne: null } };
   if (guildId) filter._id = guildId;
-  const guilds = await GuildModel.find(filter, { _id: 1, adminAlertChannelId: 1 }).lean().catch((err: unknown) => {
+  const guilds = await GuildModel.find(filter, { _id: 1, adminAlertChannelId: 1, language: 1 }).lean().catch((err: unknown) => {
     logger("WARN", "ADMIN_ALERT", "Nu am putut citi canalele administrative", errorMessage(err));
     return [];
   });
@@ -88,7 +90,7 @@ async function sendDiscordAdminAlerts(
     try {
       const send = asyncMethodOf(await client.channels.fetch(channelId), "send");
       if (!send) throw Object.assign(new Error("Canal administrativ invalid"), { code: 10003 });
-      await send(toAdminAlertChannelPayload(payload));
+      await send(toAdminAlertChannelPayload(inLanguage(guild.language, buildPayload)));
       succeeded++;
     } catch (err: unknown) {
       logger("WARN", "ADMIN_ALERT", `Nu am putut trimite alerta in canalul administrativ ${channelId}`, errorMessage(err));
@@ -116,7 +118,7 @@ async function resetCooldown(cooldownId: string): Promise<void> {
   }
 }
 
-async function adminAlert(kind: string, title: string, body: unknown, guildId?: string, subject?: string): Promise<boolean> {
+async function adminAlert(kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string): Promise<boolean> {
   const { env, AdminAlertCooldownModel, axios, logger } = runtimeContext;
   const url = env.ADMIN_WEBHOOK_URL;
   if (!url && !discordClient?.user?.id) return false;
@@ -150,23 +152,23 @@ async function adminAlert(kind: string, title: string, body: unknown, guildId?: 
   forgetExpiredSends(now.getTime(), env.ADMIN_ALERT_COOLDOWN_MS);
   recentSends.set(cooldownId, now.getTime());
 
-  const payload = buildAdminAlertEmbed(kind, title, body, now);
+  const buildPayload = () => buildAdminAlertEmbed(kind, title, body, now);
   let attempted = 0;
   let succeeded = 0;
   if (url) {
     attempted++;
     try {
-      await axios.post(url, toAdminAlertWebhookPayload(payload), { timeout: 5000 });
+      await axios.post(url, toAdminAlertWebhookPayload(inLanguage(DEFAULT_BOT_LANGUAGE, buildPayload)), { timeout: 5000 });
       succeeded++;
     } catch (err) {
       logger("WARN", "ADMIN_ALERT", "Nu am putut trimite webhook admin", errorMessage(err));
     }
   }
-  const discordResult = await sendDiscordAdminAlerts(payload, guildId);
+  const discordResult = await sendDiscordAdminAlerts(buildPayload, guildId);
   attempted += discordResult.attempted;
   succeeded += discordResult.succeeded;
   if (succeeded > 0) {
-    logger("INFO", "ADMIN_ALERT", `Alerta trimisa: ${kind} - ${title} (${succeeded}/${attempted} destinatii)`);
+    logger("INFO", "ADMIN_ALERT", `Alerta trimisa: ${kind} - ${inLanguage(DEFAULT_BOT_LANGUAGE, () => shownText(title))} (${succeeded}/${attempted} destinatii)`);
     return true;
   }
   await resetCooldown(cooldownId);

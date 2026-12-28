@@ -2,7 +2,7 @@
 
 > Fisier generat automat din `COMMAND_CATALOG_HELP` (`src/features/command-catalog/commandCatalog.ts`), aceeasi sursa unica pe care o foloseste comanda `/help` in Discord. Nu edita manual acest fisier: ruleaza `npm run docs:commands` din `src/`. Sincronizarea catalog <-> fisier este verificata de `commandReferenceDoc.test.ts` si de `npm run check:docs-commands`.
 
-Total comenzi documentate: 181.
+Total comenzi documentate: 182.
 
 | Comanda | Permisiuni | Ce face | Exemplu |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ Total comenzi documentate: 181.
 | `/player-count trend` | Public | Afiseaza evolutia player-count, minimul, maximul, media, valoarea recenta si un grafic compact pentru 24h, 7d sau 30d. | `/player-count trend joc:cs2 period:7d` |
 | `/player-count milestone` | Public | Afiseaza recordul istoric, data recordului, valoarea curenta si diferenta fata de record. | `/player-count milestone joc:cs2` |
 | `/player-count gainers` | Public | Ordoneaza jocurile dupa cea mai mare crestere numerica de player-count in perioada selectata. | `/player-count gainers period:24h` |
-| `/player-count peak-time` | Public | Calculeaza zilele si intervalele orare cu cea mai mare medie de jucatori in UTC (implicit; nu exista inca o comanda de schimbare a fusului orar). | `/player-count peak-time joc:cs2 period:7d` |
+| `/player-count peak-time` | Public | Calculeaza zilele si intervalele orare cu cea mai mare medie de jucatori, in fusul orar ales la /start daily-digest (implicit UTC). | `/player-count peak-time joc:cs2 period:7d` |
 | `/game overview` | Public | Combina ultimul update, oferta, deal score, player-count, server status, DLC-uri recente si prezenta in watchlist, fara ca esecul unei surse sa ascunda restul. | `/game overview joc:cs2` |
 | `/top active games` | Public | Afiseaza topul global al jocurilor cunoscute de bot care au Steam appId, sortat dupa player-count Steam. Nu este limitat de watchlist-ul sau filtrul de jocuri al serverului. | `/top active games numar:5` |
 | `/dlc` | Public | Cauta DLC-uri pentru un joc. | `/dlc joc:Counter-Strike 2` |
@@ -88,6 +88,7 @@ Total comenzi documentate: 181.
 | `/stop reduceri` | Admin, Ephemeral | Opreste alertele automate de reduceri pentru server. | `/stop reduceri` |
 | `/stop dlc` | Admin, Ephemeral | Opreste notificarile DLC si sterge canalul salvat pentru acest modul. | `/stop dlc` |
 | `/stop player-count` | Admin, Ephemeral | Opreste urmarirea player-count pentru intregul watchlist al serverului si curata starea pending. | `/stop player-count` |
+| `/set language` | Admin, Ephemeral | Alege limba in care botul raspunde la comenzi si trimite notificarile pe acest server: romana sau engleza. Numele comenzilor raman aceleasi. | `/set language value:en` |
 | `/set mode` | Admin, Ephemeral | Alege formatul embed-urilor pentru update-uri si reduceri (/latest updates, /latest update si /latest reduceri): compact pentru mesaje scurte sau detailed pentru mai multe detalii. | `/set mode value:detailed` |
 | `/set mindiscount` | Admin, Ephemeral | Seteaza procentul minim de reducere acceptat pentru alertele de reduceri. | `/set mindiscount value:50` |
 | `/set maxprice` | Admin, Ephemeral | Seteaza pretul maxim acceptat pentru ofertele platite. Valoarea 0 dezactiveaza limita. | `/set maxprice value:100` |

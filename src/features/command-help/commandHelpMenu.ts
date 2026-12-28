@@ -1,23 +1,24 @@
 import { COMMAND_CATALOG_HELP, permissionsLabelFor } from "../command-catalog/commandCatalog.js";
 import type { CommandCatalogHelpEntry, CommandHelpTopic } from "../command-catalog/commandCatalogTypes.js";
 import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
+import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 
 export interface HelpMenuSection {
   name: string;
   value: string;
 }
 
-const TOPIC_TITLES: Readonly<Record<CommandHelpTopic, string>> = {
-  general: "Utilitare",
-  games: "Jocuri, preturi si update-uri",
-  notifications: "Notificari automate",
-  preferences: "Preferinte server",
-  watchlist: "Watchlist si aliasuri",
+const TOPIC_TITLES: Readonly<Record<CommandHelpTopic, string | DeferredText>> = {
+  general: msg("Utilitare"),
+  games: msg("Jocuri, preturi si update-uri"),
+  notifications: msg("Notificari automate"),
+  preferences: msg("Preferinte server"),
+  watchlist: msg("Watchlist si aliasuri"),
   youtube: "YouTube",
-  moderation: "Moderare",
-  security: "Securitate si anti-raid",
-  administration: "Acces, backup si jurnale",
-  feedback: "Sugestii si rapoarte"
+  moderation: msg("Moderare"),
+  security: msg("Securitate si anti-raid"),
+  administration: msg("Acces, backup si jurnale"),
+  feedback: msg("Sugestii si rapoarte")
 };
 
 const TOPIC_ORDER = [
@@ -51,9 +52,9 @@ export function buildHelpMenuSections(entries: readonly CommandCatalogHelpEntry[
   return TOPIC_ORDER.flatMap(topic => {
     const inTopic = entries.filter(entry => entry.topic === topic);
     const value = [
-      ...commandLine("Toti", inTopic.filter(entry => !isAdminEntry(entry))),
+      ...commandLine(tr`Toti`, inTopic.filter(entry => !isAdminEntry(entry))),
       ...commandLine("Admin", inTopic.filter(isAdminEntry))
     ].join("\n");
-    return value ? [{ name: TOPIC_TITLES[topic], value }] : [];
+    return value ? [{ name: translated(TOPIC_TITLES[topic]), value }] : [];
   });
 }

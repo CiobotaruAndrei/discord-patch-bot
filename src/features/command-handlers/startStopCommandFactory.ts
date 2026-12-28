@@ -4,6 +4,7 @@ import { handledCommandError } from "../command-security/admin-access/commandOut
 import { errorDetail } from "../../shared/errors.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type StartStopFactoryDeps = Pick<
   SubscriptionInteractionDeps,
@@ -31,7 +32,7 @@ export function createStartStopHandlers(deps: StartStopFactoryDeps, families: Re
     if (family) return family.start(interaction, guildId, interaction.channel, games);
 
     logger?.("WARN", "START_COMMAND", `Subcomanda /start necunoscuta: ${sub}`);
-    return safeEdit(interaction, `Eroare: Subcomanda \`/start ${sub}\` nu este recunoscuta.`);
+    return safeEdit(interaction, tr`Eroare: Subcomanda \`/start ${sub}\` nu este recunoscuta.`);
   }
 
   async function handleStopInteraction(interaction: SubscriptionInteraction, games: readonly GameConfig[] = []) {
@@ -45,13 +46,13 @@ export function createStartStopHandlers(deps: StartStopFactoryDeps, families: Re
       try {
         return await family.stop(interaction, guildId, games);
       } catch (err: unknown) {
-        await safeEdit(interaction, formatUserError(err, "Eroare la baza de date."));
+        await safeEdit(interaction, formatUserError(err, tr`Eroare la baza de date.`));
         return handledCommandError(errorDetail(err));
       }
     }
 
     logger?.("WARN", "STOP_COMMAND", `Subcomanda /stop necunoscuta: ${sub}`);
-    return safeEdit(interaction, `Eroare: Subcomanda \`/stop ${sub}\` nu este recunoscuta.`);
+    return safeEdit(interaction, tr`Eroare: Subcomanda \`/stop ${sub}\` nu este recunoscuta.`);
   }
 
   return { handleStartInteraction, handleStopInteraction };

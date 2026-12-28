@@ -2,6 +2,7 @@ import type { SharedRuntimeDeps, RuntimeServices } from "../appRuntimeContracts.
 import { createMetricRecorders } from "../health/metricRecorders.js";
 import { createSlowOperationLog } from "../../shared/slowOperationLog.js";
 import { intentNamesForRole } from "../../shared/botRole.js";
+import { deliverEventsInGuildLanguage } from "./guildLanguageEvents.js";
 import { createIngressActivityTracker } from "../lifecycle/ingressActivityTracker.js";
 
 import ________infra_redis_redisMetrics from "../../infra/redis/redisMetrics.js";
@@ -18,6 +19,7 @@ function createRuntimeServices(deps: SharedRuntimeDeps, role: SharedRuntimeDeps[
   attachRedisMetrics(metrics);
   mongo.guildSettingsBus.attachMetrics(metrics);
   const client = new Client({ intents: intentNamesForRole(role).map(name => GatewayIntentBits[name]), partials: [Partials.Message], allowedMentions: { parse: [] } });
+  deliverEventsInGuildLanguage(client);
   setAdminAlertDiscordClient(client);
   const lifecycle = { isShuttingDown: false };
   const ingress = createIngressActivityTracker();

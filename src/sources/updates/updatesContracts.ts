@@ -1,3 +1,4 @@
+import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { CheerioAPI } from "cheerio";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { LoggerFunction } from "../../types.js";
@@ -31,7 +32,7 @@ export interface UpdatesDeps {
   rssParser: RssParserLike;
   circuitBreakerStore: CircuitBreakerStore;
   logger: LoggerFunction;
-  adminAlert: (kind: string, title: string, body: string) => Promise<boolean>;
+  adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage) => Promise<boolean>;
   runConcurrent: RunConcurrent;
   SchemaDriftError: SchemaDriftErrorClass;
   FETCH_CONCURRENCY: number;

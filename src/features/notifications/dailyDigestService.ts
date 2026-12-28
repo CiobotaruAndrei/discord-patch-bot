@@ -10,6 +10,7 @@ import { DIGEST_PENDING_MAX_AGE_MS, dueDigestDay } from "./dailyDigestSchedule.j
 import { buildDigestMessage, dealLines, takeFitting, updateLine, type DigestLine, type DigestUpdate } from "./dailyDigestContent.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { cronContextFor, subscriptionFilterFor, type NotificationKind } from "../../shared/notificationKinds.js";
+import { inLanguage } from "../../shared/language/botLanguage.js";
 
 const NOTIFICATION_KIND: NotificationKind = "digest";
 const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
@@ -145,7 +146,7 @@ export function createDailyDigestService(deps: DailyDigestServiceDeps) {
     if (!due.length) return;
     const gameNames = new Map(games.map(game => [String(game.key), game.name]));
     await deps.runConcurrent(due, deps.GUILD_PROCESS_CONCURRENCY, async ({ guild, day }) => {
-      if (!shouldAbort?.()) await sendDigest(client, guild, day, gameNames, at);
+      if (!shouldAbort?.()) await inLanguage(guild.language, () => sendDigest(client, guild, day, gameNames, at));
     }, {
       errorLogger: ({ guild }, err) => logger("WARN", CRON_CONTEXT, `Rezumatul zilnic nu a putut fi trimis pentru guild ${guild._id}; se reincearca la verificarea urmatoare`, transientErrorMessage(err))
     });

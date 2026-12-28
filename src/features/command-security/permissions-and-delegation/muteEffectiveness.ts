@@ -1,5 +1,7 @@
 "use strict";
 
+import { tr } from "../../../shared/language/botLanguage.js";
+
 interface ChannelWriteProbe {
   channelId: string;
   isThread: boolean;
@@ -32,12 +34,12 @@ export function assessMuteEffect(probes: readonly WritableChannelProbe[]): MuteE
 
   const readable = probes.filter(probe => probe.canSendMessages !== null);
   if (readable.length === 0) {
-    return { kind: "unverifiable", reason: "permisiunile efective nu au putut fi citite in niciun canal" };
+    return { kind: "unverifiable", reason: tr`permisiunile efective nu au putut fi citite in niciun canal` };
   }
   if (readable.length < probes.length) {
     return {
       kind: "unverifiable",
-      reason: `permisiunile nu au putut fi citite in ${probes.length - readable.length} canale, deci tacerea nu e confirmata`
+      reason: tr`permisiunile nu au putut fi citite in ${probes.length - readable.length} canale, deci tacerea nu e confirmata`
     };
   }
 
@@ -46,12 +48,12 @@ export function assessMuteEffect(probes: readonly WritableChannelProbe[]): MuteE
 
 export function describeMuteEffect(effect: MuteEffect): string {
   if (effect.kind === "silenced") {
-    return `rolul Muted opreste efectiv scrisul (verificat in ${effect.verified} canale)`;
+    return tr`rolul Muted opreste efectiv scrisul (verificat in ${effect.verified} canale)`;
   }
   if (effect.kind === "unverifiable") {
-    return `rolul Muted a fost atribuit, dar efectul nu a putut fi verificat: ${effect.reason}`;
+    return tr`rolul Muted a fost atribuit, dar efectul nu a putut fi verificat: ${effect.reason}`;
   }
   const shown = effect.channelIds.slice(0, 3).join(", ");
-  const rest = effect.channelIds.length > 3 ? ` si inca ${effect.channelIds.length - 3}` : "";
-  return `rolul Muted a fost atribuit, dar participantul poate scrie in continuare in ${shown}${rest}`;
+  const rest = effect.channelIds.length > 3 ? tr` si inca ${effect.channelIds.length - 3}` : "";
+  return tr`rolul Muted a fost atribuit, dar participantul poate scrie in continuare in ${shown}${rest}`;
 }

@@ -16,6 +16,8 @@ import type { InterventionStep, RaidGuildPort } from "./antiRaidIntervention.js"
 import type { RaidIncidentRecord } from "./antiRaidIncidentTypes.js";
 import type { AntiRaidThresholds } from "./antiRaidThresholds.js";
 import type { MessageObservation, RaidDetector } from "./antiRaidDetection.js";
+import { tr } from "../../../shared/language/botLanguage.js";
+import { inGuildLanguage } from "../../../shared/language/guildLanguage.js";
 
 interface AntiRaidRuntimeDeps {
   RaidIncidentModel: RaidIncidentModelLike;
@@ -63,7 +65,7 @@ interface SimulationReport {
 
 function listedMentions(ids: readonly string[], sign: "#" | "@"): string {
   const shown = ids.slice(0, MAX_LISTED_MENTIONS).map(id => `<${sign}${id}>`).join(", ");
-  return ids.length > MAX_LISTED_MENTIONS ? `${shown} si inca ${ids.length - MAX_LISTED_MENTIONS}` : shown;
+  return ids.length > MAX_LISTED_MENTIONS ? tr`${shown} si inca ${ids.length - MAX_LISTED_MENTIONS}` : shown;
 }
 
 export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
@@ -157,11 +159,11 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
       const users = step.wouldSanction.filter(userId => !report.userIds.has(userId));
       if (channels.length === 0 && users.length === 0) continue;
       const parts = [
-        channels.length > 0 ? `ar bloca ${listedMentions(channels, "#")}` : "",
-        users.length > 0 ? `ar sanctiona ${listedMentions(users, "@")}` : ""
-      ].filter(Boolean).join(" si ");
+        channels.length > 0 ? tr`ar bloca ${listedMentions(channels, "#")}` : "",
+        users.length > 0 ? tr`ar sanctiona ${listedMentions(users, "@")}` : ""
+      ].filter(Boolean).join(tr` si `);
       const sent = await guild
-        .publish(`Anti-raid ${step.incidentId} (simulare): botul ${parts}. Nicio actiune reala nu a fost aplicata.`)
+        .publish(tr`Anti-raid ${step.incidentId} (simulare): botul ${parts}. Nicio actiune reala nu a fost aplicata.`)
         .then(() => true, () => false);
       if (!sent) continue;
       for (const channelId of channels) report.channelIds.add(channelId);
@@ -219,9 +221,9 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     deps.logger?.("ERROR", "ANTI_RAID", "Raid detectat, dar incidentul nu a putut fi salvat; interventia nu a pornit", { guildId, reason });
     const guild = await deps.resolveGuild(guildId).catch(() => null);
     const alerted = guild ? await guild.alertOwner([
-      `ATENTIE: detectorul anti-raid vede un raid (${reason}), dar baza de date nu a salvat incidentul, deci blocarea si sanctiunile automate nu au pornit.`,
-      actorIds.length > 0 ? `Implicati: ${listedMentions(actorIds, "@")}.` : "",
-      "Intervino manual. Botul reincearca automat la urmatorul semnal."
+      tr`ATENTIE: detectorul anti-raid vede un raid (${reason}), dar baza de date nu a salvat incidentul, deci blocarea si sanctiunile automate nu au pornit.`,
+      actorIds.length > 0 ? tr`Implicati: ${listedMentions(actorIds, "@")}.` : "",
+      tr`Intervino manual. Botul reincearca automat la urmatorul semnal.`
     ].filter(Boolean).join(" ")).then(() => true, () => false) : false;
     if (!alerted) unrecordedRaidAlertedAt.delete(guildId);
     return { kind: "unrecorded" };
@@ -402,16 +404,16 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
       : null;
 
     const outcome = plan === null
-      ? "Rolurile nu au putut fi verificate; verificare manuala necesara."
+      ? tr`Rolurile nu au putut fi verificate; verificare manuala necesara.`
       : plan.removed.length === 0 && plan.blocked.length === 0
-        ? "Autorul nu avea roluri cu permisiuni ridicate."
+        ? tr`Autorul nu avea roluri cu permisiuni ridicate.`
         : [
-          plan.removed.length > 0 ? `Roluri eliminate: ${plan.removed.join(", ")}.` : "",
-          plan.blocked.length > 0 ? `Roluri care NU au putut fi eliminate: ${plan.blocked.join(", ")}.` : ""
+          plan.removed.length > 0 ? tr`Roluri eliminate: ${plan.removed.join(", ")}.` : "",
+          plan.blocked.length > 0 ? tr`Roluri care NU au putut fi eliminate: ${plan.blocked.join(", ")}.` : ""
         ].filter(Boolean).join(" ");
 
     await guild.publish(
-      `Anti-raid ${incidentId}: <@${adderId}> a adaugat botul <@${botId}> in timpul raidului. Botul primeste ban. ${outcome}`
+      tr`Anti-raid ${incidentId}: <@${adderId}> a adaugat botul <@${botId}> in timpul raidului. Botul primeste ban. ${outcome}`
     ).catch(() => undefined);
   }
 
@@ -422,13 +424,18 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     return { kind: "existing", incidentId: active._id };
   }
 
+  async function inLanguageOfGuild<Result>(guildId: string, run: () => Promise<Result>): Promise<Result> {
+    await deps.readGuildSettings(guildId).catch(() => null);
+    return inGuildLanguage(guildId, run);
+  }
+
   async function sweep(): Promise<string[]> {
     const guildIds = await (deps.listActiveGuildIds
       ? deps.listActiveGuildIds()
       : incidents.activeGuildIds()).catch(() => []);
     const driven: string[] = [];
     for (const guildId of guildIds) {
-      const outcome = await tick(guildId).catch(() => ({ kind: "quiet" as const }));
+      const outcome = await inLanguageOfGuild(guildId, () => tick(guildId)).catch(() => ({ kind: "quiet" as const }));
       if (outcome.kind === "existing") driven.push(guildId);
     }
     await liftExpiredMutes().catch(error => {
@@ -442,7 +449,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   async function liftExpiredMutes(): Promise<void> {
     for (const mute of await incidents.expiredMutes(new Date(now()))) {
       const guild = await deps.resolveGuild(mute.guildId).catch(() => null);
-      if (guild) await intervention.liftExpiredMute(guild, mute);
+      if (guild) await inLanguageOfGuild(mute.guildId, () => intervention.liftExpiredMute(guild, mute));
     }
   }
 
@@ -455,7 +462,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     if (!added) return false;
     const guild = await deps.resolveGuild(guildId).catch(() => null);
     await guild?.publish(
-      `Anti-raid ${active._id}: <@${actorId}> a incercat o modificare administrativa (${surface}) in timpul raidului. Modificarea a fost revenita si autorul intra in incident.`
+      tr`Anti-raid ${active._id}: <@${actorId}> a incercat o modificare administrativa (${surface}) in timpul raidului. Modificarea a fost revenita si autorul intra in incident.`
     ).catch(() => undefined);
     await runIntervention(guildId, []);
     return true;

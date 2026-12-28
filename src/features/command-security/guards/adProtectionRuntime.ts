@@ -9,6 +9,7 @@ import { adFingerprint, describeStrike, detectAd } from "./adRequestTypes.js";
 
 import type { AdAttemptModelLike, AdRequestModelLike } from "./adProtectionRepository.js";
 import type { StrikeOutcome } from "./adRequestTypes.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export interface AdMessage {
   guildId: string;
@@ -96,14 +97,14 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
       });
     });
 
-    const removal = deleteFailed ? "trebuia sters" : "a fost sters";
-    const suffix = deleteFailed ? " Verificare manuala necesara: mesajul e inca pe server." : "";
+    const removal = deleteFailed ? tr`trebuia sters` : tr`a fost sters`;
+    const suffix = deleteFailed ? tr` Verificare manuala necesara: mesajul e inca pe server.` : "";
     if (!lookup.readable) {
       await deps
         .publish(
           message.guildId,
-          `<@${message.authorId}> — Aprobarea reclamei nu a putut fi verificata, asa ca mesajul ${removal}, `
-            + `dar tentativa nu se numara. Daca reclama este aprobata, poate fi trimisa din nou. Motiv: ${detection.reasons.join("; ")}.${suffix}`
+          tr`<@${message.authorId}> — Aprobarea reclamei nu a putut fi verificata, asa ca mesajul ${removal}, `
+            + tr`dar tentativa nu se numara. Daca reclama este aprobata, poate fi trimisa din nou. Motiv: ${detection.reasons.join("; ")}.${suffix}`
         )
         .catch(() => undefined);
       return { kind: "approval-unreadable", deleteFailed };
@@ -129,7 +130,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
       await deps
         .publish(
           message.guildId,
-          `<@${message.authorId}> — Mesajul ${removal} pentru reclama neautorizata, dar baza de date nu a confirmat numararea tentativei. Motiv: ${detection.reasons.join("; ")}.${suffix}`
+          tr`<@${message.authorId}> — Mesajul ${removal} pentru reclama neautorizata, dar baza de date nu a confirmat numararea tentativei. Motiv: ${detection.reasons.join("; ")}.${suffix}`
         )
         .catch(() => undefined);
       return { kind: "attempt-unconfirmed", deleteFailed };
@@ -139,7 +140,7 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
     let banNote = "";
     if (outcome.kind === "warn-issued") {
       const result = await deps
-        .issueWarn(message.guildId, message.authorId, message.authorTag, "Reclame neautorizate: 3 tentative")
+        .issueWarn(message.guildId, message.authorId, message.authorTag, tr`Reclame neautorizate: 3 tentative`)
         .catch(() => null);
       warned = result !== null;
       if (result?.autoBan === "failed") {
@@ -149,8 +150,8 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
           limit: result.limit
         });
       }
-      if (result?.autoBan === "applied") banNote = ` Limita de ${result.limit} warn-uri a fost atinsa: ban automat aplicat.`;
-      if (result?.autoBan === "failed") banNote = ` Limita de ${result.limit} warn-uri a fost atinsa, dar banul automat NU a putut fi aplicat; verificare manuala necesara.`;
+      if (result?.autoBan === "applied") banNote = tr` Limita de ${result.limit} warn-uri a fost atinsa: ban automat aplicat.`;
+      if (result?.autoBan === "failed") banNote = tr` Limita de ${result.limit} warn-uri a fost atinsa, dar banul automat NU a putut fi aplicat; verificare manuala necesara.`;
       if (!warned) {
         await repository.markWarnFailed(message.guildId, message.authorId, attemptedAt).catch(() => false);
         deps.logger?.("ERROR", "AD_PROTECTION", "Warn-ul automat nu a putut fi emis", {
@@ -161,12 +162,12 @@ export function createAdProtectionRuntime(deps: AdProtectionRuntimeDeps) {
     }
 
     const warnNote = outcome.kind === "warn-issued" && !warned
-      ? " Warn-ul automat NU a putut fi emis; verificare manuala necesara."
+      ? tr` Warn-ul automat NU a putut fi emis; verificare manuala necesara.`
       : banNote;
     await deps
       .publish(
         message.guildId,
-        `<@${message.authorId}> — ${describeStrike(outcome, !deleteFailed, warned)} Motiv: ${detection.reasons.join("; ")}.${suffix}${warnNote}`
+        tr`<@${message.authorId}> — ${describeStrike(outcome, !deleteFailed, warned)} Motiv: ${detection.reasons.join("; ")}.${suffix}${warnNote}`
       )
       .catch(() => undefined);
 

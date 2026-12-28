@@ -16,6 +16,7 @@ import { buildConfigEmbed, type ConfigEmbed } from "./configView.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = BaseChatInputInteraction<PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -41,7 +42,7 @@ function createConfigInteractionHandler(deps: ConfigHandlerDeps) {
   async function handleConfigInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const guildId = interaction.guild?.id;
     if (!guildId) {
-      return interaction.reply({ content: "Eroare: comanda /config merge doar pe un server.", flags: MessageFlags.Ephemeral });
+      return interaction.reply({ content: tr`Eroare: comanda /config merge doar pe un server.`, flags: MessageFlags.Ephemeral });
     }
     if (!(await enforceCooldown(interaction, "config"))) return undefined;
     const endLog = startCommandLog(interaction, "config");

@@ -22,6 +22,7 @@ import type { ReportRollbackFailure } from "./rollbackReporter.js";
 import { loadNotificationFeed } from "./notificationFeedLoader.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "./notificationCycle.js";
 import { cronContextFor, subscriptionFilterFor, type NotificationKind } from "../../shared/notificationKinds.js";
+import { inLanguage } from "../../shared/language/botLanguage.js";
 
 const NOTIFICATION_KIND: NotificationKind = "update";
 const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
@@ -282,7 +283,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
     if (shouldAbort?.()) return;
 
     const dispatch = await runConcurrent(guilds, GUILD_PROCESS_CONCURRENCY, async (guild) => {
-      if (!shouldAbort?.()) await processGuildUpdates(client, guild, latestResults);
+      if (!shouldAbort?.()) await inLanguage(guild.language, () => processGuildUpdates(client, guild, latestResults));
     }, {
       errorLogger: (guild, err) =>
         logger("WARN", CRON_CONTEXT, `Eroare procesare guild ${guild._id}`, transientErrorMessage(err))

@@ -2,6 +2,7 @@ import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { PendingDiscount, PendingUpdate } from "./notificationTypes.js";
 import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 import { escapeInlineText } from "../../shared/discordText.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 const SECTION_MAX_CHARS = 2700;
 const SECTION_MAX_LINES = 30;
@@ -18,7 +19,7 @@ export interface DigestLine<Item> {
 export type DigestUpdate = { gameKey: string; update: PendingUpdate };
 
 function linked(title: unknown, link: unknown): string {
-  const text = escapeInlineText(String(title ?? "").replaceAll("[", "(").replaceAll("]", ")"), TITLE_MAX_CHARS) || "fara titlu";
+  const text = escapeInlineText(String(title ?? "").replaceAll("[", "(").replaceAll("]", ")"), TITLE_MAX_CHARS) || tr`fara titlu`;
   if (typeof link !== "string" || link.length > MAX_LINK_CHARS || !/^https?:\/\/\S+$/.test(link)) return text;
   return `[${text}](${link.replaceAll("(", "%28").replaceAll(")", "%29")})`;
 }
@@ -65,7 +66,7 @@ function section(title: string, color: number, lines: readonly string[], left: n
     title,
     color,
     description: lines.map(line => `• ${line}`).join("\n"),
-    ...(left > 0 ? { footer: { text: `Inca ${left} raman pentru rezumatul de maine.` } } : {})
+    ...(left > 0 ? { footer: { text: tr`Inca ${left} raman pentru rezumatul de maine.` } } : {})
   };
 }
 
@@ -79,11 +80,11 @@ interface DigestSections {
 export function buildDigestMessage({ updates, deals, roleIds, day }: DigestSections): Record<string, unknown> {
   const roles = [...new Set(roleIds.filter(id => typeof id === "string" && id !== ""))];
   return {
-    content: [`**Rezumatul zilei ${day.split("-").reverse().join(".")}**`, ...roles.map(id => `<@&${id}>`)].join(" "),
+    content: [tr`**Rezumatul zilei ${day.split("-").reverse().join(".")}**`, ...roles.map(id => `<@&${id}>`)].join(" "),
     allowedMentions: { roles },
     embeds: [
-      ...(updates.lines.length ? [section(`Update-uri (${updates.lines.length})`, UPDATES_COLOR, updates.lines, updates.left)] : []),
-      ...(deals.lines.length ? [section(`Reduceri (${deals.lines.length})`, DEALS_COLOR, deals.lines, deals.left)] : [])
+      ...(updates.lines.length ? [section(tr`Update-uri (${updates.lines.length})`, UPDATES_COLOR, updates.lines, updates.left)] : []),
+      ...(deals.lines.length ? [section(tr`Reduceri (${deals.lines.length})`, DEALS_COLOR, deals.lines, deals.left)] : [])
     ]
   };
 }

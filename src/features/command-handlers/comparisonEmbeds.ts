@@ -11,6 +11,7 @@ import {
   platformList,
   type DiscordEmbed
 } from "./gameInfoEmbedPrimitives.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export function buildReviewTrendEmbed(
   query: string,
@@ -24,27 +25,27 @@ export function buildReviewTrendEmbed(
       title: `Review trend: ${details.name || query}`,
       url: `https://store.steampowered.com/app/${appId}`,
       color: WARNING_COLOR,
-      description: "Steam nu a returnat suficiente date de review pentru acest joc."
+      description: tr`Steam nu a returnat suficiente date de review pentru acest joc.`
     };
   }
   const quality = review.qualityPercent;
-  const label = quality >= 85 ? "foarte pozitiv" : quality >= 70 ? "pozitiv" : quality >= 50 ? "mixt" : "negativ";
+  const label = quality >= 85 ? tr`foarte pozitiv` : quality >= 70 ? tr`pozitiv` : quality >= 50 ? tr`mixt` : tr`negativ`;
   const historical = analysis
-    ? `${analysis.direction === "improving" ? "crestere" : analysis.direction === "declining" ? "scadere" : "stabil"}; ${analysis.qualityDelta >= 0 ? "+" : ""}${analysis.qualityDelta}% si ${analysis.newReviews} review-uri noi in ${analysis.windowDays ?? "?"} zile`
-    : "Istoric insuficient: sunt necesare snapshot-uri valide din doua ferestre temporale.";
+    ? tr`${analysis.direction === "improving" ? tr`crestere` : analysis.direction === "declining" ? tr`scadere` : tr`stabil`}; ${analysis.qualityDelta >= 0 ? "+" : ""}${analysis.qualityDelta}% si ${analysis.newReviews} review-uri noi in ${analysis.windowDays ?? "?"} zile`
+    : tr`Istoric insuficient: sunt necesare snapshot-uri valide din doua ferestre temporale.`;
   const bombing = analysis?.possibleReviewBombing
-    ? `${analysis.note} Incredere ${analysis.confidence}.`
+    ? tr`${analysis.note} Incredere ${analysis.confidence}.`
     : analysis
-      ? `Nu exista un semnal suficient de puternic pentru review-bombing. Incredere ${analysis.confidence}.`
-      : "Semnalul de review-bombing nu poate fi evaluat inca.";
+      ? tr`Nu exista un semnal suficient de puternic pentru review-bombing. Incredere ${analysis.confidence}.`
+      : tr`Semnalul de review-bombing nu poate fi evaluat inca.`;
   return {
     title: `Review trend: ${details.name || query}`,
     url: `https://store.steampowered.com/app/${appId}`,
     color: INFO_COLOR,
     fields: [
-      { name: "Stare curenta", value: `${quality}% pozitiv din ${review.totalReviews} review-uri (${label}).`, inline: false },
-      { name: "Schimbare istorica", value: historical, inline: false },
-      { name: "Semnal prudent", value: bombing, inline: false }
+      { name: tr`Stare curenta`, value: tr`${quality}% pozitiv din ${review.totalReviews} review-uri (${label}).`, inline: false },
+      { name: tr`Schimbare istorica`, value: historical, inline: false },
+      { name: tr`Semnal prudent`, value: bombing, inline: false }
     ]
   };
 }
@@ -57,8 +58,8 @@ export function buildCrossplayEmbed(query: string, appId: string | number, detai
     url: `https://store.steampowered.com/app/${appId}`,
     color: INFO_COLOR,
     fields: [
-      { name: "Crossplay", value: crossplay ? "Detectat pe Steam ca Cross-Platform Multiplayer." : "Nedetectat in metadatele Steam curente.", inline: false },
-      { name: "Cross-save/progression", value: steamCloud ? "Steam Cloud este detectat, dar asta nu confirma automat cross-save intre magazine/platforme externe." : "Nedetectat in metadatele Steam curente.", inline: false }
+      { name: "Crossplay", value: crossplay ? tr`Detectat pe Steam ca Cross-Platform Multiplayer.` : tr`Nedetectat in metadatele Steam curente.`, inline: false },
+      { name: "Cross-save/progression", value: steamCloud ? tr`Steam Cloud este detectat, dar asta nu confirma automat cross-save intre magazine/platforme externe.` : tr`Nedetectat in metadatele Steam curente.`, inline: false }
     ]
   };
 }
@@ -71,8 +72,8 @@ export function buildPlatformsEmbed(query: string, appId: string | number, detai
     url: `https://store.steampowered.com/app/${appId}`,
     color: INFO_COLOR,
     fields: [
-      { name: "Platforme Steam", value: platforms.length ? platforms.join(", ") : "Nedetectat in metadatele Steam curente.", inline: false },
-      { name: "Magazine detectate in sursele de reduceri", value: stores.join(", "), inline: false }
+      { name: tr`Platforme Steam`, value: platforms.length ? platforms.join(", ") : tr`Nedetectat in metadatele Steam curente.`, inline: false },
+      { name: tr`Magazine detectate in sursele de reduceri`, value: stores.join(", "), inline: false }
     ]
   };
 }
@@ -88,7 +89,7 @@ function cooperativeModes(details: SteamAppDetailsSummary): string[] {
     hasCategory(details, "Shared/Split Screen Co-op") ? "Local/split-screen co-op" : ""
   ].filter(Boolean);
   if (modes.length > 0) return modes;
-  return hasExactCategory(details, "Co-op") ? ["Co-op (Steam nu precizeaza daca este online sau local)"] : [];
+  return hasExactCategory(details, "Co-op") ? [tr`Co-op (Steam nu precizeaza daca este online sau local)`] : [];
 }
 
 export function buildCoopEmbed(query: string, appId: string | number, details: SteamAppDetailsSummary): DiscordEmbed {
@@ -103,6 +104,6 @@ export function buildCoopEmbed(query: string, appId: string | number, details: S
     title: `Co-op: ${details.name || query}`,
     url: `https://store.steampowered.com/app/${appId}`,
     color: INFO_COLOR,
-    description: modes.length ? modes.join(", ") : "Steam nu listeaza modurile de joc in sursa curenta."
+    description: modes.length ? modes.join(", ") : tr`Steam nu listeaza modurile de joc in sursa curenta.`
   };
 }

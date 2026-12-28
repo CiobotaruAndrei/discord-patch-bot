@@ -3,6 +3,7 @@
 import { redact } from "./securityLogModel.js";
 
 import type { SecurityLogEntry, SecurityLogSource } from "./securityLogModel.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export const SECURITY_INCIDENT_VERSION = 1;
 
@@ -80,8 +81,8 @@ export function orderIncidents(incidents: readonly SecurityIncident[]): Security
 }
 export function toLogEntry(incident: SecurityIncident): SecurityLogEntry {
   const scope = [
-    incident.target ? `tinta ${incident.target}` : null,
-    incident.approvalId ? `aprobare ${incident.approvalId}` : null
+    incident.target ? tr`tinta ${incident.target}` : null,
+    incident.approvalId ? tr`aprobare ${incident.approvalId}` : null
   ].filter(part => part !== null);
 
   const summary = [incident.result, ...scope, incident.evidence].filter(part => part.length > 0).join("; ");

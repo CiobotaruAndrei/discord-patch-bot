@@ -51,6 +51,7 @@ import {
 
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { msg, tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -87,15 +88,15 @@ function resourceIds(manager: BackupDiscordResourceManager): string[] {
 
 function resourcePlan(interaction: DiscordInteraction, snapshot: Record<string, unknown>) {
   const guild = interaction.guild;
-  if (!guild) throw new Error("Serverul Discord nu este disponibil pentru restaurarea resurselor.");
+  if (!guild) throw new Error(tr`Serverul Discord nu este disponibil pentru restaurarea resurselor.`);
   return planBackupResourceRestore(snapshot, resourceIds(guild.channels), resourceIds(guild.roles));
 }
 
-const BACKUP_LIMIT_MESSAGE = `Eroare: serverul are deja ${MAX_CONFIG_BACKUPS} backup-uri, limita maxima. Sterge unul cu \`/backup delete\` sau refoloseste numele unuia existent; niciun backup nu a fost modificat.`;
+const backupLimitMessage = () => tr`Eroare: serverul are deja ${MAX_CONFIG_BACKUPS} backup-uri, limita maxima. Sterge unul cu \`/backup delete\` sau refoloseste numele unuia existent; niciun backup nu a fost modificat.`;
 
-const NOT_IN_BACKUP = "Setarile protectiilor (anti-raid, moderation-guard, amenintari, reclame, alerte cont nou) cu canalele si pragurile lor, limita de warn-uri si regulile de acces admin";
-const BACKUP_SCOPE_NOTE = `${NOT_IN_BACKUP} nu intra in backup; noteaza-le separat.`;
-const RESTORE_SCOPE_NOTE = `${NOT_IN_BACKUP} nu fac parte din backup si au ramas neschimbate.`;
+const NOT_IN_BACKUP = msg("Setarile protectiilor (anti-raid, moderation-guard, amenintari, reclame, alerte cont nou) cu canalele si pragurile lor, limita de warn-uri si regulile de acces admin");
+const backupScopeNote = () => tr`${NOT_IN_BACKUP} nu intra in backup; noteaza-le separat.`;
+const restoreScopeNote = () => tr`${NOT_IN_BACKUP} nu fac parte din backup si au ramas neschimbate.`;
 
 function createBackupInteractionHandler(deps: BackupInteractionDeps) {
   const { GuildModel, GuildAuditLogModel, GuildConfigBackupModel, getGuildSettings, safeDefer, safeEdit, formatUserError } = deps;
@@ -114,11 +115,11 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
 
   async function handleAdd(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     const name = backupName(interaction);
-    if (!name) return safeEdit(interaction, "Eroare: trebuie sa dai un nume pentru backup.");
+    if (!name) return safeEdit(interaction, tr`Eroare: trebuie sa dai un nume pentru backup.`);
     const normalizedName = normalizeBackupName(name);
     const existing = await listConfigBackups(GuildConfigBackupModel, guildId);
     if (existing.length >= MAX_CONFIG_BACKUPS && !existing.some(backup => backup.name === normalizedName)) {
-      return safeEdit(interaction, BACKUP_LIMIT_MESSAGE);
+      return safeEdit(interaction, backupLimitMessage());
     }
     const settings = await getGuildSettings(guildId);
     const backup = {
@@ -137,9 +138,9 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
       resourceVersion: journalResourceVersion(interaction.id)
     });
     if (!(await findConfigBackup(GuildConfigBackupModel, guildId, backup.name))) {
-      return safeEdit(interaction, BACKUP_LIMIT_MESSAGE);
+      return safeEdit(interaction, backupLimitMessage());
     }
-    return safeEdit(interaction, `OK: backup-ul \`${backup.name}\` a fost salvat.\n${BACKUP_SCOPE_NOTE}`);
+    return safeEdit(interaction, tr`OK: backup-ul \`${backup.name}\` a fost salvat.\n${backupScopeNote()}`);
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -150,7 +151,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
   async function handlePreview(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     const name = backupName(interaction);
     const backup = await findConfigBackup(GuildConfigBackupModel, guildId, name);
-    if (!backup) return safeEdit(interaction, `Nu exista backup-ul \`${name}\`.`);
+    if (!backup) return safeEdit(interaction, tr`Nu exista backup-ul \`${name}\`.`);
     const settings = await getGuildSettings(guildId);
     const text = renderBackupPreview(backup, settings, resourcePlan(interaction, backup.snapshot));
     return sendPaginatedEdit(interaction, payload => safeEdit(interaction, payload), text.split("\n"), { ephemeral: true });
@@ -158,19 +159,19 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
 
   async function handleLoad(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     if (!requireConfirm(interaction)) {
-      return safeEdit(interaction, "Load-ul a fost anulat. Ruleaza comanda cu `confirm:true` dupa ce verifici `/backup preview`.");
+      return safeEdit(interaction, tr`Load-ul a fost anulat. Ruleaza comanda cu \`confirm:true\` dupa ce verifici \`/backup preview\`.`);
     }
     const name = backupName(interaction);
     const backup = await findConfigBackup(GuildConfigBackupModel, guildId, name);
-    if (!backup) return safeEdit(interaction, `Nu exista backup-ul \`${name}\`.`);
+    if (!backup) return safeEdit(interaction, tr`Nu exista backup-ul \`${name}\`.`);
     const guild = interaction.guild;
-    if (!guild) throw new Error("Serverul Discord nu este disponibil pentru restaurarea resurselor.");
+    if (!guild) throw new Error(tr`Serverul Discord nu este disponibil pentru restaurarea resurselor.`);
     const materialized = await materializeBackupResources(guild, resourcePlan(interaction, backup.snapshot));
     const remappedBackup = { ...backup, snapshot: applyResourceIdRemap(backup.snapshot, materialized.remap) };
     const validation = validateBackupResourceReferences(remappedBackup.snapshot, materialized.channelIds, materialized.roleIds);
     if (validation.invalid.length > 0 || validation.missing.length > 0) {
       const cleanup = describeResourceCleanup(await rollbackMaterializedResources(materialized.created));
-      throw new BackupRestoreError(`Backup-ul nu poate fi incarcat deoarece au ramas referinte Discord invalide sau inexistente.${cleanup}`);
+      throw new BackupRestoreError(tr`Backup-ul nu poate fi incarcat deoarece au ramas referinte Discord invalide sau inexistente.${cleanup}`);
     }
     await operationJournal.runJournaled(operationKey(interaction, BACKUP_LOAD_KIND, backup.name), BACKUP_LOAD_KIND, {
       guildId,
@@ -181,16 +182,16 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
       resourceKey: `guild-config:${guildId}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, `OK: backup-ul \`${backup.name}\` a fost incarcat. Resurse Discord create: ${materialized.created.length}.\n${RESTORE_SCOPE_NOTE}`);
+    return safeEdit(interaction, tr`OK: backup-ul \`${backup.name}\` a fost incarcat. Resurse Discord create: ${materialized.created.length}.\n${restoreScopeNote()}`);
   }
 
   async function handleDelete(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     if (!requireConfirm(interaction)) {
-      return safeEdit(interaction, "Stergerea a fost anulata. Ruleaza comanda cu `confirm:true` daca vrei sa stergi backup-ul.");
+      return safeEdit(interaction, tr`Stergerea a fost anulata. Ruleaza comanda cu \`confirm:true\` daca vrei sa stergi backup-ul.`);
     }
     const name = backupName(interaction);
     const backup = await findConfigBackup(GuildConfigBackupModel, guildId, name);
-    if (!backup) return safeEdit(interaction, `Nu exista backup-ul \`${name}\`.`);
+    if (!backup) return safeEdit(interaction, tr`Nu exista backup-ul \`${name}\`.`);
     await operationJournal.runJournaled(operationKey(interaction, BACKUP_DELETE_KIND, backup.name), BACKUP_DELETE_KIND, {
       guildId,
       name: backup.name,
@@ -200,7 +201,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
       resourceKey: `guild-backup:${guildId}:${backup.name}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, `OK: backup-ul \`${backup.name}\` a fost sters.`);
+    return safeEdit(interaction, tr`OK: backup-ul \`${backup.name}\` a fost sters.`);
   }
 
   async function handleBackupInteraction(interaction: DiscordInteraction): Promise<unknown> {
@@ -214,12 +215,12 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
       if (subcommand === "preview") return await handlePreview(interaction, guildId);
       if (subcommand === "load") return await handleLoad(interaction, guildId);
       if (subcommand === "delete") return await handleDelete(interaction, guildId);
-      return safeEdit(interaction, `Eroare: subcomanda \`/backup ${subcommand}\` nu este recunoscuta.`);
+      return safeEdit(interaction, tr`Eroare: subcomanda \`/backup ${subcommand}\` nu este recunoscuta.`);
     } catch (err: unknown) {
       deps.logger("WARN", "BACKUP_COMMAND", "Nu am putut procesa /backup", errorDetail(err));
       await safeEdit(interaction, err instanceof BackupRestoreError
-        ? `Eroare: ${err.message}`
-        : formatUserError(err, "Eroare la procesarea backup-ului."));
+        ? tr`Eroare: ${err.message}`
+        : formatUserError(err, tr`Eroare la procesarea backup-ului.`));
       return handledCommandError(errorDetail(err));
     }
   }
@@ -241,7 +242,7 @@ function buildBackupCommandHandler(target: BackupContext) {
         return await handlers.handleBackupInteraction(interaction);
       } catch (err: unknown) {
         target.logger("ERROR", "BACKUP_COMMAND", "Eroare neasteptata in /backup", errorDetail(err));
-        const payload = { content: "Eroare: nu am putut procesa comanda /backup.", flags: target.MessageFlags.Ephemeral };
+        const payload = { content: tr`Eroare: nu am putut procesa comanda /backup.`, flags: target.MessageFlags.Ephemeral };
         try {
           if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
             await interaction.followUp(payload);

@@ -4,6 +4,7 @@ import { escapeInlineText } from "../../shared/discordText.js";
 import type { YouTubeChannelSubscription, YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
 import { embedCharCost } from "../../shared/discordEmbedChunks.js";
 import { YOUTUBE_BATCH_SIZE, renderYouTubeMessageTemplate } from "./youtubeDeliveryPolicy.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export interface PreparedVideo {
   channel: YouTubeChannelSubscription;
@@ -14,17 +15,17 @@ export interface PreparedVideo {
 
 export function buildYouTubeEmbed(item: PreparedVideo): Record<string, unknown> {
   const duration = item.metadata.durationSeconds === null
-    ? "necunoscuta"
-    : item.metadata.isLive && item.metadata.durationSeconds === 0 ? "in direct" : `${Math.floor(item.metadata.durationSeconds / 60)}m ${item.metadata.durationSeconds % 60}s`;
+    ? tr`necunoscuta`
+    : item.metadata.isLive && item.metadata.durationSeconds === 0 ? tr`in direct` : `${Math.floor(item.metadata.durationSeconds / 60)}m ${item.metadata.durationSeconds % 60}s`;
   return {
     title: item.video.title,
     url: item.video.link,
-    description: `Videoclip nou de la **${escapeInlineText(item.channel.channelName, 100)}**`,
+    description: tr`Videoclip nou de la **${escapeInlineText(item.channel.channelName, 100)}**`,
     color: 0xff0000,
     thumbnail: { url: item.video.thumbnail },
     fields: [
-      { name: "Durata", value: duration, inline: true },
-      { name: "Canal", value: `[${escapeInlineText(item.channel.channelName, 100)}](${item.channel.channelUrl})`, inline: true }
+      { name: tr`Durata`, value: duration, inline: true },
+      { name: tr`Canal`, value: `[${escapeInlineText(item.channel.channelName, 100)}](${item.channel.channelUrl})`, inline: true }
     ],
     timestamp: item.video.publishedAt || new Date().toISOString()
   };

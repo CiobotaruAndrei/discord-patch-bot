@@ -5,6 +5,7 @@ import { HASH_VERSION } from "../../native/fuzzy.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { createPlayerCountWatchRepository, forgetGuildPlayerCounts } from "../player-count/playerCountWatchRepository.js";
 import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike } from "../player-count/playerCountWatchRepository.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type SubscriptionWriteResult = { matchedCount?: number };
 
@@ -38,7 +39,7 @@ export function activeSubscriptionChannel(state: ActiveSubscriptionState): strin
 }
 
 export function baselineFailureText(formatted: string, keptChannelId: string | undefined): string {
-  return keptChannelId ? `${formatted}\nAbonamentul de dinainte ramane activ in <#${keptChannelId}>.` : formatted;
+  return keptChannelId ? tr`${formatted}\nAbonamentul de dinainte ramane activ in <#${keptChannelId}>.` : formatted;
 }
 
 type PlayerCountBaseline = {

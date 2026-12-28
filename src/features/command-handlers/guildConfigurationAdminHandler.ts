@@ -22,6 +22,7 @@ import { createOperationJournalRuntime, journalResourceVersion, OPERATION_PAYLOA
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -80,7 +81,7 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
 
   async function handleResetConfiguration(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     if (interaction.options.getBoolean("confirm", true) !== true) {
-      return safeEdit(interaction, "Resetarea a fost anulata. Foloseste `confirm:true` numai daca vrei sa stergi toate setarile serverului.");
+      return safeEdit(interaction, tr`Resetarea a fost anulata. Foloseste \`confirm:true\` numai daca vrei sa stergi toate setarile serverului.`);
     }
     await operationJournal.runJournaled(`${RESET_CONFIG_KIND}:${guildId}:${interaction.id || `${interaction.user?.id || "unknown"}:${Date.now()}`}`, RESET_CONFIG_KIND, {
       guildId,
@@ -95,23 +96,23 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
       resourceKey: `guild-config:${guildId}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, "OK: configuratia serverului a fost resetata la valorile implicite. Lista de notificari nelivrate a fost stearsa, iar cererile de aprobare active au fost anulate; istoricul rapoartelor nu a fost sters, iar timeout-urile, mute-urile si canalele blocate active raman, ca sa le poti ridica. Avertismentele membrilor raman si ele, dar limita lor a revenit la 0: banul automat este oprit pana folosesti `/warn-ban-limit`.");
+    return safeEdit(interaction, tr`OK: configuratia serverului a fost resetata la valorile implicite. Lista de notificari nelivrate a fost stearsa, iar cererile de aprobare active au fost anulate; istoricul rapoartelor nu a fost sters, iar timeout-urile, mute-urile si canalele blocate active raman, ca sa le poti ridica. Avertismentele membrilor raman si ele, dar limita lor a revenit la 0: banul automat este oprit pana folosesti \`/warn-ban-limit\`.`);
   }
 
   async function handleAdminAlerts(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     const subcommand = interaction.options.getSubcommand();
     if (subcommand === "off") {
       await setAdminAlertChannel(GuildModel, guildId, null);
-      return safeEdit(interaction, "OK: alertele administrative Discord au fost oprite pentru acest server.");
+      return safeEdit(interaction, tr`OK: alertele administrative Discord au fost oprite pentru acest server.`);
     }
     if (subcommand !== "set") {
-      return safeEdit(interaction, `Eroare: subcomanda \`/admin-alerts ${subcommand}\` nu este recunoscuta.`);
+      return safeEdit(interaction, tr`Eroare: subcomanda \`/admin-alerts ${subcommand}\` nu este recunoscuta.`);
     }
     const channel = interaction.options.getChannel("channel", true);
-    if (!channel?.id) return safeEdit(interaction, "Eroare: trebuie sa alegi un canal valid.");
+    if (!channel?.id) return safeEdit(interaction, tr`Eroare: trebuie sa alegi un canal valid.`);
     const permissions = await checkChannelPermissions(interaction, channel.id);
     if (!permissions) {
-      return safeEdit(interaction, "Eroare: nu am putut verifica permisiunile botului pe canalul ales.");
+      return safeEdit(interaction, tr`Eroare: nu am putut verifica permisiunile botului pe canalul ales.`);
     }
     const missing = [
       !permissions.viewChannel ? "View Channel" : "",
@@ -119,10 +120,10 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
       !permissions.embedLinks ? "Embed Links" : ""
     ].filter(Boolean);
     if (missing.length) {
-      return safeEdit(interaction, `Eroare: botului ii lipsesc permisiunile ${missing.join(", ")} pe <#${channel.id}>.`);
+      return safeEdit(interaction, tr`Eroare: botului ii lipsesc permisiunile ${missing.join(", ")} pe <#${channel.id}>.`);
     }
     await setAdminAlertChannel(GuildModel, guildId, channel.id);
-    return safeEdit(interaction, `OK: alertele administrative vor fi trimise in <#${channel.id}>.`);
+    return safeEdit(interaction, tr`OK: alertele administrative vor fi trimise in <#${channel.id}>.`);
   }
 
   async function handleGuildConfigurationAdmin(interaction: DiscordInteraction): Promise<unknown> {
@@ -149,7 +150,7 @@ function buildGuildConfigurationAdminCommandHandler(target: GuildConfigurationAd
         return await handlers.handleGuildConfigurationAdmin(interaction);
       } catch (err: unknown) {
         target.logger("ERROR", "GUILD_CONFIG_ADMIN", "Eroare in comenzile administrative de configurare", errorDetail(err));
-        const payload = { content: "Eroare: nu am putut actualiza configuratia serverului.", flags: target.MessageFlags.Ephemeral };
+        const payload = { content: tr`Eroare: nu am putut actualiza configuratia serverului.`, flags: target.MessageFlags.Ephemeral };
         try {
           if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
             await interaction.followUp(payload);

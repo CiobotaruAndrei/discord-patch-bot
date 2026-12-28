@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createAntiRaidRuntime } from "../../features/command-security/anti-raid/antiRaidRuntime.js";
 import { createRaidIncidentRepository } from "../../features/command-security/anti-raid/antiRaidIncidentRepository.js";
 import { raidIncidentStore } from "./raidIncidentStore.js";
+import { rememberGuildLanguage } from "../../shared/language/guildLanguage.js";
 
 import type { RaidGuildPort } from "../../features/command-security/anti-raid/antiRaidIntervention.js";
 
@@ -898,4 +899,21 @@ test("un raid detectat fara baza de date anunta ownerul o singura data si pornes
   const recovered = await setup.runtime.observeMessage("g1", message({ at: T0 + 4_000 }));
   assert.equal(recovered.kind, "opened");
   assert.deepEqual(setup.locked, ["c1"]);
+});
+
+test("verificarea periodica anti-raid scrie proprietarului in limba serverului", async () => {
+  const setup = harness();
+  setup.guildPort.liftMute = async () => false;
+  for (const offset of [0, 1_000, 2_000]) await setup.runtime.observeMessage("g1", message({ at: T0 + offset }));
+  const before = setup.published.length;
+  setup.advance(25 * 3_600_000);
+  rememberGuildLanguage("g1", "en");
+  try {
+    await setup.runtime.sweep();
+  } finally {
+    rememberGuildLanguage("g1", "ro");
+  }
+  const sent = setup.published.slice(before).join("\n");
+  assert.match(sent, /could not/i);
+  assert.doesNotMatch(sent, /nu a putut/);
 });

@@ -20,6 +20,7 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { currentLanguage, tr } from "../../shared/language/botLanguage.js";
 
 const PERIODS = ["24h", "7d", "30d"] as const;
 
@@ -70,10 +71,10 @@ function formatCount(value: number): string {
 
 function resolveGame(interaction: DiscordInteraction, games: readonly GameConfig[], deps: PlayerCountAnalyticsDeps): { game: GameConfig | null; query: string; error: string | null } {
   const query = String(interaction.options.getString("joc", true) || "").trim();
-  if (!query) return { game: null, query, error: "Eroare: trebuie sa specifici jocul." };
+  if (!query) return { game: null, query, error: tr`Eroare: trebuie sa specifici jocul.` };
   const { game, suggestion } = deps.findGameAndSuggestion(query, games);
-  if (!game) return { game: null, query, error: suggestion ? `Nu am gasit jocul. Te refereai la **${suggestion.name}**?` : "Nu am gasit jocul." };
-  if (!game.appId) return { game: null, query, error: `**${game.name}** nu are Steam appId configurat.` };
+  if (!game) return { game: null, query, error: suggestion ? tr`Nu am gasit jocul. Te refereai la **${suggestion.name}**?` : tr`Nu am gasit jocul.` };
+  if (!game.appId) return { game: null, query, error: tr`**${game.name}** nu are Steam appId configurat.` };
   return { game, query, error: null };
 }
 
@@ -96,18 +97,18 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     const from = new Date(to.getTime() - periodMs(period));
     const points = await deps.readPlayerCountHistory([String(resolved.game.appId)], from);
     const stats = calculatePlayerCountStats(points, { from, to });
-    if (!stats) return deps.safeEdit(interaction, `Nu exista suficiente date pentru **${resolved.game.name}** in perioada ${period}.`);
+    if (!stats) return deps.safeEdit(interaction, tr`Nu exista suficiente date pentru **${resolved.game.name}** in perioada ${period}.`);
     return deps.safeEdit(interaction, {
       embeds: [{
-        title: `Trend player-count: ${resolved.game.name}`,
+        title: tr`Trend player-count: ${resolved.game.name}`,
         color: 0x5865f2,
-        description: `Perioada: **${period}**\n\`${buildSparkline(points.map(point => point.playerCount))}\``,
+        description: tr`Perioada: **${period}**\n\`${buildSparkline(points.map(point => point.playerCount))}\``,
         fields: [
-          { name: "Minim", value: formatCount(stats.minimum), inline: true },
-          { name: `Varf (peak ${period})`, value: `${formatCount(stats.maximum)} — atins <t:${Math.floor(stats.peakAt.getTime() / 1000)}:R>`, inline: true },
-          { name: "Medie", value: formatCount(stats.average), inline: true },
-          { name: "Cea mai recenta", value: formatCount(stats.latest), inline: true },
-          { name: "Tendinta", value: directionLabel(stats.direction), inline: true }
+          { name: tr`Minim`, value: formatCount(stats.minimum), inline: true },
+          { name: tr`Varf (peak ${period})`, value: tr`${formatCount(stats.maximum)} — atins <t:${Math.floor(stats.peakAt.getTime() / 1000)}:R>`, inline: true },
+          { name: tr`Medie`, value: formatCount(stats.average), inline: true },
+          { name: tr`Cea mai recenta`, value: formatCount(stats.latest), inline: true },
+          { name: tr`Tendinta`, value: directionLabel(stats.direction), inline: true }
         ]
       }]
     });
@@ -122,7 +123,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
       deps.readPlayerCountSnapshots([appId])
     ]);
     const record = records.get(appId);
-    if (!record) return deps.safeEdit(interaction, `Nu exista inca un record istoric pentru **${resolved.game.name}**.`);
+    if (!record) return deps.safeEdit(interaction, tr`Nu exista inca un record istoric pentru **${resolved.game.name}**.`);
     const snapshot = snapshots.get(appId);
     const fresh = snapshot !== undefined && Date.now() - snapshot.fetchedAt.getTime() <= PLAYER_COUNT_SNAPSHOT_FRESH_MS;
     const live = fresh ? null : await deps.fetchSteamCurrentPlayers(appId).catch(() => null);
@@ -130,9 +131,9 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     const difference = current === undefined ? null : current - record.playerCount;
     return deps.safeEdit(interaction, {
       embeds: [{
-        title: `Milestone player-count: ${resolved.game.name}`,
+        title: tr`Milestone player-count: ${resolved.game.name}`,
         color: 0xf1c40f,
-        description: `Record istoric: **${formatCount(record.playerCount)}**\nAtins la: <t:${Math.floor(record.reachedAt.getTime() / 1000)}:F>\nCurent: **${current === undefined ? "indisponibil" : formatCount(current)}**\nDiferenta fata de record: **${difference === null ? "indisponibila" : formatCount(difference)}**`
+        description: tr`Record istoric: **${formatCount(record.playerCount)}**\nAtins la: <t:${Math.floor(record.reachedAt.getTime() / 1000)}:F>\nCurent: **${current === undefined ? tr`indisponibil` : formatCount(current)}**\nDiferenta fata de record: **${difference === null ? tr`indisponibila` : formatCount(difference)}**`
       }]
     });
   }
@@ -153,7 +154,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
       const percent = start > 0 ? gain / start * 100 : gain > 0 ? 100 : 0;
       return [{ game, start, current, gain, percent }];
     }).filter(row => row.gain > 0).sort((left, right) => right.gain - left.gain);
-    if (!rows.length) return deps.safeEdit(interaction, `Nu exista suficiente date sau cresteri pozitive pentru perioada ${period}.`);
+    if (!rows.length) return deps.safeEdit(interaction, tr`Nu exista suficiente date sau cresteri pozitive pentru perioada ${period}.`);
     return deps.safeEdit(interaction, {
       embeds: [{
         title: `Player-count gainers (${period})`,
@@ -168,14 +169,14 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     if (!resolved.game) return deps.safeEdit(interaction, resolved.error);
     const period = memberOf(PERIODS, interaction.options.getString("period", true)) ?? "7d";
     const points = await deps.readPlayerCountHistory([String(resolved.game.appId)], new Date(Date.now() - periodMs(period)));
-    if (points.length < 6) return deps.safeEdit(interaction, `Nu exista suficiente date pentru intervalele de varf ale jocului **${resolved.game.name}**.`);
+    if (points.length < 6) return deps.safeEdit(interaction, tr`Nu exista suficiente date pentru intervalele de varf ale jocului **${resolved.game.name}**.`);
     const settings = interaction.guild?.id ? await deps.getGuildSettings(interaction.guild.id) : null;
     const timezone = timeZoneOrUtc(settings?.timezone);
-    const formatter = new Intl.DateTimeFormat("ro-RO", { timeZone: timezone, weekday: "long", hour: "2-digit", hour12: false });
+    const formatter = new Intl.DateTimeFormat(currentLanguage() === "en" ? "en-GB" : "ro-RO", { timeZone: timezone, weekday: "long", hour: "2-digit", hour12: false });
     const buckets = new Map<string, { total: number; count: number; peak: number }>();
     for (const point of points) {
       const parts = formatter.formatToParts(point.fetchedAt);
-      const day = parts.find(part => part.type === "weekday")?.value || "necunoscut";
+      const day = parts.find(part => part.type === "weekday")?.value || tr`necunoscut`;
       const hour = parts.find(part => part.type === "hour")?.value || "00";
       const key = `${day}, ${hour}:00-${String((Number(hour) + 1) % 24).padStart(2, "0")}:00`;
       const current = buckets.get(key) || { total: 0, count: 0, peak: 0 };
@@ -188,13 +189,13 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
       .filter(item => item.samples >= 1)
       .sort((left, right) => right.average - left.average);
     const best = ranked[0];
-    if (!best) return deps.safeEdit(interaction, "Nu exista suficiente date pentru calcul.");
+    if (!best) return deps.safeEdit(interaction, tr`Nu exista suficiente date pentru calcul.`);
     return deps.safeEdit(interaction, {
       embeds: [{
         title: `Peak time: ${resolved.game.name}`,
         color: 0x9b59b6,
-        description: `Fus orar: **${timezone}**\nCel mai bun interval: **${best.label}**\nMedia: **${formatCount(best.average)}**\nRecord observat: **${formatCount(best.peak)}**`,
-        fields: [{ name: "Urmatoarele intervale", value: ranked.slice(1, 6).map(item => `${item.label}: ${formatCount(item.average)} medie`).join("\n") || "Indisponibil" }]
+        description: tr`Fus orar: **${timezone}**\nCel mai bun interval: **${best.label}**\nMedia: **${formatCount(best.average)}**\nRecord observat: **${formatCount(best.peak)}**`,
+        fields: [{ name: tr`Urmatoarele intervale`, value: ranked.slice(1, 6).map(item => tr`${item.label}: ${formatCount(item.average)} medie`).join("\n") || tr`Indisponibil` }]
       }]
     });
   }
@@ -226,7 +227,7 @@ function buildPlayerCountAnalyticsHandler(target: PlayerCountAnalyticsDeps) {
         return await analytics.handle(interaction, games);
       } catch (error: unknown) {
         target.logger("ERROR", "PLAYER_COUNT_ANALYTICS", "Eroare la analiza player-count", errorDetail(error));
-        const payload = { content: "Eroare: analiza player-count nu este disponibila acum.", flags: target.MessageFlags.Ephemeral };
+        const payload = { content: tr`Eroare: analiza player-count nu este disponibila acum.`, flags: target.MessageFlags.Ephemeral };
         await Promise.resolve((interaction.deferred || interaction.replied) && interaction.followUp ? interaction.followUp(payload) : interaction.reply?.(payload)).catch(() => undefined);
         return handledCommandError(errorDetail(error));
       }

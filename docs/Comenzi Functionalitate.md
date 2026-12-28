@@ -46,6 +46,7 @@ Acest fisier documenteaza comenzile slash expuse de bot si rolul fiecareia in co
 
 | Comanda | Permisiuni | Ce face |
 | --- | --- | --- |
+| `/set language value:<ro\|en>` | Admin, Ephemeral | Alege limba in care botul raspunde la comenzi si trimite notificarile pe acest server: romana (implicit) sau engleza. Numele comenzilor raman aceleasi; descrierile lor apar in limba aplicatiei Discord a fiecarui utilizator. Alertele din `/admin-alerts` vin tot in limba serverului; logurile, motivele din Audit Log si textul brut al erorilor raman cum sunt. |
 | `/set mode value:<compact|detailed>` | Admin, Ephemeral | Alege modul de afisare al embed-urilor. `compact` afiseaza mai scurt, `detailed` include mai multe detalii. |
 | `/set mindiscount value:<0-100>` | Admin, Ephemeral | Seteaza procentul minim de reducere acceptat pentru alertele de reduceri. Reseteaza coada de reduceri in asteptare. |
 | `/set maxprice value:<0-10000>` | Admin, Ephemeral | Seteaza pretul maxim absolut pentru reduceri. Valoarea `0` dezactiveaza limita. Reseteaza coada de reduceri in asteptare. |
@@ -218,7 +219,7 @@ Concepte utile pentru admini:
 | `/player-count trend joc:<name> period:<24h\|7d\|30d>` | Public, Autocomplete | Afiseaza minimul, varful, media, cea mai recenta valoare, tendinta si un sparkline din istoricul periodic. |
 | `/player-count milestone joc:<name>` | Public, Autocomplete | Afiseaza recordul istoric, data sa, valoarea curenta si diferenta pana la record. Un record nou detectat periodic poate trimite automat notificare pe canalele abonate, cel mult una la 24 de ore pentru fiecare joc si niciuna in primele 24 de ore de urmarire. |
 | `/player-count gainers period:<24h\|7d\|30d>` | Public | Compara prima si ultima valoare disponibila si afiseaza topul cresterilor numerice absolute, izolat per joc. |
-| `/player-count peak-time joc:<name> period:<7d\|30d>` | Public, Autocomplete | Grupeaza istoricul pe ore si afiseaza intervalele cu cea mai mare medie in UTC (implicit; nu exista inca o comanda de schimbare a fusului orar). |
+| `/player-count peak-time joc:<name> period:<7d\|30d>` | Public, Autocomplete | Grupeaza istoricul pe ore si afiseaza intervalele cu cea mai mare medie in fusul orar ales la `/start daily-digest` (implicit UTC). |
 | `/top active games` | Public | Afiseaza topul global al jocurilor cunoscute de bot care au Steam appId, sortat dupa player-count Steam. Nu este limitat de watchlist-ul sau filtrul de jocuri al serverului. Citeste intai snapshot-urile periodice salvate de cron (proaspete sub 15 minute), deci acopera toate jocurile candidate fara fanout de retea la comanda; doar jocurile fara snapshot proaspat sunt verificate live (concurenta marginita, maxim 25, cu continuare la esec per joc), iar topul partial si jocurile omise sunt mentionate explicit in embed. |
 | `/sources status` | Admin, Ephemeral | Afiseaza starea ultimelor snapshot-uri persistate pentru sursele externe: Steam/Epic, feed-urile de update pe joc, erori recente si varsta ultimei verificari cunoscute, plus un sumar de sanatate al surselor din starea circuit breaker-elor (sanatoase / degradate / in cooldown / schema-drift) cu lista surselor cu probleme. Nu face fetch live; arata ce stie botul din ultima rulare salvata. Un magazin care a raspuns incomplet apare cu `date partiale`. |
 

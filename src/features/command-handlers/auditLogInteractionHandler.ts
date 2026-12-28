@@ -30,6 +30,7 @@ import {
   type AuditBatchScheduler
 } from "../admin-records/auditLogBatchDelivery.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -118,7 +119,7 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
     });
 
     const delivery = await deliverAuditBatches({
-      header: `Interval ${range.label}`,
+      header: tr`Interval ${range.label}`,
       batchSize: BATCH_SIZE,
       maxBatches: MAX_BATCHES,
       intervalMs: batchIntervalMs,
@@ -151,7 +152,7 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
     if (subcommand === "older") {
       const range = parseAuditDateRange(interaction.options.getString("period", true), interaction.options.getString("start", true));
       if (!range) {
-        return respond("Eroare: foloseste `period:zi` sau `period:saptamana` cu `start:YYYY-MM-DD`, ori `period:luna` cu `start:YYYY-MM`.");
+        return respond(tr`Eroare: foloseste \`period:zi\` sau \`period:saptamana\` cu \`start:YYYY-MM-DD\`, ori \`period:luna\` cu \`start:YYYY-MM\`.`);
       }
       return deliverOlderBatches(interaction, guildId, frozenAt(range, new Date()), offsetFromInteraction(interaction));
     }
@@ -178,7 +179,7 @@ function buildAuditLogCommandHandler(target: AuditLogContext) {
         return await handlers.handleAuditLogInteraction(interaction);
       } catch (err: unknown) {
         target.logger("ERROR", "AUDIT_LOG_COMMAND", "Eroare in comenzile de log", errorDetail(err));
-        const payload = { content: "Eroare: nu am putut afisa logurile.", flags: target.MessageFlags.Ephemeral };
+        const payload = { content: tr`Eroare: nu am putut afisa logurile.`, flags: target.MessageFlags.Ephemeral };
         try {
           if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
             await interaction.followUp(payload);

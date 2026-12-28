@@ -33,7 +33,7 @@ export function buildCoreCommandDefinitions({ SlashCommandBuilder, PermissionsBi
       .setDMPermission(false)
       .addSubcommand(subcommand => subcommand.setName("bug").setDescription("Raporteaza o problema de functionare")
         .addStringOption(option => option.setName("tip").setDescription("Tipul problemei").setRequired(true)
-          .addChoices(...REPORT_TYPES.map(type => ({ name: type.label, value: type.value }))))
+          .addChoices(...REPORT_TYPES.map(type => ({ name: type.label.romanian, value: type.value }))))
         .addStringOption(option => option.setName("joc").setDescription("Jocul asociat").setRequired(true).setAutocomplete(true)))
       .addSubcommand(subcommand => subcommand.setName("complaint").setDescription("Reclama un membru al serverului")
         .addUserOption(option => option.setName("target").setDescription("Membrul reclamat").setRequired(true)))

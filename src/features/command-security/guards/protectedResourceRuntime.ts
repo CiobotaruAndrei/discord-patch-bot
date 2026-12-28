@@ -16,6 +16,7 @@ import type { ProtectedResourceModelLike } from "./protectedResourceRepository.j
 import type { ProtectedResourceRecord, ProtectedResourceSnapshot, ResourceChangeAction } from "./protectedResourceTypes.js";
 import type { SanctionRole } from "../permissions-and-delegation/elevatedRoleSanction.js";
 import type { SanctionOutcome } from "../permissions-and-delegation/elevatedRoleSanction.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 interface ProtectedResourceGuardGate {
   readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
@@ -166,7 +167,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     await deps
       .publish(guild.id, renderIncident({
         actorId,
-        resourceLabel: `${record.type} \`${record.resourceId}\` (${record.snapshot.name || "fara nume salvat"})`,
+        resourceLabel: `${record.type} \`${record.resourceId}\` (${record.snapshot.name || tr`fara nume salvat`})`,
         actions,
         restored,
         recreatedId,
@@ -207,10 +208,10 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
 
     await deps
       .publish(guild.id, [
-        `Resursa protejata \`${resourceId}\` a fost modificata in timpul unui raid confirmat.`,
-        `Modificari: ${actions.join(", ")}`,
+        tr`Resursa protejata \`${resourceId}\` a fost modificata in timpul unui raid confirmat.`,
+        tr`Modificari: ${actions.join(", ")}`,
         describeRaidCorrection("protected-resource", "change"),
-        restored ? "" : "Restaurarea NU a reusit; resursa ramane in planul de recovery."
+        restored ? "" : tr`Restaurarea NU a reusit; resursa ramane in planul de recovery.`
       ].filter(line => line.length > 0).join("\n"))
       .catch(() => undefined);
 
@@ -323,7 +324,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
 
     await sanction(guild, decision.actorId, record, ["delete"], Boolean(recreatedId), recreatedId, decision.approvalReadable);
     if (recreatedId && !stillProtected) {
-      await deps.publish(guild.id, `Resursa recreata \`${recreatedId}\` NU mai este protejata: baza de date nu a salvat ID-ul nou. Scoate \`${resourceId}\` cu \`/protected-resource action:remove\` si adauga ID-ul nou.`).catch(() => undefined);
+      await deps.publish(guild.id, tr`Resursa recreata \`${recreatedId}\` NU mai este protejata: baza de date nu a salvat ID-ul nou. Scoate \`${resourceId}\` cu \`/protected-resource action:remove\` si adauga ID-ul nou.`).catch(() => undefined);
     }
     return { kind: "corrected", actions: ["delete"], restored: Boolean(recreatedId), recreatedId };
   }

@@ -1,6 +1,8 @@
+"use strict";
+
 import type { LifecycleDiscordChannel, LifecycleDiscordGuild } from "./lifecycleContracts.js";
 import { sendTargetOf, type SendTarget } from "../../features/notifications/outboundChannel.js";
-"use strict";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type Logger = (level: "INFO" | "WARN" | "ERROR", context: string, message: string, meta?: unknown) => void;
 type CanSendEmbeds = (channel: LifecycleDiscordChannel, botId: string) => boolean;
@@ -17,17 +19,17 @@ export interface OnboardingEmbed {
 
 export function buildOnboardingEmbed(): OnboardingEmbed {
   const steps = [
-    "**1.** `/setup` — alegi dintr-un panou ce notificari pornesti, in ce canal si ce rol este notificat.",
-    "**2.** `/start updates` / `/start reduceri` — aceleasi porniri, direct pe canalul curent.",
-    "**3.** `/set add games` — alege ce jocuri urmaresti.",
-    "**4.** `/set role updates` / `/set role discounts` — rol pingat la notificari (optional).",
-    "**5.** `/help` — toate comenzile. `/game overview` — sumarul complet al unui joc."
+    tr`**1.** \`/setup\` — alegi dintr-un panou ce notificari pornesti, in ce canal si ce rol este notificat.`,
+    tr`**2.** \`/start updates\` / \`/start reduceri\` — aceleasi porniri, direct pe canalul curent.`,
+    tr`**3.** \`/set add games\` — alege ce jocuri urmaresti.`,
+    tr`**4.** \`/set role updates\` / \`/set role discounts\` — rol pingat la notificari (optional).`,
+    tr`**5.** \`/help\` — toate comenzile. \`/game overview\` — sumarul complet al unui joc.`
   ];
   return {
-    title: "Salut! Sunt botul de update-uri si reduceri 🎮",
-    description: `Multumesc ca m-ai adaugat! Configurarea dureaza un minut:\n\n${steps.join("\n")}`,
+    title: tr`Salut! Sunt botul de update-uri si reduceri 🎮`,
+    description: tr`Multumesc ca m-ai adaugat! Configurarea dureaza un minut:\n\n${steps.join("\n")}`,
     color: 0x5865f2,
-    footer: { text: "Comenzile /start si /set cer permisiune de Administrator. Am nevoie de View Channel + Send Messages + Embed Links pe canalul de notificari." }
+    footer: { text: tr`Comenzile /start si /set cer permisiune de Administrator. Am nevoie de View Channel + Send Messages + Embed Links pe canalul de notificari.` }
   };
 }
 

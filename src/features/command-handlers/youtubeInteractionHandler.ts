@@ -12,6 +12,7 @@ import { listYoutubeErrors } from "../youtube/youtubeErrorsRepository.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
+import { tr, translated } from "../../shared/language/botLanguage.js";
 
 type YouTubeContext = YouTubeInteractionDeps & {
   env?: { NOTIFICATION_OUTBOX_ENABLED?: boolean };
@@ -39,13 +40,13 @@ function createYouTubeInteractionHandler(deps: YouTubeInteractionDeps) {
     if (group === "title-filter") return filterCommands.titleFilter(interaction, guildId, subcommand);
     if (subcommand === "subscribe") return subscriptionCommands.subscribe(interaction, guildId);
     if (subcommand === "unsubscribe") return subscriptionCommands.unsubscribe(interaction, guildId);
-    if (subcommand === "list") return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, youTubeListLines(await getGuildSettings(guildId)), YOUTUBE_LIST_EMPTY);
+    if (subcommand === "list") return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, youTubeListLines(await getGuildSettings(guildId)), translated(YOUTUBE_LIST_EMPTY));
     if (subcommand === "status") return safeEdit(interaction, formatYouTubeStatus(await getGuildSettings(guildId), await listYoutubeErrors(GuildYoutubeErrorModel, guildId)));
     if (subcommand === "clear-errors") {
       await clearYouTubeErrors(guildId);
-      return safeEdit(interaction, "OK: istoricul local de erori YouTube a fost curatat.");
+      return safeEdit(interaction, tr`OK: istoricul local de erori YouTube a fost curatat.`);
     }
-    return safeEdit(interaction, `Eroare: subcomanda \`/youtube ${subcommand}\` nu este recunoscuta.`);
+    return safeEdit(interaction, tr`Eroare: subcomanda \`/youtube ${subcommand}\` nu este recunoscuta.`);
   }
 
   return { handleYouTubeInteraction };
@@ -65,7 +66,7 @@ function buildYouTubeCommandHandler(target: YouTubeContext) {
       } catch (error) {
         target.logger("ERROR", "YOUTUBE_COMMAND", "Eroare in comanda /youtube", errorDetail(error));
         const payload = {
-          content: target.formatUserError(error, "Eroare la procesarea comenzii YouTube."),
+          content: target.formatUserError(error, tr`Eroare la procesarea comenzii YouTube.`),
           flags: target.MessageFlags.Ephemeral
         };
         try {

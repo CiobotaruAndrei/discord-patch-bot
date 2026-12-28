@@ -98,6 +98,8 @@ import { createCommandHandlerDescriptors } from "./commandHandlerDescriptors.js"
 import { assertExclusiveCommandOwnership } from "./commandOwnership.js";
 import type { CommandOwnerCandidate } from "./commandOwnership.js";
 
+import { inGuildLanguage } from "../../shared/language/guildLanguage.js";
+import { loadGuildLanguage } from "../guild-config/guildLanguageLoading.js";
 import { createCommandRuntimeDependencies } from "../command-runtime/commandRuntimeDependencies.js";
 import type { CommandRuntimeDependencies, CommandRuntimeInput } from "../command-runtime/commandRuntimeDependencies.js";
 type CommandRuntimeBootContext = CommandRuntimeDependencies["discord"] & CommandRuntimeDependencies["mongo"] & CommandRuntimeDependencies["sources"] & CommandRuntimeDependencies["platform"];
@@ -220,6 +222,12 @@ function createCommandRegistry(
   }
 
   async function handleInteraction(interaction: Interaction, games: readonly CommandGame[]): Promise<unknown> {
+    const guildId = interaction.guild?.id;
+    if (guildId) await loadGuildLanguage(ctx.getGuildSettings, guildId);
+    return inGuildLanguage(guildId, () => routeInteraction(interaction, games));
+  }
+
+  async function routeInteraction(interaction: Interaction, games: readonly CommandGame[]): Promise<unknown> {
     if (interaction.isChatInputCommand() && attachAdminCommandRouterGuard.isAdminProtectedCommand(interaction)) {
       return adminGuard.handleAdminProtectedCommand(interaction, games, dispatchWithSnoozeGuard);
     }

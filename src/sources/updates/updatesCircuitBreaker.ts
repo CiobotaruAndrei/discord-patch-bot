@@ -2,6 +2,7 @@ import type { GameConfig } from "../../config/configTypes.js";
 import type { FetchResult, NormalizedUpdate } from "../sourceTypes.js";
 import { errorMessage } from "../../shared/errors.js";
 import { classifySourceError, NoUpdateAvailableError } from "../sourceOutcome.js";
+import { tr } from "../../shared/language/botLanguage.js";
 import type { CircuitBreakerDoc, UpdatesDeps } from "./updatesContracts.js";
 
 export function createUpdatesCircuitBreaker(deps: UpdatesDeps, fetchGameUpdate: (game: GameConfig) => Promise<NormalizedUpdate>) {
@@ -58,8 +59,8 @@ export function createUpdatesCircuitBreaker(deps: UpdatesDeps, fetchGameUpdate: 
             if (!updatedCb.schemaDriftAlertSent) {
               const delivered = await adminAlert(
                 `drift:${game.key}`,
-                `Schema drift suspectat: ${game.name}`,
-                `Sursa pentru \`${game.key}\` returnează HTTP OK dar 0 rezultate valide după ${updatedCb.schemaDriftFails} cicluri consecutive. Probabil selectorii CSS/HTML s-au schimbat.\nSursă: ${error.source}\nMesaj: ${error.message}\nCooldown ~${Math.round(CIRCUIT_BREAKER_COOLDOWN_MS/60000)}-${Math.round((CIRCUIT_BREAKER_COOLDOWN_MS+CIRCUIT_BREAKER_JITTER_MS)/60000)} min.`
+                () => tr`Schema drift suspectat: ${game.name}`,
+                () => tr`Sursa pentru \`${game.key}\` returnează HTTP OK dar 0 rezultate valide după ${updatedCb.schemaDriftFails} cicluri consecutive. Probabil selectorii CSS/HTML s-au schimbat.\nSursă: ${error.source}\nMesaj: ${error.message}\nCooldown ~${Math.round(CIRCUIT_BREAKER_COOLDOWN_MS/60000)}-${Math.round((CIRCUIT_BREAKER_COOLDOWN_MS+CIRCUIT_BREAKER_JITTER_MS)/60000)} min.`
               );
               if (delivered) await circuitBreakerStore.markSchemaDriftAlertSent(game.key);
             }
@@ -76,8 +77,8 @@ export function createUpdatesCircuitBreaker(deps: UpdatesDeps, fetchGameUpdate: 
           if (!updatedCb.alertSent) {
             const delivered = await adminAlert(
               `cb:${game.key}`,
-              `Circuit breaker activat: ${game.name}`,
-              `Sursa pentru \`${game.key}\` a eșuat de ${updatedCb.fails} ori consecutiv. Cooldown ~${Math.round(CIRCUIT_BREAKER_COOLDOWN_MS/60000)}-${Math.round((CIRCUIT_BREAKER_COOLDOWN_MS+CIRCUIT_BREAKER_JITTER_MS)/60000)} min.\nUltima eroare: ${errorMessage(error)}`
+              () => tr`Circuit breaker activat: ${game.name}`,
+              () => tr`Sursa pentru \`${game.key}\` a eșuat de ${updatedCb.fails} ori consecutiv. Cooldown ~${Math.round(CIRCUIT_BREAKER_COOLDOWN_MS/60000)}-${Math.round((CIRCUIT_BREAKER_COOLDOWN_MS+CIRCUIT_BREAKER_JITTER_MS)/60000)} min.\nUltima eroare: ${errorMessage(error)}`
             );
             if (delivered) await circuitBreakerStore.markAlertSent(game.key);
           }

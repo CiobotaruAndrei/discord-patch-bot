@@ -9,6 +9,7 @@ import {
   displayCommandPath,
   readCommandSnoozeUntil
 } from "../../command-snooze/commandSnoozeState.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 type MaybePromise<T> = T | Promise<T>;
 type InteractionPayload = { content: string; flags: number };
@@ -64,7 +65,7 @@ function createCommandSnoozeGuard(deps: CommandSnoozeGuardDeps) {
     }
 
     await interaction.reply?.({
-      content: `Comanda ${displayCommandPath(commandPath)} este in pauza pana ${formatDiscordTimestamp(until)}. Un admin o poate reporni cu /unsnooze.`,
+      content: tr`Comanda ${displayCommandPath(commandPath)} este in pauza pana ${formatDiscordTimestamp(until)}. Un admin o poate reporni cu /unsnooze.`,
       flags: deps.MessageFlags.Ephemeral
     }).catch(() => null);
     return undefined;

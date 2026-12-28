@@ -10,6 +10,7 @@ import type { MilestoneGuildDoc, GuildModelLike, PlayerCountLogger } from "./pla
 import { CHANNEL_LOSS_SPECS, stopModuleAfterChannelLoss, type ChannelLossAlert } from "../notifications/channelLoss.js";
 import { isPermanentDiscordError, sendTargetOf } from "../notifications/outboundChannel.js";
 import type { PlayerCountWatchRecord } from "./playerCountWatchRepository.js";
+import { inLanguage, tr } from "../../shared/language/botLanguage.js";
 const { mapWithConcurrency } = ________shared_utilities;
 
 interface PlayerCountNotifierDeps {
@@ -56,7 +57,7 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
       ...watchlistGameFilter(game.key)
     }).lean();
     const watched = await listWatched(guilds.map(guild => guild._id), game.key);
-    await mapWithConcurrency(guilds, REFRESH_CONCURRENCY, async guild => {
+    await mapWithConcurrency(guilds, REFRESH_CONCURRENCY, guild => inLanguage(guild.language, async () => {
       const channelId = String(guild.playerCountChannelId || "");
       let channel = null;
       try {
@@ -77,9 +78,9 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
       try {
         await target.send({
           embeds: [{
-            title: `Schimbare mare de player-count: ${game.name}`,
+            title: tr`Schimbare mare de player-count: ${game.name}`,
             color: change.direction === "up" ? 0x2ecc71 : 0xe74c3c,
-            description: `Anterior: **${(playerCount - change.absoluteChange).toLocaleString("en-US")}**\nAcum: **${playerCount.toLocaleString("en-US")}**\nSchimbare: **${sign}${change.absoluteChange.toLocaleString("en-US")} (${sign}${change.percentChange.toFixed(1)}%)**`
+            description: tr`Anterior: **${(playerCount - change.absoluteChange).toLocaleString("en-US")}**\nAcum: **${playerCount.toLocaleString("en-US")}**\nSchimbare: **${sign}${change.absoluteChange.toLocaleString("en-US")} (${sign}${change.percentChange.toFixed(1)}%)**`
           }]
         });
       } catch (err) {
@@ -92,7 +93,7 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
         logger("WARN", "PLAYER_COUNT", `Nu am putut trimite alerta player-count in guild ${guild._id} (${game.key})`, errorMessage(err));
       }
       return null;
-    });
+    }));
   }
 
   async function notifyMilestone(client: NotificationDiscordClient | null | undefined, game: GameConfig, previous: number, current: number, reachedAt: Date, onlyGuildIds: readonly string[] | null = null): Promise<string[]> {
@@ -104,7 +105,7 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
       playerCountChannelId: { $ne: null },
       ...watchlistGameFilter(game.key)
     }).lean();
-    await mapWithConcurrency(guilds, REFRESH_CONCURRENCY, async guild => {
+    await mapWithConcurrency(guilds, REFRESH_CONCURRENCY, guild => inLanguage(guild.language, async () => {
       const channelId = String(guild.playerCountChannelId || "");
       if (!channelId) return null;
       try {
@@ -112,9 +113,9 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
         if (!target) return null;
         await target.send({
           embeds: [{
-            title: `Record nou de jucatori: ${game.name}`,
+            title: tr`Record nou de jucatori: ${game.name}`,
             color: 0x2ecc71,
-            description: `Record vechi: **${previous.toLocaleString("en-US")}**\nRecord nou: **${current.toLocaleString("en-US")}**\nDiferenta: **+${(current - previous).toLocaleString("en-US")}**\nData: <t:${Math.floor(reachedAt.getTime() / 1000)}:F>`
+            description: tr`Record vechi: **${previous.toLocaleString("en-US")}**\nRecord nou: **${current.toLocaleString("en-US")}**\nDiferenta: **+${(current - previous).toLocaleString("en-US")}**\nData: <t:${Math.floor(reachedAt.getTime() / 1000)}:F>`
           }]
         });
       } catch (err: unknown) {
@@ -122,7 +123,7 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
         logger("WARN", "PLAYER_COUNT_MILESTONE", `Notificarea milestone a esuat pentru guild ${guild._id}`, errorMessage(err));
       }
       return null;
-    });
+    }));
     return missedGuildIds;
   }
 

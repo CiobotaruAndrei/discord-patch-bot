@@ -4,6 +4,7 @@ import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 import type { NotificationMode } from "../notifications/notificationTypes.js";
 import type { DealInfo, EmbeddableUpdate } from "../../sources/sourceTypes.js";
 import type { ChainableEmbed } from "./presentationContracts.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 interface NotificationEmbedsDeps<E extends ChainableEmbed = ChainableEmbed> {
   EmbedBuilder: new () => E;
@@ -23,9 +24,9 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
       .setFooter({ text: truncate(gameName, 2048) });
     if (latest.link) embed.setURL(latest.link);
     if (isCompact) {
-      embed.setDescription(latest.link ? "Apasa pe titlu pentru a citi patch-ul." : `A aparut un nou update pentru ${gameName}.`);
+      embed.setDescription(latest.link ? tr`Apasa pe titlu pentru a citi patch-ul.` : tr`A aparut un nou update pentru ${gameName}.`);
     } else {
-      embed.setDescription(truncate(latest.excerpt || `A aparut un nou update pentru ${gameName}.`, 4096));
+      embed.setDescription(truncate(latest.excerpt || tr`A aparut un nou update pentru ${gameName}.`, 4096));
       if (latest.image) embed.setImage(latest.image);
       if (latest.thumbnail) embed.setThumbnail(latest.thumbnail);
       if (latest.timestamp) {
@@ -45,10 +46,10 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
     const embed = new EmbedBuilder();
     embed
       .setColor(isFree ? COLORS.FREE : COLORS.ERROR)
-      .setTitle(truncate(`${isFree ? "Gratuit: " : "Reducere: "}${deal.title}`, 256));
+      .setTitle(truncate(`${isFree ? tr`Gratuit: ` : tr`Reducere: `}${deal.title}`, 256));
     if (deal.link) embed.setURL(deal.link);
     if (isCompact) {
-      embed.setDescription(`**${deal.store}** | ~~${formatPrice(deal.normalPrice, String(cur))}~~ -> **${isFree ? "GRATUIT" : salePrice}**\n[Apasa aici pentru link](${deal.link})`);
+      embed.setDescription(tr`**${deal.store}** | ~~${formatPrice(deal.normalPrice, String(cur))}~~ -> **${isFree ? tr`GRATUIT` : salePrice}**\n[Apasa aici pentru link](${deal.link})`);
       return embed;
     }
 
@@ -58,20 +59,20 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
     const savingsDisplay = Number.isFinite(savingsNum) ? Math.min(100, Math.max(0, Math.round(savingsNum))) : 0;
     let statsStr = "";
     if (qualityNum > 0 && reviewsNum > 0) {
-      statsStr = `**Calitate:** ${Math.round(qualityNum)}% aprecieri | **Popularitate:** ${reviewsNum} recenzii\n\n`;
+      statsStr = tr`**Calitate:** ${Math.round(qualityNum)}% aprecieri | **Popularitate:** ${reviewsNum} recenzii\n\n`;
     }
     embed.setAuthor({ name: truncate(deal.store, 256) })
-      .setDescription(truncate(`**${deal.store}** ofera o reducere de **${savingsDisplay}%**!\n\n`
+      .setDescription(truncate(tr`**${deal.store}** ofera o reducere de **${savingsDisplay}%**!\n\n`
         + statsStr + (deal.endDateStr && deal.endDateStr !== "Nespecificat"
-          ? `**${isFree ? "Gratis pana la" : "Expira la"}:** ${deal.endDateStr}\n\n`
+          ? `**${isFree ? tr`Gratis pana la` : tr`Expira la`}:** ${deal.endDateStr}\n\n`
           : ""), 4096))
       .addFields(
-        { name: "Pret Vechi", value: `~~${formatPrice(deal.normalPrice, String(cur))}~~`, inline: true },
-        { name: "Pret Nou", value: isFree ? "GRATUIT" : salePrice, inline: true },
-        { name: "Link", value: `[Apasa aici](${deal.link})`, inline: false }
+        { name: tr`Pret Vechi`, value: `~~${formatPrice(deal.normalPrice, String(cur))}~~`, inline: true },
+        { name: tr`Pret Nou`, value: isFree ? tr`GRATUIT` : salePrice, inline: true },
+        { name: tr`Link`, value: tr`[Apasa aici](${deal.link})`, inline: false }
       );
     if (typeof deal.thumbnail === "string" && deal.thumbnail.startsWith("http")) embed.setThumbnail(deal.thumbnail);
-    if (deal.extraDetails) embed.addFields({ name: "Detalii", value: truncate(deal.extraDetails.trim(), 1024), inline: false });
+    if (deal.extraDetails) embed.addFields({ name: tr`Detalii`, value: truncate(deal.extraDetails.trim(), 1024), inline: false });
     return embed;
   }
 

@@ -1,5 +1,7 @@
 "use strict";
 
+import { tr } from "../../shared/language/botLanguage.js";
+
 export interface ReviewSnapshot {
   totalReviews: number;
   qualityPercent: number;
@@ -83,12 +85,12 @@ export function analyzeReviewTrend(
       : "low";
 
   const note = possibleReviewBombing
-    ? "Posibil review-bombing: scadere brusca de calitate cu aflux mare de recenzii intr-un interval scurt - necesita verificare umana, nu e o concluzie definitiva."
+    ? tr`Posibil review-bombing: scadere brusca de calitate cu aflux mare de recenzii intr-un interval scurt - necesita verificare umana, nu e o concluzie definitiva.`
     : direction === "declining"
-      ? "Calitatea recenziilor scade fata de fereastra anterioara."
+      ? tr`Calitatea recenziilor scade fata de fereastra anterioara.`
       : direction === "improving"
-        ? "Calitatea recenziilor creste fata de fereastra anterioara."
-        : "Tendinta recenziilor e stabila.";
+        ? tr`Calitatea recenziilor creste fata de fereastra anterioara.`
+        : tr`Tendinta recenziilor e stabila.`;
 
   return {
     direction,
