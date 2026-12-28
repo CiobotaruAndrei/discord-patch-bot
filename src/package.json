@@ -121,7 +121,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@napi-rs/cli": "3.12.0",
+    "@napi-rs/cli": "3.13.0",
     "@types/node": "26.6.12",
     "@typescript/native": "npm:typescript@7.1.2",
     "typescript": "6.0.3"
