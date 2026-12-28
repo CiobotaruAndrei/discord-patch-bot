@@ -125,11 +125,7 @@ const expectedOwnerByCommand: Record<string, string> = {
   best: "gameInfo",
   ending: "gameInfo",
   "review-trend": "gameInfo",
-  crossplay: "gameInfo",
-  platforms: "gameInfo",
-  "co-op": "gameInfo",
   system: "gameInfo",
-  "game-size": "gameInfo",
   "player-count": "playerAnalytics",
   game: "gameOverview",
   top: "gameInfo",
@@ -156,27 +152,18 @@ const expectedOwnerByCommand: Record<string, string> = {
   ,"purge": "security"
   ,"purge-amount": "security"
   ,"timeout": "moderation"
-  ,"remove-timeout": "moderation"
-  ,"timeout-list": "moderation"
   ,"mute": "moderation"
-  ,"unmute": "moderation"
-  ,"mute-list": "moderation"
   ,"kick": "moderation"
   ,"ban": "moderation"
   ,"unban": "moderation"
   ,"warn": "moderation"
-  ,"remove-warn": "moderation"
-  ,"warn-list": "moderation"
-  ,"warn-ban-limit": "moderation"
   ,"permission-request": "permissionRequest"
   ,"permission-requests": "permissionRequest"
   ,"protected-resource": "protectedResource"
   ,"anti-raid": "antiRaid"
   ,"security-log": "securityOverview"
   ,"security-status": "securityOverview"
-  ,"ad-request": "adProtection"
-  ,"ad-permissions": "adProtection"
-  ,"ad-attempts": "adProtection"
+  ,"ad": "adProtection"
 };
 
 const MULTIPLEXED_VERB_COMMANDS = new Set(["add", "remove", "list", "delete"]);
@@ -194,12 +181,26 @@ test("routing: fiecare slash command top-level e revendicat de exact un handler 
       : command === "delete" ? "admin-command-access"
       : command === "player-count" ? "trend"
       : command === "game" ? "overview"
+      : ["timeout", "mute", "warn"].includes(command) ? "add"
       : command === "template" ? "set"
       : command === "notification" ? "preview"
       : command === "game-alias" ? "list"
       : "x";
     const claimants = soleClaimant(chatInput(command, null, subcommand));
     assert.deepEqual(claimants, [expectedOwner], `/${command} e rutat exact catre handler-ul ${expectedOwner}, nimic altceva nu il revendica`);
+  }
+});
+
+test("routing: comenzile grupate isi impart subcomenzile corect, iar numele vechi nu mai sunt revendicate", () => {
+  for (const subcommand of ["crossplay", "platforms", "co-op", "size"]) {
+    assert.deepEqual(soleClaimant(chatInput("game", null, subcommand)), ["gameInfo"], `/game ${subcommand}`);
+  }
+  for (const [command, subcommands] of [["timeout", ["add", "remove", "list"]], ["mute", ["add", "remove", "list"]], ["warn", ["add", "remove", "list", "ban-limit"]]] as const) {
+    for (const subcommand of subcommands) assert.deepEqual(soleClaimant(chatInput(command, null, subcommand)), ["moderation"], `/${command} ${subcommand}`);
+    assert.deepEqual(soleClaimant(chatInput(command, null, "x")), [], `/${command} fara subcomanda cunoscuta`);
+  }
+  for (const command of ["unmute", "remove-timeout", "warn-list", "ad-request", "crossplay", "game-size"]) {
+    assert.deepEqual(soleClaimant(chatInput(command)), [], `/${command} nu mai exista`);
   }
 });
 
@@ -246,6 +247,7 @@ test("routing: toate familiile de comenzi din tabel au un handler care le revend
       : command === "delete" ? "admin-command-access"
       : command === "player-count" ? "trend"
       : command === "game" ? "overview"
+      : ["timeout", "mute", "warn"].includes(command) ? "add"
       : command === "template" ? "set"
       : command === "notification" ? "preview"
       : command === "game-alias" ? "list"

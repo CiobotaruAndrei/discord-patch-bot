@@ -1,6 +1,6 @@
 "use strict";
 
-import { isOneOf, memberOf } from "../../shared/unknownValues.js";
+import { isOneOf } from "../../shared/unknownValues.js";
 import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
@@ -71,8 +71,30 @@ type Deps = {
   logger?: (level: string, context: string, message: string, meta?: unknown) => void;
 };
 
-const ADMIN_ACTIONS = ["timeout", "remove-timeout", "mute", "unmute", "kick", "ban", "unban", "warn", "remove-warn", "warn-ban-limit"] as const satisfies readonly ModerationCommand[];
-const LIST_ACTIONS = new Set(["timeout-list", "mute-list", "warn-list"]);
+const LIST_ACTIONS = ["timeout-list", "mute-list", "warn-list"] as const;
+type ModerationList = (typeof LIST_ACTIONS)[number];
+
+const ACTION_BY_PATH: ReadonlyMap<string, ModerationCommand | ModerationList> = new Map<string, ModerationCommand | ModerationList>([
+  ["timeout add", "timeout"],
+  ["timeout remove", "remove-timeout"],
+  ["timeout list", "timeout-list"],
+  ["mute add", "mute"],
+  ["mute remove", "unmute"],
+  ["mute list", "mute-list"],
+  ["warn add", "warn"],
+  ["warn remove", "remove-warn"],
+  ["warn list", "warn-list"],
+  ["warn ban-limit", "warn-ban-limit"],
+  ["kick", "kick"],
+  ["ban", "ban"],
+  ["unban", "unban"]
+]);
+
+function moderationAction(interaction: unknown): ModerationCommand | ModerationList | null {
+  const route = readGuildCommand(interaction);
+  if (route === null) return null;
+  return ACTION_BY_PATH.get(`${route.commandName} ${route.subcommand ?? ""}`) ?? ACTION_BY_PATH.get(route.commandName) ?? null;
+}
 
 function optionUser(interaction: Interaction): ModerationUser | null { return interaction.options.getUser("utilizator", false) ?? interaction.options.getUser("user", false); }
 function optionString(interaction: Interaction, primary: string, fallback: string): string | null { return interaction.options.getString(primary, false) ?? interaction.options.getString(fallback, false); }
@@ -84,7 +106,7 @@ function createModerationInteractionHandler(deps: Deps) {
   const GuildModel = moderationStateModel(deps.GuildModel, deps.GuildModerationModel, deps.logger);
   const cases = createModerationCaseRepository(deps.ModerationCaseModel);
 
-  async function handleLists(interaction: Interaction, command: string, guildId: string): Promise<unknown> {
+  async function handleLists(interaction: Interaction, command: ModerationList, guildId: string): Promise<unknown> {
     await safeDefer(interaction, true);
     const state = await getModerationState(GuildModel, guildId);
     const records = command === "timeout-list" ? state.moderationTimeouts : command === "mute-list" ? state.moderationMutes : undefined;
@@ -181,9 +203,8 @@ function createModerationInteractionHandler(deps: Deps) {
   async function handle(interaction: Interaction): Promise<unknown> {
     const guild = interaction.guild;
     if (!guild) return interaction.reply({ content: tr`Eroare: comanda este disponibila doar pe server.`, flags: MessageFlags.Ephemeral });
-    const command = interaction.commandName || "";
-    if (LIST_ACTIONS.has(command)) return handleLists(interaction, command, guild.id);
-    const moderationCommand = memberOf(ADMIN_ACTIONS, command);
+    const moderationCommand = moderationAction(interaction);
+    if (isOneOf(LIST_ACTIONS, moderationCommand)) return handleLists(interaction, moderationCommand, guild.id);
     if (moderationCommand === null) return interaction.reply({ content: tr`Eroare: comanda de moderare necunoscuta.`, flags: MessageFlags.Ephemeral });
     await safeDefer(interaction, true);
 
@@ -209,8 +230,7 @@ function createModerationInteractionHandler(deps: Deps) {
 }
 
 function isModerationCommand(interaction: unknown): boolean {
-  const route = readGuildCommand(interaction);
-  return route !== null && (isOneOf(ADMIN_ACTIONS, route.commandName) || LIST_ACTIONS.has(route.commandName));
+  return moderationAction(interaction) !== null;
 }
 
 function buildModerationCommandHandler(target: Deps) {

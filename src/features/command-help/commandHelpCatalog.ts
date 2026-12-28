@@ -1,6 +1,7 @@
 "use strict";
 
 import { COMMAND_CATALOG_HELP, permissionsLabelFor } from "../command-catalog/commandCatalog.js";
+import { previousCommandPath } from "../command-catalog/renamedCommands.js";
 import { tr, translated } from "../../shared/language/botLanguage.js";
 
 type AutocompleteChoice = { name: string; value: string };
@@ -18,14 +19,22 @@ export type CommandHelpEntry = {
 const MAX_AUTOCOMPLETE_CHOICES = 25;
 const MAX_CHOICE_NAME_LEN = 100;
 
-export const COMMAND_HELP_ENTRIES: readonly CommandHelpEntry[] = COMMAND_CATALOG_HELP.map(entry => ({
-  command: entry.command,
-  permissions: permissionsLabelFor(entry.command, entry.ephemeral),
-  description: entry.description,
-  example: entry.example,
-  ...(entry.notes ? { notes: entry.notes } : {}),
-  ...(entry.aliases ? { aliases: entry.aliases } : {})
-}));
+function helpAliases(command: string, aliases: readonly string[] = []): readonly string[] {
+  const previous = previousCommandPath(command.replace(/^\/+/, ""));
+  return previous ? [...aliases, `/${previous}`] : aliases;
+}
+
+export const COMMAND_HELP_ENTRIES: readonly CommandHelpEntry[] = COMMAND_CATALOG_HELP.map(entry => {
+  const aliases = helpAliases(entry.command, entry.aliases);
+  return {
+    command: entry.command,
+    permissions: permissionsLabelFor(entry.command, entry.ephemeral),
+    description: entry.description,
+    example: entry.example,
+    ...(entry.notes ? { notes: entry.notes } : {}),
+    ...(aliases.length ? { aliases } : {})
+  };
+});
 
 function truncateText(value: string, maxLength: number): string {
   if (value.length <= maxLength) return value;

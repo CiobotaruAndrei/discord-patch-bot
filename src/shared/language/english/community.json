@@ -38,7 +38,7 @@
   "Eroare: canalul selectat nu poate primi warn-uri. Lipsesc: {0}.": "Error: the selected channel cannot receive warns. Missing: {0}.",
   "Eroare: canalul selectat nu are un ID valid.": "Error: the selected channel has no valid ID.",
   "Eroare: canalul de warn nu mai este disponibil.": "Error: the warn channel is no longer available.",
-  "Atentie: warn-ul pentru {0} a fost salvat, dar mesajul pe canal nu a putut fi livrat si compensarea a esuat. Inregistrarea ramane si necesita interventie manuala (`/remove-warn`).": "Warning: the warn for {0} was saved, but the channel message could not be delivered and undoing it failed. The record stays and needs manual action (`/remove-warn`).",
+  "Atentie: warn-ul pentru {0} a fost salvat, dar mesajul pe canal nu a putut fi livrat si compensarea a esuat. Inregistrarea ramane si necesita interventie manuala (`/warn remove`).": "Warning: the warn for {0} was saved, but the channel message could not be delivered and undoing it failed. The record stays and needs manual action (`/warn remove`).",
   "OK: {0} a primit warn-ul #{1}.{2}": "OK: {0} received warn #{1}.{2}",
   "Eroare: comanda de moderare nu este recunoscuta.": "Error: the moderation command is not recognized.",
   "Motivul nu este valid.": "The reason is not valid.",

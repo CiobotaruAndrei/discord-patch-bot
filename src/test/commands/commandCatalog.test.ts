@@ -14,7 +14,8 @@ const KNOWN_LABELS = new Set([
   "Public, Ephemeral",
   "Admin, Ephemeral",
   "Admin runtime, Ephemeral",
-  "Admin top-level, owner-only runtime, Ephemeral"
+  "Admin top-level, owner-only runtime, Ephemeral",
+  "Admin runtime, owner-only, Ephemeral"
 ]);
 
 test("permissionsLabelFor deriva eticheta din faptele de acces: public, public ephemeral, admin discord, admin runtime, owner-only", () => {
@@ -25,6 +26,10 @@ test("permissionsLabelFor deriva eticheta din faptele de acces: public, public e
   assert.equal(permissionsLabelFor("/add suggestion", true), "Public, Ephemeral");
   assert.equal(permissionsLabelFor("/report list bugs"), "Admin runtime, Ephemeral");
   assert.equal(permissionsLabelFor("/set admin-command-access"), "Admin top-level, owner-only runtime, Ephemeral");
+  assert.equal(permissionsLabelFor("/ad permissions"), "Admin runtime, owner-only, Ephemeral");
+  assert.equal(permissionsLabelFor("/ad attempts"), "Admin runtime, Ephemeral");
+  assert.equal(permissionsLabelFor("/ad request", true), "Public, Ephemeral");
+  assert.equal(permissionsLabelFor("/warn list", true), "Public, Ephemeral");
   assert.equal(permissionsLabelFor("/admin-command-access list"), "Admin top-level, owner-only runtime, Ephemeral");
 });
 

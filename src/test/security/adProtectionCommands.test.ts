@@ -30,6 +30,7 @@ interface OptionFixture {
   strings?: Record<string, string>;
   target?: { id: string } | null;
   attachment?: { url: string } | null;
+  subcommand?: string;
 }
 
 function interaction(overrides: OptionFixture & Record<string, unknown> = {}, sent: Record<string, unknown>[] = []) {
@@ -45,12 +46,12 @@ function interaction(overrides: OptionFixture & Record<string, unknown> = {}, se
     user: { id: "u1" },
     isChatInputCommand: () => true,
     isButton: () => false,
-    commandName: "ad-request",
+    commandName: "ad",
     reply: async (payload: Record<string, unknown>) => { replies.push(payload); return undefined; },
     followUp: async (payload: Record<string, unknown>) => { replies.push(payload); return undefined; },
     update: async (payload: Record<string, unknown>) => { replies.push(payload); return undefined; },
     options: {
-      getSubcommand: () => "list",
+      getSubcommand: () => overrides.subcommand ?? "request",
       getString: (name: string) => strings[name] ?? null,
       getUser: () => overrides.target ?? null,
       getAttachment: () => overrides.attachment ?? null
@@ -120,7 +121,7 @@ test("un non-owner nu poate decide o cerere si nu poate vedea lista", async () =
   assert.match(String(decision.replies[0]?.content), /Doar proprietarul/);
   assert.equal(setup.requests.records[0].status, "pending");
 
-  const list = await run(setup, { commandName: "ad-permissions", user: { id: "alt" } });
+  const list = await run(setup, { subcommand: "permissions", user: { id: "alt" } });
   assert.match(String(list.replies[0]?.content), /Doar proprietarul/);
 });
 
@@ -188,15 +189,15 @@ test("un buton vechi arata de ce cererea nu mai poate fi decisa, scoate butoanel
   assert.match(String(missing.replies[0]?.content), /nu mai exista/);
 });
 
-test("ad-attempts arata contorul si istoricul, iar un membru curat primeste 0/3", async () => {
+test("/ad attempts arata contorul si istoricul, iar un membru curat primeste 0/3", async () => {
   const setup = harness();
   await setup.repo.recordAttempt("g1", "u9", "c1", "invitatie", T0);
   await setup.repo.recordAttempt("g1", "u9", "c1", "invitatie", T0);
 
-  const call = await run(setup, { commandName: "ad-attempts", target: { id: "u9" } });
+  const call = await run(setup, { subcommand: "attempts", target: { id: "u9" } });
   assert.match(String(call.replies[0]?.content), /2\/3/);
 
-  const clean = await run(setup, { commandName: "ad-attempts", target: { id: "u-curat" } });
+  const clean = await run(setup, { subcommand: "attempts", target: { id: "u-curat" } });
   assert.match(String(clean.replies[0]?.content), /0\/3/);
 });
 

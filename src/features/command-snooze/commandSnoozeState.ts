@@ -1,5 +1,6 @@
 "use strict";
 
+import { isPreviousCommandPath, previousCommandPath } from "../command-catalog/renamedCommands.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type CommandSnoozeValue = Date | string | number;
@@ -34,6 +35,11 @@ export function commandPathToSnoozeKey(value: string): string {
   return normalizeCommandPath(value)
     .replace(/[^a-z0-9-]+/g, "__")
     .replace(/^_+|_+$/g, "");
+}
+
+export function previousSnoozeKeys(commandPath: string): string[] {
+  const previous = previousCommandPath(normalizeCommandPath(commandPath));
+  return previous ? [commandPathToSnoozeKey(previous)] : [];
 }
 
 export function commandCanBeSnoozed(value: string): boolean {
@@ -83,8 +89,9 @@ export function readCommandSnoozeUntil(store: CommandSnoozeStore | null | undefi
   if (!normalized) return null;
   const exact = toValidDate(readSnoozeValue(store, commandPathToSnoozeKey(normalized)));
   const topLevel = normalized.split(" ")[0];
-  const command = toValidDate(readSnoozeValue(store, commandPathToSnoozeKey(topLevel)));
-  const candidates = [exact, command].filter(date => date instanceof Date);
+  const command = isPreviousCommandPath(topLevel) ? null : toValidDate(readSnoozeValue(store, commandPathToSnoozeKey(topLevel)));
+  const previous = previousSnoozeKeys(normalized).map(key => toValidDate(readSnoozeValue(store, key)));
+  const candidates = [exact, command, ...previous].filter(date => date instanceof Date);
   if (candidates.length === 0) return null;
   return candidates.reduce((latest, date) => date.getTime() > latest.getTime() ? date : latest);
 }

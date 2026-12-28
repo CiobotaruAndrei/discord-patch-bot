@@ -18,7 +18,8 @@ import {
   commandCanBeSnoozed,
   commandPathToSnoozeKey,
   displayCommandPath,
-  parseSnoozeDuration
+  parseSnoozeDuration,
+  previousSnoozeKeys
 } from "../command-snooze/commandSnoozeState.js";
 import { findCommandHelpEntry } from "../command-help/commandHelpCatalog.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -26,7 +27,7 @@ import { tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = string | { content: string; flags?: number };
 type MongoWriteResult = WriteCounts;
-type SnoozeSetUpdate = { $set: Record<string, Date> };
+type SnoozeSetUpdate = { $set: Record<string, Date>; $unset?: Record<string, string> };
 type SnoozeUnsetUpdate = { $unset: Record<string, string> };
 type SnoozeUpdate = SnoozeSetUpdate | SnoozeUnsetUpdate;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -80,10 +81,11 @@ function createSnoozeInteractionHandler(deps: SnoozeInteractionDeps) {
 
     const commandLabel = displayCommandPath(catalogCommand);
     const key = commandPathToSnoozeKey(catalogCommand);
+    const previousKeys = previousSnoozeKeys(catalogCommand);
 
     if (interaction.commandName === "unsnooze") {
       await safeDefer(interaction, true);
-      const wasSnoozed = await clearCommandSnooze(GuildModel, guildId, key);
+      const wasSnoozed = await clearCommandSnooze(GuildModel, guildId, [key, ...previousKeys]);
       return safeEdit(interaction, wasSnoozed
         ? tr`OK: ${commandLabel} nu mai este in pauza.`
         : tr`${commandLabel} nu era in pauza, deci nu era nimic de scos.`);
@@ -95,7 +97,7 @@ function createSnoozeInteractionHandler(deps: SnoozeInteractionDeps) {
     }
 
     await safeDefer(interaction, true);
-    await setCommandSnooze(GuildModel, guildId, key, duration.until);
+    await setCommandSnooze(GuildModel, guildId, key, duration.until, previousKeys);
     return safeEdit(interaction, tr`OK: ${commandLabel} este in pauza pana ${formatDiscordTimestamp(duration.until)}.`);
   }
 

@@ -128,8 +128,9 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
     safeDefer: async (_interaction: unknown, ephemeral: unknown) => { order.push(ephemeral === true ? "confirmare privata" : "confirmare publica"); },
     safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(String(valueAt(payload, "content") ?? payload)); return payload; }
   }));
-  const send = (commandName: string, values: Record<string, string> = {}) => handler.handle(moduleContext({
-    commandName,
+  const send = (path: string, values: Record<string, string> = {}) => handler.handle(moduleContext({
+    commandName: path.split(" ")[0],
+    isChatInputCommand: () => true,
     guild: {
       id: "g1", ownerId: "owner-1",
       channels: { fetch: async () => ({ id: "warns", send: async (payload: unknown) => { sent.push(payload); } }) },
@@ -145,6 +146,7 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
     user: { id: "admin-1" },
     member: { id: "admin-1", roles: { highest: { position: 90 } } },
     options: {
+      getSubcommand: () => path.split(" ")[1] ?? null,
       getUser: () => ({ id: "u1", username: "Ana" }), getString: (name: string) => values[name] ?? null,
       getInteger: () => null, getAttachment: () => null, getChannel: () => null
     },
@@ -173,8 +175,8 @@ test("/kick si /ban scriu moderatorul in motivul din Audit Log", async () => {
   }
 });
 
-test("/remove-timeout si /unmute ridica sanctiunea si o scot din starea salvata", async () => {
-  for (const [command, field] of [["remove-timeout", "moderationTimeouts"], ["unmute", "moderationMutes"]] as const) {
+test("/timeout remove si /mute remove ridica sanctiunea si o scot din starea salvata", async () => {
+  for (const [command, field] of [["timeout remove", "moderationTimeouts"], ["mute remove", "moderationMutes"]] as const) {
     const run = moderationHarness({ [field]: [SANCTION] });
     await run.send(command);
     assert.deepEqual(run.actions, ["ridica"]);
@@ -182,14 +184,14 @@ test("/remove-timeout si /unmute ridica sanctiunea si o scot din starea salvata"
   }
 });
 
-test("/mute retrage mute-ul daca salvarea esueaza", async () => {
+test("/mute add retrage mute-ul daca salvarea esueaza", async () => {
   const run = moderationHarness({}, { failSave: true });
-  await assert.rejects(async () => { await run.send("mute", { motiv: "spam", durata: "10m" }); }, /Mongo picat/);
+  await assert.rejects(async () => { await run.send("mute add", { motiv: "spam", durata: "10m" }); }, /Mongo picat/);
   assert.deepEqual(run.actions, ["aplica", "ridica"]);
 });
 
-test("/timeout-list si /mute-list arata sanctiunile salvate, fara sa intrebe Discord", async () => {
-  for (const [command, field] of [["timeout-list", "moderationTimeouts"], ["mute-list", "moderationMutes"]] as const) {
+test("/timeout list si /mute list arata sanctiunile salvate, fara sa intrebe Discord", async () => {
+  for (const [command, field] of [["timeout list", "moderationTimeouts"], ["mute list", "moderationMutes"]] as const) {
     const run = moderationHarness({ [field]: [SANCTION] });
     await run.send(command);
     assert.match(run.replies[0], /Ana \(<@u1>\).*motiv: spam/);
@@ -198,9 +200,9 @@ test("/timeout-list si /mute-list arata sanctiunile salvate, fara sa intrebe Dis
   }
 });
 
-test("/warn publica dovada pe canal si salveaza doar metadatele, fara motiv", async () => {
+test("/warn add publica dovada pe canal si salveaza doar metadatele, fara motiv", async () => {
   const run = moderationHarness({ moderationWarnings: [] });
-  await run.send("warn", { motiv: "limbaj urat repetat" });
+  await run.send("warn add", { motiv: "limbaj urat repetat" });
   assert.match(JSON.stringify(run.sent), /limbaj urat repetat/);
   assert.ok(run.saved.length > 0);
   assert.match(JSON.stringify(run.saved), /admin-1/);
@@ -231,7 +233,7 @@ test("/permission-requests list filtreaza dupa status si tip si pune cererile ac
   assert.deepEqual(await list({ type: "webhook", status: "used" }), ["vechi-folosit"]);
 });
 
-test("/ad-permissions list arata toate campurile promise pentru o cerere", () => {
+test("/ad permissions arata toate campurile promise pentru o cerere", () => {
   const line = displayAdRequest({
     _id: "ad-1", guildId: "g1", requesterId: "u1", adText: "Vino pe serverul meu", fingerprint: "f", link: null, invite: null,
     attachmentUrl: null, target: null, ownerId: "owner-1", status: "used",

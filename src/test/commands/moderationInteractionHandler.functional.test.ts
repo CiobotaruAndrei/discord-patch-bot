@@ -48,13 +48,15 @@ function guildWithTarget(
   };
 }
 
-function interaction(commandName: string, guild: ReturnType<typeof guildWithTarget>, reason: string | null = null) {
+function interaction(path: string, guild: ReturnType<typeof guildWithTarget>, reason: string | null = null) {
+  const [commandName, subcommand = ""] = path.split(" ");
   return {
     commandName,
+    isChatInputCommand: () => true,
     guild,
     user: { id: "admin-1", username: "admin" },
     member: { id: "admin-1", roles: { highest: { position: 90 } } },
-    options: options("user-1", reason),
+    options: { ...options("user-1", reason), getSubcommand: () => subcommand },
     reply: async (payload: unknown) => payload
   };
 }
@@ -90,7 +92,7 @@ test("remove-timeout restaureaza sanctiunea Discord daca persistenta nu confirma
     safeEdit: async (_value, payload) => payload
   });
 
-  const reply = await handler.handle(interaction("remove-timeout", guildWithTarget(target)));
+  const reply = await handler.handle(interaction("timeout remove", guildWithTarget(target)));
   assert.match(String(reply), /persistenta.*restaurat/i);
 
   assert.equal(timeoutCalls[0], null);
@@ -98,7 +100,7 @@ test("remove-timeout restaureaza sanctiunea Discord daca persistenta nu confirma
   assert.ok((timeoutCalls[1] ?? 0) > 0);
 });
 
-test("/warn-list grupeaza dupa utilizator: total activ per user, sortat descrescator, o singura intrare (raport post-#699, #5)", async () => {
+test("/warn list grupeaza dupa utilizator: total activ per user, sortat descrescator, o singura intrare (raport post-#699, #5)", async () => {
   const replies: Array<{ content?: string }> = [];
   const base = Date.parse("2026-07-16T12:00:00.000Z");
   const handler = moderationInteractionHandler.createModerationInteractionHandler({
@@ -122,7 +124,7 @@ test("/warn-list grupeaza dupa utilizator: total activ per user, sortat descresc
     safeDefer: async () => undefined,
     safeEdit: async (_value, payload) => { replies.push({ content: String(valueAt(payload, "content")) }); return payload; }
   });
-  const listInteraction = interaction("warn-list", guildWithTarget({ id: "user-1" }));
+  const listInteraction = interaction("warn list", guildWithTarget({ id: "user-1" }));
 
   await handler.handle(listInteraction);
 
@@ -183,7 +185,7 @@ test("warn-ul compenseaza exact inregistrarea curenta daca livrarea pe canal esu
     }
   });
 
-  await assert.rejects(handler.handle(interaction("warn", guild, "motiv valid")), /delivery failed/);
+  await assert.rejects(handler.handle(interaction("warn add", guild, "motiv valid")), /delivery failed/);
 
   assert.ok(rollbackFilter);
   const warningId = rollbackFilter["moderationWarnings.warningId"];
@@ -228,7 +230,7 @@ test("warn livreaza mesajul cu this legat de canal, nu printr-un send detasat (a
   });
   const guild = guildWithTarget(target, { channels: { fetch: async () => warnChannel } });
 
-  const reply = await handler.handle(interaction("warn", guild, "motiv valid"));
+  const reply = await handler.handle(interaction("warn add", guild, "motiv valid"));
 
   assert.equal(warnChannel.delivered.length, 1, "mesajul de warn a fost livrat cu this legat de canal");
   assert.match(String(reply), /a primit warn-ul/);
@@ -263,7 +265,7 @@ test("warn: daca livrarea SI compensarea esueaza, userul afla ca warn-ul ramane 
     channels: { fetch: async () => ({ send: async () => { throw new Error("delivery failed"); } }) }
   });
 
-  const reply = await handler.handle(interaction("warn", guild, "motiv valid"));
+  const reply = await handler.handle(interaction("warn add", guild, "motiv valid"));
 
   assert.match(String(reply), /interventie manuala/, "cand compensarea esueaza, userul e informat clar, nu primeste doar o eroare generica");
 });
@@ -318,11 +320,11 @@ test("remove-timeout refuza un mute si indica exact comanda opusa fara sa modifi
   });
   const target = { id: "user-1", user: { id: "user-1" }, roles: { highest: { position: 10 } }, timeout: async () => { timeoutCalls++; } };
 
-  await handler.handle(interaction("remove-timeout", guildWithTarget(target)));
+  await handler.handle(interaction("timeout remove", guildWithTarget(target)));
 
   assert.equal(timeoutCalls, 0);
-  assert.match(replies[0], /mute/);
-  assert.match(replies[0], /unmute/);
+  assert.match(replies[0], /are mute/);
+  assert.match(replies[0], /mute remove/);
 });
 
 test("eliminarea sanctiunii refuza starea corupta cu timeout si mute simultan", async () => {
@@ -343,7 +345,7 @@ test("eliminarea sanctiunii refuza starea corupta cu timeout si mute simultan", 
   });
   const target = { id: "user-1", user: { id: "user-1" }, roles: { highest: { position: 10 } }, timeout: async () => { timeoutCalls++; } };
 
-  await handler.handle(interaction("unmute", guildWithTarget(target)));
+  await handler.handle(interaction("mute remove", guildWithTarget(target)));
 
   assert.equal(timeoutCalls, 0);
   assert.match(replies[0], /simultan timeout si mute/);
@@ -370,8 +372,8 @@ test("warn configureaza atomic canalul selectat numai dupa verificarea permisiun
     safeDefer: async () => undefined,
     safeEdit: async (_value, payload) => payload
   });
-  const warnInteraction = interaction("warn", guildWithTarget(target), "motiv");
-  warnInteraction.options = options("user-1", "motiv", selectedChannel);
+  const warnInteraction = interaction("warn add", guildWithTarget(target), "motiv");
+  warnInteraction.options = { ...options("user-1", "motiv", selectedChannel), getSubcommand: () => "add" };
 
   await handler.handle(warnInteraction);
 
@@ -396,8 +398,8 @@ test("warn nu salveaza canalul si avertismentul cand permisiunile nu pot fi veri
     safeDefer: async () => undefined,
     safeEdit: async (_value, payload) => { replies.push(String(payload)); return payload; }
   });
-  const warnInteraction = interaction("warn", guildWithTarget(target), "motiv");
-  warnInteraction.options = options("user-1", "motiv", selectedChannel);
+  const warnInteraction = interaction("warn add", guildWithTarget(target), "motiv");
+  warnInteraction.options = { ...options("user-1", "motiv", selectedChannel), getSubcommand: () => "add" };
 
   await handler.handle(warnInteraction);
 
@@ -420,8 +422,8 @@ test("warn-ban-limit afiseaza valoarea anterioara si valoarea noua", async () =>
     safeEdit: async (_value, payload) => { replies.push(String(payload)); return payload; }
   });
   const command = {
-    ...interaction("warn-ban-limit", guildWithTarget({ id: "unused" })),
-    options: { ...options("user-1"), getInteger: () => 5 }
+    ...interaction("warn ban-limit", guildWithTarget({ id: "unused" })),
+    options: { ...options("user-1"), getSubcommand: () => "ban-limit", getInteger: () => 5 }
   };
 
   await handler.handle(command);
@@ -429,7 +431,7 @@ test("warn-ban-limit afiseaza valoarea anterioara si valoarea noua", async () =>
   assert.match(replies[0], /3 -> 5/);
 });
 
-test("/warn nu schimba canalul de avertismente cand Discord nu raspunde, ci doar cand canalul nu mai exista", async () => {
+test("/warn add nu schimba canalul de avertismente cand Discord nu raspunde, ci doar cand canalul nu mai exista", async () => {
   async function warnWith(code: number): Promise<{ channelWrites: number; failed: boolean }> {
     let channelWrites = 0;
     const handler = moderationInteractionHandler.createModerationInteractionHandler({
@@ -451,7 +453,7 @@ test("/warn nu schimba canalul de avertismente cand Discord nu raspunde, ci doar
       channels: { fetch: async () => { throw Object.assign(new Error("Discord"), { code }); } }
     });
     const selected = { id: "canal-nou", send: async () => undefined, permissionsFor: () => ({ has: () => true }) };
-    const failed = await handler.handle({ ...interaction("warn", guild), options: options("user-1", "spam", selected) })
+    const failed = await handler.handle({ ...interaction("warn add", guild), options: { ...options("user-1", "spam", selected), getSubcommand: () => "add" } })
       .then(() => false, () => true);
     return { channelWrites, failed };
   }

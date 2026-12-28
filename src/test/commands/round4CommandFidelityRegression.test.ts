@@ -74,7 +74,7 @@ test("comenzile guild-only din deals si game-info declara setDMPermission(false)
   const gameInfo = buildGameInfoCommandDefinitions(tools).map(cmd => cmd.toJSON());
   const byName = new Map([...deals, ...gameInfo].map(cmd => [cmd.name, cmd]));
 
-  for (const name of ["best", "ending", "review-trend", "crossplay", "platforms", "co-op", "system", "game-size", "top"]) {
+  for (const name of ["best", "ending", "review-trend", "system", "game", "top"]) {
     assert.equal(byName.get(name)?.dm_permission, false, `/${name} trebuie sa declare setDMPermission(false)`);
   }
 });

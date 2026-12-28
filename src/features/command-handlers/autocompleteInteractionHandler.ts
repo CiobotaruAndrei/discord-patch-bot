@@ -64,13 +64,11 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
   const personalAlerts = createPersonalPriceAlertRepository(deps.PersonalPriceAlertModel);
   const builders = createAutocompleteChoiceBuilders({ logger, getGuildSettings });
 
-  const gameInfoAutocompleteCommands = new Set(["review-trend", "crossplay", "platforms", "co-op", "game-size"]);
-
   function acceptsGameOption(commandName: string | undefined, group: string | null, subcommand: string | null, optionName: string | undefined): boolean {
     if (optionName === "joc") return true;
     if (optionName !== "game") return false;
     if (commandName === "deal-score" || commandName === "player-count") return true;
-    if (commandName && gameInfoAutocompleteCommands.has(commandName) && subcommand === "game" && group === null) return true;
+    if (commandName === "review-trend" && subcommand === "game" && group === null) return true;
     if (commandName === "system" && group === "requirements" && subcommand === "game") return true;
     return commandName === "sources" && subcommand === "refresh";
   }
@@ -137,7 +135,8 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
         || (cmd === "deal-score")
         || (cmd === "player-count")
         || (cmd === "price-check")
-        || (cmd !== undefined && gameInfoAutocompleteCommands.has(cmd))
+        || (cmd === "review-trend")
+        || (cmd === "game" && sub !== "overview")
         || (cmd === "system")
         || (cmd === "latest" && sub === "pret");
 

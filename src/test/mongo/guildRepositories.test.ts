@@ -48,7 +48,7 @@ test("guildConfigRepository: scrierile /set (config/watchlist/snooze) pastreaza 
   assert.ok(valueAt(calls[4].update, "$set") && valueAt(calls[4].update, "$set", "commandSnoozes.start:updates") instanceof Date);
   assert.equal(valueAt(calls[4].options, "upsert"), true);
 
-  await clearCommandSnooze(model, "g1", "start:updates");
+  await clearCommandSnooze(model, "g1", ["start:updates"]);
   assert.deepEqual(valueAt(calls[5].update, "$unset"), { "commandSnoozes.start:updates": "" });
   assert.equal(calls[5].options, undefined, "unsnooze nu face upsert");
 

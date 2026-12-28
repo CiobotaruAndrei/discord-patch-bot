@@ -277,11 +277,11 @@ test("fiecare rezultat posibil are un mesaj propriu pentru utilizator", () => {
 test("mesajele de eliminare a sanctiunii trimit userul catre comanda corecta", () => {
   assert.match(
     moderationOutcomeMessage({ kind: "wrong-sanction-type", has: "mute", asked: "timeout" }, "Ana"),
-    /are mute, nu timeout\. Foloseste `\/unmute`/
+    /are mute, nu timeout\. Foloseste `\/mute remove`/
   );
   assert.match(
     moderationOutcomeMessage({ kind: "wrong-sanction-type", has: "timeout", asked: "mute" }, "Ana"),
-    /are timeout, nu mute\. Foloseste `\/remove-timeout`/
+    /are timeout, nu mute\. Foloseste `\/timeout remove`/
   );
 });
 

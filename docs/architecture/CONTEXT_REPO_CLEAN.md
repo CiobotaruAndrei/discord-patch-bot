@@ -139,6 +139,7 @@ src/
     command-catalog/
       commandCatalog.ts
       commandCatalogTypes.ts
+      renamedCommands.ts
       coreCatalog.ts
       gameInfoCatalog.ts
       notificationsCatalog.ts
