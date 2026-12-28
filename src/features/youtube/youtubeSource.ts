@@ -71,10 +71,10 @@ function normalizeYouTubeInput(value: unknown): { directChannelId: string | null
   try {
     url = new URL(normalizedUrl);
   } catch {
-    throw new Error("Canal YouTube invalid. Foloseste un link, un handle @nume sau un channel ID.");
+    throw new Error(tr`Canal YouTube invalid. Foloseste un link, un handle @nume sau un channel ID.`);
   }
   if (url.protocol !== "https:" || !YOUTUBE_HOSTS.has(url.hostname.toLowerCase())) {
-    throw new Error("Canal YouTube invalid. Sunt acceptate numai link-uri youtube.com.");
+    throw new Error(tr`Canal YouTube invalid. Sunt acceptate numai link-uri youtube.com.`);
   }
   const directFromUrl = channelIdFromUrl(url);
   return {
@@ -225,13 +225,13 @@ export function createYouTubeSource(deps: YouTubeSourceDeps) {
       headers: { "Accept-Language": "en-US,en;q=0.9" }
     }).catch((error: unknown) => {
       if (recordOf(recordOf(error).response).status !== 404) throw error;
-      throw new Error("Canalul YouTube nu exista. Verifica linkul, handle-ul @nume sau channel ID-ul.");
+      throw new Error(tr`Canalul YouTube nu exista. Verifica linkul, handle-ul @nume sau channel ID-ul.`);
     });
     const html = String(response.data ?? "");
     const page = safeCheerioLoad(pageMetadata(html));
     const channelId = normalized.directChannelId || extractChannelId(html, page);
     if (!channelId) {
-      throw new Error("Nu am putut identifica channel ID-ul YouTube din pagina indicata.");
+      throw new Error(tr`Nu am putut identifica channel ID-ul YouTube din pagina indicata.`);
     }
     return {
       channelId,

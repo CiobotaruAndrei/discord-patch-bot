@@ -69,7 +69,7 @@ export function formatAccessList(doc: GuildAdminAccessDoc | null, scopePaths: re
     extraLines.push(tr`- ${label}: ${labelMode(access.mode)} pentru <@&${access.roleId}> (in afara catalogului admin curent - nu se aplica, poti sterge regula)`);
   }
   const catalogParts = [tr`**Catalog complet de comenzi admin** (fiecare foloseste o regula dedicata sau fallback-ul global):`];
-  if (dedicatedLines.length) catalogParts.push(["Reguli dedicate:", ...dedicatedLines].join("\n"));
+  if (dedicatedLines.length) catalogParts.push([tr`Reguli dedicate:`, ...dedicatedLines].join("\n"));
   if (fallbackScopes.length) catalogParts.push(tr`Folosesc fallback-ul global (${fallbackScopes.length}): ${fallbackScopes.join(", ")}`);
   if (extraLines.length) catalogParts.push([tr`Reguli in afara catalogului:`, ...extraLines].join("\n"));
   lines.push(catalogParts.join("\n"));

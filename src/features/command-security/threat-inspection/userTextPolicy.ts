@@ -1,5 +1,7 @@
 "use strict";
 
+import { tr } from "../../../shared/language/botLanguage.js";
+
 type UserTextPolicy = "text-no-links" | "identifier" | "explicit-url" | "attachment";
 
 export const USER_TEXT_FIELD_POLICIES = Object.freeze({
@@ -42,7 +44,7 @@ export function validateUserText(field: UserTextField, value: string): string {
   const policy = USER_TEXT_FIELD_POLICIES[field];
   if (!normalized) return "";
   if ((policy === "text-no-links" || policy === "identifier") && containsExternalLink(normalized)) {
-    throw new Error("Campul nu poate contine linkuri. Incarca dovezile ca atasament direct cand comanda permite acest lucru.");
+    throw new Error(tr`Campul nu poate contine linkuri. Incarca dovezile ca atasament direct cand comanda permite acest lucru.`);
   }
   return normalized;
 }

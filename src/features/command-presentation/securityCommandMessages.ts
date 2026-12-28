@@ -50,8 +50,7 @@ export function renderToggleProtectionOutcome(outcome: ToggleProtectionOutcome):
     return tr`OK: protectia **${outcome.subcommand}** a fost pornita. Au fost verificate conturile existente si trimise ${outcome.result.delivered} alerte confirmate.${unconfirmedNote}${undeterminedNote}`;
   }
   const status = tr`OK: protectia **${outcome.subcommand}** a fost ${outcome.command === "start" ? tr`pornita` : tr`oprita`}.`;
-  return outcome.degraded ? `${status}
-${outcome.degraded}` : status;
+  return outcome.degraded ? `${status}\n${outcome.degraded}` : status;
 }
 
 function openAccessNote(openRoleIds: readonly string[], openThreads: boolean): string {

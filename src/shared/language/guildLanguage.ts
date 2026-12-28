@@ -20,7 +20,7 @@ export function guildLanguageIsCurrent(guildId: string): boolean {
   return known.get(guildId)?.current === true;
 }
 
-export function guildLanguage(guildId: string | null | undefined): BotLanguage {
+function guildLanguage(guildId: string | null | undefined): BotLanguage {
   return (guildId ? known.get(guildId)?.language : undefined) ?? DEFAULT_BOT_LANGUAGE;
 }
 

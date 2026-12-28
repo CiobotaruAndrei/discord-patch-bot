@@ -192,6 +192,15 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Event bus-ul in-proces pentru `GuildSettingsChanged`: middleware-ul `guildSchema` publica dupa scrierile reusite, `guildSettings.ts` (cache-ul) consuma si invalideaza intrarea; optional un publisher remote (canalul Redis din `guildSettingsInvalidationChannel.ts`) propaga invalidarea intre instante.
 - Esecurile de listener/publisher sunt izolate (nu se propaga la scriitorul Mongo) si **observabile** (review nou #17): `recordListenerFailure` incrementeaza `metrics.guildSettingsListenerFailures` (atasat prin `attachGuildSettingsEventMetrics(metrics)` in `runtimeServices`, acelasi tipar ca `attachRedisMetrics`) INAINTE de a apela reporterul — deci esecul e numarat chiar daca reporterul insusi arunca — iar cand reporterul arunca, eroarea nu mai dispare intr-un `catch {}` gol: fallback-ul garantat no-throw o scrie cu `console.error` (guild + eroarea originala + eroarea reporterului). Expus Prometheus ca `bot_guild_settings_listener_failures`. Gardat de `guildSettingsEventsIsolation.test.ts` + `metricsRegistry.test.ts`.
 
+### `src/shared/language/` (+ `features/guild-config/guildLanguageLoading.ts`, `app/runtime/guildLanguageEvents.ts`)
+
+- `botLanguage.ts` da textele pentru utilizatori: \`tr\` in functii si `msg("...")` pentru constantele de modul, care isi aleg limba abia la afisare. Textul romanesc sta langa cod; varianta engleza sta in `english/*.json`, cu textul romanesc drept cheie. Limba activa este tinuta de `AsyncLocalStorage`, deci nu se transmite prin parametri.
+- `guildLanguage.ts` tine minte limba fiecarui server. O actualizeaza citirea setarilor din `infra/mongo/guildSettings.ts` si o marcheaza ca veche invalidarea lor. `inGuildLanguage` o citeste la fiecare text, asa ca o schimbare se vede si intr-un panou deja deschis.
+- Comenzile intra in limba serverului in `commandRegistry`, evenimentele Discord in `guildLanguageEvents`, iar notificarile programate prin `inLanguage(guild.language, ...)` pentru fiecare server. Ce se tine in memorie intre servere nu contine text tradus.
+- `scannerText.ts` traduce la afisare motivele venite din scanerul Rust si TypeScript; raportul salvat ramane neschimbat.
+- `features/command-definitions/slashLocalizations.ts` adauga descrierile in engleza pentru Discord.
+- Gardat de `languageCoverage.test.ts` si `scannerTextCoverage.test.ts`: pica un text fara traducere, o traducere cu alte valori decat originalul, una ramasa fara text in cod sau un raspuns scris direct in romana.
+
 ### `src/shared/objectMethods.ts` si `src/shared/discordGuildReading.ts`
 
 - `callMethod` / `asyncMethodOf` cheama o metoda numai dupa ce au verificat ca exista si mereu pe obiectul ei, deci `this` nu se poate pierde; `asyncMethodOf` intoarce `null` cand metoda lipseste, iar o exceptie sincrona devine promisiune respinsa.

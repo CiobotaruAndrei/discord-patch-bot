@@ -160,6 +160,7 @@ interface PerformanceLike {
 export interface DiscordClientLike extends LifecycleEventClient {
   channels: { fetch(channelId: string): Promise<LifecycleDiscordChannel | null> | LifecycleDiscordChannel | null };
   guilds?: { fetch?(guildId: string): Promise<unknown>; cache: { values(): IterableIterator<{ id: string; members: { fetch(): Promise<{ values(): IterableIterator<{ id: string; communicationDisabledUntil?: Date | null }> }> } }> } };
+  emit?(event: string, ...args: readonly unknown[]): boolean;
   login(token: string): Promise<unknown>;
   destroy(): void | Promise<void>;
   isReady(): boolean;

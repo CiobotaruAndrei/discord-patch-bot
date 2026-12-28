@@ -164,7 +164,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
           .setThumbnail(thumbUrl);
         let desc = "";
         chunk.forEach((dlc, index) => {
-          desc += tr`**${page * DLC_ITEMS_PER_PAGE + index + 1}. ${truncate(dlc.name, 100)}**\nPret: ${dlc.price}\n\n`;
+          desc += tr`**${page * DLC_ITEMS_PER_PAGE + index + 1}. ${truncate(dlc.name, 100)}**\nPret: ${dlc.price || tr`Pret indisponibil`}\n\n`;
         });
         embed.setDescription(desc);
         embed.setFooter({ text: tr`Pagina ${page + 1}/${totalP} - Afisate: ${dlcList.length} / Extrase: ${totalExtracted}` });

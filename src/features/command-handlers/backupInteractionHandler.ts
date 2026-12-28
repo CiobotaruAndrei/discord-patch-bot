@@ -88,7 +88,7 @@ function resourceIds(manager: BackupDiscordResourceManager): string[] {
 
 function resourcePlan(interaction: DiscordInteraction, snapshot: Record<string, unknown>) {
   const guild = interaction.guild;
-  if (!guild) throw new Error("Serverul Discord nu este disponibil pentru restaurarea resurselor.");
+  if (!guild) throw new Error(tr`Serverul Discord nu este disponibil pentru restaurarea resurselor.`);
   return planBackupResourceRestore(snapshot, resourceIds(guild.channels), resourceIds(guild.roles));
 }
 
@@ -165,13 +165,13 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
     const backup = await findConfigBackup(GuildConfigBackupModel, guildId, name);
     if (!backup) return safeEdit(interaction, tr`Nu exista backup-ul \`${name}\`.`);
     const guild = interaction.guild;
-    if (!guild) throw new Error("Serverul Discord nu este disponibil pentru restaurarea resurselor.");
+    if (!guild) throw new Error(tr`Serverul Discord nu este disponibil pentru restaurarea resurselor.`);
     const materialized = await materializeBackupResources(guild, resourcePlan(interaction, backup.snapshot));
     const remappedBackup = { ...backup, snapshot: applyResourceIdRemap(backup.snapshot, materialized.remap) };
     const validation = validateBackupResourceReferences(remappedBackup.snapshot, materialized.channelIds, materialized.roleIds);
     if (validation.invalid.length > 0 || validation.missing.length > 0) {
       const cleanup = describeResourceCleanup(await rollbackMaterializedResources(materialized.created));
-      throw new BackupRestoreError(`Backup-ul nu poate fi incarcat deoarece au ramas referinte Discord invalide sau inexistente.${cleanup}`);
+      throw new BackupRestoreError(tr`Backup-ul nu poate fi incarcat deoarece au ramas referinte Discord invalide sau inexistente.${cleanup}`);
     }
     await operationJournal.runJournaled(operationKey(interaction, BACKUP_LOAD_KIND, backup.name), BACKUP_LOAD_KIND, {
       guildId,

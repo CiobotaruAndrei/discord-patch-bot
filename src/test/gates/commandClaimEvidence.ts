@@ -452,6 +452,14 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
     ["Opreste urmarirea player-count pentru intregul watchlist al serverului si curata starea pending.",
       "/stop player-count opreste intregul watchlist si invalideaza activarea veche"]
   ],
+  "/set language": [
+    ["Alege limba in care botul raspunde la comenzi si trimite notificarile pe acest server: romana sau engleza.",
+      "/set language salveaza limba si confirma direct in limba aleasa",
+      "dupa /set language value:en comenzile raspund in engleza, iar celelalte servere raman in romana",
+      "rezumatul zilnic pleaca in limba aleasa de server"],
+    ["Numele comenzilor raman aceleasi.",
+      "numele comenzilor sunt aceleasi in ambele limbi, doar descrierile se traduc"]
+  ],
   "/set mode": [
     ["Alege formatul embed-urilor pentru update-uri si reduceri (/latest updates, /latest update si /latest reduceri): compact pentru mesaje scurte sau detailed pentru mai multe detalii.",
       "handles /set mode and writes notificationMode + confirms",

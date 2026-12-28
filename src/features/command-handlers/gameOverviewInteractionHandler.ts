@@ -69,7 +69,7 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
     if (!game.appId) return [];
     const outcome = await fetchGameDlcs(deps, game.appId, deps.getCurrencyConfig(currency).cc);
     if (outcome.status !== "ok") return null;
-    return outcome.dlcs.slice(0, 3).map(item => `${item.name} — ${item.price}`);
+    return outcome.dlcs.slice(0, 3).map(item => `${item.name} — ${item.price || tr`Pret indisponibil`}`);
   }
 
   async function handle(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {

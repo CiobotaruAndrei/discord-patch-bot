@@ -101,7 +101,7 @@ export async function materializeBackupResources(
 ): Promise<MaterializedBackupResources> {
   if (plan.invalid.length > 0) {
     const paths = plan.invalid.map(item => item.path).join(", ");
-    throw new BackupRestoreError(`Backup-ul contine referinte Discord invalide: ${paths}`);
+    throw new BackupRestoreError(tr`Backup-ul contine referinte Discord invalide: ${paths}`);
   }
   const channelResources = resources(guild.channels);
   const roleResources = resources(guild.roles);
@@ -137,7 +137,7 @@ export async function materializeBackupResources(
     const cleanup = describeResourceCleanup(await rollbackMaterializedResources(created));
     if (!current) throw error;
     throw new BackupRestoreError(
-      `${creationFailureText(current.kind, current.createName)} Setarile serverului au ramas neschimbate.${cleanup}`,
+      tr`${creationFailureText(current.kind, current.createName)} Setarile serverului au ramas neschimbate.${cleanup}`,
       { cause: error }
     );
   }

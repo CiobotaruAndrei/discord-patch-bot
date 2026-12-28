@@ -1,5 +1,5 @@
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import { msg, translated } from "../../shared/language/botLanguage.js";
+import { msg, tr, translated } from "../../shared/language/botLanguage.js";
 import type { YouTubeChannelSubscription, YouTubeVideo } from "./youtubeTypes.js";
 
 export const DEFAULT_YOUTUBE_MESSAGE_TEMPLATE = msg("Videoclip nou de la {channel}: {title}\n{url}");
@@ -26,8 +26,8 @@ export function renderYouTubeMessageTemplate(
 
 export function normalizeYouTubeTitleWord(word: string): string {
   const normalized = word.trim().replace(/\s+/g, " ").toLocaleLowerCase("ro-RO");
-  if (!normalized) throw new Error("Cuvantul pentru filtrul de titlu nu poate fi gol.");
-  if (normalized.length > 100) throw new Error("Cuvantul pentru filtrul de titlu poate avea cel mult 100 de caractere.");
+  if (!normalized) throw new Error(tr`Cuvantul pentru filtrul de titlu nu poate fi gol.`);
+  if (normalized.length > 100) throw new Error(tr`Cuvantul pentru filtrul de titlu poate avea cel mult 100 de caractere.`);
   return normalized;
 }
 

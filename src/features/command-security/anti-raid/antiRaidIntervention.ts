@@ -183,7 +183,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
           tr`Anti-raid ${incident._id}: canalul <#${channelId}> NU a putut fi blocat si ramane deschis. Verifica permisiunea Manage Channels a botului in acel canal sau blocheaza-l manual.`
         );
         await incidents
-          .recordError(incident._id, `Lockdown esuat pentru canalul ${channelId}`, new Date(now()))
+          .recordError(incident._id, tr`Lockdown esuat pentru canalul ${channelId}`, new Date(now()))
           .catch(() => false);
         continue;
       }
@@ -222,7 +222,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
         steps.push(...await sanctionParticipant(guild, incident, thresholds, known.userId));
       } catch (error: unknown) {
         await incidents
-          .recordError(incident._id, `Sanctiunea pentru ${known.userId} nu a putut fi salvata: ${errorMessage(error)}`, new Date(now()))
+          .recordError(incident._id, tr`Sanctiunea pentru ${known.userId} nu a putut fi salvata: ${errorMessage(error)}`, new Date(now()))
           .catch(() => false);
       }
     }
@@ -292,7 +292,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
       } else {
         failed += 1;
         remaining.push(tr`deblocare <#${entry.channelId}>`);
-        await incidents.recordError(incident._id, `Restaurarea canalului ${entry.channelId} a esuat`, new Date(now()));
+        await incidents.recordError(incident._id, tr`Restaurarea canalului ${entry.channelId} a esuat`, new Date(now()));
       }
       await incidents.setRestoreProgress(incident._id, (restored.length / pending.length) * 100);
     }
@@ -391,7 +391,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
       if (unscanned.length > 0) {
         await guild.alertOwner(
           tr`Anti-raid ${current._id}: curatarea s-a oprit inainte de inceputul incidentului in ${unscanned.length} canale `
-            + `(${unscanned.map(entry => `<#${entry.channelId}> dupa ${entry.pagesScanned} pagini`).join(", ")}), `
+            + `(${unscanned.map(entry => tr`<#${entry.channelId}> dupa ${entry.pagesScanned} pagini`).join(", ")}), `
             + tr`fie la plafonul de siguranta, fie fiindca botul nu are acces (Read Message History, Manage Messages). Verifica manual mesajele ramase.`
         ).catch(() => undefined);
       }

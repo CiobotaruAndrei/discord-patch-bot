@@ -218,3 +218,14 @@ test("/set currency spune ca pretul maxim ramane acelasi numar in noua valuta", 
   assert.doesNotMatch(await confirmationFor(0, "RON"), /maxprice/, "fara limita nu exista ce sa fie corectat");
   assert.doesNotMatch(await confirmationFor(20, "EUR"), /maxprice/, "valuta nu s-a schimbat");
 });
+
+test("/set language salveaza limba si confirma direct in limba aleasa", async () => {
+  const { context, updateCalls, replies } = makeContext({});
+  for (const value of ["en", "ro", "fr"]) {
+    await context.handleInteraction(makeInteraction({ command: "set", group: null, sub: "language", string: { value } }), []);
+  }
+  assert.deepEqual(updateCalls.map(call => valueAt(call.update, "$set", "language")), ["en", "ro"]);
+  assert.match(replies[0], /English/);
+  assert.match(replies[1], /in romana/);
+  assert.match(replies[2], /accepta doar/);
+});

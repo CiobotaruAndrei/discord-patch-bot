@@ -263,5 +263,9 @@
   "continut trunchiat sau incomplet": "truncated or incomplete content",
   "regula YARA {0} (severitate {1}): {2}": "YARA rule {0} (severity {1}): {2}",
   "regula YARA {0}: {1}": "YARA rule {0}: {1}",
-  "numarul de potriviri YARA a depasit plafonul raportat": "the number of YARA matches exceeded the reported limit"
+  "numarul de potriviri YARA a depasit plafonul raportat": "the number of YARA matches exceeded the reported limit",
+  "<nume invalid>": "<invalid name>",
+  "<fara nume>": "<no name>",
+  "necunoscut (0x{0})": "unknown (0x{0})",
+  "necunoscut ({0})": "unknown ({0})"
 }

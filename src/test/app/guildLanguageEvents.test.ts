@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+
+import { deliverEventsInGuildLanguage } from "../../app/runtime/guildLanguageEvents.js";
+import { currentLanguage } from "../../shared/language/botLanguage.js";
+import { rememberGuildLanguage } from "../../shared/language/guildLanguage.js";
+
+test("fiecare eveniment Discord ruleaza in limba serverului din care vine", () => {
+  rememberGuildLanguage("ev-en", "en");
+  const client = new EventEmitter();
+  deliverEventsInGuildLanguage(client);
+  const heard: string[] = [];
+  const events: [string, unknown[]][] = [
+    ["messageCreate", [{ guildId: "ev-en" }]],
+    ["guildMemberAdd", [{ guild: { id: "ev-en" } }]],
+    ["guildAuditLogEntryCreate", [{ id: "intrare" }, { id: "ev-en" }]],
+    ["guildCreate", [{ id: "ev-en" }]],
+    ["messageCreate", [{ guildId: "ev-ro" }]],
+    ["ready", [{ user: { id: "ev-en" } }]]
+  ];
+  for (const [event, args] of events) {
+    client.once(event, (...received: unknown[]) => { heard.push(currentLanguage()); assert.deepEqual(received, args); });
+    client.emit(event, ...args);
+  }
+  assert.deepEqual(heard, ["en", "en", "en", "en", "ro", "ro"]);
+});

@@ -213,7 +213,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
             : false,
           sendNotice: async reason => {
             const send = channel.send;
-            if (typeof send !== "function") throw new Error("Canalul nu mai poate primi mesajul de blocare.");
+            if (typeof send !== "function") throw new Error(tr`Canalul nu mai poate primi mesajul de blocare.`);
             const notice = await send.call(channel, {
               content: tr`:lock: Canal blocat de <@` + (interaction.user?.id ?? "administrator") + tr`>. Motiv: ` + (reason ?? tr`atasament direct`) + ".",
               files: attachment?.url ? [attachment.url] : [],
