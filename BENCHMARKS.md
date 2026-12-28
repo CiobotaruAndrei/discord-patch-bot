@@ -899,7 +899,16 @@ interzis intentionat pentru proveninenta. O variabila repetata in trei workflow-
 patrulea; asa merge si local. Tripletul e citit din `rustc -vV`, nu presupus, deci ramane corect si pe
 alta arhitectura — acelasi lucru se aplica in Dockerfile.
 
-Ambele sunt pazite de gate-uri, fiindca sunt exact genul de lucru care se strica tacut: nimic nu pica daca
+**A treia scurgere: straturile gasite in cache tot trebuiau descarcate.** O rulare de `container-scan` a durat
+14 minute fara sa recompileze nimic: toate straturile native erau `CACHED`, dar `COPY src/` si `build:ts`
+stateau peste ele, deci build-ul aducea intai din cache ~900 MB comprimati (290 MB + 263 MB + 207 MB doar cele
+mai mari trei). In mod obisnuit dura 20-30s; in rularea aceea, cu cache-ul GitHub lent, 11 minute. Un build
+complet fara cache, pornit in aceeasi perioada, a terminat pasii in sub 4 minute. TypeScript se compileaza acum
+in stage-ul `ts-build`, peste imaginea Node simpla, iar imaginea finala ia artefactele native din
+`native-artifacts`, un strat care contine doar fisierele livrate. Straturile grele se mai descarca doar cand se
+schimba `src/native/`, `package-lock.json` sau `vendor/`.
+
+Toate sunt pazite de gate-uri, fiindca sunt exact genul de lucru care se strica tacut: nimic nu pica daca
 cineva muta stratul, doar CI-ul devine iar de trei ori mai lent fara ca cineva sa observe imediat.
 
 ### Politica de reutilizare: decizie obligatorie, nu cache obligatoriu

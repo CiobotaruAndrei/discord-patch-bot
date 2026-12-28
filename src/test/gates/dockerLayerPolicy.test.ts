@@ -38,11 +38,11 @@ const EXPENSIVE_LAYERS: readonly ExpensiveLayer[] = [
   },
   {
     match: "npm run build:ts",
-    reason: "are nevoie de tot arborele de surse, deci e ultimul pas scump din stage-ul de build"
+    reason: "are nevoie de tot arborele de surse, deci sta in stage-ul lui, fara straturile grele ale toolchain-ului Rust sub el"
   },
   {
-    match: "npm run build:inspector:prebuilt",
-    reason: "compileaza binarul de inspectie izolata, pe care napi build nu il produce; vine dupa build:ts fiindca ruleaza scriptul compilat si refoloseste target/<triplet>/release deja incalzit"
+    match: "-p native-inspector --bin native-inspector",
+    reason: "compileaza binarul de inspectie izolata, pe care napi build nu il produce; vine dupa build:rust, inaintea surselor TypeScript, si refoloseste target/<triplet>/release deja incalzit"
   },
   {
     match: "apt-get install -y --no-install-recommends libssl3",
@@ -159,6 +159,49 @@ test("in acelasi stage, un COPY din context nu se ingusteaza dupa unul mai larg"
     "dupa ce un arbore larg a fost copiat, tot ce urmeaza se invalideaza la orice fisier din el; " +
       `un COPY mai ingust de dupa inseamna ca un pas scump asteapta degeaba dupa surse care nu-l privesc: ${violations.join(" | ")}`
   );
+});
+
+function stageInstructions(stage: string): Instruction[] {
+  const found = instructions.filter(instruction => instruction.stage === stage);
+  assert.ok(found.length > 0, `stage-ul ${stage} nu mai exista in Dockerfile`);
+  return found;
+}
+
+function stagesUsedBy(stage: string): string[] {
+  return stageInstructions(stage).flatMap(instruction => {
+    if (instruction.keyword === "FROM") return [instruction.args.split(/\s+/)[0]];
+    const copiedFrom = /^--from=(\S+)/.exec(instruction.args);
+    return copiedFrom ? [copiedFrom[1]] : [];
+  });
+}
+
+test("TypeScript si imaginea finala nu depind de straturile grele ale toolchain-ului Rust", () => {
+  const heavy = ["native-build", "rust-toolchain"];
+  for (const stage of ["ts-build", "runtime"]) {
+    assert.deepEqual(
+      stagesUsedBy(stage).filter(used => heavy.includes(used)),
+      [],
+      `${stage} se reface la aproape orice PR; legat direct de toolchain, descarca ~900 MB din cache la fiecare rulare ` +
+        "(masurat: 11 minute de descarcare cand cache-ul GitHub e lent)"
+    );
+  }
+  assert.ok(stagesUsedBy("runtime").includes("native-artifacts"), "artefactele native ajung in imagine prin stratul mic");
+  assert.equal(
+    stageInstructions("native-build").some(instruction => instruction.keyword === "COPY" && contextSources(instruction.args).includes("src/")),
+    false,
+    "tot arborele de surse copiat in stage-ul nativ l-ar reface la orice PR"
+  );
+});
+
+test("stratul artefactelor native contine doar fisierele livrate", () => {
+  const [base, ...copies] = stageInstructions("native-artifacts");
+  assert.equal(base.args, "scratch AS native-artifacts");
+  assert.deepEqual(copies.map(copy => copy.args), [
+    "--from=native-build /app/src/native/*.node /native/",
+    "--from=native-build /app/src/native/native-inspector /native/",
+    "--from=native-build /app/src/native/index.js /native/",
+    "--from=native-build /app/src/native/index.d.ts /native/"
+  ]);
 });
 
 test("stratul de pre-compilare a dependintelor acopera fiecare membru al workspace-ului", () => {
