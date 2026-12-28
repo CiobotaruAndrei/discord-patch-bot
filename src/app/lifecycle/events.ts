@@ -23,6 +23,7 @@ import type { AuditEntryClaim } from "../../features/command-security/bot-and-ac
 import type { StructureChangeKind } from "../../features/command-security/guards/serverStructureActions.js";
 import { adaptStructureGuardGuild } from "../runtime/serverStructureGuildAdapter.js";
 import { msg, translated } from "../../shared/language/botLanguage.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 const FRESH_EDIT_WINDOW_MS = 5 * 60_000;
 
@@ -201,7 +202,7 @@ function registerDiscordEvents({
       const reportSecurityFailure = (event: string, guildId: string | undefined, err: unknown): void => {
         metrics.security.runtimeErrored();
         logger("ERROR", "SECURITY_RUNTIME", `${event} a esuat`, errorDetail(err));
-        adminAlert(`security:${event}`, `Protectia ${event} a esuat`, errorMessage(err), guildId).catch(() => null);
+        adminAlert(`security:${event}`, tr`Protectia ${event} a esuat`, errorMessage(err), guildId).catch(() => null);
       };
       client.on("guildMemberAdd", (member: LifecycleDiscordGuildMember) => {
         track("handleGuildMemberAdd", securityRuntime.handleGuildMemberAdd(member)).catch(err => reportSecurityFailure("guild-member-add", member.guild?.id, err));

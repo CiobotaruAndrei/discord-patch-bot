@@ -1,6 +1,7 @@
 "use strict";
 
 import { matchedDocument, type WriteCounts } from "../../shared/persistenceOutcome.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 export interface ChannelLossSpec {
   subscribedField: string;
@@ -95,7 +96,7 @@ export async function stopModuleAfterChannelLoss(
     deps.updateOptions
   );
   if (matchedDocument(result)) {
-    deps.adminAlert?.(spec.alertKind, spec.alertTitle, `Canal: ${channelId}\nMotiv: ${message}`, guildId, channelId).catch(() => undefined);
+    deps.adminAlert?.(spec.alertKind, spec.alertTitle, tr`Canal: ${channelId}\nMotiv: ${message}`, guildId, channelId).catch(() => undefined);
   }
   return result;
 }

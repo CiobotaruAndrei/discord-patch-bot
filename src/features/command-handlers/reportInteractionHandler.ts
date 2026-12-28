@@ -162,7 +162,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     if (!outcome.saved) return outcome.failure;
     const { result } = outcome;
     if (!result.created) return replyModal(modal.submit, tr`Problema exista deja. ID raport: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
-    deps.adminAlert("report:bug", `Bug nou pentru ${game.name}`, `${result.record.description}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
+    deps.adminAlert("report:bug", tr`Bug nou pentru ${game.name}`, `${result.record.description}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
     return replyModal(modal.submit, tr`OK: raportul de bug a fost salvat cu ID \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
   }
 
@@ -180,7 +180,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     if (!outcome.saved) return outcome.failure;
     const { result } = outcome;
     if (!result.created) return replyModal(modal.submit, tr`Ai trimis deja aceasta reclamatie. ID: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
-    deps.adminAlert("report:complaint", `Reclamatie noua impotriva ${target.username || target.id}`, `${result.record.reason}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
+    deps.adminAlert("report:complaint", tr`Reclamatie noua impotriva ${target.username || target.id}`, `${result.record.reason}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
     return replyModal(modal.submit, tr`OK: reclamatia a fost salvata cu ID \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
   }
 

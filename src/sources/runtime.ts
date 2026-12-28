@@ -1,3 +1,4 @@
+import type { TextPerLanguage } from "../shared/language/botLanguage.js";
 import axios from "axios";
 import type { RunConcurrent } from "../shared/concurrencyPort.js";
 
@@ -15,7 +16,7 @@ export interface SourceRuntimeDeps {
   getCurrencyConfig(code?: CurrencyCode | string | null): CurrencyConfig;
   formatPrice(value: PriceValue, currencyCode?: CurrencyCode | string | null): string;
   runConcurrent: RunConcurrent;
-  adminAlert(kind: string, title: string, body: unknown, guildId?: string): Promise<boolean>;
+  adminAlert(kind: string, title: TextPerLanguage, body: unknown, guildId?: string): Promise<boolean>;
   SchemaDriftError: new (message: string, source?: string) => Error;
   circuitBreakerStore: CircuitBreakerStore;
 }

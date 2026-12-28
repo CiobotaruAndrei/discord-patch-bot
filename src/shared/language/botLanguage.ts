@@ -53,6 +53,12 @@ export function translated(text: string | DeferredText): string {
   return currentLanguage() === "en" ? english(romanian) ?? romanian : romanian;
 }
 
+export type TextPerLanguage = string | (() => string);
+
+export function shownText(text: TextPerLanguage): string {
+  return typeof text === "string" ? translated(text) : text();
+}
+
 export function msg(romanian: string): DeferredText {
   const text: DeferredText = { romanian, toString: () => translated(text) };
   return text;

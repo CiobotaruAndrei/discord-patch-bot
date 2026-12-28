@@ -57,13 +57,14 @@ async function clean(): Promise<void> {
 test("real Mongo: starea future-release traieste doar in colectia ei, de la comanda pana la livrare", async t => {
   if (!(await ready)) { t.skip("MongoDB indisponibil"); return; }
   await clean();
-  await GuildModel.updateOne({ _id: "g1" }, { $set: { currency: "RON" } }, { upsert: true });
+  await GuildModel.updateOne({ _id: "g1" }, { $set: { currency: "RON", language: "en" } }, { upsert: true });
   await saveFutureReleaseGame(GuildModel, "g1", { gameName: "silksong", addedBy: "admin" });
   await startFutureReleaseNotifications(GuildModel, "g1", "c1", "a1");
 
   const [subscribed] = await reader.listSubscribedGuilds();
   assert.equal(subscribed._id, "g1");
   assert.equal(subscribed.currency, "RON", "preferintele raman in documentul serverului");
+  assert.equal(subscribed.language, "en", "notificarea pleaca in limba serverului");
   assert.equal(subscribed.futureReleaseGames?.[0]?.gameName, "silksong");
 
   const [raw] = await models.GuildModel.collection.find({}).toArray();

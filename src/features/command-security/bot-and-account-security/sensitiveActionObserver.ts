@@ -3,6 +3,7 @@
 import { PROCESSED_AUDIT_ENTRY_LIMIT, rememberBounded } from "../../../shared/boundedMemory.js";
 import { recordBotObservationEvent } from "./botObservationRepository.js";
 import type { PermissionDelegationRuntimeDeps, AuditMatch, AuditEntryId, RecordedObservationEvent } from "../permissions-and-delegation/permissionDelegationContext.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export function createSensitiveActionObserver(deps: PermissionDelegationRuntimeDeps) {
   const processedAuditEntries = new Set<AuditEntryId>();
@@ -25,7 +26,7 @@ export function createSensitiveActionObserver(deps: PermissionDelegationRuntimeD
       await deps.adminAlert(
         "security:bot-observation-burst",
         "Rafala de activitate sensibila a unui bot monitorizat",
-        `Bot ${actorId}; ${observation.recentCount} actiuni corelate precis prin Audit Log intr-un minut; verificare owner urgenta`,
+        tr`Bot ${actorId}; ${observation.recentCount} actiuni corelate precis prin Audit Log intr-un minut; verificare owner urgenta`,
         guildId,
         actorId
       );

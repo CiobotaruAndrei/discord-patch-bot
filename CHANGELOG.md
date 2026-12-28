@@ -1,6 +1,6 @@
 # Changelog
 
-- **`/set language value:en`: botul vorbeste engleza pe serverele care aleg asta.** Raspunsurile la comenzi, `/help`, panourile, notificarile si alertele protectiilor vin in limba aleasa; romana ramane limba implicita. Numele comenzilor nu se schimba, iar descrierile lor apar in engleza celor care au aplicatia Discord in engleza. Limba intra in backup-ul configuratiei. Alertele tehnice din `/admin-alerts`, motivele din Audit Log si logurile raman in romana.
+- **`/set language value:en`: botul vorbeste engleza pe serverele care aleg asta.** Raspunsurile la comenzi, `/help`, panourile, notificarile, alertele protectiilor si cele din `/admin-alerts` vin in limba aleasa; romana ramane limba implicita. Numele comenzilor nu se schimba, iar descrierile lor apar in engleza celor care au aplicatia Discord in engleza. Limba intra in backup-ul configuratiei. Logurile, motivele din Audit Log si alertele trimise operatorului prin webhook raman in romana.
 - **`/player-count peak-time` spune corect ce fus orar foloseste:** cel ales la `/start daily-digest`, altfel UTC. Descrierea sustinea ca nu poate fi schimbat.
 - **Preturile DLC reduse arata pretul intreg taiat,** de exemplu `6,33€ (-35%, ~~9,75€~~)`.
 - **`/setup`: un singur panou pentru notificari.** Alegi din meniuri ce pornesti sau opresti (update-uri, reduceri, DLC, player-count, rezumat zilnic), in ce canal si ce rol este notificat. Panoul arata si starea curenta. Mesajul de bun venit il recomanda primul.

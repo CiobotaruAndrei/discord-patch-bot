@@ -132,7 +132,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     });
     adminAlert(
       "youtube:source",
-      `Eroare YouTube: ${channel.channelName}`,
+      tr`Eroare YouTube: ${channel.channelName}`,
       message,
       guildId,
       channel.channelId

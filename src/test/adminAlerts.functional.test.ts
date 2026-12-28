@@ -1,6 +1,7 @@
 import attachAdminAlerts from "../infra/mongo/adminAlerts.js";
 import { valueAt } from "./recordedValuePath.js";
 import { testRuntimeEnv } from "./runtimeEnvTestKit.js";
+import { tr } from "../shared/language/botLanguage.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -15,7 +16,7 @@ function makeAdminAlertsContext(opts: {
   databaseDown?: boolean;
   initialCooldown?: CooldownDoc | null;
   webhookUrl?: string;
-  guilds?: Array<{ _id: string; adminAlertChannelId?: string | null }>;
+  guilds?: Array<{ _id: string; adminAlertChannelId?: string | null; language?: string }>;
 }) {
   const updates: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> }> = [];
   const creates: CooldownDoc[] = [];
@@ -198,4 +199,28 @@ test("cu baza de date cazuta, o alerta care nu a ajuns se poate retrimite", asyn
   await adminAlert("security:test", "Titlu", "corp", "g1");
 
   assert.equal(posts.length, 2);
+});
+
+test("o alerta generala ajunge la fiecare server in limba lui, iar webhook-ul operatorului ramane in romana", async () => {
+  const { adminAlert, setAdminAlertDiscordClient, posts } = makeAdminAlertsContext({
+    guilds: [
+      { _id: "ro", adminAlertChannelId: "c-ro" },
+      { _id: "en", adminAlertChannelId: "c-en", language: "en" }
+    ]
+  });
+  const sent = new Map<string, string>();
+  setAdminAlertDiscordClient({
+    user: { id: "bot" },
+    channels: { fetch: async channelId => ({ send: async (payload: unknown) => { sent.set(channelId, JSON.stringify(payload)); } }) }
+  });
+  try {
+    assert.equal(await adminAlert("boot:cron", "Cron-ul nu a putut fi programat", () => tr`Canal: ${"c1"}\nMotiv: ${"x"}`), true);
+  } finally {
+    setAdminAlertDiscordClient(null);
+  }
+  const english = sent.get("c-en") ?? "";
+  for (const text of ["The cron could not be scheduled", "Channel: c1", "What it means", "restart the bot"]) assert.ok(english.includes(text), text);
+  for (const romanian of [sent.get("c-ro") ?? "", JSON.stringify(posts)]) {
+    for (const text of ["Cron-ul nu a putut fi programat", "Canal: c1", "Ce inseamna"]) assert.ok(romanian.includes(text), text);
+  }
 });

@@ -1,5 +1,7 @@
 "use strict";
 
+import { shownText, tr, translated, type TextPerLanguage } from "../../shared/language/botLanguage.js";
+
 type AdminAlertSeverity = "fatal" | "warning" | "info";
 
 export interface AdminAlertGuidance {
@@ -189,19 +191,19 @@ export function toAdminAlertWebhookPayload(payload: AdminAlertEmbedPayload): Adm
   return { ...payload, allowed_mentions: { parse: [] } };
 }
 
-export function buildAdminAlertEmbed(kind: string, title: string, body: unknown, now: Date): AdminAlertEmbedPayload {
+export function buildAdminAlertEmbed(kind: string, title: TextPerLanguage, body: unknown, now: Date): AdminAlertEmbedPayload {
   const guidance = getAlertGuidance(kind);
   const meta = SEVERITY_META[guidance.severity];
-  const cause = String(body ?? "").slice(0, 1024) || "(fara detalii)";
+  const cause = shownText(typeof body === "function" ? String(body()) : String(body ?? "")).slice(0, 1024) || tr`(fara detalii)`;
   return {
     embeds: [{
-      title: `${meta.emoji} [${meta.label}] ${title}`.slice(0, 256),
-      description: `**Cauza:**\n${cause}`.slice(0, 4096),
+      title: `${meta.emoji} [${meta.label}] ${shownText(title)}`.slice(0, 256),
+      description: tr`**Cauza:**\n${cause}`.slice(0, 4096),
       color: meta.color,
       timestamp: now.toISOString(),
       fields: [
-        { name: "Ce inseamna", value: guidance.meaning.slice(0, 1024) },
-        { name: "Ce trebuie facut", value: guidance.action.slice(0, 1024) }
+        { name: tr`Ce inseamna`, value: translated(guidance.meaning).slice(0, 1024) },
+        { name: tr`Ce trebuie facut`, value: translated(guidance.action).slice(0, 1024) }
       ],
       footer: { text: `kind=${kind} - severity=${guidance.severity}` }
     }]

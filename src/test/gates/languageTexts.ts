@@ -51,6 +51,39 @@ export function collectLanguageTexts(modules: readonly ModuleQuery[]): LanguageT
   return found;
 }
 
+function literalsOf(node: ts.Node): ts.StringLiteral[] {
+  if (ts.isStringLiteral(node)) return [node];
+  return ts.isConditionalExpression(node) ? [...literalsOf(node.whenTrue), ...literalsOf(node.whenFalse)] : [];
+}
+
+function adminTextNodes(query: ModuleQuery, node: ts.Node): ts.StringLiteral[] {
+  if (ts.isPropertyAssignment(node)) {
+    const names = query.relativePath === "infra/mongo/adminAlertContent.ts" ? ["meaning", "action", "alertTitle"] : ["alertTitle"];
+    return names.includes(node.name.getText()) ? literalsOf(node.initializer) : [];
+  }
+  if (!ts.isCallExpression(node) || !/(^|\.)adminAlert$/.test(node.expression.getText())) return [];
+  return node.arguments.slice(1, 3).flatMap(literalsOf);
+}
+
+export function collectAdminAlertTexts(modules: readonly ModuleQuery[]): TextUse[] {
+  const found: TextUse[] = [];
+  for (const query of modules) {
+    eachNode(query, node => found.push(...adminTextNodes(query, node).map(text => ({ key: text.text, place: placeOf(query, text) }))));
+  }
+  return found;
+}
+
+export function untranslatedAlertTemplates(modules: readonly ModuleQuery[]): string[] {
+  const found: string[] = [];
+  for (const query of modules) {
+    eachNode(query, node => {
+      if (!ts.isCallExpression(node) || !/(^|\.)adminAlert$/.test(node.expression.getText())) return;
+      for (const argument of node.arguments.slice(1, 3)) if (ts.isTemplateExpression(argument) && /\p{L}{3,}/u.test(templateKeyOf(argument).replace(/guild|ID/g, ""))) found.push(placeOf(query, argument));
+    });
+  }
+  return found;
+}
+
 export function placeholdersOf(text: string): string {
   return [...new Set(text.match(/\{\d+\}/g) ?? [])].sort().join(" ");
 }

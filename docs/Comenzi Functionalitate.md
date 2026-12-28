@@ -46,7 +46,7 @@ Acest fisier documenteaza comenzile slash expuse de bot si rolul fiecareia in co
 
 | Comanda | Permisiuni | Ce face |
 | --- | --- | --- |
-| `/set language value:<ro\|en>` | Admin, Ephemeral | Alege limba in care botul raspunde la comenzi si trimite notificarile pe acest server: romana (implicit) sau engleza. Numele comenzilor raman aceleasi; descrierile lor apar in limba aplicatiei Discord a fiecarui utilizator. Alertele tehnice din `/admin-alerts`, motivele din Audit Log si logurile raman in romana. |
+| `/set language value:<ro\|en>` | Admin, Ephemeral | Alege limba in care botul raspunde la comenzi si trimite notificarile pe acest server: romana (implicit) sau engleza. Numele comenzilor raman aceleasi; descrierile lor apar in limba aplicatiei Discord a fiecarui utilizator. Alertele din `/admin-alerts` vin tot in limba serverului; logurile, motivele din Audit Log si textul brut al erorilor raman cum sunt. |
 | `/set mode value:<compact|detailed>` | Admin, Ephemeral | Alege modul de afisare al embed-urilor. `compact` afiseaza mai scurt, `detailed` include mai multe detalii. |
 | `/set mindiscount value:<0-100>` | Admin, Ephemeral | Seteaza procentul minim de reducere acceptat pentru alertele de reduceri. Reseteaza coada de reduceri in asteptare. |
 | `/set maxprice value:<0-10000>` | Admin, Ephemeral | Seteaza pretul maxim absolut pentru reduceri. Valoarea `0` dezactiveaza limita. Reseteaza coada de reduceri in asteptare. |
