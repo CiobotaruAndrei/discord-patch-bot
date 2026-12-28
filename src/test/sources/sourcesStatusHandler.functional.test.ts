@@ -25,7 +25,8 @@ test("buildSourcesStatusEmbed afiseaza store-uri, feed-uri si vechimea ultimului
         fetchedAt: new Date("2026-06-23T14:45:00.000Z"),
         payload: [
           { store: "Steam", title: "Deal 1" },
-          { store: "Epic Games", title: "Deal 2" }
+          { store: "Epic Games", title: "Deal 2" },
+          { store: "GOG", title: "Deal 3" }
         ]
       }
     ],
@@ -35,6 +36,7 @@ test("buildSourcesStatusEmbed afiseaza store-uri, feed-uri si vechimea ultimului
 
   assert.match(embed.description, /Steam: OK/);
   assert.match(embed.description, /Epic: OK/);
+  assert.match(embed.description, /GOG: OK/);
   assert.match(embed.description, /Update feed CS2: OK/);
   assert.match(embed.description, /Update feed Fortnite: eroare/);
   assert.match(embed.description, /Ultimul fetch: acum 10 minute/);
@@ -118,7 +120,7 @@ test("/sources status nu prezinta un joc neurmarit drept sursa cu probleme", () 
   const embed = buildSourcesStatusEmbed(
     [{ key: "cs2", name: "CS2" }, { key: "dota2", name: "Dota 2" }],
     { fetchedAt: now, payload: [{ game: { key: "cs2" }, latest: { id: "u1" }, error: null }] },
-    [{ currency: "USD", fetchedAt: now, payload: [{ store: "Steam" }, { store: "Epic Games" }] }],
+    [{ currency: "USD", fetchedAt: now, payload: [{ store: "Steam" }, { store: "Epic Games" }, { store: "GOG" }] }],
     null,
     now
   );
@@ -135,7 +137,7 @@ test("buildSourcesStatusEmbed arata toate jocurile si se scurteaza numai la limi
   const long = buildSourcesStatusEmbed(games(300, "Joc cu nume lung "), null, []);
   assert.ok(long.description.length <= 4096, "descrierea unui embed Discord are cel mult 4096 de caractere");
   const shown = long.description.match(/Update feed/g)?.length ?? 0;
-  assert.match(long.description, new RegExp(`inca ${302 - 2 - shown} surse care nu incap`));
+  assert.match(long.description, new RegExp(`inca ${303 - 3 - shown} surse care nu incap`));
 });
 
 test("/sources status arata cand un magazin a raspuns numai partial", () => {

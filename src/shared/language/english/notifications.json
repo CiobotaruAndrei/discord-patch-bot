@@ -252,7 +252,7 @@
   "Nu ai nicio alerta pentru `{0}`.": "You have no alert for `{0}`.",
   "Nu ai alerte personale de pret. Adauga una cu `/personal-price-alert add`.": "You have no personal price alerts. Add one with `/personal-price-alert add`.",
   "{0}, oprita": "{0}, paused",
-  "Alertele oprite nu ti-au putut fi trimise in privat. Permite mesajele private de la membrii serverului, apoi adauga din nou una dintre ele: repornesc toate.": "The paused alerts could not be sent to you privately. Allow private messages from server members, then add one of them again: all of them resume.",
+  "Alertele oprite nu ti-au putut fi trimise in privat. Ramai pe un server unde este botul si permite mesajele private de la membrii lui, apoi adauga din nou una dintre ele: repornesc toate.": "The paused alerts could not be sent to you privately. Stay on a server that has the bot and allow private messages from its members, then add one of them again: all of them resume.",
   "Jocul are deja cel mai mic pret posibil.": "The game already has the lowest possible price.",
   "Alerta personala nu a putut fi citita sau salvata acum. Reincearca peste cateva minute.": "The personal alert could not be read or saved right now. Try again in a few minutes.",
   "Acum este la cel mai mic pret vazut de bot in ultimul an ({0} zile urmarite).": "It is now at the lowest price the bot has seen in the last year ({0} days tracked).",

@@ -10,7 +10,7 @@ import { buildDeadLetterEntry, DeadLetterEntry } from "./deadLetter.js";
 import type { NotificationEmbed } from "./notificationTypes.js";
 import type { DeadLetterModelLike } from "./deadLetterRepository.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./outboundChannel.js";
-import { confirmedDiscountStores, DISCOUNT_STORES, missingDiscountStores, steamDealsMissing } from "./discountRebaseline.js";
+import { baselinedDiscountStores, confirmedDiscountStores, DISCOUNT_STORES, missingDiscountStores, steamDealsMissing } from "./discountRebaseline.js";
 import { planActiveGameBaseline } from "./activeGameBaseline.js";
 import { HASH_VERSION } from "../../native/fuzzy.js";
 
@@ -165,7 +165,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
     }
 
     const oldPending = normalizePendingDiscountArray(guild.pendingDiscounts);
-    const storeBaseline = planActiveGameBaseline(guild.discountsBaselinedStores, DISCOUNT_STORES, confirmedDiscountStores(deals));
+    const storeBaseline = planActiveGameBaseline(baselinedDiscountStores(guild.discountsBaselinedStores), DISCOUNT_STORES, confirmedDiscountStores(deals));
     if (storeBaseline.confirmedNow.length) {
       const awaitingRetry = new Set(oldPending.map(item => item.hash));
       const existing = orderedHashes.filter(hash => storeBaseline.confirmedNow.includes(String(dealsByHash.get(hash)?.store)) && !awaitingRetry.has(hash));

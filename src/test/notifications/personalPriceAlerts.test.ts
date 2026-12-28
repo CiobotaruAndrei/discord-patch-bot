@@ -61,6 +61,24 @@ test("pretul Steam declanseaza alerta si cand jocul lipseste din lista de reduce
   assert.match(logs[0], /lista de reduceri EUR/);
 });
 
+test("cine nu mai are niciun server comun cu botul nu mai este incercat la fiecare ciclu", async () => {
+  let attempts = 0;
+  const { store, logs, watch, check } = await runtimeWith({
+    feed: [PORTAL], send: async () => { attempts++; throw Object.assign(new Error("no mutual guilds"), { code: 50278 }); }
+  });
+  await watch("u1", 5);
+  await check();
+  await check();
+  assert.equal(attempts, 1);
+  assert.ok(store.records[0].pausedAt instanceof Date);
+  assert.deepEqual(logs, []);
+});
+
+test("un joc fara appId si cu nume prea scurt pentru potrivire nu primeste buton de alerta", () => {
+  assert.equal(watchIdOf({ ...PORTAL, appId: undefined, title: "Ib", store: "GOG" }).startsWith("price-watch:"), false);
+  assert.equal(watchIdOf({ ...PORTAL, title: "Ib" }).startsWith("price-watch:"), true, "cu appId, potrivirea nu depinde de nume");
+});
+
 test("alerta vine in limba in care a fost ceruta", async () => {
   const { sent, watch, check } = await runtimeWith({ feed: [PORTAL] });
   await watch("u1", 5, "en");

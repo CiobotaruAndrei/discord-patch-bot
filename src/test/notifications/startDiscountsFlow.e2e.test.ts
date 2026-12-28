@@ -226,3 +226,24 @@ test("/start reduceri cu Epic cazut: ofertele Epic existente la revenire nu se a
   await context.checkForDiscounts(client);
   assert.deepEqual(sent, ["epic-free", "epic-new"]);
 });
+
+test("un server abonat inainte de GOG nu primeste ofertele GOG deja existente, doar pe cele noi", async () => {
+  const guild: StoredGuild = { _id: "guild-1", discountsSubscribed: false, discountChannelId: null, discountsInitializing: false, pendingDiscounts: [], seenDiscounts: [] };
+  const sent: string[] = [];
+  const channel = {
+    id: "channel-discounts",
+    send: async (payload: SentPayload) => { sent.push(...(payload.embeds ?? []).map(embed => String(embed.dealId))); return { id: "m" }; }
+  };
+  const gogOld: DealDoc = { ...epicDeal, id: "gog-old", store: "GOG" };
+  const gogNew: DealDoc = { ...gogOld, id: "gog-new" };
+  const { context, client } = buildContext(guild, channel, [[oldDeal, epicDeal], [oldDeal, epicDeal, gogOld], [oldDeal, epicDeal, gogOld, gogNew]]);
+  await context.handleStartInteraction(makeStartDiscountsInteraction(channel), []);
+  delete guild.discountsBaselinedStores;
+
+  await context.checkForDiscounts(client);
+  assert.deepEqual(sent, [], "prima lista GOG este doar linia de start");
+  assert.deepEqual(guild.discountsBaselinedStores, ["Steam", "Epic Games", "GOG"]);
+
+  await context.checkForDiscounts(client);
+  assert.deepEqual(sent, ["gog-new"]);
+});

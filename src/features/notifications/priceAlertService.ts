@@ -60,6 +60,10 @@ function comparablePrice(deal: DealInfo, alert: PriceAlertRule): number | null {
   return comparableDealPrice(deal, String(alert.currency || ""));
 }
 
+export function isMatchableTitle(title: string): boolean {
+  return normalizeGameTitle(title).length >= 3;
+}
+
 function dealMatchesPriceAlert(deal: DealInfo, alert: PriceAlertRule): boolean {
   const alertAppId = String(alert.appId || "").trim();
   const dealAppId = String(deal.appId || deal.steamAppID || "").trim();
@@ -67,7 +71,7 @@ function dealMatchesPriceAlert(deal: DealInfo, alert: PriceAlertRule): boolean {
   const title = String(deal.title ?? "");
   const terms = [alert.gameName, alert.gameKey, ...(alert.aliases || [])]
     .map(term => String(term ?? ""))
-    .filter(term => normalizeGameTitle(term).length >= 3);
+    .filter(isMatchableTitle);
   return terms.some(term => isSameGameOrEdition(term, title));
 }
 

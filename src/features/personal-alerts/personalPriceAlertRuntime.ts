@@ -6,7 +6,7 @@ import { inLanguage, tr } from "../../shared/language/botLanguage.js";
 import { dealActionRow, type DealActionRow } from "./dealActionRow.js";
 import { createPersonalPriceAlertRepository, type PersonalPriceAlert, type PersonalPriceAlertModelLike } from "./personalPriceAlertRepository.js";
 
-const CANNOT_MESSAGE_USER = 50007;
+const UNREACHABLE_USER_CODES: ReadonlySet<number> = new Set([50007, 50278]);
 
 interface PersonalAlertMessage {
   embeds: { title: string; description: string; color: number; url?: string; thumbnail?: { url: string } }[];
@@ -75,7 +75,7 @@ export function createPersonalPriceAlertRuntime(deps: PersonalPriceAlertRuntimeD
     try {
       await users.send(alert.userId, inLanguage(alert.language, () => alertMessage(alert, deal, price)));
     } catch (error: unknown) {
-      if (Number(errorCode(error)) === CANNOT_MESSAGE_USER) {
+      if (UNREACHABLE_USER_CODES.has(Number(errorCode(error)))) {
         await alerts.pause(alert.userId);
         return false;
       }

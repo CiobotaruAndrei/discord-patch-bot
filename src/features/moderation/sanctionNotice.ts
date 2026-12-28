@@ -115,10 +115,10 @@ export function createSanctionNotice(deps: SanctionNoticeDeps) {
       if (caseId) await deps.cases.discard(caseId).catch((failure: unknown) => warn("Inregistrarea unei sanctiuni neaplicate nu a putut fi stearsa", failure));
       throw error;
     }
-    if (caseId && sanction.sanction === "ban" && sanction.expiresAt) {
+    if (caseId && sanction.sanction === "ban") {
       await deps.currentBanReason()
         .then(async reason => { if (reason !== null) await deps.cases.rememberBanReason(caseId, reason); })
-        .catch((failure: unknown) => warn("Motivul ban-ului temporar nu a putut fi retinut", failure));
+        .catch((failure: unknown) => warn("Motivul ban-ului nu a putut fi retinut", failure));
     }
     return notice.delivered;
   }

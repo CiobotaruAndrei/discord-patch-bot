@@ -1,5 +1,11 @@
 # Changelog
 
+- **Reducerile GOG deja existente nu mai vin gramada pe serverele mai vechi.** Serverele fara linia de start pe magazine primesc doar ofertele GOG noi.
+- **O contestatie acceptata nu mai atinge un ban dat ulterior,** nici manual din Discord, nici temporar prin bot. Inainte, debanarea programata a banului mai nou se putea pierde.
+- **`/sources status` arata si GOG.**
+- **`/personal-price-alert list` se imparte in mesaje** cand alertele nu incap in unul singur.
+- **Alertele personale se opresc si pentru cine nu mai are niciun server comun cu botul,** in loc sa incerce la fiecare ciclu.
+- **Butonul de alerta nu mai apare la jocurile fara identificator Steam si cu nume de 1-2 litere,** unde alerta nu ar fi pornit niciodata.
 - **Scanarea imaginii Docker nu mai depinde de viteza cache-ului GitHub la fiecare PR.** Descarca ~900 MB de straturi Rust si pentru un PR care schimba doar TypeScript; o rulare a stat 11 minute numai in descarcare. Acum aceste straturi sunt cerute doar cand se schimba codul nativ sau dependintele.
 - **`/personal-price-alert`: alerte de pret personale.** Alegi jocul si pretul, iar botul iti scrie in privat cand ajunge acolo. Merge si din mesajele private cu botul.
 - **Notificarile de reduceri au butoane:** `Anunta-ma la pret mai mic` si `Vezi pe Steam`. Un mesaj are acum cel mult 5 reduceri, limita Discord pentru butoane.

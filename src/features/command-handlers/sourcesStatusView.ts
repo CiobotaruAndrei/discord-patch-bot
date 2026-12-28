@@ -125,6 +125,7 @@ export function buildSourcesStatusEmbed(
   const lines: SourceStatusLine[] = [
     lineForDealStore("Steam", "steam", dealSnapshots),
     lineForDealStore("Epic", "epic", dealSnapshots),
+    lineForDealStore("GOG", "gog", dealSnapshots),
     ...games.map(game => lineForUpdateGame(game, updatesSnapshot))
   ];
   const visible = linesWithinBudget(lines.map(renderLine));
