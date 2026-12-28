@@ -101,7 +101,7 @@ test("comenzile administrative (inclusiv /health) cer Administrator; cele public
     dmByName.set(String(json.name || ""), json.dm_permission);
   }
   for (const adminCmd of [
-    "start", "stop", "set", "template", "notification", "game-alias", "health", "config", "reset-config",
+    "setup", "start", "stop", "set", "template", "notification", "game-alias", "health", "config", "reset-config",
     "admin-alerts", "price-alert", "youtube", "sources", "watchlist", "snooze", "unsnooze",
     "backup", "bot-log", "server-log", "maintenance", "admin-command-access", "delete"
   ]) {

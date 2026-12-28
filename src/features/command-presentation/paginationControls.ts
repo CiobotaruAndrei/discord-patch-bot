@@ -5,7 +5,7 @@ import type { NotificationMode } from "../notifications/notificationTypes.js";
 import type { ActionRowComponent, ButtonComponent, PresentationLogger } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
 
-const INTERACTION_EDIT_WINDOW_MS = 14 * 60_000;
+export const INTERACTION_EDIT_WINDOW_MS = 14 * 60_000;
 
 interface PaginationControlsDeps {
   crypto: {

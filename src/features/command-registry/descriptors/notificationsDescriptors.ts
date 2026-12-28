@@ -9,6 +9,7 @@ import type { DefineDescriptor, AnyCommandHandlerDescriptor } from "../commandHa
 import attachDlcInteractionHandler from "../../command-handlers/dlcInteractionHandler.js";
 import attachFutureReleaseInteractionHandler from "../../command-handlers/futureReleaseInteractionHandler.js";
 import attachPriceAlertInteractionHandler from "../../command-handlers/priceAlertInteractionHandler.js";
+import attachSetupInteractionHandler, { SETUP_HANDLER_KEYS } from "../../command-handlers/setupInteractionHandler.js";
 import attachSubscriptionNotificationHandlers from "../../command-handlers/subscriptionNotificationHandlers.js";
 import attachTemplatePreviewHandler from "../../command-handlers/templateAndNotificationPreviewHandler.js";
 import attachYouTubeInteractionHandler from "../../command-handlers/youtubeInteractionHandler.js";
@@ -22,6 +23,7 @@ export function notificationsDescriptors(
     define({ id: "price-alert", needs: PRICE_ALERT_HANDLER_KEYS, domain: "notifications", help: ["price-alert"], build: context => chatInputRoute(attachPriceAlertInteractionHandler.buildCommandHandler(context)) }),
     define({ id: "future-release", needs: FUTURE_RELEASE_HANDLER_KEYS, domain: "notifications", help: ["future-release"], build: context => chatInputRoute(attachFutureReleaseInteractionHandler.buildCommandHandler(context)) }),
     define({ id: "youtube", needs: YOUTUBE_HANDLER_KEYS, domain: "youtube", help: ["youtube"], build: context => chatInputRoute(attachYouTubeInteractionHandler.buildCommandHandler(context)) }),
+    define({ id: "setup", needs: SETUP_HANDLER_KEYS, domain: "notifications", access: "admin", help: ["setup"], build: context => chatInputRoute(attachSetupInteractionHandler.buildCommandHandler(context)) }),
     define({ id: "subscription", needs: SUBSCRIPTION_HANDLER_KEYS, domain: "notifications", help: ["start", "stop"], build: context => chatInputRoute(attachSubscriptionNotificationHandlers.buildCommandHandler(context)) }),
   ];
 }

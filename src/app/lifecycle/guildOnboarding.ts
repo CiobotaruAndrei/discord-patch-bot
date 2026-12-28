@@ -17,8 +17,8 @@ export interface OnboardingEmbed {
 
 export function buildOnboardingEmbed(): OnboardingEmbed {
   const steps = [
-    "**1.** `/start updates` — pe canalul unde vrei update-uri de jocuri.",
-    "**2.** `/start reduceri` — pe canalul unde vrei alerte de reduceri.",
+    "**1.** `/setup` — alegi dintr-un panou ce notificari pornesti, in ce canal si ce rol este notificat.",
+    "**2.** `/start updates` / `/start reduceri` — aceleasi porniri, direct pe canalul curent.",
     "**3.** `/set add games` — alege ce jocuri urmaresti.",
     "**4.** `/set role updates` / `/set role discounts` — rol pingat la notificari (optional).",
     "**5.** `/help` — toate comenzile. `/game overview` — sumarul complet al unui joc."

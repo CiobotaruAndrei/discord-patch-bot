@@ -16,15 +16,18 @@ import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { START_STOP_TOGGLE_FIELDS } from "../command-security/securityCommandFields.js";
 
-function createSubscriptionInteractionHandlers(deps: SubscriptionInteractionDeps) {
-  const families = {
+export function createSubscriptionFamilies(deps: SubscriptionInteractionDeps) {
+  return {
     updates: createUpdatesSubscriptionFamily(deps),
     reduceri: createDiscountsSubscriptionFamily(deps),
     dlc: createDlcSubscriptionFamily(deps),
     "player-count": createPlayerCountSubscriptionFamily(deps),
     "daily-digest": createDigestSubscriptionFamily(deps)
   };
-  return createStartStopHandlers(deps, families);
+}
+
+function createSubscriptionInteractionHandlers(deps: SubscriptionInteractionDeps) {
+  return createStartStopHandlers(deps, createSubscriptionFamilies(deps));
 }
 
 export function isSubscriptionStartStop(interaction: unknown): boolean {

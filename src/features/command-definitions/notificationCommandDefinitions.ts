@@ -20,6 +20,10 @@ export function buildNotificationCommandDefinitions({ SlashCommandBuilder, Permi
       .addSubcommand(subcommand => subcommand.setName("start").setDescription("Porneste canalul pentru notificarile future-release"))
       .addSubcommand(subcommand => subcommand.setName("stop").setDescription("Opreste notificarile future-release")),
     new SlashCommandBuilder()
+      .setName("setup")
+      .setDescription("Panou pentru pornirea si oprirea notificarilor, cu canal si rol (admin)")
+      .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator.toString()),
+    new SlashCommandBuilder()
       .setName("start")
       .setDescription("Porneste notificarile automate (admin)")
       .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator.toString())

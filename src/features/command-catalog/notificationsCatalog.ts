@@ -7,6 +7,7 @@ const SECURITY_SET_SUBCOMMANDS = securitySetSubcommands();
 export const NOTIFICATIONS_COMMAND_ACCESS: readonly CommandAccessRule[] = [
   { command: "latest", access: "public", discordAdminPermissions: false },
   { command: "watchlist-game", access: "public", discordAdminPermissions: false, adminRuntimePaths: ["delete"] },
+  { command: "setup", access: "admin", discordAdminPermissions: true },
   { command: "start", access: "admin", discordAdminPermissions: true, sensitiveSubcommands: PROTECTION_SUBCOMMANDS },
   { command: "stop", access: "admin", discordAdminPermissions: true, ownerOnlySubcommands: ["anti-raid"], sensitiveSubcommands: PROTECTION_SUBCOMMANDS },
   { command: "set", access: "admin", discordAdminPermissions: true, ownerOnlySubcommands: ["admin-command-access"], sensitiveSubcommands: SECURITY_SET_SUBCOMMANDS },
@@ -46,6 +47,7 @@ export const NOTIFICATIONS_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   { command: "/future-release delete", topic: "notifications", description: "Sterge un joc din lista future-release.", example: "/future-release delete game:silksong" },
   { command: "/future-release start", topic: "notifications", description: "Configureaza canalul curent pentru notificarile future-release si marcheaza modulul activ pentru server.", example: "/future-release start" },
   { command: "/future-release stop", topic: "notifications", description: "Opreste notificarile future-release si sterge canalul salvat pentru acest modul.", example: "/future-release stop" },
+  { command: "/setup", topic: "notifications", description: "Deschide un panou cu starea notificarilor, din care alegi ce pornesti sau opresti, in ce canal si ce rol este notificat, fara sa scrii pe rand comenzile /start.", example: "/setup", notes: ["Porneste update-uri, reduceri, DLC, player-count si rezumatul zilnic; protectiile raman pe comenzile lor.", "Un modul deja pornit in canalul ales nu este repornit.", "Panoul raspunde doar celui care l-a deschis."] },
   { command: "/start updates", topic: "notifications", description: "Porneste notificarile automate de update-uri pe canalul curent si face baseline, ca botul sa nu trimita retroactiv toate update-urile vechi.", example: "/start updates" },
   { command: "/start reduceri", topic: "notifications", description: "Porneste alertele automate de reduceri pe canalul curent si face baseline, ca botul sa trimita doar reducerile noi gasite dupa activare.", example: "/start reduceri" },
   { command: "/start dlc", topic: "notifications", description: "Activeaza notificarile DLC automate pe canalul curent pentru jocurile active ale serverului.", example: "/start dlc" },
