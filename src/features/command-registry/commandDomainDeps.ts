@@ -13,6 +13,7 @@ import attachHealthInteractionHandler from "../command-handlers/healthInteractio
 import attachConfigInteractionHandler from "../command-handlers/configInteractionHandler.js";
 import attachGuildConfigurationAdminHandler from "../command-handlers/guildConfigurationAdminHandler.js";
 import attachAdminCommandAccessHandler from "../command-handlers/adminCommandAccessHandler.js";
+import attachPersonalPriceAlertHandler from "../command-handlers/personalPriceAlertHandler.js";
 import attachPriceAlertInteractionHandler from "../command-handlers/priceAlertInteractionHandler.js";
 import attachBackupInteractionHandler from "../command-handlers/backupInteractionHandler.js";
 import attachAuditLogInteractionHandler from "../command-handlers/auditLogInteractionHandler.js";
@@ -34,6 +35,7 @@ import attachTemplatePreviewHandler from "../command-handlers/templateAndNotific
 import attachAutocompleteInteractionHandler from "../command-handlers/autocompleteInteractionHandler.js";
 import attachHelpInteractionHandler from "../command-handlers/helpInteractionHandler.js";
 import attachModerationInteractionHandler from "../command-handlers/moderationInteractionHandler.js";
+import attachModerationAppealHandler from "../command-handlers/moderationAppealHandler.js";
 import attachSecurityInteractionHandler from "../command-handlers/securityInteractionHandler.js";
 import attachPermissionRequestInteractionHandler from "../command-handlers/permissionRequestInteractionHandler.js";
 import attachProtectedResourceInteractionHandler from "../command-handlers/protectedResourceInteractionHandler.js";
@@ -61,6 +63,7 @@ export type AdminCommandDeps =
   & HandlerDeps<typeof attachSecurityOverviewHandler>
   & HandlerDeps<typeof attachAdminCommandAccessHandler>
   & HandlerDeps<typeof attachModerationInteractionHandler>
+  & HandlerDeps<typeof attachModerationAppealHandler>
   & HandlerDeps<typeof attachBackupInteractionHandler>
   & HandlerDeps<typeof attachAuditLogInteractionHandler>
   & HandlerDeps<typeof attachMaintenanceInteractionHandler>
@@ -70,6 +73,7 @@ export type NotificationCommandDeps =
   HandlerDeps<typeof attachTemplatePreviewHandler>
   & HandlerDeps<typeof attachDlcInteractionHandler>
   & HandlerDeps<typeof attachPriceAlertInteractionHandler>
+  & HandlerDeps<typeof attachPersonalPriceAlertHandler>
   & HandlerDeps<typeof attachFutureReleaseInteractionHandler>
   & HandlerDeps<typeof attachSubscriptionNotificationHandlers>
   & HandlerDeps<typeof attachSetupInteractionHandler>;

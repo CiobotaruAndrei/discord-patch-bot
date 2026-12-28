@@ -29,7 +29,7 @@ import { createGuildSettingsInvalidationChannel } from "../infra/redis/guildSett
 import { createThreatEngineMonitor } from "../features/command-security/threat-inspection/threatEngineMonitor.js";
 import { stopIsolatedInspection } from "../features/command-security/threat-inspection/isolatedInspection.js";
 import { createModerationLifecycleRuntime } from "../features/moderation/moderationLifecycleRuntime.js";
-import { createModerationStore } from "../features/moderation/moderationStore.js";
+import { moderationStateModel } from "../features/moderation/moderationStore.js";
 import { createGatewayFeatureRuntimes, createInactiveGatewayFeatureRuntimes, reconcileNewAccountAlertsOnBoot } from "./runtime/gatewayFeatureRuntimes.js";
 import { createIdleSchedulerFeatureTasks, createSchedulerFeatureTasks } from "./runtime/schedulerFeatureTasks.js";
 import type { ActiveGatewayFeatureRuntimes, GatewayFeatureRuntimes } from "./runtime/gatewayFeatureRuntimes.js";
@@ -105,6 +105,7 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
     stopChannelLockRecovery: tasks.channelLockRecovery ? tasks.channelLockRecovery.stop : undefined,
     stopDatabaseBackup: tasks.databaseBackup ? tasks.databaseBackup.stop : undefined,
     stopDepartedGuilds: tasks.departedGuilds ? tasks.departedGuilds.stop : undefined,
+    stopWeeklyOperatorReport: tasks.weeklyOperatorReport ? tasks.weeklyOperatorReport.stop : undefined,
     stopIsolatedInspection,
     stopAntiRaidSweep: antiRaidSweep ? antiRaidSweep.stop : undefined,
     errorMessage, errorDetail
@@ -130,6 +131,7 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
     tasks.channelLockRecovery?.start();
     tasks.databaseBackup?.start();
     tasks.departedGuilds?.start();
+    tasks.weeklyOperatorReport?.start();
     antiRaidSweep?.start();
   }
 
@@ -165,10 +167,7 @@ function composeGatewayFeatures(deps: SharedRuntimeDeps & GatewayCapabilities, s
 }
 
 function composeModerationLifecycle({ mongo }: SharedRuntimeDeps): ModerationLifecycle {
-  const store = createModerationStore(mongo.GuildModel, mongo.GuildModerationModel, guildId => {
-    mongo.logger("INFO", "MODERATION_STORE", "Starea de moderare a fost mutata in colectia dedicata", { guildId });
-  });
-  return createModerationLifecycleRuntime(store, mongo.logger);
+  return createModerationLifecycleRuntime(moderationStateModel(mongo.GuildModel, mongo.GuildModerationModel, mongo.logger), mongo.logger);
 }
 
 function composeSchedulerTasks(

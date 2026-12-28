@@ -1,6 +1,7 @@
 import type { SharedRuntimeDeps, RuntimeServices } from "../appRuntimeContracts.js";
 import { createMetricRecorders } from "../health/metricRecorders.js";
 import { createSlowOperationLog } from "../../shared/slowOperationLog.js";
+import { createCommandActivityRecorder } from "../../features/operator-report/commandActivityRecorder.js";
 import { intentNamesForRole } from "../../shared/botRole.js";
 import { deliverEventsInGuildLanguage } from "./guildLanguageEvents.js";
 import { createIngressActivityTracker } from "../lifecycle/ingressActivityTracker.js";
@@ -23,7 +24,8 @@ function createRuntimeServices(deps: SharedRuntimeDeps, role: SharedRuntimeDeps[
   setAdminAlertDiscordClient(client);
   const lifecycle = { isShuttingDown: false };
   const ingress = createIngressActivityTracker();
-  const recorders = createMetricRecorders(metrics, createSlowOperationLog({ logger }));
+  const inMemory = createMetricRecorders(metrics, createSlowOperationLog({ logger }));
+  const recorders = { ...inMemory, command: createCommandActivityRecorder(inMemory.command, mongo.operatorActivity) };
   attachIsolatedInspection({ metrics: recorders.inspector, logger });
   logger("INFO", "NATIVE-INSPECTOR", isolatedInspectionStatus().reason);
   const rateLimiter = createRateLimiter(env, recorders.httpServer);

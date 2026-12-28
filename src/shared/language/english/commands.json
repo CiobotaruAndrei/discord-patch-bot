@@ -494,7 +494,7 @@
   "Eroare: `currency` trebuie sa fie una dintre: {0}.": "Error: `currency` must be one of: {0}.",
   "OK: Valuta setata: **{0}**": "OK: Currency set: **{0}**",
   "OK: Filtru store-uri resetat (toate active).": "OK: Store filter reset (all active).",
-  "Eroare: Store necunoscut: `{0}`. Valori valide: `steam`, `epic`. Pentru reset: `reset`.": "Error: Unknown store: `{0}`. Valid values: `steam`, `epic`. To reset: `reset`.",
+  "Eroare: Store necunoscut: `{0}`. Valori valide: `steam`, `epic`, `gog`. Pentru reset: `reset`.": "Error: Unknown store: `{0}`. Valid values: `steam`, `epic`, `gog`. To reset: `reset`.",
   "OK: Store-uri active: **{0}**": "OK: Active stores: **{0}**",
   "Eroare la baza de date.": "Database error.",
   "Eroare: modulul nu a dat niciun raspuns.": "Error: the module gave no answer.",

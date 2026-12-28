@@ -3,6 +3,8 @@ import { PERMISSION_REQUEST_STATUSES, PERMISSION_REQUEST_TYPES } from "../../fea
 import { PROTECTED_RESOURCE_TYPES } from "../../features/command-security/guards/protectedResourceTypes.js";
 import { RAID_STAGES } from "../../features/command-security/anti-raid/antiRaidIncidentTypes.js";
 import { AD_REQUEST_STATUSES } from "../../features/command-security/guards/adRequestTypes.js";
+import { BOT_LANGUAGES } from "../../shared/language/botLanguage.js";
+import { APPEAL_STATUSES, CASE_SANCTIONS } from "../../features/moderation/moderationCaseRepository.js";
 
 interface OperationalSchemasDeps {
   mongoose: typeof Mongoose;
@@ -321,6 +323,57 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSch
   adAttemptSchema.index({ guildId: 1, strikes: -1 });
   adAttemptSchema.index({ guildId: 1, userId: 1 });
 
+  const moderationCaseSchema = new mongoose.Schema({
+    _id: String,
+    guildId: { type: String, required: true },
+    guildName: { type: String, default: "" },
+    userId: { type: String, required: true },
+    sanction: { type: String, required: true, enum: [...CASE_SANCTIONS] },
+    reason: { type: String, default: "" },
+    appliedAt: { type: Date, required: true },
+    expiresAt: { type: Date, default: null },
+    liftAt: { type: Date, default: null },
+    banReason: { type: String, default: null },
+    warningId: { type: String, default: null },
+    appealStatus: { type: String, required: true, enum: [...APPEAL_STATUSES], default: "none" },
+    appealText: { type: String, default: "", maxlength: 1000 },
+    appealedAt: { type: Date, default: null },
+    appealDecidedBy: { type: String, default: null },
+    purgeAt: { type: Date, required: true, expires: 0 }
+  }, { minimize: false, _id: false });
+  moderationCaseSchema.index({ guildId: 1, userId: 1, sanction: 1, appliedAt: -1 }, { background: true });
+  moderationCaseSchema.index({ userId: 1, appliedAt: -1 }, { background: true });
+  moderationCaseSchema.index({ guildId: 1, appealedAt: -1 }, { background: true, partialFilterExpression: { appealedAt: { $type: "date" } } });
+  moderationCaseSchema.index({ liftAt: 1 }, { background: true, partialFilterExpression: { liftAt: { $type: "date" } } });
+
+  const personalPriceAlertSchema = new mongoose.Schema({
+    _id: String,
+    userId: { type: String, required: true },
+    gameKey: { type: String, required: true },
+    gameName: { type: String, required: true },
+    appId: { type: String, default: "" },
+    aliases: { type: [String], default: [] },
+    threshold: { type: Number, required: true, min: 0 },
+    currency: { type: String, required: true },
+    language: { type: String, required: true, enum: [...BOT_LANGUAGES] },
+    createdAt: { type: Date, required: true },
+    pausedAt: { type: Date, default: null },
+    purgeAt: { type: Date, required: true, expires: 0 }
+  }, { minimize: false, _id: false });
+  personalPriceAlertSchema.index({ userId: 1, createdAt: 1 }, { background: true });
+  personalPriceAlertSchema.index({ pausedAt: 1, createdAt: 1 }, { background: true });
+
+  const operatorActivitySchema = new mongoose.Schema({
+    _id: String,
+    week: { type: String, required: true },
+    kind: { type: String, required: true, enum: ["command", "problem", "source", "servers", "report"] },
+    title: { type: String, default: "" },
+    count: { type: Number, default: 0 },
+    failures: { type: Number, default: 0 },
+    purgeAt: { type: Date, required: true, expires: 0 }
+  }, { minimize: false, _id: false });
+  operatorActivitySchema.index({ week: 1 }, { background: true });
+
   const bugReportSchema = new mongoose.Schema({
     guildId: { type: String, required: true },
     reportType: { type: String, required: true },
@@ -394,6 +447,9 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSch
     raidSnapshotSchema,
     raidIncidentSchema,
     adRequestSchema,
+    moderationCaseSchema,
+    personalPriceAlertSchema,
+    operatorActivitySchema,
     adAttemptSchema,
     bugReportSchema,
     userComplaintSchema,

@@ -2,7 +2,7 @@
 
 > Fisier generat automat din `COMMAND_CATALOG_HELP` (`src/features/command-catalog/commandCatalog.ts`), aceeasi sursa unica pe care o foloseste comanda `/help` in Discord. Nu edita manual acest fisier: ruleaza `npm run docs:commands` din `src/`. Sincronizarea catalog <-> fisier este verificata de `commandReferenceDoc.test.ts` si de `npm run check:docs-commands`.
 
-Total comenzi documentate: 182.
+Total comenzi documentate: 187.
 
 | Comanda | Permisiuni | Ce face | Exemplu |
 | --- | --- | --- | --- |
@@ -69,6 +69,9 @@ Total comenzi documentate: 182.
 | `/stop moderation-guard` | Admin, Ephemeral | Opreste protectiile administrative din afara raidurilor si anuleaza cererile si aprobarile nefolosite pentru cele sase tipuri; istoricul si canalul raman salvate. | `/stop moderation-guard` |
 | `/set admin-command-access` | Admin top-level, owner-only runtime, Ephemeral | Seteaza rolul care poate folosi comenzile admin pe langa Administrator si codul global de acces. Fara command seteaza fallback-ul global; cu command seteaza regula doar pentru acea comanda sau acel pachet, de exemplu /start updates. Perechile start/stop pentru acelasi modul folosesc aceeasi regula. Nota: Mode `role` accepta doar rolul ales, iar `role-or-higher` accepta rolul ales sau unul mai mare. Nota: O regula pentru `/start player-count` se aplica automat si la `/stop player-count`. Nota: Pana ownerul seteaza o regula de rol, rolurile nu dau acces admin; raman Administrator si codul global corect introdus prin modal ephemeral. | `/set admin-command-access role:@Moderator mode:role-or-higher command:/start player-count` |
 | `/price-alert list` | Admin, Ephemeral | Listeaza alertele de pret, pragurile, valutele si starea armata sau declansata. | `/price-alert list` |
+| `/personal-price-alert add` | Public, Ephemeral | Te anunta in privat cand un joc ajunge la pretul ales de tine sau sub el. Mesajul vine o singura data, apoi alerta se incheie; poti avea cel mult 25. Nota: Merge si din mesajele private cu botul, si din butonul de sub notificarile de reduceri. Nota: Fara valuta, foloseste valuta serverului. | `/personal-price-alert add joc:Hollow Knight pret:5 valuta:EUR` |
+| `/personal-price-alert remove` | Public, Ephemeral | Sterge alerta ta personala pentru jocul ales. | `/personal-price-alert remove joc:Hollow Knight` |
+| `/personal-price-alert list` | Public, Ephemeral | Afiseaza alertele tale personale de pret si care sunt oprite fiindca nu ti-am putut scrie in privat. | `/personal-price-alert list` |
 | `/watchlist-game add` | Public, Ephemeral | Permite unui user sa propuna un joc nou pentru lista botului. Propunerea nu activeaza jocul automat. | `/watchlist-game add game:silksong` |
 | `/watchlist-game list` | Public, Ephemeral | Afiseaza jocurile propuse de useri pentru a fi adaugate in lista botului. | `/watchlist-game list numar:10` |
 | `/watchlist-game delete` | Admin runtime, Ephemeral | Sterge un joc din lista de propuneri watchlist-game. | `/watchlist-game delete game:silksong` |
@@ -95,7 +98,7 @@ Total comenzi documentate: 182.
 | `/set free` | Admin, Ephemeral | Porneste sau opreste afisarea jocurilor gratuite in alertele de reduceri. | `/set free value:on` |
 | `/set paid` | Admin, Ephemeral | Porneste sau opreste afisarea ofertelor platite in alertele de reduceri. | `/set paid value:on` |
 | `/set currency` | Admin, Ephemeral | Alege valuta folosita pentru preturi si alerte de reduceri. | `/set currency value:EUR` |
-| `/set stores` | Admin, Ephemeral | Filtreaza reducerile dupa magazine, de exemplu Steam si Epic, sau reseteaza filtrul. | `/set stores value:steam,epic` |
+| `/set stores` | Admin, Ephemeral | Filtreaza reducerile dupa magazine, de exemplu Steam, Epic si GOG, sau reseteaza filtrul. | `/set stores value:steam,epic,gog` |
 | `/set add games` | Admin, Ephemeral | Adauga un joc deja cunoscut de bot in lista explicita de jocuri active pentru server. Nota: Nu adauga un joc nou in codul botului; doar activeaza pentru server un joc existent in configuratie. | `/set add games joc:cs2` |
 | `/set remove games` | Admin, Ephemeral | Scoate un joc din lista explicita de jocuri active pentru server. | `/set remove games joc:cs2` |
 | `/set games reset` | Admin, Ephemeral | Reseteaza filtrul per-joc. Dupa reset, serverul foloseste toate jocurile cunoscute de bot. | `/set games reset` |
@@ -108,7 +111,7 @@ Total comenzi documentate: 182.
 | `/latest reduceri` | Public | Afiseaza cele mai bune reduceri curente care trec filtrele serverului. | `/latest reduceri` |
 | `/latest update` | Public | Cauta ultimul update pentru un joc anume. | `/latest update joc:cs2` |
 | `/latest pret` | Public | Cauta pretul curent al unui joc pe Steam. | `/latest pret joc:Counter-Strike 2` |
-| `/sources status` | Admin, Ephemeral | Afiseaza starea ultimelor snapshot-uri pentru sursele de date: reduceri Steam/Epic, feed-uri de update si vechimea ultimului fetch. | `/sources status` |
+| `/sources status` | Admin, Ephemeral | Afiseaza starea ultimelor snapshot-uri pentru sursele de date: reduceri Steam/Epic/GOG, feed-uri de update si vechimea ultimului fetch. | `/sources status` |
 | `/youtube subscribe` | Admin, Ephemeral | Adauga un canal YouTube in lista urmarita folosind un link, un handle @nume sau un channel ID. Videoclipurile mai vechi de o luna sunt ignorate, iar cele recente pot fi livrate la prima activare. | `/youtube subscribe canal:@numeCanal` |
 | `/youtube unsubscribe` | Admin, Ephemeral | Scoate un canal YouTube din lista urmarita. Autocomplete afiseaza numai canalele salvate pe server. | `/youtube unsubscribe canal:UCxxxxxxxxxxxxxxxxxxxxxx` |
 | `/youtube list` | Admin, Ephemeral | Listeaza canalele YouTube urmarite, ultima verificare si ultima eroare cunoscuta pentru fiecare. | `/youtube list` |
@@ -158,19 +161,21 @@ Total comenzi documentate: 182.
 | `/unlock-channel` | Admin, Ephemeral | Restaureaza exact permisiunea Send Messages existenta inainte de blocare. | `/unlock-channel canal:#general` |
 | `/purge` | Admin, Ephemeral | Sterge pana la 50 de mesaje recente si explica limita Discord de 14 zile si mesajele omise. | `/purge` |
 | `/purge-amount` | Admin, Ephemeral | Sterge pana la numarul indicat de mesaje recente si raporteaza mesajele omise. | `/purge-amount numar:50` |
-| `/timeout` | Admin, Ephemeral | Aplica timeout atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct. | `/timeout utilizator:@user durata:30m` |
+| `/timeout` | Admin, Ephemeral | Aplica timeout atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct. Membrul afla in privat motivul, termenul si cum poate contesta. | `/timeout utilizator:@user durata:30m` |
 | `/remove-timeout` | Admin, Ephemeral | Elimina timeout-ul unui membru. | `/remove-timeout utilizator:@user` |
 | `/timeout-list` | Public, Ephemeral | Afiseaza timeout-urile active din starea persistata a botului (nu reconciliaza live cu Discord). | `/timeout-list` |
-| `/mute` | Admin, Ephemeral | Aplica mute atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct. | `/mute utilizator:@user durata:1h` |
+| `/mute` | Admin, Ephemeral | Aplica mute atomic fata de persistenta; motivul poate fi text fara linkuri sau atasament direct. Membrul afla in privat motivul, termenul si cum poate contesta. | `/mute utilizator:@user durata:1h` |
 | `/unmute` | Admin, Ephemeral | Elimina mute-ul unui membru. | `/unmute utilizator:@user` |
 | `/mute-list` | Public, Ephemeral | Afiseaza mute-urile active din starea persistata a botului (nu reconciliaza live cu Discord). | `/mute-list` |
-| `/kick` | Admin, Ephemeral | Elimina un membru de pe server. In motivul din Audit Log apare moderatorul care a rulat comanda; moderation-guard il numara pe el, nu botul. | `/kick utilizator:@user` |
-| `/ban` | Admin, Ephemeral | Baneaza un membru. In motivul din Audit Log apare moderatorul care a rulat comanda; moderation-guard il numara pe el, nu botul. | `/ban utilizator:@user` |
+| `/kick` | Admin, Ephemeral | Elimina un membru de pe server. Membrul afla in privat motivul si cum poate contesta. In motivul din Audit Log apare moderatorul care a rulat comanda; moderation-guard il numara pe el, nu botul. | `/kick utilizator:@user` |
+| `/ban` | Admin, Ephemeral | Baneaza un membru; cu durata (pana la 365 de zile), botul il debaneaza singur in cel mult cateva minute dupa termen. Membrul afla in privat motivul, termenul si cum poate contesta. In motivul din Audit Log apare moderatorul care a rulat comanda; moderation-guard il numara pe el, nu botul. | `/ban utilizator:@user` |
 | `/unban` | Admin, Ephemeral | Debaneaza utilizatorul prin API-ul guild.bans.remove. In motivul din Audit Log apare moderatorul care a rulat comanda. | `/unban utilizator:@user` |
-| `/warn` | Admin, Ephemeral | Publica dovada intr-un canal dedicat, persista doar metadatele si poate declansa auto-ban. | `/warn utilizator:@user motiv:spam` |
+| `/warn` | Admin, Ephemeral | Publica dovada intr-un canal dedicat si poate declansa auto-ban. Botul pastreaza motivul 180 de zile, pentru contestatie. Membrul afla in privat motivul si cum poate contesta. | `/warn utilizator:@user motiv:spam` |
 | `/remove-warn` | Admin, Ephemeral | Elimina cel mai recent avertisment. | `/remove-warn utilizator:@user` |
 | `/warn-list` | Public, Ephemeral | Afiseaza sumarul avertismentelor grupat pe utilizator: totalul de warn-uri active, sortat descrescator, cu data ultimului warn. | `/warn-list` |
 | `/warn-ban-limit` | Admin, Ephemeral | Seteaza limita de avertismente pentru ban automat. | `/warn-ban-limit numar:3` |
+| `/contest` | Public, Ephemeral | Contesta o sanctiune primita prin bot: alegi serverul si scrii de ce crezi ca este pe nedrept. Contestatia ajunge doar la moderatorii acelui server, o singura data pentru fiecare sanctiune, iar raspunsul vine in privat. | `/contest server:Serverul meu motiv:Nu eu am scris mesajul` |
+| `/contest-list` | Admin, Ephemeral | Afiseaza contestatiile facute pe acest server: cine contesta, ce sanctiune, motivul ei si ce spune membrul. Cele in asteptare au butoane de acceptare si respingere; acceptarea ridica sanctiunea. | `/contest-list stare:toate` |
 | `/security-log` | Admin, Ephemeral | Afiseaza paginat cronologia incidentelor tuturor protectiilor, cu date periculoase redactate. | `/security-log sursa:anti-raid pagina:2` |
 | `/security-status` | Admin, Ephemeral | Arata pornit/oprit/incomplet/degradat pentru fiecare protectie si pentru cele sase subprotectii moderation-guard. | `/security-status` |
 | `/permission-request` | Public, Ephemeral | Cere aprobarea ownerului pentru o operatiune de securitate: bot-add, permission-grant, moderation-mass, webhook, server-structure sau protected-resource-change. | `/permission-request type:webhook target:#anunturi action:create reason:integrare RSS` |

@@ -1,3 +1,4 @@
+import { DISCOUNT_STORES } from "../features/notifications/discountRebaseline.js";
 import { errorMessage } from "../shared/errors.js";
 import { pathToFileURL as __pathToFileURL } from "node:url";
 "use strict";
@@ -47,7 +48,7 @@ export function filterFragileCanaryGames<G extends { type?: string }>(games: rea
 
 export interface DealsStoreBreakdown {
   byStore: Record<string, number>;
-  epicMissing: boolean;
+  missingStores: string[];
 }
 
 export function summarizeDealsByStore(deals: Array<{ store?: unknown }>): DealsStoreBreakdown {
@@ -56,7 +57,7 @@ export function summarizeDealsByStore(deals: Array<{ store?: unknown }>): DealsS
     const store = String((deal && deal.store) || "necunoscut");
     byStore[store] = (byStore[store] || 0) + 1;
   }
-  return { byStore, epicMissing: !byStore["Epic Games"] };
+  return { byStore, missingStores: DISCOUNT_STORES.filter(store => !byStore[store]) };
 }
 
 function summarizeByType(gameResults: CanaryGameResult[]): CanaryTypeSummary[] {
@@ -209,8 +210,8 @@ async function main(): Promise<void> {
   if (storeBreakdown) {
     const parts = Object.entries(storeBreakdown.byStore).map(([store, count]) => `${store}: ${count}`).join(", ");
     console.log(`- deals pe store: ${parts || "(niciun store)"}`);
-    if (dealsOk && storeBreakdown.epicMissing) {
-      console.warn("::warning::[canary-sources] 0 oferte Epic Games in fetchDeals — endpoint-ul Epic e posibil rupt sau blocheaza IP-ul de runner; totalul e acoperit de Steam, deci canarul nu pica, dar verifica manual integrarea Epic.");
+    for (const store of dealsOk ? storeBreakdown.missingStores : []) {
+      console.warn(`::warning::[canary-sources] 0 oferte ${store} in fetchDeals — endpoint-ul e posibil rupt sau blocheaza IP-ul de runner; totalul e acoperit de celelalte magazine, deci canarul nu pica, dar verifica manual integrarea ${store}.`);
     }
   }
   for (const failure of summary.failures) console.error(`::error::[canary-sources] ${failure}`);

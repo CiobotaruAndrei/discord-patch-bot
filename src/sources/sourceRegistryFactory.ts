@@ -95,6 +95,7 @@ export function createSourceRegistry(deps: SourceRuntimeDeps): SourceRegistryApi
     ENRICHED_DEAL_CACHE_MAX_SIZE: http.ENRICHED_DEAL_CACHE_MAX_SIZE,
     STEAM_SPECIALS_LIMIT: http.STEAM_SPECIALS_LIMIT,
     EPIC_SPECIALS_LIMIT: http.EPIC_SPECIALS_LIMIT,
+    GOG_SPECIALS_LIMIT: http.GOG_SPECIALS_LIMIT,
     MAX_DEALS: http.MAX_DEALS,
     httpReq: http.httpReq,
     normalizeTitleForDedupe: http.normalizeTitleForDedupe,

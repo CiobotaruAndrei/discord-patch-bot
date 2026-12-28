@@ -74,6 +74,7 @@ export interface DealInfo {
   extraDetails?: string;
   enriched?: boolean;
   partialStoreFeed?: boolean;
+  lowestSeen?: { price: number; isCurrent: boolean; days: number };
 }
 
 export interface ValidatedDealInfo extends DealInfo {

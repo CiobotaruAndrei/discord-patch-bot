@@ -91,6 +91,20 @@ export function summarizeDealPriceHistory(points: readonly DealPricePoint[]): De
   };
 }
 
+const LOWEST_PRICE_WINDOW_MS = 365 * 24 * HOUR_MS;
+
+export async function withLowestSeenPrice(
+  readHistory: (deal: DealInfo, fallbackCurrency: string, since: Date) => Promise<DealPricePoint[]>,
+  deal: DealInfo,
+  currency: string
+): Promise<DealInfo> {
+  const current = numericPrice(deal.salePrice);
+  if (!current) return deal;
+  const history = summarizeDealPriceHistory(await readHistory(deal, currency, new Date(Date.now() - LOWEST_PRICE_WINDOW_MS)));
+  if (history.confidence === "low" || history.historicalMin === null) return deal;
+  return { ...deal, lowestSeen: { price: Math.min(current, history.historicalMin), isCurrent: current <= history.historicalMin, days: history.sampleCount } };
+}
+
 export function createDealPriceHistoryService(deps: DealPriceHistoryDeps) {
   async function recordDealPriceSnapshots(deals: readonly DealInfo[], fallbackCurrency: string, at = new Date()): Promise<number> {
     const documents = deals.flatMap(deal => {

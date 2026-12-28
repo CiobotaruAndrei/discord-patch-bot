@@ -40,6 +40,7 @@ export const SOURCE_POLICIES = {
   "deal-enrichment-appdetails": policy({ contentBudget: "json-large", failMode: "fail-open", timeoutMs: 5000 }),
   "deal-enrichment-store-html": policy({ contentBudget: "html-large", failMode: "fail-open" }),
   "epic-free-promotions": policy({ contentBudget: "json-large", failMode: "fail-open" }),
+  "gog-catalog-deals": policy({ contentBudget: "json-large", failMode: "fail-open" }),
   "steam-price-batch": policy({ contentBudget: "json-large", failMode: "fail-closed" }),
   "exchange-rates": policy({ contentBudget: "html", failMode: "fail-open", timeoutMs: 8000 }),
   "listing-index": policy({ contentBudget: "html", failMode: "fail-closed" }),

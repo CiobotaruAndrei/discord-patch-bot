@@ -36,6 +36,7 @@ interface GuildNotificationCycle<Candidate> {
   identify: (candidate: Candidate) => CycleItemIdentity;
   claim: (candidate: Candidate) => Promise<ClaimOutcome>;
   buildEmbed: (candidate: Candidate) => NotificationEmbed | Promise<NotificationEmbed>;
+  buildComponents?: (candidates: readonly Candidate[]) => readonly object[];
   releaseClaim: (candidate: Candidate) => Promise<unknown>;
   disableChannel?: (reason: string) => Promise<unknown>;
   claimFailureIsPermanent?: (err: unknown) => boolean;
@@ -102,6 +103,7 @@ export async function runGuildNotificationCycle<Candidate>(
       channel,
       batch: claimed.batch,
       embedOf: entry => entry.embed,
+      componentsOf: entries => cycle.buildComponents?.(entries.map(entry => entry.candidate)) ?? [],
       messageTemplate: cycle.messageTemplate,
       roleId: cycle.roleId,
       maxEmbedsPerMessage: environment.maxEmbedsPerMessage,

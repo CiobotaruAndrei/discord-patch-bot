@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { createModerationCaseRepository } from "../../features/moderation/moderationCaseRepository.js";
+import { createSanctionNotice, sanctionNoticePayload, type AnnouncedSanction } from "../../features/moderation/sanctionNotice.js";
+import { inLanguage } from "../../shared/language/botLanguage.js";
+import { moderationCaseStore } from "../moderationCaseStore.js";
+
+const NOW = new Date("2026-12-28T12:00:00Z");
+const LATER = new Date("2027-01-04T12:00:00Z");
+
+function announced(overrides: Partial<AnnouncedSanction> = {}): AnnouncedSanction {
+  return { sanction: "ban", reason: "spam", appliedAt: NOW, expiresAt: LATER, ...overrides };
+}
+
+function harness(overrides: Partial<Parameters<typeof createSanctionNotice>[0]> = {}) {
+  const store = moderationCaseStore();
+  const steps: string[] = [];
+  const notice = createSanctionNotice({
+    cases: createModerationCaseRepository(store),
+    guild: { id: "g1", name: "Serverul meu" },
+    userId: "u1",
+    sendPrivately: async payload => {
+      steps.push(`dm:${payload.components.length ? "cu-buton" : "fara-buton"}`);
+      return { delete: async () => { steps.push("dm-retras"); } };
+    },
+    currentBanReason: async () => "spam | moderator m1",
+    ...overrides
+  });
+  return { store, steps, notice };
+}
+
+test("mesajul privat spune ce sanctiune, de ce si pana cand, in limba serverului", () => {
+  const seconds = LATER.getTime() / 1000;
+  const romanian = sanctionNoticePayload(announced(), "Serverul meu", "c1");
+  assert.match(romanian.content, new RegExp(`banat de pe serverul \\*\\*Serverul meu\\*\\* pana <t:${seconds}:F>`));
+  assert.match(romanian.content, /scrie aici `\/contest`, alege serverul/);
+  assert.match(romanian.content, /Motiv:\n> spam/);
+  assert.match(JSON.stringify(romanian.components), /moderation-appeal:open:c1/);
+  assert.match(sanctionNoticePayload(announced({ expiresAt: null }), "S", null).content, /banat permanent/);
+  assert.match(sanctionNoticePayload(announced({ sanction: "warn", warningCount: 3, reason: undefined }), "S", null).content, /avertisment.*3 in total[\s\S]*nu a scris un motiv/);
+  assert.match(inLanguage("en", () => sanctionNoticePayload(announced(), "S", "c1")).content, /You were banned from/);
+});
+
+test("daca sanctiunea nu a putut fi inregistrata, mesajul nu trimite spre o contestatie imposibila", () => {
+  const payload = sanctionNoticePayload(announced(), "S", null);
+  assert.deepEqual(payload.components, []);
+  assert.doesNotMatch(payload.content, /contest/i);
+});
+
+test("la ban, inregistrarea si mesajul privat vin inainte de actiune", async () => {
+  const { store, steps, notice } = harness();
+  const delivered = await notice.removeAnnounced(announced(), async () => {
+    assert.equal(store.records.length, 1, "fara inregistrare, ban-ul temporar ar ramane permanent");
+    steps.push("ban");
+  });
+  assert.equal(delivered, true);
+  assert.deepEqual(steps, ["dm:cu-buton", "ban"]);
+  assert.deepEqual(store.records[0].liftAt, LATER);
+  assert.equal(store.records[0].banReason, "spam | moderator m1");
+});
+
+test("daca Discord refuza ban-ul, mesajul trimis este retras si nu ramane nicio debanare programata", async () => {
+  const { store, steps, notice } = harness();
+  await assert.rejects(() => notice.removeAnnounced(announced(), async () => { throw new Error("Missing Permissions"); }), /Missing Permissions/);
+  assert.deepEqual(steps, ["dm:cu-buton", "dm-retras"]);
+  assert.deepEqual(store.records, []);
+});
+
+test("mesajele private inchise nu opresc sanctiunea, iar moderatorul afla", async () => {
+  const { store, notice } = harness({ sendPrivately: async () => { throw new Error("Cannot send messages to this user"); } });
+  let applied = false;
+  assert.equal(await notice.removeAnnounced(announced(), async () => { applied = true; }), false);
+  assert.equal(applied, true);
+  assert.equal(store.records.length, 1);
+});
+
+test("cand baza de date nu raspunde, ban-ul nu se aplica, dar kick-ul si avertismentul da", async () => {
+  const broken = { ...moderationCaseStore(), updateOne: async () => { throw new Error("Mongo picat"); } };
+  const { steps, notice } = harness({ cases: createModerationCaseRepository(broken) });
+  await assert.rejects(() => notice.removeAnnounced(announced(), async () => { steps.push("ban"); }), /Mongo picat/);
+  await notice.removeAnnounced(announced({ sanction: "kick", expiresAt: null }), async () => { steps.push("kick"); });
+  assert.equal(await notice.announceApplied(announced({ sanction: "warn", expiresAt: null })), true);
+  assert.deepEqual(steps, ["dm:fara-buton", "kick", "dm:fara-buton"]);
+});

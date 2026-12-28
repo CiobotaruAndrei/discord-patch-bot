@@ -14,7 +14,7 @@ export const SETUP_MODULES = [
   {
     key: "reduceri",
     label: msg("Reduceri"),
-    description: msg("Oferte noi de pe Steam si Epic"),
+    description: msg("Oferte noi de pe Steam, Epic si GOG"),
     channelOf: settings => activeSubscriptionChannel({ subscribed: settings.discountsSubscribed, channelId: settings.discountChannelId, initializing: settings.discountsInitializing }),
     roleField: "discountRoleId"
   },

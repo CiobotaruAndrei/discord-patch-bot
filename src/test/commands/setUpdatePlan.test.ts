@@ -90,7 +90,7 @@ test("stores: reset/gol -> lista goala; tokens mapati; token necunoscut respins"
   const dedup = buildSetUpdatePlan("stores", makeInteraction({ string: { value: "epic,epicgames" } }), CURRENCIES);
   assert.deepEqual(dedup.updateDoc.enabledStores, ["Epic Games"]);
 
-  const bad = buildSetUpdatePlan("stores", makeInteraction({ string: { value: "gog" } }), CURRENCIES);
+  const bad = buildSetUpdatePlan("stores", makeInteraction({ string: { value: "origin" } }), CURRENCIES);
   assert.match(String(bad.earlyReply), /gog/);
 });
 

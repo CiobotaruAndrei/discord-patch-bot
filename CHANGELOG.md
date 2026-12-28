@@ -1,6 +1,14 @@
 # Changelog
 
 - **Scanarea imaginii Docker nu mai depinde de viteza cache-ului GitHub la fiecare PR.** Descarca ~900 MB de straturi Rust si pentru un PR care schimba doar TypeScript; o rulare a stat 11 minute numai in descarcare. Acum aceste straturi sunt cerute doar cand se schimba codul nativ sau dependintele.
+- **`/personal-price-alert`: alerte de pret personale.** Alegi jocul si pretul, iar botul iti scrie in privat cand ajunge acolo. Merge si din mesajele private cu botul.
+- **Notificarile de reduceri au butoane:** `Anunta-ma la pret mai mic` si `Vezi pe Steam`. Un mesaj are acum cel mult 5 reduceri, limita Discord pentru butoane.
+- **Notificarile de reduceri arata cel mai mic pret vazut de bot in ultimul an** si daca oferta il atinge.
+- **GOG este al treilea magazin,** langa Steam si Epic Games: apare in notificari, `/latest reduceri`, `/best`, `/ending` si `/set stores`.
+- **`/ban` accepta `durata`,** de exemplu `7d`. Botul ridica singur ban-ul dupa termen.
+- **Membrul sanctionat afla in privat** ce sanctiune a primit, de ce si pana cand. Moderatorul vede daca mesajul a ajuns.
+- **`/contest` si `/contest-list`: contestatii.** Membrul alege serverul si spune de ce crede ca sanctiunea este pe nedrept; doar moderatorii acelui server o primesc si o pot accepta sau respinge. Motivul sanctiunii se pastreaza 180 de zile, pentru contestatie.
+- **Raport saptamanal pentru operator,** pe `ADMIN_WEBHOOK_URL`: servere, comenzile cele mai folosite, surse cu probleme si ce s-a stricat.
 - **`/set language value:en`: botul vorbeste engleza pe serverele care aleg asta.** Raspunsurile la comenzi, `/help`, panourile, notificarile, alertele protectiilor si cele din `/admin-alerts` vin in limba aleasa; romana ramane limba implicita. Numele comenzilor nu se schimba, iar descrierile lor apar in engleza celor care au aplicatia Discord in engleza. Limba intra in backup-ul configuratiei. Motivele scrise de bot in Audit Log si detaliile din `/audit-log` vin tot in limba serverului. Logurile si alertele trimise operatorului prin webhook folosesc limba din `BOT_OPERATOR_LANGUAGE` (`ro` implicit sau `en`), fiindca sunt comune tuturor serverelor.
 - **`/player-count peak-time` spune corect ce fus orar foloseste:** cel ales la `/start daily-digest`, altfel UTC. Descrierea sustinea ca nu poate fi schimbat.
 - **Preturile DLC reduse arata pretul intreg taiat,** de exemplu `6,33€ (-35%, ~~9,75€~~)`.

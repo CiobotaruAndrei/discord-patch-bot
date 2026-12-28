@@ -11,6 +11,7 @@ interface EmbedBatchSendInput<E> {
   channel: OutboundChannel;
   batch: E[];
   embedOf(entry: E): unknown;
+  componentsOf?(entries: readonly E[]): readonly object[];
   messageTemplate: string | null | undefined;
   roleId: string | null | undefined;
   maxEmbedsPerMessage: number;
@@ -28,7 +29,7 @@ interface EmbedBatchSendInput<E> {
 
 export async function sendEmbedBatch<E>(input: EmbedBatchSendInput<E>): Promise<void> {
   const {
-    channel, batch, embedOf, messageTemplate, roleId,
+    channel, batch, embedOf, componentsOf, messageTemplate, roleId,
     maxEmbedsPerMessage, sendDelayMs, sleepIfPositive,
     isPermanentDiscordError, transientErrorMessage,
     rollbackEntry, rollbackFailureContext, reportRollbackFailure, logger, onPermanentError, onTransientFailure
@@ -37,6 +38,8 @@ export async function sendEmbedBatch<E>(input: EmbedBatchSendInput<E>): Promise<
   for (let ci = 0; ci < messageChunks.length; ci++) {
     const chunk = messageChunks[ci];
     const sendPayload: Record<string, unknown> = { embeds: chunk.map(embedOf) };
+    const components = componentsOf?.(chunk) ?? [];
+    if (components.length) sendPayload.components = components;
     if (ci === 0) {
       Object.assign(sendPayload, buildNotificationContent(messageTemplate, { count: batch.length }, roleId || null));
     }

@@ -84,3 +84,12 @@ test("buildDealEmbed detailed plafoneaza savings la 0-100 si adauga extraDetails
   const detailsField = weird.fields.find(field => valueAt(field, "name") === "Detalii");
   assert.equal(valueAt(detailsField, "value"), "editie deluxe");
 });
+
+test("notificarea de reducere arata cel mai mic pret vazut, pe scurt si detaliat, doar cand il stie", () => {
+  const deal = { id: "d1", title: "Portal", salePrice: "1.99", normalPrice: "9.99", savings: 80, currency: "EUR", store: "Steam" };
+  const shown = (seen: { price: number; isCurrent: boolean; days: number } | undefined, mode: "compact" | "detailed") =>
+    JSON.stringify(embeds.buildDealEmbed({ ...deal, lowestSeen: seen }, mode, "EUR"));
+  assert.match(shown({ price: 0.99, isCurrent: false, days: 40 }, "compact"), /0\.99 EUR in ultimul an \(40 zile urmarite\)/);
+  assert.match(shown({ price: 1.99, isCurrent: true, days: 40 }, "detailed"), /Cel mai mic pret.*cel mai mic pret vazut de bot in ultimul an \(40 zile/);
+  assert.doesNotMatch(shown(undefined, "detailed"), /mai mic pret/i);
+});

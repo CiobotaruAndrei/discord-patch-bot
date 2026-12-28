@@ -9,6 +9,7 @@ export interface CronCommandsForJobs {
   checkForDlcs(client: unknown, games: readonly GameConfig[], shouldAbort: ShouldAbort): Promise<void>;
   checkForFutureReleases(client: unknown, shouldAbort: ShouldAbort): Promise<void>;
   checkForDailyDigests(client: unknown, games: readonly GameConfig[], shouldAbort: ShouldAbort): Promise<void>;
+  checkForPersonalPriceAlerts(client: unknown, shouldAbort: ShouldAbort): Promise<void>;
   checkForYouTube(client: unknown, shouldAbort: ShouldAbort): Promise<void>;
   refreshPlayerCountSnapshots(games: readonly GameConfig[], shouldAbort: ShouldAbort, client?: NotificationDiscordClient): Promise<unknown>;
   refreshReviewTrendSnapshots(games: readonly GameConfig[], shouldAbort: ShouldAbort): Promise<unknown>;
@@ -46,6 +47,7 @@ export function buildCronCycleJobs(
     { label: "checkForDlcs", run: commands.checkForDlcs(client, games, shouldAbort) },
     { label: "checkForFutureReleases", run: commands.checkForFutureReleases(client, shouldAbort) },
     { label: "checkForDailyDigests", run: queuesSettled.then(() => commands.checkForDailyDigests(client, games, shouldAbort)) },
+    ...(shedDiscounts ? [] : [{ label: "checkForPersonalPriceAlerts", run: queuesSettled.then(() => commands.checkForPersonalPriceAlerts(client, shouldAbort)) }]),
     { label: "checkForYouTube", run: commands.checkForYouTube(client, shouldAbort) },
     { label: "refreshPlayerCountSnapshots", run: commands.refreshPlayerCountSnapshots(games, shouldAbort, client.channels ? { user: client.user, channels: client.channels } : undefined) },
     { label: "refreshReviewTrendSnapshots", run: commands.refreshReviewTrendSnapshots(games, shouldAbort) }

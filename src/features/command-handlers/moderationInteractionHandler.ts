@@ -20,13 +20,17 @@ import type { ModerationGuildModel } from "../moderation/moderationModel.js";
 import { getModerationState } from "../moderation/moderationStateReader.js";
 import { findModerationRecordsForUser, removeModeration, saveMute, saveTimeout } from "../moderation/sanctionRepository.js";
 import { addWarning, removeWarning, removeWarningById, setWarnBanLimit, setWarningChannel } from "../moderation/warningRepository.js";
-import { createModerationStore } from "../moderation/moderationStore.js";
+import { moderationStateModel } from "../moderation/moderationStore.js";
 
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
+import { createModerationCaseRepository, type ModerationCaseModelLike } from "../moderation/moderationCaseRepository.js";
+import { createSanctionNotice } from "../moderation/sanctionNotice.js";
 import { attachmentLabel, validateModerationText, type DirectAttachment } from "../moderation/moderationInputPolicy.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import {
   applyModerationCommand,
+  MAX_BAN_DAYS,
+  MAX_TIMEOUT_DAYS,
   type ModerationCommand,
   type ModerationDeps,
   type WarningChannel
@@ -58,6 +62,7 @@ type Interaction = ChatInputInteraction<
 type Deps = {
   GuildModel: ModerationGuildModel;
   GuildModerationModel?: ModerationGuildModel;
+  ModerationCaseModel: ModerationCaseModelLike;
   OperationJournalModel?: OperationJournalModelLike;
   MessageFlags: { Ephemeral: number };
   getGuildSettings(guildId: string): Promise<{ warningChannelId?: string | null } | null>;
@@ -76,15 +81,8 @@ function optionAttachment(interaction: Interaction): DirectAttachment | null { r
 
 function createModerationInteractionHandler(deps: Deps) {
   const { MessageFlags, safeDefer, safeEdit } = deps;
-  const GuildModel = deps.GuildModerationModel
-    ? createModerationStore(
-      deps.GuildModel,
-      deps.GuildModerationModel,
-      guildId => {
-        deps.logger?.("INFO", "MODERATION_STORE", "Starea de moderare a fost mutata in colectia dedicata", { guildId });
-      }
-    )
-    : deps.GuildModel;
+  const GuildModel = moderationStateModel(deps.GuildModel, deps.GuildModerationModel, deps.logger);
+  const cases = createModerationCaseRepository(deps.ModerationCaseModel);
 
   async function handleLists(interaction: Interaction, command: string, guildId: string): Promise<unknown> {
     await safeDefer(interaction, true);
@@ -132,7 +130,20 @@ function createModerationInteractionHandler(deps: Deps) {
     const userId = user?.id ?? "";
     const moderatorId = interaction.user?.id || "";
     const actor = { actorId: interaction.user?.id, actorMember: interaction.member };
+    const notice = createSanctionNotice({
+      cases,
+      guild,
+      userId,
+      sendPrivately: async payload => {
+        if (!user?.send) throw new Error("Utilizatorul nu poate primi mesaje private.");
+        return user.send(payload);
+      },
+      currentBanReason: async () => guild.bans?.fetch ? (await guild.bans.fetch({ user: userId, force: true })).reason ?? "" : null,
+      logger: deps.logger
+    });
     return {
+      ...notice,
+      forgetPlannedUnbans: () => cases.cancelPlannedUnbans(guild.id, userId),
       validateReason: raw => validateModerationText(raw),
       discordReason: reason => {
         const value = `${reason ?? ""}${attachmentLabel(attachment)}`.trim();
@@ -177,12 +188,14 @@ function createModerationInteractionHandler(deps: Deps) {
     await safeDefer(interaction, true);
 
     const user = optionUser(interaction);
+    const rawDuration = optionString(interaction, "durata", "duration") || "";
     const outcome = await applyModerationCommand(
       {
         command: moderationCommand,
         rawReason: optionString(interaction, "motiv", "reason") ?? undefined,
         hasAttachment: Boolean(optionAttachment(interaction)),
-        duration: parseDuration(optionString(interaction, "durata", "duration") || ""),
+        duration: parseDuration(rawDuration, moderationCommand === "ban" ? MAX_BAN_DAYS : MAX_TIMEOUT_DAYS),
+        durationGiven: rawDuration.trim() !== "",
         limit: optionInteger(interaction, "numar", "number"),
         userId: user?.id ?? null,
         username: user?.username,
@@ -226,6 +239,7 @@ export const MODERATION_HANDLER_KEYS = [
   "OperationJournalModel",
   "GuildModel",
   "GuildModerationModel",
+  "ModerationCaseModel",
   "MessageFlags",
   "getGuildSettings",
   "logger",

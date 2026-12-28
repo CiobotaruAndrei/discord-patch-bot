@@ -1,0 +1,19 @@
+import { createScheduledTaskRunner, type ScheduledTaskRunner } from "./scheduledTaskRunner.js";
+
+const CHECK_INTERVAL_MS = 30 * 60 * 1000;
+
+interface WeeklyOperatorReportTaskDeps {
+  sendIfDue(): Promise<void>;
+  logger(level: string, context: string, message: string, meta?: unknown): void;
+  errorDetail(err: unknown): string;
+}
+
+export function createWeeklyOperatorReportTask({ sendIfDue, logger, errorDetail }: WeeklyOperatorReportTaskDeps): ScheduledTaskRunner {
+  return createScheduledTaskRunner({
+    intervalMs: CHECK_INTERVAL_MS,
+    task: () => sendIfDue(),
+    onResult: result => {
+      if (result.status === "failed") logger("ERROR", "OPERATOR_REPORT", "Verificarea raportului saptamanal a esuat", errorDetail(result.error));
+    }
+  });
+}

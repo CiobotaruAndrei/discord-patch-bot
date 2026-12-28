@@ -302,6 +302,10 @@ Rolurile `worker` si `all` scriu cel mult o copie la 24 de ore in `DATABASE_BACK
 - **Limita:** colectiile se citesc pe rand, deci copia nu este o fotografie a unui singur moment.
 - **Copiile stau pe acelasi server ca botul.** Pentru o defectiune de disc, copiaza-le regulat in alta parte sau foloseste si backup-ul furnizorului MongoDB.
 
+## Raportul saptamanal al operatorului
+
+Cu `ADMIN_WEBHOOK_URL` setat, botul trimite acolo, luni dupa ora 8:00 UTC, un rezumat al saptamanii incheiate: servere, comenzi folosite, surse cu probleme si alerte operationale. Contoarele stau in `operatorActivity`, deci o repornire nu le pierde, iar doua instante nu trimit raportul de doua ori. Daca webhook-ul nu raspunde, botul reincearca la 30 de minute. Raportul nu contine nume de servere sau de membri si nu ajunge in canalele din `/admin-alerts`.
+
 ## Servere pe care botul nu mai este
 
 La fiecare ora, botul compara serverele din baza de date cu cele in care se afla. Un server lipsa este notat in `guildDepartures`; daca botul revine, nota se sterge. Dupa 30 de zile, botul intreaba Discord si sterge datele doar daca raspunsul confirma ca nu mai are acces (codurile 10004 sau 50001). Cat timp clientul nu este gata sau lista de servere este goala, nu se intampla nimic. Seriile sunt `bot_departed_guilds_runs` si `bot_departed_guilds_failures`.
@@ -456,6 +460,16 @@ setat ESTE sincronizarea. Inventarul declarat curent:
 | `newAccountAlertDeliveries` | `{ expiresAt }` | TTL la momentul din document | elibereaza automat claim-urile de deduplicare dupa fereastra de alerta |
 | `newAccountAlertDeliveries` | `{ guildId, userId }` | unique | claim comun scanarii initiale si evenimentului live; impiedica alerta dubla pentru acelasi membru |
 | `newAccountAlertDeliveries` | `{ status, sendingAt }` | — | reconcilierea la pornire a trimiterilor ramase in starea `sending` (stare nedeterminata dupa outage Mongo) |
+| `guildModerationCases` | `{ purgeAt }` | TTL la momentul din document | retentia sanctiunilor si contestatiilor: 180 de zile dupa aplicare sau dupa termen |
+| `guildModerationCases` | `{ guildId, userId, sanction, appliedAt }` | — | cea mai noua sanctiune a unui membru, ca o debanare sau o contestatie sa nu ridice alta |
+| `guildModerationCases` | `{ userId, appliedAt }` | — | sanctiunile unui membru, pentru `/contest` |
+| `guildModerationCases` | `{ guildId, appealedAt }` | partial pe `appealedAt` data | `/contest-list` |
+| `guildModerationCases` | `{ liftAt }` | partial pe `liftAt` data | ban-urile temporare al caror termen a trecut |
+| `personalPriceAlerts` | `{ purgeAt }` | TTL la momentul din document | o alerta personala neatinsa expira dupa un an |
+| `personalPriceAlerts` | `{ userId, createdAt }` | — | alertele unui membru |
+| `personalPriceAlerts` | `{ pausedAt, createdAt }` | — | alertele active, la fiecare ciclu |
+| `operatorActivity` | `{ purgeAt }` | TTL la momentul din document | contoarele raportului saptamanal, pastrate 35 de zile |
+| `operatorActivity` | `{ week }` | — | contoarele unei saptamani |
 | `channelLockRecoveries` | `{ expiresAt }` | TTL la momentul din document | retentia inregistrarilor de divergenta lock/unlock (30 zile) |
 | `channelLockRecoveries` | `{ guildId, channelId }` | unique | o singura inregistrare de recovery per canal, reincercata idempotent pana la convergenta |
 | `channelLockRecoveries` | `{ createdAt }` | — | procesarea in ordinea aparitiei de catre worker-ul de recovery |

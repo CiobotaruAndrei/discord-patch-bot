@@ -8,7 +8,7 @@ const context = loadModule("infra", "mongo", "mongoContext.ts");
 const bundles = loadModule("infra", "mongo", "mongoContextBundles.ts");
 const commandDeps = loadModule("features", "command-runtime", "commandRuntimeDependencies.ts");
 
-const REACHED_THROUGH_STORE: ReadonlyMap<string, string> = new Map([["GuildDepartureModel", "departedGuildStore"]]);
+const REACHED_THROUGH_STORE: ReadonlyMap<string, string> = new Map([["GuildDepartureModel", "departedGuildStore"], ["OperatorActivityModel", "operatorActivity"]]);
 
 function runtimeName(model: string): string {
   return REACHED_THROUGH_STORE.get(model) ?? model;

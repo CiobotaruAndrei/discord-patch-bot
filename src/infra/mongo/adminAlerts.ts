@@ -4,8 +4,10 @@ import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import { errorMessage, errorCode, isDuplicateKeyError } from "../../shared/errors.js";
 import { operatorLanguage } from "../../shared/language/operatorText.js";
 import { inLanguage, shownText, type TextPerLanguage } from "../../shared/language/botLanguage.js";
-import { buildAdminAlertEmbed, toAdminAlertChannelPayload, toAdminAlertWebhookPayload } from "./adminAlertContent.js";
+import { alertKindFamily, buildAdminAlertEmbed, getAlertGuidance, toAdminAlertChannelPayload, toAdminAlertWebhookPayload } from "./adminAlertContent.js";
 import type { AdminAlertEmbedPayload } from "./adminAlertContent.js";
+import type { OperatorActivityStore } from "../../features/operator-report/operatorActivity.js";
+import type { OperatorReportPayload } from "../../features/operator-report/weeklyOperatorReport.js";
 
 interface AdminAlertCooldownDoc {
   _id: string;
@@ -40,11 +42,12 @@ interface AdminAlertsContext {
   };
   axios: { post(url: string, data: unknown, config?: { timeout?: number }): Promise<unknown> };
   logger: LoggerFunction;
+  operatorActivity: Pick<OperatorActivityStore, "record">;
   adminAlert?: typeof adminAlert;
   setAdminAlertDiscordClient?: typeof setAdminAlertDiscordClient;
 }
 
-let runtimeContext: Pick<AdminAlertsContext, "env" | "AdminAlertCooldownModel" | "GuildModel" | "axios" | "logger">;
+let runtimeContext: Pick<AdminAlertsContext, "env" | "AdminAlertCooldownModel" | "GuildModel" | "axios" | "logger" | "operatorActivity">;
 let discordClient: AdminAlertDiscordClient | null = null;
 const recentSends = new Map<string, number>();
 
@@ -119,6 +122,23 @@ async function resetCooldown(cooldownId: string): Promise<void> {
   }
 }
 
+const SOURCE_ALERT_FAMILIES: ReadonlySet<string> = new Set(["drift", "cb"]);
+const CONTROLLED_STOPS: ReadonlySet<string> = new Set(["process:SIGTERM", "process:SIGINT"]);
+
+async function countForOperatorReport(kind: string, title: TextPerLanguage, subject: string | undefined): Promise<void> {
+  if (CONTROLLED_STOPS.has(kind) || getAlertGuidance(kind).severity === "info") return;
+  await runtimeContext.operatorActivity.record({
+    kind: SOURCE_ALERT_FAMILIES.has(alertKindFamily(kind)) ? "source" : "problem",
+    name: [kind, subject].filter(Boolean).join(":"),
+    title: inLanguage(operatorLanguage(), () => shownText(title))
+  });
+}
+
+async function sendOperatorReport(buildPayload: () => OperatorReportPayload): Promise<void> {
+  const { env, axios } = runtimeContext;
+  await axios.post(env.ADMIN_WEBHOOK_URL, inLanguage(operatorLanguage(), buildPayload), { timeout: 5000 });
+}
+
 async function adminAlert(kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string): Promise<boolean> {
   const { env, AdminAlertCooldownModel, axios, logger } = runtimeContext;
   const url = env.ADMIN_WEBHOOK_URL;
@@ -152,6 +172,7 @@ async function adminAlert(kind: string, title: TextPerLanguage, body: unknown, g
   if (!allowed) return true;
   forgetExpiredSends(now.getTime(), env.ADMIN_ALERT_COOLDOWN_MS);
   recentSends.set(cooldownId, now.getTime());
+  if (!guildId) await countForOperatorReport(kind, title, subject);
 
   const buildPayload = () => buildAdminAlertEmbed(kind, title, body, now);
   let attempted = 0;
@@ -183,10 +204,11 @@ function buildAdminAlertsFrom(context: AdminAlertsContext) {
     AdminAlertCooldownModel: context.AdminAlertCooldownModel,
     GuildModel: context.GuildModel,
     axios: context.axios,
-    logger: context.logger
+    logger: context.logger,
+    operatorActivity: context.operatorActivity
   };
 
-  return { adminAlert, setAdminAlertDiscordClient };
+  return { adminAlert, sendOperatorReport, setAdminAlertDiscordClient };
 }
 
 function attachAdminAlerts(target: AdminAlertsContext): void {

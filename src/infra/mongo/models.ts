@@ -224,6 +224,9 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     raidSnapshotSchema,
     raidIncidentSchema,
     adRequestSchema,
+    moderationCaseSchema,
+    personalPriceAlertSchema,
+    operatorActivitySchema,
     adAttemptSchema,
     bugReportSchema,
     userComplaintSchema,
@@ -252,6 +255,9 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
   const RaidIncidentModel = mongoose.model("RaidIncident", raidIncidentSchema, "guildRaidIncidents");
   const AdRequestModel = mongoose.model("AdRequest", adRequestSchema, "guildAdRequests");
   const AdAttemptModel = mongoose.model("AdAttempt", adAttemptSchema, "guildAdAttempts");
+  const PersonalPriceAlertModel = mongoose.model("PersonalPriceAlert", personalPriceAlertSchema, "personalPriceAlerts");
+  const OperatorActivityModel = mongoose.model("OperatorActivity", operatorActivitySchema, "operatorActivity");
+  const ModerationCaseModel = mongoose.model("ModerationCase", moderationCaseSchema, "guildModerationCases");
   const BugReportModel = mongoose.model("BugReport", bugReportSchema, "bugReports");
   const UserComplaintModel = mongoose.model("UserComplaint", userComplaintSchema, "userComplaints");
   const OperationJournalModel = mongoose.model("OperationJournal", operationJournalSchema, "operationJournal");
@@ -322,6 +328,9 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     AuditEntryClaimModel,
     RaidIncidentModel,
     AdRequestModel,
+    ModerationCaseModel,
+    PersonalPriceAlertModel,
+    OperatorActivityModel,
     AdAttemptModel,
     BugReportModel,
     OperationJournalModel,

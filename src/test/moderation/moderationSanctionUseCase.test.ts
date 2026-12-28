@@ -48,6 +48,9 @@ function deps(recorder: Recorder, overrides: Partial<ModerationDeps> = {}): Mode
     reportOrphanedWarning: () => { recorder.steps.push("report-orphan"); },
     reportFailedAutoBan: () => { recorder.steps.push("report-autoban"); },
     now: () => NOW,
+    removeAnnounced: async (sanction, act) => { recorder.steps.push(`announce:${sanction.sanction}:${sanction.expiresAt?.getTime() ?? "permanent"}`); await act(); return true; },
+    announceApplied: async sanction => { recorder.steps.push(`announce:${sanction.sanction}`); return true; },
+    forgetPlannedUnbans: async () => { recorder.steps.push("forget-planned-unbans"); },
     ...overrides
   };
 }
@@ -58,6 +61,7 @@ function input(overrides: Partial<ModerationInput> = {}): ModerationInput {
     rawReason: "motiv",
     hasAttachment: false,
     duration: 60_000,
+    durationGiven: true,
     limit: null,
     userId: "u1",
     username: "Ana",
@@ -132,7 +136,7 @@ test("warn: la atingerea limitei se aplica ban automat, iar esecul lui nu anulea
       resolveTarget: async () => target(applied)
     })
   );
-  assert.deepEqual(atLimit, { kind: "warned", count: 3, autoBan: "applied" });
+  assert.deepEqual(atLimit, { kind: "warned", count: 3, autoBan: "applied", memberNotified: true });
   assert.ok(applied.steps.includes("ban"));
 
   const failing: Recorder = { steps: [] };
@@ -143,7 +147,7 @@ test("warn: la atingerea limitei se aplica ban automat, iar esecul lui nu anulea
       resolveTarget: async () => target(failing, { ban: async () => { throw new Error("Discord refuza"); } })
     })
   );
-  assert.deepEqual(banFailed, { kind: "warned", count: 3, autoBan: "failed" });
+  assert.deepEqual(banFailed, { kind: "warned", count: 3, autoBan: "failed", memberNotified: true });
   assert.ok(failing.steps.includes("report-autoban"), "esecul auto-ban-ului e raportat, nu inghitit");
 });
 
@@ -236,16 +240,16 @@ const OUTCOME_SAMPLES: { [K in ModerationOutcome["kind"]]: Extract<ModerationOut
   unbanned: { kind: "unbanned" },
   "not-banned": { kind: "not-banned" },
   "target-unavailable": { kind: "target-unavailable" },
-  "invalid-duration": { kind: "invalid-duration" },
+  "invalid-duration": { kind: "invalid-duration", maxDays: 28 },
   "bot-missing-permission": { kind: "bot-missing-permission", permission: "ModerateMembers" },
   "discord-action-unavailable": { kind: "discord-action-unavailable", action: "kick" },
-  sanctioned: { kind: "sanctioned", command: "timeout", expiresAt: new Date(NOW) },
+  sanctioned: { kind: "sanctioned", command: "timeout", expiresAt: new Date(NOW), memberNotified: true },
   "conflicting-sanctions": { kind: "conflicting-sanctions" },
   "wrong-sanction-type": { kind: "wrong-sanction-type", has: "mute", asked: "timeout" },
   "no-active-sanction": { kind: "no-active-sanction", asked: "mute" },
   "sanction-removed": { kind: "sanction-removed" },
   "sanction-remove-partial": { kind: "sanction-remove-partial", asked: "timeout", restoreState: "restored" },
-  "member-removed": { kind: "member-removed", command: "ban" },
+  "member-removed": { kind: "member-removed", command: "ban", expiresAt: null, memberNotified: false },
   "warn-removed": { kind: "warn-removed", remaining: 2 },
   "no-warnings": { kind: "no-warnings" },
   "warn-needs-evidence": { kind: "warn-needs-evidence" },
@@ -254,7 +258,7 @@ const OUTCOME_SAMPLES: { [K in ModerationOutcome["kind"]]: Extract<ModerationOut
   "warn-channel-without-id": { kind: "warn-channel-without-id" },
   "warn-channel-unavailable": { kind: "warn-channel-unavailable" },
   "warn-orphaned": { kind: "warn-orphaned" },
-  warned: { kind: "warned", count: 2, autoBan: "not-reached" },
+  warned: { kind: "warned", count: 2, autoBan: "not-reached", memberNotified: true },
   "unknown-command": { kind: "unknown-command" }
 };
 
@@ -296,7 +300,7 @@ test("ban si remove-warn functioneaza si pentru cine a plecat de pe server, kick
     return { outcome, steps: recorder.steps };
   };
 
-  assert.deepEqual(await absent("ban"), { outcome: { kind: "member-removed", command: "ban" }, steps: ["ban-absent"] });
+  assert.deepEqual(await absent("ban"), { outcome: { kind: "member-removed", command: "ban", expiresAt: new Date(NOW + 60_000), memberNotified: true }, steps: [`announce:ban:${NOW + 60_000}`, "ban-absent"] });
   assert.deepEqual((await absent("ban", { botHasPermission: () => false })).outcome, { kind: "bot-missing-permission", permission: "BanMembers" });
   assert.deepEqual((await absent("remove-warn")).outcome, { kind: "warn-removed", remaining: 1 });
   for (const command of ["kick", "timeout", "warn"] as const) {
@@ -335,4 +339,26 @@ test("unban scrie moderatorul in motivul din Audit Log", async () => {
     unbanUser: async reason => { reasons.push(reason); return true; }
   }));
   assert.deepEqual(reasons, ["fara motiv text | moderator m1"]);
+});
+
+test("/ban cu durata gresita nu devine ban permanent", async () => {
+  const recorder: Recorder = { steps: [] };
+  const outcome = await applyModerationCommand(input({ command: "ban", duration: null }), deps(recorder));
+  assert.deepEqual(outcome, { kind: "invalid-duration", maxDays: 365 });
+  assert.deepEqual(recorder.steps, []);
+});
+
+test("/ban fara durata ramane permanent, iar cu durata anunta cand expira", async () => {
+  for (const [duration, expiresAt] of [[null, null], [60_000, new Date(NOW + 60_000)]] as const) {
+    const recorder: Recorder = { steps: [] };
+    const outcome = await applyModerationCommand(input({ command: "ban", duration, durationGiven: duration !== null }), deps(recorder));
+    assert.deepEqual(outcome, { kind: "member-removed", command: "ban", expiresAt, memberNotified: true });
+    assert.deepEqual(recorder.steps, ["resolve-target", `announce:ban:${expiresAt?.getTime() ?? "permanent"}`, "ban"], "membrul este anuntat inainte sa piarda serverul");
+  }
+});
+
+test("/unban opreste si debanarea programata a ban-ului temporar", async () => {
+  const recorder: Recorder = { steps: [] };
+  await applyModerationCommand(input({ command: "unban" }), deps(recorder));
+  assert.deepEqual(recorder.steps, ["unban", "forget-planned-unbans"]);
 });

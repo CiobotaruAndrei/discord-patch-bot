@@ -94,6 +94,7 @@ function makeDealsContext(httpReq: HttpReq) {
     ENRICHED_DEAL_CACHE_MAX_SIZE: 20,
     STEAM_SPECIALS_LIMIT: 10,
     EPIC_SPECIALS_LIMIT: 10,
+    GOG_SPECIALS_LIMIT: 10,
     MAX_DEALS: 10
   };
   return attachDeals.createDeals(context);

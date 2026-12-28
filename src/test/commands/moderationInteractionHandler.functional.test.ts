@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import moderationInteractionHandler from "../../features/command-handlers/moderationInteractionHandler.js";
+import { moderationCaseStore } from "../moderationCaseStore.js";
 import { valueAt } from "../recordedValuePath.js";
 
 type TestTarget = {
@@ -21,7 +22,7 @@ type TestGuildExtra = {
 function options(userId: string, reason: string | null = null, selectedChannel: { id: string; send(payload: unknown): Promise<unknown>; permissionsFor(memberId: string): { has(permission: bigint): boolean } } | null = null) {
   return {
     getUser: () => ({ id: userId, username: "target" }),
-    getString: () => reason,
+    getString: (name: string) => name === "motiv" ? reason : null,
     getInteger: () => null,
     getAttachment: () => null,
     getChannel: () => selectedChannel
@@ -82,6 +83,7 @@ test("remove-timeout restaureaza sanctiunea Discord daca persistenta nu confirma
       findOneAndUpdate: async () => null,
       updateOne: async () => ({ modifiedCount: 1 })
     },
+    ModerationCaseModel: moderationCaseStore(),
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
@@ -114,6 +116,7 @@ test("/warn-list grupeaza dupa utilizator: total activ per user, sortat descresc
       findOneAndUpdate: async () => null,
       updateOne: async () => ({ modifiedCount: 1 })
     },
+    ModerationCaseModel: moderationCaseStore(),
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => ({}),
     safeDefer: async () => undefined,
@@ -164,6 +167,7 @@ test("warn-ul compenseaza exact inregistrarea curenta daca livrarea pe canal esu
       },
       updateOne: async () => ({ modifiedCount: 1 })
     },
+    ModerationCaseModel: moderationCaseStore(),
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => ({ warningChannelId: "warn-channel" }),
     safeDefer: async () => undefined,
@@ -216,6 +220,7 @@ test("warn livreaza mesajul cu this legat de canal, nu printr-un send detasat (a
       }),
       updateOne: async () => ({ modifiedCount: 1 })
     },
+    ModerationCaseModel: moderationCaseStore(),
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => ({ warningChannelId: "warn-channel" }),
     safeDefer: async () => undefined,
@@ -247,6 +252,7 @@ test("warn: daca livrarea SI compensarea esueaza, userul afla ca warn-ul ramane 
       },
       updateOne: async () => ({ modifiedCount: 1 })
     },
+    ModerationCaseModel: moderationCaseStore(),
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => ({ warningChannelId: "warn-channel" }),
     safeDefer: async () => undefined,
@@ -271,6 +277,7 @@ test("unban foloseste API-ul de bans al guild-ului fara a cere membrul prezent",
       findOneAndUpdate: async () => null,
       updateOne: async () => ({ modifiedCount: 1 })
     },
+    ModerationCaseModel: moderationCaseStore(),
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
@@ -303,6 +310,7 @@ test("remove-timeout refuza un mute si indica exact comanda opusa fara sa modifi
       findOneAndUpdate: async () => null,
       updateOne: async () => ({ modifiedCount: 1 })
     },
+    ModerationCaseModel: moderationCaseStore(),
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
@@ -327,6 +335,7 @@ test("eliminarea sanctiunii refuza starea corupta cu timeout si mute simultan", 
       findOneAndUpdate: async () => null,
       updateOne: async () => ({ modifiedCount: 1 })
     },
+    ModerationCaseModel: moderationCaseStore(),
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
@@ -355,6 +364,7 @@ test("warn configureaza atomic canalul selectat numai dupa verificarea permisiun
       findOneAndUpdate: async () => ({ moderationWarnings: [{ userId: "user-1" }], moderationWarnBanLimit: 0 }),
       updateOne: async (_filter, update) => { updates.push(update); return { modifiedCount: 1 }; }
     },
+    ModerationCaseModel: moderationCaseStore(),
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
@@ -380,6 +390,7 @@ test("warn nu salveaza canalul si avertismentul cand permisiunile nu pot fi veri
       findOneAndUpdate: async () => null,
       updateOne: async () => { writes++; return { modifiedCount: 1 }; }
     },
+    ModerationCaseModel: moderationCaseStore(),
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
@@ -402,6 +413,7 @@ test("warn-ban-limit afiseaza valoarea anterioara si valoarea noua", async () =>
       findOneAndUpdate: async () => ({ moderationWarnBanLimit: 3 }),
       updateOne: async () => ({ modifiedCount: 1 })
     },
+    ModerationCaseModel: moderationCaseStore(),
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => null,
     safeDefer: async () => undefined,
@@ -429,7 +441,8 @@ test("/warn nu schimba canalul de avertismente cand Discord nu raspunde, ci doar
           return { modifiedCount: 1 };
         }
       },
-      MessageFlags: { Ephemeral: 64 },
+      ModerationCaseModel: moderationCaseStore(),
+    MessageFlags: { Ephemeral: 64 },
       getGuildSettings: async () => ({ warningChannelId: "canal-vechi" }),
       safeDefer: async () => undefined,
       safeEdit: async (_value, payload) => payload

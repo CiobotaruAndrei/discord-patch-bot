@@ -1,4 +1,6 @@
 import test from "node:test";
+import { personalPriceAlertStore } from "../personalPriceAlertStore.js";
+import { moderationCaseStore } from "../moderationCaseStore.js";
 import { textOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 import installAutocomplete from "../../features/command-handlers/autocompleteInteractionHandler.js";
@@ -48,6 +50,8 @@ function makeContext(overrides: Partial<Parameters<typeof installAutocomplete.bu
   const deps = {
     logger: (level: string, c: string, msg: string) => { logs.push({ level, context: c, msg }); },
     getGuildSettings: async (_id: string) => null,
+    ModerationCaseModel: moderationCaseStore(),
+    PersonalPriceAlertModel: personalPriceAlertStore(),
     ...overrides
   };
   const context = {
@@ -422,4 +426,14 @@ test("comenzile de stergere sugereaza exact ce este salvat pe server", async () 
   assert.deepEqual(await suggest("watchlist-game", "delete", "game", "HAD"), ["hades 2"]);
   assert.deepEqual(await suggest("delete", "watchlist-game", "game"), ["hades 2", "silksong"]);
   assert.deepEqual(await suggest("watchlist-game", "add", "game"), [], "la adaugare nu se sugereaza propunerile existente");
+});
+
+test("/personal-price-alert remove sugereaza doar alertele celui care scrie", async () => {
+  const alert = (userId: string, gameKey: string, gameName: string) => ({
+    _id: `${userId}:${gameKey}`, userId, gameKey, gameName, threshold: 5, currency: "EUR", language: "ro", createdAt: new Date(), pausedAt: null
+  });
+  const { context } = makeContext({ PersonalPriceAlertModel: personalPriceAlertStore([alert("u1", "steam-400", "Portal"), alert("u2", "steam-620", "Portal 2")]) });
+  const { interaction, responses } = makeInteraction({ command: "personal-price-alert", sub: "remove", focused: { name: "joc", value: "" } });
+  await context.handleInteraction({ ...interaction, user: { id: "u1" } }, GAMES);
+  assert.deepEqual(responses[0], [{ name: "Portal", value: "steam-400" }]);
 });

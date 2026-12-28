@@ -13,6 +13,7 @@ export const NOTIFICATIONS_COMMAND_ACCESS: readonly CommandAccessRule[] = [
   { command: "set", access: "admin", discordAdminPermissions: true, ownerOnlySubcommands: ["admin-command-access"], sensitiveSubcommands: SECURITY_SET_SUBCOMMANDS },
   { command: "watchlist", access: "admin", discordAdminPermissions: true },
   { command: "price-alert", access: "admin", discordAdminPermissions: true },
+  { command: "personal-price-alert", access: "public", discordAdminPermissions: false },
   { command: "future-release", access: "admin", discordAdminPermissions: false, publicSubcommands: ["list"] },
   { command: "sources", access: "admin", discordAdminPermissions: true }
 ];
@@ -39,6 +40,9 @@ export const NOTIFICATIONS_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   { command: "/stop moderation-guard", topic: "security", description: "Opreste protectiile administrative din afara raidurilor si anuleaza cererile si aprobarile nefolosite pentru cele sase tipuri; istoricul si canalul raman salvate.", example: "/stop moderation-guard" },
   { command: "/set admin-command-access", topic: "administration", description: "Seteaza rolul care poate folosi comenzile admin pe langa Administrator si codul global de acces. Fara command seteaza fallback-ul global; cu command seteaza regula doar pentru acea comanda sau acel pachet, de exemplu /start updates. Perechile start/stop pentru acelasi modul folosesc aceeasi regula.", example: "/set admin-command-access role:@Moderator mode:role-or-higher command:/start player-count", notes: ["Mode `role` accepta doar rolul ales, iar `role-or-higher` accepta rolul ales sau unul mai mare.", "O regula pentru `/start player-count` se aplica automat si la `/stop player-count`.", "Pana ownerul seteaza o regula de rol, rolurile nu dau acces admin; raman Administrator si codul global corect introdus prin modal ephemeral."] },
   { command: "/price-alert list", topic: "notifications", description: "Listeaza alertele de pret, pragurile, valutele si starea armata sau declansata.", example: "/price-alert list" },
+  { command: "/personal-price-alert add", topic: "notifications", ephemeral: true, description: "Te anunta in privat cand un joc ajunge la pretul ales de tine sau sub el. Mesajul vine o singura data, apoi alerta se incheie; poti avea cel mult 25.", example: "/personal-price-alert add joc:Hollow Knight pret:5 valuta:EUR", notes: ["Merge si din mesajele private cu botul, si din butonul de sub notificarile de reduceri.", "Fara valuta, foloseste valuta serverului."] },
+  { command: "/personal-price-alert remove", topic: "notifications", ephemeral: true, description: "Sterge alerta ta personala pentru jocul ales.", example: "/personal-price-alert remove joc:Hollow Knight" },
+  { command: "/personal-price-alert list", topic: "notifications", ephemeral: true, description: "Afiseaza alertele tale personale de pret si care sunt oprite fiindca nu ti-am putut scrie in privat.", example: "/personal-price-alert list" },
   { command: "/watchlist-game add", topic: "feedback", ephemeral: true, description: "Permite unui user sa propuna un joc nou pentru lista botului. Propunerea nu activeaza jocul automat.", example: "/watchlist-game add game:silksong" },
   { command: "/watchlist-game list", topic: "feedback", ephemeral: true, description: "Afiseaza jocurile propuse de useri pentru a fi adaugate in lista botului.", example: "/watchlist-game list numar:10" },
   { command: "/watchlist-game delete", topic: "feedback", description: "Sterge un joc din lista de propuneri watchlist-game.", example: "/watchlist-game delete game:silksong" },
@@ -65,7 +69,7 @@ export const NOTIFICATIONS_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   { command: "/set free", topic: "preferences", description: "Porneste sau opreste afisarea jocurilor gratuite in alertele de reduceri.", example: "/set free value:on" },
   { command: "/set paid", topic: "preferences", description: "Porneste sau opreste afisarea ofertelor platite in alertele de reduceri.", example: "/set paid value:on" },
   { command: "/set currency", topic: "preferences", description: "Alege valuta folosita pentru preturi si alerte de reduceri.", example: "/set currency value:EUR" },
-  { command: "/set stores", topic: "preferences", description: "Filtreaza reducerile dupa magazine, de exemplu Steam si Epic, sau reseteaza filtrul.", example: "/set stores value:steam,epic" },
+  { command: "/set stores", topic: "preferences", description: "Filtreaza reducerile dupa magazine, de exemplu Steam, Epic si GOG, sau reseteaza filtrul.", example: "/set stores value:steam,epic,gog" },
   { command: "/set add games", topic: "watchlist", description: "Adauga un joc deja cunoscut de bot in lista explicita de jocuri active pentru server.", example: "/set add games joc:cs2", notes: ["Nu adauga un joc nou in codul botului; doar activeaza pentru server un joc existent in configuratie."] },
   { command: "/set remove games", topic: "watchlist", description: "Scoate un joc din lista explicita de jocuri active pentru server.", example: "/set remove games joc:cs2" },
   { command: "/set games reset", topic: "watchlist", description: "Reseteaza filtrul per-joc. Dupa reset, serverul foloseste toate jocurile cunoscute de bot.", example: "/set games reset" },
@@ -78,5 +82,5 @@ export const NOTIFICATIONS_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   { command: "/latest reduceri", topic: "games", description: "Afiseaza cele mai bune reduceri curente care trec filtrele serverului.", example: "/latest reduceri" },
   { command: "/latest update", topic: "games", description: "Cauta ultimul update pentru un joc anume.", example: "/latest update joc:cs2" },
   { command: "/latest pret", topic: "games", description: "Cauta pretul curent al unui joc pe Steam.", example: "/latest pret joc:Counter-Strike 2" },
-  { command: "/sources status", topic: "games", description: "Afiseaza starea ultimelor snapshot-uri pentru sursele de date: reduceri Steam/Epic, feed-uri de update si vechimea ultimului fetch.", example: "/sources status" }
+  { command: "/sources status", topic: "games", description: "Afiseaza starea ultimelor snapshot-uri pentru sursele de date: reduceri Steam/Epic/GOG, feed-uri de update si vechimea ultimului fetch.", example: "/sources status" }
 ];

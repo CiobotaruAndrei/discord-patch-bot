@@ -1,0 +1,125 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import personalPriceAlertHandler from "../../features/command-handlers/personalPriceAlertHandler.js";
+import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
+import { MAX_PERSONAL_PRICE_ALERTS } from "../../features/personal-alerts/personalPriceAlertRepository.js";
+import { personalPriceAlertStore } from "../personalPriceAlertStore.js";
+import { valueAt } from "../recordedValuePath.js";
+
+const GAMES = [{ key: "cs2", name: "Counter-Strike 2", appId: "730" }];
+
+interface RunOptions { joc?: string; pret?: number; valuta?: string; guild?: boolean; userId?: string }
+
+function harness(overrides: Partial<Parameters<typeof personalPriceAlertHandler.buildCommandHandler>[0]> = {}) {
+  const store = personalPriceAlertStore();
+  const replies: string[] = [];
+  const deferredPrivately: Array<boolean | undefined> = [];
+  const handler = personalPriceAlertHandler.buildCommandHandler({
+    PersonalPriceAlertModel: store,
+    searchSteamGameByName: async query => query === "Portal" ? [{ id: 400, name: "Portal" }] : [],
+    chooseBestSteamMatch: items => items[0] ?? null,
+    getGuildSettings: async guildId => ({ _id: guildId, currency: "RON" }),
+    enforceCooldown: async () => true,
+    safeDefer: async (_interaction, ephemeral) => { deferredPrivately.push(ephemeral); },
+    safeEdit: async (_interaction, payload) => { replies.push(String(valueAt(payload, "content"))); },
+    formatPrice: (value, currency) => `${value} ${currency}`,
+    logger: () => undefined,
+    DEFAULT_CURRENCY: "USD",
+    ...overrides
+  });
+  const run = (subcommand: string, options: RunOptions = {}) => handler.handle({
+    user: { id: options.userId ?? "u1" },
+    guild: options.guild === false ? null : { id: "g1" },
+    options: {
+      getSubcommand: () => subcommand,
+      getString: name => (name === "joc" ? options.joc : options.valuta) ?? null,
+      getNumber: () => options.pret ?? null
+    }
+  }, GAMES);
+  const press = (customId: string, userId = "u1") => handler.handle({ customId, user: { id: userId }, guild: { id: "g1" } }, GAMES);
+  return { store, replies, deferredPrivately, handler, run, press };
+}
+
+test("/personal-price-alert add salveaza jocul din catalog sau de pe Steam, doar pentru cel care a cerut", async () => {
+  const { store, replies, deferredPrivately, run } = harness();
+  await run("add", { joc: "cs2", pret: 5 });
+  await run("add", { joc: "Portal", pret: 2, valuta: "EUR" });
+  assert.deepEqual(store.records.map(({ userId, gameName, appId, threshold, currency }) => ({ userId, gameName, appId, threshold, currency })), [
+    { userId: "u1", gameName: "Counter-Strike 2", appId: "730", threshold: 5, currency: "RON" },
+    { userId: "u1", gameName: "Portal", appId: "400", threshold: 2, currency: "EUR" }
+  ]);
+  assert.match(replies[0], /Iti scriu in privat cand \*\*Counter-Strike 2\*\* ajunge la \*\*5 RON\*\*/);
+  assert.deepEqual(deferredPrivately, [true, true], "alertele personale nu apar in canal");
+});
+
+test("fara valuta, alerta personala foloseste valuta serverului, iar in privat pe cea implicita", async () => {
+  const { store, handler, run } = harness();
+  await run("add", { joc: "cs2", pret: 5 });
+  assert.equal(store.records[0].currency, "RON");
+  await run("add", { joc: "cs2", pret: 5, guild: false });
+  assert.equal(store.records[0].currency, "USD");
+  const inPrivate = { isChatInputCommand: () => true, commandName: "personal-price-alert", guild: null, options: { getSubcommand: () => "list", getString: () => null, getNumber: () => null } };
+  assert.equal(handler.canHandle(inPrivate), true, "comanda merge si in mesajele private");
+});
+
+test("adaugarea aceluiasi joc schimba pretul, iar dupa 25 de jocuri diferite se opreste", async () => {
+  const { store, replies, run } = harness({ searchSteamGameByName: async query => [{ id: Number(query), name: `Joc ${query}` }] });
+  for (let index = 1; index <= MAX_PERSONAL_PRICE_ALERTS; index++) await run("add", { joc: String(index), pret: 5 });
+  await run("add", { joc: "1", pret: 3 });
+  assert.equal(store.records[0].threshold, 3);
+  await run("add", { joc: "999", pret: 5 });
+  assert.equal(store.records.length, MAX_PERSONAL_PRICE_ALERTS);
+  assert.match(replies.at(-1) ?? "", /Ai deja 25 alerte personale/);
+});
+
+test("un joc negasit sau un pret invalid nu salveaza nimic", async () => {
+  const { store, replies, run } = harness();
+  await run("add", { joc: "necunoscut", pret: 5 });
+  await run("add", { joc: "cs2", pret: 0 });
+  assert.deepEqual(store.records, []);
+  assert.match(replies[0], /Nu am gasit jocul `necunoscut`/);
+  assert.match(replies[1], /mai mare decat 0/);
+});
+
+test("/personal-price-alert remove sterge doar alerta proprie, dupa cheie sau nume", async () => {
+  const { store, replies, run } = harness();
+  await run("add", { joc: "cs2", pret: 5, userId: "u2" });
+  await run("remove", { joc: "Counter-Strike 2" });
+  assert.equal(store.records.length, 1, "alerta altcuiva ramane");
+  assert.match(replies.at(-1) ?? "", /Nu ai nicio alerta/);
+  await run("remove", { joc: "counter-strike 2", userId: "u2" });
+  assert.deepEqual(store.records, []);
+});
+
+test("/personal-price-alert list arata doar alertele proprii si pe cele oprite", async () => {
+  const { store, replies, run } = harness();
+  await run("list");
+  assert.match(replies[0], /Nu ai alerte personale/);
+  await run("add", { joc: "cs2", pret: 5 });
+  await run("add", { joc: "Portal", pret: 2, userId: "u2" });
+  await run("list");
+  assert.equal(replies.at(-1), "- **Counter-Strike 2**: 5 RON");
+  store.records[0].pausedAt = new Date();
+  await run("list");
+  assert.match(replies.at(-1) ?? "", /5 RON, oprita\nAlertele oprite/);
+});
+
+test("butonul de sub o reducere cere un pret mai mic decat cel actual", async () => {
+  const { store, replies, press } = harness();
+  await press("price-watch:ro:EUR:1.99:400:Portal");
+  assert.equal(store.records[0].threshold, 1.98);
+  assert.equal(store.records[0].currency, "EUR");
+  await press("price-watch:ro:EUR:0.01:620:Portal 2");
+  assert.equal(store.records.length, 1);
+  assert.match(replies.at(-1) ?? "", /cel mai mic pret posibil/);
+  await press("price-watch:en:EUR:1.99:400:Portal");
+  assert.match(replies.at(-1) ?? "", /I will message you privately/);
+});
+
+test("o eroare a bazei de date este spusa utilizatorului si ajunge in metrici", async () => {
+  const { replies, run } = harness({ getGuildSettings: async () => { throw new Error("Mongo picat"); } });
+  const outcome = await run("add", { joc: "cs2", pret: 5 });
+  assert.match(handledCommandErrorOf(outcome)?.reason ?? "", /Mongo picat/);
+  assert.match(replies[0], /Reincearca peste cateva minute/);
+});

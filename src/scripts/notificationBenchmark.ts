@@ -151,6 +151,7 @@ function makeDiscountDeps(counters: Counters, guilds: Array<GuildSettings & Reco
     getDealsCacheData: () => null,
     setDealsCache: () => undefined,
     enrichDealData: async (deal: DealInfo) => deal,
+    readDealPriceHistory: async () => [],
     buildDealEmbed: () => ({}),
     sleepIfPositive: async () => undefined,
     processGuildPriceAlerts: async () => undefined,

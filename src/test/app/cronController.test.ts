@@ -9,6 +9,7 @@ const IDLE_JOBS = {
   checkForDlcs: async () => undefined,
   checkForFutureReleases: async () => undefined,
   checkForDailyDigests: async () => undefined,
+      checkForPersonalPriceAlerts: async () => undefined,
   refreshPlayerCountSnapshots: async () => undefined,
   refreshReviewTrendSnapshots: async () => undefined
 };

@@ -1,12 +1,23 @@
+import { PRICE_ALERT_MAX_THRESHOLD, PRICE_ALERT_MIN_THRESHOLD } from "../notifications/priceAlertRepository.js";
 import type { SlashCommandJsonSource, SlashDefinitionTools } from "./slashDefinitionTools.js";
 
-export function buildNotificationCommandDefinitions({ SlashCommandBuilder, PermissionsBitField }: SlashDefinitionTools): SlashCommandJsonSource[] {
+export function buildNotificationCommandDefinitions({ SlashCommandBuilder, PermissionsBitField, CURRENCY_CHOICES }: SlashDefinitionTools): SlashCommandJsonSource[] {
   return [
     new SlashCommandBuilder()
       .setName("price-alert")
       .setDescription("Gestioneaza alertele de pret pentru jocuri (admin)")
       .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator.toString())
       .addSubcommand(subcommand => subcommand.setName("list").setDescription("Listeaza alertele de pret configurate")),
+    new SlashCommandBuilder()
+      .setName("personal-price-alert")
+      .setDescription("Alertele tale de pret, trimise in privat")
+      .addSubcommand(subcommand => subcommand.setName("add").setDescription("Primesti un mesaj privat cand jocul ajunge la pretul ales")
+        .addStringOption(option => option.setName("joc").setDescription("Alege din lista sau scrie numele unui joc de pe Steam").setRequired(true).setAutocomplete(true).setMaxLength(100))
+        .addNumberOption(option => option.setName("pret").setDescription("Te anunt la acest pret sau mai putin").setRequired(true).setMinValue(PRICE_ALERT_MIN_THRESHOLD).setMaxValue(PRICE_ALERT_MAX_THRESHOLD))
+        .addStringOption(option => option.setName("valuta").setDescription("Implicit valuta serverului").setRequired(false).addChoices(...CURRENCY_CHOICES)))
+      .addSubcommand(subcommand => subcommand.setName("remove").setDescription("Sterge una dintre alertele tale")
+        .addStringOption(option => option.setName("joc").setDescription("Jocul din alerta").setRequired(true).setAutocomplete(true).setMaxLength(100)))
+      .addSubcommand(subcommand => subcommand.setName("list").setDescription("Afiseaza alertele tale de pret")),
     new SlashCommandBuilder()
       .setName("future-release")
       .setDescription("Gestioneaza jocurile future-release urmarite de bot (list e public)")

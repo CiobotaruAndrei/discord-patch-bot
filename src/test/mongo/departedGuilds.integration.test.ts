@@ -8,7 +8,7 @@ import { testMongoModels } from "../mongoModelsTestKit.js";
 const uri = process.env.MONGO_TEST_URI || "mongodb://127.0.0.1:27017";
 const SHARED_MODELS = [
   "AdminAlertCooldown", "CircuitBreaker", "DealPriceSnapshot", "FetchSnapshot", "GuildDeparture", "JobLock", "NotificationOutboxSent",
-  "OperationJournal", "PlayerCountHistory", "PlayerCountRecord", "PlayerCountSnapshot", "ReviewTrendSnapshot", "System"
+  "OperationJournal", "OperatorActivity", "PersonalPriceAlert", "PlayerCountHistory", "PlayerCountRecord", "PlayerCountSnapshot", "ReviewTrendSnapshot", "System"
 ];
 const STAYS = "100000000000000001";
 const LEFT = "100000000000000002";

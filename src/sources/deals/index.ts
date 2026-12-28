@@ -5,6 +5,7 @@ import type { DealCurrencyCode, HttpReq, TrackInflight, WithInflightTimeout } fr
 import { dedupeAndRankDeals } from "./dealHelpers.js";
 import { createSteamDeals } from "./steamDeals.js";
 import { createEpicDeals } from "./epicDeals.js";
+import { createGogDeals } from "./gogDeals.js";
 import { createDealEnrichment } from "./dealEnrichment.js";
 import { convertAmount, createExchangeRates } from "../exchangeRates.js";
 import { isForeignCurrencyDeal } from "../../domain/deals/comparablePrice.js";
@@ -19,6 +20,7 @@ interface DealsDeps {
   ENRICHED_DEAL_CACHE_MAX_SIZE: number;
   STEAM_SPECIALS_LIMIT: number;
   EPIC_SPECIALS_LIMIT: number;
+  GOG_SPECIALS_LIMIT: number;
   MAX_DEALS: number;
   httpReq: HttpReq;
   normalizeTitleForDedupe: (value: unknown) => string;
@@ -43,6 +45,12 @@ function createDeals(d: DealsDeps): DealsApi {
     httpReq: deps.httpReq,
     logger: deps.logger,
     EPIC_SPECIALS_LIMIT: deps.EPIC_SPECIALS_LIMIT
+  });
+
+  const { fetchGogSpecials } = createGogDeals({
+    httpReq: deps.httpReq,
+    logger: deps.logger,
+    GOG_SPECIALS_LIMIT: deps.GOG_SPECIALS_LIMIT
   });
 
   const {
@@ -85,11 +93,12 @@ function createDeals(d: DealsDeps): DealsApi {
     const cfg = getCurrencyConfig(currencyCode);
     const cc = cfg.cc;
 
-    const [steamSpecials, epicSpecials] = await Promise.all([
+    const [steamSpecials, epicSpecials, gogSpecials] = await Promise.all([
       fetchSteamSpecials(cc, currencyCode),
-      fetchEpicSpecials(cc, currencyCode)
+      fetchEpicSpecials(cc, currencyCode),
+      fetchGogSpecials(cc, currencyCode)
     ]);
-    const deals = await withConvertedPrices([...steamSpecials, ...epicSpecials], currencyCode);
+    const deals = await withConvertedPrices([...steamSpecials, ...epicSpecials, ...gogSpecials], currencyCode);
 
     const finalTop = dedupeAndRankDeals(deals, MAX_DEALS);
     if (!finalTop.length) throw new Error("Fără oferte valide.");

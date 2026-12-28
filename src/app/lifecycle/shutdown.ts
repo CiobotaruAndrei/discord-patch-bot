@@ -62,6 +62,7 @@ interface CreateShutdownControllerDeps {
   stopModerationCleanup?: () => Promise<void>;
   stopChannelLockRecovery?: () => Promise<void>;
   stopDatabaseBackup?: () => Promise<void>;
+  stopWeeklyOperatorReport?: () => Promise<void>;
   stopDepartedGuilds?: () => Promise<void>;
   stopIsolatedInspection?: () => void;
   stopAntiRaidSweep?: () => void;
@@ -74,7 +75,7 @@ interface CreateShutdownControllerDeps {
 
 function createShutdownController({
   lifecycle, logger, env, client, mongoose, httpServer, activeLocks, ingress,
-  releaseDbLock, stopBudgetMs = STOP_BUDGET_MS, cronController, outboxWorker, housekeeping, stopOperationJournalRecovery, stopModerationCleanup, stopChannelLockRecovery, stopDatabaseBackup, stopDepartedGuilds, stopIsolatedInspection, stopAntiRaidSweep, redis, guildInvalidationChannel, adminAlert,
+  releaseDbLock, stopBudgetMs = STOP_BUDGET_MS, cronController, outboxWorker, housekeeping, stopOperationJournalRecovery, stopModerationCleanup, stopChannelLockRecovery, stopDatabaseBackup, stopDepartedGuilds, stopWeeklyOperatorReport, stopIsolatedInspection, stopAntiRaidSweep, redis, guildInvalidationChannel, adminAlert,
   errorMessage, errorDetail
 }: CreateShutdownControllerDeps): ShutdownController {
   async function stopWithDeadline(component: string, stop: () => unknown): Promise<StopOutcome> {
@@ -135,6 +136,7 @@ function createShutdownController({
       ["moderation-cleanup", stopModerationCleanup],
       ["channel-lock-recovery", stopChannelLockRecovery],
       ["database-backup", stopDatabaseBackup],
+      ["weekly-operator-report", stopWeeklyOperatorReport],
       ["departed-guilds", stopDepartedGuilds],
       ["isolated-inspection", stopIsolatedInspection],
       ["anti-raid-sweep", stopAntiRaidSweep]

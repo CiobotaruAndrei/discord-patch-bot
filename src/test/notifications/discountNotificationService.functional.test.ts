@@ -147,7 +147,7 @@ test("DiscountService: re-baseline la hashVersion invechit seed-uieste hash-uril
     _id: "guild-stale", discountsSubscribed: true, discountChannelId: "channel-d",
     pendingDiscounts: [], currency: "USD"
   };
-  await svc.processGuildDiscounts(noopDiscordClient, guild, [{ id: "d1", title: "A" }, { id: "d2", title: "B" }]);
+  await svc.processGuildDiscounts(noopDiscordClient, guild, [{ id: "d1", title: "A", store: "Steam" }, { id: "d2", title: "B", store: "GOG" }]);
   assert.equal(sentPayloads.length, 0, "re-baseline nu trimite notificari in ciclul curent");
   assert.deepEqual(seeded, [["d1", "d2"]], "seed-uieste toate hash-urile curente");
   assert.deepEqual(versions, [{ field: "seenHashVersionDiscounts", version: 2 }], "marcheaza versiunea curenta de hash");
@@ -240,4 +240,30 @@ test("DiscountService: cand pica si reducerile, si alertele de pret, eroarea red
   });
   await assert.rejects(createDiscountNotificationService(deps).checkForDiscounts(noopDiscordClient), /magazine cazute/);
   assert.ok(logs.some(message => /Alertele de pret au esuat si ele/.test(message)));
+});
+
+const SUBSCRIBED: DiscountGuild = {
+  _id: "guild-1", discountsSubscribed: true, discountChannelId: "channel-d", seenHashVersionDiscounts: 2, pendingDiscounts: [], currency: "EUR"
+};
+
+test("DiscountService: notificarea are butoane pentru fiecare reducere si istoricul ei de pret", async () => {
+  const shown: DealInfo[] = [];
+  const { deps, sentPayloads } = makeDiscountDeps({
+    readDealPriceHistory: async () => Array.from({ length: 10 }, (_, day) => ({ price: day === 3 ? 1 : 5, at: new Date(Date.now() - day * 86_400_000) })),
+    buildDealEmbed: deal => { shown.push(deal); return { title: String(deal.title) }; }
+  });
+  const deals: DiscountDeals = Array.from({ length: 6 }, (_, index) => ({
+    id: `d${index}`, title: `Game ${index}`, appId: String(index + 1), salePrice: "2", currency: "EUR", store: "Steam", link: "https://store.steampowered.com/app/1"
+  }));
+  await createDiscountNotificationService(deps).processGuildDiscounts(noopDiscordClient, SUBSCRIBED, deals);
+
+  assert.deepEqual(sentPayloads.map(payload => listOf(recordOf(payload).components).length), sentPayloads.map(payload => listOf(payload.embeds).length), "fiecare reducere are randul ei");
+  assert.ok(sentPayloads.every(payload => listOf(payload.embeds).length <= 5), "Discord accepta cel mult 5 randuri de butoane intr-un mesaj");
+  assert.deepEqual(shown[0].lowestSeen, { price: 1, isCurrent: false, days: 10 });
+});
+
+test("DiscountService: istoricul de pret necitit nu opreste notificarea", async () => {
+  const { deps, sentPayloads } = makeDiscountDeps({ readDealPriceHistory: async () => { throw new Error("Mongo lent"); } });
+  await createDiscountNotificationService(deps).processGuildDiscounts(noopDiscordClient, SUBSCRIBED, [{ id: "d1", title: "Game A", salePrice: "2", currency: "EUR" }]);
+  assert.equal(sentPayloads.length, 1);
 });
