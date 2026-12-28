@@ -235,6 +235,25 @@ test("un canal protejat sters este recreat din snapshot, cu ID nou legat de cel 
   assert.match(setup.published[0], /nu pot fi recuperate/);
 });
 
+test("dupa recreare, interventia ceruta ownerului ramane pe resursa noua", async () => {
+  const setup = harness({ actorRoles: [role("r-sus", "Sef", 60, true)] });
+  await protect(setup);
+
+  await setup.runtime.handleResourceDelete(setup.guild, "c1");
+
+  assert.ok((await setup.repository.read("g1", "canal-nou"))?.ownerInterventionAt);
+});
+
+test("daca ID-ul nou nu poate fi salvat, ownerul afla ca resursa recreata nu mai este protejata", async () => {
+  const setup = harness({ actorRoles: [role("r-mod", "Moderator", 10, true)] });
+  await protect(setup);
+  setup.model.updateOne = async () => { throw new Error("mongo cazut"); };
+
+  await setup.runtime.handleResourceDelete(setup.guild, "c1");
+
+  assert.match(setup.published.at(-1) ?? "", /canal-nou.*NU mai este protejata/);
+});
+
 test("cand recrearea esueaza, incidentul o spune in loc sa pretinda ca s-a restaurat", async () => {
   const setup = harness({ recreatedId: null, actorRoles: [] });
   await protect(setup);
