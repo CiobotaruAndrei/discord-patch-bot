@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createGuildModel } from "../inMemoryGuildStoreTestKit.js";
+import { createPlayerCountWatchCollection } from "../playerCountWatchTestKit.js";
+import type { StoredGuild } from "../inMemoryGuildStoreTestKit.js";
 import { isRecord, recordOf, textOf } from "../../shared/unknownValues.js";
 
 import attachPlayerCountSnapshots from "../../features/player-count/playerCountSnapshotService.js";
@@ -8,7 +11,8 @@ import type { PlayerCountWatchRecord } from "../../features/player-count/playerC
 function watchModelStub(records: PlayerCountWatchRecord[] = []) {
   return {
     find: () => ({ lean: async () => records }),
-    updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 })
+    updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }),
+    deleteMany: async () => ({ deletedCount: 0 })
   };
 }
 
@@ -329,4 +333,24 @@ test("un varf care creste la fiecare ciclu este salvat mereu, dar anuntat cel mu
   assert.equal(later?.playerCount, 140);
   assert.equal(sends.length, 1, "in urmatoarele 24 de ore pleaca un singur anunt");
   assert.match(JSON.stringify(sends[0]), /Record vechi: \*\*120\*\*/);
+});
+
+test("o pornire player-count reluata nu compara cu masuratorile de dinaintea ei (review PR #1141)", async () => {
+  const guild: StoredGuild = { _id: "g1", playerCountSubscribed: false, playerCountChannelId: "canal-nou", playerCountInitializing: true, playerCountActivationId: "0123456789abcdef" };
+  const watch = createPlayerCountWatchCollection([{ guildId: "g1", gameKey: "cs2", appId: "10", playerCount: 1000, fetchedAt: new Date(Date.now() - 60 * 60_000) }]);
+  const sent: unknown[] = [];
+  const service = attachPlayerCountSnapshots.createPlayerCountSnapshotService({
+    PlayerCountWatchModel: watch,
+    PlayerCountSnapshotModel: makeModel().model,
+    GuildModel: createGuildModel(guild),
+    fetchSteamCurrentPlayers: async (appId: string | number) => ({ appId: String(appId), playerCount: 5000, success: true }),
+    logger: () => undefined
+  });
+  const client = { user: { id: "bot" }, channels: { fetch: async () => ({ send: async (payload: unknown) => { sent.push(payload); return { id: "m1" }; } }) } };
+
+  await service.refreshPlayerCountSnapshots([{ key: "cs2", name: "Counter-Strike 2", appId: "10" }], null, client);
+
+  assert.equal(guild.playerCountSubscribed, true);
+  assert.deepEqual(sent, []);
+  assert.deepEqual(watch.records().map(entry => entry.playerCount), [5000], "masuratoarea curenta devine linia de start");
 });

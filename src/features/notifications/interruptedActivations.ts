@@ -47,6 +47,7 @@ interface InterruptedActivationDeps {
   };
   logger: (level: string, context: string, message: string, meta?: unknown) => void;
   now?: () => number;
+  forgetMeasurements?: (guildId: string) => Promise<void>;
 }
 
 function interrupted(activationId: string, now: number): boolean {
@@ -64,6 +65,7 @@ export async function resumeInterruptedActivations(deps: InterruptedActivationDe
       const fields = recordOf(guild);
       const activationId = textOf(fields[activationField]);
       if (fields[initializing] !== true || !interrupted(activationId, now)) continue;
+      await deps.forgetMeasurements?.(String(fields._id));
       const resumed = await GuildModel.updateOne?.(
         { _id: fields._id, [initializing]: true, [activationField]: activationId || null },
         { $set: { ...resume(), [initializing]: false }, $unset: { [activationField]: "" } }
