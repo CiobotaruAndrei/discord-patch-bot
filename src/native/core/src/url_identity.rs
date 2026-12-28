@@ -68,6 +68,57 @@ mod engine {
     })
   }
 
+  const TYPO_LABEL_MIN_CHARS: usize = 6;
+  const LONG_LABEL_MIN_CHARS: usize = 12;
+  const LONG_LABEL_MAX_EDITS: usize = 2;
+
+  fn drops_one(longer: &[char], shorter: &[char], allowed: impl Fn(usize) -> bool) -> bool {
+    longer.len() == shorter.len() + 1
+      && (0..longer.len()).any(|skip| allowed(skip) && longer[..skip] == shorter[..skip] && longer[skip + 1..] == shorter[skip..])
+  }
+
+  fn is_keyboard_slip(candidate: &[char], owned: &[char]) -> bool {
+    if drops_one(owned, candidate, |_| true) {
+      return true;
+    }
+    if drops_one(candidate, owned, |index| index > 0 && candidate[index] == candidate[index - 1]) {
+      return true;
+    }
+    if candidate.len() != owned.len() {
+      return false;
+    }
+    let changed: Vec<usize> = (0..owned.len()).filter(|index| candidate[*index] != owned[*index]).collect();
+    match changed.as_slice() {
+      [only] => matches!((candidate[*only], owned[*only]), ('i' | 'l' | '1' | 'j', 'i' | 'l') | ('0', 'o')),
+      [first, second] => *second == first + 1 && candidate[*first] == owned[*second] && candidate[*second] == owned[*first],
+      _ => false,
+    }
+  }
+
+  fn looks_mistyped(candidate: &str, owned: &str) -> bool {
+    if candidate == owned {
+      return false;
+    }
+    let candidate_chars: Vec<char> = candidate.chars().collect();
+    let owned_chars: Vec<char> = owned.chars().collect();
+    if owned_chars.len() < TYPO_LABEL_MIN_CHARS || candidate_chars.len().abs_diff(owned_chars.len()) > LONG_LABEL_MAX_EDITS {
+      return false;
+    }
+    is_keyboard_slip(&candidate_chars, &owned_chars)
+      || (owned_chars.len() >= LONG_LABEL_MIN_CHARS && crate::levenshtein(candidate, owned) <= LONG_LABEL_MAX_EDITS)
+  }
+
+  fn mistyped_label<'a>(registrable_label: &str, brand: &'a BrandIdentity) -> Option<&'a str> {
+    if brand.labels.iter().any(|owned| registrable_label.split('-').any(|token| token == owned)) {
+      return None;
+    }
+    brand
+      .labels
+      .iter()
+      .find(|owned| registrable_label.split('-').any(|token| looks_mistyped(token, owned)))
+      .map(String::as_str)
+  }
+
   struct HostParts<'a> {
     ascii: &'a str,
     registrable: &'a str,
@@ -85,6 +136,9 @@ mod engine {
     let embedded = brand.domains.iter().find(|domain| host.ascii.starts_with(&format!("{domain}.")) || host.ascii.contains(&format!(".{domain}.")));
     if let Some(domain) = embedded {
       return Some(format!("adresa contine {domain}, dar domeniul inregistrat este {registrable}"));
+    }
+    if let Some(owned) = mistyped_label(host.registrable_label, brand) {
+      return Some(format!("domeniul {registrable} seamana cu {owned} ({name}), dar este scris gresit"));
     }
     let nested = host.subdomains.iter().skip(1).any(|label| {
       let candidate = skeleton_of(label);
@@ -243,6 +297,17 @@ mod tests {
       ("discord-nitro.xyz", "nitro"),
       ("free.discordgift.site", "gift"),
       ("login-steam.net", "login"),
+      ("steamcomunity.com", "scris gresit"),
+      ("steamcommunlty.com", "scris gresit"),
+      ("steamcomminuty.ru", "scris gresit"),
+      ("steampowred.com", "scris gresit"),
+      ("steamcomunity-trade.com", "scris gresit"),
+      ("trade.steamcomunity.com", "scris gresit"),
+      ("dicsord.com", "scris gresit"),
+      ("discrod.gg", "scris gresit"),
+      ("dlscord.com", "scris gresit"),
+      ("disc0rd.org", "scris gresit"),
+      ("discorrd.com", "scris gresit"),
     ] {
       let found = findings(host);
       assert!(found.iter().any(|entry| entry.contains(reason)), "{host}: {found:?}");
@@ -256,7 +321,9 @@ mod tests {
       "steam.discord.com", "discord.js.org", "guide.discord.js.org", "discord.github.io", "discord.example.com",
       "www.discord.example.com", "steam.fandom.com", "steamdb.info", "steamcharts.com", "steamunlocked.net",
       "mainstream.example.com", "news.mainstream.com", "discord.ro", "discords.com", "steam-tracker.com",
-      "discord-bots.example.com", "upstream.org", "example.com", "127.0.0.1", "localhost",
+      "discord-bots.example.com", "upstream.org", "example.com", "discard.com",
+      "record.com", "discourse.org", "steal.com", "team.com", "stream.com", "community.com", "discordbots.org",
+      "steamcommunity-guides.example.com", "empowered.com", "127.0.0.1", "localhost",
     ] {
       assert!(findings(host).is_empty(), "{host}: {:?}", findings(host));
     }

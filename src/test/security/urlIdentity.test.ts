@@ -15,12 +15,17 @@ const IMITATIONS: ReadonlyArray<readonly [string, RegExp]> = [
   ["https://disсord.com/nitro", /identic cu Discord/],
   ["https://stearncommunity.com/tradeoffer", /identic cu Steam/],
   ["https://discord-nitro.xyz", /nitro/],
-  ["https://epicgames-login.com", /Epic Games.*login/]
+  ["https://epicgames-login.com", /Epic Games.*login/],
+  ["https://steamcomunity.com/tradeoffer/new", /seamana cu steamcommunity \(Steam\), dar este scris gresit/],
+  ["https://discrod.gg/nitro", /seamana cu discord/],
+  ["https://epicgmaes.com/free", /seamana cu epicgames/],
+  ["https://robloxx.com", /seamana cu roblox/]
 ];
 
 const LEGITIMATE = [
   "https://discord.js.org/docs", "https://discord.example.com", "https://steamdb.info/app/730", "https://steam.fandom.com/wiki",
   "https://discord.github.io/repo", "https://steamunlocked.net", "https://news.mainstream.com", "https://discord-bots.example.com",
+  "https://discard.com", "https://discourse.org", "https://epicgardens.com", "https://stream.com", "https://discords.com",
   "https://example.com/?next=https://discord.com", "https://github.com/discord/discord-api-docs"
 ];
 
