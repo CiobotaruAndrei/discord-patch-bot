@@ -5,7 +5,7 @@ export const BOT_LANGUAGES = ["ro", "en"] as const;
 export type BotLanguage = (typeof BOT_LANGUAGES)[number];
 export const DEFAULT_BOT_LANGUAGE: BotLanguage = "ro";
 
-const activeLanguage = new AsyncLocalStorage<BotLanguage>();
+const activeLanguage = new AsyncLocalStorage<() => BotLanguage>();
 const templateKeys = new WeakMap<TemplateStringsArray, string>();
 
 export function botLanguageOf(value: unknown): BotLanguage {
@@ -13,16 +13,16 @@ export function botLanguageOf(value: unknown): BotLanguage {
 }
 
 export function currentLanguage(): BotLanguage {
-  return activeLanguage.getStore() ?? DEFAULT_BOT_LANGUAGE;
+  return activeLanguage.getStore()?.() ?? DEFAULT_BOT_LANGUAGE;
 }
 
 export function inLanguage<Result>(language: unknown, run: () => Result): Result {
-  return activeLanguage.run(botLanguageOf(language), run);
+  const chosen = botLanguageOf(language);
+  return activeLanguage.run(() => chosen, run);
 }
 
-export function keepLanguage<Args extends unknown[], Result>(run: (...args: Args) => Result): (...args: Args) => Result {
-  const language = currentLanguage();
-  return (...args) => activeLanguage.run(language, () => run(...args));
+export function inResolvedLanguage<Result>(resolve: () => BotLanguage, run: () => Result): Result {
+  return activeLanguage.run(resolve, run);
 }
 
 function templateKey(strings: TemplateStringsArray): string {
@@ -43,10 +43,17 @@ export function tr(strings: TemplateStringsArray, ...values: readonly unknown[])
   return strings.reduce((text, part, index) => `${text}${String(values[index - 1])}${part}`);
 }
 
-export function msg(text: string): string {
-  return text;
+export interface DeferredText {
+  readonly romanian: string;
+  toString(): string;
 }
 
-export function translated(text: string): string {
-  return currentLanguage() === "en" ? english(text) ?? text : text;
+export function translated(text: string | DeferredText): string {
+  const romanian = typeof text === "string" ? text : text.romanian;
+  return currentLanguage() === "en" ? english(romanian) ?? romanian : romanian;
+}
+
+export function msg(romanian: string): DeferredText {
+  const text: DeferredText = { romanian, toString: () => translated(text) };
+  return text;
 }

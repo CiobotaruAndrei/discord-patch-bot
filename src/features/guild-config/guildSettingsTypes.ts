@@ -2,6 +2,7 @@ import type { WatchlistGameSuggestionEntry, FutureReleaseGameEntry } from "../ad
 import type { NotificationMode, PendingUpdate, PendingDiscount, LastErrorInfo, PriceAlertRule } from "../notifications/notificationTypes.js";
 import type { YouTubeChannelSubscription, YouTubeFilters, YouTubeChannelRoute } from "../youtube/youtubeTypes.js";
 import type { AdminCommandAccessByCommand, AdminCommandAccessConfig } from "../command-security/admin-access/adminCommandAccessScope.js";
+import type { BotLanguage } from "../../shared/language/botLanguage.js";
 import type { CurrencyCode } from "../../types.js";
 
 export interface GuildSettingsIdentity {
@@ -18,6 +19,7 @@ export interface GuildConfigurationSettings {
   includeFreeGames?: boolean;
   includePaidDiscounts?: boolean;
   notificationMode?: NotificationMode;
+  language?: BotLanguage;
   updateMessageTemplate?: string | null;
   discountMessageTemplate?: string | null;
   currency?: CurrencyCode | string;

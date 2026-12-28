@@ -1,7 +1,7 @@
 "use strict";
 
 import type { ProtectedResourceType } from "./protectedResourceTypes.js";
-import { msg, tr } from "../../../shared/language/botLanguage.js";
+import { msg, tr, translated } from "../../../shared/language/botLanguage.js";
 
 export interface GuardCapability {
   botHighestRolePosition: number | null;
@@ -35,7 +35,7 @@ const AUDIT_LOG_REASON = msg("Botul nu are View Audit Log, deci autorul unei mod
 
 export function evaluateProtectionReadiness(capability: GuardCapability, input: ReadinessInput): ReadinessVerdict {
   const reasons: string[] = [];
-  if (!capability.botCanViewAuditLog) reasons.push(AUDIT_LOG_REASON);
+  if (!capability.botCanViewAuditLog) reasons.push(translated(AUDIT_LOG_REASON));
 
   const preventable = input.type === "role"
     ? evaluateRole(capability, input, reasons)

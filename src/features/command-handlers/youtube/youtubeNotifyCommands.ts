@@ -17,7 +17,7 @@ import { YOUTUBE_ROUTES_EMPTY, formatYouTubeStatus, sendYouTubePages, youTubeRou
 import { listYoutubeErrors } from "../../youtube/youtubeErrorsRepository.js";
 
 import { allYoutubeChannelsHaveDestination } from "../../youtube/youtubeDeliveryPolicy.js";
-import { tr } from "../../../shared/language/botLanguage.js";
+import { tr, translated } from "../../../shared/language/botLanguage.js";
 
 export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
   const { GuildModel, GuildYoutubeErrorModel, getGuildSettings, checkChannelPermissions, safeEdit, MessageFlags } = deps;
@@ -65,7 +65,7 @@ export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
     subcommand: string
   ): Promise<unknown> {
     const settings = await getGuildSettings(guildId);
-    if (subcommand === "list") return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, youTubeRouteLines(settings), YOUTUBE_ROUTES_EMPTY);
+    if (subcommand === "list") return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, youTubeRouteLines(settings), translated(YOUTUBE_ROUTES_EMPTY));
     const youtubeChannelId = interaction.options.getString("canal", true);
     const subscription = settings?.youtubeChannels?.find(channel => channel.channelId === youtubeChannelId);
     if (!youtubeChannelId || !subscription) {

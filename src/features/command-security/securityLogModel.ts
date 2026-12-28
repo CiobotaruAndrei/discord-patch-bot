@@ -1,6 +1,6 @@
-import { tr } from "../../shared/language/botLanguage.js";
-
 "use strict";
+
+import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
 
 export type SecurityLogSource = "audit" | "raid" | "ad" | "approval";
 
@@ -40,11 +40,11 @@ export function pageCount(entries: readonly SecurityLogEntry[]): number {
   return Math.max(1, Math.ceil(entries.length / SECURITY_LOG_PAGE_SIZE));
 }
 
-const SOURCE_LABELS: Readonly<Record<SecurityLogSource, string>> = {
+const SOURCE_LABELS: Readonly<Record<SecurityLogSource, string | DeferredText>> = {
   audit: "audit",
   raid: "anti-raid",
-  ad: "reclame",
-  approval: "aprobari"
+  ad: msg("reclame"),
+  approval: msg("aprobari")
 };
 
 export function renderSecurityLog(entries: readonly SecurityLogEntry[], page: number): string {
@@ -60,7 +60,7 @@ export function renderSecurityLog(entries: readonly SecurityLogEntry[], page: nu
   const limitedRows = rows.map(row => row.length <= SECURITY_LOG_ROW_MAX_LENGTH
     ? row
     : `${row.slice(0, SECURITY_LOG_ROW_MAX_LENGTH - 3)}...`);
-  return [`Incidente de securitate (pagina ${current}/${total}, cele mai recente primele):`, ...limitedRows]
+  return [tr`Incidente de securitate (pagina ${current}/${total}, cele mai recente primele):`, ...limitedRows]
     .join("\n")
     .slice(0, SECURITY_LOG_MAX_LENGTH);
 }

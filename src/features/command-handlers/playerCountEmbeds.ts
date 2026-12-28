@@ -25,11 +25,11 @@ export function buildPlayerCountEmbed(
   stats: PlayerCountStats | null = null,
   record: PlayerCountRecord | null = null
 ): DiscordEmbed {
-  const current = players.success ? formatPlayerCount(players.playerCount) : "indisponibil";
-  const peak = stats ? tr`${formatPlayerCount(stats.maximum)} la <t:${Math.floor(stats.peakAt.getTime() / 1000)}:F>` : "indisponibil";
+  const current = players.success ? formatPlayerCount(players.playerCount) : tr`indisponibil`;
+  const peak = stats ? tr`${formatPlayerCount(stats.maximum)} la <t:${Math.floor(stats.peakAt.getTime() / 1000)}:F>` : tr`indisponibil`;
   const observedRecord = record
     ? tr`${formatPlayerCount(record.playerCount)} la <t:${Math.floor(record.reachedAt.getTime() / 1000)}:F>`
-    : "indisponibil";
+    : tr`indisponibil`;
   return {
     title: `Player count: ${details.name || query}`,
     url: `https://store.steampowered.com/app/${appId}`,

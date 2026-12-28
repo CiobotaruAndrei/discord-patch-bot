@@ -20,7 +20,7 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
-import { tr } from "../../shared/language/botLanguage.js";
+import { currentLanguage, tr } from "../../shared/language/botLanguage.js";
 
 const PERIODS = ["24h", "7d", "30d"] as const;
 
@@ -133,7 +133,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
       embeds: [{
         title: tr`Milestone player-count: ${resolved.game.name}`,
         color: 0xf1c40f,
-        description: tr`Record istoric: **${formatCount(record.playerCount)}**\nAtins la: <t:${Math.floor(record.reachedAt.getTime() / 1000)}:F>\nCurent: **${current === undefined ? "indisponibil" : formatCount(current)}**\nDiferenta fata de record: **${difference === null ? "indisponibila" : formatCount(difference)}**`
+        description: tr`Record istoric: **${formatCount(record.playerCount)}**\nAtins la: <t:${Math.floor(record.reachedAt.getTime() / 1000)}:F>\nCurent: **${current === undefined ? tr`indisponibil` : formatCount(current)}**\nDiferenta fata de record: **${difference === null ? tr`indisponibila` : formatCount(difference)}**`
       }]
     });
   }
@@ -172,11 +172,11 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
     if (points.length < 6) return deps.safeEdit(interaction, tr`Nu exista suficiente date pentru intervalele de varf ale jocului **${resolved.game.name}**.`);
     const settings = interaction.guild?.id ? await deps.getGuildSettings(interaction.guild.id) : null;
     const timezone = timeZoneOrUtc(settings?.timezone);
-    const formatter = new Intl.DateTimeFormat("ro-RO", { timeZone: timezone, weekday: "long", hour: "2-digit", hour12: false });
+    const formatter = new Intl.DateTimeFormat(currentLanguage() === "en" ? "en-GB" : "ro-RO", { timeZone: timezone, weekday: "long", hour: "2-digit", hour12: false });
     const buckets = new Map<string, { total: number; count: number; peak: number }>();
     for (const point of points) {
       const parts = formatter.formatToParts(point.fetchedAt);
-      const day = parts.find(part => part.type === "weekday")?.value || "necunoscut";
+      const day = parts.find(part => part.type === "weekday")?.value || tr`necunoscut`;
       const hour = parts.find(part => part.type === "hour")?.value || "00";
       const key = `${day}, ${hour}:00-${String((Number(hour) + 1) % 24).padStart(2, "0")}:00`;
       const current = buckets.get(key) || { total: 0, count: 0, peak: 0 };
@@ -195,7 +195,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
         title: `Peak time: ${resolved.game.name}`,
         color: 0x9b59b6,
         description: tr`Fus orar: **${timezone}**\nCel mai bun interval: **${best.label}**\nMedia: **${formatCount(best.average)}**\nRecord observat: **${formatCount(best.peak)}**`,
-        fields: [{ name: tr`Urmatoarele intervale`, value: ranked.slice(1, 6).map(item => `${item.label}: ${formatCount(item.average)} medie`).join("\n") || tr`Indisponibil` }]
+        fields: [{ name: tr`Urmatoarele intervale`, value: ranked.slice(1, 6).map(item => tr`${item.label}: ${formatCount(item.average)} medie`).join("\n") || tr`Indisponibil` }]
       }]
     });
   }

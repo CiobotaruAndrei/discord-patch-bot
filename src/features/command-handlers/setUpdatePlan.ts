@@ -1,7 +1,5 @@
-import { tr } from "../../shared/language/botLanguage.js";
-
-"use strict";
-
+import { BOT_LANGUAGES, inLanguage, tr } from "../../shared/language/botLanguage.js";
+import { memberOf } from "../../shared/unknownValues.js";
 
 export type SetPlanInteraction = {
   options: {
@@ -32,6 +30,17 @@ export function buildSetUpdatePlan(
     }
     plan.updateDoc.notificationMode = value;
     plan.confirmMsg = tr`OK: Mod setat: **${value}**`;
+    return plan;
+  }
+
+  if (sub === "language") {
+    const language = memberOf(BOT_LANGUAGES, interaction.options.getString("value"));
+    if (language === null) {
+      plan.earlyReply = tr`Eroare: \`language\` accepta doar \`ro\` sau \`en\`.`;
+      return plan;
+    }
+    plan.updateDoc.language = language;
+    plan.confirmMsg = inLanguage(language, () => tr`OK: de acum botul raspunde si trimite notificarile in romana.`);
     return plan;
   }
 

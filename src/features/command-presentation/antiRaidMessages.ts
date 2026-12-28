@@ -3,15 +3,15 @@
 import { formatDuration } from "../command-security/anti-raid/antiRaidThresholds.js";
 
 import type { RaidIncidentRecord, RaidParticipant } from "../command-security/anti-raid/antiRaidIncidentTypes.js";
-import { tr } from "../../shared/language/botLanguage.js";
+import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
 
-const STAGE_LABELS: Record<string, string> = {
-  suspected: "suspectat",
-  confirmed: "confirmat",
-  containment: "izolare",
-  cleanup: "curatare",
-  recovery: "restaurare",
-  resolved: "inchis"
+const STAGE_LABELS: Record<string, DeferredText> = {
+  suspected: msg("suspectat"),
+  confirmed: msg("confirmat"),
+  containment: msg("izolare"),
+  cleanup: msg("curatare"),
+  recovery: msg("restaurare"),
+  resolved: msg("inchis")
 };
 
 function moment(value: Date | null): string {
@@ -19,10 +19,10 @@ function moment(value: Date | null): string {
 }
 
 function describeParticipant(participant: RaidParticipant): string {
-  const applied = participant.appliedSteps.length > 0 ? participant.appliedSteps.join(", ") : "niciuna";
+  const applied = participant.appliedSteps.length > 0 ? participant.appliedSteps.join(", ") : tr`niciuna`;
   const failed = participant.failedSteps.length > 0 ? tr`; esuate: ${participant.failedSteps.join(", ")}` : "";
   const error = participant.lastError ? tr`; ultima eroare: ${participant.lastError}` : "";
-  const kind = participant.bot ? "bot" : "membru";
+  const kind = participant.bot ? "bot" : tr`membru`;
   return tr`<@${participant.userId}> (${kind}, ${participant.state}) — sanctiuni aplicate: ${applied}${failed}${error}`;
 }
 
@@ -58,7 +58,7 @@ export function statusLines(incident: RaidIncidentRecord | null, safetyPeriodMs:
     tr`**Incident \`${incident._id}\`** — etapa: **${STAGE_LABELS[incident.stage] ?? incident.stage}**${incident.dryRun ? tr` (dry-run)` : ""}${incident.manual ? tr` (pornit manual)` : ""}`,
     tr`Motiv: ${incident.triggerReason || "-"}`,
     tr`Inceput: ${moment(incident.startedAt)}; confirmat: ${moment(incident.confirmedAt)}; inchis: ${moment(incident.resolvedAt)}`,
-    tr`Canale blocate acum: ${lockedActive.length > 0 ? lockedActive.map(entry => `<#${entry.channelId}>`).join(", ") : "niciunul"}`,
+    tr`Canale blocate acum: ${lockedActive.length > 0 ? lockedActive.map(entry => `<#${entry.channelId}>`).join(", ") : tr`niciunul`}`,
     tr`Participanti: ${incident.participants.length} (opriti: ${stopped}, nesanctionabili: ${failed}, ramasi: ${incident.participants.length - stopped - failed})`,
     tr`Durata lockdown-ului: ${incident.confirmedAt ? formatDuration(lockdownMs) : "-"}`,
     tr`Timp ramas din perioada de siguranta: ${incident.stage === "resolved" ? "-" : formatDuration(remainingSafety)}`,

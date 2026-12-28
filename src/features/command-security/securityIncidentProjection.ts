@@ -44,7 +44,7 @@ export function projectRaidIncident(record: RaidIncidentRecord): SecurityInciden
     module: "anti-raid",
     source: "raid",
     at: dateOf(record.startedAt),
-    actions: [tr`incident ${record.stage}`, ...(record.dryRun ? ["simulare"] : [])],
+    actions: [tr`incident ${record.stage}`, ...(record.dryRun ? [tr`simulare`] : [])],
     result: record.stage === "resolved"
       ? tr`incident inchis; participanti sanctionati: ${sanctioned}/${record.participants.length}`
       : tr`incident activ in etapa ${record.stage}; participanti: ${record.participants.length}`,
@@ -62,7 +62,7 @@ export function projectPermissionRequest(record: PermissionRequestRecord): Secur
     actorId: record.ownerId ?? record.requesterId,
     target: record.target ?? null,
     approvalId: record._id,
-    actions: [record.type, record.action ?? "cerere"],
+    actions: [record.type, record.action ?? tr`cerere`],
     result: tr`aprobare ${record.status}`,
     severity: record.status === "approved" ? "warning" : "info",
     evidence: record.reason ?? ""
@@ -78,7 +78,7 @@ export function projectAdRequest(record: AdRequestRecord): SecurityIncident {
     actorId: record.ownerId ?? record.requesterId,
     target: record.requesterId,
     approvalId: record._id,
-    actions: ["reclama"],
+    actions: [tr`reclama`],
     result: tr`aprobare ${record.status}`,
     severity: record.status === "approved" ? "warning" : "info",
     evidence: record.target ?? record.adText

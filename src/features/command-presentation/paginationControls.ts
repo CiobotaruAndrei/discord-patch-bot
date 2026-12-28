@@ -77,7 +77,7 @@ export function createPaginationControls({ crypto, ActionRowBuilder, ButtonBuild
     });
     collector.on("collect", async (btn) => {
       if (btn.user.id !== authorId) {
-        return btn.reply({ content: "Doar autorul comenzii poate naviga!", flags: MessageFlags.Ephemeral }).catch(() => null);
+        return btn.reply({ content: tr`Doar autorul comenzii poate naviga!`, flags: MessageFlags.Ephemeral }).catch(() => null);
       }
       if (btn.customId !== `${prefix}_prev_${sessionId}` && btn.customId !== `${prefix}_next_${sessionId}`) return;
       currentPage += btn.customId === `${prefix}_next_${sessionId}` ? 1 : -1;

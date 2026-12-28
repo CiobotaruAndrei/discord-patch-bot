@@ -49,7 +49,7 @@ export function renderToggleProtectionOutcome(outcome: ToggleProtectionOutcome):
       : "";
     return tr`OK: protectia **${outcome.subcommand}** a fost pornita. Au fost verificate conturile existente si trimise ${outcome.result.delivered} alerte confirmate.${unconfirmedNote}${undeterminedNote}`;
   }
-  const status = tr`OK: protectia **${outcome.subcommand}** a fost ${outcome.command === "start" ? "pornita" : "oprita"}.`;
+  const status = tr`OK: protectia **${outcome.subcommand}** a fost ${outcome.command === "start" ? tr`pornita` : tr`oprita`}.`;
   return outcome.degraded ? `${status}
 ${outcome.degraded}` : status;
 }
@@ -103,8 +103,8 @@ function renderDivergedLock(outcome: Extract<ChannelLockOutcome, { kind: "diverg
     ? tr` Divergenta a fost inregistrata pentru recovery automat: un worker idempotent reincearca restaurarea si o inchide doar dupa ce Discord si baza de date converg (nu suprascrie o schimbare legitima facuta intre timp).`
     : tr` Divergenta NU a putut fi inregistrata pentru recovery automat, deci necesita interventie manuala.`;
   const locking = outcome.command === "lock-channel";
-  const discordStateLabel = locking ? tr`blocat (SendMessages=deny)` : "deblocat";
-  return tr`Atentie: ${locking ? "blocarea" : "deblocarea"} canalului <#${channelId}> a modificat permisiunea in Discord, dar persistenta a esuat, iar revenirea permisiunii a esuat si dupa reincercare. Stare divergenta: Discord = ${discordStateLabel}, persistenta = NESALVATA. Restaureaza manual SendMessages la \`${outcome.previous}\` pentru acel canal.${recoveryNote}`;
+  const discordStateLabel = locking ? tr`blocat (SendMessages=deny)` : tr`deblocat`;
+  return tr`Atentie: ${locking ? tr`blocarea` : tr`deblocarea`} canalului <#${channelId}> a modificat permisiunea in Discord, dar persistenta a esuat, iar revenirea permisiunii a esuat si dupa reincercare. Stare divergenta: Discord = ${discordStateLabel}, persistenta = NESALVATA. Restaureaza manual SendMessages la \`${outcome.previous}\` pentru acel canal.${recoveryNote}`;
 }
 
 export function renderPurgeOutcome(outcome: PurgeOutcome, formatError: (error: unknown) => string): string {

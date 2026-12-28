@@ -222,8 +222,8 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       await capture(channel, current);
       if (current.length > 0) {
         await deps.publish(channel.guildId, [
-          `Canalul ${channel.channelName || channel.channelId} nu avea o stare de referinta pentru webhook-uri; cea curenta a fost acceptata fara verificare.`,
-          `Webhook-uri existente: ${current.length}. Verifica-le manual: numai modificarile urmatoare vor cere aprobare.`
+          tr`Canalul ${channel.channelName || channel.channelId} nu avea o stare de referinta pentru webhook-uri; cea curenta a fost acceptata fara verificare.`,
+          tr`Webhook-uri existente: ${current.length}. Verifica-le manual: numai modificarile urmatoare vor cere aprobare.`
         ].join("\n")).catch(() => undefined);
       }
       return { kind: "baseline-captured" };
@@ -253,10 +253,10 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       });
       if (firstReport) {
         await deps.publish(channel.guildId, [
-          `Webhook-uri modificate in ${channel.channelName || channel.channelId} fara autor identificabil in Audit Log.`,
-          `Modificari: ${describeChanges(changes)}`,
-          "Snapshotul de referinta NU a fost actualizat: o modificare neautorizata nu are voie sa devina baseline doar fiindca Audit Log a intarziat.",
-          "Verifica manual webhook-urile canalului. Dupa ce confirmi starea corecta, ruleaza din nou protectia cu `/start moderation-guard`, ca sa se recaptureze baseline-ul."
+          tr`Webhook-uri modificate in ${channel.channelName || channel.channelId} fara autor identificabil in Audit Log.`,
+          tr`Modificari: ${describeChanges(changes)}`,
+          tr`Snapshotul de referinta NU a fost actualizat: o modificare neautorizata nu are voie sa devina baseline doar fiindca Audit Log a intarziat.`,
+          tr`Verifica manual webhook-urile canalului. Dupa ce confirmi starea corecta, ruleaza din nou protectia cu \`/start moderation-guard\`, ca sa se recaptureze baseline-ul.`
         ].join("\n")).catch(() => undefined);
       }
       return { kind: "actor-unknown", changes };

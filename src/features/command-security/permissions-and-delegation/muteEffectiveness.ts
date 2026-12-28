@@ -1,6 +1,6 @@
-import { tr } from "../../../shared/language/botLanguage.js";
-
 "use strict";
+
+import { tr } from "../../../shared/language/botLanguage.js";
 
 interface ChannelWriteProbe {
   channelId: string;

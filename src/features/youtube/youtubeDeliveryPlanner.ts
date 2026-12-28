@@ -15,7 +15,7 @@ export interface PreparedVideo {
 
 export function buildYouTubeEmbed(item: PreparedVideo): Record<string, unknown> {
   const duration = item.metadata.durationSeconds === null
-    ? "necunoscuta"
+    ? tr`necunoscuta`
     : item.metadata.isLive && item.metadata.durationSeconds === 0 ? tr`in direct` : `${Math.floor(item.metadata.durationSeconds / 60)}m ${item.metadata.durationSeconds % 60}s`;
   return {
     title: item.video.title,

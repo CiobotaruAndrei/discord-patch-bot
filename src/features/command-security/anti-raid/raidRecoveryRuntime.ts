@@ -293,7 +293,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     if (expected === undefined) return { status: "skipped", detail: tr`protectia nu mai exista` };
     const restored = await guild.restoreProtection(field, expected);
     return restored
-      ? { status: "done", detail: tr`readusa la ${expected ? "pornita" : "oprita"}` }
+      ? { status: "done", detail: tr`readusa la ${expected ? tr`pornita` : tr`oprita`}` }
       : { status: "owner-intervention-required", detail: tr`protectia nu a putut fi readusa` };
   }
 

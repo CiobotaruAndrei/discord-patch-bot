@@ -20,7 +20,7 @@ import { countChannelLockRecoveries, type ChannelLockRecoveryModelLike } from ".
 import { errorDetail } from "../../shared/errors.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { msg, tr } from "../../shared/language/botLanguage.js";
+import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type CommandLogEnd = (status?: string, extra?: Record<string, unknown>) => void;
@@ -59,7 +59,7 @@ type MaintenanceContext = MaintenanceDeps;
 
 interface MaintenanceModule {
   protection?: true;
-  label: string;
+  label: string | DeferredText;
   enabledField: keyof (GuildConfigurationSettings & GuildSecuritySettings);
   channelField: keyof (GuildConfigurationSettings & GuildSecuritySettings);
   lastErrorField?: keyof GuildOperationalSettings;
@@ -68,8 +68,8 @@ interface MaintenanceModule {
 }
 
 const MAINTENANCE_MODULES: readonly MaintenanceModule[] = [
-  { label: "update-uri", enabledField: "subscribed", channelField: "notificationChannelId", lastErrorField: "updatesLastError" },
-  { label: "reduceri", enabledField: "discountsSubscribed", channelField: "discountChannelId", lastErrorField: "discountsLastError" },
+  { label: msg("update-uri"), enabledField: "subscribed", channelField: "notificationChannelId", lastErrorField: "updatesLastError" },
+  { label: msg("reduceri"), enabledField: "discountsSubscribed", channelField: "discountChannelId", lastErrorField: "discountsLastError" },
   {
     label: "YouTube",
     enabledField: "youtubeNotificationsEnabled",
@@ -96,7 +96,7 @@ function isOldBackup(newestBackup: ConfigBackupRecord | null, now: number): bool
 }
 
 function issueLine(ok: boolean, label: string, detail: string): string {
-  return `${ok ? "OK" : "ATENTIE"}: ${label} - ${detail}`;
+  return `${ok ? "OK" : tr`ATENTIE`}: ${label} - ${detail}`;
 }
 
 function isModuleEnabled(settings: GuildSettings | null, module: MaintenanceModule): boolean {
@@ -164,14 +164,14 @@ async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, ch
     const field = module.lastErrorField;
     if (!field) return [];
     const message = readLastErrorMessage(settings?.[field]);
-    return [issueLine(!message, module.label, message.slice(0, MAX_ERROR_DETAIL_CHARS) || tr`fara ultima eroare salvata`)];
+    return [issueLine(!message, translated(module.label), message.slice(0, MAX_ERROR_DETAIL_CHARS) || tr`fara ultima eroare salvata`)];
   });
   const lines = [
     "**Maintenance check**",
     issueLine(youtubeErrors === 0, tr`surse YouTube`, youtubeErrors === 0 ? tr`fara erori recente salvate` : tr`${youtubeErrors} erori recente`),
     ...moduleErrorLines,
     outboxLine(queued, delayed),
-    issueLine(deadLetters === 0, "dead-letter", deadLetters === 0 ? "gol" : tr`${deadLetters} livrari esuate definitiv`),
+    issueLine(deadLetters === 0, "dead-letter", deadLetters === 0 ? tr`gol` : tr`${deadLetters} livrari esuate definitiv`),
     issueLine(
       unresolvedAlertSends === 0,
       tr`alerte cont nou nefinalizate`,
@@ -190,7 +190,7 @@ async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, ch
           ? tr`fara divergente in asteptare`
           : tr`${lockRecoveries} canale cu divergenta Discord/persistenta, reincercate automat pana la convergenta`
     ),
-    issueLine(paused === false, tr`drenare outbox`, paused === null ? tr`stare necunoscuta` : paused ? tr`pe pauza` : "activa"),
+    issueLine(paused === false, tr`drenare outbox`, paused === null ? tr`stare necunoscuta` : paused ? tr`pe pauza` : tr`activa`),
     issueLine(
       !backupsOld,
       tr`backup configuratie`,
@@ -199,7 +199,7 @@ async function buildMaintenanceReport(deps: MaintenanceDeps, guildId: string, ch
         : backupsOld ? tr`lipseste sau e mai vechi de 30 zile` : "recent"
     ),
     issueLine(channelProblems.length === 0, tr`canale notificari`, channelsDetail),
-    issueLine(anyModuleActive, "notificari", anyModuleActive ? tr`cel putin un modul de notificare este activ` : tr`niciun modul de notificare nu este activ`)
+    issueLine(anyModuleActive, tr`notificari`, anyModuleActive ? tr`cel putin un modul de notificare este activ` : tr`niciun modul de notificare nu este activ`)
   ];
   return lines.join("\n");
 }

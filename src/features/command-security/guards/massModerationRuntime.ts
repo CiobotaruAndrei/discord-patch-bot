@@ -191,8 +191,8 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     if (!lookup.readable) {
       deps.logger?.("ERROR", "MASS_MODERATION", "Aprobarile nu au putut fi citite; autorul nu a fost sanctionat", { guildId: guild.id, actorId });
       await deps.publish(guild.id, [
-        `<@${actorId}> a moderat in masa (${describeWindow(events)}), dar aprobarile nu au putut fi citite.`,
-        "Nicio sanctiune nu a fost aplicata si niciun ban nu a fost ridicat; ownerul verifica daca lotul era aprobat."
+        tr`<@${actorId}> a moderat in masa (${describeWindow(events)}), dar aprobarile nu au putut fi citite.`,
+        tr`Nicio sanctiune nu a fost aplicata si niciun ban nu a fost ridicat; ownerul verifica daca lotul era aprobat.`
       ].join("\n")).catch(() => undefined);
       return { kind: "approval-unreadable" };
     }

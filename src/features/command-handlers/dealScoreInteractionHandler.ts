@@ -186,7 +186,7 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
         title: `Deal score: ${deal.title || query}`,
         url: String(deal.link || deal.url || "") || undefined,
         color: scored.score >= 8 ? 0x2ecc71 : scored.score >= 6 ? 0xf1c40f : 0xe67e22,
-        description: tr`Scor: **${scored.score}/10**\nPret: **${price}**\nMagazin: **${deal.store || "necunoscut"}**`,
+        description: tr`Scor: **${scored.score}/10**\nPret: **${price}**\nMagazin: **${deal.store || tr`necunoscut`}**`,
         fields: [{ name: tr`Motive`, value: scored.reasons.join("\n"), inline: false }]
       }]
     });

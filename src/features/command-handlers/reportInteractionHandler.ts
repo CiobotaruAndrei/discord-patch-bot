@@ -72,7 +72,7 @@ const MODAL_TIMEOUT_MS = 10 * 60_000;
 const DESCRIPTION_INPUT_ID = "description";
 
 function reportTypeLabel(value: string): string {
-  return REPORT_TYPES.find(type => type.value === value)?.label || value;
+  return REPORT_TYPES.find(type => type.value === value)?.label.toString() || value;
 }
 
 function modalFor(customId: string, title: string, label: string): InstanceType<typeof ModalBuilder> {

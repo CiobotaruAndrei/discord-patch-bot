@@ -1,7 +1,7 @@
 "use strict";
 
 import type { ExactKeys, Proven } from "../../../shared/dependencyKeyContract.js";
-import { msg, tr } from "../../../shared/language/botLanguage.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 export const RAID_SNAPSHOT_VERSION = 1;
 
 export interface RoleRemap {
@@ -289,7 +289,7 @@ export function planRecovery(
   return operations;
 }
 
-export const UNREADABLE_STATE_DETAIL = msg("starea curenta nu a putut fi citita");
+export const UNREADABLE_STATE_DETAIL = "starea curenta nu a putut fi citita";
 
 export function unreadableRecoveryKinds(current: CurrentServerState): ReadonlySet<RecoveryOperationKind> {
   const kinds = new Set<RecoveryOperationKind>();
@@ -316,7 +316,7 @@ export function describeRecovery(operations: readonly RecoveryOperation[]): stri
   if (unread > 0) parts.push(tr`${unread} nu au putut fi verificate inca si se reincearca.`);
   if (blocked.length > 0) {
     parts.push(
-      tr`Cer interventia ownerului: ${blocked.map(operation => `${operation.label} (${operation.detail ?? "motiv necunoscut"})`).join(", ")}.`
+      tr`Cer interventia ownerului: ${blocked.map(operation => `${operation.label} (${operation.detail ?? tr`motiv necunoscut`})`).join(", ")}.`
     );
   }
   parts.push(tr`Resursele recreate au ID-uri noi, deci permisiunile per-membru, mesajele si linkurile vechi nu pot fi recuperate.`);

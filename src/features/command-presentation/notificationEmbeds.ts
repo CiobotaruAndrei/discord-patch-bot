@@ -49,7 +49,7 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
       .setTitle(truncate(`${isFree ? tr`Gratuit: ` : tr`Reducere: `}${deal.title}`, 256));
     if (deal.link) embed.setURL(deal.link);
     if (isCompact) {
-      embed.setDescription(tr`**${deal.store}** | ~~${formatPrice(deal.normalPrice, String(cur))}~~ -> **${isFree ? "GRATUIT" : salePrice}**\n[Apasa aici pentru link](${deal.link})`);
+      embed.setDescription(tr`**${deal.store}** | ~~${formatPrice(deal.normalPrice, String(cur))}~~ -> **${isFree ? tr`GRATUIT` : salePrice}**\n[Apasa aici pentru link](${deal.link})`);
       return embed;
     }
 
@@ -68,7 +68,7 @@ export function createNotificationEmbeds<E extends ChainableEmbed>({ EmbedBuilde
           : ""), 4096))
       .addFields(
         { name: tr`Pret Vechi`, value: `~~${formatPrice(deal.normalPrice, String(cur))}~~`, inline: true },
-        { name: tr`Pret Nou`, value: isFree ? "GRATUIT" : salePrice, inline: true },
+        { name: tr`Pret Nou`, value: isFree ? tr`GRATUIT` : salePrice, inline: true },
         { name: tr`Link`, value: tr`[Apasa aici](${deal.link})`, inline: false }
       );
     if (typeof deal.thumbnail === "string" && deal.thumbnail.startsWith("http")) embed.setThumbnail(deal.thumbnail);

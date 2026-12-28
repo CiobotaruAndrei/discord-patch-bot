@@ -94,10 +94,10 @@ function describeValue(value: unknown): string {
 
 export function compareRequestedApproved(record: PermissionRequestRecord): string {
   const rows: ReadonlyArray<readonly [string, unknown, unknown]> = [
-    ["tinta", record.target, record.approvedTarget ?? record.target],
-    ["actiune", record.action, record.approvedAction ?? record.action],
-    ["cantitate", record.amount, record.approvedAmount ?? record.amount],
-    ["permisiuni", record.permissions, record.approvedPermissions ?? record.permissions],
+    [tr`tinta`, record.target, record.approvedTarget ?? record.target],
+    [tr`actiune`, record.action, record.approvedAction ?? record.action],
+    [tr`cantitate`, record.amount, record.approvedAmount ?? record.amount],
+    [tr`permisiuni`, record.permissions, record.approvedPermissions ?? record.permissions],
     [tr`bot executor`, record.botId, record.approvedBotId ?? record.botId]
   ];
 
@@ -109,5 +109,5 @@ export function compareRequestedApproved(record: PermissionRequestRecord): strin
   });
 
   const narrowed = rows.some(([, requested, approved]) => describeValue(requested) !== describeValue(approved));
-  return [narrowed ? "Cerut -> aprobat (restrans):" : "Cerut -> aprobat (neschimbat):", ...lines].join(NEWLINE);
+  return [narrowed ? tr`Cerut -> aprobat (restrans):` : tr`Cerut -> aprobat (neschimbat):`, ...lines].join(NEWLINE);
 }

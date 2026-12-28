@@ -1,10 +1,10 @@
-import { msg } from "../../shared/language/botLanguage.js";
-
 "use strict";
+
+import { type DeferredText, msg } from "../../shared/language/botLanguage.js";
 
 export interface ReportType {
   value: string;
-  label: string;
+  label: DeferredText;
 }
 
 export const REPORT_TYPES: readonly ReportType[] = [

@@ -1,9 +1,9 @@
 "use strict";
 
 import type { ProtectedResourceRecord } from "../command-security/guards/protectedResourceTypes.js";
-import { msg, tr } from "../../shared/language/botLanguage.js";
+import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
 
-const TYPE_LABELS: Record<string, string> = {
+const TYPE_LABELS: Record<string, DeferredText> = {
   channel: msg("Canal"),
   category: msg("Categorie"),
   role: msg("Rol")
@@ -17,7 +17,7 @@ function displayProtectedResource(record: ProtectedResourceRecord): string {
   const lines = [
     `**${TYPE_LABELS[record.type] ?? record.type}** \`${record.resourceId}\` — ${record.snapshot.name || tr`(fara nume salvat)`}`,
     tr`Snapshot: ${timestamp(record.snapshotAt)}; overwrite-uri salvate: ${record.snapshot.overwrites.length}`,
-    tr`Stare: ${record.degraded ? "degraded" : tr`protectie completa`}; prevenire aplicata: ${record.preventionApplied ? "da" : "nu"}`
+    tr`Stare: ${record.degraded ? "degraded" : tr`protectie completa`}; prevenire aplicata: ${record.preventionApplied ? tr`da` : tr`nu`}`
   ];
   if (record.degraded && record.degradedReasons.length > 0) {
     lines.push(...record.degradedReasons.map(reason => `  - ${reason}`));

@@ -80,7 +80,7 @@ interface DigestSections {
 export function buildDigestMessage({ updates, deals, roleIds, day }: DigestSections): Record<string, unknown> {
   const roles = [...new Set(roleIds.filter(id => typeof id === "string" && id !== ""))];
   return {
-    content: [`**Rezumatul zilei ${day.split("-").reverse().join(".")}**`, ...roles.map(id => `<@&${id}>`)].join(" "),
+    content: [tr`**Rezumatul zilei ${day.split("-").reverse().join(".")}**`, ...roles.map(id => `<@&${id}>`)].join(" "),
     allowedMentions: { roles },
     embeds: [
       ...(updates.lines.length ? [section(tr`Update-uri (${updates.lines.length})`, UPDATES_COLOR, updates.lines, updates.left)] : []),

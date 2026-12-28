@@ -58,6 +58,7 @@ export const NOTIFICATIONS_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   { command: "/stop reduceri", topic: "notifications", description: "Opreste alertele automate de reduceri pentru server.", example: "/stop reduceri" },
   { command: "/stop dlc", topic: "notifications", description: "Opreste notificarile DLC si sterge canalul salvat pentru acest modul.", example: "/stop dlc" },
   { command: "/stop player-count", topic: "notifications", description: "Opreste urmarirea player-count pentru intregul watchlist al serverului si curata starea pending.", example: "/stop player-count" },
+  { command: "/set language", topic: "preferences", description: "Alege limba in care botul raspunde la comenzi si trimite notificarile pe acest server: romana sau engleza. Numele comenzilor raman aceleasi.", example: "/set language value:en" },
   { command: "/set mode", topic: "preferences", description: "Alege formatul embed-urilor pentru update-uri si reduceri (/latest updates, /latest update si /latest reduceri): compact pentru mesaje scurte sau detailed pentru mai multe detalii.", example: "/set mode value:detailed" },
   { command: "/set mindiscount", topic: "preferences", description: "Seteaza procentul minim de reducere acceptat pentru alertele de reduceri.", example: "/set mindiscount value:50" },
   { command: "/set maxprice", topic: "preferences", description: "Seteaza pretul maxim acceptat pentru ofertele platite. Valoarea 0 dezactiveaza limita.", example: "/set maxprice value:100" },

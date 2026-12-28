@@ -1,11 +1,14 @@
 "use strict";
 
+import { DEFAULT_YOUTUBE_MESSAGE_TEMPLATE } from "../youtube/youtubeDeliveryPolicy.js";
+import type { DeferredText } from "../../shared/language/botLanguage.js";
+
 type TemplateField = "updateMessageTemplate" | "discountMessageTemplate" | "youtubeMessageTemplate";
 
 export interface NotificationTemplateSpec {
   command: string;
   field: TemplateField;
-  defaultTemplate: string;
+  defaultTemplate: string | DeferredText;
   placeholders: readonly string[];
   maxLength: number;
 }
@@ -13,7 +16,7 @@ export interface NotificationTemplateSpec {
 export const NOTIFICATION_TEMPLATE_SPECS: readonly NotificationTemplateSpec[] = [
   { command: "/start updates", field: "updateMessageTemplate", defaultTemplate: "", placeholders: ["count"], maxLength: 500 },
   { command: "/start reduceri", field: "discountMessageTemplate", defaultTemplate: "", placeholders: ["count"], maxLength: 500 },
-  { command: "/youtube notify on", field: "youtubeMessageTemplate", defaultTemplate: "Videoclip nou de la {channel}: {title}\n{url}", placeholders: ["channel", "title", "url"], maxLength: 1000 }
+  { command: "/youtube notify on", field: "youtubeMessageTemplate", defaultTemplate: DEFAULT_YOUTUBE_MESSAGE_TEMPLATE, placeholders: ["channel", "title", "url"], maxLength: 1000 }
 ];
 
 function normalizeTemplateCommand(value: unknown): string {

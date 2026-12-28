@@ -4,7 +4,7 @@ import { MODERATION_GUARD_TYPES } from "./permissions-and-delegation/moderationG
 import { describeChannelSource, resolveProtectionChannel } from "./securityChannelResolution.js";
 
 import type { GuildSettingsLike, ProtectionEnabledField } from "./securitySettingsContracts.js";
-import { msg, tr } from "../../shared/language/botLanguage.js";
+import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 
 type ProtectionState = "pornit" | "oprit" | "incomplet" | "degradat";
 
@@ -34,7 +34,7 @@ export interface SecurityStatusReport {
   raidStage: string | null;
 }
 
-const PROTECTIONS: ReadonlyArray<{ key: string; label: string; enabled: ProtectionEnabledField }> = [
+const PROTECTIONS: ReadonlyArray<{ key: string; label: string | DeferredText; enabled: ProtectionEnabledField }> = [
   { key: "new-account-alerts", label: msg("Alerte cont nou"), enabled: "newAccountAlertsEnabled" },
   { key: "threat-protection", label: msg("Protectie amenintari"), enabled: "threatProtectionEnabled" },
   { key: "moderation-guard", label: "Moderation guard", enabled: "moderationGuardEnabled" },
@@ -43,13 +43,20 @@ const PROTECTIONS: ReadonlyArray<{ key: string; label: string; enabled: Protecti
   { key: "ad-protection", label: msg("Protectie reclame"), enabled: "adProtectionEnabled" }
 ];
 
-const SUBPROTECTION_LABELS: Readonly<Record<string, string>> = {
+const SUBPROTECTION_LABELS: Readonly<Record<string, string | DeferredText>> = {
   "bot-add": msg("Adaugare boti"),
   "permission-grant": msg("Acordare de permisiuni"),
   "moderation-mass": msg("Moderare in masa"),
   "webhook": "Webhook-uri",
   "server-structure": msg("Structura serverului"),
   "protected-resource-change": msg("Resurse protejate")
+};
+
+const STATE_LABELS: Record<ProtectionState, DeferredText> = {
+  pornit: msg("pornit"),
+  oprit: msg("oprit"),
+  incomplet: msg("incomplet"),
+  degradat: msg("degradat")
 };
 
 function stateFor(enabled: boolean, channelSet: boolean, gaps: readonly string[]): ProtectionState {
@@ -66,7 +73,7 @@ export function buildSecurityStatus(input: SecurityStatusInput): SecurityStatusR
     const channelSet = resolveProtectionChannel(entry.key, settings) !== null;
     const source = describeChannelSource(entry.key, settings);
     const gaps = [...(input.readinessGaps[entry.key] ?? [])];
-    return { key: entry.key, label: entry.label, state: stateFor(enabled, channelSet, gaps), gaps, channelNote: source };
+    return { key: entry.key, label: translated(entry.label), state: stateFor(enabled, channelSet, gaps), gaps, channelNote: source };
   });
 
   const guardEnabled = settings?.moderationGuardEnabled === true;
@@ -77,7 +84,7 @@ export function buildSecurityStatus(input: SecurityStatusInput): SecurityStatusR
     const gaps = [...(input.readinessGaps[type] ?? guardGaps)];
     return {
       key: type,
-      label: SUBPROTECTION_LABELS[type] ?? type,
+      label: translated(SUBPROTECTION_LABELS[type] ?? type),
       state: stateFor(guardEnabled, guardChannel, gaps),
       gaps
     };
@@ -97,7 +104,7 @@ export function renderSecurityStatus(report: SecurityStatusReport): string {
   const line = (entry: ProtectionStatus): string => {
     const gaps = entry.gaps.length > 0 ? tr` (lipseste: ${entry.gaps.join(", ")})` : "";
     const note = entry.channelNote ? ` - ${entry.channelNote}` : "";
-    return `- ${entry.label}: **${entry.state}**${gaps}${note}`;
+    return `- ${entry.label}: **${STATE_LABELS[entry.state]}**${gaps}${note}`;
   };
 
   const lines = [tr`**Protectii**`, ...report.protections.map(line), "", tr`**Subprotectii moderation-guard**`, ...report.subprotections.map(line), ""];

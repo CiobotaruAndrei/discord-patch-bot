@@ -203,7 +203,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     }
 
     await incidents.removeParticipant(incident._id, target.id);
-    const applied = participant.appliedSteps.length > 0 ? participant.appliedSteps.join(", ") : "niciuna";
+    const applied = participant.appliedSteps.length > 0 ? participant.appliedSteps.join(", ") : tr`niciuna`;
     return out.reply({
       content: tr`<@${target.id}> a fost scos din incidentul \`${incident._id}\`. Sanctiunile deja aplicate (${applied}) NU au fost anulate automat.`,
       ephemeral: true

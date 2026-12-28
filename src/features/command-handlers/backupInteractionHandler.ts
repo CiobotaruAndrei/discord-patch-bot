@@ -51,7 +51,7 @@ import {
 
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { tr } from "../../shared/language/botLanguage.js";
+import { msg, tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -92,11 +92,11 @@ function resourcePlan(interaction: DiscordInteraction, snapshot: Record<string, 
   return planBackupResourceRestore(snapshot, resourceIds(guild.channels), resourceIds(guild.roles));
 }
 
-const BACKUP_LIMIT_MESSAGE = `Eroare: serverul are deja ${MAX_CONFIG_BACKUPS} backup-uri, limita maxima. Sterge unul cu \`/backup delete\` sau refoloseste numele unuia existent; niciun backup nu a fost modificat.`;
+const backupLimitMessage = () => tr`Eroare: serverul are deja ${MAX_CONFIG_BACKUPS} backup-uri, limita maxima. Sterge unul cu \`/backup delete\` sau refoloseste numele unuia existent; niciun backup nu a fost modificat.`;
 
-const NOT_IN_BACKUP = "Setarile protectiilor (anti-raid, moderation-guard, amenintari, reclame, alerte cont nou) cu canalele si pragurile lor, limita de warn-uri si regulile de acces admin";
-const BACKUP_SCOPE_NOTE = `${NOT_IN_BACKUP} nu intra in backup; noteaza-le separat.`;
-const RESTORE_SCOPE_NOTE = `${NOT_IN_BACKUP} nu fac parte din backup si au ramas neschimbate.`;
+const NOT_IN_BACKUP = msg("Setarile protectiilor (anti-raid, moderation-guard, amenintari, reclame, alerte cont nou) cu canalele si pragurile lor, limita de warn-uri si regulile de acces admin");
+const backupScopeNote = () => tr`${NOT_IN_BACKUP} nu intra in backup; noteaza-le separat.`;
+const restoreScopeNote = () => tr`${NOT_IN_BACKUP} nu fac parte din backup si au ramas neschimbate.`;
 
 function createBackupInteractionHandler(deps: BackupInteractionDeps) {
   const { GuildModel, GuildAuditLogModel, GuildConfigBackupModel, getGuildSettings, safeDefer, safeEdit, formatUserError } = deps;
@@ -119,7 +119,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
     const normalizedName = normalizeBackupName(name);
     const existing = await listConfigBackups(GuildConfigBackupModel, guildId);
     if (existing.length >= MAX_CONFIG_BACKUPS && !existing.some(backup => backup.name === normalizedName)) {
-      return safeEdit(interaction, BACKUP_LIMIT_MESSAGE);
+      return safeEdit(interaction, backupLimitMessage());
     }
     const settings = await getGuildSettings(guildId);
     const backup = {
@@ -138,9 +138,9 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
       resourceVersion: journalResourceVersion(interaction.id)
     });
     if (!(await findConfigBackup(GuildConfigBackupModel, guildId, backup.name))) {
-      return safeEdit(interaction, BACKUP_LIMIT_MESSAGE);
+      return safeEdit(interaction, backupLimitMessage());
     }
-    return safeEdit(interaction, tr`OK: backup-ul \`${backup.name}\` a fost salvat.\n${BACKUP_SCOPE_NOTE}`);
+    return safeEdit(interaction, tr`OK: backup-ul \`${backup.name}\` a fost salvat.\n${backupScopeNote()}`);
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -182,7 +182,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
       resourceKey: `guild-config:${guildId}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, tr`OK: backup-ul \`${backup.name}\` a fost incarcat. Resurse Discord create: ${materialized.created.length}.\n${RESTORE_SCOPE_NOTE}`);
+    return safeEdit(interaction, tr`OK: backup-ul \`${backup.name}\` a fost incarcat. Resurse Discord create: ${materialized.created.length}.\n${restoreScopeNote()}`);
   }
 
   async function handleDelete(interaction: DiscordInteraction, guildId: string): Promise<unknown> {

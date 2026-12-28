@@ -1,6 +1,6 @@
-import { tr } from "../../../shared/language/botLanguage.js";
-
 "use strict";
+
+import { tr } from "../../../shared/language/botLanguage.js";
 
 const RAID_SURFACES = ["protected-resource", "server-structure", "webhook"] as const;
 type RaidSurface = (typeof RAID_SURFACES)[number];

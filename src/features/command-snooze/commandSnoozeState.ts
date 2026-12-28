@@ -1,6 +1,6 @@
-import { tr } from "../../shared/language/botLanguage.js";
-
 "use strict";
+
+import { tr } from "../../shared/language/botLanguage.js";
 
 type CommandSnoozeValue = Date | string | number;
 type CommandSnoozeStore = Map<string, CommandSnoozeValue> | Record<string, CommandSnoozeValue>;

@@ -1,4 +1,5 @@
 import type { PlayerCountHistoryPoint } from "./playerCountSnapshotService.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 type PlayerCountDirection = "rising" | "falling" | "stable";
 
@@ -76,8 +77,8 @@ export function calculatePlayerCountStats(
 }
 
 export function playerCountDirectionLabel(direction: PlayerCountDirection | null): string {
-  if (direction === "rising") return "in crestere";
-  if (direction === "falling") return "in scadere";
-  if (direction === "stable") return "stabil";
-  return "indisponibila";
+  if (direction === "rising") return tr`in crestere`;
+  if (direction === "falling") return tr`in scadere`;
+  if (direction === "stable") return tr`stabil`;
+  return tr`indisponibila`;
 }

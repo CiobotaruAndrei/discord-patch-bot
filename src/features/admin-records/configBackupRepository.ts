@@ -51,7 +51,7 @@ export interface ConfigBackupModelLike {
 export const MAX_CONFIG_BACKUPS = 20;
 export const CONFIG_BACKUP_KEYS: readonly (keyof GuildConfigurationSettings)[] = Object.freeze([
   "subscribed", "notificationChannelId", "discountsSubscribed", "discountChannelId",
-  "minDiscountPercent", "includeFreeGames", "includePaidDiscounts", "notificationMode",
+  "minDiscountPercent", "includeFreeGames", "includePaidDiscounts", "notificationMode", "language",
   "updateMessageTemplate", "discountMessageTemplate", "currency", "outboxRecoveryVerify",
   "enabledGames", "gameAliases", "timezone", "commandSnoozes", "enabledStores",
   "maxAbsolutePrice", "notificationRoleId", "discountRoleId", "adminAlertChannelId",

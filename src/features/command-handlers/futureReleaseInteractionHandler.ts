@@ -20,7 +20,7 @@ import { escapeInlineText, inlineCode, NO_MENTIONS } from "../../shared/discordT
 
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { msg, tr } from "../../shared/language/botLanguage.js";
+import { msg, tr, translated } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
@@ -77,10 +77,10 @@ function futureReleaseStateLine(settings?: GuildSettings | null): string {
 const FUTURE_RELEASE_LIST_EMPTY = msg("Nu exista jocuri future-release urmarite pentru acest server.");
 
 function futureReleaseListLines(entries: FutureReleaseGameEntry[], settings?: GuildSettings | null): string[] {
-  if (!entries.length) return [FUTURE_RELEASE_LIST_EMPTY];
+  if (!entries.length) return [translated(FUTURE_RELEASE_LIST_EMPTY)];
   const lines = entries.map(entry => {
-    const release = entry.releaseDate ? `lansare: ${escapeInlineText(entry.releaseDate, 40)}` : tr`lansare: indisponibila`;
-    const preorder = entry.preorderPrice ? `preorder: ${escapeInlineText(entry.preorderPrice, 80)}` : tr`preorder: indisponibil`;
+    const release = entry.releaseDate ? tr`lansare: ${escapeInlineText(entry.releaseDate, 40)}` : tr`lansare: indisponibila`;
+    const preorder = entry.preorderPrice ? tr`preorder: ${escapeInlineText(entry.preorderPrice, 80)}` : tr`preorder: indisponibil`;
     return `- ${inlineCode(entry.gameName, 120)} | ${release} | ${preorder}`;
   });
   return [futureReleaseStateLine(settings), tr`Jocuri future-release (${entries.length}/20):`, ...lines];

@@ -1,7 +1,8 @@
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
+import { msg, translated } from "../../shared/language/botLanguage.js";
 import type { YouTubeChannelSubscription, YouTubeVideo } from "./youtubeTypes.js";
 
-const DEFAULT_YOUTUBE_MESSAGE_TEMPLATE = "Videoclip nou de la {channel}: {title}\n{url}";
+export const DEFAULT_YOUTUBE_MESSAGE_TEMPLATE = msg("Videoclip nou de la {channel}: {title}\n{url}");
 export const YOUTUBE_BATCH_SIZE = 5;
 export const YOUTUBE_BATCH_DELAY_MS = 10 * 60 * 1000;
 const YOUTUBE_RECENT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
@@ -15,7 +16,7 @@ export function renderYouTubeMessageTemplate(
   channel: YouTubeChannelSubscription,
   video: YouTubeVideo
 ): string {
-  const selected = template?.trim() || DEFAULT_YOUTUBE_MESSAGE_TEMPLATE;
+  const selected = template?.trim() || translated(DEFAULT_YOUTUBE_MESSAGE_TEMPLATE);
   return selected
     .replaceAll("{channel}", () => channel.channelName)
     .replaceAll("{title}", () => video.title)

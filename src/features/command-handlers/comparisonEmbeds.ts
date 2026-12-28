@@ -29,9 +29,9 @@ export function buildReviewTrendEmbed(
     };
   }
   const quality = review.qualityPercent;
-  const label = quality >= 85 ? tr`foarte pozitiv` : quality >= 70 ? "pozitiv" : quality >= 50 ? "mixt" : "negativ";
+  const label = quality >= 85 ? tr`foarte pozitiv` : quality >= 70 ? tr`pozitiv` : quality >= 50 ? tr`mixt` : tr`negativ`;
   const historical = analysis
-    ? tr`${analysis.direction === "improving" ? "crestere" : analysis.direction === "declining" ? "scadere" : "stabil"}; ${analysis.qualityDelta >= 0 ? "+" : ""}${analysis.qualityDelta}% si ${analysis.newReviews} review-uri noi in ${analysis.windowDays ?? "?"} zile`
+    ? tr`${analysis.direction === "improving" ? tr`crestere` : analysis.direction === "declining" ? tr`scadere` : tr`stabil`}; ${analysis.qualityDelta >= 0 ? "+" : ""}${analysis.qualityDelta}% si ${analysis.newReviews} review-uri noi in ${analysis.windowDays ?? "?"} zile`
     : tr`Istoric insuficient: sunt necesare snapshot-uri valide din doua ferestre temporale.`;
   const bombing = analysis?.possibleReviewBombing
     ? tr`${analysis.note} Incredere ${analysis.confidence}.`

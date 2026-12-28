@@ -25,7 +25,7 @@ export function onOff(value: boolean): string {
 
 function formatTime(value: Date | string | null | undefined): string {
   const time = value ? new Date(value).getTime() : 0;
-  return Number.isFinite(time) && time > 0 ? `<t:${Math.floor(time / 1000)}:R>` : "niciodata";
+  return Number.isFinite(time) && time > 0 ? `<t:${Math.floor(time / 1000)}:R>` : tr`niciodata`;
 }
 
 export const YOUTUBE_LIST_EMPTY = msg("Nu exista canale YouTube urmarite.");
@@ -58,10 +58,10 @@ export async function sendYouTubePages(
 
 export function formatFilters(filters: Required<YouTubeFilters>): string {
   return [
-    `filtru Shorts: ${onOff(filters.excludeShorts)}`,
-    `filtru live: ${onOff(filters.excludeLives)}`,
-    `filtru premiere: ${onOff(filters.excludePremieres)}`,
-    `durata minima: ${filters.minDurationSeconds}s`
+    tr`filtru Shorts: ${onOff(filters.excludeShorts)}`,
+    tr`filtru live: ${onOff(filters.excludeLives)}`,
+    tr`filtru premiere: ${onOff(filters.excludePremieres)}`,
+    tr`durata minima: ${filters.minDurationSeconds}s`
   ].join("\n");
 }
 
@@ -75,15 +75,15 @@ export function formatYouTubeStatus(settings: GuildSettings | null, recentErrors
     .map(channel => channel.lastCheckedAt ? new Date(channel.lastCheckedAt).getTime() : 0)
     .reduce((latest, value) => Math.max(latest, value), 0);
   return [
-    `notificari: ${onOff(settings?.youtubeNotificationsEnabled === true)}`,
-    `canal Discord: ${settings?.youtubeNotificationChannelId ? `<#${settings.youtubeNotificationChannelId}>` : "neconfigurat"}`,
-    `canale urmarite: ${channels.length}`,
-    `rute speciale: ${(settings?.youtubeChannelRoutes || []).reduce((total, route) => total + route.discordChannelIds.length, 0)}`,
-    `filtre titlu: ${settings?.youtubeTitleIncludeWords?.length || 0}`,
-    `sablon mesaj: ${settings?.youtubeMessageTemplate ? "personalizat" : "implicit"}`,
-    `ultima verificare: ${lastChecked > 0 ? `<t:${Math.floor(lastChecked / 1000)}:R>` : "niciodata"}`,
+    tr`notificari: ${onOff(settings?.youtubeNotificationsEnabled === true)}`,
+    tr`canal Discord: ${settings?.youtubeNotificationChannelId ? `<#${settings.youtubeNotificationChannelId}>` : "neconfigurat"}`,
+    tr`canale urmarite: ${channels.length}`,
+    tr`rute speciale: ${(settings?.youtubeChannelRoutes || []).reduce((total, route) => total + route.discordChannelIds.length, 0)}`,
+    tr`filtre titlu: ${settings?.youtubeTitleIncludeWords?.length || 0}`,
+    tr`sablon mesaj: ${settings?.youtubeMessageTemplate ? tr`personalizat` : tr`implicit`}`,
+    tr`ultima verificare: ${lastChecked > 0 ? `<t:${Math.floor(lastChecked / 1000)}:R>` : tr`niciodata`}`,
     formatFilters(defaultFilters(settings)),
-    `erori recente: ${recentErrors.length}${recentErrors.length > SHOWN_ERRORS ? ` (ultimele ${SHOWN_ERRORS})` : ""}`,
+    tr`erori recente: ${recentErrors.length}${recentErrors.length > SHOWN_ERRORS ? tr` (ultimele ${SHOWN_ERRORS})` : ""}`,
     ...recentErrors.slice(0, SHOWN_ERRORS).map(errorLine)
   ].join("\n");
 }

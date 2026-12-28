@@ -191,7 +191,7 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
     if (approved) {
       await steps.attempt(() => beginBotObservation(member, botId, requesterId, addedByOwner ? "owner" : "one-time", risk.level, currentTime));
     }
-    const approvalLabel = addedByOwner ? tr`owner direct` : permission ? tr`valida si consumata` : "absenta";
+    const approvalLabel = addedByOwner ? tr`owner direct` : permission ? tr`valida si consumata` : tr`absenta`;
     if (risk.level === "suspicious" || risk.level === "dangerous") {
       const classification = risk.level === "dangerous"
         ? tr`${owner.prefix}:rotating_light: Bot cu risc ridicat detectat (scor ${risk.score}). Bot: ${tag} (${botId}). Semnale: ${risk.signals.join("; ")}.`
@@ -215,15 +215,15 @@ export function createBotAddSecurityRuntime(deps: SecurityRuntimeDeps) {
     const claim = deps.claimNewAccountAlert ? await deps.claimNewAccountAlert(guildId, user.id) : null;
     if (deps.claimNewAccountAlert && !claim) return;
     const channel = await alertChannel(deps, settings.newAccountAlertChannelId);
-    const createdText = typeof user.createdTimestamp === "number" ? new Date(user.createdTimestamp).toISOString() : "necunoscuta";
-    const joinedText = typeof member.joinedTimestamp === "number" ? new Date(member.joinedTimestamp).toISOString() : "necunoscuta";
+    const createdText = typeof user.createdTimestamp === "number" ? new Date(user.createdTimestamp).toISOString() : tr`necunoscuta`;
+    const joinedText = typeof member.joinedTimestamp === "number" ? new Date(member.joinedTimestamp).toISOString() : tr`necunoscuta`;
     const outcome = await deliverNewAccountAlert(claim, async () => {
       await channel.send({
         content: [
-          `:shield: Cont nou detectat: <@${user.id}> (${user.tag ?? user.id}).`,
-          `ID utilizator: ${user.id}.`,
-          `Cont creat: ${createdText} (acum ${accountAgeLabel(user.createdTimestamp, now())}).`,
-          `Intrat pe server: ${joinedText}.`
+          tr`:shield: Cont nou detectat: <@${user.id}> (${user.tag ?? user.id}).`,
+          tr`ID utilizator: ${user.id}.`,
+          tr`Cont creat: ${createdText} (acum ${accountAgeLabel(user.createdTimestamp, now())}).`,
+          tr`Intrat pe server: ${joinedText}.`
         ].join("\n"),
         allowedMentions: { parse: [] }
       });

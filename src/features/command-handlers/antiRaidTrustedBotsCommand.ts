@@ -26,7 +26,7 @@ async function leaveActiveIncident(deps: TrustedBotsDeps, guildId: string, botId
   const participant = incident?.participants.find(entry => entry.userId === botId);
   if (!incident || !participant) return "";
   await deps.incidents.removeParticipant(incident._id, botId);
-  const applied = participant.appliedSteps.length > 0 ? participant.appliedSteps.join(", ") : "niciuna";
+  const applied = participant.appliedSteps.length > 0 ? participant.appliedSteps.join(", ") : tr`niciuna`;
   return tr` A fost scos si din incidentul \`${incident._id}\`; sanctiunile deja aplicate (${applied}) NU au fost anulate.`;
 }
 

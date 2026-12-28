@@ -27,13 +27,13 @@ import type {
 import { MessageFlags } from "discord.js";
 
 import defaultRequireGuildAdminModule from "./adminPermissionGuard.js";
-import { msg } from "../../../shared/language/botLanguage.js";
+import { msg, translated } from "../../../shared/language/botLanguage.js";
 const defaultRequireGuildAdmin: DefaultRequireGuildAdmin = defaultRequireGuildAdminModule;
 const ADMIN_OUTSIDE_GUILD_MESSAGE = msg("Eroare: Comenzile administrative sunt disponibile doar pe servere, nu in mesaje directe.");
 const ADMIN_SENSITIVE_USER_MESSAGE = "Access denied.";
 
 async function rejectOutsideGuild(interaction: AdminGuardInteraction): Promise<void> {
-  const payload: AdminGuardPayload = { content: ADMIN_OUTSIDE_GUILD_MESSAGE, flags: MessageFlags.Ephemeral };
+  const payload: AdminGuardPayload = { content: translated(ADMIN_OUTSIDE_GUILD_MESSAGE), flags: MessageFlags.Ephemeral };
   if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
     await interaction.followUp(payload);
     return;

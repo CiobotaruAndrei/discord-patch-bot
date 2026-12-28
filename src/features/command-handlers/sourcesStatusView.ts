@@ -3,7 +3,7 @@
 import { isRecord } from "../../shared/unknownValues.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SourceHealthSummary } from "../../sources/sourceHealth.js";
-import { tr } from "../../shared/language/botLanguage.js";
+import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
 
 export interface LoadedFetchSnapshot {
   payload: unknown;
@@ -76,9 +76,22 @@ function newestFetchDate(updates: LoadedFetchSnapshot | null, deals: LoadedDeals
   return new Date(Math.max(...dates.map(date => date.getTime())));
 }
 
+const STATE_LABELS: Record<SourceStatusLine["state"], DeferredText> = {
+  OK: msg("OK"),
+  eroare: msg("eroare"),
+  "fara date": msg("fara date"),
+  neverificata: msg("neverificata")
+};
+
+const HEALTH_LABELS: Record<string, DeferredText> = {
+  degraded: msg("degradata"),
+  "cooling-down": msg("in cooldown"),
+  "schema-drift": msg("schema-drift")
+};
+
 function renderLine(line: SourceStatusLine): string {
   const suffix = line.detail ? ` (${line.detail})` : "";
-  return `${line.label}: ${line.state}${suffix}`;
+  return `${line.label}: ${STATE_LABELS[line.state]}${suffix}`;
 }
 
 function renderHealthLines(summary: SourceHealthSummary): string {
@@ -86,8 +99,7 @@ function renderHealthLines(summary: SourceHealthSummary): string {
   const head = tr`Sanatate surse (circuit breaker): ${summary.healthy}/${summary.total} sanatoase`
     + tr`, ${summary.degraded} degradate, ${summary.coolingDown} in cooldown, ${summary.schemaDrift} schema-drift`;
   if (!summary.unhealthy.length) return head;
-  const labels: Record<string, string> = { degraded: "degradata", "cooling-down": "in cooldown", "schema-drift": "schema-drift" };
-  const detail = summary.unhealthy.slice(0, 10).map(item => `${item.key} (${labels[item.state] || item.state})`).join(", ");
+  const detail = summary.unhealthy.slice(0, 10).map(item => `${item.key} (${HEALTH_LABELS[item.state] || item.state})`).join(", ");
   const more = summary.unhealthy.length > 10 ? `, +${summary.unhealthy.length - 10}` : "";
   return tr`${head}\nSurse cu probleme: ${detail}${more}`;
 }

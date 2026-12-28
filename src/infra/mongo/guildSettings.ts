@@ -1,4 +1,5 @@
 import { sliceOf } from "../../shared/guildDomainSliceStore.js";
+import { expireGuildLanguage, rememberGuildLanguage } from "../../shared/language/guildLanguage.js";
 
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { CacheEntry } from "../../features/command-cache/commandCacheTypes.js";
@@ -106,6 +107,7 @@ async function getGuildSettings(guildId: string): Promise<GuildSettings | null> 
   if (guildCacheGeneration !== generationBeforeLoad) {
     return fresh;
   }
+  rememberGuildLanguage(guildId, fresh?.language);
   const entry = { data: fresh, expiresAt: now + runtimeContext.env.GUILD_CACHE_TTL_MS };
   guildSettingsCache.delete(guildId);
   guildSettingsCache.set(guildId, entry);
@@ -116,6 +118,7 @@ async function getGuildSettings(guildId: string): Promise<GuildSettings | null> 
 function invalidateGuildCache(guildId: string): void {
   guildCacheGeneration += 1;
   guildSettingsCache.delete(guildId);
+  expireGuildLanguage(guildId);
 }
 
 let unsubscribeFromBus: (() => void) | null = null;

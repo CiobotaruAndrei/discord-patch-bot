@@ -1,7 +1,8 @@
+"use strict";
+
 import type { LifecycleDiscordChannel, LifecycleDiscordGuild } from "./lifecycleContracts.js";
 import { sendTargetOf, type SendTarget } from "../../features/notifications/outboundChannel.js";
 import { tr } from "../../shared/language/botLanguage.js";
-"use strict";
 
 type Logger = (level: "INFO" | "WARN" | "ERROR", context: string, message: string, meta?: unknown) => void;
 type CanSendEmbeds = (channel: LifecycleDiscordChannel, botId: string) => boolean;

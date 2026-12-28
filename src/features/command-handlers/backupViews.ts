@@ -8,9 +8,9 @@ import { clampJoinedList } from "../command-presentation/discordListLimit.js";
 import { buildConfigSnapshot, CONFIG_BACKUP_KEYS } from "../admin-records/configBackupRepository.js";
 import type { BackupResourceRestorePlan } from "../admin-records/backupResourceRestorePlan.js";
 import { formatUserReference } from "../../shared/discordText.js";
-import { msg, tr } from "../../shared/language/botLanguage.js";
+import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
 
-const RESOURCE_FIELDS: Array<{ key: keyof GuildConfigurationSettings; label: string; kind: "canal" | "rol" }> = [
+const RESOURCE_FIELDS: Array<{ key: keyof GuildConfigurationSettings; label: DeferredText; kind: "canal" | "rol" }> = [
   { key: "notificationChannelId", label: msg("canal update-uri"), kind: "canal" },
   { key: "discountChannelId", label: msg("canal reduceri"), kind: "canal" },
   { key: "youtubeNotificationChannelId", label: msg("canal YouTube"), kind: "canal" },
@@ -45,7 +45,7 @@ function renderPlannedResources(plan: BackupResourceRestorePlan): string {
     lines.push(tr`REFOLOSITA: ${mention} pentru ${entry.references.map(reference => `\`${reference.path}\``).join(", ")}`);
   }
   for (const entry of plan.missing) {
-    lines.push(tr`DE CREAT: ${entry.kind === "channel" ? "canal" : "rol"} \`${entry.createName}\` pentru ${entry.references.map(reference => `\`${reference.path}\``).join(", ")}`);
+    lines.push(tr`DE CREAT: ${entry.kind === "channel" ? tr`canal` : tr`rol`} \`${entry.createName}\` pentru ${entry.references.map(reference => `\`${reference.path}\``).join(", ")}`);
   }
   for (const entry of plan.invalid) {
     lines.push(tr`IMPOSIBIL: \`${entry.path}\` - ${entry.reason}`);
@@ -76,18 +76,18 @@ export function renderBackupPreview(
     return [`${field.label}: ${mention}`];
   });
   const changedText = changed.length ? clampJoinedList(changed.map(key => `\`${key}\``), 1000, { separator: ", " }) : tr`nicio diferenta detectata fata de configuratia curenta`;
-  const clearedText = cleared.length ? clampJoinedList(cleared.map(key => `\`${key}\``), 1000, { separator: ", " }) : "niciuna";
+  const clearedText = cleared.length ? clampJoinedList(cleared.map(key => `\`${key}\``), 1000, { separator: ", " }) : tr`niciuna`;
   const resources = resourcePlan
     ? renderPlannedResources(resourcePlan)
     : resourceLines.length ? resourceLines.join("\n") : tr`backup-ul nu contine canale sau roluri configurate`;
   return [
     `Preview backup \`${backup.name}\`:`,
-    `Setari care se vor restaura: ${changedText}`,
-    `Setari care se vor STERGE (exista acum, dar lipsesc din backup): ${clearedText}`,
+    tr`Setari care se vor restaura: ${changedText}`,
+    tr`Setari care se vor STERGE (exista acum, dar lipsesc din backup): ${clearedText}`,
     "",
-    "Canale si roluri referite de backup:",
+    tr`Canale si roluri referite de backup:`,
     resources,
     "",
-    "Load-ul inlocuieste configuratia botului cu cea din backup: cheile prezente se seteaza, cele lipsa se curata, iar resursele Discord lipsa sunt create si remapate automat. Preview-ul nu modifica serverul."
+    tr`Load-ul inlocuieste configuratia botului cu cea din backup: cheile prezente se seteaza, cele lipsa se curata, iar resursele Discord lipsa sunt create si remapate automat. Preview-ul nu modifica serverul.`
   ].join("\n");
 }

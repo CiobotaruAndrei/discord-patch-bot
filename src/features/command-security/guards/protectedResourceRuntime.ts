@@ -208,10 +208,10 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
 
     await deps
       .publish(guild.id, [
-        `Resursa protejata \`${resourceId}\` a fost modificata in timpul unui raid confirmat.`,
-        `Modificari: ${actions.join(", ")}`,
+        tr`Resursa protejata \`${resourceId}\` a fost modificata in timpul unui raid confirmat.`,
+        tr`Modificari: ${actions.join(", ")}`,
         describeRaidCorrection("protected-resource", "change"),
-        restored ? "" : "Restaurarea NU a reusit; resursa ramane in planul de recovery."
+        restored ? "" : tr`Restaurarea NU a reusit; resursa ramane in planul de recovery.`
       ].filter(line => line.length > 0).join("\n"))
       .catch(() => undefined);
 

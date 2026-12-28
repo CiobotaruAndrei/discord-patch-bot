@@ -18,7 +18,7 @@ import { errorDetail } from "../../shared/errors.js";
 import { fieldAt } from "../../shared/discordGuildReading.js";
 import { callMethod } from "../../shared/objectMethods.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { msg, tr } from "../../shared/language/botLanguage.js";
+import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 
 
 type InteractionPayload = DiscordReplyPayload;
@@ -49,12 +49,12 @@ function roleCannotBePinged(role: DiscordRole, guild: unknown): boolean {
 }
 
 export function rolePingProblem(role: DiscordRole, guild: unknown): string | null {
-  return roleCannotBePinged(role, guild) ? UNPINGABLE_ROLE_NOTE : null;
+  return roleCannotBePinged(role, guild) ? translated(UNPINGABLE_ROLE_NOTE) : null;
 }
 
-const KNOWN_ROLE_SUBS: Record<string, { field: string; label: string }> = {
-  updates: { field: "notificationRoleId", label: "update-uri" },
-  discounts: { field: "discountRoleId", label: "reduceri" }
+const KNOWN_ROLE_SUBS: Record<string, { field: string; label: DeferredText }> = {
+  updates: { field: "notificationRoleId", label: msg("update-uri") },
+  discounts: { field: "discountRoleId", label: msg("reduceri") }
 };
 
 function createRolePingInteractionHandlers(deps: RolePingInteractionDeps) {

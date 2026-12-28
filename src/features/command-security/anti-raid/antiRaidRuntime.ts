@@ -158,9 +158,9 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
       const users = step.wouldSanction.filter(userId => !report.userIds.has(userId));
       if (channels.length === 0 && users.length === 0) continue;
       const parts = [
-        channels.length > 0 ? `ar bloca ${listedMentions(channels, "#")}` : "",
-        users.length > 0 ? `ar sanctiona ${listedMentions(users, "@")}` : ""
-      ].filter(Boolean).join(" si ");
+        channels.length > 0 ? tr`ar bloca ${listedMentions(channels, "#")}` : "",
+        users.length > 0 ? tr`ar sanctiona ${listedMentions(users, "@")}` : ""
+      ].filter(Boolean).join(tr` si `);
       const sent = await guild
         .publish(tr`Anti-raid ${step.incidentId} (simulare): botul ${parts}. Nicio actiune reala nu a fost aplicata.`)
         .then(() => true, () => false);
@@ -220,9 +220,9 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     deps.logger?.("ERROR", "ANTI_RAID", "Raid detectat, dar incidentul nu a putut fi salvat; interventia nu a pornit", { guildId, reason });
     const guild = await deps.resolveGuild(guildId).catch(() => null);
     const alerted = guild ? await guild.alertOwner([
-      `ATENTIE: detectorul anti-raid vede un raid (${reason}), dar baza de date nu a salvat incidentul, deci blocarea si sanctiunile automate nu au pornit.`,
-      actorIds.length > 0 ? `Implicati: ${listedMentions(actorIds, "@")}.` : "",
-      "Intervino manual. Botul reincearca automat la urmatorul semnal."
+      tr`ATENTIE: detectorul anti-raid vede un raid (${reason}), dar baza de date nu a salvat incidentul, deci blocarea si sanctiunile automate nu au pornit.`,
+      actorIds.length > 0 ? tr`Implicati: ${listedMentions(actorIds, "@")}.` : "",
+      tr`Intervino manual. Botul reincearca automat la urmatorul semnal.`
     ].filter(Boolean).join(" ")).then(() => true, () => false) : false;
     if (!alerted) unrecordedRaidAlertedAt.delete(guildId);
     return { kind: "unrecorded" };
@@ -407,8 +407,8 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
       : plan.removed.length === 0 && plan.blocked.length === 0
         ? tr`Autorul nu avea roluri cu permisiuni ridicate.`
         : [
-          plan.removed.length > 0 ? `Roluri eliminate: ${plan.removed.join(", ")}.` : "",
-          plan.blocked.length > 0 ? `Roluri care NU au putut fi eliminate: ${plan.blocked.join(", ")}.` : ""
+          plan.removed.length > 0 ? tr`Roluri eliminate: ${plan.removed.join(", ")}.` : "",
+          plan.blocked.length > 0 ? tr`Roluri care NU au putut fi eliminate: ${plan.blocked.join(", ")}.` : ""
         ].filter(Boolean).join(" ");
 
     await guild.publish(

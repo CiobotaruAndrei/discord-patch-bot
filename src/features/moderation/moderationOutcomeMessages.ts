@@ -1,7 +1,7 @@
 "use strict";
 
 import type { ModerationOutcome } from "./moderationSanctionUseCase.js";
-import { msg, tr } from "../../shared/language/botLanguage.js";
+import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 
 const PERMISSION_LABELS: Record<string, string> = {
   ModerateMembers: "Moderate Members",
@@ -13,14 +13,14 @@ const SANCTION_LABELS: Record<"timeout" | "mute", string> = { timeout: "timeout"
 
 const LIFT_COMMANDS: Record<"timeout" | "mute", string> = { timeout: "remove-timeout", mute: "unmute" };
 
-const UNAVAILABLE_ACTIONS: Record<"timeout" | "remove-timeout" | "kick" | "ban", string> = {
+const UNAVAILABLE_ACTIONS: Record<"timeout" | "remove-timeout" | "kick" | "ban", DeferredText> = {
   timeout: msg("Eroare: Discord nu permite timeout pentru acest utilizator."),
   "remove-timeout": msg("Eroare: Discord nu permite eliminarea sanctiunii."),
   kick: msg("Eroare: kick indisponibil."),
   ban: msg("Eroare: ban indisponibil.")
 };
 
-const AUTO_BAN_SUFFIX: Record<"not-reached" | "applied" | "failed" | "skipped", string> = {
+const AUTO_BAN_SUFFIX: Record<"not-reached" | "applied" | "failed" | "skipped", string | DeferredText> = {
   "not-reached": "",
   applied: msg(" Utilizatorul a fost banat automat dupa atingerea limitei."),
   failed: msg(" Avertismentul a fost salvat, dar auto-ban-ul a esuat si necesita interventie administrativa."),
@@ -50,7 +50,7 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
     case "bot-missing-permission":
       return tr`Eroare: botul nu are permisiunea ${PERMISSION_LABELS[outcome.permission] ?? outcome.permission}.`;
     case "discord-action-unavailable":
-      return UNAVAILABLE_ACTIONS[outcome.action];
+      return translated(UNAVAILABLE_ACTIONS[outcome.action]);
     case "sanctioned":
       return tr`OK: ${subject} a primit ${SANCTION_LABELS[outcome.command]} pana <t:${Math.floor(outcome.expiresAt.getTime() / 1000)}:F>.`;
     case "conflicting-sanctions":
@@ -70,7 +70,7 @@ export function moderationOutcomeMessage(outcome: ModerationOutcome, subject: st
       }
       return tr`Atentie: timeout-ul Discord a fost ridicat pentru ${subject}, dar stergerea din persistenta si restaurarea timeout-ului au esuat. Verifica manual /${LIFT_COMMANDS[outcome.asked]}.`;
     case "member-removed":
-      return tr`OK: ${subject} a fost ${outcome.command === "kick" ? "eliminat" : "banat"}.`;
+      return tr`OK: ${subject} a fost ${outcome.command === "kick" ? tr`eliminat` : tr`banat`}.`;
     case "warn-removed":
       return tr`OK: ${subject} are ${outcome.remaining} warn(uri) ramase.`;
     case "no-warnings":

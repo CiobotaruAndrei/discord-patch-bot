@@ -1,7 +1,7 @@
 "use strict";
 
 import { COMMAND_CATALOG_HELP, permissionsLabelFor } from "../command-catalog/commandCatalog.js";
-import { tr } from "../../shared/language/botLanguage.js";
+import { tr, translated } from "../../shared/language/botLanguage.js";
 
 type AutocompleteChoice = { name: string; value: string };
 type CommandHelpChoiceOptions = { excludeCommands?: readonly string[] };
@@ -77,11 +77,11 @@ export function renderCommandHelpEntry(entry: CommandHelpEntry): string {
   const lines = [
     entry.command,
     tr`Permisiuni: ${entry.permissions}`,
-    tr`Ce face: ${entry.description}`,
+    tr`Ce face: ${translated(entry.description)}`,
     tr`Exemplu: ${entry.example}`
   ];
   for (const note of entry.notes || []) {
-    lines.push(tr`Nota: ${note}`);
+    lines.push(tr`Nota: ${translated(note)}`);
   }
   return lines.join("\n");
 }

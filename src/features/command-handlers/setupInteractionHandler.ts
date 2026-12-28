@@ -129,7 +129,7 @@ function buildSetupCommandHandler(target: SetupContext) {
     const collector = message.createMessageComponentCollector({ time: Math.min(target.COLLECTOR_TIMEOUT_MS, INTERACTION_EDIT_WINDOW_MS) });
     collector.on("collect", component => {
       if (component.user.id !== interaction.user?.id) {
-        return component.reply({ content: "Doar cine a rulat /setup poate folosi panoul.", flags: target.MessageFlags.Ephemeral }).catch(reportFailure);
+        return component.reply({ content: tr`Doar cine a rulat /setup poate folosi panoul.`, flags: target.MessageFlags.Ephemeral }).catch(reportFailure);
       }
       return react(message, component).catch(reportFailure);
     });

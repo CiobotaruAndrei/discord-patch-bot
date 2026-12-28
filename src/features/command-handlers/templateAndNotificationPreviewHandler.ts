@@ -49,7 +49,7 @@ function createTemplatePreviewHandler(deps: TemplatePreviewDeps) {
           fields: [
             { name: tr`Activ`, value: `\`${custom || spec.defaultTemplate || tr`fara text suplimentar`}\`` },
             { name: tr`Implicit`, value: `\`${spec.defaultTemplate || tr`fara text suplimentar`}\`` },
-            { name: tr`Placeholdere`, value: spec.placeholders.map(value => `\`{${value}}\``).join(", ") || "niciunul" }
+            { name: tr`Placeholdere`, value: spec.placeholders.map(value => `\`{${value}}\``).join(", ") || tr`niciunul` }
           ]
         }]
       });

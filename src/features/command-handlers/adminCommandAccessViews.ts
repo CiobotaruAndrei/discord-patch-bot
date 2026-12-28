@@ -71,14 +71,14 @@ export function formatAccessList(doc: GuildAdminAccessDoc | null, scopePaths: re
   const catalogParts = [tr`**Catalog complet de comenzi admin** (fiecare foloseste o regula dedicata sau fallback-ul global):`];
   if (dedicatedLines.length) catalogParts.push(["Reguli dedicate:", ...dedicatedLines].join("\n"));
   if (fallbackScopes.length) catalogParts.push(tr`Folosesc fallback-ul global (${fallbackScopes.length}): ${fallbackScopes.join(", ")}`);
-  if (extraLines.length) catalogParts.push(["Reguli in afara catalogului:", ...extraLines].join("\n"));
+  if (extraLines.length) catalogParts.push([tr`Reguli in afara catalogului:`, ...extraLines].join("\n"));
   lines.push(catalogParts.join("\n"));
   const conflicts = findAdminCommandAccessScopeConflicts(doc?.adminCommandAccessByCommand);
   if (conflicts.length) {
     const conflictLines = conflicts.map(conflict =>
       tr`- ${displayAdminCommandAccessScope(conflict.scope)}: chei vechi diferite ${conflict.keys.map(key => `\`${key}\``).join(", ")}. Ruleaza din nou \`/set admin-command-access\` pe acest modul ca sa unifici regula (regula noua le inlocuieste).`
     );
-    lines.push([":warning: **Reguli in conflict** (chei vechi `start:`/`stop:` cu roluri diferite pentru acelasi modul, altfel ascunse la listare):", ...conflictLines].join("\n"));
+    lines.push([tr`:warning: **Reguli in conflict** (chei vechi \`start:\`/\`stop:\` cu roluri diferite pentru acelasi modul, altfel ascunse la listare):`, ...conflictLines].join("\n"));
   }
   return lines.join("\n\n");
 }

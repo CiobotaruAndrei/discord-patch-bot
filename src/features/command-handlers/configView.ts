@@ -20,21 +20,21 @@ function onOff(value: boolean | undefined, fallback: boolean): string {
 }
 
 function formatChannel(id: string | null | undefined, active: boolean | undefined): string {
-  const target = id ? `<#${id}>` : "neconfigurat";
+  const target = id ? `<#${id}>` : tr`neconfigurat`;
   return active ? target : tr`${target} (oprit)`;
 }
 
 function formatDigest(settings: GuildSettings | null): string {
-  if (!deliversByDigest(settings ?? {})) return "oprit";
+  if (!deliversByDigest(settings ?? {})) return tr`oprit`;
   return tr`${formatChannel(settings?.digestChannelId, true)}, ora ${settings?.digestHour ?? DEFAULT_DIGEST_HOUR}:00 (${digestTimeZone(settings)})`;
 }
 
 function formatRole(id: string | null | undefined): string {
-  return id ? `<@&${id}>` : "neconfigurat";
+  return id ? `<@&${id}>` : tr`neconfigurat`;
 }
 
 function formatAdminAlertChannel(id: string | null | undefined): string {
-  return id ? `<#${id}>` : "oprit";
+  return id ? `<#${id}>` : tr`oprit`;
 }
 
 function formatGames(settings: GuildSettings | null, games: readonly GameConfig[]): string {
@@ -67,9 +67,10 @@ export function buildConfigEmbed(settings: GuildSettings | null, games: readonly
       {
         name: tr`Afisare si filtre`,
         value: [
+          tr`limba: ${settings?.language === "en" ? "English" : "Română"}`,
           `mode: ${mode}`,
           `mindiscount: ${minDiscount}%`,
-          `maxprice: ${maxPrice > 0 ? maxPrice : "fara limita"}`,
+          `maxprice: ${maxPrice > 0 ? maxPrice : tr`fara limita`}`,
           `free: ${onOff(settings?.includeFreeGames, true)}`,
           `paid: ${onOff(settings?.includePaidDiscounts, true)}`,
           `currency: ${currency}`,
@@ -85,16 +86,16 @@ export function buildConfigEmbed(settings: GuildSettings | null, games: readonly
       {
         name: tr`Roluri si canale`,
         value: [
-          `rol update: ${formatRole(settings?.notificationRoleId)}`,
-          `rol reduceri: ${formatRole(settings?.discountRoleId)}`,
-          `canal update: ${formatChannel(settings?.notificationChannelId, settings?.subscribed)}`,
-          `canal reduceri: ${formatChannel(settings?.discountChannelId, settings?.discountsSubscribed)}`,
-          `canal YouTube: ${formatChannel(settings?.youtubeNotificationChannelId, settings?.youtubeNotificationsEnabled)}`,
-          `canal future-release: ${formatChannel(settings?.futureReleaseChannelId, settings?.futureReleaseSubscribed)}`,
-          `canal DLC automat: ${formatChannel(settings?.dlcChannelId, settings?.dlcSubscribed)}`,
-          `canal player-count: ${formatChannel(settings?.playerCountChannelId, settings?.playerCountSubscribed)}`,
-          `rezumat zilnic: ${formatDigest(settings)}`,
-          `canal alerte admin: ${formatAdminAlertChannel(settings?.adminAlertChannelId)}`
+          tr`rol update: ${formatRole(settings?.notificationRoleId)}`,
+          tr`rol reduceri: ${formatRole(settings?.discountRoleId)}`,
+          tr`canal update: ${formatChannel(settings?.notificationChannelId, settings?.subscribed)}`,
+          tr`canal reduceri: ${formatChannel(settings?.discountChannelId, settings?.discountsSubscribed)}`,
+          tr`canal YouTube: ${formatChannel(settings?.youtubeNotificationChannelId, settings?.youtubeNotificationsEnabled)}`,
+          tr`canal future-release: ${formatChannel(settings?.futureReleaseChannelId, settings?.futureReleaseSubscribed)}`,
+          tr`canal DLC automat: ${formatChannel(settings?.dlcChannelId, settings?.dlcSubscribed)}`,
+          tr`canal player-count: ${formatChannel(settings?.playerCountChannelId, settings?.playerCountSubscribed)}`,
+          tr`rezumat zilnic: ${formatDigest(settings)}`,
+          tr`canal alerte admin: ${formatAdminAlertChannel(settings?.adminAlertChannelId)}`
         ].join("\n"),
         inline: false
       },
@@ -106,18 +107,18 @@ export function buildConfigEmbed(settings: GuildSettings | null, games: readonly
       {
         name: tr`Liste propuse`,
         value: [
-          `${Array.isArray(settings?.watchlistGameSuggestions) ? settings.watchlistGameSuggestions.length : 0} jocuri propuse pentru watchlist`,
-          `${Array.isArray(settings?.futureReleaseGames) ? settings.futureReleaseGames.length : 0} jocuri future-release`
+          tr`${Array.isArray(settings?.watchlistGameSuggestions) ? settings.watchlistGameSuggestions.length : 0} jocuri propuse pentru watchlist`,
+          tr`${Array.isArray(settings?.futureReleaseGames) ? settings.futureReleaseGames.length : 0} jocuri future-release`
         ].join("\n"),
         inline: false
       },
       {
         name: "YouTube",
         value: [
-          `${Array.isArray(settings?.youtubeChannels) ? settings.youtubeChannels.length : 0} canale urmarite`,
-          `${Array.isArray(settings?.youtubeChannelRoutes) ? settings.youtubeChannelRoutes.reduce((total, route) => total + route.discordChannelIds.length, 0) : 0} rute speciale`,
-          `${Array.isArray(settings?.youtubeTitleIncludeWords) ? settings.youtubeTitleIncludeWords.length : 0} filtre de titlu`,
-          `sablon mesaj: ${settings?.youtubeMessageTemplate ? "personalizat" : "implicit"}`
+          tr`${Array.isArray(settings?.youtubeChannels) ? settings.youtubeChannels.length : 0} canale urmarite`,
+          tr`${Array.isArray(settings?.youtubeChannelRoutes) ? settings.youtubeChannelRoutes.reduce((total, route) => total + route.discordChannelIds.length, 0) : 0} rute speciale`,
+          tr`${Array.isArray(settings?.youtubeTitleIncludeWords) ? settings.youtubeTitleIncludeWords.length : 0} filtre de titlu`,
+          tr`sablon mesaj: ${settings?.youtubeMessageTemplate ? tr`personalizat` : tr`implicit`}`
         ].join("\n"),
         inline: false
       }

@@ -3,7 +3,7 @@
 import { describeSanctionOutcome } from "../permissions-and-delegation/elevatedRoleSanction.js";
 
 import type { SanctionOutcome } from "../permissions-and-delegation/elevatedRoleSanction.js";
-import { msg, tr } from "../../../shared/language/botLanguage.js";
+import { type DeferredText, msg, tr } from "../../../shared/language/botLanguage.js";
 
 interface IncidentReport {
   actorId: string | null;
@@ -14,10 +14,10 @@ interface IncidentReport {
   outcome: SanctionOutcome;
 }
 
-const ACTION_LABELS: Record<string, string> = {
-  delete: "stergere",
-  rename: "redenumire",
-  move: "mutare",
+const ACTION_LABELS: Record<string, DeferredText> = {
+  delete: msg("stergere"),
+  rename: msg("redenumire"),
+  move: msg("mutare"),
   reposition: msg("schimbare de pozitie"),
   permissions: msg("modificare de permisiuni")
 };

@@ -9,7 +9,7 @@ import { BATCH_TARGET_PREFIX, appliesToType, canonicalScope, canonicalTarget } f
 import { isElevatedPermissionName } from "./elevatedPermissions.js";
 
 import type { PermissionRequestType } from "./permissionRequestTypes.js";
-import { msg, tr } from "../../../shared/language/botLanguage.js";
+import { type DeferredText, msg, tr } from "../../../shared/language/botLanguage.js";
 
 export interface PermissionRequestInput {
   type: PermissionRequestType;
@@ -38,7 +38,7 @@ export type ValidationResult =
 interface TypeSchema {
   actions: readonly string[];
   targetIsSnowflake: boolean;
-  targetLabel: string;
+  targetLabel: DeferredText;
   requiresPermissions: boolean;
   requiresAmount: boolean;
 }
@@ -107,7 +107,7 @@ export function validatePermissionRequest(input: PermissionRequestInput): Valida
     if (!STRUCTURE_APPROVAL_RESOURCE_KINDS.includes(batch)) {
       return {
         ok: false,
-        problem: tr`Un lot se cere pe un tip de resursa: ${STRUCTURE_APPROVAL_RESOURCE_KINDS.map(kind => `${BATCH_TARGET_PREFIX}${kind}`).join(" sau ")}.`
+        problem: tr`Un lot se cere pe un tip de resursa: ${STRUCTURE_APPROVAL_RESOURCE_KINDS.map(kind => `${BATCH_TARGET_PREFIX}${kind}`).join(tr` sau `)}.`
       };
     }
     if (!(typeof input.amount === "number" && Number.isInteger(input.amount) && input.amount > 0)) {
@@ -151,8 +151,8 @@ export function validatePermissionRequest(input: PermissionRequestInput): Valida
   }
 
   const foreign: string[] = [];
-  if (input.amount !== null && !appliesToType(input.type, "amount")) foreign.push("cantitate");
-  if (input.permissions.length > 0 && !appliesToType(input.type, "permissions")) foreign.push("permisiuni");
+  if (input.amount !== null && !appliesToType(input.type, "amount")) foreign.push(tr`cantitate`);
+  if (input.permissions.length > 0 && !appliesToType(input.type, "permissions")) foreign.push(tr`permisiuni`);
   if (input.type !== "bot-add" && input.botId?.trim() && !appliesToType(input.type, "botId")) foreign.push(tr`bot executor`);
   if (foreign.length > 0) {
     return {

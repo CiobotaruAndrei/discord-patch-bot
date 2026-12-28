@@ -7,6 +7,7 @@ import { createThreatInspectionService } from "./threatInspectionService.js";
 import { createUnreachableHostNotices, type UnreachableHostNotice } from "./unreachableHostNotices.js";
 import type { SecurityRuntimeDeps, MessageEvent } from "../securityEventContext.js";
 import { alertChannel, attachments, deleteThreatMessage, ownerMention } from "../securityEventContext.js";
+import { tr } from "../../../shared/language/botLanguage.js";
 
 interface MessageThreatRuntimeDeps extends SecurityRuntimeDeps {
   observeBotMessage(
@@ -24,10 +25,10 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
   const unreachableNotices = createUnreachableHostNotices(now);
 
   function threatSeverityLabel(verdict: "uncertain" | "policy-violation" | "risky-file" | "confirmed"): string {
-    if (verdict === "confirmed") return "ridicata (amenintare confirmata)";
-    if (verdict === "risky-file") return "ridicata ca tip de fisier, neconfirmata ca malware";
-    if (verdict === "policy-violation") return "incalcare de politica a serverului, nu amenintare informatica";
-    return "neconfirmata";
+    if (verdict === "confirmed") return tr`ridicata (amenintare confirmata)`;
+    if (verdict === "risky-file") return tr`ridicata ca tip de fisier, neconfirmata ca malware`;
+    if (verdict === "policy-violation") return tr`incalcare de politica a serverului, nu amenintare informatica`;
+    return tr`neconfirmata`;
   }
 
   function shouldAutoDelete(
@@ -69,7 +70,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     await steps.attempt(async () => {
       const channel = await alertChannel(deps, channelId);
       await channel.send({
-        content: `${owner.prefix}:rotating_light: INCIDENT CRITIC: botul <@${botId}> a postat continut confirmat periculos. Motiv: ${reason}. Rezultat: ${deletedNote}. Interventie urgenta: verifica si elimina manual botul daca e necesar.`,
+        content: tr`${owner.prefix}:rotating_light: INCIDENT CRITIC: botul <@${botId}> a postat continut confirmat periculos. Motiv: ${reason}. Rezultat: ${deletedNote}. Interventie urgenta: verifica si elimina manual botul daca e necesar.`,
         allowedMentions: owner.allowedMentions
       });
     });
@@ -94,14 +95,14 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     if (!notice.repeated) await deliverNotice(notice, async () => {
       const channel = await alertChannel(deps, channelId);
       await channel.send({
-        content: `${owner.prefix}:warning: Bot monitorizat: <@${authorId}> a postat continut clasificat ${result.verdict} (neconfirmat ca amenintare). Motiv: ${result.reason}${notice.detail}. Botul aprobat NU e eliminat automat pentru suspiciune; verificare manuala recomandata.`,
+        content: tr`${owner.prefix}:warning: Bot monitorizat: <@${authorId}> a postat continut clasificat ${result.verdict} (neconfirmat ca amenintare). Motiv: ${result.reason}${notice.detail}. Botul aprobat NU e eliminat automat pentru suspiciune; verificare manuala recomandata.`,
         allowedMentions: owner.allowedMentions
       });
     });
     if (observation.burstStarted) {
       const channel = await alertChannel(deps, channelId);
       await channel.send({
-        content: `${owner.prefix}:warning: Activitate agregata: botul <@${authorId}> a produs ${observation.recentCount} evenimente monitorizate intr-un minut. Incidentul este grupat pentru verificare, fara eliminare automata.`,
+        content: tr`${owner.prefix}:warning: Activitate agregata: botul <@${authorId}> a produs ${observation.recentCount} evenimente monitorizate intr-un minut. Incidentul este grupat pentru verificare, fara eliminare automata.`,
         allowedMentions: owner.allowedMentions
       });
     }
@@ -119,10 +120,10 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     if (result.verdict === "safe") return;
     const { verdict } = result;
     const authorId = author.id;
-    let action = "mesaj pastrat; verificare manuala necesara (doar amenintarile confirmate se sterg automat)";
+    let action = tr`mesaj pastrat; verificare manuala necesara (doar amenintarile confirmate se sterg automat)`;
     if (shouldAutoDelete(result)) {
       const deletion = await deleteThreatMessage(message, deps.metrics);
-      action = `${deletion} (amenintare confirmata); autorul nu a fost sanctionat automat`;
+      action = tr`${deletion} (amenintare confirmata); autorul nu a fost sanctionat automat`;
     }
     const steps = collectStepFailures();
     await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
@@ -136,13 +137,13 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
       const channel = await alertChannel(deps, alertChannelId);
       await channel.send({
         content: [
-          `:warning: Alerta securitate ${verdict}.`,
-          `Severitate: ${threatSeverityLabel(verdict)}.`,
-          `Motiv: ${result.reason}${notice.detail}.`,
-          `Utilizator: <@${authorId}>.`,
-          `Canal: <#${message.channel?.id ?? ""}>.`,
-          `Rezultat: ${action}.`,
-          `Moment: ${new Date(message.createdTimestamp ?? now()).toISOString()}.`
+          tr`:warning: Alerta securitate ${verdict}.`,
+          tr`Severitate: ${threatSeverityLabel(verdict)}.`,
+          tr`Motiv: ${result.reason}${notice.detail}.`,
+          tr`Utilizator: <@${authorId}>.`,
+          tr`Canal: <#${message.channel?.id ?? ""}>.`,
+          tr`Rezultat: ${action}.`,
+          tr`Moment: ${new Date(message.createdTimestamp ?? now()).toISOString()}.`
         ].join("\n"),
         allowedMentions: { parse: [] }
       });

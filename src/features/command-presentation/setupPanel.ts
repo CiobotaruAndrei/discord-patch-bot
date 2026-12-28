@@ -1,7 +1,7 @@
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { activeSubscriptionChannel } from "../notifications/subscriptionService.js";
 import { START_STOP_TOGGLE_FIELDS } from "../command-security/securityCommandFields.js";
-import { msg, tr } from "../../shared/language/botLanguage.js";
+import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 
 export const SETUP_MODULES = [
   {
@@ -40,8 +40,8 @@ export const SETUP_MODULES = [
 
 export interface SetupModule {
   key: string;
-  label: string;
-  description: string;
+  label: DeferredText;
+  description: DeferredText;
   channelOf: (settings: Partial<GuildSettings>) => string | null;
   roleField?: "notificationRoleId" | "discountRoleId";
 }
@@ -80,13 +80,13 @@ function stateLine(module: SetupModule, settings: Partial<GuildSettings>): strin
 
 function gamesLine(settings: Partial<GuildSettings>): string {
   const count = settings.enabledGames?.length ?? 0;
-  return tr`Jocuri urmarite: ${count ? tr`**${count}** alese` : "**toate**"}. Le schimbi cu \`/set add games\` si \`/set remove games\`.`;
+  return tr`Jocuri urmarite: ${count ? tr`**${count}** alese` : tr`**toate**`}. Le schimbi cu \`/set add games\` si \`/set remove games\`.`;
 }
 
 function protectionsLine(settings: Partial<GuildSettings>): string {
   const protections = Object.entries(START_STOP_TOGGLE_FIELDS);
   const active = protections.filter(([, fields]) => settings[fields.enabled] === true).map(([name]) => `\`${name}\``);
-  return tr`Protectii pornite: ${active.length ? active.join(", ") : "niciuna"}. Se pornesc separat, de exemplu cu \`/start threat-protection\`; starea lor e in \`/security-status\`.`;
+  return tr`Protectii pornite: ${active.length ? active.join(", ") : tr`niciuna`}. Se pornesc separat, de exemplu cu \`/start threat-protection\`; starea lor e in \`/security-status\`.`;
 }
 
 function selectionLine(selection: SetupSelection): string {
@@ -136,7 +136,7 @@ export function buildSetupComponents({ selection, sessionId, busy }: Pick<SetupP
     row({
       type: STRING_SELECT, custom_id: id("modules"), placeholder: tr`Ce pornesti sau opresti?`, disabled: busy,
       min_values: 0, max_values: SETUP_MODULES.length,
-      options: SETUP_MODULES.map(({ key, label, description }) => ({ value: key, label, description, default: selection.modules.includes(key) }))
+      options: SETUP_MODULES.map(({ key, label, description }) => ({ value: key, label: translated(label), description: translated(description), default: selection.modules.includes(key) }))
     }),
     row({
       type: CHANNEL_SELECT, custom_id: id("channel"), placeholder: tr`In ce canal?`, disabled: busy,

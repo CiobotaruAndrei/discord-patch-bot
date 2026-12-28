@@ -1,6 +1,6 @@
-import { tr } from "./language/botLanguage.js";
-
 "use strict";
+
+import { tr } from "./language/botLanguage.js";
 
 const MARKDOWN_AND_MENTION = /[\\`*_~|>@<:#]/g;
 

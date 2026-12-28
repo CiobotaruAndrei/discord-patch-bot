@@ -27,11 +27,11 @@ export function createDigestSubscriptionFamily(deps: SubscriptionInteractionDeps
         },
         { upsert: true, ...OP_UPDATE_OPTS }
       );
-      const sources = [settings?.subscribed ? "update-urile" : "", settings?.discountsSubscribed ? "reducerile" : ""].filter(Boolean);
+      const sources = [settings?.subscribed ? tr`update-urile` : "", settings?.discountsSubscribed ? tr`reducerile` : ""].filter(Boolean);
       const covered = sources.length
-        ? tr`De acum ${sources.join(" si ")} nu mai vin pe rand, ci intr-un singur mesaj pe zi.`
+        ? tr`De acum ${sources.join(tr` si `)} nu mai vin pe rand, ci intr-un singur mesaj pe zi.`
         : tr`Rezumatul strange update-urile si reducerile; porneste-le cu \`/start updates\` si \`/start reduceri\`.`;
-      return safeEdit(interaction, tr`OK: rezumatul zilnic vine in <#${channel.id}> la ora ${hour}:00 (${timezone}), primul ${first.today ? "azi" : "maine"}. ${covered}`);
+      return safeEdit(interaction, tr`OK: rezumatul zilnic vine in <#${channel.id}> la ora ${hour}:00 (${timezone}), primul ${first.today ? tr`azi` : tr`maine`}. ${covered}`);
     } catch (err: unknown) {
       await safeEdit(interaction, formatUserError(err, tr`Eroare la pornirea rezumatului zilnic.`));
       return handledCommandError(errorDetail(err));

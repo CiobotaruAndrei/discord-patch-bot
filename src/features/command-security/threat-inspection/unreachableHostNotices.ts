@@ -1,5 +1,7 @@
 "use strict";
 
+import { msg, translated } from "../../../shared/language/botLanguage.js";
+
 const NOTICE_WINDOW_MS = 24 * 60 * 60_000;
 const MAX_TRACKED_HOSTS = 5_000;
 
@@ -9,7 +11,7 @@ export interface UnreachableHostNotice {
   release: () => void;
 }
 
-const REPEAT_NOTE = " (pentru acelasi site nu mai trimit alta alerta timp de 24 de ore)";
+const REPEAT_NOTE = msg(" (pentru acelasi site nu mai trimit alta alerta timp de 24 de ore)");
 const NOTHING_TO_RELEASE = (): void => undefined;
 
 export function createUnreachableHostNotices(now: () => number) {
@@ -35,7 +37,7 @@ export function createUnreachableHostNotices(now: () => number) {
     for (const host of fresh) remember(`${guildId}:${host}`, at);
     return {
       repeated: false,
-      detail: REPEAT_NOTE,
+      detail: translated(REPEAT_NOTE),
       release: () => {
         for (const host of fresh) announcedAt.delete(`${guildId}:${host}`);
       }

@@ -3,6 +3,7 @@
 import type * as Mongoose from "mongoose";
 import type { CurrencyCode, CurrencyRegistry } from "../../types.js";
 import type { MongoModelEnv } from "./mongoModelEnv.js";
+import { BOT_LANGUAGES, DEFAULT_BOT_LANGUAGE } from "../../shared/language/botLanguage.js";
 import { buildGuildNotificationSchemas } from "./guildNotificationSchemas.js";
 import { buildGuildModerationSchemas } from "./guildModerationSchemas.js";
 import { buildGuildSecuritySchemas } from "./guildSecuritySchemas.js";
@@ -76,6 +77,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     includeFreeGames: { type: Boolean, default: true },
     includePaidDiscounts: { type: Boolean, default: true },
     notificationMode: { type: String, enum: ["compact", "detailed"], default: "detailed" },
+    language: { type: String, enum: [...BOT_LANGUAGES], default: DEFAULT_BOT_LANGUAGE },
     updateMessageTemplate: { type: String, default: null, maxlength: 500 },
     discountMessageTemplate: { type: String, default: null, maxlength: 500 },
     currency: { type: String, enum: Object.keys(SUPPORTED_CURRENCIES), default: DEFAULT_CURRENCY },

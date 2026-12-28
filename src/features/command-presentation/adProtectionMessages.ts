@@ -4,7 +4,7 @@ import { AD_STRIKE_LIMIT, quoteUntrusted } from "../command-security/guards/adRe
 
 import { escapeInlineText } from "../../shared/discordText.js";
 import type { AdAttemptRecord, AdRequestRecord } from "../command-security/guards/adRequestTypes.js";
-import { msg, tr } from "../../shared/language/botLanguage.js";
+import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
 
 const STATUS_ORDER: Record<string, number> = {
   pending: 0, approved: 1, rejected: 2, used: 3, expired: 4, cancelled: 5
@@ -68,11 +68,11 @@ export function adAttemptLines(userId: string, record: AdAttemptRecord | null): 
   return lines;
 }
 
-const CLOSED_REQUEST_LABELS: Record<string, string> = {
+const CLOSED_REQUEST_LABELS: Record<string, DeferredText> = {
   approved: msg("a fost deja aprobata"),
   rejected: msg("a fost deja respinsa"),
   used: msg("a fost aprobata si folosita"),
-  expired: "a expirat",
+  expired: msg("a expirat"),
   cancelled: msg("a fost anulata")
 };
 
@@ -83,12 +83,12 @@ function until(value: Date | null): string {
 export function adDecisionMessage(record: AdRequestRecord, ownerId: string, notified: boolean): string {
   return [
     record.status === "rejected"
-      ? `Respinsa de <@${ownerId}>. Solicitant: <@${record.requesterId}>.`
-      : `Aprobata de <@${ownerId}> pentru <@${record.requesterId}>. Aprobarea e valabila doar pentru aceasta reclama si acest utilizator, o singura data${until(record.expiresAt)}.`,
+      ? tr`Respinsa de <@${ownerId}>. Solicitant: <@${record.requesterId}>.`
+      : tr`Aprobata de <@${ownerId}> pentru <@${record.requesterId}>. Aprobarea e valabila doar pentru aceasta reclama si acest utilizator, o singura data${until(record.expiresAt)}.`,
     quoteUntrusted(record.adText),
     notified
-      ? "Solicitantul a fost anuntat in privat."
-      : "Solicitantul nu a putut fi anuntat in privat; spune-i tu decizia."
+      ? tr`Solicitantul a fost anuntat in privat.`
+      : tr`Solicitantul nu a putut fi anuntat in privat; spune-i tu decizia.`
   ].join("\n");
 }
 
@@ -96,8 +96,8 @@ export function adDecisionNotice(record: AdRequestRecord, guildName: string | un
   const place = guildName ? tr` pe serverul ${escapeInlineText(guildName, 200)}` : "";
   return [
     record.status === "rejected"
-      ? `Cererea ta de reclama${place} a fost respinsa de proprietar.`
-      : `Cererea ta de reclama${place} a fost aprobata. O poti publica o singura data, exact cum ai trimis-o${until(record.expiresAt)}.`,
+      ? tr`Cererea ta de reclama${place} a fost respinsa de proprietar.`
+      : tr`Cererea ta de reclama${place} a fost aprobata. O poti publica o singura data, exact cum ai trimis-o${until(record.expiresAt)}.`,
     quoteUntrusted(record.adText)
   ].join("\n");
 }

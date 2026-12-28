@@ -1,6 +1,6 @@
-import { tr } from "../../shared/language/botLanguage.js";
-
 "use strict";
+
+import { tr } from "../../shared/language/botLanguage.js";
 
 interface ChannelSettingsLike {
   antiRaidAlertChannelId?: string | null;

@@ -1,6 +1,6 @@
-import { tr } from "../../shared/language/botLanguage.js";
-
 "use strict";
+
+import { tr } from "../../shared/language/botLanguage.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

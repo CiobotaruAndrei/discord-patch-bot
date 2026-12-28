@@ -14,7 +14,7 @@ import type { RedisStatus } from "../../infra/redis/redisClient.js";
 import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { msg, tr } from "../../shared/language/botLanguage.js";
+import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
 
 
 type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionGuildRef> & AlwaysReplies & {
@@ -49,17 +49,17 @@ interface HealthDeclaredKeysDeps {
 
 type HealthContext = Omit<HealthDeclaredKeysDeps, "getMongoReadyState" | "getRedisStatus">;
 
-const MONGO_STATE_LABELS: Record<number, string> = {
-  0: "deconectat",
-  1: "conectat",
+const MONGO_STATE_LABELS: Record<number, DeferredText> = {
+  0: msg("deconectat"),
+  1: msg("conectat"),
   2: msg("se conecteaza"),
   3: msg("se deconecteaza")
 };
 
-const REDIS_STATUS_LABELS: Record<RedisStatus, string> = {
-  disabled: "⚪ dezactivat",
-  connected: "🟢 conectat",
-  disconnected: "🔴 deconectat"
+const REDIS_STATUS_LABELS: Record<RedisStatus, DeferredText> = {
+  disabled: msg("⚪ dezactivat"),
+  connected: msg("🟢 conectat"),
+  disconnected: msg("🔴 deconectat")
 };
 
 function formatUptime(totalSeconds: number): string {
@@ -78,7 +78,7 @@ function buildHealthEmbed(snapshot: HealthSnapshot): { title: string; descriptio
   const mongoOk = snapshot.mongoReadyState === 1;
   const ok = snapshot.discordReady && mongoOk;
   const discordLine = `Discord: ${snapshot.discordReady ? "🟢 conectat" : "🔴 neconectat"}${snapshot.discordPing >= 0 ? ` (ping ${snapshot.discordPing}ms)` : ""}`;
-  const mongoLine = `MongoDB: ${mongoOk ? "🟢" : "🔴"} ${MONGO_STATE_LABELS[snapshot.mongoReadyState] || "necunoscut"}`;
+  const mongoLine = `MongoDB: ${mongoOk ? "🟢" : "🔴"} ${MONGO_STATE_LABELS[snapshot.mongoReadyState] || tr`necunoscut`}`;
   const redisLine = `Redis: ${REDIS_STATUS_LABELS[snapshot.redisStatus]}`;
   return {
     title: ok ? tr`Stare bot: OK 🟢` : tr`Stare bot: degradat 🟠`,

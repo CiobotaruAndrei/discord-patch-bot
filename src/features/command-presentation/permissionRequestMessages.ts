@@ -2,15 +2,15 @@
 
 import { compareRequestedApproved } from "../command-security/permissions-and-delegation/permissionRequestApproval.js";
 import type { PermissionRequestRecord, PermissionRequestStatus } from "../command-security/permissions-and-delegation/permissionRequestTypes.js";
-import { msg, tr } from "../../shared/language/botLanguage.js";
+import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
 
-const STATUS_LABELS: Record<PermissionRequestStatus, string> = {
+const STATUS_LABELS: Record<PermissionRequestStatus, DeferredText> = {
   pending: msg("in asteptare"),
-  approved: "aprobata",
-  rejected: "respinsa",
-  used: "folosita",
-  expired: "expirata",
-  cancelled: "anulata"
+  approved: msg("aprobata"),
+  rejected: msg("respinsa"),
+  used: msg("folosita"),
+  expired: msg("expirata"),
+  cancelled: msg("anulata")
 };
 
 function relTime(value: Date | string | null | undefined): string {

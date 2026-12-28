@@ -113,9 +113,9 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const delivered = channel?.send
       ? await channel.send({
         content: [
-          `<@${guild.ownerId ?? ""}> cerere noua de reclama de la <@${requesterId}> (\`${requesterId}\`)`,
-          attachmentUrl ? `Atasament: ${attachmentUrl}` : "Atasament: niciunul",
-          "Textul reclamei:",
+          tr`<@${guild.ownerId ?? ""}> cerere noua de reclama de la <@${requesterId}> (\`${requesterId}\`)`,
+          attachmentUrl ? tr`Atasament: ${attachmentUrl}` : tr`Atasament: niciunul`,
+          tr`Textul reclamei:`,
           quoteUntrusted(adText)
         ].join(NEWLINE),
         components: adRequestButtons(requestId),

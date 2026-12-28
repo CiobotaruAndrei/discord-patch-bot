@@ -1,6 +1,6 @@
-import { tr } from "../../../shared/language/botLanguage.js";
-
 "use strict";
+
+import { tr } from "../../../shared/language/botLanguage.js";
 
 export const MASS_MODERATION_WINDOW_MS = 5 * 60 * 1000;
 const MASS_MODERATION_DISTINCT_LIMIT = 3;
@@ -65,5 +65,5 @@ export function describeWindow(events: readonly MassModerationEvent[]): string {
   const parts: string[] = [];
   if (bans > 0) parts.push(tr`${bans} ban-uri`);
   if (kicks > 0) parts.push(tr`${kicks} kick-uri`);
-  return tr`${parts.join(" si ")} asupra a ${targets.length} persoane distincte in ultimele 5 minute`;
+  return tr`${parts.join(tr` si `)} asupra a ${targets.length} persoane distincte in ultimele 5 minute`;
 }

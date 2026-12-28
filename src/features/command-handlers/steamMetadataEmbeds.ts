@@ -31,8 +31,8 @@ export function buildGameSizeEmbed(query: string, appId: string | number, detail
     url: `https://store.steampowered.com/app/${appId}`,
     color: INFO_COLOR,
     fields: [
-      { name: tr`Instalare`, value: installSize ? tr`Aproximativ **${installSize}**` : "indisponibil", inline: true },
-      { name: tr`Ultimul update cu dimensiune publicata`, value: latestUpdate?.size ? tr`Aproximativ **${latestUpdate.size}**${latestUpdate.title ? `\n${latestUpdate.title}` : ""}` : "indisponibil", inline: true }
+      { name: tr`Instalare`, value: installSize ? tr`Aproximativ **${installSize}**` : tr`indisponibil`, inline: true },
+      { name: tr`Ultimul update cu dimensiune publicata`, value: latestUpdate?.size ? tr`Aproximativ **${latestUpdate.size}**${latestUpdate.title ? `\n${latestUpdate.title}` : ""}` : tr`indisponibil`, inline: true }
     ],
     footer: { text: tr`Dimensiunea update-ului este afisata numai cand sursa Steam o publica explicit.` }
   };

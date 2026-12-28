@@ -4,7 +4,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { MODERATION_GUARD_TYPES } from "./moderationGuardDecision.js";
 
 import type { PermissionRequestType } from "./permissionRequestTypes.js";
-import { msg, tr } from "../../../shared/language/botLanguage.js";
+import { msg, tr, translated } from "../../../shared/language/botLanguage.js";
 
 type SubprotectionState = "ready" | "degraded" | "blocked";
 
@@ -62,7 +62,7 @@ export function moderationGuardReadiness(holder: PermissionHolder | null | undef
     const blockedBy = requirements.blocking.filter(requirement => lacks(holder, requirement));
     const degradedBy = requirements.degrading.filter(requirement => lacks(holder, requirement));
     if (!outranksEveryone(holder)) {
-      (requirements.hierarchyBlocks ? blockedBy : degradedBy).push({ flag: 0n, label: HIERARCHY_GAP });
+      (requirements.hierarchyBlocks ? blockedBy : degradedBy).push({ flag: 0n, label: translated(HIERARCHY_GAP) });
     }
 
     const missing = [...blockedBy, ...degradedBy].map(requirement => requirement.label);

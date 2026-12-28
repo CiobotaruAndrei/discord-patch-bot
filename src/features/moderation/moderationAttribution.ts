@@ -1,6 +1,6 @@
-import { tr } from "../../shared/language/botLanguage.js";
-
 "use strict";
+
+import { tr } from "../../shared/language/botLanguage.js";
 
 const AUDIT_REASON_LIMIT = 512;
 const ATTRIBUTION = / \| moderator (\d{17,20})$/;

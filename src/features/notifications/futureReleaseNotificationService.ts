@@ -113,7 +113,7 @@ function manualObservation(entry: FutureReleaseGameEntry): FutureReleaseObservat
 
 function launchCountdown(days: number): string {
   if (days <= 0) return tr`se lanseaza astazi`;
-  return days === 1 ? tr`lansare in o zi` : tr`lansare in ${days} ${days < 20 ? "zile" : tr`de zile`}`;
+  return days === 1 ? tr`lansare in o zi` : tr`lansare in ${days} ${days < 20 ? tr`zile` : tr`de zile`}`;
 }
 
 function notificationEmbed(notification: FutureReleaseNotification): Record<string, unknown> {

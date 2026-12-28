@@ -53,7 +53,7 @@ function unavailable(reason = tr`Indisponibil`): string {
 function dealPrice(deal: DealInfo, deps: GameOverviewDeps, currency: string): string {
   const raw = deal.salePrice;
   const missing = raw === null || raw === undefined || (typeof raw === "string" ? !raw.trim() : !Number.isFinite(raw));
-  return missing ? "indisponibil" : dealPriceText(deal, currency, deps.formatPrice);
+  return missing ? tr`indisponibil` : dealPriceText(deal, currency, deps.formatPrice);
 }
 
 function createGameOverviewHandler(deps: GameOverviewDeps) {
@@ -119,7 +119,7 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
           { name: "Deal score", value: scored ? `**${scored.score}/10** — ${scored.reasons.join(", ")}` : unavailable(), inline: false },
           { name: "Player count", value: playerText, inline: true },
           { name: "Server status", value: statusText, inline: true },
-          { name: "Watchlist", value: watched ? "✅ Da" : "❌ Nu", inline: true },
+          { name: "Watchlist", value: watched ? tr`✅ Da` : tr`❌ Nu`, inline: true },
           { name: tr`DLC-uri recente`, value: dlcText, inline: false }
         ],
         footer: { text: tr`Sursele sunt izolate: o eroare nu ascunde datele obtinute din celelalte surse.` }
