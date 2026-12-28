@@ -546,12 +546,6 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Migrarea 20 (`m20_reconcileSliceFieldsWrittenToGuilds`) aduna starea ramasa in `guilds`: la moderare si securitate castiga valoarea din `guilds` (acolo scriau comenzile), la YouTube castiga colectia dedicata si se completeaza doar campurile lipsa. Reface datele salvate ca text si scoate campurile vechi. E idempotenta.
 - Gardat de `guildSliceWritePlan.test.ts`, `guildSliceStoreConvergence.test.ts` si `guildSliceRouting.integration.test.ts`.
 
-### `src/features/command-catalog/renamedCommands.ts`
-
-- Tabelul comenzilor grupate: calea noua si cea veche (`mute remove` <-> `unmute`). Folosit de cheile de acces admin (`adminCommandAccessScope.ts`), de pauze (`commandSnoozeState.ts`) si de cautarea din `/help`.
-- Setarile salvate sub numele vechi se citesc direct, fara migrare, deci merg si cele aduse dintr-un backup vechi. O cheie veche care are acelasi nume cu un grup (`warn`) se aplica doar comenzii ei (`/warn add`), nu intregului grup. La urmatoarea scriere, cheia veche se sterge.
-- O comanda redenumita se adauga aici; `renamedCommandSettings.test.ts` verifica accesul, pauzele si `/help`.
-
 ### `src/features/command-catalog/commandCatalog.ts`
 
 - Sursa unica pentru faptele per comanda: manifestul de acces (`COMMAND_ACCESS_MANIFEST`: tier public/admin, `discordAdminPermissions`, exceptii de subcomenzi publice/admin-runtime, owner-only, cai sensibile) + intrarile de help per cale (`COMMAND_CATALOG_HELP`: descriere, exemplu, note, aliases, flag `ephemeral` doar pentru caile publice ephemeral).

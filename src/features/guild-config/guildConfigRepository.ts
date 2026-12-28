@@ -38,30 +38,18 @@ export async function removeWatchlistGame(GuildModel: GuildConfigWriteModelLike,
   return GuildModel.updateOne({ _id: guildId }, { $pull: { enabledGames: gameKey } });
 }
 
-export async function setCommandSnooze(
-  GuildModel: GuildConfigWriteModelLike,
-  guildId: string,
-  key: string,
-  until: Date,
-  previousKeys: readonly string[] = []
-): Promise<void> {
-  await GuildModel.updateOne({ _id: guildId }, {
-    $set: { [`commandSnoozes.${key}`]: until },
-    ...(previousKeys.length ? { $unset: Object.fromEntries(previousKeys.map(previous => [`commandSnoozes.${previous}`, ""])) } : {})
-  }, { upsert: true });
+export async function setCommandSnooze(GuildModel: GuildConfigWriteModelLike, guildId: string, key: string, until: Date): Promise<void> {
+  await GuildModel.updateOne({ _id: guildId }, { $set: { [`commandSnoozes.${key}`]: until } }, { upsert: true });
 }
 
 export async function clearCommandSnooze(
   GuildModel: GuildConfigWriteModelLike,
   guildId: string,
-  keys: readonly string[],
+  key: string,
   now: Date = new Date()
 ): Promise<boolean> {
-  const results = await Promise.all(keys.map(key => {
-    const field = `commandSnoozes.${key}`;
-    return GuildModel.updateOne({ _id: guildId, [field]: { $gt: now } }, { $unset: { [field]: "" } });
-  }));
-  return results.some(updatedDocument);
+  const field = `commandSnoozes.${key}`;
+  return updatedDocument(await GuildModel.updateOne({ _id: guildId, [field]: { $gt: now } }, { $unset: { [field]: "" } }));
 }
 export async function setLockedChannelPermissionState(
   GuildModel: GuildConfigWriteModelLike,

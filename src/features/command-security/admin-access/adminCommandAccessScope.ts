@@ -1,6 +1,5 @@
 "use strict";
 
-import { currentCommandPath, previousCommandPath } from "../../command-catalog/renamedCommands.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type AdminRoleAccessMode = "role" | "role-or-higher";
@@ -50,7 +49,7 @@ export function normalizeAdminCommandAccessScope(value: string | null | undefine
     .replace(/\s+/g, " ")
     .trim();
   if (!cleaned || cleaned === "*" || cleaned === "all" || cleaned === GLOBAL_SCOPE) return GLOBAL_SCOPE;
-  const parts = currentCommandPath(cleaned.replace(/:/g, " ")).split(" ").filter(Boolean);
+  const parts = cleaned.split(" ").filter(Boolean);
   if ((parts[0] === "start" || parts[0] === "stop") && parts.length > 1) {
     parts[0] = START_STOP_SCOPE;
   }
@@ -78,8 +77,6 @@ export function buildAdminCommandAccessScopeLookupKeys(scope: string): string[] 
   const normalized = normalizeAdminCommandAccessScope(scope);
   if (normalized === GLOBAL_SCOPE) return [GLOBAL_SCOPE];
   const parts = normalized.split(":");
-  const previous = previousCommandPath(parts.join(" "));
-  if (previous) return [normalized, previous.replace(/ /g, ":")];
   if (parts[0] !== START_STOP_SCOPE || parts.length <= 1) return [normalized];
   const rest = parts.slice(1).join(":");
   return [normalized, `start:${rest}`, `stop:${rest}`];
