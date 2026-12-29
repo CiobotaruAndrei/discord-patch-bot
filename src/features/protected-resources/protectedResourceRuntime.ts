@@ -6,6 +6,7 @@ import { decideChange, escalateRefusedInRaid, readGuardState, sanctionRefusedCha
 import { memberOf } from "../../shared/unknownValues.js";
 import { createProtectedResourceRepository } from "./protectedResourceRepository.js";
 import { acceptActions, diffSnapshot } from "./protectedResourceTypes.js";
+import { withPermissionChange } from "./permissionChange.js";
 import { withRaidLockdown } from "./raidLockdownView.js";
 import { renderIncident } from "./protectedResourceSanction.js";
 import { auditEventsFor } from "./protectedResourceAuditEvents.js";
@@ -128,7 +129,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     guild: ProtectedResourceGuild,
     record: ProtectedResourceRecord,
     actions: readonly string[]
-  ): Promise<{ outcome: EnforcementOutcome } | RefusedChange> {
+  ): Promise<{ outcome: EnforcementOutcome; byBot: boolean } | RefusedChange> {
     const changes = resourceActions(actions);
     const actorId = await guild
       .findAuditActor(record.resourceId, auditEventsFor(record.type, changes), changes)
@@ -138,8 +139,8 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       const approvals = await deps.guard.consumeResourceApproval(guild.id, author, record.resourceId, requested);
       return approvals?.length === requested.length ? approvals : null;
     });
-    if (decision.kind === "trusted") return { outcome: { kind: "allowed-owner" } };
-    if (decision.kind === "approved") return { outcome: { kind: "allowed-approval", requestId: decision.approval.map(entry => entry._id).join(",") } };
+    if (decision.kind === "trusted") return { outcome: { kind: "allowed-owner" }, byBot: actorId === guild.selfBotId };
+    if (decision.kind === "approved") return { outcome: { kind: "allowed-approval", requestId: decision.approval.map(entry => entry._id).join(",") }, byBot: false };
     return decision;
   }
 
@@ -200,8 +201,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     const authored = actions.filter(action => changedNow.includes(action));
     const decision = authored.length > 0 ? await authorize(guild, record, authored) : null;
     if (decision && "outcome" in decision) {
-      const kept = authored.filter(action => action !== "permissions");
-      if (kept.length > 0) await repository.refreshSnapshot(guild.id, resourceId, acceptActions(record.snapshot, observed, kept), new Date(now())).catch(() => false);
+      const accepted = acceptActions(record.snapshot, observed, authored.filter(action => action !== "permissions"));
+      const kept = before && !decision.byBot && authored.includes("permissions") ? withPermissionChange(accepted, before, observed) : accepted;
+      if (diffSnapshot(record.snapshot, kept).length > 0) await repository.refreshSnapshot(guild.id, resourceId, kept, new Date(now())).catch(() => false);
       return decision.outcome;
     }
 

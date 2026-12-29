@@ -104,7 +104,7 @@ function harness(options: {
     findAuditActor: async () => (options.auditActor === undefined ? "mod-1" : options.auditActor),
     hasChannel: id => (options.existingChannels ?? ["cat-1"]).includes(id),
     restoreChannel: async (id, snapshot) => { restored.push(id); restoredSnapshots.push(snapshot); return options.restoreOk ?? true; },
-    restoreRole: async id => { restored.push(id); return options.restoreOk ?? true; },
+    restoreRole: async (id, snapshot) => { restored.push(id); restoredSnapshots.push(snapshot); return options.restoreOk ?? true; },
     recreateChannel: async () => { recreated.push("channel"); return options.recreatedId === undefined ? "canal-nou" : options.recreatedId; },
     recreateRole: async () => { recreated.push("role"); return { roleId: options.recreatedId === undefined ? "rol-nou" : options.recreatedId, positioned: options.rolePositioned ?? true }; }
   };
@@ -176,6 +176,37 @@ for (const [who, options] of [["ownerul", { auditActor: "owner-1" }], ["cineva c
     assert.deepEqual(stored?.overwrites, channelState().overwrites, "blocarea pusa de anti-raid nu devine starea de referinta");
   });
 }
+
+test("in raid, permisiunile schimbate de owner raman si dupa ce un atacator modifica acelasi rol", async () => {
+  const roleState = (name: string, permissions: bigint) => captureSnapshot({ name, rawPosition: 1, permissions });
+  const actors = ["owner-1", "atacator"];
+  const setup = harness({ raidConfirmed: true });
+  setup.guild.findAuditActor = async () => actors.shift() ?? null;
+  await setup.repository.add({
+    guildId: "g1", resourceId: "c1", type: "role", addedBy: "owner-1",
+    snapshot: roleState("moderatori", 1n), degraded: false, degradedReasons: [], preventionApplied: true
+  });
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", roleState("moderatori", 3n), roleState("moderatori", 1n));
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", roleState("spart", 3n), roleState("moderatori", 3n));
+  assert.deepEqual(setup.restoredSnapshots.map(({ name, permissions }) => [name, permissions]), [["moderatori", "3"]]);
+  assert.deepEqual(setup.escalated, ["atacator"]);
+});
+
+test("in raid, accesul schimbat de owner pe un canal blocat se pastreaza fara blocarea anti-raid", async () => {
+  const withRole = (state: ProtectedResourceSnapshot) => ({ ...state, overwrites: [...state.overwrites, { id: "rol-nou", type: 0, allow: "1024", deny: "0" }] });
+  const setup = harness({ raidConfirmed: true, auditActor: "owner-1" });
+  await protect(setup);
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", withRole(lockedChannelState()), lockedChannelState());
+  assert.deepEqual((await setup.repository.read("g1", "c1"))?.snapshot.overwrites, withRole(channelState()).overwrites);
+});
+
+test("in raid, permisiunile puse chiar de bot nu devin starea de referinta", async () => {
+  const setup = harness({ raidConfirmed: true, auditActor: "self-bot" });
+  await protect(setup);
+  const opened = { ...channelState(), overwrites: [{ id: "rol-nou", type: 0, allow: "1024", deny: "0" }] };
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", opened, channelState());
+  assert.deepEqual((await setup.repository.read("g1", "c1"))?.snapshot, channelState());
+});
 
 test("in raid, snapshotul NU avanseaza din starea neautorizata (F-30)", async () => {
   const setup = harness({ raidConfirmed: true });
