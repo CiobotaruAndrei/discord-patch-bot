@@ -2,19 +2,18 @@
 
 import { waitFor } from "../../shared/wait.js";
 import type { PermissionDelegationRuntimeDeps, ChannelLike } from "./permissionDelegationContext.js";
-import { revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, findAuditMatch, isTrustedActor, explicitlyHas, requireBitfield, overwrites, CHANNEL_PROTECTED_PERMISSIONS } from "./permissionDelegationContext.js";
+import { findAuditMatch, explicitlyHas, requireBitfield, overwrites, CHANNEL_PROTECTED_PERMISSIONS } from "./permissionDelegationContext.js";
 import { collectStepFailures } from "../../shared/stepFailures.js";
 import { recordServerAuditEntry } from "../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "./sensitiveActionObserver.js";
-import { createDelegationAuthorizer, delegationAlertSubject, describeSanctionOutcome, reportRaidEscalation, reverts, sanctionDelegationAuthor } from "./delegationAuthorization.js";
+import { correctDelegation, delegationAlertSubject, refusedDelegation } from "./delegationAuthorization.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export function createChannelDelegationRuntime(deps: PermissionDelegationRuntimeDeps, observer: SensitiveActionObserver) {
   const now = deps.now ?? Date.now;
   const wait = deps.wait ?? waitFor;
   const { observeSensitiveAction, shouldSendIndividualAlert, markProcessed, processedAuditEntries } = observer;
-  const authorized = createDelegationAuthorizer(deps);
 
   async function handleChannelUpdate(previous: ChannelLike, next: ChannelLike): Promise<void> {
     const guild = next.guild;
@@ -38,17 +37,13 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
       concerns: entry => entry.targetId === next.id
     });
     const actorId = match.executorId;
-    if (isTrustedActor(guild, actorId)) return;
     const grantedLabels = violations.flatMap(entry => entry.granted.map(({ label }) => label));
-    const verdict = await authorized(guild.id, actorId, grantedLabels, next.id);
-    if (!reverts(verdict)) return;
-    if (verdict === "revert-raid") await reportRaidEscalation(deps, guild.id, actorId, "channel-overwrite");
+    const refusal = await refusedDelegation(deps, guild, actorId, grantedLabels, next.id);
+    if (!refusal) return;
     const overwriteManager = next.permissionOverwrites;
     if (!overwriteManager?.edit) throw new Error(`Overwrite-urile canalului ${next.id} nu pot fi restaurate.`);
-    markProcessed(match);
-    const steps = collectStepFailures();
     const editOverwrite = overwriteManager.edit.bind(overwriteManager);
-    const failed = await revertEach(violations, entry => tr`overwrite ${entry.overwrite.id}`, async ({ overwrite, granted }) => {
+    const restoreOverwrite = async ({ overwrite, granted }: typeof violations[number]): Promise<void> => {
       const before = previousByTarget.get(overwrite.id);
       const beforeDenyBits = before ? requireBitfield(before.deny, tr`overwrite ${overwrite.id} (deny anterior)`) : 0n;
       const restore: Record<string, boolean | null> = {};
@@ -56,24 +51,21 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
         restore[option] = explicitlyHas(beforeDenyBits, flag) ? false : null;
       }
       await editOverwrite(overwrite.id, restore, { reason: tr`Protectie anti-delegare: numai ownerul poate acorda permisiuni sensibile prin overwrite de canal` });
+    };
+    await correctDelegation(deps, observer, refusal, {
+      guild, match, targetId: next.id, surface: "channel-overwrite", eventTime,
+      items: violations,
+      label: entry => tr`overwrite ${entry.overwrite.id}`,
+      revert: restoreOverwrite,
+      audit: {
+        action: "protected-channel-overwrite-reverted",
+        details: `channelId=${next.id}; targets=${violations.map(entry => `${entry.overwrite.id}:${entry.granted.map(item => item.option).join("+")}`).join(",")}`
+      },
+      alert: {
+        title: () => tr`Overwrite de canal cu permisiuni sensibile restaurat`,
+        body: (_complete, actor, outcome) => tr`Canal ${next.name ?? next.id}; tinte ${violations.map(entry => entry.overwrite.id).join(", ")}; actor ${actor}. ${outcome}`
+      }
     });
-    if (failed.length < violations.length) deps.metrics?.reverted(violations.length - failed.length);
-    const sanction = await sanctionDelegationAuthor(deps, guild.id, actorId, verdict);
-    const needsOwner = sanction.ownerInterventionRequired || failed.length > 0;
-    await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guild.id, {
-      userId: actorId ?? "",
-      action: failed.length > 0 ? INCOMPLETE_REVERT_ACTION : "protected-channel-overwrite-reverted",
-      details: `channelId=${next.id}; targets=${violations.map(entry => `${entry.overwrite.id}:${entry.granted.map(item => item.option).join("+")}`).join(",")}`
-    }));
-    const observation = await steps.attempt(() => observeSensitiveAction(guild.id, actorId, match, "channel-overwrite", eventTime));
-    if (shouldSendIndividualAlert(observation) || needsOwner) await deps.adminAlert(
-      needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
-      failed.length > 0 ? INCOMPLETE_REVERT_TITLE : "Overwrite de canal cu permisiuni sensibile restaurat",
-      () => tr`Canal ${next.name ?? next.id}; tinte ${violations.map(entry => entry.overwrite.id).join(", ")}; actor ${actorId ? `<@${actorId}>` : tr`nedetectat`}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
-      guild.id,
-      delegationAlertSubject(actorId, next.id)
-    );
-    steps.rethrowFirst();
   }
 
   async function handleWebhookUpdate(channel: ChannelLike): Promise<void> {

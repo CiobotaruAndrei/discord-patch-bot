@@ -2,7 +2,7 @@
 
 import type { LoggerFunction } from "../../shared/logging.js";
 import { waitFor } from "../../shared/wait.js";
-import { lookupApproval } from "../moderation-guard/approvalLookup.js";
+import { decideChange, sanctionRefusedChange } from "../moderation-guard/guardedChangeReview.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { createPermissionRequestRepository } from "../moderation-guard/permissionRequestRepository.js";
 import { collectStepFailures } from "../../shared/stepFailures.js";
@@ -11,19 +11,12 @@ import { accountAgeLabel, isRecentAccount } from "./recentAccountPolicy.js";
 import { assessBotRisk } from "./botRiskPolicy.js";
 import { recordBotObservationEvent, startBotObservation } from "./botObservationRepository.js";
 import { deliverNewAccountAlert } from "./newAccountAlertDedup.js";
-import {
-  ACTOR_UNKNOWN_OUTCOME,
-  APPROVAL_UNREADABLE_OUTCOME,
-  SANCTION_UNAVAILABLE_OUTCOME,
-  describeSanctionOutcome,
-  executeElevatedRoleSanction
-} from "../moderation-guard/elevatedRoleSanction.js";
+import { describeSanctionOutcome } from "../moderation-guard/elevatedRoleSanction.js";
 import type { StepFailures } from "../../shared/stepFailures.js";
-import type { SanctionOutcome } from "../moderation-guard/elevatedRoleSanction.js";
 import { UserFlags } from "discord.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import type { SecurityMetricRecorder } from "../../shared/metricRecorderPorts.js";
-import type { DelegationSanctionContext } from "../moderation-guard/elevatedRoleSanction.js";
+import type { SanctionServer } from "../moderation-guard/elevatedRoleSanction.js";
 import type { PermissionRequestModelLike } from "../moderation-guard/permissionRequestRepository.js";
 import type { BotObservationModelLike } from "./botObservationRepository.js";
 import type { NewAccountAlertClaim } from "./newAccountAlertDedup.js";
@@ -44,7 +37,7 @@ export interface BotAddSecurityRuntimeDeps {
   GuildModel: BotObservationModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;
   claimNewAccountAlert?: (guildId: string, userId: string) => Promise<NewAccountAlertClaim | null>;
-  sanctionContext?: (guildId: string) => Promise<DelegationSanctionContext | null>;
+  sanctionContext?: (guildId: string) => Promise<SanctionServer | null>;
   logger?: LoggerFunction;
   metrics?: SecurityMetricRecorder;
   now?: () => number;
@@ -75,32 +68,6 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
       initialRisk,
       joinedAt: new Date(member.joinedTimestamp ?? currentTime)
     });
-  }
-
-  async function sanctionRequester(guildId: string, requesterId: string | null): Promise<SanctionOutcome> {
-    if (!requesterId) return ACTOR_UNKNOWN_OUTCOME;
-    if (!deps.sanctionContext) return SANCTION_UNAVAILABLE_OUTCOME;
-
-    const context = await deps.sanctionContext(guildId).catch(() => null);
-    if (!context) return SANCTION_UNAVAILABLE_OUTCOME;
-
-    const outcome = await executeElevatedRoleSanction({
-      resolveActor: () => context.resolveActor(requesterId),
-      botHighestRolePosition: () => context.botHighestRolePosition,
-      everyoneRoleId: context.everyoneRoleId,
-      reason: translated(BOT_ADD_SANCTION_REASON)
-    });
-
-    if (outcome.ownerInterventionRequired) {
-      deps.logger?.("ERROR", "BOT_ADD", "Sanctiunea solicitantului nu s-a aplicat complet", {
-        guildId,
-        requesterId,
-        blocked: outcome.blocked.length,
-        failed: outcome.failed.length,
-        verified: outcome.verified
-      });
-    }
-    return outcome;
   }
 
   async function observeBotMessage(
@@ -137,13 +104,10 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
     const currentTime = now();
     const requesterId = await findBotRequester(member, botId, currentTime, wait);
     const ownerId = member.guild?.ownerId;
-    const addedByOwner = Boolean(requesterId) && Boolean(ownerId) && requesterId === ownerId;
-    const lookup = !addedByOwner && requesterId
-      ? await lookupApproval(() => approvals
-        .consume(guildId, "bot-add", requesterId, { target: botId, action: "add", botId }, new Date(currentTime)))
-      : null;
-    const permission = lookup?.approval ?? null;
-    const approved = addedByOwner || Boolean(permission);
+    const decision = await decideChange({ ownerId }, requesterId, requester => approvals
+      .consume(guildId, "bot-add", requester, { target: botId, action: "add", botId }, new Date(currentTime)));
+    const addedByOwner = decision.kind === "trusted";
+    const approved = decision.kind !== "refused";
     const owner = ownerMention(ownerId);
     const tag = member.user?.tag ?? botId;
     const risk = assessBotRisk({
@@ -163,7 +127,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
         action: "bot-add-owner-direct",
         details: `botId=${botId}; ownerId=${requesterId ?? "unknown"}; result=allowed`
       }));
-    } else if (!permission) {
+    } else if (decision.kind === "refused") {
       const kick = member.kick;
       let removed = typeof kick === "function";
       if (typeof kick === "function") {
@@ -173,9 +137,13 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
           removed = false;
         }
       }
-      const sanction = lookup?.readable === false
-        ? APPROVAL_UNREADABLE_OUTCOME
-        : await sanctionRequester(guildId, requesterId);
+      const sanction = await sanctionRefusedChange(decision, {
+        guildId,
+        scope: "BOT_ADD",
+        reason: translated(BOT_ADD_SANCTION_REASON),
+        logger: deps.logger,
+        server: await deps.sanctionContext?.(guildId).catch(() => null) ?? null
+      });
       const sanctionLine = describeSanctionOutcome(sanction);
       const sanctionDetail = `sanctiune=${sanction.attempted ? "aplicata" : "neincercata"}; retrase=${sanction.removed.length}; blocate=${sanction.blocked.length}; ramase=${sanction.failed.length}; verificata=${sanction.verified}`;
 
@@ -210,13 +178,13 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
       await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, String(member.guild?.id), {
         userId: requesterId ?? "",
         action: "bot-add-approved-used",
-        details: `botId=${botId}; requesterId=${requesterId}; requestId=${permission._id}`
+        details: `botId=${botId}; requesterId=${requesterId}; requestId=${decision.approval._id}`
       }));
     }
     if (approved) {
       await steps.attempt(() => beginBotObservation(member, botId, requesterId, addedByOwner ? "owner" : "one-time", risk.level, currentTime));
     }
-    const approvalLabel = addedByOwner ? tr`owner direct` : permission ? tr`valida si consumata` : tr`absenta`;
+    const approvalLabel = addedByOwner ? tr`owner direct` : approved ? tr`valida si consumata` : tr`absenta`;
     if (risk.level === "suspicious" || risk.level === "dangerous") {
       const classification = risk.level === "dangerous"
         ? tr`${owner.prefix}:rotating_light: Bot cu risc ridicat detectat (scor ${risk.score}). Bot: ${tag} (${botId}). Semnale: ${risk.signals.join("; ")}.`

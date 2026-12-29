@@ -2,35 +2,26 @@
 
 import type { LoggerFunction } from "../../shared/logging.js";
 import { createKeyedSerial } from "../../shared/keyedSerial.js";
-import { lookupApproval } from "../moderation-guard/approvalLookup.js";
+import { decideChange, escalateRefusedInRaid, isTrustedAuthor, readGuardState, sanctionRefusedChange, type GuardSituationReader, type RefusedChange, type ReportRaidActor } from "../moderation-guard/guardedChangeReview.js";
 import { createWebhookSnapshotRepository } from "./webhookSnapshotRepository.js";
 import { applyChanges, describeChanges, diffWebhooks, undoChanges } from "./webhookGuardTypes.js";
-import { type SanctionRole } from "../moderation-guard/elevatedRoleSanction.js";
-import { APPROVAL_UNREADABLE_OUTCOME, describeSanctionOutcome, executeElevatedRoleSanction } from "../moderation-guard/elevatedRoleSanction.js";
+import { describeSanctionOutcome, type SanctionServer } from "../moderation-guard/elevatedRoleSanction.js";
 
 import type { WebhookSnapshotModelLike } from "./webhookSnapshotRepository.js";
 import type { WebhookChange, WebhookSnapshotEntry } from "./webhookGuardTypes.js";
 import { tr, msg, translated } from "../../shared/language/botLanguage.js";
 
-interface WebhookGuardActor {
-  roles: readonly SanctionRole[];
-  removeRoles(roleIds: readonly string[], reason: string): Promise<unknown>;
-}
-
-export interface WebhookGuardChannel {
+export interface WebhookGuardChannel extends SanctionServer {
   guildId: string;
   channelId: string;
   channelName: string;
   ownerId: string | null;
   selfBotId?: string | null;
-  botHighestRolePosition: number | null;
-  everyoneRoleId: string;
   listWebhooks(): Promise<WebhookSnapshotEntry[]>;
   findAuditActor(change: Pick<WebhookChange, "kind" | "webhookId">): Promise<string | null>;
   deleteWebhook(webhookId: string, reason: string): Promise<void>;
   editWebhook(webhookId: string, patch: { name: string; avatar: string | null }, reason: string): Promise<void>;
   recreateWebhook(entry: WebhookSnapshotEntry, reason: string): Promise<string | null>;
-  resolveActor(actorId: string): Promise<WebhookGuardActor | null>;
 }
 
 export interface WebhookBaselineChannel {
@@ -38,9 +29,13 @@ export interface WebhookBaselineChannel {
   entries: readonly WebhookSnapshotEntry[];
 }
 
-interface WebhookGuardGate {
-  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
+interface WebhookGuardGate extends GuardSituationReader {
   consumeApproval(guildId: string, actorId: string, channelId: string, action: string, webhookId: string): Promise<{ _id: string } | null>;
+}
+
+interface RefusedWebhooks {
+  refusal: RefusedChange;
+  changes: WebhookChange[];
 }
 
 export interface WebhookGuardDeps {
@@ -48,7 +43,7 @@ export interface WebhookGuardDeps {
   gate: WebhookGuardGate;
   publish: (guildId: string, message: string) => Promise<unknown>;
   recordAudit: (guildId: string, entry: { userId: string; action: string; details: string }) => Promise<void>;
-  reportRaidActor?: (guildId: string, actorId: string, surface: string) => Promise<unknown>;
+  reportRaidActor?: ReportRaidActor;
   rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
   reportRaidWebhook?: (guildId: string, webhookId: string) => Promise<unknown>;
   logger?: LoggerFunction;
@@ -131,26 +126,17 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
   async function sanction(
     channel: WebhookGuardChannel,
     actorId: string,
-    changes: readonly WebhookChange[],
-    failed: number,
-    approvalReadable: boolean
+    { refusal, changes }: RefusedWebhooks,
+    failed: number
   ): Promise<void> {
-    const outcome = !approvalReadable ? APPROVAL_UNREADABLE_OUTCOME : await executeElevatedRoleSanction({
-      resolveActor: () => channel.resolveActor(actorId),
-      botHighestRolePosition: () => channel.botHighestRolePosition,
-      everyoneRoleId: channel.everyoneRoleId,
-      reason: translated(REASON)
+    const { approvalReadable } = refusal;
+    const outcome = await sanctionRefusedChange(refusal, {
+      guildId: channel.guildId,
+      scope: "WEBHOOK_GUARD",
+      reason: translated(REASON),
+      logger: deps.logger,
+      server: channel
     });
-
-    if (outcome.ownerInterventionRequired) {
-      deps.logger?.("ERROR", "WEBHOOK_GUARD", "Sanctiunea autorului nu s-a aplicat complet", {
-        guildId: channel.guildId,
-        actorId,
-        blocked: outcome.blocked.length,
-        failed: outcome.failed.length,
-        verified: outcome.verified
-      });
-    }
 
     const lines = [
       approvalReadable
@@ -180,15 +166,14 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
 
   function handleChannelCreate(guildId: string, channelId: string): Promise<void> {
     return inOrder(`${guildId}:${channelId}`, async () => {
-      const situation = await deps.gate.readSituation(guildId).catch(() => null);
-      if (situation && !situation.unavailable && !situation.guardEnabled) return;
+      if ((await readGuardState(deps.gate, guildId)).mode === "off") return;
       await capture({ guildId, channelId }, []);
     });
   }
 
   async function reviewWebhooks(channel: WebhookGuardChannel): Promise<WebhookGuardOutcome> {
-    const situation = await deps.gate.readSituation(channel.guildId).catch(() => null);
-    if (!situation || situation.unavailable) {
+    const { mode, raidConfirmed } = await readGuardState(deps.gate, channel.guildId);
+    if (mode === "unreadable") {
       deps.logger?.("WARN", "WEBHOOK_GUARD", "Setarile guard-ului nu au putut fi citite; snapshotul anterior se pastreaza", {
         guildId: channel.guildId,
         channelId: channel.channelId
@@ -217,8 +202,8 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     }
 
     if (!record) {
-      if (!situation.guardEnabled) return { kind: "guard-disabled" };
-      if (situation.raidConfirmed) return { kind: "no-change" };
+      if (mode === "off") return { kind: "guard-disabled" };
+      if (raidConfirmed) return { kind: "no-change" };
       await capture(channel, current);
       if (current.length > 0) {
         await deps.publish(channel.guildId, [
@@ -229,44 +214,18 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       return { kind: "baseline-captured" };
     }
     const changes = diffWebhooks(record.entries, current);
-    const raidActive = situation.raidConfirmed;
+    if (changes.length === 0 && mode !== "off") return { kind: "no-change" };
+    const authors = await authorsOf(channel, mode === "off" && !raidConfirmed ? [] : changes);
 
-    if (raidActive) await reportRaidCreatedWebhooks(channel.guildId, changes);
-
-    if (!situation.guardEnabled) {
+    if (mode === "off") {
+      if (raidConfirmed) await reportRaidCreatedWebhooks(channel.guildId, changes.filter((_, index) => !isTrustedAuthor(channel, authors[index])));
       await capture(channel, current);
       return { kind: "guard-disabled" };
     }
 
-    if (changes.length === 0) return { kind: "no-change" };
-
-    const changesByActor = new Map<string | null, WebhookChange[]>();
-    const authors = await Promise.all(changes.map(change => channel.findAuditActor(change).catch(() => null)));
-    changes.forEach((change, index) => {
-      const actorId = authors[index] ?? null;
-      changesByActor.set(actorId, [...changesByActor.get(actorId) ?? [], change]);
-    });
-    const unresolved = changesByActor.get(null) ?? [];
+    const { accepted, approvals, unresolved, refused } = await decideEach(channel, changes, authors);
+    if (mode === "raid") await reportRaidCreatedWebhooks(channel.guildId, [...unresolved, ...refused.flatMap(entry => entry.changes)]);
     if (unresolved.length > 0) await reportUnknownAuthor(channel, unresolved);
-
-    const accepted: WebhookChange[] = [];
-    const approvals: string[] = [];
-    const refused: Array<{ actorId: string; changes: WebhookChange[]; approvalReadable: boolean }> = [];
-    for (const [actorId, authored] of changesByActor) {
-      if (actorId === null) continue;
-      if (actorId === channel.ownerId || actorId === channel.selfBotId) {
-        accepted.push(...authored);
-        continue;
-      }
-      if (raidActive) {
-        refused.push({ actorId, changes: authored, approvalReadable: true });
-        continue;
-      }
-      const review = await reviewApprovals(channel, actorId, authored);
-      accepted.push(...review.approved);
-      approvals.push(...review.approvals);
-      if (review.unapproved.length > 0) refused.push({ actorId, changes: review.unapproved, approvalReadable: review.approvalReadable });
-    }
     if (accepted.length > 0) await capture(channel, applyChanges(record.entries, accepted), unresolved.length > 0);
 
     if (refused.length === 0) {
@@ -275,19 +234,20 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     }
 
     let failed = 0;
-    for (const refusal of refused) {
-      const failedHere = await revertChanges(channel, refusal.changes);
+    for (const entry of refused) {
+      const actorId = entry.refusal.actorId ?? "";
+      const failedHere = await revertChanges(channel, entry.changes);
       failed += failedHere;
-      if (raidActive) await deps.reportRaidActor?.(channel.guildId, refusal.actorId, "webhook").catch(() => undefined);
+      if (mode === "raid") await escalateRefusedInRaid(deps.reportRaidActor, channel.guildId, entry.refusal, "webhook");
       await deps.recordAudit(channel.guildId, {
-        userId: refusal.actorId,
-        action: raidActive ? "webhook-change-reverted-in-raid" : "webhook-change-reverted",
-        details: `channelId=${channel.channelId}; modificari=${describeChanges(refusal.changes)}; necorectate=${failedHere}`
+        userId: actorId,
+        action: mode === "raid" ? "webhook-change-reverted-in-raid" : "webhook-change-reverted",
+        details: `channelId=${channel.channelId}; modificari=${describeChanges(entry.changes)}; necorectate=${failedHere}`
       }).catch(() => undefined);
-      if (!raidActive) await sanction(channel, refusal.actorId, refusal.changes, failedHere, refusal.approvalReadable);
+      if (mode === "on") await sanction(channel, actorId, entry, failedHere);
     }
     await advanceSnapshot(channel, failed === 0, unresolved);
-    const reverted = refused.flatMap(refusal => refusal.changes);
+    const reverted = refused.flatMap(entry => entry.changes);
     return { kind: "reverted", changes: reverted, corrected: reverted.length - failed, failed };
   }
 
@@ -310,29 +270,40 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
     ].join("\n")).catch(() => undefined);
   }
 
-  async function reviewApprovals(channel: WebhookGuardChannel, actorId: string, changes: readonly WebhookChange[]) {
+  function authorsOf(channel: WebhookGuardChannel, changes: readonly WebhookChange[]): Promise<(string | null)[]> {
+    return Promise.all(changes.map(change => channel.findAuditActor(change).catch(() => null)));
+  }
+
+  async function decideEach(channel: WebhookGuardChannel, changes: readonly WebhookChange[], authors: readonly (string | null)[]) {
     const approvals: string[] = [];
-    const approved: WebhookChange[] = [];
-    const unapproved: WebhookChange[] = [];
-    let approvalReadable = true;
-    for (const change of changes) {
-      const lookup = await lookupApproval(() => deps.gate
+    const accepted: WebhookChange[] = [];
+    const unresolved: WebhookChange[] = [];
+    const refusedByActor = new Map<string, RefusedWebhooks>();
+    for (const [index, change] of changes.entries()) {
+      const decision = await decideChange(channel, authors[index], actorId => deps.gate
         .consumeApproval(channel.guildId, actorId, channel.channelId, change.kind, change.webhookId));
-      if (lookup.approval) {
-        approvals.push(lookup.approval._id);
-        approved.push(change);
+      if (decision.kind !== "refused") {
+        accepted.push(change);
+        if (decision.kind === "approved") approvals.push(decision.approval._id);
         continue;
       }
-      if (!lookup.readable) approvalReadable = false;
-      unapproved.push(change);
+      if (!decision.actorId) {
+        unresolved.push(change);
+        continue;
+      }
+      const earlier = refusedByActor.get(decision.actorId);
+      refusedByActor.set(decision.actorId, {
+        refusal: { ...decision, approvalReadable: decision.approvalReadable && earlier?.refusal.approvalReadable !== false },
+        changes: [...earlier?.changes ?? [], change]
+      });
     }
-    return { approvals, approved, unapproved, approvalReadable };
+    return { approvals, accepted, unresolved, refused: [...refusedByActor.values()] };
   }
 
   async function captureGuildBaseline(guildId: string, channels: readonly WebhookBaselineChannel[] | null): Promise<boolean> {
     if (!channels) return false;
-    const situation = await deps.gate.readSituation(guildId).catch(() => null);
-    if (!situation || situation.unavailable || situation.raidConfirmed) return false;
+    const { mode, raidConfirmed } = await readGuardState(deps.gate, guildId);
+    if (mode === "unreadable" || raidConfirmed) return false;
     const at = new Date(now());
     try {
       for (const channel of channels) await snapshots.write(guildId, channel.channelId, channel.entries, at);

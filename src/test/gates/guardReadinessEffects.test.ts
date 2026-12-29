@@ -30,7 +30,7 @@ const EFFECT_PERMISSION: Readonly<Record<string, string>> = {
 
 const EFFECT_CALLS: Readonly<Record<string, readonly string[]>> = {
   kick: ["kick.call"],
-  "sanctiune roluri": ["executeElevatedRoleSanction", "sanctionDelegationAuthor"],
+  "sanctiune roluri": ["sanctionRefusedChange", "correctDelegation"],
   "rollback canal": ["executeStructureRollback"],
   "rollback rol": ["executeStructureRollback"],
   "restaurare canal": ["guild.restoreChannel"],

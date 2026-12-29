@@ -22,6 +22,7 @@ export function startProtectedResources(context: ProtectionContext): GatewayEven
     publish: context.publishToRequestChannel,
     signalAntiRaid: (guildId, resourceId, change) =>
       signalStructureChange(guildId, resourceId, { ...change, action: "delete", approvalChecked: true }),
+    reportRaidActor: context.antiRaidRuntime.escalateActor,
     rememberRecreated: context.rememberRecreated,
     logger: mongo.logger
   }), createAuditEntryClaim(mongo.AuditEntryClaimModel), context.ownStructureChanges);

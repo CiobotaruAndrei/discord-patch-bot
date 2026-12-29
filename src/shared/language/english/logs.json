@@ -330,7 +330,6 @@
   "Rulez migrarea #{0}: {1}": "Running migration #{0}: {1}",
   "Sanctiunea autorului nu s-a aplicat complet": "The author's sanction was not fully applied",
   "Sanctiunea nu a putut fi marcata; se aplica oricum, fiindca lotul nu are aprobare": "The sanction could not be marked; it is applied anyway, because the batch has no approval",
-  "Sanctiunea solicitantului nu s-a aplicat complet": "The requester's sanction was not fully applied",
   "Schema drift suspectat la pagina DLC": "Suspected schema drift on the DLC page",
   "Schema sincronizata de alta instanta, continui boot-ul": "Schema synced by another instance, continuing boot",
   "Schimbarea {0} nu a putut fi eliberata pentru guild {1}": "Change {0} could not be released for guild {1}",

@@ -72,13 +72,13 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
     return result;
   }
 
-  function differences(expected: ReadonlyMap<string, string>, kept: readonly string[]): string[] {
+  function differences(expected: ReadonlyMap<string, string>, kept: readonly string[], keptWebhooks: readonly string[]): string[] {
     const now = described();
     const withoutKept = (value: string): string => value.split(" < ").filter(name => !kept.includes(name)).join(" < ");
-    const keptEntries = new Set(kept.flatMap(name => [`canal ${name}`, `rol ${name}`]));
-    return [...new Set([...expected.keys(), ...now.keys()])].flatMap(key => {
+    const keptEntries = new Set([...kept.flatMap(name => [`canal ${name}`, `rol ${name}`]), ...keptWebhooks.map(name => `webhook ${name}`)]);
+    return [...new Set([...expected.keys(), ...now.keys(), ...keptWebhooks.map(name => `webhook ${name}`)])].flatMap(key => {
       const [before, after] = [expected.get(key), now.get(key)].map(value => value === undefined ? undefined : key.startsWith("ordinea") ? withoutKept(value) : value);
-      if (keptEntries.has(key)) return after === undefined ? [`${key}: creat de proprietar, a disparut`] : [];
+      if (keptEntries.has(key)) return after === undefined ? [`${key}: creat cu drept in timpul raidului, a disparut`] : [];
       return before === after || (key.startsWith("ordinea") && !before && !after) ? [] : [`${key}: ${before ?? "nu exista"} -> ${after ?? "nu exista"}`];
     });
   }
@@ -123,7 +123,7 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
       on(() => pick(channels()), channel => structure.moveChannels(by, [{ id: channel.id, position: between(0, guild.channels.length) }])),
       on(() => pick(roles()), role => { structure.editRole(by, role.id, { name: fresh("rol"), permissions: pick(["0", SEND_MESSAGES]) }); }),
       on(() => pick(roles()), role => structure.moveRoles(by, [{ id: role.id, position: between(1, roles().length) }])),
-      on(() => pick([...structure.webhooks(null)].flatMap(hook => ({ ...hook, id: textOf(hook.id) }))), hook => { structure.deleteWebhook(by, hook.id); }),
+      on(() => pick(structure.webhooks(null).filter(hook => textOf(hook.name).startsWith("webhook-")).flatMap(hook => ({ ...hook, id: textOf(hook.id) }))), hook => { structure.deleteWebhook(by, hook.id); }),
       createWebhook(by)
     ];
   }
@@ -192,6 +192,7 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
     await guarded.settled();
     simulation.startRecording();
     const kept: string[] = [];
+    const keptWebhooks: string[] = [];
     const chatPlace = channels().filter(channel => channel.type !== VOICE);
     const spam: string[] = [];
     const spamPlaces: string[] = [];
@@ -209,13 +210,20 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
       step();
       if (!inBurst && chance(0.3)) await guarded.settled();
       if (chance(0.06)) { const name = fresh("pastrat"); kept.push(name); createChannel(owner, name)(); }
+      if (chance(0.1)) {
+        const name = fresh("pastrat");
+        const by = guardStarted && chance(0.5) ? bystander : owner;
+        if (by === bystander) await guarded.approve("webhook", by, { target: SIMULATED_IDS.channel, action: "create" });
+        keptWebhooks.push(name);
+        structure.createWebhook(by, SIMULATED_IDS.channel, { name });
+      }
       if (chance(0.06)) { const name = fresh("pastrat"); if (!guardStarted && kept.length === 0) { kept.push(name); createChannel(bystander, name)(); } }
     }
     await guarded.settled();
     const incident = await incidents.findOne({ stage: { $ne: "resolved" } });
     if (!incident && (!guardStarted || spammers.length > 0)) found.push("raidul nu a fost detectat");
     if (incident && !await checkUntilClosed()) found.push("incidentul nu s-a inchis singur");
-    if (incident) found.push(...differences(expected, kept));
+    if (incident) found.push(...differences(expected, kept, keptWebhooks));
     for (const attacker of attackers) if (structure.administrates(attacker)) found.push("un atacator a ramas cu drepturi");
     for (const spammer of spammers) if (!textOf(memberById(spammer)?.communication_disabled_until)) found.push("cine a trimis spam poate scrie in continuare");
     const admini = guild.roles.find(role => role.name === "admini")?.id;

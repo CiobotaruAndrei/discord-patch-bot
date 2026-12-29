@@ -52,6 +52,7 @@ function harness(options: {
   existingChannels?: readonly string[];
   settingsUnavailable?: boolean;
 } = {}) {
+  const escalated: string[] = [];
   const logs: string[] = [];
   const published: string[] = [];
   const restored: string[] = [];
@@ -83,6 +84,7 @@ function harness(options: {
     },
     publish: async (_guildId, body) => { published.push(body); return undefined; },
     signalAntiRaid: async (_guildId, _resourceId, change) => { signals.push(change.actorId); },
+    reportRaidActor: async (_guildId, actorId) => { escalated.push(actorId); },
     rememberRecreated: async (...entry) => { remembered.push(entry); },
     logger: (_level, _scope, message) => { logs.push(message); },
     now: () => NOW
@@ -102,12 +104,12 @@ function harness(options: {
     findAuditActor: async () => (options.auditActor === undefined ? "mod-1" : options.auditActor),
     hasChannel: id => (options.existingChannels ?? ["cat-1"]).includes(id),
     restoreChannel: async (id, snapshot) => { restored.push(id); restoredSnapshots.push(snapshot); return options.restoreOk ?? true; },
-    restoreRole: async id => { restored.push(id); return options.restoreOk ?? true; },
+    restoreRole: async (id, snapshot) => { restored.push(id); restoredSnapshots.push(snapshot); return options.restoreOk ?? true; },
     recreateChannel: async () => { recreated.push("channel"); return options.recreatedId === undefined ? "canal-nou" : options.recreatedId; },
     recreateRole: async () => { recreated.push("role"); return { roleId: options.recreatedId === undefined ? "rol-nou" : options.recreatedId, positioned: options.rolePositioned ?? true }; }
   };
 
-  return { runtime, guild, repository, model, published, restored, restoredSnapshots, recreated, removedRoles, consumeRequests, signals, remembered, logs };
+  return { runtime, guild, repository, model, published, restored, restoredSnapshots, recreated, removedRoles, consumeRequests, signals, remembered, logs, escalated };
 }
 
 async function protect(harnessed: ReturnType<typeof harness>, type: "channel" | "role" = "channel") {
@@ -147,6 +149,63 @@ test("in raid, o resursa protejata modificata e corectata imediat, nu lasata pe 
   assert.equal(outcome.kind, "raid-active");
   assert.equal(outcome.kind === "raid-active" && outcome.corrected, true);
   assert.deepEqual(setup.restored, ["c1"], "corectia se aplica inaintea escaladarii, nu dupa incheierea raidului");
+});
+
+test("in raid, cine modifica fara aprobare o resursa protejata intra in incident", async () => {
+  const setup = harness({ raidConfirmed: true });
+  await protect(setup);
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", channelState({ name: "redenumit" }), channelState());
+  assert.deepEqual([setup.restored, setup.escalated], [["c1"], ["mod-1"]]);
+});
+
+test("in raid, o resursa protejata modificata de cineva necunoscut este corectata fara sa acuze pe nimeni", async () => {
+  const setup = harness({ raidConfirmed: true, auditActor: null });
+  await protect(setup);
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", channelState({ name: "redenumit" }), channelState());
+  assert.deepEqual([setup.restored, setup.escalated], [["c1"], []]);
+});
+
+for (const [who, options] of [["ownerul", { auditActor: "owner-1" }], ["cineva cu aprobare", { approvedActions: ["rename"] }]] as const) {
+  test(`in raid, redenumirea facuta de ${who} pe o resursa protejata ramane`, async () => {
+    const setup = harness({ raidConfirmed: true, ...options });
+    await protect(setup);
+    await setup.runtime.handleResourceUpdate(setup.guild, "c1", lockedChannelState({ name: "redenumit" }), lockedChannelState());
+    assert.deepEqual([setup.restored, setup.escalated], [[], []]);
+    const stored = (await setup.repository.read("g1", "c1"))?.snapshot;
+    assert.equal(stored?.name, "redenumit");
+    assert.deepEqual(stored?.overwrites, channelState().overwrites, "blocarea pusa de anti-raid nu devine starea de referinta");
+  });
+}
+
+test("in raid, permisiunile schimbate de owner raman si dupa ce un atacator modifica acelasi rol", async () => {
+  const roleState = (name: string, permissions: bigint) => captureSnapshot({ name, rawPosition: 1, permissions });
+  const actors = ["owner-1", "atacator"];
+  const setup = harness({ raidConfirmed: true });
+  setup.guild.findAuditActor = async () => actors.shift() ?? null;
+  await setup.repository.add({
+    guildId: "g1", resourceId: "c1", type: "role", addedBy: "owner-1",
+    snapshot: roleState("moderatori", 1n), degraded: false, degradedReasons: [], preventionApplied: true
+  });
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", roleState("moderatori", 3n), roleState("moderatori", 1n));
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", roleState("spart", 3n), roleState("moderatori", 3n));
+  assert.deepEqual(setup.restoredSnapshots.map(({ name, permissions }) => [name, permissions]), [["moderatori", "3"]]);
+  assert.deepEqual(setup.escalated, ["atacator"]);
+});
+
+test("in raid, accesul schimbat de owner pe un canal blocat se pastreaza fara blocarea anti-raid", async () => {
+  const withRole = (state: ProtectedResourceSnapshot) => ({ ...state, overwrites: [...state.overwrites, { id: "rol-nou", type: 0, allow: "1024", deny: "0" }] });
+  const setup = harness({ raidConfirmed: true, auditActor: "owner-1" });
+  await protect(setup);
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", withRole(lockedChannelState()), lockedChannelState());
+  assert.deepEqual((await setup.repository.read("g1", "c1"))?.snapshot.overwrites, withRole(channelState()).overwrites);
+});
+
+test("in raid, permisiunile puse chiar de bot nu devin starea de referinta", async () => {
+  const setup = harness({ raidConfirmed: true, auditActor: "self-bot" });
+  await protect(setup);
+  const opened = { ...channelState(), overwrites: [{ id: "rol-nou", type: 0, allow: "1024", deny: "0" }] };
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", opened, channelState());
+  assert.deepEqual((await setup.repository.read("g1", "c1"))?.snapshot, channelState());
 });
 
 test("in raid, snapshotul NU avanseaza din starea neautorizata (F-30)", async () => {

@@ -6,8 +6,10 @@ import { findChangeAuthor, madeWithinWindow } from "../../shared/changeAuthor.js
 import { recordsIn } from "../../shared/unknownValues.js";
 import type { PermissionDelegationMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import { AuditLogEvent } from "discord.js";
+import type { LoggerFunction } from "../../shared/logging.js";
+import type { GuardSituationReader, ReportRaidActor } from "../moderation-guard/guardedChangeReview.js";
 import { elevatedOn } from "../moderation-guard/elevatedPermissions.js";
-import type { DelegationSanctionContext } from "../moderation-guard/elevatedRoleSanction.js";
+import type { SanctionServer } from "../moderation-guard/elevatedRoleSanction.js";
 import { type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import {
   type BotObservationModelLike,
@@ -54,13 +56,12 @@ export type GuildLike = {
   ownerId?: string;
   fetchAuditLogs?(options: { type: AuditLogEvent; limit: number }): Promise<unknown>;
 };
-export interface GuardedDelegationGate {
-  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
+export interface GuardedDelegationGate extends GuardSituationReader {
   consumeApproval(guildId: string, requesterId: string, permissions: readonly string[], targetId: string): Promise<{ _id: string } | null>;
 }
 
 export interface PermissionDelegationRuntimeDeps {
-  sanctionContext(guildId: string): Promise<DelegationSanctionContext | null>;
+  sanctionContext(guildId: string): Promise<SanctionServer | null>;
   GuildModel?: BotObservationModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;
   adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<unknown>;
@@ -68,7 +69,8 @@ export interface PermissionDelegationRuntimeDeps {
   now?: () => number;
   wait?: (ms: number) => Promise<void>;
   guard?: GuardedDelegationGate;
-  reportRaidActor?: (guildId: string, actorId: string, surface: string) => Promise<unknown>;
+  reportRaidActor?: ReportRaidActor;
+  logger?: LoggerFunction;
 }
 
 interface AuditMatchSearch {
@@ -95,9 +97,8 @@ export const PROTECTED_PERMISSIONS: readonly ProtectedPermission[] = elevatedOn(
 export const CHANNEL_PROTECTED_PERMISSIONS: readonly ChannelProtectedPermission[] = elevatedOn("overwrite")
   .map(({ flag, label, name }) => ({ flag, label, option: name }));
 
-export function isTrustedActor(guild: GuildLike, actorId: string | null): boolean {
-  if (!actorId) return false;
-  return actorId === guild.ownerId || actorId === identifier(fieldAt(guild, "members", "me", "id"));
+export function trustedAuthorsOf(guild: GuildLike): { ownerId: string | null; selfBotId: string | null } {
+  return { ownerId: guild.ownerId ?? null, selfBotId: identifier(fieldAt(guild, "members", "me", "id")) };
 }
 
 export function explicitlyHas(bits: bigint, flag: bigint): boolean {
