@@ -1,6 +1,7 @@
 import { activationStartedAt } from "../../shared/activationId.js";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { UserFacingError } from "../../shared/errors.js";
 import type { RuntimeLimitsEnv } from "../../features/command-cache/runtimeLimits.js";
 import { createRuntimeLimits, COLORS } from "../../features/command-cache/runtimeLimits.js";
 import { createUserCooldowns } from "../../features/command-cache/userCooldowns.js";
@@ -100,6 +101,15 @@ test("userErrorFormatting: include codul de eroare si logheaza doar cand exista 
   assert.equal(logs.length, 1);
   assert.equal(formatUserError(null, "Fara eroare"), "Eroare: Fara eroare");
   assert.equal(logs.length, 1, "fara eroare nu se logheaza");
+});
+
+test("userErrorFormatting: mesajul scris pentru utilizator ajunge la el, iar cuvantul „Eroare” nu se repeta", () => {
+  const logs: string[] = [];
+  const { formatUserError } = createUserErrorFormatting({ logger: (_l, _c, message) => { logs.push(message); } });
+  assert.equal(formatUserError(new UserFacingError("Canalul YouTube nu exista."), "Eroare la procesarea comenzii YouTube."), "Eroare: Canalul YouTube nu exista.");
+  assert.equal(logs.length, 0, "o greseala de scriere a utilizatorului nu este o eroare a botului");
+  assert.equal(formatUserError(new Error("x"), "Eroare la salvare."), "Eroare la salvare.");
+  assert.equal(logs.length, 1);
 });
 
 test("createCommandCache compune modulele cu API-ul plat neschimbat", () => {

@@ -1,5 +1,10 @@
 # Changelog
 
+- **Comenzile care cer un canal nu mai accepta categorii sau forumuri.** `/admin-alerts set` si comenzile `/set ...-channel` raspundeau cu OK, dar alertele nu ajungeau nicaieri. Lista din Discord arata acum doar canale in care botul poate scrie.
+- **`/youtube subscribe` spune ce e gresit la canalul scris:** link din alta parte, canal inexistent sau nume neidentificat. Inainte raspundea doar „Eroare la procesarea comenzii YouTube.".
+- **Un text foarte lung scris intr-o comanda nu mai duce la o eroare.** `/help`, `/dlc`, `/deal-score` si `/latest pret` repetau textul si depaseau limita Discord; campurile de text au acum cel mult 200 de caractere.
+- **In mesajele private, botul raspunde in engleza celor care folosesc Discord in engleza.** Pe servere ramane limba din `/set language`.
+- **Erorile nu mai incep cu „Eroare: Eroare".**
 - **Doi moderatori care scot acelasi timeout sau mute in acelasi timp nu il mai pun la loc.** A doua comanda nu mai gasea inregistrarea, credea ca stergerea a esuat si restaura timeout-ul pe Discord.
 - **Doua comenzi `/lock-channel` simultane nu mai lasa canalul blocat dupa `/unlock-channel`.** Permisiunea retinuta ramane cea de dinaintea primei blocari.
 - **Aprobarea unei cereri `/permission-request` functioneaza din nou.** Fereastra de aprobare nu are toate campurile pentru fiecare tip de cerere, iar botul le citea pe toate, deci aprobarea dadea eroare de fiecare data.

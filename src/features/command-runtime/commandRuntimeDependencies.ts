@@ -125,6 +125,7 @@ async function resolvePermissionsFor(interaction: PermissionAwareInteraction, ch
       : null;
     const channel = cached ?? fetched;
     if (!hasMethod(channel, "permissionsFor")) return null;
+    if (hasMethod(channel, "isTextBased") && callMethod(channel, "isTextBased") !== true) return null;
     const permissions = callMethod(channel, "permissionsFor", me);
     return hasMethod(permissions, "has") ? { has: flag => callMethod(permissions, "has", flag) === true } : null;
   } catch {

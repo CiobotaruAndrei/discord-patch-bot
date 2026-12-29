@@ -42,5 +42,7 @@ function isBanMissingError(err: unknown): boolean {
   return Number(errorCode(err)) === UNKNOWN_BAN;
 }
 
+export class UserFacingError extends Error {}
+
 export { isMemberMissingError, isChannelUnreachableError, isBanMissingError };
 export { errorMessage, errorDetail, errorCode, isDuplicateKeyError };

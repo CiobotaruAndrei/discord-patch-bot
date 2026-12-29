@@ -201,7 +201,7 @@
   "OK: Notificarile DLC au fost oprite.": "OK: DLC notifications were turned off.",
   "Comenzile sunt disponibile doar pe servere.": "Commands are only available in servers.",
   "Eroare: Comanda `/{0}` nu este recunoscuta. Foloseste `/help` pentru lista.": "Error: The command `/{0}` is not recognized. Use `/help` for the list.",
-  "Eroare: Eroare neasteptata la procesarea comenzii.": "Error: Unexpected error while processing the command.",
+  "Eroare neasteptata la procesarea comenzii.": "Unexpected error while processing the command.",
   " Data scrisa nu contine o zi exacta (de exemplu `25.12.2026`), deci alertele cu 30, 7 si 1 zi inainte pornesc abia cand Steam anunta ziua lansarii.": " The date has no exact day (for example `25.12.2026`), so the alerts 30, 7 and 1 days before start only when Steam announces the release day.",
   "Notificari: OFF": "Notifications: OFF",
   "Notificari: ON, dar canalul lipseste - ruleaza `/future-release start` ca sa il setezi": "Notifications: ON, but the channel is missing - run `/future-release start` to set it",

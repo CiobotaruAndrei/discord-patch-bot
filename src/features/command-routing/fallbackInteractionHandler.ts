@@ -49,7 +49,7 @@ function createFallbackInteractionHandler(deps: RouterContext) {
       }).catch(() => null);
     } catch (err: unknown) {
       logger("ERROR", "INTERACTION", "Eroare in bottom-of-chain handler", errorDetail(err));
-      const payload = { content: tr`Eroare: Eroare neasteptata la procesarea comenzii.`, flags: MessageFlags.Ephemeral };
+      const payload = { content: tr`Eroare neasteptata la procesarea comenzii.`, flags: MessageFlags.Ephemeral };
       try {
         if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
           await interaction.followUp(payload);
