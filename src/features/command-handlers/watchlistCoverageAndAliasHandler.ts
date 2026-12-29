@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, matchesGuildCommand, subcommandOf } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, subcommandOf } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import type {
   ChatInputInteraction,
@@ -11,12 +11,12 @@ import type {
 import type { GameConfig } from "../../config/configTypes.js";
 import type { InteractionMessage } from "../command-presentation/paginationTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import { MAX_ALIASES_PER_GAME, MAX_TOTAL_GAME_ALIASES, aliasOwner, countTotalGameAliases, gameAliasRecord, normalizeGameAlias } from "../guild-config/gameAliasService.js";
 import { validateUserText } from "../../shared/userTextPolicy.js";
 import { errorDetail } from "../../shared/errors.js";
 import { addGameAlias, removeGameAlias, type GameAliasGuildModelLike } from "../guild-config/gameAliasRepository.js";
-import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
+import { sendPaginatedEdit } from "../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 

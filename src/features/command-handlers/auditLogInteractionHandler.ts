@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand } from "../command-routing/commandMatch.js";
 import type {
   ChatInputInteraction,
   IntegerOption,
@@ -8,7 +8,7 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import {
   listBotAuditEntries,
   listBotAuditEntriesInRange,
@@ -19,7 +19,7 @@ import {
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { NO_MENTIONS } from "../../shared/discordText.js";
 import { errorDetail } from "../../shared/errors.js";
-import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
+import { sendPaginatedEdit } from "../../shared/textPagination.js";
 import { botLogLines, serverLogLines } from "../admin-records/auditLogView.js";
 import { frozenAt, parseAuditDateRange, type AuditDateRange } from "../admin-records/auditLogDateRange.js";
 import {

@@ -1,11 +1,11 @@
-import { isCommand, matchesGuildCommand, readInteractionSource } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, readInteractionSource } from "../command-routing/commandMatch.js";
 import { errorDetail } from "../../shared/errors.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { ComponentType, TextInputStyle, type APIModalInteractionResponseCallbackData } from "discord.js";
 import { requestedDurationLabel, validateRestrictionIsSubset } from "../moderation-guard/approvalSubsetPolicy.js";
 
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import { createPermissionRequestRepository } from "../moderation-guard/permissionRequestRepository.js";
 import type { PermissionRequestModelLike } from "../moderation-guard/permissionRequestRepository.js";
 import { appliesToType, isPermissionRequestStatus, isPermissionRequestType } from "../moderation-guard/permissionRequestTypes.js";
@@ -26,7 +26,7 @@ import {
 } from "../command-presentation/permissionRequestMessages.js";
 import { validatePermissionRequest } from "../approval-requests/permissionRequestValidation.js";
 import { deferEphemeralResponder } from "../command-presentation/ephemeralResponder.js";
-import { sendTextPages } from "../command-presentation/textPagination.js";
+import { sendTextPages } from "../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
 import { isGuildOwnerOrGlobalCode } from "../admin-access/adminAccessResolver.js";

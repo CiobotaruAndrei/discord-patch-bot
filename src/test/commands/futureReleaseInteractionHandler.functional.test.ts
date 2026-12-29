@@ -4,7 +4,7 @@ import { valueAt } from "../recordedValuePath.js";
 
 import { appendedLiteral, futureReleaseEntryOf } from "../pipelineLiteralTestKit.js";
 
-import type { FutureReleaseGameEntry } from "../../features/admin-records/adminRecordsTypes.js";
+import type { FutureReleaseGameEntry } from "../../features/guild-config/gameListSettingsTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 
 import installFutureRelease from "../../features/command-handlers/futureReleaseInteractionHandler.js";

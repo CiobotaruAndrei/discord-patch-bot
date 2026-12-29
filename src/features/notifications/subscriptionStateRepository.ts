@@ -6,7 +6,7 @@ import { subscriptionFilterFor } from "../../shared/notificationKinds.js";
 import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
-import type { PendingDiscount, PendingUpdate } from "./notificationTypes.js";
+import type { PendingDiscount, PendingUpdate } from "../guild-config/notificationSettingsTypes.js";
 
 export type SubscriptionKind = "updates" | "discounts" | "dlc";
 export type SeenHashVersionField = "seenHashVersionUpdates" | "seenHashVersionDiscounts";

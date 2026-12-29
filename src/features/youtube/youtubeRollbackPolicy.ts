@@ -4,7 +4,7 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import type { PreparedVideo } from "./youtubeDeliveryPlanner.js";
 import type { DeliveryState } from "./youtubeDeliveryExecutor.js";
 import type { VideoKey, YouTubePendingDeliveries } from "./youtubePendingDeliveries.js";
-import { rollbackOrReport, type ReportRollbackFailure } from "../notifications/rollbackReporter.js";
+import { rollbackOrReport, type ReportRollbackFailure } from "../notification-delivery/rollbackReporter.js";
 
 interface YouTubeRollbackPolicyDeps {
   rollbackVideo(guildId: string, channelId: string, videoId: string): Promise<void>;

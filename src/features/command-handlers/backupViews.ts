@@ -5,8 +5,8 @@ import { isDeepStrictEqual } from "node:util";
 import type { ConfigBackupRecord } from "../admin-records/adminRecordsTypes.js";
 import type { GuildConfigurationSettings, GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { clampJoinedList } from "../command-presentation/discordListLimit.js";
-import { buildConfigSnapshot, CONFIG_BACKUP_KEYS } from "../admin-records/configBackupRepository.js";
-import type { BackupResourceRestorePlan } from "../admin-records/backupResourceRestorePlan.js";
+import { buildConfigSnapshot, CONFIG_BACKUP_KEYS } from "../config-backup/configBackupRepository.js";
+import type { BackupResourceRestorePlan } from "../config-backup/backupResourceRestorePlan.js";
 import { formatUserReference } from "../../shared/discordText.js";
 import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
 

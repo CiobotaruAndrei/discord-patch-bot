@@ -13,7 +13,7 @@ import { MODERATION_HANDLER_KEYS } from "../../command-handlers/moderationIntera
 import { MODERATION_APPEAL_HANDLER_KEYS } from "../../command-handlers/moderationAppealHandler.js";
 import { SECURITY_HANDLER_KEYS } from "../../command-handlers/securityHandlerKeys.js";
 import { SOURCE_STATUS_HANDLER_KEYS } from "../../command-handlers/sourcesStatusHandler.js";
-import { chatInputOrButtonRoute, chatInputRoute } from "../commandHandler.js";
+import { chatInputOrButtonRoute, chatInputRoute } from "../../command-routing/commandHandler.js";
 import type { DefineDescriptor, AnyCommandHandlerDescriptor } from "../commandHandlerDescriptors.js";
 import attachAdminCommandAccessHandler from "../../command-handlers/adminCommandAccessHandler.js";
 import attachAuditLogInteractionHandler from "../../command-handlers/auditLogInteractionHandler.js";

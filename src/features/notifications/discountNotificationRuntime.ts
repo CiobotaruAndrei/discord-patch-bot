@@ -5,7 +5,7 @@ import type { OutboundChannelResolver } from "./outboxRuntimeFactory.js";
 import type { SeenServices } from "./seenRuntimeFactory.js";
 import { createReportRollbackFailure } from "./notificationRuntimeContracts.js";
 
-import { isPermanentDiscordError, transientErrorMessage } from "./outboundChannel.js";
+import { isPermanentDiscordError, transientErrorMessage } from "../notification-delivery/outboundChannel.js";
 import { createDiscountNotificationService } from "./discountNotificationService.js";
 import { createPriceAlertService } from "./priceAlertService.js";
 

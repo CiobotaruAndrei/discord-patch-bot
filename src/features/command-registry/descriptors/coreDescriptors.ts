@@ -4,7 +4,7 @@ import { REPORT_HANDLER_KEYS } from "../../command-handlers/reportInteractionHan
 import { SIMPLE_HANDLER_KEYS } from "../../command-handlers/simpleCommandsHandler.js";
 import { STATUS_HANDLER_KEYS } from "../../command-handlers/statusInteractionHandler.js";
 import { SUGGEST_COMMAND_HANDLER_KEYS } from "../../command-handlers/suggestCommandInteractionHandler.js";
-import { chatInputRoute } from "../commandHandler.js";
+import { chatInputRoute } from "../../command-routing/commandHandler.js";
 import type { DefineDescriptor, AnyCommandHandlerDescriptor } from "../commandHandlerDescriptors.js";
 import attachHelpInteractionHandler from "../../command-handlers/helpInteractionHandler.js";
 import attachLatestInteractionHandler from "../../command-handlers/latestInteractionHandler.js";

@@ -4,10 +4,10 @@ import { isOneOf } from "../../shared/unknownValues.js";
 import { FUTURE_RELEASE_THRESHOLD_DAYS } from "./futureReleaseNotifications.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { SteamSearchItem } from "../../sources/sourceTypes.js";
-import type { FutureReleaseGameEntry } from "../admin-records/adminRecordsTypes.js";
+import type { FutureReleaseGameEntry } from "../guild-config/gameListSettingsTypes.js";
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
 
-import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./outboundChannel.js";
+import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "../notification-delivery/outboundChannel.js";
 import {
   computeFutureReleaseUpdate,
   initialFutureReleaseState,
@@ -21,9 +21,10 @@ import {
   canDeliverFutureRelease,
   finishFutureReleaseInitialization,
   persistFutureReleaseState
-} from "../admin-records/futureReleaseGamesRepository.js";
+} from "../future-release/futureReleaseGamesRepository.js";
 
-import { CHANNEL_LOSS_SPECS, stopModuleAfterChannelLoss, type ChannelLossAlert } from "./channelLoss.js";
+import { CHANNEL_LOSS_SPECS } from "./channelLossSpecs.js";
+import { stopModuleAfterChannelLoss, type ChannelLossAlert } from "../notification-delivery/channelLoss.js";
 import { inLanguage, tr } from "../../shared/language/botLanguage.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;

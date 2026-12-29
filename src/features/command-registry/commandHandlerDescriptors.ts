@@ -1,4 +1,4 @@
-import type { InteractionRoute } from "./commandHandler.js";
+import type { InteractionRoute } from "../command-routing/commandHandler.js";
 import type { CommandDomainDeps } from "./commandDomainDeps.js";
 import { selectHandlerDeps } from "./commandDomainSelection.js";
 import { coreDescriptors } from "./descriptors/coreDescriptors.js";

@@ -1,7 +1,7 @@
 import { isOwnerOnlyCommandPath } from "../command-catalog/commandCatalog.js";
-import { isCommand, matchesCommandAnywhere, receivedSubcommand, subcommandOf } from "../command-registry/commandMatch.js";
+import { isCommand, matchesCommandAnywhere, receivedSubcommand, subcommandOf } from "../command-routing/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import { createRaidIncidentRepository } from "../anti-raid/antiRaidIncidentRepository.js";
 import type { RaidIncidentModelLike } from "../anti-raid/antiRaidIncidentRepository.js";
 import { formatDuration, readThresholds } from "../anti-raid/antiRaidThresholds.js";
@@ -9,7 +9,7 @@ import { participantLines, statusLines } from "../command-presentation/antiRaidM
 import { addTrustedBot, listTrustedBots, removeTrustedBot } from "./antiRaidTrustedBotsCommand.js";
 import type { TrustedRaidBotSettings } from "../anti-raid/trustedRaidBots.js";
 import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
-import { sendTextPages } from "../command-presentation/textPagination.js";
+import { sendTextPages } from "../../shared/textPagination.js";
 import { deferEphemeralResponder, type EphemeralResponder } from "../command-presentation/ephemeralResponder.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { isGuildOwnerOrGlobalCode } from "../admin-access/adminAccessResolver.js";

@@ -108,7 +108,7 @@ test("discord rate limiter: o cerere respinsa nu consuma token si nu blocheaza u
 });
 
 test("eroarea de limiter e tranzitorie pentru outbox, nu permanenta", async () => {
-  const { isPermanentDiscordError } = await import("../features/notifications/outboundChannel.js");
+  const { isPermanentDiscordError } = await import("../features/notification-delivery/outboundChannel.js");
   assert.equal(isPermanentDiscordError(new RateLimitWaitExceededError("deadline", 10)), false, "un job respins de limiter se reincearca, nu ajunge in dead-letter");
 });
 

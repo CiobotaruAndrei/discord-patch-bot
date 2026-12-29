@@ -1,7 +1,7 @@
 import { parseNonNegativePrice } from "../../shared/priceParsing.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-interface PricedDeal {
+export interface PricedDeal {
   salePrice?: number | string | null;
   currency?: string;
   convertedPrice?: { amount: number; currency: string };

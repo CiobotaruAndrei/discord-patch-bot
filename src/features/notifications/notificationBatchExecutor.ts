@@ -1,10 +1,10 @@
 "use strict";
 
 import { errorCode } from "../../shared/errors.js";
-import type { OutboundChannel } from "./outboundChannel.js";
+import type { OutboundChannel } from "../notification-delivery/outboundChannel.js";
 import { packEmbedsByBudget, embedCharCost } from "../../shared/discordEmbedChunks.js";
 import { buildNotificationContent } from "./notificationTemplate.js";
-import { rollbackOrReport, type ReportRollbackFailure, type RollbackFailureContext } from "./rollbackReporter.js";
+import { rollbackOrReport, type ReportRollbackFailure, type RollbackFailureContext } from "../notification-delivery/rollbackReporter.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 interface EmbedBatchSendInput<E> {

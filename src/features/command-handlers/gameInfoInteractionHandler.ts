@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, subcommandOf } from "../command-registry/commandMatch.js";
+import { isCommand, subcommandOf } from "../command-routing/commandMatch.js";
 import type { CommandName, SubcommandOf } from "../command-catalog/commandPaths.js";
 import { isOneOf } from "../../shared/unknownValues.js";
 import type {
@@ -18,7 +18,7 @@ import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo, SteamReviewData } from "../../sources/sourceTypes.js";
 import type { SteamAppDetailsSummary, SteamCurrentPlayersSummary, SteamLatestUpdateSizeSummary } from "../../sources/sourceApis.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import type { DiscordEmbed } from "./gameInfoEmbeds.js";
 import {
   buildBestDealsEmbed,

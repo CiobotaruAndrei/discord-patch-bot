@@ -1,7 +1,7 @@
 import test from "node:test";
 import { valueAt } from "../recordedValuePath.js";
 import { moduleContext } from "../moduleContextStub.js";
-import type { EnqueueOutboxJobInput } from "../../features/notifications/outboxTypes.js";
+import type { EnqueueOutboxJobInput } from "../../features/notification-delivery/outboxTypes.js";
 import assert from "node:assert/strict";
 import { createOutboxRuntime, OutboxJob, DeliverResult, applyDedupeMarker, isDeliverableOutboxPayload, messageHasDedupeMarker, outboxDedupeMarker } from "../../features/notifications/notificationOutbox.js";
 import { makeRuntime, type OutboxModelMock, type OutboxSentModelMock } from "../outboxTestKit.js";

@@ -1,9 +1,9 @@
 "use strict";
-import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import type { SubcommandOf } from "../command-catalog/commandPaths.js";
 import type { SubscriptionFamily, SubscriptionContext, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { createStartStopHandlers } from "./startStopCommandFactory.js";
@@ -15,7 +15,7 @@ import { createPlayerCountSubscriptionFamily } from "./playerCountSubscriptionFa
 
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { protectionSubcommandOf } from "../protection-settings/securityCommandFields.js";
+import { protectionSubcommandOf } from "../command-catalog/securitySubcommands.js";
 
 export function createSubscriptionFamilies(deps: SubscriptionInteractionDeps) {
   return {

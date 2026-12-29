@@ -1,7 +1,8 @@
 "use strict";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
-import type { ServerAuditLogEntry, WatchlistGameSuggestionEntry } from "./adminRecordsTypes.js";
+import type { ServerAuditLogEntry } from "./adminRecordsTypes.js";
+import type { WatchlistGameSuggestionEntry } from "../guild-config/gameListSettingsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "./auditLogRepository.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";

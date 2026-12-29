@@ -2,7 +2,7 @@
 
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
-import type { AdminCommandAccessByCommand, AdminCommandAccessConfig } from "./adminCommandAccessScope.js";
+import type { AdminCommandAccessByCommand, AdminCommandAccessConfig } from "../guild-config/adminAccessSettingsTypes.js";
 
 import type { MaybePromise } from "../../shared/utilities.js";
 type AdminGuardGameConfig = { key: string; name: string } & Record<string, unknown>;

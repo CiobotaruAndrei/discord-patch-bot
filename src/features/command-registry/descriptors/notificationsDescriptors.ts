@@ -5,7 +5,7 @@ import attachPersonalPriceAlertHandler, { PERSONAL_PRICE_ALERT_HANDLER_KEYS } fr
 import { SUBSCRIPTION_HANDLER_KEYS } from "../../command-handlers/subscriptionNotificationHandlers.js";
 import { TEMPLATE_PREVIEW_HANDLER_KEYS } from "../../command-handlers/templateAndNotificationPreviewHandler.js";
 import { YOUTUBE_HANDLER_KEYS } from "../../command-handlers/youtubeInteractionHandler.js";
-import { chatInputOrButtonRoute, chatInputRoute } from "../commandHandler.js";
+import { chatInputOrButtonRoute, chatInputRoute } from "../../command-routing/commandHandler.js";
 import type { DefineDescriptor, AnyCommandHandlerDescriptor } from "../commandHandlerDescriptors.js";
 import attachDlcInteractionHandler from "../../command-handlers/dlcInteractionHandler.js";
 import attachFutureReleaseInteractionHandler from "../../command-handlers/futureReleaseInteractionHandler.js";

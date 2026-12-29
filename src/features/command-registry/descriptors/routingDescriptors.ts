@@ -1,6 +1,6 @@
 import { AUTOCOMPLETE_HANDLER_KEYS } from "../../command-handlers/autocompleteInteractionHandler.js";
 import { FALLBACK_HANDLER_KEYS } from "../../command-handlers/fallbackInteractionHandler.js";
-import { anyInteractionRoute, autocompleteRoute } from "../commandHandler.js";
+import { anyInteractionRoute, autocompleteRoute } from "../../command-routing/commandHandler.js";
 import type { DefineDescriptor, AnyCommandHandlerDescriptor } from "../commandHandlerDescriptors.js";
 import attachAutocompleteInteractionHandler from "../../command-handlers/autocompleteInteractionHandler.js";
 import attachFallbackInteractionHandler from "../../command-handlers/fallbackInteractionHandler.js";

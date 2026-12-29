@@ -1,7 +1,8 @@
 "use strict";
 
 import { escapeInlineText } from "../../shared/discordText.js";
-import type { YouTubeChannelSubscription, YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
+import type { YouTubeChannelSubscription } from "../guild-config/youtubeSettingsTypes.js";
+import type { YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
 import { embedCharCost } from "../../shared/discordEmbedChunks.js";
 import { YOUTUBE_BATCH_SIZE, renderYouTubeMessageTemplate } from "./youtubeDeliveryPolicy.js";
 import { tr } from "../../shared/language/botLanguage.js";

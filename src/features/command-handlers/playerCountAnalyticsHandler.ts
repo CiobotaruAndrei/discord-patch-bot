@@ -1,6 +1,6 @@
 "use strict";
 
-import { matchesGuildCommand, subcommandOf } from "../command-registry/commandMatch.js";
+import { matchesGuildCommand, subcommandOf } from "../command-routing/commandMatch.js";
 import { memberOf } from "../../shared/unknownValues.js";
 import type {
   ChatInputInteraction,
@@ -16,7 +16,7 @@ import {
   type PlayerCountStats
 } from "../player-count/playerCountTimeAnalysis.js";
 import { PLAYER_COUNT_SNAPSHOT_FRESH_MS } from "./gameInfoLookupService.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";

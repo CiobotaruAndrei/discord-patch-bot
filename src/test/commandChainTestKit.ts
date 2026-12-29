@@ -1,4 +1,4 @@
-import type { CommandGame, CommandHandler } from "../features/command-registry/commandHandler.js";
+import type { CommandGame, CommandHandler } from "../features/command-routing/commandHandler.js";
 
 export type InteractionRoute<I = unknown> = (interaction: I, games?: readonly CommandGame[]) => Promise<unknown>;
 

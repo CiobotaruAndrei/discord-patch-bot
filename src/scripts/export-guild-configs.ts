@@ -4,7 +4,7 @@ import { guildSliceDefinitions } from "../infra/mongo/guildSliceDefinitions.js";
 import { sliceOf } from "../shared/guildDomainSliceStore.js";
 "use strict";
 
-import { buildConfigSnapshot } from "../features/admin-records/configBackupRepository.js";
+import { buildConfigSnapshot } from "../features/config-backup/configBackupRepository.js";
 
 type GuildExportMode = "config" | "raw";
 

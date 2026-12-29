@@ -1,5 +1,5 @@
 "use strict";
-import { matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import type {
@@ -9,10 +9,10 @@ import type {
   StringOption
 } from "./discordInteractionPorts.js";
 import type { CheerioAPI } from "cheerio";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import type { InteractionMessage } from "../command-presentation/paginationTypes.js";
-import type { NotificationMode } from "../notifications/notificationTypes.js";
-import { fetchGameDlcs, STEAM_DLC_PAGE_LIMIT } from "./dlcSourceService.js";
+import type { NotificationMode } from "../guild-config/notificationSettingsTypes.js";
+import { fetchGameDlcs, STEAM_DLC_PAGE_LIMIT } from "../dlc/dlcSourceService.js";
 
 import { errorMessage, errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";

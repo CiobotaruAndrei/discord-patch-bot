@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { journalResourceVersion } from "../../features/admin-records/operationJournalRuntime.js";
+import { journalResourceVersion } from "../../features/operation-journal/operationJournalRuntime.js";
 
 const DISCORD_EPOCH_MS = 1420070400000;
 const snowflakeForMs = (unixMs: number): string => ((BigInt(unixMs) - BigInt(DISCORD_EPOCH_MS)) << 22n).toString();

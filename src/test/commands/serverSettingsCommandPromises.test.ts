@@ -11,7 +11,7 @@ import rolePingModule from "../../features/command-handlers/rolePingHandlers.js"
 import snoozeModule from "../../features/command-handlers/snoozeInteractionHandler.js";
 import suggestionModule from "../../features/command-handlers/watchlistGameSuggestionHandler.js";
 import templateModule from "../../features/command-handlers/templateAndNotificationPreviewHandler.js";
-import { buildConfigSnapshot } from "../../features/admin-records/configBackupRepository.js";
+import { buildConfigSnapshot } from "../../features/config-backup/configBackupRepository.js";
 import { listOf } from "../../shared/unknownValues.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { valueAt } from "../recordedValuePath.js";

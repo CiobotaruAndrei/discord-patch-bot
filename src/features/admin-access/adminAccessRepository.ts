@@ -3,7 +3,7 @@
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import { sequentialRunner, type TransactionRunner } from "../../shared/transactionPort.js";
 import type { ServerAuditLogEntry } from "../admin-records/adminRecordsTypes.js";
-import type { AdminCommandAccessConfig } from "./adminCommandAccessScope.js";
+import type { AdminCommandAccessConfig } from "../guild-config/adminAccessSettingsTypes.js";
 import type { AdminScopeId } from "./adminScopeIds.js";
 import type { GuildAdminAccessDoc, GuildAdminAccessQuery } from "./adminGuardContracts.js";
 

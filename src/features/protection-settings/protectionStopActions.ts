@@ -1,6 +1,6 @@
 "use strict";
 
-import type { ProtectionSubcommand } from "./securityCommandFields.js";
+import type { ProtectionSubcommand } from "../command-catalog/securitySubcommands.js";
 import { MODERATION_GUARD_TYPES } from "../moderation-guard/moderationGuardDecision.js";
 import { decideAntiRaidStop, describeAntiRaidStopRefusal } from "../anti-raid/antiRaidStopPolicy.js";
 

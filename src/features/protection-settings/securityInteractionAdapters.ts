@@ -2,9 +2,9 @@
 
 
 
-import { matchesGuildCommand, receivedSubcommand } from "../command-registry/commandMatch.js";
+import { matchesGuildCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import { readLockedChannelPermissionState } from "../channel-lock/channelLockRecoveryRuntime.js";
-import { isSecuritySetSubcommand, protectionSubcommandOf } from "./securityCommandFields.js";
+import { isSecuritySetSubcommand, protectionSubcommandOf } from "../command-catalog/securitySubcommands.js";
 
 import type { LockedChannelPermissionState } from "../channel-lock/lockedChannelsRepository.js";
 import { accountAgeLabel, isRecentAccount } from "../account-security/recentAccountPolicy.js";

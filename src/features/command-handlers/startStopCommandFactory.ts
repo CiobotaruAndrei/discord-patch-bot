@@ -1,6 +1,6 @@
 "use strict";
 
-import { receivedSubcommand } from "../command-registry/commandMatch.js";
+import { receivedSubcommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { GameConfig } from "../../config/configTypes.js";

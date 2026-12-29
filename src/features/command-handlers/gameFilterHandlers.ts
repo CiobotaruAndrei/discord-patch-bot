@@ -1,5 +1,5 @@
 "use strict";
-import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
@@ -14,8 +14,8 @@ import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
+import { sendPaginatedEdit } from "../../shared/textPagination.js";
 
 import { errorDetail } from "../../shared/errors.js";
 import { findGameByKey } from "../../config/gameCatalog.js";

@@ -1,6 +1,6 @@
 "use strict";
 
-import type { DeliverResult, OutboxJob, OutboxLeaseToken, OutboxLogger } from "./outboxTypes.js";
+import type { DeliverResult, OutboxJob, OutboxLeaseToken, OutboxLogger } from "../notification-delivery/outboxTypes.js";
 
 interface OutboxDeliveryFinalizerDeps {
   deliver(job: OutboxJob): Promise<DeliverResult>;

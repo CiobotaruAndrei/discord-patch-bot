@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { createFutureReleaseNotificationService } from "../../features/notifications/futureReleaseNotificationService.js";
 import { notificationKindForContext } from "../../shared/notificationKinds.js";
-import type { FutureReleaseGameEntry } from "../../features/admin-records/adminRecordsTypes.js";
+import type { FutureReleaseGameEntry } from "../../features/guild-config/gameListSettingsTypes.js";
 
 const NOW = new Date("2026-07-18T00:00:00.000Z");
 

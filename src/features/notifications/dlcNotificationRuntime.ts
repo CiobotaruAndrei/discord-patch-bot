@@ -5,9 +5,9 @@ import type { OutboundChannelResolver } from "./outboxRuntimeFactory.js";
 import type { SeenServices } from "./seenRuntimeFactory.js";
 import { createReportRollbackFailure } from "./notificationRuntimeContracts.js";
 
-import { isPermanentDiscordError, transientErrorMessage } from "./outboundChannel.js";
+import { isPermanentDiscordError, transientErrorMessage } from "../notification-delivery/outboundChannel.js";
 import { createDlcNotificationService } from "./dlcNotificationService.js";
-import { fetchGameDlcs } from "../command-handlers/dlcSourceService.js";
+import { fetchGameDlcs } from "../dlc/dlcSourceService.js";
 
 const MAX_DLCS_PER_CYCLE = 10;
 const DLC_FETCH_CONCURRENCY = 3;

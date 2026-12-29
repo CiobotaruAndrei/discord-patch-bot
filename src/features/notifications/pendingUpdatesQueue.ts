@@ -1,7 +1,7 @@
 "use strict";
 
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { PendingUpdate } from "./notificationTypes.js";
+import type { PendingUpdate } from "../guild-config/notificationSettingsTypes.js";
 import type { FetchResult } from "../../sources/sourceTypes.js";
 
 export type { PendingUpdate };

@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-routing/commandMatch.js";
 import type {
   BooleanOption,
   ChannelOption,
@@ -10,15 +10,16 @@ import type {
 } from "./discordInteractionPorts.js";
 import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { setAdminAlertChannel, type ApprovalCancellationModel } from "../guild-config/guildConfigRepository.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
+import { setAdminAlertChannel } from "../guild-config/guildConfigRepository.js";
+import { type ApprovalCancellationModel } from "../config-reset/guildConfigReset.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import type { YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
 import type { DeadLetterModelLike } from "../notifications/deadLetterRepository.js";
 
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
 import type { TransactionRunner } from "../../shared/transactionPort.js";
-import { createOperationJournalRuntime, journalResourceVersion, OPERATION_PAYLOAD_SCHEMA_VERSION, RESET_CONFIG_KIND } from "../admin-records/operationJournalRuntime.js";
+import { createOperationJournalRuntime, journalResourceVersion, OPERATION_PAYLOAD_SCHEMA_VERSION, RESET_CONFIG_KIND } from "../operation-journal/operationJournalRuntime.js";
 
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";

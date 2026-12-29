@@ -12,7 +12,7 @@ const OWNERS: Readonly<Record<string, readonly string[]>> = {
   "config/configTypes": ["BotConfig", "ConfigLoadResult", "GameConfig", "GameSourceFallback", "GameType"],
   "features/command-presentation/paginationTypes": ["PaginationButtonInteraction", "ComponentCollector", "InteractionMessage"],
   "features/guild-config/guildSettingsTypes": ["GuildSettings"],
-  "features/notifications/notificationTypes": ["LastErrorInfo", "NotificationMode", "PendingDiscount", "PendingUpdate", "PriceAlertRule"],
+  "features/guild-config/notificationSettingsTypes": ["LastErrorInfo", "NotificationMode", "PendingDiscount", "PendingUpdate", "PriceAlertRule"],
   "infra/mongo/locks": ["ActiveLocks", "LockToken"],
   "infra/mongo/systemState": ["SystemTimes"],
   "shared/botRole": ["BotRole"],

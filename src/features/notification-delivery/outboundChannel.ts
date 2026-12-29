@@ -2,8 +2,8 @@ import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { errorMessage, errorCode } from "../../shared/errors.js";
 import type { OutboxMessagePayload } from "./outboxTypes.js";
-import { notificationKindForContext, DEFAULT_NOTIFICATION_KIND } from "./notificationKinds.js";
-import type { NotificationKind } from "./notificationKinds.js";
+import { notificationKindForContext, DEFAULT_NOTIFICATION_KIND } from "../../shared/notificationKinds.js";
+import type { NotificationKind } from "../../shared/notificationKinds.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export const DISCORD_PERMANENT_ERROR_CODES = new Set([10003, 10004, 50001, 50013]);

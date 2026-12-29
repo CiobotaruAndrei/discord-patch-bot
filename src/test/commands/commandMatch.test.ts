@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { isCommand, matchesCommandAnywhere, matchesGuildCommand, readInteractionSource, receivedSubcommand, subcommandOf } from "../../features/command-registry/commandMatch.js";
+import { isCommand, matchesCommandAnywhere, matchesGuildCommand, readInteractionSource, receivedSubcommand, subcommandOf } from "../../features/command-routing/commandMatch.js";
 
 function makeInteraction(opts: {
   commandName?: string;

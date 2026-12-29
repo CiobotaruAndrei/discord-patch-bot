@@ -5,7 +5,7 @@ type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
 
 import { isRecord } from "../../shared/unknownValues.js";
-import type { NotificationKind } from "./notificationKinds.js";
+import type { NotificationKind } from "../../shared/notificationKinds.js";
 
 export type OutboxKind = NotificationKind;
 

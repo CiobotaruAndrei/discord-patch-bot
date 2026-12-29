@@ -6,7 +6,7 @@ import {
   collectBackupResourceReferences,
   planBackupResourceRestore,
   validateBackupResourceReferences
-} from "../../features/admin-records/backupResourceRestorePlan.js";
+} from "../../features/config-backup/backupResourceRestorePlan.js";
 
 test("planul include canale, roluri si toate caile YouTube, cu deduplicare dupa resursa", () => {
   const snapshot = {

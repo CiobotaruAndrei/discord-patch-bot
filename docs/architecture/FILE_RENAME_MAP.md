@@ -10,6 +10,8 @@ Repo-ul de pe `main` foloseste deja nume descriptive pentru agregatoarele care e
 
 - `src/features/command-security/` -> 16 module proprii in `src/features/`: `admin-access`, `account-security`, `ad-protection`, `anti-raid`, `approval-requests`, `channel-lock`, `mass-moderation`, `moderation-guard`, `permission-delegation`, `protected-resources`, `protection-settings`, `security-alerts`, `security-overview`, `server-structure`, `threat-inspection`, `webhook-guard`. Codul comun a mers la proprietarul lui: `securityEventContext.ts` in `securityAlertChannel.ts`, `botAddRequester.ts` si `inspectedMessage.ts`; `securityRecordDecoders.ts` in cate un decodor langa fiecare tip de inregistrare; `securityRuntime.ts` (compunere) in `src/app/runtime/`; `userTextPolicy.ts` in `src/shared/`. Dependentele circulare sunt oprite de `test/gates/featureModuleDependencies.test.ts`.
 
+- Module fara cercuri: `operationJournalRuntime` si `operationCodec` -> `features/operation-journal/`; `configBackupRepository` si `backupResourceRestore*` -> `features/config-backup/`; `futureReleaseGamesRepository` -> `features/future-release/`; `commandMatch` si `commandHandler` -> `features/command-routing/`; `dlcSourceService` si `dlcSteamPage` -> `features/dlc/`; `outboundChannel`, `outboxTypes`, `rollbackReporter`, `channelLoss` si `interruptedActivations` -> `features/notification-delivery/`; `notificationTypes` -> `features/guild-config/notificationSettingsTypes`; `textPagination` -> `shared/`; resetarea configuratiei -> `features/config-reset/`.
+
 ## Importuri actualizate
 
 - `src/app/main.ts` foloseste `mongoContext`, `commandRegistry` si `sourceRegistry` direct.

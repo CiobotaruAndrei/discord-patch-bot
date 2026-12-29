@@ -1,7 +1,7 @@
 "use strict";
 
-import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-registry/commandMatch.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-routing/commandMatch.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import type { DiscordInteraction, YouTubeInteractionDeps } from "./youtube/youtubeCommandTypes.js";
 import { createYouTubeSubscriptionCommands } from "./youtube/youtubeSubscriptionCommands.js";
 import { createYouTubeNotifyCommands } from "./youtube/youtubeNotifyCommands.js";

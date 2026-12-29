@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, matchesGuildCommand, subcommandOf } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, subcommandOf } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import type {
   ChatInputInteraction,
@@ -8,7 +8,7 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import { buildNotificationContent } from "../notifications/notificationTemplate.js";
 import { allYoutubeChannelsHaveDestination, renderYouTubeMessageTemplate } from "../youtube/youtubeDeliveryPolicy.js";
 import { invalidTemplatePlaceholders, templateSpecFor } from "../notifications/templateCatalog.js";

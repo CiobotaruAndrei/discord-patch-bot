@@ -1,7 +1,7 @@
 "use strict";
 
 import { isRecord, listOf, recordOf, textOf } from "../../shared/unknownValues.js";
-import type { OutboxKind } from "./outboxTypes.js";
+import type { OutboxKind } from "../notification-delivery/outboxTypes.js";
 
 import { createHash } from "crypto";
 

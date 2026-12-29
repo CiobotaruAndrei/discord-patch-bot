@@ -9,9 +9,9 @@ function segmentOversizedLine(line: string, maxLength: number): string[] {
   return segments;
 }
 
-import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
-import { isRecord, recordOf } from "../../shared/unknownValues.js";
-import { tr } from "../../shared/language/botLanguage.js";
+import type { DiscordReplyPayload } from "./discordReplyPayload.js";
+import { isRecord, recordOf } from "./unknownValues.js";
+import { tr } from "./language/botLanguage.js";
 
 const MESSAGE_MAX_LENGTH = 2000;
 

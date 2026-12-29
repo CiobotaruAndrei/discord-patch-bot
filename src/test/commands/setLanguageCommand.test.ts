@@ -34,7 +34,7 @@ test("dupa /set language value:en comenzile raspund in engleza, iar celelalte se
 });
 
 test("limba aleasa intra in backup-ul configuratiei", () => {
-  assert.match(loadModule("features", "admin-records", "configBackupRepository.ts").source.text, /"language"/);
+  assert.match(loadModule("features", "config-backup", "configBackupRepository.ts").source.text, /"language"/);
 });
 
 test("numele comenzilor sunt aceleasi in ambele limbi, doar descrierile se traduc", () => {

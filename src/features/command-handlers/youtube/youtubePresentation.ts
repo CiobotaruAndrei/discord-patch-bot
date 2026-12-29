@@ -1,10 +1,10 @@
 "use strict";
 
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
-import type { YouTubeFilters } from "../../youtube/youtubeTypes.js";
+import type { YouTubeFilters } from "../../guild-config/youtubeSettingsTypes.js";
 import type { InteractionPayload } from "./youtubeCommandTypes.js";
 import type { GuildYoutubeErrorRecord } from "../../youtube/youtubeErrorsRepository.js";
-import { paginateTextLines } from "../../command-presentation/textPagination.js";
+import { paginateTextLines } from "../../../shared/textPagination.js";
 import { escapeInlineText } from "../../../shared/discordText.js";
 import { msg, tr } from "../../../shared/language/botLanguage.js";
 

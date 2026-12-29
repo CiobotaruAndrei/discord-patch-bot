@@ -470,7 +470,7 @@ test("fisierele cu contracte inchise nu au double assertions as unknown as, veri
     ["app", "bootstrap.ts"],
     ["features", "command-runtime", "commandRuntimeDependencies.ts"],
     ["features", "notifications", "index.ts"],
-    ["features", "notifications", "outboundChannel.ts"],
+    ["features", "notification-delivery", "outboundChannel.ts"],
     ["features", "notifications", "outboxDelivery.ts"],
     ["features", "notifications", "updateNotificationService.ts"],
     ["features", "notifications", "discountNotificationService.ts"]
@@ -497,7 +497,7 @@ test("notifications nu mai are cast pe modelul Mongo, iar clientul Discord e int
     guildModel.some(member => member.name === "countDocuments"),
     "capabilitatea countDocuments e declarata explicit in NotificationsRuntimeDeps"
   );
-  const outbound = loadModule("features", "notifications", "outboundChannel.ts");
+  const outbound = loadModule("features", "notification-delivery", "outboundChannel.ts");
   assert.ok(declaresType(outbound, "NotificationDiscordClient"), "interfata minima de client Discord exista");
   for (const query of [
     outbound,
@@ -567,7 +567,7 @@ test("boot-ul (app/bootstrap.ts) importa static si tipat, ca satisfies AppRuntim
 });
 
 test("contractul CommandHandler decide prin boolean, iar rutele ingusteaza cu garzile discord.js, fara predicate proprii", () => {
-  const query = loadModule("features", "command-registry", "commandHandler.ts");
+  const query = loadModule("features", "command-routing", "commandHandler.ts");
   const canHandle = findMember(query, "CommandHandler", "canHandle");
   assert.equal(canHandle?.params[0]?.type, "unknown", "canHandle primeste unknown la intrare");
   assert.equal(canHandle?.returnType, "boolean", "canHandle doar decide cine raspunde; un predicat propriu ar pretinde ca potrivirea pe nume dovedeste forma obiectului");

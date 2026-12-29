@@ -1,5 +1,5 @@
 import type { GameConfig } from "../../config/configTypes.js";
-import type { PriceAlertRule } from "./notificationTypes.js";
+import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
 import { matchedDocument, modifiedDocuments, type WriteCounts } from "../../shared/persistenceOutcome.js";
 
 interface PriceAlertGuildModelLike {

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { resetGuildConfigurationWithAudit } from "../../features/guild-config/guildConfigRepository.js";
-import { loadConfigBackupWithAudit } from "../../features/admin-records/configBackupRepository.js";
+import { resetGuildConfigurationWithAudit } from "../../features/config-reset/guildConfigReset.js";
+import { loadConfigBackupWithAudit } from "../../features/config-backup/configBackupRepository.js";
 import { saveAdminAccessRule, deleteAdminAccessRule } from "../../features/admin-access/adminAccessRepository.js";
 import type { TransactionRunner, TransactionSession } from "../../shared/transactionPort.js";
 import { GLOBAL_ADMIN_SCOPE_ID } from "../../features/admin-access/adminScopeIds.js";

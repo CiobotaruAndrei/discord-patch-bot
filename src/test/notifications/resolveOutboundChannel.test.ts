@@ -4,10 +4,10 @@ import {
   createOutboundChannelResolver,
   isPermanentDiscordError,
   transientErrorMessage
-} from "../../features/notifications/outboundChannel.js";
+} from "../../features/notification-delivery/outboundChannel.js";
 import { notificationKindForContext } from "../../features/notifications/notificationKinds.js";
 import type { NotificationKind } from "../../features/notifications/notificationKinds.js";
-import type { EnqueueOutbox, OutboundChannel, OutboundChannelResolverDeps, ResolveOutboundChannelResult } from "../../features/notifications/outboundChannel.js";
+import type { EnqueueOutbox, OutboundChannel, OutboundChannelResolverDeps, ResolveOutboundChannelResult } from "../../features/notification-delivery/outboundChannel.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";

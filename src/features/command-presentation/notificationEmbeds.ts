@@ -2,7 +2,7 @@
 
 import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 import { dealEndLabel } from "../../domain/deals/dealEndDate.js";
-import type { NotificationMode } from "../notifications/notificationTypes.js";
+import type { NotificationMode } from "../guild-config/notificationSettingsTypes.js";
 import type { DealInfo, EmbeddableUpdate } from "../../sources/sourceTypes.js";
 import type { ChainableEmbed } from "./presentationContracts.js";
 import { tr } from "../../shared/language/botLanguage.js";

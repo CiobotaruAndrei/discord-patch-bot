@@ -7,9 +7,10 @@ interface GuildModelLike {
 type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries?: number }) => Promise<T>;
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
-import type { PriceAlertRule } from "./notificationTypes.js";
+import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";
-import { CHANNEL_LOSS_SPECS, stopModuleAfterChannelLoss, type ChannelLossSpec } from "./channelLoss.js";
+import { CHANNEL_LOSS_SPECS } from "./channelLossSpecs.js";
+import { stopModuleAfterChannelLoss, type ChannelLossSpec } from "../notification-delivery/channelLoss.js";
 import { releaseTriggeredAlert } from "./priceAlertRepository.js";
 import { saveSeenHashVersion, type SeenHashVersionField } from "./subscriptionStateRepository.js";
 import { dlcSeenDedupKey, type SeenDlcEntry } from "./seenDlcKeys.js";

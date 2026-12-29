@@ -3,7 +3,7 @@ import { valueAt } from "../recordedValuePath.js";
 import { textOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
-import { paginateTextLines, sendInPages, sendPaginatedEdit, sendPaginatedEditFlags, sendTextPages } from "../../features/command-presentation/textPagination.js";
+import { paginateTextLines, sendInPages, sendPaginatedEdit, sendPaginatedEditFlags, sendTextPages } from "../../shared/textPagination.js";
 import { recordOf } from "../../shared/unknownValues.js";
 
 test("paginateTextLines: o intrare individuala mai lunga decat bugetul e SPARTA in segmente, nu trunchiata (audit #3, 154)", () => {

@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import type {
   ChatInputInteraction,
@@ -11,8 +11,8 @@ import type {
 } from "./discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { SuggestedCommandEntry } from "../admin-records/adminRecordsTypes.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { paginateTextLines } from "../command-presentation/textPagination.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
+import { paginateTextLines } from "../../shared/textPagination.js";
 import { evictedSuggestionsNote } from "../command-presentation/suggestionCapacityMessages.js";
 import { deleteSuggestedCommand, listSuggestedCommands, saveSuggestedCommand, MAX_SUGGESTED_COMMANDS, type SuggestedCommandModelLike } from "../admin-records/suggestedCommandsRepository.js";
 import { recordBotAuditEntry } from "../admin-records/auditLogRepository.js";

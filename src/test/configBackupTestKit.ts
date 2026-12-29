@@ -4,7 +4,7 @@ import {
   normalizeBackupName,
   saveConfigBackupRecord,
   type GuildConfigBackupRecord
-} from "../features/admin-records/configBackupRepository.js";
+} from "../features/config-backup/configBackupRepository.js";
 import type { ConfigBackupRecord } from "../features/admin-records/adminRecordsTypes.js";
 import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.js";
 import { isRecord, recordOf } from "../shared/unknownValues.js";

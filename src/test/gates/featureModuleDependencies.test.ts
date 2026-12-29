@@ -10,19 +10,6 @@ const SECURITY_MODULES: readonly string[] = [
   "security-overview", "server-structure", "threat-inspection", "webhook-guard"
 ];
 
-const KNOWN_MUTUAL_DEPENDENCIES: readonly string[] = [
-  "admin-access <-> admin-records",
-  "admin-records <-> guild-config",
-  "admin-records <-> notifications",
-  "command-handlers <-> command-registry",
-  "command-handlers <-> notifications",
-  "guild-config <-> notifications",
-  "guild-config <-> youtube",
-  "notifications <-> personal-alerts",
-  "notifications <-> player-count",
-  "notifications <-> youtube"
-];
-
 function featureGraph(): Map<string, Set<string>> {
   const graph = new Map<string, Set<string>>();
   for (const query of loadModulesUnder(["features"])) {
@@ -64,11 +51,35 @@ test("modulele de securitate nu depind circular unul de altul", () => {
   );
 });
 
-test("modulele care se importa reciproc sunt doar cele cunoscute, iar lista poate doar sa scada", () => {
+function shortestCycle(graph: ReadonlyMap<string, ReadonlySet<string>>, start: string): string[] | null {
+  const paths = [[start]];
+  const seen = new Set<string>();
+  for (const route of paths) {
+    for (const target of graph.get(route[route.length - 1]) ?? []) {
+      if (target === start) return [...route, start];
+      if (seen.has(target)) continue;
+      seen.add(target);
+      paths.push([...route, target]);
+    }
+  }
+  return null;
+}
+
+test("niciun modul din features nu ajunge inapoi la el insusi, nici prin alte module", () => {
   const graph = featureGraph();
-  const mutual = [...graph].flatMap(([name, targets]) =>
-    [...targets].filter(target => name < target && graph.get(target)?.has(name) === true).map(target => `${name} <-> ${target}`));
-  assert.deepEqual(mutual.sort(), [...KNOWN_MUTUAL_DEPENDENCIES]);
+  assert.deepEqual(
+    [...graph.keys()].flatMap(name => shortestCycle(graph, name)?.join(" -> ") ?? []),
+    [],
+    "ce folosesc doua module sta la proprietarul lui sau intr-un modul de baza; ce leaga doua module sta in cel care le foloseste pe amandoua"
+  );
+});
+
+test("cautarea cercurilor vede si cercurile lungi, si pe cele care trec pe langa modulul de pornire", () => {
+  const graph = new Map([["a", new Set(["b"])], ["b", new Set(["c"])], ["c", new Set(["b", "d"])], ["d", new Set<string>()]]);
+  assert.equal(shortestCycle(graph, "a"), null);
+  assert.deepEqual(shortestCycle(graph, "b"), ["b", "c", "b"]);
+  const long = new Map([["a", new Set(["b"])], ["b", new Set(["c"])], ["c", new Set(["a"])]]);
+  assert.deepEqual(shortestCycle(long, "a"), ["a", "b", "c", "a"]);
 });
 
 test("folderul comun command-security nu reapare", () => {

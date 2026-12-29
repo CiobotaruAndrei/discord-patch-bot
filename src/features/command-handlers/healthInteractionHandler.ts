@@ -1,5 +1,5 @@
 "use strict";
-import { matchesCommandAnywhere } from "../command-registry/commandMatch.js";
+import { matchesCommandAnywhere } from "../command-routing/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import type {
@@ -8,7 +8,7 @@ import type {
   PartialInteractionGuildRef,
   StringOption
 } from "./discordInteractionPorts.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import type { RedisStatus } from "../../infra/redis/redisClient.js";
 
 import { handledCommandError } from "../admin-access/commandOutcome.js";

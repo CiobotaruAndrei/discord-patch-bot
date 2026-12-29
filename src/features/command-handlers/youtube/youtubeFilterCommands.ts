@@ -1,7 +1,7 @@
 "use strict";
 
 import type { SubcommandOf } from "../../command-catalog/commandPaths.js";
-import type { YouTubeFilters } from "../../youtube/youtubeTypes.js";
+import type { YouTubeFilters } from "../../guild-config/youtubeSettingsTypes.js";
 import type { DiscordInteraction, YouTubeInteractionDeps } from "./youtubeCommandTypes.js";
 import { YOUTUBE_TITLE_WORD_LIMIT, normalizeYouTubeTitleWord } from "../../youtube/youtubeDeliveryPolicy.js";
 import {

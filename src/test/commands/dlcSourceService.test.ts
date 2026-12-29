@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as cheerio from "cheerio";
 
-import { fetchGameDlcs, normalizeDlcKey, currencyToSteamCountry } from "../../features/command-handlers/dlcSourceService.js";
+import { fetchGameDlcs, normalizeDlcKey, currencyToSteamCountry } from "../../features/dlc/dlcSourceService.js";
 
 test("currencyToSteamCountry: valuta -> cod de tara Steam; cod de tara pastrat; necunoscut -> us (audit, #2)", () => {
   assert.equal(currencyToSteamCountry("EUR"), "de");

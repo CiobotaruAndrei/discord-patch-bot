@@ -5,7 +5,7 @@ type RenewDbLock = (jobName: string, token: string, ttlMs: number) => Promise<bo
 type ReleaseDbLock = (jobName: string, token: string) => Promise<void>;
 type ErrorFormatter = (err: unknown) => string;
 
-import type { OutboxDiscordClient } from "../../features/notifications/outboundChannel.js";
+import type { OutboxDiscordClient } from "../../features/notification-delivery/outboundChannel.js";
 import type { OutboxMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import { createRearmingTimer } from "./rearmingTimer.js";
 import { createLockHeartbeat } from "./lockHeartbeat.js";

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { resetGuildConfigurationWithAudit } from "../../features/guild-config/guildConfigRepository.js";
+import { resetGuildConfigurationWithAudit } from "../../features/config-reset/guildConfigReset.js";
 import { createDeferredTransactionRunner } from "../../infra/mongo/transactionRunner.js";
 import type { TransactionRunner, TransactionSession } from "../../shared/transactionPort.js";
 

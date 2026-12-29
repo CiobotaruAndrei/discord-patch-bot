@@ -1,6 +1,6 @@
 "use strict";
 
-import { matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption
@@ -8,7 +8,7 @@ import type {
 import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import {
   buildPriceCheckEmbed,
   findComparableDeals,

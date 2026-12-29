@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { GameConfig } from "../../config/configTypes.js";
@@ -14,7 +14,7 @@ import type {
 } from "./discordInteractionPorts.js";
 
 import type { BugReportRecord, SaveReportResult, UserComplaintRecord } from "../feedback/reportRepository.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import { REPORT_TYPES } from "../feedback/reportTypes.js";
 import { errorDetail } from "../../shared/errors.js";
 import { containsExternalLink } from "../moderation/moderationInputPolicy.js";

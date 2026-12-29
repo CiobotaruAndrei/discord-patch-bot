@@ -1,6 +1,6 @@
 import { realSlashCommandDefinitions } from "../slashDefinitionsTestKit.js";
 import { createCommandHandlerDescriptors } from "../../features/command-registry/commandHandlerDescriptors.js";
-import type { CommandHandler } from "../../features/command-registry/commandHandler.js";
+import type { CommandHandler } from "../../features/command-routing/commandHandler.js";
 import type { CommandDomainDeps } from "../../features/command-registry/commandDomainDeps.js";
 import { everyKeyContext, moduleContext } from "../moduleContextStub.js";
 import test from "node:test";

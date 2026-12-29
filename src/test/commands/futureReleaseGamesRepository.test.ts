@@ -4,7 +4,7 @@ import { valueAt } from "../recordedValuePath.js";
 
 import { appendedLiteral, futureReleaseEntryOf } from "../pipelineLiteralTestKit.js";
 
-import type { FutureReleaseGameEntry } from "../../features/admin-records/adminRecordsTypes.js";
+import type { FutureReleaseGameEntry } from "../../features/guild-config/gameListSettingsTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import {
   deleteFutureReleaseGame,
@@ -12,7 +12,7 @@ import {
   saveFutureReleaseGame,
   startFutureReleaseNotifications,
   stopFutureReleaseNotifications
-} from "../../features/admin-records/futureReleaseGamesRepository.js";
+} from "../../features/future-release/futureReleaseGamesRepository.js";
 
 function captureModel() {
   const calls: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> | Array<Record<string, unknown>>; options?: Record<string, unknown> }> = [];

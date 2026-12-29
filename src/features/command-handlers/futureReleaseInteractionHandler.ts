@@ -1,6 +1,6 @@
 "use strict";
 
-import { matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-registry/commandMatch.js";
+import { matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import type {
   ChatInputInteraction,
@@ -10,11 +10,11 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
-import type { FutureReleaseGameEntry } from "../admin-records/adminRecordsTypes.js";
+import type { FutureReleaseGameEntry } from "../guild-config/gameListSettingsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
-import { deleteFutureReleaseGame, listFutureReleaseGames, saveFutureReleaseGame, startFutureReleaseNotifications, stopFutureReleaseNotifications } from "../admin-records/futureReleaseGamesRepository.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
+import { sendPaginatedEdit } from "../../shared/textPagination.js";
+import { deleteFutureReleaseGame, listFutureReleaseGames, saveFutureReleaseGame, startFutureReleaseNotifications, stopFutureReleaseNotifications } from "../future-release/futureReleaseGamesRepository.js";
 import { parseReleaseTimestamp } from "../notifications/futureReleaseNotifications.js";
 import { escapeInlineText, inlineCode, NO_MENTIONS } from "../../shared/discordText.js";
 

@@ -2,14 +2,14 @@
 
 import { randomUUID } from "crypto";
 import { discountRebaseline, dlcRebaseline, updateRebaseline } from "../notifications/subscriptionStateRepository.js";
-import { restoredFutureReleaseActivation } from "./futureReleaseGamesRepository.js";
+import { restoredFutureReleaseActivation } from "../future-release/futureReleaseGamesRepository.js";
 import { jsonRecord } from "../../shared/unknownValues.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import { sequentialRunner, type TransactionRunner } from "../../shared/transactionPort.js";
-import type { ConfigBackupRecord, ServerAuditLogEntry } from "./adminRecordsTypes.js";
+import type { ConfigBackupRecord, ServerAuditLogEntry } from "../admin-records/adminRecordsTypes.js";
 import type { GuildConfigurationSettings, GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import { recordServerAuditEntry, type GuildAuditLogModelLike } from "./auditLogRepository.js";
+import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 
 type MongoWriteResult = WriteCounts;
 

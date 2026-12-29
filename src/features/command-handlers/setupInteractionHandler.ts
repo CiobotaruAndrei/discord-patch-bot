@@ -1,8 +1,8 @@
-import { matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { randomBytes } from "node:crypto";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { InteractionMessage, MessageComponentInteraction } from "../command-presentation/paginationTypes.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import type { DiscordChannel, SubscriptionContext, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
 import { INTERACTION_EDIT_WINDOW_MS } from "../command-presentation/paginationControls.js";

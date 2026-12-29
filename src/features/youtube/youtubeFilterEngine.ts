@@ -1,7 +1,8 @@
 "use strict";
 
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { YouTubeChannelSubscription, YouTubeFilters, YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
+import type { YouTubeChannelSubscription, YouTubeFilters } from "../guild-config/youtubeSettingsTypes.js";
+import type { YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
 import type { PreparedVideo } from "./youtubeDeliveryPlanner.js";
 import type { MetadataResolver } from "./youtubeMetadataResolver.js";
 import { videoPassesYouTubeTitleFilter } from "./youtubeDeliveryPolicy.js";

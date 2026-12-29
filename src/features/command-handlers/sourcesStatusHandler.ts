@@ -1,5 +1,5 @@
 "use strict";
-import { matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import type {
@@ -8,7 +8,7 @@ import type {
   PartialInteractionGuildRef,
   SubcommandOption
 } from "./discordInteractionPorts.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import { summarizeSourceHealth, type SourceHealthDoc } from "../../sources/sourceHealth.js";
 import {

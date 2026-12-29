@@ -3,16 +3,17 @@
 import type { NotificationsRuntimeDeps } from "./notificationRuntimeContracts.js";
 import type { OutboundChannelResolver } from "./outboxRuntimeFactory.js";
 import type { SeenServices } from "./seenRuntimeFactory.js";
-import type { RecoverableActivation } from "./interruptedActivations.js";
+import { SUBSCRIPTION_ACTIVATIONS } from "./activationRecoverySpecs.js";
+import type { SubscriptionKind } from "./subscriptionStateRepository.js";
 
 import {
   DISCORD_PERMANENT_ERROR_CODES,
   isPermanentDiscordError,
   transientErrorMessage
-} from "./outboundChannel.js";
+} from "../notification-delivery/outboundChannel.js";
 import { createOutboxServices, createIsStillSubscribed, outboxSubscriptionFilter } from "./outboxRuntimeFactory.js";
 import { createSeenServices } from "./seenRuntimeFactory.js";
-import { resumeInterruptedActivations } from "./interruptedActivations.js";
+import { resumeInterruptedActivations } from "../notification-delivery/interruptedActivations.js";
 import { createUpdateNotificationRuntime } from "./updateNotificationRuntime.js";
 import { createDiscountNotificationRuntime } from "./discountNotificationRuntime.js";
 import { createDlcNotificationRuntime } from "./dlcNotificationRuntime.js";
@@ -65,9 +66,9 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
     claimSeenDlc, rollbackSeenDlc, seedSeenDlcs, loadSeenDlcs, disableDlcForChannelError
   } = seenRepository;
 
-  function afterRecovering<Args extends unknown[]>(kind: RecoverableActivation, check: (...args: Args) => Promise<void>) {
+  function afterRecovering<Args extends unknown[]>(kind: SubscriptionKind, check: (...args: Args) => Promise<void>) {
     return async (...args: Args): Promise<void> => {
-      await resumeInterruptedActivations(deps, kind);
+      await resumeInterruptedActivations(deps, SUBSCRIPTION_ACTIVATIONS[kind]);
       return check(...args);
     };
   }

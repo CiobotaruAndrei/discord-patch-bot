@@ -10,7 +10,7 @@ import { ROLE_PING_HANDLER_KEYS } from "../../command-handlers/rolePingHandlers.
 import { SET_HANDLER_KEYS } from "../../command-handlers/setInteractionHandler.js";
 import { SNOOZE_HANDLER_KEYS } from "../../command-handlers/snoozeInteractionHandler.js";
 import { WATCHLIST_SUGGESTION_HANDLER_KEYS } from "../../command-handlers/watchlistGameSuggestionHandler.js";
-import { chatInputRoute } from "../commandHandler.js";
+import { chatInputRoute } from "../../command-routing/commandHandler.js";
 import type { DefineDescriptor, AnyCommandHandlerDescriptor } from "../commandHandlerDescriptors.js";
 import attachConfigInteractionHandler from "../../command-handlers/configInteractionHandler.js";
 import attachCoverageAliasHandler from "../../command-handlers/watchlistCoverageAndAliasHandler.js";

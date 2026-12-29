@@ -3,14 +3,10 @@ import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 import { recordOf } from "../../shared/unknownValues.js";
 
-import {
-  cheapestMatchingDeal,
-  createPriceAlertService,
-  dealMatchesPriceAlert,
-  numericPrice
-} from "../../features/notifications/priceAlertService.js";
+import { cheapestMatchingDeal, dealMatchesPriceAlert } from "../../domain/deals/priceAlertMatching.js";
+import { createPriceAlertService, numericPrice } from "../../features/notifications/priceAlertService.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
-import type { PriceAlertRule } from "../../features/notifications/notificationTypes.js";
+import type { PriceAlertRule } from "../../features/guild-config/notificationSettingsTypes.js";
 import { makeNotificationDiscordClient } from "../typedTestBuilders.js";
 
 const alert: PriceAlertRule = {

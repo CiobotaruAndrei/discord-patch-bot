@@ -1,8 +1,8 @@
 "use strict";
 
-import { isCommand, receivedSubcommand } from "../command-registry/commandMatch.js";
+import { isCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import { errorDetail } from "../../shared/errors.js";
 import { handledCommandError, outcomeFailure } from "../admin-access/commandOutcome.js";
 import { setLockedChannelPermissionState } from "../channel-lock/lockedChannelsRepository.js";
@@ -27,7 +27,8 @@ import {
   revertOverwriteWithRetry
 } from "../protection-settings/securityInteractionAdapters.js";
 import { securityRepositories } from "../protection-settings/securityCommandRepositories.js";
-import { protectionSubcommandOf, securityChannelFieldOf, START_STOP_TOGGLE_FIELDS } from "../protection-settings/securityCommandFields.js";
+import { protectionSubcommandOf } from "../command-catalog/securitySubcommands.js";
+import { securityChannelFieldOf, START_STOP_TOGGLE_FIELDS } from "../protection-settings/securityCommandFields.js";
 import { protectionStopActions } from "../protection-settings/protectionStopActions.js";
 import { captureBaselineOnStart } from "../protection-settings/antiRaidBaselineTrigger.js";
 import { webhookBaselineNoteOnStart } from "../protection-settings/webhookBaselineTrigger.js";

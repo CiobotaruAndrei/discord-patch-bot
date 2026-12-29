@@ -1,5 +1,5 @@
-import type { FutureReleaseGameEntry } from "../features/admin-records/adminRecordsTypes.js";
-import type { PriceAlertRule } from "../features/notifications/notificationTypes.js";
+import type { FutureReleaseGameEntry } from "../features/guild-config/gameListSettingsTypes.js";
+import type { PriceAlertRule } from "../features/guild-config/notificationSettingsTypes.js";
 import { isRecord, listOf, textsIn } from "../shared/unknownValues.js";
 import { valueAt } from "./recordedValuePath.js";
 

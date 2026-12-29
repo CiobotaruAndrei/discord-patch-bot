@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createOutboundChannelResolver } from "../../features/notifications/outboundChannel.js";
+import { createOutboundChannelResolver } from "../../features/notification-delivery/outboundChannel.js";
 import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video, type ServiceDeps, noPendingDeliveries } from "../youtubeServiceTestKit.js";
 
 const client = { user: { id: "bot" }, channels: { fetch: async () => null } };

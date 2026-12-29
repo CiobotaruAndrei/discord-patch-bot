@@ -1,6 +1,6 @@
 "use strict";
 
-import type { ProtectionSubcommand } from "./securityCommandFields.js";
+import type { ProtectionSubcommand } from "../command-catalog/securitySubcommands.js";
 import type { ToggleProtectionOutcome } from "./toggleProtectionUseCase.js";
 
 interface BaselineTriggerDeps {
