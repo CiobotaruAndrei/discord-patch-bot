@@ -44,7 +44,7 @@ test("P2.3: flux pause/resume end-to-end — starea persistata controleaza drena
     mongoose: { connection: { readyState: 1 } },
     client: { isReady: () => true, user: { id: "bot-1" }, channels: { fetch: async () => null } },
     logger: () => undefined,
-    parseEnvNumber: (_n: string, d: number) => d,
+    env: { NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS: 15_000, NOTIFICATION_OUTBOX_LOCK_TTL_MS: undefined },
     acquireDbLock: async () => "lock-token",
     renewDbLock: async () => true,
     releaseDbLock: async () => undefined,
@@ -90,7 +90,7 @@ test("P2.3: NOTIFICATION_OUTBOX_ENABLED=true -> scheduler activeaza worker-ul si
     errorMessage: (e: unknown) => String(e), errorDetail: (e: unknown) => String(e),
     commands: { drainOutbox: async () => ({}) },
     mongo: {
-      logger: () => { }, env: { PORT: 3000, NOTIFICATION_OUTBOX_ENABLED: true }, parseEnvNumber: (_n: string, d: number) => d,
+      logger: () => { }, env: { PORT: 3000, NOTIFICATION_OUTBOX_ENABLED: true },
       acquireDbLock: async () => "token", renewDbLock: async () => true, releaseDbLock: async () => { },
       adminAlert: async () => { }, requestContext: {}, getOutboxPaused, cleanGuildCache() { }
     }

@@ -5,12 +5,12 @@ import type { CronMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import type { CronController } from "./schedulerTypes.js";
 import { createCronHealthWindow } from "./cronHealthWindow.js";
 import { computeCronDelay, resolveCronScheduleConfig } from "./cronScheduleConfig.js";
+import type { CronScheduleEnv } from "./cronScheduleConfig.js";
 import { assertUniqueCheckLabels, buildCronCycleJobs, runCronJobs } from "./cronJobRunner.js";
 import type { PeriodicCheck, PeriodicCheckClient } from "../../features/notification-delivery/periodicCheck.js";
 import { createRearmingTimer } from "./rearmingTimer.js";
 import { createLockHeartbeat } from "./lockHeartbeat.js";
 
-import type { ParseEnvNumber } from "../../shared/envNumberTypes.js";
 type ErrorFormatter = (err: unknown) => string;
 type AdminAlert = (kind: string, title: string, body: string) => Promise<unknown>;
 type AcquireDbLock = (jobName: string, ttlMs: number) => Promise<string | null>;
@@ -60,8 +60,7 @@ interface CreateCronControllerDeps {
   performance: PerformanceLike;
   crypto: CryptoLike;
   logger: LoggerFunction;
-  env: Pick<RuntimeEnv, "GLOBAL_HEALTH_WINDOW" | "GLOBAL_HEALTH_MIN_RATIO">;
-  parseEnvNumber: ParseEnvNumber;
+  env: Pick<RuntimeEnv, "GLOBAL_HEALTH_WINDOW" | "GLOBAL_HEALTH_MIN_RATIO"> & CronScheduleEnv;
   acquireDbLock: AcquireDbLock;
   renewDbLock: RenewDbLock;
   releaseDbLock: ReleaseDbLock;
@@ -78,13 +77,13 @@ interface CreateCronControllerDeps {
 }
 
 function createCronController({
-  mongoose, performance, crypto, logger, env, parseEnvNumber,
+  mongoose, performance, crypto, logger, env,
   acquireDbLock, renewDbLock, releaseDbLock, commands, adminAlert,
   client, games, config, metrics, lifecycle, errorMessage, errorDetail,
   requestContext
 }: CreateCronControllerDeps): CronController {
   const { cronIntervalMs, lockTtlMs, heartbeatIntervalMs, cronJitterMs, cronCycleBudgetMs } =
-    resolveCronScheduleConfig(config, parseEnvNumber, logger);
+    resolveCronScheduleConfig(config, env, logger);
   let shedDiscountsNextCycle = false;
   assertUniqueCheckLabels(commands.periodicChecks);
   commands.setGlobalCacheTtl(Math.min(30 * 60 * 1000, cronIntervalMs));

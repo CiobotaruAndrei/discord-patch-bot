@@ -6,11 +6,13 @@ import { createGameCatalog } from "./gameCatalog.js";
 import { errorMessage } from "../shared/errors.js";
 import type { BotConfig, ConfigLoadResult, NormalizedGameConfig } from "./configTypes.js";
 
+export const DEFAULT_CONFIG_PATH = "./config.json";
+
 function resolveConfigPath(configPath: string): string {
   return path.isAbsolute(configPath) ? configPath : path.resolve(process.cwd(), configPath);
 }
 
-function loadConfig(configPath = process.env.CONFIG_PATH || "./config.json"): ConfigLoadResult {
+function loadConfig(configPath = DEFAULT_CONFIG_PATH): ConfigLoadResult {
   const resolvedPath = resolveConfigPath(configPath);
   let rawConfig: unknown;
   try {

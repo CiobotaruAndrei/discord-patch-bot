@@ -1,7 +1,9 @@
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { BotConfig } from "../../config/configTypes.js";
 
-import type { ParseEnvNumber } from "../../shared/envNumberTypes.js";
+import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
+
+export type CronScheduleEnv = Pick<RuntimeEnv, "CRON_INTERVAL_MS" | "CRON_JITTER_MS" | "CRON_CYCLE_BUDGET_MS">;
 
 export interface CronScheduleConfig {
   cronIntervalMs: number;
@@ -17,7 +19,7 @@ export function computeCronDelay(intervalMs: number, jitterMs: number, random: (
   return Math.max(1000, intervalMs + offset);
 }
 
-export function resolveCronScheduleConfig(config: BotConfig, parseEnvNumber: ParseEnvNumber, logger: LoggerFunction): CronScheduleConfig {
+export function resolveCronScheduleConfig(config: BotConfig, env: CronScheduleEnv, logger: LoggerFunction): CronScheduleConfig {
   const allowedIntervals = new Set([
     10 * 60 * 1000,
     15 * 60 * 1000,
@@ -30,10 +32,7 @@ export function resolveCronScheduleConfig(config: BotConfig, parseEnvNumber: Par
     && configuredIntervalMinutes > 0
     ? Math.round(configuredIntervalMinutes * 60 * 1000)
     : 30 * 60 * 1000;
-  const requestedIntervalMs = parseEnvNumber("CRON_INTERVAL_MS", configIntervalMs, {
-    min: 10 * 60 * 1000,
-    max: 60 * 60 * 1000
-  });
+  const requestedIntervalMs = env.CRON_INTERVAL_MS ?? configIntervalMs;
   const cronIntervalMs = allowedIntervals.has(requestedIntervalMs) ? requestedIntervalMs : configIntervalMs;
   if (requestedIntervalMs !== cronIntervalMs) {
     logger("WARN", "CONFIG",
@@ -43,8 +42,11 @@ export function resolveCronScheduleConfig(config: BotConfig, parseEnvNumber: Par
 
   const lockTtlMs = Math.max(cronIntervalMs + 60_000, 5 * 60 * 1000);
   const heartbeatIntervalMs = Math.max(15_000, Math.floor(lockTtlMs / 3));
-  const cronJitterMs = parseEnvNumber("CRON_JITTER_MS", 20_000, { min: 0, max: 120_000 });
-  const cronCycleBudgetMs = parseEnvNumber("CRON_CYCLE_BUDGET_MS", cronIntervalMs, { min: 0, max: lockTtlMs });
+  const requestedBudgetMs = env.CRON_CYCLE_BUDGET_MS ?? cronIntervalMs;
+  const cronCycleBudgetMs = Math.min(requestedBudgetMs, lockTtlMs);
+  if (cronCycleBudgetMs !== requestedBudgetMs) {
+    logger("WARN", "CONFIG", `CRON_CYCLE_BUDGET_MS=${requestedBudgetMs} depaseste durata blocarii ciclului. Folosesc ${cronCycleBudgetMs}.`);
+  }
 
-  return { cronIntervalMs, lockTtlMs, heartbeatIntervalMs, cronJitterMs, cronCycleBudgetMs };
+  return { cronIntervalMs, lockTtlMs, heartbeatIntervalMs, cronJitterMs: env.CRON_JITTER_MS, cronCycleBudgetMs };
 }

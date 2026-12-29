@@ -47,10 +47,10 @@ type GuardedTarget = Record<string, unknown> & {
   handleInteraction: (interaction: TestInteraction, games: readonly TestGame[]) => Promise<unknown>;
 };
 
-type GuardContext = Parameters<typeof adminCommandGuard.createAdminCommandGuard>[1];
+type GuardContext = Parameters<typeof adminCommandGuard.requireGuildAdminWithConfiguredAccess>[0];
 export function buildGuardedHandleInteraction(target: GuardedTarget) {
   const next = target.handleInteraction;
-  const context = { ...moduleContext<NonNullable<GuardContext>>(target as Record<string, unknown>), accessCodeAttempts: createAccessCodeAttempts() };
+  const context = moduleContext<GuardContext>({ env: { BOT_SENSITIVE_USER_IDS: [] }, accessCodeAttempts: createAccessCodeAttempts(), ...target });
   const guard = adminCommandGuard.createAdminCommandGuard({
     requireGuildAdmin: interaction => adminCommandGuard.requireGuildAdminWithConfiguredAccess(context, interaction)
   }, context);

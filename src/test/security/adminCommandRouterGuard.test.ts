@@ -6,6 +6,8 @@ import type { TestGame, TestInteraction } from "../adminGuardTestKit.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { valueAt } from "../recordedValuePath.js";
 
+const NO_SECRETS = { env: { BOT_SENSITIVE_USER_IDS: [] } };
+
 type GuardInteraction = Parameters<typeof adminCommandGuard.isAdminProtectedCommand>[0];
 function asGuardInteraction(interaction: TestInteraction): GuardInteraction {
   return moduleContext<GuardInteraction>(interaction as Record<string, unknown>);
@@ -14,7 +16,7 @@ function asGuardInteraction(interaction: TestInteraction): GuardInteraction {
 test("admin command guard blocks protected commands before delegating", async () => {
   const { interaction } = makeInteraction(false);
   const delegated: string[] = [];
-  const guard = adminCommandGuard.createAdminCommandGuard({ requireGuildAdmin: async () => false });
+  const guard = adminCommandGuard.createAdminCommandGuard({ requireGuildAdmin: async () => false }, NO_SECRETS);
 
   const result = await guard.handleAdminProtectedCommand(asGuardInteraction(interaction), [], async handledInteraction => {
     delegated.push(String(handledInteraction.commandName));
@@ -27,37 +29,30 @@ test("admin command guard blocks protected commands before delegating", async ()
 });
 
 test("admin command guard blocks sensitive commands for users outside BOT_SENSITIVE_USER_IDS", async () => {
-  const previous = process.env.BOT_SENSITIVE_USER_IDS;
-  process.env.BOT_SENSITIVE_USER_IDS = "trusted-user";
-  try {
-    const { interaction, replies } = makeInteraction(true);
-    const delegated: string[] = [];
-    interaction.commandName = "backup";
-    interaction.user = { id: "other-user" };
-    interaction.options = {
-      getSubcommand: () => "load",
-      getSubcommandGroup: () => null
-    };
-    const guard = adminCommandGuard.createAdminCommandGuard({ requireGuildAdmin: async () => true });
+  const { interaction, replies } = makeInteraction(true);
+  const delegated: string[] = [];
+  interaction.commandName = "backup";
+  interaction.user = { id: "other-user" };
+  interaction.options = {
+    getSubcommand: () => "load",
+    getSubcommandGroup: () => null
+  };
+  const guard = adminCommandGuard.createAdminCommandGuard({ requireGuildAdmin: async () => true }, { env: { BOT_SENSITIVE_USER_IDS: ["trusted-user"] } });
 
-    const result = await guard.handleAdminProtectedCommand(asGuardInteraction(interaction), [], async handledInteraction => {
-      delegated.push(String(handledInteraction.commandName));
-      return "delegated";
-    });
+  const result = await guard.handleAdminProtectedCommand(asGuardInteraction(interaction), [], async handledInteraction => {
+    delegated.push(String(handledInteraction.commandName));
+    return "delegated";
+  });
 
-    assert.equal(adminCommandGuard.isSensitiveAdminCommand(asGuardInteraction(interaction)), true);
-    assert.equal(result, undefined);
-    assert.deepEqual(delegated, []);
-    assert.deepEqual(replies, [{ content: "Acces refuzat.", flags: 64 }]);
-  } finally {
-    if (previous === undefined) delete process.env.BOT_SENSITIVE_USER_IDS;
-    else process.env.BOT_SENSITIVE_USER_IDS = previous;
-  }
+  assert.equal(adminCommandGuard.isSensitiveAdminCommand(asGuardInteraction(interaction)), true);
+  assert.equal(result, undefined);
+  assert.deepEqual(delegated, []);
+  assert.deepEqual(replies, [{ content: "Acces refuzat.", flags: 64 }]);
 });
 
 test("admin command guard delegates protected commands for admins", async () => {
   const { interaction } = makeInteraction(true);
-  const guard = adminCommandGuard.createAdminCommandGuard({ requireGuildAdmin: async () => true });
+  const guard = adminCommandGuard.createAdminCommandGuard({ requireGuildAdmin: async () => true }, NO_SECRETS);
 
   const result = await guard.handleAdminProtectedCommand(asGuardInteraction(interaction), [moduleContext<Parameters<typeof guard.handleAdminProtectedCommand>[1][number]>({ key: "cs2" })], async (_handledInteraction, games) => games[0].key);
 
@@ -73,46 +68,36 @@ test("global access code hash verifica secretul fara text simplu", () => {
 });
 
 test("admin command guard delegates protected commands dupa codul global corect introdus in modal", async () => {
-  const previousHash = process.env.BOT_GLOBAL_ACCESS_CODE_HASH;
-  const previousPlain = process.env.BOT_GLOBAL_ACCESS_CODE;
-  process.env.BOT_GLOBAL_ACCESS_CODE_HASH = globalAccessCode.sha256Hex("test-access-code-123");
-  delete process.env.BOT_GLOBAL_ACCESS_CODE;
-  try {
-    const { interaction } = makeInteraction(false);
-    interaction.commandName = "config";
-    const modalReplies: unknown[] = [];
-    const modalEdits: unknown[] = [];
-    attachAccessCodeModal(interaction, "test-access-code-123", modalReplies, modalEdits);
-    const delegated: Array<boolean | undefined> = [];
-    const target: Record<string, unknown> & {
-      handleInteraction: (handledInteraction: TestInteraction, games: readonly TestGame[]) => Promise<unknown>;
-    } = {
-      GuildModel: {
-        db: { readyState: 1 },
-        findOne: () => ({ lean: async () => ({ adminCommandAccess: null }) }),
-        updateOne: async () => ({ modifiedCount: 1 })
-      },
-      adminAlert: async () => undefined,
-      handleInteraction: async handledInteraction => {
-        delegated.push(handledInteraction.globalAccessCodeAuthorized);
-        await handledInteraction.editReply?.({ content: "config ok" });
-        return "delegated";
-      }
-    };
+  const { interaction } = makeInteraction(false);
+  interaction.commandName = "config";
+  const modalReplies: unknown[] = [];
+  const modalEdits: unknown[] = [];
+  attachAccessCodeModal(interaction, "test-access-code-123", modalReplies, modalEdits);
+  const delegated: Array<boolean | undefined> = [];
+  const target: Record<string, unknown> & {
+    handleInteraction: (handledInteraction: TestInteraction, games: readonly TestGame[]) => Promise<unknown>;
+  } = {
+    env: { BOT_SENSITIVE_USER_IDS: [], BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex("test-access-code-123") },
+    GuildModel: {
+      db: { readyState: 1 },
+      findOne: () => ({ lean: async () => ({ adminCommandAccess: null }) }),
+      updateOne: async () => ({ modifiedCount: 1 })
+    },
+    adminAlert: async () => undefined,
+    handleInteraction: async handledInteraction => {
+      delegated.push(handledInteraction.globalAccessCodeAuthorized);
+      await handledInteraction.editReply?.({ content: "config ok" });
+      return "delegated";
+    }
+  };
 
-    const handleGuarded = buildGuardedHandleInteraction(target);
-    const result = await handleGuarded(interaction, []);
+  const handleGuarded = buildGuardedHandleInteraction(target);
+  const result = await handleGuarded(interaction, []);
 
-    assert.equal(result, "delegated");
-    assert.deepEqual(delegated, [true]);
-    assert.deepEqual(modalReplies, [{ content: "Access granted.", flags: 64 }]);
-    assert.deepEqual(modalEdits, [{ content: "config ok" }]);
-  } finally {
-    if (previousHash === undefined) delete process.env.BOT_GLOBAL_ACCESS_CODE_HASH;
-    else process.env.BOT_GLOBAL_ACCESS_CODE_HASH = previousHash;
-    if (previousPlain === undefined) delete process.env.BOT_GLOBAL_ACCESS_CODE;
-    else process.env.BOT_GLOBAL_ACCESS_CODE = previousPlain;
-  }
+  assert.equal(result, "delegated");
+  assert.deepEqual(delegated, [true]);
+  assert.deepEqual(modalReplies, [{ content: "Access granted.", flags: 64 }]);
+  assert.deepEqual(modalEdits, [{ content: "config ok" }]);
 });
 
 test("admin command guard lasa ownerul serverului sa configureze accesul admin fara Administrator sau cod global", async () => {
@@ -148,42 +133,32 @@ test("admin command guard lasa ownerul serverului sa configureze accesul admin f
 });
 
 test("admin command guard refuza codul global gresit si alerteaza dupa incercari repetate", async () => {
-  const previousHash = process.env.BOT_GLOBAL_ACCESS_CODE_HASH;
-  const previousPlain = process.env.BOT_GLOBAL_ACCESS_CODE;
-  process.env.BOT_GLOBAL_ACCESS_CODE_HASH = globalAccessCode.sha256Hex("test-access-code-123");
-  delete process.env.BOT_GLOBAL_ACCESS_CODE;
-  try {
-    const alerts: string[] = [];
-    const delegated: string[] = [];
-    const target: Record<string, unknown> & {
-      handleInteraction: (handledInteraction: TestInteraction, games: readonly TestGame[]) => Promise<unknown>;
-    } = {
-      GuildModel: {
-        db: { readyState: 1 },
-        findOne: () => ({ lean: async () => ({ adminCommandAccess: null }) }),
-        updateOne: async () => ({ modifiedCount: 1 })
-      },
-      adminAlert: async (kind: string) => { alerts.push(String(kind)); },
-      handleInteraction: async handledInteraction => { delegated.push(handledInteraction.commandName); return "delegated"; }
-    };
-    const handleGuarded = buildGuardedHandleInteraction(target);
+  const alerts: string[] = [];
+  const delegated: string[] = [];
+  const target: Record<string, unknown> & {
+    handleInteraction: (handledInteraction: TestInteraction, games: readonly TestGame[]) => Promise<unknown>;
+  } = {
+    env: { BOT_SENSITIVE_USER_IDS: [], BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex("test-access-code-123") },
+    GuildModel: {
+      db: { readyState: 1 },
+      findOne: () => ({ lean: async () => ({ adminCommandAccess: null }) }),
+      updateOne: async () => ({ modifiedCount: 1 })
+    },
+    adminAlert: async (kind: string) => { alerts.push(String(kind)); },
+    handleInteraction: async handledInteraction => { delegated.push(handledInteraction.commandName); return "delegated"; }
+  };
+  const handleGuarded = buildGuardedHandleInteraction(target);
 
-    for (let i = 0; i < 5; i += 1) {
-      const { interaction } = makeInteraction(false);
-      interaction.commandName = "config";
-      interaction.user = { id: "bad-code-user" };
-      attachAccessCodeModal(interaction, "gresit", [], []);
-      await handleGuarded(interaction, []);
-    }
-
-    assert.deepEqual(delegated, []);
-    assert.deepEqual(alerts, ["security:access-code"]);
-  } finally {
-    if (previousHash === undefined) delete process.env.BOT_GLOBAL_ACCESS_CODE_HASH;
-    else process.env.BOT_GLOBAL_ACCESS_CODE_HASH = previousHash;
-    if (previousPlain === undefined) delete process.env.BOT_GLOBAL_ACCESS_CODE;
-    else process.env.BOT_GLOBAL_ACCESS_CODE = previousPlain;
+  for (let i = 0; i < 5; i += 1) {
+    const { interaction } = makeInteraction(false);
+    interaction.commandName = "config";
+    interaction.user = { id: "bad-code-user" };
+    attachAccessCodeModal(interaction, "gresit", [], []);
+    await handleGuarded(interaction, []);
   }
+
+  assert.deepEqual(delegated, []);
+  assert.deepEqual(alerts, ["security:access-code"]);
 });
 
 test("admin command guard delegates protected commands for configured role access", async () => {
@@ -289,7 +264,7 @@ test("admin command guard refuza explicit comenzile admin in DM (fara guild) si 
   let requireGuildAdminCalled = false;
   const guard = adminCommandGuard.createAdminCommandGuard({
     requireGuildAdmin: async () => { requireGuildAdminCalled = true; return true; }
-  });
+  }, NO_SECRETS);
 
   const result = await guard.handleAdminProtectedCommand(asGuardInteraction(dmInteraction), [], async () => { delegated.push("ran"); return "delegated"; });
 
@@ -341,6 +316,7 @@ test("guard: handler care intoarce handledCommandError e auditat ca 'Command err
 
   const audits: string[] = [];
   const target = {
+    ...NO_SECRETS,
     GuildAuditLogModel: {
       create: async (doc: { result?: string }) => {
         if (doc.result) audits.push(doc.result);

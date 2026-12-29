@@ -80,7 +80,7 @@ export type AdminCommandGuardDeps = {
 };
 
 export type SecurityEnvSlice = {
-  BOT_SENSITIVE_USER_IDS?: readonly string[];
+  BOT_SENSITIVE_USER_IDS: readonly string[];
   BOT_GLOBAL_ACCESS_CODE?: string;
   BOT_GLOBAL_ACCESS_CODE_HASH?: string;
 };
@@ -88,7 +88,7 @@ export type SecurityEnvSlice = {
 export type AdminCommandGuardContext = {
   GuildModel?: GuildModelLike;
   GuildAuditLogModel?: AdminGuardAuditModel;
-  env?: SecurityEnvSlice;
+  env: SecurityEnvSlice;
   adminAlert?: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
 };
 

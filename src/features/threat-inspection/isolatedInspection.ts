@@ -1,5 +1,6 @@
 "use strict";
 
+import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { createNativeInspectorClient } from "./nativeInspectorProcess.js";
 import {
@@ -119,16 +120,18 @@ export function createIsolatedInspectionRouter(deps: IsolatedInspectionDeps): Is
   return { isolated: decision.isolated, reason: decision.reason, inspect, stop };
 }
 
-export function createIsolatedInspectionFromEnvironment(options: { metrics?: InspectorMetricRecorder; logger?: LoggerFunction }): IsolatedInspectionRouter {
+type IsolationEnv = Pick<RuntimeEnv, "NATIVE_INSPECTOR_BINARY" | "NATIVE_INSPECTOR_ISOLATION" | "NATIVE_INSPECTOR_PROCESSES" | "isProd">;
+
+export function createIsolatedInspectionFromEnvironment(options: { env: IsolationEnv; metrics?: InspectorMetricRecorder; logger?: LoggerFunction }): IsolatedInspectionRouter {
   const binaryPath = findInspectorBinary(
-    inspectorBinaryCandidates(import.meta.url, process.env.NATIVE_INSPECTOR_BINARY)
+    inspectorBinaryCandidates(import.meta.url, options.env.NATIVE_INSPECTOR_BINARY)
   );
   return createIsolatedInspectionRouter({
-    setting: readIsolationSetting(process.env.NATIVE_INSPECTOR_ISOLATION),
+    setting: readIsolationSetting(options.env.NATIVE_INSPECTOR_ISOLATION),
     platform: process.platform,
-    production: process.env.NODE_ENV === "production",
+    production: options.env.isProd,
     binaryPath,
-    processCount: readProcessCount(process.env.NATIVE_INSPECTOR_PROCESSES),
+    processCount: readProcessCount(options.env.NATIVE_INSPECTOR_PROCESSES),
     createClient: path => createNativeInspectorClient({ binaryPath: path, metrics: options.metrics, logger: options.logger }),
     logger: options.logger
   });

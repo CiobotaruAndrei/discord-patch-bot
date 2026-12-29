@@ -15,7 +15,7 @@ import { createUntrustedContentInspection } from "../../features/threat-inspecti
 function createRuntimeServices(deps: SharedRuntimeDeps, role: SharedRuntimeDeps["mongo"]["env"]["BOT_ROLE"] = deps.mongo.env.BOT_ROLE): RuntimeServices {
   const { Client, GatewayIntentBits, Partials, loadConfig, createMetrics, createRateLimiter, scrapers, mongo } = deps;
   const { env, setAdminAlertDiscordClient, logger } = mongo;
-  const { config, games } = loadConfig();
+  const { config, games } = loadConfig(env.CONFIG_PATH);
   const metrics = createMetrics();
   scrapers.attachMetrics(metrics);
   attachRedisMetrics(metrics);
@@ -27,7 +27,7 @@ function createRuntimeServices(deps: SharedRuntimeDeps, role: SharedRuntimeDeps[
   const ingress = createIngressActivityTracker();
   const inMemory = createMetricRecorders(metrics, createSlowOperationLog({ logger }));
   const recorders = { ...inMemory, command: createCommandActivityRecorder(inMemory.command, mongo.operatorActivity) };
-  const isolated = createIsolatedInspectionFromEnvironment({ metrics: recorders.inspector, logger });
+  const isolated = createIsolatedInspectionFromEnvironment({ env, metrics: recorders.inspector, logger });
   logger("INFO", "NATIVE-INSPECTOR", isolated.reason);
   const contentInspection = createUntrustedContentInspection({ isolated, coverageGaps: recorders.coverageGaps });
   const rateLimiter = createRateLimiter(env, recorders.httpServer);

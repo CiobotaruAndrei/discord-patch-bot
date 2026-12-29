@@ -16,32 +16,21 @@ function makeEnvContext(): Parameters<typeof attachEnv.buildFrom>[0] {
 }
 
 test("shared/env parseaza BOT_SENSITIVE_USER_IDS ca lista si expune secretele de acces ca string-uri", () => {
-  const keys = ["BOT_SENSITIVE_USER_IDS", "MONGO_URI", "DISCORD_TOKEN", "DISCORD_CLIENT_ID"] as const;
-  const previous = new Map(keys.map(key => [key, process.env[key]]));
-  process.env.BOT_SENSITIVE_USER_IDS = " op-1 , op-2 ,,";
-  process.env.MONGO_URI = process.env.MONGO_URI || "mongodb://localhost:27017/test-env";
-  process.env.DISCORD_TOKEN = process.env.DISCORD_TOKEN || "token-test";
-  process.env.DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || "client-test";
-  try {
-    const { env } = attachEnv.buildFrom(makeEnvContext());
-    assert.deepEqual(env.BOT_SENSITIVE_USER_IDS, ["op-1", "op-2"]);
-    assert.equal(typeof env.BOT_GLOBAL_ACCESS_CODE, "string");
-    assert.equal(typeof env.BOT_GLOBAL_ACCESS_CODE_HASH, "string");
-  } finally {
-    for (const key of keys) {
-      const value = previous.get(key);
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    }
-  }
+  const { env } = attachEnv.buildFrom(makeEnvContext(), {
+    BOT_SENSITIVE_USER_IDS: " op-1 , op-2 ,,", MONGO_URI: "mongodb://localhost:27017/test-env", DISCORD_TOKEN: "token-test", DISCORD_CLIENT_ID: "client-test"
+  });
+  assert.deepEqual(env.BOT_SENSITIVE_USER_IDS, ["op-1", "op-2"]);
+  assert.equal(env.BOT_GLOBAL_ACCESS_CODE, "");
+  assert.equal(env.BOT_GLOBAL_ACCESS_CODE_HASH, "");
 });
-test("verifyGlobalAccessCode accepta env injectat (nu doar process.env)", () => {
+
+test("verifyGlobalAccessCode foloseste numai configuratia primita", () => {
   assert.equal(globalAccessCode.verifyGlobalAccessCode("secret-123", { BOT_GLOBAL_ACCESS_CODE: "secret-123" }), "valid");
   assert.equal(globalAccessCode.verifyGlobalAccessCode("gresit", { BOT_GLOBAL_ACCESS_CODE: "secret-123" }), "invalid");
   assert.equal(globalAccessCode.verifyGlobalAccessCode("orice", {}), "not-configured");
 });
 
-test("guard-ul de comenzi sensibile citeste allowlist-ul din env-ul contextului, cu prioritate peste process.env", async () => {
+test("guard-ul de comenzi sensibile citeste allowlist-ul din configuratia primita", async () => {
   const replies: unknown[] = [];
   const interaction = {
     commandName: "reset-config",
@@ -59,7 +48,7 @@ test("guard-ul de comenzi sensibile citeste allowlist-ul din env-ul contextului,
   const guard = adminCommandRouterGuard.createAdminCommandGuard({ requireGuildAdmin: async () => true }, target);
   const delegated: string[] = [];
   const result = await guard.handleAdminProtectedCommand(interaction, [], async () => { delegated.push("next"); return "ok"; });
-  assert.equal(result, undefined, "comanda sensibila e blocata desi process.env nu are allowlist (env-ul injectat are prioritate)");
+  assert.equal(result, undefined, "comanda sensibila e blocata pentru cine nu e in lista");
   assert.deepEqual(delegated, [], "handler-ul urmator nu e apelat");
   assert.match(JSON.stringify(replies), /Acces refuzat/);
 });

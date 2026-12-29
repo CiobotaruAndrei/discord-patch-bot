@@ -89,7 +89,6 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
       guildLanguages: createGuildLanguages(async () => null),
       logger: () => undefined,
       env: testBootEnv({ MONGO_URI: "mongodb://x", MONGO_MAX_POOL_SIZE: 5, PORT: "3000", DISCORD_TOKEN: "t" }),
-      parseEnvNumber: (_n: string, d: number) => d,
       acquireDbLock: async () => "tok",
       renewDbLock: async () => true,
       releaseDbLock: async () => undefined,

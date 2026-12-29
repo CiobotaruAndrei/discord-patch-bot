@@ -21,7 +21,7 @@ function buildDeps(getOutboxPaused: unknown, outboxEnabled = false) {
     errorMessage: (e: unknown) => String(e), errorDetail: (e: unknown) => String(e),
     commands: { drainOutbox: async () => ({}) },
     mongo: {
-      logger: () => { }, env: { PORT: 3000, NOTIFICATION_OUTBOX_ENABLED: outboxEnabled }, parseEnvNumber: (_n: string, d: number) => d,
+      logger: () => { }, env: { PORT: 3000, NOTIFICATION_OUTBOX_ENABLED: outboxEnabled },
       acquireDbLock: async () => "token", renewDbLock: async () => true, releaseDbLock: async () => { },
       adminAlert: async () => { }, requestContext: {}, getOutboxPaused, cleanGuildCache() { }
     }

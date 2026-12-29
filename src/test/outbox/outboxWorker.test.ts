@@ -60,7 +60,7 @@ function makeWorker(overrides: {
     mongoose: { connection: { readyState: overrides.readyState ?? 1 } },
     client: { isReady: () => overrides.clientReady ?? true, user: overrides.clientUser === undefined ? { id: "bot-1" } : overrides.clientUser, channels: { fetch: async () => null } },
     logger: () => undefined,
-    parseEnvNumber: (_name: string, def: number) => def,
+    env: { NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS: 15_000, NOTIFICATION_OUTBOX_LOCK_TTL_MS: undefined },
     acquireDbLock: async (jobName: string, ttlMs: number) => {
       harness.acquireCalls++;
       harness.lockTtls.push(ttlMs);

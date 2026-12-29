@@ -43,9 +43,7 @@ test("cron cycle budget: un ciclu peste buget face urmatorul ciclu sa sara peste
       performance: { now: () => clock },
       crypto: { randomBytes: () => ({ toString: () => "abc123" }) },
       logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 5, GLOBAL_HEALTH_MIN_RATIO: 50 },
-      parseEnvNumber: (name: string, def: number) =>
-        name === "CRON_CYCLE_BUDGET_MS" ? 50 : name === "CRON_JITTER_MS" ? 0 : def,
+      env: { GLOBAL_HEALTH_WINDOW: 5, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 0, CRON_CYCLE_BUDGET_MS: 50 },
       acquireDbLock: async () => "tok-budget",
       renewDbLock: async () => true,
       releaseDbLock: async () => undefined,
@@ -92,8 +90,7 @@ test("cron stop clears the scheduled timer handle", () => {
       performance: { now: () => 0 },
       crypto: { randomBytes: () => ({ toString: () => "abc123" }) },
       logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 },
-      parseEnvNumber: (_name, defaultValue) => defaultValue,
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CYCLE_BUDGET_MS: undefined },
       acquireDbLock: async () => null,
       renewDbLock: async () => true,
       releaseDbLock: async () => undefined,
@@ -141,8 +138,7 @@ test("cron cycle waits for both jobs when one rejects (Promise.allSettled)", asy
       logger(level: string, _logContext: string, message: string, meta?: unknown) {
         if (level === "ERROR") loggedErrors.push({ message, meta });
       },
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 },
-      parseEnvNumber: (_name: string, defaultValue: number) => defaultValue,
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CYCLE_BUDGET_MS: undefined },
       acquireDbLock: async () => "token-abc",
       renewDbLock: async () => true,
       releaseDbLock: async () => { lockReleasedAt = Date.now(); return undefined; },
@@ -199,8 +195,7 @@ test("cron heartbeat tolerates one transient renew throw but aborts on the secon
       performance: { now: () => Date.now() },
       crypto: { randomBytes: () => ({ toString: () => "ff00aa" }) },
       logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 },
-      parseEnvNumber: (_name: string, defaultValue: number) => defaultValue,
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CYCLE_BUDGET_MS: undefined },
       acquireDbLock: async () => "tok-heartbeat",
       renewDbLock: async () => {
         renewCallCount++;
@@ -257,8 +252,7 @@ test("cron heartbeat aborts immediately when renew returns false (lock genuinely
       performance: { now: () => Date.now() },
       crypto: { randomBytes: () => ({ toString: () => "ff00bb" }) },
       logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 },
-      parseEnvNumber: (_name: string, defaultValue: number) => defaultValue,
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CYCLE_BUDGET_MS: undefined },
       acquireDbLock: async () => "tok-lost",
       renewDbLock: async () => {
         renewCallCount++;
@@ -310,8 +304,7 @@ test("heartbeat tick care se reia in fereastra de release NU mai renew-uie lock-
       performance: { now: () => Date.now() },
       crypto: { randomBytes: () => ({ toString: () => "ff00aa" }) },
       logger() {},
-      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50 },
-      parseEnvNumber: (_name: string, defaultValue: number) => defaultValue,
+      env: { GLOBAL_HEALTH_WINDOW: 3, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 20000, CRON_CYCLE_BUDGET_MS: undefined },
       acquireDbLock: async () => "tok-release-race",
       renewDbLock: async () => { renewTotal++; return true; },
       releaseDbLock: async () => {
@@ -351,8 +344,7 @@ test("cron stop() anuleaza si asteapta ciclul in curs, inclusiv eliberarea lock-
     performance: { now: () => 0 },
     crypto: { randomBytes: () => ({ toString: () => "abc123" }) },
     logger() {},
-    env: { GLOBAL_HEALTH_WINDOW: 5, GLOBAL_HEALTH_MIN_RATIO: 50 },
-    parseEnvNumber: (name: string, def: number) => name === "CRON_JITTER_MS" ? 0 : def,
+    env: { GLOBAL_HEALTH_WINDOW: 5, GLOBAL_HEALTH_MIN_RATIO: 50, CRON_INTERVAL_MS: undefined, CRON_JITTER_MS: 0, CRON_CYCLE_BUDGET_MS: undefined },
     acquireDbLock: async () => "tok-stop",
     renewDbLock: async () => true,
     releaseDbLock: async () => { released++; },
