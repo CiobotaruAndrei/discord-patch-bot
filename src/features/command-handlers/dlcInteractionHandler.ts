@@ -1,7 +1,7 @@
 "use strict";
+import { matchesGuildCommand } from "../command-registry/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -186,7 +186,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
 }
 
 function isDlcCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["dlc"] });
+  return matchesGuildCommand(interaction, "dlc");
 }
 
 

@@ -1,6 +1,6 @@
+import { matchesCommandAnywhere } from "../command-registry/commandMatch.js";
 import { errorDetail } from "../../shared/errors.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, DiscordReplyPayload, StringOption } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { createProtectedResourceRepository } from "../protected-resources/protectedResourceRepository.js";
@@ -54,7 +54,7 @@ type Deps = {
 };
 
 function isProtectedResourceInteraction(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["protected-resource"], requireGuild: false });
+  return matchesCommandAnywhere(interaction, "protected-resource");
 }
 
 function hasPermission(holder: unknown, flag: string): boolean {

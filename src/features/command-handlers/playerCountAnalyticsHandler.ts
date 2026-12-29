@@ -1,7 +1,7 @@
 "use strict";
 
+import { matchesGuildCommand, subcommandOf } from "../command-registry/commandMatch.js";
 import { memberOf } from "../../shared/unknownValues.js";
-import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption,
@@ -203,7 +203,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
   async function handle(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     if (!(await deps.enforceCooldown(interaction, "player-count analytics"))) return undefined;
     await deps.safeDefer(interaction);
-    const subcommand = interaction.options.getSubcommand(false);
+    const subcommand = subcommandOf(interaction, "player-count", ["trend", "milestone", "gainers"]);
     if (subcommand === "trend") return trend(interaction, games);
     if (subcommand === "milestone") return milestone(interaction, games);
     if (subcommand === "gainers") return gainers(interaction, games);
@@ -214,8 +214,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
 }
 
 function isAnalyticsCommand(interaction: unknown): boolean {
-  const route = readGuildCommand(interaction);
-  return route?.commandName === "player-count" && ["trend", "milestone", "gainers", "peak-time"].includes(route.subcommand ?? "");
+  return matchesGuildCommand(interaction, "player-count trend", "player-count milestone", "player-count gainers", "player-count peak-time");
 }
 
 function buildPlayerCountAnalyticsHandler(target: PlayerCountAnalyticsDeps) {

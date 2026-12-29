@@ -150,7 +150,7 @@ test("game filter rejects unknown sub-commands explicitly instead of leaving def
   assert.ok(logs.some(([level, context]) => level === "WARN" && context === "SET_GAMES"));
 });
 
-test("game filter installer intercepts /set games si /watchlist commands", async () => {
+test("game filter installer intercepts /set games si /add watchlist", async () => {
   const calls: MongoCall[] = [];
   const replies: unknown[] = [];
   const delegated: string[] = [];
@@ -162,7 +162,7 @@ test("game filter installer intercepts /set games si /watchlist commands", async
     })
   };
   await runtime.handleInteraction(makeSetGamesInteraction("remove", "fortnite"), games);
-  await runtime.handleInteraction(makeWatchlistInteraction("add", "cs2"), games);
+  await runtime.handleInteraction(makeVerbWatchlistInteraction("add", "cs2"), games);
   const result = await runtime.handleInteraction({
     commandName: "latest",
     guild: { id: "guild-1" },
@@ -218,7 +218,7 @@ test("raspunsurile watchlist spun cand se schimba intre toate jocurile si doar c
   assert.match(await run([], "remove", "cs2", 0), /toate jocurile configurate sunt active, inclusiv \*\*Counter-Strike 2\*\*/);
 });
 
-test("/watchlist add care esueaza la salvare raspunde cu eroare si este consemnat ca esec, nu ca acces reusit", async () => {
+test("/add watchlist care esueaza la salvare raspunde cu eroare si este consemnat ca esec, nu ca acces reusit", async () => {
   const calls: MongoCall[] = [];
   const replies: unknown[] = [];
   const context = makeBaseContext(calls, replies);

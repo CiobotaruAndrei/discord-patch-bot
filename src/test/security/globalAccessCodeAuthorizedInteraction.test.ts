@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { clearAccessCodeFailures, promptGlobalAccessCode, recordAccessCodeFailure } from "../../features/admin-access/globalAccessCodeModal.js";
 import globalAccessCode from "../../features/admin-access/globalAccessCode.js";
-import { readCommandRoute } from "../../features/command-registry/commandMatch.js";
+import { readInteractionSource, receivedSubcommand } from "../../features/command-registry/commandMatch.js";
 import type { ModalSubmitLike } from "../../features/admin-access/adminGuardContracts.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 
@@ -53,11 +53,11 @@ test("dupa codul global, comanda autorizata ramane o comanda de server: metodele
   const authorized = await promptGlobalAccessCode({ env: { BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
   assert.ok(authorized, "codul corect autorizeaza comanda");
   assert.equal(authorized.globalAccessCodeAuthorized, true);
-  const route = readCommandRoute(authorized);
+  const route = readInteractionSource(authorized);
   assert.equal(route.kind, "command", "isChatInputCommand sta pe prototip in discord.js; o copie prin spread il pierdea si comanda nu mai ajungea la niciun handler");
   assert.equal(route.inGuild, true, "guild e getter in discord.js; o copie prin spread il pierdea");
-  assert.equal(route.commandName, "set");
-  assert.equal(route.subcommand, "add");
+  assert.equal(authorized.commandName, "set");
+  assert.equal(receivedSubcommand(authorized), "add");
 });
 
 test("dupa codul global, raspunsurile comenzii pleaca prin modal si starea deferred/replied o urmeaza", async () => {

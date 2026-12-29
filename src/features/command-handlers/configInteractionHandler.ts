@@ -1,7 +1,7 @@
 "use strict";
+import { matchesGuildCommand } from "../command-registry/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   BaseChatInputInteraction,
@@ -57,7 +57,7 @@ function createConfigInteractionHandler(deps: ConfigHandlerDeps) {
 }
 
 function isConfigCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["config"] });
+  return matchesGuildCommand(interaction, "config");
 }
 
 

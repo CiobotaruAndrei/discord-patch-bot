@@ -1,6 +1,6 @@
 import type { CommandAccessRule, CommandCatalogHelpEntry } from "./commandCatalogTypes.js";
 
-export const GAME_INFO_COMMAND_ACCESS: readonly CommandAccessRule[] = [
+export const GAME_INFO_COMMAND_ACCESS = [
   { command: "dlc", access: "public", discordAdminPermissions: false },
   { command: "price-check", access: "public", discordAdminPermissions: false },
   { command: "deal-score", access: "public", discordAdminPermissions: false },
@@ -11,9 +11,9 @@ export const GAME_INFO_COMMAND_ACCESS: readonly CommandAccessRule[] = [
   { command: "player-count", access: "public", discordAdminPermissions: false },
   { command: "game", access: "public", discordAdminPermissions: false },
   { command: "top", access: "public", discordAdminPermissions: false }
-];
+] as const satisfies readonly CommandAccessRule[];
 
-export const GAME_INFO_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
+export const GAME_INFO_CATALOG_HELP = [
   { command: "/price-check", topic: "games", description: "Cauta pretul jocului pe Steam si il compara cu ofertele comparabile din sursele externe de reduceri folosite de bot. Cand exista oferte pentru acelasi joc (acelasi appId sau titlu identic), editiile si DLC-urile nu mai apar. Pretul Steam este afisat in embed verde.", example: "/price-check joc:elden-ring" },
   { command: "/deal-score", topic: "games", description: "Calculeaza un scor 1-10 pentru oferta activa a unui joc pe baza reducerii, pretului curent, semnalelor de calitate/popularitate si magazinului. Alege titlul cel mai apropiat de cautare (exact inaintea editiilor si DLC-urilor), apoi cea mai buna oferta dintre magazinele acelui titlu.", example: "/deal-score game:elden-ring" },
   { command: "/best deals under", topic: "games", description: "Cauta cele mai bune reduceri sub bugetul ales in toate sursele de deals active, nu doar in watchlist-ul serverului.", example: "/best deals under buget:50 currency:EUR numar:5" },
@@ -32,4 +32,4 @@ export const GAME_INFO_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   { command: "/game overview", topic: "games", description: "Combina ultimul update, oferta, deal score, player-count, server status, DLC-uri recente si prezenta in watchlist, fara ca esecul unei surse sa ascunda restul.", example: "/game overview joc:cs2" },
   { command: "/top active games", topic: "games", description: "Afiseaza topul global al jocurilor cunoscute de bot care au Steam appId, sortat dupa player-count Steam. Nu este limitat de watchlist-ul sau filtrul de jocuri al serverului.", example: "/top active games numar:5" },
   { command: "/dlc", topic: "games", description: "Cauta DLC-uri pentru un joc.", example: "/dlc joc:Counter-Strike 2" }
-];
+] as const satisfies readonly CommandCatalogHelpEntry[];

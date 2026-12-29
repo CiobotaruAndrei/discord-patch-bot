@@ -1,10 +1,11 @@
 "use strict";
 
+import type { CommandMention } from "../command-catalog/commandPaths.js";
 import { COMMAND_CATALOG_HELP, permissionsLabelFor } from "../command-catalog/commandCatalog.js";
 import { tr, translated } from "../../shared/language/botLanguage.js";
 
 type AutocompleteChoice = { name: string; value: string };
-type CommandHelpChoiceOptions = { excludeCommands?: readonly string[] };
+type CommandHelpChoiceOptions = { excludeCommands?: readonly CommandMention[] };
 
 export type CommandHelpEntry = {
   command: string;

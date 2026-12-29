@@ -1,6 +1,6 @@
 "use strict";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   NumberOption,
@@ -136,13 +136,11 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
     await safeDefer(interaction, true);
-    const cmd = interaction.commandName;
-    const subcommand = cmd === "add" || cmd === "remove" ? cmd : interaction.options.getSubcommand();
     try {
-      if (subcommand === "add") return await handleAdd(interaction, games, guildId);
-      if (subcommand === "remove") return await handleRemove(interaction, games, guildId);
-      if (subcommand === "list") return await handleList(interaction, guildId);
-      return safeEdit(interaction, tr`Eroare: subcomanda \`/price-alert ${subcommand}\` nu este recunoscuta.`);
+      if (isCommand(interaction, "add price-alert")) return await handleAdd(interaction, games, guildId);
+      if (isCommand(interaction, "remove price-alert")) return await handleRemove(interaction, games, guildId);
+      if (isCommand(interaction, "price-alert list")) return await handleList(interaction, guildId);
+      return safeEdit(interaction, tr`Eroare: subcomanda \`/price-alert ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
     } catch (err: unknown) {
       deps.logger("WARN", "PRICE_ALERT_COMMAND", "Nu am putut modifica alertele de pret", errorDetail(err));
       await safeEdit(interaction, formatUserError(err, tr`Eroare la modificarea alertelor de pret.`));
@@ -154,8 +152,7 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
 }
 
 function isPriceAlertCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["price-alert"] })
-    || matchesCommand(interaction, { commandNames: ["add", "remove"], subcommand: "price-alert" });
+  return matchesGuildCommand(interaction, "price-alert", "add price-alert", "remove price-alert");
 }
 
 function buildPriceAlertCommandHandler(target: PriceAlertContext) {

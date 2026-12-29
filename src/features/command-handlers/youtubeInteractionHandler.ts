@@ -1,11 +1,11 @@
 "use strict";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-registry/commandMatch.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import type { DiscordInteraction, YouTubeInteractionDeps } from "./youtube/youtubeCommandTypes.js";
 import { createYouTubeSubscriptionCommands } from "./youtube/youtubeSubscriptionCommands.js";
 import { createYouTubeNotifyCommands } from "./youtube/youtubeNotifyCommands.js";
-import { createYouTubeFilterCommands } from "./youtube/youtubeFilterCommands.js";
+import { YOUTUBE_FILTER_SUBCOMMANDS, createYouTubeFilterCommands } from "./youtube/youtubeFilterCommands.js";
 import { YOUTUBE_LIST_EMPTY, formatYouTubeStatus, sendYouTubePages, youTubeListLines } from "./youtube/youtubePresentation.js";
 import { listYoutubeErrors } from "../youtube/youtubeErrorsRepository.js";
 
@@ -28,32 +28,30 @@ function createYouTubeInteractionHandler(deps: YouTubeInteractionDeps) {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
     await safeDefer(interaction, true);
-    const group = interaction.options.getSubcommandGroup(false);
-    const subcommand = interaction.options.getSubcommand();
-    if (group === "notify") return notifyCommands.notify(interaction, guildId, subcommand);
-    if (group === "filter") return filterCommands.filter(interaction, guildId, subcommand);
-    if (group === "add" || group === "remove") {
-      if (subcommand === "channel-route") return notifyCommands.channelRoute(interaction, guildId, group);
-      if (subcommand === "title-filter") return filterCommands.titleFilter(interaction, guildId, group);
-    }
-    if (group === "channel-route") return notifyCommands.channelRoute(interaction, guildId, subcommand);
-    if (group === "title-filter") return filterCommands.titleFilter(interaction, guildId, subcommand);
-    if (subcommand === "subscribe") return subscriptionCommands.subscribe(interaction, guildId);
-    if (subcommand === "unsubscribe") return subscriptionCommands.unsubscribe(interaction, guildId);
-    if (subcommand === "list") return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, youTubeListLines(await getGuildSettings(guildId)), translated(YOUTUBE_LIST_EMPTY));
-    if (subcommand === "status") return safeEdit(interaction, formatYouTubeStatus(await getGuildSettings(guildId), await listYoutubeErrors(GuildYoutubeErrorModel, guildId)));
-    if (subcommand === "clear-errors") {
+    if (isCommand(interaction, "youtube notify")) return notifyCommands.notify(interaction, guildId, subcommandOf(interaction, "youtube", ["channel", "on", "off", "status"]));
+    if (isCommand(interaction, "youtube filter")) return filterCommands.filter(interaction, guildId, subcommandOf(interaction, "youtube", YOUTUBE_FILTER_SUBCOMMANDS));
+    if (isCommand(interaction, "youtube add channel-route")) return notifyCommands.channelRoute(interaction, guildId, "add");
+    if (isCommand(interaction, "youtube remove channel-route")) return notifyCommands.channelRoute(interaction, guildId, "remove");
+    if (isCommand(interaction, "youtube channel-route list")) return notifyCommands.channelRoute(interaction, guildId, "list");
+    if (isCommand(interaction, "youtube add title-filter")) return filterCommands.titleFilter(interaction, guildId, "add");
+    if (isCommand(interaction, "youtube remove title-filter")) return filterCommands.titleFilter(interaction, guildId, "remove");
+    if (isCommand(interaction, "youtube title-filter")) return filterCommands.titleFilter(interaction, guildId, subcommandOf(interaction, "youtube", ["list", "clear"]) ?? "list");
+    if (isCommand(interaction, "youtube subscribe")) return subscriptionCommands.subscribe(interaction, guildId);
+    if (isCommand(interaction, "youtube unsubscribe")) return subscriptionCommands.unsubscribe(interaction, guildId);
+    if (isCommand(interaction, "youtube list")) return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, youTubeListLines(await getGuildSettings(guildId)), translated(YOUTUBE_LIST_EMPTY));
+    if (isCommand(interaction, "youtube status")) return safeEdit(interaction, formatYouTubeStatus(await getGuildSettings(guildId), await listYoutubeErrors(GuildYoutubeErrorModel, guildId)));
+    if (isCommand(interaction, "youtube clear-errors")) {
       await clearYouTubeErrors(guildId);
       return safeEdit(interaction, tr`OK: istoricul local de erori YouTube a fost curatat.`);
     }
-    return safeEdit(interaction, tr`Eroare: subcomanda \`/youtube ${subcommand}\` nu este recunoscuta.`);
+    return safeEdit(interaction, tr`Eroare: subcomanda \`/youtube ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
   }
 
   return { handleYouTubeInteraction };
 }
 
 function isYouTubeCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["youtube"] });
+  return matchesGuildCommand(interaction, "youtube");
 }
 
 function buildYouTubeCommandHandler(target: YouTubeContext) {

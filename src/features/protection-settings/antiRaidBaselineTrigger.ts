@@ -1,5 +1,6 @@
 "use strict";
 
+import type { ProtectionSubcommand } from "./securityCommandFields.js";
 import type { ToggleProtectionOutcome } from "./toggleProtectionUseCase.js";
 
 interface BaselineTriggerDeps {
@@ -11,7 +12,7 @@ interface BaselineTriggerDeps {
 export async function captureBaselineOnStart(
   outcome: ToggleProtectionOutcome,
   command: string,
-  subcommand: string,
+  subcommand: ProtectionSubcommand,
   guildId: string,
   deps: BaselineTriggerDeps
 ): Promise<boolean> {

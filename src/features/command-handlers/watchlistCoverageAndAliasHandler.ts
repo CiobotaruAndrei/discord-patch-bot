@@ -1,7 +1,7 @@
 "use strict";
 
+import { isCommand, matchesGuildCommand, subcommandOf } from "../command-registry/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   InteractionUserRef,
@@ -69,7 +69,7 @@ function createCoverageAliasHandler(deps: CoverageAliasDeps) {
     const query = String(interaction.options.getString("joc", true) || "").trim();
     const { game, suggestion } = deps.findGameAndSuggestion(query, games);
     if (!game) return deps.safeEdit(interaction, suggestion ? tr`Nu am gasit jocul. Te refereai la **${suggestion.name}**?` : tr`Nu am gasit jocul.`);
-    const subcommand = interaction.options.getSubcommand(false);
+    const subcommand = subcommandOf(interaction, "game-alias", ["list", "add"]);
     const dynamic = gameAliasRecord(settings?.gameAliases);
     if (subcommand === "list") {
       const aliases = dynamic[game.key] || [];
@@ -111,7 +111,7 @@ function createCoverageAliasHandler(deps: CoverageAliasDeps) {
     if (!guildId) return undefined;
     await deps.safeDefer(interaction, true);
     const settings = await deps.getGuildSettings(guildId);
-    return interaction.commandName === "watchlist"
+    return isCommand(interaction, "watchlist")
       ? coverage(interaction, games, settings)
       : aliasCommand(interaction, games, settings);
   }
@@ -120,8 +120,7 @@ function createCoverageAliasHandler(deps: CoverageAliasDeps) {
 }
 
 function isCoverageOrAlias(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["watchlist"], subcommand: "coverage" })
-    || matchesCommand(interaction, { commandNames: ["game-alias"] });
+  return matchesGuildCommand(interaction, "watchlist coverage", "game-alias");
 }
 
 function buildCoverageAliasHandler(target: CoverageAliasDeps) {

@@ -1,10 +1,11 @@
 "use strict";
+import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-registry/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
-import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import type { SubscriptionContext, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
+import type { SubcommandOf } from "../command-catalog/commandPaths.js";
+import type { SubscriptionFamily, SubscriptionContext, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { createStartStopHandlers } from "./startStopCommandFactory.js";
 import { createUpdatesSubscriptionFamily } from "./updatesSubscriptionFamily.js";
 import { createDiscountsSubscriptionFamily } from "./discountsSubscriptionFamily.js";
@@ -14,7 +15,7 @@ import { createPlayerCountSubscriptionFamily } from "./playerCountSubscriptionFa
 
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { START_STOP_TOGGLE_FIELDS } from "../protection-settings/securityCommandFields.js";
+import { protectionSubcommandOf } from "../protection-settings/securityCommandFields.js";
 
 export function createSubscriptionFamilies(deps: SubscriptionInteractionDeps) {
   return {
@@ -23,7 +24,7 @@ export function createSubscriptionFamilies(deps: SubscriptionInteractionDeps) {
     dlc: createDlcSubscriptionFamily(deps),
     "player-count": createPlayerCountSubscriptionFamily(deps),
     "daily-digest": createDigestSubscriptionFamily(deps)
-  };
+  } satisfies Partial<Record<SubcommandOf<"start">, SubscriptionFamily>>;
 }
 
 function createSubscriptionInteractionHandlers(deps: SubscriptionInteractionDeps) {
@@ -31,9 +32,7 @@ function createSubscriptionInteractionHandlers(deps: SubscriptionInteractionDeps
 }
 
 export function isSubscriptionStartStop(interaction: unknown): boolean {
-  const route = readGuildCommand(interaction);
-  if (route?.commandName !== "start" && route?.commandName !== "stop") return false;
-  return !Object.hasOwn(START_STOP_TOGGLE_FIELDS, route.subcommand ?? "");
+  return matchesGuildCommand(interaction, "start", "stop") && protectionSubcommandOf(receivedSubcommand(interaction)) === null;
 }
 
 
@@ -68,7 +67,7 @@ function buildSubscriptionCommandHandler(target: SubscriptionContext) {
     handle: async (interaction, games) => {
       const di = interaction;
       try {
-        if (di.commandName === "start") return await handlers.handleStartInteraction(di, games);
+        if (isCommand(di, "start")) return await handlers.handleStartInteraction(di, games);
         return await handlers.handleStopInteraction(di, games);
       } catch (err: unknown) {
         target.logger?.("ERROR", "SUBSCRIPTION_INTERACTION", "Eroare in handler-ul de start/stop", errorDetail(err));

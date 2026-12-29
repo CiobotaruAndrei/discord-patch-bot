@@ -1,5 +1,6 @@
 "use strict";
 
+import type { ProtectionSubcommand } from "./securityCommandFields.js";
 import type { ToggleProtectionOutcome } from "./toggleProtectionUseCase.js";
 import { msg, translated } from "../../shared/language/botLanguage.js";
 
@@ -16,7 +17,7 @@ const NOT_CAPTURED = [
 export async function webhookBaselineNoteOnStart(
   outcome: ToggleProtectionOutcome,
   command: string,
-  subcommand: string,
+  subcommand: ProtectionSubcommand,
   guildId: string,
   deps: WebhookBaselineTriggerDeps
 ): Promise<string | null> {

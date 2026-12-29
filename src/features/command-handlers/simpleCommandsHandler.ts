@@ -1,7 +1,7 @@
 "use strict";
+import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysFollowsUp,
   AlwaysReplies,
@@ -67,7 +67,7 @@ function createSimpleCommandsHandler(deps: SimpleCommandsDeps) {
 }
 
 function isSimpleCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["ping", "games"] });
+  return matchesGuildCommand(interaction, "ping", "games");
 }
 
 
@@ -80,7 +80,7 @@ function buildSimpleCommandsCommandHandler(target: SimpleCommandsContext) {
     handle: async (interaction, games) => {
       const di = interaction;
       try {
-        if (di.commandName === "ping") return await handlers.handlePingInteraction(di);
+        if (isCommand(di, "ping")) return await handlers.handlePingInteraction(di);
         return await handlers.handleGamesInteraction(di, games);
       } catch (err: unknown) {
         target.logger?.("ERROR", "SIMPLE_COMMAND", "Eroare in /ping sau /games", errorDetail(err));

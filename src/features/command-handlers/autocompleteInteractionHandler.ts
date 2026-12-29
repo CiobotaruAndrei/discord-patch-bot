@@ -1,6 +1,6 @@
 "use strict";
 
-import { readCommandRoute } from "../command-registry/commandMatch.js";
+import { isCommand, readInteractionSource } from "../command-registry/commandMatch.js";
 import type {
   AutocompleteResponder,
   FocusedOptionReader,
@@ -50,12 +50,11 @@ type AutocompleteDeclaredKeysDeps = {
 
 type AutocompleteContext = AutocompleteDeclaredKeysDeps;
 
-function storedValueKind(command: string | undefined, subcommand: string | null, option: string | undefined): StoredValueKind | null {
-  if (command === "game-alias" && subcommand === "remove" && option === "alias") return "game-alias";
-  if (command === "future-release" && subcommand === "delete" && option === "game") return "future-release";
-  if (command === "watchlist-game" && subcommand === "delete" && option === "game") return "watchlist-game";
-  if (command === "delete" && subcommand === "watchlist-game" && option === "game") return "watchlist-game";
-  return null;
+function storedValueKind(interaction: DiscordInteraction, option: string | undefined): StoredValueKind | null {
+  if (option === "alias") return isCommand(interaction, "game-alias remove") ? "game-alias" : null;
+  if (option !== "game") return null;
+  if (isCommand(interaction, "future-release delete")) return "future-release";
+  return isCommand(interaction, "watchlist-game delete", "delete watchlist-game") ? "watchlist-game" : null;
 }
 
 function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
@@ -64,13 +63,9 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
   const personalAlerts = createPersonalPriceAlertRepository(deps.PersonalPriceAlertModel);
   const builders = createAutocompleteChoiceBuilders({ logger, getGuildSettings });
 
-  function acceptsGameOption(commandName: string | undefined, group: string | null, subcommand: string | null, optionName: string | undefined): boolean {
+  function acceptsGameOption(interaction: DiscordInteraction, optionName: string | undefined): boolean {
     if (optionName === "joc") return true;
-    if (optionName !== "game") return false;
-    if (commandName === "deal-score" || commandName === "player-count") return true;
-    if (commandName === "review-trend" && subcommand === "game" && group === null) return true;
-    if (commandName === "system" && group === "requirements" && subcommand === "game") return true;
-    return commandName === "sources" && subcommand === "refresh";
+    return optionName === "game" && isCommand(interaction, "deal-score", "player-count", "review-trend", "system");
   }
 
   async function handleAutocomplete(interaction: DiscordInteraction, games: readonly AutocompleteGame[]): Promise<unknown> {
@@ -79,22 +74,19 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
       if (!focused) {
         return interaction.respond([]).catch(() => null);
       }
-      const cmd = interaction.commandName;
-      const sub = interaction.options.getSubcommand(false);
-      const group = interaction.options.getSubcommandGroup(false);
-      if (cmd === "help" && focused.name === "command") {
+      if (isCommand(interaction, "help") && focused.name === "command") {
         return interaction.respond(buildCommandHelpChoices(focused.value)).catch(() => null);
       }
-      if ((cmd === "snooze" || cmd === "unsnooze") && focused.name === "command") {
+      if (isCommand(interaction, "snooze", "unsnooze") && focused.name === "command") {
         return interaction.respond(buildCommandHelpChoices(focused.value, { excludeCommands: ["/snooze", "/unsnooze"] })).catch(() => null);
       }
-      if ((cmd === "set" || cmd === "delete" || cmd === "admin-command-access") && focused.name === "command") {
+      if (isCommand(interaction, "set admin-command-access", "delete admin-command-access") && focused.name === "command") {
         return interaction.respond(buildSettableAdminScopeChoices(focused.value)).catch(() => null);
       }
-      if (cmd === "contest" && focused.name === "server") {
+      if (isCommand(interaction, "contest") && focused.name === "server") {
         return interaction.respond(await contestableServerChoices(cases, interaction.user?.id ?? "", String(focused.value ?? ""))).catch(() => null);
       }
-      if (cmd === "personal-price-alert" && sub === "remove") {
+      if (isCommand(interaction, "personal-price-alert remove")) {
         const input = String(focused.value ?? "").toLowerCase();
         const mine = await personalAlerts.ofUser(interaction.user?.id ?? "");
         return interaction.respond(mine
@@ -102,14 +94,14 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
           .map(alert => ({ name: alert.gameName.slice(0, 100), value: alert.gameKey }))
           .slice(0, MAX_AUTOCOMPLETE_CHOICES)).catch(() => null);
       }
-      if (cmd === "youtube" && focused.name === "canal") {
+      if (isCommand(interaction, "youtube") && focused.name === "canal") {
         return interaction.respond(await builders.buildYouTubeChannelChoices(
           interaction,
           focused.value,
           false
         )).catch(() => null);
       }
-      if ((cmd === "template" || (cmd === "notification" && sub === "preview")) && focused.name === "command") {
+      if (isCommand(interaction, "template", "notification preview") && focused.name === "command") {
         const input = String(focused.value || "").toLocaleLowerCase("ro-RO");
         const choices = NOTIFICATION_TEMPLATE_SPECS
           .filter(spec => !input || spec.command.toLocaleLowerCase("ro-RO").includes(input))
@@ -117,34 +109,28 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
           .slice(0, MAX_AUTOCOMPLETE_CHOICES);
         return interaction.respond(choices).catch(() => null);
       }
-      if (cmd === "youtube" && group === "remove" && sub === "channel-route" && focused.name === "discord") {
+      if (isCommand(interaction, "youtube remove channel-route") && focused.name === "discord") {
         return interaction.respond(await builders.buildYouTubeRouteChoices(interaction, focused.value)).catch(() => null);
       }
-      if (cmd === "youtube" && group === "remove" && sub === "title-filter" && focused.name === "word") {
+      if (isCommand(interaction, "youtube remove title-filter") && focused.name === "word") {
         return interaction.respond(await builders.buildYouTubeTitleWordChoices(interaction, focused.value)).catch(() => null);
       }
-      const stored = storedValueKind(cmd, sub, focused.name);
+      const stored = storedValueKind(interaction, focused.name);
       if (stored) {
         return interaction.respond(await builders.buildStoredValueChoices(interaction, stored, focused.value, games)).catch(() => null);
       }
-      if (!acceptsGameOption(cmd, group, sub, focused.name)) {
+      if (!acceptsGameOption(interaction, focused.name)) {
         return interaction.respond([]).catch(() => null);
       }
       const input = String(focused.value || "").trim().substring(0, MAX_AUTOCOMPLETE_INPUT_LEN);
-      const useNameAsValue = (cmd === "dlc")
-        || (cmd === "deal-score")
-        || (cmd === "player-count")
-        || (cmd === "price-check")
-        || (cmd === "review-trend")
-        || (cmd === "game" && sub !== "overview")
-        || (cmd === "system")
-        || (cmd === "latest" && sub === "pret");
+      const useNameAsValue = isCommand(interaction, "dlc", "deal-score", "player-count", "price-check", "review-trend", "system", "latest pret",
+        "game crossplay", "game platforms", "game co-op", "game size");
 
       let pool = games;
-      if ((cmd === "set" && group === "remove" && sub === "games") || (cmd === "watchlist" && sub === "remove") || (cmd === "remove" && sub === "watchlist")) {
+      if (isCommand(interaction, "set remove games", "remove watchlist")) {
         pool = await builders.buildSetGamesRemovePool(interaction, games);
       }
-      if ((cmd === "price-alert" && sub === "remove") || (cmd === "remove" && sub === "price-alert")) {
+      if (isCommand(interaction, "remove price-alert")) {
         pool = await builders.buildPriceAlertRemovePool(interaction, games);
       }
 
@@ -160,7 +146,7 @@ function createAutocompleteHandler(deps: AutocompleteDeclaredKeysDeps) {
 }
 
 function isAutocompleteInteraction(interaction: unknown): boolean {
-  return readCommandRoute(interaction).kind === "autocomplete";
+  return readInteractionSource(interaction).kind === "autocomplete";
 }
 
 function buildAutocompleteCommandHandler(target: AutocompleteContext) {

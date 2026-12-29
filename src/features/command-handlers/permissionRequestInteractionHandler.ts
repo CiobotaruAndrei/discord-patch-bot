@@ -1,7 +1,7 @@
+import { isCommand, matchesGuildCommand, readInteractionSource } from "../command-registry/commandMatch.js";
 import { errorDetail } from "../../shared/errors.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { ComponentType, TextInputStyle, type APIModalInteractionResponseCallbackData } from "discord.js";
-import { matchesCommand, readCommandRoute } from "../command-registry/commandMatch.js";
 import { requestedDurationLabel, validateRestrictionIsSubset } from "../moderation-guard/approvalSubsetPolicy.js";
 
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
@@ -118,9 +118,9 @@ export function restrictionModal(record: PermissionRequestRecord, customId: stri
 }
 
 function isPermissionRequestInteraction(interaction: unknown): boolean {
-  const route = readCommandRoute(interaction);
+  const route = readInteractionSource(interaction);
   if (route.kind === "button") return route.customId.startsWith("permission-request:");
-  return matchesCommand(interaction, { commandNames: ["permission-request", "permission-requests"] });
+  return matchesGuildCommand(interaction, "permission-request", "permission-requests");
 }
 
 function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
@@ -291,7 +291,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       if (!match) return undefined;
       return decide(interaction, guild, match[1] === "approve" ? "approve" : "reject", match[2]);
     }
-    if (interaction.commandName === "permission-requests") return listRequests(interaction, guild);
+    if (isCommand(interaction, "permission-requests")) return listRequests(interaction, guild);
     return createRequest(interaction, guild);
   }
 

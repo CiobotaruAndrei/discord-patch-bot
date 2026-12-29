@@ -1,7 +1,7 @@
 "use strict";
 
+import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-registry/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   IntegerOption,
@@ -109,25 +109,17 @@ function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps)
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
     await safeDefer(interaction, true);
-    const resource = interaction.options.getSubcommand();
-    const subcommand = interaction.commandName === "add" ? "add"
-      : interaction.commandName === "delete" ? "delete"
-        : resource;
-    if (interaction.commandName !== "watchlist-game" && resource !== "watchlist-game") {
-      return safeEdit(interaction, tr`Eroare: ruta pentru propuneri watchlist nu este recunoscuta.`);
-    }
-    if (subcommand === "add") return handleAdd(interaction, guildId);
-    if (subcommand === "list") return handleList(interaction, guildId);
-    if (subcommand === "delete") return handleDelete(interaction, guildId);
-    return safeEdit(interaction, tr`Eroare: subcomanda \`/watchlist-game ${subcommand}\` nu este recunoscuta.`);
+    if (isCommand(interaction, "watchlist-game add", "add watchlist-game")) return handleAdd(interaction, guildId);
+    if (isCommand(interaction, "watchlist-game list")) return handleList(interaction, guildId);
+    if (isCommand(interaction, "watchlist-game delete", "delete watchlist-game")) return handleDelete(interaction, guildId);
+    return safeEdit(interaction, tr`Eroare: subcomanda \`/watchlist-game ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
   }
 
   return { handleWatchlistGameSuggestion };
 }
 
 function isWatchlistGameSuggestionCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["watchlist-game"] })
-    || matchesCommand(interaction, { commandNames: ["add", "delete"], subcommand: "watchlist-game" });
+  return matchesGuildCommand(interaction, "watchlist-game", "add watchlist-game", "delete watchlist-game");
 }
 
 function buildWatchlistGameSuggestionCommandHandler(target: WatchlistGameSuggestionContext) {

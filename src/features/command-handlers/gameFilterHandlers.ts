@@ -1,8 +1,8 @@
 "use strict";
+import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-registry/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
-import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   OptionalSubcommandGroupOption,
@@ -102,7 +102,7 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
         const note = game ? "" : tr` *(cheie nu mai exista in config — am curatat-o)*`;
         if (!updatedDocument(result)) {
           if (activeKeys.length === 0) {
-            return safeEdit(interaction, tr`Info: watchlist-ul este gol, deci toate jocurile configurate sunt active, inclusiv **${displayName}**. Ca sa excluzi un joc, adauga-le cu \`/watchlist add\` pe cele pe care le vrei.`);
+            return safeEdit(interaction, tr`Info: watchlist-ul este gol, deci toate jocurile configurate sunt active, inclusiv **${displayName}**. Ca sa excluzi un joc, adauga-le cu \`/add watchlist\` pe cele pe care le vrei.`);
           }
           return safeEdit(interaction, tr`Info: **${displayName}** nu era in watchlist, nimic de scos.`);
         }
@@ -128,35 +128,32 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
   async function handleSetGamesInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]) {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
-    const group = interaction.options.getSubcommandGroup?.(false);
-    const sub = group === "add" || group === "remove" ? group : interaction.options.getSubcommand();
+    const operation = isCommand(interaction, "set add games") ? "add"
+      : isCommand(interaction, "set remove games") ? "remove"
+        : receivedSubcommand(interaction);
     await safeDefer(interaction, true);
-    return handleSetGames(interaction, games, sub, guildId);
+    return handleSetGames(interaction, games, operation, guildId);
   }
 
   async function handleWatchlistInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]) {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
-    const cmd = interaction.commandName;
-    const sub = cmd === "add" || cmd === "remove" ? cmd : interaction.options.getSubcommand();
+    const operation = isCommand(interaction, "add watchlist") ? "add"
+      : isCommand(interaction, "remove watchlist") ? "remove"
+        : receivedSubcommand(interaction);
     await safeDefer(interaction, true);
-    return handleGameFilterOperation(interaction, games, sub, guildId, "watchlist");
+    return handleGameFilterOperation(interaction, games, operation, guildId, "watchlist");
   }
 
   return { handleSetGames, handleSetGamesInteraction, handleWatchlistInteraction };
 }
 
 function isSetGamesCommand(interaction: unknown): boolean {
-  const route = readGuildCommand(interaction);
-  if (route?.commandName !== "set") return false;
-  return route.group === "games" || ((route.group === "add" || route.group === "remove") && route.subcommand === "games");
+  return matchesGuildCommand(interaction, "set games", "set add games", "set remove games");
 }
 
 function isWatchlistCommand(interaction: unknown): boolean {
-  const route = readGuildCommand(interaction);
-  if (!route) return false;
-  if (route.commandName === "watchlist") return route.subcommand !== "coverage";
-  return (route.commandName === "add" || route.commandName === "remove") && route.subcommand === "watchlist";
+  return matchesGuildCommand(interaction, "watchlist show", "watchlist reset", "add watchlist", "remove watchlist");
 }
 
 

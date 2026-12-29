@@ -1,7 +1,7 @@
 "use strict";
 
+import { matchesGuildCommand } from "../command-registry/commandMatch.js";
 import { dealPriceText } from "../../domain/deals/comparablePrice.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption
@@ -131,7 +131,7 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
 }
 
 function isGameOverview(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["game"], subcommand: "overview" });
+  return matchesGuildCommand(interaction, "game overview");
 }
 
 function buildGameOverviewHandler(target: GameOverviewDeps) {

@@ -1,6 +1,6 @@
 "use strict";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-registry/commandMatch.js";
 import type {
   BooleanOption,
   ChannelOption,
@@ -101,13 +101,13 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
   }
 
   async function handleAdminAlerts(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
-    const subcommand = interaction.options.getSubcommand();
+    const subcommand = subcommandOf(interaction, "admin-alerts", ["set", "off"]);
     if (subcommand === "off") {
       await setAdminAlertChannel(GuildModel, guildId, null);
       return safeEdit(interaction, tr`OK: alertele administrative Discord au fost oprite pentru acest server.`);
     }
     if (subcommand !== "set") {
-      return safeEdit(interaction, tr`Eroare: subcomanda \`/admin-alerts ${subcommand}\` nu este recunoscuta.`);
+      return safeEdit(interaction, tr`Eroare: subcomanda \`/admin-alerts ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
     }
     const channel = interaction.options.getChannel("channel", true);
     if (!channel?.id) return safeEdit(interaction, tr`Eroare: trebuie sa alegi un canal valid.`);
@@ -131,7 +131,7 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
     await safeDefer(interaction, true);
-    if (interaction.commandName === "reset-config") return handleResetConfiguration(interaction, guildId);
+    if (isCommand(interaction, "reset-config")) return handleResetConfiguration(interaction, guildId);
     return handleAdminAlerts(interaction, guildId);
   }
 
@@ -139,7 +139,7 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
 }
 
 function isGuildConfigurationAdminCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["reset-config", "admin-alerts"] });
+  return matchesGuildCommand(interaction, "reset-config", "admin-alerts");
 }
 
 function buildGuildConfigurationAdminCommandHandler(target: GuildConfigurationAdminContext) {

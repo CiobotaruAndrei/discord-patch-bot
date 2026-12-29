@@ -50,13 +50,13 @@ function makeHarness(settings: Partial<GuildSettings> = {}) {
 
 function interaction(subcommand: string, values: { joc?: string; price?: number; currency?: string } = {}) {
   return {
-    commandName: "price-alert",
+    commandName: subcommand === "list" ? "price-alert" : subcommand,
     guild: { id: "guild-1" },
     deferred: false,
     replied: false,
     isChatInputCommand: () => true,
     options: {
-      getSubcommand: () => subcommand,
+      getSubcommand: () => subcommand === "list" ? "list" : "price-alert",
       getString: (name: string) => {
         if (name === "joc") return values.joc || null;
         if (name === "currency") return values.currency || null;
@@ -76,7 +76,7 @@ const games = [{
   aliases: ["elden ring"]
 }];
 
-test("/price-alert add salveaza regula tipata si pastreaza o singura regula per joc+valuta", async () => {
+test("/add price-alert salveaza regula tipata si pastreaza o singura regula per joc+valuta", async () => {
   const { handler, calls, replies } = makeHarness({
     discountsSubscribed: true,
     discountChannelId: "deals-channel",
@@ -101,7 +101,7 @@ test("/price-alert add salveaza regula tipata si pastreaza o singura regula per 
   assert.match(JSON.stringify(replies[0]), /deals-channel/);
 });
 
-test("/price-alert add: refuza un prag peste PRICE_ALERT_MAX_THRESHOLD fara sa scrie in Mongo (politica handler, audit #12)", async () => {
+test("/add price-alert: refuza un prag peste PRICE_ALERT_MAX_THRESHOLD fara sa scrie in Mongo (politica handler, audit #12)", async () => {
   const { handler, calls, replies } = makeHarness({ discountsSubscribed: true, discountChannelId: "deals", priceAlerts: [] });
 
   await handler.handlePriceAlertInteraction(
@@ -113,7 +113,7 @@ test("/price-alert add: refuza un prag peste PRICE_ALERT_MAX_THRESHOLD fara sa s
   assert.match(JSON.stringify(replies.at(-1)), new RegExp(`${PRICE_ALERT_MAX_THRESHOLD}`), "eroarea citeaza pragul maxim din politica");
 });
 
-test("/price-alert add: accepta pragul minim exact PRICE_ALERT_MIN_THRESHOLD (politica handler, audit #12)", async () => {
+test("/add price-alert: accepta pragul minim exact PRICE_ALERT_MIN_THRESHOLD (politica handler, audit #12)", async () => {
   const { handler, calls } = makeHarness({ discountsSubscribed: true, discountChannelId: "deals", priceAlerts: [] });
 
   await handler.handlePriceAlertInteraction(
@@ -124,7 +124,7 @@ test("/price-alert add: accepta pragul minim exact PRICE_ALERT_MIN_THRESHOLD (po
   assert.equal(calls.length, 1, "pragul minim exact este acceptat si scris");
 });
 
-test("/price-alert remove sterge toate valutele jocului", async () => {
+test("/remove price-alert sterge toate valutele jocului", async () => {
   const { handler, calls, replies } = makeHarness();
 
   await handler.handlePriceAlertInteraction(
@@ -202,7 +202,7 @@ test("buildPriceAlertUpsertPipeline are conditie atomica de dimensiune ($size < 
   assert.match(json, /"\$lt":\[\{"\$size":"\$\$kept"\},25\]/, "apendeaza doar daca dimensiunea curenta < max");
 });
 
-test("/price-alert add: refuza un joc NOU peste limita (pre-check), fara sa scrie in Mongo (R[P2/P3])", async () => {
+test("/add price-alert: refuza un joc NOU peste limita (pre-check), fara sa scrie in Mongo (R[P2/P3])", async () => {
   const full = Array.from({ length: 25 }, (_unused, index) => ({ gameKey: `g${index}`, gameName: `G${index}`, threshold: 5, currency: "EUR" }));
   const calls: MongoCall[] = [];
   const replies: unknown[] = [];
@@ -226,7 +226,7 @@ test("/price-alert add: refuza un joc NOU peste limita (pre-check), fara sa scri
   assert.match(JSON.stringify(replies.at(-1)), /limita de 25/, "raspunde cu eroarea de limita; pipeline-ul atomic ramane plasa de siguranta pentru race-uri concurente");
 });
 
-test("/price-alert add: cand findOneAndUpdate confirma ca regula NU s-a salvat (race la limita), raspunde cu eroare, nu fals OK (R[P3] #4)", async () => {
+test("/add price-alert: cand findOneAndUpdate confirma ca regula NU s-a salvat (race la limita), raspunde cu eroare, nu fals OK (R[P3] #4)", async () => {
   const full = Array.from({ length: 25 }, (_unused, index) => ({ gameKey: `g${index}`, gameName: `G${index}`, threshold: 5, currency: "EUR" } as PriceAlertRule));
   const replies: unknown[] = [];
   const handler = mod.createPriceAlertInteractionHandler({

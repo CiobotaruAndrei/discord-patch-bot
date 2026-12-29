@@ -1,3 +1,4 @@
+import type { SubcommandOf } from "../command-catalog/commandPaths.js";
 import { BOT_LANGUAGES, inLanguage, tr } from "../../shared/language/botLanguage.js";
 import type { GuildPreferences } from "../guild-config/guildConfigRepository.js";
 import type { DiscountFilters } from "../notifications/subscriptionStateRepository.js";
@@ -17,8 +18,10 @@ export interface SetUpdatePlan {
   earlyReply?: string;
 }
 
+export const SET_PLAN_SUBCOMMANDS = ["mode", "language", "mindiscount", "maxprice", "free", "paid", "currency", "stores"] as const satisfies readonly SubcommandOf<"set">[];
+
 export function buildSetUpdatePlan(
-  sub: string,
+  sub: (typeof SET_PLAN_SUBCOMMANDS)[number] | null,
   interaction: SetPlanInteraction,
   supportedCurrencies: Record<string, unknown>
 ): SetUpdatePlan {

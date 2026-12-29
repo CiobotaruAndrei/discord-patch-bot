@@ -12,10 +12,6 @@ export type CommandHandlerDomain = "routing" | "core" | "configuration" | "notif
 export interface CommandHandlerDescriptor<D extends CommandHandlerDomain = CommandHandlerDomain> {
   id: string;
   domain: D;
-  scope: "global" | "guild-only";
-  access: "public" | "admin" | "owner" | "mixed";
-  help: readonly string[];
-  autocomplete: readonly string[];
   needs: readonly (keyof CommandDomainDeps[D])[];
   build(context: CommandDomainDeps[D]): InteractionRoute;
   buildFrom(context: CommandDomainDeps[D]): InteractionRoute;
@@ -32,7 +28,6 @@ export type DefineDescriptor = <D extends CommandHandlerDomain, K extends keyof 
     needs: readonly K[];
     build: (context: Pick<CommandDomainDeps[D], K>) => InteractionRoute;
   }
-    & Partial<Pick<CommandHandlerDescriptor<D>, "scope" | "access" | "help" | "autocomplete">>
 ) => CommandHandlerDescriptor<D>;
 
 export function createCommandHandlerDescriptors(): readonly AnyCommandHandlerDescriptor[] {
@@ -43,13 +38,8 @@ export function createCommandHandlerDescriptors(): readonly AnyCommandHandlerDes
       needs: readonly K[];
       build: (context: Pick<CommandDomainDeps[D], K>) => InteractionRoute;
     }
-      & Partial<Pick<CommandHandlerDescriptor<D>, "scope" | "access" | "help" | "autocomplete">>
   ): CommandHandlerDescriptor<D> {
     return {
-      scope: "guild-only",
-      access: input.domain === "admin" ? "admin" : "public",
-      help: [input.id],
-      autocomplete: [],
       ...input,
       buildFrom: (context: CommandDomainDeps[D]) => input.build(selectHandlerDeps<D, K>(context, input.needs))
     };

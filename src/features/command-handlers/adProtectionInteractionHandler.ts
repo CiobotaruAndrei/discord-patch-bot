@@ -1,4 +1,4 @@
-import { readCommandRoute } from "../command-registry/commandMatch.js";
+import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../command-registry/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
 import { hashAttachment } from "../ad-protection/adAttachmentHash.js";
 import type { FetchAttachmentBytes } from "../ad-protection/adAttachmentHash.js";
@@ -55,9 +55,9 @@ function newRequestId(): string {
 }
 
 function isAdInteraction(interaction: unknown): boolean {
-  const route = readCommandRoute(interaction);
+  const route = readInteractionSource(interaction);
   if (route.kind === "button") return route.customId.startsWith("ad-request:");
-  return route.kind === "command" && route.commandName === "ad";
+  return matchesCommandAnywhere(interaction, "ad");
 }
 
 function isOwner(interaction: Interaction): Promise<boolean> {
@@ -182,7 +182,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       return decide(interaction, guild, match[1] === "approve", match[2]);
     }
 
-    switch (readCommandRoute(interaction).subcommand) {
+    switch (subcommandOf(interaction, "ad", ["permissions", "attempts", "request"])) {
       case "permissions": return listRequests(interaction, guild);
       case "attempts": return listAttempts(interaction, guild);
       case "request": return createRequest(interaction, guild, actorId);

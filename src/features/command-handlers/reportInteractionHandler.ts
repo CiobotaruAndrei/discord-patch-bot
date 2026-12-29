@@ -1,5 +1,6 @@
 "use strict";
 
+import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { GameConfig } from "../../config/configTypes.js";
@@ -14,7 +15,6 @@ import type {
 
 import type { BugReportRecord, SaveReportResult, UserComplaintRecord } from "../feedback/reportRepository.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import { REPORT_TYPES } from "../feedback/reportTypes.js";
 import { errorDetail } from "../../shared/errors.js";
 import { containsExternalLink } from "../moderation/moderationInputPolicy.js";
@@ -225,11 +225,9 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
   async function handle(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const guildId = interaction.guild?.id;
     if (!guildId) return interaction.reply?.({ content: tr`Eroare: /report este guild-only.`, flags: deps.MessageFlags.Ephemeral });
-    const group = interaction.options.getSubcommandGroup(false);
-    const subcommand = interaction.options.getSubcommand(false);
-    if (group === "list") return list(interaction, guildId, subcommand === "users" ? "users" : "bugs");
-    if (group === "remove") return remove(interaction, guildId, subcommand === "user" ? "user" : "bug");
-    return subcommand === "complaint" ? complaint(interaction, guildId) : bug(interaction, games, guildId);
+    if (isCommand(interaction, "report list")) return list(interaction, guildId, isCommand(interaction, "report list users") ? "users" : "bugs");
+    if (isCommand(interaction, "report remove")) return remove(interaction, guildId, isCommand(interaction, "report remove user") ? "user" : "bug");
+    return isCommand(interaction, "report complaint") ? complaint(interaction, guildId) : bug(interaction, games, guildId);
   }
 
   return { handle };
@@ -238,7 +236,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
 function buildReportCommandHandler(target: ReportDeclaredKeysDeps) {
   const reports = createReportInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
-    canHandle: (interaction: unknown): boolean => matchesCommand(interaction, { commandNames: ["report"] }),
+    canHandle: (interaction: unknown): boolean => matchesGuildCommand(interaction, "report"),
     handle: async (interaction, games) => {
       try {
         return await reports.handle(interaction, games);

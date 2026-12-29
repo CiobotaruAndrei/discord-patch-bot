@@ -1,5 +1,6 @@
 "use strict";
 
+import type { ProtectionSubcommand } from "./securityCommandFields.js";
 import { errorMessage } from "../../shared/errors.js";
 
 type ProtectionCommand = "start" | "stop";
@@ -15,17 +16,17 @@ export type ToggleProtectionOutcome =
   | { kind: "channel-not-set" }
   | { kind: "channel-missing-permissions" }
   | { kind: "not-ready"; missing: readonly string[] }
-  | { kind: "owner-only"; subcommand: string }
-  | { kind: "confirmation-required"; subcommand: string }
-  | { kind: "stop-refused"; subcommand: string; reason: string }
-  | { kind: "atomic-stop-failed"; subcommand: string; error: unknown }
-  | { kind: "stopped-with-cancellations"; subcommand: string; cancelled: number; note: string | null }
-  | { kind: "started-with-backfill"; subcommand: string; result: ProtectionBackfillResult }
-  | { kind: "toggled"; subcommand: string; command: ProtectionCommand; degraded: string | null };
+  | { kind: "owner-only"; subcommand: ProtectionSubcommand }
+  | { kind: "confirmation-required"; subcommand: ProtectionSubcommand }
+  | { kind: "stop-refused"; subcommand: ProtectionSubcommand; reason: string }
+  | { kind: "atomic-stop-failed"; subcommand: ProtectionSubcommand; error: unknown }
+  | { kind: "stopped-with-cancellations"; subcommand: ProtectionSubcommand; cancelled: number; note: string | null }
+  | { kind: "started-with-backfill"; subcommand: ProtectionSubcommand; result: ProtectionBackfillResult }
+  | { kind: "toggled"; subcommand: ProtectionSubcommand; command: ProtectionCommand; degraded: string | null };
 
 export type ToggleProtectionInput = {
   command: ProtectionCommand;
-  subcommand: string;
+  subcommand: ProtectionSubcommand;
   hasToggleFields: boolean;
   needsReadinessCheck: boolean;
   ownerOnly?: boolean;

@@ -1,10 +1,8 @@
 import type { CommandAccessRule, CommandCatalogHelpEntry } from "./commandCatalogTypes.js";
-import { securitySetSubcommands, START_STOP_TOGGLE_FIELDS } from "../protection-settings/securityCommandFields.js";
+import { PROTECTION_SUBCOMMANDS, SECURITY_SET_SUBCOMMANDS } from "../protection-settings/securityCommandFields.js";
 
-const PROTECTION_SUBCOMMANDS = Object.keys(START_STOP_TOGGLE_FIELDS);
-const SECURITY_SET_SUBCOMMANDS = securitySetSubcommands();
 
-export const NOTIFICATIONS_COMMAND_ACCESS: readonly CommandAccessRule[] = [
+export const NOTIFICATIONS_COMMAND_ACCESS = [
   { command: "latest", access: "public", discordAdminPermissions: false },
   { command: "watchlist-game", access: "public", discordAdminPermissions: false, adminRuntimePaths: ["delete"] },
   { command: "setup", access: "admin", discordAdminPermissions: true },
@@ -16,9 +14,9 @@ export const NOTIFICATIONS_COMMAND_ACCESS: readonly CommandAccessRule[] = [
   { command: "personal-price-alert", access: "public", discordAdminPermissions: false },
   { command: "future-release", access: "admin", discordAdminPermissions: false, publicSubcommands: ["list"] },
   { command: "sources", access: "admin", discordAdminPermissions: true }
-];
+] as const satisfies readonly CommandAccessRule[];
 
-export const NOTIFICATIONS_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
+export const NOTIFICATIONS_CATALOG_HELP = [
   { command: "/set new-account-alert-channel", topic: "security", description: "Alege canalul pentru alertele de conturi noi.", example: "/set new-account-alert-channel canal:#security" },
   { command: "/start new-account-alerts", topic: "security", description: "Porneste alertele pentru conturi create in ultimele trei luni si verifica imediat membrii existenti.", example: "/start new-account-alerts" },
   { command: "/stop new-account-alerts", topic: "security", description: "Opreste alertele pentru conturi noi.", example: "/stop new-account-alerts" },
@@ -83,4 +81,4 @@ export const NOTIFICATIONS_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   { command: "/latest update", topic: "games", description: "Cauta ultimul update pentru un joc anume.", example: "/latest update joc:cs2" },
   { command: "/latest pret", topic: "games", description: "Cauta pretul curent al unui joc pe Steam.", example: "/latest pret joc:Counter-Strike 2" },
   { command: "/sources status", topic: "games", description: "Afiseaza starea ultimelor snapshot-uri pentru sursele de date: reduceri Steam/Epic/GOG, feed-uri de update si vechimea ultimului fetch.", example: "/sources status" }
-];
+] as const satisfies readonly CommandCatalogHelpEntry[];

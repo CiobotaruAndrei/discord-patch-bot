@@ -1,8 +1,8 @@
 "use strict";
+import { matchesGuildCommand, receivedSubcommand } from "../command-registry/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   OptionalSubcommandGroupOption,
@@ -53,7 +53,7 @@ export function rolePingProblem(role: DiscordRole, guild: unknown): string | nul
   return roleCannotBePinged(role, guild) ? translated(UNPINGABLE_ROLE_NOTE) : null;
 }
 
-const KNOWN_ROLE_SUBS: Record<string, { field: NotificationRoleField; label: DeferredText }> = {
+const KNOWN_ROLE_SUBS: Partial<Record<string, { field: NotificationRoleField; label: DeferredText }>> = {
   updates: { field: "notificationRoleId", label: msg("update-uri") },
   discounts: { field: "discountRoleId", label: msg("reduceri") }
 };
@@ -90,7 +90,7 @@ function createRolePingInteractionHandlers(deps: RolePingInteractionDeps) {
   async function handleSetRoleInteraction(interaction: DiscordInteraction) {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
-    const sub = interaction.options.getSubcommand();
+    const sub = receivedSubcommand(interaction);
     await safeDefer(interaction, true);
     return handleSetRole(interaction, sub, guildId);
   }
@@ -99,7 +99,7 @@ function createRolePingInteractionHandlers(deps: RolePingInteractionDeps) {
 }
 
 function isSetRoleCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["set"], group: "role" });
+  return matchesGuildCommand(interaction, "set role");
 }
 
 

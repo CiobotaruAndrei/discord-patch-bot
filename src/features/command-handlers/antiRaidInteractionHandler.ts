@@ -1,4 +1,5 @@
-import { matchesCommand } from "../command-registry/commandMatch.js";
+import { isOwnerOnlyCommandPath } from "../command-catalog/commandCatalog.js";
+import { isCommand, matchesCommandAnywhere, receivedSubcommand, subcommandOf } from "../command-registry/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { createRaidIncidentRepository } from "../anti-raid/antiRaidIncidentRepository.js";
@@ -36,10 +37,8 @@ type Deps = {
   runRaidIntervention: (guildId: string) => Promise<boolean>;
 };
 
-const OWNER_ONLY_SUBCOMMANDS = ["force-start", "force-stop", "participant-add", "participant-remove", "trusted-bot-add", "trusted-bot-remove"];
-
 function isAntiRaidInteraction(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["anti-raid"], requireGuild: false });
+  return matchesCommandAnywhere(interaction, "anti-raid");
 }
 
 function plainAnswers(out: EphemeralResponder): (content: string) => Promise<unknown> {
@@ -210,9 +209,9 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     });
   }
 
-  async function trustedBots(interaction: Interaction, guild: Guild, out: EphemeralResponder, subcommand: string): Promise<unknown> {
+  async function trustedBots(interaction: Interaction, guild: Guild, out: EphemeralResponder): Promise<unknown> {
     const port = { GuildModel: deps.GuildModel, getGuildSettings: deps.getGuildSettings, incidents };
-    if (subcommand === "trusted-bot-list") {
+    if (isCommand(interaction, "anti-raid trusted-bot-list")) {
       return out.reply({ content: await listTrustedBots(port, guild.id), ephemeral: true });
     }
     const request = {
@@ -220,7 +219,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       target: interaction.options?.getUser?.("bot", true),
       selfId: interaction.client?.user?.id
     };
-    const change = subcommand === "trusted-bot-add" ? addTrustedBot : removeTrustedBot;
+    const change = isCommand(interaction, "anti-raid trusted-bot-add") ? addTrustedBot : removeTrustedBot;
     return out.reply({ content: await change(port, request), ephemeral: true });
   }
 
@@ -231,8 +230,8 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       return interaction.reply({ content: tr`Comanda este disponibila doar pe server.`, ephemeral: true });
     }
 
-    const subcommand = interaction.options?.getSubcommand?.() ?? "status";
-    if (OWNER_ONLY_SUBCOMMANDS.includes(subcommand) && !(await isGuildOwnerOrGlobalCode(interaction))) {
+    const subcommand = subcommandOf(interaction, "anti-raid", ["participant-list", "force-start", "force-stop", "participant-add", "participant-remove"]);
+    if (isOwnerOnlyCommandPath("anti-raid", receivedSubcommand(interaction)) && !(await isGuildOwnerOrGlobalCode(interaction))) {
       return interaction.reply({ content: tr`Doar proprietarul serverului poate folosi aceasta subcomanda.`, ephemeral: true });
     }
 
@@ -242,7 +241,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     if (subcommand === "force-stop") return forceStop(interaction, guild, out);
     if (subcommand === "participant-add") return addParticipant(interaction, guild, out);
     if (subcommand === "participant-remove") return removeParticipant(interaction, guild, out);
-    if (subcommand.startsWith("trusted-bot-")) return trustedBots(interaction, guild, out, subcommand);
+    if (isCommand(interaction, "anti-raid trusted-bot-list", "anti-raid trusted-bot-add", "anti-raid trusted-bot-remove")) return trustedBots(interaction, guild, out);
     return showStatus(guild, out);
   }
 

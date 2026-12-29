@@ -1,6 +1,6 @@
 import type { CommandAccessRule, CommandCatalogHelpEntry } from "./commandCatalogTypes.js";
 
-export const ADMIN_COMMAND_ACCESS: readonly CommandAccessRule[] = [
+export const ADMIN_COMMAND_ACCESS = [
   { command: "delete", access: "admin", discordAdminPermissions: true, ownerOnlySubcommands: ["admin-command-access"] },
   { command: "reset-config", access: "admin", discordAdminPermissions: true, sensitiveSubcommands: "all" },
   { command: "backup", access: "admin", discordAdminPermissions: true, sensitiveSubcommands: ["load", "delete"] },
@@ -31,9 +31,9 @@ export const ADMIN_COMMAND_ACCESS: readonly CommandAccessRule[] = [
   ,{ command: "protected-resource", access: "admin", discordAdminPermissions: true, ownerOnly: true, sensitiveSubcommands: "all" }
   ,{ command: "anti-raid", access: "admin", discordAdminPermissions: true, sensitiveSubcommands: "all", ownerOnlySubcommands: ["force-start", "force-stop", "participant-add", "participant-remove", "trusted-bot-add", "trusted-bot-remove"] }
   ,{ command: "ad", access: "admin", discordAdminPermissions: false, publicSubcommands: ["request"], ownerOnlySubcommands: ["permissions"], sensitiveSubcommands: ["permissions", "attempts"] }
-];
+] as const satisfies readonly CommandAccessRule[];
 
-export const ADMIN_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
+export const ADMIN_CATALOG_HELP = [
   { command: "/backup list", topic: "administration", description: "Afiseaza backup-urile salvate pentru server si cine le-a creat.", example: "/backup list" },
   { command: "/backup add", topic: "administration", description: "Salveaza configuratia curenta a botului intr-un backup numit; foloseste aceeasi logica precum aliasul /add backup. Un server poate avea cel mult 20 de backup-uri; la limita comanda refuza si nu sterge niciunul. Setarile protectiilor, limita de warn-uri si regulile de acces admin nu intra in backup.", example: "/backup add name:inainte-youtube" },
   { command: "/backup preview", topic: "administration", description: "Arata ce setari, canale si roluri vor fi restaurate daca incarci backup-ul ales.", example: "/backup preview name:inainte-youtube" },
@@ -94,4 +94,4 @@ export const ADMIN_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   ,{ command: "/anti-raid trusted-bot-remove", topic: "security", description: "Scoate un bot de pe lista de incredere, iar anti-raid il urmareste din nou. Owner-only.", example: "/anti-raid trusted-bot-remove bot:@bot" }
   ,{ command: "/anti-raid trusted-bot-list", topic: "security", description: "Arata botii de pe lista de incredere.", example: "/anti-raid trusted-bot-list" }
   ,{ command: "/protected-resource", topic: "security", description: "Marcheaza canale, categorii si roluri ca resurse critice. add salveaza snapshot-ul si evalueaza daca prevenirea poate fi garantata, remove scoate resursa din protectie fara sa o stearga si restaureaza accesul restrictionat preventiv, numind tintele la care nu a reusit, list arata resursele, starea snapshot-ului si cauzele exacte pentru cele degraded.", example: "/protected-resource action:add type:channel target:123456789012345678", notes: ["Aplicarea in afara raidurilor porneste doar cand /start moderation-guard este activ.", "O resursa e marcata degraded cand prevenirea nu poate fi garantata, de exemplu roluri cu Administrator care ignora overwrite-urile canalului sau un rol protejat mai sus decat rolul botului."] }
-];
+] as const satisfies readonly CommandCatalogHelpEntry[];

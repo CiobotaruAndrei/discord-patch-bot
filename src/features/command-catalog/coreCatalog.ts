@@ -1,6 +1,6 @@
 import type { CommandAccessRule, CommandCatalogHelpEntry } from "./commandCatalogTypes.js";
 
-export const CORE_COMMAND_ACCESS: readonly CommandAccessRule[] = [
+export const CORE_COMMAND_ACCESS = [
   { command: "ping", access: "public", discordAdminPermissions: false },
   { command: "games", access: "public", discordAdminPermissions: false },
   { command: "help", access: "public", discordAdminPermissions: false },
@@ -14,9 +14,9 @@ export const CORE_COMMAND_ACCESS: readonly CommandAccessRule[] = [
   { command: "unsnooze", access: "admin", discordAdminPermissions: true },
   { command: "config", access: "admin", discordAdminPermissions: true },
   { command: "health", access: "admin", discordAdminPermissions: true }
-];
+] as const satisfies readonly CommandAccessRule[];
 
-export const CORE_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
+export const CORE_CATALOG_HELP = [
   { command: "/ping", topic: "general", description: "Verifica rapid daca botul raspunde la Discord.", example: "/ping" },
   { command: "/games", topic: "general", description: "Listeaza jocurile cunoscute de bot si cheile/poreclele pe care le poti folosi in comenzile cu joc.", example: "/games" },
   { command: "/help", topic: "general", description: "Afiseaza meniul general de ajutor. Daca alegi o comanda in optiunea command, primesti explicatia detaliata pentru comanda aceea.", example: "/help command:/set add games" },
@@ -41,4 +41,4 @@ export const CORE_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   { command: "/report remove bug", topic: "feedback", description: "Sterge un ID numai din lista rapoartelor de bug.", example: "/report remove bug id:64a1f2b3c4d5e6f789012345" },
   { command: "/report remove user", topic: "feedback", description: "Sterge un ID numai din lista reclamatiilor impotriva membrilor.", example: "/report remove user id:64a1f2b3c4d5e6f789012345" },
   { command: "/health", topic: "general", description: "Afiseaza starea tehnica a botului: conexiune Discord, MongoDB, uptime si cache.", example: "/health" }
-];
+] as const satisfies readonly CommandCatalogHelpEntry[];

@@ -27,7 +27,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   ],
   "/add price-alert": [
     ["Adauga sau actualizeaza o alerta care se declanseaza cand jocul ajunge la sau sub pragul ales, in valuta aleasa.",
-      "/price-alert add salveaza regula tipata si pastreaza o singura regula per joc+valuta",
+      "/add price-alert salveaza regula tipata si pastreaza o singura regula per joc+valuta",
       "price alert service revendica atomic si trimite o singura alerta sub prag"],
     ["Alerta foloseste canalul configurat prin /start reduceri si se rearmeaza dupa ce pretul urca din nou peste prag.",
       "/price-alert list marcheaza livrarea activa cand reducerile au canal (audit #6)",
@@ -58,7 +58,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   ],
   "/remove price-alert": [
     ["Sterge toate alertele de pret configurate pentru jocul ales.",
-      "/price-alert remove sterge toate valutele jocului"]
+      "/remove price-alert sterge toate valutele jocului"]
   ],
   "/add suggestion": [
     ["Permite unui user sa propuna o comanda noua, cu numele si descrierea functionalitatii dorite.",

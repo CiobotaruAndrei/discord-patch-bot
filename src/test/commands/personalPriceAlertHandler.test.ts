@@ -29,6 +29,7 @@ function harness(overrides: Partial<Parameters<typeof personalPriceAlertHandler.
     ...overrides
   });
   const run = (subcommand: string, options: RunOptions = {}) => handler.handle({
+    commandName: "personal-price-alert",
     user: { id: options.userId ?? "u1" },
     guild: options.guild === false ? null : { id: "g1" },
     followUp: async payload => { replies.push(String(valueAt(payload, "content"))); },
