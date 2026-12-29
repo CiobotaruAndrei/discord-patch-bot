@@ -1,7 +1,6 @@
 "use strict";
 
 export {
-  DEFAULT_NOTIFICATION_KIND,
   notificationKindForContext,
   notificationKindOr,
   subscriptionFilterFor
