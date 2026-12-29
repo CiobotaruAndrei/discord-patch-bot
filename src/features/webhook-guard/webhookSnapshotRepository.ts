@@ -49,11 +49,15 @@ export function createWebhookSnapshotRepository(model: WebhookSnapshotModelLike)
     guildId: string,
     channelId: string,
     entries: readonly WebhookSnapshotEntry[],
-    capturedAt: Date
+    capturedAt: Date,
+    stillUnresolved = false
   ): Promise<void> {
     await model.updateOne(
       { _id: documentId(guildId, channelId) },
-      { $set: { guildId, channelId, entries: [...entries], capturedAt }, $unset: { ownerInterventionAt: "" } },
+      {
+        $set: { guildId, channelId, entries: [...entries], capturedAt },
+        ...(stillUnresolved ? {} : { $unset: { ownerInterventionAt: "" } })
+      },
       { upsert: true }
     );
   }

@@ -555,7 +555,7 @@ test("Audit Log intarziat la roleUpdate: intrarea ownerului gasita la reincercar
   );
 
   assert.equal(fetchCalls, 2, "Audit Log-ul e recitit dupa prima incercare esuata");
-  assert.deepEqual(waits, [2_000], "reincercarea e scurta si controlata, ca la bot-add");
+  assert.deepEqual(waits, [1_000], "reincercarea e scurta si controlata, ca la bot-add");
   assert.equal(restored, 0, "schimbarea legitima a ownerului NU mai e tratata ca neautorizata");
 });
 
@@ -593,8 +593,8 @@ test("actor nedetectat dupa toate reincercarile => restaurarea se aplica abia du
     }
   );
 
-  assert.deepEqual(waits, [2_000, 5_000], "toate reincercarile sunt epuizate inainte de restaurare");
-  assert.equal(fetchCalls, 6, "fiecare incercare verifica ambele tipuri de evenimente de overwrite (3 incercari x 2 tipuri)");
+  assert.deepEqual(waits, [1_000, 2_000, 4_000], "toate reincercarile sunt epuizate inainte de restaurare");
+  assert.equal(fetchCalls, 8, "fiecare incercare verifica ambele tipuri de evenimente de overwrite (4 incercari x 2 tipuri)");
   assert.equal(edited, 1, "fara actor detectat dupa retry-uri, overwrite-ul neautorizat e restaurat");
 });
 

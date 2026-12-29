@@ -107,7 +107,7 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
   ): Promise<void> {
     const outcome = !approvalReadable ? APPROVAL_UNREADABLE_OUTCOME : await executeElevatedRoleSanction({
       resolveActor: () => guild.resolveActor(actorId),
-      botHighestRolePosition: guild.botHighestRolePosition,
+      botHighestRolePosition: () => guild.botHighestRolePosition,
       everyoneRoleId: guild.everyoneRoleId,
       reason: translated(REASON)
     });

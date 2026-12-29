@@ -33,14 +33,14 @@ export function simulatedUser(id: string, username: string, bot = false): Payloa
   return { id, username, discriminator: "0", avatar: null, global_name: username, bot };
 }
 
-function simulatedMember(id: string, username: string, permissions: string, roles: string[] = [], bot = false): SimulatedMember {
+export function simulatedMember(id: string, username: string, permissions: string, roles: string[] = [], bot = false): SimulatedMember {
   return {
     user: simulatedUser(id, username, bot), roles, permissions, joined_at: JOINED_AT, deaf: false, mute: false, flags: 0,
     nick: null, avatar: null, premium_since: null, pending: false, communication_disabled_until: null
   };
 }
 
-function simulatedRole(id: string, name: string, permissions: string, position: number, managed = false): Payload & { id: string } {
+export function simulatedRole(id: string, name: string, permissions: string, position: number, managed = false): Payload & { id: string } {
   return { id, name, permissions, position, color: 0, hoist: false, managed, mentionable: false };
 }
 

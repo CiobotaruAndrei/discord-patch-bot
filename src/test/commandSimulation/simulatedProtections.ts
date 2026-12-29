@@ -1,0 +1,108 @@
+import { randomBytes } from "node:crypto";
+import { mock } from "node:test";
+import type { Client } from "discord.js";
+
+import type { ProtectionInput } from "../../app/runtime/protections/protectionContext.js";
+import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
+import type { PermissionRequestScope, PermissionRequestType } from "../../features/moderation-guard/permissionRequestTypes.js";
+import { SIMULATED_IDS } from "./simulatedGuild.js";
+import type { SimulatedStructure } from "./simulatedStructure.js";
+
+export interface SimulatedProtections {
+  settled(): Promise<void>;
+  finished(): Promise<void>;
+  passTime(milliseconds: number): void;
+  forgetApprovals(): Promise<void>;
+  approve(type: PermissionRequestType, requesterId: string, scope: PermissionRequestScope): Promise<void>;
+}
+
+const TIME_SPEED = 40;
+const SHORTEST_WAIT_MS = 300;
+const LONGEST_WAIT_MS = 10_000;
+const WAITS_BEFORE_READING = "serverEventLog:member-remove";
+
+export function accelerateTime(): (milliseconds: number) => void {
+  const [realNow, realTimeout] = [Date.now, setTimeout];
+  const startedAt = realNow();
+  let passed = 0;
+  mock.method(Date, "now", () => startedAt + Math.floor((realNow() - startedAt) * TIME_SPEED) + passed);
+  mock.method(globalThis, "setTimeout", (callback: () => void, delay = 0) =>
+    realTimeout(callback, delay >= SHORTEST_WAIT_MS && delay <= LONGEST_WAIT_MS ? delay / TIME_SPEED : delay));
+  return milliseconds => { passed += milliseconds; };
+}
+
+export async function startSimulatedProtections(
+  client: Client,
+  mongo: ProtectionInput["mongo"],
+  scrapers: ProtectionInput["scrapers"],
+  structure: SimulatedStructure,
+  passTime: SimulatedProtections["passTime"]
+): Promise<SimulatedProtections> {
+  const { createGatewayFeatureRuntimes } = await import("../../app/runtime/gatewayFeatureRuntimes.js");
+  const { createIncomingMessageFeed } = await import("../../app/lifecycle/incomingMessageFeed.js");
+  const { createMetricRecorders } = await import("../../app/health/metricRecorders.js");
+  const { createMetrics } = await import("../../app/health/metrics.js");
+  const { createUntrustedContentInspection } = await import("../../features/threat-inspection/untrustedContentInspection.js");
+  const { deliverAuditEntry } = await import("../../shared/auditLogReading.js");
+  const { errorDetail, errorMessage } = await import("../../shared/errors.js");
+
+  const running = new Set<Promise<unknown>>();
+  const background = new Set<Promise<unknown>>();
+  const track = <Result>(label: string, work: Promise<Result>): Promise<Result> => {
+    const group = label === WAITS_BEFORE_READING ? background : running;
+    const tracked: Promise<unknown> = work.then(() => undefined, () => undefined).finally(() => group.delete(tracked));
+    group.add(tracked);
+    return work;
+  };
+
+  const emit = client.emit;
+  mock.method(client, "emit", (...args: unknown[]): unknown => {
+    const delivered: unknown = Reflect.apply(emit, client, args);
+    if (delivered instanceof Promise) void track("livrare", delivered);
+    return delivered;
+  });
+
+  const recorders = createMetricRecorders(createMetrics());
+  const gateway = createGatewayFeatureRuntimes({
+    mongo, client, recorders, scrapers, crypto: { randomBytes },
+    inspectContent: createUntrustedContentInspection({ isolated: null, coverageGaps: recorders.coverageGaps }).inspect,
+    onThreatDetails: () => undefined,
+    onThreatFailure: () => undefined
+  });
+  mongo.raidIntervention.bind(guildId => gateway.antiRaidRuntime.tick(guildId));
+  mongo.raidIntervention.bindBaseline(guildId => gateway.antiRaidRuntime.captureBaseline(guildId));
+  mongo.raidIntervention.bindWebhookBaseline(guildId => gateway.webhookGuardRuntime.captureBaseline(guildId));
+  client.on("guildAuditLogEntryCreate", (entry, guild) => deliverAuditEntry(guild, entry));
+  const messages = createIncomingMessageFeed(client);
+  for (const module of gateway.eventModules) {
+    module.register({ client, messages, logger: mongo.logger, adminAlert: mongo.adminAlert, security: recorders.security, errorMessage, errorDetail, track });
+  }
+
+  const requests = createPermissionRequestRepository(mongo.PermissionRequestModel);
+
+  async function settled(): Promise<void> {
+    do {
+      await structure.lateDeliveries();
+      await Promise.all(running);
+    } while (running.size > 0);
+  }
+
+  return {
+    settled,
+    async finished() {
+      await settled();
+      await Promise.all(background);
+    },
+    passTime,
+    async forgetApprovals() {
+      await mongo.PermissionRequestModel.updateMany({ status: "approved" }, { $set: { status: "expired" } });
+    },
+    async approve(type, requesterId, scope) {
+      const requestId = randomBytes(12).toString("hex");
+      const at = new Date(Date.now());
+      await requests.create({ requestId, guildId: SIMULATED_IDS.guild, type, requesterId, reason: "proba", ...scope }, at);
+      const approved = await requests.resolve(SIMULATED_IDS.guild, requestId, "approved", SIMULATED_IDS.owner, {}, at);
+      if (!approved) throw new Error(`Cererea ${type} nu a putut fi aprobata.`);
+    }
+  };
+}

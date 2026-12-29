@@ -123,6 +123,23 @@ export function diffSnapshot(
   return actions;
 }
 
+export function acceptActions(
+  protectedState: ProtectedResourceSnapshot,
+  live: ProtectedResourceSnapshot,
+  actions: readonly ResourceChangeAction[]
+): ProtectedResourceSnapshot {
+  const kept = (action: ResourceChangeAction): ProtectedResourceSnapshot => actions.includes(action) ? live : protectedState;
+  const { permissions, overwrites } = kept("permissions");
+  return {
+    ...live,
+    name: kept("rename").name,
+    parentId: kept("move").parentId,
+    position: actions.includes("move") ? live.position : kept("reposition").position,
+    permissions,
+    overwrites
+  };
+}
+
 function overwritesDiffer(previous: readonly ProtectedOverwrite[], current: readonly ProtectedOverwrite[]): boolean {
   if (previous.length !== current.length) return true;
   for (let index = 0; index < previous.length; index += 1) {

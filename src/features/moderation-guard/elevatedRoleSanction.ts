@@ -45,7 +45,7 @@ export interface SanctionActorLike {
 
 interface SanctionExecution {
   resolveActor: () => Promise<SanctionActorLike | null>;
-  botHighestRolePosition: number | null;
+  botHighestRolePosition(): number | null;
   everyoneRoleId: string;
   reason: string;
 }
@@ -98,7 +98,7 @@ export async function executeElevatedRoleSanction(execution: SanctionExecution):
 
   const plan = planRoleSanction({
     actorRoles: actor.roles,
-    botHighestRolePosition: execution.botHighestRolePosition,
+    botHighestRolePosition: execution.botHighestRolePosition(),
     everyoneRoleId: execution.everyoneRoleId
   });
 

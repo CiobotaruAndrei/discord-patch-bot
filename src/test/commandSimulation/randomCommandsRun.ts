@@ -25,7 +25,7 @@ const ODD_TEXTS = [
   "[x](https://y.z)", "ban", "youtube subscribe", "{game} {title}", "UCxxxxxxxxxxxxxxxxxxxxxx", "https://www.youtube.com/@proba"
 ];
 
-function seededRandom(seed: number): () => number {
+export function seededRandom(seed: number): () => number {
   let state = seed;
   return () => {
     state = (state * 1_103_515_245 + 12_345) & 0x7fffffff;

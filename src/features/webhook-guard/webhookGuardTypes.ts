@@ -80,6 +80,13 @@ export function applyChanges(
   return [...byId.values()];
 }
 
+export function undoChanges(
+  entries: readonly WebhookSnapshotEntry[],
+  changes: readonly WebhookChange[]
+): WebhookSnapshotEntry[] {
+  return applyChanges(entries, changes.map(change => ({ ...change, previous: change.current, current: change.previous })));
+}
+
 export function describeChanges(changes: readonly WebhookChange[]): string {
   return changes
     .map(change => `${WEBHOOK_AUDIT_ACTIONS[change.kind]} \`${change.name || change.webhookId}\``)

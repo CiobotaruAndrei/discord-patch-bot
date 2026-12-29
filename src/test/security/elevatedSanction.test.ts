@@ -50,7 +50,7 @@ test("sanctiunea raporteaza rolurile ramase dupa re-citire, nu ce a planificat (
       call += 1;
       return call === 1 ? actor(roles, () => undefined) : actor([roles[1]], () => undefined);
     },
-    botHighestRolePosition: 50,
+    botHighestRolePosition: () => 50,
     everyoneRoleId: "everyone",
     reason: "test"
   });
@@ -71,7 +71,7 @@ test("cand eliminarea reuseste complet, raportul nu cere interventia ownerului (
       call += 1;
       return call === 1 ? actor(roles, ids => removed.push(...ids)) : actor([], () => undefined);
     },
-    botHighestRolePosition: 50,
+    botHighestRolePosition: () => 50,
     everyoneRoleId: "everyone",
     reason: "test"
   });
@@ -90,7 +90,7 @@ test("daca re-citirea esueaza, rezultatul e neverificat si cere interventia owne
       if (call === 1) return actor([role("r1", "Moderator", 10, true)], () => undefined);
       throw new Error("Discord indisponibil");
     },
-    botHighestRolePosition: 50,
+    botHighestRolePosition: () => 50,
     everyoneRoleId: "everyone",
     reason: "test"
   });
@@ -103,7 +103,7 @@ test("daca re-citirea esueaza, rezultatul e neverificat si cere interventia owne
 test("autorul neconfirmat nu produce un raport care sugereaza ca s-a actionat (F-22)", async () => {
   const outcome = await executeElevatedRoleSanction({
     resolveActor: async () => null,
-    botHighestRolePosition: 50,
+    botHighestRolePosition: () => 50,
     everyoneRoleId: "everyone",
     reason: "test"
   });
@@ -143,4 +143,21 @@ test("calea de overwrite de canal sanctioneaza autorul, ca si cea de rol (review
     ["permission-delegation/channelDelegationRuntime", "permission-delegation/roleDelegationRuntime"],
     "un atacator care acorda permisiuni prin overwrite nu are voie sa scape de sanctiune"
   );
+});
+
+test("pozitia rolului botului se citeste odata cu rolurile autorului, nu la inceputul cautarii", async () => {
+  let botPosition = 9;
+  const removed: string[] = [];
+  const outcome = await executeElevatedRoleSanction({
+    resolveActor: async () => {
+      botPosition = 10;
+      return actor(removed.length > 0 ? [] : [role("r1", "Admin", 9, true)], ids => removed.push(...ids));
+    },
+    botHighestRolePosition: () => botPosition,
+    everyoneRoleId: "everyone",
+    reason: "test"
+  });
+
+  assert.deepEqual(removed, ["r1"], "un rol nou creat intre timp urca toate pozitiile cu unu");
+  assert.deepEqual(outcome.blocked, []);
 });

@@ -2,6 +2,7 @@
 
 import { fieldAt, identifier } from "../../shared/discordGuildReading.js";
 import { readAuditEntries, type AuditEntry } from "../../shared/auditLogReading.js";
+import { findChangeAuthor, madeWithinWindow } from "../../shared/changeAuthor.js";
 import { recordsIn } from "../../shared/unknownValues.js";
 import type { PermissionDelegationMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import { AuditLogEvent } from "discord.js";
@@ -70,8 +71,14 @@ export interface PermissionDelegationRuntimeDeps {
   reportRaidActor?: (guildId: string, actorId: string, surface: string) => Promise<unknown>;
 }
 
-const AUDIT_LOG_MATCH_WINDOW_MS = 60_000;
-export const AUDIT_LOG_RETRY_DELAYS_MS: readonly number[] = [2_000, 5_000];
+interface AuditMatchSearch {
+  guild: GuildLike;
+  types: readonly AuditLogEvent[];
+  eventTime: number;
+  processed: ReadonlySet<AuditEntryId>;
+  concerns(entry: AuditEntry): boolean;
+  wait(ms: number): Promise<void>;
+}
 
 export interface ProtectedPermission {
   flag: bigint;
@@ -116,19 +123,6 @@ export function requireBitfield(permissions: PermissionSet, subject: string): bi
   return permissions.bitfield;
 }
 
-export async function closestAuditMatch(
-  guild: GuildLike,
-  types: readonly AuditLogEvent[],
-  eventTime: number,
-  processed: ReadonlySet<AuditEntryId>,
-  concerns: (entry: AuditEntry) => boolean
-): Promise<AuditMatch> {
-  const entries = await recentAuditEntries(guild, types, eventTime, processed, concerns);
-  const distance = (entry: AuditEntry): number => Math.abs(eventTime - entry.createdTimestamp);
-  const [closest] = entries.sort((left, right) => distance(left) - distance(right));
-  return closest ? { executorId: closest.executorId, entryId: closest.id } : { executorId: null, entryId: null };
-}
-
 function recentAuditEntries(
   guild: GuildLike,
   types: readonly AuditLogEvent[],
@@ -137,17 +131,22 @@ function recentAuditEntries(
   concerns: (entry: AuditEntry) => boolean
 ): Promise<AuditEntry[]> {
   return readAuditEntries(guild, types, eventTime, entry =>
-    concerns(entry)
-    && Math.abs(eventTime - entry.createdTimestamp) <= AUDIT_LOG_MATCH_WINDOW_MS
-    && !(entry.id !== null && processed.has(entry.id)));
+    concerns(entry) && madeWithinWindow(entry, eventTime) && !isProcessed(entry, processed));
 }
 
-export function auditMatch(guild: GuildLike, type: AuditLogEvent, targetId: string, eventTime: number, processed: ReadonlySet<AuditEntryId>): Promise<AuditMatch> {
-  return closestAuditMatch(guild, [type], eventTime, processed, entry => entry.targetId === targetId);
+function isProcessed(entry: AuditEntry, processed: ReadonlySet<AuditEntryId>): boolean {
+  return entry.id !== null && processed.has(entry.id);
 }
 
-export async function recentlyAddedRoleIds(guild: GuildLike, memberId: string, eventTime: number, processed: ReadonlySet<AuditEntryId>): Promise<Set<string>> {
-  const entries = await recentAuditEntries(guild, [AuditLogEvent.MemberRoleUpdate], eventTime, processed, entry => entry.targetId === memberId);
+export async function findAuditMatch(search: AuditMatchSearch): Promise<AuditMatch> {
+  const { guild, types, eventTime, processed, concerns, wait } = search;
+  const author = await findChangeAuthor({
+    guild, types, eventTime, wait, concerns: entry => concerns(entry) && !isProcessed(entry, processed)
+  });
+  return { executorId: author?.executorId ?? null, entryId: author?.id ?? null };
+}
+
+function addedRoleIds(entries: readonly AuditEntry[]): Set<string> {
   return new Set(entries
     .flatMap(entry => entry.changes ?? [])
     .filter(change => change.key === "$add")
@@ -155,17 +154,14 @@ export async function recentlyAddedRoleIds(guild: GuildLike, memberId: string, e
     .flatMap(role => identifier(role.id) ?? []));
 }
 
-export async function matchWithRetry(
-  lookup: () => Promise<AuditMatch>,
-  wait: (ms: number) => Promise<void>
-): Promise<AuditMatch> {
-  let match = await lookup();
-  for (const delayMs of AUDIT_LOG_RETRY_DELAYS_MS) {
-    if (match.executorId) return match;
-    await wait(delayMs);
-    match = await lookup();
-  }
-  return match;
+export function mayHaveAdded(entry: AuditEntry, roleIds: readonly string[]): boolean {
+  if (!entry.changes) return true;
+  const added = addedRoleIds([entry]);
+  return roleIds.some(roleId => added.has(roleId));
+}
+
+export async function recentlyAddedRoleIds(guild: GuildLike, memberId: string, eventTime: number, processed: ReadonlySet<AuditEntryId>): Promise<Set<string>> {
+  return addedRoleIds(await recentAuditEntries(guild, [AuditLogEvent.MemberRoleUpdate], eventTime, processed, entry => entry.targetId === memberId));
 }
 
 export async function revertEach<T>(
@@ -199,16 +195,6 @@ export function roles(member: MemberLike): RoleLike[] {
 
 export function overwrites(channel: ChannelLike): OverwriteLike[] {
   return channel.permissionOverwrites?.cache ? [...channel.permissionOverwrites.cache.values()] : [];
-}
-
-export function channelOverwriteMatch(guild: GuildLike, channelId: string, eventTime: number, processed: ReadonlySet<AuditEntryId>): Promise<AuditMatch> {
-  return closestAuditMatch(
-    guild,
-    [AuditLogEvent.ChannelOverwriteUpdate, AuditLogEvent.ChannelOverwriteCreate],
-    eventTime,
-    processed,
-    entry => entry.targetId === channelId
-  );
 }
 
 export type { RecordedObservationEvent };

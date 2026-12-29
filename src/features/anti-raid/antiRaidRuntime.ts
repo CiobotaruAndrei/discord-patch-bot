@@ -24,7 +24,6 @@ interface AntiRaidRuntimeDeps {
   RaidIncidentModel: RaidIncidentModelLike;
   readGuildSettings: (guildId: string) => Promise<(TrustedRaidBotSettings & { antiRaidThresholds?: Record<string, unknown> | null; antiRaidAlertChannelId?: string | null; antiRaidEnabled?: boolean; antiRaidDryRunEnabled?: boolean }) | null>;
   guildLanguages: Pick<GuildLanguageRunner, "runLoaded">;
-  findStructureActor?: (guildId: string, resourceId: string) => Promise<{ id: string; bot: boolean } | null>;
   isGuildOwner?: (guildId: string, actorId: string) => Promise<boolean>;
   consumeStructureApproval?: (guildId: string, actorId: string, resourceId: string, action: string) => Promise<boolean>;
   resolveGuild: (guildId: string) => Promise<RaidGuildPort | null>;
@@ -310,13 +309,8 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     actor?: { id: string; bot: boolean } | null,
     change: StructureChangeInput = {}
   ): Promise<ObserveOutcome> {
-    if (!await moduleActive(guildId)) return { kind: "ignored" };
-    const resolved = actor ?? (deps.findStructureActor
-      ? await deps.findStructureActor(guildId, resourceId).catch(() => null)
-      : null);
-    if (!resolved?.id) return { kind: "ignored" };
-    const actorId = resolved.id;
-    const bot = resolved.bot;
+    if (!actor?.id || !await moduleActive(guildId)) return { kind: "ignored" };
+    const { id: actorId, bot } = actor;
 
     if (deps.isGuildOwner && await deps.isGuildOwner(guildId, actorId).catch(() => false)) return { kind: "ignored" };
     if (await isTrustedBot(guildId, actorId)) return { kind: "ignored" };

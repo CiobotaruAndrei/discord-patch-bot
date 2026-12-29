@@ -54,7 +54,7 @@ export async function sanctionDelegationAuthor(
 
   return executeElevatedRoleSanction({
     resolveActor: () => context.resolveActor(actorId),
-    botHighestRolePosition: context.botHighestRolePosition,
+    botHighestRolePosition: () => context.botHighestRolePosition,
     everyoneRoleId: context.everyoneRoleId,
     reason: translated(DELEGATION_SANCTION_REASON)
   });

@@ -3,12 +3,12 @@
 import type { LoggerFunction } from "../../shared/logging.js";
 import { waitFor } from "../../shared/wait.js";
 import { AuditLogEvent } from "discord.js";
-import { errorCode, errorMessage } from "../../shared/errors.js";
-import { mayHaveChanged, readAuditEntries, type AuditEntry } from "../../shared/auditLogReading.js";
+import { errorMessage } from "../../shared/errors.js";
+import { findChangeAuthor } from "../../shared/changeAuthor.js";
+import { mayHaveChanged, type AuditEntry } from "../../shared/auditLogReading.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "./auditLogRepository.js";
 
 const MODERATION_MEMORY_MS = 30_000;
-const MISSING_ACCESS_CODES = new Set([50001, 50013]);
 
 type NamedResource = { id?: string | null; name?: string | null; type?: string | number | null } | null | undefined;
 type EventUser = { id?: string | null; tag?: string | null; username?: string | null } | null | undefined;
@@ -40,7 +40,6 @@ export interface ServerEventLogDeps {
   logger?: LoggerFunction;
   now?: () => number;
   sleep?: (milliseconds: number) => Promise<void>;
-  auditRetryDelaysMs?: readonly number[];
   memberRemoveDelayMs?: number;
   observeBotAction?: (guildId: string, actorId: string, auditEntryId: string, kind: string, at: Date) => Promise<unknown>;
   observeMassModeration?: (input: { guild: AuditGuild; actorId: string; auditId: string; targetId: string; action: "kick" | "ban"; reason: string | null }) => Promise<unknown>;
@@ -70,10 +69,11 @@ function actorLabel(entry: AuditEntry | null): string {
   return labelUser({ id: entry?.executorId, tag: entry?.executorName });
 }
 
+const LOGGED_ACTION_WINDOW_MS = 20_000;
+
 export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
   const now = deps.now ?? Date.now;
   const sleep = deps.sleep ?? waitFor;
-  const retryDelays = deps.auditRetryDelaysMs ?? [0, 350, 900];
   const memberRemoveDelayMs = deps.memberRemoveDelayMs ?? 1_200;
   const moderatedTargets = new Map<string, ModeratedTarget>();
 
@@ -106,21 +106,13 @@ export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
   ): Promise<AuditEntry | null> {
     const guild = source?.guild;
     if (!guild?.fetchAuditLogs || !expectedTargetId) return null;
-    for (const delay of retryDelays) {
-      if (delay > 0) await sleep(delay);
-      try {
-        const entries = await readAuditEntries(guild, types, eventTime, candidate =>
-          candidate.targetId === expectedTargetId
-          && mayHaveChanged(candidate, changedKey)
-          && Math.abs(eventTime - candidate.createdTimestamp) <= 20_000);
-        const [entry] = types.flatMap(type => entries.filter(candidate => candidate.type === type));
-        if (entry) return entry;
-      } catch (error) {
-        deps.logger?.("WARN", "SERVER_EVENT_LOG", `Audit Log indisponibil pentru ${types.join(", ")}`, error);
-        if (MISSING_ACCESS_CODES.has(Number(errorCode(error)))) return null;
-      }
-    }
-    return null;
+    return findChangeAuthor({
+      guild, types, eventTime, wait: sleep,
+      concerns: candidate => candidate.targetId === expectedTargetId
+        && mayHaveChanged(candidate, changedKey === undefined ? [] : [changedKey])
+        && Math.abs(eventTime - candidate.createdTimestamp) <= LOGGED_ACTION_WINDOW_MS,
+      reportFailure: error => deps.logger?.("WARN", "SERVER_EVENT_LOG", `Audit Log indisponibil pentru ${types.join(", ")}`, error)
+    });
   }
 
   async function record(

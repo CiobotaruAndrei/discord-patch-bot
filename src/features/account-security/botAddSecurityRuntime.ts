@@ -29,7 +29,7 @@ import type { BotObservationModelLike } from "./botObservationRepository.js";
 import type { NewAccountAlertClaim } from "./newAccountAlertDedup.js";
 import type { IncomingMessage } from "../../shared/incomingMessage.js";
 import { alertChannel, ownerMention, type SecurityClient } from "../security-alerts/securityAlertChannel.js";
-import { botRequesterWithRetry, memberRoles, type GuildMemberEvent } from "./botAddRequester.js";
+import { findBotRequester, memberRoles, type GuildMemberEvent } from "./botAddRequester.js";
 import { discordMoment } from "../../shared/discordMoment.js";
 import { tr, msg, translated } from "../../shared/language/botLanguage.js";
 
@@ -86,7 +86,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
 
     const outcome = await executeElevatedRoleSanction({
       resolveActor: () => context.resolveActor(requesterId),
-      botHighestRolePosition: context.botHighestRolePosition,
+      botHighestRolePosition: () => context.botHighestRolePosition,
       everyoneRoleId: context.everyoneRoleId,
       reason: translated(BOT_ADD_SANCTION_REASON)
     });
@@ -135,7 +135,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
     if (deps.isRaidConfirmed && await deps.isRaidConfirmed(guildId).catch(() => false)) return;
 
     const currentTime = now();
-    const requesterId = await botRequesterWithRetry(member, botId, currentTime, wait);
+    const requesterId = await findBotRequester(member, botId, currentTime, wait);
     const ownerId = member.guild?.ownerId;
     const addedByOwner = Boolean(requesterId) && Boolean(ownerId) && requesterId === ownerId;
     const lookup = !addedByOwner && requesterId

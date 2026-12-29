@@ -4,9 +4,8 @@ import { AuditLogEvent, Collection } from "discord.js";
 
 import { createOwnStructureChanges } from "../../app/runtime/ownStructureChanges.js";
 import { deliverAuditEntry, readAuditEntries } from "../../shared/auditLogReading.js";
-import { findRaidStructureActor } from "../../app/runtime/antiRaidGuildAdapter.js";
+import { findChangeAuthor } from "../../shared/changeAuthor.js";
 import { adaptStructureGuardGuild } from "../../app/runtime/serverStructureGuildAdapter.js";
-import { auditMatch } from "../../features/permission-delegation/permissionDelegationContext.js";
 import { createServerEventLogRuntime } from "../../features/admin-records/serverEventLogRuntime.js";
 
 function guildWith(pages: Partial<Record<number, unknown>> = {}) {
@@ -27,20 +26,24 @@ function entry(id: string, action: AuditLogEvent, targetId: string, executorId =
   return { id, action, executor: { id: executorId, tag: "Mod" }, target: { id: targetId }, createdTimestamp: Date.now() };
 }
 
+function authorOf(guild: unknown, type: AuditLogEvent, targetId: string, eventTime: number) {
+  return findChangeAuthor({ guild, types: [type], eventTime, wait: async () => undefined, concerns: candidate => candidate.targetId === targetId });
+}
+
 const BAN = [AuditLogEvent.MemberBanAdd];
 const any = (): boolean => true;
 
 test("jurnalul de audit pastreaza doar valorile cu forma asteptata", async () => {
   const entries = new Collection<string, unknown>([
-    ["1", { id: "e1", executor: { id: "u1", bot: true, tag: "Ana" }, target: { id: "t1", channelId: "c1" }, createdTimestamp: 50, reason: "spam", changes: [{ key: "nick" }, null] }],
+    ["1", { id: "e1", executor: { id: "u1", tag: "Ana" }, target: { id: "t1", channelId: "c1" }, createdTimestamp: 50, reason: "spam", changes: [{ key: "nick" }, null] }],
     ["2", { id: 7, executor: null, target: { id: 9 }, createdTimestamp: "azi" }],
     ["3", null]
   ]);
   const { guild } = guildWith({ [AuditLogEvent.MemberBanAdd]: entries });
   const type = AuditLogEvent.MemberBanAdd;
   assert.deepEqual(await readAuditEntries(guild, BAN, 0, any), [
-    { id: "e1", type, executorId: "u1", executorName: "Ana", executorIsBot: true, targetId: "t1", webhookChannelId: "c1", createdTimestamp: 50, reason: "spam", changes: [{ key: "nick" }] },
-    { id: "7", type, executorId: null, executorName: null, executorIsBot: null, targetId: null, webhookChannelId: null, createdTimestamp: 0, reason: null, changes: null }
+    { id: "e1", type, executorId: "u1", executorName: "Ana", targetId: "t1", webhookChannelId: "c1", createdTimestamp: 50, reason: "spam", changes: [{ key: "nick" }] },
+    { id: "7", type, executorId: null, executorName: null, targetId: null, webhookChannelId: null, createdTimestamp: 0, reason: null, changes: null }
   ]);
   assert.deepEqual(await readAuditEntries(null, BAN, 0, any), []);
 });
@@ -74,23 +77,23 @@ test("o intrare veche nu este luata drept autorul evenimentului nou", async () =
 
 test("a doua modificare rapida a aceluiasi rol nu este pusa pe autorul primei", async () => {
   const eventTime = Date.now();
-  const first = { ...entry("e1", AuditLogEvent.RoleUpdate, "r1", "owner"), createdTimestamp: eventTime - 500 };
+  const first = { ...entry("e1", AuditLogEvent.RoleUpdate, "r1", "owner"), createdTimestamp: eventTime - 2_500 };
   const second = { ...entry("e2", AuditLogEvent.RoleUpdate, "r1", "atacator"), createdTimestamp: eventTime };
   const { guild, requests } = guildWith({ [AuditLogEvent.RoleUpdate]: [second, first] });
   deliverAuditEntry(guild, first, eventTime - 500);
-  assert.deepEqual(await auditMatch(guild, AuditLogEvent.RoleUpdate, "r1", eventTime, new Set()), { executorId: "atacator", entryId: "e2" });
+  assert.equal((await authorOf(guild, AuditLogEvent.RoleUpdate, "r1", eventTime))?.executorId, "atacator");
   assert.equal(requests.length, 1);
 
   deliverAuditEntry(guild, second, eventTime);
-  assert.equal((await auditMatch(guild, AuditLogEvent.RoleUpdate, "r1", eventTime, new Set())).executorId, "atacator");
+  assert.equal((await authorOf(guild, AuditLogEvent.RoleUpdate, "r1", eventTime))?.executorId, "atacator");
   assert.equal(requests.length, 1, "intrarea sosita dupa eveniment nu mai cere jurnalul");
 });
 
 test("cine a creat un canal nu este luat drept cel care l-a sters imediat dupa", async () => {
-  const { guild, requests } = guildWith({ 0: [{ ...entry("e2", AuditLogEvent.ChannelDelete, "c1"), executor: { id: "atacator", bot: false } }] });
+  const { guild, requests } = guildWith({ [AuditLogEvent.ChannelDelete]: [entry("e2", AuditLogEvent.ChannelDelete, "c1", "atacator")] });
   const eventTime = Date.now();
   deliverAuditEntry(guild, entry("e1", AuditLogEvent.ChannelCreate, "c1", "owner"), eventTime - 500);
-  assert.deepEqual(await findRaidStructureActor(guild, "c1", () => eventTime), { id: "atacator", bot: false });
+  assert.equal((await authorOf(guild, AuditLogEvent.ChannelDelete, "c1", eventTime))?.executorId, "atacator");
   assert.equal(requests.length, 1);
 });
 
@@ -109,14 +112,6 @@ test("un tip de intrare care nu poate fi citit nu le ascunde pe celelalte", asyn
   assert.deepEqual((await readAuditEntries(partial.guild, types, 0, any)).map(found => found.id), ["e1"]);
   const broken = guildWith({ [types[0]]: failure, [types[1]]: failure });
   await assert.rejects(readAuditEntries(broken.guild, types, 0, any), /Missing Permissions/);
-});
-
-test("anti-raid cere jurnalul cand evenimentul nu spune daca autorul este bot", async () => {
-  const { guild, requests } = guildWith({ 0: [{ ...entry("e1", AuditLogEvent.ChannelCreate, "c1"), executor: { id: "bot-1", bot: true } }] });
-  const now = Date.now() - 1_500;
-  deliverAuditEntry(guild, { id: "e1", action: AuditLogEvent.ChannelCreate, executor: null, executorId: "bot-1", target: { id: "c1" }, createdTimestamp: Date.now() }, now);
-  assert.deepEqual(await findRaidStructureActor(guild, "c1", () => now), { id: "bot-1", bot: true });
-  assert.equal(requests.length, 1);
 });
 
 test("kick-ul primit direct este atribuit autorului fara nicio cerere, chiar daca autorul nu e in cache", async () => {

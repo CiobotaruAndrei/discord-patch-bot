@@ -2,7 +2,9 @@
 
 import { waitFor } from "../../shared/wait.js";
 import type { PermissionDelegationRuntimeDeps, RoleLike, MemberLike } from "./permissionDelegationContext.js";
-import { AUDIT_LOG_RETRY_DELAYS_MS, recentlyAddedRoleIds, revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, auditMatch, isTrustedActor, matchWithRetry, explicitProtectedPermissions, explicitlyHas, grantedProtectedPermissions, protectedMask, requireBitfield, roles } from "./permissionDelegationContext.js";
+import { mayHaveChanged } from "../../shared/auditLogReading.js";
+import { AUTHOR_RETRY_DELAYS_MS } from "../../shared/changeAuthor.js";
+import { findAuditMatch, mayHaveAdded, recentlyAddedRoleIds, revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, isTrustedActor, explicitProtectedPermissions, explicitlyHas, grantedProtectedPermissions, protectedMask, requireBitfield, roles } from "./permissionDelegationContext.js";
 import { collectStepFailures } from "../../shared/stepFailures.js";
 import { recordServerAuditEntry } from "../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
@@ -29,7 +31,10 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     );
     if (!granted.length) return;
     const eventTime = now();
-    const match = await matchWithRetry(() => auditMatch(next.guild, AuditLogEvent.RoleUpdate, next.id, eventTime, processedAuditEntries), wait);
+    const match = await findAuditMatch({
+      guild: next.guild, types: [AuditLogEvent.RoleUpdate], eventTime, processed: processedAuditEntries, wait,
+      concerns: entry => entry.targetId === next.id && mayHaveChanged(entry, ["permissions", "permissions_new"])
+    });
     const actorId = match.executorId;
     if (isTrustedActor(next.guild, actorId)) return;
     if (!next.setPermissions) throw new Error(`Permisiunile rolului ${next.id} nu pot fi restaurate.`);
@@ -67,7 +72,10 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     const addedProtected = assignedProtectedRoles(next).filter(role => !previousRoleIds.has(role.id));
     if (!addedProtected.length) return;
     const eventTime = now();
-    const match = await matchWithRetry(() => auditMatch(next.guild, AuditLogEvent.MemberRoleUpdate, next.id, eventTime, processedAuditEntries), wait);
+    const match = await findAuditMatch({
+      guild: next.guild, types: [AuditLogEvent.MemberRoleUpdate], eventTime, processed: processedAuditEntries, wait,
+      concerns: entry => entry.targetId === next.id && mayHaveAdded(entry, addedProtected.map(role => role.id))
+    });
     const actorId = match.executorId;
     if (isTrustedActor(next.guild, actorId)) return;
     if (!next.roles?.remove) throw new Error(`Rolurile sensibile ale membrului ${next.id} nu pot fi restaurate.`);
@@ -102,11 +110,11 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     const sensitive = assignedProtectedRoles(member);
     if (!sensitive.length) return;
     const eventTime = now();
-    let added = await recentlyAddedRoleIds(member.guild, member.id, eventTime, processedAuditEntries);
-    for (const delayMs of AUDIT_LOG_RETRY_DELAYS_MS) {
-      if (added.size > 0) break;
-      await wait(delayMs);
+    let added: ReadonlySet<string> = new Set<string>();
+    for (const delayMs of AUTHOR_RETRY_DELAYS_MS) {
+      if (delayMs > 0) await wait(delayMs);
       added = await recentlyAddedRoleIds(member.guild, member.id, eventTime, processedAuditEntries);
+      if (added.size > 0) break;
     }
     if (!sensitive.some(role => added.has(role.id))) return;
     const before = new Map(roles(member).filter(role => !added.has(role.id)).map(role => [role.id, role] as const));
@@ -117,7 +125,10 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     const grantedAtCreate = explicitProtectedPermissions(requireBitfield(role.permissions, tr`rolul nou ${role.id}`));
     if (!grantedAtCreate.length) return;
     const eventTime = now();
-    const match = await matchWithRetry(() => auditMatch(role.guild, AuditLogEvent.RoleCreate, role.id, eventTime, processedAuditEntries), wait);
+    const match = await findAuditMatch({
+      guild: role.guild, types: [AuditLogEvent.RoleCreate], eventTime, processed: processedAuditEntries, wait,
+      concerns: entry => entry.targetId === role.id
+    });
     const actorId = match.executorId;
     if (isTrustedActor(role.guild, actorId)) return;
     if (role.managed === true) {

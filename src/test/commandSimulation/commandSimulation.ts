@@ -8,10 +8,12 @@ import { isAdminProtectedCommand } from "../../features/admin-access/adminAccess
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import { callMethod } from "../../shared/objectMethods.js";
 import { jsonRecord, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
+import { createSimulatedStructure, type SimulatedStructure } from "./simulatedStructure.js";
 import { createSimulatedDiscordApi, type DiscordActivity, type RecordedMessage, type SimulatedFailure } from "./simulatedDiscordApi.js";
 import { trackCollectorWork } from "./collectorWork.js";
 import { visibleTexts } from "./discordPayloadLimits.js";
 import { SIMULATED_IDS, createSimulatedGuild, type SimulatedGuild } from "./simulatedGuild.js";
+import { accelerateTime, startSimulatedProtections, type SimulatedProtections } from "./simulatedProtections.js";
 import type { SourceCondition } from "./simulatedSources.js";
 import { noResolvedOptions, optionDefinition, type OptionDefinition, type ResolvedOptions } from "./optionValues.js";
 
@@ -45,6 +47,10 @@ interface RunOptions {
 export interface CommandSimulation {
   commands: readonly SimulatedCommand[];
   guild: SimulatedGuild;
+  structure: SimulatedStructure;
+  protections: SimulatedProtections | null;
+  logged: readonly string[];
+  startRecording(): DiscordActivity;
   run(command: SimulatedCommand, choose: OptionChooser, options?: RunOptions): Promise<SimulatedRun>;
   press(component: Payload, shownIn: RecordedMessage, options?: RunOptions): Promise<SimulatedRun>;
   runPeriodicChecks(): Promise<Pick<SimulatedRun, "problems" | "logged">>;
@@ -90,7 +96,7 @@ export async function mongoIsReachable(dbName: string): Promise<boolean> {
   return mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 2000, dbName }).then(() => true, () => false);
 }
 
-export async function startCommandSimulation(sources: SourceCondition = "working"): Promise<CommandSimulation> {
+export async function startCommandSimulation(sources: SourceCondition = "working", { withProtections = false } = {}): Promise<CommandSimulation> {
   process.env.MONGO_URI ||= MONGO_URI;
   process.env.DISCORD_TOKEN ||= "test_discord_token";
   process.env.DISCORD_CLIENT_ID ||= SIMULATED_IDS.bot;
@@ -105,7 +111,8 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   };
   for (const method of ["log", "info", "warn", "error"] as const) mock.method(console, method, keepLog);
 
-  const { commandRuntimeInput } = await import("../../app/runtimeComposition.js");
+  const passTime = withProtections ? accelerateTime() : null;
+  const { commandRuntimeInput, mongoContextBundles } = await import("../../app/runtimeComposition.js");
   const { default: commandRegistry } = await import("../../features/command-registry/commandRegistry.js");
   const { loadConfig } = await import("../../config/configLoader.js");
   const { createSimulatedSources } = await import("./simulatedSources.js");
@@ -116,7 +123,8 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   const nextId = (): string => String(++sequence);
   const interactionId = (): string => String((BigInt(Date.now() - DISCORD_EPOCH_MS) << 22n) + (++sequence % 4_000_000n));
   const guild = createSimulatedGuild();
-  const api = createSimulatedDiscordApi(guild, nextId);
+  const structure = createSimulatedStructure(guild, nextId);
+  const api = createSimulatedDiscordApi(guild, structure, nextId);
   const client = new Client({
     intents: [1, 2, 4, 512, 32768], partials: [Partials.Message], allowedMentions: { parse: [] },
     rest: { makeRequest: api.makeRequest, offset: 0, globalRequestsPerSecond: 100_000 }
@@ -136,12 +144,16 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   callMethod(client.ws.shards, "set", shard.id, shard);
   receive("READY", { user: { ...guild.members.find(member => member.user.id === SIMULATED_IDS.bot)?.user }, guilds: [guild.payload()], application: { id: SIMULATED_IDS.bot, flags: 0 } });
   callMethod(client.ws, "triggerClientReady");
+  structure.connect(receive);
 
   commandRuntimeInput.mongo.setAdminAlertDiscordClient(client);
+  const protections = passTime
+    ? await startSimulatedProtections(client, { ...commandRuntimeInput.mongo, ...mongoContextBundles.repositories }, commandRuntimeInput.sources, structure, passTime) : null;
+  const interventions = protections ? {} : { captureRaidBaseline: async () => true, captureWebhookBaseline: async () => true, runRaidIntervention: async () => true };
   const registry = commandRegistry.createCommandRegistry({
     ...commandRuntimeInput,
     sources: createSimulatedSources(commandRuntimeInput.sources, sources),
-    mongo: { ...commandRuntimeInput.mongo, captureRaidBaseline: async () => true, captureWebhookBaseline: async () => true, runRaidIntervention: async () => true }
+    mongo: { ...commandRuntimeInput.mongo, ...interventions }
   });
   const { games } = await loadConfig();
   const collectorWork = trackCollectorWork();
@@ -202,6 +214,13 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   return {
     commands: listCommands(registry.buildSlashCommandDefinitions()),
     guild,
+    structure,
+    protections,
+    logged,
+    startRecording() {
+      logged.length = 0;
+      return api.startRecording();
+    },
     failRequests: api.failRequests,
     async run(command, choose, options = {}) {
       const resolved = noResolvedOptions();
@@ -241,6 +260,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
       return { problems: [...problems, ...activity.problems], logged: [...logged] };
     },
     async close() {
+      await protections?.finished();
       await client.destroy();
       await collectorWork.settled();
       mock.restoreAll();

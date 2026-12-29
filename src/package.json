@@ -77,6 +77,8 @@
     "test:e2e": "npm run build && npm run test:e2e:prebuilt",
     "test:e2e:prebuilt": "node --test \"dist/test/**/*.e2e.test.js\" dist/test/outbox/outboxE2E.functional.test.js",
     "test:commands:random": "npm run build:ts && npm run test:commands:random:prebuilt",
+    "test:protections:random": "npm run build:ts && npm run test:protections:random:prebuilt",
+    "test:protections:random:prebuilt": "node --test dist/test/commandSimulation/randomStructureChanges.integration.test.js",
     "test:commands:random:prebuilt": "node --test dist/test/commandSimulation/randomCommands.integration.test.js",
     "test:regression": "npm run build && npm run test:regression:prebuilt",
     "test:regression:prebuilt": "node --test dist/test/commands/commands-regression.test.js dist/test/commands/configValidator.test.js",

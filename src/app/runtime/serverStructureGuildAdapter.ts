@@ -1,9 +1,9 @@
 "use strict";
 
-import { waitFor } from "../../shared/wait.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
-import { readAuditEntries } from "../../shared/auditLogReading.js";
+import { findChangeAuthor } from "../../shared/changeAuthor.js";
+import { rolePlace } from "./listPosition.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import { channelCreatePayload, roleEditPayload } from "../../features/protected-resources/resourceSnapshotPayload.js";
 
@@ -11,9 +11,6 @@ import type { OwnStructureChanges } from "./ownStructureChanges.js";
 
 import type { StructureGuardGuild } from "../../features/server-structure/serverStructureGuardRuntime.js";
 import type { StructureChangeKind } from "../../features/server-structure/serverStructureActions.js";
-
-const AUDIT_WINDOW_MS = 60_000;
-const AUDIT_RETRY_DELAYS_MS = [0, 1_000, 2_000] as const;
 
 const AUDIT_EVENT_BY_KIND: Record<StructureChangeKind, number> = {
   channelCreate: 10,
@@ -31,7 +28,7 @@ export function adaptStructureGuardGuild(
   guild: unknown,
   ownChanges: OwnStructureChanges,
   now: () => number = Date.now,
-  wait: (ms: number) => Promise<void> = waitFor
+  wait?: (ms: number) => Promise<void>
 ): StructureGuardGuild | null {
   const id = identifierAt(guild, "id");
   if (!id) return null;
@@ -42,19 +39,14 @@ export function adaptStructureGuardGuild(
     id,
     ownerId: identifierAt(guild, "ownerId"),
     selfBotId,
-    botHighestRolePosition: botHighestRolePosition(guild),
+    get botHighestRolePosition() { return botHighestRolePosition(guild); },
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     async findStructureActor(kind, resourceId) {
-      for (const delayMs of AUDIT_RETRY_DELAYS_MS) {
-        if (delayMs > 0) await wait(delayMs);
-        if (ownChanges.includes(kind, resourceId)) return selfBotId;
-        const cutoff = now() - AUDIT_WINDOW_MS;
-        const entries = await readAuditEntries(guild, [AUDIT_EVENT_BY_KIND[kind]], eventTime, entry =>
-          entry.targetId === resourceId && entry.createdTimestamp >= cutoff && entry.executorId !== null).catch(() => []);
-        const [latest] = entries.sort((left, right) => right.createdTimestamp - left.createdTimestamp);
-        if (latest) return latest.executorId;
-      }
-      return null;
+      const isOwnChange = (): boolean => ownChanges.includes(kind, resourceId);
+      const author = await findChangeAuthor({
+        guild, types: [AUDIT_EVENT_BY_KIND[kind]], eventTime, wait, isAlreadyKnown: isOwnChange, concerns: entry => entry.targetId === resourceId
+      });
+      return isOwnChange() ? selfBotId : author?.executorId ?? null;
     },
     async resolveActor(actorId) {
       return resolveSanctionActor(guild, actorId);
@@ -76,7 +68,7 @@ export function adaptStructureGuardGuild(
       const isRole = kind === "roleDelete";
       const create = asyncMethodOf(fieldAt(guild, isRole ? "roles" : "channels"), "create");
       if (!create) return null;
-      const recreatedId = identifierAt(await create(isRole ? roleEditPayload(snapshot) : channelCreatePayload(snapshot)), "id");
+      const recreatedId = identifierAt(await create(isRole ? roleEditPayload(snapshot, saved => rolePlace(guild, saved)) : channelCreatePayload(snapshot)), "id");
       if (recreatedId) ownChanges.remember(isRole ? "roleCreate" : "channelCreate", recreatedId);
       return recreatedId;
     },

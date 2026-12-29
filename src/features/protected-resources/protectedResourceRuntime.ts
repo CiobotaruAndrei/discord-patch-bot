@@ -5,7 +5,7 @@ import { createKeyedSerial } from "../../shared/keyedSerial.js";
 import { lookupApproval } from "../moderation-guard/approvalLookup.js";
 import { memberOf } from "../../shared/unknownValues.js";
 import { createProtectedResourceRepository } from "./protectedResourceRepository.js";
-import { captureSnapshot, diffSnapshot } from "./protectedResourceTypes.js";
+import { acceptActions, captureSnapshot, diffSnapshot } from "./protectedResourceTypes.js";
 import { withRaidLockdown } from "./raidLockdownView.js";
 import { renderIncident } from "./protectedResourceSanction.js";
 import { auditEventsFor } from "./protectedResourceAuditEvents.js";
@@ -42,7 +42,7 @@ export interface ProtectedResourceGuild {
   everyoneRoleId: string;
   botHighestRolePosition: number | null;
   resolveActor(actorId: string): Promise<ProtectedActor | null>;
-  findAuditActor(resourceId: string, events: readonly number[], changedField?: string): Promise<string | null>;
+  findAuditActor(resourceId: string, events: readonly number[], actions?: readonly ResourceChangeAction[]): Promise<string | null>;
   hasChannel(channelId: string): boolean;
   restoreChannel(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
   restoreRole(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
@@ -135,8 +135,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     record: ProtectedResourceRecord,
     actions: readonly string[]
   ): Promise<{ outcome: EnforcementOutcome } | { actorId: string | null; approvalReadable: boolean }> {
+    const changes = resourceActions(actions);
     const actorId = await guild
-      .findAuditActor(record.resourceId, auditEventsFor(record.type, resourceActions(actions)), onlyRepositioned(actions) ? "position" : undefined)
+      .findAuditActor(record.resourceId, auditEventsFor(record.type, changes), changes)
       .catch(() => null);
     if (!actorId) return { actorId: null, approvalReadable: true };
     if ((guild.ownerId && actorId === guild.ownerId) || (guild.selfBotId && actorId === guild.selfBotId)) {
@@ -165,7 +166,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     const outcome = !approvalReadable ? APPROVAL_UNREADABLE_OUTCOME : actorId
       ? await executeElevatedRoleSanction({
         resolveActor: () => guild.resolveActor(actorId),
-        botHighestRolePosition: guild.botHighestRolePosition,
+        botHighestRolePosition: () => guild.botHighestRolePosition,
         everyoneRoleId: guild.everyoneRoleId,
         reason: tr`Protectie resurse: modificare neautorizata a unei resurse protejate`
       })
@@ -203,10 +204,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
   async function correctDuringRaid(
     guild: ProtectedResourceGuild,
     record: ProtectedResourceRecord,
-    current: unknown,
+    observed: ProtectedResourceSnapshot,
     resourceId: string
   ): Promise<EnforcementOutcome> {
-    const observed = captureSnapshot(current);
     const expected = record.type === "role" ? record.snapshot : withRaidLockdown(record.snapshot, observed, guild);
     const actions = diffSnapshot(expected, observed);
     if (actions.length === 0 || onlyRepositioned(actions)) return { kind: "raid-active", corrected: false, restored: false };
@@ -246,7 +246,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     current: unknown,
     previous: unknown = null
   ): Promise<EnforcementOutcome> {
-    return inOrder(`${guild.id}:${resourceId}`, () => reviewUpdate(guild, resourceId, current, previous));
+    const live = captureSnapshot(current);
+    const before = previous === null ? null : captureSnapshot(previous);
+    return inOrder(`${guild.id}:${resourceId}`, () => reviewUpdate(guild, resourceId, live, before));
   }
 
   function handleResourceDelete(guild: ProtectedResourceGuild, resourceId: string): Promise<EnforcementOutcome> {
@@ -262,35 +264,34 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
   async function reviewUpdate(
     guild: ProtectedResourceGuild,
     resourceId: string,
-    current: unknown,
-    previous: unknown
+    live: ProtectedResourceSnapshot,
+    before: ProtectedResourceSnapshot | null
   ): Promise<EnforcementOutcome> {
     const { record: stored, unreadable } = await readRecord(guild.id, resourceId);
     if (unreadable) return { kind: "guard-unavailable" };
     if (!stored) return { kind: "not-protected" };
-    const live = captureSnapshot(current);
     const { position } = live;
-    const shiftedEarlier = previous !== null && position !== stored.snapshot.position && captureSnapshot(previous).position === position;
+    const shiftedEarlier = before !== null && position !== stored.snapshot.position && before.position === position;
     const record = shiftedEarlier ? await followPosition(guild, stored, position) : stored;
 
     const blocked = await gateOpen(guild.id, resourceId);
     if (blocked) {
       if (blocked.kind === "guard-unavailable") return blocked;
       if (blocked.kind !== "raid-active") {
-        await repository.refreshSnapshot(guild.id, resourceId, captureSnapshot(current), new Date(now())).catch(() => false);
+        await repository.refreshSnapshot(guild.id, resourceId, live, new Date(now())).catch(() => false);
         return blocked;
       }
-      return correctDuringRaid(guild, record, current, resourceId);
+      return correctDuringRaid(guild, record, live, resourceId);
     }
 
-    const actions = diffSnapshot(record.snapshot, captureSnapshot(current));
+    const changedNow = before ? diffSnapshot(before, live) : null;
+    const actions = diffSnapshot(record.snapshot, live).filter(action => changedNow === null || changedNow.includes(action));
     if (actions.length === 0) return { kind: "no-change" };
 
     const decision = await authorize(guild, record, actions);
     if ("outcome" in decision) {
-      if (decision.outcome.kind === "allowed-owner" || decision.outcome.kind === "allowed-approval") {
-        await repository.refreshSnapshot(guild.id, resourceId, captureSnapshot(current), new Date(now())).catch(() => false);
-      }
+      const accepted = decision.outcome.kind === "allowed-approval" ? acceptActions(record.snapshot, live, actions) : live;
+      await repository.refreshSnapshot(guild.id, resourceId, accepted, new Date(now())).catch(() => false);
       return decision.outcome;
     }
 

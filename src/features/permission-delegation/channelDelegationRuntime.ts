@@ -1,8 +1,8 @@
 "use strict";
 
 import { waitFor } from "../../shared/wait.js";
-import type { PermissionDelegationRuntimeDeps, AuditMatch, ChannelLike, GuildLike } from "./permissionDelegationContext.js";
-import { revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, channelOverwriteMatch, closestAuditMatch, isTrustedActor, matchWithRetry, explicitlyHas, requireBitfield, overwrites, CHANNEL_PROTECTED_PERMISSIONS } from "./permissionDelegationContext.js";
+import type { PermissionDelegationRuntimeDeps, ChannelLike } from "./permissionDelegationContext.js";
+import { revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, findAuditMatch, isTrustedActor, explicitlyHas, requireBitfield, overwrites, CHANNEL_PROTECTED_PERMISSIONS } from "./permissionDelegationContext.js";
 import { collectStepFailures } from "../../shared/stepFailures.js";
 import { recordServerAuditEntry } from "../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
@@ -33,7 +33,10 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
       .filter(entry => entry.granted.length > 0);
     if (!violations.length) return;
     const eventTime = now();
-    const match = await matchWithRetry(() => channelOverwriteMatch(guild, next.id, eventTime, processedAuditEntries), wait);
+    const match = await findAuditMatch({
+      guild, types: [AuditLogEvent.ChannelOverwriteUpdate, AuditLogEvent.ChannelOverwriteCreate], eventTime, processed: processedAuditEntries, wait,
+      concerns: entry => entry.targetId === next.id
+    });
     const actorId = match.executorId;
     if (isTrustedActor(guild, actorId)) return;
     const grantedLabels = violations.flatMap(entry => entry.granted.map(({ label }) => label));
@@ -73,21 +76,14 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
     steps.rethrowFirst();
   }
 
-  async function webhookAuditMatch(guild: GuildLike, channelId: string, eventTime: number): Promise<AuditMatch> {
-    return closestAuditMatch(
-      guild,
-      [AuditLogEvent.WebhookCreate, AuditLogEvent.WebhookUpdate, AuditLogEvent.WebhookDelete],
-      eventTime,
-      processedAuditEntries,
-      entry => entry.id !== null && entry.webhookChannelId === channelId
-    );
-  }
-
   async function handleWebhookUpdate(channel: ChannelLike): Promise<void> {
     const guild = channel.guild;
     if (!guild?.id) return;
     const eventTime = now();
-    const match = await matchWithRetry(() => webhookAuditMatch(guild, channel.id, eventTime), wait);
+    const match = await findAuditMatch({
+      guild, types: [AuditLogEvent.WebhookCreate, AuditLogEvent.WebhookUpdate, AuditLogEvent.WebhookDelete], eventTime, processed: processedAuditEntries, wait,
+      concerns: entry => entry.id !== null && entry.webhookChannelId === channel.id
+    });
     const actorId = match.executorId;
     if (!actorId || match.entryId === null) return;
     markProcessed(match);

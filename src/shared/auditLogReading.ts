@@ -2,7 +2,7 @@ import { AuditLogEvent } from "discord.js";
 
 import { identifier, identifierAt } from "./discordGuildReading.js";
 import { asyncMethodOf, recordsInCollection } from "./objectMethods.js";
-import { numberOrNull, recordOf, recordsIn, textOrNull } from "./unknownValues.js";
+import { numberOrNull, recordOf, recordsIn, textOf, textOrNull } from "./unknownValues.js";
 
 const AUDIT_LOG_PAGE_SIZE = 100;
 const DELIVERED_ENTRY_LIMIT = 200;
@@ -22,7 +22,6 @@ export interface AuditEntry {
   type: number | null;
   executorId: string | null;
   executorName: string | null;
-  executorIsBot: boolean | null;
   targetId: string | null;
   webhookChannelId: string | null;
   createdTimestamp: number;
@@ -30,9 +29,9 @@ export interface AuditEntry {
   changes: ReadonlyArray<Record<string, unknown>> | null;
 }
 
-export function mayHaveChanged(entry: AuditEntry, field: string | undefined): boolean {
-  if (!field || !entry.changes) return true;
-  return entry.changes.some(change => change.key === field);
+export function mayHaveChanged(entry: AuditEntry, fields: readonly string[]): boolean {
+  if (fields.length === 0 || !entry.changes) return true;
+  return entry.changes.some(change => fields.includes(textOf(change.key)));
 }
 
 interface DeliveredEntries {
@@ -44,13 +43,11 @@ const deliveredByGuild = new WeakMap<object, DeliveredEntries>();
 
 function auditEntryOf(raw: Record<string, unknown>, type: number | null): AuditEntry {
   const executor = recordOf(raw.executor);
-  const executorKnown = identifier(executor.id) !== null;
   return {
     id: identifier(raw.id) ?? (typeof raw.id === "number" ? String(raw.id) : null),
     type: numberOrNull(raw.action) ?? type,
     executorId: identifier(executor.id) ?? identifier(raw.executorId),
     executorName: textOrNull(executor.tag) ?? textOrNull(executor.username),
-    executorIsBot: executorKnown ? executor.bot === true : null,
     targetId: identifierAt(raw.target, "id") ?? identifier(raw.targetId),
     webhookChannelId: identifierAt(raw.target, "channelId"),
     createdTimestamp: numberOrNull(raw.createdTimestamp) ?? 0,
