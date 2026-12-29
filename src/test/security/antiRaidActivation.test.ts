@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { planThresholdUpdate, THRESHOLD_OPTION_NAMES, currentThresholds } from "../../features/anti-raid/antiRaidThresholdOptions.js";
+import { COMMAND_OPTIONS } from "../../features/command-catalog/commandOptions.js";
+import { planThresholdUpdate, currentThresholds, THRESHOLD_OPTION_FIELDS } from "../../features/anti-raid/antiRaidThresholdOptions.js";
 import { renderThresholdOutcome } from "../../features/anti-raid/commands/antiRaidThresholdMessages.js";
 import { toggleProtection } from "../../features/protection-settings/toggleProtectionUseCase.js";
 import { START_STOP_TOGGLE_FIELDS } from "../../features/protection-settings/securityCommandFields.js";
 import { antiRaidReadiness } from "../../features/protection-settings/protectionReadiness.js";
-import { isDurationOption, THRESHOLD_OPTION_FIELDS } from "../../features/anti-raid/antiRaidThresholdOptions.js";
 import { readThresholdOptions, runAntiRaidThresholdsCommand } from "../../features/anti-raid/commands/antiRaidThresholdsCommand.js";
 import type { SecurityOptions } from "../../features/protection-settings/securityInteractionContracts.js";
 import { moduleContext } from "../moduleContextStub.js";
@@ -158,11 +158,11 @@ test("comanda fara nicio optiune spune explicit ca nu schimba nimic (F-26)", () 
 });
 
 test("fiecare optiune expusa de comanda ajunge la un prag real (F-26)", () => {
-  const durationOptions = new Set(THRESHOLD_OPTION_NAMES.filter(name =>
+  const durationOptions = new Set(Object.keys(THRESHOLD_OPTION_FIELDS).filter(name =>
     name.endsWith("window") || name === "quiet-period" || name === "mute-duration" || name === "timeout-duration" || name === "max-lockdown"
   ));
 
-  for (const optionName of THRESHOLD_OPTION_NAMES) {
+  for (const optionName of Object.keys(THRESHOLD_OPTION_FIELDS)) {
     const value = durationOptions.has(optionName) ? "30s" : 5;
     const plan = planThresholdUpdate(null, { [optionName]: value });
     assert.equal(plan.provided, 1, `${optionName} nu e citita`);
@@ -174,7 +174,7 @@ test("fiecare optiune expusa de comanda ajunge la un prag real (F-26)", () => {
 
   assert.equal(
     Object.keys(currentThresholds(null)).length,
-    THRESHOLD_OPTION_NAMES.length,
+    Object.keys(THRESHOLD_OPTION_FIELDS).length,
     "fiecare prag din AntiRaidThresholds are exact o optiune expusa in comanda"
   );
 });
@@ -192,17 +192,15 @@ test("fiecare optiune este citita cu tipul ei declarat, altfel duratele nu pot f
   const provided = readThresholdOptions(options);
 
   assert.deepEqual(provided, { "mention-count": 9, "safety-period": "1h" });
-  for (const name of stringReads) {
-    assert.ok(isDurationOption(name), `${name} nu e o durata, dar a fost citita ca string`);
-  }
-  for (const name of integerReads) {
-    assert.equal(isDurationOption(name), false, `${name} e o durata, dar a fost citita ca intreg; Discord.js arunca in acest caz`);
-  }
+  const declared = Object.entries(COMMAND_OPTIONS["set anti-raid-thresholds"]);
+  assert.deepEqual(stringReads.sort(), declared.filter(([, kind]) => kind === "string?").map(([name]) => name).sort(), "fiecare durata este citita o data, ca text");
+  assert.deepEqual(integerReads.sort(), declared.filter(([, kind]) => kind === "integer?").map(([name]) => name).sort(), "fiecare numar este citit o data, ca intreg");
 });
 
-test("clasificarea duratelor acopera exact campurile in milisecunde", () => {
+test("pragurile in milisecunde sunt cerute ca durata, celelalte ca numar", () => {
+  const declared: Readonly<Record<string, string>> = COMMAND_OPTIONS["set anti-raid-thresholds"];
   for (const [optionName, field] of Object.entries(THRESHOLD_OPTION_FIELDS)) {
-    assert.equal(isDurationOption(optionName), String(field).endsWith("Ms"), `${optionName} e clasificata gresit`);
+    assert.equal(declared[optionName], field.endsWith("Ms") ? "string?" : "integer?", optionName);
   }
 });
 
@@ -227,10 +225,10 @@ test("daca pragurile curente nu pot fi citite, nu se scrie nimic (review #943)",
 
 test("numele canonice din specificatie sunt cele expuse de comanda (F-27)", () => {
   for (const canonical of ["duplicate-message-count", "server-ad-count", "coordination-window", "quiet-period"]) {
-    assert.ok(THRESHOLD_OPTION_NAMES.includes(canonical), `${canonical} trebuie sa fie numele canonic`);
+    assert.ok(Object.keys(THRESHOLD_OPTION_FIELDS).includes(canonical), `${canonical} trebuie sa fie numele canonic`);
   }
   for (const legacy of ["identical-messages", "invite-messages", "coordinated-window", "safety-period"]) {
-    assert.ok(!THRESHOLD_OPTION_NAMES.includes(legacy), `${legacy} nu mai e nume canonic, ci alias`);
+    assert.ok(!Object.keys(THRESHOLD_OPTION_FIELDS).includes(legacy), `${legacy} nu mai e nume canonic, ci alias`);
   }
 });
 
@@ -248,12 +246,6 @@ test("cand se dau si numele canonic si aliasul, castiga cel canonic (F-27)", () 
 
   assert.equal(plan.thresholds.identicalMessages, 9);
   assert.deepEqual(plan.applied, ["duplicate-message-count"]);
-});
-
-test("aliasurile de durata sunt recunoscute ca durate, nu ca numere (F-27)", () => {
-  assert.equal(isDurationOption("safety-period"), true, "un alias de durata citit ca intreg ar arunca in Discord.js");
-  assert.equal(isDurationOption("coordinated-window"), true);
-  assert.equal(isDurationOption("identical-messages"), false);
 });
 
 test("/stop anti-raid refuza cand nu exista niciun incident (F-25)", async () => {

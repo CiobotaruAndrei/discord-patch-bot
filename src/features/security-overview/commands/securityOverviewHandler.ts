@@ -38,6 +38,7 @@ import type { GuildSettingsLike } from "../../protection-settings/securitySettin
 import type { SecurityInteraction } from "../../protection-settings/securityInteractionContracts.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type SecurityOverviewGuild = NonNullable<SecurityInteraction["guild"]>;
 
@@ -89,11 +90,11 @@ function readOverviewRequest(interaction: OverviewInteraction): SecurityOverview
   const guildId = interaction.guild?.id;
   if (!guildId) return null;
   const command = isCommand(interaction, "security-status") ? "security-status" : "security-log";
-  const rawSource = interaction.options?.getString?.("sursa", false) ?? null;
+  const rawSource = optionsOf(interaction, "security-log").textIfGiven("sursa");
   const source = rawSource === "audit" || rawSource === "raid" || rawSource === "ad" || rawSource === "approval"
     ? rawSource
     : null;
-  return { guildId, command, source, page: interaction.options?.getInteger?.("pagina", false) ?? 1, guild: interaction.guild ?? undefined };
+  return { guildId, command, source, page: optionsOf(interaction, "security-log").integerIfGiven("pagina") ?? 1, guild: interaction.guild ?? undefined };
 }
 
 export interface SecurityOverviewContext {

@@ -138,19 +138,11 @@ test("/set role with known sub still works (regression for the new guard)", asyn
   assert.match(String(replies[0]), /Rol pentru update-uri:/);
 });
 
-test("/set mode rejects null/unknown values instead of persisting null", async () => {
+test("/set mode rejects unknown values", async () => {
   const replies: unknown[] = [];
   const mongoCalls: unknown[][] = [];
   const context = makeContext(replies, mongoCalls);
 
-  await context.handleInteraction(
-    makeSetInteraction({ group: null, sub: "mode" }),
-    []
-  );
-  assert.equal(mongoCalls.length, 0, "no write on null mode");
-  assert.match(String(replies[0]), /accepta doar `compact` sau `detailed`/);
-
-  replies.length = 0;
   await context.handleInteraction(
     makeSetInteraction({ group: null, sub: "mode", text: () => "future-mode" }),
     []
@@ -159,12 +151,12 @@ test("/set mode rejects null/unknown values instead of persisting null", async (
   assert.match(String(replies[0]), /accepta doar `compact` sau `detailed`/);
 });
 
-test("/set mindiscount rejects null and out-of-range integers", async () => {
+test("/set mindiscount rejects out-of-range integers", async () => {
   const replies: unknown[] = [];
   const mongoCalls: unknown[][] = [];
   const context = makeContext(replies, mongoCalls);
 
-  for (const value of [null, -1, 101, NaN]) {
+  for (const value of [-1, 101, NaN]) {
     replies.length = 0;
     await context.handleInteraction(
       makeSetInteraction({ group: null, sub: "mindiscount", integer: () => value }),
@@ -181,12 +173,12 @@ test("/set mindiscount rejects null and out-of-range integers", async () => {
   assert.equal(mongoCalls.length, 1, "mindiscount=50 trebuie persistat");
 });
 
-test("/set maxprice rejects null and out-of-range integers", async () => {
+test("/set maxprice rejects out-of-range integers", async () => {
   const replies: unknown[] = [];
   const mongoCalls: unknown[][] = [];
   const context = makeContext(replies, mongoCalls);
 
-  for (const value of [null, -5, 10001]) {
+  for (const value of [-5, 10001]) {
     replies.length = 0;
     await context.handleInteraction(
       makeSetInteraction({ group: null, sub: "maxprice", integer: () => value }),
@@ -197,12 +189,12 @@ test("/set maxprice rejects null and out-of-range integers", async () => {
   assert.equal(mongoCalls.length, 0, "no write on invalid maxprice");
 });
 
-test("/set currency rejects null and unsupported codes", async () => {
+test("/set currency rejects unsupported codes", async () => {
   const replies: unknown[] = [];
   const mongoCalls: unknown[][] = [];
   const context = makeContext(replies, mongoCalls);
 
-  for (const value of [null, "", "XYZ", "usd"]) {
+  for (const value of ["", "XYZ", "usd"]) {
     replies.length = 0;
     await context.handleInteraction(
       makeSetInteraction({ group: null, sub: "currency", text: () => value }),
@@ -220,12 +212,12 @@ test("/set currency rejects null and unsupported codes", async () => {
   assert.equal(valueAt(mongoCalls, 0, 1, "$set", "currency"), "EUR");
 });
 
-test("/set free rejects null/invalid values instead of mis-reporting them", async () => {
+test("/set free rejects invalid values instead of mis-reporting them", async () => {
   const replies: unknown[] = [];
   const mongoCalls: unknown[][] = [];
   const context = makeContext(replies, mongoCalls);
 
-  for (const value of [null, "", "maybe", "ON"]) {
+  for (const value of ["", "maybe", "ON"]) {
     replies.length = 0;
     await context.handleInteraction(
       makeSetInteraction({ group: null, sub: "free", text: () => value }),
@@ -246,12 +238,12 @@ test("/set free rejects null/invalid values instead of mis-reporting them", asyn
   }
 });
 
-test("/set paid rejects null/invalid values instead of mis-reporting them", async () => {
+test("/set paid rejects invalid values instead of mis-reporting them", async () => {
   const replies: unknown[] = [];
   const mongoCalls: unknown[][] = [];
   const context = makeContext(replies, mongoCalls);
 
-  for (const value of [null, "", "maybe", "OFF"]) {
+  for (const value of ["", "maybe", "OFF"]) {
     replies.length = 0;
     await context.handleInteraction(
       makeSetInteraction({ group: null, sub: "paid", text: () => value }),

@@ -112,29 +112,3 @@ test("/set games add still rejects keys not in the current config", async () => 
     "add should still produce the strict 'not in config' error");
 });
 
-test("/status with empty joc replies with a friendly error before doing extra work", async () => {
-  const replies: unknown[] = [];
-  const mongoCalls: unknown[][] = [];
-  const context = attachInteractions(makeContext(replies, mongoCalls));
-
-  let directReplyPayload: { content?: unknown } | null = null;
-  const interaction = {
-    guild: { id: "guild-1" },
-    options: {
-      getString: () => null
-    },
-    deferred: false,
-    replied: false,
-    reply: async (payload: { content?: unknown }) => { directReplyPayload = payload; return payload; }
-  };
-
-  await context.handleStatusInteraction(interaction, []);
-
-  assert.equal(replies.length, 0,
-    "we should NOT call safeEdit (no defer happened, no loading message)");
-  const directReply = directReplyPayload as { content?: unknown } | null;
-  assert.ok(directReply, "expected a direct reply()");
-  assert.match(String(directReply?.content),
-    /Trebuie sa specifici un joc/,
-    "the reply should ask the user to specify a game");
-});

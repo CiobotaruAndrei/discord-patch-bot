@@ -21,6 +21,7 @@ import { updatedDocument } from "../../../shared/persistenceOutcome.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type InteractionPayload = DiscordReplyPayload;
 type GameFilterSurface = "set-games" | "watchlist";
@@ -71,9 +72,9 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
       }
     }
 
-    const gameKey = interaction.options.getString("joc");
+    const gameKey = optionsOf(interaction, "set add games", "set remove games", "add watchlist", "remove watchlist").text("joc");
     const game = findGameByKey(games, gameKey);
-    const storedKey = game?.key ?? String(gameKey);
+    const storedKey = game?.key ?? gameKey;
 
     try {
       const settings = await getGuildSettings(guildId);

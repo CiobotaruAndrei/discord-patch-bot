@@ -51,6 +51,7 @@ import {
 } from "./securityCommandMessages.js";
 import { renderSetChannelOutcome } from "./securityChannelMessages.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<SecurityInteraction> {
   const { adRequests, guardRequests, raidIncidents } = securityRepositories(target);
@@ -82,7 +83,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       return respond(interaction, message, failure);
     }
     if (isCommand(interaction, "set")) {
-      const channel = interaction.options.getChannel("canal", false) ?? interaction.options.getChannel("channel", true);
+      const channel = optionsOf(interaction, "set new-account-alert-channel", "set threat-alert-channel", "set permission-request-channel", "set anti-raid-alert-channel", "set ad-alert-channel", "set warn-channel").channel("canal");
       const outcome = await setSecurityChannel(
         {
           guildId,
@@ -139,7 +140,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
     }
     if (isCommand(interaction, "lock-channel", "unlock-channel")) {
       const command = isCommand(interaction, "lock-channel") ? "lock-channel" : "unlock-channel";
-      const channel = interaction.options.getChannel("canal", false) ?? interaction.options.getChannel("channel", true);
+      const channel = optionsOf(interaction, "lock-channel", "unlock-channel").channel("canal");
       const everyone = guild?.roles?.everyone;
       const overwrites = channel?.permissionOverwrites;
       const channelId = channel?.id;
@@ -154,7 +155,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       }
 
       const editOverwrite: OverwriteEditor = (roleTarget, permissions) => overwrites.edit(roleTarget, permissions);
-      const attachment = command === "lock-channel" ? interaction.options.getAttachment?.("atasament", false) ?? null : null;
+      const attachment = command === "lock-channel" ? optionsOf(interaction, "lock-channel").attachmentIfGiven("atasament") : null;
       const currentSettings = await target.getGuildSettings(guildId);
       const raidLock = await readRaidChannelLock(raidIncidents, guildId, channelId);
       const discordState = permissionState(channel, everyone.id);
@@ -167,7 +168,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
         {
           command,
           rawReason: command === "lock-channel"
-            ? (interaction.options.getString("motiv", false) ?? interaction.options.getString("reason", false))
+            ? optionsOf(interaction, "lock-channel").textIfGiven("motiv")
             : null,
           hasAttachment: Boolean(attachment),
           isLocked: currentSettings?.lockedChannelIds?.includes(channelId) === true,
@@ -225,7 +226,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       return respond(interaction, renderLock(outcome), outcomeFailure(outcome));
     }
     if (isCommand(interaction, "purge", "purge-amount")) {
-      const requested = interaction.options.getInteger("numar", false);
+      const requested = optionsOf(interaction, "purge-amount").integerIfGiven("numar");
       const purgeChannel = interaction.channel;
       const outcome = await purgeMessages(
         { amount: requested ?? (isCommand(interaction, "purge") ? 50 : 0) },

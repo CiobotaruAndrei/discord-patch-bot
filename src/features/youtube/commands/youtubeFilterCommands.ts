@@ -15,6 +15,7 @@ import { defaultFilters, formatFilters, onOff, sendYouTubePages } from "./youtub
 
 import { checkedInput } from "./youtubeCheckedInput.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 export const YOUTUBE_FILTER_SUBCOMMANDS = ["status", "min-duration", "shorts", "lives", "premieres"] as const satisfies readonly SubcommandOf<"youtube">[];
 
@@ -31,15 +32,15 @@ export function createYouTubeFilterCommands(deps: YouTubeInteractionDeps) {
       return safeEdit(interaction, formatFilters(defaultFilters(await getGuildSettings(guildId))));
     }
     if (subcommand === "min-duration") {
-      const seconds = interaction.options.getInteger("seconds", true);
-      if (seconds === null || seconds < 0 || seconds > 86400) {
+      const seconds = optionsOf(interaction, "youtube filter min-duration").integer("seconds");
+      if (seconds < 0 || seconds > 86400) {
         return safeEdit(interaction, tr`Eroare: durata minima trebuie sa fie intre 0 si 86400 secunde.`);
       }
       await setYouTubeMinDurationSeconds(GuildModel, guildId, seconds);
       return safeEdit(interaction, tr`OK: durata minima YouTube este ${seconds}s.`);
     }
     const field = subcommand === null ? undefined : fieldBySubcommand[subcommand];
-    const state = interaction.options.getString("state", true);
+    const state = optionsOf(interaction, "youtube filter shorts", "youtube filter lives", "youtube filter premieres").text("state");
     if (!field || (state !== "on" && state !== "off")) {
       return safeEdit(interaction, tr`Eroare: filtrul sau starea on/off nu este valida.`);
     }
@@ -64,8 +65,7 @@ export function createYouTubeFilterCommands(deps: YouTubeInteractionDeps) {
       await clearYouTubeTitleWords(GuildModel, guildId);
       return safeEdit(interaction, tr`OK: filtrul inclusiv de titlu a fost golit.`);
     }
-    const rawWord = interaction.options.getString("word", true);
-    if (!rawWord) return safeEdit(interaction, tr`Eroare: introdu o valoare pentru filtrul de titlu.`);
+    const rawWord = optionsOf(interaction, "youtube add title-filter", "youtube remove title-filter").text("word");
     const checked = checkedInput(() => normalizeYouTubeTitleWord(rawWord));
     if (!checked.valid) return safeEdit(interaction, tr`Eroare: ${checked.problem}`);
     const word = checked.value;

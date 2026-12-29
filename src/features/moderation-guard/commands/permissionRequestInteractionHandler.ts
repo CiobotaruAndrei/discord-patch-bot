@@ -32,6 +32,7 @@ import type { DiscordReplyPayload } from "../../command-routing/discordInteracti
 import { isGuildOwnerOrGlobalCode } from "../../admin-access/adminAccessResolver.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
 type RequesterMember = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
@@ -213,8 +214,9 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     if (!(await isOwner(interaction))) {
       return interaction.reply({ content: tr`Doar proprietarul serverului poate vedea lista cererilor de securitate.`, flags: MessageFlags.Ephemeral });
     }
-    const statusOption = interaction.options?.getString("status", false)?.trim();
-    const typeOption = interaction.options?.getString("type", false)?.trim();
+    const options = optionsOf(interaction, "permission-requests list");
+    const statusOption = options.textIfGiven("status")?.trim();
+    const typeOption = options.textIfGiven("type")?.trim();
     const filters: { status?: PermissionRequestStatus; type?: PermissionRequestType } = {};
     if (isPermissionRequestStatus(statusOption)) filters.status = statusOption;
     if (isPermissionRequestType(typeOption)) filters.type = typeOption;
@@ -225,20 +227,21 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   async function createRequest(interaction: Interaction, guild: Guild): Promise<unknown> {
-    const typeOption = interaction.options?.getString("type", true)?.trim();
+    const options = optionsOf(interaction, "permission-request");
+    const typeOption = options.text("type").trim();
     if (!isPermissionRequestType(typeOption)) {
       return interaction.reply({ content: tr`Tipul cererii nu este valid.`, flags: MessageFlags.Ephemeral });
     }
-    const reason = interaction.options?.getString("reason", true)?.trim() ?? "";
+    const reason = options.text("reason").trim();
     const validation = validatePermissionRequest({
       type: typeOption,
-      target: interaction.options?.getString("target", true) ?? "",
-      action: interaction.options?.getString("action", true) ?? "",
+      target: options.text("target"),
+      action: options.text("action"),
       reason,
-      amount: interaction.options?.getInteger?.("amount", false) ?? null,
-      permissions: parsePermissionList(interaction.options?.getString("permissions", false) ?? ""),
-      botId: interaction.options?.getString("bot", false) ?? null,
-      duration: interaction.options?.getString("duration", false) ?? ""
+      amount: options.integerIfGiven("amount"),
+      permissions: parsePermissionList(options.textIfGiven("permissions") ?? ""),
+      botId: options.textIfGiven("bot"),
+      duration: options.textIfGiven("duration") ?? ""
     });
     if (!validation.ok) {
       return interaction.reply({ content: validation.problem, flags: MessageFlags.Ephemeral });

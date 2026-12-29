@@ -15,6 +15,7 @@ import { deferEphemeralResponder, type EphemeralResponder } from "../../command-
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { isGuildOwnerOrGlobalCode } from "../../admin-access/adminAccessResolver.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type Guild = { id: string; ownerId?: string; fetchOwner?: () => Promise<{ id?: string; user?: { id?: string } | null } | null> };
 
@@ -70,7 +71,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   async function showParticipants(interaction: Interaction, guild: Guild, out: EphemeralResponder): Promise<unknown> {
-    const requestedId = interaction.options?.getString?.("incident-id", false)?.trim();
+    const requestedId = optionsOf(interaction, "anti-raid participant-list").textIfGiven("incident-id")?.trim();
     const incident = requestedId
       ? await incidents.read(requestedId)
       : await incidents.active(guild.id) ?? await incidents.latest(guild.id);
@@ -115,7 +116,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   async function forceStop(interaction: Interaction, guild: Guild, out: EphemeralResponder): Promise<unknown> {
-    if (interaction.options?.getBoolean?.("confirm", true) !== true) {
+    if (!optionsOf(interaction, "anti-raid force-stop").confirmed("confirm")) {
       return out.reply({ content: tr`Trebuie sa confirmi cu \`confirm:true\`.`, flags: MessageFlags.Ephemeral });
     }
     const incident = await incidents.active(guild.id);
@@ -149,7 +150,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   async function addParticipant(interaction: Interaction, guild: Guild, out: EphemeralResponder): Promise<unknown> {
-    const target = interaction.options?.getUser?.("utilizator", true);
+    const target = optionsOf(interaction, "anti-raid participant-add").user("utilizator");
     if (!target?.id) return out.reply({ content: tr`Alege un membru valid.`, flags: MessageFlags.Ephemeral });
 
     const incident = await incidents.active(guild.id);
@@ -191,7 +192,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   async function removeParticipant(interaction: Interaction, guild: Guild, out: EphemeralResponder): Promise<unknown> {
-    const target = interaction.options?.getUser?.("utilizator", true);
+    const target = optionsOf(interaction, "anti-raid participant-remove").user("utilizator");
     if (!target?.id) return out.reply({ content: tr`Alege un membru valid.`, flags: MessageFlags.Ephemeral });
 
     const incident = await incidents.active(guild.id);
@@ -217,7 +218,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     }
     const request = {
       guildId: guild.id,
-      target: interaction.options?.getUser?.("bot", true),
+      target: optionsOf(interaction, "anti-raid trusted-bot-add", "anti-raid trusted-bot-remove").user("bot"),
       selfId: interaction.client?.user?.id
     };
     const change = isCommand(interaction, "anti-raid trusted-bot-add") ? addTrustedBot : removeTrustedBot;

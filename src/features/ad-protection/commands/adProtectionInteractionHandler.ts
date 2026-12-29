@@ -16,6 +16,7 @@ import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js
 import type { DiscordReplyPayload } from "../../command-routing/discordInteractionPorts.js";
 import { isGuildOwnerOrGlobalCode } from "../../admin-access/adminAccessResolver.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
 type Guild = {
@@ -70,7 +71,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   const repository = createAdProtectionRepository(deps.AdRequestModel, deps.AdAttemptModel);
 
   async function createRequest(interaction: Interaction, guild: Guild, requesterId: string): Promise<unknown> {
-    const adText = (interaction.options?.getString?.("reclama", true) ?? "").trim();
+    const adText = optionsOf(interaction, "ad request").text("reclama").trim();
     if (adText.length < 3) {
       return interaction.reply({ content: tr`Textul reclamei este prea scurt.`, flags: MessageFlags.Ephemeral });
     }
@@ -86,7 +87,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       return respond(tr`Canalul pentru reclame nu este configurat. Un admin trebuie sa ruleze \`/set ad-alert-channel\`.`);
     }
 
-    const attachment = interaction.options?.getAttachment?.("atasament", false) ?? null;
+    const attachment = optionsOf(interaction, "ad request").attachmentIfGiven("atasament");
     const attachmentUrl = attachment?.url ?? null;
     const requestId = newRequestId();
 
@@ -164,7 +165,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   async function listAttempts(interaction: Interaction, guild: Guild): Promise<unknown> {
-    const target = interaction.options?.getUser?.("utilizator", true);
+    const target = optionsOf(interaction, "ad attempts").user("utilizator");
     if (!target?.id) return interaction.reply({ content: tr`Alege un membru valid.`, flags: MessageFlags.Ephemeral });
     const responder = await deferEphemeralResponder(interaction);
     const record = await repository.readAttempts(guild.id, target.id);

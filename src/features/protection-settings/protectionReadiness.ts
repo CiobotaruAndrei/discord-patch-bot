@@ -7,6 +7,7 @@ import { blockingGaps, describeGuardReadiness, moderationGuardReadiness } from "
 
 import type { SecurityInteraction } from "./securityInteractionContracts.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { optionsOf } from "../command-routing/receivedOptions.js";
 
 export function antiRaidReadiness(interaction: Pick<SecurityInteraction, "guild">): string[] {
   const me = interaction.guild?.members?.me;
@@ -37,7 +38,7 @@ export function protectionToggleGate(interaction: SecurityInteraction, subcomman
   return {
     ownerOnly: subcommand === "anti-raid",
     isOwner: interaction.globalAccessCodeAuthorized === true || (ownerId !== undefined && ownerId === interaction.user?.id),
-    confirmed: interaction.options.getBoolean?.("confirm", false) === true,
+    confirmed: optionsOf(interaction, "stop anti-raid").confirmed("confirm"),
     needsReadinessCheck: subcommand === "moderation-guard" || subcommand === "anti-raid",
     readinessGaps: () => (subcommand === "anti-raid"
       ? antiRaidReadiness(interaction)

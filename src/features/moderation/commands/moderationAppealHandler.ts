@@ -28,6 +28,7 @@ import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { inGuildLanguage } from "../../../shared/language/guildLanguage.js";
 import type { DiscordReplyPayload } from "../../command-routing/discordInteractionPorts.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 interface AppealSubmit {
   customId: string;
@@ -124,12 +125,12 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
 
   async function contest(interaction: AppealInteraction): Promise<unknown> {
     await interaction.deferReply?.({ flags: deps.MessageFlags.Ephemeral });
-    const choice = await contestableSanction(cases, interaction.user?.id ?? "", interaction.options?.getString("server", true) ?? "");
+    const choice = await contestableSanction(cases, interaction.user?.id ?? "", optionsOf(interaction, "contest").text("server"));
     if (!choice) return interaction.editReply?.({ content: tr`Nu am gasit nicio sanctiune a ta pe acest server. Alege serverul din lista care apare cand completezi \`server\`.` });
     await loadGuildLanguage(deps.getGuildSettings, choice.guildId);
     return inGuildLanguage(choice.guildId, async () => interaction.editReply?.({
       content: choice.appealStatus === "none"
-        ? await recordAppeal(interaction, choice, interaction.options?.getString("motiv", true) ?? "")
+        ? await recordAppeal(interaction, choice, optionsOf(interaction, "contest").text("motiv"))
         : alreadyContested(),
       allowedMentions: { parse: [] }
     }));
@@ -137,7 +138,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
 
   async function listAppeals(interaction: AppealInteraction, guildId: string): Promise<unknown> {
     await interaction.deferReply?.({ flags: deps.MessageFlags.Ephemeral });
-    const requested = interaction.options?.getString("stare") ?? "pending";
+    const requested = optionsOf(interaction, "contest-list").textIfGiven("stare") ?? "pending";
     const status = memberOf(SUBMITTED_APPEAL_STATUSES, requested);
     if (status === "pending") {
       const pending = await cases.appealsOf(guildId, "pending", MAX_PENDING_SHOWN + 1);

@@ -43,6 +43,7 @@ import { parseAdminScopeId } from "../adminScopeIds.js";
 import adminCommandRouterGuard from "../adminCommandRouterGuard.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr, type TextPerLanguage } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type InteractionPayload = string | { content: string; flags?: number };
 
@@ -114,7 +115,7 @@ function hasStoredRule(doc: GuildAdminAccessDoc | null, scope: string): boolean 
 }
 
 function readTargetScope(interaction: DiscordInteraction): string {
-  return normalizeAdminCommandAccessScope(interaction.options.getString("command", false));
+  return normalizeAdminCommandAccessScope(optionsOf(interaction, "admin-command-access list", "delete admin-command-access").textIfGiven("command"));
 }
 
 function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
@@ -142,9 +143,10 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
   }
 
   async function handleSet(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
-    const role = interaction.options.getRole("role", true);
-    const mode = normalizeMode(interaction.options.getString("mode", true));
-    const scope = parseAdminScopeId(interaction.options.getString("command", false));
+    const options = optionsOf(interaction, "set admin-command-access");
+    const role = options.role("role");
+    const mode = normalizeMode(options.text("mode"));
+    const scope = parseAdminScopeId(options.textIfGiven("command"));
     if (!role?.id) return safeEdit(interaction, tr`Eroare: trebuie sa alegi un rol valid.`);
     if (!mode) return safeEdit(interaction, tr`Eroare: mode accepta doar \`role\` sau \`role-or-higher\`.`);
     if (!scope) {
@@ -181,7 +183,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
 
   async function handleDelete(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     const scope = readTargetScope(interaction);
-    if (interaction.options.getBoolean("confirm", true) !== true) {
+    if (!optionsOf(interaction, "delete admin-command-access").confirmed("confirm")) {
       return safeEdit(interaction, tr`Stergerea a fost anulata. Foloseste \`confirm:true\` numai daca vrei sa revii la accesul implicit.`);
     }
     const before = await loadAdminAccessDoc(GuildModel, guildId);

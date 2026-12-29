@@ -31,6 +31,7 @@ import {
 } from "../auditLogBatchDelivery.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type InteractionPayload = DiscordReplyPayload;
 
@@ -59,12 +60,12 @@ const STOP_MESSAGES = {
 };
 
 function limitFromInteraction(interaction: DiscordInteraction): number {
-  const raw = interaction.options.getInteger("numar") ?? 10;
+  const raw = optionsOf(interaction, "bot-log recent", "server-log recent").integerIfGiven("numar") ?? 10;
   return Math.max(1, Math.min(25, raw));
 }
 
 function offsetFromInteraction(interaction: DiscordInteraction): number {
-  const raw = interaction.options.getInteger("offset") ?? 0;
+  const raw = optionsOf(interaction, "bot-log older", "server-log older").integerIfGiven("offset") ?? 0;
   return Math.max(0, raw);
 }
 
@@ -148,7 +149,8 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
     await safeDefer(interaction, true);
     const respond = (content: string): Promise<unknown> => safeEdit(interaction, { content, allowedMentions: NO_MENTIONS });
     if (isCommand(interaction, "bot-log older", "server-log older")) {
-      const range = parseAuditDateRange(interaction.options.getString("period", true), interaction.options.getString("start", true));
+      const options = optionsOf(interaction, "bot-log older", "server-log older");
+      const range = parseAuditDateRange(options.text("period"), options.text("start"));
       if (!range) {
         return respond(tr`Eroare: foloseste \`period:zi\` sau \`period:saptamana\` cu \`start:YYYY-MM-DD\`, ori \`period:luna\` cu \`start:YYYY-MM\`.`);
       }

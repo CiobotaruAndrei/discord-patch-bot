@@ -19,6 +19,7 @@ import { escapeInlineText, inlineCode, NO_MENTIONS } from "../../../shared/disco
 
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { msg, tr, translated } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type InteractionPayload = DiscordReplyPayload;
 
@@ -88,7 +89,7 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
   } = deps;
 
   async function handleAdd(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
-    const gameName = normalizeGameName(String(interaction.options.getString("game", true) || ""));
+    const gameName = normalizeGameName(optionsOf(interaction, "future-release add").text("game"));
     if (!gameName) return safeEdit(interaction, tr`Eroare: trebuie sa scrii numele jocului.`);
     const settings = await getGuildSettings(guildId);
     const existing = listFutureReleaseGames(settings);
@@ -96,12 +97,12 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
     if (!previous && existing.length >= 20) {
       return safeEdit(interaction, tr`Eroare: lista future-release poate avea maxim 20 de jocuri.`);
     }
-    const writtenDate = String(interaction.options.getString("release-date") || "").trim().slice(0, 40);
+    const writtenDate = (optionsOf(interaction, "future-release add").textIfGiven("release-date") ?? "").trim().slice(0, 40);
     const { record, saved } = await saveFutureReleaseGame(GuildModel, guildId, {
       gameName,
       releaseDate: writtenDate || previous?.releaseDate || "",
       manualReleaseDate: writtenDate || previous?.manualReleaseDate || "",
-      preorderPrice: String(interaction.options.getString("preorder-price") || previous?.preorderPrice || "").trim().slice(0, 80),
+      preorderPrice: String(optionsOf(interaction, "future-release add").textIfGiven("preorder-price") || previous?.preorderPrice || "").trim().slice(0, 80),
       addedBy: interaction.user?.id || ""
     });
     if (!saved) {
@@ -121,7 +122,7 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
   }
 
   async function handleDelete(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
-    const gameName = normalizeGameName(String(interaction.options.getString("game", true) || ""));
+    const gameName = normalizeGameName(optionsOf(interaction, "future-release delete").text("game"));
     if (!gameName) return safeEdit(interaction, tr`Eroare: trebuie sa scrii numele jocului de sters.`);
     const deleted = await deleteFutureReleaseGame(GuildModel, guildId, gameName);
     return deleted

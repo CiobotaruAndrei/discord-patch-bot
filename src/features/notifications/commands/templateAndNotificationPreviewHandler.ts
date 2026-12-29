@@ -16,6 +16,7 @@ import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js"
 import { validateUserText } from "../../../shared/userTextPolicy.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption>;
 
@@ -34,7 +35,7 @@ function activeTemplate(settings: GuildSettings | null, field: MessageTemplateFi
 function createTemplatePreviewHandler(deps: TemplatePreviewDeps) {
   async function template(interaction: DiscordInteraction, guildId: string, settings: GuildSettings | null): Promise<unknown> {
     const subcommand = subcommandOf(interaction, "template", ["status", "reset"]);
-    const command = String(interaction.options.getString("command", true) || "").trim();
+    const command = optionsOf(interaction, "template set", "template reset", "template status").text("command").trim();
     const spec = templateSpecFor(command);
     if (!spec) return deps.safeEdit(interaction, tr`Comanda \`${command}\` nu suporta template personalizat.`);
     if (subcommand === "status") {
@@ -57,7 +58,7 @@ function createTemplatePreviewHandler(deps: TemplatePreviewDeps) {
     }
     let text = "";
     try {
-      text = validateUserText("template.text", String(interaction.options.getString("text", true) || ""));
+      text = validateUserText("template.text", optionsOf(interaction, "template set").text("text"));
     } catch {
       return deps.safeEdit(interaction, tr`Eroare: template-ul nu poate contine linkuri introduse manual.`);
     }
@@ -72,7 +73,7 @@ function createTemplatePreviewHandler(deps: TemplatePreviewDeps) {
   }
 
   async function preview(interaction: DiscordInteraction, settings: GuildSettings | null): Promise<unknown> {
-    const command = String(interaction.options.getString("command", true) || "").trim();
+    const command = optionsOf(interaction, "notification preview").text("command").trim();
     const spec = templateSpecFor(command);
     if (!spec) return deps.safeEdit(interaction, tr`Comanda \`${command}\` nu trimite notificari previzualizabile.`);
     const configuredTemplate = activeTemplate(settings, spec.field);

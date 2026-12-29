@@ -15,6 +15,7 @@ import type { ExactKeys, Proven } from "../../../shared/dependencyKeyContract.js
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { currentLanguage, inLanguage, tr } from "../../../shared/language/botLanguage.js";
 import type { DiscordReplyPayload } from "../../command-routing/discordInteractionPorts.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 interface PersonalAlertInteraction {
   commandName?: string;
@@ -71,10 +72,11 @@ function buildCommandHandler(deps: PersonalPriceAlertDeps): CommandHandler<Perso
   }
 
   async function add(interaction: PersonalAlertInteraction, userId: string, games: readonly GameConfig[]): Promise<unknown> {
-    const query = interaction.options?.getString("joc", true)?.trim() ?? "";
-    const threshold = interaction.options?.getNumber("pret", true) ?? 0;
+    const options = optionsOf(interaction, "personal-price-alert add");
+    const query = options.text("joc").trim();
+    const threshold = options.number("pret");
     if (!isValidPriceAlertThreshold(threshold)) return show(interaction, tr`Pretul trebuie sa fie mai mare decat 0.`);
-    const chosenCurrency = interaction.options?.getString("valuta");
+    const chosenCurrency = options.textIfGiven("valuta");
     const guild = !chosenCurrency && interaction.guild ? await deps.getGuildSettings(interaction.guild.id) : null;
     const currency = String(chosenCurrency || guild?.currency || deps.DEFAULT_CURRENCY);
     const game = await watchedGame(query, currency, games);
@@ -83,7 +85,7 @@ function buildCommandHandler(deps: PersonalPriceAlertDeps): CommandHandler<Perso
   }
 
   async function remove(interaction: PersonalAlertInteraction, userId: string): Promise<unknown> {
-    const query = interaction.options?.getString("joc", true)?.trim() ?? "";
+    const query = optionsOf(interaction, "personal-price-alert remove").text("joc").trim();
     const wanted = query.toLowerCase();
     const alert = (await alerts.ofUser(userId)).find(item => item.gameKey === query || item.gameName.toLowerCase() === wanted);
     return show(interaction, alert && await alerts.remove(userId, alert.gameKey)

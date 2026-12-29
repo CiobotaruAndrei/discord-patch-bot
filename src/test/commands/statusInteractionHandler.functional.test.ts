@@ -28,7 +28,6 @@ function makeStatusInteraction(gameText: string | null = "cs2") {
 type GameLike = { key: string; name: string };
 type FindGameResult = { game: GameLike | null; suggestion: GameLike | null };
 type StatusDeps = {
-  MessageFlags: { Ephemeral: number };
   logger: (level: string, context: string, msg?: string, meta?: unknown) => void;
   enforceCooldown: (interaction: object, command: string) => Promise<boolean>;
   startCommandLog: (interaction: object, command: string) => (status?: string, extra?: unknown) => void;
@@ -41,7 +40,6 @@ type StatusDeps = {
 function makeBaseDeps(replies: unknown[], logs: Array<{ level: string; context: string }>) {
   let endCalls = 0;
   const deps: StatusDeps = {
-    MessageFlags: { Ephemeral: 64 },
     logger: (level: string, context: string) => { logs.push({ level, context }); },
     enforceCooldown: async () => true,
     startCommandLog: () => () => { endCalls++; },
@@ -68,25 +66,6 @@ test("status handler factory replies with embed for a known game", async () => {
   const last = replies[replies.length - 1];
   assert.match(String(valueAt(last, "content")), /OK: Informatii preluate pentru \*\*Counter-Strike 2\*\*:/);
   assert.deepEqual(valueAt(last, "embeds"), [{ title: "Status" }]);
-});
-
-test("status handler factory rejects empty gameText with ephemeral reply before cooldown/log/defer", async () => {
-  const { interaction, replies } = makeStatusInteraction(null);
-  const logs: Array<{ level: string; context: string }> = [];
-  const { deps, endCalls } = makeBaseDeps(replies, logs);
-  let cooldownCalled = false;
-  let deferCalled = false;
-  deps.enforceCooldown = async () => { cooldownCalled = true; return true; };
-  deps.safeDefer = async () => { deferCalled = true; };
-  const handlers = statusHandler.createStatusInteractionHandler(deps);
-
-  await handlers.handleStatusInteraction(interaction, []);
-
-  assert.equal(cooldownCalled, false, "cooldown must NOT run for empty gameText");
-  assert.equal(deferCalled, false, "safeDefer must NOT run for empty gameText");
-  assert.equal(endCalls(), 0, "startCommandLog must NOT produce an endLog");
-  assert.equal(replies.length, 1);
-  assert.match(String(valueAt(replies[0], "content")), /Trebuie sa specifici un joc/);
 });
 
 test("status handler factory surfaces suggestion when game not found", async () => {
@@ -134,7 +113,6 @@ test("status installer intercepts only /status and delegates everything else", a
 test("status watchlist izoleaza esecul unui joc si pastreaza lista publica", async () => {
   const replies: unknown[] = [];
   const handlers = statusHandler.createStatusInteractionHandler({
-    MessageFlags: { Ephemeral: 64 },
     logger: () => undefined,
     enforceCooldown: async () => true,
     startCommandLog: () => () => undefined,

@@ -30,6 +30,7 @@ import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js
 import { isGuildOwnerOrGlobalCode } from "../../admin-access/adminAccessResolver.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 const CATEGORY_CHANNEL_TYPE = 4;
 
@@ -161,8 +162,8 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   async function addResource(interaction: Interaction, responder: EphemeralResponder, guild: Guild, actorId: string): Promise<unknown> {
-    const rawType = interaction.options?.getString?.("type", false) ?? "";
-    const targetId = (interaction.options?.getString?.("target", false) ?? "").trim();
+    const rawType = optionsOf(interaction, "protected-resource").textIfGiven("type") ?? "";
+    const targetId = (optionsOf(interaction, "protected-resource").textIfGiven("target") ?? "").trim();
     if (!isProtectedResourceType(rawType)) {
       return responder.reply({ content: tr`Alege \`type\`: channel, category sau role.`, flags: MessageFlags.Ephemeral });
     }
@@ -262,11 +263,11 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   }
 
   async function removeResource(interaction: Interaction, responder: EphemeralResponder, guild: Guild): Promise<unknown> {
-    const rawType = (interaction.options?.getString?.("type", false) ?? "").trim();
+    const rawType = (optionsOf(interaction, "protected-resource").textIfGiven("type") ?? "").trim();
     if (rawType && !isProtectedResourceType(rawType)) {
       return responder.reply({ content: tr`Alege \`type\`: channel, category sau role.`, flags: MessageFlags.Ephemeral });
     }
-    const targetId = (interaction.options?.getString?.("target", false) ?? "").trim();
+    const targetId = (optionsOf(interaction, "protected-resource").textIfGiven("target") ?? "").trim();
     if (!/^\d{17,20}$/.test(targetId)) {
       return responder.reply({ content: tr`\`target\` trebuie sa fie ID-ul resursei, adica 17-20 de cifre.`, flags: MessageFlags.Ephemeral });
     }
@@ -308,7 +309,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     }
 
     const responder = await deferEphemeralResponder(interaction);
-    const action = interaction.options?.getString?.("action", true) ?? "list";
+    const action = optionsOf(interaction, "protected-resource").text("action");
     if (action === "add") return addResource(interaction, responder, guild, actorId);
     if (action === "remove") return removeResource(interaction, responder, guild);
 

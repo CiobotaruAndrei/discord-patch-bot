@@ -17,6 +17,7 @@ import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { errorMessage } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type DiscordInteraction = ChatInputInteraction<Partial<SubcommandOption> & StringOption> & AlwaysReplies & { user?: InteractionUserRef | null };
 
@@ -38,7 +39,6 @@ type StatusDeclaredKeysDeps = {
     itemsPerPage: number,
     generateEmbeds: (page: number, totalPages: number) => TEmbed[]
   ): Promise<void>;
-  MessageFlags: { Ephemeral: number };
 };
 
 const STATUS_PAGE_SIZE = 10;
@@ -57,12 +57,11 @@ function stateIcon(state: GameServerStatus["state"]): string {
 function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
   const {
     enforceCooldown, startCommandLog, safeDefer, safeEdit,
-    findGameAndSuggestion, fetchGameStatus, MessageFlags
+    findGameAndSuggestion, fetchGameStatus,
   } = deps;
 
   async function handleGame(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
-    const gameText = interaction.options.getString("joc");
-    if (!gameText) return interaction.reply({ content: tr`Eroare: Trebuie sa specifici un joc.`, flags: MessageFlags.Ephemeral });
+    const gameText = optionsOf(interaction, "status game").text("joc");
     const endLog = startCommandLog(interaction, "status game", { query: gameText });
     await safeDefer(interaction);
     const { game, suggestion } = findGameAndSuggestion(gameText, games);
@@ -118,9 +117,6 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
 
   async function handleStatusInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const forWatchlist = isCommand(interaction, "status watchlist");
-    if (!forWatchlist && !interaction.options.getString("joc")) {
-      return interaction.reply({ content: tr`Eroare: Trebuie sa specifici un joc.`, flags: MessageFlags.Ephemeral });
-    }
     if (!(await enforceCooldown(interaction, "status"))) return undefined;
     return forWatchlist ? handleWatchlist(interaction, games) : handleGame(interaction, games);
   }
@@ -144,7 +140,6 @@ function buildStatusCommandHandler(target: StatusDeclaredKeysDeps) {
 export default { createStatusInteractionHandler, buildCommandHandler: buildStatusCommandHandler };
 
 export const STATUS_HANDLER_KEYS = [
-  "MessageFlags",
   "enforceCooldown",
   "fetchGameStatus",
   "fetchGameStatusSummary",

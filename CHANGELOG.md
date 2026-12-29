@@ -1,5 +1,6 @@
 # Changelog
 
+- **Intern: optiunile comenzilor sunt verificate la compilare.** Se citeau prin text liber, in peste 110 locuri, iar un nume scris gresit insemna o optiune ignorata. Acum `optionsOf(interaction, "comanda")` accepta numai optiunile declarate ale comenzii, iar un test compara lista cu ce primeste Discord. Au disparut nume vechi pe care nicio comanda nu le mai avea (`channel`, `reason`, `user`).
 - **O comanda care esueaza raspunde la fel peste tot:** spune ce comanda nu a mers si ce poti face, doar celui care a folosit-o. `/game`, `/price-check` si `/deal-score` nu mai arata textul tehnic al erorii, iar mesajul „Se incarca..." este inlocuit de eroare.
 - **Intern: erorile comenzilor sunt tratate intr-un singur loc.** Peste 40 de fisiere repetau acelasi cod pentru raspuns, log si metrici; acum comanda doar da eroarea mai departe, iar `command-routing/commandFailure.ts` face restul. Un test opreste revenirea la vechiul tipar.
 - **Toate comenzile sunt rulate la fiecare verificare**, cu discord.js si MongoDB reale si un Discord simulat: in romana si engleza, in privat, cu texte foarte lungi, cu sursele oprite, plus mii de comenzi si butoane la intamplare. Testele pica daca o comanda nu raspunde, depaseste limitele Discord, arata tuturor un raspuns de administrare sau ramane netradusa.

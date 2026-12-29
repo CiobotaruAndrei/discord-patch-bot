@@ -53,6 +53,7 @@ import {
 } from "../moderationInteractionAdapters.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type Interaction = ChatInputInteraction<
   Partial<SubcommandOption> & UserOption<ModerationUser> & StringOption & IntegerOption & AttachmentOption<DirectAttachment> & OptionalChannelOption<ModerationChannel>,
@@ -97,10 +98,7 @@ function moderationAction(interaction: unknown): ModerationCommand | ModerationL
   return null;
 }
 
-function optionUser(interaction: Interaction): ModerationUser | null { return interaction.options.getUser("utilizator", false) ?? interaction.options.getUser("user", false); }
-function optionString(interaction: Interaction, primary: string, fallback: string): string | null { return interaction.options.getString(primary, false) ?? interaction.options.getString(fallback, false); }
-function optionInteger(interaction: Interaction, primary: string, fallback: string): number | null { return interaction.options.getInteger(primary, false) ?? interaction.options.getInteger(fallback, false); }
-function optionAttachment(interaction: Interaction): DirectAttachment | null { return interaction.options.getAttachment?.("atasament", false) ?? interaction.options.getAttachment?.("attachment", false) ?? null; }
+const SANCTION_PATHS = ["timeout add", "timeout remove", "mute add", "mute remove", "kick", "ban", "unban", "warn add", "warn remove", "warn ban-limit"] as const;
 
 function createModerationInteractionHandler(deps: Deps) {
   const { MessageFlags, safeDefer, safeEdit } = deps;
@@ -125,7 +123,7 @@ function createModerationInteractionHandler(deps: Deps) {
         })
         : null;
       if (!channel?.send) {
-        const selected = interaction.options.getChannel?.("canal", false) ?? null;
+        const selected = optionsOf(interaction, "warn add").channelIfGiven("canal");
         if (!selected) return { status: "not-selected" };
         const missing = missingWarningChannelPermissions(selected, guild.members.me);
         if (missing.length > 0) return { status: "missing-permissions", missing };
@@ -135,7 +133,7 @@ function createModerationInteractionHandler(deps: Deps) {
       }
       const send = typeof channel.send === "function" ? channel.send.bind(channel) : null;
       if (!send) return { status: "unavailable" };
-      const attachment = optionAttachment(interaction);
+      const attachment = optionsOf(interaction, ...SANCTION_PATHS).attachmentIfGiven("atasament");
       const moderatorId = interaction.user?.id || "";
       return {
         status: "ready",
@@ -149,7 +147,7 @@ function createModerationInteractionHandler(deps: Deps) {
   }
 
   function useCasePorts(interaction: Interaction, guild: ModerationGuild, user: ModerationUser | null): ModerationDeps {
-    const attachment = optionAttachment(interaction);
+    const attachment = optionsOf(interaction, ...SANCTION_PATHS).attachmentIfGiven("atasament");
     const userId = user?.id ?? "";
     const moderatorId = interaction.user?.id || "";
     const actor = { actorId: interaction.user?.id, actorMember: interaction.member };
@@ -209,16 +207,17 @@ function createModerationInteractionHandler(deps: Deps) {
     if (moderationCommand === null) return interaction.reply({ content: tr`Eroare: comanda de moderare necunoscuta.`, flags: MessageFlags.Ephemeral });
     await safeDefer(interaction, true);
 
-    const user = optionUser(interaction);
-    const rawDuration = optionString(interaction, "durata", "duration") || "";
+    const options = optionsOf(interaction, ...SANCTION_PATHS);
+    const user = options.userIfGiven("utilizator");
+    const rawDuration = options.textIfGiven("durata") ?? "";
     const outcome = await applyModerationCommand(
       {
         command: moderationCommand,
-        rawReason: optionString(interaction, "motiv", "reason") ?? undefined,
-        hasAttachment: Boolean(optionAttachment(interaction)),
+        rawReason: options.textIfGiven("motiv") ?? undefined,
+        hasAttachment: Boolean(options.attachmentIfGiven("atasament")),
         duration: parseDuration(rawDuration, moderationCommand === "ban" ? MAX_BAN_DAYS : MAX_TIMEOUT_DAYS),
         durationGiven: rawDuration.trim() !== "",
-        limit: optionInteger(interaction, "numar", "number"),
+        limit: options.integerIfGiven("numar"),
         userId: user?.id ?? null,
         username: user?.username,
         moderatorId: interaction.user?.id || ""

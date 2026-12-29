@@ -228,19 +228,6 @@ test("/latest update <joc> calls executeFetchWithCircuitBreaker when cache empty
   assert.ok(calls.some(c => c.name === "executeFetch"));
 });
 
-test("/latest update without `joc` replies with explicit error", async () => {
-  let replied: unknown = null;
-  const interaction = makeInteraction({
-    sub: "update",
-    joc: null,
-    ephemeralReply: async (p: unknown) => { replied = p; return undefined; }
-  });
-  const { context, calls } = makeContext();
-  await context.handleInteraction(interaction, [{ key: "cs2", name: "CS2" }]);
-  assert.match(String(valueAt(replied, "content")), /Trebuie sa specifici un joc/);
-  assert.ok(!calls.some(c => c.name === "executeFetch"), "trebuie SA NU faca fetch fara joc");
-});
-
 test("/latest pret <joc> calls searchSteamGameByName + buildSteamPriceEmbed", async () => {
   const buildCalls: unknown[] = [];
   const { context } = makeContext({
@@ -251,18 +238,6 @@ test("/latest pret <joc> calls searchSteamGameByName + buildSteamPriceEmbed", as
     []
   );
   assert.equal(buildCalls.length, 1);
-});
-
-test("/latest pret without `joc` replies with explicit error", async () => {
-  let replied: unknown = null;
-  const interaction = makeInteraction({
-    sub: "pret",
-    joc: null,
-    ephemeralReply: async (p: unknown) => { replied = p; return undefined; }
-  });
-  const { context } = makeContext();
-  await context.handleInteraction(interaction, []);
-  assert.match(String(valueAt(replied, "content")), /Trebuie sa specifici un joc/);
 });
 
 test("/latest with unknown sub returns ephemeral error reply", async () => {

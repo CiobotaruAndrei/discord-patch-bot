@@ -29,6 +29,7 @@ import { errorMessage } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
@@ -156,7 +157,7 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
   }
 
   async function handleDealScore(interaction: DiscordInteraction, games: readonly GameConfig[] = []): Promise<unknown> {
-    const query = String(interaction.options.getString("game", true) || "").trim();
+    const query = optionsOf(interaction, "deal-score").text("game").trim();
     if (!query) return interaction.reply?.({ content: tr`Eroare: trebuie sa specifici jocul.`, flags: deps.MessageFlags.Ephemeral });
     if (!(await enforceCooldown(interaction, "deal-score"))) return undefined;
     const endLog = startCommandLog(interaction, "deal-score", { query });

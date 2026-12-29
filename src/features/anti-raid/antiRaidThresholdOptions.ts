@@ -30,18 +30,7 @@ const THRESHOLD_OPTION_ALIASES: Readonly<Record<string, string>> = {
   "safety-period": "quiet-period"
 };
 
-export const THRESHOLD_OPTION_NAMES: readonly string[] = Object.keys(THRESHOLD_OPTION_FIELDS);
-
-export const THRESHOLD_ALIAS_NAMES: readonly string[] = Object.keys(THRESHOLD_OPTION_ALIASES);
-
-function canonicalThresholdOption(optionName: string): string {
-  return THRESHOLD_OPTION_ALIASES[optionName] ?? optionName;
-}
-
-export function isDurationOption(optionName: string): boolean {
-  const field = THRESHOLD_OPTION_FIELDS[canonicalThresholdOption(optionName)];
-  return typeof field === "string" && field.endsWith("Ms");
-}
+const THRESHOLD_ALIAS_NAMES: readonly string[] = Object.keys(THRESHOLD_OPTION_ALIASES);
 
 export interface ThresholdUpdate {
   thresholds: AntiRaidThresholds;

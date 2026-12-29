@@ -20,6 +20,7 @@ import {
 import { findCommandHelpEntry } from "../../command-help/commandHelpCatalog.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type InteractionPayload = string | { content: string; flags?: number };
 
@@ -57,7 +58,7 @@ function createSnoozeInteractionHandler(deps: SnoozeInteractionDeps) {
       return interaction.reply(commandError(tr`comanda merge doar pe un server.`, MessageFlags));
     }
 
-    const requested = String(interaction.options.getString("command", true) || "").trim();
+    const requested = optionsOf(interaction, "snooze", "unsnooze").text("command").trim();
     const catalogCommand = resolveCatalogCommand(requested);
     if (!catalogCommand) {
       return interaction.reply(commandError(tr`alege o comanda existenta din autocomplete.`, MessageFlags));
@@ -77,7 +78,7 @@ function createSnoozeInteractionHandler(deps: SnoozeInteractionDeps) {
         : tr`${commandLabel} nu era in pauza, deci nu era nimic de scos.`);
     }
 
-    const duration = parseSnoozeDuration(String(interaction.options.getString("durata", true) || ""));
+    const duration = parseSnoozeDuration(optionsOf(interaction, "snooze").text("durata"));
     if (!duration.ok) {
       return interaction.reply(commandError(duration.message, MessageFlags));
     }
