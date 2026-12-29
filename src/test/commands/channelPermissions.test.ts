@@ -57,3 +57,8 @@ test("checkChannelPermissions: raporteaza viewChannel:false cand View Channel e 
 test("checkChannelPermissions: canal fara permissionsFor -> null (fail-closed)", async () => {
   assert.equal(await checkChannelPermissions(interactionWith({}), "c1"), null);
 });
+
+test("checkChannelPermissions: o categorie sau un forum nu primeste mesaje, oricate permisiuni ar avea botul", async () => {
+  const channel = { permissionsFor: () => permsGranting(), isTextBased: () => false };
+  assert.equal(await checkChannelPermissions(interactionWith(channel), "c1"), null);
+});

@@ -8,6 +8,7 @@ import { buildGameInfoCommandDefinitions } from "./gameInfoCommandDefinitions.js
 import { buildNotificationCommandDefinitions } from "./notificationCommandDefinitions.js";
 import { buildYouTubeCommandDefinitions } from "./youtubeCommandDefinitions.js";
 import { buildModerationCommandDefinitions } from "./moderationCommandDefinitions.js";
+import { limitCommandOptions } from "./commandOptionLimits.js";
 import { addEnglishLocalizations } from "./slashLocalizations.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
@@ -58,7 +59,7 @@ function createSlashCommandDefinitions(deps: SlashCommandDefinitionsDeps): Slash
       ...buildGameInfoCommandDefinitions(tools),
       ...buildYouTubeCommandDefinitions(tools),
       ...buildModerationCommandDefinitions(tools)
-    ].map(command => addEnglishLocalizations(command.toJSON()))
+    ].map(command => addEnglishLocalizations(limitCommandOptions(command.toJSON())))
       .map(definition => definition.default_member_permissions === PermissionsBitField.Flags.Administrator.toString()
         ? { ...definition, dm_permission: false }
         : definition);

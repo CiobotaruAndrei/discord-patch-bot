@@ -10,7 +10,7 @@ import { YOUTUBE_LIST_EMPTY, formatYouTubeStatus, sendYouTubePages, youTubeListL
 import { listYoutubeErrors } from "../youtubeErrorsRepository.js";
 
 import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { errorDetail } from "../../../shared/errors.js";
+import { errorDetail, UserFacingError } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr, translated } from "../../../shared/language/botLanguage.js";
 
@@ -63,7 +63,7 @@ function buildYouTubeCommandHandler(target: YouTubeContext) {
       try {
         return await handlers.handleYouTubeInteraction(interaction);
       } catch (error) {
-        target.logger("ERROR", "YOUTUBE_COMMAND", "Eroare in comanda /youtube", errorDetail(error));
+        if (!(error instanceof UserFacingError)) target.logger("ERROR", "YOUTUBE_COMMAND", "Eroare in comanda /youtube", errorDetail(error));
         const payload = {
           content: target.formatUserError(error, tr`Eroare la procesarea comenzii YouTube.`),
           flags: target.MessageFlags.Ephemeral

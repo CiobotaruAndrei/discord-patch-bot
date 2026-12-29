@@ -1,4 +1,5 @@
 import { identifierAt } from "../../shared/discordGuildReading.js";
+import { inLanguage } from "../../shared/language/botLanguage.js";
 import { inGuildLanguage } from "../../shared/language/guildLanguage.js";
 import { recordOf } from "../../shared/unknownValues.js";
 
@@ -14,8 +15,18 @@ function guildIdOf(event: string, args: readonly unknown[]): string | null {
   return identifierAt(subject, "guildId") ?? identifierAt(recordOf(subject).guild, "id");
 }
 
+function readerLanguage(args: readonly unknown[]): "en" | null {
+  const { locale } = recordOf(args[0]);
+  return locale === "en-US" || locale === "en-GB" ? "en" : null;
+}
+
 export function deliverEventsInGuildLanguage(client: EventSource): void {
   const emit = client.emit?.bind(client);
   if (!emit) return;
-  client.emit = (event, ...args) => inGuildLanguage(guildIdOf(event, args), () => emit(event, ...args));
+  client.emit = (event, ...args) => {
+    const guildId = guildIdOf(event, args);
+    const privateLanguage = guildId ? null : readerLanguage(args);
+    const deliver = () => emit(event, ...args);
+    return privateLanguage ? inLanguage(privateLanguage, deliver) : inGuildLanguage(guildId, deliver);
+  };
 }

@@ -117,7 +117,7 @@ function buildSetCommandHandler(target: SetContext) {
         return await handlers.handleSetInteraction(di);
       } catch (err: unknown) {
         target.logger?.("ERROR", "SET_INTERACTION", "Eroare in handler-ul /set", errorDetail(err));
-        const payload = { content: tr`Eroare: Eroare neasteptata la procesarea comenzii.`, flags: target.MessageFlags.Ephemeral };
+        const payload = { content: tr`Eroare neasteptata la procesarea comenzii.`, flags: target.MessageFlags.Ephemeral };
         try {
           if ((di.deferred || di.replied) && typeof di.followUp === "function") {
             await di.followUp(payload);

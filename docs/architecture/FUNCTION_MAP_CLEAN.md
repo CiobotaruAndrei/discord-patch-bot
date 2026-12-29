@@ -223,6 +223,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - `auditLogDetailText.ts` traduce la afisare rezultatele si detaliile salvate pentru `/audit-log`.
 - `scannerText.ts` traduce la afisare motivele venite din scanerul Rust si TypeScript; raportul salvat ramane neschimbat.
 - `features/command-definitions/slashLocalizations.ts` adauga descrierile in engleza pentru Discord.
+- `features/command-definitions/commandOptionLimits.ts` pune la toate comenzile lungimea maxima a textelor si canalele care pot fi alese.
 - Gardat de `languageCoverage.test.ts` si `scannerTextCoverage.test.ts`: pica un text fara traducere, o traducere cu alte valori decat originalul, una ramasa fara text in cod sau un raspuns scris direct in romana.
 
 ### `src/shared/objectMethods.ts` si `src/shared/discordGuildReading.ts`

@@ -161,3 +161,31 @@ test("registerSlashCommands falls back to global when DISCORD_DEV_GUILD_ID is em
   assert.equal(calls[0].route, "/applications/client-id-3/commands");
   assert.ok(logs.some(l => /global/.test(l.msg)));
 });
+
+test("orice camp de text are o lungime maxima, ca raspunsul care il repeta sa incapa in limita Discord", () => {
+  const { context } = makeContext();
+  const unlimited: string[] = [];
+  const visit = (node: Record<string, unknown>, path: string): void => {
+    if (node.type === 3 && listOf(node.choices).length === 0 && !(Number(node.max_length) > 0)) unlimited.push(path);
+    for (const option of asDefinitionNodes(node.options)) visit(option, `${path} ${String(option.name)}`);
+  };
+  for (const definition of asDefinitionNodes(attachSlashCommands.createSlashCommandDefinitions(context).buildSlashCommandDefinitions())) visit(definition, String(definition.name));
+  assert.deepEqual(unlimited, []);
+});
+
+test("orice camp de canal ofera doar canale in care botul poate scrie, nu categorii sau forumuri", () => {
+  const { context } = makeContext();
+  const wrong: string[] = [];
+  let checked = 0;
+  const visit = (node: Record<string, unknown>, path: string): void => {
+    if (node.type === 7) {
+      checked += 1;
+      const types = listOf(node.channel_types);
+      if (types.length === 0 || types.includes(4) || types.includes(15) || types.includes(16)) wrong.push(path);
+    }
+    for (const option of asDefinitionNodes(node.options)) visit(option, `${path} ${String(option.name)}`);
+  };
+  for (const definition of asDefinitionNodes(attachSlashCommands.createSlashCommandDefinitions(context).buildSlashCommandDefinitions())) visit(definition, String(definition.name));
+  assert.ok(checked > 5);
+  assert.deepEqual(wrong, []);
+});
