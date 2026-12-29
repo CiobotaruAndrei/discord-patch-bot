@@ -39,7 +39,8 @@ async function removeCreated(
   reason: string
 ): Promise<StructureRollbackOutcome> {
   const removed = await port.removeCreatedResource(kind, resourceId, reason).catch(() => false);
-  if (!removed) {
+  const stillThere = await port.resourceExists(kind, resourceId).catch(() => true);
+  if (!removed && stillThere) {
     return {
       operation: "remove-created",
       attempted: true,
@@ -50,7 +51,6 @@ async function removeCreated(
     };
   }
 
-  const stillThere = await port.resourceExists(kind, resourceId).catch(() => true);
   return {
     operation: "remove-created",
     attempted: true,

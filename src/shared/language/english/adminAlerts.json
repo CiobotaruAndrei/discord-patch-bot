@@ -52,6 +52,8 @@
   "Protectia rolurilor noi a esuat": "New role protection failed",
   "Protectia overwrite-urilor de canal a esuat": "Channel overwrite protection failed",
   "Monitorizarea webhook-urilor a esuat": "Webhook monitoring failed",
+  "Protectia anti-raid a esuat": "Anti-raid protection failed",
+  "Protectia impotriva reclamelor a esuat": "Ad protection failed",
   "Protectia webhook-urilor a esuat": "Webhook protection failed",
   "Protectia resurselor critice a esuat": "Critical resource protection failed",
   "O alerta anti-raid nu a ajuns in canalul ei": "An anti-raid alert did not reach its channel",

@@ -111,7 +111,8 @@ export function decodeRecoveryOperations(value: unknown): RecoveryOperation[] {
       label: textOf(entry.label),
       status: memberOf(RECOVERY_STATUSES, entry.status) ?? "pending",
       attempts: numberOrNull(entry.attempts) ?? 0,
-      detail: textOrNull(entry.detail)
+      detail: textOrNull(entry.detail),
+      ...(entry.startedAt instanceof Date ? { startedAt: entry.startedAt } : {})
     }];
   });
 }

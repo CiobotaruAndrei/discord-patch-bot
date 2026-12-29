@@ -18,6 +18,7 @@ function harness(options: {
   ownerId?: string;
   approvedStructure?: boolean;
   trustedBots?: string[];
+  guildIds?: readonly string[];
 } = {}) {
   const model = raidIncidentStore();
   const incidents = createRaidIncidentRepository(model);
@@ -51,6 +52,7 @@ function harness(options: {
       approvalChecks += 1;
       return options.approvedStructure === true;
     },
+    guildIds: () => options.guildIds ?? [],
     resolveGuild: async () => (options.resolvable === false ? null : guild),
     now: () => clock
   });
@@ -604,6 +606,43 @@ test("canalul creat de altcineva in aceeasi fereastra nu ajunge pe lista de elim
   }
 
   assert.deepEqual((await setup.incidents.active("g1"))?.raidCreatedChannelIds, ["c1", "c2", "c3"]);
+});
+
+test("verificarea periodica reimprospateaza starea de referinta doar cu anti-raid pornit si fara incident", async () => {
+  const releases = (setup: ReturnType<typeof harness>) => setup.baselineCalls.filter(entry => entry === "release").length;
+  const quiet = harness({ guildIds: ["g1"] });
+  await quiet.runtime.sweep();
+  quiet.advance(5 * 60_000);
+  await quiet.runtime.sweep();
+  assert.equal(releases(quiet), 1);
+
+  const stopped = harness({ guildIds: ["g1"], enabled: false });
+  await stopped.runtime.sweep();
+  stopped.advance(5 * 60_000);
+  await stopped.runtime.sweep();
+  assert.equal(releases(stopped), 0);
+
+  const attacked = harness({ guildIds: ["g1"] });
+  await attacked.runtime.sweep();
+  attacked.advance(5 * 60_000);
+  for (const offset of [0, 1_000, 2_000]) await attacked.runtime.observeMessage("g1", message({ at: attacked.clockAt() + offset }));
+  await attacked.runtime.sweep();
+  assert.equal(releases(attacked), 0, "in timpul raidului starea de referinta ramane cea dinainte");
+});
+
+test("canalele create in acelasi timp de un participant ajung toate pe lista de eliminare", async () => {
+  const setup = harness();
+  for (const offset of [0, 1_000, 2_000]) await setup.runtime.observeMessage("g1", message({ at: T0 + offset }));
+  const ids = ["c1", "c2", "c3", "c4", "c5"];
+  await Promise.all(ids.map(id => setup.runtime.observeStructureChange("g1", id, { id: "u1", bot: false }, { surface: "channel", action: "create" })));
+  assert.deepEqual([...(await setup.incidents.active("g1"))?.raidCreatedChannelIds ?? []].sort(), ids);
+});
+
+test("ce a creat cineva inainte sa intre in incident pe alta cale este inregistrat pentru eliminare", async () => {
+  const setup = harness();
+  await setup.runtime.observeStructureChange("g1", "c1", { id: "u1", bot: false }, { surface: "channel", action: "create" });
+  for (const offset of [0, 1_000, 2_000]) await setup.runtime.observeMessage("g1", message({ at: T0 + offset }));
+  assert.deepEqual((await setup.incidents.active("g1"))?.raidCreatedChannelIds, ["c1"]);
 });
 
 test("un rol creat de un participant dupa deschiderea incidentului e inregistrat si fara prag atins", async () => {

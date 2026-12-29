@@ -5,6 +5,7 @@ import type { Client } from "discord.js";
 import type { ProtectionInput } from "../../app/runtime/protections/protectionContext.js";
 import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
 import type { PermissionRequestScope, PermissionRequestType } from "../../features/moderation-guard/permissionRequestTypes.js";
+import type { SimulatedDiscordApi } from "./simulatedDiscordApi.js";
 import { SIMULATED_IDS } from "./simulatedGuild.js";
 import type { SimulatedStructure } from "./simulatedStructure.js";
 
@@ -12,6 +13,9 @@ export interface SimulatedProtections {
   settled(): Promise<void>;
   finished(): Promise<void>;
   passTime(milliseconds: number): void;
+  sweep(): Promise<void>;
+  crashDuring(answeredRequests: number, work: () => Promise<unknown>): Promise<void>;
+  restart(): Promise<void>;
   forgetApprovals(): Promise<void>;
   approve(type: PermissionRequestType, requesterId: string, scope: PermissionRequestScope): Promise<void>;
 }
@@ -19,6 +23,7 @@ export interface SimulatedProtections {
 const TIME_SPEED = 40;
 const SHORTEST_WAIT_MS = 300;
 const LONGEST_WAIT_MS = 10_000;
+const STOPS_WITHIN_MS = 60;
 const WAITS_BEFORE_READING = "serverEventLog:member-remove";
 
 export function accelerateTime(): (milliseconds: number) => void {
@@ -27,7 +32,10 @@ export function accelerateTime(): (milliseconds: number) => void {
   let passed = 0;
   mock.method(Date, "now", () => startedAt + Math.floor((realNow() - startedAt) * TIME_SPEED) + passed);
   mock.method(globalThis, "setTimeout", (callback: () => void, delay = 0) =>
-    realTimeout(callback, delay >= SHORTEST_WAIT_MS && delay <= LONGEST_WAIT_MS ? delay / TIME_SPEED : delay));
+{
+    const timer = realTimeout(callback, delay >= SHORTEST_WAIT_MS && delay <= LONGEST_WAIT_MS ? delay / TIME_SPEED : delay);
+    return delay > LONGEST_WAIT_MS ? timer.unref() : timer;
+  });
   return milliseconds => { passed += milliseconds; };
 }
 
@@ -36,7 +44,8 @@ export async function startSimulatedProtections(
   mongo: ProtectionInput["mongo"],
   scrapers: ProtectionInput["scrapers"],
   structure: SimulatedStructure,
-  passTime: SimulatedProtections["passTime"]
+  passTime: SimulatedProtections["passTime"],
+  connection: Pick<SimulatedDiscordApi, "loseConnectionAfter" | "reconnect">
 ): Promise<SimulatedProtections> {
   const { createGatewayFeatureRuntimes } = await import("../../app/runtime/gatewayFeatureRuntimes.js");
   const { createGuildEventFeed } = await import("../../app/lifecycle/guildEventFeed.js");
@@ -63,21 +72,40 @@ export async function startSimulatedProtections(
     return delivered;
   });
 
-  const recorders = createMetricRecorders(createMetrics());
-  const gateway = createGatewayFeatureRuntimes({
-    mongo, client, recorders, scrapers, crypto: { randomBytes },
-    inspectContent: createUntrustedContentInspection({ isolated: null, coverageGaps: recorders.coverageGaps }).inspect,
-    onThreatDetails: () => undefined,
-    onThreatFailure: () => undefined
-  });
-  mongo.raidIntervention.bind(guildId => gateway.antiRaidRuntime.tick(guildId));
-  mongo.raidIntervention.bindBaseline(guildId => gateway.antiRaidRuntime.captureBaseline(guildId));
-  mongo.raidIntervention.bindWebhookBaseline(guildId => gateway.webhookGuardRuntime.captureBaseline(guildId));
-  client.on("guildAuditLogEntryCreate", (entry, guild) => deliverAuditEntry(guild, entry));
-  const messages = createIncomingMessageFeed(client);
-  const guildEvents = createGuildEventFeed(client);
-  for (const module of gateway.eventModules) {
-    module.register({ guildEvents, messages, logger: mongo.logger, adminAlert: mongo.adminAlert, security: recorders.security, errorMessage, errorDetail, track });
+  function startRuntime() {
+    const recorders = createMetricRecorders(createMetrics());
+    const gateway = createGatewayFeatureRuntimes({
+      mongo, client, recorders, scrapers, crypto: { randomBytes },
+      inspectContent: createUntrustedContentInspection({ isolated: null, coverageGaps: recorders.coverageGaps }).inspect,
+      onThreatDetails: () => undefined,
+      onThreatFailure: () => undefined
+    });
+    mongo.raidIntervention.bind(guildId => gateway.antiRaidRuntime.tick(guildId));
+    mongo.raidIntervention.bindBaseline(guildId => gateway.antiRaidRuntime.captureBaseline(guildId));
+    mongo.raidIntervention.bindWebhookBaseline(guildId => gateway.webhookGuardRuntime.captureBaseline(guildId));
+    const subscriptions: unknown[][] = [];
+    const subscribe = client.on;
+    const recording = mock.method(client, "on", (...args: unknown[]): unknown => {
+      subscriptions.push(args);
+      return Reflect.apply(subscribe, client, args);
+    });
+    client.on("guildAuditLogEntryCreate", (entry, guild) => deliverAuditEntry(guild, entry));
+    const messages = createIncomingMessageFeed(client);
+    const guildEvents = createGuildEventFeed(client);
+    for (const module of gateway.eventModules) {
+      module.register({ guildEvents, messages, logger: mongo.logger, adminAlert: mongo.adminAlert, security: recorders.security, errorMessage, errorDetail, track });
+    }
+    recording.mock.restore();
+    return {
+      sweep: () => gateway.antiRaidRuntime.sweep(),
+      stop: () => { for (const subscription of subscriptions) Reflect.apply(client.off, client, subscription); }
+    };
+  }
+  let runtime = startRuntime();
+
+  function replaceRuntime(): void {
+    runtime.stop();
+    runtime = startRuntime();
   }
 
   const requests = createPermissionRequestRepository(mongo.PermissionRequestModel);
@@ -96,6 +124,24 @@ export async function startSimulatedProtections(
       await Promise.all(background);
     },
     passTime,
+    async sweep() {
+      await runtime.sweep();
+      await settled();
+    },
+    async crashDuring(answeredRequests, work) {
+      const lost = new Promise<void>(resolve => connection.loseConnectionAfter(answeredRequests, resolve));
+      await Promise.race([lost, work().then(settled)]);
+      await new Promise<void>(resolve => setTimeout(resolve, STOPS_WITHIN_MS));
+      running.clear();
+      background.clear();
+      client.rest.handlers.clear();
+      connection.reconnect();
+      replaceRuntime();
+    },
+    async restart() {
+      await settled();
+      replaceRuntime();
+    },
     async forgetApprovals() {
       await mongo.PermissionRequestModel.updateMany({ status: "approved" }, { $set: { status: "expired" } });
     },

@@ -41,6 +41,17 @@ export const DEFAULT_ANTI_RAID_THRESHOLDS: AntiRaidThresholds = {
   maxLockdownMs: 45 * 60_000
 };
 
+export function longestDetectionWindowMs(thresholds: AntiRaidThresholds): number {
+  return Math.max(
+    thresholds.identicalWindowMs,
+    thresholds.mentionWindowMs,
+    thresholds.inviteWindowMs,
+    thresholds.linkWindowMs,
+    thresholds.coordinatedWindowMs,
+    thresholds.structureWindowMs
+  );
+}
+
 const COUNT_BOUNDS: Record<string, { min: number; max: number }> = {
   identicalMessages: { min: 2, max: 50 },
   mentionCount: { min: 2, max: 100 },

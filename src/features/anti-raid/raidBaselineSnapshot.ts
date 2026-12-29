@@ -3,7 +3,6 @@
 import type { RaidSnapshot, ResourceRemap } from "./raidSnapshotTypes.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-const BASELINE_REFRESH_MS = 6 * 60 * 60 * 1000;
 const BASELINE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function baselineId(guildId: string): string {
@@ -42,12 +41,6 @@ export function chooseIncidentSnapshot(
   }
 
   return { kind: "frozen-baseline", snapshot: baseline.snapshot, ageMs };
-}
-
-export function needsRefresh(baseline: BaselineRecord | null, now: number): boolean {
-  if (!baseline) return true;
-  if (baseline.frozenAt) return false;
-  return now - baseline.snapshot.capturedAt.getTime() >= BASELINE_REFRESH_MS;
 }
 
 export function describeBaselineChoice(choice: BaselineChoice): string {

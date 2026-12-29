@@ -39,7 +39,7 @@ test("un mesaj redirectionat este verificat ca unul scris direct, de reclame, am
   adProtectionEvents({ handleMessage: async message => { ads.push(message); return { kind: "not-an-ad" }; } }).register(context);
   antiRaidEvents({
     observeMessage: async (_guildId, message) => { observed.push(message); return { kind: "quiet" }; },
-    captureBaseline: async () => true,
+    noteStructureChange: () => undefined, captureBaseline: async () => true,
     observeStructureChange: async () => ({ kind: "ignored" }),
     observeBotJoin: async () => ({ kind: "ignored" }),
     observeRaidWebhook: async () => false,

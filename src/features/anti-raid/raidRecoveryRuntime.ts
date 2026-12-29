@@ -9,7 +9,8 @@ import {
 } from "./raidSnapshotTypes.js";
 
 import type { RaidSnapshotModelLike } from "./raidSnapshotRepository.js";
-import { baselineId, chooseIncidentSnapshot, describeBaselineChoice, needsRefresh } from "./raidBaselineSnapshot.js";
+import { findUnrecordedRecreation, type RecreatedKind } from "./unrecordedRecreation.js";
+import { baselineId, chooseIncidentSnapshot, describeBaselineChoice } from "./raidBaselineSnapshot.js";
 import type {
   CurrentServerState,
   RecoveryOperationKind,
@@ -33,11 +34,13 @@ export interface RecoveryGuildPort {
   readCurrentState(): Promise<CurrentServerState>;
   recreateChannel(channel: SnapshotChannel): Promise<string | null>;
   recreateRole(role: SnapshotRole): Promise<RoleRecreation>;
+  createdByBot(kind: RecreatedKind, resourceId: string, since: Date): Promise<boolean | null>;
+  restoreOrder(kind: "channel" | "role", orderedIds: readonly string[]): Promise<boolean>;
   restoreRolePosition(roleId: string, position: number): Promise<boolean>;
   recreateWebhook(webhook: SnapshotWebhook): Promise<string | null>;
   restoreChannel(channel: SnapshotChannel): Promise<boolean>;
   restoreRole(role: SnapshotRole): Promise<boolean>;
-  removeExtraResource(kind: "channel" | "role", resourceId: string): Promise<boolean>;
+  removeExtraResource(kind: "channel" | "role" | "webhook", resourceId: string): Promise<boolean>;
   restoreInvite(invite: SnapshotInvite): Promise<string | null>;
   restoreProtection(field: keyof SnapshotProtections, enabled: boolean): Promise<boolean>;
   publish(body: string): Promise<unknown>;
@@ -64,6 +67,14 @@ export type RecoveryOutcome =
 
 const MAX_ATTEMPTS = 3;
 
+const REMOVED_KINDS: Partial<Record<RecoveryOperationKind, "channel" | "role" | "webhook">> = {
+  "remove-extra-channel": "channel", "remove-extra-role": "role", "remove-extra-webhook": "webhook"
+};
+
+function byListPosition(left: { id: string; position: number }, right: { id: string; position: number }): number {
+  return left.position - right.position || left.id.length - right.id.length || (left.id < right.id ? -1 : 1);
+}
+
 const RECREATED_WITH_REMAP: ReadonlySet<RecoveryOperationKind> = new Set<RecoveryOperationKind>(["recreate-role", "recreate-channel", "recreate-webhook"]);
 
 export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
@@ -74,7 +85,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     const lookup = await snapshots.readBaseline(guild.id).then(found => ({ found })).catch(() => null);
     if (!lookup) return false;
     const baseline = lookup.found;
-    if (!needsRefresh(baseline, now())) return false;
+    if (baseline?.frozenAt) return false;
     const snapshot = await guild.captureSnapshot(baseline?.snapshot ?? null).catch(() => null);
     if (!snapshot) return false;
     return snapshots.writeBaseline(guild.id, { ...snapshot, capturedAt: new Date(now()) }).catch(() => false);
@@ -84,8 +95,8 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     return snapshots.freezeBaseline(guildId, new Date(now())).catch(() => false);
   }
 
-  async function releaseBaseline(guildId: string): Promise<boolean> {
-    return snapshots.thawBaseline(guildId).catch(() => false);
+  async function releaseBaseline(guildId: string, frozenBefore?: Date): Promise<boolean> {
+    return snapshots.thawBaseline(guildId, frozenBefore).catch(() => false);
   }
 
   async function captureBeforeContainment(
@@ -139,7 +150,8 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     operation: RecoveryOperation,
     nextId: string,
     remaps: readonly RoleRemap[],
-    recreated: readonly ResourceRemap[]
+    recreated: readonly ResourceRemap[],
+    adopted: string
   ): Promise<{ status: RecoveryOperation["status"]; detail: string | null }> {
     const role = operation.kind === "recreate-role" ? snapshot.roles.find(entry => entry.roleId === operation.resourceId) : undefined;
     const channel = operation.kind === "recreate-channel" ? snapshot.channels.find(entry => entry.channelId === operation.resourceId) : undefined;
@@ -154,7 +166,7 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         })
         : true;
     return aligned
-      ? { status: "done", detail: tr`recreat de moderation-guard cu ID nou ${nextId}` }
+      ? { status: "done", detail: adopted }
       : { status: "owner-intervention-required", detail: tr`recreat ca ${nextId}, dar nu a putut fi readus la starea din snapshot` };
   }
 
@@ -211,6 +223,17 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         : { status: "owner-intervention-required", detail: tr`rolul nu poate fi mutat la pozitia ${role.position}` };
     }
 
+    if (operation.kind === "restore-order") {
+      const saved = operation.resourceId === "role"
+        ? snapshot.roles.map(role => ({ id: role.roleId, position: role.position }))
+        : snapshot.channels.map(channel => ({ id: channel.channelId, position: channel.position ?? 0 }));
+      const savedIds = saved.sort(byListPosition).map(item => item.id);
+      const ordered = await guild.restoreOrder(operation.resourceId === "role" ? "role" : "channel", savedIds.flatMap(id => remapChannelId(id, recreated) ?? []));
+      return ordered
+        ? { status: "done", detail: tr`ordinea din snapshot a fost refacuta` }
+        : { status: "owner-intervention-required", detail: tr`ordinea din snapshot nu a putut fi refacuta; muta manual ce a ramas deplasat` };
+    }
+
     if (operation.kind === "recreate-channel") {
       const stored = snapshot.channels.find(entry => entry.channelId === operation.resourceId);
       if (!stored) return { status: "skipped", detail: tr`canalul nu mai este in snapshot` };
@@ -249,11 +272,9 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         : { status: "owner-intervention-required", detail: tr`canalul nu a putut fi readus la starea din snapshot` };
     }
 
-    if (operation.kind === "remove-extra-channel" || operation.kind === "remove-extra-role") {
-      const removed = await guild.removeExtraResource(
-        operation.kind === "remove-extra-role" ? "role" : "channel",
-        operation.resourceId
-      );
+    const extraKind = REMOVED_KINDS[operation.kind];
+    if (extraKind) {
+      const removed = await guild.removeExtraResource(extraKind, operation.resourceId);
       return removed
         ? { status: "done", detail: tr`resursa creata in incident a fost eliminata` }
         : { status: "owner-intervention-required", detail: tr`resursa creata in incident nu a putut fi eliminata` };
@@ -348,6 +369,10 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "skipped", tr`resursa exista deja`).catch(() => false);
         continue;
       }
+      if (REMOVED_KINDS[operation.kind] && !unreadable.has(operation.kind) && !existing.has(operation.resourceId)) {
+        await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "skipped", tr`resursa nu mai exista`).catch(() => false);
+        continue;
+      }
       const earlier = persisted.find(entry => entry.previousId === operation.resourceId);
       const replaced = earlier !== undefined && RECREATED_WITH_REMAP.has(operation.kind);
       if (replaced && ownRemaps.get(earlier.previousId) === earlier.nextId) {
@@ -368,8 +393,23 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       }
 
       const before = recreated.length;
+      const { id: unrecorded, uncertain } = replaced
+        ? { id: null, uncertain: false }
+        : await findUnrecordedRecreation(operation, expected, current, recreated, guild.createdByBot);
+      if (uncertain) {
+        await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "pending", tr`autorul resursei cu acelasi nume nu a putut fi verificat in Audit Log`).catch(() => false);
+        continue;
+      }
+      if (unrecorded) {
+        recreated.push({ previousId: operation.resourceId, nextId: unrecorded });
+        if (operation.kind === "recreate-role") remaps.push({ previousRoleId: operation.resourceId, nextRoleId: unrecorded });
+      } else if (!replaced && RECREATED_WITH_REMAP.has(operation.kind)) {
+        await snapshots.markStarted(incidentId, operation.kind, operation.resourceId, new Date(now())).catch(() => false);
+      }
       const applied = replaced
-        ? adoptReplacement(guild, expected, operation, earlier.nextId, remaps, recreated)
+        ? adoptReplacement(guild, expected, operation, earlier.nextId, remaps, recreated, tr`recreat de moderation-guard cu ID nou ${earlier.nextId}`)
+        : unrecorded
+        ? adoptReplacement(guild, expected, operation, unrecorded, remaps, recreated, tr`recreat anterior cu ID nou ${unrecorded}`)
         : applyOperation(guild, incidentId, expected, operation, remaps, recreated);
       const result = await applied.catch(() => ({
         status: "pending" as const,

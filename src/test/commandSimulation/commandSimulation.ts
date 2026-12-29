@@ -12,6 +12,7 @@ import { createSimulatedStructure, type SimulatedStructure } from "./simulatedSt
 import { createSimulatedDiscordApi, type DiscordActivity, type RecordedMessage, type SimulatedFailure } from "./simulatedDiscordApi.js";
 import { trackCollectorWork } from "./collectorWork.js";
 import { visibleTexts } from "./discordPayloadLimits.js";
+import { createSimulatedMessages, type SimulatedMessages } from "./simulatedMessages.js";
 import { SIMULATED_IDS, createSimulatedGuild, type SimulatedGuild } from "./simulatedGuild.js";
 import { accelerateTime, startSimulatedProtections, type SimulatedProtections } from "./simulatedProtections.js";
 import type { SourceCondition } from "./simulatedSources.js";
@@ -48,6 +49,7 @@ export interface CommandSimulation {
   commands: readonly SimulatedCommand[];
   guild: SimulatedGuild;
   structure: SimulatedStructure;
+  messages: SimulatedMessages;
   protections: SimulatedProtections | null;
   logged: readonly string[];
   startRecording(): DiscordActivity;
@@ -120,11 +122,11 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   await Promise.all(Object.values(mongoose.models).map(model => model.createIndexes()));
 
   let sequence = 910_000_000_000_000_000n;
-  const nextId = (): string => String(++sequence);
-  const interactionId = (): string => String((BigInt(Date.now() - DISCORD_EPOCH_MS) << 22n) + (++sequence % 4_000_000n));
+  const nextId = (): string => String((BigInt(Date.now() - DISCORD_EPOCH_MS) << 22n) + (++sequence % 4_000_000n));
   const guild = createSimulatedGuild();
   const structure = createSimulatedStructure(guild, nextId);
-  const api = createSimulatedDiscordApi(guild, structure, nextId);
+  const messages = createSimulatedMessages(guild);
+  const api = createSimulatedDiscordApi(guild, structure, messages, nextId);
   const client = new Client({
     intents: [1, 2, 4, 512, 32768], partials: [Partials.Message], allowedMentions: { parse: [] },
     rest: { makeRequest: api.makeRequest, offset: 0, globalRequestsPerSecond: 100_000 }
@@ -145,10 +147,11 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   receive("READY", { user: { ...guild.members.find(member => member.user.id === SIMULATED_IDS.bot)?.user }, guilds: [guild.payload()], application: { id: SIMULATED_IDS.bot, flags: 0 } });
   callMethod(client.ws, "triggerClientReady");
   structure.connect(receive);
+  messages.connect(receive);
 
   commandRuntimeInput.mongo.setAdminAlertDiscordClient(client);
   const protections = passTime
-    ? await startSimulatedProtections(client, { ...commandRuntimeInput.mongo, ...mongoContextBundles.repositories }, commandRuntimeInput.sources, structure, passTime) : null;
+    ? await startSimulatedProtections(client, { ...commandRuntimeInput.mongo, ...mongoContextBundles.repositories }, commandRuntimeInput.sources, structure, passTime, api) : null;
   const interventions = protections ? {} : { captureRaidBaseline: async () => true, captureWebhookBaseline: async () => true, runRaidIntervention: async () => true };
   const registry = commandRegistry.createCommandRegistry({
     ...commandRuntimeInput,
@@ -166,7 +169,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     const member = guild.members.find(candidate => candidate.user.id === by) ?? guild.members[0];
     const place = privately ? { user: member.user } : { guild_id: SIMULATED_IDS.guild, member, guild_locale: "ro" };
     return {
-      id: interactionId(), application_id: SIMULATED_IDS.bot, token: `simulare${nextId()}`, version: 1, channel_id: SIMULATED_IDS.channel,
+      id: nextId(), application_id: SIMULATED_IDS.bot, token: `simulare${nextId()}`, version: 1, channel_id: SIMULATED_IDS.channel,
       channel: guild.channels.find(channel => channel.id === SIMULATED_IDS.channel), locale: "ro", entitlements: [], authorizing_integration_owners: {}, app_permissions: "8", ...place, ...data
     };
   }
@@ -215,6 +218,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     commands: listCommands(registry.buildSlashCommandDefinitions()),
     guild,
     structure,
+    messages,
     protections,
     logged,
     startRecording() {
