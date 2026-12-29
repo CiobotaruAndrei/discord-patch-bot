@@ -22,7 +22,6 @@ export type OutboxDiscordClient = NotificationDiscordClient & { isReady(): boole
 
 interface OutboundChannelGuild {
   _id: string | number;
-  outboxRecoveryVerify?: boolean;
 }
 
 interface ResolveOutboundChannelArgs {
@@ -49,7 +48,7 @@ export type ResolveOutboundChannelResult =
   | { abort: true; channel: null }
   | { abort: false; channel: OutboundChannel };
 
-export type EnqueueOutbox = (job: { guildId: string; channelId: string; kind: NotificationKind; payload: OutboxMessagePayload; recoveryVerify?: boolean; manual?: boolean; availableAt?: Date }) => Promise<void>;
+export type EnqueueOutbox = (job: { guildId: string; channelId: string; kind: NotificationKind; payload: OutboxMessagePayload; manual?: boolean; availableAt?: Date }) => Promise<void>;
 
 export interface OutboundChannelResolverDeps {
   logger: NotificationLogger;
@@ -69,12 +68,12 @@ function rateLimitedChannel(channel: { id?: unknown; send: (payload: unknown) =>
   };
 }
 
-function outboxChannel(channelId: string, guildId: string, kind: NotificationKind, enqueueOutbox: EnqueueOutbox, recoveryVerify?: boolean, manual?: boolean): OutboundChannel {
+function outboxChannel(channelId: string, guildId: string, kind: NotificationKind, enqueueOutbox: EnqueueOutbox, manual?: boolean): OutboundChannel {
   return {
     id: channelId,
     honorsAvailableAt: true,
     send: async (payload: OutboxMessagePayload, meta?: OutboundSendMeta) =>
-      enqueueOutbox({ guildId, channelId, kind, payload, recoveryVerify, manual, availableAt: meta?.availableAt })
+      enqueueOutbox({ guildId, channelId, kind, payload, manual, availableAt: meta?.availableAt })
   };
 }
 
@@ -149,7 +148,7 @@ export function createOutboundChannelResolver({ logger, canSendEmbeds, acquireSe
 
     if (enqueueOutbox && !bypassOutbox) {
       const kind = notificationKindForContext(context) ?? DEFAULT_NOTIFICATION_KIND;
-      return { channel: outboxChannel(channelId, String(guild._id), kind, enqueueOutbox, guild.outboxRecoveryVerify, manual), abort: false };
+      return { channel: outboxChannel(channelId, String(guild._id), kind, enqueueOutbox, manual), abort: false };
     }
     return { channel: rateLimitedChannel(target, acquire), abort: false };
   };

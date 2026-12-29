@@ -5,7 +5,6 @@ export const SECURITY_FIELDS = [
   "threatProtectionEnabled",
   "warningChannelId",
   "botObservations",
-  "purgeAmount",
   "lockedChannelIds",
   "lockedChannelPermissions"
 ] as const;

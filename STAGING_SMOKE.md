@@ -62,8 +62,6 @@ pentru proba live). Vezi si `OPERATIONS.md` pentru interpretarea metricilor.
 - [ ] `/latest updates`, `/latest reduceri`, `/latest pret <joc>`, `/dlc <joc>`,
       `/status <joc>` raspund corect (autocomplete functioneaza).
 - [ ] `/set mode|mindiscount|maxprice|currency|stores|free|paid` salveaza si confirma.
-- [ ] `/set outbox-recovery-verify on` -> daca botului ii lipseste *Read Message History*
-      pe canal, raspunsul include avertismentul.
 - [ ] Comenzile admin sunt refuzate pentru un membru non-admin.
 
 ## Notificari live (un ciclu real)
@@ -74,11 +72,9 @@ pentru proba live). Vezi si `OPERATIONS.md` pentru interpretarea metricilor.
 
 ## Outbox (daca `NOTIFICATION_OUTBOX_ENABLED=true`)
 
-- [ ] `/outbox status` arata coada, dead-letter si starea recovery-verify.
-- [ ] `/outbox permissions` raporteaza Send Messages / Embed Links / Read Message History.
-- [ ] `/outbox pause` -> `bot_outbox_last_drain_age_seconds` incepe sa creasca; `/outbox resume`
-      -> revine la valori mici.
-- [ ] `/outbox drain-now` forteaza o drenare cand lock-ul e liber.
+- [ ] `/metrics` arata `bot_outbox_sent` in crestere si `bot_outbox_queue_depth` inapoi la 0 dupa drenare.
+- [ ] `bot_outbox_last_drain_age_seconds` ramane la valori mici.
+- [ ] `/maintenance` nu raporteaza probleme de outbox sau dead-letter.
 
 ## Shutdown
 

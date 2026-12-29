@@ -23,7 +23,6 @@ export function buildGuildSecuritySchemas({
     threatProtectionEnabled: { type: Boolean, default: false },
     warningChannelId: { type: String, default: null },
     botObservations: { type: [botObservationSchema], default: [] },
-    purgeAmount: { type: Number, default: 50, min: 1, max: 100 },
     lockedChannelIds: { type: [String], default: [] },
     lockedChannelPermissions: { type: [lockedChannelPermissionSchema], default: [] }
   }, { versionKey: false, timestamps: true, minimize: false });

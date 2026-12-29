@@ -4,7 +4,7 @@ import type { CommandCacheSizes } from "../command-cache/commandCacheTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
 import type { NotificationDiscordClient, OutboxDiscordClient } from "../notification-delivery/outboundChannel.js";
-import type { DrainOutboxWorkerResult } from "../notification-delivery/outboxTypes.js";
+import type { DrainOutboxResult } from "../notification-delivery/outboxTypes.js";
 import type { SlashCommandJson } from "../command-definitions/slashDefinitionTools.js";
 import type { FindGameResult } from "../command-presentation/gameLookupCache.js";
 import type { HelpEmbed } from "../command-handlers/helpInteractionHandler.js";
@@ -32,7 +32,7 @@ interface CommandRegistryContext {
   checkForYouTube?: (client: NotificationDiscordClient, shouldAbort?: (() => boolean) | null) => Promise<void>;
   refreshPlayerCountSnapshots?: (games: readonly GameConfig[], shouldAbort?: (() => boolean) | null, client?: NotificationDiscordClient | null) => Promise<{ refreshed: number; failed: number; milestones: number }>;
   refreshReviewTrendSnapshots?: (games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<{ refreshed: number; failed: number }>;
-  drainOutbox?: (client: OutboxDiscordClient, shouldAbort?: () => boolean) => MaybePromise<DrainOutboxWorkerResult>;
+  drainOutbox?: (client: OutboxDiscordClient, shouldAbort?: () => boolean) => MaybePromise<DrainOutboxResult>;
   buildOptimizedGameList?: <G extends { key: string }>(allGames: readonly G[], subscribedGuilds: readonly GuildGameFilter[]) => readonly G[];
   registerSlashCommands?: (token: string, clientId: string) => Promise<void>;
   buildSlashCommandDefinitions?: () => SlashCommandJson[];

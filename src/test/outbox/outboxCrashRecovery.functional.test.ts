@@ -91,7 +91,7 @@ test("crash-sim cu recovery-verify: send reuseste, markSent esueaza/crash, worke
   const { client, sentPayloads } = makeChannel();
   const delivery = makeDelivery(true);
 
-  await runtime.enqueueOutbox({ guildId: "g1", channelId: "c1", kind: "update", payload: { embeds: [{ title: "Patch 1.2" }] }, recoveryVerify: true });
+  await runtime.enqueueOutbox({ guildId: "g1", channelId: "c1", kind: "update", payload: { embeds: [{ title: "Patch 1.2" }] } });
 
   const origUpdate = store.model.updateOne;
   const origSentUpdate = store.sentModel.updateOne;

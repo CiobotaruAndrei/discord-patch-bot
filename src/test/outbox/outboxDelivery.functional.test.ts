@@ -131,10 +131,3 @@ test("outboxDelivery: strict mode + istoric citit fara marker -> trimite normal"
   assert.deepEqual(res, { ok: true, recoveryFetched: true, recoveryFailed: false, recoveryMarkerMissing: true });
   assert.equal(h.sent.length, 1, "verificare reusita, marker absent -> trimite");
 });
-
-test("outboxDelivery: override per-guild (job.recoveryVerify=true) activeaza verificarea desi global e off", async () => {
-  const h = makeHarness({ recoveryVerify: false, history: "has" });
-  const res = await h.delivery.deliver(h.client, { channelId: "c1", payload: { embeds: [{}] }, dedupeKey: h.dedupeKey, deliveries: 2, recoveryVerify: true });
-  assert.equal(valueAt(res, "recoveryDuplicate"), true, "flag-ul de pe job activeaza verificarea");
-  assert.equal(h.sent.length, 0);
-});

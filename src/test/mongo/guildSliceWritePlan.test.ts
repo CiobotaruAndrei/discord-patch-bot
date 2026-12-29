@@ -37,34 +37,34 @@ test("conditia pe campurile feliei ajunge in filtrul colectiei dedicate, fara up
 
 test("o scriere conditionata care nu poate fi respectata atomic e refuzata explicit", () => {
   assert.throws(
-    () => planGuildWrite(SLICES, { _id: "g", timezone: "UTC" }, { $set: { purgeAmount: 5 } }),
+    () => planGuildWrite(SLICES, { _id: "g", timezone: "UTC" }, { $set: { newAccountAlertChannelId: "canal-5" } }),
     UnroutableSliceWriteError,
     "conditia e in documentul Guild, scrierea in guildSecurity"
   );
   assert.throws(
-    () => planGuildWrite(SLICES, { _id: "g", purgeAmount: 5 }, { $set: { timezone: "UTC" } }),
+    () => planGuildWrite(SLICES, { _id: "g", newAccountAlertChannelId: "canal-5" }, { $set: { timezone: "UTC" } }),
     UnroutableSliceWriteError,
     "conditia e in guildSecurity, scrierea in documentul Guild"
   );
   assert.throws(
-    () => planGuildWrite(SLICES, { _id: "g", purgeAmount: 5 }, { $set: { purgeAmount: 6, moderationWarnBanLimit: 2 } }),
+    () => planGuildWrite(SLICES, { _id: "g", newAccountAlertChannelId: "canal-5" }, { $set: { newAccountAlertChannelId: "canal-6", moderationWarnBanLimit: 2 } }),
     UnroutableSliceWriteError,
     "doua colectii nu pot fi comparate si scrise atomic"
   );
   assert.throws(
-    () => planGuildWrite(SLICES, { _id: "g", $or: [{ purgeAmount: 5 }, { timezone: "UTC" }] }, { $set: { purgeAmount: 6 } }),
+    () => planGuildWrite(SLICES, { _id: "g", $or: [{ newAccountAlertChannelId: "canal-5" }, { timezone: "UTC" }] }, { $set: { newAccountAlertChannelId: "canal-6" } }),
     UnroutableSliceWriteError,
     "conditiile din $or se verifica si ele"
   );
 });
 
 test("o scriere de felie fara guild identificat e refuzata, nu trimisa in documentul vechi", () => {
-  assert.throws(() => planGuildWrite(SLICES, { subscribed: true }, { $set: { purgeAmount: 5 } }), UnroutableSliceWriteError);
+  assert.throws(() => planGuildWrite(SLICES, { subscribed: true }, { $set: { newAccountAlertChannelId: "canal-5" } }), UnroutableSliceWriteError);
 });
 
 test("un pipeline care amesteca domenii e refuzat, iar unul pur merge direct in colectia lui", () => {
   assert.throws(
-    () => planGuildWrite(SLICES, { _id: "g" }, [{ $set: { purgeAmount: 5, timezone: "UTC" } }]),
+    () => planGuildWrite(SLICES, { _id: "g" }, [{ $set: { newAccountAlertChannelId: "canal-5", timezone: "UTC" } }]),
     UnroutableSliceWriteError
   );
   const pure = planGuildWrite(SLICES, { _id: "g" }, [{ $set: { lockedChannelIds: [] } }], { upsert: true });
@@ -76,12 +76,12 @@ test("o scriere mixta se imparte pe toate domeniile si pastreaza sesiunea tranza
   const plan = planGuildWrite(
     SLICES,
     { _id: "g" },
-    { $set: { moderationWarnBanLimit: 2, purgeAmount: 5, timezone: "UTC" }, $unset: { warningChannelId: "" } },
+    { $set: { moderationWarnBanLimit: 2, newAccountAlertChannelId: "canal-5", timezone: "UTC" }, $unset: { warningChannelId: "" } },
     { upsert: true, session }
   );
   assert.deepEqual(plan?.map(write => [write.domain, write.role, write.update]), [
     ["moderation", "primary", { $set: { moderationWarnBanLimit: 2 } }],
-    ["security", "primary", { $set: { purgeAmount: 5 }, $unset: { warningChannelId: "" } }],
+    ["security", "primary", { $set: { newAccountAlertChannelId: "canal-5" }, $unset: { warningChannelId: "" } }],
     [null, "primary", { $set: { timezone: "UTC" } }],
     [null, "mirror", { $unset: { warningChannelId: "" } }]
   ]);
@@ -92,7 +92,7 @@ test("o stergere sau o cale pozitionala nu creeaza un document dedicat gol", () 
   const upsertOf = (update: Record<string, unknown>) => planGuildWrite(SLICES, { _id: "g" }, update)?.[0].options?.upsert;
   assert.equal(upsertOf({ $pull: { moderationMutes: { userId: "u" } } }), false);
   assert.equal(upsertOf({ $set: { "botObservations.$[entry].lastActivityAt": 1 } }), false);
-  assert.equal(upsertOf({ $set: { purgeAmount: 1 } }), true);
+  assert.equal(upsertOf({ $set: { newAccountAlertChannelId: "canal-1" } }), true);
 });
 
 test("rezultatul combinat spune ce s-a intamplat, nu un succes inventat", () => {
@@ -132,10 +132,10 @@ test("modelul rutat lasa neatinse restul metodelor si scrierile obisnuite", asyn
 
   assert.equal(await routed.countDocuments({ _id: "g" }), 7);
   await routed.updateOne({ _id: "g" }, { $set: { timezone: "UTC" } });
-  await routed.updateOne({ _id: "g" }, { $set: { purgeAmount: 5 } });
+  await routed.updateOne({ _id: "g" }, { $set: { newAccountAlertChannelId: "canal-5" } });
   routed.findOne({ _id: "g" });
   routed.findOne({ _id: "g", "botObservations.botId": "b" });
-  const updated = routed.findOneAndUpdate({ _id: "g" }, { $set: { purgeAmount: 6 } });
+  const updated = routed.findOneAndUpdate({ _id: "g" }, { $set: { newAccountAlertChannelId: "canal-6" } });
   assert.ok(updated && typeof updated === "object" && "lean" in updated, "apelantii care cheama .lean() continua sa functioneze");
   await updated;
 
@@ -155,12 +155,12 @@ test("numararea si existenta se verifica in colectia care detine campurile din c
     { domain: "security", fields: SECURITY_FIELDS, model: base("security") }
   ], {});
 
-  await routed.countDocuments({ _id: "g", $or: [{ purgeAmount: 5 }, { "botObservations.botId": "b" }] });
-  await routed.exists({ _id: "g", purgeAmount: 5 });
+  await routed.countDocuments({ _id: "g", $or: [{ newAccountAlertChannelId: "canal-5" }, { "botObservations.botId": "b" }] });
+  await routed.exists({ _id: "g", newAccountAlertChannelId: "canal-5" });
   await routed.countDocuments({ _id: "g", subscribed: true });
   await routed.exists({ _id: "g", subscribed: true });
   assert.deepEqual(calls, ["security.countDocuments", "security.exists", "guild.countDocuments", "guild.exists"]);
 
-  await assert.rejects(routed.countDocuments({ _id: "g", purgeAmount: 5, subscribed: true }), /campuri din alta colectie/);
+  await assert.rejects(routed.countDocuments({ _id: "g", newAccountAlertChannelId: "canal-5", subscribed: true }), /campuri din alta colectie/);
   assert.equal(calls.length, 4, "o conditie peste doua colectii nu primeste un raspuns partial");
 });

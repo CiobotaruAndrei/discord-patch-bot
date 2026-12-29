@@ -204,28 +204,6 @@
    ]
   },
   {
-   "id": 7,
-   "title": "Guilds with recovery-verify",
-   "type": "stat",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "gridPos": {
-    "h": 8,
-    "w": 4,
-    "x": 20,
-    "y": 16
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "bot_outbox_recovery_verify_enabled_guilds",
-     "legendFormat": "enabled"
-    }
-   ]
-  },
-  {
    "id": 8,
    "title": "Fetch surse: succes vs esec (per 15m)",
    "type": "timeseries",

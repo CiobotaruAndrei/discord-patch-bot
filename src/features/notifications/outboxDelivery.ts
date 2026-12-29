@@ -7,7 +7,6 @@ interface OutboxDeliveryJob {
   payload: unknown;
   dedupeKey?: string;
   deliveries?: number;
-  recoveryVerify?: boolean;
 }
 
 import type { OutboxDiscordClient } from "../notification-delivery/outboundChannel.js";
@@ -37,7 +36,7 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
   const {
     canSendEmbeds, isPermanentDiscordError, acquireSendSlot,
     applyDedupeMarker, messageHasDedupeMarker, outboxDedupeMarker,
-    recoveryVerify: globalRecoveryVerify, recoveryStrict, historyLimit
+    recoveryVerify, recoveryStrict, historyLimit
   } = deps;
   const limit = historyLimit ?? DEFAULT_HISTORY_LIMIT;
   const strict = recoveryStrict === true;
@@ -55,7 +54,6 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
   }
 
   async function deliver(client: OutboxDeliveryClient, job: OutboxDeliveryJob): Promise<OutboxDeliveryResult> {
-    const verify = job.recoveryVerify ?? globalRecoveryVerify;
     try {
       const botId = client.user?.id;
       if (!botId) return { ok: false, permanent: false };
@@ -64,7 +62,7 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
       if (!fetched || !canSendEmbeds(fetched, botId) || !channel) return { ok: false, permanent: true };
 
       const dedupeKey = job.dedupeKey;
-      if (verify && dedupeKey && (job.deliveries ?? 0) > 1) {
+      if (recoveryVerify && dedupeKey && (job.deliveries ?? 0) > 1) {
         const check = await alreadyPostedInChannel(fetched, dedupeKey);
         if (check.found) return { ok: true, recoveryFetched: true, recoveryDuplicate: true };
         if (check.failed && strict) return { ok: false, permanent: false, recoveryFailed: true };
@@ -74,7 +72,7 @@ export function createOutboxDelivery(deps: OutboxDeliveryDeps) {
         return { ok: true, recoveryFetched: !check.failed, recoveryFailed: check.failed, recoveryMarkerMissing: !check.failed };
       }
 
-      const payload = verify ? applyDedupeMarker(job.payload, job.dedupeKey) : job.payload;
+      const payload = recoveryVerify ? applyDedupeMarker(job.payload, job.dedupeKey) : job.payload;
       await acquireSendSlot();
       await channel.send(payload);
       return { ok: true };

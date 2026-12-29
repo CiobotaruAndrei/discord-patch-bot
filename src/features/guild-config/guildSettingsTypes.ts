@@ -14,7 +14,6 @@ export interface GuildConfigurationSettings {
   notificationChannelId?: string | null;
   discountsSubscribed?: boolean;
   discountChannelId?: string | null;
-  outboxRecoveryVerify?: boolean;
   minDiscountPercent?: number;
   includeFreeGames?: boolean;
   includePaidDiscounts?: boolean;
@@ -73,7 +72,6 @@ export interface GuildConfigurationSettings {
   adProtectionEnabled?: boolean;
   moderationGuardEnabled?: boolean;
   warningChannelId?: string | null;
-  purgeAmount?: number;
   lockedChannelIds?: string[];
   lockedChannelPermissions?: Array<{
     channelId: string;

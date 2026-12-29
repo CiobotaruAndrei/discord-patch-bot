@@ -406,7 +406,6 @@ setat ESTE sincronizarea. Inventarul declarat curent:
 | `guilds` | `{ discountsSubscribed, discountChannelId }` | — | enumerarea guild-urilor abonate la reduceri |
 | `guilds` | `{ youtubeNotificationsEnabled, youtubeNotificationChannelId }` | — | enumerarea guild-urilor cu monitorizarea YouTube activa |
 | `guilds` | `{ digestEnabled, digestChannelId }` | — | serverele cu rezumat zilnic |
-| `guilds` | `{ outboxRecoveryVerify }` | partial pe `true` | numaratoarea facuta la fiecare drenare, fara citirea tuturor serverelor |
 | `guildSeenDiscounts` | `{ guildId, dealHash }` | unique | dedup per-guild al reducerilor deja trimise |
 | `guildSeenDiscounts` | `{ seenAt }` | TTL `GUILD_SEEN_DISCOUNT_TTL_DAYS` (implicit 60 zile) | curatare automata a istoricului de reduceri vazute; `seenAt` se reinnoieste dupa 7 zile pentru ofertele inca prezente in feed |
 | `guildSeenUpdates` | `{ guildId, gameKey, updateId }` | unique | dedup per-guild al update-urilor deja trimise |
@@ -519,8 +518,7 @@ Pentru interventii (canal in remediere, migrare, debugging), opreste controlat i
   fiecare embed + un fetch de mesaje la fiecare recovery. Asigura **Read Message History**.
 - **Dezactiveaza** (`off`, implicit) cand vrei zero overhead vizual/IO si te bazezi pe
   lease + istoricul de dedupe (suficient pentru majoritatea cazurilor).
-- Se configureaza global cu `NOTIFICATION_OUTBOX_RECOVERY_VERIFY`; configuratiile per-server existente raman compatibile la citire.
-- `bot_outbox_recovery_verify_enabled_guilds` arata cate servere au protectia activa.
+- Se configureaza global cu `NOTIFICATION_OUTBOX_RECOVERY_VERIFY`, pentru toate serverele; nu exista setare pe server.
 
 ## Setari recomandate pe dimensiune de server
 
