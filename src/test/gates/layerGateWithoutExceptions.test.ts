@@ -55,9 +55,9 @@ test("motorul de jurnal traieste in shared, ca features sa il poata folosi fara 
 test("consumatorii jurnalului importa din shared, nu din infra", () => {
   const consumers = [
     "features/operation-journal/operationJournalRuntime.ts",
-    "features/command-handlers/adminCommandAccessHandler.ts",
-    "features/command-handlers/backupInteractionHandler.ts",
-    "features/command-handlers/guildConfigurationAdminHandler.ts"
+    "features/admin-access/commands/adminCommandAccessHandler.ts",
+    "features/config-backup/commands/backupInteractionHandler.ts",
+    "features/config-reset/commands/guildConfigurationAdminHandler.ts"
   ];
   for (const relative of consumers) {
     const source = fs.readFileSync(path.join(srcRoot, relative), "utf8");

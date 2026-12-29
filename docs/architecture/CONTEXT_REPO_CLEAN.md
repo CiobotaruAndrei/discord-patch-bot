@@ -19,7 +19,7 @@ Documentul descrie starea curenta a repo-ului dupa migrarea treptata din fisiere
 - `src/package.json`, `src/package-lock.json`, `src/.env.example` si `src/tsconfig.json` sunt fisierele active pentru build/test/runtime Node.
 - Fisierele active sunt grupate pe functionalitati, nu duplicate la radacina.
 - `src/features/command-router/` nu mai reprezinta arhitectura curenta.
-- Comenzile cunoscute si autocomplete-ul sunt mutate in `src/features/command-handlers/`.
+- Codul fiecarei comenzi sta langa functia ei, in `src/features/<modul>/commands/` (de exemplu `anti-raid/commands/`, `youtube/commands/`), impreuna cu mesajele folosite doar de ea. `command-registry` este singurul care le aduna. Un modul nu importa niciodata din folderele `commands`: ce foloseste si functia, si comanda sta in modul. Regulile sunt verificate de `featureModuleDependencies.test.ts`, care cauta si cercuri separat pentru module si pentru comenzi.
 - `fallbackInteractionHandler.ts` este doar fallback de final pentru interactiuni necunoscute sau ramase neacoperite.
 - Invalidarea cache-ului setarilor guild este garantata la limita Mongo: middleware-ul `guildSchema` publica `GuildSettingsChanged` dupa scrierile reusite pe un guild, iar `guildSettings.ts` consuma evenimentul si elimina intrarea respectiva. Handler-ele nu mai au NICIO invalidare manuala (review nou, Mediu #16): singura cale de invalidare e evenimentul `GuildSettingsChanged` emis de middleware-ul post-query DUPA scrierea comisa (`publishChangedGuild`, exportat si testat unitar in `guildSettingsCache.test.ts`); ultimele apeluri manuale (securityInteractionHandler) au fost eliminate, iar `invalidateGuildCache` nu mai e expus stratului de comenzi prin `commandRuntimeDependencies` (ramane API intern infra, abonat la event bus). Scrierile runtime pe Guild trec exclusiv prin `updateOne`/`findOneAndUpdate`/`deleteOne` (acoperite de hook-uri); migratiile de boot folosesc colectia bruta inainte ca vreun cache sa fie populat.
 - **Niciun modul din `src/features` nu ajunge inapoi la el insusi prin importuri**, nici direct, nici prin alte module (`featureModuleDependencies.test.ts`). Setarile stocate ale serverului sunt descrise in `guild-config`, iar trimiterea pe canal sta in `notification-delivery`; amandoua sunt module de baza. Un modul care leaga alte doua, ca resetarea sau jurnalul de operatii, are folderul lui.
@@ -98,45 +98,7 @@ src/
       dealsCommandDefinitions.ts
       gameInfoCommandDefinitions.ts
       youtubeCommandDefinitions.ts
-    command-handlers/
-      auditLogInteractionHandler.ts
-      autocompleteChoiceBuilders.ts
-      autocompleteInteractionHandler.ts
-      backupInteractionHandler.ts
-      backupViews.ts
-      configInteractionHandler.ts
-      configView.ts
-      dealScoreInteractionHandler.ts
-      dlcInteractionHandler.ts
-      fallbackInteractionHandler.ts
-      futureReleaseInteractionHandler.ts
-      gameFilterHandlers.ts
-      gameInfoEmbeds.ts
-      gameInfoEmbedPrimitives.ts
-      dealsEmbeds.ts
-      comparisonEmbeds.ts
-      steamMetadataEmbeds.ts
-      playerCountEmbeds.ts
-      gameInfoInteractionHandler.ts
-      gameInfoLookupService.ts
-      helpInteractionHandler.ts
-      latestInteractionHandler.ts
-      maintenanceInteractionHandler.ts
-      reportInteractionHandler.ts
-      rolePingHandlers.ts
-      setInteractionHandler.ts
-      setUpdatePlan.ts
-      simpleCommandsHandler.ts
-      snoozeInteractionHandler.ts
-      sourcesStatusHandler.ts
-      sourcesStatusView.ts
-      statusInteractionHandler.ts
-      priceCheckInteractionHandler.ts
-      priceCheckComparison.ts
-      suggestCommandInteractionHandler.ts
-      subscriptionNotificationHandlers.ts
-      watchlistGameSuggestionHandler.ts
-      youtubeInteractionHandler.ts
+    <modul>/commands/        # comenzile modulului, langa functia lor
     command-catalog/
       commandCatalog.ts
       commandCatalogTypes.ts

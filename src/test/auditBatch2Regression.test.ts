@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { __testing as inspectorTesting, createNativeInspectorClient } from "../features/threat-inspection/nativeInspectorProcess.js";
 import { DEFAULT_INSPECTION_LIMITS } from "../features/threat-inspection/passiveArchiveInspection.js";
 import { deliverAuditBatches } from "../features/admin-records/auditLogBatchDelivery.js";
-import { numericPrice } from "../features/command-handlers/gameInfoEmbedPrimitives.js";
+import { numericPrice } from "../features/game-info/commands/gameInfoEmbedPrimitives.js";
 
 test("FrameReader respinge buffer stdout peste limita, text prea lung si semnatura ready invalida", () => {
   const reader = new inspectorTesting.FrameReader();

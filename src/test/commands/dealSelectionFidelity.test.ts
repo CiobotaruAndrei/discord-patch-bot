@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { inLanguage } from "../../shared/language/botLanguage.js";
 
 import { closestTitleMatches, matchGameTitle } from "../../shared/gameTitleMatching.js";
-import { closestDealCandidates, selectBestDeal } from "../../features/command-handlers/dealScoreInteractionHandler.js";
-import { findComparableDeals } from "../../features/command-handlers/priceCheckComparison.js";
-import { buildEndingDealsEmbed, findExternalStores } from "../../features/command-handlers/dealsEmbeds.js";
+import { closestDealCandidates, selectBestDeal } from "../../features/game-info/commands/dealScoreInteractionHandler.js";
+import { findComparableDeals } from "../../features/game-info/commands/priceCheckComparison.js";
+import { buildEndingDealsEmbed, findExternalStores } from "../../features/game-info/commands/dealsEmbeds.js";
 import { parseDealEnd } from "../../domain/deals/dealEndDate.js";
 import { makeDealInfo } from "../typedTestBuilders.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";

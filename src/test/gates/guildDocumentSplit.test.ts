@@ -10,7 +10,7 @@ import { loadModule, calls, callsWithin, functionNames, importedModules, members
 
 const models = loadModule("infra", "mongo", "models.ts");
 const mongoContext = loadModule("infra", "mongo", "mongoContext.ts");
-const moderationHandler = loadModule("features", "command-handlers", "moderationInteractionHandler.ts");
+const moderationHandler = loadModule("features", "moderation", "commands", "moderationInteractionHandler.ts");
 const moderationStore = loadModule("features", "moderation", "moderationStore.ts");
 
 test("fiecare domeniu scos din documentul Guild are colectia lui, pe un nume propriu", () => {

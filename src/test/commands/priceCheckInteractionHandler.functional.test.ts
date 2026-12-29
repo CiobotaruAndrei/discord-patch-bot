@@ -4,9 +4,9 @@ import { listOf, textOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
 import type { DealInfo } from "../../sources/sourceTypes.js";
-import { buildPriceCheckEmbed, findComparableDeals } from "../../features/command-handlers/priceCheckComparison.js";
+import { buildPriceCheckEmbed, findComparableDeals } from "../../features/game-info/commands/priceCheckComparison.js";
 
-import installPriceCheck from "../../features/command-handlers/priceCheckInteractionHandler.js";
+import installPriceCheck from "../../features/game-info/commands/priceCheckInteractionHandler.js";
 
 function fieldsOf(value: unknown): Array<{ name: string; value: string }> {
   return listOf(value).map(field => ({ name: textOf(valueAt(field, "name")), value: textOf(valueAt(field, "value")) }));

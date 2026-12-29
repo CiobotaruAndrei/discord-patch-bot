@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { protectionToggleGate } from "../../features/protection-settings/protectionReadiness.js";
-import maintenanceHandler from "../../features/command-handlers/maintenanceInteractionHandler.js";
+import maintenanceHandler from "../../features/bot-status/commands/maintenanceInteractionHandler.js";
 import { buildDealsCommandDefinitions } from "../../features/command-definitions/dealsCommandDefinitions.js";
 import { buildGameInfoCommandDefinitions } from "../../features/command-definitions/gameInfoCommandDefinitions.js";
 import { PermissionsBitField, SlashCommandBuilder } from "discord.js";

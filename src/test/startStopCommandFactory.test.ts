@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createStartStopHandlers } from "../features/command-handlers/startStopCommandFactory.js";
-import type { SubscriptionFamily, SubscriptionInteraction } from "../features/command-handlers/subscriptionCommandContracts.js";
+import { createStartStopHandlers } from "../features/notifications/commands/startStopCommandFactory.js";
+import type { SubscriptionFamily, SubscriptionInteraction } from "../features/notifications/commands/subscriptionCommandContracts.js";
 
 type FactoryDeps = Parameters<typeof createStartStopHandlers>[0];
 

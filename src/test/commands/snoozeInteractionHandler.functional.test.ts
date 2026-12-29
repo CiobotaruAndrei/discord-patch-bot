@@ -1,5 +1,5 @@
 import test from "node:test";
-import snoozeInteractions from "../../features/command-handlers/snoozeInteractionHandler.js";
+import snoozeInteractions from "../../features/command-snooze/commands/snoozeInteractionHandler.js";
 import assert from "node:assert/strict";
 import { parseSnoozeDuration } from "../../features/command-snooze/commandSnoozeState.js";
 import { valueAt } from "../recordedValuePath.js";

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import type { InteractionPayload } from "../../features/command-handlers/youtube/youtubeCommandTypes.js";
-import { sendYouTubePages, youTubeListLines, youTubeRouteLines } from "../../features/command-handlers/youtube/youtubePresentation.js";
+import type { InteractionPayload } from "../../features/youtube/commands/youtubeCommandTypes.js";
+import { sendYouTubePages, youTubeListLines, youTubeRouteLines } from "../../features/youtube/commands/youtubePresentation.js";
 
 function contentOf(payload: InteractionPayload): string {
   return typeof payload === "string" ? payload : payload.content ?? "";

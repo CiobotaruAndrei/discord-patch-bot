@@ -5,7 +5,7 @@ import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
 
-import rolePingInteractionsModule from "../../features/command-handlers/rolePingHandlers.js";
+import rolePingInteractionsModule from "../../features/notifications/commands/rolePingHandlers.js";
 const rolePingInteractions = rolePingInteractionsModule;
 
 type MongoCall = unknown[];

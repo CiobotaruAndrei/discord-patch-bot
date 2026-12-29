@@ -31,13 +31,13 @@ test("granita ESM: modulele de feature convertite nu mai poarta shim-ul createRe
   const converted: ReadonlyArray<readonly string[]> = [
     ["features", "notifications", "index.ts"],
     ["features", "notifications", "outboxRuntimeFactory.ts"],
-    ["features", "command-handlers", "snoozeInteractionHandler.ts"],
+    ["features", "command-snooze", "commands", "snoozeInteractionHandler.ts"],
     ["features", "command-snooze", "commandSnoozeGuard.ts"],
-    ["features", "command-handlers", "helpInteractionHandler.ts"],
-    ["features", "command-handlers", "reportInteractionHandler.ts"],
+    ["features", "command-help", "commands", "helpInteractionHandler.ts"],
+    ["features", "feedback", "commands", "reportInteractionHandler.ts"],
     ["features", "admin-access", "globalAccessCodeModal.ts"],
     ["features", "admin-access", "adminScopeIds.ts"],
-    ["features", "command-handlers", "adminCommandAccessHandler.ts"]
+    ["features", "admin-access", "commands", "adminCommandAccessHandler.ts"]
   ];
   for (const segments of converted) {
     const query = loadModule(...segments);

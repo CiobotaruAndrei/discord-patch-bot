@@ -5,7 +5,7 @@ import { valueAt } from "../recordedValuePath.js";
 
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 
-import installWatchlistGame from "../../features/command-handlers/watchlistGameSuggestionHandler.js";
+import installWatchlistGame from "../../features/admin-records/commands/watchlistGameSuggestionHandler.js";
 
 type MongoCall = {
   filter: Record<string, unknown>;

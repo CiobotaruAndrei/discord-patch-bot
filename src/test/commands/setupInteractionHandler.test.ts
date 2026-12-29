@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import attachSetup from "../../features/command-handlers/setupInteractionHandler.js";
+import attachSetup from "../../features/guild-config/commands/setupInteractionHandler.js";
 import type { ComponentCollector, MessageComponentInteraction } from "../../features/command-presentation/paginationTypes.js";
 import { listOf, recordOf, textOf } from "../../shared/unknownValues.js";
 import { subscriptionTestDeps } from "../subscriptionTestKit.js";

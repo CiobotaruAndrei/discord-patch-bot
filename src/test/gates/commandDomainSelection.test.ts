@@ -10,7 +10,7 @@ import type { CommandDomainDeps } from "../../features/command-registry/commandD
 
 const domainKeys = deriveCommandDomainKeys();
 
-import { loadModule, loadModulesIn, calls, exportedConstNames, importedModules } from "./sourceStructureQueries.js";
+import { loadModule, loadCommandModules, calls, exportedConstNames, importedModules } from "./sourceStructureQueries.js";
 
 function asDomainDeps<D extends keyof CommandDomainDeps>(stub: Record<string, unknown>): Record<string, unknown> & CommandDomainDeps[D] {
   return moduleContext<CommandDomainDeps[D]>(stub);
@@ -42,8 +42,7 @@ test("cheile unui domeniu se deduc din handlerele lui, nu dintr-o lista scrisa d
 test("lista de chei a fiecarui handler sta langa handler si e verificata acolo", () => {
   const declarate: string[] = [];
   const fara_verificare: string[] = [];
-  const module_dirs = [["features", "command-handlers"], ["features", "command-handlers", "youtube"]];
-  for (const query of module_dirs.flatMap(directory => loadModulesIn(directory, name => name.endsWith(".ts")))) {
+  for (const query of [...loadCommandModules(), loadModule("features", "command-routing", "fallbackInteractionHandler.ts")]) {
     const nume = exportedConstNames(query).filter(name => name.endsWith("_HANDLER_KEYS"));
     if (nume.length === 0) continue;
     declarate.push(query.relativePath);

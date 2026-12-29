@@ -6,7 +6,7 @@ import { load } from "cheerio";
 
 import type { DealInfo } from "../../sources/sourceTypes.js";
 
-import installGameInfo from "../../features/command-handlers/gameInfoInteractionHandler.js";
+import installGameInfo from "../../features/game-info/commands/gameInfoInteractionHandler.js";
 
 function makeInteraction(commandName: string, values: Record<string, string | number | null>, subcommand = "game") {
   return {

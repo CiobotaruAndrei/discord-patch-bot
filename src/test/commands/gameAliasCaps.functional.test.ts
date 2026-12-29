@@ -3,7 +3,7 @@ import { valueAt } from "../recordedValuePath.js";
 import { isRecord, recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
-import mod from "../../features/command-handlers/watchlistCoverageAndAliasHandler.js";
+import mod from "../../features/guild-config/commands/watchlistCoverageAndAliasHandler.js";
 import { MAX_ALIASES_PER_GAME, MAX_TOTAL_GAME_ALIASES } from "../../features/guild-config/gameAliasService.js";
 import type { GameConfig } from "../../config/configTypes.js";
 

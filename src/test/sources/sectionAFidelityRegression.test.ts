@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { decodeEpicGraphqlResponse, decodeSteamFeaturedCategories } from "../../sources/responseDecoders.js";
 import { createEpicDeals } from "../../sources/deals/epicDeals.js";
 import { createSteamDeals } from "../../sources/deals/steamDeals.js";
-import { buildEndingDealsEmbed } from "../../features/command-handlers/dealsEmbeds.js";
+import { buildEndingDealsEmbed } from "../../features/game-info/commands/dealsEmbeds.js";
 
 test("decodeEpicGraphqlResponse accepta campuri null fara sa arunce toata lista de oferte", () => {
   const decoded = decodeEpicGraphqlResponse({

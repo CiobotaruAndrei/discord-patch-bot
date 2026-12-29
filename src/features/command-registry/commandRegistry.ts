@@ -7,7 +7,7 @@ import type { OutboxDiscordClient } from "../notification-delivery/outboundChann
 import type { DrainOutboxResult } from "../notification-delivery/outboxTypes.js";
 import type { SlashCommandJson } from "../command-definitions/slashDefinitionTools.js";
 import type { FindGameResult } from "../command-presentation/gameLookupCache.js";
-import type { HelpEmbed } from "../command-handlers/helpInteractionHandler.js";
+import type { HelpEmbed } from "../command-help/commands/helpInteractionHandler.js";
 import type { Interaction } from "discord.js";
 import type { CommandGame, InteractionRoute } from "../command-routing/commandHandler.js";
 import { chatInputRoute } from "../command-routing/commandHandler.js";
@@ -59,7 +59,7 @@ type RequiredCommandRegistry = {
 };
 
 import { mergeGuildGameAliases } from "../guild-config/gameAliasService.js";
-import attachHelpInteractionHandler from "../command-handlers/helpInteractionHandler.js";
+import attachHelpInteractionHandler from "../command-help/commands/helpInteractionHandler.js";
 import attachCommandSnoozeGuard from "../command-snooze/commandSnoozeGuard.js";
 import attachAdminCommandRouterGuard from "../admin-access/adminCommandRouterGuard.js";
 import { createCommandHandlerDescriptors } from "./commandHandlerDescriptors.js";

@@ -1,17 +1,17 @@
-import { HELP_HANDLER_KEYS } from "../../command-handlers/helpInteractionHandler.js";
-import { LATEST_HANDLER_KEYS } from "../../command-handlers/latestInteractionHandler.js";
-import { REPORT_HANDLER_KEYS } from "../../command-handlers/reportInteractionHandler.js";
-import { SIMPLE_HANDLER_KEYS } from "../../command-handlers/simpleCommandsHandler.js";
-import { STATUS_HANDLER_KEYS } from "../../command-handlers/statusInteractionHandler.js";
-import { SUGGEST_COMMAND_HANDLER_KEYS } from "../../command-handlers/suggestCommandInteractionHandler.js";
+import { HELP_HANDLER_KEYS } from "../../command-help/commands/helpInteractionHandler.js";
+import { LATEST_HANDLER_KEYS } from "../../latest/commands/latestInteractionHandler.js";
+import { REPORT_HANDLER_KEYS } from "../../feedback/commands/reportInteractionHandler.js";
+import { SIMPLE_HANDLER_KEYS } from "../../bot-status/commands/simpleCommandsHandler.js";
+import { STATUS_HANDLER_KEYS } from "../../bot-status/commands/statusInteractionHandler.js";
+import { SUGGEST_COMMAND_HANDLER_KEYS } from "../../admin-records/commands/suggestCommandInteractionHandler.js";
 import { chatInputRoute } from "../../command-routing/commandHandler.js";
 import type { DefineDescriptor, AnyCommandHandlerDescriptor } from "../commandHandlerDescriptors.js";
-import attachHelpInteractionHandler from "../../command-handlers/helpInteractionHandler.js";
-import attachLatestInteractionHandler from "../../command-handlers/latestInteractionHandler.js";
-import attachReportInteractionHandler from "../../command-handlers/reportInteractionHandler.js";
-import attachSimpleCommandsHandler from "../../command-handlers/simpleCommandsHandler.js";
-import attachStatusInteractionHandler from "../../command-handlers/statusInteractionHandler.js";
-import attachSuggestCommandInteractionHandler from "../../command-handlers/suggestCommandInteractionHandler.js";
+import attachHelpInteractionHandler from "../../command-help/commands/helpInteractionHandler.js";
+import attachLatestInteractionHandler from "../../latest/commands/latestInteractionHandler.js";
+import attachReportInteractionHandler from "../../feedback/commands/reportInteractionHandler.js";
+import attachSimpleCommandsHandler from "../../bot-status/commands/simpleCommandsHandler.js";
+import attachStatusInteractionHandler from "../../bot-status/commands/statusInteractionHandler.js";
+import attachSuggestCommandInteractionHandler from "../../admin-records/commands/suggestCommandInteractionHandler.js";
 
 
 export function coreDescriptors(

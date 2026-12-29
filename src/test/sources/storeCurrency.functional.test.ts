@@ -5,7 +5,7 @@ import { convertAmount, createExchangeRates, parseEuroRates } from "../../source
 import { decodePendingDiscountSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import { comparableDealPrice, dealPriceText } from "../../domain/deals/comparablePrice.js";
 import { dealPassesFilters } from "../../domain/deals/filtersCore.js";
-import { buildBestDealsEmbed } from "../../features/command-handlers/dealsEmbeds.js";
+import { buildBestDealsEmbed } from "../../features/game-info/commands/dealsEmbeds.js";
 import attachDomain from "../../shared/domain.js";
 import { makeDealInfo } from "../typedTestBuilders.js";
 

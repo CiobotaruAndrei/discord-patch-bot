@@ -5,7 +5,7 @@ function channelRouteOf(value: unknown): { channelId: string; discordChannelIds:
   if (!isRecord(value) || typeof value.channelId !== "string") return undefined;
   return { channelId: value.channelId, discordChannelIds: textsIn(value.discordChannelIds) };
 }
-import installYouTube from "../features/command-handlers/youtubeInteractionHandler.js";
+import installYouTube from "../features/youtube/commands/youtubeInteractionHandler.js";
 
 export const HARNESS_RECENT_PUBLISHED_AT = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 

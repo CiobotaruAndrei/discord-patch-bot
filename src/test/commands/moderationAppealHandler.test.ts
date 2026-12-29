@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import attachModerationAppealHandler from "../../features/command-handlers/moderationAppealHandler.js";
+import attachModerationAppealHandler from "../../features/moderation/commands/moderationAppealHandler.js";
 import { contestableServerChoices } from "../../features/moderation/contestableSanctions.js";
 import { createModerationCaseRepository } from "../../features/moderation/moderationCaseRepository.js";
 import { moderationCaseStore } from "../moderationCaseStore.js";

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildSparkline, calculatePlayerCountStats } from "../../features/command-handlers/playerCountAnalyticsHandler.js";
+import { buildSparkline, calculatePlayerCountStats } from "../../features/player-count/commands/playerCountAnalyticsHandler.js";
 
 test("player-count stats calculeaza minim, varf (peak) cu momentul lui, medie, ultima valoare si tendinta (audit, #1)", () => {
   const points = [

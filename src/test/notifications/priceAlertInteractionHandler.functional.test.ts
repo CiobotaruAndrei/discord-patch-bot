@@ -8,7 +8,7 @@ import { listOf } from "../../shared/unknownValues.js";
 import type { PriceAlertRule } from "../../features/guild-config/notificationSettingsTypes.js";
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 
-import mod from "../../features/command-handlers/priceAlertInteractionHandler.js";
+import mod from "../../features/notifications/commands/priceAlertInteractionHandler.js";
 import { PRICE_ALERT_MAX_THRESHOLD, PRICE_ALERT_MIN_THRESHOLD } from "../../features/notifications/priceAlertRepository.js";
 
 type MongoCall = {

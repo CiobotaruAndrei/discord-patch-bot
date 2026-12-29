@@ -1,5 +1,5 @@
 import test from "node:test";
-import installSetHandler from "../../features/command-handlers/setInteractionHandler.js";
+import installSetHandler from "../../features/guild-config/commands/setInteractionHandler.js";
 import { routeThrough, type InteractionRoute } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";

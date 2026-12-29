@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import attachAntiRaidHandler from "../../features/command-handlers/antiRaidInteractionHandler.js";
+import attachAntiRaidHandler from "../../features/anti-raid/commands/antiRaidInteractionHandler.js";
 import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidIncidentRepository.js";
-import { statusLines, participantLines } from "../../features/command-presentation/antiRaidMessages.js";
+import { statusLines, participantLines } from "../../features/anti-raid/commands/antiRaidMessages.js";
 import { DEFAULT_ANTI_RAID_THRESHOLDS } from "../../features/anti-raid/antiRaidThresholds.js";
 import { raidIncidentStore } from "./raidIncidentStore.js";
 import { moduleContext } from "../moduleContextStub.js";

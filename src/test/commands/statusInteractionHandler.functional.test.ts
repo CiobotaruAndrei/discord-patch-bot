@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 
 
-import statusHandler from "../../features/command-handlers/statusInteractionHandler.js";
+import statusHandler from "../../features/bot-status/commands/statusInteractionHandler.js";
 
 function makeStatusInteraction(gameText: string | null = "cs2") {
   const replies: unknown[] = [];

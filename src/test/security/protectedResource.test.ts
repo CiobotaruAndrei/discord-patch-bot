@@ -12,7 +12,7 @@ import {
   PROTECTED_RESOURCE_LIMIT,
   createProtectedResourceRepository
 } from "../../features/protected-resources/protectedResourceRepository.js";
-import { protectedResourceLines } from "../../features/command-presentation/protectedResourceMessages.js";
+import { protectedResourceLines } from "../../features/protected-resources/commands/protectedResourceMessages.js";
 import { protectedResourceStore } from "./protectedResourceStore.js";
 import type { ProtectedResourceRecord } from "../../features/protected-resources/protectedResourceTypes.js";
 

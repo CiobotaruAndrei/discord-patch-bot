@@ -1,10 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { calls, catchClauses, loadModulesUnder } from "./sourceStructureQueries.js";
+import { calls, catchClauses, loadCommandModules } from "./sourceStructureQueries.js";
 
-const HANDLERS = ["features", "command-handlers"];
-const NOT_COMMANDS = new Set(["autocompleteInteractionHandler.ts", "fallbackInteractionHandler.ts"]);
+const NOT_COMMANDS = new Set(["autocompleteInteractionHandler.ts"]);
 const REPORTS_ERROR = ["errorDetail", "formatUserError"];
 const REPLIES = ["safeEdit", "reply", "followUp"];
 
@@ -13,7 +12,7 @@ function lastSegment(callee: string): string {
 }
 
 test("o comanda esuata ajunge in audit si in metrici ca eroare, nu ca reusita", () => {
-  const silent = loadModulesUnder(HANDLERS)
+  const silent = loadCommandModules()
     .filter(query => !NOT_COMMANDS.has(query.relativePath.split("/").at(-1) ?? ""))
     .filter(query => catchClauses(query).some(clause => {
       const invoked = clause.calls.map(lastSegment);
@@ -26,7 +25,7 @@ test("o comanda esuata ajunge in audit si in metrici ca eroare, nu ca reusita", 
 });
 
 test("raspunsurile catre utilizator nu contin stack-ul erorii", () => {
-  const leaking = loadModulesUnder(HANDLERS)
+  const leaking = loadCommandModules()
     .filter(query => calls(query).some(call =>
       REPLIES.includes(lastSegment(call.callee)) && call.args.some(argument => argument.includes("${errorDetail("))))
     .map(query => query.relativePath);

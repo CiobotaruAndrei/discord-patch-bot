@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createDigestSubscriptionFamily } from "../../features/command-handlers/digestSubscriptionFamily.js";
+import { createDigestSubscriptionFamily } from "../../features/notifications/commands/digestSubscriptionFamily.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
-import type { SubscriptionInteraction } from "../../features/command-handlers/subscriptionCommandContracts.js";
+import type { SubscriptionInteraction } from "../../features/notifications/commands/subscriptionCommandContracts.js";
 import { subscriptionTestDeps } from "../subscriptionTestKit.js";
 
 const TEN_LOCAL = () => new Date("2026-12-28T08:00:00Z");

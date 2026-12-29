@@ -3,7 +3,7 @@ import { personalPriceAlertStore } from "../personalPriceAlertStore.js";
 import { moderationCaseStore } from "../moderationCaseStore.js";
 import { textOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
-import installAutocomplete from "../../features/command-handlers/autocompleteInteractionHandler.js";
+import installAutocomplete from "../../features/autocomplete/commands/autocompleteInteractionHandler.js";
 import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 

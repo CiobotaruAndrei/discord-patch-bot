@@ -1,16 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import coverageModule from "../../features/command-handlers/watchlistCoverageAndAliasHandler.js";
-import futureReleaseModule from "../../features/command-handlers/futureReleaseInteractionHandler.js";
-import gameFilterModule from "../../features/command-handlers/gameFilterHandlers.js";
-import guildAdminModule from "../../features/command-handlers/guildConfigurationAdminHandler.js";
-import maintenanceModule from "../../features/command-handlers/maintenanceInteractionHandler.js";
-import reportModule from "../../features/command-handlers/reportInteractionHandler.js";
-import rolePingModule from "../../features/command-handlers/rolePingHandlers.js";
-import snoozeModule from "../../features/command-handlers/snoozeInteractionHandler.js";
-import suggestionModule from "../../features/command-handlers/watchlistGameSuggestionHandler.js";
-import templateModule from "../../features/command-handlers/templateAndNotificationPreviewHandler.js";
+import coverageModule from "../../features/guild-config/commands/watchlistCoverageAndAliasHandler.js";
+import futureReleaseModule from "../../features/future-release/commands/futureReleaseInteractionHandler.js";
+import gameFilterModule from "../../features/guild-config/commands/gameFilterHandlers.js";
+import guildAdminModule from "../../features/config-reset/commands/guildConfigurationAdminHandler.js";
+import maintenanceModule from "../../features/bot-status/commands/maintenanceInteractionHandler.js";
+import reportModule from "../../features/feedback/commands/reportInteractionHandler.js";
+import rolePingModule from "../../features/notifications/commands/rolePingHandlers.js";
+import snoozeModule from "../../features/command-snooze/commands/snoozeInteractionHandler.js";
+import suggestionModule from "../../features/admin-records/commands/watchlistGameSuggestionHandler.js";
+import templateModule from "../../features/notifications/commands/templateAndNotificationPreviewHandler.js";
 import { buildConfigSnapshot } from "../../features/config-backup/configBackupRepository.js";
 import { listOf } from "../../shared/unknownValues.js";
 import { moduleContext } from "../moduleContextStub.js";

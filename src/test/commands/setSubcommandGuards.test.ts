@@ -3,9 +3,9 @@ import { valueAt } from "../recordedValuePath.js";
 import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
-import installSetHandler from "../../features/command-handlers/setInteractionHandler.js";
-import installGameFilterHandlers from "../../features/command-handlers/gameFilterHandlers.js";
-import installRolePingHandlers from "../../features/command-handlers/rolePingHandlers.js";
+import installSetHandler from "../../features/guild-config/commands/setInteractionHandler.js";
+import installGameFilterHandlers from "../../features/guild-config/commands/gameFilterHandlers.js";
+import installRolePingHandlers from "../../features/notifications/commands/rolePingHandlers.js";
 
 
 function makeContext(replies: unknown[], mongoCalls: unknown[][]) {

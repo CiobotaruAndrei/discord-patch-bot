@@ -4,7 +4,7 @@ import { valueAt } from "../recordedValuePath.js";
 import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
-import installSimpleHandlers from "../../features/command-handlers/simpleCommandsHandler.js";
+import installSimpleHandlers from "../../features/bot-status/commands/simpleCommandsHandler.js";
 
 
 function makeInteraction(opts: {

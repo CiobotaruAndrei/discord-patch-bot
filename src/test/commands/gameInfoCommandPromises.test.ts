@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as cheerio from "cheerio";
 
-import analyticsModule from "../../features/command-handlers/playerCountAnalyticsHandler.js";
-import statusHandler from "../../features/command-handlers/statusInteractionHandler.js";
-import { buildCrossplayEmbed, buildReviewTrendEmbed } from "../../features/command-handlers/comparisonEmbeds.js";
-import { buildSystemRequirementsEmbed } from "../../features/command-handlers/steamMetadataEmbeds.js";
+import analyticsModule from "../../features/player-count/commands/playerCountAnalyticsHandler.js";
+import statusHandler from "../../features/bot-status/commands/statusInteractionHandler.js";
+import { buildCrossplayEmbed, buildReviewTrendEmbed } from "../../features/game-info/commands/comparisonEmbeds.js";
+import { buildSystemRequirementsEmbed } from "../../features/game-info/commands/steamMetadataEmbeds.js";
 import { createGameStatusEmbeds } from "../../features/command-presentation/gameStatusEmbeds.js";
 import { listOf } from "../../shared/unknownValues.js";
 import { moduleContext } from "../moduleContextStub.js";

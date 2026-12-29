@@ -9,7 +9,7 @@ import { createModerationGuardGate } from "../../features/permission-delegation/
 import { MODERATION_GUARD_TYPES } from "../../features/moderation-guard/moderationGuardDecision.js";
 import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
-import { isSubscriptionStartStop } from "../../features/command-handlers/subscriptionNotificationHandlers.js";
+import { isSubscriptionStartStop } from "../../features/notifications/commands/subscriptionNotificationHandlers.js";
 import { START_STOP_TOGGLE_FIELDS } from "../../features/protection-settings/securityCommandFields.js";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 import type { GuardedDelegationGate } from "../../features/permission-delegation/permissionDelegationContext.js";

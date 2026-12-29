@@ -32,7 +32,7 @@ test("fiecare proiectie trece prin constructorul contractului, nu isi inventeaza
 });
 
 test("cronologia unificata foloseste toate proiectiile declarate, nu doar cateva", () => {
-  const handler = loadModule("features", "command-handlers", "securityOverviewHandler.ts");
+  const handler = loadModule("features", "security-overview", "commands", "securityOverviewHandler.ts");
   const used = usedInCalls(handler);
 
   for (const projector of PROJECTORS) {
@@ -44,7 +44,7 @@ test("cronologia unificata foloseste toate proiectiile declarate, nu doar cateva
 });
 
 test("cronologia ordoneaza si deduplica prin contract, nu ad-hoc in handler", () => {
-  const handler = loadModule("features", "command-handlers", "securityOverviewHandler.ts");
+  const handler = loadModule("features", "security-overview", "commands", "securityOverviewHandler.ts");
   const used = usedInCalls(handler);
 
   assert.ok(used.has("orderIncidents"), "ordonarea si dedup-ul global traiesc in contract");

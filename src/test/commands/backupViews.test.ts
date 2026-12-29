@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { renderBackupList, renderBackupPreview } from "../../features/command-handlers/backupViews.js";
+import { renderBackupList, renderBackupPreview } from "../../features/config-backup/commands/backupViews.js";
 import type { ConfigBackupRecord } from "../../features/admin-records/adminRecordsTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 

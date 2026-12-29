@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import healthInteractionHandler from "../../features/command-handlers/healthInteractionHandler.js";
+import healthInteractionHandler from "../../features/bot-status/commands/healthInteractionHandler.js";
 
 const { buildHealthEmbed, formatUptime } = healthInteractionHandler;
 

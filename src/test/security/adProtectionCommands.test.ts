@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 
-import attachAdHandler from "../../features/command-handlers/adProtectionInteractionHandler.js";
+import attachAdHandler from "../../features/ad-protection/commands/adProtectionInteractionHandler.js";
 import { createAdProtectionRepository } from "../../features/ad-protection/adProtectionRepository.js";
 import { adFingerprint } from "../../features/ad-protection/adRequestTypes.js";
-import { adAttemptLines, adRequestLines, orderAdRequests } from "../../features/command-presentation/adProtectionMessages.js";
+import { adAttemptLines, adRequestLines, orderAdRequests } from "../../features/ad-protection/commands/adProtectionMessages.js";
 import { START_STOP_TOGGLE_FIELDS, SET_CHANNEL_FIELDS } from "../../features/protection-settings/securityCommandFields.js";
 import { adStore } from "./adStore.js";
 import { moduleContext } from "../moduleContextStub.js";

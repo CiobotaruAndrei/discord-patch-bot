@@ -6,7 +6,7 @@ import { recordOf } from "../../shared/unknownValues.js";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 
 import { frozenAt, parseAuditDateRange } from "../../features/admin-records/auditLogDateRange.js";
-import installAuditLog from "../../features/command-handlers/auditLogInteractionHandler.js";
+import installAuditLog from "../../features/admin-records/commands/auditLogInteractionHandler.js";
 
 function makeAuditModel(seed: GuildAuditLogRecord[]) {
   const docs = [...seed];

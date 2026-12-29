@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import mod from "../../features/command-handlers/sourcesStatusHandler.js";
-import { buildSourcesStatusEmbed } from "../../features/command-handlers/sourcesStatusView.js";
+import mod from "../../features/bot-status/commands/sourcesStatusHandler.js";
+import { buildSourcesStatusEmbed } from "../../features/bot-status/commands/sourcesStatusView.js";
 import { summarizeSourceHealth } from "../../sources/sourceHealth.js";
 
 test("buildSourcesStatusEmbed afiseaza store-uri, feed-uri si vechimea ultimului fetch", () => {

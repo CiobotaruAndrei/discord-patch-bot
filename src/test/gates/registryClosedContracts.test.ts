@@ -8,6 +8,8 @@ import type { SourceRegistryApi } from "../../sources/sourceRegistry.js";
 
 import {
   loadModule,
+  loadCommandModule,
+  loadCommandModules,
   loadModulesIn,
   functionNames,
   findFunction,
@@ -109,7 +111,7 @@ test("DI-ul handler-elor e verificat de TypeScript, nu simulat printr-un Proxy p
 
 test("contextele de handler tipeaza logger canonic (LoggerFunction), nu loose", () => {
   for (const file of ["simpleCommandsHandler.ts", "helpInteractionHandler.ts"]) {
-    const query = loadModule("features", "command-handlers", file);
+    const query = loadCommandModule(file);
     const loggers = allMembers(query).filter(member => member.name === "logger");
     assert.ok(loggers.length > 0, `${file}: contextul declara logger`);
     for (const logger of loggers) {
@@ -165,7 +167,7 @@ test("helper-ele partajate accepta contractul minimal de interactiune (DeferEdit
 });
 
 test("contextele handler-elor nu mai cara reziduul handleInteraction din lantul legacy de installers", () => {
-  for (const query of loadModulesIn(["features", "command-handlers"], () => true)) {
+  for (const query of loadCommandModules()) {
     const residual: string[] = [];
     for (const typeName of declaredTypeNames(query)) {
       for (const member of membersOf(query, typeName)) {
@@ -174,7 +176,7 @@ test("contextele handler-elor nu mai cara reziduul handleInteraction din lantul 
     }
     assert.deepEqual(residual, [], `${query.relativePath}: God-object-ul nu mai e pasat implicit prin contexte`);
   }
-  const fallback = loadModule("features", "command-handlers", "fallbackInteractionHandler.ts");
+  const fallback = loadModule("features", "command-routing", "fallbackInteractionHandler.ts");
   const loose = allMembers(fallback).filter(member => member.name === "games" && member.type === "unknown[]");
   assert.deepEqual(loose, [], "fallback nu mai tipeaza games ca unknown[] (aliniat cu dispatcher-ul tipat)");
 });
@@ -193,7 +195,7 @@ test("safeDefer e tipat canonic (interaction, ephemeral?) => Promise<void> peste
     { file: "subscriptionCommandContracts.ts", interactionType: "SubscriptionInteraction" }
   ];
   for (const { file, interactionType } of declarations) {
-    const query = loadModule("features", "command-handlers", file);
+    const query = loadCommandModule(file);
     const found = allMembers(query).filter(member => member.name === "safeDefer");
     assert.ok(found.length > 0, `${file}: contextul declara safeDefer`);
     for (const member of found) {
@@ -265,7 +267,7 @@ test("notifications: wiring-ul central traieste in module-factory pe domenii, ia
 test("tipurile de update fetch (notifications + latest) sunt aliniate la FetchResult, nu vederi loose", () => {
   const queue = loadModule("features", "notifications", "pendingUpdatesQueue.ts");
   assert.equal(typeAliasTarget(queue, "UpdateFetchResult"), "FetchResult", "UpdateFetchResult e alias FetchResult, nu {id}&Record");
-  const latest = loadModule("features", "command-handlers", "latest", "latestUpdatesHandler.ts");
+  const latest = loadModule("features", "latest", "commands", "latestUpdatesHandler.ts");
   assert.equal(typeAliasTarget(latest, "UpdateRecord"), "FetchResult", "UpdateRecord e alias FetchResult");
   for (const query of [queue, latest]) {
     const loose = allMembers(query).filter(member => member.name === "latest" && member.type.includes("Record<string, unknown>"));
