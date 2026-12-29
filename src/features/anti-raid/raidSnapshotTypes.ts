@@ -230,7 +230,8 @@ export function planRecovery(
   const liveWebhooks = current.webhookIds ? new Set(current.webhookIds) : null;
   const liveInvites = current.inviteCodes ? new Set(current.inviteCodes) : null;
 
-  for (const role of snapshot.roles) {
+  const rolesBottomUp = [...snapshot.roles].sort((left, right) => left.position - right.position);
+  for (const role of rolesBottomUp) {
     if (liveRoles.has(role.roleId) || role.managed) continue;
     operations.push({ kind: "recreate-role", resourceId: role.roleId, label: role.name, status: "pending", attempts: 0, detail: null });
   }
@@ -248,7 +249,7 @@ export function planRecovery(
   const liveChannelsById = new Map((current.channels ?? []).map(channel => [channel.channelId, channel]));
   const liveRolesById = new Map((current.roles ?? []).map(role => [role.roleId, role]));
 
-  for (const role of snapshot.roles) {
+  for (const role of rolesBottomUp) {
     const live = liveRolesById.get(role.roleId);
     if (!live || role.managed) continue;
     const changed = diffRole(role, live);

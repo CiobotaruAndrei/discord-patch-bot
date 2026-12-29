@@ -23,10 +23,18 @@ function placeAmong(siblings: readonly unknown[], saved: number, current: number
   }).length;
 }
 
-export function rolePlace(guild: unknown, saved: number, roleId: string | null = null): number {
-  const roles = recordsInCollection(fieldAt(guild, "roles", "cache"));
-  const current = roles.find(role => role.id === roleId);
-  return placeAmong(roles.filter(role => role !== current), saved, current ? savedPositionOf(current) : null);
+export function placeForNewRole(guild: unknown, saved: number): number {
+  return placeAmong(recordsInCollection(fieldAt(guild, "roles", "cache")), saved, null);
+}
+
+export async function returnRoleToPlace(guild: unknown, role: unknown, saved: number | null, reason?: string): Promise<boolean> {
+  const current = savedPositionOf(role);
+  if (saved === null || current === saved) return true;
+  const setPosition = asyncMethodOf(role, "setPosition");
+  if (!setPosition) return false;
+  const { id } = recordOf(role);
+  const others = recordsInCollection(fieldAt(guild, "roles", "cache")).filter(candidate => candidate.id !== id);
+  return setPosition(placeAmong(others, saved, current), { reason }).then(() => true, () => false);
 }
 
 export async function returnChannelToPlace(guild: unknown, channelId: string, saved: number | null, reason?: string): Promise<boolean> {

@@ -755,7 +755,7 @@ function roleGuild(options: { positionFails?: boolean; withoutSetPosition?: bool
   const guild = moduleContext<Parameters<typeof adaptRecoveryGuild>[0]>({
     id: "g1",
     roles: {
-      cache: { values: () => [] },
+      cache: new Map(["r2", "r9", "everyone"].map((id, index) => [id, { id, rawPosition: [2, 9, 0][index] }])),
       create: async (payload: Record<string, unknown>) => {
         created.push({ name: String(payload.name), hadPosition: payload.position !== undefined });
         return {
@@ -800,7 +800,7 @@ test("crearea nu mai cere pozitia in acelasi apel (review PR #994)", async () =>
 
   assert.deepEqual(setup.created, [{ name: "Staff", hadPosition: false }],
     "RoleManager.create cu position face create plus move; un move respins arunca desi rolul exista deja");
-  assert.deepEqual(setup.positioned, [9], "pozitionarea se incearca separat");
+  assert.deepEqual(setup.positioned, [2], "pozitionarea se incearca separat, deasupra celor doua roluri care ii erau dedesubt");
 });
 
 test("cand pozitionarea reuseste, nu se raporteaza nimic ownerului (review PR #994)", async () => {
@@ -957,7 +957,7 @@ test("restaurarea semantica ajunge la portul de editare, nu doar in plan (N-03)"
         values: () => []
       }
     },
-    roles: { cache: { values: () => [{ id: "role-1", edit: async () => undefined, setPosition: async () => undefined }] } }
+    roles: { cache: new Map([["role-1", { id: "role-1", edit: async () => undefined, setPosition: async () => undefined }]]) }
   });
   const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined);
 
@@ -993,8 +993,10 @@ function editableGuild(options: { positionFails?: boolean; withoutSetPosition?: 
       }
     },
     roles: {
-      cache: {
-        values: () => [{
+      cache: new Map(Object.entries({
+        everyone: { id: "everyone", rawPosition: 0 },
+        "role-2": { id: "role-2", rawPosition: 3 },
+        "role-1": {
           id: "role-1",
           edit: async (payload: Record<string, unknown>) => { edits.push(payload); },
           setPosition: options.withoutSetPosition
@@ -1003,8 +1005,8 @@ function editableGuild(options: { positionFails?: boolean; withoutSetPosition?: 
               if (options.positionFails) throw new Error("Missing Permissions");
               positions.push(position);
             }
-        }]
-      }
+        }
+      }))
     }
   });
   return { port: adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined), edits, positions };
@@ -1014,7 +1016,7 @@ test("restaurarea rolului aplica si pozitia, nu doar proprietatile (review PR #9
   const setup = editableGuild();
 
   assert.equal(await setup.port?.restoreRole(BASE_ROLE), true);
-  assert.deepEqual(setup.positions, [5],
+  assert.deepEqual(setup.positions, [2],
     "diff-ul programeaza restore-role tocmai fiindca pozitia difera; fara aplicarea ei, ierarhia alterata ramane");
 });
 
@@ -1040,14 +1042,14 @@ test("un topic pus de atacator peste unul gol e sters, nu ignorat (review PR #99
     "`undefined` inseamna camp omis in discord.js, deci topicul malitios ar fi ramas iar operatiunea ar fi fost marcata done");
 });
 
-test("campurile nullable ale canalului se transmit ca null, nu ca omisiuni (review PR #995)", async () => {
+test("iesirea din categorie se trimite explicit, iar campurile pe care canalul nu le are nu se trimit", async () => {
   const setup = editableGuild();
 
   await setup.port?.restoreChannel({ ...BASE_CHANNEL, parentId: null, nsfw: null, rateLimitPerUser: null });
 
   assert.equal(setup.edits[0].parent, null);
-  assert.equal(setup.edits[0].nsfw, null);
-  assert.equal(setup.edits[0].rateLimitPerUser, null);
+  assert.equal("nsfw" in setup.edits[0], false);
+  assert.equal("rateLimitPerUser" in setup.edits[0], false);
 });
 
 test("tipul canalului face parte din restaurare (review PR #995)", async () => {
@@ -1510,4 +1512,10 @@ test("limita schimbata a unui canal de voce este restaurata, dar un snapshot vec
 
   const older = { ...VOICE_CHANNEL, bitrate: null, userLimit: null };
   assert.deepEqual(planRecovery(snapshotWith({ channels: [older] }), changed), []);
+});
+
+test("rolurile sterse in raid se recreeaza de jos in sus, ca fiecare sa ajunga deasupra celor de dedesubt", () => {
+  const roles = [8, 3, 5].map(position => ({ ...BASE_ROLE, roleId: `rol-${position}`, position }));
+  const operations = planRecovery(snapshotWith({ roles }), stateWith({}));
+  assert.deepEqual(operations.map(entry => entry.resourceId), ["rol-3", "rol-5", "rol-8"]);
 });

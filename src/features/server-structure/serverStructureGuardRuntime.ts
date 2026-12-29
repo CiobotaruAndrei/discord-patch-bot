@@ -72,7 +72,7 @@ export type StructureGuardOutcome =
   | { kind: "approval-unreadable"; actorId: string; rollback: StructureRollbackOutcome }
   | { kind: "sanctioned"; actorId: string; rollback: StructureRollbackOutcome };
 
-const REASON = msg("Protectie moderation-guard: modificare de structura fara aprobare de tip server-structure");
+export const UNAPPROVED_STRUCTURE_REASON = msg("Protectie moderation-guard: modificare de structura fara aprobare de tip server-structure");
 
 export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps) {
   async function rollback(
@@ -81,7 +81,7 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     resourceId: string,
     snapshot: ProtectedResourceSnapshot | null
   ): Promise<StructureRollbackOutcome> {
-    const outcome = await executeStructureRollback(guild, kind, resourceId, snapshot, translated(REASON));
+    const outcome = await executeStructureRollback(guild, kind, resourceId, snapshot, translated(UNAPPROVED_STRUCTURE_REASON));
     if (outcome.recreatedId) await deps.rememberRecreated?.(guild.id, resourceId, outcome.recreatedId).catch(() => undefined);
     if (!outcome.verified) {
       deps.logger?.("ERROR", "STRUCTURE_GUARD", "Revenirea structurii nu s-a confirmat", {
@@ -109,7 +109,7 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
       resolveActor: () => guild.resolveActor(actorId),
       botHighestRolePosition: () => guild.botHighestRolePosition,
       everyoneRoleId: guild.everyoneRoleId,
-      reason: translated(REASON)
+      reason: translated(UNAPPROVED_STRUCTURE_REASON)
     });
 
     if (outcome.ownerInterventionRequired) {

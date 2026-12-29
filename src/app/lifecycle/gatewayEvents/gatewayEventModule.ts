@@ -1,13 +1,13 @@
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { SecurityMetricRecorder } from "../../../shared/metricRecorderPorts.js";
 import type { TextPerLanguage } from "../../../shared/language/botLanguage.js";
-import type { LifecycleEventClient } from "../lifecycleContracts.js";
+import type { GuildEventFeed } from "../guildEventFeed.js";
 import type { IncomingMessageFeed } from "../incomingMessageFeed.js";
 
 export type AdminAlert = (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string) => Promise<unknown>;
 
 export interface GatewayEventContext {
-  client: LifecycleEventClient;
+  guildEvents: GuildEventFeed;
   messages: IncomingMessageFeed;
   logger: LoggerFunction;
   adminAlert: AdminAlert;

@@ -6,6 +6,7 @@ import { asyncMethodOf, hasMethod, recordsInCollection } from "../../shared/obje
 import { findChangeAuthor } from "../../shared/changeAuthor.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { webhookAvatarUrl } from "../../features/anti-raid/raidSnapshotTypes.js";
+import { recreateWebhook } from "./structureRestorer.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 
 import type { WebhookBaselineChannel, WebhookGuardChannel } from "../../features/webhook-guard/webhookGuardRuntime.js";
@@ -97,17 +98,7 @@ export function adaptWebhookGuardChannel(
         await edit({ name: patch.name, avatar: null, reason });
       });
     },
-    async recreateWebhook(entry, reason) {
-      const create = asyncMethodOf(channel, "createWebhook");
-      if (!create) return null;
-      const name = entry.name || "webhook";
-      const avatar = webhookAvatarUrl(entry.webhookId, entry.avatar);
-      const created = await create({ name, avatar, reason }).catch((error: unknown) => {
-        if (!avatar) throw error;
-        return create({ name, reason });
-      });
-      return identifierAt(created, "id");
-    },
+    recreateWebhook: (entry, reason) => recreateWebhook(channel, entry, reason),
     async resolveActor(actorId) {
       return resolveSanctionActor(guild, actorId);
     }
