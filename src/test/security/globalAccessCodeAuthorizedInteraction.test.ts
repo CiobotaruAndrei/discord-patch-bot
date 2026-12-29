@@ -100,3 +100,12 @@ test("ferestrele deschise dinainte nu ocolesc blocarea dupa prea multe coduri gr
     clearAccessCodeFailures(interaction);
   }
 });
+
+test("fara cod global configurat, comanda este refuzata direct, fara o fereastra care nu poate accepta niciun cod", async () => {
+  for (const env of [{}, { BOT_GLOBAL_ACCESS_CODE_HASH: "change_me", BOT_GLOBAL_ACCESS_CODE: "change_me" }]) {
+    const interaction = new PrototypeChatInputInteraction();
+    assert.equal(await promptGlobalAccessCode({ env }, interaction), null);
+    assert.equal(interaction.submit, null, "fereastra pentru cod nu se deschide");
+    assert.deepEqual(interaction.originalCalls, ["reply"]);
+  }
+});

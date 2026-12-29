@@ -64,7 +64,7 @@ type PriceAlertContext = PriceAlertInteractionDeps;
 function formatAlertLine(alert: PriceAlertRule, index: number, deliverable: boolean): string {
   const state = alert.triggeredAt
     ? tr`declansata, asteapta rearmare`
-    : deliverable ? "armata" : tr`inactiva (pana la \`/start reduceri\`)`;
+    : deliverable ? tr`armata` : tr`inactiva (pana la \`/start reduceri\`)`;
   const observed = typeof alert.lastObservedPrice === "number"
     ? tr`, ultimul pret ${alert.lastObservedPrice} ${alert.currency}`
     : "";

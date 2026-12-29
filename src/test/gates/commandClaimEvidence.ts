@@ -246,9 +246,10 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "fiecare comanda /set de canal de securitate salveaza campul ei"]
   ],
   "/start threat-protection": [
-    ["Inspecteaza linkurile si atasamentele din mesajele noi si din cele editate de membri.",
+    ["Inspecteaza linkurile si atasamentele din mesajele noi, redirectionate sau editate de membri.",
       "threat protection inspecteaza mesajele boturilor si fara bot-add protection, o singura data (audit conformitate, #27)",
-      "inspectia detecteaza executabilele prin continut ca tip riscant, NU ca malware confirmat"],
+      "inspectia detecteaza executabilele prin continut ca tip riscant, NU ca malware confirmat",
+      "un mesaj redirectionat este verificat ca unul scris direct, de reclame, amenintari si anti-raid"],
     ["Sterge automat DOAR amenintarile confirmate de motorul extern de reputatie; fisierele executabile/script, incalcarile de politica (@everyone, invitatii) si resursele incerte doar alerteaza, fara stergere.",
       "stergerea prin threat protection se produce EXCLUSIV la verdict confirmed, nu la risky-file/policy-violation/uncertain (audit, #24)"],
     ["Linkurile care imita Discord, Steam, Epic Games sau Roblox sunt semnalate pentru verificare, fara stergere.",
@@ -297,8 +298,9 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "promovarea fara link e detectata, asa cum cere specificatia",
       "o invitatie catre alt server e reclama, chiar fara text de promovare",
       "o reclama diferita de cea aprobata e stearsa"],
-    ["Verifica mesajele noi si pe cele editate ulterior.",
-      "un mesaj nevinovat editat intr-o reclama trece din nou prin ambele protectii"]
+    ["Verifica mesajele noi, cele redirectionate si pe cele editate ulterior.",
+      "un mesaj nevinovat editat intr-o reclama trece din nou prin ambele protectii",
+      "un mesaj redirectionat este verificat ca unul scris direct, de reclame, amenintari si anti-raid"]
   ],
   "/stop ad-protection": [
     ["Opreste protectia si transforma toate cererile si aprobarile active neexpirate in cancelled.",

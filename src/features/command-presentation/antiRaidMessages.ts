@@ -3,16 +3,8 @@
 import { formatDuration } from "../command-security/anti-raid/antiRaidThresholds.js";
 
 import type { RaidIncidentRecord, RaidParticipant } from "../command-security/anti-raid/antiRaidIncidentTypes.js";
-import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
-
-const STAGE_LABELS: Record<string, DeferredText> = {
-  suspected: msg("suspectat"),
-  confirmed: msg("confirmat"),
-  containment: msg("izolare"),
-  cleanup: msg("curatare"),
-  recovery: msg("restaurare"),
-  resolved: msg("inchis")
-};
+import { PARTICIPANT_STATE_LABELS, RAID_STAGE_LABELS } from "../command-security/securityStateLabels.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 function moment(value: Date | null): string {
   return value ? new Date(value).toISOString().replace("T", " ").slice(0, 19) : "-";
@@ -23,7 +15,7 @@ function describeParticipant(participant: RaidParticipant): string {
   const failed = participant.failedSteps.length > 0 ? tr`; esuate: ${participant.failedSteps.join(", ")}` : "";
   const error = participant.lastError ? tr`; ultima eroare: ${participant.lastError}` : "";
   const kind = participant.bot ? "bot" : tr`membru`;
-  return tr`<@${participant.userId}> (${kind}, ${participant.state}) — sanctiuni aplicate: ${applied}${failed}${error}`;
+  return tr`<@${participant.userId}> (${kind}, ${PARTICIPANT_STATE_LABELS[participant.state]}) — sanctiuni aplicate: ${applied}${failed}${error}`;
 }
 
 function countStopped(incident: RaidIncidentRecord): number {
@@ -55,7 +47,7 @@ export function statusLines(incident: RaidIncidentRecord | null, safetyPeriodMs:
   const lockdownMs = incident.confirmedAt ? now - new Date(incident.confirmedAt).getTime() : 0;
 
   const lines = [
-    tr`**Incident \`${incident._id}\`** — etapa: **${STAGE_LABELS[incident.stage] ?? incident.stage}**${incident.dryRun ? tr` (dry-run)` : ""}${incident.manual ? tr` (pornit manual)` : ""}`,
+    tr`**Incident \`${incident._id}\`** — etapa: **${RAID_STAGE_LABELS[incident.stage]}**${incident.dryRun ? tr` (dry-run)` : ""}${incident.manual ? tr` (pornit manual)` : ""}`,
     tr`Motiv: ${incident.triggerReason || "-"}`,
     tr`Inceput: ${moment(incident.startedAt)}; confirmat: ${moment(incident.confirmedAt)}; inchis: ${moment(incident.resolvedAt)}`,
     tr`Canale blocate acum: ${lockedActive.length > 0 ? lockedActive.map(entry => `<#${entry.channelId}>`).join(", ") : tr`niciunul`}`,

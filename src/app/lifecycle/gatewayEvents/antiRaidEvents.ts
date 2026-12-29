@@ -3,7 +3,8 @@ import { captureSnapshot } from "../../../features/command-security/guards/prote
 import type { StructureChangeKind } from "../../../features/command-security/guards/serverStructureActions.js";
 import type { ServerStructureGuardRuntime } from "../../../features/command-security/guards/serverStructureGuardRuntime.js";
 import { identifierAt } from "../../../shared/discordGuildReading.js";
-import { numberOrNull, recordOf } from "../../../shared/unknownValues.js";
+import { recordOf } from "../../../shared/unknownValues.js";
+import { visibleMessage } from "../../../shared/visibleMessage.js";
 import { adaptStructureGuardGuild } from "../../runtime/serverStructureGuildAdapter.js";
 import type { GatewayEventModule } from "./gatewayEventModule.js";
 
@@ -34,6 +35,7 @@ export function antiRaidEvents(runtime: AntiRaidRuntime, structureGuard: ServerS
         const guildId = message.guild?.id;
         const actorId = message.author?.id;
         if (!guildId || !actorId || (client.user?.id && actorId === client.user.id)) return;
+        const { text, attachments } = visibleMessage(message);
         const mentions = message.mentions;
         const mentionCount = (mentions?.users?.size ?? 0)
           + (mentions?.roles?.size ?? 0)
@@ -42,9 +44,9 @@ export function antiRaidEvents(runtime: AntiRaidRuntime, structureGuard: ServerS
           actorId,
           bot: message.author?.bot === true,
           channelId: message.channel?.id ?? null,
-          content: message.content ?? "",
+          content: text,
           mentionCount,
-          attachmentCount: numberOrNull(recordOf(recordOf(message).attachments).size) ?? 0,
+          attachmentCount: attachments.length,
           at: Date.now()
         }));
       });

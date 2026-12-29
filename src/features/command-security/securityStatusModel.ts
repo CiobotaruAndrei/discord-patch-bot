@@ -1,5 +1,7 @@
 "use strict";
 
+import type { RaidStage } from "./anti-raid/antiRaidIncidentTypes.js";
+import { RAID_STAGE_LABELS } from "./securityStateLabels.js";
 import { MODERATION_GUARD_TYPES } from "./permissions-and-delegation/moderationGuardDecision.js";
 import { describeChannelSource, resolveProtectionChannel } from "./securityChannelResolution.js";
 
@@ -22,7 +24,7 @@ export interface SecurityStatusInput {
   activeApprovals: number;
   degradedResources: number;
   ownerInterventionOperations: number;
-  raidStage: string | null;
+  raidStage: RaidStage | null;
 }
 
 export interface SecurityStatusReport {
@@ -31,7 +33,7 @@ export interface SecurityStatusReport {
   activeApprovals: number;
   degradedResources: number;
   ownerInterventionOperations: number;
-  raidStage: string | null;
+  raidStage: RaidStage | null;
 }
 
 const PROTECTIONS: ReadonlyArray<{ key: string; label: string | DeferredText; enabled: ProtectionEnabledField }> = [
@@ -114,7 +116,7 @@ export function renderSecurityStatus(report: SecurityStatusReport): string {
   if (report.ownerInterventionOperations > 0) {
     lines.push(tr`Operatiuni de restaurare care cer interventia ownerului: ${report.ownerInterventionOperations}`);
   }
-  lines.push(report.raidStage ? tr`Incident anti-raid activ, etapa: ${report.raidStage}` : tr`Niciun incident anti-raid activ.`);
+  lines.push(report.raidStage ? tr`Incident anti-raid activ, etapa: ${RAID_STAGE_LABELS[report.raidStage]}` : tr`Niciun incident anti-raid activ.`);
 
   return lines.join("\n");
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+- **Mesajele redirectionate si sondajele nu mai ocolesc protectiile.** Reclamele, amenintarile si raidul se verifica acum si in textul si atasamentele unui mesaj redirectionat, si in intrebarea si variantele unui sondaj. Pana acum botul le vedea ca mesaje goale.
+- **Un moderator cu rol pe `/warn add`, `/timeout add` sau `/mute add` poate decide din nou contestatiile acelor sanctiuni.** Dupa gruparea comenzilor, botul cauta rolul pe numele vechi.
+- **Fara cod global configurat, comanda admin este refuzata direct.** Inainte se deschidea o fereastra care nu putea accepta niciun cod.
+- **Starile din `/security-status`, `/security-log` si `/anti-raid participant-list` apar in limba serverului,** nu ca nume interne (`containment`, `stopped`, `approved`). La fel si `armata` din `/price-alert list`.
 - **Mai putine comenzi in meniu: 17 comenzi inrudite sunt grupate in 5.** Fac exact acelasi lucru, cu aceleasi drepturi:
   - `/timeout add`, `/timeout remove`, `/timeout list` (inainte `/timeout`, `/remove-timeout`, `/timeout-list`);
   - `/mute add`, `/mute remove`, `/mute list` (inainte `/mute`, `/unmute`, `/mute-list`);
