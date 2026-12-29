@@ -67,6 +67,7 @@ export type StructureGuardOutcome =
   | { kind: "allowed-approval"; requestId: string }
   | { kind: "guard-unavailable" }
   | { kind: "protected-resource" }
+  | { kind: "integration-role"; actorId: string | null }
   | { kind: "signalled"; actorId: string | null; rollback: StructureRollbackOutcome | null }
   | { kind: "approval-unreadable"; actorId: string; rollback: StructureRollbackOutcome }
   | { kind: "sanctioned"; actorId: string; rollback: StructureRollbackOutcome };
@@ -164,7 +165,8 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     guild: StructureGuardGuild,
     kind: StructureChangeKind,
     resourceId: string,
-    snapshot: ProtectedResourceSnapshot | null = null
+    snapshot: ProtectedResourceSnapshot | null = null,
+    managedByIntegration = false
   ): Promise<StructureGuardOutcome> {
     const deleted = kind === "channelDelete" || kind === "roleDelete";
     const protectionCheck = deleted && deps.isProtectedResource
@@ -185,6 +187,13 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
 
     if (actorId && ((guild.ownerId && actorId === guild.ownerId) || (guild.selfBotId && actorId === guild.selfBotId))) {
       return { kind: "allowed-owner" };
+    }
+
+    if (managedByIntegration) {
+      await deps.signalAntiRaid(guild.id, resourceId, {
+        surface: "role", action: STRUCTURE_ACTIONS[kind], actorId, approvalChecked: true
+      }).catch(() => undefined);
+      return { kind: "integration-role", actorId };
     }
 
     let approvalReadable = true;
@@ -230,6 +239,7 @@ export interface ServerStructureGuardRuntime {
     guild: StructureGuardGuild,
     kind: StructureChangeKind,
     resourceId: string,
-    snapshot?: ProtectedResourceSnapshot | null
+    snapshot?: ProtectedResourceSnapshot | null,
+    managedByIntegration?: boolean
   ) => Promise<StructureGuardOutcome>;
 }

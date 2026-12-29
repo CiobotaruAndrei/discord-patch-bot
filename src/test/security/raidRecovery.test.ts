@@ -901,6 +901,18 @@ test("un canal creat legitim de owner NU e eliminat (N-03)", () => {
     "remove-extra se aplica doar resurselor confirmate ca apartinand incidentului, altfel recovery ar sterge munca ownerului");
 });
 
+test("rolul unui bot adaugat in timpul raidului nu este pus la eliminat: Discord nu permite stergerea lui", () => {
+  const bot = { ...BASE_ROLE, roleId: "role-bot", name: "Bot", managed: true };
+  const attacker = { ...BASE_ROLE, roleId: "role-raid", name: "raid" };
+  const operations = planRecovery(
+    snapshotWith({ roles: [BASE_ROLE] }),
+    stateWith({ roleIds: ["role-1", "role-bot", "role-raid"], roles: [BASE_ROLE, bot, attacker] }),
+    { createdRoleIds: ["role-bot", "role-raid"] }
+  );
+
+  assert.deepEqual(operations.map(entry => [entry.kind, entry.resourceId]), [["remove-extra-role", "role-raid"]]);
+});
+
 test("o resursa din incident care exista si in snapshot nu e eliminata (N-03)", () => {
   const operations = planRecovery(
     snapshotWith({ channels: [BASE_CHANNEL] }),

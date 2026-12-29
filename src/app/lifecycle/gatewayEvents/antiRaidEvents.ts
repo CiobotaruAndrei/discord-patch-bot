@@ -21,7 +21,7 @@ export function antiRaidEvents(
         track(`antiRaid:${event}`, run()).catch(err => logger("ERROR", "ANTI_RAID", `Observarea ${event} a esuat`, errorDetail(err)));
       };
       const structureEvent = (event: StructureChangeKind, rawResource: unknown): void => {
-        const rawGuild = recordOf(rawResource).guild;
+        const { guild: rawGuild, managed } = recordOf(rawResource);
         const resourceId = identifierAt(rawResource, "id");
         const guildId = identifierAt(rawGuild, "id");
         if (!guildId || !resourceId) return;
@@ -29,7 +29,7 @@ export function antiRaidEvents(
         const adapted = adaptStructureGuardGuild(rawGuild, ownStructureChanges);
         if (adapted) {
           const snapshot = deleted ? captureSnapshot(rawResource) : null;
-          watch(event, guildId, () => structureGuard.handleStructureChange(adapted, event, resourceId, snapshot));
+          watch(event, guildId, () => structureGuard.handleStructureChange(adapted, event, resourceId, snapshot, managed === true));
           return;
         }
         const surface = event === "roleCreate" || event === "roleDelete" ? "role" : "channel";

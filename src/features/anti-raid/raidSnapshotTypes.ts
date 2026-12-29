@@ -273,6 +273,7 @@ export function planRecovery(
   for (const roleId of scope.createdRoleIds ?? []) {
     if (knownRoles.has(roleId) || !liveRoles.has(roleId)) continue;
     const live = liveRolesById.get(roleId);
+    if (live?.managed) continue;
     operations.push(operation("remove-extra-role", roleId, live?.name ?? roleId));
   }
 

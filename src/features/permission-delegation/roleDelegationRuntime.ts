@@ -10,6 +10,11 @@ import type { SensitiveActionObserver } from "./sensitiveActionObserver.js";
 import { createDelegationAuthorizer, delegationAlertSubject, describeSanctionOutcome, reportRaidEscalation, reverts, sanctionDelegationAuthor } from "./delegationAuthorization.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
+function assignedProtectedRoles(member: MemberLike): RoleLike[] {
+  return roles(member).filter(role =>
+    role.managed !== true && explicitProtectedPermissions(requireBitfield(role.permissions, tr`rolul ${role.id}`)).length > 0);
+}
+
 export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDeps, observer: SensitiveActionObserver) {
   const now = deps.now ?? Date.now;
   const wait = deps.wait ?? waitFor;
@@ -59,10 +64,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
 
   async function handleGuildMemberUpdate(previous: MemberLike, next: MemberLike): Promise<void> {
     const previousRoleIds = new Set(roles(previous).map(role => role.id));
-    const addedProtected = roles(next).filter(role =>
-      !previousRoleIds.has(role.id)
-      && explicitProtectedPermissions(requireBitfield(role.permissions, tr`rolul ${role.id}`)).length > 0
-    );
+    const addedProtected = assignedProtectedRoles(next).filter(role => !previousRoleIds.has(role.id));
     if (!addedProtected.length) return;
     const eventTime = now();
     const match = await matchWithRetry(() => auditMatch(next.guild, AuditLogEvent.MemberRoleUpdate, next.id, eventTime, processedAuditEntries), wait);
@@ -97,7 +99,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
   }
 
   async function handleGuildMemberAvailable(member: MemberLike): Promise<void> {
-    const sensitive = roles(member).filter(role => explicitProtectedPermissions(requireBitfield(role.permissions, tr`rolul ${role.id}`)).length > 0);
+    const sensitive = assignedProtectedRoles(member);
     if (!sensitive.length) return;
     const eventTime = now();
     let added = await recentlyAddedRoleIds(member.guild, member.id, eventTime, processedAuditEntries);
