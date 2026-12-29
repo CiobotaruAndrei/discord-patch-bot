@@ -181,16 +181,15 @@ test("delegates non-/set commands to next handler", async () => {
   assert.equal(delegateCalls[0].commandName, "ping");
 });
 
-test("Mongo updateOne failure surfaces via formatUserError", async () => {
-  const { context, replies, logs } = makeContext({
+test("/set care nu poate salva da o eroare explicita", async () => {
+  const { context, replies } = makeContext({
     updateOneThrows: new Error("simulated mongo write failure")
   });
-  await context.handleInteraction(
+  await assert.rejects(async () => await context.handleInteraction(
     makeInteraction({ command: "set", group: null, sub: "mode", string: { value: "compact" } }),
     []
-  );
-  assert.match(replies[0], /Eroare la salvarea preferintelor/);
-  assert.ok(logs.some(l => l.level === "WARN" && /salvarea preferintelor/.test(l.msg)));
+  ), /Eroare la salvarea preferintelor/);
+  assert.equal(replies.length, 0);
 });
 
 test("/set currency cere linie de start noua doar cand valuta chiar se schimba, ca reducerile vechi sa nu se retrimita", async () => {

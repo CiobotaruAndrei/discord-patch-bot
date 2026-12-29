@@ -22,7 +22,6 @@ function makeHandler(
 ) {
   const settings = { _id: "guild-1", gameAliases };
   return mod.createCoverageAliasHandler({
-    logger: () => undefined,
     safeDefer: async () => undefined,
     safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(payload); return null; },
     getGuildSettings: async () => settings,
@@ -38,7 +37,6 @@ function makeHandler(
       }
     },
     handlePagination: async () => undefined,
-    MessageFlags: { Ephemeral: 64 }
   });
 }
 

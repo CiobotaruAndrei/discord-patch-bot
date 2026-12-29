@@ -16,10 +16,9 @@ import { saveDiscountFilters } from "../../notifications/subscriptionStateReposi
 import { SET_PLAN_SUBCOMMANDS, buildSetUpdatePlan } from "./setUpdatePlan.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { isSecuritySetSubcommand } from "../../command-catalog/securitySubcommands.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandGroupOption & SubcommandOption & StringOption & IntegerOption> & AlwaysReplies;
@@ -28,7 +27,6 @@ type StoredPriceSettings = { currency?: string | null; maxAbsolutePrice?: number
 
 type SetInteractionDeps = {
   GuildModel: GuildWriteModel;
-  formatUserError: (err: unknown, fallback: string, code?: string) => string;
   safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
   safeEdit: (interaction: DiscordInteraction, content: string) => Promise<unknown>;
   logger: LoggerFunction;
@@ -37,12 +35,11 @@ type SetInteractionDeps = {
 };
 
 type SetContext = SetInteractionDeps & {
-  MessageFlags: { Ephemeral: number };
 };
 
 function createSetInteractionHandler(deps: SetInteractionDeps) {
   const {
-    GuildModel, formatUserError, safeDefer, safeEdit, logger,
+    GuildModel, safeDefer, safeEdit, logger,
     SUPPORTED_CURRENCIES, getGuildSettings
   } = deps;
 
@@ -83,9 +80,7 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
       await saveDiscountFilters(GuildModel, guildId, plan.discountFilters, changedCurrency !== null);
       return safeEdit(interaction, plan.confirmMsg + tr` *(coada de pending a fost resetata)*` + (changedCurrency?.warning ?? ""));
     } catch (err: unknown) {
-      logger("WARN", "SET_COMMAND", `Eroare la salvarea preferintelor pentru ${guildId}`, errorMessage(err));
-      await safeEdit(interaction, formatUserError(err, tr`Eroare la salvarea preferintelor.`));
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Eroare la salvarea preferintelor.`);
     }
   }
 
@@ -101,7 +96,6 @@ function isDirectSetCommand(interaction: unknown): boolean {
 function buildSetCommandHandler(target: SetContext) {
   const handlers = createSetInteractionHandler({
     GuildModel: target.GuildModel,
-    formatUserError: target.formatUserError,
     safeDefer: target.safeDefer,
     safeEdit: target.safeEdit,
     logger: target.logger,
@@ -111,23 +105,7 @@ function buildSetCommandHandler(target: SetContext) {
 
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isDirectSetCommand(interaction),
-    handle: async (interaction) => {
-      const di = interaction;
-      try {
-        return await handlers.handleSetInteraction(di);
-      } catch (err: unknown) {
-        target.logger?.("ERROR", "SET_INTERACTION", "Eroare in handler-ul /set", errorDetail(err));
-        const payload = { content: tr`Eroare neasteptata la procesarea comenzii.`, flags: target.MessageFlags.Ephemeral };
-        try {
-          if ((di.deferred || di.replied) && typeof di.followUp === "function") {
-            await di.followUp(payload);
-          } else {
-            await di.reply(payload);
-          }
-        } catch {  }
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction) => handlers.handleSetInteraction(interaction)
   };
   return { handlers, ...command };
 }
@@ -136,9 +114,7 @@ export default { buildCommandHandler: buildSetCommandHandler };
 
 export const SET_HANDLER_KEYS = [
   "GuildModel",
-  "MessageFlags",
   "SUPPORTED_CURRENCIES",
-  "formatUserError",
   "getGuildSettings",
   "logger",
   "safeDefer",

@@ -3,8 +3,6 @@
 import { MessageFlags } from "discord.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { errorDetail } from "../../../shared/errors.js";
 import { buildSecurityStatus, renderSecurityStatus } from "../securityStatusModel.js";
 import { mergeSecurityLog, renderSecurityLog } from "../securityLogModel.js";
 import { createAdProtectionRepository } from "../../ad-protection/adProtectionRepository.js";
@@ -38,6 +36,7 @@ import type { AdAttemptModelLike, AdRequestModelLike } from "../../ad-protection
 import type { RaidSnapshotModelLike } from "../../anti-raid/raidSnapshotRepository.js";
 import type { GuildSettingsLike } from "../../protection-settings/securitySettingsContracts.js";
 import type { SecurityInteraction } from "../../protection-settings/securityInteractionContracts.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type SecurityOverviewGuild = NonNullable<SecurityInteraction["guild"]>;
@@ -215,8 +214,7 @@ export function buildCommandHandler(context: SecurityOverviewContext) {
         const content = await runSecurityOverview(request, target);
         return await send(content);
       } catch (error: unknown) {
-        await send(tr`Starea de securitate nu poate fi citita acum. Verifica MongoDB si incearca din nou.`);
-        return handledCommandError(errorDetail(error));
+        throw commandFailure(error, tr`Starea de securitate nu poate fi citita acum. Verifica MongoDB si incearca din nou.`);
       }
     }
   };

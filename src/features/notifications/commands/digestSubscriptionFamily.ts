@@ -1,15 +1,14 @@
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { errorDetail } from "../../../shared/errors.js";
 import { isTimeZone } from "../../../shared/localDay.js";
 import { disableDigest, enableDigest } from "../digestSettingsRepository.js";
 import { DEFAULT_DIGEST_HOUR, firstDigestToday } from "../dailyDigestSchedule.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 const LOCAL_TIME_ZONE = "Europe/Bucharest";
 
 export function createDigestSubscriptionFamily(deps: SubscriptionInteractionDeps, now: () => Date = () => new Date()): SubscriptionFamily {
-  const { GuildModel, OP_UPDATE_OPTS, safeEdit, formatUserError } = deps;
+  const { GuildModel, OP_UPDATE_OPTS, safeEdit } = deps;
 
   async function start(interaction: SubscriptionInteraction, guildId: string, channel: DiscordChannel) {
     try {
@@ -31,8 +30,7 @@ export function createDigestSubscriptionFamily(deps: SubscriptionInteractionDeps
         : tr`Rezumatul strange update-urile si reducerile; porneste-le cu \`/start updates\` si \`/start reduceri\`.`;
       return safeEdit(interaction, tr`OK: rezumatul zilnic vine in <#${channel.id}> la ora ${hour}:00 (${timezone}), primul ${first.today ? tr`azi` : tr`maine`}. ${covered}`);
     } catch (err: unknown) {
-      await safeEdit(interaction, formatUserError(err, tr`Eroare la pornirea rezumatului zilnic.`));
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Eroare la pornirea rezumatului zilnic.`);
     }
   }
 

@@ -33,7 +33,6 @@ import {
   journalResourceVersion,
   OPERATION_PAYLOAD_SCHEMA_VERSION
 } from "../../operation-journal/operationJournalRuntime.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { renderBackupList, renderBackupPreview } from "./backupViews.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import {
@@ -50,8 +49,8 @@ import {
   type BackupDiscordResourceManager
 } from "../backupResourceRestoreRuntime.js";
 
-import { errorDetail } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { msg, tr } from "../../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
@@ -67,9 +66,7 @@ interface BackupInteractionDeps {
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
-  formatUserError(err: unknown, fallback: string): string;
   logger: LoggerFunction;
-  MessageFlags: { Ephemeral: number };
 }
 
 type BackupContext = BackupInteractionDeps;
@@ -99,7 +96,7 @@ const backupScopeNote = () => tr`${NOT_IN_BACKUP} nu intra in backup; noteaza-le
 const restoreScopeNote = () => tr`${NOT_IN_BACKUP} nu fac parte din backup si au ramas neschimbate.`;
 
 function createBackupInteractionHandler(deps: BackupInteractionDeps) {
-  const { GuildModel, GuildAuditLogModel, GuildConfigBackupModel, getGuildSettings, safeDefer, safeEdit, formatUserError } = deps;
+  const { GuildModel, GuildAuditLogModel, GuildConfigBackupModel, getGuildSettings, safeDefer, safeEdit } = deps;
   const operationJournal = createOperationJournalRuntime({
     OperationJournalModel: deps.OperationJournalModel,
     GuildModel,
@@ -217,11 +214,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
       if (subcommand === "delete") return await handleDelete(interaction, guildId);
       return safeEdit(interaction, tr`Eroare: subcomanda \`/backup ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
     } catch (err: unknown) {
-      deps.logger("WARN", "BACKUP_COMMAND", "Nu am putut procesa /backup", errorDetail(err));
-      await safeEdit(interaction, err instanceof BackupRestoreError
-        ? tr`Eroare: ${err.message}`
-        : formatUserError(err, tr`Eroare la procesarea backup-ului.`));
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Eroare la procesarea backup-ului.`);
     }
   }
 
@@ -236,22 +229,7 @@ function buildBackupCommandHandler(target: BackupContext) {
   const handlers = createBackupInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isBackupCommand(interaction),
-    handle: async (interaction) => {
-      try {
-        return await handlers.handleBackupInteraction(interaction);
-      } catch (err: unknown) {
-        target.logger("ERROR", "BACKUP_COMMAND", "Eroare neasteptata in /backup", errorDetail(err));
-        const payload = { content: tr`Eroare: nu am putut procesa comanda /backup.`, flags: target.MessageFlags.Ephemeral };
-        try {
-          if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
-            await interaction.followUp(payload);
-          } else if (typeof interaction.reply === "function") {
-            await interaction.reply(payload);
-          }
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction) => handlers.handleBackupInteraction(interaction)
   };
   return { handlers, ...command };
 }
@@ -266,9 +244,7 @@ export const BACKUP_HANDLER_KEYS = [
   "GuildAuditLogModel",
   "GuildConfigBackupModel",
   "GuildModel",
-  "MessageFlags",
   "OperationJournalModel",
-  "formatUserError",
   "getGuildSettings",
   "logger",
   "safeDefer",

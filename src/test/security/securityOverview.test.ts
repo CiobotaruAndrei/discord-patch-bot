@@ -233,17 +233,14 @@ test("o eroare de citire Mongo este raportata ca indisponibilitate", async () =>
   const handler = buildCommandHandler(overviewContext({
     getGuildSettings: async () => { throw new Error("mongo indisponibil"); }
   }));
-  await handler.handle(moduleContext({
+  await assert.rejects(async () => await handler.handle(moduleContext({
     commandName: "security-status",
     guild: { id: "g1" },
     options: {},
     isChatInputCommand: () => true,
     reply: async (payload: { content: string; flags: number }) => { replies.push(payload); }
-  }));
-
-  assert.equal(replies.length, 1);
-  assert.match(replies[0]?.content ?? "", /nu poate fi citita acum/);
-  assert.equal(replies[0]?.flags, 64);
+  })), /nu poate fi citita acum/);
+  assert.equal(replies.length, 0);
 });
 
 test("/security-log filtreaza dupa sursa (F-42)", async () => {

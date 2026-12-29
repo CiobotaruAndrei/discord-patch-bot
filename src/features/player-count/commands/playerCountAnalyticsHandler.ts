@@ -1,6 +1,5 @@
 "use strict";
 
-import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand, subcommandOf } from "../../command-routing/commandMatch.js";
 import { memberOf } from "../../../shared/unknownValues.js";
 import type {
@@ -18,9 +17,7 @@ import {
 } from "../playerCountTimeAnalysis.js";
 import { PLAYER_COUNT_SNAPSHOT_FRESH_MS } from "../../game-info/commands/gameInfoLookupService.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
-import { errorDetail } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { currentLanguage, tr } from "../../../shared/language/botLanguage.js";
 
 const PERIODS = ["24h", "7d", "30d"] as const;
@@ -28,7 +25,6 @@ const PERIODS = ["24h", "7d", "30d"] as const;
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption>;
 
 interface PlayerCountAnalyticsDeps {
-  logger: LoggerFunction;
   enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
@@ -39,7 +35,6 @@ interface PlayerCountAnalyticsDeps {
   readPlayerCountSnapshots(appIds: readonly (string | number)[]): Promise<Map<string, PlayerCountSnapshot>>;
   fetchSteamCurrentPlayers(appId: string | number): Promise<{ playerCount: number; success: boolean }>;
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;
-  MessageFlags: { Ephemeral: number };
 }
 
 export { calculatePlayerCountStats } from "../playerCountTimeAnalysis.js";
@@ -223,14 +218,7 @@ function buildPlayerCountAnalyticsHandler(target: PlayerCountAnalyticsDeps) {
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isAnalyticsCommand(interaction),
     handle: async (interaction, games) => {
-      try {
-        return await analytics.handle(interaction, games);
-      } catch (error: unknown) {
-        target.logger("ERROR", "PLAYER_COUNT_ANALYTICS", "Eroare la analiza player-count", errorDetail(error));
-        const payload = { content: tr`Eroare: analiza player-count nu este disponibila acum.`, flags: target.MessageFlags.Ephemeral };
-        await Promise.resolve((interaction.deferred || interaction.replied) && interaction.followUp ? interaction.followUp(payload) : interaction.reply?.(payload)).catch(() => undefined);
-        return handledCommandError(errorDetail(error));
-      }
+      return await analytics.handle(interaction, games);
     }
   };
   return { analytics, ...command };
@@ -239,12 +227,10 @@ function buildPlayerCountAnalyticsHandler(target: PlayerCountAnalyticsDeps) {
 export default { createPlayerCountAnalyticsHandler, buildCommandHandler: buildPlayerCountAnalyticsHandler };
 
 export const PLAYER_COUNT_HANDLER_KEYS = [
-  "MessageFlags",
   "enforceCooldown",
   "fetchSteamCurrentPlayers",
   "findGameAndSuggestion",
   "getGuildSettings",
-  "logger",
   "readPlayerCountEndpoints",
   "readPlayerCountHistory",
   "readPlayerCountRecords",

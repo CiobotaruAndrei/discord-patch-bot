@@ -31,7 +31,6 @@ function makeContext(replies: unknown[], mongoCalls: unknown[][], modifiedCount 
     safeEdit: async (_interaction: unknown, payload: unknown) => { replies.push(payload); return null; },
     enforceCooldown: async () => true,
     startCommandLog: () => () => undefined,
-    formatUserError: (_err: unknown, fallback: string) => fallback,
     findGameAndSuggestion: () => ({ game: null, suggestion: null }),
     handlePagination: async () => undefined,
     fetchGameStatus: async () => ({})

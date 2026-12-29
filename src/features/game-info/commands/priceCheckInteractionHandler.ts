@@ -3,7 +3,6 @@
 import type { GameConfig } from "../../../config/configTypes.js";
 import { steamGameInCatalog } from "../../../config/gameCatalog.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
-import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import type {
   ChatInputInteraction,
@@ -20,15 +19,14 @@ import {
 } from "./priceCheckComparison.js";
 
 import { incompleteStoresNote } from "../../notifications/discountRebaseline.js";
-import { errorMessage, errorDetail } from "../../../shared/errors.js";
+import { errorMessage } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
 interface PriceCheckDeps {
-  logger: LoggerFunction;
   enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
   startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
@@ -63,15 +61,15 @@ function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
     fetchDeals, getGuildSettings, formatPrice, DEFAULT_CURRENCY
   } = deps;
 
-  async function loadComparableDeals(currency: string): Promise<{ deals: DealInfo[]; error: string | null }> {
+  async function loadComparableDeals(currency: string): Promise<{ deals: DealInfo[]; failure: string | null }> {
     const cached = getDealsCacheData(currency);
-    if (cached) return { deals: cached, error: null };
+    if (cached) return { deals: cached, failure: null };
     try {
       const deals = await fetchDeals({ currency });
       setDealsCache(currency, deals);
-      return { deals, error: null };
+      return { deals, failure: null };
     } catch (err: unknown) {
-      return { deals: [], error: tr`Nu am putut incarca sursele externe acum: ${errorMessage(err)}` };
+      return { deals: [], failure: errorMessage(err) };
     }
   }
 
@@ -98,16 +96,15 @@ function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
       }
       const comparable = await loadComparableDeals(currency);
       const externalDeals = findComparableDeals(comparable.deals, query, steamData.name || best.name || query, best.id ?? "");
-      endLog("ok", { appId: best.id, externalDeals: externalDeals.length });
+      endLog("ok", { appId: best.id, externalDeals: externalDeals.length, ...(comparable.failure ? { sourceFailure: comparable.failure } : {}) });
+      const withoutDeals = comparable.failure ? tr`Nu am putut incarca sursele externe acum.` : noComparableDealText(comparable.deals);
       return safeEdit(interaction, {
         content: tr`OK: comparatia de pret este gata.`,
-        embeds: [buildPriceCheckEmbed(query, best.id, steamData, externalDeals, currency, formatPrice, comparable.error ?? noComparableDealText(comparable.deals))]
+        embeds: [buildPriceCheckEmbed(query, best.id, steamData, externalDeals, currency, formatPrice, withoutDeals)]
       });
     } catch (err: unknown) {
       endLog("error", { errorMsg: errorMessage(err) });
-      deps.logger("WARN", "PRICE_CHECK", "Eroare la /price-check", errorDetail(err));
-      await safeEdit(interaction, tr`Eroare: nu am putut face comparatia de pret acum.`);
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Eroare: nu am putut face comparatia de pret acum.`);
     }
   }
 
@@ -122,22 +119,7 @@ function buildPriceCheckCommandHandler(target: PriceCheckContext) {
   const handlers = createPriceCheckInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isPriceCheckCommand(interaction),
-    handle: async (interaction, games) => {
-      try {
-        return await handlers.handlePriceCheck(interaction, games);
-      } catch (err: unknown) {
-        target.logger("ERROR", "PRICE_CHECK", "Eroare neasteptata in /price-check", errorDetail(err));
-        const payload = { content: tr`Eroare: nu am putut procesa comanda /price-check.`, flags: target.MessageFlags.Ephemeral };
-        try {
-          if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
-            await interaction.followUp(payload);
-          } else if (typeof interaction.reply === "function") {
-            await interaction.reply(payload);
-          }
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction, games) => handlers.handlePriceCheck(interaction, games)
   };
   return { handlers, ...command };
 }
@@ -157,7 +139,6 @@ export const PRICE_CHECK_HANDLER_KEYS = [
   "formatPrice",
   "getDealsCacheData",
   "getGuildSettings",
-  "logger",
   "safeDefer",
   "safeEdit",
   "searchSteamGameByName",

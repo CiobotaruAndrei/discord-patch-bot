@@ -9,8 +9,6 @@ import { YOUTUBE_FILTER_SUBCOMMANDS, createYouTubeFilterCommands } from "./youtu
 import { YOUTUBE_LIST_EMPTY, formatYouTubeStatus, sendYouTubePages, youTubeListLines } from "./youtubePresentation.js";
 import { listYoutubeErrors } from "../youtubeErrorsRepository.js";
 
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { errorDetail, UserFacingError } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr, translated } from "../../../shared/language/botLanguage.js";
 
@@ -60,23 +58,7 @@ function buildYouTubeCommandHandler(target: YouTubeContext) {
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isYouTubeCommand(interaction),
     handle: async interaction => {
-      try {
-        return await handlers.handleYouTubeInteraction(interaction);
-      } catch (error) {
-        if (!(error instanceof UserFacingError)) target.logger("ERROR", "YOUTUBE_COMMAND", "Eroare in comanda /youtube", errorDetail(error));
-        const payload = {
-          content: target.formatUserError(error, tr`Eroare la procesarea comenzii YouTube.`),
-          flags: target.MessageFlags.Ephemeral
-        };
-        try {
-          if ((interaction.deferred || interaction.replied) && interaction.followUp) {
-            await interaction.followUp(payload);
-          } else if (interaction.reply) {
-            await interaction.reply(payload);
-          }
-        } catch {}
-        return handledCommandError(errorDetail(error));
-      }
+      return handlers.handleYouTubeInteraction(interaction);
     }
   };
   return { handlers, ...command };
@@ -92,13 +74,12 @@ export const YOUTUBE_HANDLER_KEYS = [
   "GuildModel",
   "GuildYoutubeErrorModel",
   "MessageFlags",
+  "logger",
   "checkChannelPermissions",
   "clearYouTubeErrors",
   "env",
   "fetchYouTubeFeed",
-  "formatUserError",
   "getGuildSettings",
-  "logger",
   "removeSeenChannel",
   "resolveYouTubeChannel",
   "safeDefer",

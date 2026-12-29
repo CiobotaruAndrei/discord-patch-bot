@@ -1,18 +1,14 @@
 "use strict";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
-import { createInteractionErrorPayload } from "../../command-routing/interactionErrorPayload.js";
 
 import type {
   AlwaysFollowsUp,
   AlwaysReplies,
   BaseChatInputInteraction
 } from "../../command-routing/discordInteractionPorts.js";
-import type { LoggerFunction } from "../../../shared/logging.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 
-import { errorDetail } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type GameConfig = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
@@ -23,8 +19,6 @@ type SimpleCommandsDeps = {
 };
 
 type SimpleCommandsContext = SimpleCommandsDeps & {
-  MessageFlags: { Ephemeral: number };
-  logger?: LoggerFunction;
 };
 
 function createSimpleCommandsHandler(deps: SimpleCommandsDeps) {
@@ -79,21 +73,8 @@ function buildSimpleCommandsCommandHandler(target: SimpleCommandsContext) {
     canHandle: (interaction: unknown): boolean => isSimpleCommand(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
-      try {
-        if (isCommand(di, "ping")) return await handlers.handlePingInteraction(di);
-        return await handlers.handleGamesInteraction(di, games);
-      } catch (err: unknown) {
-        target.logger?.("ERROR", "SIMPLE_COMMAND", "Eroare in /ping sau /games", errorDetail(err));
-        const payload = createInteractionErrorPayload(target.MessageFlags);
-        try {
-          if ((di.deferred || di.replied) && typeof di.followUp === "function") {
-            await di.followUp(payload);
-          } else {
-            await di.reply(payload);
-          }
-        } catch {  }
-        return handledCommandError(errorDetail(err));
-      }
+      if (isCommand(di, "ping")) return handlers.handlePingInteraction(di);
+      return handlers.handleGamesInteraction(di, games);
     }
   };
   return { handlers, ...command };
@@ -102,9 +83,7 @@ function buildSimpleCommandsCommandHandler(target: SimpleCommandsContext) {
 export default { buildCommandHandler: buildSimpleCommandsCommandHandler };
 
 export const SIMPLE_HANDLER_KEYS = [
-  "COMMAND_OUTPUT_MAX_CHARS",
-  "MessageFlags",
-  "logger"
+  "COMMAND_OUTPUT_MAX_CHARS"
 ] as const;
 
 export type SimpleKeysProof = Proven<ExactKeys<Parameters<typeof buildSimpleCommandsCommandHandler>[0], typeof SIMPLE_HANDLER_KEYS>>;

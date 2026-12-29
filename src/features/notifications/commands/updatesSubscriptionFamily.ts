@@ -6,6 +6,7 @@ import type { GameConfig } from "../../../config/configTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../subscriptionService.js";
 import { resolveWatchedGames } from "../../player-count/playerCountWatchlist.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 export function createUpdatesSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
@@ -31,8 +32,7 @@ export function createUpdatesSubscriptionFamily(deps: SubscriptionInteractionDep
       }
       return safeEdit(interaction, tr`OK: Update-uri automate activate.`);
     } catch (err: unknown) {
-      await safeEdit(interaction, formatUserError(err, tr`Eroare la activarea update-urilor.`));
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Eroare la activarea update-urilor.`);
     }
   }
 

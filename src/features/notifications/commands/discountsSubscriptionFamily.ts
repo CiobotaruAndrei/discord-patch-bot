@@ -6,6 +6,7 @@ import type { DealInfo } from "../../../sources/sourceTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { confirmedDiscountStores, DISCOUNT_STORES, missingDiscountStores, steamDealsMissing } from "../discountRebaseline.js";
 import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../subscriptionService.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
@@ -40,8 +41,7 @@ export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionD
       const pendingStores = missing.length ? tr`\nNu a raspuns complet: ${missing.join(", ")}. Ofertele de acolo care exista deja la primul raspuns complet nu se anunta; de atunci primesti doar ofertele noi.` : "";
       return safeEdit(interaction, tr`OK: Alerte reduceri activate pe acest canal. Valuta: **${currency}**.${pendingStores}`);
     } catch (err: unknown) {
-      await safeEdit(interaction, formatUserError(err, tr`Eroare la activarea reducerilor.`));
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Eroare la activarea reducerilor.`);
     }
   }
 

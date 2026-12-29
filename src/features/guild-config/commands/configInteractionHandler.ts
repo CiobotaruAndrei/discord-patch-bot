@@ -2,7 +2,6 @@
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
-import { createInteractionErrorPayload } from "../../command-routing/interactionErrorPayload.js";
 
 import type {
   AlwaysReplies,
@@ -15,8 +14,6 @@ import type { GameConfig } from "../../../config/configTypes.js";
 import type { GuildSettings } from "../guildSettingsTypes.js";
 import { buildConfigEmbed, type ConfigEmbed } from "./configView.js";
 
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { errorDetail } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
@@ -73,23 +70,7 @@ function buildConfigCommandHandler(target: ConfigContext) {
   });
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isConfigCommand(interaction),
-    handle: async (interaction, games) => {
-      const di = interaction;
-      try {
-        return await handlers.handleConfigInteraction(di, games);
-      } catch (err: unknown) {
-        target.logger?.("ERROR", "CONFIG_INTERACTION", "Eroare in handler-ul /config", errorDetail(err));
-        const payload = createInteractionErrorPayload(target.MessageFlags);
-        try {
-          if ((di.deferred || di.replied) && typeof di.followUp === "function") {
-            await di.followUp(payload);
-          } else {
-            await di.reply(payload);
-          }
-        } catch {  }
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction, games) => handlers.handleConfigInteraction(interaction, games)
   };
   return { handlers, ...command };
 }

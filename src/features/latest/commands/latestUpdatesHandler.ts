@@ -11,9 +11,9 @@ import type { GameConfig } from "../../../config/configTypes.js";
 import type { InteractionMessage } from "../../command-presentation/paginationTypes.js";
 import type { EmbeddableUpdate, FetchResult } from "../../../sources/sourceTypes.js";
 
-import { errorDetail, errorMessage } from "../../../shared/errors.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
+import { errorMessage } from "../../../shared/errors.js";
 import { createLoadEstimate } from "./loadEstimate.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 const SNAPSHOT_FALLBACK_MAX_AGE_MS = 60 * 60 * 1000;
@@ -48,7 +48,6 @@ export interface LatestUpdatesHandlerDeps {
   saveSystemTime: (key: string, value: number) => Promise<unknown>;
   smoothTime: (estimate: number, actual: number) => number;
   getGuildSettings: (guildId: string) => Promise<GuildSettingsLite | null>;
-  formatUserError: (err: unknown, fallback: string, code?: string) => string;
   buildUpdateEmbed: (gameName: string, latest: EmbeddableUpdate, mode: NotificationMode) => { setFooter: (opts: { text: string }) => unknown };
   handlePagination: <TItem, TEmbed>(
     msg: InteractionMessage,
@@ -82,7 +81,7 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
     enforceCooldown, startCommandLog, safeDefer, safeEdit,
     getUpdatesCacheData, setUpdatesCache, getLatestForAllGames,
     loadFetchSnapshot, decodeUpdateFetchSnapshot,
-    getGuildSettings, formatUserError, buildUpdateEmbed, handlePagination,
+    getGuildSettings, buildUpdateEmbed, handlePagination,
     ITEMS_PER_PAGE
   } = deps;
   const loadEstimate = createLoadEstimate(deps, "all");
@@ -126,8 +125,7 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
         const fromSnapshot = await tryLoadUpdatesSnapshot();
         if (!fromSnapshot) {
           endLog("error", { errorMsg: errorMessage(err) });
-          await safeEdit(interaction, formatUserError(err, tr`Nu am reusit sa obtin update-urile.`, "ERR_LATEST_UPDATES"));
-          return handledCommandError(errorDetail(err));
+          throw commandFailure(err, tr`Nu am reusit sa obtin update-urile.`, "ERR_LATEST_UPDATES");
         }
         logger("WARN", "LATEST_UPDATES", "Fetch live esuat, folosesc snapshot-ul persistat pentru update-uri", errorMessage(err));
         snapshotAgeMin = fromSnapshot.ageMin;

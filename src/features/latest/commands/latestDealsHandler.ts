@@ -10,10 +10,10 @@ import type { InteractionMessage } from "../../command-presentation/paginationTy
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { DealInfo, ValidatedDealInfo } from "../../../sources/sourceTypes.js";
 
-import { errorDetail, errorMessage } from "../../../shared/errors.js";
+import { errorMessage } from "../../../shared/errors.js";
 import { incompleteStoresNote } from "../../notifications/discountRebaseline.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { createLoadEstimate } from "./loadEstimate.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type NotificationMode = "compact" | "detailed";
@@ -42,7 +42,6 @@ export interface LatestDealsHandlerDeps {
   saveSystemTime: (key: string, value: number) => Promise<unknown>;
   smoothTime: (estimate: number, actual: number) => number;
   getGuildSettings: (guildId: string) => Promise<GuildSettingsLite | null>;
-  formatUserError: (err: unknown, fallback: string, code?: string) => string;
   buildDealEmbed: (deal: DealInfo, mode: NotificationMode, currency: string) => { setFooter: (opts: { text: string }) => unknown };
   handlePagination: (
     msg: InteractionMessage,
@@ -63,7 +62,7 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
   const {
     logger, enforceCooldown, startCommandLog, safeDefer, safeEdit,
     getDealsCacheData, setDealsCache, fetchDeals, loadFetchSnapshot, decodePendingDiscountSnapshot, enrichDealData, dealPassesFilters,
-    getGuildSettings, formatUserError, buildDealEmbed, handlePagination,
+    getGuildSettings, buildDealEmbed, handlePagination,
     DEFAULT_CURRENCY, ITEMS_PER_PAGE, MAX_DEALS
   } = deps;
   const loadEstimate = createLoadEstimate(deps, "reduceri");
@@ -114,8 +113,7 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
           const fromSnapshot = await tryLoadSnapshot();
           if (!fromSnapshot) {
             endLog("error", { errorMsg: errorMessage(err) });
-            await safeEdit(interaction, formatUserError(err, tr`Nu am putut interoga magazinele.`, "ERR_LATEST_DEALS"));
-            return handledCommandError(errorDetail(err));
+            throw commandFailure(err, tr`Nu am putut interoga magazinele.`, "ERR_LATEST_DEALS");
           }
           logger("WARN", "LATEST_DEALS", `Fetch live esuat, folosesc snapshot-ul persistat pentru ${currency}`, errorMessage(err));
           snapshotAgeMin = fromSnapshot.ageMin;

@@ -97,10 +97,8 @@ test("/protected-resource remove numeste tintele al caror acces nu a putut fi re
 test("/protected-resource remove nu sterge evidenta cand punctele de restaurare nu pot fi citite", async () => {
   const command = setup({ action: "remove", readFails: true, records: [savedRecord()] });
 
-  await command.run();
-
+  await assert.rejects(async () => await command.run(), /ramane protejata/);
   assert.equal(command.store.records.length, 1);
-  assert.match(command.replies[0] ?? "", /ramane protejata/);
 });
 
 test("verificarea prevenirii citeste canalul de la Discord, nu cache-ul dinaintea evenimentului gateway", async () => {

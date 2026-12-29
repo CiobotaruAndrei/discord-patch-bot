@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import personalPriceAlertHandler from "../../features/personal-alerts/commands/personalPriceAlertHandler.js";
-import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
+import { UserFacingError, errorMessage } from "../../shared/errors.js";
 import { MAX_PERSONAL_PRICE_ALERTS } from "../../features/personal-alerts/personalPriceAlertRepository.js";
 import { personalPriceAlertStore } from "../personalPriceAlertStore.js";
 import { valueAt } from "../recordedValuePath.js";
@@ -24,7 +24,6 @@ function harness(overrides: Partial<Parameters<typeof personalPriceAlertHandler.
     safeDefer: async (_interaction, ephemeral) => { deferredPrivately.push(ephemeral); },
     safeEdit: async (_interaction, payload) => { replies.push(String(valueAt(payload, "content"))); },
     formatPrice: (value, currency) => `${value} ${currency}`,
-    logger: () => undefined,
     DEFAULT_CURRENCY: "USD",
     ...overrides
   });
@@ -131,9 +130,10 @@ test("butonul de sub o reducere cere un pret mai mic decat cel actual", async ()
   assert.match(replies.at(-1) ?? "", /I will message you privately/);
 });
 
-test("o eroare a bazei de date este spusa utilizatorului si ajunge in metrici", async () => {
+test("o eroare a bazei de date este explicata si isi pastreaza cauza", async () => {
   const { replies, run } = harness({ getGuildSettings: async () => { throw new Error("Mongo picat"); } });
-  const outcome = await run("add", { joc: "cs2", pret: 5 });
-  assert.match(handledCommandErrorOf(outcome)?.reason ?? "", /Mongo picat/);
-  assert.match(replies[0], /Reincearca peste cateva minute/);
+  await assert.rejects(async () => await run("add", { joc: "cs2", pret: 5 }), error => error instanceof UserFacingError
+    && /Reincearca peste cateva minute/.test(error.message)
+    && errorMessage(error.cause) === "Mongo picat");
+  assert.equal(replies.length, 0);
 });

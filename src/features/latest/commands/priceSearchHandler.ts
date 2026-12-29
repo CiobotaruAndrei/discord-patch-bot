@@ -3,14 +3,13 @@
 import type { GameConfig } from "../../../config/configTypes.js";
 import { steamGameInCatalog } from "../../../config/gameCatalog.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
-import type { LoggerFunction } from "../../../shared/logging.js";
 import type {
   AlwaysReplies,
   InteractionGuildRef,
   StringOption
 } from "../../command-routing/discordInteractionPorts.js";
-import { errorDetail, errorMessage } from "../../../shared/errors.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
+import { errorMessage } from "../../../shared/errors.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type DiscordInteraction = { guild?: InteractionGuildRef | null; options: StringOption } & AlwaysReplies;
@@ -24,7 +23,6 @@ interface SteamPriceData {
 }
 
 export interface PriceSearchHandlerDeps {
-  logger: LoggerFunction;
   enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
   startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
   safeDefer: (interaction: DiscordInteraction) => Promise<unknown>;
@@ -45,7 +43,7 @@ export interface PriceSearchHandlerDeps {
 
 export function createPriceSearchHandler(deps: PriceSearchHandlerDeps) {
   const {
-    logger, enforceCooldown, startCommandLog, safeDefer, safeEdit,
+    enforceCooldown, startCommandLog, safeDefer, safeEdit,
     searchSteamGameByName, chooseBestSteamMatch, fetchSteamPriceDetails,
     extractSteamOfferEndDate, buildSteamPriceEmbed,
     getGuildSettings, DEFAULT_CURRENCY, MessageFlags
@@ -91,9 +89,7 @@ export function createPriceSearchHandler(deps: PriceSearchHandlerDeps) {
       });
     } catch (err: unknown) {
       endLog("error", { errorMsg: errorMessage(err) });
-      logger("ERROR", "PRICE_SEARCH", "Eroare la cautare pret", errorMessage(err));
-      await safeEdit(interaction, tr`Eroare: A aparut o eroare la cautarea pretului. \`[ERR_PRICE_GENERAL]\``);
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Eroare: A aparut o eroare la cautarea pretului. \`[ERR_PRICE_GENERAL]\``);
     }
   }
 

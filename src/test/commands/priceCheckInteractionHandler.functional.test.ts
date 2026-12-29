@@ -36,7 +36,6 @@ test("/price-check compara Steam cu sursele externe si ignora Steam/entry-uri fa
     { title: "Elden Ring Shadow", store: "Humble", salePrice: "29.99", currency: "EUR", link: "https://example.test/elden" }
   ];
   const handler = installPriceCheck.createPriceCheckInteractionHandler({
-    logger: () => undefined,
     enforceCooldown: async () => true,
     startCommandLog: () => status => { logStatuses.push(status || ""); },
     safeDefer: async () => undefined,
@@ -76,12 +75,12 @@ test("/price-check embed explica lipsa surselor externe cand fetch-ul pica", () 
     [],
     "EUR",
     (value, currency) => `${value} ${currency || "EUR"}`,
-    "Nu am putut incarca sursele externe acum: timeout"
+    "Nu am putut incarca sursele externe acum."
   );
 
   const fields = fieldsOf(embed.fields);
   assert.equal(embed.color, 0x2ecc71);
-  assert.ok(fields.some(field => field.name === "Alte surse" && /timeout/.test(field.value)));
+  assert.ok(fields.some(field => field.name === "Alte surse" && /Nu am putut incarca sursele externe/.test(field.value) && !/timeout/.test(field.value)));
 });
 
 test("findComparableDeals: nu mai face false-match pe substring pentru nume generice (R[P3])", () => {

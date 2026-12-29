@@ -1,6 +1,5 @@
 "use strict";
 import { matchesGuildCommand, receivedSubcommand, subcommandOf } from "../../command-routing/commandMatch.js";
-import { createInteractionErrorPayload } from "../../command-routing/interactionErrorPayload.js";
 
 import type {
   AlwaysReplies,
@@ -15,13 +14,11 @@ import type { LatestDealsHandlerDeps } from "./latestDealsHandler.js";
 import type { LatestSingleHandlerDeps } from "./latestSingleHandler.js";
 import type { PriceSearchHandlerDeps } from "./priceSearchHandler.js";
 
-import { errorDetail } from "../../../shared/errors.js";
 import { createLatestUpdatesHandler } from "./latestUpdatesHandler.js";
 import { createLatestDealsHandler } from "./latestDealsHandler.js";
 import { createLatestSingleHandler } from "./latestSingleHandler.js";
 import { createPriceSearchHandler } from "./priceSearchHandler.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> & AlwaysReplies;
@@ -76,7 +73,6 @@ function buildLatestCommandHandler(target: LatestContext) {
     saveSystemTime: target.saveSystemTime,
     smoothTime: target.smoothTime,
     getGuildSettings: target.getGuildSettings,
-    formatUserError: target.formatUserError,
     buildUpdateEmbed: target.buildUpdateEmbed,
     handlePagination: target.handlePagination,
     ITEMS_PER_PAGE: target.ITEMS_PER_PAGE,
@@ -108,23 +104,7 @@ function buildLatestCommandHandler(target: LatestContext) {
 
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isLatestCommand(interaction),
-    handle: async (interaction, games) => {
-      const di = interaction;
-      try {
-        return await handlers.handleLatestInteraction(di, games);
-      } catch (err: unknown) {
-        target.logger?.("ERROR", "LATEST_INTERACTION", "Eroare in handler-ul /latest", errorDetail(err));
-        const payload = createInteractionErrorPayload(target.MessageFlags);
-        try {
-          if ((di.deferred || di.replied) && typeof di.followUp === "function") {
-            await di.followUp(payload);
-          } else {
-            await di.reply(payload);
-          }
-        } catch {  }
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction, games) => handlers.handleLatestInteraction(interaction, games)
   };
   return { handlers, ...command };
 }
@@ -153,7 +133,6 @@ export const LATEST_HANDLER_KEYS = [
   "fetchDeals",
   "fetchSteamPriceDetails",
   "findGameAndSuggestion",
-  "formatUserError",
   "getDealsCacheData",
   "getGuildSettings",
   "getLatestForAllGames",

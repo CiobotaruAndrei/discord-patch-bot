@@ -2,7 +2,6 @@
 
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand } from "../../command-routing/commandMatch.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import type {
   ChatInputInteraction,
   IntegerOption,
@@ -21,7 +20,6 @@ import { recordBotAuditEntry } from "../auditLogRepository.js";
 import { requireGuildAdminAudited } from "../../admin-access/runtimeAdminAudit.js";
 import { inlineCode, formatUserReference, NO_MENTIONS } from "../../../shared/discordText.js";
 
-import { errorDetail } from "../../../shared/errors.js";
 import defaultRequireGuildAdminModule from "../../admin-access/adminPermissionGuard.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
@@ -136,19 +134,7 @@ function buildWatchlistGameSuggestionCommandHandler(target: WatchlistGameSuggest
   });
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isWatchlistGameSuggestionCommand(interaction),
-    handle: async (interaction) => {
-      try {
-        return await handlers.handleWatchlistGameSuggestion(interaction);
-      } catch (err: unknown) {
-        target.logger("ERROR", "WATCHLIST_GAME_COMMAND", "Eroare in /watchlist-game", errorDetail(err));
-        const payload = { content: tr`Eroare: nu am putut procesa propunerea watchlist.`, flags: target.MessageFlags.Ephemeral };
-        try {
-          if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") await interaction.followUp(payload);
-          else if (typeof interaction.reply === "function") await interaction.reply(payload);
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction) => handlers.handleWatchlistGameSuggestion(interaction)
   };
   return { handlers, ...command };
 }

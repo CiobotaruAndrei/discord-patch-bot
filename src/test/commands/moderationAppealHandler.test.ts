@@ -187,9 +187,8 @@ test("doar cine poate folosi comanda de sanctionare decide, si nu propria contes
 
 test("daca Discord nu ridica sanctiunea, contestatia ramane deschisa", async () => {
   const h = harness(caseRecord({ appealStatus: "pending" }), { removeBan: async () => { throw new Error("Missing Permissions"); } });
-  await h.press("moderation-appeal:accept:c1", "m1");
+  await assert.rejects(async () => await h.press("moderation-appeal:accept:c1", "m1"), /ramane deschisa/);
   assert.equal(h.store.records[0].appealStatus, "pending");
-  assert.match(h.replies[0], /ramane deschisa/);
   assert.deepEqual(h.privately, []);
 });
 

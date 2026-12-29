@@ -51,7 +51,6 @@ export interface YouTubeInteractionDeps {
   checkChannelPermissions(interaction: DiscordInteraction, channelId: string): Promise<ChannelPermissions | null>;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
-  formatUserError(error: unknown, fallback: string): string;
   logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
 }

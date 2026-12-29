@@ -23,8 +23,6 @@ import type { OperationJournalModelLike } from "../../../shared/operationJournal
 import type { TransactionRunner } from "../../../shared/transactionPort.js";
 import { createOperationJournalRuntime, journalResourceVersion, OPERATION_PAYLOAD_SCHEMA_VERSION, RESET_CONFIG_KIND } from "../../operation-journal/operationJournalRuntime.js";
 
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { errorDetail } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
@@ -58,7 +56,6 @@ interface GuildConfigurationAdminDeps {
   checkChannelPermissions(interaction: DiscordInteraction, channelId: string): Promise<ChannelPermissions | null>;
   DEFAULT_CURRENCY: CurrencyCode;
   logger: LoggerFunction;
-  MessageFlags: { Ephemeral: number };
 }
 
 type GuildConfigurationAdminContext = GuildConfigurationAdminDeps;
@@ -142,22 +139,7 @@ function buildGuildConfigurationAdminCommandHandler(target: GuildConfigurationAd
   const handlers = createGuildConfigurationAdminHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isGuildConfigurationAdminCommand(interaction),
-    handle: async (interaction) => {
-      try {
-        return await handlers.handleGuildConfigurationAdmin(interaction);
-      } catch (err: unknown) {
-        target.logger("ERROR", "GUILD_CONFIG_ADMIN", "Eroare in comenzile administrative de configurare", errorDetail(err));
-        const payload = { content: tr`Eroare: nu am putut actualiza configuratia serverului.`, flags: target.MessageFlags.Ephemeral };
-        try {
-          if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
-            await interaction.followUp(payload);
-          } else if (typeof interaction.reply === "function") {
-            await interaction.reply(payload);
-          }
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction) => handlers.handleGuildConfigurationAdmin(interaction)
   };
   return { handlers, ...command };
 }
@@ -174,7 +156,6 @@ export const CONFIGURATION_ADMIN_HANDLER_KEYS = [
   "GuildDeadLetterModel",
   "GuildModel",
   "GuildYoutubeErrorModel",
-  "MessageFlags",
   "OperationJournalModel",
   "PermissionRequestModel",
   "PlayerCountWatchModel",

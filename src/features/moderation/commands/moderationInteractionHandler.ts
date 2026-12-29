@@ -16,7 +16,6 @@ import type {
 } from "../../command-routing/discordInteractionPorts.js";
 import { randomUUID } from "node:crypto";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { errorDetail, isChannelUnreachableError } from "../../../shared/errors.js";
 import type { ModerationGuildModel } from "../moderationModel.js";
 import { findModerationRecordsForUser, getModerationState } from "../moderationStateReader.js";
@@ -240,16 +239,7 @@ function buildModerationCommandHandler(target: Deps) {
   const command: CommandHandler<Interaction> = {
     canHandle: (interaction: unknown): boolean => isModerationCommand(interaction),
     handle: async interaction => {
-      try { return await handlers.handle(interaction); }
-      catch (err: unknown) {
-        target.logger?.("ERROR", "MODERATION", "Eroare la comanda de moderare", errorDetail(err));
-        const payload = { content: tr`Eroare: nu am putut executa actiunea de moderare.`, flags: target.MessageFlags.Ephemeral };
-        try {
-          if ((interaction.deferred || interaction.replied) && interaction.followUp) await interaction.followUp(payload);
-          else await interaction.reply(payload);
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
+ return handlers.handle(interaction);
     }
   };
   return { handlers, ...command };

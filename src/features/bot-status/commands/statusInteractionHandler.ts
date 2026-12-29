@@ -14,8 +14,7 @@ import type { InteractionMessage } from "../../command-presentation/paginationTy
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { GameServerStatus } from "../../command-presentation/gameStatusEmbeds.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { errorMessage, errorDetail } from "../../../shared/errors.js";
+import { errorMessage } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
@@ -137,25 +136,9 @@ function buildStatusCommandHandler(target: StatusDeclaredKeysDeps) {
   const handlers = createStatusInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isStatusCommand(interaction),
-    handle: async (interaction, games) => {
-      try {
-        return await handlers.handleStatusInteraction(interaction, games);
-      } catch (err: unknown) {
-        loggerFailure(target, err);
-        const payload = { content: tr`Eroare: nu am putut verifica starea serverelor.`, flags: target.MessageFlags.Ephemeral };
-        try {
-          if ((interaction.deferred || interaction.replied) && interaction.followUp) await interaction.followUp(payload);
-          else await interaction.reply(payload);
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction, games) => handlers.handleStatusInteraction(interaction, games)
   };
   return { handlers, ...command };
-}
-
-function loggerFailure(target: StatusDeclaredKeysDeps, error: unknown): void {
-  target.logger("ERROR", "STATUS_INTERACTION", "Eroare in handler-ul /status", errorDetail(error));
 }
 
 export default { createStatusInteractionHandler, buildCommandHandler: buildStatusCommandHandler };

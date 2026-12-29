@@ -14,7 +14,6 @@ function point(appId: string, playerCount: number, iso: string) {
 
 function analyticsDeps(endpoints: Map<string, PlayerCountEndpoints>, edits: unknown[], requested: string[][]): AnalyticsDeps {
   return {
-    logger: () => undefined,
     enforceCooldown: async () => true,
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload) => { edits.push(payload); return payload; },
@@ -25,7 +24,6 @@ function analyticsDeps(endpoints: Map<string, PlayerCountEndpoints>, edits: unkn
     readPlayerCountSnapshots: async () => new Map(),
     fetchSteamCurrentPlayers: async () => ({ playerCount: 0, success: false }),
     getGuildSettings: async () => null,
-    MessageFlags: { Ephemeral: 64 }
   };
 }
 

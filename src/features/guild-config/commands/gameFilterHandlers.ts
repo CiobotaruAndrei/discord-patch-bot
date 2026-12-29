@@ -2,8 +2,6 @@
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildWriteModel } from "../guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand } from "../../command-routing/commandMatch.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { createInteractionErrorPayload } from "../../command-routing/interactionErrorPayload.js";
 
 import type {
   ChatInputInteraction,
@@ -18,10 +16,10 @@ import type { GuildSettings } from "../guildSettingsTypes.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 
-import { errorDetail } from "../../../shared/errors.js";
 import { findGameByKey } from "../../../config/gameCatalog.js";
 import { updatedDocument } from "../../../shared/persistenceOutcome.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
@@ -35,14 +33,13 @@ type GameFilterInteractionDeps = {
   getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
   safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
   safeEdit: (interaction: DiscordInteraction, payload: InteractionPayload) => Promise<unknown>;
-  formatUserError: (err: unknown, fallback: string) => string;
   MessageFlags: { Ephemeral: number };
 };
 
 type GameFilterContext = GameFilterInteractionDeps;
 
 function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
-  const { GuildModel, getGuildSettings, safeDefer, safeEdit, formatUserError, logger } = deps;
+  const { GuildModel, getGuildSettings, safeDefer, safeEdit, logger } = deps;
 
   async function handleGameFilterOperation(
     interaction: DiscordInteraction,
@@ -70,8 +67,7 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
         await resetWatchlist(GuildModel, guildId);
         return safeEdit(interaction, tr`OK: Watchlist resetat. Toate jocurile sunt active.`);
       } catch (err: unknown) {
-        await safeEdit(interaction, formatUserError(err, tr`Eroare la resetare.`));
-        return handledCommandError(errorDetail(err));
+        throw commandFailure(err, tr`Eroare la resetare.`);
       }
     }
 
@@ -108,8 +104,7 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
         return safeEdit(interaction, tr`OK: **${displayName}** scos din watchlist.${note}${emptied}`);
       }
     } catch (err: unknown) {
-      await safeEdit(interaction, formatUserError(err, tr`Eroare la modificarea listei de jocuri.`));
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Eroare la modificarea listei de jocuri.`);
     }
     const label = surface === "watchlist" ? "/watchlist" : "/set games";
     const logContext = surface === "watchlist" ? "WATCHLIST" : "SET_GAMES";
@@ -159,7 +154,6 @@ function buildGameFilterCommandHandler(target: GameFilterContext) {
     getGuildSettings: target.getGuildSettings,
     safeDefer: target.safeDefer,
     safeEdit: target.safeEdit,
-    formatUserError: target.formatUserError,
     MessageFlags: target.MessageFlags
   });
 
@@ -169,18 +163,8 @@ function buildGameFilterCommandHandler(target: GameFilterContext) {
     ),
     handle: async (interaction, games) => {
       const di = interaction;
-      try {
-        if (isWatchlistCommand(di)) return await handlers.handleWatchlistInteraction(di, games);
-        return await handlers.handleSetGamesInteraction(di, games);
-      } catch (err: unknown) {
-        target.logger?.("ERROR", "GAME_FILTER_INTERACTION", "Eroare in handler-ul de filtru jocuri", errorDetail(err));
-        const payload = createInteractionErrorPayload(target.MessageFlags);
-        try {
-          if ((di.deferred || di.replied) && typeof di.followUp === "function") await di.followUp(payload);
-          else if (typeof di.reply === "function") await di.reply(payload);
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
+      if (isWatchlistCommand(di)) return handlers.handleWatchlistInteraction(di, games);
+      return handlers.handleSetGamesInteraction(di, games);
     }
   };
   return { handlers, ...command };
@@ -191,7 +175,6 @@ export default { createGameFilterInteractionHandlers, buildCommandHandler: build
 export const GAME_FILTER_HANDLER_KEYS = [
   "GuildModel",
   "MessageFlags",
-  "formatUserError",
   "getGuildSettings",
   "logger",
   "safeDefer",

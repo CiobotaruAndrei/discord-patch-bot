@@ -2,7 +2,6 @@
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesCommandAnywhere } from "../../command-routing/commandMatch.js";
-import { createInteractionErrorPayload } from "../../command-routing/interactionErrorPayload.js";
 
 import type {
   AlwaysReplies,
@@ -13,8 +12,6 @@ import type {
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import type { RedisStatus } from "../../../infra/redis/redisClient.js";
 
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { errorDetail } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { type DeferredText, msg, tr } from "../../../shared/language/botLanguage.js";
 
@@ -149,23 +146,7 @@ function buildHealthCommandHandler(target: HealthContextWithDb) {
   });
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isHealthCommand(interaction),
-    handle: async (interaction) => {
-      const di = interaction;
-      try {
-        return await handlers.handleHealthInteraction(di);
-      } catch (err: unknown) {
-        target.logger?.("ERROR", "HEALTH_INTERACTION", "Eroare in handler-ul /health", errorDetail(err));
-        const payload = createInteractionErrorPayload(target.MessageFlags);
-        try {
-          if ((di.deferred || di.replied) && typeof di.followUp === "function") {
-            await di.followUp(payload);
-          } else {
-            await di.reply(payload);
-          }
-        } catch {  }
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction) => handlers.handleHealthInteraction(interaction)
   };
   return { handlers, ...command };
 }

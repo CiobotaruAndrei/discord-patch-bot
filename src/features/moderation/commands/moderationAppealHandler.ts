@@ -10,7 +10,6 @@ import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import { loadAdminAccessDoc } from "../../admin-access/adminAccessResolver.js";
 import { displayAdminCommandAccessScope, resolveAdminCommandAccessForScope } from "../../admin-access/adminCommandAccessScope.js";
 import adminPermissionGuard from "../../admin-access/adminPermissionGuard.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import type { AdminGuardInteraction, GuildModelLike } from "../../admin-access/adminGuardContracts.js";
 import { loadGuildLanguage } from "../../guild-config/guildLanguageLoading.js";
 import { createAcceptedAppealLift, type AppealLift } from "../acceptedAppealLift.js";
@@ -25,6 +24,7 @@ import { asyncMethodOf } from "../../../shared/objectMethods.js";
 import { memberOf } from "../../../shared/unknownValues.js";
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import type { ExactKeys, Proven } from "../../../shared/dependencyKeyContract.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { inGuildLanguage } from "../../../shared/language/guildLanguage.js";
 import type { DiscordReplyPayload } from "../../command-routing/discordInteractionPorts.js";
@@ -199,9 +199,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
         lift = await liftAppealed(guild, record, moderatorId);
       } catch (error: unknown) {
         await cases.reopenAppeal(record._id);
-        deps.logger("WARN", "MODERATION_APPEAL", "Sanctiunea contestata nu a putut fi ridicata", errorDetail(error));
-        await interaction.followUp?.(ephemeral(tr`Sanctiunea nu a putut fi ridicata, deci contestatia ramane deschisa. Verifica permisiunile botului si reincearca.`));
-        return handledCommandError(errorDetail(error));
+        throw commandFailure(error, tr`Sanctiunea nu a putut fi ridicata, deci contestatia ramane deschisa. Verifica permisiunile botului si reincearca.`);
       }
     }
     const notified = await Promise.resolve(interaction.client?.users.send(record.userId, {

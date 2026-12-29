@@ -1,11 +1,9 @@
-import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../../command-routing/commandMatch.js";
 import { findGameByKey } from "../../../config/gameCatalog.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { SteamSearchItem } from "../../../sources/sourceTypes.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { isValidPriceAlertThreshold } from "../../notifications/priceAlertRepository.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import { readPriceWatch } from "../dealActionRow.js";
@@ -14,7 +12,7 @@ import {
   type PersonalPriceAlertModelLike, type WatchedGame
 } from "../personalPriceAlertRepository.js";
 import type { ExactKeys, Proven } from "../../../shared/dependencyKeyContract.js";
-import { errorDetail } from "../../../shared/errors.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { currentLanguage, inLanguage, tr } from "../../../shared/language/botLanguage.js";
 import type { DiscordReplyPayload } from "../../command-routing/discordInteractionPorts.js";
 
@@ -43,7 +41,6 @@ interface PersonalPriceAlertDeps {
   safeDefer(interaction: PersonalAlertInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: PersonalAlertInteraction, payload: DiscordReplyPayload): Promise<unknown>;
   formatPrice(value: string | number, currencyCode?: string | null): string;
-  logger: LoggerFunction;
   DEFAULT_CURRENCY: string;
 }
 
@@ -142,9 +139,7 @@ function buildCommandHandler(deps: PersonalPriceAlertDeps): CommandHandler<Perso
       try {
         return await run(interaction, games);
       } catch (error: unknown) {
-        deps.logger("ERROR", "PERSONAL_PRICE_ALERT", "Eroare in /personal-price-alert", errorDetail(error));
-        await show(interaction, tr`Alerta personala nu a putut fi citita sau salvata acum. Reincearca peste cateva minute.`);
-        return handledCommandError(errorDetail(error));
+        throw commandFailure(error, tr`Alerta personala nu a putut fi citita sau salvata acum. Reincearca peste cateva minute.`);
       }
     }
   };
@@ -154,7 +149,7 @@ export default { buildCommandHandler };
 
 export const PERSONAL_PRICE_ALERT_HANDLER_KEYS = [
   "DEFAULT_CURRENCY", "PersonalPriceAlertModel", "chooseBestSteamMatch", "enforceCooldown", "formatPrice",
-  "getGuildSettings", "logger", "safeDefer", "safeEdit", "searchSteamGameByName"
+  "getGuildSettings", "safeDefer", "safeEdit", "searchSteamGameByName"
 ] as const;
 
 export type PersonalPriceAlertKeysProof = Proven<ExactKeys<PersonalPriceAlertDeps, typeof PERSONAL_PRICE_ALERT_HANDLER_KEYS>>;

@@ -1,9 +1,7 @@
 "use strict";
 
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
-import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import type {
   BaseChatInputInteraction
 } from "../../command-routing/discordInteractionPorts.js";
@@ -19,7 +17,6 @@ import { countDeadLetters, type DeadLetterModelLike } from "../../notifications/
 import { countUnresolvedNewAccountSends, type NewAccountAlertDeliveryModelLike } from "../../account-security/newAccountAlertDedup.js";
 import { countChannelLockRecoveries, type ChannelLockRecoveryModelLike } from "../../channel-lock/channelLockRecoveryRepository.js";
 
-import { errorDetail } from "../../../shared/errors.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { type DeferredText, msg, tr, translated } from "../../../shared/language/botLanguage.js";
@@ -38,7 +35,6 @@ interface CountModel {
 }
 
 interface MaintenanceDeps {
-  logger: LoggerFunction;
   enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   startCommandLog(interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>): CommandLogEnd;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
@@ -51,7 +47,6 @@ interface MaintenanceDeps {
   GuildDeadLetterModel: Pick<DeadLetterModelLike, "countDocuments">;
   NewAccountAlertDeliveryModel?: Pick<NewAccountAlertDeliveryModelLike, "countDocuments">;
   ChannelLockRecoveryModel?: Pick<ChannelLockRecoveryModelLike, "countDocuments">;
-  MessageFlags: { Ephemeral: number };
 }
 
 type MaintenanceContext = MaintenanceDeps;
@@ -227,19 +222,7 @@ function buildMaintenanceCommandHandler(target: MaintenanceContext) {
   const handlers = createMaintenanceInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isMaintenanceCommand(interaction),
-    handle: async (interaction) => {
-      try {
-        return await handlers.handleMaintenance(interaction);
-      } catch (err: unknown) {
-        target.logger("ERROR", "MAINTENANCE", "Eroare in /maintenance", errorDetail(err));
-        const payload = { content: tr`Eroare: nu am putut genera sumarul de mentenanta.`, flags: target.MessageFlags.Ephemeral };
-        try {
-          if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") await interaction.followUp(payload);
-          else if (typeof interaction.reply === "function") await interaction.reply(payload);
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction) => handlers.handleMaintenance(interaction)
   };
   return { handlers, ...command };
 }
@@ -256,13 +239,11 @@ export const MAINTENANCE_HANDLER_KEYS = [
   "GuildConfigBackupModel",
   "GuildDeadLetterModel",
   "GuildYoutubeErrorModel",
-  "MessageFlags",
   "NewAccountAlertDeliveryModel",
   "NotificationOutboxModel",
   "enforceCooldown",
   "getGuildSettings",
   "getOutboxPaused",
-  "logger",
   "safeDefer",
   "safeEdit",
   "startCommandLog"

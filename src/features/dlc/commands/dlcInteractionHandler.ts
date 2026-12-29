@@ -4,7 +4,6 @@ import { steamGameInCatalog } from "../../../config/gameCatalog.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
-import { createInteractionErrorPayload } from "../../command-routing/interactionErrorPayload.js";
 
 import type {
   AlwaysReplies,
@@ -18,9 +17,9 @@ import type { InteractionMessage } from "../../command-presentation/paginationTy
 import type { NotificationMode } from "../../guild-config/notificationSettingsTypes.js";
 import { fetchGameDlcs, STEAM_DLC_PAGE_LIMIT } from "../dlcSourceService.js";
 
-import { errorMessage, errorDetail } from "../../../shared/errors.js";
+import { errorMessage } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption> & AlwaysReplies & { user?: InteractionUserRef };
@@ -178,9 +177,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
       }
     } catch (err: unknown) {
       endLog("error", { errorMsg: errorMessage(err) });
-      logger("ERROR", "DLC_SEARCH", "Eroare la extragere DLC-uri", errorMessage(err));
-      await safeEdit(interaction, tr`Eroare: A aparut o eroare la cautarea DLC-urilor. \`[ERR_DLC_GENERAL]\``);
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Eroare: A aparut o eroare la cautarea DLC-urilor. \`[ERR_DLC_GENERAL]\``);
     }
   }
 
@@ -221,23 +218,7 @@ function buildDlcCommandHandler(target: DlcContext) {
 
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isDlcCommand(interaction),
-    handle: async (interaction, games) => {
-      const di = interaction;
-      try {
-        return await handlers.handleDlcInteraction(di, games);
-      } catch (err: unknown) {
-        target.logger?.("ERROR", "DLC_INTERACTION", "Eroare in handler-ul /dlc", errorDetail(err));
-        const payload = createInteractionErrorPayload(target.MessageFlags);
-        try {
-          if ((di.deferred || di.replied) && typeof di.followUp === "function") {
-            await di.followUp(payload);
-          } else {
-            await di.reply(payload);
-          }
-        } catch {  }
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction, games) => handlers.handleDlcInteraction(interaction, games)
   };
   return { handlers, ...command };
 }

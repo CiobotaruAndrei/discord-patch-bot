@@ -19,12 +19,10 @@ test("template set respinge placeholderul necunoscut fara scriere", async () => 
   const edits: unknown[] = [];
   const writes: unknown[] = [];
   const suite = templateHandler.createTemplatePreviewHandler({
-    logger: () => undefined,
     safeDefer: async () => undefined,
     safeEdit: async (_interaction: unknown, payload: unknown) => { edits.push(payload); return payload; },
     getGuildSettings: async () => ({ _id: "guild-1" }),
     GuildModel: { updateOne: async (...args: unknown[]) => { writes.push(args); return {}; } },
-    MessageFlags: { Ephemeral: 64 }
   });
   await suite.handle(interaction("template", "set", { command: "/start updates", text: "Salut {game}" }));
   assert.equal(writes.length, 0);
@@ -35,12 +33,10 @@ test("notification preview foloseste template-ul activ fara scriere sau side eff
   const edits: unknown[] = [];
   let writes = 0;
   const suite = templateHandler.createTemplatePreviewHandler({
-    logger: () => undefined,
     safeDefer: async () => undefined,
     safeEdit: async (_interaction: unknown, payload: unknown) => { edits.push(payload); return payload; },
     getGuildSettings: async () => ({ _id: "guild-1", notificationChannelId: "channel-1", updateMessageTemplate: "Sunt {count} update-uri" }),
     GuildModel: { updateOne: async () => { writes++; return {}; } },
-    MessageFlags: { Ephemeral: 64 }
   });
   await suite.handle(interaction("notification", "preview", { command: "/start updates" }));
   const payload = edits[0];

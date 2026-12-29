@@ -1,8 +1,6 @@
 "use strict";
 
-import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand, receivedSubcommand, subcommandOf } from "../../command-routing/commandMatch.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import type {
   ChatInputInteraction,
   InteractionUserRef,
@@ -19,7 +17,6 @@ import { deleteFutureReleaseGame, listFutureReleaseGames, saveFutureReleaseGame,
 import { parseReleaseTimestamp } from "../../notifications/futureReleaseNotifications.js";
 import { escapeInlineText, inlineCode, NO_MENTIONS } from "../../../shared/discordText.js";
 
-import { errorDetail } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { msg, tr, translated } from "../../../shared/language/botLanguage.js";
 
@@ -51,8 +48,6 @@ interface FutureReleaseDeps {
   missingChannelPermsMessage(missing?: string[] | null): string;
   checkChannelPermissions(interaction: DiscordInteraction, channelId: string): Promise<ChannelPermissions | null>;
   makeActivationId(): string;
-  logger: LoggerFunction;
-  MessageFlags: { Ephemeral: number };
 }
 
 type FutureReleaseContext = FutureReleaseDeps;
@@ -174,19 +169,7 @@ function buildFutureReleaseCommandHandler(target: FutureReleaseContext) {
   const handlers = createFutureReleaseInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isFutureReleaseCommand(interaction),
-    handle: async (interaction) => {
-      try {
-        return await handlers.handleFutureRelease(interaction);
-      } catch (err: unknown) {
-        target.logger("ERROR", "FUTURE_RELEASE_COMMAND", "Eroare in /future-release", errorDetail(err));
-        const payload = { content: tr`Eroare: nu am putut procesa comanda future-release.`, flags: target.MessageFlags.Ephemeral };
-        try {
-          if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") await interaction.followUp(payload);
-          else if (typeof interaction.reply === "function") await interaction.reply(payload);
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction) => handlers.handleFutureRelease(interaction)
   };
   return { handlers, ...command };
 }
@@ -199,12 +182,10 @@ export default {
 
 export const FUTURE_RELEASE_HANDLER_KEYS = [
   "GuildModel",
-  "MessageFlags",
   "canSendEmbeds",
   "checkChannelPermissions",
   "getGuildSettings",
   "listMissingChannelPerms",
-  "logger",
   "makeActivationId",
   "missingChannelPermsMessage",
   "safeDefer",

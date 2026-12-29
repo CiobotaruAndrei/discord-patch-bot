@@ -1,7 +1,7 @@
 "use strict";
 
-import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
+import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type {
   AlwaysReplies,
   InteractionGuildRef,
@@ -10,9 +10,9 @@ import type {
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { EmbeddableUpdate, NormalizedUpdate } from "../../../sources/sourceTypes.js";
 
-import { errorDetail, errorMessage } from "../../../shared/errors.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
+import { errorMessage } from "../../../shared/errors.js";
 import { createLoadEstimate } from "./loadEstimate.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type NotificationMode = "compact" | "detailed";
@@ -41,7 +41,6 @@ export interface LatestSingleHandlerDeps {
   saveSystemTime: (key: string, value: number) => Promise<unknown>;
   smoothTime: (estimate: number, actual: number) => number;
   getGuildSettings: (guildId: string) => Promise<GuildSettingsLite | null>;
-  formatUserError: (err: unknown, fallback: string, code?: string) => string;
   buildUpdateEmbed: (gameName: string, latest: EmbeddableUpdate, mode: NotificationMode) => unknown;
   CACHE_TTL_MS: number;
   SINGLE_CACHE_MAX_SIZE: number;
@@ -53,7 +52,7 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
     enforceCooldown, startCommandLog, safeDefer, safeEdit,
     findGameAndSuggestion, executeFetchWithCircuitBreaker,
     cache, cacheGetLRU, cacheSetLRU, CACHE_TTL_MS, SINGLE_CACHE_MAX_SIZE,
-    getGuildSettings, formatUserError, buildUpdateEmbed,
+    getGuildSettings, buildUpdateEmbed,
     MessageFlags
   } = deps;
   const loadEstimate = createLoadEstimate(deps, "single");
@@ -99,8 +98,7 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
       });
     } catch (err: unknown) {
       endLog("error", { gameKey: game.key, errorMsg: errorMessage(err) });
-      await safeEdit(interaction, formatUserError(err, tr`Nu am putut prelua acest update.`, "ERR_LATEST_SINGLE"));
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Nu am putut prelua acest update.`, "ERR_LATEST_SINGLE");
     }
   }
 
