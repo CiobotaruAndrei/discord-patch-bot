@@ -375,7 +375,6 @@
   "Salvarea pragurilor anti-raid a esuat": "Saving the anti-raid thresholds failed",
   "Salvarea setarii de securitate a esuat": "Saving the security setting failed",
   "Sanctiunea autorului nu s-a aplicat complet": "The author's sanction was not fully applied",
-  "Sanctiunea nu a putut fi eliminata din persistenta.": "The punishment could not be removed from storage.",
   "Sanctiunea nu a putut fi marcata; se aplica oricum, fiindca lotul nu are aprobare": "The sanction could not be marked; it is applied anyway, because the batch has no approval",
   "Sanctiunea solicitantului nu s-a aplicat complet": "The requester's sanction was not fully applied",
   "Schema drift suspectat la pagina DLC": "Suspected schema drift on the DLC page",

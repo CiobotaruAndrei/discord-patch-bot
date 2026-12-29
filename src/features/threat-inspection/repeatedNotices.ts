@@ -16,7 +16,7 @@ export interface RepeatedNotices {
 
 const NOTHING_TO_RELEASE = (): void => undefined;
 
-function createRepeatedNotices(now: () => number, windowMs: number, repeatNote: DeferredText): RepeatedNotices {
+function createRepeatedNotices(now: () => number, windowMs: number, repeatNote: DeferredText | null): RepeatedNotices {
   const announcedAt = new Map<string, number>();
 
   function remember(key: string, at: number): void {
@@ -39,7 +39,7 @@ function createRepeatedNotices(now: () => number, windowMs: number, repeatNote: 
     for (const key of fresh) remember(`${guildId}:${key}`, at);
     return {
       repeated: false,
-      detail: translated(repeatNote),
+      detail: repeatNote ? translated(repeatNote) : "",
       release: () => {
         for (const key of fresh) announcedAt.delete(`${guildId}:${key}`);
       }
@@ -51,6 +51,10 @@ function createRepeatedNotices(now: () => number, windowMs: number, repeatNote: 
 
 export function createUnreachableHostNotices(now: () => number): RepeatedNotices {
   return createRepeatedNotices(now, 24 * 60 * 60_000, msg(" (pentru acelasi site nu mai trimit alta alerta timp de 24 de ore)"));
+}
+
+export function createRepeatedAlertNotices(now: () => number, windowMs: number): RepeatedNotices {
+  return createRepeatedNotices(now, windowMs, null);
 }
 
 export function createRepeatedMemberNotices(now: () => number): RepeatedNotices {
