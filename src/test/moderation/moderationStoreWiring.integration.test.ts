@@ -5,7 +5,8 @@ import mongoose from "mongoose";
 import { testMongoModels } from "../mongoModelsTestKit.js";
 import type { TestMongoModels } from "../mongoModelsTestKit.js";
 import { recordOf } from "../../shared/unknownValues.js";
-import { createModerationStore, MODERATION_FIELDS } from "../../features/moderation/moderationStore.js";
+import { createModerationStore } from "../../features/moderation/moderationStore.js";
+import { MODERATION_FIELDS } from "../../shared/guildModerationFields.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 
@@ -41,33 +42,6 @@ test("colectia dedicata de moderare exista si accepta campurile de moderare", as
     { upsert: true }
   );
   assert.equal(await GuildModerationModel.countDocuments({ _id: guildId }), 1);
-  await GuildModerationModel.deleteMany({ _id: guildId });
-});
-
-test("real Mongo: prima citire migreaza starea din Guild in colectia dedicata", async (t) => {
-  await ready;
-  if (!connected) { t.skip("MongoDB indisponibil"); return; }
-  const { GuildModel, GuildModerationModel } = buildModels();
-  const guildId = `mod-backfill-${Date.now()}`;
-  await GuildModel.deleteMany({ _id: guildId });
-  await GuildModerationModel.deleteMany({ _id: guildId });
-  const db = mongoose.connection.db;
-  assert.ok(db, "conexiunea are o baza de date");
-  await db.collection<{ _id: string } & Record<string, unknown>>("guilds").insertOne({ _id: guildId, moderationWarnBanLimit: 5 });
-
-  const backfilled: string[] = [];
-  const store = createModerationStore(GuildModel, GuildModerationModel, id => backfilled.push(id));
-
-  const legacy = await store.findOne({ _id: guildId });
-  assert.equal((legacy as Record<string, unknown> | null)?.moderationWarnBanLimit, 5);
-  assert.deepEqual(backfilled, [guildId], "starea veche se copiaza o singura data");
-  assert.equal(await GuildModerationModel.countDocuments({ _id: guildId }), 1);
-
-  const second = await store.findOne({ _id: guildId });
-  assert.equal((second as Record<string, unknown> | null)?.moderationWarnBanLimit, 5);
-  assert.deepEqual(backfilled, [guildId], "a doua citire vine deja din colectia dedicata");
-
-  await GuildModel.deleteMany({ _id: guildId });
   await GuildModerationModel.deleteMany({ _id: guildId });
 });
 

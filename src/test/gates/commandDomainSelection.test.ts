@@ -5,9 +5,14 @@ import { deriveCommandDomainKeys } from "./commandDomainKeys.js";
 import { selectHandlerDeps } from "../../features/command-registry/commandDomainSelection.js";
 import { createCommandHandlerDescriptors } from "../../features/command-registry/commandHandlerDescriptors.js";
 import { selectCommandMongoDependencies } from "../../features/command-runtime/commandRuntimeDependencies.js";
-import { everyKeyContext, moduleContext } from "../moduleContextStub.js";
+import { moduleContext } from "../moduleContextStub.js";
 import type { CommandDomainDeps } from "../../features/command-registry/commandDomainDeps.js";
 
+process.env.MONGO_URI ||= "mongodb://127.0.0.1:27017/itest-command-selection";
+process.env.DISCORD_TOKEN ||= "test-token";
+process.env.DISCORD_CLIENT_ID ||= "test-client-id";
+
+const mongoContext = (await import("../../infra/mongo/mongoContext.js")).default;
 const domainKeys = deriveCommandDomainKeys();
 
 import { loadModule, loadCommandModules, calls, exportedConstNames, importedModules } from "./sourceStructureQueries.js";
@@ -154,8 +159,7 @@ test("domeniile nu isi imprumuta cheile intre ele fara sa se vada", () => {
 });
 
 test("fiecare model Mongo cerut de un handler e furnizat de contextul de comenzi", () => {
-  const source = everyKeyContext<Parameters<typeof selectCommandMongoDependencies>[0]>(key => key);
-  const provided = new Set(Object.keys(selectCommandMongoDependencies(source)));
+  const provided = new Set(Object.keys(selectCommandMongoDependencies(mongoContext)));
   const missing = Object.entries(domainKeys).flatMap(([domain, keys]) => keys
     .filter(key => key.endsWith("Model") || key === "transactionRunner")
     .filter(key => !provided.has(key))

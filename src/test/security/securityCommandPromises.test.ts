@@ -120,8 +120,10 @@ function moderationHarness(state: Record<string, unknown> = {}, options: { failS
     saved.push(update);
     return { ...state };
   };
+  const model = { findOne: async () => { order.push("citire"); return state; }, findOneAndUpdate: save, updateOne: async (filter: unknown, update: unknown) => { await save(filter, update); return { matchedCount: 1, modifiedCount: 1 }; } };
   const handler = moderationModule.createModerationInteractionHandler(moduleContext({
-    GuildModel: { findOne: async () => { order.push("citire"); return state; }, findOneAndUpdate: save, updateOne: async (filter: unknown, update: unknown) => { await save(filter, update); return { matchedCount: 1, modifiedCount: 1 }; } },
+    GuildModel: model,
+    GuildModerationModel: model,
     ModerationCaseModel: moderationCaseStore(),
     MessageFlags: { Ephemeral: 64 },
     getGuildSettings: async () => ({ warningChannelId: "warns" }),

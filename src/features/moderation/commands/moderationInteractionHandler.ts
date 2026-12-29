@@ -22,7 +22,7 @@ import { findModerationRecordsForUser, getModerationState } from "../moderationS
 import { removeModeration, saveMute, saveTimeout } from "../sanctionRepository.js";
 import { saveSecurityChannel } from "../../protection-settings/protectionSettingsRepository.js";
 import { addWarning, removeWarning, removeWarningById, setWarnBanLimit } from "../warningRepository.js";
-import { moderationStateModel } from "../moderationStore.js";
+import { createModerationStore } from "../moderationStore.js";
 
 import type { OperationJournalModelLike } from "../../../shared/operationJournalEngine.js";
 import { createModerationCaseRepository, type ModerationCaseModelLike } from "../moderationCaseRepository.js";
@@ -66,7 +66,7 @@ type Interaction = ChatInputInteraction<
 };
 type Deps = {
   GuildModel: ModerationGuildModel;
-  GuildModerationModel?: ModerationGuildModel;
+  GuildModerationModel: ModerationGuildModel;
   ModerationCaseModel: ModerationCaseModelLike;
   OperationJournalModel?: OperationJournalModelLike;
   MessageFlags: { Ephemeral: number };
@@ -104,7 +104,7 @@ const SANCTION_PATHS = ["timeout add", "timeout remove", "mute add", "mute remov
 
 function createModerationInteractionHandler(deps: Deps) {
   const { safeDefer, safeEdit } = deps;
-  const GuildModel = moderationStateModel(deps.GuildModel, deps.GuildModerationModel, deps.logger);
+  const GuildModel = createModerationStore(deps.GuildModel, deps.GuildModerationModel);
   const cases = createModerationCaseRepository(deps.ModerationCaseModel);
 
   async function handleLists(interaction: Interaction, command: ModerationList, guildId: string): Promise<unknown> {

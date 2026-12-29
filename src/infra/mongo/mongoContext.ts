@@ -9,15 +9,13 @@ import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import type { FetchResult, ValidatedDealInfo } from "../../sources/sourceTypes.js";
-import { guildSliceDefinitions } from "./guildSliceDefinitions.js";
-import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
+import type { FeatureCollections } from "./models.js";
 import { assertNoUndefinedExports } from "../../shared/assertCompleteExports.js";
 import { createDeferredTransactionRunner } from "./transactionRunner.js";
 import { routeGuildSliceWrites, type RoutedGuildWrites } from "./sliceRoutedGuildModel.js";
 import type { TransactionRunner } from "../../shared/transactionPort.js";
-type BuiltGuildModel = ReturnType<typeof attachModelsModule.buildFrom>["GuildModel"];
 
-function unroutedGuildReads(model: BuiltGuildModel) {
+function unroutedGuildReads(model: FeatureCollections["GuildModel"]) {
   return { find: model.find.bind(model), findById: model.findById.bind(model), db: model.db };
 }
 
@@ -39,53 +37,12 @@ type MongoRuntimeContext = {
   decodeUpdateFetchSnapshot: (item: unknown) => FetchResult | null;
   withMongoRetry: <T>(fn: () => Promise<T>, options?: { retries?: number; label?: string }) => Promise<T>;
   transactionRunner: TransactionRunner;
-  GuildModel: RoutedGuildModelPort;
-  GuildModerationModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildModerationModel"];
-  GuildSecurityModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildSecurityModel"];
-  GuildYoutubeStateModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildYoutubeStateModel"];
-  GuildFutureReleaseModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildFutureReleaseModel"];
-  GuildAuditLogModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildAuditLogModel"];
-  GuildConfigBackupModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildConfigBackupModel"];
-  GuildSuggestedCommandModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildSuggestedCommandModel"];
-  GuildYoutubeErrorModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildYoutubeErrorModel"];
-  GuildDeadLetterModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildDeadLetterModel"];
+  collections: Omit<FeatureCollections, "GuildModel"> & { GuildModel: RoutedGuildModelPort };
   CircuitBreakerModel: ReturnType<typeof attachModelsModule.buildFrom>["CircuitBreakerModel"];
-  SystemModel: ReturnType<typeof attachModelsModule.buildFrom>["SystemModel"];
-  JobLockModel: ReturnType<typeof attachModelsModule.buildFrom>["JobLockModel"];
-  AdminAlertCooldownModel: ReturnType<typeof attachModelsModule.buildFrom>["AdminAlertCooldownModel"];
-  FetchSnapshotModel: ReturnType<typeof attachModelsModule.buildFrom>["FetchSnapshotModel"];
-  PlayerCountSnapshotModel: ReturnType<typeof attachModelsModule.buildFrom>["PlayerCountSnapshotModel"];
-  PlayerCountHistoryModel: ReturnType<typeof attachModelsModule.buildFrom>["PlayerCountHistoryModel"];
-  ReviewTrendSnapshotModel: ReturnType<typeof attachModelsModule.buildFrom>["ReviewTrendSnapshotModel"];
-  DealPriceSnapshotModel: ReturnType<typeof attachModelsModule.buildFrom>["DealPriceSnapshotModel"];
-  NewAccountAlertDeliveryModel: ReturnType<typeof attachModelsModule.buildFrom>["NewAccountAlertDeliveryModel"];
-  ChannelLockRecoveryModel: ReturnType<typeof attachModelsModule.buildFrom>["ChannelLockRecoveryModel"];
-  PlayerCountRecordModel: ReturnType<typeof attachModelsModule.buildFrom>["PlayerCountRecordModel"];
-  PlayerCountWatchModel: ReturnType<typeof attachModelsModule.buildFrom>["PlayerCountWatchModel"];
-  BugReportModel: ReturnType<typeof attachModelsModule.buildFrom>["BugReportModel"];
-  UserComplaintModel: ReturnType<typeof attachModelsModule.buildFrom>["UserComplaintModel"];
-  GuildSeenDiscountModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildSeenDiscountModel"];
-  GuildSeenUpdateModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildSeenUpdateModel"];
-  GuildSeenDlcModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildSeenDlcModel"];
-  GuildSeenYoutubeModel: ReturnType<typeof attachModelsModule.buildFrom>["GuildSeenYoutubeModel"];
-  NotificationOutboxModel: ReturnType<typeof attachModelsModule.buildFrom>["NotificationOutboxModel"];
-  NotificationOutboxSentModel: ReturnType<typeof attachModelsModule.buildFrom>["NotificationOutboxSentModel"];
-  PermissionRequestModel: ReturnType<typeof attachModelsModule.buildFrom>["PermissionRequestModel"];
-  ProtectedResourceModel: ReturnType<typeof attachModelsModule.buildFrom>["ProtectedResourceModel"];
-  WebhookSnapshotModel: ReturnType<typeof attachModelsModule.buildFrom>["WebhookSnapshotModel"];
-  MassModerationModel: ReturnType<typeof attachModelsModule.buildFrom>["MassModerationModel"];
-  RaidSnapshotModel: ReturnType<typeof attachModelsModule.buildFrom>["RaidSnapshotModel"];
-  AuditEntryClaimModel: ReturnType<typeof attachModelsModule.buildFrom>["AuditEntryClaimModel"];
-  RaidIncidentModel: ReturnType<typeof attachModelsModule.buildFrom>["RaidIncidentModel"];
-  ModerationCaseModel: ReturnType<typeof attachModelsModule.buildFrom>["ModerationCaseModel"];
-  PersonalPriceAlertModel: ReturnType<typeof attachModelsModule.buildFrom>["PersonalPriceAlertModel"];
-  AdRequestModel: ReturnType<typeof attachModelsModule.buildFrom>["AdRequestModel"];
-  AdAttemptModel: ReturnType<typeof attachModelsModule.buildFrom>["AdAttemptModel"];
   raidIntervention: RaidInterventionSeam;
   runRaidIntervention: (guildId: string) => Promise<boolean>;
   captureRaidBaseline: (guildId: string) => Promise<boolean>;
   captureWebhookBaseline: (guildId: string) => Promise<boolean>;
-  OperationJournalModel: ReturnType<typeof attachModelsModule.buildFrom>["OperationJournalModel"];
   saveFetchSnapshot: (id: string, payload: unknown) => Promise<void>;
   loadFetchSnapshot: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
   loadDealsFetchSnapshots: () => Promise<Array<{ currency: string; payload: unknown; fetchedAt: Date }>>;
@@ -135,7 +92,6 @@ import attachLocksModule from "./locks.js";
 import { createMigrations } from "./migrations.js";
 import attachSystemStateModule from "./systemState.js";
 import { createGuildSettings } from "./guildSettings.js";
-import attachGuildSliceSourcesModule from "./guildSliceSources.js";
 import { createAdminAlerts } from "./adminAlerts.js";
 import attachFetchSnapshotsModule from "./fetchSnapshots.js";
 import attachSourceHealthModule from "./sourceHealth.js";
@@ -161,53 +117,12 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     decodeUpdateFetchSnapshot: context.decodeUpdateFetchSnapshot,
     withMongoRetry: context.withMongoRetry,
     transactionRunner: context.transactionRunner,
-    GuildModel: context.GuildModel,
-    GuildModerationModel: context.GuildModerationModel,
-    GuildSecurityModel: context.GuildSecurityModel,
-    GuildYoutubeStateModel: context.GuildYoutubeStateModel,
-    GuildFutureReleaseModel: context.GuildFutureReleaseModel,
-    GuildAuditLogModel: context.GuildAuditLogModel,
-    GuildConfigBackupModel: context.GuildConfigBackupModel,
-    GuildSuggestedCommandModel: context.GuildSuggestedCommandModel,
-    GuildYoutubeErrorModel: context.GuildYoutubeErrorModel,
-    GuildDeadLetterModel: context.GuildDeadLetterModel,
+    collections: context.collections,
     CircuitBreakerModel: context.CircuitBreakerModel,
-    SystemModel: context.SystemModel,
-    JobLockModel: context.JobLockModel,
-    AdminAlertCooldownModel: context.AdminAlertCooldownModel,
-    FetchSnapshotModel: context.FetchSnapshotModel,
-    PlayerCountSnapshotModel: context.PlayerCountSnapshotModel,
-    PlayerCountHistoryModel: context.PlayerCountHistoryModel,
-    ReviewTrendSnapshotModel: context.ReviewTrendSnapshotModel,
-    DealPriceSnapshotModel: context.DealPriceSnapshotModel,
-    NewAccountAlertDeliveryModel: context.NewAccountAlertDeliveryModel,
-    ChannelLockRecoveryModel: context.ChannelLockRecoveryModel,
-    PlayerCountRecordModel: context.PlayerCountRecordModel,
-    PlayerCountWatchModel: context.PlayerCountWatchModel,
-    BugReportModel: context.BugReportModel,
-    UserComplaintModel: context.UserComplaintModel,
-    GuildSeenDiscountModel: context.GuildSeenDiscountModel,
-    GuildSeenUpdateModel: context.GuildSeenUpdateModel,
-    GuildSeenDlcModel: context.GuildSeenDlcModel,
-    GuildSeenYoutubeModel: context.GuildSeenYoutubeModel,
-    NotificationOutboxModel: context.NotificationOutboxModel,
-    NotificationOutboxSentModel: context.NotificationOutboxSentModel,
-    PermissionRequestModel: context.PermissionRequestModel,
-    ProtectedResourceModel: context.ProtectedResourceModel,
-    WebhookSnapshotModel: context.WebhookSnapshotModel,
-    MassModerationModel: context.MassModerationModel,
-    RaidSnapshotModel: context.RaidSnapshotModel,
-    AuditEntryClaimModel: context.AuditEntryClaimModel,
-    RaidIncidentModel: context.RaidIncidentModel,
-    ModerationCaseModel: context.ModerationCaseModel,
-    PersonalPriceAlertModel: context.PersonalPriceAlertModel,
-    AdRequestModel: context.AdRequestModel,
-    AdAttemptModel: context.AdAttemptModel,
     runRaidIntervention: context.runRaidIntervention,
     captureRaidBaseline: context.captureRaidBaseline,
     captureWebhookBaseline: context.captureWebhookBaseline,
     raidIntervention: context.raidIntervention,
-    OperationJournalModel: context.OperationJournalModel,
     saveFetchSnapshot: context.saveFetchSnapshot,
     loadFetchSnapshot: context.loadFetchSnapshot,
     loadSourceHealth: context.loadSourceHealth,
@@ -261,8 +176,7 @@ function createMongoContext(): MongoRuntimeContext {
   const withLocks = { ...withModels, ...attachLocksModule.buildFrom(withModels) };
   const withMigrations = { ...withLocks, ...createMigrations(withLocks) };
   const withSystemState = { ...withMigrations, ...attachSystemStateModule.buildFrom(withMigrations) };
-  const withGuildSlices = { ...withSystemState, ...attachGuildSliceSourcesModule.buildFrom(withSystemState) };
-  const withGuildSettings = { ...withGuildSlices, ...createGuildSettings(withGuildSlices) };
+  const withGuildSettings = { ...withSystemState, ...createGuildSettings(withSystemState) };
   const withOperatorActivity = { ...withGuildSettings, ...operatorActivityModule.buildFrom(withGuildSettings) };
   const withAdminAlerts = { ...withOperatorActivity, ...createAdminAlerts(withOperatorActivity) };
   const withFetchSnapshots = { ...withAdminAlerts, ...attachFetchSnapshotsModule.buildFrom(withAdminAlerts) };
@@ -273,7 +187,10 @@ function createMongoContext(): MongoRuntimeContext {
   return assertNoUndefinedExports(buildMongoContextExports({
     ...withSourceHealth,
     env: requireBootEnv(withSourceHealth.env),
-    GuildModel: routeGuildSliceWrites(withSourceHealth.GuildModel, guildSliceDefinitions<GuildSliceModel>(withSourceHealth), unroutedGuildReads(withSourceHealth.GuildModel)),
+    collections: {
+      ...withSourceHealth.collections,
+      GuildModel: routeGuildSliceWrites(withSourceHealth.GuildModel, withSourceHealth.guildSlices, unroutedGuildReads(withSourceHealth.GuildModel))
+    },
     transactionRunner: createDeferredTransactionRunner(withSourceHealth.mongoose, withSourceHealth.logger),
     raidIntervention,
     runRaidIntervention: raidIntervention.run,

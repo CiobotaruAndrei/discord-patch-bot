@@ -14,8 +14,8 @@ const resetKindIsTyped: [OperationKindMap["reset-config"]] extends [ResetConfigP
   : never = true;
 const backupDeleteKindIsTyped: [OperationKindMap["backup-delete"]] extends [BackupDeletePayload] ? true : never = true;
 type RegisteredKinds = keyof OperationKindMap;
-const kindsAreClosed: [RegisteredKinds] extends ["reset-config" | "backup-load" | "backup-save" | "backup-delete" | "admin-access-save" | "admin-access-delete" | "guild-slice-copy"]
-  ? (["reset-config" | "backup-load" | "backup-save" | "backup-delete" | "admin-access-save" | "admin-access-delete" | "guild-slice-copy"] extends [RegisteredKinds] ? true : never)
+const kindsAreClosed: [RegisteredKinds] extends ["reset-config" | "backup-load" | "backup-save" | "backup-delete" | "admin-access-save" | "admin-access-delete"]
+  ? (["reset-config" | "backup-load" | "backup-save" | "backup-delete" | "admin-access-save" | "admin-access-delete"] extends [RegisteredKinds] ? true : never)
   : never = true;
 
 test("contract compile-time: registrul de operatii e tipat pe kind - fiecare kind isi cunoaste payload-ul la compilare (review nou, Major #6)", () => {

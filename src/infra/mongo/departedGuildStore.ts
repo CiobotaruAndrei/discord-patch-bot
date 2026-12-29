@@ -1,4 +1,7 @@
 import attachModelsModule from "./models.js";
+import { guildSliceDefinitions } from "./guildSliceDefinitions.js";
+import type { GuildSliceSource } from "./guildSettings.js";
+import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 import type { DepartedGuildStore } from "../../features/guild-config/departedGuildCleanup.js";
 
 interface GuildOwnedModel {
@@ -57,8 +60,14 @@ export function createDepartedGuildStore(models: DepartedGuildModels & Readonly<
 }
 
 export const mongoModelsWithDepartedGuilds = {
-  buildFrom(context: Parameters<typeof attachModelsModule.buildFrom>[0]) {
-    const models = attachModelsModule.buildFrom(context);
-    return { ...models, departedGuildStore: createDepartedGuildStore(models) };
+  buildFrom(context: Parameters<typeof attachModelsModule.buildGroupsFrom>[0]) {
+    const { infrastructure, collections } = attachModelsModule.buildGroupsFrom(context);
+    return {
+      ...infrastructure,
+      collections,
+      GuildModel: collections.GuildModel,
+      guildSlices: guildSliceDefinitions<GuildSliceModel & GuildSliceSource["model"]>(collections),
+      departedGuildStore: createDepartedGuildStore({ ...infrastructure, ...collections })
+    };
   }
 };

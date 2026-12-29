@@ -42,9 +42,14 @@ function harness(record: Record<string, unknown>, options: HarnessOptions = {}, 
   const pulls: unknown[] = [];
   const handler = attachModerationAppealHandler.buildCommandHandler({
     GuildModel: {
-      findOne: async () => options.accessRoles
+      findOne: async (): Promise<Record<string, unknown> | null> => options.accessRoles
         ? { adminCommandAccessByCommand: Object.fromEntries(Object.entries(options.accessRoles).map(([scope, roleId]) => [scope, { mode: "role", roleId }])) }
-        : options.state ?? null,
+        : null,
+      findOneAndUpdate: async () => null,
+      updateOne: async () => ({ modifiedCount: 1 })
+    },
+    GuildModerationModel: {
+      findOne: async () => options.state ?? null,
       findOneAndUpdate: async (filter: Record<string, unknown>) => { pulls.push(filter); return {}; },
       updateOne: async () => ({ modifiedCount: 1 })
     },

@@ -50,8 +50,7 @@ export function unusedNotificationPorts(): Pick<NotificationsRuntimeDeps, Unused
       find: unused("GuildYoutubeErrorModel.find")
     },
     GuildYoutubeStateModel: {
-      find: unused("GuildYoutubeStateModel.find"),
-      updateOne: unused("GuildYoutubeStateModel.updateOne")
+      find: unused("GuildYoutubeStateModel.find")
     },
     GuildFutureReleaseModel: {
       find: unused("GuildFutureReleaseModel.find")

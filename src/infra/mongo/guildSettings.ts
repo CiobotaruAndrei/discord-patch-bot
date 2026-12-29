@@ -12,11 +12,6 @@ interface GuildSettingsModelLike {
 
 interface GuildSliceModelLike {
   findById(id: string): { lean(): Promise<Record<string, unknown> | null> };
-  updateOne?(
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
-    options?: Record<string, unknown>
-  ): Promise<unknown>;
 }
 
 export interface GuildSliceSource {
@@ -30,13 +25,9 @@ interface GuildSettingsContext {
   GuildModel: GuildSettingsModelLike;
   guildSettingsBus: GuildSettingsEventBus;
   guildSlices?: readonly GuildSliceSource[];
-  onSliceCopyMissing?: (domain: string, guildId: string) => void;
-  onSliceRepairFailed?: (domain: string, guildId: string, error: unknown) => void;
 }
 
-export function createGuildSettings({
-  env, GuildModel, guildSettingsBus, guildSlices = [], onSliceCopyMissing, onSliceRepairFailed
-}: GuildSettingsContext) {
+export function createGuildSettings({ env, GuildModel, guildSettingsBus, guildSlices = [] }: GuildSettingsContext) {
   const guildSettingsCache = new Map<string, CacheEntry<GuildSettings | null>>();
   let guildCacheGeneration = 0;
 
@@ -54,34 +45,15 @@ export function createGuildSettings({
     }
   }
 
-  async function repairSliceCopy(source: GuildSliceSource, guildId: string, slice: Record<string, unknown>): Promise<void> {
-    onSliceCopyMissing?.(source.domain, guildId);
-    if (!source.model.updateOne) return;
-    try {
-      await source.model.updateOne({ _id: guildId }, { $setOnInsert: slice }, { upsert: true });
-    } catch (error: unknown) {
-      onSliceRepairFailed?.(source.domain, guildId, error);
-    }
-  }
-
   async function loadWithSlices(guildId: string): Promise<(GuildSettings & Record<string, unknown>) | null> {
-    const [legacy, ...copies] = await Promise.all([
+    const [guild, ...owned] = await Promise.all([
       GuildModel.findById(guildId).lean(),
       ...guildSlices.map(source => source.model.findById(guildId).lean())
     ]);
-    let merged = legacy;
-    for (const [index, source] of guildSlices.entries()) {
-      const copy = copies[index];
-      if (copy) {
-        const slice = sliceOf(source.fields, copy);
-        merged = merged ? { ...merged, ...slice } : { _id: guildId, ...slice };
-        continue;
-      }
-      if (!merged) continue;
-      const fromLegacy = sliceOf(source.fields, merged);
-      if (Object.keys(fromLegacy).length > 0) await repairSliceCopy(source, guildId, fromLegacy);
-    }
-    return merged;
+    if (!guild && owned.every(document => !document)) return null;
+    const settings: GuildSettings & Record<string, unknown> = { ...guild, _id: guildId };
+    for (const [index, { fields }] of guildSlices.entries()) Object.assign(settings, sliceOf(fields, owned[index]));
+    return settings;
   }
 
   async function getGuildSettings(guildId: string): Promise<GuildSettings | null> {

@@ -19,7 +19,7 @@ import { SUBMITTED_APPEAL_STATUSES, createModerationCaseRepository, type AppealD
 import type { ModerationGuild } from "../moderationInteractionAdapters.js";
 import { validateModerationText } from "../moderationInputPolicy.js";
 import type { ModerationGuildModel } from "../moderationModel.js";
-import { moderationStateModel } from "../moderationStore.js";
+import { createModerationStore } from "../moderationStore.js";
 import { asyncMethodOf } from "../../../shared/objectMethods.js";
 import { memberOf } from "../../../shared/unknownValues.js";
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
@@ -61,7 +61,7 @@ type AppealInteraction = Pick<AdminGuardInteraction, "member" | "memberPermissio
 
 interface AppealDeps {
   GuildModel: ModerationGuildModel & GuildModelLike;
-  GuildModerationModel?: ModerationGuildModel;
+  GuildModerationModel: ModerationGuildModel;
   ModerationCaseModel: ModerationCaseModelLike;
   MessageFlags: { Ephemeral: number };
   getGuildSettings(guildId: string): Promise<AppealChannelSettings | null>;
@@ -98,7 +98,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
   const cases = createModerationCaseRepository(deps.ModerationCaseModel);
   const liftAppealed = createAcceptedAppealLift({
     cases,
-    GuildModel: moderationStateModel(deps.GuildModel, deps.GuildModerationModel, deps.logger)
+    GuildModel: createModerationStore(deps.GuildModel, deps.GuildModerationModel)
   });
   const ephemeral = (content: string): DiscordReplyPayload => ({ content, flags: deps.MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 

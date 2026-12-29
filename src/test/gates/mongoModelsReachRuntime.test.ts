@@ -1,70 +1,39 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { allMembers, callBoundLocals, identifierNames, loadModule, loadModulesUnder, stringLiteralTypesIn, topLevelMembersOf } from "./sourceStructureQueries.js";
+import { identifierNames, loadModule, topLevelMembersOf } from "./sourceStructureQueries.js";
 
-const models = loadModule("infra", "mongo", "models.ts");
-const context = loadModule("infra", "mongo", "mongoContext.ts");
-const bundles = loadModule("infra", "mongo", "mongoContextBundles.ts");
-const commandDeps = loadModule("features", "command-runtime", "commandRuntimeDependencies.ts");
+process.env.MONGO_URI ||= "mongodb://127.0.0.1:27017/itest-collections";
+process.env.DISCORD_TOKEN ||= "test-token";
+process.env.DISCORD_CLIENT_ID ||= "test-client-id";
 
-const REACHED_THROUGH_STORE: ReadonlyMap<string, string> = new Map([["GuildDepartureModel", "departedGuildStore"], ["OperatorActivityModel", "operatorActivity"]]);
+const mongoContext = (await import("../../infra/mongo/mongoContext.js")).default;
+const { composeMongoContextBundles } = await import("../../infra/mongo/mongoContextBundles.js");
+const { selectCommandMongoDependencies } = await import("../../features/command-runtime/commandRuntimeDependencies.js");
 
-function runtimeName(model: string): string {
-  return REACHED_THROUGH_STORE.get(model) ?? model;
-}
+const collections = Object.keys(mongoContext.collections);
 
-function modelsCreatedInModelsModule(): string[] {
-  return callBoundLocals(models, "buildMongoModelsFrom")
-    .filter(local => local.callee === "mongoose.model")
-    .map(local => local.name);
-}
-
-function contextMembers(): Set<string> {
-  return new Set(topLevelMembersOf(context, "MongoRuntimeContext").map(member => member.name));
-}
-
-test("fiecare model creat in models.ts este expus pe contextul Mongo", () => {
-  const exposed = contextMembers();
-  const created = modelsCreatedInModelsModule();
-  assert.ok(created.length >= 20, `nu am gasit modelele in models.ts (${created.length})`);
-
-  const missing = created.filter(name => !exposed.has(runtimeName(name)));
-
-  assert.deepEqual(
-    missing,
-    [],
-    "un model creat dar neexpus pe MongoRuntimeContext nu ajunge niciodata la runtime-uri: "
-      + "colectia exista, indecsii se construiesc, si protectia care depinde de el nu ruleaza"
-  );
+test("o colectie declarata in models.ts ajunge singura la comenzi si la restul botului", () => {
+  assert.ok(collections.length >= 30, `doar ${collections.length} colectii declarate`);
+  const commands: ReadonlyMap<string, unknown> = new Map<string, unknown>(Object.entries(selectCommandMongoDependencies(mongoContext)));
+  const repositories: ReadonlyMap<string, unknown> = new Map<string, unknown>(Object.entries(composeMongoContextBundles(mongoContext).repositories));
+  for (const [role, reached] of [["comenzi", commands], ["repositories", repositories]] as const) {
+    const missing = Object.entries(mongoContext.collections).filter(([name, model]) => reached.get(name) !== model).map(([name]) => name);
+    assert.deepEqual(missing, [], `${role}: colectia exista, indecsii se construiesc, dar functia care depinde de ea nu ruleaza`);
+  }
 });
 
-test("fiecare model ajunge intr-un compunator care il trimite mai departe la runtime", () => {
-  const declared = new Set([...identifierNames(bundles), ...identifierNames(commandDeps)]);
-  const missing = modelsCreatedInModelsModule().filter(name => !declared.has(runtimeName(name)));
-
-  assert.deepEqual(
-    missing,
-    [],
-    "un model expus pe context dar neselectat de niciun compunator (mongoContextBundles sau commandRuntimeDependencies) "
-      + "nu ajunge in obiectul primit de runtime: colectia exista, indecsii se construiesc, si protectia care depinde de el nu ruleaza niciodata"
-  );
-});
-
-test("un model optional intr-o functionalitate de comenzi sau notificari e chiar selectat de compunere", () => {
-  const selected = new Set(stringLiteralTypesIn(commandDeps, "CommandMongoKey"));
-  assert.ok(selected.has("GuildModel") && selected.has("GuildYoutubeStateModel") && selected.has("GuildSeenDlcModel"));
-  const known = new Set(modelsCreatedInModelsModule());
-  const missing = loadModulesUnder(["features"], path => path.endsWith(".ts"))
-    .flatMap(allMembers)
-    .filter(member => member.optional && known.has(member.name) && !selected.has(member.name))
-    .map(member => member.name);
-
-  assert.deepEqual(
-    [...new Set(missing)],
-    [],
-    "un model optional care lipseste din CommandMongoKey opreste functia fara nicio eroare; asa au tacut notificarile YouTube si DLC"
-  );
+test("straturile intermediare nu mai scriu colectiile una cate una", () => {
+  const layers = [
+    { query: loadModule("infra", "mongo", "mongoContext.ts"), named: ["GuildModel"] },
+    { query: loadModule("infra", "mongo", "mongoContextBundles.ts"), named: [] },
+    { query: loadModule("features", "command-runtime", "commandRuntimeDependencies.ts"), named: [] }
+  ];
+  const repeated = layers.flatMap(({ query, named }) => {
+    const used = new Set(identifierNames(query));
+    return collections.filter(name => used.has(name) && !named.some(allowed => allowed === name)).map(name => `${query.relativePath}: ${name}`);
+  });
+  assert.deepEqual(repeated, [], "o lista scrisa de mana cere inca o modificare la fiecare colectie noua si lasa loc unei omisiuni tacute");
 });
 
 const runtimeContract = loadModule("app", "appRuntimeContracts.ts");

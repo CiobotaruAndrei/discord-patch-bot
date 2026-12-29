@@ -4,56 +4,9 @@ import type mongoContext from "./mongoContext.js";
 
 type MongoContextValue = typeof mongoContext;
 
-export type MongoRepositoriesBundle = Pick<
+export type MongoRepositoriesBundle = MongoContextValue["collections"] & Pick<
   MongoContextValue,
-  | "GuildModel"
-  | "GuildAuditLogModel"
-  | "GuildConfigBackupModel"
-  | "GuildSuggestedCommandModel"
-  | "GuildModerationModel"
-  | "GuildSecurityModel"
-  | "GuildYoutubeStateModel"
-  | "GuildFutureReleaseModel"
-  | "GuildYoutubeErrorModel"
-  | "GuildDeadLetterModel"
-  | "CircuitBreakerModel"
-  | "SystemModel"
-  | "JobLockModel"
-  | "AdminAlertCooldownModel"
-  | "FetchSnapshotModel"
-  | "PlayerCountSnapshotModel"
-  | "PlayerCountHistoryModel"
-  | "ReviewTrendSnapshotModel"
-  | "DealPriceSnapshotModel"
-  | "NewAccountAlertDeliveryModel"
-  | "ChannelLockRecoveryModel"
-  | "PlayerCountRecordModel"
-  | "BugReportModel"
-  | "UserComplaintModel"
-  | "GuildSeenDiscountModel"
-  | "GuildSeenUpdateModel"
-  | "GuildSeenYoutubeModel"
-  | "GuildSeenDlcModel"
-  | "NotificationOutboxModel"
-  | "NotificationOutboxSentModel"
-  | "PermissionRequestModel"
-  | "ProtectedResourceModel"
-  | "WebhookSnapshotModel"
-  | "MassModerationModel"
-  | "RaidSnapshotModel"
-  | "AuditEntryClaimModel"
-  | "RaidIncidentModel"
-  | "ModerationCaseModel"
-  | "PersonalPriceAlertModel"
-  | "AdRequestModel"
-  | "AdAttemptModel"
-  | "departedGuildStore"
-  | "operatorActivity"
-  | "runRaidIntervention"
-  | "raidIntervention"
-  | "PlayerCountWatchModel"
-  | "OperationJournalModel"
-  | "transactionRunner"
+  "departedGuildStore" | "operatorActivity" | "raidIntervention" | "transactionRunner"
 >;
 
 export type MongoLocksBundle = Pick<
@@ -93,55 +46,12 @@ export interface MongoContextBundles {
   outboxState: MongoOutboxStateBundle;
 }
 
-function selectMongoRepositories(context: MongoRepositoriesBundle): MongoRepositoriesBundle {
+function selectMongoRepositories(context: MongoContextValue): MongoRepositoriesBundle {
   return {
-    GuildModel: context.GuildModel,
-    GuildAuditLogModel: context.GuildAuditLogModel,
-    GuildConfigBackupModel: context.GuildConfigBackupModel,
-    GuildSuggestedCommandModel: context.GuildSuggestedCommandModel,
-    GuildModerationModel: context.GuildModerationModel,
-    GuildSecurityModel: context.GuildSecurityModel,
-    GuildYoutubeStateModel: context.GuildYoutubeStateModel,
-    GuildFutureReleaseModel: context.GuildFutureReleaseModel,
-    GuildYoutubeErrorModel: context.GuildYoutubeErrorModel,
-    GuildDeadLetterModel: context.GuildDeadLetterModel,
-    CircuitBreakerModel: context.CircuitBreakerModel,
-    SystemModel: context.SystemModel,
-    JobLockModel: context.JobLockModel,
-    AdminAlertCooldownModel: context.AdminAlertCooldownModel,
-    FetchSnapshotModel: context.FetchSnapshotModel,
-    PlayerCountSnapshotModel: context.PlayerCountSnapshotModel,
-    PlayerCountHistoryModel: context.PlayerCountHistoryModel,
-    ReviewTrendSnapshotModel: context.ReviewTrendSnapshotModel,
-    DealPriceSnapshotModel: context.DealPriceSnapshotModel,
-    NewAccountAlertDeliveryModel: context.NewAccountAlertDeliveryModel,
-    ChannelLockRecoveryModel: context.ChannelLockRecoveryModel,
-    PlayerCountRecordModel: context.PlayerCountRecordModel,
-    BugReportModel: context.BugReportModel,
-    UserComplaintModel: context.UserComplaintModel,
-    GuildSeenDiscountModel: context.GuildSeenDiscountModel,
-    GuildSeenUpdateModel: context.GuildSeenUpdateModel,
-    GuildSeenYoutubeModel: context.GuildSeenYoutubeModel,
-    GuildSeenDlcModel: context.GuildSeenDlcModel,
-    NotificationOutboxModel: context.NotificationOutboxModel,
-    NotificationOutboxSentModel: context.NotificationOutboxSentModel,
-    PermissionRequestModel: context.PermissionRequestModel,
-    ProtectedResourceModel: context.ProtectedResourceModel,
-    WebhookSnapshotModel: context.WebhookSnapshotModel,
-    MassModerationModel: context.MassModerationModel,
-    RaidSnapshotModel: context.RaidSnapshotModel,
-    AuditEntryClaimModel: context.AuditEntryClaimModel,
-    RaidIncidentModel: context.RaidIncidentModel,
-    ModerationCaseModel: context.ModerationCaseModel,
-    PersonalPriceAlertModel: context.PersonalPriceAlertModel,
-    AdRequestModel: context.AdRequestModel,
-    AdAttemptModel: context.AdAttemptModel,
+    ...context.collections,
     departedGuildStore: context.departedGuildStore,
     operatorActivity: context.operatorActivity,
-    runRaidIntervention: context.runRaidIntervention,
     raidIntervention: context.raidIntervention,
-    PlayerCountWatchModel: context.PlayerCountWatchModel,
-    OperationJournalModel: context.OperationJournalModel,
     transactionRunner: context.transactionRunner
   };
 }

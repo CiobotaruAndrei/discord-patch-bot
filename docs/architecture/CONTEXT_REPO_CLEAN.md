@@ -200,7 +200,7 @@ src/
       migrations/
         migrationTypes.ts
         registry.ts
-        m1_addEnabledStores.ts … m25_moveProtectionSettingsIntoSecurity.ts
+        m1_addEnabledStores.ts … m26_finishMovingSettingsOutOfGuilds.ts
   native/
     fuzzy.ts
     fuzzyNativeBridge.ts
@@ -410,7 +410,7 @@ Gate-uri migrate, in ordinea in care au fost mutate: `registryClosedContracts.te
 
 Lista de mai jos e scrisa ca sa fie verificabila, nu incurajatoare: fiecare punct spune ce s-a facut SI ce a ramas masurabil.
 
-- **Documentul `Guild` e inca un god-object de persistenta.** Doua domenii au iesit in colectii dedicate — moderarea (`guildModeration`, cu backfill lenes la citire) si securitatea (`guildSecurity`, cu oglindire pe scriere). Au ramas pe documentul `Guild`: configurarea generala, notificarile pe sase canale (update-uri, reduceri, DLC, YouTube, player-count, future-release) si inregistrarile admin. Motorul de tranzitie e comun (`shared/guildDomainSliceStore.ts`), deci urmatorul domeniu inseamna o lista de campuri plus o colectie, nu logica noua.
+- **Documentul `Guild` e inca un god-object de persistenta.** Patru domenii au colectia lor: moderarea (`guildModeration`), securitatea (`guildSecurity`), YouTube (`guildYoutubeState`) si future-release (`guildFutureReleaseState`). Au ramas pe documentul `Guild`: configurarea generala, notificarile pentru update-uri, reduceri, DLC si player-count si inregistrarile admin. Motorul de tranzitie e comun (`shared/guildDomainSliceStore.ts`), deci urmatorul domeniu inseamna o lista de campuri plus o colectie, nu logica noua.
 - **Migrarea securitatii e pe jumatate, prin proiectare.** Colectia dedicata primeste scrierile, dar sursa de citire ramane `Guild` fiindca acele cai citesc prin cache-ul de setari, nu prin model. Pasul care lipseste e mutarea citirilor pe colectia dedicata, cu un backfill explicit; pana atunci colectia noua e o replica, nu o sursa.
 - **Gate-urile structurale sunt migrate pe AST doar partial.** Gate-urile structurale migrate interogheaza AST-ul; restul citesc inca textul sursei, cu un plafon descrescator (13) impus de `structuralGatesUseAst.test.ts`.
 - **Incarcarea modulelor in teste nu e integral ESM.** 1 de fisiere din `src/test` folosesc `createRequire`, cu plafon descrescator. Codul de productie nu are exceptii.

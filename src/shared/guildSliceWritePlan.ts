@@ -13,13 +13,11 @@ export interface PlannedSliceWrite {
   filter: Record<string, unknown>;
   update: SliceUpdate;
   options?: WriteOptions;
-  role: "primary" | "mirror";
 }
 
 interface SplitUpdate {
   own: SliceUpdate | null;
   rest: Record<string, unknown> | null;
-  mirror: Record<string, unknown> | null;
 }
 
 const IDENTITY_KEYS = new Set(["_id", "guildId"]);
@@ -76,7 +74,7 @@ export function conditionRoots(filter: Record<string, unknown>): string[] {
   return [...new Set(roots)];
 }
 
-export function guildIdOfFilter(filter: Record<string, unknown>): string | null {
+function guildIdOfFilter(filter: Record<string, unknown>): string | null {
   const raw = filter._id ?? filter.guildId;
   return typeof raw === "string" ? raw : null;
 }
@@ -98,11 +96,10 @@ function splitUpdateBySlice(fields: readonly string[], update: SliceUpdate): Spl
     if (!roots.every(root => fields.includes(root))) {
       throw new UnroutableSliceWriteError(`pipeline-ul amesteca domenii (${roots.join(", ")})`);
     }
-    return { own: update, rest: null, mirror: null };
+    return { own: update, rest: null };
   }
   const own: Record<string, unknown> = {};
   const rest: Record<string, unknown> = {};
-  const mirrored: Record<string, unknown> = {};
   for (const [operator, operand] of Object.entries(update)) {
     const operands = operator.startsWith("$") ? plainRecord(operand) : null;
     if (!operands) {
@@ -112,20 +109,14 @@ function splitUpdateBySlice(fields: readonly string[], update: SliceUpdate): Spl
     const ownOperands: Record<string, unknown> = {};
     const restOperands: Record<string, unknown> = {};
     for (const [path, value] of Object.entries(operands)) {
-      if (!fields.includes(rootOf(path))) {
-        restOperands[path] = value;
-        continue;
-      }
-      ownOperands[path] = value;
-      if (operator === "$unset") mirrored[path] = value;
+      (fields.includes(rootOf(path)) ? ownOperands : restOperands)[path] = value;
     }
     if (Object.keys(ownOperands).length > 0) own[operator] = ownOperands;
     if (Object.keys(restOperands).length > 0) rest[operator] = restOperands;
   }
   return {
     own: Object.keys(own).length > 0 ? own : null,
-    rest: Object.keys(rest).length > 0 ? rest : null,
-    mirror: Object.keys(mirrored).length > 0 ? { $unset: mirrored } : null
+    rest: Object.keys(rest).length > 0 ? rest : null
   };
 }
 
@@ -144,10 +135,6 @@ function ownedOptions(update: SliceUpdate, options: WriteOptions | undefined, co
   return { ...(options ?? {}), upsert };
 }
 
-function sessionOnly(options: WriteOptions | undefined): WriteOptions | undefined {
-  return options?.session ? { session: options.session } : undefined;
-}
-
 export function planGuildWrite(
   slices: readonly SliceDomain[],
   filter: Record<string, unknown>,
@@ -159,39 +146,32 @@ export function planGuildWrite(
   const conditionedOnSlice = slices.some(slice => conditions.some(root => slice.fields.includes(root)));
   if (touched.length === 0 && !conditionedOnSlice) return null;
 
-  const guildId = guildIdOfFilter(filter);
-  if (!guildId) throw new UnroutableSliceWriteError("filtrul nu identifica un singur guild");
+  if (!guildIdOfFilter(filter)) throw new UnroutableSliceWriteError("filtrul nu identifica un singur guild");
 
-  const primaries: PlannedSliceWrite[] = [];
-  const mirrors: Record<string, unknown> = {};
+  const writes: PlannedSliceWrite[] = [];
   let remaining: SliceUpdate | null = update;
   for (const slice of touched) {
     if (!remaining) break;
     const split = splitUpdateBySlice(slice.fields, remaining);
     remaining = split.rest;
-    if (split.mirror) Object.assign(mirrors, split.mirror.$unset);
     if (split.own) {
-      primaries.push({
+      writes.push({
         domain: slice.domain,
         filter,
         update: split.own,
-        options: ownedOptions(split.own, options, conditions.length > 0),
-        role: "primary"
+        options: ownedOptions(split.own, options, conditions.length > 0)
       });
     }
   }
-  if (remaining) primaries.push({ domain: null, filter, update: remaining, options, role: "primary" });
+  if (remaining) writes.push({ domain: null, filter, update: remaining, options });
 
-  if (primaries.length > 1 && (conditions.length > 0 || options?.arrayFilters)) {
+  if (writes.length > 1 && (conditions.length > 0 || options?.arrayFilters)) {
     throw new UnroutableSliceWriteError("o scriere conditionata nu poate fi atomica peste mai multe colectii");
   }
-  const owner = slices.find(slice => slice.domain === primaries[0].domain);
+  const owner = slices.find(slice => slice.domain === writes[0].domain);
   const foreign = conditions.filter(root => owner ? !owner.fields.includes(root) : slices.some(slice => slice.fields.includes(root)));
   if (foreign.length > 0) {
     throw new UnroutableSliceWriteError(`conditia foloseste campuri din alta colectie (${foreign.join(", ")})`);
   }
-  if (Object.keys(mirrors).length > 0) {
-    primaries.push({ domain: null, filter: { _id: guildId }, update: { $unset: mirrors }, options: sessionOnly(options), role: "mirror" });
-  }
-  return primaries;
+  return writes;
 }

@@ -30,8 +30,7 @@ test("conditia pe campurile feliei ajunge in filtrul colectiei dedicate, fara up
     domain: "moderation",
     filter: { _id: "g", "moderationWarnings.warningId": "w1" },
     update: { $pull: { moderationWarnings: { warningId: "w1" } } },
-    options: { upsert: false },
-    role: "primary"
+    options: { upsert: false }
   }]);
 });
 
@@ -79,11 +78,10 @@ test("o scriere mixta se imparte pe toate domeniile si pastreaza sesiunea tranza
     { $set: { moderationWarnBanLimit: 2, newAccountAlertChannelId: "canal-5", timezone: "UTC" }, $unset: { warningChannelId: "" } },
     { upsert: true, session }
   );
-  assert.deepEqual(plan?.map(write => [write.domain, write.role, write.update]), [
-    ["moderation", "primary", { $set: { moderationWarnBanLimit: 2 } }],
-    ["security", "primary", { $set: { newAccountAlertChannelId: "canal-5" }, $unset: { warningChannelId: "" } }],
-    [null, "primary", { $set: { timezone: "UTC" } }],
-    [null, "mirror", { $unset: { warningChannelId: "" } }]
+  assert.deepEqual(plan?.map(write => [write.domain, write.update]), [
+    ["moderation", { $set: { moderationWarnBanLimit: 2 } }],
+    ["security", { $set: { newAccountAlertChannelId: "canal-5" }, $unset: { warningChannelId: "" } }],
+    [null, { $set: { timezone: "UTC" } }]
   ]);
   assert.ok(plan?.every(write => write.options?.session === session), "o scriere in afara sesiunii ar supravietui unui rollback");
 });

@@ -64,16 +64,8 @@ type CommandMongoKey =
   | "saveFetchSnapshot" | "loadFetchSnapshot" | "loadDealsFetchSnapshots" | "loadSourceHealth"
   | "getOutboxPaused" | "getSystemTimes" | "saveSystemTime"
   | "decodeUpdateFetchSnapshot" | "decodePendingDiscountSnapshot"
-  | "GuildModel" | "GuildAuditLogModel" | "GuildConfigBackupModel" | "GuildSuggestedCommandModel"
-  | "GuildYoutubeErrorModel" | "GuildDeadLetterModel" | "PlayerCountSnapshotModel" | "PlayerCountHistoryModel"
-  | "ReviewTrendSnapshotModel"
-  | "DealPriceSnapshotModel"
-  | "NewAccountAlertDeliveryModel"
-  | "ChannelLockRecoveryModel"
-  | "PlayerCountRecordModel" | "PermissionRequestModel" | "ProtectedResourceModel" | "RaidSnapshotModel" | "RaidIncidentModel" | "runRaidIntervention" | "captureRaidBaseline" | "captureWebhookBaseline" | "AdRequestModel" | "ModerationCaseModel" | "PersonalPriceAlertModel" | "AdAttemptModel" | "BugReportModel" | "UserComplaintModel"
-  | "GuildSeenDiscountModel" | "GuildSeenUpdateModel" | "GuildSeenYoutubeModel" | "GuildSeenDlcModel" | "GuildYoutubeStateModel" | "GuildFutureReleaseModel" | "GuildModerationModel" | "PlayerCountWatchModel"
-  | "NotificationOutboxModel" | "NotificationOutboxSentModel"
-  | "OperationJournalModel" | "transactionRunner" | "runConcurrent";
+  | "runRaidIntervention" | "captureRaidBaseline" | "captureWebhookBaseline"
+  | "transactionRunner" | "runConcurrent";
 
 type CommandSourceKey =
   | "MAX_DEALS" | "FETCH_CONCURRENCY"
@@ -83,7 +75,7 @@ type CommandSourceKey =
   | "enrichDealData" | "fetchSteamReviewData" | "extractSteamOfferEndDate"
   | "dealHash";
 
-type CommandMongoDependencies = Pick<MongoContextExports, CommandMongoKey>;
+type CommandMongoDependencies = Pick<MongoContextExports, CommandMongoKey> & MongoContextExports["collections"];
 type CommandSourceDependencies = Pick<SourceRegistryApi, CommandSourceKey>;
 export type CommandPlatformDependencies = {
   checkChannelPermissions: typeof checkChannelPermissions;
@@ -146,6 +138,7 @@ export async function checkChannelPermissions(interaction: PermissionAwareIntera
 
 export function selectCommandMongoDependencies(source: MongoContextExports): CommandMongoDependencies {
   return {
+    ...source.collections,
     logger: source.logger,
     env: source.env,
     DEFAULT_CURRENCY: source.DEFAULT_CURRENCY,
@@ -166,43 +159,9 @@ export function selectCommandMongoDependencies(source: MongoContextExports): Com
     decodeUpdateFetchSnapshot: source.decodeUpdateFetchSnapshot,
     decodePendingDiscountSnapshot: source.decodePendingDiscountSnapshot,
     runConcurrent: source.runConcurrent,
-    GuildModel: source.GuildModel,
-    GuildAuditLogModel: source.GuildAuditLogModel,
-    GuildConfigBackupModel: source.GuildConfigBackupModel,
-    GuildSuggestedCommandModel: source.GuildSuggestedCommandModel,
-    GuildYoutubeErrorModel: source.GuildYoutubeErrorModel,
-    GuildDeadLetterModel: source.GuildDeadLetterModel,
-    PlayerCountSnapshotModel: source.PlayerCountSnapshotModel,
-    PlayerCountHistoryModel: source.PlayerCountHistoryModel,
-    ReviewTrendSnapshotModel: source.ReviewTrendSnapshotModel,
-    DealPriceSnapshotModel: source.DealPriceSnapshotModel,
-    NewAccountAlertDeliveryModel: source.NewAccountAlertDeliveryModel,
-    ChannelLockRecoveryModel: source.ChannelLockRecoveryModel,
-    PlayerCountRecordModel: source.PlayerCountRecordModel,
-    PlayerCountWatchModel: source.PlayerCountWatchModel,
-    PermissionRequestModel: source.PermissionRequestModel,
-    ProtectedResourceModel: source.ProtectedResourceModel,
-    RaidSnapshotModel: source.RaidSnapshotModel,
-    RaidIncidentModel: source.RaidIncidentModel,
-    ModerationCaseModel: source.ModerationCaseModel,
-    PersonalPriceAlertModel: source.PersonalPriceAlertModel,
-    AdRequestModel: source.AdRequestModel,
-    AdAttemptModel: source.AdAttemptModel,
     runRaidIntervention: source.runRaidIntervention,
     captureRaidBaseline: source.captureRaidBaseline,
     captureWebhookBaseline: source.captureWebhookBaseline,
-    BugReportModel: source.BugReportModel,
-    UserComplaintModel: source.UserComplaintModel,
-    GuildSeenDiscountModel: source.GuildSeenDiscountModel,
-    GuildSeenUpdateModel: source.GuildSeenUpdateModel,
-    GuildSeenYoutubeModel: source.GuildSeenYoutubeModel,
-    GuildSeenDlcModel: source.GuildSeenDlcModel,
-    GuildYoutubeStateModel: source.GuildYoutubeStateModel,
-    GuildFutureReleaseModel: source.GuildFutureReleaseModel,
-    GuildModerationModel: source.GuildModerationModel,
-    NotificationOutboxModel: source.NotificationOutboxModel,
-    NotificationOutboxSentModel: source.NotificationOutboxSentModel,
-    OperationJournalModel: source.OperationJournalModel,
     transactionRunner: source.transactionRunner
   };
 }

@@ -34,13 +34,7 @@ export function createYouTubeNotificationRuntime(
   });
   const youtubeStateReader = createYoutubeStateReader({
     guildModel: deps.GuildModel,
-    stateModel: deps.GuildYoutubeStateModel,
-    onMissingCopy: guildId => {
-      logger("WARN", "YOUTUBE_STATE", `Copia dedicata lipsea pentru ${guildId}; se reface din documentul vechi`);
-    },
-    onRepairFailed: (guildId, error) => {
-      logger("ERROR", "YOUTUBE_STATE", `Copia dedicata nu a putut fi refacuta pentru ${guildId}`, error);
-    }
+    stateModel: deps.GuildYoutubeStateModel
   });
   const youtubeService = createYouTubeNotificationService({
     listActiveGuilds: youtubeStateReader.listActiveGuilds,
