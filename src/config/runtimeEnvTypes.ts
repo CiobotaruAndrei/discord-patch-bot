@@ -12,6 +12,7 @@ export interface RuntimeIdentityEnv {
   CONFIG_PATH: string;
   THREAT_REPUTATION_URL: string | undefined;
   THREAT_REPUTATION_TOKEN: string | undefined;
+  THREAT_REPUTATION_TIMEOUT_MS: number;
   YARA_RULES_PATH: string | undefined;
   NATIVE_INSPECTOR_BINARY: string;
   NATIVE_INSPECTOR_ISOLATION: string;

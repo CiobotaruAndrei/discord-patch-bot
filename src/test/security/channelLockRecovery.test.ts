@@ -139,6 +139,27 @@ test("lock esuat: divergenta inregistrata e restaurata automat de worker si inch
   assert.equal(await countChannelLockRecoveries(memory.model, "guild-1"), 0, "inregistrarea se inchide dupa convergenta");
 });
 
+test("restaurarea este confirmata pe canalul recitit de la Discord, nu pe copia dinaintea editarii", async () => {
+  const memory = memoryRecoveryModel();
+  await recordChannelLockDivergence(memory.model, {
+    guildId: "guild-1",
+    channelId: "chan-1",
+    command: "lock-channel",
+    previousState: "inherit",
+    divergedState: "deny",
+    desiredState: "inherit",
+    desiredLocked: false
+  });
+  const answers = [makeChannel("deny", { ignoreEdit: true }), makeChannel("inherit")];
+  const totals = await createChannelLockRecoveryRuntime({
+    RecoveryModel: memory.model,
+    fetchChannel: async () => answers.shift() ?? null,
+    persistState: async () => undefined
+  }).runRecoveryCycle();
+  assert.equal(totals.converged, 1);
+  assert.equal(await countChannelLockRecoveries(memory.model, "guild-1"), 0);
+});
+
 test("unlock esuat: recovery-ul readuce canalul la deny si pastreaza canalul marcat blocat", async () => {
   const memory = memoryRecoveryModel();
   await recordChannelLockDivergence(memory.model, {

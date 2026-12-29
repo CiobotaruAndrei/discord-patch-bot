@@ -8,7 +8,7 @@ import {
   type ReputationEngineDetails
 } from "../../features/threat-inspection/reputationEngine.js";
 
-const ENV = { THREAT_REPUTATION_URL: "https://gateway.example.test/scan", THREAT_REPUTATION_TOKEN: "token-suficient" };
+const ENV = { THREAT_REPUTATION_TIMEOUT_MS: 8_000, THREAT_REPUTATION_URL: "https://gateway.example.test/scan", THREAT_REPUTATION_TOKEN: "token-suficient" };
 
 function engineWith(responseData: unknown) {
   const captured: ReputationEngineDetails[] = [];

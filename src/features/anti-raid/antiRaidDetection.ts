@@ -1,6 +1,6 @@
 "use strict";
 
-import { DISCORD_INVITE_PATTERN } from "../../shared/discordInvites.js";
+import { discordInviteIn } from "../../shared/discordInvites.js";
 import { fingerprintFor, parseFingerprint, parsedNearIdentical } from "./antiRaidFingerprint.js";
 
 import type { AntiRaidThresholds } from "./antiRaidThresholds.js";
@@ -76,7 +76,7 @@ export function signalsFromMessage(observation: MessageObservation): RaidSignal[
   if (observation.mentionCount > 0) {
     signals.push({ ...base, kind: "mention", fingerprint: "mention", weight: observation.mentionCount });
   }
-  if (DISCORD_INVITE_PATTERN.test(observation.content)) signals.push({ ...base, kind: "invite", fingerprint: "invite", weight: 1 });
+  if (discordInviteIn(observation.content)) signals.push({ ...base, kind: "invite", fingerprint: "invite", weight: 1 });
   if (LINK_PATTERN.test(observation.content) || observation.attachmentCount > 0) {
     signals.push({ ...base, kind: "link", fingerprint: "link", weight: 1 });
   }

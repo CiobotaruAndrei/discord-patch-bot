@@ -62,7 +62,6 @@ export interface DlcNotificationServiceDeps {
   dlcSource: DlcSourceDeps;
   sleepIfPositive: (ms: number) => Promise<void>;
   DEFAULT_CURRENCY: string;
-  DLC_EMBED_COLOR?: number;
   MAX_DLCS_PER_CYCLE: number;
   DLC_FETCH_CONCURRENCY: number;
   DISCORD_SEND_DELAY_MS: number;
@@ -89,7 +88,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     claimSeenDlc, rollbackSeenDlc, loadSeenDlcs, seedSeenDlcs, disableDlcForChannelError, reportRollbackFailure,
     isPermanentDiscordError, transientErrorMessage,
     fetchGameDlcs, fetchSteamPriceDetails, dlcSource, sleepIfPositive,
-    DEFAULT_CURRENCY, DLC_EMBED_COLOR, MAX_DLCS_PER_CYCLE, DLC_FETCH_CONCURRENCY,
+    DEFAULT_CURRENCY, MAX_DLCS_PER_CYCLE, DLC_FETCH_CONCURRENCY,
     DISCORD_SEND_DELAY_MS, GUILD_PROCESS_CONCURRENCY
   } = deps;
 
@@ -189,7 +188,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
         describe: `DLC ${candidate.dlc.dlcKey} pentru ${candidate.gameKey}`
       }),
       claim: candidate => claimSeenDlc(guildId, channel.id, candidate.gameKey, candidate.dlc.dlcKey),
-      buildEmbed: candidate => buildDlcEmbed(candidate, DLC_EMBED_COLOR),
+      buildEmbed: candidate => buildDlcEmbed(candidate),
       releaseClaim: candidate => rollbackSeenDlc(guildId, candidate.gameKey, candidate.dlc.dlcKey),
       disableChannel: reason => disableDlcForChannelError(guildId, channel.id, reason)
     });

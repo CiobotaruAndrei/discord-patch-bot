@@ -169,6 +169,7 @@ function buildEnvFrom(context: EnvContext, source: NodeJS.ProcessEnv = process.e
     LOG_LEVEL: RAW_LOG_LEVEL,
     THREAT_REPUTATION_URL: source.THREAT_REPUTATION_URL || undefined,
     THREAT_REPUTATION_TOKEN: source.THREAT_REPUTATION_TOKEN || undefined,
+    THREAT_REPUTATION_TIMEOUT_MS: parseEnvNumber("THREAT_REPUTATION_TIMEOUT_MS", 8_000, { min: 1_000, max: 60_000 }),
     YARA_RULES_PATH: source.YARA_RULES_PATH || undefined,
     NATIVE_INSPECTOR_BINARY: source.NATIVE_INSPECTOR_BINARY || "",
     NATIVE_INSPECTOR_ISOLATION: source.NATIVE_INSPECTOR_ISOLATION || "",

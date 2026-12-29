@@ -47,7 +47,7 @@ export function createSchedulerFeatureTasks(input: SchedulerFeatureInput): Sched
   const channelLockRecovery = createChannelLockRecoveryTask({
     runRecoveryCycle: () => createChannelLockRecoveryRuntime({
       RecoveryModel: mongo.ChannelLockRecoveryModel,
-      fetchChannel: async (_guildId, channelId) => (await Promise.resolve(client.channels?.fetch(channelId))) ?? null,
+      fetchChannel: async (_guildId, channelId) => (await Promise.resolve(client.channels?.fetch(channelId, { force: true }))) ?? null,
       persistState: (guildId, channelId, previous, locked) =>
         setLockedChannelPermissionState(mongo.GuildModel, guildId, channelId, previous, locked),
       logger
