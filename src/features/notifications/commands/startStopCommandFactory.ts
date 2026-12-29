@@ -5,6 +5,7 @@ import type { GameConfig } from "../../../config/configTypes.js";
 import type { SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { refusal } from "../../../shared/commandReply.js";
 
 type StartStopFactoryDeps = Pick<
   SubscriptionInteractionDeps,
@@ -12,7 +13,7 @@ type StartStopFactoryDeps = Pick<
 >;
 
 export function createStartStopHandlers(deps: StartStopFactoryDeps, families: Record<string, SubscriptionFamily>) {
-  const { logger, safeDefer, safeEdit, canSendEmbeds, listMissingChannelPerms, missingChannelPermsMessage } = deps;
+  const { logger, safeDefer, canSendEmbeds, listMissingChannelPerms, missingChannelPermsMessage } = deps;
 
   async function handleStartInteraction(interaction: SubscriptionInteraction, games: readonly GameConfig[]) {
     const sub = receivedSubcommand(interaction);
@@ -22,17 +23,17 @@ export function createStartStopHandlers(deps: StartStopFactoryDeps, families: Re
 
     const botId = interaction.client?.user?.id;
     if (!botId || !canSendEmbeds(interaction.channel, botId)) {
-      return safeEdit(interaction, missingChannelPermsMessage(botId ? listMissingChannelPerms(interaction.channel, botId) : null));
+      throw refusal(missingChannelPermsMessage(botId ? listMissingChannelPerms(interaction.channel, botId) : null));
     }
     if (!interaction.channel) {
-      return safeEdit(interaction, missingChannelPermsMessage());
+      throw refusal(missingChannelPermsMessage());
     }
 
     const family = families[sub];
     if (family) return family.start(interaction, guildId, interaction.channel, games);
 
     logger?.("WARN", "START_COMMAND", `Subcomanda /start necunoscuta: ${sub}`);
-    return safeEdit(interaction, tr`Eroare: Subcomanda \`/start ${sub}\` nu este recunoscuta.`);
+    throw refusal(tr`Subcomanda \`/start ${sub}\` nu este recunoscuta.`);
   }
 
   async function handleStopInteraction(interaction: SubscriptionInteraction, games: readonly GameConfig[] = []) {
@@ -51,7 +52,7 @@ export function createStartStopHandlers(deps: StartStopFactoryDeps, families: Re
     }
 
     logger?.("WARN", "STOP_COMMAND", `Subcomanda /stop necunoscuta: ${sub}`);
-    return safeEdit(interaction, tr`Eroare: Subcomanda \`/stop ${sub}\` nu este recunoscuta.`);
+    throw refusal(tr`Subcomanda \`/stop ${sub}\` nu este recunoscuta.`);
   }
 
   return { handleStartInteraction, handleStopInteraction };

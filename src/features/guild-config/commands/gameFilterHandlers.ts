@@ -22,6 +22,7 @@ import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { notice, refusal, success } from "../../../shared/commandReply.js";
 
 type InteractionPayload = DiscordReplyPayload;
 type GameFilterSurface = "set-games" | "watchlist";
@@ -53,20 +54,20 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
       const guild = await getGuildSettings(guildId);
       const enabled = Array.isArray(guild?.enabledGames) ? guild.enabledGames.map(String) : [];
       if (enabled.length === 0) {
-        return safeEdit(interaction, tr`OK: Watchlist: **toate jocurile configurate sunt active**.`);
+        return safeEdit(interaction, success(tr`Watchlist: **toate jocurile configurate sunt active**.`));
       }
       const lines = enabled.map((key) => {
         const game = findGameByKey(games, key);
         return game ? `- **${game.name}** (\`${game.key}\`)` : tr`- \`${key}\` *(cheie necunoscuta in config)*`;
       });
-      const header = tr`OK: Jocuri in watchlist (${enabled.length}):`;
+      const header = success(tr`Jocuri in watchlist (${enabled.length}):`);
       return sendPaginatedEdit(interaction, payload => safeEdit(interaction, payload), [header, ...lines], { ephemeral: true });
     }
 
     if (sub === "reset") {
       try {
         await resetWatchlist(GuildModel, guildId);
-        return safeEdit(interaction, tr`OK: Watchlist resetat. Toate jocurile sunt active.`);
+        return safeEdit(interaction, success(tr`Watchlist resetat. Toate jocurile sunt active.`));
       } catch (err: unknown) {
         throw commandFailure(err, tr`Eroare la resetare.`);
       }
@@ -81,13 +82,13 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
       const activeKeys = Array.isArray(settings?.enabledGames) ? settings.enabledGames.map(String) : [];
       if (sub === "add") {
         if (!game) {
-          return safeEdit(interaction, tr`Eroare: Cheia \`${gameKey}\` nu exista in config. Foloseste \`/games\` pentru a vedea cheile valide.`);
+          throw refusal(tr`Cheia \`${gameKey}\` nu exista in config. Foloseste \`/games\` pentru a vedea cheile valide.`);
         }
         await addWatchlistGame(GuildModel, guildId, game.key);
         const narrowed = activeKeys.length === 0
           ? tr` Pana acum erau active toate jocurile; de acum sunt active doar cele din watchlist.`
           : "";
-        return safeEdit(interaction, tr`OK: **${game.name}** adaugat in watchlist.${narrowed}`);
+        return safeEdit(interaction, success(tr`**${game.name}** adaugat in watchlist.${narrowed}`));
       }
       if (sub === "remove") {
         const result = await removeWatchlistGame(GuildModel, guildId, storedKey);
@@ -95,14 +96,14 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
         const note = game ? "" : tr` *(cheie nu mai exista in config — am curatat-o)*`;
         if (!updatedDocument(result)) {
           if (activeKeys.length === 0) {
-            return safeEdit(interaction, tr`Info: watchlist-ul este gol, deci toate jocurile configurate sunt active, inclusiv **${displayName}**. Ca sa excluzi un joc, adauga-le cu \`/add watchlist\` pe cele pe care le vrei.`);
+            return safeEdit(interaction, notice(tr`watchlist-ul este gol, deci toate jocurile configurate sunt active, inclusiv **${displayName}**. Ca sa excluzi un joc, adauga-le cu \`/add watchlist\` pe cele pe care le vrei.`));
           }
-          return safeEdit(interaction, tr`Info: **${displayName}** nu era in watchlist, nimic de scos.`);
+          return safeEdit(interaction, notice(tr`**${displayName}** nu era in watchlist, nimic de scos.`));
         }
         const emptied = activeKeys.every(key => key === storedKey)
           ? tr` Watchlist-ul este gol acum, deci toate jocurile configurate sunt din nou active.`
           : "";
-        return safeEdit(interaction, tr`OK: **${displayName}** scos din watchlist.${note}${emptied}`);
+        return safeEdit(interaction, success(tr`**${displayName}** scos din watchlist.${note}${emptied}`));
       }
     } catch (err: unknown) {
       throw commandFailure(err, tr`Eroare la modificarea listei de jocuri.`);
@@ -110,7 +111,7 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
     const label = surface === "watchlist" ? "/watchlist" : "/set games";
     const logContext = surface === "watchlist" ? "WATCHLIST" : "SET_GAMES";
     logger?.("WARN", logContext, `Subcomanda ${label} necunoscuta: ${sub}`);
-    return safeEdit(interaction, tr`Eroare: Subcomanda \`${label} ${sub}\` nu este recunoscuta.`);
+    throw refusal(tr`Subcomanda \`${label} ${sub}\` nu este recunoscuta.`);
   }
 
   async function handleSetGames(interaction: DiscordInteraction, games: readonly GameConfig[], sub: string, guildId: string) {

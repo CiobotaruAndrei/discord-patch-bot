@@ -8,6 +8,7 @@ import { confirmedDiscountStores, DISCOUNT_STORES, missingDiscountStores, steamD
 import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../subscriptionService.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { success } from "../../../shared/commandReply.js";
 
 export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
   const {
@@ -39,7 +40,7 @@ export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionD
       setDealsCache(currency, deals);
       const missing = missingDiscountStores(deals);
       const pendingStores = missing.length ? tr`\nNu a raspuns complet: ${missing.join(", ")}. Ofertele de acolo care exista deja la primul raspuns complet nu se anunta; de atunci primesti doar ofertele noi.` : "";
-      return safeEdit(interaction, tr`OK: Alerte reduceri activate pe acest canal. Valuta: **${currency}**.${pendingStores}`);
+      return safeEdit(interaction, success(tr`Alerte reduceri activate pe acest canal. Valuta: **${currency}**.${pendingStores}`));
     } catch (err: unknown) {
       throw commandFailure(err, tr`Eroare la activarea reducerilor.`);
     }
@@ -47,7 +48,7 @@ export function createDiscountsSubscriptionFamily(deps: SubscriptionInteractionD
 
   async function stop(interaction: SubscriptionInteraction, guildId: string) {
     await service.stopDiscounts(guildId);
-    return safeEdit(interaction, tr`OK: Reduceri oprite.`);
+    return safeEdit(interaction, success(tr`Reduceri oprite.`));
   }
 
   return { start, stop };

@@ -7,6 +7,7 @@ import type { CommandHandler } from "./commandHandler.js";
 
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { failureText } from "../../shared/commandReply.js";
 
 type DiscordInteraction = BaseChatInputInteraction & {
   isAutocomplete?(): boolean;
@@ -42,7 +43,7 @@ function createFallbackInteractionHandler(deps: RouterContext) {
     const cmd = interaction.commandName || "<undefined>";
     logger("WARN", "INTERACTION", `Comanda necunoscuta: /${cmd} — niciun handler in chain nu a interceptat-o`);
     return interaction.reply?.({
-      content: tr`Eroare: Comanda \`/${cmd}\` nu este recunoscuta. Foloseste \`/help\` pentru lista.`,
+      content: failureText(tr`Comanda \`/${cmd}\` nu este recunoscuta. Foloseste \`/help\` pentru lista.`),
       flags: MessageFlags.Ephemeral
     }).catch(() => null);
   }

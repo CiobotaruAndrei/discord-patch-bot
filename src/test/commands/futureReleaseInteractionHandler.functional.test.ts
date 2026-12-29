@@ -8,6 +8,7 @@ import type { FutureReleaseGameEntry } from "../../features/guild-config/gameLis
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 
 import installFutureRelease from "../../features/future-release/commands/futureReleaseInteractionHandler.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 type MongoCall = {
   filter: Record<string, unknown>;
@@ -125,7 +126,7 @@ test("/future-release add refuza al 21-lea joc nou", async () => {
   }));
   const { handler, calls, replies } = makeHarness({ _id: "guild-1", futureReleaseGames: games });
 
-  await handler.handleFutureRelease(makeInteraction("add", { game: "game-21" }));
+  await showingRefusal(handler.handleFutureRelease(makeInteraction("add", { game: "game-21" })), text => replies.push(text));
 
   assert.deepEqual(calls, []);
   assert.match(String(replies[0]), /maxim 20/);

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import templateHandler from "../../features/notifications/commands/templateAndNotificationPreviewHandler.js";
 import { valueAt } from "../recordedValuePath.js";
 import { listOf } from "../../shared/unknownValues.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 function interaction(commandName: string, subcommand: string, values: Record<string, string>) {
   return {
@@ -24,7 +25,7 @@ test("template set respinge placeholderul necunoscut fara scriere", async () => 
     getGuildSettings: async () => ({ _id: "guild-1" }),
     GuildModel: { updateOne: async (...args: unknown[]) => { writes.push(args); return {}; } },
   });
-  await suite.handle(interaction("template", "set", { command: "/start updates", text: "Salut {game}" }));
+  await showingRefusal(suite.handle(interaction("template", "set", { command: "/start updates", text: "Salut {game}" })), text => edits.push(text));
   assert.equal(writes.length, 0);
   assert.match(String(edits[0]), /game/);
 });

@@ -20,6 +20,7 @@ import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { currentLanguage, tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { refusal } from "../../../shared/commandReply.js";
 
 const PERIODS = ["24h", "7d", "30d"] as const;
 
@@ -66,13 +67,13 @@ function formatCount(value: number): string {
   return new Intl.NumberFormat("en-US").format(value);
 }
 
-function resolveGame(interaction: DiscordInteraction, games: readonly GameConfig[], deps: PlayerCountAnalyticsDeps): { game: GameConfig | null; query: string; error: string | null } {
+function resolveGame(interaction: DiscordInteraction, games: readonly GameConfig[], deps: PlayerCountAnalyticsDeps): { game: GameConfig | null; query: string; error: string } {
   const query = optionsOf(interaction, "player-count trend", "player-count milestone", "player-count peak-time").text("joc").trim();
-  if (!query) return { game: null, query, error: tr`Eroare: trebuie sa specifici jocul.` };
+  if (!query) return { game: null, query, error: tr`trebuie sa specifici jocul.` };
   const { game, suggestion } = deps.findGameAndSuggestion(query, games);
   if (!game) return { game: null, query, error: suggestion ? tr`Nu am gasit jocul. Te refereai la **${suggestion.name}**?` : tr`Nu am gasit jocul.` };
   if (!game.appId) return { game: null, query, error: tr`**${game.name}** nu are Steam appId configurat.` };
-  return { game, query, error: null };
+  return { game, query, error: "" };
 }
 
 function timeZoneOrUtc(value: unknown): string {
@@ -88,7 +89,7 @@ function timeZoneOrUtc(value: unknown): string {
 function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
   async function trend(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const resolved = resolveGame(interaction, games, deps);
-    if (!resolved.game) return deps.safeEdit(interaction, resolved.error);
+    if (!resolved.game) throw refusal(resolved.error);
     const period = memberOf(PERIODS, optionsOf(interaction, "player-count trend").text("period")) ?? "24h";
     const to = new Date();
     const from = new Date(to.getTime() - periodMs(period));
@@ -113,7 +114,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
 
   async function milestone(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const resolved = resolveGame(interaction, games, deps);
-    if (!resolved.game) return deps.safeEdit(interaction, resolved.error);
+    if (!resolved.game) throw refusal(resolved.error);
     const appId = String(resolved.game.appId);
     const [records, snapshots] = await Promise.all([
       deps.readPlayerCountRecords([appId]),
@@ -163,7 +164,7 @@ function createPlayerCountAnalyticsHandler(deps: PlayerCountAnalyticsDeps) {
 
   async function peakTime(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const resolved = resolveGame(interaction, games, deps);
-    if (!resolved.game) return deps.safeEdit(interaction, resolved.error);
+    if (!resolved.game) throw refusal(resolved.error);
     const period = memberOf(PERIODS, optionsOf(interaction, "player-count peak-time").text("period")) ?? "7d";
     const points = await deps.readPlayerCountHistory([String(resolved.game.appId)], new Date(Date.now() - periodMs(period)));
     if (points.length < 6) return deps.safeEdit(interaction, tr`Nu exista suficiente date pentru intervalele de varf ale jocului **${resolved.game.name}**.`);

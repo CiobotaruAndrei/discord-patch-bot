@@ -6,6 +6,7 @@ import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogR
 import attachAdminCommandAccess from "../../features/admin-access/commands/adminCommandAccessHandler.js";
 import globalAccessCode from "../../features/admin-access/globalAccessCode.js";
 import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 type StoredAccess = {
   mode: "role" | "role-or-higher";
@@ -196,7 +197,7 @@ test("/set admin-command-access canonicalizeaza: seteaza cheia start-stop si cur
 test("/set admin-command-access respinge o comanda publica (nu se aplica niciodata) fara sa salveze regula (R[P2] #2)", async () => {
   const harness = makeHarness();
 
-  await harness.handler.handleAdminCommandAccess(interaction("set", "admin-command-access", true, "/ping"));
+  await showingRefusal(harness.handler.handleAdminCommandAccess(interaction("set", "admin-command-access", true, "/ping")), text => harness.edits.push(text));
 
   assert.equal(harness.updateCalls.length, 0, "nu se scrie nicio regula pentru o comanda care nu e admin");
   assert.equal("ping" in harness.getScoped(), false);
@@ -206,7 +207,7 @@ test("/set admin-command-access respinge o comanda publica (nu se aplica nicioda
 test("/set admin-command-access respinge un typo de comanda admin (bakup load) (R[P2] #2)", async () => {
   const harness = makeHarness();
 
-  await harness.handler.handleAdminCommandAccess(interaction("set", "admin-command-access", true, "bakup load"));
+  await showingRefusal(harness.handler.handleAdminCommandAccess(interaction("set", "admin-command-access", true, "bakup load")), text => harness.edits.push(text));
 
   assert.equal(harness.updateCalls.length, 0, "un scope inexistent (typo) e respins, nu salvat ca regula silentioasa");
   assert.equal("bakup:load" in harness.getScoped(), false);

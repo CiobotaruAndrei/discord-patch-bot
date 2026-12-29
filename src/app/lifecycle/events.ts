@@ -152,7 +152,7 @@ function registerDiscordEvents({
         const reqId = crypto.randomBytes(6).toString("hex");
         await requestContext.run({ requestId: reqId }, async () => {
           const outcome = await commands.handleInteraction(interaction, games);
-          if (commandName && handledCommandErrorOf(outcome)) metrics.command.errored(commandName);
+          if (commandName && handledCommandErrorOf(outcome)?.refused === false) metrics.command.errored(commandName);
         });
       } catch (err) {
         if (commandName) metrics.command.errored(commandName);

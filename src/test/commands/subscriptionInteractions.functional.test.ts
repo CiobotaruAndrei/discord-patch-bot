@@ -8,6 +8,7 @@ import { normalizedUpdate } from "../notificationServiceTestKit.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 
 import subscriptionInteractionsModule from "../../features/notifications/commands/subscriptionNotificationHandlers.js";
+import { showingRefusal } from "../shownReplyText.js";
 const subscriptionInteractions = subscriptionInteractionsModule;
 
 type MongoCall = unknown[];
@@ -91,7 +92,7 @@ test("subscription /start rejects unknown sub-commands instead of leaving the de
   const interaction = makeStartInteraction();
   interaction.options.getSubcommand = () => "totally-unknown";
 
-  await handlers.handleStartInteraction(interaction, []);
+  await showingRefusal(handlers.handleStartInteraction(interaction, []), text => replies.push(text));
 
   assert.equal(operations.length, 0,
     "no DB write must happen for an unknown sub — defer-then-return left the spinner hanging");
@@ -115,7 +116,7 @@ test("subscription /stop rejects unknown sub-commands instead of leaving the def
   interaction.commandName = "stop";
   interaction.options.getSubcommand = () => "totally-unknown";
 
-  await handlers.handleStopInteraction(interaction);
+  await showingRefusal(handlers.handleStopInteraction(interaction), text => replies.push(text));
 
   assert.equal(operations.length, 0);
   assert.equal(replies.length, 1);

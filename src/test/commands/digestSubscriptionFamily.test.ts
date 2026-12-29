@@ -5,6 +5,7 @@ import { createDigestSubscriptionFamily } from "../../features/notifications/com
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import type { SubscriptionInteraction } from "../../features/notifications/commands/subscriptionCommandContracts.js";
 import { subscriptionTestDeps } from "../subscriptionTestKit.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 const TEN_LOCAL = () => new Date("2026-12-28T08:00:00Z");
 
@@ -51,7 +52,7 @@ test("/start daily-digest: UTC ales explicit ramane la urmatoarea schimbare de o
 
 test("/start daily-digest: un fus orar inexistent e refuzat fara sa scrie nimic", async () => {
   const { family, calls, replies } = setup(null);
-  await family.start(interactionWith({ "fus-orar": "Marte/Olimp" }), "g1", { id: "c1" }, []);
+  await showingRefusal(family.start(interactionWith({ "fus-orar": "Marte/Olimp" }), "g1", { id: "c1" }, []), text => replies.push(text));
   assert.deepEqual(calls, []);
   assert.match(replies[0], /Marte\/Olimp.*nu exista/);
 });

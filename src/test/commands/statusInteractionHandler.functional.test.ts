@@ -6,6 +6,7 @@ import { valueAt } from "../recordedValuePath.js";
 
 
 import statusHandler from "../../features/bot-status/commands/statusInteractionHandler.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 function makeStatusInteraction(gameText: string | null = "cs2") {
   const replies: unknown[] = [];
@@ -78,7 +79,7 @@ test("status handler factory surfaces suggestion when game not found", async () 
   });
   const handlers = statusHandler.createStatusInteractionHandler(deps);
 
-  await handlers.handleStatusInteraction(interaction, []);
+  await showingRefusal(handlers.handleStatusInteraction(interaction, []), text => replies.push(text));
 
   const last = String(replies[replies.length - 1]);
   assert.match(last, /Nu am gasit jocul/);

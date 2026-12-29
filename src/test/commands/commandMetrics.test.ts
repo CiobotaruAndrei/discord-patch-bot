@@ -3,7 +3,7 @@ import { moduleContext } from "../moduleContextStub.js";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import assert from "node:assert/strict";
-import { handledCommandError } from "../../features/admin-access/commandOutcome.js";
+import { handledCommandError, refusedCommand } from "../../features/admin-access/commandOutcome.js";
 import { createMetrics } from "../../app/health/metrics.js";
 import { registerDiscordEvents } from "../../app/lifecycle/events.js";
 import type { BotMetrics } from "../../app/health/metricsTypes.js";
@@ -78,6 +78,13 @@ test("metrici comenzi: o eroare prinsa de handler se numara ca esec, chiar daca 
   await fire({ isChatInputCommand: () => false, isRepliable: () => false, commandName: "latest" });
   assert.deepEqual(metrics.commandRuns, { latest: 1 });
   assert.deepEqual(metrics.commandErrors, { latest: 1 });
+});
+
+test("metrici comenzi: o valoare refuzata nu este numarata ca eroare a botului", async () => {
+  const { metrics, fire } = makeHarness(async () => refusedCommand("pragul nu e valid"));
+  await fire(chatCommand("set"));
+  assert.deepEqual(metrics.commandRuns, { set: 1 });
+  assert.deepEqual(metrics.commandErrors, {});
 });
 
 test("metrici comenzi: interactiunile non-chat (autocomplete/modal) nu ating metricile de comenzi", async () => {

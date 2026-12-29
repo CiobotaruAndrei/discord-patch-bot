@@ -5,6 +5,7 @@ import { routeThrough } from "../commandChainTestKit.js";
 import { textOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 import helpHandler from "../../features/command-help/commands/helpInteractionHandler.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 function makeHelpInteraction(commandValue?: string | null) {
   const replies: unknown[] = [];
@@ -45,16 +46,14 @@ test("help handler replies ephemeral with command-specific details", async () =>
   assert.match(String(valueAt(payload, "content")), /joc:cs2/);
 });
 
-test("help handler reports unknown command values as ephemeral errors", async () => {
+test("help handler reports unknown command values as refusals", async () => {
   const { interaction, replies } = makeHelpInteraction("/nu-exista");
   const handlers = helpHandler.createHelpHandler({
     buildHelpEmbed: () => ({ title: "Help" }),
     MessageFlags: { Ephemeral: 64 }
   });
-  await handlers.handleHelpInteraction(interaction);
-  const payload = replies[0];
-  assert.equal(valueAt(payload, "flags"), 64);
-  assert.match(String(valueAt(payload, "content")), /Nu am gasit comanda/);
+  await showingRefusal(handlers.handleHelpInteraction(interaction), text => replies.push(text));
+  assert.match(String(replies[0]), /Eroare: Nu am gasit comanda/);
 });
 
 test("help handler installer intercepts only /help", async () => {

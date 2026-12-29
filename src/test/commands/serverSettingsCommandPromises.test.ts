@@ -15,6 +15,7 @@ import { buildConfigSnapshot } from "../../features/config-backup/configBackupRe
 import { listOf } from "../../shared/unknownValues.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { valueAt } from "../recordedValuePath.js";
+import { showingRefusal } from "../shownReplyText.js";
 import type { GameConfig } from "../../config/configTypes.js";
 
 const GAMES: GameConfig[] = [
@@ -126,7 +127,7 @@ test("/template set refuza peste 500 de caractere pentru updates si reduceri si 
   ] as const) {
     const run = recorder();
     const suite = templateModule.createTemplatePreviewHandler(moduleContext(run.deps));
-    await suite.handle(moduleContext(run.interaction({ commandName: "template", sub: "set", values: { command, text: "a".repeat(limit + 20) } })));
+    await showingRefusal(suite.handle(moduleContext(run.interaction({ commandName: "template", sub: "set", values: { command, text: "a".repeat(limit + 20) } }))), text => run.replies.push(text));
     assert.equal(run.writes.length, 0, "un text taiat ar putea rupe un placeholder la mijloc");
     assert.match(run.text(), new RegExp(`are ${limit + 20} caractere, iar limita .* este ${limit}`));
     await suite.handle(moduleContext(run.interaction({ commandName: "template", sub: "set", values: { command, text: "a".repeat(limit) } })));
@@ -260,6 +261,6 @@ test("/report remove bug si remove user sterg numai din lista lor", async () => 
 
 test("/report complaint refuza reclamarea unui bot fara sa deschida formularul", async () => {
   const harness = reportHarness();
-  await harness.send({ commandName: "report", sub: "complaint", user: { id: "b1", bot: true } });
+  await showingRefusal(harness.send({ commandName: "report", sub: "complaint", user: { id: "b1", bot: true } }), text => harness.replies.push(text));
   assert.match(harness.text(), /botii nu pot fi reclamati/);
 });

@@ -53,6 +53,7 @@ import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { msg, tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { refusal, success } from "../../../shared/commandReply.js";
 
 type InteractionPayload = DiscordReplyPayload;
 
@@ -90,7 +91,7 @@ function resourcePlan(interaction: DiscordInteraction, snapshot: Record<string, 
   return planBackupResourceRestore(snapshot, resourceIds(guild.channels), resourceIds(guild.roles));
 }
 
-const backupLimitMessage = () => tr`Eroare: serverul are deja ${MAX_CONFIG_BACKUPS} backup-uri, limita maxima. Sterge unul cu \`/backup delete\` sau refoloseste numele unuia existent; niciun backup nu a fost modificat.`;
+const backupLimitReached = () => refusal(tr`serverul are deja ${MAX_CONFIG_BACKUPS} backup-uri, limita maxima. Sterge unul cu \`/backup delete\` sau refoloseste numele unuia existent; niciun backup nu a fost modificat.`);
 
 const NOT_IN_BACKUP = msg("Setarile protectiilor (anti-raid, moderation-guard, amenintari, reclame, alerte cont nou) cu canalele si pragurile lor, limita de warn-uri si regulile de acces admin");
 const backupScopeNote = () => tr`${NOT_IN_BACKUP} nu intra in backup; noteaza-le separat.`;
@@ -113,11 +114,11 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
 
   async function handleAdd(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     const name = backupName(interaction);
-    if (!name) return safeEdit(interaction, tr`Eroare: trebuie sa dai un nume pentru backup.`);
+    if (!name) throw refusal(tr`trebuie sa dai un nume pentru backup.`);
     const normalizedName = normalizeBackupName(name);
     const existing = await listConfigBackups(GuildConfigBackupModel, guildId);
     if (existing.length >= MAX_CONFIG_BACKUPS && !existing.some(backup => backup.name === normalizedName)) {
-      return safeEdit(interaction, backupLimitMessage());
+      throw backupLimitReached();
     }
     const settings = await getGuildSettings(guildId);
     const backup = {
@@ -136,9 +137,9 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
       resourceVersion: journalResourceVersion(interaction.id)
     });
     if (!(await findConfigBackup(GuildConfigBackupModel, guildId, backup.name))) {
-      return safeEdit(interaction, backupLimitMessage());
+      throw backupLimitReached();
     }
-    return safeEdit(interaction, tr`OK: backup-ul \`${backup.name}\` a fost salvat.\n${backupScopeNote()}`);
+    return safeEdit(interaction, success(tr`backup-ul \`${backup.name}\` a fost salvat.\n${backupScopeNote()}`));
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -180,7 +181,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
       resourceKey: `guild-config:${guildId}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, tr`OK: backup-ul \`${backup.name}\` a fost incarcat. Resurse Discord create: ${materialized.created.length}.\n${restoreScopeNote()}`);
+    return safeEdit(interaction, success(tr`backup-ul \`${backup.name}\` a fost incarcat. Resurse Discord create: ${materialized.created.length}.\n${restoreScopeNote()}`));
   }
 
   async function handleDelete(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -199,7 +200,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
       resourceKey: `guild-backup:${guildId}:${backup.name}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, tr`OK: backup-ul \`${backup.name}\` a fost sters.`);
+    return safeEdit(interaction, success(tr`backup-ul \`${backup.name}\` a fost sters.`));
   }
 
   async function handleBackupInteraction(interaction: DiscordInteraction): Promise<unknown> {
@@ -213,7 +214,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
       if (subcommand === "preview") return await handlePreview(interaction, guildId);
       if (subcommand === "load") return await handleLoad(interaction, guildId);
       if (subcommand === "delete") return await handleDelete(interaction, guildId);
-      return safeEdit(interaction, tr`Eroare: subcomanda \`/backup ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
+      throw refusal(tr`subcomanda \`/backup ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
     } catch (err: unknown) {
       throw commandFailure(err, tr`Eroare la procesarea backup-ului.`);
     }

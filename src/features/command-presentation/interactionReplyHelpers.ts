@@ -5,6 +5,7 @@ import type { InteractionMessage } from "./paginationTypes.js";
 import type { CommandLogEnd, DeferEditInteraction, LoggableInteraction } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { failureText } from "../../shared/commandReply.js";
 
 interface InteractionReplyHelpersDeps {
   logger: LoggerFunction;
@@ -69,7 +70,7 @@ export function createInteractionReplyHelpers({ logger, checkUserCooldown, Messa
       logger("WARN", "INTERACTION", "Eroare la editReply", errorMessage(err));
       try {
         await interaction.followUp?.({
-          content: tr`Eroare: nu am putut afisa raspunsul (prea lung sau eroare temporara). Reincearca sau restrange filtrele.`,
+          content: failureText(tr`nu am putut afisa raspunsul (prea lung sau eroare temporara). Reincearca sau restrange filtrele.`),
           flags: MessageFlags.Ephemeral
         });
       } catch (followErr) {

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import { commandFailure, reportingFailures } from "../../features/command-routing/commandFailure.js";
+import { refusal } from "../../shared/commandReply.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
 import { UserFacingError } from "../../shared/errors.js";
 import { moduleContext } from "../moduleContextStub.js";
@@ -31,22 +32,25 @@ async function run(error: unknown, state: Parameters<typeof received>[0] = {}) {
     { MessageFlags: { Ephemeral: 64 }, logger: (level, _context, message, detail) => { logs.push([level, message, String(detail)]); } }
   );
   const outcome = await route.handle(moduleContext(interaction), []);
-  return { sent, logs, reason: handledCommandErrorOf(outcome)?.reason };
+  const unfinished = handledCommandErrorOf(outcome);
+  return { sent, logs, reason: unfinished?.reason, refused: unfinished?.refused };
 }
 
 test("o eroare neasteptata ajunge in log cu cauza, iar utilizatorul vede doar ce comanda a esuat", async () => {
-  const { sent, logs, reason } = await run(new Error("mongo cazut"));
+  const { sent, logs, reason, refused } = await run(new Error("mongo cazut"));
   assert.deepEqual(sent, [{ via: "reply", payload: { content: "Eroare: comanda `/price-alert add` nu a putut fi dusa la capat. Incearca din nou peste cateva minute.", flags: 64 } }]);
   assert.deepEqual(logs.map(([level, message]) => [level, message]), [["ERROR", "Comanda /price-alert add a esuat"]]);
   assert.match(logs[0]?.[2] ?? "", /mongo cazut/);
   assert.equal(reason, "mongo cazut");
+  assert.equal(refused, false);
 });
 
 test("o greseala a utilizatorului este explicata fara sa umple logul", async () => {
-  const { sent, logs, reason } = await run(new UserFacingError("Canalul nu exista."));
+  const { sent, logs, reason, refused } = await run(refusal("Canalul nu exista."));
   assert.deepEqual(sent, [{ via: "reply", payload: { content: "Eroare: Canalul nu exista.", flags: 64 } }]);
   assert.deepEqual(logs, []);
   assert.equal(reason, "Canalul nu exista.");
+  assert.equal(refused, true);
 });
 
 test("o eroare explicata de comanda pastreaza codul, cauza si un singur prefix", async () => {

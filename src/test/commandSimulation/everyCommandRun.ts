@@ -11,6 +11,7 @@ interface CommandRound {
   language: "ro" | "en";
   allOptions: boolean;
   privately?: boolean;
+  refusals?: Record<string, string>;
 }
 
 function inUsefulOrder(commands: readonly SimulatedCommand[]): SimulatedCommand[] {
@@ -26,7 +27,7 @@ export async function setLanguage(simulation: CommandSimulation, language: strin
 
 export async function runEveryCommand(
   simulation: CommandSimulation,
-  { language, allOptions, privately = false }: CommandRound,
+  { language, allOptions, privately = false, refusals = {} }: CommandRound,
   problemsOf: (run: SimulatedRun) => readonly string[]
 ): Promise<string[]> {
   const found: string[] = [];
@@ -34,6 +35,7 @@ export async function runEveryCommand(
   for (const command of inUsefulOrder(simulation.commands)) {
     const run = await simulation.run(command, (option, resolved) =>
       allOptions || option.required ? everydayValue(command.path, option, simulation.guild, resolved) : undefined, { privately });
+    if (run.refusal !== null) refusals[command.path] = run.refusal;
     found.push(...problemsOf(run).map(problem => `/${command.path}: ${problem}`));
     const untranslated = language === "en" && !privately ? romanianText(run.texts) : undefined;
     if (untranslated) found.push(`/${command.path}: text ramas in romana: ${untranslated}`);

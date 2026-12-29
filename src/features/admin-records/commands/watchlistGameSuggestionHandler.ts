@@ -24,6 +24,7 @@ import defaultRequireGuildAdminModule from "../../admin-access/adminPermissionGu
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { notice, refusal, success } from "../../../shared/commandReply.js";
 const defaultRequireGuildAdmin: RequireGuildAdmin = defaultRequireGuildAdminModule;
 
 type InteractionPayload = DiscordReplyPayload;
@@ -63,14 +64,14 @@ function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps)
   async function handleAdd(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     if (!(await enforceCooldown(interaction, "watchlist-game:add"))) return undefined;
     const gameName = normalizeGameName(optionsOf(interaction, "watchlist-game add", "add watchlist-game").text("game"));
-    if (!gameName) return safeEdit(interaction, tr`Eroare: trebuie sa scrii numele jocului propus.`);
+    if (!gameName) throw refusal(tr`trebuie sa scrii numele jocului propus.`);
     const { record, added, evicted } = await saveWatchlistGameSuggestion(GuildModel, guildId, {
       gameName,
       createdBy: interaction.user?.id || ""
     });
     return added
-      ? safeEdit(interaction, tr`OK: jocul \`${record.gameName}\` a fost adaugat in lista de propuneri.${evictedSuggestionsNote(evicted, MAX_WATCHLIST_GAME_SUGGESTIONS)}`)
-      : safeEdit(interaction, tr`Info: jocul \`${record.gameName}\` e deja in lista de propuneri a serverului.`);
+      ? safeEdit(interaction, success(tr`jocul \`${record.gameName}\` a fost adaugat in lista de propuneri.${evictedSuggestionsNote(evicted, MAX_WATCHLIST_GAME_SUGGESTIONS)}`))
+      : safeEdit(interaction, notice(tr`jocul \`${record.gameName}\` e deja in lista de propuneri a serverului.`));
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -87,7 +88,7 @@ function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps)
   async function handleDelete(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     if (!(await requireGuildAdminAudited(requireGuildAdmin, GuildAuditLogModel, interaction, guildId, "/watchlist-game delete"))) return undefined;
     const gameName = normalizeGameName(optionsOf(interaction, "watchlist-game delete", "delete watchlist-game").text("game"));
-    if (!gameName) return safeEdit(interaction, tr`Eroare: trebuie sa scrii numele jocului de sters.`);
+    if (!gameName) throw refusal(tr`trebuie sa scrii numele jocului de sters.`);
     const deleted = await deleteWatchlistGameSuggestion(GuildModel, GuildAuditLogModel, guildId, gameName, {
       userId: interaction.user?.id || "",
       action: "watchlist_game_delete",
@@ -100,7 +101,7 @@ function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps)
       details: deleted ? `stearsa: ${gameName}` : `negasita: ${gameName}`
     }).catch(() => undefined);
     return deleted
-      ? safeEdit(interaction, tr`OK: jocul \`${gameName}\` a fost sters din propunerile watchlist.`)
+      ? safeEdit(interaction, success(tr`jocul \`${gameName}\` a fost sters din propunerile watchlist.`))
       : safeEdit(interaction, tr`Nu am gasit jocul \`${gameName}\` in propunerile watchlist.`);
   }
 
@@ -111,7 +112,7 @@ function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps)
     if (isCommand(interaction, "watchlist-game add", "add watchlist-game")) return handleAdd(interaction, guildId);
     if (isCommand(interaction, "watchlist-game list")) return handleList(interaction, guildId);
     if (isCommand(interaction, "watchlist-game delete", "delete watchlist-game")) return handleDelete(interaction, guildId);
-    return safeEdit(interaction, tr`Eroare: subcomanda \`/watchlist-game ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
+    throw refusal(tr`subcomanda \`/watchlist-game ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
   }
 
   return { handleWatchlistGameSuggestion };

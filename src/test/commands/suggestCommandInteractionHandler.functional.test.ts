@@ -8,6 +8,7 @@ import { valueAt } from "../recordedValuePath.js";
 import { escapeInlineText } from "../../shared/discordText.js";
 
 import installSuggestCommand, { renderSuggestedCommandLines } from "../../features/admin-records/commands/suggestCommandInteractionHandler.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 function makeInteraction(subcommand: string, values: { name?: string; description?: string; numar?: number } = {}) {
   const commandName = subcommand === "list" ? "list" : subcommand === "delete" ? "delete" : "suggest-command";
@@ -109,10 +110,10 @@ test("/suggest-command salveaza numele normalizat si descrierea in colectia guil
 test("/suggest-command refuza descrierea cu linkuri (politica linkuri unitara, audit #31)", async () => {
   const { handler, replies, suggestionDocs } = makeHarness();
 
-  await handler.handleSuggestCommandInteraction(makeInteraction("add", {
+  await showingRefusal(handler.handleSuggestCommandInteraction(makeInteraction("add", {
     name: "/ spam",
     description: "vezi aici https://malware.example/free"
-  }));
+  })), text => replies.push(text));
 
   assert.equal(suggestionDocs.length, 0, "sugestia cu link nu e salvata");
   assert.match(String(replies[0]), /nu pot contine linkuri/);
@@ -120,10 +121,10 @@ test("/suggest-command refuza descrierea cu linkuri (politica linkuri unitara, a
 
 test("/suggest-command refuza linkul din nume chiar daca descrierea este curata", async () => {
   const suite = makeHarness();
-  await suite.handler.handleSuggestCommandInteraction(makeInteraction("add", {
+  await showingRefusal(suite.handler.handleSuggestCommandInteraction(makeInteraction("add", {
     name: "https://evil.example/command",
     description: "O descriere normala"
-  }));
+  })), text => suite.replies.push(text));
   assert.match(String(suite.replies[0]), /numele si descrierea.*nu pot contine linkuri/i);
   assert.equal(suite.suggestionDocs.length, 0);
 });

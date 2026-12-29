@@ -20,14 +20,14 @@ import { createLatestSingleHandler } from "./latestSingleHandler.js";
 import { createPriceSearchHandler } from "./priceSearchHandler.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { refusal } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> & AlwaysReplies;
 
 type LatestContextDeps = LatestUpdatesHandlerDeps
   & LatestDealsHandlerDeps
   & LatestSingleHandlerDeps
-  & PriceSearchHandlerDeps
-  & { MessageFlags: { Ephemeral: number } };
+  & PriceSearchHandlerDeps;
 
 type LatestContext = LatestContextDeps;
 
@@ -44,10 +44,7 @@ function createLatestInteractionHandler(deps: LatestContextDeps) {
     if (sub === "update") return latestSingle.handleLatestSingle(interaction, games);
     if (sub === "pret") return priceSearch.handlePriceSearch(interaction, games);
     deps.logger("WARN", "LATEST_COMMAND", `Subcomanda /latest necunoscuta: ${receivedSubcommand(interaction)}`);
-    return interaction.reply({
-      content: tr`Eroare: Subcomanda \`/latest ${receivedSubcommand(interaction)}\` nu este recunoscuta.`,
-      flags: deps.MessageFlags.Ephemeral
-    }).catch(() => null);
+    throw refusal(tr`Subcomanda \`/latest ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
   }
 
   return {
@@ -95,7 +92,6 @@ function buildLatestCommandHandler(target: LatestContext) {
     cacheSetLRU: target.cacheSetLRU,
     CACHE_TTL_MS: target.CACHE_TTL_MS,
     SINGLE_CACHE_MAX_SIZE: target.SINGLE_CACHE_MAX_SIZE,
-    MessageFlags: target.MessageFlags,
     searchSteamGameByName: target.searchSteamGameByName,
     chooseBestSteamMatch: target.chooseBestSteamMatch,
     fetchSteamPriceDetails: target.fetchSteamPriceDetails,
@@ -117,7 +113,6 @@ export const LATEST_HANDLER_KEYS = [
   "DEFAULT_CURRENCY",
   "ITEMS_PER_PAGE",
   "MAX_DEALS",
-  "MessageFlags",
   "SINGLE_CACHE_MAX_SIZE",
   "buildDealEmbed",
   "buildSteamPriceEmbed",

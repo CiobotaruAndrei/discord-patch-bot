@@ -1,6 +1,8 @@
 import type { SetSecurityChannelOutcome } from "../setSecurityChannelUseCase.js";
 import type { SecurityChannelField } from "../protectionSettingsRepository.js";
 import { msg, tr, translated, type DeferredText } from "../../../shared/language/botLanguage.js";
+import { refusal, success , type CommandReply } from "../../../shared/commandReply.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 
 const CHANNEL_CONTENT: Readonly<Record<SecurityChannelField, DeferredText>> = {
   newAccountAlertChannelId: msg("alertele despre conturi noi"),
@@ -11,11 +13,11 @@ const CHANNEL_CONTENT: Readonly<Record<SecurityChannelField, DeferredText>> = {
   warningChannelId: msg("avertismentele date cu `/warn add`")
 };
 
-export function renderSetChannelOutcome(outcome: SetSecurityChannelOutcome, formatError: (error: unknown) => string): string | null {
-  if (outcome.kind === "invalid-channel") return tr`Eroare: trebuie selectat un canal valid.`;
+export function renderSetChannelOutcome(outcome: SetSecurityChannelOutcome): CommandReply | null {
+  if (outcome.kind === "invalid-channel") return refusal(tr`trebuie selectat un canal valid.`);
   if (outcome.kind === "missing-permissions") {
-    return tr`Eroare: botul are nevoie de ${outcome.missing.join(", ")} in canalul selectat.`;
+    return refusal(tr`botul are nevoie de ${outcome.missing.join(", ")} in canalul selectat.`);
   }
-  if (outcome.kind === "save-failed") return formatError(outcome.error);
-  return tr`OK: ${translated(CHANNEL_CONTENT[outcome.field])} vor veni in <#${outcome.channelId}>.`;
+  if (outcome.kind === "save-failed") return commandFailure(outcome.error, tr`Eroare la salvarea setarii.`);
+  return success(tr`${translated(CHANNEL_CONTENT[outcome.field])} vor veni in <#${outcome.channelId}>.`);
 }

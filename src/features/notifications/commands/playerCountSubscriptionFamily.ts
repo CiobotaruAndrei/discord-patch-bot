@@ -8,6 +8,7 @@ import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import { resolveWatchedGames } from "../../player-count/playerCountWatchlist.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { refusal, success } from "../../../shared/commandReply.js";
 export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
   const { getGuildSettings, safeEdit, formatUserError, fetchSteamCurrentPlayers } = deps;
   const service = createSubscriptionService(deps);
@@ -16,7 +17,7 @@ export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractio
     const settings = await getGuildSettings(guildId);
     const watched = resolveWatchedGames(settings?.enabledGames, games);
     const eligible = watched.filter(game => Boolean(game.appId));
-    if (!eligible.length) return safeEdit(interaction, tr`Eroare: watchlist-ul nu contine niciun joc eligibil cu Steam appId.`);
+    if (!eligible.length) throw refusal(tr`watchlist-ul nu contine niciun joc eligibil cu Steam appId.`);
     try {
       const outcome = await service.startPlayerCount(guildId, channel.id, async () => {
         const fetchedAt = new Date();
@@ -35,7 +36,7 @@ export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractio
         return handledCommandError(errorDetail(outcome.error));
       }
       const omitted = watched.length - eligible.length;
-      return safeEdit(interaction, tr`OK: player-count pornit pentru watchlist. Jocuri eligibile: ${eligible.length}; fara Steam appId: ${omitted}.`);
+      return safeEdit(interaction, success(tr`player-count pornit pentru watchlist. Jocuri eligibile: ${eligible.length}; fara Steam appId: ${omitted}.`));
     } catch (err: unknown) {
       throw commandFailure(err, tr`Eroare la pornirea player-count.`);
     }
@@ -43,7 +44,7 @@ export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractio
 
   async function stop(interaction: SubscriptionInteraction, guildId: string) {
     await service.stopPlayerCount(guildId);
-    return safeEdit(interaction, tr`OK: player-count oprit pentru intregul watchlist; starea pending a fost curatata.`);
+    return safeEdit(interaction, success(tr`player-count oprit pentru intregul watchlist; starea pending a fost curatata.`));
   }
 
   return { start, stop };

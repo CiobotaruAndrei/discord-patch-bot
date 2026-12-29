@@ -54,6 +54,8 @@ import {
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { acceptedReply, refusal } from "../../../shared/commandReply.js";
+import { handledCommandError } from "../../admin-access/commandOutcome.js";
 
 type Interaction = ChatInputInteraction<
   Partial<SubcommandOption> & UserOption<ModerationUser> & StringOption & IntegerOption & AttachmentOption<DirectAttachment> & OptionalChannelOption<ModerationChannel>,
@@ -101,7 +103,7 @@ function moderationAction(interaction: unknown): ModerationCommand | ModerationL
 const SANCTION_PATHS = ["timeout add", "timeout remove", "mute add", "mute remove", "kick", "ban", "unban", "warn add", "warn remove", "warn ban-limit"] as const;
 
 function createModerationInteractionHandler(deps: Deps) {
-  const { MessageFlags, safeDefer, safeEdit } = deps;
+  const { safeDefer, safeEdit } = deps;
   const GuildModel = moderationStateModel(deps.GuildModel, deps.GuildModerationModel, deps.logger);
   const cases = createModerationCaseRepository(deps.ModerationCaseModel);
 
@@ -201,10 +203,10 @@ function createModerationInteractionHandler(deps: Deps) {
 
   async function handle(interaction: Interaction): Promise<unknown> {
     const guild = interaction.guild;
-    if (!guild) return interaction.reply({ content: tr`Eroare: comanda este disponibila doar pe server.`, flags: MessageFlags.Ephemeral });
+    if (!guild) throw refusal(tr`comanda este disponibila doar pe server.`);
     const moderationCommand = moderationAction(interaction);
     if (isOneOf(LIST_ACTIONS, moderationCommand)) return handleLists(interaction, moderationCommand, guild.id);
-    if (moderationCommand === null) return interaction.reply({ content: tr`Eroare: comanda de moderare necunoscuta.`, flags: MessageFlags.Ephemeral });
+    if (moderationCommand === null) throw refusal(tr`comanda de moderare necunoscuta.`);
     await safeDefer(interaction, true);
 
     const options = optionsOf(interaction, ...SANCTION_PATHS);
@@ -224,7 +226,9 @@ function createModerationInteractionHandler(deps: Deps) {
       },
       useCasePorts(interaction, guild, user)
     );
-    return safeEdit(interaction, moderationOutcomeMessage(outcome, mention(user?.id ?? "", user?.username)));
+    const message = acceptedReply(moderationOutcomeMessage(outcome, mention(user?.id ?? "", user?.username)));
+    const reply = await safeEdit(interaction, message);
+    return outcome.kind === "warn-orphaned" || outcome.kind === "sanction-remove-partial" ? handledCommandError(message) : reply;
   }
   return { handle };
 }

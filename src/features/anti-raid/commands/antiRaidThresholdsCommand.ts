@@ -6,12 +6,11 @@ import { renderThresholdOutcome } from "./antiRaidThresholdMessages.js";
 import type { AntiRaidThresholds } from "../antiRaidThresholds.js";
 import type { SecurityOptions } from "../../protection-settings/securityInteractionContracts.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import type { CommandReply } from "../../../shared/commandReply.js";
 
 interface AntiRaidThresholdsCommandDeps {
-  readStored: () => { ok: true; stored: Record<string, unknown> | null | undefined } | { ok: false };
+  readStored: () => { ok: true; stored: Record<string, unknown> | null | undefined } | { ok: false; error: unknown };
   persist: (thresholds: AntiRaidThresholds) => Promise<void>;
-  onSaveFailure?: (error: unknown) => void;
-  formatError: (error: unknown) => string;
 }
 
 const COUNT_OPTIONS = ["duplicate-message-count", "mention-count", "server-ad-count", "link-messages", "coordinated-actors", "structure-changes", "identical-messages", "invite-messages"] as const;
@@ -28,14 +27,13 @@ export function readThresholdOptions(options: SecurityOptions): Record<string, u
 export async function runAntiRaidThresholdsCommand(
   options: SecurityOptions,
   deps: AntiRaidThresholdsCommandDeps
-): Promise<string> {
+): Promise<CommandReply> {
   const current = deps.readStored();
-  if (!current.ok) return renderThresholdOutcome({ kind: "read-failed" }, deps.formatError);
+  if (!current.ok) return renderThresholdOutcome({ kind: "read-failed", error: current.error });
 
   const outcome = await setAntiRaidThresholds(readThresholdOptions(options), {
     readStored: () => current.stored,
     persist: deps.persist
   });
-  if (outcome.kind === "save-failed") deps.onSaveFailure?.(outcome.error);
-  return renderThresholdOutcome(outcome, deps.formatError);
+  return renderThresholdOutcome(outcome);
 }

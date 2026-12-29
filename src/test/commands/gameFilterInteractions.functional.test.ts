@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 
 
 import gameFilterInteractionsModule from "../../features/guild-config/commands/gameFilterHandlers.js";
+import { showingRefusal } from "../shownReplyText.js";
 const gameFilterInteractions = gameFilterInteractionsModule;
 
 type MongoCall = unknown[];
@@ -98,7 +99,7 @@ test("game filter still rejects /set games add for unknown keys", async () => {
   const replies: unknown[] = [];
   const handlers = gameFilterInteractions.createGameFilterInteractionHandlers(makeBaseContext(calls, replies));
 
-  await handlers.handleSetGames(makeSetGamesInteraction("add", "starcraft2"), games, "add", "guild-1");
+  await showingRefusal(handlers.handleSetGames(makeSetGamesInteraction("add", "starcraft2"), games, "add", "guild-1"), text => replies.push(text));
 
   assert.equal(calls.length, 0, "must NOT issue a DB write for unknown add key");
   assert.match(String(replies[0]), /Cheia.*nu exista in config/);
@@ -142,7 +143,7 @@ test("game filter rejects unknown sub-commands explicitly instead of leaving def
   loggingContext.logger = (...args: [string, string, ...unknown[]]) => { logs.push(args); };
   const handlers = gameFilterInteractions.createGameFilterInteractionHandlers(loggingContext);
 
-  await handlers.handleSetGames(makeSetGamesInteraction("totally-unknown"), games, "totally-unknown", "guild-1");
+  await showingRefusal(handlers.handleSetGames(makeSetGamesInteraction("totally-unknown"), games, "totally-unknown", "guild-1"), text => replies.push(text));
 
   assert.equal(replies.length, 1, "must reply, not leave deferReply hanging");
   assert.match(String(replies[0]), /totally-unknown.*nu este recunoscuta/);

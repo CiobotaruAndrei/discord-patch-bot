@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHarness, makeInteraction, HARNESS_RECENT_PUBLISHED_AT } from "../youtubeInteractionTestKit.js";
 import { isRecentYouTubeVideo } from "../../features/youtube/youtubeDeliveryPolicy.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 test("fixture-ul din harness ramane recent oricand ruleaza suita, nu doar in luna in care a fost scris", () => {
   const video = {
@@ -38,10 +39,10 @@ test("/youtube subscribe: limita atinsa CONCURENT => baseline-ul seen abia scris
     findOneAndUpdate: async () => ({ youtubeChannels: fullChannels })
   });
 
-  await harness.handler.handleYouTubeInteraction(makeInteraction({
+  await showingRefusal(harness.handler.handleYouTubeInteraction(makeInteraction({
     subcommand: "subscribe",
     strings: { canal: "@canal-test" }
-  }));
+  })), text => harness.replies.push(text));
 
   assert.equal(harness.seeded.length, 1, "baseline-ul seen a fost scris inainte de refuzul concurent");
   assert.deepEqual(harness.removed, ["UC1234567890123456789012"], "refuzul concurent curata baseline-ul seen abia scris (fara intrari orfane)");
@@ -99,13 +100,13 @@ test("/youtube unsubscribe foloseste channel ID-ul din autocomplete si curata de
 
 test("/youtube subscribe salveaza atomic si refuza la limita atinsa concurent (R[Medium] #1)", async () => {
   const ok = createHarness({ youtubeChannels: [] });
-  await ok.handler.handleYouTubeInteraction(makeInteraction({ subcommand: "subscribe", strings: { canal: "https://www.youtube.com/@x" } }));
+  await showingRefusal(ok.handler.handleYouTubeInteraction(makeInteraction({ subcommand: "subscribe", strings: { canal: "https://www.youtube.com/@x" } })), text => full.replies.push(text));
   assert.ok(Array.isArray(ok.writes[0].update), "subscribe salveaza printr-un aggregation pipeline atomic, nu $push neprotejat");
 
   const full = createHarness({ youtubeChannels: [] }, {
     findOneAndUpdate: async () => ({ youtubeChannels: Array.from({ length: 25 }, (_unused, index) => ({ channelId: `UC${index}` })) })
   });
-  await full.handler.handleYouTubeInteraction(makeInteraction({ subcommand: "subscribe", strings: { canal: "https://www.youtube.com/@x" } }));
+  await showingRefusal(full.handler.handleYouTubeInteraction(makeInteraction({ subcommand: "subscribe", strings: { canal: "https://www.youtube.com/@x" } })), text => full.replies.push(text));
   assert.match(String(full.replies.at(-1)), /limita/, "daca o comanda concurenta a umplut limita, subscribe raspunde eroare in loc sa adauge peste");
 });
 

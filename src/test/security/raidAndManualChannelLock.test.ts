@@ -8,6 +8,7 @@ import { valueAt } from "../recordedValuePath.js";
 import { textOf } from "../../shared/unknownValues.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { raidIncidentStore } from "./raidIncidentStore.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 type LockState = "allow" | "deny" | "inherit";
 
@@ -85,11 +86,11 @@ test("/lock-channel in timpul lockdown-ului anti-raid ramane valabil dupa raid, 
 
 test("/unlock-channel nu deschide un canal cat timp anti-raid il tine blocat si spune de ce", async () => {
   const setup = await server();
-  await setup.run("unlock-channel");
+  await showingRefusal(setup.run("unlock-channel"), text => setup.replies.push(text));
   assert.match(setup.replies.at(-1) ?? "", /blocat acum de anti-raid.*force-stop/);
 
-  await setup.run("lock-channel");
-  await setup.run("unlock-channel");
+  await showingRefusal(setup.run("lock-channel"), text => setup.replies.push(text));
+  await showingRefusal(setup.run("unlock-channel"), text => setup.replies.push(text));
   assert.match(setup.replies.at(-1) ?? "", /ramane blocat din `\/lock-channel`/);
   assert.equal(setup.sendMessages(), false);
 });

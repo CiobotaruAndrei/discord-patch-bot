@@ -24,6 +24,7 @@ import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { isRefusal, refusal, success } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
@@ -76,7 +77,7 @@ function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
 
   async function handlePriceCheck(interaction: DiscordInteraction, games: readonly GameConfig[] = []): Promise<unknown> {
     const query = optionsOf(interaction, "price-check").text("joc").trim();
-    if (!query) return interaction.reply?.({ content: tr`Eroare: trebuie sa specifici jocul.`, flags: deps.MessageFlags.Ephemeral });
+    if (!query) throw refusal(tr`trebuie sa specifici jocul.`);
     if (!(await enforceCooldown(interaction, "price-check"))) return undefined;
     const endLog = startCommandLog(interaction, "price-check", { query });
     await safeDefer(interaction);
@@ -88,24 +89,24 @@ function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
         ?? chooseBestSteamMatch(await searchSteamGameByName(query, currency), query, { forceGameOnly: true });
       if (!best?.id) {
         endLog("not_found");
-        return safeEdit(interaction, tr`Eroare: nu am gasit jocul \`${query}\` pe Steam.`);
+        throw refusal(tr`nu am gasit jocul \`${query}\` pe Steam.`);
       }
       const steamData = await fetchSteamPriceDetails(best.id, currency);
       if (!steamData) {
         endLog("no_details", { appId: best.id });
-        return safeEdit(interaction, tr`Eroare: am gasit jocul pe Steam, dar pretul nu este disponibil.`);
+        throw refusal(tr`am gasit jocul pe Steam, dar pretul nu este disponibil.`);
       }
       const comparable = await loadComparableDeals(currency);
       const externalDeals = findComparableDeals(comparable.deals, query, steamData.name || best.name || query, best.id ?? "");
       endLog("ok", { appId: best.id, externalDeals: externalDeals.length, ...(comparable.failure ? { sourceFailure: comparable.failure } : {}) });
       const withoutDeals = comparable.failure ? tr`Nu am putut incarca sursele externe acum.` : noComparableDealText(comparable.deals);
       return safeEdit(interaction, {
-        content: tr`OK: comparatia de pret este gata.`,
+        content: success(tr`comparatia de pret este gata.`),
         embeds: [buildPriceCheckEmbed(query, best.id, steamData, externalDeals, currency, formatPrice, withoutDeals)]
       });
     } catch (err: unknown) {
-      endLog("error", { errorMsg: errorMessage(err) });
-      throw commandFailure(err, tr`Eroare: nu am putut face comparatia de pret acum.`);
+      if (!isRefusal(err)) endLog("error", { errorMsg: errorMessage(err) });
+      throw commandFailure(err, tr`nu am putut face comparatia de pret acum.`);
     }
   }
 

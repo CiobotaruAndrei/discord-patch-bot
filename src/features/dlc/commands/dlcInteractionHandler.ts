@@ -22,6 +22,7 @@ import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { isRefusal, refusal, success } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption> & AlwaysReplies & { user?: InteractionUserRef };
 
@@ -101,7 +102,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
     await safeDefer(interaction);
 
     if (!interaction.guild) {
-      return safeEdit(interaction, tr`Eroare: Comanda functioneaza doar pe servere.`);
+      throw refusal(tr`Comanda functioneaza doar pe servere.`);
     }
     const guild = await getGuildSettings(interaction.guild.id);
     const currency = guild?.currency || DEFAULT_CURRENCY;
@@ -112,12 +113,12 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
       const items = known ? [] : await searchSteamGameByName(gameName, currency);
       if (!known && !items?.length) {
         endLog("not_found");
-        return safeEdit(interaction, tr`Eroare: Nu am gasit niciun rezultat pe Steam pentru "**${gameName}**".`);
+        throw refusal(tr`Nu am gasit niciun rezultat pe Steam pentru "**${gameName}**".`);
       }
       const bestMatch = known ?? chooseBestSteamMatch(items, gameName, { forceGameOnly: true });
       if (!bestMatch?.id) {
         endLog("no_match");
-        return safeEdit(interaction, tr`Eroare: Nu am putut selecta un joc valid de pe Steam.`);
+        throw refusal(tr`Nu am putut selecta un joc valid de pe Steam.`);
       }
 
       const cacheKey = `${bestMatch.id}:${currency}`;
@@ -131,29 +132,29 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
         const outcome = await fetchGameDlcs({ httpReq, safeCheerioLoad, logger }, bestMatch.id, getCurrencyConfig(currency).cc);
         if (outcome.status === "unavailable") {
           endLog("unavailable", { appId: bestMatch.id });
-          return safeEdit(interaction, tr`Eroare: Pagina de Steam pentru **${title}** nu raspunde acum. Incearca din nou peste cateva minute.`);
+          throw refusal(tr`Pagina de Steam pentru **${title}** nu raspunde acum. Incearca din nou peste cateva minute.`);
         }
         if (outcome.status === "age-gate") {
           endLog("age_gate", { appId: bestMatch.id });
-          return safeEdit(interaction, tr`Eroare: Pagina de Steam pentru **${title}** necesita verificare de varsta, iar botul nu o poate accesa direct.`);
+          throw refusal(tr`Pagina de Steam pentru **${title}** necesita verificare de varsta, iar botul nu o poate accesa direct.`);
         }
 
         if (outcome.status === "parse-error") {
           logger("WARN", "DLC_SEARCH", "Schema drift suspectat la pagina DLC", { appId: bestMatch.id, query: gameName });
           endLog("parse_error", { appId: bestMatch.id });
-          return safeEdit(interaction, tr`Eroare: Structura paginii pentru **${title}** nu a putut fi interpretata.`);
+          throw refusal(tr`Structura paginii pentru **${title}** nu a putut fi interpretata.`);
         }
         const dlcList = outcome.dlcs;
         if (!dlcList.length) {
           endLog("no_dlc", { appId: bestMatch.id });
-          return safeEdit(interaction, tr`Eroare: Jocul **${title}** nu are niciun DLC listat separat pe magazinul Steam.`);
+          throw refusal(tr`Jocul **${title}** nu are niciun DLC listat separat pe magazinul Steam.`);
         }
         dlcData = { dlcList: dlcList.slice(0, STEAM_DLC_PAGE_LIMIT), title, appId: bestMatch.id, thumbUrl, totalExtracted: dlcList.length };
         cacheSetLRU(cache.dlc, cacheKey, dlcData, CACHE_TTL_MS, DLC_CACHE_MAX_SIZE);
       }
 
       const { dlcList, title, appId, thumbUrl, totalExtracted } = dlcData;
-      const msg = await safeEdit(interaction, tr`OK: Am gasit ${totalExtracted >= STEAM_DLC_PAGE_LIMIT ? tr`cel putin ` : ""}**${totalExtracted}** DLC-uri pentru **${title}**!`);
+      const msg = await safeEdit(interaction, success(tr`Am gasit ${totalExtracted >= STEAM_DLC_PAGE_LIMIT ? tr`cel putin ` : ""}**${totalExtracted}** DLC-uri pentru **${title}**!`));
       const generateEmbeds = (page: number, totalP: number) => {
         const chunk = dlcList.slice(page * DLC_ITEMS_PER_PAGE, (page + 1) * DLC_ITEMS_PER_PAGE);
         const embed = new EmbedBuilder()
@@ -174,8 +175,8 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
         await handlePagination(msg, interaction.user.id, "dlc_cmd", dlcList, DLC_ITEMS_PER_PAGE, generateEmbeds, "detailed");
       }
     } catch (err: unknown) {
-      endLog("error", { errorMsg: errorMessage(err) });
-      throw commandFailure(err, tr`Eroare: A aparut o eroare la cautarea DLC-urilor. \`[ERR_DLC_GENERAL]\``);
+      if (!isRefusal(err)) endLog("error", { errorMsg: errorMessage(err) });
+      throw commandFailure(err, tr`A aparut o eroare la cautarea DLC-urilor. \`[ERR_DLC_GENERAL]\``);
     }
   }
 

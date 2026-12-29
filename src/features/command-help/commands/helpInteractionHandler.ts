@@ -16,6 +16,7 @@ import { buildHelpMenuSections } from "../commandHelpMenu.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { refusal } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & { options?: StringOption };
 
@@ -71,7 +72,7 @@ function createHelpHandler(deps: HelpDeclaredKeysDeps) {
       const renderEntry = deps.renderCommandHelpEntry || renderCommandHelpEntry;
       const entry = findEntry(requestedCommand);
       if (!entry) {
-        return interaction.reply(commandHelpPayload(tr`Eroare: Nu am gasit comanda \`${requestedCommand}\`. Alege o comanda din autocomplete la \`/help command:\`.`, deps.MessageFlags));
+        throw refusal(tr`Nu am gasit comanda \`${requestedCommand}\`. Alege o comanda din autocomplete la \`/help command:\`.`);
       }
       return interaction.reply(commandHelpPayload(renderEntry(entry), deps.MessageFlags));
     }

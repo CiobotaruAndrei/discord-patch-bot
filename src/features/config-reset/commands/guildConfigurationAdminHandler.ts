@@ -26,6 +26,7 @@ import { createOperationJournalRuntime, journalResourceVersion, OPERATION_PAYLOA
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { refusal, success } from "../../../shared/commandReply.js";
 
 type InteractionPayload = DiscordReplyPayload;
 
@@ -91,23 +92,23 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
       resourceKey: `guild-config:${guildId}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, tr`OK: configuratia serverului a fost resetata la valorile implicite. Lista de notificari nelivrate a fost stearsa, iar cererile de aprobare active au fost anulate; istoricul rapoartelor nu a fost sters, iar timeout-urile, mute-urile si canalele blocate active raman, ca sa le poti ridica. Avertismentele membrilor raman si ele, dar limita lor a revenit la 0: banul automat este oprit pana folosesti \`/warn ban-limit\`.`);
+    return safeEdit(interaction, success(tr`configuratia serverului a fost resetata la valorile implicite. Lista de notificari nelivrate a fost stearsa, iar cererile de aprobare active au fost anulate; istoricul rapoartelor nu a fost sters, iar timeout-urile, mute-urile si canalele blocate active raman, ca sa le poti ridica. Avertismentele membrilor raman si ele, dar limita lor a revenit la 0: banul automat este oprit pana folosesti \`/warn ban-limit\`.`));
   }
 
   async function handleAdminAlerts(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     const subcommand = subcommandOf(interaction, "admin-alerts", ["set", "off"]);
     if (subcommand === "off") {
       await setAdminAlertChannel(GuildModel, guildId, null);
-      return safeEdit(interaction, tr`OK: alertele administrative Discord au fost oprite pentru acest server.`);
+      return safeEdit(interaction, success(tr`alertele administrative Discord au fost oprite pentru acest server.`));
     }
     if (subcommand !== "set") {
-      return safeEdit(interaction, tr`Eroare: subcomanda \`/admin-alerts ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
+      throw refusal(tr`subcomanda \`/admin-alerts ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
     }
     const channel = optionsOf(interaction, "admin-alerts set").channel("channel");
-    if (!channel?.id) return safeEdit(interaction, tr`Eroare: trebuie sa alegi un canal valid.`);
+    if (!channel?.id) throw refusal(tr`trebuie sa alegi un canal valid.`);
     const permissions = await checkChannelPermissions(interaction, channel.id);
     if (!permissions) {
-      return safeEdit(interaction, tr`Eroare: nu am putut verifica permisiunile botului pe canalul ales.`);
+      throw refusal(tr`nu am putut verifica permisiunile botului pe canalul ales.`);
     }
     const missing = [
       !permissions.viewChannel ? "View Channel" : "",
@@ -115,10 +116,10 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
       !permissions.embedLinks ? "Embed Links" : ""
     ].filter(Boolean);
     if (missing.length) {
-      return safeEdit(interaction, tr`Eroare: botului ii lipsesc permisiunile ${missing.join(", ")} pe <#${channel.id}>.`);
+      throw refusal(tr`botului ii lipsesc permisiunile ${missing.join(", ")} pe <#${channel.id}>.`);
     }
     await setAdminAlertChannel(GuildModel, guildId, channel.id);
-    return safeEdit(interaction, tr`OK: alertele administrative vor fi trimise in <#${channel.id}>.`);
+    return safeEdit(interaction, success(tr`alertele administrative vor fi trimise in <#${channel.id}>.`));
   }
 
   async function handleGuildConfigurationAdmin(interaction: DiscordInteraction): Promise<unknown> {

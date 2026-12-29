@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import reportModule from "../../features/feedback/commands/reportInteractionHandler.js";
 import type { BugReportRecord, UserComplaintRecord } from "../../features/feedback/reportRepository.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 type ReportDeps = Parameters<typeof reportModule.createReportInteractionHandler>[0];
 
@@ -134,7 +135,7 @@ test("/report complaint respinge auto-raportarea si nu deschide formular", async
     showModal: async () => { modalOpened = true; },
     reply: async (value: unknown) => { payload = value; }
   };
-  await handler.handle(interaction, []);
+  await showingRefusal(handler.handle(interaction, []), text => { payload = text; });
   assert.equal(modalOpened, false);
   assert.match(JSON.stringify(payload), /nu te poti reclama/);
 });

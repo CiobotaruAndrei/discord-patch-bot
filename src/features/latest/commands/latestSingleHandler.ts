@@ -15,6 +15,7 @@ import { createLoadEstimate } from "./loadEstimate.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { notice, refusal, success } from "../../../shared/commandReply.js";
 
 type NotificationMode = "compact" | "detailed";
 
@@ -68,9 +69,9 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
     const { game, suggestion } = findGameAndSuggestion(gameText, games);
     if (!game) {
       endLog("not_found", { suggestion: suggestion?.key });
-      let errText = tr`Eroare: Nu am gasit jocul.`;
+      let errText = tr`Nu am gasit jocul.`;
       if (suggestion) errText += tr` Te refereai cumva la **${suggestion.name}** (\`${suggestion.key}\`)?`;
-      return safeEdit(interaction, errText);
+      throw refusal(errText);
     }
     try {
       let latest = cacheGetLRU(cache.single, game.key);
@@ -83,13 +84,13 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
       }
       if (!latest) {
         endLog("no_data", { gameKey: game.key });
-        return safeEdit(interaction, tr`Info: Nu am gasit niciun update pentru **${game.name}**.`);
+        return safeEdit(interaction, notice(tr`Nu am gasit niciun update pentru **${game.name}**.`));
       }
       const guildId = interaction.guild?.id;
       const guild = guildId ? await getGuildSettings(guildId) : null;
       endLog("ok", { gameKey: game.key });
       return safeEdit(interaction, {
-        content: `OK: Update **${game.name}**:`,
+        content: success(`Update **${game.name}**:`),
         embeds: [buildUpdateEmbed(game.name, latest, guild?.notificationMode || "detailed")]
       });
     } catch (err: unknown) {

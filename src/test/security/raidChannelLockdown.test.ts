@@ -8,6 +8,7 @@ import { withRaidLockdown } from "../../features/protected-resources/raidLockdow
 import { renderChannelLockOutcome } from "../../features/protection-settings/commands/securityCommandMessages.js";
 import { hasActiveThreads, rolesWithExplicitWriting } from "../../features/channel-lock/channelOpenAccess.js";
 import { raidIncidentStore } from "./raidIncidentStore.js";
+import { shownReplyText } from "../shownReplyText.js";
 
 type Flag = "SendMessages" | "SendMessagesInThreads";
 type Fields = Partial<Record<Flag, boolean | null>>;
@@ -155,8 +156,8 @@ test("/lock-channel spune cine poate scrie in continuare", () => {
     threads: { cache: new Map([["t1", { id: "t1", archived: false, locked: false }]]) }
   };
   const openRoleIds = rolesWithExplicitWriting(channel, "g1").map(access => access.roleId);
-  const context = { channelId: "c1", formatError: () => "", openRoleIds, openThreads: hasActiveThreads(channel) };
-  const message = renderChannelLockOutcome({ kind: "applied", command: "lock-channel", reason: null }, context);
+  const context = { channelId: "c1", openRoleIds, openThreads: hasActiveThreads(channel) };
+  const message = shownReplyText(renderChannelLockOutcome({ kind: "applied", command: "lock-channel", reason: null }, context));
   assert.match(message, /<@&membri> au dreptul explicit.*Thread-urile deschise ale canalului nu sunt blocate/);
-  assert.equal(renderChannelLockOutcome({ kind: "applied", command: "unlock-channel", reason: null }, context), "OK: canalul a fost deblocat.");
+  assert.equal(shownReplyText(renderChannelLockOutcome({ kind: "applied", command: "unlock-channel", reason: null }, context)), "OK: canalul a fost deblocat.");
 });

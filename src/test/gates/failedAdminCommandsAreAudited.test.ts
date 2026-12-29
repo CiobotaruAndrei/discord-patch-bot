@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { calls, catchClauses, loadCommandModules } from "./sourceStructureQueries.js";
+import ts from "typescript";
+
+import { calls, catchClauses, eachNode, loadCommandModules, loadModulesUnder, parseModule, type ModuleQuery } from "./sourceStructureQueries.js";
 
 const NOT_COMMANDS = new Set(["autocompleteInteractionHandler.ts"]);
 const REPORTS_ERROR = ["errorDetail", "formatUserError"];
@@ -40,4 +42,31 @@ test("raspunsurile catre utilizator nu contin stack-ul erorii", () => {
       REPLIES.includes(lastSegment(call.callee)) && call.args.some(argument => argument.includes("${errorDetail("))))
     .map(query => query.relativePath);
   assert.deepEqual(leaking, []);
+});
+
+test("un refuz este aruncat, ca auditul sa nu il treaca drept reusita", () => {
+  const partial = new Set([
+    "features/feedback/commands/reportInteractionHandler.ts",
+    "features/guild-config/commands/setupInteractionHandler.ts"
+  ]);
+  const answered = loadCommandModules()
+    .filter(query => !partial.has(query.relativePath) && calls(query).some(call => lastSegment(call.callee) === "failureText"))
+    .map(query => query.relativePath);
+  assert.deepEqual(answered, [], "foloseste throw refusal(...): raspunsul il scrie command-routing/commandFailure.ts");
+});
+
+function prefixedTexts(query: ModuleQuery): string[] {
+  const found: string[] = [];
+  eachNode(query, node => {
+    if (!ts.isStringLiteral(node) && !ts.isNoSubstitutionTemplateLiteral(node) && !ts.isTemplateExpression(node)) return;
+    if (/^["'`](?:OK|Eroare|Info|Atentie): /.test(node.getText())) found.push(`${query.relativePath}: ${node.getText().slice(0, 80)}`);
+  });
+  return found;
+}
+
+test("prefixul unui raspuns vine din tipul lui, nu este scris de mana", () => {
+  const written = [["features"], ["app"], ["shared"]].flatMap(folder => loadModulesUnder(folder))
+    .filter(query => query.relativePath !== "shared/commandReply.ts").flatMap(prefixedTexts);
+  assert.deepEqual(written, [], "foloseste success, notice, warning sau refusal din shared/commandReply.ts");
+  assert.equal(prefixedTexts(parseModule("proba.ts", "tr`OK: gata.`; msg(\"Eroare: nu.\"); tr`gata`;")).length, 2);
 });

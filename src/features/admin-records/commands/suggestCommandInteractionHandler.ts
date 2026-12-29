@@ -25,6 +25,7 @@ import defaultRequireGuildAdminModule from "../../admin-access/adminPermissionGu
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { notice, refusal, success } from "../../../shared/commandReply.js";
 const defaultRequireGuildAdmin: RequireGuildAdmin = defaultRequireGuildAdminModule;
 
 type InteractionPayload = DiscordReplyPayload;
@@ -70,10 +71,10 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
       commandName = normalizeCommandName(validateUserText("suggest-command.name", optionsOf(interaction, "suggest-command", "add suggestion").text("name")));
       description = validateUserText("suggest-command.description", optionsOf(interaction, "suggest-command", "add suggestion").text("description")).slice(0, 500);
     } catch {
-      return safeEdit(interaction, tr`Eroare: numele si descrierea sugestiei nu pot contine linkuri.`);
+      throw refusal(tr`numele si descrierea sugestiei nu pot contine linkuri.`);
     }
     if (!commandName || !description) {
-      return safeEdit(interaction, tr`Eroare: trebuie sa completezi numele comenzii si ce ar trebui sa faca.`);
+      throw refusal(tr`trebuie sa completezi numele comenzii si ce ar trebui sa faca.`);
     }
     const { record, added, evicted } = await saveSuggestedCommand(GuildSuggestedCommandModel, guildId, {
       commandName,
@@ -81,8 +82,8 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
       createdBy: interaction.user?.id || ""
     });
     return added
-      ? safeEdit(interaction, tr`OK: sugestia \`/${record.commandName}\` a fost salvata.${evictedSuggestionsNote(evicted, MAX_SUGGESTED_COMMANDS)}`)
-      : safeEdit(interaction, tr`Info: comanda \`/${record.commandName}\` e deja in lista de sugestii a serverului.`);
+      ? safeEdit(interaction, success(tr`sugestia \`/${record.commandName}\` a fost salvata.${evictedSuggestionsNote(evicted, MAX_SUGGESTED_COMMANDS)}`))
+      : safeEdit(interaction, notice(tr`comanda \`/${record.commandName}\` e deja in lista de sugestii a serverului.`));
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -101,7 +102,7 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
   async function handleDelete(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     if (!(await requireGuildAdminAudited(requireGuildAdmin, GuildAuditLogModel, interaction, guildId, "/delete suggest-command"))) return undefined;
     const commandName = normalizeCommandName(optionsOf(interaction, "delete suggest-command").text("name"));
-    if (!commandName) return safeEdit(interaction, tr`Eroare: trebuie sa alegi numele comenzii sugerate.`);
+    if (!commandName) throw refusal(tr`trebuie sa alegi numele comenzii sugerate.`);
     const deleted = await deleteSuggestedCommand(GuildSuggestedCommandModel, GuildAuditLogModel, guildId, commandName, {
       userId: interaction.user?.id || "",
       action: "suggest_command_delete",
@@ -114,7 +115,7 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
       details: deleted ? `stearsa: ${commandName}` : `negasita: ${commandName}`
     }).catch(() => undefined);
     return deleted
-      ? safeEdit(interaction, tr`OK: sugestia \`/${commandName}\` a fost stearsa.`)
+      ? safeEdit(interaction, success(tr`sugestia \`/${commandName}\` a fost stearsa.`))
       : safeEdit(interaction, tr`Nu am gasit sugestia \`/${commandName}\`.`);
   }
 
@@ -125,7 +126,7 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
     if (isCommand(interaction, "suggest-command", "add suggestion")) return handleAdd(interaction, guildId);
     if (isCommand(interaction, "list suggest-command")) return handleList(interaction, guildId);
     if (isCommand(interaction, "delete suggest-command")) return handleDelete(interaction, guildId);
-    return safeEdit(interaction, tr`Eroare: ruta pentru sugestii nu este recunoscuta.`);
+    throw refusal(tr`ruta pentru sugestii nu este recunoscuta.`);
   }
 
   return { handleSuggestCommandInteraction };

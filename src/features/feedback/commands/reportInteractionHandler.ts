@@ -24,6 +24,7 @@ import { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } from
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr, type TextPerLanguage } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { failureText, refusal, success } from "../../../shared/commandReply.js";
 
 interface DiscordUser {
   id: string;
@@ -141,7 +142,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
       return { saved: true, result: await save() };
     } catch (error: unknown) {
       deps.logger("ERROR", "REPORT_INTERACTION", "Raportul trimis prin formular nu a putut fi salvat", errorDetail(error));
-      await replyModal(submit, withTypedText(tr`Eroare: raportul nu a putut fi salvat. Incearca din nou.`, description), deps.MessageFlags.Ephemeral);
+      await replyModal(submit, withTypedText(failureText(tr`raportul nu a putut fi salvat. Incearca din nou.`), description), deps.MessageFlags.Ephemeral);
       return { saved: false, failure: handledCommandError(errorDetail(error)) };
     }
   }
@@ -165,14 +166,14 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     const { result } = outcome;
     if (!result.created) return replyModal(modal.submit, tr`Problema exista deja. ID raport: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
     deps.adminAlert("report:bug", () => tr`Bug nou pentru ${game.name}`, () => `${result.record.description}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
-    return replyModal(modal.submit, tr`OK: raportul de bug a fost salvat cu ID \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
+    return replyModal(modal.submit, success(tr`raportul de bug a fost salvat cu ID \`${result.record.id}\`.`), deps.MessageFlags.Ephemeral);
   }
 
   async function complaint(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     if (!(await deps.enforceCooldown(interaction, "report complaint"))) return undefined;
     const target = optionsOf(interaction, "report complaint").user("target");
-    if (target.id === interaction.user?.id) return interaction.reply?.({ content: tr`Eroare: nu te poti reclama pe tine.`, flags: deps.MessageFlags.Ephemeral });
-    if (target.bot) return interaction.reply?.({ content: tr`Eroare: botii nu pot fi reclamati prin aceasta comanda.`, flags: deps.MessageFlags.Ephemeral });
+    if (target.id === interaction.user?.id) throw refusal(tr`nu te poti reclama pe tine.`);
+    if (target.bot) throw refusal(tr`botii nu pot fi reclamati prin aceasta comanda.`);
     const modal = await awaitDescription(interaction, tr`Reclamatie membru`, tr`Motivul reclamatiei`, deps.MessageFlags.Ephemeral);
     if (!modal) return undefined;
     if (containsExternalLink(modal.description)) return replyModal(modal.submit, withTypedText(tr`Motivul reclamatiei nu poate contine linkuri. Descrie motivul in text fara linkuri.`, modal.description), deps.MessageFlags.Ephemeral);
@@ -182,7 +183,7 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     const { result } = outcome;
     if (!result.created) return replyModal(modal.submit, tr`Ai trimis deja aceasta reclamatie. ID: \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
     deps.adminAlert("report:complaint", () => tr`Reclamatie noua impotriva ${target.username || target.id}`, () => `${result.record.reason}\nID: ${result.record.id}`, guildId, result.record.id).catch(() => undefined);
-    return replyModal(modal.submit, tr`OK: reclamatia a fost salvata cu ID \`${result.record.id}\`.`, deps.MessageFlags.Ephemeral);
+    return replyModal(modal.submit, success(tr`reclamatia a fost salvata cu ID \`${result.record.id}\`.`), deps.MessageFlags.Ephemeral);
   }
 
   async function list(interaction: DiscordInteraction, guildId: string, kind: "bugs" | "users"): Promise<unknown> {
@@ -220,12 +221,12 @@ function createReportInteractionHandler(deps: ReportDeclaredKeysDeps) {
     await deps.safeDefer(interaction, true);
     const id = optionsOf(interaction, "report remove bug", "report remove user").text("id").trim();
     const removed = kind === "bug" ? await deps.removeBug(guildId, id) : await deps.removeComplaint(guildId, id);
-    return deps.safeEdit(interaction, removed ? tr`OK: intrarea \`${id}\` a fost stearsa din lista ${kind === "bug" ? tr`de buguri` : tr`de reclamatii`}.` : tr`Nu exista ID-ul \`${id}\` in lista selectata.`);
+    return deps.safeEdit(interaction, removed ? success(tr`intrarea \`${id}\` a fost stearsa din lista ${kind === "bug" ? tr`de buguri` : tr`de reclamatii`}.`) : tr`Nu exista ID-ul \`${id}\` in lista selectata.`);
   }
 
   async function handle(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const guildId = interaction.guild?.id;
-    if (!guildId) return interaction.reply?.({ content: tr`Eroare: /report este guild-only.`, flags: deps.MessageFlags.Ephemeral });
+    if (!guildId) throw refusal(tr`/report este guild-only.`);
     if (isCommand(interaction, "report list")) return list(interaction, guildId, isCommand(interaction, "report list users") ? "users" : "bugs");
     if (isCommand(interaction, "report remove")) return remove(interaction, guildId, isCommand(interaction, "report remove user") ? "user" : "bug");
     return isCommand(interaction, "report complaint") ? complaint(interaction, guildId) : bug(interaction, games, guildId);

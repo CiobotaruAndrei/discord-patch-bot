@@ -4,7 +4,7 @@ import { isCommand, receivedSubcommand } from "../../command-routing/commandMatc
 import { PermissionFlagsBits } from "discord.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { errorDetail } from "../../../shared/errors.js";
-import { handledCommandError, outcomeFailure } from "../../admin-access/commandOutcome.js";
+import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { setLockedChannelPermissionState } from "../../channel-lock/lockedChannelsRepository.js";
 import { saveAntiRaidThresholds, saveProtectionEnabled, saveSecurityChannel } from "../protectionSettingsRepository.js";
 import { asyncMethodOf } from "../../../shared/objectMethods.js";
@@ -52,15 +52,15 @@ import {
 import { renderSetChannelOutcome } from "./securityChannelMessages.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { acceptedReply, type CommandReply } from "../../../shared/commandReply.js";
 
 function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<SecurityInteraction> {
   const { adRequests, guardRequests, raidIncidents } = securityRepositories(target);
   const accountAlertClaim: AccountAlertClaimFn | undefined = target.NewAccountAlertDeliveryModel
     ? createNewAccountAlertDelivery(target.NewAccountAlertDeliveryModel, () => randomUUID()).claim
     : undefined;
-  async function respond(interaction: SecurityInteraction, content: string, failure?: unknown): Promise<unknown> {
-    const reply = await target.safeEdit(interaction, { content });
-    return failure === undefined ? reply : handledCommandError(errorDetail(failure));
+  async function respond(interaction: SecurityInteraction, reply: CommandReply | null): Promise<unknown> {
+    return reply === null ? undefined : target.safeEdit(interaction, { content: acceptedReply(reply) });
   }
 
   async function handle(interaction: SecurityInteraction): Promise<unknown> {
@@ -70,17 +70,10 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
     await target.safeDefer(interaction, true);
     if (isCommand(interaction, "set anti-raid-thresholds")) {
       const stored = await target.getGuildSettings(guildId).then(value => ({ ok: true as const, stored: value?.antiRaidThresholds })).catch((error: unknown) => ({ ok: false as const, error }));
-      let failure: unknown = stored.ok ? undefined : stored.error;
-      const message = await runAntiRaidThresholdsCommand(interaction.options, {
+      return respond(interaction, await runAntiRaidThresholdsCommand(interaction.options, {
         readStored: () => stored,
-        persist: thresholds => saveAntiRaidThresholds(target.GuildModel, guildId, thresholds),
-        onSaveFailure: error => {
-          failure = error;
-          target.logger?.("WARN", "SECURITY_COMMAND", "Salvarea pragurilor anti-raid a esuat", errorDetail(error));
-        },
-        formatError: error => target.formatUserError(error, tr`Eroare la salvare.`)
-      });
-      return respond(interaction, message, failure);
+        persist: thresholds => saveAntiRaidThresholds(target.GuildModel, guildId, thresholds)
+      }));
     }
     if (isCommand(interaction, "set")) {
       const channel = optionsOf(interaction, "set new-account-alert-channel", "set threat-alert-channel", "set permission-request-channel", "set anti-raid-alert-channel", "set ad-alert-channel", "set warn-channel").channel("canal");
@@ -95,11 +88,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
           persist: (id, field, channelId) => saveSecurityChannel(target.GuildModel, id, field, channelId)
         }
       );
-      if (outcome.kind === "save-failed") {
-        target.logger?.("WARN", "SECURITY_COMMAND", "Salvarea setarii de securitate a esuat", errorDetail(outcome.error));
-      }
-      const message = renderSetChannelOutcome(outcome, error => target.formatUserError(error, tr`Eroare la salvarea setarii.`));
-      return message === null ? undefined : respond(interaction, message, outcomeFailure(outcome));
+      return respond(interaction, renderSetChannelOutcome(outcome));
     }
     if (isCommand(interaction, "start", "stop")) {
       const command = isCommand(interaction, "start") ? "start" : "stop";
@@ -130,13 +119,10 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
           runBackfill: () => backfillAccountAlerts(interaction, settings?.newAccountAlertChannelId, guildId, accountAlertClaim, target.logger)
         }
       );
-      if (outcome.kind === "atomic-stop-failed") {
-        target.logger?.("WARN", "SECURITY_COMMAND", "Anularea aprobarilor bot-add active a esuat", errorDetail(outcome.error));
-      }
       await captureBaselineOnStart(outcome, command, sub, guildId, { ...target, errorDetail });
       const webhookNote = await webhookBaselineNoteOnStart(outcome, command, sub, guildId, target);
-      const message = renderToggleProtectionOutcome(outcome);
-      return message === null ? undefined : respond(interaction, webhookNote ? `${message}\n${webhookNote}` : message, outcomeFailure(outcome));
+      const reply = renderToggleProtectionOutcome(outcome);
+      return respond(interaction, typeof reply === "string" && webhookNote ? `${reply}\n${webhookNote}` : reply);
     }
     if (isCommand(interaction, "lock-channel", "unlock-channel")) {
       const command = isCommand(interaction, "lock-channel") ? "lock-channel" : "unlock-channel";
@@ -144,9 +130,8 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       const everyone = guild?.roles?.everyone;
       const overwrites = channel?.permissionOverwrites;
       const channelId = channel?.id;
-      const renderLock = (outcome: ChannelLockOutcome): string => renderChannelLockOutcome(outcome, {
+      const renderLock = (outcome: ChannelLockOutcome): CommandReply => renderChannelLockOutcome(outcome, {
         channelId: channelId ?? "",
-        formatError: error => target.formatUserError(error, tr`Eroare la modificarea permisiunilor canalului.`),
         openRoleIds: rolesWithExplicitWriting(channel, everyone?.id ?? "").filter(access => access.sendMessages).map(access => access.roleId),
         openThreads: hasActiveThreads(channel)
       });
@@ -222,8 +207,10 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
 
       if (outcome.kind === "diverged") {
         target.logger?.("ERROR", "LOCK_CHANNEL", "Stare divergenta: persistarea a esuat si rollback-ul permisiunii Discord a esuat si el", { guildId, channelId, command, previous: outcome.previous });
+        await respond(interaction, renderLock(outcome));
+        return handledCommandError("Discord si baza de date au ramas cu stari diferite");
       }
-      return respond(interaction, renderLock(outcome), outcomeFailure(outcome));
+      return respond(interaction, renderLock(outcome));
     }
     if (isCommand(interaction, "purge", "purge-amount")) {
       const requested = optionsOf(interaction, "purge-amount").integerIfGiven("numar");
@@ -247,11 +234,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
           }
         }
       );
-      return respond(
-        interaction,
-        renderPurgeOutcome(outcome, error => target.formatUserError(error, tr`Eroare la stergerea mesajelor.`)),
-        outcomeFailure(outcome)
-      );
+      return respond(interaction, renderPurgeOutcome(outcome));
     }
     return undefined;
   }
