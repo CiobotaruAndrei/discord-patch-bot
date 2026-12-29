@@ -9,12 +9,12 @@ import ts from "typescript";
 const handler = loadModule("features", "command-handlers", "securityInteractionHandler.ts");
 const messages = loadModule("features", "command-presentation", "securityCommandMessages.ts");
 
-const USE_CASES = ["guards/channelLockUseCase.ts", "purgeMessagesUseCase.ts", "toggleProtectionUseCase.ts", "setSecurityChannelUseCase.ts"];
+const USE_CASES = ["channel-lock/channelLockUseCase.ts", "moderation/purgeMessagesUseCase.ts", "protection-settings/toggleProtectionUseCase.ts", "protection-settings/setSecurityChannelUseCase.ts"];
 
 const LINE_CAPS: ReadonlyArray<readonly [readonly string[], number]> = [
   [["features", "command-handlers", "securityInteractionHandler.ts"], 280],
-  [["features", "command-security", "securityInteractionAdapters.ts"], 140],
-  [["features", "command-security", "securityInteractionContracts.ts"], 110],
+  [["features", "protection-settings", "securityInteractionAdapters.ts"], 140],
+  [["features", "protection-settings", "securityInteractionContracts.ts"], 110],
   [["features", "command-presentation", "securityCommandMessages.ts"], 120]
 ];
 
@@ -39,7 +39,7 @@ test("mesajele catre utilizator traiesc in prezentare, nu in router", () => {
 
 test("use-case-urile sunt decizie pura: nu cunosc Discord si nici persistenta", () => {
   for (const file of USE_CASES) {
-    const query = loadModule("features", "command-security", file);
+    const query = loadModule("features", file);
     for (const module of importedModules(query)) {
       assert.ok(!module.includes("discord.js"), `${file}: decizia nu depinde de biblioteca de Discord`);
       assert.ok(!module.includes("infra/"), `${file}: decizia nu atinge infrastructura`);
@@ -83,7 +83,7 @@ test("routerul nu mai contine bucla de compensare: rollback-ul e in use-case", (
 });
 
 test("adaptoarele de interactiune sunt un modul separat, nu functii libere in router", () => {
-  const adapters = loadModule("features", "command-security", "securityInteractionAdapters.ts");
+  const adapters = loadModule("features", "protection-settings", "securityInteractionAdapters.ts");
   for (const helper of [
     "botChannelPermissions",
     "missingChannelPermissions",

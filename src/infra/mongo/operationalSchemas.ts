@@ -1,8 +1,8 @@
 import type * as Mongoose from "mongoose";
-import { PERMISSION_REQUEST_STATUSES, PERMISSION_REQUEST_TYPES } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
-import { PROTECTED_RESOURCE_TYPES } from "../../features/command-security/guards/protectedResourceTypes.js";
-import { RAID_STAGES } from "../../features/command-security/anti-raid/antiRaidIncidentTypes.js";
-import { AD_REQUEST_STATUSES } from "../../features/command-security/guards/adRequestTypes.js";
+import { PERMISSION_REQUEST_STATUSES, PERMISSION_REQUEST_TYPES } from "../../features/moderation-guard/permissionRequestTypes.js";
+import { PROTECTED_RESOURCE_TYPES } from "../../features/protected-resources/protectedResourceTypes.js";
+import { RAID_STAGES } from "../../features/anti-raid/antiRaidIncidentTypes.js";
+import { AD_REQUEST_STATUSES } from "../../features/ad-protection/adRequestTypes.js";
 import { BOT_LANGUAGES } from "../../shared/language/botLanguage.js";
 import { APPEAL_STATUSES, CASE_SANCTIONS } from "../../features/moderation/moderationCaseRepository.js";
 

@@ -22,7 +22,7 @@ import { closestTitleMatches } from "../../shared/gameTitleMatching.js";
 import { incompleteStoresNote } from "../notifications/discountRebaseline.js";
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;

@@ -7,11 +7,11 @@ import {
   fingerprintFor,
   parseFingerprint,
   parsedNearIdentical
-} from "../../features/command-security/anti-raid/antiRaidFingerprint.js";
-import { MAX_CLUSTER_SCAN, createRaidDetector, normalizeMessageText, signalsFromMessage } from "../../features/command-security/anti-raid/antiRaidDetection.js";
-import { DEFAULT_ANTI_RAID_THRESHOLDS } from "../../features/command-security/anti-raid/antiRaidThresholds.js";
+} from "../../features/anti-raid/antiRaidFingerprint.js";
+import { MAX_CLUSTER_SCAN, createRaidDetector, normalizeMessageText, signalsFromMessage } from "../../features/anti-raid/antiRaidDetection.js";
+import { DEFAULT_ANTI_RAID_THRESHOLDS } from "../../features/anti-raid/antiRaidThresholds.js";
 
-import type { RaidDetectionVerdict } from "../../features/command-security/anti-raid/antiRaidDetection.js";
+import type { RaidDetectionVerdict } from "../../features/anti-raid/antiRaidDetection.js";
 
 function nearIdentical(left: string, right: string): boolean {
   return parsedNearIdentical(parseFingerprint(left), parseFingerprint(right));

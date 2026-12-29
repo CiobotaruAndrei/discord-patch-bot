@@ -27,3 +27,11 @@ export function formatUserReference(userId: string): string {
 }
 
 export const NO_MENTIONS = { parse: [] as string[] };
+
+export function quoteUntrusted(text: string): string {
+  return text
+    .replace(/```/g, "` ``")
+    .split("\n")
+    .map(line => `> ${line}`)
+    .join("\n");
+}

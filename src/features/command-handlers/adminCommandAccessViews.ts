@@ -6,9 +6,9 @@ import {
   listScopedAdminCommandAccess,
   readAdminCommandAccessForScope,
   type AdminCommandAccessByCommand
-} from "../command-security/admin-access/adminCommandAccessScope.js";
+} from "../admin-access/adminCommandAccessScope.js";
 import { dateOrNull } from "../../shared/unknownValues.js";
-import { listSettableAdminScopePaths } from "../command-security/admin-access/adminScopeIds.js";
+import { listSettableAdminScopePaths } from "../admin-access/adminScopeIds.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type AdminAccessMode = "role" | "role-or-higher";

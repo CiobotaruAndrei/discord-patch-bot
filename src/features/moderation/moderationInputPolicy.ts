@@ -8,7 +8,7 @@ export interface DirectAttachment {
   size?: number;
 }
 
-import { containsExternalLink, validateUserText } from "../command-security/threat-inspection/userTextPolicy.js";
+import { containsExternalLink, validateUserText } from "../../shared/userTextPolicy.js";
 import { tr } from "../../shared/language/botLanguage.js";
 export { containsExternalLink };
 

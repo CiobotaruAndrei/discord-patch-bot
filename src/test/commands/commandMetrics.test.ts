@@ -3,7 +3,7 @@ import { moduleContext } from "../moduleContextStub.js";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import assert from "node:assert/strict";
-import { handledCommandError } from "../../features/command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../../features/admin-access/commandOutcome.js";
 import { createMetrics } from "../../app/health/metrics.js";
 import { registerDiscordEvents } from "../../app/lifecycle/events.js";
 import type { BotMetrics } from "../../app/health/metricsTypes.js";

@@ -1,21 +1,21 @@
 import { errorDetail } from "../../shared/errors.js";
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { ComponentType, TextInputStyle, type APIModalInteractionResponseCallbackData } from "discord.js";
 import { matchesCommand, readCommandRoute } from "../command-registry/commandMatch.js";
-import { requestedDurationLabel, validateRestrictionIsSubset } from "../command-security/permissions-and-delegation/approvalSubsetPolicy.js";
+import { requestedDurationLabel, validateRestrictionIsSubset } from "../moderation-guard/approvalSubsetPolicy.js";
 
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { createPermissionRequestRepository } from "../command-security/permissions-and-delegation/permissionRequestRepository.js";
-import type { PermissionRequestModelLike } from "../command-security/permissions-and-delegation/permissionRequestRepository.js";
-import { appliesToType, isPermissionRequestStatus, isPermissionRequestType } from "../command-security/permissions-and-delegation/permissionRequestTypes.js";
-import type { PermissionRequestRecord, PermissionRequestStatus, PermissionRequestType } from "../command-security/permissions-and-delegation/permissionRequestTypes.js";
+import { createPermissionRequestRepository } from "../moderation-guard/permissionRequestRepository.js";
+import type { PermissionRequestModelLike } from "../moderation-guard/permissionRequestRepository.js";
+import { appliesToType, isPermissionRequestStatus, isPermissionRequestType } from "../moderation-guard/permissionRequestTypes.js";
+import type { PermissionRequestRecord, PermissionRequestStatus, PermissionRequestType } from "../moderation-guard/permissionRequestTypes.js";
 import {
   RESTRICTION_INPUT_IDS,
   parsePermissionList,
   restrictionFromModal,
   unreadableRestriction
-} from "../command-security/permissions-and-delegation/permissionRequestApproval.js";
+} from "../moderation-guard/permissionRequestApproval.js";
 import {
   displayPermissionRequest,
   orderPermissionRequests,
@@ -24,12 +24,12 @@ import {
   permissionRequestButtons,
   stalePermissionRequestMessage
 } from "../command-presentation/permissionRequestMessages.js";
-import { validatePermissionRequest } from "../command-security/permissions-and-delegation/permissionRequestValidation.js";
+import { validatePermissionRequest } from "../approval-requests/permissionRequestValidation.js";
 import { deferEphemeralResponder } from "../command-presentation/ephemeralResponder.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
-import { isGuildOwnerOrGlobalCode } from "../command-security/admin-access/adminAccessResolver.js";
+import { isGuildOwnerOrGlobalCode } from "../admin-access/adminAccessResolver.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };

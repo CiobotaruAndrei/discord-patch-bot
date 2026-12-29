@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createRaidIncidentRepository } from "../../features/command-security/anti-raid/antiRaidIncidentRepository.js";
-import { protectionStopActions } from "../../features/command-security/protectionStopActions.js";
+import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidIncidentRepository.js";
+import { protectionStopActions } from "../../features/protection-settings/protectionStopActions.js";
 import { raidIncidentStore } from "./raidIncidentStore.js";
 
 async function openDryRun(model: ReturnType<typeof raidIncidentStore>, guildId = "g1") {

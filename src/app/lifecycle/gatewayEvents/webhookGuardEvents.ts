@@ -1,4 +1,4 @@
-import type { WebhookGuardRuntime } from "../../../features/command-security/guards/webhookGuardRuntime.js";
+import type { WebhookGuardRuntime } from "../../../features/webhook-guard/webhookGuardRuntime.js";
 import type { LifecycleDiscordDeletedChannel } from "../lifecycleContracts.js";
 import type { GatewayEventModule } from "./gatewayEventModule.js";
 

@@ -1,5 +1,5 @@
 import type { CommandAccessRule, CommandCatalogHelpEntry } from "./commandCatalogTypes.js";
-import { securitySetSubcommands, START_STOP_TOGGLE_FIELDS } from "../command-security/securityCommandFields.js";
+import { securitySetSubcommands, START_STOP_TOGGLE_FIELDS } from "../protection-settings/securityCommandFields.js";
 
 const PROTECTION_SUBCOMMANDS = Object.keys(START_STOP_TOGGLE_FIELDS);
 const SECURITY_SET_SUBCOMMANDS = securitySetSubcommands();

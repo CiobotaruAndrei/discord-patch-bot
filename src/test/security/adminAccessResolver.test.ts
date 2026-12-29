@@ -6,7 +6,7 @@ import {
   guildIdOf,
   isGuildOwner,
   parseIdList
-} from "../../features/command-security/admin-access/adminAccessResolver.js";
+} from "../../features/admin-access/adminAccessResolver.js";
 
 test("parseIdList imparte pe virgula, taie spatiile si arunca intrarile goale", () => {
   assert.deepEqual(parseIdList(" 1 , 2 ,, 3 "), ["1", "2", "3"]);

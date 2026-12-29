@@ -4,11 +4,11 @@ import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { readAuditEntries } from "../../shared/auditLogReading.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
-import { webhookAvatarUrl } from "../../features/command-security/anti-raid/raidSnapshotTypes.js";
+import { webhookAvatarUrl } from "../../features/anti-raid/raidSnapshotTypes.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 
-import type { WebhookBaselineChannel, WebhookGuardChannel } from "../../features/command-security/guards/webhookGuardRuntime.js";
-import type { WebhookSnapshotEntry } from "../../features/command-security/guards/webhookGuardTypes.js";
+import type { WebhookBaselineChannel, WebhookGuardChannel } from "../../features/webhook-guard/webhookGuardRuntime.js";
+import type { WebhookSnapshotEntry } from "../../features/webhook-guard/webhookGuardTypes.js";
 
 const AUDIT_WINDOW_MS = 60_000;
 const AUDIT_RETRY_DELAYS_MS = [0, 1_000, 2_000] as const;

@@ -5,7 +5,7 @@ import type { CommandMetricRecorder, SecurityMetricRecorder } from "../../shared
 import type { LifecycleDiscordChannel, LifecycleDiscordGuild, LifecycleDiscordInteraction, LifecycleEventClient } from "./lifecycleContracts.js";
 import type { AdminAlert, GatewayEventContext, GatewayEventModule, LifecycleLogger } from "./gatewayEvents/gatewayEventModule.js";
 import type { ModerationLifecycleGatewayRuntime } from "./lifecycleContracts.js";
-import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
+import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import { createGuildOnboarding } from "./guildOnboarding.js";
 import type { IngressActivityTracker } from "./ingressActivityTracker.js";
 import { roleRunsSchedulers, roleRunsInteractions } from "../../shared/botRole.js";

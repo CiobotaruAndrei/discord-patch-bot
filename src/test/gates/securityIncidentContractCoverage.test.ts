@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { SECURITY_MODULES } from "../../features/command-security/securityIncidentContract.js";
+import { SECURITY_MODULES } from "../../features/security-overview/securityIncidentContract.js";
 import { calls, loadModule } from "./sourceStructureQueries.js";
 
 function usedInCalls(query: Parameters<typeof calls>[0]): Set<string> {
@@ -22,7 +22,7 @@ const PROJECTORS = [
 ] as const;
 
 test("fiecare proiectie trece prin constructorul contractului, nu isi inventeaza forma", () => {
-  const projection = loadModule("features", "command-security", "securityIncidentProjection.ts");
+  const projection = loadModule("features", "security-overview", "securityIncidentProjection.ts");
   const constructed = calls(projection).filter(call => call.callee === "securityIncident");
 
   assert.ok(

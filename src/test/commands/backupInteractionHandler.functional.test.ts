@@ -7,7 +7,7 @@ import type { GuildConfigBackupRecord } from "../../features/admin-records/confi
 import { valueAt } from "../recordedValuePath.js";
 
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
-import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
+import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 
 import installBackup from "../../features/command-handlers/backupInteractionHandler.js";
 import type {

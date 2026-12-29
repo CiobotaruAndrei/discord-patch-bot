@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { OverwriteType, PermissionFlagsBits } from "discord.js";
 
 import { adaptRaidGuild } from "../../app/runtime/antiRaidGuildAdapter.js";
-import { createRaidIncidentRepository } from "../../features/command-security/anti-raid/antiRaidIncidentRepository.js";
-import { withRaidLockdown } from "../../features/command-security/guards/raidLockdownView.js";
+import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidIncidentRepository.js";
+import { withRaidLockdown } from "../../features/protected-resources/raidLockdownView.js";
 import { renderChannelLockOutcome } from "../../features/command-presentation/securityCommandMessages.js";
-import { hasActiveThreads, rolesWithExplicitWriting } from "../../features/command-security/guards/channelOpenAccess.js";
+import { hasActiveThreads, rolesWithExplicitWriting } from "../../features/channel-lock/channelOpenAccess.js";
 import { raidIncidentStore } from "./raidIncidentStore.js";
 
 type Flag = "SendMessages" | "SendMessagesInThreads";

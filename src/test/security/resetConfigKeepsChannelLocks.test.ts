@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { buildResetConfiguration } from "../../features/guild-config/guildConfigDefaults.js";
-import { applyChannelLock, type ChannelLockDeps } from "../../features/command-security/guards/channelLockUseCase.js";
+import { applyChannelLock, type ChannelLockDeps } from "../../features/channel-lock/channelLockUseCase.js";
 
 function unlockDeps(): ChannelLockDeps {
   return {

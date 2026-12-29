@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import securityInteractionHandler from "../../features/command-handlers/securityInteractionHandler.js";
 import { adaptRaidGuild } from "../../app/runtime/antiRaidGuildAdapter.js";
-import { createRaidIncidentRepository } from "../../features/command-security/anti-raid/antiRaidIncidentRepository.js";
+import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidIncidentRepository.js";
 import { valueAt } from "../recordedValuePath.js";
 import { textOf } from "../../shared/unknownValues.js";
 import { moduleContext } from "../moduleContextStub.js";

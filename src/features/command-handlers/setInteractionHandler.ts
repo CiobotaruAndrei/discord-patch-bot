@@ -17,10 +17,10 @@ import { discountRebaseline } from "../notifications/discountRebaseline.js";
 import { buildSetUpdatePlan } from "./setUpdatePlan.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { isSecuritySetSubcommand } from "../command-security/securityCommandFields.js";
+import { isSecuritySetSubcommand } from "../protection-settings/securityCommandFields.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandGroupOption & SubcommandOption & StringOption & IntegerOption> & AlwaysReplies;

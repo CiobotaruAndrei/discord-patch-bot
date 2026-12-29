@@ -1,17 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import * as path from "node:path";
 
-import { createIsolatedInspectionRouter } from "../../features/command-security/threat-inspection/isolatedInspection.js";
-import type { IsolatedInspectorClient } from "../../features/command-security/threat-inspection/isolatedInspection.js";
+import { createIsolatedInspectionRouter } from "../../features/threat-inspection/isolatedInspection.js";
+import type { IsolatedInspectorClient } from "../../features/threat-inspection/isolatedInspection.js";
 import {
   decideIsolation,
   findInspectorBinary,
   inspectorBinaryCandidates,
   readIsolationSetting,
   readProcessCount
-} from "../../features/command-security/threat-inspection/nativeInspectorRouting.js";
-import { DEFAULT_INSPECTION_LIMITS } from "../../features/command-security/threat-inspection/passiveArchiveInspection.js";
-import type { InspectionReport } from "../../features/command-security/threat-inspection/passiveArchiveInspection.js";
+} from "../../features/threat-inspection/nativeInspectorRouting.js";
+import { DEFAULT_INSPECTION_LIMITS } from "../../features/threat-inspection/passiveArchiveInspection.js";
+import type { InspectionReport } from "../../features/threat-inspection/passiveArchiveInspection.js";
 
 const BINARY = "/app/src/native/native-inspector";
 
@@ -63,6 +65,12 @@ test("calea explicita din mediu are prioritate fata de cautarea langa addon", ()
   assert.ok(discovered.length > 1, "fara override se incearca si build-ul local, nu doar imaginea");
   assert.equal(findInspectorBinary(discovered, () => false), null);
   assert.equal(findInspectorBinary(discovered, file => file === discovered[1]), discovered[1]);
+});
+
+test("din locul lui real, modulul cauta binarul in folderul nativ al proiectului", () => {
+  const module = new URL("../../features/threat-inspection/isolatedInspection.js", import.meta.url).href;
+  const [besideAddon] = inspectorBinaryCandidates(module, undefined);
+  assert.ok(existsSync(path.join(path.dirname(besideAddon), "Cargo.toml")), `${besideAddon}: o mutare de folder opreste izolarea in productie fara nicio eroare`);
 });
 
 function clientThat(behaviour: (calls: number) => { report: InspectionReport | null; failure: string }): { client: IsolatedInspectorClient; calls: () => number; stopped: () => number } {

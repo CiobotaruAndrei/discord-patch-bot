@@ -8,7 +8,7 @@ import {
   startBotObservation,
   observeConfirmedBotAction,
   type BotObservationRecord
-} from "../../features/command-security/bot-and-account-security/botObservationRepository.js";
+} from "../../features/account-security/botObservationRepository.js";
 
 function observation(at: Date, eventCount: number): BotObservationRecord {
   return {

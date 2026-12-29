@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { applyChannelLock } from "../../features/command-security/guards/channelLockUseCase.js";
-import { purgeMessages } from "../../features/command-security/purgeMessagesUseCase.js";
-import { toggleProtection } from "../../features/command-security/toggleProtectionUseCase.js";
-import type { ChannelLockDeps } from "../../features/command-security/guards/channelLockUseCase.js";
-import type { ToggleProtectionDeps } from "../../features/command-security/toggleProtectionUseCase.js";
+import { applyChannelLock } from "../../features/channel-lock/channelLockUseCase.js";
+import { purgeMessages } from "../../features/moderation/purgeMessagesUseCase.js";
+import { toggleProtection } from "../../features/protection-settings/toggleProtectionUseCase.js";
+import type { ChannelLockDeps } from "../../features/channel-lock/channelLockUseCase.js";
+import type { ToggleProtectionDeps } from "../../features/protection-settings/toggleProtectionUseCase.js";
 
 function lockDeps(overrides: Partial<ChannelLockDeps> = {}): { deps: ChannelLockDeps; log: string[] } {
   const log: string[] = [];

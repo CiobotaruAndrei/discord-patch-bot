@@ -4,11 +4,11 @@ import { matchesCommand, readCommandRoute } from "../command-registry/commandMat
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { appealButtons, appealDecisionMessage, appealDecisionNotice, appealMessage, appealSummary } from "../command-presentation/moderationAppealMessages.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
-import { loadAdminAccessDoc } from "../command-security/admin-access/adminAccessResolver.js";
-import { displayAdminCommandAccessScope, resolveAdminCommandAccessForScope } from "../command-security/admin-access/adminCommandAccessScope.js";
-import adminPermissionGuard from "../command-security/admin-access/adminPermissionGuard.js";
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
-import type { AdminGuardInteraction, GuildModelLike } from "../command-security/admin-access/adminGuardContracts.js";
+import { loadAdminAccessDoc } from "../admin-access/adminAccessResolver.js";
+import { displayAdminCommandAccessScope, resolveAdminCommandAccessForScope } from "../admin-access/adminCommandAccessScope.js";
+import adminPermissionGuard from "../admin-access/adminPermissionGuard.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
+import type { AdminGuardInteraction, GuildModelLike } from "../admin-access/adminGuardContracts.js";
 import { loadGuildLanguage } from "../guild-config/guildLanguageLoading.js";
 import { createAcceptedAppealLift, type AppealLift } from "../moderation/acceptedAppealLift.js";
 import { contestableSanction } from "../moderation/contestableSanctions.js";

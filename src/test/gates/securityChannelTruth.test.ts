@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { PROTECTION_CHANNEL_FIELDS, resolveProtectionChannel } from "../../features/command-security/securityChannelResolution.js";
-import { START_STOP_TOGGLE_FIELDS } from "../../features/command-security/securityCommandFields.js";
+import { PROTECTION_CHANNEL_FIELDS, resolveProtectionChannel } from "../../features/protection-settings/securityChannelResolution.js";
+import { START_STOP_TOGGLE_FIELDS } from "../../features/protection-settings/securityCommandFields.js";
 import { calls, loadModule } from "./sourceStructureQueries.js";
 import { liveReadinessGaps } from "../../features/command-handlers/securityOverviewHandler.js";
 import { moduleContext } from "../moduleContextStub.js";
-import type { GuildSettingsLike } from "../../features/command-security/securitySettingsContracts.js";
-import type { SecurityInteraction } from "../../features/command-security/securityInteractionContracts.js";
+import type { GuildSettingsLike } from "../../features/protection-settings/securitySettingsContracts.js";
+import type { SecurityInteraction } from "../../features/protection-settings/securityInteractionContracts.js";
 
 type SecurityOverviewGuild = NonNullable<SecurityInteraction["guild"]>;
 
@@ -35,7 +35,7 @@ test("campul principal al fiecarei protectii e cel din definitia comenzii (F-43)
 
 test("fiecare cale care alege un canal de protectie foloseste aceeasi sursa de adevar (F-43)", () => {
   const consumers = [
-    ["features", "command-security", "securityStatusModel.ts"],
+    ["features", "security-overview", "securityStatusModel.ts"],
     ["features", "command-handlers", "securityInteractionHandler.ts"],
     ["features", "command-handlers", "securityOverviewHandler.ts"],
     ["app", "runtime", "antiRaidGuildAdapter.ts"]

@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createAntiRaidRuntime } from "../../features/command-security/anti-raid/antiRaidRuntime.js";
-import { createRaidIncidentRepository } from "../../features/command-security/anti-raid/antiRaidIncidentRepository.js";
+import { createAntiRaidRuntime } from "../../features/anti-raid/antiRaidRuntime.js";
+import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidIncidentRepository.js";
 import { raidIncidentStore } from "./raidIncidentStore.js";
 import { rememberGuildLanguage } from "../../shared/language/guildLanguage.js";
 
-import type { RaidGuildPort } from "../../features/command-security/anti-raid/antiRaidIntervention.js";
+import type { RaidGuildPort } from "../../features/anti-raid/antiRaidIntervention.js";
 
 const T0 = Date.parse("2026-08-01T12:00:00.000Z");
 

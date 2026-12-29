@@ -2,19 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
 
-import { createProtectedResourceRuntime } from "../../features/command-security/guards/protectedResourceRuntime.js";
-import { createProtectedResourceRepository } from "../../features/command-security/guards/protectedResourceRepository.js";
-import { captureSnapshot } from "../../features/command-security/guards/protectedResourceTypes.js";
+import { createProtectedResourceRuntime } from "../../features/protected-resources/protectedResourceRuntime.js";
+import { createProtectedResourceRepository } from "../../features/protected-resources/protectedResourceRepository.js";
+import { captureSnapshot } from "../../features/protected-resources/protectedResourceTypes.js";
 import { protectedResourceLines } from "../../features/command-presentation/protectedResourceMessages.js";
-import { renderIncident } from "../../features/command-security/guards/protectedResourceSanction.js";
-import { planRoleSanction } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
+import { renderIncident } from "../../features/protected-resources/protectedResourceSanction.js";
+import { planRoleSanction } from "../../features/moderation-guard/elevatedRoleSanction.js";
 import { protectedResourceStore } from "./protectedResourceStore.js";
 import { adaptProtectedResourceGuild } from "../../app/runtime/protectedResourceGuildAdapter.js";
 import { valueAt } from "../recordedValuePath.js";
 
-import type { ProtectedResourceGuild } from "../../features/command-security/guards/protectedResourceRuntime.js";
-import type { ProtectedResourceSnapshot } from "../../features/command-security/guards/protectedResourceTypes.js";
-import type { SanctionRole } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
+import type { ProtectedResourceGuild } from "../../features/protected-resources/protectedResourceRuntime.js";
+import type { ProtectedResourceSnapshot } from "../../features/protected-resources/protectedResourceTypes.js";
+import type { SanctionRole } from "../../features/moderation-guard/elevatedRoleSanction.js";
 
 const NOW = Date.parse("2026-08-01T12:00:00.000Z");
 

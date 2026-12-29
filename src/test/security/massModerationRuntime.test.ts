@@ -4,16 +4,16 @@ import assert from "node:assert/strict";
 import { recordOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 
-import { createMassModerationRuntime } from "../../features/command-security/guards/massModerationRuntime.js";
-import { breachesThreshold, distinctTargets, withinWindow } from "../../features/command-security/guards/massModerationTypes.js";
-import { createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
+import { createMassModerationRuntime } from "../../features/mass-moderation/massModerationRuntime.js";
+import { breachesThreshold, distinctTargets, withinWindow } from "../../features/mass-moderation/massModerationTypes.js";
+import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
-import { approvalSlices } from "../../features/command-security/guards/massModerationTypes.js";
+import { approvalSlices } from "../../features/mass-moderation/massModerationTypes.js";
 import { attributeReason, attributedModerator } from "../../features/moderation/moderationAttribution.js";
 import { moduleContext } from "../moduleContextStub.js";
-import type { MassModerationDeps, MassModerationGuild } from "../../features/command-security/guards/massModerationRuntime.js";
-import type { MassModerationEvent } from "../../features/command-security/guards/massModerationTypes.js";
-import type { MassModerationModelLike } from "../../features/command-security/guards/massModerationRepository.js";
+import type { MassModerationDeps, MassModerationGuild } from "../../features/mass-moderation/massModerationRuntime.js";
+import type { MassModerationEvent } from "../../features/mass-moderation/massModerationTypes.js";
+import type { MassModerationModelLike } from "../../features/mass-moderation/massModerationRepository.js";
 
 const NOW = Date.parse("2026-08-02T12:00:00.000Z");
 

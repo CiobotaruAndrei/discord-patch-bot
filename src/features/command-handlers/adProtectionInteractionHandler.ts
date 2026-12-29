@@ -1,17 +1,18 @@
 import { readCommandRoute } from "../command-registry/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
-import { hashAttachment } from "../command-security/guards/adAttachmentHash.js";
-import type { FetchAttachmentBytes } from "../command-security/guards/adAttachmentHash.js";
+import { hashAttachment } from "../ad-protection/adAttachmentHash.js";
+import type { FetchAttachmentBytes } from "../ad-protection/adAttachmentHash.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { createAdProtectionRepository } from "../command-security/guards/adProtectionRepository.js";
-import type { AdAttemptModelLike, AdRequestModelLike } from "../command-security/guards/adProtectionRepository.js";
-import { adFingerprint, extractInvite, extractLink, extractPromotedTarget, quoteUntrusted } from "../command-security/guards/adRequestTypes.js";
+import { createAdProtectionRepository } from "../ad-protection/adProtectionRepository.js";
+import type { AdAttemptModelLike, AdRequestModelLike } from "../ad-protection/adProtectionRepository.js";
+import { adFingerprint, extractInvite, extractLink, extractPromotedTarget } from "../ad-protection/adRequestTypes.js";
+import { quoteUntrusted } from "../../shared/discordText.js";
 import { adAttemptLines, adDecisionMessage, adDecisionNotice, adRequestButtons, adRequestLines, staleAdRequestMessage } from "../command-presentation/adProtectionMessages.js";
 import { deferEphemeralResponder } from "../command-presentation/ephemeralResponder.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
-import { isGuildOwnerOrGlobalCode } from "../command-security/admin-access/adminAccessResolver.js";
+import { isGuildOwnerOrGlobalCode } from "../admin-access/adminAccessResolver.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };

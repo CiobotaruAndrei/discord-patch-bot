@@ -6,15 +6,15 @@ import {
   captureSnapshot,
   diffSnapshot,
   isProtectedResourceType
-} from "../../features/command-security/guards/protectedResourceTypes.js";
-import { evaluateProtectionReadiness } from "../../features/command-security/guards/protectedResourceReadiness.js";
+} from "../../features/protected-resources/protectedResourceTypes.js";
+import { evaluateProtectionReadiness } from "../../features/protected-resources/protectedResourceReadiness.js";
 import {
   PROTECTED_RESOURCE_LIMIT,
   createProtectedResourceRepository
-} from "../../features/command-security/guards/protectedResourceRepository.js";
+} from "../../features/protected-resources/protectedResourceRepository.js";
 import { protectedResourceLines } from "../../features/command-presentation/protectedResourceMessages.js";
 import { protectedResourceStore } from "./protectedResourceStore.js";
-import type { ProtectedResourceRecord } from "../../features/command-security/guards/protectedResourceTypes.js";
+import type { ProtectedResourceRecord } from "../../features/protected-resources/protectedResourceTypes.js";
 
 const FULL_CAPABILITY = {
   botHighestRolePosition: 50,

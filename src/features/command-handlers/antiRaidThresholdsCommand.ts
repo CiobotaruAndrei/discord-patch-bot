@@ -1,11 +1,11 @@
 "use strict";
 
-import { isDurationOption, THRESHOLD_ALIAS_NAMES, THRESHOLD_OPTION_NAMES } from "../command-security/anti-raid/antiRaidThresholdOptions.js";
-import { setAntiRaidThresholds } from "../command-security/anti-raid/setAntiRaidThresholdsUseCase.js";
+import { isDurationOption, THRESHOLD_ALIAS_NAMES, THRESHOLD_OPTION_NAMES } from "../anti-raid/antiRaidThresholdOptions.js";
+import { setAntiRaidThresholds } from "../anti-raid/setAntiRaidThresholdsUseCase.js";
 import { renderThresholdOutcome } from "../command-presentation/antiRaidThresholdMessages.js";
 
-import type { AntiRaidThresholds } from "../command-security/anti-raid/antiRaidThresholds.js";
-import type { SecurityOptions } from "../command-security/securityInteractionContracts.js";
+import type { AntiRaidThresholds } from "../anti-raid/antiRaidThresholds.js";
+import type { SecurityOptions } from "../protection-settings/securityInteractionContracts.js";
 
 interface AntiRaidThresholdsCommandDeps {
   readStored: () => { ok: true; stored: Record<string, unknown> | null | undefined } | { ok: false };

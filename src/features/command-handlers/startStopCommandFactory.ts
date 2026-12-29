@@ -1,6 +1,6 @@
 "use strict";
 
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";

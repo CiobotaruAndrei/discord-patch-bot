@@ -1,5 +1,5 @@
-import type { AuditEntryClaim } from "../../../features/command-security/bot-and-account-security/auditEntryClaim.js";
-import type { ProtectedResourceRuntime } from "../../../features/command-security/guards/protectedResourceRuntime.js";
+import type { AuditEntryClaim } from "../../../features/protected-resources/auditEntryClaim.js";
+import type { ProtectedResourceRuntime } from "../../../features/protected-resources/protectedResourceRuntime.js";
 import { identifierAt } from "../../../shared/discordGuildReading.js";
 import { textOrNull } from "../../../shared/unknownValues.js";
 import { adaptProtectedResourceGuild } from "../../runtime/protectedResourceGuildAdapter.js";

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { applyWarnLimitBan } from "../../features/command-security/guards/warnLimitBan.js";
+import { applyWarnLimitBan } from "../../features/moderation/warnLimitBan.js";
 
 const announced = (_reason: string, ban: () => Promise<unknown>) => ban();
 

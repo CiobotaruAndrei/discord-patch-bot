@@ -3,18 +3,18 @@
 import { PermissionFlagsBits } from "discord.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { errorDetail } from "../../shared/errors.js";
-import { handledCommandError, outcomeFailure } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError, outcomeFailure } from "../admin-access/commandOutcome.js";
 import {
   applyGuildConfigUpdate,
   setLockedChannelPermissionState
 } from "../guild-config/guildConfigRepository.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { validateModerationText } from "../moderation/moderationInputPolicy.js";
-import { createNewAccountAlertDelivery } from "../command-security/bot-and-account-security/newAccountAlertDedup.js";
-import { recordChannelLockDivergence } from "../command-security/guards/channelLockRecoveryRepository.js";
+import { createNewAccountAlertDelivery } from "../account-security/newAccountAlertDedup.js";
+import { recordChannelLockDivergence } from "../channel-lock/channelLockRecoveryRepository.js";
 import { randomUUID } from "node:crypto";
-import { setSecurityChannel } from "../command-security/setSecurityChannelUseCase.js";
-import { protectionToggleGate } from "../command-security/protectionReadiness.js";
+import { setSecurityChannel } from "../protection-settings/setSecurityChannelUseCase.js";
+import { protectionToggleGate } from "../protection-settings/protectionReadiness.js";
 import { runAntiRaidThresholdsCommand } from "./antiRaidThresholdsCommand.js";
 import {
   backfillAccountAlerts,
@@ -26,24 +26,24 @@ import {
   permissionValue,
   resultSize,
   revertOverwriteWithRetry
-} from "../command-security/securityInteractionAdapters.js";
-import { securityRepositories } from "../command-security/securityCommandRepositories.js";
-import { SET_CHANNEL_FIELDS, START_STOP_TOGGLE_FIELDS } from "../command-security/securityCommandFields.js";
-import { protectionStopActions } from "../command-security/protectionStopActions.js";
-import { captureBaselineOnStart } from "../command-security/anti-raid/antiRaidBaselineTrigger.js";
-import { webhookBaselineNoteOnStart } from "../command-security/guards/webhookBaselineTrigger.js";
-import { resolveProtectionChannel } from "../command-security/securityChannelResolution.js";
+} from "../protection-settings/securityInteractionAdapters.js";
+import { securityRepositories } from "../protection-settings/securityCommandRepositories.js";
+import { SET_CHANNEL_FIELDS, START_STOP_TOGGLE_FIELDS } from "../protection-settings/securityCommandFields.js";
+import { protectionStopActions } from "../protection-settings/protectionStopActions.js";
+import { captureBaselineOnStart } from "../protection-settings/antiRaidBaselineTrigger.js";
+import { webhookBaselineNoteOnStart } from "../protection-settings/webhookBaselineTrigger.js";
+import { resolveProtectionChannel } from "../protection-settings/securityChannelResolution.js";
 import type {
   AccountAlertClaimFn,
   OverwriteEditor,
   SecurityDeps,
   SecurityInteraction
-} from "../command-security/securityInteractionContracts.js";
-import { hasActiveThreads, rolesWithExplicitWriting } from "../command-security/guards/channelOpenAccess.js";
-import { readRaidChannelLock } from "../command-security/guards/channelLockRaidState.js";
-import { applyChannelLock, type ChannelLockOutcome } from "../command-security/guards/channelLockUseCase.js";
-import { purgeMessages } from "../command-security/purgeMessagesUseCase.js";
-import { toggleProtection } from "../command-security/toggleProtectionUseCase.js";
+} from "../protection-settings/securityInteractionContracts.js";
+import { hasActiveThreads, rolesWithExplicitWriting } from "../channel-lock/channelOpenAccess.js";
+import { readRaidChannelLock } from "../channel-lock/channelLockRaidState.js";
+import { applyChannelLock, type ChannelLockOutcome } from "../channel-lock/channelLockUseCase.js";
+import { purgeMessages } from "../moderation/purgeMessagesUseCase.js";
+import { toggleProtection } from "../protection-settings/toggleProtectionUseCase.js";
 import {
   renderChannelLockOutcome,
   renderPurgeOutcome,

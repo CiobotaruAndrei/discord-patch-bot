@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { visibleMessage } from "../../shared/visibleMessage.js";
-import { inspectedContent } from "../../features/command-security/securityEventContext.js";
+import { inspectedContent } from "../../features/threat-inspection/inspectedMessage.js";
 import { adProtectionEvents } from "../../app/lifecycle/gatewayEvents/adProtectionEvents.js";
 import { antiRaidEvents } from "../../app/lifecycle/gatewayEvents/antiRaidEvents.js";
 import type { GatewayEventContext } from "../../app/lifecycle/gatewayEvents/gatewayEventModule.js";
-import type { AdMessage } from "../../features/command-security/guards/adProtectionRuntime.js";
+import type { AdMessage } from "../../features/ad-protection/adProtectionRuntime.js";
 import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
 
 function forwardedMessage() {

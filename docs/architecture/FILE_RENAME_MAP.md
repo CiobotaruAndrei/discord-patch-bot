@@ -8,6 +8,8 @@ Repo-ul de pe `main` foloseste deja nume descriptive pentru agregatoarele care e
 - `src/sources/index.ts` -> `src/sources/sourceRegistry.ts`: ataseaza HTTP, Steam, update sources si deals sources pe contextul scraperelor.
 - `src/features/commands/index.ts` -> `src/features/command-registry/commandRegistry.ts`: ataseaza modulele de comenzi pe contextul runtime.
 
+- `src/features/command-security/` -> 16 module proprii in `src/features/`: `admin-access`, `account-security`, `ad-protection`, `anti-raid`, `approval-requests`, `channel-lock`, `mass-moderation`, `moderation-guard`, `permission-delegation`, `protected-resources`, `protection-settings`, `security-alerts`, `security-overview`, `server-structure`, `threat-inspection`, `webhook-guard`. Codul comun a mers la proprietarul lui: `securityEventContext.ts` in `securityAlertChannel.ts`, `botAddRequester.ts` si `inspectedMessage.ts`; `securityRecordDecoders.ts` in cate un decodor langa fiecare tip de inregistrare; `securityRuntime.ts` (compunere) in `src/app/runtime/`; `userTextPolicy.ts` in `src/shared/`. Dependentele circulare sunt oprite de `test/gates/featureModuleDependencies.test.ts`.
+
 ## Importuri actualizate
 
 - `src/app/main.ts` foloseste `mongoContext`, `commandRegistry` si `sourceRegistry` direct.

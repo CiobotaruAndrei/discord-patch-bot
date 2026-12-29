@@ -43,7 +43,7 @@ import { incompleteStoresNote } from "../notifications/discountRebaseline.js";
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import ________shared_utilities from "../../shared/utilities.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { tr } from "../../shared/language/botLanguage.js";
 const { mapWithConcurrency } = ________shared_utilities;
 

@@ -1,4 +1,4 @@
-import { quoteUntrusted } from "../command-security/guards/adRequestTypes.js";
+import { quoteUntrusted } from "../../shared/discordText.js";
 import type { AppealDecision, CaseSanction, ModerationCase } from "../moderation/moderationCaseRepository.js";
 import type { AppealLift } from "../moderation/acceptedAppealLift.js";
 import { tr } from "../../shared/language/botLanguage.js";

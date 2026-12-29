@@ -6,8 +6,8 @@ import {
   GLOBAL_ADMIN_SCOPE_ID,
   isAdminScopeId,
   parseAdminScopeId
-} from "../../features/command-security/admin-access/adminScopeIds.js";
-import { canonicalAdminCommandAccessScope } from "../../features/command-security/admin-access/adminCommandAccessScope.js";
+} from "../../features/admin-access/adminScopeIds.js";
+import { canonicalAdminCommandAccessScope } from "../../features/admin-access/adminCommandAccessScope.js";
 
 test("scope-urile din catalogul de comenzi sunt recunoscute doar in forma canonica (R7 #2)", () => {
   const paths = listSettableAdminScopePaths();

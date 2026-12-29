@@ -3,7 +3,7 @@ import { routeThrough } from "../commandChainTestKit.js";
 import { valueAt } from "../recordedValuePath.js";
 import { listOf } from "../../shared/unknownValues.js";
 import test from "node:test";
-import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
+import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import { decodeUpdateFetchSnapshot as _vUpd, decodePendingDiscountSnapshot as _vDisc } from "../../sources/fetchSnapshotDecoding.js";
 import assert from "node:assert/strict";
 

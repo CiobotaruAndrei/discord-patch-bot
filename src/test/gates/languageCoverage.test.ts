@@ -10,7 +10,7 @@ import { parseModule } from "./sourceStructureQueries.js";
 
 const modules = productionModules();
 const texts = collectLanguageTexts(modules);
-const SEPARATELY_CHECKED = /^(?:features\/command-(?:catalog|definitions|security\/threat-inspection\/(?:contentTypeDetection|nativeInspectorRouting|reputationEngine|archiveInspectionBudget|passiveArchiveInspection))|shared\/operationJournalExecution)/;
+const SEPARATELY_CHECKED = /^(?:features\/(?:command-(?:catalog|definitions)|threat-inspection\/(?:contentTypeDetection|nativeInspectorRouting|reputationEngine|archiveInspectionBudget|passiveArchiveInspection))|shared\/operationJournalExecution)/;
 const ALERT_TEXTS = collectAdminAlertTexts(modules);
 const HELP_TEXTS = COMMAND_CATALOG_HELP.flatMap(entry => [entry.description, ...(entry.notes ?? [])]);
 

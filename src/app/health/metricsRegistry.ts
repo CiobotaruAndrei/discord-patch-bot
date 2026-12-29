@@ -2,7 +2,7 @@ import type { BotMetrics } from "./metricsTypes.js";
 import { DURATION_BUCKETS_MS, type DurationHistograms } from "../../shared/durationHistogram.js";
 import type { CommandCacheSizes } from "../../features/command-cache/commandCacheTypes.js";
 import { getNativeFallbackTotals, NATIVE_FALLBACK_FUNCTIONS } from "../../native/fuzzy.js";
-import { getAnalysisBlindSpotTotals, getUninspectableFormatTotals } from "../../features/command-security/coverageGapMetrics.js";
+import { getAnalysisBlindSpotTotals, getUninspectableFormatTotals } from "../../features/threat-inspection/coverageGapMetrics.js";
 
 type PrometheusMetricType = "counter" | "gauge" | "histogram";
 

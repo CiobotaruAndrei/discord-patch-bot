@@ -1,7 +1,7 @@
-import type { AntiRaidRuntime } from "../../../features/command-security/anti-raid/antiRaidRuntime.js";
-import { captureSnapshot } from "../../../features/command-security/guards/protectedResourceTypes.js";
-import type { StructureChangeKind } from "../../../features/command-security/guards/serverStructureActions.js";
-import type { ServerStructureGuardRuntime } from "../../../features/command-security/guards/serverStructureGuardRuntime.js";
+import type { AntiRaidRuntime } from "../../../features/anti-raid/antiRaidRuntime.js";
+import { captureSnapshot } from "../../../features/protected-resources/protectedResourceTypes.js";
+import type { StructureChangeKind } from "../../../features/server-structure/serverStructureActions.js";
+import type { ServerStructureGuardRuntime } from "../../../features/server-structure/serverStructureGuardRuntime.js";
 import { identifierAt } from "../../../shared/discordGuildReading.js";
 import { recordOf } from "../../../shared/unknownValues.js";
 import { visibleMessage } from "../../../shared/visibleMessage.js";

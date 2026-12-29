@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { adaptWebhookGuardChannel, readGuildWebhookBaseline } from "../../app/runtime/webhookGuardChannelAdapter.js";
-import { createWebhookGuardRuntime } from "../../features/command-security/guards/webhookGuardRuntime.js";
-import { webhookBaselineNoteOnStart } from "../../features/command-security/guards/webhookBaselineTrigger.js";
+import { createWebhookGuardRuntime } from "../../features/webhook-guard/webhookGuardRuntime.js";
+import { webhookBaselineNoteOnStart } from "../../features/protection-settings/webhookBaselineTrigger.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { recordOf, textsIn } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
-import type { WebhookGuardDeps } from "../../features/command-security/guards/webhookGuardRuntime.js";
+import type { WebhookGuardDeps } from "../../features/webhook-guard/webhookGuardRuntime.js";
 
 function runtimeWith(raidConfirmed = false, failingChannelId = "") {
   const documents = new Map<string, unknown>([["g1:sters", ["vechi"]]]);

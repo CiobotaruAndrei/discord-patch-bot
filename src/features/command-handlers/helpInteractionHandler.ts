@@ -17,7 +17,7 @@ import {
 } from "../command-help/commandHelpCatalog.js";
 import { buildHelpMenuSections } from "../command-help/commandHelpMenu.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & { options?: StringOption };

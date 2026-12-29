@@ -5,7 +5,7 @@ import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
 
-import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
+import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import gameFilterInteractionsModule from "../../features/command-handlers/gameFilterHandlers.js";
 const gameFilterInteractions = gameFilterInteractionsModule;
 

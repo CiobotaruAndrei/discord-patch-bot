@@ -3,24 +3,24 @@ import assert from "node:assert/strict";
 
 import { loadModule, functionNames, importedModules } from "./sourceStructureQueries.js";
 
-const security = loadModule("features", "command-security", "securityRuntime.ts");
-const delegation = loadModule("features", "command-security", "permissions-and-delegation", "permissionDelegationRuntime.ts");
+const security = loadModule("app", "runtime", "securityRuntime.ts");
+const delegation = loadModule("features", "permission-delegation", "permissionDelegationRuntime.ts");
 
 const SECURITY_EVENTS: ReadonlyArray<readonly [string, string]> = [
-  ["bot-and-account-security/botAddSecurityRuntime.ts", "createBotAddSecurityRuntime"],
+  ["account-security/botAddSecurityRuntime.ts", "createBotAddSecurityRuntime"],
   ["threat-inspection/messageThreatRuntime.ts", "createMessageThreatRuntime"],
-  ["guards/channelLockCleanupRuntime.ts", "createChannelLockCleanupRuntime"]
+  ["channel-lock/channelLockCleanupRuntime.ts", "createChannelLockCleanupRuntime"]
 ];
 
 const DELEGATION_EVENTS: ReadonlyArray<readonly [string, string]> = [
-  ["permissions-and-delegation/roleDelegationRuntime.ts", "createRoleDelegationRuntime"],
-  ["permissions-and-delegation/channelDelegationRuntime.ts", "createChannelDelegationRuntime"],
-  ["bot-and-account-security/sensitiveActionObserver.ts", "createSensitiveActionObserver"]
+  ["permission-delegation/roleDelegationRuntime.ts", "createRoleDelegationRuntime"],
+  ["permission-delegation/channelDelegationRuntime.ts", "createChannelDelegationRuntime"],
+  ["permission-delegation/sensitiveActionObserver.ts", "createSensitiveActionObserver"]
 ];
 
 test("fiecare eveniment de securitate are runtime-ul lui", () => {
   for (const [file, factory] of [...SECURITY_EVENTS, ...DELEGATION_EVENTS]) {
-    const query = loadModule("features", "command-security", file);
+    const query = loadModule("features", file);
     assert.ok(functionNames(query).includes(factory), `${file} expune ${factory}`);
   }
 });
@@ -44,8 +44,8 @@ test("fisierele de compunere doar cableaza, nu mai contin handlere", () => {
 
 test("dedublarea actiunilor sensibile ramane un singur observator, partajat", () => {
   const observer = "sensitiveActionObserver.js";
-  for (const file of ["permissions-and-delegation/roleDelegationRuntime.ts", "permissions-and-delegation/channelDelegationRuntime.ts"]) {
-    const query = loadModule("features", "command-security", file);
+  for (const file of ["permission-delegation/roleDelegationRuntime.ts", "permission-delegation/channelDelegationRuntime.ts"]) {
+    const query = loadModule("features", file);
     assert.ok(
       importedModules(query).some(module => module.endsWith(observer)),
       `${file} primeste observatorul comun; doua seturi paralele de intrari de audit deja procesate ar sparge dedublarea ` +

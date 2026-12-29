@@ -1,6 +1,6 @@
 "use strict";
 
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
@@ -13,7 +13,7 @@ import type { InteractionMessage } from "../command-presentation/paginationTypes
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { MAX_ALIASES_PER_GAME, MAX_TOTAL_GAME_ALIASES, aliasOwner, countTotalGameAliases, gameAliasRecord, normalizeGameAlias } from "../guild-config/gameAliasService.js";
-import { validateUserText } from "../command-security/threat-inspection/userTextPolicy.js";
+import { validateUserText } from "../../shared/userTextPolicy.js";
 import { errorDetail } from "../../shared/errors.js";
 import { addGameAlias, removeGameAlias, type GameAliasGuildModelLike } from "../guild-config/gameAliasRepository.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";

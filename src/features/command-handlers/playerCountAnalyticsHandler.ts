@@ -19,7 +19,7 @@ import { PLAYER_COUNT_SNAPSHOT_FRESH_MS } from "./gameInfoLookupService.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { currentLanguage, tr } from "../../shared/language/botLanguage.js";
 
 const PERIODS = ["24h", "7d", "30d"] as const;

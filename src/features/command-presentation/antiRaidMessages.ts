@@ -1,9 +1,9 @@
 "use strict";
 
-import { formatDuration } from "../command-security/anti-raid/antiRaidThresholds.js";
+import { formatDuration } from "../anti-raid/antiRaidThresholds.js";
 
-import type { RaidIncidentRecord, RaidParticipant } from "../command-security/anti-raid/antiRaidIncidentTypes.js";
-import { PARTICIPANT_STATE_LABELS, RAID_STAGE_LABELS } from "../command-security/securityStateLabels.js";
+import type { RaidIncidentRecord, RaidParticipant } from "../anti-raid/antiRaidIncidentTypes.js";
+import { PARTICIPANT_STATE_LABELS, RAID_STAGE_LABELS } from "../anti-raid/raidStateLabels.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 function moment(value: Date | null): string {

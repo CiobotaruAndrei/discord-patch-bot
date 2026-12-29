@@ -4,13 +4,13 @@ import { emptyRaidSnapshot } from "./emptySnapshotFixtures.js";
 import { isRecord, listOf, recordOf, textOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 
-import { createRaidRecoveryRuntime } from "../../features/command-security/anti-raid/raidRecoveryRuntime.js";
-import { describeRecovery, emptyProtections, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, unreadableRecoveryKinds, webhookAvatarUrl, withManualLocks } from "../../features/command-security/anti-raid/raidSnapshotTypes.js";
+import { createRaidRecoveryRuntime } from "../../features/anti-raid/raidRecoveryRuntime.js";
+import { describeRecovery, emptyProtections, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, unreadableRecoveryKinds, webhookAvatarUrl, withManualLocks } from "../../features/anti-raid/raidSnapshotTypes.js";
 import { adaptRecoveryGuild } from "../../app/runtime/raidRecoveryGuildAdapter.js";
 import { moduleContext } from "../moduleContextStub.js";
-import type { RecoveryGuildPort } from "../../features/command-security/anti-raid/raidRecoveryRuntime.js";
-import type { CurrentServerState, RaidSnapshot, SnapshotProtections } from "../../features/command-security/anti-raid/raidSnapshotTypes.js";
-import type { RaidSnapshotModelLike } from "../../features/command-security/anti-raid/raidSnapshotRepository.js";
+import type { RecoveryGuildPort } from "../../features/anti-raid/raidRecoveryRuntime.js";
+import type { CurrentServerState, RaidSnapshot, SnapshotProtections } from "../../features/anti-raid/raidSnapshotTypes.js";
+import type { RaidSnapshotModelLike } from "../../features/anti-raid/raidSnapshotRepository.js";
 
 const NOW = Date.parse("2026-08-02T15:00:00.000Z");
 const INCIDENT = "raid-1";

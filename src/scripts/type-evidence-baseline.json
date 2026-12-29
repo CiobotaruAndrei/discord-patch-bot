@@ -4,7 +4,7 @@
     "test/moduleContextStub.ts": 1
   },
   "predicates": {
-    "features/command-security/admin-access/adminScopeIds.ts": 1,
+    "features/admin-access/adminScopeIds.ts": 1,
     "native/fuzzyNativeBridge.ts": 1,
     "shared/unknownValues.ts": 2
   },

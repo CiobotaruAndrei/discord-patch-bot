@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { documentIndicators } from "../../features/command-security/threat-inspection/passiveArchiveInspection.js";
+import { documentIndicators } from "../../features/threat-inspection/passiveArchiveInspection.js";
 
-import { createThreatInspectionService, describeResponseCompleteness } from "../../features/command-security/threat-inspection/threatInspectionService.js";
-import { hasObfuscatedPdfActionName, inspectCompoundFileBinary } from "../../features/command-security/threat-inspection/passiveArchiveInspection.js";
-import { isRecentAccount, recentAccountCutoff } from "../../features/command-security/bot-and-account-security/recentAccountPolicy.js";
+import { createThreatInspectionService, describeResponseCompleteness } from "../../features/threat-inspection/threatInspectionService.js";
+import { hasObfuscatedPdfActionName, inspectCompoundFileBinary } from "../../features/threat-inspection/passiveArchiveInspection.js";
+import { isRecentAccount, recentAccountCutoff } from "../../features/account-security/recentAccountPolicy.js";
 
 function storedZip(entries: Array<{ name: string; data: Buffer; declaredSize?: number }>): Buffer {
   return Buffer.concat(entries.map(({ name, data, declaredSize }) => {

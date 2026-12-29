@@ -10,7 +10,7 @@ import type { InteractionMessage } from "../../command-presentation/paginationTy
 import type { EmbeddableUpdate, FetchResult } from "../../../sources/sourceTypes.js";
 
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
-import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { createLoadEstimate } from "./loadEstimate.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 

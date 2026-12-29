@@ -11,8 +11,8 @@ import type {
 } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
-import { loadAdminAccessDoc } from "../command-security/admin-access/adminAccessRepository.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
+import { loadAdminAccessDoc } from "../admin-access/adminAccessRepository.js";
 import { sendPaginatedEditFlags } from "../command-presentation/textPagination.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
@@ -29,7 +29,7 @@ import {
   displayAdminCommandAccessScope,
   normalizeAdminCommandAccessScope,
   readAdminCommandAccessForScope
-} from "../command-security/admin-access/adminCommandAccessScope.js";
+} from "../admin-access/adminCommandAccessScope.js";
 import {
   formatAccessList,
   formatScopedAccess,
@@ -37,8 +37,8 @@ import {
   normalizeMode,
   type GuildAdminAccessDoc
 } from "./adminCommandAccessViews.js";
-import { parseAdminScopeId } from "../command-security/admin-access/adminScopeIds.js";
-import adminCommandRouterGuard from "../command-security/admin-access/adminCommandRouterGuard.js";
+import { parseAdminScopeId } from "../admin-access/adminScopeIds.js";
+import adminCommandRouterGuard from "../admin-access/adminCommandRouterGuard.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";

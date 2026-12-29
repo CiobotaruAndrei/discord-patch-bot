@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createServerStructureGuardRuntime } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
-import { createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
+import { createServerStructureGuardRuntime } from "../../features/server-structure/serverStructureGuardRuntime.js";
+import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { emptyResourceSnapshot } from "./emptySnapshotFixtures.js";
-import { batchTarget } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
-import type { ServerStructureGuardDeps, StructureGuardGuild } from "../../features/command-security/guards/serverStructureGuardRuntime.js";
+import { batchTarget } from "../../features/moderation-guard/permissionRequestTypes.js";
+import type { ServerStructureGuardDeps, StructureGuardGuild } from "../../features/server-structure/serverStructureGuardRuntime.js";
 import { adaptStructureGuardGuild } from "../../app/runtime/serverStructureGuildAdapter.js";
 
 const NOW = Date.parse("2026-08-02T13:00:00.000Z");

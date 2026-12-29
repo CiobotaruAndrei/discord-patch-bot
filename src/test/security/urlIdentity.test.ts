@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { getNativeFuzzy, isRustFuzzyAvailable } from "../../native/fuzzy.js";
-import { brandImitations, PROTECTED_BRANDS } from "../../features/command-security/threat-inspection/linkIdentityPolicy.js";
-import { createThreatInspectionService } from "../../features/command-security/threat-inspection/threatInspectionService.js";
+import { brandImitations, PROTECTED_BRANDS } from "../../features/threat-inspection/linkIdentityPolicy.js";
+import { createThreatInspectionService } from "../../features/threat-inspection/threatInspectionService.js";
 
 const engineReady = isRustFuzzyAvailable() && typeof getNativeFuzzy()?.analyzeUrlHost === "function";
 const htmlPage = async () => ({ status: 200, headers: { "content-type": "text/html", "content-length": "2" }, data: Buffer.from("ok") });

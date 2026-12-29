@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
 
-import { ELEVATED_PERMISSIONS, elevatedOn } from "../../features/command-security/permissions-and-delegation/elevatedPermissions.js";
-import { CHANNEL_PROTECTED_PERMISSIONS, PROTECTED_PERMISSIONS } from "../../features/command-security/permissions-and-delegation/permissionDelegationContext.js";
-import { describeSanctionOutcome, executeElevatedRoleSanction } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
+import { ELEVATED_PERMISSIONS, elevatedOn } from "../../features/moderation-guard/elevatedPermissions.js";
+import { CHANNEL_PROTECTED_PERMISSIONS, PROTECTED_PERMISSIONS } from "../../features/permission-delegation/permissionDelegationContext.js";
+import { describeSanctionOutcome, executeElevatedRoleSanction } from "../../features/moderation-guard/elevatedRoleSanction.js";
 import { MODERATION_GUARD_ENFORCERS } from "../gates/moderationGuardEnforcers.js";
 import { resolveSanctionActor } from "../../app/runtime/sanctionActorAdapter.js";
 
-import type { SanctionActorLike, SanctionRole } from "../../features/command-security/permissions-and-delegation/elevatedRoleSanction.js";
+import type { SanctionActorLike, SanctionRole } from "../../features/moderation-guard/elevatedRoleSanction.js";
 
 function role(id: string, name: string, position: number, elevated: boolean, managed = false): SanctionRole {
   return { id, name, position, managed, elevated };
@@ -140,7 +140,7 @@ test("calea de overwrite de canal sanctioneaza autorul, ca si cea de rol (review
 
   assert.deepEqual(
     [...(grant?.modules ?? [])].sort(),
-    ["permissions-and-delegation/channelDelegationRuntime", "permissions-and-delegation/roleDelegationRuntime"],
+    ["permission-delegation/channelDelegationRuntime", "permission-delegation/roleDelegationRuntime"],
     "un atacator care acorda permisiuni prin overwrite nu are voie sa scape de sanctiune"
   );
 });

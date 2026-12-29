@@ -1,7 +1,7 @@
-import requireGuildAdmin from "../features/command-security/admin-access/adminPermissionGuard.js";
+import requireGuildAdmin from "../features/admin-access/adminPermissionGuard.js";
 import { modalCustomIdOf } from "./typedTestBuilders.js";
 import { moduleContext } from "./moduleContextStub.js";
-import adminCommandGuard from "../features/command-security/admin-access/adminCommandRouterGuard.js";
+import adminCommandGuard from "../features/admin-access/adminCommandRouterGuard.js";
 import assert from "node:assert/strict";
 
 export type TestInteraction = {
@@ -58,7 +58,7 @@ export function buildGuardedHandleInteraction(target: GuardedTarget) {
       ? guard.handleAdminProtectedCommand(interaction, games, next)
       : next(interaction, games);
 }
-export { default as globalAccessCode } from "../features/command-security/admin-access/globalAccessCode.js";
+export { default as globalAccessCode } from "../features/admin-access/globalAccessCode.js";
 
 export function makeInteraction(isAdmin: boolean, deferred = false): { interaction: TestInteraction; replies: unknown[]; followUps: unknown[] } {
   const replies: unknown[] = [];

@@ -7,10 +7,10 @@ import {
   overwriteDenies,
   overwriteState,
   rolesWithExplicitWriting
-} from "../../features/command-security/guards/channelOpenAccess.js";
-import { ELEVATED_PERMISSION_FLAGS } from "../../features/command-security/permissions-and-delegation/elevatedPermissions.js";
-import type { ChannelLockResult } from "../../features/command-security/anti-raid/antiRaidIntervention.js";
-import type { RoleWritingAccess, LockedChannelAccess } from "../../features/command-security/anti-raid/antiRaidIncidentTypes.js";
+} from "../../features/channel-lock/channelOpenAccess.js";
+import { ELEVATED_PERMISSION_FLAGS } from "../../features/moderation-guard/elevatedPermissions.js";
+import type { ChannelLockResult } from "../../features/anti-raid/antiRaidIntervention.js";
+import type { RoleWritingAccess, LockedChannelAccess } from "../../features/anti-raid/antiRaidIncidentTypes.js";
 
 type Report = (message: string, detail: Record<string, unknown>) => void;
 type OverwriteEdit = (...args: readonly unknown[]) => Promise<unknown>;

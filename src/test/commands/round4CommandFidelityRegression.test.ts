@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { protectionToggleGate } from "../../features/command-security/protectionReadiness.js";
+import { protectionToggleGate } from "../../features/protection-settings/protectionReadiness.js";
 import maintenanceHandler from "../../features/command-handlers/maintenanceInteractionHandler.js";
 import { buildDealsCommandDefinitions } from "../../features/command-definitions/dealsCommandDefinitions.js";
 import { buildGameInfoCommandDefinitions } from "../../features/command-definitions/gameInfoCommandDefinitions.js";

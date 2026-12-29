@@ -5,7 +5,7 @@ import {
   USER_TEXT_FIELD_POLICIES,
   containsExternalLink,
   validateUserText
-} from "../../features/command-security/threat-inspection/userTextPolicy.js";
+} from "../../shared/userTextPolicy.js";
 
 test("catalogul central declara toate campurile text auditate", () => {
   for (const field of [

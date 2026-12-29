@@ -9,8 +9,8 @@ import {
   scanWithYara,
   yaraIndicators,
   type YaraScanReport
-} from "../../features/command-security/threat-inspection/yaraRuleset.js";
-import { createThreatInspectionService } from "../../features/command-security/threat-inspection/threatInspectionService.js";
+} from "../../features/threat-inspection/yaraRuleset.js";
+import { createThreatInspectionService } from "../../features/threat-inspection/threatInspectionService.js";
 
 const RULES = `
 rule packer_cunoscut : packer {

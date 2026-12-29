@@ -4,7 +4,7 @@ import type { SteamSearchItem } from "../../sources/sourceTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { matchesCommand, readCommandRoute } from "../command-registry/commandMatch.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { isValidPriceAlertThreshold } from "../notifications/priceAlertRepository.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import { readPriceWatch } from "../personal-alerts/dealActionRow.js";
