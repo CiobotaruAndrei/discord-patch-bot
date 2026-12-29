@@ -8,7 +8,7 @@ import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient } from "../notification-delivery/outboundChannel.js";
 import type { ChannelLossAlert } from "../notification-delivery/channelLoss.js";
 import { errorMessage } from "../../shared/errors.js";
-import ________shared_utilities from "../../shared/utilities.js";
+import { mapWithConcurrency } from "../../shared/concurrentWork.js";
 import { evaluatePlayerCountChange, type PlayerCountChange } from "./playerCountChangeSignal.js";
 import { resumeInterruptedActivations } from "../notification-delivery/interruptedActivations.js";
 import { PLAYER_COUNT_ACTIVATION } from "./playerCountRecoverySpecs.js";
@@ -27,8 +27,6 @@ import type {
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { createPlayerCountWatchRepository, forgetGuildPlayerCounts } from "./playerCountWatchRepository.js";
 import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike, PlayerCountWatchRecord } from "./playerCountWatchRepository.js";
-const { mapWithConcurrency } = ________shared_utilities;
-
 interface PlayerCountSnapshotDeps {
   PlayerCountSnapshotModel: PlayerCountSnapshotModelLike;
   PlayerCountWatchModel: PlayerCountWatchModelLike & PlayerCountWatchCleanupModel;

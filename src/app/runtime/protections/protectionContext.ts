@@ -1,0 +1,71 @@
+import type { MetricRecorders } from "../../../shared/metricRecorderPorts.js";
+import type { createReputationEngine } from "../../../features/threat-inspection/reputationEngine.js";
+import { createRepeatedAlertNotices } from "../../../features/threat-inspection/repeatedNotices.js";
+import { recordServerAuditEntry } from "../../../features/admin-records/auditLogRepository.js";
+import { createPermissionRequestRepository } from "../../../features/moderation-guard/permissionRequestRepository.js";
+import { createModerationGuardGate } from "../../../features/permission-delegation/moderationGuardGate.js";
+import { createProtectedResourceRepository } from "../../../features/protected-resources/protectedResourceRepository.js";
+import { cachedGuild } from "../../../shared/discordGuildReading.js";
+import type { GatewayMongoContext, RuntimeServices, ScraperRuntime } from "../../appRuntimeContracts.js";
+import { createAntiRaidGatewayRuntime } from "../antiRaidGatewayRuntime.js";
+import { createModerationGuardAlerts } from "../moderationGuardAlerts.js";
+import { createProtectionAlertPublisher } from "../protectionAlertPublisher.js";
+import { adaptDelegationSanctionContext } from "../sanctionActorAdapter.js";
+
+type ReputationEngineInput = Parameters<typeof createReputationEngine>[0];
+
+export type ProtectionInput = {
+  readonly mongo: GatewayMongoContext;
+  readonly client: RuntimeServices["client"];
+  readonly recorders: MetricRecorders;
+  readonly scrapers: ScraperRuntime;
+  readonly crypto: { randomBytes(size: number): Buffer };
+  readonly onThreatDetails: ReputationEngineInput["onDetails"];
+  readonly onThreatFailure: ReputationEngineInput["onFailure"];
+};
+
+export function createProtectionContext(input: ProtectionInput) {
+  const { mongo, client } = input;
+  const { logger, env, adminAlert } = mongo;
+  const guildOf = (guildId: string) => cachedGuild(client, guildId);
+  const protectedResources = createProtectedResourceRepository(mongo.ProtectedResourceModel);
+  const { antiRaidRuntime, rememberRecreated } = createAntiRaidGatewayRuntime({ mongo, client, protectedResources });
+
+  const publisherFor = (channelField: "adAlertChannelId" | "permissionRequestChannelId") =>
+    createProtectionAlertPublisher({
+      readChannelId: async guildId => (await mongo.getGuildSettings(guildId))?.[channelField],
+      fetchChannel: async channelId => client.channels?.fetch?.(channelId),
+      reportUndelivered: (guildId, body, subject) =>
+        adminAlert("security:protection-channel", "Alerta unei protectii nu a ajuns in canalul ei", body, guildId, subject),
+      logger
+    });
+  const publishToRequestChannel = publisherFor("permissionRequestChannelId");
+
+  return {
+    ...input,
+    guildOf,
+    protectedResources,
+    antiRaidRuntime,
+    rememberRecreated,
+    publishToAdChannel: publisherFor("adAlertChannelId"),
+    publishToRequestChannel,
+    approvals: createPermissionRequestRepository(mongo.PermissionRequestModel),
+    moderationGuardGate: createModerationGuardGate({
+      PermissionRequestModel: mongo.PermissionRequestModel,
+      readGuildSettings: mongo.getGuildSettings,
+      isRaidConfirmed: antiRaidRuntime.isRaidConfirmed
+    }),
+    moderationGuardAlert: createModerationGuardAlerts({
+      notices: createRepeatedAlertNotices(() => Date.now(), env.ADMIN_ALERT_COOLDOWN_MS),
+      readSettings: mongo.getGuildSettings,
+      publish: publishToRequestChannel,
+      adminAlert
+    }),
+    sanctionContext: async (guildId: string) => adaptDelegationSanctionContext(guildOf(guildId)),
+    recordAudit: async (guildId: string, entry: Parameters<typeof recordServerAuditEntry>[2]): Promise<void> => {
+      await recordServerAuditEntry(mongo.GuildAuditLogModel, guildId, entry);
+    }
+  };
+}
+
+export type ProtectionContext = ReturnType<typeof createProtectionContext>;

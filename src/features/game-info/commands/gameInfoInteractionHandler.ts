@@ -44,13 +44,12 @@ import { assemblePlayerCount, assembleReviewTrend, assembleTopActive } from "../
 
 import { incompleteStoresNote } from "../../notifications/discountRebaseline.js";
 import { errorMessage } from "../../../shared/errors.js";
-import ________shared_utilities from "../../../shared/utilities.js";
+import { mapWithConcurrency } from "../../../shared/concurrentWork.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { isRefusal, refusal } from "../../../shared/commandReply.js";
-const { mapWithConcurrency } = ________shared_utilities;
 
 type SteamSearchCandidate = { id?: string | number; name?: string };
 

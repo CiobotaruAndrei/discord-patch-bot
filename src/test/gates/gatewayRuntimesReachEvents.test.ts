@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import { calls, loadModule } from "./sourceStructureQueries.js";
+import { calls, exportedFunctionNames, loadModule, loadModulesUnder } from "./sourceStructureQueries.js";
 
 const EVENT_MODULES_DIR = path.join(process.cwd(), "app", "lifecycle", "gatewayEvents");
 const PORT_FILE = "gatewayEventModule.ts";
+const gatewayRoot = loadModule("app", "runtime", "gatewayFeatureRuntimes.ts");
+const protections = loadModulesUnder(["app", "runtime", "protections"]);
 
 function eventModuleNames(): string[] {
   return fs.readdirSync(EVENT_MODULES_DIR).filter(file => file !== PORT_FILE).map(file => path.basename(file, ".ts"));
@@ -15,12 +17,19 @@ function eventModuleNames(): string[] {
 test("fiecare modul de evenimente este pornit de gateway", () => {
   const names = eventModuleNames();
   assert.ok(names.length >= 8, `nu am gasit modulele de evenimente (${names.length})`);
-  const started = new Set(calls(loadModule("app", "runtime", "gatewayFeatureRuntimes.ts")).map(call => call.callee));
+  const started = new Set([gatewayRoot, ...protections].flatMap(calls).map(call => call.callee));
   assert.deepEqual(
     names.filter(name => !started.has(name)),
     [],
     "un modul care exista dar nu e pornit are cod si teste, dar protectia lui nu ruleaza niciodata in productie"
   );
+});
+
+test("fiecare fisier de pornire a unei protectii este apelat de gateway", () => {
+  const started = new Set([gatewayRoot, ...protections].flatMap(calls).map(call => call.callee));
+  const factories = protections.flatMap(exportedFunctionNames);
+  assert.ok(factories.length >= 9, `nu am gasit pornirile protectiilor (${factories.length})`);
+  assert.deepEqual(factories.filter(name => !started.has(name)), [], "o pornire neapelata lasa protectia oprita in productie");
 });
 
 test("modulele pornite de gateway ajung la registerDiscordEvents", () => {

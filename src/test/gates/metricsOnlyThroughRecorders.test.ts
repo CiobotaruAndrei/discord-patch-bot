@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { loadModulesIn, mutatedPropertyPaths, membersOf, calls } from "./sourceStructureQueries.js";
+import { loadModulesIn, loadModulesUnder, mutatedPropertyPaths, membersOf, calls } from "./sourceStructureQueries.js";
 import type { ModuleQuery } from "./sourceStructureQueries.js";
 import { createMetrics } from "../../app/health/metrics.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
@@ -14,7 +14,7 @@ function runtimeModules(): ModuleQuery[] {
     ...loadModulesIn(["app"], isSource),
     ...loadModulesIn(["app", "health"], isSource),
     ...loadModulesIn(["app", "scheduler"], isSource),
-    ...loadModulesIn(["app", "runtime"], isSource),
+    ...loadModulesUnder(["app", "runtime"]),
     ...loadModulesIn(["app", "lifecycle"], isSource)
   ];
 }

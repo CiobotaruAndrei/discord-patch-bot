@@ -9,7 +9,7 @@ const publishGuildSettingsChanged = (guildId: string): void => cacheBus.publish(
 const subscribeGuildSettingsChanged = (listener: GuildSettingsChangedListener): (() => void) => cacheBus.subscribe(listener);
 const publishChangedGuild = guildChangePublisher(cacheBus);
 
-import attachGuildSettings from "../../infra/mongo/guildSettings.js";
+import { createGuildSettings } from "../../infra/mongo/guildSettings.js";
 
 test("hook-ul post-query al schemei guild publica GuildSettingsChanged pentru _id string si _id.$in (inclusiv updateMany)", () => {
   const published: string[] = [];
@@ -24,9 +24,7 @@ test("hook-ul post-query al schemei guild publica GuildSettingsChanged pentru _i
   }
 });
 
-type GuildSettingsRuntime = ReturnType<typeof attachGuildSettings.buildFrom>;
-
-function makeContext(maxSize: number, fetchedIds: string[]): Parameters<typeof attachGuildSettings>[0] {
+function makeContext(maxSize: number, fetchedIds: string[]): Parameters<typeof createGuildSettings>[0] {
   return {
     guildSettingsBus: createGuildSettingsEventBus(),
     env: {
@@ -44,16 +42,11 @@ function makeContext(maxSize: number, fetchedIds: string[]): Parameters<typeof a
   };
 }
 
-function resetCacheFor(context: GuildSettingsRuntime, ids: string[]): void {
-  for (const id of ids) context.invalidateGuildCache(id);
-}
-
 test("guildSettingsCache evicts oldest entries past GUILD_CACHE_MAX_SIZE", async () => {
   const fetched: string[] = [];
   const target = makeContext(3, fetched);
-  const context = attachGuildSettings.buildFrom(target);
+  const context = createGuildSettings(target);
   const ids = ["evict-g1", "evict-g2", "evict-g3", "evict-g4"];
-  resetCacheFor(context, ids);
 
   await context.getGuildSettings(ids[0]);
   await context.getGuildSettings(ids[1]);
@@ -71,9 +64,8 @@ test("guildSettingsCache evicts oldest entries past GUILD_CACHE_MAX_SIZE", async
 test("touching an entry refreshes its LRU position", async () => {
   const fetched: string[] = [];
   const target = makeContext(3, fetched);
-  const context = attachGuildSettings.buildFrom(target);
+  const context = createGuildSettings(target);
   const ids = ["touch-g1", "touch-g2", "touch-g3", "touch-g4"];
-  resetCacheFor(context, ids);
 
   await context.getGuildSettings(ids[0]);
   await context.getGuildSettings(ids[1]);
@@ -94,9 +86,8 @@ test("touching an entry refreshes its LRU position", async () => {
 test("GuildSettingsChanged invalideaza intrarea si forteaza recitirea din Mongo", async () => {
   const fetched: string[] = [];
   const target = makeContext(3, fetched);
-  const context = attachGuildSettings.buildFrom(target);
+  const context = createGuildSettings(target);
   const guildId = "changed-guild";
-  context.invalidateGuildCache(guildId);
   await context.getGuildSettings(guildId);
   await context.getGuildSettings(guildId);
   target.guildSettingsBus.publish(guildId);
@@ -107,9 +98,8 @@ test("GuildSettingsChanged invalideaza intrarea si forteaza recitirea din Mongo"
 test("o publicare pe alta magistrala nu invalideaza cache-ul acestui context", async () => {
   const fetched: string[] = [];
   const target = makeContext(3, fetched);
-  const context = attachGuildSettings.buildFrom(target);
+  const context = createGuildSettings(target);
   const guildId = "isolated-guild";
-  context.invalidateGuildCache(guildId);
   await context.getGuildSettings(guildId);
   publishGuildSettingsChanged(guildId);
   await context.getGuildSettings(guildId);
@@ -120,3 +110,18 @@ test("o publicare pe alta magistrala nu invalideaza cache-ul acestui context", a
   );
 });
 
+
+test("a doua instanta de setari nu schimba baza si nici magistrala primei instante", async () => {
+  const fetchedByFirst: string[] = [];
+  const fetchedBySecond: string[] = [];
+  const firstTarget = makeContext(3, fetchedByFirst);
+  const first = createGuildSettings(firstTarget);
+  const second = createGuildSettings(makeContext(3, fetchedBySecond));
+
+  await first.getGuildSettings("g1");
+  assert.deepEqual([fetchedByFirst, fetchedBySecond], [["g1"], []], "prima instanta citeste din baza ei");
+  assert.equal(second.getGuildCacheSize(), 0, "cache-ul primei instante nu se vede in a doua");
+
+  firstTarget.guildSettingsBus.publish("g1");
+  assert.equal(first.getGuildCacheSize(), 0, "prima instanta ramane abonata dupa crearea celei de-a doua");
+});

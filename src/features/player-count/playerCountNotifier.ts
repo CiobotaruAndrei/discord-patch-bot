@@ -4,7 +4,7 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient } from "../notification-delivery/outboundChannel.js";
 import { errorMessage } from "../../shared/errors.js";
-import ________shared_utilities from "../../shared/utilities.js";
+import { mapWithConcurrency } from "../../shared/concurrentWork.js";
 import { watchlistGameFilter } from "./playerCountWatchlist.js";
 import type { PlayerCountChange } from "./playerCountChangeSignal.js";
 import type { MilestoneGuildDoc, GuildModelLike } from "./playerCountTypes.js";
@@ -13,8 +13,6 @@ import { stopModuleAfterChannelLoss, type ChannelLossAlert } from "../notificati
 import { isPermanentDiscordError, sendTargetOf } from "../notification-delivery/outboundChannel.js";
 import type { PlayerCountWatchRecord } from "./playerCountWatchRepository.js";
 import { inLanguage, tr } from "../../shared/language/botLanguage.js";
-const { mapWithConcurrency } = ________shared_utilities;
-
 interface PlayerCountNotifierDeps {
   GuildModel: GuildModelLike;
   logger: LoggerFunction;

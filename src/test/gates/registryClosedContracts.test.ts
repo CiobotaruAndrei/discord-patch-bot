@@ -418,8 +418,8 @@ test("mongoContext compune prin factory-return imutabil: fiecare strat citeste d
   const seen = new Set<string>(["base"]);
   let previous = "base";
   for (const layer of layers.slice(1)) {
-    const builders = layer.spreads.filter(spread => spread.includes(".buildFrom("));
-    assert.equal(builders.length, 1, `${layer.name}: exact un buildFrom pe strat (compunere prin factory-return)`);
+    const builders = layer.spreads.filter(spread => /^(?:\w+Module\.buildFrom|create[A-Z]\w+)\(/.test(spread));
+    assert.equal(builders.length, 1, `${layer.name}: exact o fabrica pe strat (compunere prin factory-return)`);
     assert.ok(
       layer.spreads.includes(previous),
       `${layer.name}: extinde strict stratul anterior (${previous}), fara sa sara peste el`
@@ -427,7 +427,7 @@ test("mongoContext compune prin factory-return imutabil: fiecare strat citeste d
     const argument = normalize(builders[0].slice(builders[0].indexOf("(") + 1, builders[0].lastIndexOf(")")));
     assert.ok(
       argument === "{}" || seen.has(argument),
-      `${layer.name}: buildFrom primeste un strat deja construit (${argument}), nu unul viitor`
+      `${layer.name}: fabrica primeste un strat deja construit (${argument}), nu unul viitor`
     );
     seen.add(layer.name);
     previous = layer.name;

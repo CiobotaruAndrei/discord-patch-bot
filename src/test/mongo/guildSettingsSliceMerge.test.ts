@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import attachGuildSettings from "../../infra/mongo/guildSettings.js";
+import { createGuildSettings } from "../../infra/mongo/guildSettings.js";
 import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
 import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
@@ -41,8 +41,8 @@ function guildModel(documents: Record<string, GuildSettings & Record<string, unk
 
 type Runtime = { getGuildSettings: (guildId: string) => Promise<GuildSettings | null>; invalidateGuildCache: (guildId: string) => void };
 
-function build(context: Omit<Parameters<typeof attachGuildSettings.buildFrom>[0], "env" | "guildSettingsBus">): Runtime {
-  return attachGuildSettings.buildFrom({
+function build(context: Omit<Parameters<typeof createGuildSettings>[0], "env" | "guildSettingsBus">): Runtime {
+  return createGuildSettings({
     ...context,
     guildSettingsBus: createGuildSettingsEventBus(),
     env: { GUILD_CACHE_TTL_MS: 60_000, GUILD_CACHE_MAX_SIZE: 100 }

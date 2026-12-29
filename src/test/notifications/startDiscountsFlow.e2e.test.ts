@@ -6,7 +6,7 @@ import { createGuildModel, createSeenCollection, type StoredGuild } from "../inM
 import { unusedNotificationPorts } from "../notificationRuntimeTestKit.js";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createDeadLetterCollection } from "../notificationServiceTestKit.js";
-import attachUtilities from "../../shared/utilities.js";
+import { runConcurrent } from "../../shared/concurrentWork.js";
 import assert from "node:assert/strict";
 import { dealPassesFilters, mapToObject, rotateAfter, toEntries } from "../../domain/deals/filtersCore.js";
 import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../../features/notifications/pendingQueueNormalization.js";
@@ -76,7 +76,7 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
     fetchSteamCurrentPlayers: async () => ({ playerCount: 0, success: false }),
     logger: (_level: string, _context: string, _message: string, _meta?: unknown) => undefined,
     DEFAULT_CURRENCY: "USD",
-    runConcurrent: attachUtilities.runConcurrent,
+    runConcurrent,
     decodePendingDiscountSnapshot,
     getLatestForAllGames: async () => [],
     fetchSteamAppPrices: async () => [],

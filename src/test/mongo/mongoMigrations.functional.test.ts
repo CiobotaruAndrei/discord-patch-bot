@@ -1,7 +1,7 @@
 import test from "node:test";
 import { ALL_MIGRATIONS as REGISTRY_MIGRATIONS } from "../../infra/mongo/migrations/registry.js";
 import assert from "node:assert/strict";
-import attachMigrations from "../../infra/mongo/migrations.js";
+import { createMigrations } from "../../infra/mongo/migrations.js";
 import { listOf, recordOf, recordsIn } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 
@@ -41,7 +41,7 @@ interface FakeMigrationOverrides {
   initialMigrationState?: MigrationStateDoc | null;
 }
 
-type MigrationContext = Parameters<typeof attachMigrations>[0];
+type MigrationContext = Parameters<typeof createMigrations>[0];
 type MigrationCollection = ReturnType<MigrationContext["mongoose"]["connection"]["collection"]>;
 
 function fakeCollection(impl: object): MigrationCollection {
@@ -341,12 +341,7 @@ function createFakeMigrationContext(overrides: FakeMigrationOverrides = {}) {
     }
   };
 
-  attachMigrations(context);
-  const { runMigrations, ALL_MIGRATIONS } = context;
-  if (!runMigrations || !ALL_MIGRATIONS) {
-    throw new Error("attachMigrations trebuie sa ataseze runMigrations + ALL_MIGRATIONS");
-  }
-  const runtime = Object.assign(context, { runMigrations, ALL_MIGRATIONS });
+  const runtime = { ...context, ...createMigrations(context) };
   return { context: runtime, guilds, get migrationState() { return migrationState; }, updateManyCalls, releaseCalls, seenDiscountBulkOps, seenUpdateBulkOps, auditBulkOps, backupBulkOps, suggestedBulkOps, youtubeErrorBulkOps, deadLetterBulkOps, moderationUpdates, youtubeStateUpdates, securityUpdates, playerCountWatchUpdates };
 }
 

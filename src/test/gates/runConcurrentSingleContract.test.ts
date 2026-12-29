@@ -1,11 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import ________shared_utilities from "../../shared/utilities.js";
+import { runConcurrent } from "../../shared/concurrentWork.js";
 import { loadModulesIn, loadModulesUnder, declaresType, membersOf, assertions, calls } from "./sourceStructureQueries.js";
 import type { ModuleQuery } from "./sourceStructureQueries.js";
-
-const { runConcurrent } = ________shared_utilities;
 
 const SCANNED = ["sources", "features", "app", "infra"];
 

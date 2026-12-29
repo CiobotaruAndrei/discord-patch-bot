@@ -135,7 +135,6 @@ function composeGatewayFeatures(deps: SharedRuntimeDeps & GatewayCapabilities, s
   const gateway = createGatewayFeatureRuntimes({
     mongo: deps.mongo,
     client: services.client,
-    metrics: services.metrics,
     recorders,
     scrapers: deps.scrapers,
     crypto: deps.crypto,

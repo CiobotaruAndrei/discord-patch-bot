@@ -9,7 +9,7 @@ import type { ValidatedDealInfo } from "../sources/sourceTypes.js";
 
 import { createListingUpdates } from "../sources/updates/listingUpdates.js";
 import { createContentNormalization } from "../infra/http/contentNormalization.js";
-import attachUtilities from "../shared/utilities.js";
+import { runConcurrent } from "../shared/concurrentWork.js";
 
 class TestSchemaDriftError extends Error {
   source?: string;
@@ -36,7 +36,7 @@ test("sources/updates: fetchListingBasedUpdate arunca plain Error (nu SchemaDrif
     normalizeUpdate,
     logger: () => undefined,
     SchemaDriftError: TestSchemaDriftError,
-    runConcurrent: attachUtilities.runConcurrent,
+    runConcurrent,
     FETCH_CONCURRENCY_LISTING: 2
   };
   const runtime = createListingUpdates(context);

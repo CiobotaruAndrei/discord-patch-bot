@@ -4,7 +4,7 @@ import test from "node:test";
 import { unusedNotificationPorts } from "../notificationRuntimeTestKit.js";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { createDeadLetterCollection, normalizedUpdate } from "../notificationServiceTestKit.js";
-import attachUtilities from "../../shared/utilities.js";
+import { runConcurrent } from "../../shared/concurrentWork.js";
 import type { DealInfo, EmbeddableUpdate } from "../../sources/sourceTypes.js";
 import { createGuildModel, createSeenCollection, type StoredGuild } from "../inMemoryGuildStoreTestKit.js";
 import assert from "node:assert/strict";
@@ -74,7 +74,7 @@ function buildContext(guild: StoredGuild, channel: { id: string; send(payload: S
     decodeUpdateFetchSnapshot,
     logger: (_level: string, _context: string, _message: string, _meta?: unknown) => undefined,
     DEFAULT_CURRENCY: "USD",
-    runConcurrent: attachUtilities.runConcurrent,
+    runConcurrent,
     decodePendingDiscountSnapshot,
     getLatestForAllGames: async () => {
       latestCallCount += 1;

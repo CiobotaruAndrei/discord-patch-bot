@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { REQUEST_SCHEMAS } from "../../features/approval-requests/permissionRequestValidation.js";
-import { calls, loadModule } from "./sourceStructureQueries.js";
+import { calls, loadModulesUnder } from "./sourceStructureQueries.js";
 
 const CONSUME_SITES: ReadonlyArray<{ type: keyof typeof REQUEST_SCHEMAS; literals: readonly string[] }> = [
   { type: "bot-add", literals: ["add"] },
@@ -21,8 +21,7 @@ test("actiunile literale folosite la consum exista in vocabularul acceptat la cr
 });
 
 test("gateway-ul nu inventeaza actiuni literale in afara vocabularului declarat", () => {
-  const gateway = loadModule("app", "runtime", "gatewayFeatureRuntimes.ts");
-  const consumed = calls(gateway).filter(call => call.callee.endsWith(".consume") || call.callee.endsWith(".consumeAll"));
+  const consumed = loadModulesUnder(["app", "runtime"]).flatMap(calls).filter(call => call.callee.endsWith(".consume") || call.callee.endsWith(".consumeAll"));
 
   assert.ok(consumed.length > 0, "gate-ul nu mai vede niciun consum de aprobare; verifica daca s-a redenumit apelul");
 

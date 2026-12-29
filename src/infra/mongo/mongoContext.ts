@@ -37,7 +37,6 @@ type MongoRuntimeContext = {
   waitForMongoReady: (timeoutMs?: number) => Promise<boolean>;
   decodePendingDiscountSnapshot: (snapshot: unknown) => ValidatedDealInfo | null;
   decodeUpdateFetchSnapshot: (item: unknown) => FetchResult | null;
-  isTransientMongoError: (err: unknown) => boolean;
   withMongoRetry: <T>(fn: () => Promise<T>, options?: { retries?: number; label?: string }) => Promise<T>;
   transactionRunner: TransactionRunner;
   GuildModel: RoutedGuildModelPort;
@@ -97,8 +96,8 @@ type MongoRuntimeContext = {
   renewDbLock: (jobName: string, token: string, ttlMs?: number) => Promise<boolean>;
   releaseDbLock: (jobName: string, token: string) => Promise<void>;
   activeLocks: ActiveLocks;
-  runMigrations: ReturnType<typeof attachMigrationsModule.buildFrom>["runMigrations"];
-  ALL_MIGRATIONS: ReturnType<typeof attachMigrationsModule.buildFrom>["ALL_MIGRATIONS"];
+  runMigrations: ReturnType<typeof createMigrations>["runMigrations"];
+  ALL_MIGRATIONS: ReturnType<typeof createMigrations>["ALL_MIGRATIONS"];
   getSystemTimes: () => Promise<SystemTimes>;
   saveSystemTimes: (times: SystemTimes) => Promise<void>;
   saveSystemTime: (key: keyof SystemTimes, value: number) => Promise<void>;
@@ -124,7 +123,8 @@ import runtimeContextModule from "./runtime.js";
 import attachLoggingModule from "../../shared/logging.js";
 import attachDomainModule from "../../shared/domain.js";
 import attachEnvModule from "../../shared/env.js";
-import attachUtilitiesModule from "../../shared/utilities.js";
+import { runConcurrent } from "../../shared/concurrentWork.js";
+import { createMongoRetry } from "./mongoRetry.js";
 import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import { mongoModelsWithDepartedGuilds as attachModelsModule } from "./departedGuildStore.js";
 import type { DepartedGuildStore } from "../../features/guild-config/departedGuildCleanup.js";
@@ -132,11 +132,11 @@ import { operatorActivityModule } from "./operatorActivityStore.js";
 import type { OperatorActivityStore } from "../../features/operator-report/operatorActivity.js";
 import type { OperatorReportPayload } from "../../features/operator-report/weeklyOperatorReport.js";
 import attachLocksModule from "./locks.js";
-import attachMigrationsModule from "./migrations.js";
+import { createMigrations } from "./migrations.js";
 import attachSystemStateModule from "./systemState.js";
-import attachGuildSettingsModule from "./guildSettings.js";
+import { createGuildSettings } from "./guildSettings.js";
 import attachGuildSliceSourcesModule from "./guildSliceSources.js";
-import attachAdminAlertsModule from "./adminAlerts.js";
+import { createAdminAlerts } from "./adminAlerts.js";
 import attachFetchSnapshotsModule from "./fetchSnapshots.js";
 import attachSourceHealthModule from "./sourceHealth.js";
 import { createGuildSettingsEventBus } from "./guildSettingsEventBus.js";
@@ -159,7 +159,6 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     waitForMongoReady: context.waitForMongoReady,
     decodePendingDiscountSnapshot: context.decodePendingDiscountSnapshot,
     decodeUpdateFetchSnapshot: context.decodeUpdateFetchSnapshot,
-    isTransientMongoError: context.isTransientMongoError,
     withMongoRetry: context.withMongoRetry,
     transactionRunner: context.transactionRunner,
     GuildModel: context.GuildModel,
@@ -257,15 +256,15 @@ function createMongoContext(): MongoRuntimeContext {
   const withLogging = { ...base, ...attachLoggingModule.buildFrom(base) };
   const withDomain = { ...withLogging, ...attachDomainModule.buildFrom({}) };
   const withEnv = { ...withDomain, ...attachEnvModule.buildFrom(withDomain) };
-  const withUtilities = { ...withEnv, ...attachUtilitiesModule.buildFrom(withEnv), decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot, guildSettingsBus };
-  const withModels = { ...withUtilities, ...attachModelsModule.buildFrom(withUtilities) };
+  const withMongoRetryRuntime = { ...withEnv, ...createMongoRetry(withEnv), runConcurrent, decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot, guildSettingsBus };
+  const withModels = { ...withMongoRetryRuntime, ...attachModelsModule.buildFrom(withMongoRetryRuntime) };
   const withLocks = { ...withModels, ...attachLocksModule.buildFrom(withModels) };
-  const withMigrations = { ...withLocks, ...attachMigrationsModule.buildFrom(withLocks) };
+  const withMigrations = { ...withLocks, ...createMigrations(withLocks) };
   const withSystemState = { ...withMigrations, ...attachSystemStateModule.buildFrom(withMigrations) };
   const withGuildSlices = { ...withSystemState, ...attachGuildSliceSourcesModule.buildFrom(withSystemState) };
-  const withGuildSettings = { ...withGuildSlices, ...attachGuildSettingsModule.buildFrom(withGuildSlices) };
+  const withGuildSettings = { ...withGuildSlices, ...createGuildSettings(withGuildSlices) };
   const withOperatorActivity = { ...withGuildSettings, ...operatorActivityModule.buildFrom(withGuildSettings) };
-  const withAdminAlerts = { ...withOperatorActivity, ...attachAdminAlertsModule.buildFrom(withOperatorActivity) };
+  const withAdminAlerts = { ...withOperatorActivity, ...createAdminAlerts(withOperatorActivity) };
   const withFetchSnapshots = { ...withAdminAlerts, ...attachFetchSnapshotsModule.buildFrom(withAdminAlerts) };
   const withSourceHealth = { ...withFetchSnapshots, ...attachSourceHealthModule.buildFrom(withFetchSnapshots) };
   guildSettingsBus.setErrorReporter((guildId, error) => {
