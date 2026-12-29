@@ -44,6 +44,7 @@ function harness(options: {
   restoreOk?: boolean;
   recreatedId?: string | null;
   ownerId?: string;
+  existingChannels?: readonly string[];
   settingsUnavailable?: boolean;
 } = {}) {
   const logs: string[] = [];
@@ -94,6 +95,7 @@ function harness(options: {
       removeRoles: async ids => { removedRoles.push([...ids]); return undefined; }
     }),
     findAuditActor: async () => (options.auditActor === undefined ? "mod-1" : options.auditActor),
+    hasChannel: id => (options.existingChannels ?? ["cat-1"]).includes(id),
     restoreChannel: async (id, snapshot) => { restored.push(id); restoredSnapshots.push(snapshot); return options.restoreOk ?? true; },
     restoreRole: async id => { restored.push(id); return options.restoreOk ?? true; },
     recreateChannel: async () => { recreated.push("channel"); return options.recreatedId === undefined ? "canal-nou" : options.recreatedId; },
@@ -399,6 +401,72 @@ test("cand toate modificarile din eveniment sunt aprobate, schimbarea trece si s
   assert.equal(outcome.kind, "allowed-approval");
   assert.equal(setup.restored.length, 0);
   assert.equal((await setup.repository.read("g1", "c1"))?.snapshot.name, "redenumit");
+});
+
+test("un canal decalat de altul creat langa el nu produce incident, iar redenumirea aprobata de dupa trece", async () => {
+  const setup = harness({ auditActor: null, approvedActions: ["rename"] });
+  await protect(setup);
+
+  const shifted = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ rawPosition: 2 }), channel());
+  setup.guild.findAuditActor = async () => "mod-1";
+  const renamed = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ name: "nou", rawPosition: 2 }), channel({ rawPosition: 2 }));
+
+  assert.deepEqual(shifted, { kind: "position-shifted" });
+  assert.deepEqual(renamed, { kind: "allowed-approval", requestId: "req-rename" });
+  assert.deepEqual([setup.published, setup.restored], [[], []]);
+  assert.equal((await setup.repository.read("g1", "c1"))?.ownerInterventionAt ?? null, null);
+});
+
+test("o pozitie decalata cat botul era oprit nu este pusa pe seama celui care modifica resursa", async () => {
+  const setup = harness({ approvedActions: ["rename"] });
+  await protect(setup);
+
+  const outcome = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ name: "nou", rawPosition: 7 }), channel({ rawPosition: 7 }));
+
+  assert.deepEqual(outcome, { kind: "allowed-approval", requestId: "req-rename" });
+  assert.equal((await setup.repository.read("g1", "c1"))?.snapshot.position, 7);
+});
+
+test("aprobarea mutarii in alta categorie acopera si pozitia noua, dar nu si redenumirea", async () => {
+  const setup = harness({ approvedActions: ["move"] });
+  await protect(setup);
+
+  const moved = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ parentId: "cat-2", rawPosition: 9 }), channel());
+  const renamed = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ parentId: "cat-3", rawPosition: 3, name: "furat" }), channel({ parentId: "cat-2", rawPosition: 9 }));
+
+  assert.deepEqual(moved, { kind: "allowed-approval", requestId: "req-move" });
+  assert.equal(renamed.kind, "corrected");
+});
+
+test("un canal scos din categorie fiindca aceasta a fost stearsa nu produce incident", async () => {
+  const setup = harness({ auditActor: null, existingChannels: [] });
+  await protect(setup);
+
+  const outcome = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ parentId: null, rawPosition: 4 }), channel());
+
+  assert.deepEqual(outcome, { kind: "category-deleted" });
+  assert.deepEqual(setup.published, []);
+  assert.equal((await setup.repository.read("g1", "c1"))?.snapshot.parentId, null);
+});
+
+test("un canal scos dintr-o categorie care inca exista ramane incident fara autor confirmat", async () => {
+  const setup = harness({ auditActor: null });
+  await protect(setup);
+
+  const outcome = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ parentId: null }), channel());
+
+  assert.equal(outcome.kind, "actor-unknown");
+  assert.equal(setup.published.length, 1);
+});
+
+test("in raid, un canal protejat doar decalat de canalele create nu este mutat inapoi", async () => {
+  const setup = harness({ raidConfirmed: true });
+  await protect(setup);
+
+  const outcome = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ rawPosition: 12 }), channel());
+
+  assert.deepEqual(outcome, { kind: "raid-active", corrected: false, restored: false });
+  assert.deepEqual([setup.published, setup.restored], [[], []]);
 });
 
 test("cand aprobarea nu poate fi citita, resursa este restaurata fara sanctiune", async () => {

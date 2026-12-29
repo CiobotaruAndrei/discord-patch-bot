@@ -30,6 +30,11 @@ export interface AuditEntry {
   changes: ReadonlyArray<Record<string, unknown>> | null;
 }
 
+export function mayHaveChanged(entry: AuditEntry, field: string | undefined): boolean {
+  if (!field || !entry.changes) return true;
+  return entry.changes.some(change => change.key === field);
+}
+
 interface DeliveredEntries {
   entries: Array<{ entry: AuditEntry; receivedAt: number }>;
   waiting: Set<() => void>;

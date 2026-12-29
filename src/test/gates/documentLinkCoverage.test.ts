@@ -30,7 +30,7 @@ test("cautarea de adrese e plafonata si nu porneste pe continut binar", () => {
   const body = corp("text_link_indicators");
   assert.ok(body.includes("TEXT_LINK_SCAN_BYTES"), "textul vine din continut netrusted, deci are nevoie de plafon");
   assert.ok(
-    body.includes('slice == b"http"'),
+    body.includes('slice == b"://"'),
     "fara un filtru ieftin inainte, fiecare fisier binar ar fi convertit degeaba in text"
   );
 });

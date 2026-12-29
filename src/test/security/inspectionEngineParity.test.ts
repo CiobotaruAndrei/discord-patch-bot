@@ -7,6 +7,7 @@ import {
   DEFAULT_INSPECTION_LIMITS,
   type InspectionReport
 } from "../../features/threat-inspection/passiveArchiveInspection.js";
+import { textLinkIndicators } from "../../features/threat-inspection/archiveContentIndicators.js";
 import { inspectContent } from "./inProcessInspection.js";
 import { buildInspectionFixtures, buildHeavyFixture, inspectionParityMismatches } from "../../scripts/inspectionBenchmark.js";
 import { isRustFuzzyAvailable } from "../../native/fuzzy.js";
@@ -14,6 +15,11 @@ import { isRustFuzzyAvailable } from "../../native/fuzzy.js";
 test("motorul Rust si fallback-ul TS dau acelasi raport pe tot corpusul de fixtures (paritate batch)", async () => {
   const mismatches = await inspectionParityMismatches();
   assert.deepEqual(mismatches, [], "raportul nativ trebuie sa fie identic cu cel TS pentru fiecare fixture");
+});
+
+test("linkurile dintr-un document sunt gasite indiferent de majuscule sau de protocol", () => {
+  assert.deepEqual(textLinkIndicators(Buffer.from("intra pe HTTPS://BANCA-FALSA.TEST/login")), ["link in textul documentului catre banca-falsa.test"]);
+  assert.deepEqual(textLinkIndicators(Buffer.from("ia de aici ftp://fisiere-false.test/joc")), ["link in textul documentului catre fisiere-false.test"]);
 });
 
 test("corpusul de paritate acopera ZIP/TAR/GZIP/CFB/PDF/RAR/7z plus cazurile de esec structural", () => {

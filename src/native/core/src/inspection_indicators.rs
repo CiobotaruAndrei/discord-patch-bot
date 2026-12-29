@@ -39,7 +39,7 @@ pub(crate) fn is_standards_host(host: &str) -> bool {
 
 pub(crate) fn text_link_indicators(bytes: &[u8]) -> Vec<String> {
   let window = &bytes[..bytes.len().min(TEXT_LINK_SCAN_BYTES)];
-  if !window.windows(4).any(|slice| slice == b"http") {
+  if !window.windows(3).any(|slice| slice == b"://") {
     return Vec::new();
   }
   let text = String::from_utf8_lossy(window);

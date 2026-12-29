@@ -1,5 +1,7 @@
 # Changelog
 
+- **Linkurile din documente sunt gasite si cand sunt scrise `HTTPS://` sau `ftp://`.** Daca niciun link din document nu continea `http` cu litere mici, botul nu mai cauta deloc.
+- **Un canal sau rol creat nu mai declanseaza alarma la resursele protejate.** Discord renumeroteaza vecinii, iar botul credea ca resursa protejata a fost mutata si cerea interventia ownerului. O redenumire aprobata de dupa era anulata, iar moderatorul ramanea fara roluri. La fel, o mutare aprobata in alta categorie era refuzata fiindca se schimba si pozitia. Nici canalul ramas fara categorie dupa stergerea ei nu mai este raportat ca mutat de un necunoscut.
 - **Botul verifica exact linkul pe care il deschide membrul.** `https://site/joc(1).exe` era taiat la paranteza, deci se scana alta adresa, iar un link lipit de un cuvant, de `_` sau de alt link mascat nu era scanat deloc.
 - **Invitatiile Discord mascate sunt recunoscute.** Forme ca `https://discord.gg/./cod`, `https://discord.gg:443/cod` sau `https://discord.com/%69nvite/cod` treceau de ad-protection, anti-raid si threat-protection.
 - **`THREAT_REPUTATION_TIMEOUT_MS` are efect.** Botul nu il citea si astepta mereu 8 secunde raspunsul motorului antivirus.

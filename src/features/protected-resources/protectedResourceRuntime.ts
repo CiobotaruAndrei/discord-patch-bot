@@ -42,7 +42,8 @@ export interface ProtectedResourceGuild {
   everyoneRoleId: string;
   botHighestRolePosition: number | null;
   resolveActor(actorId: string): Promise<ProtectedActor | null>;
-  findAuditActor(resourceId: string, events: readonly number[]): Promise<string | null>;
+  findAuditActor(resourceId: string, events: readonly number[], changedField?: string): Promise<string | null>;
+  hasChannel(channelId: string): boolean;
   restoreChannel(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
   restoreRole(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
   recreateChannel(snapshot: ProtectedResourceSnapshot): Promise<string | null>;
@@ -65,10 +66,30 @@ export type EnforcementOutcome =
   | { kind: "guard-unavailable" }
   | { kind: "raid-active"; corrected: boolean; restored: boolean }
   | { kind: "no-change" }
+  | { kind: "position-shifted" }
+  | { kind: "category-deleted" }
   | { kind: "allowed-owner" }
   | { kind: "allowed-approval"; requestId: string }
   | { kind: "actor-unknown"; actions: readonly string[]; restored: boolean; recreatedId: string | null }
   | { kind: "corrected"; actions: readonly string[]; restored: boolean; recreatedId: string | null };
+
+const onlyRepositioned = (actions: readonly string[]): boolean => actions.length === 1 && actions[0] === "reposition";
+
+function leftByDeletedCategory(
+  guild: Pick<ProtectedResourceGuild, "hasChannel">,
+  before: ProtectedResourceSnapshot,
+  live: ProtectedResourceSnapshot,
+  actions: readonly string[]
+): boolean {
+  return before.parentId !== null && live.parentId === null
+    && actions.every(action => action === "move" || action === "reposition")
+    && !guild.hasChannel(before.parentId);
+}
+
+function approvalActions(actions: readonly string[]): readonly string[] {
+  if (actions.length === 0) return ["permissions"];
+  return actions.includes("move") ? actions.filter(action => action !== "reposition") : actions;
+}
 
 function resourceActions(actions: readonly string[]): ResourceChangeAction[] {
   return actions.flatMap(action => {
@@ -115,14 +136,14 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     actions: readonly string[]
   ): Promise<{ outcome: EnforcementOutcome } | { actorId: string | null; approvalReadable: boolean }> {
     const actorId = await guild
-      .findAuditActor(record.resourceId, auditEventsFor(record.type, resourceActions(actions)))
+      .findAuditActor(record.resourceId, auditEventsFor(record.type, resourceActions(actions)), onlyRepositioned(actions) ? "position" : undefined)
       .catch(() => null);
     if (!actorId) return { actorId: null, approvalReadable: true };
     if ((guild.ownerId && actorId === guild.ownerId) || (guild.selfBotId && actorId === guild.selfBotId)) {
       return { outcome: { kind: "allowed-owner" } };
     }
 
-    const requested = actions.length > 0 ? actions : ["permissions"];
+    const requested = approvalActions(actions);
     const lookup = await lookupApproval(() => deps.guard
       .consumeResourceApproval(guild.id, actorId, record.resourceId, requested));
     const approvals = lookup.approval;
@@ -188,7 +209,7 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     const observed = captureSnapshot(current);
     const expected = record.type === "role" ? record.snapshot : withRaidLockdown(record.snapshot, observed, guild);
     const actions = diffSnapshot(expected, observed);
-    if (actions.length === 0) return { kind: "raid-active", corrected: false, restored: false };
+    if (actions.length === 0 || onlyRepositioned(actions)) return { kind: "raid-active", corrected: false, restored: false };
 
     if (!correctsDuringRaid("protected-resource", "change")) {
       return { kind: "raid-active", corrected: false, restored: false };
@@ -222,23 +243,35 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
   function handleResourceUpdate(
     guild: ProtectedResourceGuild,
     resourceId: string,
-    current: unknown
+    current: unknown,
+    previous: unknown = null
   ): Promise<EnforcementOutcome> {
-    return inOrder(`${guild.id}:${resourceId}`, () => reviewUpdate(guild, resourceId, current));
+    return inOrder(`${guild.id}:${resourceId}`, () => reviewUpdate(guild, resourceId, current, previous));
   }
 
   function handleResourceDelete(guild: ProtectedResourceGuild, resourceId: string): Promise<EnforcementOutcome> {
     return inOrder(`${guild.id}:${resourceId}`, () => reviewDelete(guild, resourceId));
   }
 
+  async function followPosition(guild: ProtectedResourceGuild, record: ProtectedResourceRecord, position: number | null): Promise<ProtectedResourceRecord> {
+    const snapshot = { ...record.snapshot, position };
+    await repository.refreshSnapshot(guild.id, record.resourceId, snapshot, new Date(now())).catch(() => false);
+    return { ...record, snapshot };
+  }
+
   async function reviewUpdate(
     guild: ProtectedResourceGuild,
     resourceId: string,
-    current: unknown
+    current: unknown,
+    previous: unknown
   ): Promise<EnforcementOutcome> {
-    const { record, unreadable } = await readRecord(guild.id, resourceId);
+    const { record: stored, unreadable } = await readRecord(guild.id, resourceId);
     if (unreadable) return { kind: "guard-unavailable" };
-    if (!record) return { kind: "not-protected" };
+    if (!stored) return { kind: "not-protected" };
+    const live = captureSnapshot(current);
+    const { position } = live;
+    const shiftedEarlier = previous !== null && position !== stored.snapshot.position && captureSnapshot(previous).position === position;
+    const record = shiftedEarlier ? await followPosition(guild, stored, position) : stored;
 
     const blocked = await gateOpen(guild.id, resourceId);
     if (blocked) {
@@ -262,6 +295,14 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     }
 
     if (!decision.actorId) {
+      if (onlyRepositioned(actions)) {
+        await followPosition(guild, record, position);
+        return { kind: "position-shifted" };
+      }
+      if (leftByDeletedCategory(guild, record.snapshot, live, actions)) {
+        await repository.refreshSnapshot(guild.id, resourceId, live, new Date(now())).catch(() => false);
+        return { kind: "category-deleted" };
+      }
       await sanction(guild, null, record, actions, false, null);
       return { kind: "actor-unknown", actions, restored: false, recreatedId: null };
     }

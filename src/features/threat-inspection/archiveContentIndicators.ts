@@ -41,7 +41,7 @@ function isStandardsHost(host: string): boolean {
 
 export function textLinkIndicators(buffer: Buffer): string[] {
   const window = buffer.subarray(0, Math.min(buffer.length, TEXT_LINK_SCAN_BYTES));
-  if (!window.includes("http")) return [];
+  if (!window.includes("://")) return [];
   const text = window.toString("utf8");
   const hosts: string[] = [];
   const pattern = new RegExp("(?:https?|ftp)://([^\\s/?#)\"'>,\\\\]+)", "gi");
