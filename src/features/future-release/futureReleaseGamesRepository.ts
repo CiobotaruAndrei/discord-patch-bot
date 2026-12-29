@@ -1,7 +1,7 @@
 "use strict";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
-import type { FutureReleaseGameEntry } from "./adminRecordsTypes.js";
+import type { FutureReleaseGameEntry } from "../guild-config/gameListSettingsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
 import { isRecord } from "../../shared/unknownValues.js";

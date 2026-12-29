@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand } from "../command-routing/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -12,7 +12,7 @@ import type { GameConfig } from "../../config/configTypes.js";
 import type { InteractionMessage } from "../command-presentation/paginationTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { GameServerStatus } from "../command-presentation/gameStatusEmbeds.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorMessage, errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";

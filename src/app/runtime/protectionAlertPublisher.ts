@@ -1,6 +1,6 @@
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { errorMessage } from "../../shared/errors.js";
-import { sendInPages } from "../../features/command-presentation/textPagination.js";
+import { sendInPages } from "../../shared/textPagination.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 interface ProtectionAlertPublisherDeps {

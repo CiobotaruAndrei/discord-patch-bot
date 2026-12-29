@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";

@@ -3,7 +3,7 @@ import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 
 import { planDlcCandidates, collectBaselineDlcEntries, buildDlcEmbed } from "../../features/notifications/dlcNotificationPlanner.js";
-import type { GameDlc } from "../../features/command-handlers/dlcSourceService.js";
+import type { GameDlc } from "../../features/dlc/dlcSourceService.js";
 
 function dlc(dlcKey: string, name: string, price = "$1"): GameDlc {
   return { dlcKey, name, price };

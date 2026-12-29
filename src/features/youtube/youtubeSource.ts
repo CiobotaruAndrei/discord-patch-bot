@@ -1,7 +1,8 @@
 import { requestOptionsFor } from "../../sources/sourcePolicies.js";
 import Parser from "rss-parser";
 import type { CheerioAPI } from "cheerio";
-import type { YouTubeFilters, YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
+import type { YouTubeFilters } from "../guild-config/youtubeSettingsTypes.js";
+import type { YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
 import type { HttpRequestOptions } from "../../sources/httpRequestTypes.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { tr } from "../../shared/language/botLanguage.js";

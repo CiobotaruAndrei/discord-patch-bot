@@ -1,12 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { INTERRUPTED_ACTIVATION_AFTER_MS, resumeInterruptedActivations } from "../../features/notifications/interruptedActivations.js";
+import { INTERRUPTED_ACTIVATION_AFTER_MS, resumeInterruptedActivations } from "../../features/notification-delivery/interruptedActivations.js";
+import { SUBSCRIPTION_ACTIVATIONS } from "../../features/notifications/activationRecoverySpecs.js";
+import { PLAYER_COUNT_ACTIVATION } from "../../features/player-count/playerCountRecoverySpecs.js";
 import { buildActivationId } from "../../shared/activationId.js";
 import { createGuildModel } from "../inMemoryGuildStoreTestKit.js";
 
-import type { RecoverableActivation } from "../../features/notifications/interruptedActivations.js";
 import type { StoredGuild } from "../inMemoryGuildStoreTestKit.js";
+
+const ACTIVATIONS = { ...SUBSCRIPTION_ACTIVATIONS, "player-count": PLAYER_COUNT_ACTIVATION };
+type RecoverableActivation = keyof typeof ACTIVATIONS;
 
 const NOW = Date.UTC(2026, 11, 28, 12);
 
@@ -16,7 +20,7 @@ async function recover(guild: StoredGuild, kind: RecoverableActivation, override
     GuildModel: { ...createGuildModel(guild), ...overrides },
     logger: (level, _context, message) => { logs.push(`${level} ${message}`); },
     now: () => NOW
-  }, kind);
+  }, ACTIVATIONS[kind]);
   return logs;
 }
 

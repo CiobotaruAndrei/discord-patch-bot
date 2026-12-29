@@ -1,12 +1,12 @@
-import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../command-registry/commandMatch.js";
+import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../command-routing/commandMatch.js";
 import { findGameByKey } from "../../config/gameCatalog.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SteamSearchItem } from "../../sources/sourceTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { isValidPriceAlertThreshold } from "../notifications/priceAlertRepository.js";
-import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
+import { sendPaginatedEdit } from "../../shared/textPagination.js";
 import { readPriceWatch } from "../personal-alerts/dealActionRow.js";
 import {
   MAX_PERSONAL_PRICE_ALERTS, createPersonalPriceAlertRepository, watchedGameKey,

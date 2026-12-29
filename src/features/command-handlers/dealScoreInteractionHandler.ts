@@ -1,5 +1,5 @@
 "use strict";
-import { matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { parseNumericPrice as numericPrice } from "../../shared/priceParsing.js";
 
 import { dealPriceText } from "../../domain/deals/comparablePrice.js";
@@ -11,7 +11,7 @@ import type {
 import type { CurrencyCode, PriceValue } from "../../shared/currencyTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import {
   summarizeDealPriceHistory,
   type DealPriceHistorySummary,

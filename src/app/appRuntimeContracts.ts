@@ -24,7 +24,7 @@ import type { CreateHttpServerDeps } from "./health/httpServer.js";
 import type { RegisterDiscordEventsDeps, RegisterMongoEventsDeps } from "./lifecycle/events.js";
 import type { LifecycleDiscordChannel, LifecycleDiscordInteraction, LifecycleEventClient, LifecycleState } from "./lifecycle/lifecycleContracts.js";
 import type { CreateShutdownControllerDeps, ShutdownController } from "./lifecycle/shutdown.js";
-import type { OutboxDiscordClient } from "../features/notifications/outboundChannel.js";
+import type { OutboxDiscordClient } from "../features/notification-delivery/outboundChannel.js";
 import type { RedisRuntime } from "../infra/redis/redisClient.js";
 import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.js";
 

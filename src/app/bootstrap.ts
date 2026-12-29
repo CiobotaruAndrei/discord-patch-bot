@@ -22,7 +22,7 @@ import type { BotRole } from "../shared/botRole.js";
 
 import commandRegistryFactories from "../features/command-registry/commandRegistry.js";
 import { sourceRegistry as scrapers, commandRuntimeInput, mongoContextBundles, mongoPorts, sourcePorts } from "./runtimeComposition.js";
-import { createOperationJournalRuntime } from "../features/admin-records/operationJournalRuntime.js";
+import { createOperationJournalRuntime } from "../features/operation-journal/operationJournalRuntime.js";
 import { createScheduledTaskRunner } from "./scheduler/scheduledTaskRunner.js";
 
 const { repositories, locks, migrations, snapshots, administration, platform, guildCache, outboxState } = mongoContextBundles;

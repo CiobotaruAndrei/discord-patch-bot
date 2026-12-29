@@ -2,25 +2,16 @@ import test from "node:test";
 import { everyKeyContext } from "../moduleContextStub.js";
 import assert from "node:assert/strict";
 
-import { loadModulesIn, importedModules } from "./sourceStructureQueries.js";
+import { loadModulesUnder, importedModules } from "./sourceStructureQueries.js";
 import { composeMongoContextBundles } from "../../infra/mongo/mongoContextBundles.js";
 
-const LAYERS: ReadonlyArray<readonly string[]> = [
-  ["app"], ["app", "health"], ["app", "runtime"], ["app", "scheduler"], ["app", "lifecycle"],
-  ["features", "notifications"], ["features", "command-handlers"],
-  ["features", "account-security"], ["features", "ad-protection"], ["features", "admin-access"], ["features", "anti-raid"], ["features", "channel-lock"],
-  ["features", "mass-moderation"], ["features", "moderation-guard"], ["features", "permission-delegation"], ["features", "protected-resources"], ["features", "protection-settings"],
-  ["features", "security-alerts"], ["features", "security-overview"], ["features", "server-structure"], ["features", "threat-inspection"], ["features", "webhook-guard"],
-  ["features", "command-registry"], ["features", "guild-config"], ["features", "admin-records"],
-  ["features", "moderation"], ["features", "youtube"], ["features", "player-count"],
-  ["infra", "redis"], ["sources"], ["shared"]
-];
+const LAYERS = ["app", "domain", "features", "infra/redis", "infra/http", "sources", "shared"];
 
 const COMPOSITION_ROOT = "app/runtimeComposition.ts";
 
 test("doar radacina de compunere atinge contextul Mongo plat", () => {
   const offenders: string[] = [];
-  for (const query of LAYERS.flatMap(directory => loadModulesIn(directory, name => name.endsWith(".ts")))) {
+  for (const query of LAYERS.flatMap(directory => loadModulesUnder(directory.split("/")))) {
     if (query.relativePath === COMPOSITION_ROOT) continue;
     if (importedModules(query).some(module => module.endsWith("infra/mongo/mongoContext.js"))) {
       offenders.push(query.relativePath);

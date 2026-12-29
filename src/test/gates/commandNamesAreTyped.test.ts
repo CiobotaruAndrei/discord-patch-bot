@@ -7,7 +7,7 @@ import { ENGLISH_TEXTS } from "../../shared/language/english/index.js";
 import { eachNode, loadModulesUnder, parseModule, type ModuleQuery } from "./sourceStructureQueries.js";
 
 const RAW_READERS: Readonly<Record<string, string>> = {
-  "features/command-registry/commandMatch.ts": "singurul loc care citeste numele venit de la Discord si il verifica in catalog",
+  "features/command-routing/commandMatch.ts": "singurul loc care citeste numele venit de la Discord si il verifica in catalog",
   "features/admin-access/adminAccessResolver.ts": "cauta regula de acces dupa numele primit; un nume necunoscut nu are regula",
   "features/admin-access/adminCommandAccessScope.ts": "construieste cheia regulii de rol din comanda primita",
   "features/command-snooze/commandSnoozeState.ts": "construieste cheia pauzei din comanda primita"

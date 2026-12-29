@@ -1,4 +1,4 @@
-import type { NotificationDiscordClient, OutboxDiscordClient } from "../features/notifications/outboundChannel.js";
+import type { NotificationDiscordClient, OutboxDiscordClient } from "../features/notification-delivery/outboundChannel.js";
 import type { DealInfo } from "../sources/sourceTypes.js";
 import type { ComponentCollector, InteractionMessage } from "../features/command-presentation/paginationTypes.js";
 import { valueAt } from "./recordedValuePath.js";

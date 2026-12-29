@@ -1,6 +1,6 @@
 "use strict";
 
-import { paginateTextLines } from "../command-presentation/textPagination.js";
+import { paginateTextLines } from "../../shared/textPagination.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export type ScheduledAuditBatch = { cancel(): void };

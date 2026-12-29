@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-routing/commandMatch.js";
 import type {
   BooleanOption,
   ChatInputInteraction,
@@ -10,7 +10,7 @@ import type {
 } from "./discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import {
   buildConfigSnapshot,
   findConfigBackup,
@@ -18,7 +18,7 @@ import {
   MAX_CONFIG_BACKUPS,
   normalizeBackupName,
   type ConfigBackupModelLike
-} from "../admin-records/configBackupRepository.js";
+} from "../config-backup/configBackupRepository.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
@@ -31,15 +31,15 @@ import {
   createOperationJournalRuntime,
   journalResourceVersion,
   OPERATION_PAYLOAD_SCHEMA_VERSION
-} from "../admin-records/operationJournalRuntime.js";
+} from "../operation-journal/operationJournalRuntime.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { renderBackupList, renderBackupPreview } from "./backupViews.js";
-import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
+import { sendPaginatedEdit } from "../../shared/textPagination.js";
 import {
   applyResourceIdRemap,
   planBackupResourceRestore,
   validateBackupResourceReferences
-} from "../admin-records/backupResourceRestorePlan.js";
+} from "../config-backup/backupResourceRestorePlan.js";
 import {
   BackupRestoreError,
   describeResourceCleanup,
@@ -47,7 +47,7 @@ import {
   rollbackMaterializedResources,
   type BackupDiscordGuild,
   type BackupDiscordResourceManager
-} from "../admin-records/backupResourceRestoreRuntime.js";
+} from "../config-backup/backupResourceRestoreRuntime.js";
 
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";

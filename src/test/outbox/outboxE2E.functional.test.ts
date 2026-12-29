@@ -1,4 +1,4 @@
-import { createOutboundChannelResolver } from "../../features/notifications/outboundChannel.js";
+import { createOutboundChannelResolver } from "../../features/notification-delivery/outboundChannel.js";
 import { outboxJobDoc } from "../outboxJobTestKit.js";
 import type { OutboxJobDoc } from "../outboxJobTestKit.js";
 import test from "node:test";

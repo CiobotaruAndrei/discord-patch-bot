@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { planBackupResourceRestore } from "../../features/admin-records/backupResourceRestorePlan.js";
+import { planBackupResourceRestore } from "../../features/config-backup/backupResourceRestorePlan.js";
 import {
   BackupRestoreError,
   materializeBackupResources,
@@ -9,7 +9,7 @@ import {
   type BackupDiscordGuild,
   type BackupDiscordResource,
   type BackupDiscordResourceManager
-} from "../../features/admin-records/backupResourceRestoreRuntime.js";
+} from "../../features/config-backup/backupResourceRestoreRuntime.js";
 
 test("rollbackMaterializedResources sterge fiecare resursa independent si raporteaza succese/esecuri (audit 154 #2)", async () => {
   const deleted: string[] = [];

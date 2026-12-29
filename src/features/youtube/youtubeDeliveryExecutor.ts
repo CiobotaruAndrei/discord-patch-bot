@@ -2,7 +2,7 @@
 
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "../notifications/outboundChannel.js";
+import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "../notification-delivery/outboundChannel.js";
 import { renderYouTubeMessageTemplate, youtubeDestinationIds } from "./youtubeDeliveryPolicy.js";
 import { buildYouTubeEmbed, packYouTubeDeliveries, type PreparedVideo } from "./youtubeDeliveryPlanner.js";
 

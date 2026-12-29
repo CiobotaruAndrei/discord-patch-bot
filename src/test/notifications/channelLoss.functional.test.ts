@@ -1,7 +1,9 @@
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CHANNEL_LOSS_SPECS, stopModuleAfterChannelLoss } from "../../features/notifications/channelLoss.js";
+import { CHANNEL_LOSS_SPECS } from "../../features/notifications/channelLossSpecs.js";
+import { PLAYER_COUNT_CHANNEL_LOSS } from "../../features/player-count/playerCountRecoverySpecs.js";
+import { stopModuleAfterChannelLoss } from "../../features/notification-delivery/channelLoss.js";
 import { createFutureReleaseNotificationService } from "../../features/notifications/futureReleaseNotificationService.js";
 import { createPlayerCountNotifier } from "../../features/player-count/playerCountNotifier.js";
 import { valueAt } from "../recordedValuePath.js";
@@ -17,7 +19,9 @@ function recorder(matchedCount = 1) {
   };
 }
 
-const LOST_MODULE_FIELDS: Record<keyof typeof CHANNEL_LOSS_SPECS, { subscribed: string; channel: string; lastError: string; initializing?: string }> = {
+const ALL_SPECS = { ...CHANNEL_LOSS_SPECS, playerCount: PLAYER_COUNT_CHANNEL_LOSS };
+
+const LOST_MODULE_FIELDS: Record<keyof typeof ALL_SPECS, { subscribed: string; channel: string; lastError: string; initializing?: string }> = {
   updates: { subscribed: "subscribed", channel: "notificationChannelId", lastError: "updatesLastError", initializing: "updatesInitializing" },
   discounts: { subscribed: "discountsSubscribed", channel: "discountChannelId", lastError: "discountsLastError", initializing: "discountsInitializing" },
   dlc: { subscribed: "dlcSubscribed", channel: "dlcChannelId", lastError: "dlcLastError", initializing: "dlcInitializing" },
@@ -28,7 +32,7 @@ const LOST_MODULE_FIELDS: Record<keyof typeof CHANNEL_LOSS_SPECS, { subscribed: 
 
 test("fiecare modul oprit automat pastreaza motivul si anunta adminii", async () => {
   for (const [name, fields] of Object.entries(LOST_MODULE_FIELDS)) {
-    const spec = Object.entries(CHANNEL_LOSS_SPECS).find(([key]) => key === name)?.[1];
+    const spec = Object.entries(ALL_SPECS).find(([key]) => key === name)?.[1];
     assert.ok(spec, name);
     const store = recorder();
     await stopModuleAfterChannelLoss({ GuildModel: store, adminAlert: store.adminAlert }, spec, "g1", "ch1", "Missing Access");
@@ -43,7 +47,7 @@ test("fiecare modul oprit automat pastreaza motivul si anunta adminii", async ()
 
 test("un modul mutat intre timp pe alt canal nu produce alerta de oprire", async () => {
   const store = recorder(0);
-  await stopModuleAfterChannelLoss({ GuildModel: store, adminAlert: store.adminAlert }, CHANNEL_LOSS_SPECS.playerCount, "g1", "vechi", "Unknown Channel");
+  await stopModuleAfterChannelLoss({ GuildModel: store, adminAlert: store.adminAlert }, PLAYER_COUNT_CHANNEL_LOSS, "g1", "vechi", "Unknown Channel");
   assert.equal(store.alerts.length, 0);
 });
 

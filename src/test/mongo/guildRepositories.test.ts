@@ -4,20 +4,12 @@ import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogR
 import { loadAdminAccessDoc, saveAdminAccessRule, deleteAdminAccessRule } from "../../features/admin-access/adminAccessRepository.js";
 import { parseAdminScopeId } from "../../features/admin-access/adminScopeIds.js";
 import { upsertPriceAlert, removePriceAlertsForGame, buildPriceAlertRule, MAX_PRICE_ALERTS_PER_GUILD } from "../../features/notifications/priceAlertRepository.js";
-import {
-  resetGuildConfigurationWithAudit,
-  setAdminAlertChannel,
-  savePreferences,
-  clearNotificationRole,
-  addWatchlistGame,
-  removeWatchlistGame,
-  setCommandSnooze,
-  clearCommandSnooze
-} from "../../features/guild-config/guildConfigRepository.js";
+import { resetGuildConfigurationWithAudit } from "../../features/config-reset/guildConfigReset.js";
+import { setAdminAlertChannel, savePreferences, clearNotificationRole, addWatchlistGame, removeWatchlistGame, setCommandSnooze, clearCommandSnooze } from "../../features/guild-config/guildConfigRepository.js";
 import { buildResetConfiguration } from "../../features/guild-config/guildConfigDefaults.js";
 import { valueAt } from "../recordedValuePath.js";
 import { recordOf } from "../../shared/unknownValues.js";
-import type { PriceAlertRule } from "../../features/notifications/notificationTypes.js";
+import type { PriceAlertRule } from "../../features/guild-config/notificationSettingsTypes.js";
 
 test("guildConfigRepository: scrierile /set (config/watchlist/snooze) pastreaza forma exacta a fiecarui operator (runda 10)", async () => {
   const calls: Array<{ filter: object; update: object; options?: object }> = [];

@@ -3,14 +3,14 @@ import { createAttachmentBytesReader } from "../../infra/http/attachmentBytes.js
 import type { CommandCacheSizes } from "../command-cache/commandCacheTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
-import type { NotificationDiscordClient, OutboxDiscordClient } from "../notifications/outboundChannel.js";
-import type { DrainOutboxWorkerResult } from "../notifications/outboxTypes.js";
+import type { NotificationDiscordClient, OutboxDiscordClient } from "../notification-delivery/outboundChannel.js";
+import type { DrainOutboxWorkerResult } from "../notification-delivery/outboxTypes.js";
 import type { SlashCommandJson } from "../command-definitions/slashDefinitionTools.js";
 import type { FindGameResult } from "../command-presentation/gameLookupCache.js";
 import type { HelpEmbed } from "../command-handlers/helpInteractionHandler.js";
 import type { Interaction } from "discord.js";
-import type { CommandGame, InteractionRoute } from "./commandHandler.js";
-import { chatInputRoute } from "./commandHandler.js";
+import type { CommandGame, InteractionRoute } from "../command-routing/commandHandler.js";
+import { chatInputRoute } from "../command-routing/commandHandler.js";
 import { dealPassesFilters, mapToObject, rotateAfter, toEntries } from "../../domain/deals/filtersCore.js";
 import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../notifications/pendingQueueNormalization.js";
 

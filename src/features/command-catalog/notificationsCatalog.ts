@@ -1,5 +1,5 @@
 import type { CommandAccessRule, CommandCatalogHelpEntry } from "./commandCatalogTypes.js";
-import { PROTECTION_SUBCOMMANDS, SECURITY_SET_SUBCOMMANDS } from "../protection-settings/securityCommandFields.js";
+import { PROTECTION_SUBCOMMANDS, SECURITY_SET_SUBCOMMANDS } from "./securitySubcommands.js";
 
 
 export const NOTIFICATIONS_COMMAND_ACCESS = [

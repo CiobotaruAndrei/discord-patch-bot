@@ -2,7 +2,8 @@ import test from "node:test";
 import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 
-import type { YouTubeChannelSubscription, YouTubeVideo, YouTubeVideoMetadata } from "../../features/youtube/youtubeTypes.js";
+import type { YouTubeChannelSubscription } from "../../features/guild-config/youtubeSettingsTypes.js";
+import type { YouTubeVideo, YouTubeVideoMetadata } from "../../features/youtube/youtubeTypes.js";
 import {
   buildYouTubeEmbed,
   packYouTubeDeliveries,

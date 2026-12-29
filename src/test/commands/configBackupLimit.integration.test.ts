@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 
 import { testMongoModels } from "../mongoModelsTestKit.js";
-import { MAX_CONFIG_BACKUPS } from "../../features/admin-records/configBackupRepository.js";
+import { MAX_CONFIG_BACKUPS } from "../../features/config-backup/configBackupRepository.js";
 import { saveConfigBackup } from "../configBackupTestKit.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";

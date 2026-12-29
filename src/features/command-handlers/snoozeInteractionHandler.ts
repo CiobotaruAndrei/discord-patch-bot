@@ -1,5 +1,5 @@
 "use strict";
-import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import type {
@@ -9,7 +9,7 @@ import type {
   StringOption
 } from "./discordInteractionPorts.js";
 import { clearCommandSnooze, setCommandSnooze } from "../guild-config/guildConfigRepository.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 
 import { handledCommandError } from "../admin-access/commandOutcome.js";

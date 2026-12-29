@@ -1,15 +1,15 @@
-import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../command-registry/commandMatch.js";
+import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../command-routing/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
 import { hashAttachment } from "../ad-protection/adAttachmentHash.js";
 import type { FetchAttachmentBytes } from "../ad-protection/adAttachmentHash.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import { createAdProtectionRepository } from "../ad-protection/adProtectionRepository.js";
 import type { AdAttemptModelLike, AdRequestModelLike } from "../ad-protection/adProtectionRepository.js";
 import { adFingerprint, extractInvite, extractLink, extractPromotedTarget } from "../ad-protection/adRequestTypes.js";
 import { quoteUntrusted } from "../../shared/discordText.js";
 import { adAttemptLines, adDecisionMessage, adDecisionNotice, adRequestButtons, adRequestLines, staleAdRequestMessage } from "../command-presentation/adProtectionMessages.js";
 import { deferEphemeralResponder } from "../command-presentation/ephemeralResponder.js";
-import { sendTextPages } from "../command-presentation/textPagination.js";
+import { sendTextPages } from "../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
 import { isGuildOwnerOrGlobalCode } from "../admin-access/adminAccessResolver.js";

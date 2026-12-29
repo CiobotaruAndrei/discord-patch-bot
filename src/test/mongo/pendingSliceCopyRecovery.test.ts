@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createOperationJournalRuntime, decodeSliceUpdate, OPERATION_PAYLOAD_SCHEMA_VERSION } from "../../features/admin-records/operationJournalRuntime.js";
+import { createOperationJournalRuntime, decodeSliceUpdate, OPERATION_PAYLOAD_SCHEMA_VERSION } from "../../features/operation-journal/operationJournalRuntime.js";
 import { createOperationJournal } from "../../shared/operationJournalEngine.js";
 import { fakeJournalModel } from "./operationJournalTestKit.js";
 import type { SliceUpdate } from "../../shared/guildSliceWritePlan.js";

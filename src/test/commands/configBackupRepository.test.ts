@@ -14,7 +14,7 @@ import {
   listConfigBackups,
   normalizeBackupName,
   type GuildConfigBackupRecord
-} from "../../features/admin-records/configBackupRepository.js";
+} from "../../features/config-backup/configBackupRepository.js";
 
 import mongoose from "mongoose";
 import attachDomain from "../../shared/domain.js";

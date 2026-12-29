@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createOutboxWorker, OUTBOX_DRAIN_LOCK_NAME } from "../../app/scheduler/outboxWorker.js";
 import type { CreateOutboxWorkerDeps, OutboxDrainResult } from "../../app/scheduler/outboxWorker.js";
 import type { createOutboxServices } from "../../features/notifications/outboxRuntimeFactory.js";
-import type { DrainOutboxWorkerResult } from "../../features/notifications/outboxTypes.js";
+import type { DrainOutboxWorkerResult } from "../../features/notification-delivery/outboxTypes.js";
 
 type WorkerDrainReturn = Awaited<ReturnType<CreateOutboxWorkerDeps["drainOutbox"]>>;
 const workerDrainResultStaysTyped: [WorkerDrainReturn] extends [OutboxDrainResult]

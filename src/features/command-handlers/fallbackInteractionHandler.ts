@@ -2,7 +2,7 @@
 
 import type { BaseChatInputInteraction } from "./discordInteractionPorts.js";
 import type { GameConfig } from "../../config/configTypes.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";

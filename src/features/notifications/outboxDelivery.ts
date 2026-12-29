@@ -10,8 +10,8 @@ interface OutboxDeliveryJob {
   recoveryVerify?: boolean;
 }
 
-import type { OutboxDiscordClient } from "./outboundChannel.js";
-import { sendTargetOf } from "./outboundChannel.js";
+import type { OutboxDiscordClient } from "../notification-delivery/outboundChannel.js";
+import { sendTargetOf } from "../notification-delivery/outboundChannel.js";
 
 export type OutboxDeliveryClient = OutboxDiscordClient;
 

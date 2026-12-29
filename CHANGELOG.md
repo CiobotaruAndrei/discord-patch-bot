@@ -1,5 +1,7 @@
 # Changelog
 
+- **Intern: modulele din `src/features` nu mai depind circular unul de altul.** Erau 10 perechi care se importau reciproc si un lant de 26 de module legate in cerc, deci o schimbare intr-unul le putea atinge pe toate. Comenzile si datele raman la fel. Un test opreste acum orice cerc, nu doar perechile.
+- **Intern: patru verificari de cod acopera tot folderul `src/features`.** Aveau liste de foldere scrise de mana, din care lipseau modulele mai noi.
 - **Intern: fiecare mesaj de pe server se citeste o singura data** si aceeasi citire ajunge la protectia de reclame, la cea de amenintari si la anti-raid. Inainte fiecare il citea separat, deci un tip nou de mesaj putea fi verificat de una si scapat de alta.
 - **O reclama care nu poate fi stearsa este raportata ca nestearsa,** si cand lipseste chiar operatia de stergere.
 - **Intern: numele comenzilor sunt verificate la compilare.** Tipurile se calculeaza din catalogul de comenzi, deci o comanda, o subcomanda sau o regula de rol scrisa gresit nu mai trece de compilare. Inainte erau texte libere, repetate in zeci de fisiere.

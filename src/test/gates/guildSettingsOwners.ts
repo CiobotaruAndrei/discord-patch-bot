@@ -7,7 +7,7 @@ type GuildSettingsField = Exclude<keyof GuildSettings, "_id"> | (typeof MODERATI
 const ADMIN_ACCESS = "features/admin-access/adminAccessRepository.ts";
 const ALIASES = "features/guild-config/gameAliasRepository.ts";
 const DIGEST = "features/notifications/digestSettingsRepository.ts";
-const FUTURE_RELEASE = "features/admin-records/futureReleaseGamesRepository.ts";
+const FUTURE_RELEASE = "features/future-release/futureReleaseGamesRepository.ts";
 const GUILD_CONFIG = "features/guild-config/guildConfigRepository.ts";
 const LOCKED_CHANNELS = "features/channel-lock/lockedChannelsRepository.ts";
 const OBSERVATIONS = "features/account-security/botObservationRepository.ts";
@@ -125,5 +125,6 @@ export const SAME_NAME_ELSEWHERE: Readonly<Record<string, readonly string[]>> = 
 };
 
 export const WHOLE_DOCUMENT_WRITERS: Readonly<Record<string, string>> = {
-  "features/admin-records/configBackupRepository.ts": "/config restore repune toate setarile dintr-o copie, intr-o singura scriere"
+  "features/config-backup/configBackupRepository.ts": "/config restore repune toate setarile dintr-o copie, intr-o singura scriere",
+  "features/config-reset/guildConfigReset.ts": "resetarea configuratiei repune toate setarile la valorile de pornire, impreuna cu intrarea din audit"
 };

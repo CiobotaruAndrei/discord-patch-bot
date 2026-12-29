@@ -1,11 +1,12 @@
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { YouTubeChannelSubscription, YouTubeFilters, YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
+import type { YouTubeChannelSubscription, YouTubeFilters } from "../guild-config/youtubeSettingsTypes.js";
+import type { YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
 import type {
   NotificationDiscordClient,
   ResolveOutboundChannelResult
-} from "../notifications/outboundChannel.js";
-import type { ReportRollbackFailure } from "../notifications/rollbackReporter.js";
+} from "../notification-delivery/outboundChannel.js";
+import type { ReportRollbackFailure } from "../notification-delivery/rollbackReporter.js";
 import {
   YOUTUBE_BATCH_DELAY_MS,
   isFutureYouTubeVideo,

@@ -16,8 +16,8 @@ import {
   saveFutureReleaseGame,
   startFutureReleaseNotifications,
   stopFutureReleaseNotifications
-} from "../../features/admin-records/futureReleaseGamesRepository.js";
-import { buildConfigSnapshot } from "../../features/admin-records/configBackupRepository.js";
+} from "../../features/future-release/futureReleaseGamesRepository.js";
+import { buildConfigSnapshot } from "../../features/config-backup/configBackupRepository.js";
 import { loadConfigBackup } from "../configBackupTestKit.js";
 import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 

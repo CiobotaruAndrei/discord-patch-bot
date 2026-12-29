@@ -1,10 +1,10 @@
-import { isCommand, matchesCommandAnywhere, matchesGuildCommand, readInteractionSource } from "../command-registry/commandMatch.js";
+import { isCommand, matchesCommandAnywhere, matchesGuildCommand, readInteractionSource } from "../command-routing/commandMatch.js";
 import type { CommandPath } from "../command-catalog/commandPaths.js";
 import { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
 
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import { appealButtons, appealDecisionMessage, appealDecisionNotice, appealMessage, appealSummary } from "../command-presentation/moderationAppealMessages.js";
-import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
+import { sendPaginatedEdit } from "../../shared/textPagination.js";
 import { loadAdminAccessDoc } from "../admin-access/adminAccessResolver.js";
 import { displayAdminCommandAccessScope, resolveAdminCommandAccessForScope } from "../admin-access/adminCommandAccessScope.js";
 import adminPermissionGuard from "../admin-access/adminPermissionGuard.js";

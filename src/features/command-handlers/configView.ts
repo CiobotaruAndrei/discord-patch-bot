@@ -3,7 +3,7 @@
 import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { NotificationMode } from "../notifications/notificationTypes.js";
+import type { NotificationMode } from "../guild-config/notificationSettingsTypes.js";
 import { DEFAULT_DIGEST_HOUR, deliversByDigest, digestTimeZone } from "../notifications/dailyDigestSchedule.js";
 import { clampJoinedList } from "../command-presentation/discordListLimit.js";
 import { tr } from "../../shared/language/botLanguage.js";

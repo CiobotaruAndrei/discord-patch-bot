@@ -3,7 +3,7 @@ import { backupFieldsOf } from "../configBackupTestKit.js";
 import { isRecord } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
-import type { GuildConfigBackupRecord } from "../../features/admin-records/configBackupRepository.js";
+import type { GuildConfigBackupRecord } from "../../features/config-backup/configBackupRepository.js";
 import { valueAt } from "../recordedValuePath.js";
 
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
@@ -14,7 +14,7 @@ import type {
   BackupDiscordGuild,
   BackupDiscordResource,
   BackupDiscordResourceManager
-} from "../../features/admin-records/backupResourceRestoreRuntime.js";
+} from "../../features/config-backup/backupResourceRestoreRuntime.js";
 import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 
 type MongoCall = {

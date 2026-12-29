@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import path from "path";
 
-import { decodeOrThrow, executorsFrom, schemaVersionsFrom } from "../../features/admin-records/operationCodec.js";
+import { decodeOrThrow, executorsFrom, schemaVersionsFrom } from "../../features/operation-journal/operationCodec.js";
 
 type Map = { alfa: { guildId: string }; beta: { guildId: string } };
 
@@ -58,7 +58,7 @@ test("decodeOrThrow nu lasa un `null` sa treaca drept payload", () => {
 
 test("runtime-ul jurnalului isi deriva executorii si versiunile din codec-uri", () => {
   const runtime = fs.readFileSync(
-    path.join(process.cwd(), "features", "admin-records", "operationJournalRuntime.ts"),
+    path.join(process.cwd(), "features", "operation-journal", "operationJournalRuntime.ts"),
     "utf8"
   );
   assert.match(runtime, /executors: executorsFrom\(codecs\)/, "executorii se deriva, nu se scriu separat");

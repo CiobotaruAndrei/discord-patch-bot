@@ -8,8 +8,8 @@ import type {
   OutboxLeaseToken,
   OutboxRuntime,
   OutboxRuntimeDeps
-} from "./outboxTypes.js";
-import { isDeliverableOutboxPayload } from "./outboxTypes.js";
+} from "../notification-delivery/outboxTypes.js";
+import { isDeliverableOutboxPayload } from "../notification-delivery/outboxTypes.js";
 import { applyDedupeMarker, dedupeKeyFor, messageHasDedupeMarker, outboxDedupeMarker } from "./outboxDedupe.js";
 import { drainChannelLanes } from "./outboxChannelLanes.js";
 import { createOutboxRepository } from "./outboxRepository.js";
@@ -21,7 +21,7 @@ export type {
   DeliverResult,
   OutboxJob,
   OutboxRuntimeDeps
-} from "./outboxTypes.js";
+} from "../notification-delivery/outboxTypes.js";
 
 const DEFAULT_LEASE_MS = 60_000;
 

@@ -1,7 +1,7 @@
 "use strict";
 
 import { isDuplicateKeyError } from "../../shared/errors.js";
-import type { EnqueueOutboxJobInput, OutboxJob, OutboxLeaseToken, OutboxRuntimeDeps } from "./outboxTypes.js";
+import type { EnqueueOutboxJobInput, OutboxJob, OutboxLeaseToken, OutboxRuntimeDeps } from "../notification-delivery/outboxTypes.js";
 import { modifiedDocuments } from "../../shared/persistenceOutcome.js";
 
 const ACTIVE_STATUS_FILTER = { $or: [{ status: { $in: ["queued", "leased", "delivered-pending"] } }, { status: { $exists: false } }] };

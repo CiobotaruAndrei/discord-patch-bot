@@ -1,5 +1,5 @@
 import type { GameConfig } from "../../config/configTypes.js";
-import type { NotificationDiscordClient } from "../../features/notifications/outboundChannel.js";
+import type { NotificationDiscordClient } from "../../features/notification-delivery/outboundChannel.js";
 
 type ShouldAbort = () => boolean;
 

@@ -1,5 +1,5 @@
 import type { DealInfo } from "../../sources/sourceTypes.js";
-import type { PriceAlertRule } from "../notifications/notificationTypes.js";
+import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
 import { memberOf, dateOrNull, isRecord, listOf, textOf } from "../../shared/unknownValues.js";
 import { normalizeGameTitle } from "../../shared/gameTitleMatching.js";
 import { BOT_LANGUAGES, type BotLanguage } from "../../shared/language/botLanguage.js";

@@ -9,7 +9,7 @@ import type { DiscountNotificationServiceDeps } from "./discountNotificationServ
 import type { OutboxRuntimeDeps } from "./notificationOutbox.js";
 import type { SourceRegistryApi } from "../../sources/sourceRegistry.js";
 import type { YouTubeRepositoryDeps } from "../youtube/youtubeRepository.js";
-import type { ReportRollbackFailure } from "./rollbackReporter.js";
+import type { ReportRollbackFailure } from "../notification-delivery/rollbackReporter.js";
 import type { FutureReleaseStateModel } from "./futureReleaseStateReader.js";
 import type { FutureReleaseGuildDoc } from "./futureReleaseNotificationService.js";
 import type { YoutubeSliceReaderModel } from "../youtube/youtubeStateReader.js";

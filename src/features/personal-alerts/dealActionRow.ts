@@ -2,7 +2,7 @@ import { comparableDealPrice } from "../../domain/deals/comparablePrice.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { memberOf } from "../../shared/unknownValues.js";
 import { BOT_LANGUAGES, currentLanguage, tr, type BotLanguage } from "../../shared/language/botLanguage.js";
-import { isMatchableTitle } from "../notifications/priceAlertService.js";
+import { isMatchableTitle } from "../../domain/deals/priceAlertMatching.js";
 import { watchedGameOf, type WatchedGame } from "./personalPriceAlertRepository.js";
 
 const MAX_CUSTOM_ID_LENGTH = 100;

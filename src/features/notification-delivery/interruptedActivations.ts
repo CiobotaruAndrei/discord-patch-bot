@@ -2,44 +2,18 @@ import { activationStartedAt } from "../../shared/activationId.js";
 import { errorMessage } from "../../shared/errors.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
-import { finishPlayerCountActivation } from "../player-count/playerCountSubscriptionRepository.js";
-import { resumeActivation } from "./subscriptionStateRepository.js";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
 
 export const INTERRUPTED_ACTIVATION_AFTER_MS = 20 * 60_000;
 
-export type RecoverableActivation = "updates" | "discounts" | "dlc" | "player-count";
-
-interface ActivationFields {
+export interface ActivationRecoverySpec {
+  kind: string;
   initializing: string;
   activationId: string;
   resume: (GuildModel: GuildConfigWriteModelLike, guildId: string, activationId: string | null) => Promise<WriteCounts>;
 }
-
-const ACTIVATIONS: Record<RecoverableActivation, ActivationFields> = {
-  updates: {
-    initializing: "updatesInitializing",
-    activationId: "updatesActivationId",
-    resume: (model, guildId, activationId) => resumeActivation(model, "updates", guildId, activationId)
-  },
-  discounts: {
-    initializing: "discountsInitializing",
-    activationId: "discountsActivationId",
-    resume: (model, guildId, activationId) => resumeActivation(model, "discounts", guildId, activationId)
-  },
-  dlc: {
-    initializing: "dlcInitializing",
-    activationId: "dlcActivationId",
-    resume: (model, guildId, activationId) => resumeActivation(model, "dlc", guildId, activationId)
-  },
-  "player-count": {
-    initializing: "playerCountInitializing",
-    activationId: "playerCountActivationId",
-    resume: finishPlayerCountActivation
-  }
-};
 
 interface InterruptedActivationDeps {
   GuildModel: {
@@ -56,9 +30,9 @@ function interrupted(activationId: string, now: number): boolean {
   return startedAt === null || now - startedAt >= INTERRUPTED_ACTIVATION_AFTER_MS;
 }
 
-export async function resumeInterruptedActivations(deps: InterruptedActivationDeps, kind: RecoverableActivation): Promise<void> {
+export async function resumeInterruptedActivations(deps: InterruptedActivationDeps, spec: ActivationRecoverySpec): Promise<void> {
   const { GuildModel, logger } = deps;
-  const { initializing, activationId: activationField, resume } = ACTIVATIONS[kind];
+  const { kind, initializing, activationId: activationField, resume } = spec;
   const now = (deps.now ?? Date.now)();
   try {
     const guilds = await GuildModel.find({ [initializing]: true }).lean();

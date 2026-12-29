@@ -1,5 +1,5 @@
 "use strict";
-import { matchesGuildCommand, receivedSubcommand } from "../command-registry/commandMatch.js";
+import { matchesGuildCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
@@ -12,7 +12,7 @@ import type {
 import { clearNotificationRole, saveNotificationRole, type NotificationRoleField } from "../guild-config/guildConfigRepository.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 
 import { PermissionFlagsBits } from "discord.js";
 import { errorDetail } from "../../shared/errors.js";

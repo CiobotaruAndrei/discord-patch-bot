@@ -1,6 +1,6 @@
 "use strict";
 
-import { matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import type {
   BaseChatInputInteraction
@@ -8,8 +8,8 @@ import type {
 import type { ConfigBackupRecord } from "../admin-records/adminRecordsTypes.js";
 import type { GuildConfigurationSettings, GuildOperationalSettings, GuildSecuritySettings, GuildSettings } from "../guild-config/guildSettingsTypes.js";
 type MongoFilter = Record<string, unknown>;
-import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { findNewestConfigBackup, type ConfigBackupModelLike } from "../admin-records/configBackupRepository.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
+import { findNewestConfigBackup, type ConfigBackupModelLike } from "../config-backup/configBackupRepository.js";
 import { countYoutubeErrors, type YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
 import { countGuildDelayedJobs, countGuildQueuedJobs, DELAYED_JOB_MINUTES } from "../notifications/outboxRepository.js";
 import { allYoutubeChannelsHaveDestination } from "../youtube/youtubeDeliveryPolicy.js";
@@ -18,7 +18,7 @@ import { countUnresolvedNewAccountSends, type NewAccountAlertDeliveryModelLike }
 import { countChannelLockRecoveries, type ChannelLockRecoveryModelLike } from "../channel-lock/channelLockRecoveryRepository.js";
 
 import { errorDetail } from "../../shared/errors.js";
-import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
+import { sendPaginatedEdit } from "../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 

@@ -1,46 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { loadModule, loadModulesIn, calls, importedModules, requireSpecifiers } from "./sourceStructureQueries.js";
+import { loadModule, loadModulesUnder, calls, importedModules, requireSpecifiers } from "./sourceStructureQueries.js";
 import type { ModuleQuery } from "./sourceStructureQueries.js";
 
-const FEATURE_DIRS: ReadonlyArray<readonly string[]> = [
-  ["features"],
-  ["features", "notifications"],
-  ["features", "command-handlers"],
-  ["features", "account-security"],
-  ["features", "ad-protection"],
-  ["features", "admin-access"],
-  ["features", "anti-raid"],
-  ["features", "channel-lock"],
-  ["features", "mass-moderation"],
-  ["features", "moderation-guard"],
-  ["features", "permission-delegation"],
-  ["features", "protected-resources"],
-  ["features", "protection-settings"],
-  ["features", "security-alerts"],
-  ["features", "security-overview"],
-  ["features", "server-structure"],
-  ["features", "threat-inspection"],
-  ["features", "webhook-guard"],
-  ["features", "approval-requests"],
-  ["features", "command-registry"],
-  ["features", "command-runtime"],
-  ["features", "command-presentation"],
-  ["features", "command-cache"],
-  ["features", "command-catalog"],
-  ["features", "command-definitions"],
-  ["features", "command-help"],
-  ["features", "guild-config"],
-  ["features", "admin-records"],
-  ["features", "moderation"],
-  ["features", "youtube"],
-  ["features", "game-info"],
-  ["features", "player-count"]
-];
-
 function featureModules(): ModuleQuery[] {
-  return FEATURE_DIRS.flatMap(directory => loadModulesIn(directory, name => name.endsWith(".ts")));
+  return loadModulesUnder(["features"]);
 }
 
 function buildsRequire(query: ModuleQuery): boolean {

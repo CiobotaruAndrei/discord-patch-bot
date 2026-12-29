@@ -2,20 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import ________shared_utilities from "../../shared/utilities.js";
-import { loadModulesIn, declaresType, membersOf, assertions, calls } from "./sourceStructureQueries.js";
+import { loadModulesIn, loadModulesUnder, declaresType, membersOf, assertions, calls } from "./sourceStructureQueries.js";
 import type { ModuleQuery } from "./sourceStructureQueries.js";
 
 const { runConcurrent } = ________shared_utilities;
 
-const SCANNED: ReadonlyArray<readonly string[]> = [
-  ["sources"], ["sources", "updates"], ["sources", "deals"],
-  ["features", "notifications"], ["features", "command-handlers"],
-  ["app"], ["app", "runtime"], ["app", "scheduler"],
-  ["infra", "mongo"]
-];
+const SCANNED = ["sources", "features", "app", "infra"];
 
 function modules(): ModuleQuery[] {
-  return SCANNED.flatMap(directory => loadModulesIn(directory, name => name.endsWith(".ts")));
+  return SCANNED.flatMap(directory => loadModulesUnder([directory]));
 }
 
 test("un singur modul declara contractul de rulare concurenta", () => {

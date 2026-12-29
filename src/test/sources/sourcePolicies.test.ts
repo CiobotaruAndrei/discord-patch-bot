@@ -20,7 +20,7 @@ const POLICY_WIRED_FETCHERS = [
   "sources/updates/listingUpdates.ts",
   "sources/updates/platformUpdates.ts",
   "features/youtube/youtubeSource.ts",
-  "features/command-handlers/dlcSourceService.ts"
+  "features/dlc/dlcSourceService.ts"
 ];
 
 test("politicile per sursa sunt marginite si complete (R7 #10)", () => {

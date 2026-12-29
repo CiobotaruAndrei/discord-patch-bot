@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import type {
   ChatInputInteraction,
@@ -10,10 +10,10 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
-import type { WatchlistGameSuggestionEntry } from "../admin-records/adminRecordsTypes.js";
+import type { WatchlistGameSuggestionEntry } from "../guild-config/gameListSettingsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
+import { sendPaginatedEdit } from "../../shared/textPagination.js";
 import { evictedSuggestionsNote } from "../command-presentation/suggestionCapacityMessages.js";
 import { deleteWatchlistGameSuggestion, listWatchlistGameSuggestions, MAX_WATCHLIST_GAME_SUGGESTIONS, saveWatchlistGameSuggestion } from "../admin-records/watchlistGameSuggestionsRepository.js";
 import { recordBotAuditEntry } from "../admin-records/auditLogRepository.js";

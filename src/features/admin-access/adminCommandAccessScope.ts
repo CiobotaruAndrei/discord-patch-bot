@@ -1,19 +1,7 @@
 "use strict";
 
+import type { AdminCommandAccessByCommand, AdminCommandAccessConfig } from "../guild-config/adminAccessSettingsTypes.js";
 import { tr } from "../../shared/language/botLanguage.js";
-
-type AdminRoleAccessMode = "role" | "role-or-higher";
-
-export type AdminCommandAccessConfig = {
-  mode?: AdminRoleAccessMode | null;
-  roleId?: string | null;
-  updatedBy?: string | null;
-  updatedAt?: Date | string | null;
-};
-
-export type AdminCommandAccessByCommand =
-  | Record<string, AdminCommandAccessConfig | null | undefined>
-  | Map<string, AdminCommandAccessConfig | null | undefined>;
 
 type AdminCommandAccessDoc = {
   adminCommandAccess?: AdminCommandAccessConfig | null;

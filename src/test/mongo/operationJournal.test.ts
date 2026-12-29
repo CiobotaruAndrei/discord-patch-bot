@@ -5,7 +5,7 @@ import {
   createOperationJournal,
   OperationAlreadyRunningError
 } from "../../shared/operationJournalEngine.js";
-import type { OperationKindMap, ResetConfigPayload, BackupDeletePayload } from "../../features/admin-records/operationJournalRuntime.js";
+import type { OperationKindMap, ResetConfigPayload, BackupDeletePayload } from "../../features/operation-journal/operationJournalRuntime.js";
 import { fakeJournalModel, journalDoc } from "./operationJournalTestKit.js";
 import type { JournalFilter, JournalUpdate } from "./operationJournalTestKit.js";
 

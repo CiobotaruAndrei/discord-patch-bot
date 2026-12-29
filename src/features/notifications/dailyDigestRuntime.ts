@@ -2,7 +2,7 @@ import type { NotificationsRuntimeDeps } from "./notificationRuntimeContracts.js
 import type { OutboundChannelResolver } from "./outboxRuntimeFactory.js";
 import type { SeenServices } from "./seenRuntimeFactory.js";
 import { createReportRollbackFailure } from "./notificationRuntimeContracts.js";
-import { isPermanentDiscordError, transientErrorMessage } from "./outboundChannel.js";
+import { isPermanentDiscordError, transientErrorMessage } from "../notification-delivery/outboundChannel.js";
 import { createDailyDigestService } from "./dailyDigestService.js";
 
 export function createDailyDigestRuntime(deps: NotificationsRuntimeDeps, resolveOutboundChannel: OutboundChannelResolver, seen: SeenServices) {

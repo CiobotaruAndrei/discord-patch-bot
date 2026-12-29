@@ -3,15 +3,15 @@
 import type { GameConfig } from "../../config/configTypes.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { NotificationMode } from "./notificationTypes.js";
+import type { NotificationMode } from "../guild-config/notificationSettingsTypes.js";
 import type { EmbeddableUpdate } from "../../sources/sourceTypes.js";
 type MongoUpdate = Record<string, unknown>;
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import { buildPendingUpdatesQueue, PendingUpdate, UpdateFetchResult } from "./pendingUpdatesQueue.js";
-import type { NotificationEmbed } from "./notificationTypes.js";
+import type { NotificationEmbed } from "../guild-config/notificationSettingsTypes.js";
 import { buildDeadLetterEntry, DeadLetterEntry } from "./deadLetter.js";
 import type { DeadLetterModelLike } from "./deadLetterRepository.js";
-import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./outboundChannel.js";
+import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "../notification-delivery/outboundChannel.js";
 import { HASH_VERSION } from "../../native/fuzzy.js";
 import { deliversByDigest, DIGEST_PENDING_MAX_AGE_MS } from "./dailyDigestSchedule.js";
 import { persistGuildCycleState } from "./notificationCycleRepository.js";
@@ -19,7 +19,7 @@ import { saveBaselinedGames, saveUpdateQueue, type SeenHashVersionField, type Up
 import { planActiveGameBaseline } from "./activeGameBaseline.js";
 import type { SeenUpdateEntry } from "./seenRepository.js";
 import { dropSeenPending, pendingCandidates, planPendingFailure, planRebaselineEntries, requeueFront, takeNextPending } from "./updateNotificationPlanner.js";
-import type { ReportRollbackFailure } from "./rollbackReporter.js";
+import type { ReportRollbackFailure } from "../notification-delivery/rollbackReporter.js";
 import { loadNotificationFeed } from "./notificationFeedLoader.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "./notificationCycle.js";
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";

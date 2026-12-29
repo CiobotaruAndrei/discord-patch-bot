@@ -1,6 +1,6 @@
 "use strict";
 
-import { matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import type { CommandPath } from "../command-catalog/commandPaths.js";
 import { isOneOf } from "../../shared/unknownValues.js";
 import type {
@@ -14,7 +14,7 @@ import type {
   UserOption
 } from "./discordInteractionPorts.js";
 import { randomUUID } from "node:crypto";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail, isChannelUnreachableError } from "../../shared/errors.js";
 import type { ModerationGuildModel } from "../moderation/moderationModel.js";
@@ -28,7 +28,7 @@ import type { OperationJournalModelLike } from "../../shared/operationJournalEng
 import { createModerationCaseRepository, type ModerationCaseModelLike } from "../moderation/moderationCaseRepository.js";
 import { createSanctionNotice } from "../moderation/sanctionNotice.js";
 import { attachmentLabel, validateModerationText, type DirectAttachment } from "../moderation/moderationInputPolicy.js";
-import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
+import { sendPaginatedEdit } from "../../shared/textPagination.js";
 import {
   applyModerationCommand,
   MAX_BAN_DAYS,

@@ -8,8 +8,8 @@ import { createDlcNotificationService } from "../../features/notifications/dlcNo
 import type { DlcNotificationServiceDeps } from "../../features/notifications/dlcNotificationService.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
-import type { NotificationDiscordClient } from "../../features/notifications/outboundChannel.js";
-import type { FetchGameDlcsOutcome } from "../../features/command-handlers/dlcSourceService.js";
+import type { NotificationDiscordClient } from "../../features/notification-delivery/outboundChannel.js";
+import type { FetchGameDlcsOutcome } from "../../features/dlc/dlcSourceService.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 
 const GAMES: GameConfig[] = [

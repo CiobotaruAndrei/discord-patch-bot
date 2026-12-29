@@ -1,5 +1,5 @@
 import type { DealInfo } from "../../sources/sourceTypes.js";
-import { cheapestMatchingDeal } from "../notifications/priceAlertService.js";
+import { cheapestMatchingDeal } from "../../domain/deals/priceAlertMatching.js";
 import { errorCode, errorMessage, isMemberMissingError } from "../../shared/errors.js";
 import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
 import { inLanguage, tr } from "../../shared/language/botLanguage.js";

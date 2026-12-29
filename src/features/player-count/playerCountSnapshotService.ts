@@ -3,12 +3,13 @@
 export type { PlayerCountSnapshot, PlayerCountHistoryPoint, PlayerCountRecord, PlayerCountEndpoints } from "./playerCountTypes.js";
 
 import type { GameConfig } from "../../config/configTypes.js";
-import type { NotificationDiscordClient } from "../notifications/outboundChannel.js";
-import type { ChannelLossAlert } from "../notifications/channelLoss.js";
+import type { NotificationDiscordClient } from "../notification-delivery/outboundChannel.js";
+import type { ChannelLossAlert } from "../notification-delivery/channelLoss.js";
 import { errorMessage } from "../../shared/errors.js";
 import ________shared_utilities from "../../shared/utilities.js";
 import { evaluatePlayerCountChange, type PlayerCountChange } from "./playerCountChangeSignal.js";
-import { resumeInterruptedActivations } from "../notifications/interruptedActivations.js";
+import { resumeInterruptedActivations } from "../notification-delivery/interruptedActivations.js";
+import { PLAYER_COUNT_ACTIVATION } from "./playerCountRecoverySpecs.js";
 import { createPlayerCountNotifier } from "./playerCountNotifier.js";
 import { createPlayerCountQueryService } from "./playerCountQueryService.js";
 import { validCount, validDate } from "./playerCountTypes.js";
@@ -192,7 +193,7 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
       GuildModel,
       logger,
       forgetMeasurements: guildId => forgetGuildPlayerCounts(deps.PlayerCountWatchModel, guildId)
-    }, "player-count");
+    }, PLAYER_COUNT_ACTIVATION);
     await mapWithConcurrency(candidates, REFRESH_CONCURRENCY, async game => {
       if (shouldAbort?.()) return null;
       const appId = String(game.appId);

@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-routing/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -15,12 +15,12 @@ type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
 import { saveDiscountFilters } from "../notifications/subscriptionStateRepository.js";
 import { SET_PLAN_SUBCOMMANDS, buildSetUpdatePlan } from "./setUpdatePlan.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { isSecuritySetSubcommand } from "../protection-settings/securityCommandFields.js";
+import { isSecuritySetSubcommand } from "../command-catalog/securitySubcommands.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandGroupOption & SubcommandOption & StringOption & IntegerOption> & AlwaysReplies;

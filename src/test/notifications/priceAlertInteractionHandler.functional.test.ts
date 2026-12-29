@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { appendedLiteral, priceAlertRuleOf } from "../pipelineLiteralTestKit.js";
 import { listOf } from "../../shared/unknownValues.js";
 
-import type { PriceAlertRule } from "../../features/notifications/notificationTypes.js";
+import type { PriceAlertRule } from "../../features/guild-config/notificationSettingsTypes.js";
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 
 import mod from "../../features/command-handlers/priceAlertInteractionHandler.js";

@@ -54,7 +54,7 @@ test("motorul de jurnal traieste in shared, ca features sa il poata folosi fara 
 
 test("consumatorii jurnalului importa din shared, nu din infra", () => {
   const consumers = [
-    "features/admin-records/operationJournalRuntime.ts",
+    "features/operation-journal/operationJournalRuntime.ts",
     "features/command-handlers/adminCommandAccessHandler.ts",
     "features/command-handlers/backupInteractionHandler.ts",
     "features/command-handlers/guildConfigurationAdminHandler.ts"

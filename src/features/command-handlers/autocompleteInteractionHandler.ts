@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, readInteractionSource } from "../command-registry/commandMatch.js";
+import { isCommand, readInteractionSource } from "../command-routing/commandMatch.js";
 import type {
   AutocompleteResponder,
   FocusedOptionReader,
@@ -9,7 +9,7 @@ import type {
   StringOption,
   SubcommandGroupOption
 } from "./discordInteractionPorts.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import {
   createAutocompleteChoiceBuilders,
   MAX_AUTOCOMPLETE_INPUT_LEN,

@@ -1,13 +1,13 @@
 "use strict";
 
-import type { DrainOutboxWorkerResult } from "./outboxTypes.js";
-import type { OutboxDiscordClient } from "./outboundChannel.js";
+import type { DrainOutboxWorkerResult } from "../notification-delivery/outboxTypes.js";
+import type { OutboxDiscordClient } from "../notification-delivery/outboundChannel.js";
 import type { NotificationsRuntimeDeps } from "./notificationRuntimeContracts.js";
 
 import {
   createOutboundChannelResolver,
   isPermanentDiscordError
-} from "./outboundChannel.js";
+} from "../notification-delivery/outboundChannel.js";
 import { createOutboxRuntime, applyDedupeMarker, messageHasDedupeMarker, outboxDedupeMarker } from "./notificationOutbox.js";
 import { createOutboxDelivery } from "./outboxDelivery.js";
 import { buildDeadLetterEntry, deadLetterTitleFromPayload } from "./deadLetter.js";

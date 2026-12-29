@@ -1,6 +1,6 @@
 "use strict";
 
-import type { PendingDiscount } from "./notificationTypes.js";
+import type { PendingDiscount } from "../guild-config/notificationSettingsTypes.js";
 import type { DealInfo, ValidatedDealInfo } from "../../sources/sourceTypes.js";
 import { planNotificationFailure } from "./notificationFailurePolicy.js";
 

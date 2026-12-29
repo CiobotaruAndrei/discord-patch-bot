@@ -1,12 +1,7 @@
 "use strict";
 
-import {
-  displayAdminCommandAccessScope,
-  findAdminCommandAccessScopeConflicts,
-  listScopedAdminCommandAccess,
-  readAdminCommandAccessForScope,
-  type AdminCommandAccessByCommand
-} from "../admin-access/adminCommandAccessScope.js";
+import { displayAdminCommandAccessScope, findAdminCommandAccessScopeConflicts, listScopedAdminCommandAccess, readAdminCommandAccessForScope } from "../admin-access/adminCommandAccessScope.js";
+import { type AdminCommandAccessByCommand } from "../guild-config/adminAccessSettingsTypes.js";
 import { dateOrNull } from "../../shared/unknownValues.js";
 import { listSettableAdminScopePaths } from "../admin-access/adminScopeIds.js";
 import { tr } from "../../shared/language/botLanguage.js";

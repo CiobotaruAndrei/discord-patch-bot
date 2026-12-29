@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { clearAccessCodeFailures, promptGlobalAccessCode, recordAccessCodeFailure } from "../../features/admin-access/globalAccessCodeModal.js";
 import globalAccessCode from "../../features/admin-access/globalAccessCode.js";
-import { readInteractionSource, receivedSubcommand } from "../../features/command-registry/commandMatch.js";
+import { readInteractionSource, receivedSubcommand } from "../../features/command-routing/commandMatch.js";
 import type { ModalSubmitLike } from "../../features/admin-access/adminGuardContracts.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 

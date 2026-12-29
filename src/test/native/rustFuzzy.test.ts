@@ -156,7 +156,7 @@ test("dedupeAndRankDealsIndex: deduplica dupa titlu normalizat (scor mai mare) s
 test("dedupeAndRankDealsIndex: titlu care se normalizeaza la gol foloseste id-ul", () => {
   const deals = [
     { title: "!!!", popularityScore: 10, id: "x" },
-    { title: "@@@", popularityScore: 20, id: "y" }
+    { title: "../../@", popularityScore: 20, id: "y" }
   ];
   assert.deepEqual(dedupeAndRankDealsIndex(deals, 0), [1, 0], "cheile devin id-urile; sort desc pe scor: 20, 10");
   assert.deepEqual(dedupeAndRankDealsIndex([], 5), [], "lista goala -> gol");

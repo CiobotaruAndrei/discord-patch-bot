@@ -1,14 +1,15 @@
 "use strict";
 
 import type { GameConfig } from "../../config/configTypes.js";
-import type { NotificationDiscordClient } from "../notifications/outboundChannel.js";
+import type { NotificationDiscordClient } from "../notification-delivery/outboundChannel.js";
 import { errorMessage } from "../../shared/errors.js";
 import ________shared_utilities from "../../shared/utilities.js";
 import { watchlistGameFilter } from "./playerCountWatchlist.js";
 import type { PlayerCountChange } from "./playerCountChangeSignal.js";
 import type { MilestoneGuildDoc, GuildModelLike, PlayerCountLogger } from "./playerCountTypes.js";
-import { CHANNEL_LOSS_SPECS, stopModuleAfterChannelLoss, type ChannelLossAlert } from "../notifications/channelLoss.js";
-import { isPermanentDiscordError, sendTargetOf } from "../notifications/outboundChannel.js";
+import { PLAYER_COUNT_CHANNEL_LOSS } from "./playerCountRecoverySpecs.js";
+import { stopModuleAfterChannelLoss, type ChannelLossAlert } from "../notification-delivery/channelLoss.js";
+import { isPermanentDiscordError, sendTargetOf } from "../notification-delivery/outboundChannel.js";
 import type { PlayerCountWatchRecord } from "./playerCountWatchRepository.js";
 import { inLanguage, tr } from "../../shared/language/botLanguage.js";
 const { mapWithConcurrency } = ________shared_utilities;
@@ -37,7 +38,7 @@ export function createPlayerCountNotifier(deps: PlayerCountNotifierDeps) {
     const updateOne = GuildModel.updateOne?.bind(GuildModel);
     if (!updateOne || !channelId) return true;
     logger("WARN", context, `Dezactivez player-count pentru guild ${guildId} (eroare Discord permanenta)`, errorMessage(err));
-    await stopModuleAfterChannelLoss({ GuildModel: { updateOne }, adminAlert: deps.adminAlert }, CHANNEL_LOSS_SPECS.playerCount, guildId, channelId, errorMessage(err))
+    await stopModuleAfterChannelLoss({ GuildModel: { updateOne }, adminAlert: deps.adminAlert }, PLAYER_COUNT_CHANNEL_LOSS, guildId, channelId, errorMessage(err))
       .catch((error: unknown) => {
         logger("WARN", context, `Dezactivarea player-count nu a fost confirmata pentru guild ${guildId}`, errorMessage(error));
       });

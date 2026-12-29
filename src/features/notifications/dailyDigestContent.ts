@@ -1,5 +1,5 @@
 import type { DealInfo } from "../../sources/sourceTypes.js";
-import type { PendingDiscount, PendingUpdate } from "./notificationTypes.js";
+import type { PendingDiscount, PendingUpdate } from "../guild-config/notificationSettingsTypes.js";
 import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 import { escapeInlineText } from "../../shared/discordText.js";
 import { tr } from "../../shared/language/botLanguage.js";

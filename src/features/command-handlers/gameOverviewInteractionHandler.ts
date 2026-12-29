@@ -1,6 +1,6 @@
 "use strict";
 
-import { matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 import type {
   ChatInputInteraction,
@@ -12,10 +12,10 @@ import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
 import type { GameServerStatus } from "../command-presentation/gameStatusEmbeds.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import { selectBestDeal } from "./dealScoreInteractionHandler.js";
 import type { DealPricePoint } from "../game-info/dealPriceHistoryService.js";
-import { fetchGameDlcs } from "./dlcSourceService.js";
+import { fetchGameDlcs } from "../dlc/dlcSourceService.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";

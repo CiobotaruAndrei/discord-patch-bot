@@ -1,4 +1,4 @@
-import { sendInPages } from "../command-presentation/textPagination.js";
+import { sendInPages } from "../../shared/textPagination.js";
 
 export type SecurityChannel = { id?: string; send?(payload: unknown): Promise<unknown> };
 export type SendableSecurityChannel = SecurityChannel & { send(payload: unknown): Promise<unknown> };

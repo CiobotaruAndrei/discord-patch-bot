@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand } from "../command-routing/commandMatch.js";
 import type {
   BooleanOption,
   ChatInputInteraction,
@@ -9,11 +9,11 @@ import type {
   StringOption,
   SubcommandOption
 } from "./discordInteractionPorts.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { loadAdminAccessDoc } from "../admin-access/adminAccessRepository.js";
-import { sendPaginatedEditFlags } from "../command-presentation/textPagination.js";
+import { sendPaginatedEditFlags } from "../../shared/textPagination.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
 import type { TransactionRunner } from "../../shared/transactionPort.js";
@@ -23,7 +23,7 @@ import {
   createOperationJournalRuntime,
   journalResourceVersion,
   OPERATION_PAYLOAD_SCHEMA_VERSION
-} from "../admin-records/operationJournalRuntime.js";
+} from "../operation-journal/operationJournalRuntime.js";
 import {
   buildAdminCommandAccessScopeLookupKeys,
   displayAdminCommandAccessScope,

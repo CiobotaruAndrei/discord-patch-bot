@@ -1,8 +1,8 @@
 "use strict";
 
-import type { GameDlc } from "../command-handlers/dlcSourceService.js";
+import type { GameDlc } from "../dlc/dlcSourceService.js";
 import { dlcSeenDedupKey, type SeenDlcEntry } from "./seenDlcKeys.js";
-import type { NotificationEmbed } from "./notificationTypes.js";
+import type { NotificationEmbed } from "../guild-config/notificationSettingsTypes.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 interface DlcGameRef {

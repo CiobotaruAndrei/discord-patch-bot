@@ -1,7 +1,7 @@
 "use strict";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
-import type { YouTubeChannelSubscription } from "./youtubeTypes.js";
+import type { YouTubeChannelSubscription } from "../guild-config/youtubeSettingsTypes.js";
 import { MAX_YOUTUBE_ROUTE_DESTINATIONS, YOUTUBE_TITLE_WORD_LIMIT } from "./youtubeDeliveryPolicy.js";
 import { matchedDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 

@@ -1,5 +1,5 @@
 import { dateOrNull, isRecord, listOf, recordsIn, textOf } from "../../shared/unknownValues.js";
-import type { PendingDiscount, PendingUpdate } from "./notificationTypes.js";
+import type { PendingDiscount, PendingUpdate } from "../guild-config/notificationSettingsTypes.js";
 
 function coerceValidDate(raw: unknown): Date {
   return (raw === "" ? null : dateOrNull(raw)) ?? new Date();

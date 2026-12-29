@@ -1,5 +1,5 @@
 "use strict";
-import { matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-registry/commandMatch.js";
+import { matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-routing/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import type {
@@ -8,7 +8,7 @@ import type {
   StringOption,
   SubcommandOption
 } from "./discordInteractionPorts.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { LatestUpdatesHandlerDeps } from "./latest/latestUpdatesHandler.js";
 import type { LatestDealsHandlerDeps } from "./latest/latestDealsHandler.js";

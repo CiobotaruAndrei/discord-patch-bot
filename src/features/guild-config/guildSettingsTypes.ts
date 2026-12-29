@@ -1,7 +1,7 @@
-import type { WatchlistGameSuggestionEntry, FutureReleaseGameEntry } from "../admin-records/adminRecordsTypes.js";
-import type { NotificationMode, PendingUpdate, PendingDiscount, LastErrorInfo, PriceAlertRule } from "../notifications/notificationTypes.js";
-import type { YouTubeChannelSubscription, YouTubeFilters, YouTubeChannelRoute } from "../youtube/youtubeTypes.js";
-import type { AdminCommandAccessByCommand, AdminCommandAccessConfig } from "../admin-access/adminCommandAccessScope.js";
+import type { WatchlistGameSuggestionEntry, FutureReleaseGameEntry } from "./gameListSettingsTypes.js";
+import type { NotificationMode, PendingUpdate, PendingDiscount, LastErrorInfo, PriceAlertRule } from "./notificationSettingsTypes.js";
+import type { YouTubeChannelSubscription, YouTubeFilters, YouTubeChannelRoute } from "./youtubeSettingsTypes.js";
+import type { AdminCommandAccessByCommand, AdminCommandAccessConfig } from "./adminAccessSettingsTypes.js";
 import type { BotLanguage } from "../../shared/language/botLanguage.js";
 import type { CurrencyCode } from "../../shared/currencyTypes.js";
 

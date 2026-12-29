@@ -1,7 +1,7 @@
 "use strict";
 
 import { escapeInlineText } from "../../../shared/discordText.js";
-import type { YouTubeChannelSubscription } from "../../youtube/youtubeTypes.js";
+import type { YouTubeChannelSubscription } from "../../guild-config/youtubeSettingsTypes.js";
 import type { DiscordInteraction, YouTubeInteractionDeps } from "./youtubeCommandTypes.js";
 import { isRecentYouTubeVideo } from "../../youtube/youtubeDeliveryPolicy.js";
 import {

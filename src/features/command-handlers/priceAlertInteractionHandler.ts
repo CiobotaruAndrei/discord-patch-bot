@@ -1,6 +1,6 @@
 "use strict";
 
-import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import type {
   ChatInputInteraction,
   NumberOption,
@@ -11,7 +11,7 @@ import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { PriceAlertRule } from "../notifications/notificationTypes.js";
+import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
 import {
   MAX_PRICE_ALERTS_PER_GUILD,
   PRICE_ALERT_MAX_THRESHOLD,
@@ -22,8 +22,8 @@ import {
   removePriceAlertsForGame,
   upsertPriceAlert
 } from "../notifications/priceAlertRepository.js";
-import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
+import type { CommandHandler } from "../command-routing/commandHandler.js";
+import { sendPaginatedEdit } from "../../shared/textPagination.js";
 
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";

@@ -1,5 +1,5 @@
 import test from "node:test";
-import { isCommand } from "../../features/command-registry/commandMatch.js";
+import { isCommand } from "../../features/command-routing/commandMatch.js";
 import assert from "node:assert/strict";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";

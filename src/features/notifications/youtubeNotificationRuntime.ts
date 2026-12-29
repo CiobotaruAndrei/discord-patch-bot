@@ -4,7 +4,7 @@ import type { NotificationsRuntimeDeps } from "./notificationRuntimeContracts.js
 import type { OutboundChannelResolver } from "./outboxRuntimeFactory.js";
 import { createReportRollbackFailure } from "./notificationRuntimeContracts.js";
 
-import { transientErrorMessage } from "./outboundChannel.js";
+import { transientErrorMessage } from "../notification-delivery/outboundChannel.js";
 import { createYouTubeSource } from "../youtube/youtubeSource.js";
 import { createYouTubeRepository } from "../youtube/youtubeRepository.js";
 import { createYouTubeNotificationService } from "../youtube/youtubeNotificationService.js";

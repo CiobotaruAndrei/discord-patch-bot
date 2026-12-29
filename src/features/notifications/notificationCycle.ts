@@ -4,9 +4,9 @@ import { errorCode } from "../../shared/errors.js";
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { claimIntoBatch, type ClaimOutcome, type TransientFailurePolicy } from "./notificationClaimBatch.js";
 import { sendEmbedBatch } from "./notificationBatchExecutor.js";
-import { rollbackOrReport, type ReportRollbackFailure } from "./rollbackReporter.js";
-import type { NotificationEmbed } from "./notificationTypes.js";
-import type { OutboundChannel } from "./outboundChannel.js";
+import { rollbackOrReport, type ReportRollbackFailure } from "../notification-delivery/rollbackReporter.js";
+import type { NotificationEmbed } from "../guild-config/notificationSettingsTypes.js";
+import type { OutboundChannel } from "../notification-delivery/outboundChannel.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;

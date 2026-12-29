@@ -1,16 +1,16 @@
 "use strict";
 import { parseNonNegativePrice } from "../../shared/priceParsing.js";
 
-import { comparableDealPrice, isForeignCurrencyDeal } from "../../domain/deals/comparablePrice.js";
+import { isForeignCurrencyDeal } from "../../domain/deals/comparablePrice.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import type { PriceAlertRule } from "./notificationTypes.js";
+import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
-import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./outboundChannel.js";
+import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "../notification-delivery/outboundChannel.js";
 import { claimTriggeredAlert, saveAbsentCycles, saveObservedPrice } from "./priceAlertRepository.js";
-import { rollbackOrReport, type ReportRollbackFailure } from "./rollbackReporter.js";
-import { isSameGameOrEdition, normalizeGameTitle } from "../../shared/gameTitleMatching.js";
+import { rollbackOrReport, type ReportRollbackFailure } from "../notification-delivery/rollbackReporter.js";
+import { cheapestMatchingDeal, dealMatchesPriceAlert } from "../../domain/deals/priceAlertMatching.js";
 import { errorMessage } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
@@ -56,36 +56,6 @@ interface TriggeredPriceAlert {
 
 
 const numericPrice = parseNonNegativePrice;
-
-function comparablePrice(deal: DealInfo, alert: PriceAlertRule): number | null {
-  return comparableDealPrice(deal, String(alert.currency || ""));
-}
-
-export function isMatchableTitle(title: string): boolean {
-  return normalizeGameTitle(title).length >= 3;
-}
-
-function dealMatchesPriceAlert(deal: DealInfo, alert: PriceAlertRule): boolean {
-  const alertAppId = String(alert.appId || "").trim();
-  const dealAppId = String(deal.appId || deal.steamAppID || "").trim();
-  if (alertAppId && dealAppId) return alertAppId === dealAppId;
-  const title = String(deal.title ?? "");
-  const terms = [alert.gameName, alert.gameKey, ...(alert.aliases || [])]
-    .map(term => String(term ?? ""))
-    .filter(isMatchableTitle);
-  return terms.some(term => isSameGameOrEdition(term, title));
-}
-
-function cheapestMatchingDeal(deals: DealInfo[], alert: PriceAlertRule): { deal: DealInfo; price: number } | null {
-  let selected: { deal: DealInfo; price: number } | null = null;
-  for (const deal of deals) {
-    if (!dealMatchesPriceAlert(deal, alert)) continue;
-    const price = comparablePrice(deal, alert);
-    if (price === null) continue;
-    if (!selected || price < selected.price) selected = { deal, price };
-  }
-  return selected;
-}
 
 function triggeringStoreUnknown(deals: DealInfo[], alert: PriceAlertRule, missingStores: ReadonlySet<string> | undefined): boolean {
   const store = alert.triggeredStore;
@@ -241,4 +211,4 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
   return { processGuildPriceAlerts };
 }
 
-export { numericPrice, dealMatchesPriceAlert, cheapestMatchingDeal };
+export { numericPrice };
