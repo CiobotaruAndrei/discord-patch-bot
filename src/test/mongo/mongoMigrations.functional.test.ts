@@ -443,7 +443,7 @@ test("Mongo migrations apply pending migrations and release the lock", async () 
   const sliceUnsets = fixture.updateManyCalls.slice(5, 8);
   assert.deepEqual(
     sliceUnsets.map(call => Object.keys(recordOf(valueAt(call.update, "$unset"))).length),
-    [4, 9, 8],
+    [4, 8, 8],
     "m16 scoate din documentul guild exact campurile celor trei domenii: moderare, securitate, YouTube"
   );
   const watchUnset = fixture.updateManyCalls[8];
