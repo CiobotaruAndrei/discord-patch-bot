@@ -5,7 +5,7 @@ import path from "node:path";
 import ts from "typescript";
 import { z } from "zod";
 
-import attachEnv from "../../shared/env.js";
+import { createEnv } from "../../shared/env.js";
 import { eachNode, loadModule } from "../gates/sourceStructureQueries.js";
 
 const envExample = fs.readFileSync(path.join(process.cwd(), ".env.example"), "utf8");
@@ -57,7 +57,7 @@ test("caile si setarile inspectiei ajung din mediu in configuratia botului", () 
     YARA_RULES_PATH: "/reguli", NATIVE_INSPECTOR_BINARY: "/inspector", NATIVE_INSPECTOR_ISOLATION: "on",
     NATIVE_INSPECTOR_PROCESSES: "3", CONFIG_PATH: "/config.json"
   };
-  const { env } = attachEnv.buildFrom(
+  const { env } = createEnv(
     { z, logger: () => undefined, parseEnvNumber: (_name, defaultValue) => defaultValue, RAW_LOG_LEVEL: "INFO" },
     { ...REQUIRED, ...values }
   );

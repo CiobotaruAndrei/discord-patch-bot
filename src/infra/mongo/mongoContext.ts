@@ -68,7 +68,7 @@ type MongoRuntimeContext = {
   adminAlert: (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<boolean>;
   sendOperatorReport: (buildPayload: () => OperatorReportPayload) => Promise<void>;
   setAdminAlertDiscordClient: (client: { user?: { id?: string } | null; channels: { fetch(channelId: string): Promise<unknown> | unknown } } | null) => void;
-  SchemaDriftError: ReturnType<typeof attachDomainModule.buildFrom>["SchemaDriftError"];
+  SchemaDriftError: typeof SchemaDriftError;
   SUPPORTED_CURRENCIES: CurrencyRegistry;
   DEFAULT_CURRENCY: CurrencyCode;
   getCurrencyConfig: (code?: CurrencyCode | string | null) => CurrencyConfig;
@@ -78,9 +78,9 @@ type MongoRuntimeContext = {
 };
 
 import runtimeContextModule from "./runtime.js";
-import attachLoggingModule from "../../shared/logging.js";
-import attachDomainModule from "../../shared/domain.js";
-import attachEnvModule from "../../shared/env.js";
+import { createLogging } from "../../shared/logging.js";
+import { DEFAULT_CURRENCY, SUPPORTED_CURRENCIES, SchemaDriftError, formatPrice, getCurrencyConfig } from "../../shared/domain.js";
+import { createEnv } from "../../shared/env.js";
 import { runConcurrent } from "../../shared/concurrentWork.js";
 import { createMongoRetry } from "./mongoRetry.js";
 import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../../sources/fetchSnapshotDecoding.js";
@@ -170,10 +170,9 @@ function requireBootEnv(env: RuntimeEnv): RuntimeEnv & { MONGO_URI: string; DISC
 function createMongoContext(): MongoRuntimeContext {
   const guildSettingsBus = createGuildSettingsEventBus();
   const raidIntervention = createRaidInterventionSeam();
-  const base = { ...runtimeContextModule };
-  const withLogging = { ...base, ...attachLoggingModule.buildFrom(base) };
-  const withDomain = { ...withLogging, ...attachDomainModule.buildFrom({}) };
-  const withEnv = { ...withDomain, ...attachEnvModule.buildFrom(withDomain) };
+  const base = { ...runtimeContextModule, SchemaDriftError, SUPPORTED_CURRENCIES, DEFAULT_CURRENCY, getCurrencyConfig, formatPrice };
+  const withLogging = { ...base, ...createLogging(base) };
+  const withEnv = { ...withLogging, ...createEnv(withLogging) };
   const withMongoRetryRuntime = { ...withEnv, ...createMongoRetry(withEnv), runConcurrent, decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot, guildSettingsBus };
   const withModels = { ...withMongoRetryRuntime, ...attachModelsModule.buildFrom(withMongoRetryRuntime) };
   const withLocks = { ...withModels, ...createLocks(withModels) };

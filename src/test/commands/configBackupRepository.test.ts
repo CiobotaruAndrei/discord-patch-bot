@@ -17,7 +17,7 @@ import {
 } from "../../features/config-backup/configBackupRepository.js";
 
 import mongoose from "mongoose";
-import attachDomain from "../../shared/domain.js";
+import { SUPPORTED_CURRENCIES } from "../../shared/domain.js";
 import { testRuntimeEnv } from "../runtimeEnvTestKit.js";
 import { valueAt } from "../recordedValuePath.js";
 import { recordOf, textsIn } from "../../shared/unknownValues.js";
@@ -31,7 +31,7 @@ function guildSchemaTopLevelFields(): Set<string> {
   if (cachedGuildFields) return cachedGuildFields;
   const built = attachModels.buildFrom({
     mongoose,
-    SUPPORTED_CURRENCIES: attachDomain.buildFrom({}).SUPPORTED_CURRENCIES,
+    SUPPORTED_CURRENCIES,
     DEFAULT_CURRENCY: "EUR",
     ONE_DAY_MS: 86_400_000,
     guildSettingsBus: createGuildSettingsEventBus(),

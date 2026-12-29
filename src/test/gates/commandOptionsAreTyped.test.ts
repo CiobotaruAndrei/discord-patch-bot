@@ -6,7 +6,7 @@ import ts from "typescript";
 import { COMMAND_OPTIONS, type OptionKind, type PossibleOption, type RequiredOption } from "../../features/command-catalog/commandOptions.js";
 import slashDefinitions from "../../features/command-definitions/slashCommandDefinitions.js";
 import type { Proven } from "../../shared/dependencyKeyContract.js";
-import attachDomain from "../../shared/domain.js";
+import { SUPPORTED_CURRENCIES } from "../../shared/domain.js";
 import { recordsIn, textOf } from "../../shared/unknownValues.js";
 import { eachNode, loadModulesUnder, parseModule, type ModuleQuery } from "./sourceStructureQueries.js";
 
@@ -49,7 +49,7 @@ test("un nume gresit sau o optiune facultativa ceruta ca obligatorie nu trece de
 
 test("optiunile declarate sunt exact cele trimise la Discord", () => {
   const { buildSlashCommandDefinitions } = slashDefinitions.createSlashCommandDefinitions({
-    SlashCommandBuilder, PermissionsBitField, Routes, REST, SUPPORTED_CURRENCIES: attachDomain.buildFrom({}).SUPPORTED_CURRENCIES, logger: () => undefined, env: {}
+    SlashCommandBuilder, PermissionsBitField, Routes, REST, SUPPORTED_CURRENCIES, logger: () => undefined, env: {}
   });
   const sent = Object.fromEntries(buildSlashCommandDefinitions().flatMap(command => optionsByPath(command.name, { ...command })));
   assert.deepEqual(sent, COMMAND_OPTIONS, "actualizeaza command-catalog/commandOptions.ts dupa definitia comenzii");

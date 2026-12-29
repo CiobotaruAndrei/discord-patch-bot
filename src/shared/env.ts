@@ -16,11 +16,6 @@ interface EnvContext {
   logger: LoggerFunction;
   parseEnvNumber: ParseEnvNumber;
   RAW_LOG_LEVEL: string;
-  env?: RuntimeEnv;
-  isProd?: boolean;
-  ONE_HOUR_MS?: number;
-  ONE_DAY_MS?: number;
-  THIRTY_DAYS_MS?: number;
 }
 
 
@@ -29,14 +24,14 @@ interface EnvProblem {
   problem: string;
 }
 
-function makeOptionalBooleanEnv(z: ZodLike, name: string) {
+export function makeOptionalBooleanEnv(z: ZodLike, name: string) {
   return z.preprocess(
     value => (value === "" ? undefined : value),
     z.string().regex(BOOLEAN_ENV_PATTERN, `${name} trebuie sa fie true/false/1/0`).optional()
   );
 }
 
-function formatEnvValidationErrors(err: unknown): EnvProblem[] {
+export function formatEnvValidationErrors(err: unknown): EnvProblem[] {
   const issues = recordsIn(recordOf(err).issues);
   if (issues.length === 0) {
     return [{ variable: "(general)", problem: textOf(recordOf(err).message) || String(err) }];
@@ -51,7 +46,7 @@ function idList(value: string | undefined): string[] {
   return String(value || "").split(",").map(id => id.trim()).filter(Boolean);
 }
 
-function buildEnvFrom(context: EnvContext, source: NodeJS.ProcessEnv = process.env) {
+export function createEnv(context: EnvContext, source: NodeJS.ProcessEnv = process.env) {
   const { z, logger, parseEnvNumber, RAW_LOG_LEVEL } = context;
 
   const isProd = source.NODE_ENV === "production";
@@ -213,13 +208,3 @@ function buildEnvFrom(context: EnvContext, source: NodeJS.ProcessEnv = process.e
     THIRTY_DAYS_MS
   };
 }
-
-function attachEnv(target: EnvContext): void {
-  Object.assign(target, buildEnvFrom(target));
-}
-
-attachEnv.buildFrom = buildEnvFrom;
-attachEnv.formatEnvValidationErrors = formatEnvValidationErrors;
-attachEnv.makeOptionalBooleanEnv = makeOptionalBooleanEnv;
-
-export default attachEnv;

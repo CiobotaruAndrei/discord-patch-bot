@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import attachLogging from "../../shared/logging.js";
+import { createLogging } from "../../shared/logging.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { operatorLanguage, operatorText, technicalText } from "../../shared/language/operatorText.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
@@ -19,12 +19,12 @@ function withOperatorLanguage<Result>(language: string | undefined, run: () => R
   }
 }
 
-function loggedLine(run: (logger: ReturnType<typeof attachLogging.buildFrom>["logger"]) => void): string {
+function loggedLine(run: (logger: ReturnType<typeof createLogging>["logger"]) => void): string {
   const original = console.error;
   const lines: string[] = [];
   console.error = (line: unknown) => { lines.push(String(line)); };
   try {
-    run(attachLogging.buildFrom({ AsyncLocalStorage }).logger);
+    run(createLogging({ AsyncLocalStorage }).logger);
   } finally {
     console.error = original;
   }

@@ -19,14 +19,13 @@ import { addWarning, removeWarningById, setWarnBanLimit } from "../../features/m
 import { MODERATION_FIELDS } from "../../shared/guildModerationFields.js";
 import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
 import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
-import attachDomain from "../../shared/domain.js";
+import * as domain from "../../shared/domain.js";
 import type { MongoModelsContext } from "../../infra/mongo/models.js";
 
 type RawSliceDoc = { _id: string } & Record<string, unknown>;
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 
-const domain = attachDomain.buildFrom({});
 const guildSettingsBus = createGuildSettingsEventBus();
 const context: MongoModelsContext = {
   mongoose,

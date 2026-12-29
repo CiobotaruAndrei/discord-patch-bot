@@ -1,5 +1,5 @@
 import { z } from "zod";
-import attachEnv from "../shared/env.js";
+import { createEnv } from "../shared/env.js";
 import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
 import type { BootValidatedEnv } from "../app/appRuntimeContracts.js";
 
@@ -18,7 +18,7 @@ export function testRuntimeEnv(overrides: Partial<RuntimeEnv> = {}): RuntimeEnv 
   const saved = new Map(Object.keys(REQUIRED_ENV).map(key => [key, process.env[key]]));
   for (const [key, value] of Object.entries(REQUIRED_ENV)) process.env[key] = value;
   try {
-    return { ...attachEnv.buildFrom({ z, logger: () => undefined, parseEnvNumber, RAW_LOG_LEVEL: "INFO" }).env, ...overrides };
+    return { ...createEnv({ z, logger: () => undefined, parseEnvNumber, RAW_LOG_LEVEL: "INFO" }).env, ...overrides };
   } finally {
     for (const [key, value] of saved) {
       if (value === undefined) delete process.env[key];

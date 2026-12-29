@@ -1,9 +1,8 @@
 import test from "node:test";
-import attachEnv from "../../shared/env.js";
+import { makeOptionalBooleanEnv } from "../../shared/env.js";
 import assert from "node:assert/strict";
 import type { ZodTypeAny } from "zod";
 
-const { makeOptionalBooleanEnv } = attachEnv;
 
 import { z } from "zod";
 

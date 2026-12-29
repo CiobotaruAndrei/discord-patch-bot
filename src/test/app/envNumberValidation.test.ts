@@ -1,4 +1,4 @@
-import attachLogging from "../../shared/logging.js";
+import { classifyEnvNumber } from "../../shared/logging.js";
 import { valueAt } from "../recordedValuePath.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import { execFileSync } from "child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const { classifyEnvNumber } = attachLogging;
 
 test("classifyEnvNumber: numar valid in interval -> ok, valoarea parsata", () => {
   const r = classifyEnvNumber("FETCH_CONCURRENCY", "12", 10, { min: 1, max: 50 });

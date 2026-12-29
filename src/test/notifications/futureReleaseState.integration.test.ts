@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 
-import attachDomain from "../../shared/domain.js";
+import * as domain from "../../shared/domain.js";
 import attachMongoModels from "../../infra/mongo/models.js";
 import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import { guildSliceDefinitions } from "../../infra/mongo/guildSliceDefinitions.js";
@@ -22,7 +22,6 @@ import { loadConfigBackup } from "../configBackupTestKit.js";
 import type { GuildSliceModel } from "../../shared/guildDomainSliceStore.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
-const domain = attachDomain.buildFrom({});
 const models = attachMongoModels.buildFrom({
   mongoose,
   guildSettingsBus: createGuildSettingsEventBus(),

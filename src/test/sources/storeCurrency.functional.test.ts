@@ -6,10 +6,9 @@ import { decodePendingDiscountSnapshot } from "../../sources/fetchSnapshotDecodi
 import { comparableDealPrice, dealPriceText } from "../../domain/deals/comparablePrice.js";
 import { dealPassesFilters } from "../../domain/deals/filtersCore.js";
 import { buildBestDealsEmbed } from "../../features/game-info/commands/dealsEmbeds.js";
-import attachDomain from "../../shared/domain.js";
+import { formatPrice } from "../../shared/domain.js";
 import { makeDealInfo } from "../typedTestBuilders.js";
 
-const { formatPrice } = attachDomain.buildFrom({});
 const ECB_XML = "<Cube time='2026-12-22'><Cube currency='USD' rate='1.0690'/><Cube currency='RON' rate='5.3490'/></Cube>";
 const HOUR_MS = 60 * 60_000;
 
