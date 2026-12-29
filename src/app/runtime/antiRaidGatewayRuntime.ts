@@ -9,6 +9,7 @@ import { recordOf } from "../../shared/unknownValues.js";
 import { adaptRaidGuild } from "./antiRaidGuildAdapter.js";
 import { adaptRecoveryGuild } from "./raidRecoveryGuildAdapter.js";
 
+import { createPermittedChangeMemory } from "../../features/anti-raid/permittedChangeMemory.js";
 import type { createProtectedResourceRepository } from "../../features/protected-resources/protectedResourceRepository.js";
 import type { OwnStructureChanges } from "./ownStructureChanges.js";
 import type { GatewayMongoContext, RuntimeServices } from "../appRuntimeContracts.js";
@@ -37,8 +38,7 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
       };
     },
     onResourceRecreated: async (guildId, previousResourceId, nextResourceId) => {
-      const record = await protectedResources.read(guildId, previousResourceId);
-      if (record?.deletedDuringRaidAt) await protectedResources.rebind(guildId, previousResourceId, nextResourceId);
+      await protectedResources.rebind(guildId, previousResourceId, nextResourceId);
       await protectedResources.replaceReferences(guildId, previousResourceId, nextResourceId);
     },
     logger
@@ -98,5 +98,5 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
     return raidRecovery.rememberRecreated(guildId, previousId, nextId);
   };
 
-  return { antiRaidRuntime, rememberRecreated };
+  return { antiRaidRuntime, rememberRecreated, rememberPermitted: createPermittedChangeMemory(readGuildSettings, raidRecovery.rememberPermitted) };
 }

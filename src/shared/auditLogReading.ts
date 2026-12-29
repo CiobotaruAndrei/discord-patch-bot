@@ -24,6 +24,7 @@ export interface AuditEntry {
   executorName: string | null;
   targetId: string | null;
   webhookChannelId: string | null;
+  overwriteId: string | null;
   createdTimestamp: number;
   reason: string | null;
   changes: ReadonlyArray<Record<string, unknown>> | null;
@@ -50,6 +51,7 @@ function auditEntryOf(raw: Record<string, unknown>, type: number | null): AuditE
     executorName: textOrNull(executor.tag) ?? textOrNull(executor.username),
     targetId: identifierAt(raw.target, "id") ?? identifier(raw.targetId),
     webhookChannelId: identifierAt(raw.target, "channelId"),
+    overwriteId: identifierAt(raw.extra, "id"),
     createdTimestamp: numberOrNull(raw.createdTimestamp) ?? 0,
     reason: textOrNull(raw.reason),
     changes: Array.isArray(raw.changes) ? recordsIn(raw.changes) : null

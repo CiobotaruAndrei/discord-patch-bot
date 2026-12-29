@@ -2,7 +2,7 @@
 
 import { PermissionFlagsBits } from "discord.js";
 
-import type { ProtectedOverwrite, ProtectedResourceSnapshot } from "./protectedResourceTypes.js";
+import type { ProtectedOverwrite, ProtectedResourceSnapshot } from "../resource-state/resourceState.js";
 
 const ROLE_OVERWRITE = 0;
 const MEMBER_OVERWRITE = 1;

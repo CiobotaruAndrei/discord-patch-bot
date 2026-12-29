@@ -20,6 +20,7 @@ import { countChannelLockRecoveries, type ChannelLockRecoveryModelLike } from ".
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { type DeferredText, msg, tr, translated } from "../../../shared/language/botLanguage.js";
+import { technicalText } from "../../../shared/language/operatorText.js";
 
 interface MaintenanceGuild {
   id: string;
@@ -113,7 +114,7 @@ const MAX_ERROR_DETAIL_CHARS = 200;
 function readLastErrorMessage(value: unknown): string {
   if (value && typeof value === "object" && "message" in value) {
     const message = (value as { message?: unknown }).message;
-    if (typeof message === "string") return message;
+    if (typeof message === "string") return technicalText(message);
   }
   return "";
 }

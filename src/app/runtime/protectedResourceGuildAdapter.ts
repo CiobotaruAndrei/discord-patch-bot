@@ -9,7 +9,7 @@ import { findChangeAuthor } from "../../shared/changeAuthor.js";
 import { createStructureRestorer } from "./structureRestorer.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import { mayHaveCaused } from "../../features/protected-resources/protectedResourceAuditEvents.js";
-import type { ResourceChangeAction } from "../../features/protected-resources/protectedResourceTypes.js";
+import { captureSnapshot, type ResourceChangeAction } from "../../features/resource-state/resourceState.js";
 import { msg, translated } from "../../shared/language/botLanguage.js";
 
 const RESTORE_REASON = msg("Protectie resurse: resursa protejata este readusa la starea salvata");
@@ -47,12 +47,18 @@ export function adaptProtectedResourceGuild(
   }
 
   return {
+    eventTime,
     id: guildId,
     ownerId: identifierAt(guild, "ownerId"),
     selfBotId: identifier(fieldAt(guild, "members", "me", "id")),
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     get botHighestRolePosition() { return botHighestRolePosition(guild); },
     findAuditActor,
+    liveState(resourceId) {
+      const live = callMethod(fieldAt(guild, "channels", "cache"), "get", resourceId) ?? callMethod(fieldAt(guild, "roles", "cache"), "get", resourceId);
+      return live ? captureSnapshot(live) : null;
+    },
+    restoredState: resourceId => ownChanges.restoredState(resourceId),
     resolveActor: actorId => resolveSanctionActor(guild, actorId),
     hasChannel: channelId => Boolean(callMethod(fieldAt(guild, "channels", "cache"), "get", channelId)),
     restoreChannel: restorer.restoreChannel,

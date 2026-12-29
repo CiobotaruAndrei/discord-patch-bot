@@ -5,7 +5,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { createOwnStructureChanges } from "../../app/runtime/ownStructureChanges.js";
 import { createProtectedResourceRuntime } from "../../features/protected-resources/protectedResourceRuntime.js";
 import { createProtectedResourceRepository } from "../../features/protected-resources/protectedResourceRepository.js";
-import { captureSnapshot } from "../../features/protected-resources/protectedResourceTypes.js";
+import { captureSnapshot } from "../../features/resource-state/resourceState.js";
 import { protectedResourceLines } from "../../features/protected-resources/commands/protectedResourceMessages.js";
 import { renderIncident } from "../../features/protected-resources/protectedResourceSanction.js";
 import { planRoleSanction } from "../../features/moderation-guard/elevatedRoleSanction.js";
@@ -13,8 +13,9 @@ import { protectedResourceStore } from "./protectedResourceStore.js";
 import { adaptProtectedResourceGuild } from "../../app/runtime/protectedResourceGuildAdapter.js";
 import { valueAt } from "../recordedValuePath.js";
 
+import type { PermittedChange } from "../../features/anti-raid/permittedChanges.js";
 import type { ProtectedResourceGuild } from "../../features/protected-resources/protectedResourceRuntime.js";
-import type { ProtectedResourceSnapshot } from "../../features/protected-resources/protectedResourceTypes.js";
+import type { ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
 import type { SanctionRole } from "../../features/moderation-guard/elevatedRoleSanction.js";
 
 const NOW = Date.parse("2026-08-01T12:00:00.000Z");
@@ -62,6 +63,7 @@ function harness(options: {
   const consumeRequests: string[][] = [];
   const signals: Array<string | null> = [];
   const remembered: string[][] = [];
+  const permitted: PermittedChange[] = [];
   const model = protectedResourceStore();
   const repository = createProtectedResourceRepository(model);
 
@@ -86,6 +88,7 @@ function harness(options: {
     signalAntiRaid: async (_guildId, _resourceId, change) => { signals.push(change.actorId); },
     reportRaidActor: async (_guildId, actorId) => { escalated.push(actorId); },
     rememberRecreated: async (...entry) => { remembered.push(entry); },
+    rememberPermitted: async (_guildId, change) => { permitted.push(change); },
     logger: (_level, _scope, message) => { logs.push(message); },
     now: () => NOW
   });
@@ -109,7 +112,7 @@ function harness(options: {
     recreateRole: async () => { recreated.push("role"); return { roleId: options.recreatedId === undefined ? "rol-nou" : options.recreatedId, positioned: options.rolePositioned ?? true }; }
   };
 
-  return { runtime, guild, repository, model, published, restored, restoredSnapshots, recreated, removedRoles, consumeRequests, signals, remembered, logs, escalated };
+  return { runtime, guild, repository, model, published, restored, restoredSnapshots, recreated, removedRoles, consumeRequests, signals, remembered, permitted, logs, escalated };
 }
 
 async function protect(harnessed: ReturnType<typeof harness>, type: "channel" | "role" = "channel") {
@@ -503,14 +506,18 @@ test("aprobarea mutarii in alta categorie acopera si pozitia noua, dar nu si red
 });
 
 test("un canal scos din categorie fiindca aceasta a fost stearsa nu produce incident", async () => {
-  const setup = harness({ auditActor: null, existingChannels: [] });
-  await protect(setup);
+  for (const deletedMeanwhile of [false, true]) {
+    const existing = deletedMeanwhile ? ["cat-1"] : [];
+    const setup = harness({ auditActor: null, existingChannels: existing });
+    await protect(setup);
+    const guild = { ...setup.guild, findAuditActor: async () => { existing.length = 0; return null; } };
 
-  const outcome = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channelState({ parentId: null, rawPosition: 4 }), channelState());
+    const outcome = await setup.runtime.handleResourceUpdate(guild, "c1", channelState({ parentId: null, rawPosition: 4 }), channelState());
 
-  assert.deepEqual(outcome, { kind: "category-deleted" });
-  assert.deepEqual(setup.published, []);
-  assert.equal((await setup.repository.read("g1", "c1"))?.snapshot.parentId, null);
+    assert.equal(outcome.kind, deletedMeanwhile ? "category-deleted" : "position-shifted");
+    assert.deepEqual(setup.published, []);
+    assert.equal((await setup.repository.read("g1", "c1"))?.snapshot.parentId, "cat-1", "legatura ramane, ca sa treaca pe categoria recreata");
+  }
 });
 
 test("un canal scos dintr-o categorie care inca exista ramane incident fara autor confirmat", async () => {
@@ -721,4 +728,73 @@ test("un rol protejat recreat, dar nemutat la locul lui, ramane protejat, iar ow
   assert.equal(outcome.kind === "corrected" && outcome.recreatedId, "rol-nou");
   assert.ok(await setup.repository.read("g1", "rol-nou"));
   assert.match(setup.published.join("\n"), /nu a putut fi mutat la locul lui/);
+});
+
+test("in raid, stergerea facuta de owner sau cu aprobare scoate resursa din protectie, a atacatorului nu", async () => {
+  const outcomes = [];
+  for (const options of [{ auditActor: "owner-1" }, { approvedActions: ["delete"] }, {}]) {
+    const setup = harness({ raidConfirmed: true, ...options });
+    await protect(setup);
+    const { kind } = await setup.runtime.handleResourceDelete(setup.guild, "c1");
+    outcomes.push([kind, await setup.repository.read("g1", "c1") !== null, setup.signals.length, setup.escalated.length, setup.permitted.length]);
+  }
+  assert.deepEqual(outcomes, [["allowed-owner", false, 0, 0, 0], ["allowed-approval", false, 0, 0, 1], ["raid-active", true, 1, 1, 0]]);
+});
+
+test("o redenumire aprobata este retinuta pentru refacerea de dupa raid, doar cu partea aprobata", async () => {
+  const setup = harness({ approvedActions: ["rename"] });
+  await protect(setup);
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", channelState({ name: "redenumit", topic: "altul" }), channelState());
+  assert.deepEqual(setup.permitted.map(entry => [entry.kind, entry.resourceId, entry.after?.name, entry.after?.topic]), [["channel", "c1", "redenumit", null]]);
+});
+
+test("in raid, botul nu isi corecteaza propriile modificari, nici cand canalul a revenit intre timp", async () => {
+  const altered = channelState({ name: "redenumit" });
+  const own = harness({ raidConfirmed: true, auditActor: null });
+  await protect(own);
+  await own.runtime.handleResourceUpdate({ ...own.guild, restoredState: () => altered }, "c1", altered, channelState());
+  assert.deepEqual(own.restored, []);
+  await own.runtime.handleResourceUpdate({ ...own.guild, restoredState: () => altered }, "c1", channelState({ name: "furat" }), altered);
+  assert.deepEqual(own.restored, ["c1"], "o schimbare fara autor, facuta dupa cea a botului, se corecteaza");
+
+  const settled = harness({ raidConfirmed: true });
+  await protect(settled);
+  await settled.runtime.handleResourceUpdate({ ...settled.guild, liveState: () => channelState() }, "c1", altered, channelState());
+  assert.deepEqual([settled.restored, settled.escalated], [[], ["mod-1"]], "autorul raspunde si cand canalul este deja la loc");
+});
+
+test("subiectul si celelalte campuri nepazite sunt urmarite, ca o refacere sa nu aduca valori vechi", async () => {
+  const setup = harness();
+  await protect(setup);
+  const outcome = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channelState({ topic: "subiect nou" }), channelState());
+  assert.equal(outcome.kind, "no-change");
+  assert.equal((await setup.repository.read("g1", "c1"))?.snapshot.topic, "subiect nou");
+});
+
+test("legatura cu o categorie recreata nu se pierde cand canalul se schimba in acelasi timp", async () => {
+  const setup = harness();
+  await protect(setup);
+  const stale = (await setup.repository.read("g1", "c1"))?.snapshot;
+  assert.ok(stale);
+  await setup.repository.replaceReferences("g1", "cat-1", "cat-nou");
+  await setup.repository.changeSnapshot("g1", "c1", stale, { ...stale, name: "redenumit" });
+  const kept = (await setup.repository.read("g1", "c1"))?.snapshot;
+  assert.deepEqual([kept?.name, kept?.parentId], ["redenumit", "cat-nou"]);
+});
+
+test("canalul revine si ramane in categoria recreata, chiar daca protectia l-a vazut intre timp fara categorie", async () => {
+  const existing = ["cat-1"];
+  const setup = harness({ auditActor: null, existingChannels: existing });
+  await protect(setup);
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", channelState({ parentId: null }), channelState());
+  existing[0] = "cat-nou";
+  await setup.repository.replaceReferences("g1", "cat-1", "cat-nou");
+  assert.equal((await setup.repository.read("g1", "c1"))?.snapshot.parentId, "cat-nou");
+});
+
+test("un canal a carui categorie salvata nu mai exista este tinut in cea de dinaintea schimbarii", async () => {
+  const setup = harness({ existingChannels: ["cat-2", "cat-3"] });
+  await protect(setup);
+  const outcome = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channelState({ parentId: "cat-3" }), channelState({ parentId: "cat-2" }));
+  assert.deepEqual([outcome.kind, setup.restoredSnapshots.map(entry => entry.parentId)], ["corrected", ["cat-2"]]);
 });

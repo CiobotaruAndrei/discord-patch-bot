@@ -7,7 +7,7 @@ import { collectStepFailures } from "../../shared/stepFailures.js";
 import { recordServerAuditEntry } from "../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "./sensitiveActionObserver.js";
-import { correctDelegation, delegationAlertSubject, refusedDelegation } from "./delegationAuthorization.js";
+import { approvedPermissionChange, correctDelegation, delegationAlertSubject, refusedDelegation } from "./delegationAuthorization.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export function createChannelDelegationRuntime(deps: PermissionDelegationRuntimeDeps, observer: SensitiveActionObserver) {
@@ -32,13 +32,14 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
       .filter(entry => entry.granted.length > 0);
     if (!violations.length) return;
     const eventTime = now();
+    const onApproved = approvedPermissionChange(deps, guild.id, "channel", next.id, [previous, next], eventTime);
     const match = await findAuditMatch({
       guild, types: [AuditLogEvent.ChannelOverwriteUpdate, AuditLogEvent.ChannelOverwriteCreate], eventTime, processed: processedAuditEntries, wait,
       concerns: entry => entry.targetId === next.id
     });
     const actorId = match.executorId;
     const grantedLabels = violations.flatMap(entry => entry.granted.map(({ label }) => label));
-    const refusal = await refusedDelegation(deps, guild, actorId, grantedLabels, next.id);
+    const refusal = await refusedDelegation(deps, guild, actorId, grantedLabels, next.id, onApproved);
     if (!refusal) return;
     const overwriteManager = next.permissionOverwrites;
     if (!overwriteManager?.edit) throw new Error(`Overwrite-urile canalului ${next.id} nu pot fi restaurate.`);

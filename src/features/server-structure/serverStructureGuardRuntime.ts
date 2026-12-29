@@ -10,7 +10,7 @@ import { correctsDuringRaid } from "../anti-raid/raidSurfaceEnforcement.js";
 
 import type { StructureChangeKind } from "./serverStructureActions.js";
 import type { StructureRollbackOutcome, StructureRollbackPort } from "./serverStructureRollback.js";
-import type { ProtectedResourceSnapshot } from "../protected-resources/protectedResourceTypes.js";
+import type { ProtectedResourceSnapshot } from "../resource-state/resourceState.js";
 import type { StructureSurface } from "../anti-raid/antiRaidDetection.js";
 import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 
@@ -196,7 +196,7 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
       return { kind: "guard-unavailable" };
     }
     const isProtected = await protectionCheck;
-    if (isProtected && mode === "on") return { kind: "protected-resource" };
+    if (isProtected && mode !== "off") return { kind: "protected-resource" };
     const actorId = await guild.findStructureActor(kind, resourceId).catch(() => null);
 
     const mayBeApproved = mode !== "off" && !creationRefused && !managedByIntegration;
@@ -224,7 +224,7 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     if (mode === "off" || creationRefused) return { kind: "signalled", actorId, rollback: null };
 
     if (mode === "raid") {
-      if (!correctsDuringRaid(isProtected ? "protected-resource" : "server-structure", deleted ? "delete" : "change")) return { kind: "signalled", actorId, rollback: null };
+      if (!correctsDuringRaid("server-structure", deleted ? "delete" : "change")) return { kind: "signalled", actorId, rollback: null };
       const revertedInRaid = await rollback(guild, kind, resourceId, snapshot);
       await escalateRefusedInRaid(deps.reportRaidActor, guild.id, decision, "server-structure");
       return { kind: "signalled", actorId, rollback: revertedInRaid };

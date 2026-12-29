@@ -1,6 +1,7 @@
 import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
 
 import { listOf, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
+import { afterProcessStops } from "./simulatedProcess.js";
 import { SIMULATED_IDS, simulatedMember, simulatedRole, simulatedUser, type SimulatedGuild, type SimulatedMember } from "./simulatedGuild.js";
 
 type Payload = Record<string, unknown>;
@@ -86,7 +87,7 @@ export function createSimulatedStructure(guild: SimulatedGuild, nextId: () => st
     announce();
     if (delivery === "after") announceEntries();
     if (delivery !== "late") return;
-    const waiting = new Promise<void>(resolve => setTimeout(() => { announceEntries(); resolve(); }, LATE_DELIVERY_MS)).finally(() => late.delete(waiting));
+    const waiting = new Promise<void>(resolve => setTimeout(() => { afterProcessStops(announceEntries); resolve(); }, LATE_DELIVERY_MS)).finally(() => late.delete(waiting));
     late.add(waiting);
   }
 

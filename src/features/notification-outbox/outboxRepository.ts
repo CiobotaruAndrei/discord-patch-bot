@@ -123,10 +123,10 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
   }
 
   async function markDeliveryAccepted(lease: OutboxLeaseToken, now: Date): Promise<number> {
-    const res = await NotificationOutboxModel.updateOne(
+    const res = await withMongoRetry(() => NotificationOutboxModel.updateOne(
       leaseGuard(lease),
       { $set: { status: "delivered-pending", deliveryAcceptedAt: now, statusChangedAt: now } }
-    );
+    ), { label: "outboxDeliveryAccepted" });
     return modifiedDocuments(res);
   }
 

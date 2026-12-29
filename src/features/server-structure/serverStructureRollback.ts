@@ -1,7 +1,7 @@
 "use strict";
 
 import type { StructureChangeKind } from "./serverStructureActions.js";
-import type { ProtectedResourceSnapshot } from "../protected-resources/protectedResourceTypes.js";
+import type { ProtectedResourceSnapshot } from "../resource-state/resourceState.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type StructureRollbackOperation = "remove-created" | "recreate-deleted";

@@ -82,6 +82,7 @@ test("player-count: un canal sters opreste alertele cu motiv si alerta pentru ad
 test("future-release: un canal inaccesibil opreste notificarile cu motiv si alerta pentru admini", async () => {
   const store = recorder();
   const service = createFutureReleaseNotificationService({
+    withMongoRetry: fn => fn(),
     GuildModel: { exists: async () => ({ _id: "g1" }), updateOne: store.updateOne },
     listSubscribedGuilds: async () => [{
       _id: "g1",

@@ -7,7 +7,8 @@ import type { FutureReleaseGameEntry } from "../../features/guild-config/gameLis
 
 const NOW = new Date("2026-07-18T00:00:00.000Z");
 
-function harness(entry: FutureReleaseGameEntry, initializing = false, stillDeliverable: () => boolean = () => true) {
+function harness(entry: FutureReleaseGameEntry, initializing = false, stillDeliverable: () => boolean = () => true, failedWrites = 0) {
+  let failuresLeft = failedWrites;
   const sends: Array<{ payload: Record<string, unknown>; context: string }> = [];
   const checks: Array<Record<string, unknown>> = [];
   const writes: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> | Array<Record<string, unknown>> }> = [];
@@ -25,6 +26,7 @@ function harness(entry: FutureReleaseGameEntry, initializing = false, stillDeliv
       return stillDeliverable() ? { _id: "guild-1" } : null;
     },
     updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown> | Array<Record<string, unknown>>) => {
+      if (failuresLeft-- > 0) throw new Error("baza de date a cazut");
       writes.push({ filter, update });
       return { matchedCount: 1, modifiedCount: 1 };
     }
@@ -50,6 +52,7 @@ function harness(entry: FutureReleaseGameEntry, initializing = false, stillDeliv
       price_overview: { initial: 4000, final: 4000, discount_percent: 0, final_formatted: "39,99 EUR" }
     }),
     DEFAULT_CURRENCY: "EUR",
+    withMongoRetry: fn => fn().catch(fn),
     now: () => NOW
   });
   return { service, sends, writes, checks, guild };
@@ -117,6 +120,7 @@ test("future-release nu finalizeaza initializarea cand sursa live nu raspunde", 
     chooseBestSteamMatch: () => null,
     fetchSteamPriceDetails: async () => null,
     DEFAULT_CURRENCY: "EUR",
+    withMongoRetry: fn => fn(),
     now: () => NOW
   });
   await failing.checkForFutureReleases({ user: { id: "bot" }, channels: { fetch: async () => null } });
@@ -159,11 +163,19 @@ test("data exacta scrisa de admin ramane valabila cat timp Steam nu anunta ziua"
       searchSteamGameByName: async () => [],
       chooseBestSteamMatch: () => null,
       fetchSteamPriceDetails: async () => ({ name: "Silksong", release_date: { coming_soon: true, date } }),
-      DEFAULT_CURRENCY: "EUR"
+      DEFAULT_CURRENCY: "EUR",
+      withMongoRetry: fn => fn()
     }).fetchObservation({ ...READY_ENTRY, sourceAppId: "10", ...entry }, "EUR", NOW);
     return observed?.observation.releaseDate;
   };
   assert.equal(await observe("Coming soon", { manualReleaseDate: "15.08.2026" }), "15.08.2026");
   assert.equal(await observe("Aug 20, 2026", { manualReleaseDate: "15.08.2026" }), "Aug 20, 2026");
   assert.equal(await observe("Q4 2027", { releaseDate: "Aug 20, 2026" }), "Q4 2027");
+});
+
+test("o cadere scurta a bazei de date dupa trimitere nu lasa alerta de lansare nesalvata", async () => {
+  const { service, sends, writes } = harness({ ...READY_ENTRY, baselineDone: true }, false, () => true, 1);
+  await service.checkForFutureReleases({ user: { id: "bot" }, channels: { fetch: async () => null } });
+  assert.ok(sends.length > 0);
+  assert.equal(writes.length, 1);
 });

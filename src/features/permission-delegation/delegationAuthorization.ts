@@ -7,6 +7,8 @@ import {
   failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, revertEach, trustedAuthorsOf,
   type AuditMatch, type GuildLike, type PermissionDelegationRuntimeDeps
 } from "./permissionDelegationContext.js";
+import { changeLimitedTo } from "../anti-raid/permittedChanges.js";
+import { captureSnapshot } from "../resource-state/resourceState.js";
 import type { SensitiveActionObserver } from "./sensitiveActionObserver.js";
 
 const DELEGATION_SANCTION_REASON =
@@ -37,12 +39,27 @@ export function actorLabel(actorId: string | null): string {
   return actorId ? `<@${actorId}>` : tr`nedetectat`;
 }
 
+export function approvedPermissionChange(
+  { rememberPermitted }: Pick<PermissionDelegationRuntimeDeps, "rememberPermitted">,
+  guildId: string,
+  kind: "channel" | "role",
+  resourceId: string,
+  [previous, next]: readonly [unknown, unknown],
+  eventTime: number
+): () => Promise<unknown> {
+  const [before, after] = [captureSnapshot(previous), captureSnapshot(next)];
+  return async () => rememberPermitted?.(guildId, {
+    at: new Date(eventTime), kind, resourceId, before, after: changeLimitedTo(["permissions"], before, after)
+  }).catch(() => undefined);
+}
+
 export async function refusedDelegation(
   deps: Pick<PermissionDelegationRuntimeDeps, "guard">,
   guild: GuildLike,
   actorId: string | null,
   labels: readonly string[],
-  targetId: string
+  targetId: string,
+  onApproved?: () => Promise<unknown>
 ): Promise<RefusedDelegation | null> {
   const { guard } = deps;
   const trusted = trustedAuthorsOf(guild);
@@ -55,6 +72,7 @@ export async function refusedDelegation(
   const decision = await decideChange(trusted, actorId, guard
     ? author => guard.consumeApproval(guild.id, author, labels, targetId)
     : null);
+  if (decision.kind === "approved") await onApproved?.();
   return decision.kind === "refused" ? { ...decision, duringRaid: mode === "raid" } : null;
 }
 

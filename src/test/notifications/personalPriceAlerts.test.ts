@@ -15,8 +15,14 @@ function watchIdOf(deal: DealInfo): string {
   return String(valueAt(dealActionRow(deal, "EUR"), "components", 0, "custom_id") ?? "");
 }
 
-async function runtimeWith(options: { feed?: DealInfo[]; steam?: DealInfo[]; feedFails?: boolean; send?: (userId: string) => Promise<unknown> } = {}) {
+async function runtimeWith(options: { feed?: DealInfo[]; steam?: DealInfo[]; feedFails?: boolean; finishFailures?: number; send?: (userId: string) => Promise<unknown> } = {}) {
   const store = personalPriceAlertStore();
+  const { deleteOne } = store;
+  let failuresLeft = options.finishFailures ?? 0;
+  store.deleteOne = async filter => {
+    if (failuresLeft-- > 0) throw new Error("baza de date a cazut");
+    return deleteOne(filter);
+  };
   const alerts = createPersonalPriceAlertRepository(store);
   const sent: Array<{ userId: string; payload: unknown }> = [];
   const steamRequests: string[][] = [];
@@ -30,6 +36,7 @@ async function runtimeWith(options: { feed?: DealInfo[]; steam?: DealInfo[]; fee
     formatPrice: (value, currency) => `${value} ${currency}`,
     sleepIfPositive: async () => undefined,
     DISCORD_SEND_DELAY_MS: 0,
+    withMongoRetry: fn => fn().catch(fn),
     logger: (_level, _context, message) => { logs.push(message); }
   });
   const client = { users: { send: async (userId: string, payload: unknown) => { await options.send?.(userId); sent.push({ userId, payload }); } } };
@@ -49,6 +56,15 @@ test("alerta personala vine in privat o singura data, cand pretul ajunge la prag
   assert.equal(valueAt(sent[0].payload, "embeds", 0, "title"), "Portal a ajuns la pretul dorit");
   assert.match(String(valueAt(sent[0].payload, "embeds", 0, "description")), /Acum costa \*\*1\.99 EUR\*\* pe \*\*Steam\*\*; ai cerut \*\*1\.99 EUR\*\*/);
   assert.deepEqual(store.records.map(record => record.userId), ["u2"], "alerta cu prag mai mic asteapta in continuare");
+});
+
+test("o cadere scurta a bazei de date dupa trimitere nu aduce alerta personala a doua oara", async () => {
+  const { store, sent, watch, check } = await runtimeWith({ feed: [PORTAL], finishFailures: 1 });
+  await watch("u1", 5);
+  await check();
+  await check();
+  assert.equal(sent.length, 1);
+  assert.equal(store.records.length, 0);
 });
 
 test("pretul Steam declanseaza alerta si cand jocul lipseste din lista de reduceri sau lista nu poate fi citita", async () => {

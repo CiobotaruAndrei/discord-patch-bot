@@ -21,6 +21,7 @@ export function createWebhookGuard(context: ProtectionContext): WebhookGuardRunt
     publish: context.publishToRequestChannel,
     recordAudit: context.recordAudit,
     rememberRecreated: context.rememberRecreated,
+    rememberPermitted: context.rememberPermitted,
     reportRaidActor: antiRaidRuntime.escalateActor,
     reportRaidWebhook: antiRaidRuntime.observeRaidWebhook,
     logger: context.mongo.logger

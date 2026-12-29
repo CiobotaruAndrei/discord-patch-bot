@@ -2,11 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { emptyResourceSnapshot } from "./emptySnapshotFixtures.js";
 
-import {
-  captureSnapshot,
-  diffSnapshot,
-  isProtectedResourceType
-} from "../../features/protected-resources/protectedResourceTypes.js";
+import { isProtectedResourceType } from "../../features/protected-resources/protectedResourceTypes.js";
+import { captureSnapshot, diffSnapshot } from "../../features/resource-state/resourceState.js";
 import { evaluateProtectionReadiness } from "../../features/protected-resources/protectedResourceReadiness.js";
 import {
   PROTECTED_RESOURCE_LIMIT,

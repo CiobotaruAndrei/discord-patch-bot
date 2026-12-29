@@ -28,6 +28,7 @@ interface PersonalPriceAlertRuntimeDeps {
   formatPrice(value: string | number, currencyCode?: string | null): string;
   sleepIfPositive(ms: number): Promise<void>;
   DISCORD_SEND_DELAY_MS: number;
+  withMongoRetry<T>(fn: () => Promise<T>, options?: { label?: string }): Promise<T>;
   logger: LoggerFunction;
 }
 
@@ -86,7 +87,7 @@ export function createPersonalPriceAlertRuntime(deps: PersonalPriceAlertRuntimeD
         return false;
       }
     }
-    await alerts.finish(alert);
+    await deps.withMongoRetry(() => alerts.finish(alert), { label: "personalPriceAlert:finish" });
     await deps.sleepIfPositive(deps.DISCORD_SEND_DELAY_MS);
     return true;
   }
@@ -111,7 +112,7 @@ export function createPersonalPriceAlertRuntime(deps: PersonalPriceAlertRuntimeD
 
 export const PERSONAL_PRICE_ALERT_RUNTIME_KEYS = [
   "DISCORD_SEND_DELAY_MS", "PersonalPriceAlertModel", "fetchDeals", "fetchSteamAppPrices", "formatPrice",
-  "getDealsCacheData", "logger", "setDealsCache", "sleepIfPositive"
+  "getDealsCacheData", "logger", "setDealsCache", "sleepIfPositive", "withMongoRetry"
 ] as const;
 
 export type PersonalPriceAlertRuntimeKeysProof = Proven<ExactKeys<PersonalPriceAlertRuntimeDeps, typeof PERSONAL_PRICE_ALERT_RUNTIME_KEYS>>;

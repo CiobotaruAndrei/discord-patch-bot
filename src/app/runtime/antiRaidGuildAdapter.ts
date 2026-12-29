@@ -19,6 +19,7 @@ import type { WritableChannelProbe } from "../../features/anti-raid/muteEffectiv
 import type { RaidGuildPort, SanctionOutcome } from "../../features/anti-raid/antiRaidIntervention.js";
 import type { SanctionStep } from "../../features/anti-raid/antiRaidIncidentTypes.js";
 import { ELEVATED_PERMISSION_FLAGS } from "../../features/moderation-guard/elevatedPermissions.js";
+import { isTemporaryDiscordError } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 const PURGE_BATCH = 100;
@@ -68,6 +69,7 @@ function failure(error: unknown): SanctionOutcome {
   return {
     applied: false,
     retryable: isRetryable(error),
+    temporary: isTemporaryDiscordError(error),
     error: error instanceof Error ? error.message : String(error)
   };
 }
@@ -163,6 +165,7 @@ export function adaptRaidGuild(
         try {
           target = await fetchChannel(channelId);
         } catch (error) {
+          if (isTemporaryDiscordError(error)) throw error;
           return isUnknownChannelError(error);
         }
         if (!target) return true;
@@ -299,6 +302,7 @@ export function adaptRaidGuild(
       if (targets.size === 0 && webhooks.size === 0) return { deleted: 0, unreachable: 0 };
       let deleted = 0;
       let unreachable = 0;
+      let interrupted = 0;
       const unscanned: Array<{ channelId: string; pagesScanned: number }> = [];
 
       const belongsToRaid = (message: unknown): boolean => {
@@ -350,6 +354,7 @@ export function adaptRaidGuild(
             }
           } catch (error: unknown) {
             readable = false;
+            if (isTemporaryDiscordError(error)) interrupted += 1;
             logger?.("WARN", "ANTI_RAID", "Curatarea mesajelor a esuat pentru un canal", {
               guildId,
               channelId,
@@ -369,7 +374,7 @@ export function adaptRaidGuild(
           });
         }
       }
-      return { deleted, unreachable, unscanned };
+      return { deleted, unreachable, unscanned, interrupted };
     },
 
     async publish(body) {

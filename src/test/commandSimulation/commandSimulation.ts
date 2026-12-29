@@ -15,6 +15,7 @@ import { visibleTexts } from "./discordPayloadLimits.js";
 import { createSimulatedMessages, type SimulatedMessages } from "./simulatedMessages.js";
 import { SIMULATED_IDS, createSimulatedGuild, type SimulatedGuild } from "./simulatedGuild.js";
 import { accelerateTime, startSimulatedProtections, type SimulatedProtections } from "./simulatedProtections.js";
+import type { SourceRegistryApi } from "../../sources/sourceRegistryFactory.js";
 import type { SourceCondition } from "./simulatedSources.js";
 import { noResolvedOptions, optionDefinition, type OptionDefinition, type ResolvedOptions } from "./optionValues.js";
 
@@ -55,7 +56,8 @@ export interface CommandSimulation {
   startRecording(): DiscordActivity;
   run(command: SimulatedCommand, choose: OptionChooser, options?: RunOptions): Promise<SimulatedRun>;
   press(component: Payload, shownIn: RecordedMessage, options?: RunOptions): Promise<SimulatedRun>;
-  runPeriodicChecks(): Promise<Pick<SimulatedRun, "problems" | "logged">>;
+  runPeriodicChecks(): Promise<Pick<SimulatedRun, "activity" | "problems" | "logged">>;
+  passTime(milliseconds: number): void;
   failRequests(choose: ((path: string) => SimulatedFailure | null) | null): void;
   close(): Promise<void>;
 }
@@ -98,7 +100,13 @@ export async function mongoIsReachable(dbName: string): Promise<boolean> {
   return mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 2000, dbName }).then(() => true, () => false);
 }
 
-export async function startCommandSimulation(sources: SourceCondition = "working", { withProtections = false } = {}): Promise<CommandSimulation> {
+interface SimulationOptions {
+  withProtections?: boolean;
+  acceleratedTime?: boolean;
+  adaptSources?: (sources: SourceRegistryApi) => SourceRegistryApi;
+}
+
+export async function startCommandSimulation(sources: SourceCondition = "working", { withProtections = false, acceleratedTime = withProtections, adaptSources = sources => sources }: SimulationOptions = {}): Promise<CommandSimulation> {
   process.env.MONGO_URI ||= MONGO_URI;
   process.env.DISCORD_TOKEN ||= "test_discord_token";
   process.env.DISCORD_CLIENT_ID ||= SIMULATED_IDS.bot;
@@ -113,7 +121,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   };
   for (const method of ["log", "info", "warn", "error"] as const) mock.method(console, method, keepLog);
 
-  const passTime = withProtections ? accelerateTime() : null;
+  const passTime = acceleratedTime ? accelerateTime() : null;
   const { commandRuntimeInput, mongoContextBundles } = await import("../../app/runtimeComposition.js");
   const { default: commandRegistry } = await import("../../features/command-registry/commandRegistry.js");
   const { loadConfig } = await import("../../config/configLoader.js");
@@ -150,12 +158,12 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   messages.connect(receive);
 
   commandRuntimeInput.mongo.setAdminAlertDiscordClient(client);
-  const protections = passTime
+  const protections = withProtections && passTime
     ? await startSimulatedProtections(client, { ...commandRuntimeInput.mongo, ...mongoContextBundles.repositories }, commandRuntimeInput.sources, structure, passTime, api) : null;
   const interventions = protections ? {} : { captureRaidBaseline: async () => true, captureWebhookBaseline: async () => true, runRaidIntervention: async () => true };
   const registry = commandRegistry.createCommandRegistry({
     ...commandRuntimeInput,
-    sources: createSimulatedSources(commandRuntimeInput.sources, sources),
+    sources: adaptSources(createSimulatedSources(commandRuntimeInput.sources, sources)),
     mongo: { ...commandRuntimeInput.mongo, ...interventions }
   });
   const { games } = await loadConfig();
@@ -250,18 +258,23 @@ export async function startCommandSimulation(sources: SourceCondition = "working
         data: { component_type: kind, custom_id: component.custom_id, ...(values ? { values } : {}), ...(resolved ? { resolved } : {}) }
       }, options);
     },
+    passTime: milliseconds => { passTime?.(milliseconds); },
     async runPeriodicChecks() {
       const activity = api.startRecording();
       logged.length = 0;
       const problems: string[] = [];
-      for (const check of registry.periodicChecks) {
+      const jobs = [
+        ...registry.periodicChecks.map(check => ({ label: check.label, run: () => check.run({ client, games, shouldAbort: () => false }) })),
+        { label: "drainOutbox", run: async (): Promise<unknown> => registry.drainOutbox(client) }
+      ];
+      for (const job of jobs) {
         try {
-          await check.run({ client, games, shouldAbort: () => false });
+          await job.run();
         } catch (error: unknown) {
-          problems.push(`${check.label}: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
+          problems.push(`${job.label}: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
         }
       }
-      return { problems: [...problems, ...activity.problems], logged: [...logged] };
+      return { activity, problems: [...problems, ...activity.problems], logged: [...logged] };
     },
     async close() {
       await protections?.finished();

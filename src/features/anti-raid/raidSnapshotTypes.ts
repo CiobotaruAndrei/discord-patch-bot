@@ -385,6 +385,18 @@ export function liveReplacements(remaps: readonly ResourceRemap[], existing: Rea
   });
 }
 
+export function withAbandonedReplacements(recreated: readonly ResourceRemap[], known: readonly ResourceRemap[], existing: ReadonlySet<string>): ResourceRemap[] {
+  return recreated.flatMap(({ previousId, nextId }) => {
+    const earlier = new Set([previousId]);
+    for (const id of earlier) {
+      for (const entry of known) {
+        if (entry.previousId === id && entry.nextId !== nextId && !existing.has(entry.nextId)) earlier.add(entry.nextId);
+      }
+    }
+    return [...earlier].map(id => ({ previousId: id, nextId }));
+  });
+}
+
 export function remapChannelId(channelId: string | null, recreated: readonly ResourceRemap[]): string | null {
   if (!channelId) return null;
   const moved = recreated.find(entry => entry.previousId === channelId);

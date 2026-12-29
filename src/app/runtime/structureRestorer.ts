@@ -1,4 +1,4 @@
-import type { ProtectedResourceSnapshot } from "../../features/protected-resources/protectedResourceTypes.js";
+import { captureSnapshot, type ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
 import { webhookAvatarUrl } from "../../features/anti-raid/raidSnapshotTypes.js";
 import { fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
@@ -62,7 +62,7 @@ export function createStructureRestorer(guild: unknown, ownChanges: OwnStructure
       ownChanges.remember("roleCreate", roleId);
       if (place === null) return { roleId, positioned: true };
       const setPosition = asyncMethodOf(created, "setPosition");
-      return { roleId, positioned: setPosition ? await setPosition(place, { reason: reason() }).then(() => true, () => false) : false };
+      return { roleId, positioned: setPosition ? await setPosition(place.place, { reason: reason() }).then(() => place.reachable, () => false) : false };
     },
 
     async restoreChannel(channelId: string, saved: SavedChannel): Promise<boolean> {
@@ -70,7 +70,8 @@ export function createStructureRestorer(guild: unknown, ownChanges: OwnStructure
       const edit = asyncMethodOf(live, "edit");
       if (!edit) return false;
       const converted = saved.channelType !== null && saved.channelType !== recordOf(live).type;
-      await edit({ ...channelPayload(saved), ...(converted ? { type: saved.channelType } : {}) });
+      const edited = await edit({ ...channelPayload(saved), ...(converted ? { type: saved.channelType } : {}) });
+      ownChanges.rememberRestored(channelId, captureSnapshot(edited ?? live));
       return returnChannelToPlace(guild, channelId, saved.position, reason());
     },
 
@@ -78,7 +79,8 @@ export function createStructureRestorer(guild: unknown, ownChanges: OwnStructure
       const live = liveResource("role", roleId);
       const edit = asyncMethodOf(live, "edit");
       if (!edit) return false;
-      await edit(rolePayload(saved));
+      const edited = await edit(rolePayload(saved));
+      ownChanges.rememberRestored(roleId, captureSnapshot(edited ?? live));
       return returnRoleToPlace(guild, live, saved.position, reason());
     },
 

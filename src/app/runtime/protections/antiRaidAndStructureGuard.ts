@@ -21,5 +21,5 @@ export function startAntiRaidAndStructureGuard(context: ProtectionContext): Gate
     reportRaidActor: context.antiRaidRuntime.escalateActor,
     rememberRecreated: context.rememberRecreated,
     logger: context.mongo.logger
-  }), context.ownStructureChanges);
+  }), context.ownStructureChanges, context.observeOwnerChange);
 }

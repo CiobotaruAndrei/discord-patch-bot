@@ -1,5 +1,6 @@
 import { tr } from "../../../shared/language/botLanguage.js";
 import type { AntiRaidRuntime } from "../../../features/anti-raid/antiRaidRuntime.js";
+import type { ObservedChange, PermittedChangeMemory } from "../../../features/anti-raid/permittedChangeMemory.js";
 import type { StructureChangeKind } from "../../../features/server-structure/serverStructureActions.js";
 import type { ServerStructureGuardRuntime } from "../../../features/server-structure/serverStructureGuardRuntime.js";
 import { adaptStructureGuardGuild } from "../../runtime/serverStructureGuildAdapter.js";
@@ -11,7 +12,8 @@ import { createProtectionGuard } from "../protectionGuard.js";
 export function antiRaidEvents(
   runtime: AntiRaidRuntime,
   structureGuard: ServerStructureGuardRuntime,
-  ownStructureChanges: OwnStructureChanges
+  ownStructureChanges: OwnStructureChanges,
+  permitted: PermittedChangeMemory
 ): GatewayEventModule {
   return {
     name: "anti-raid",
@@ -23,7 +25,13 @@ export function antiRaidEvents(
       const structureEvent = (kind: StructureChangeKind, event: ResourceEvent<unknown>): void => {
         const deleted = kind === "channelDelete" || kind === "roleDelete";
         const guild = adaptStructureGuardGuild(event.guild, event.guildId, ownStructureChanges, event.at);
-        watch(kind, event.guildId, () => structureGuard.handleStructureChange(guild, kind, event.resourceId, deleted ? event.state : null, event.managed));
+        watch(kind, event.guildId, async () => {
+          const outcome = await structureGuard.handleStructureChange(guild, kind, event.resourceId, deleted ? event.state : null, event.managed);
+          if (outcome.kind !== "allowed-approval") return;
+          await permitted.remember(event.guildId, {
+            at: new Date(event.at), kind: kind === "roleCreate" || kind === "roleDelete" ? "role" : "channel", resourceId: event.resourceId, before: null, after: deleted ? null : event.state
+          });
+        });
       };
       messages.subscribe((message, change) => {
         if (change === "edited") return;
@@ -42,6 +50,16 @@ export function antiRaidEvents(
       });
       const noteChange = ({ guildId }: { guildId: string }): void => runtime.noteStructureChange(guildId);
       for (const event of ["channelCreate", "channelUpdate", "channelDelete", "roleCreate", "roleUpdate", "roleDelete", "webhooksUpdate"] as const) guildEvents.on(event, noteChange);
+      const ownerEvent = (name: string, event: ResourceEvent<unknown>, observe: (change: ObservedChange) => Promise<unknown>): void => {
+        if (!event.managed) watch(`owner:${name}`, event.guildId, () => observe({ guildId: event.guildId, guild: event.guild, resourceId: event.resourceId, at: event.at }));
+      };
+      guildEvents.on("channelUpdate", event => ownerEvent("channelUpdate", event, change => permitted.updated("channel", change, event.previousState, event.state)));
+      guildEvents.on("roleUpdate", event => ownerEvent("roleUpdate", event, change => permitted.updated("role", change, event.previousState, event.state)));
+      guildEvents.on("channelCreate", event => ownerEvent("channelCreate", event, change => permitted.created("channel", change, event.state)));
+      guildEvents.on("roleCreate", event => ownerEvent("roleCreate", event, change => permitted.created("role", change, event.state)));
+      guildEvents.on("channelDelete", event => ownerEvent("channelDelete", event, change => permitted.deleted("channel", change)));
+      guildEvents.on("roleDelete", event => ownerEvent("roleDelete", event, change => permitted.deleted("role", change)));
+      guildEvents.on("webhooksUpdate", event => ownerEvent("webhooksUpdate", event, change => permitted.webhooksChanged(change)));
       guildEvents.on("channelCreate", event => structureEvent("channelCreate", event));
       guildEvents.on("channelDelete", event => structureEvent("channelDelete", event));
       guildEvents.on("roleCreate", event => structureEvent("roleCreate", event));

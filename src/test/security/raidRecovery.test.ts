@@ -6,7 +6,7 @@ import { isRecord, listOf, recordOf, textOf } from "../../shared/unknownValues.j
 import { valueAt } from "../recordedValuePath.js";
 
 import { createRaidRecoveryRuntime } from "../../features/anti-raid/raidRecoveryRuntime.js";
-import { describeRecovery, emptyProtections, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, unreadableRecoveryKinds, webhookAvatarUrl, withManualLocks } from "../../features/anti-raid/raidSnapshotTypes.js";
+import { describeRecovery, emptyProtections, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, unreadableRecoveryKinds, webhookAvatarUrl, withAbandonedReplacements, withManualLocks } from "../../features/anti-raid/raidSnapshotTypes.js";
 import { adaptRecoveryGuild } from "../../app/runtime/raidRecoveryGuildAdapter.js";
 import { moduleContext } from "../moduleContextStub.js";
 import type { RecoveryGuildPort } from "../../features/anti-raid/raidRecoveryRuntime.js";
@@ -31,7 +31,9 @@ function snapshotModel(): RaidSnapshotModelLike & { docs: Map<string, Record<str
         const seedSource = update.$setOnInsert ?? update.$set;
         const seed = isRecord(seedSource) ? seedSource : null;
         if (!options?.upsert || !seed) return { matchedCount: 0, modifiedCount: 0 };
-        docs.set(id, { _id: id, ...seed });
+        const inserted: Record<string, unknown> = { _id: id, ...recordOf(update.$set), ...seed };
+        for (const [field, value] of Object.entries(recordOf(update.$push))) inserted[field] = isRecord(value) && "$each" in value ? listOf(value.$each) : [value];
+        docs.set(id, inserted);
         return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
       }
       for (const [field, expected] of Object.entries(filter)) {
@@ -63,7 +65,7 @@ function snapshotModel(): RaidSnapshotModelLike & { docs: Map<string, Record<str
       if (update.$set) Object.assign(existing, update.$set);
       for (const [field, value] of Object.entries(recordOf(update.$push))) {
         const current = existing[field];
-        existing[field] = [...(Array.isArray(current) ? current : []), value];
+        existing[field] = [...(Array.isArray(current) ? current : []), ...(isRecord(value) && "$each" in value ? listOf(value.$each) : [value])];
       }
       return { matchedCount: 1, modifiedCount: 1 };
     }
@@ -1350,17 +1352,20 @@ const UNREADABLE_SNAPSHOT = snapshotWith({
 const UNREADABLE_STATE = { webhookIds: null, inviteCodes: null, protections: null };
 
 test("adaptorul de recovery raporteaza ca necunoscute resursele pe care nu le poate citi", async () => {
+  const refusing = { id: "g1", fetchWebhooks: async () => { throw new Error("Discord 500"); }, invites: { fetch: async () => { throw new Error("Discord 500"); } } };
   const port = adaptRecoveryGuild(
-    { id: "g1", fetchWebhooks: async () => { throw new Error("Discord 500"); }, invites: { fetch: async () => { throw new Error("Discord 500"); } } },
+    refusing,
     createOwnStructureChanges(), async () => { throw new Error("mongo cazut"); },
     async () => true,
     async () => undefined
   );
   assert.ok(port);
 
-  const current = await port.readCurrentState();
-
-  assert.deepEqual([current.webhookIds, current.inviteCodes, current.protections], [null, null, null]);
+  await assert.rejects(port.readCurrentState(), /mongo cazut/, "fara setari nu se face niciun plan; refacerea se reia la urmatoarea verificare");
+  const readable = adaptRecoveryGuild(refusing, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined);
+  assert.ok(readable);
+  const current = await readable.readCurrentState();
+  assert.deepEqual([current.webhookIds, current.inviteCodes], [null, null]);
 });
 
 test("o stare necitibila tine recovery-ul incomplet, fara sa dubleze sau sa piarda resurse (review PR #1103)", async () => {
@@ -1381,10 +1386,10 @@ test("o stare necitibila tine recovery-ul incomplet, fara sa dubleze sau sa piar
   assert.deepEqual(setup.protections, []);
 });
 
-test("o stare care nu poate fi citita deloc ajunge la owner dupa trei incercari (review PR #1103)", async () => {
+test("o stare care nu poate fi citita deloc ajunge la owner dupa treizeci de incercari (review PR #1103)", async () => {
   const setup = harness({ snapshot: UNREADABLE_SNAPSHOT, current: UNREADABLE_STATE });
   await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
-  for (let attempt = 0; attempt < 3; attempt += 1) await setup.runtime.restore(setup.guild, INCIDENT);
+  for (let attempt = 0; attempt < 30; attempt += 1) await setup.runtime.restore(setup.guild, INCIDENT);
 
   const last = await setup.runtime.restore(setup.guild, INCIDENT);
   assert.ok(last.kind === "restored");
@@ -1447,15 +1452,17 @@ test("daca incidentul nu poate fi citit, planul nu se salveaza fara canalele cre
   assert.deepEqual(removed, ["c-raid"]);
 });
 
+const PLAN_AND_START = 2;
+
 async function recoveryWithUnrecordedResult() {
   const setup = harness({ snapshot: snapshotWith({ channels: [lostChannel] }) });
   await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
   const write = setup.model.updateOne;
-  let planSaved = false;
+  let recordedWrites = 0;
   setup.model.updateOne = async (filter, update, options) => {
     if (Array.isArray(recordOf(update.$set).operations)) {
-      if (planSaved) throw new Error("mongo indisponibil");
-      planSaved = true;
+      if (recordedWrites >= PLAN_AND_START) throw new Error("mongo indisponibil");
+      recordedWrites += 1;
     }
     return write(filter, update, options);
   };
@@ -1623,4 +1630,104 @@ test("rolurile sterse in raid se recreeaza de jos in sus, ca fiecare sa ajunga d
   const roles = [8, 3, 5].map(position => ({ ...BASE_ROLE, roleId: `rol-${position}`, position }));
   const operations = planRecovery(snapshotWith({ roles }), stateWith({}));
   assert.deepEqual(operations.map(entry => entry.resourceId), ["rol-3", "rol-5", "rol-8", "role"]);
+});
+
+const outage = (): Error => Object.assign(new Error("Service Unavailable"), { status: 503 });
+
+function trackedRecovery(snapshot: RaidSnapshot, deps: Partial<Parameters<typeof createRaidRecoveryRuntime>[0]> = {}) {
+  const setup = harness({ snapshot });
+  const live = { channelIds: new Set<string>(), roleIds: new Set<string>() };
+  const orders: string[] = [];
+  const recreate = setup.guild.recreateChannel;
+  const guild: RecoveryGuildPort = {
+    ...setup.guild,
+    readCurrentState: async () => ({ channelIds: [...live.channelIds], roleIds: [...live.roleIds], webhookIds: [], inviteCodes: [], protections: emptyProtections() }),
+    recreateChannel: async channel => { const id = await recreate(channel); if (id) live.channelIds.add(id); return id; },
+    restoreOrder: async kind => { orders.push(kind); return true; }
+  };
+  return { ...setup, guild, live, orders, runtime: createRaidRecoveryRuntime({ RaidSnapshotModel: setup.model, now: () => NOW, ...deps }) };
+}
+
+test("cat Discord nu raspunde, recrearea ramane in asteptare, iar ordinea se reface abia dupa ea", async () => {
+  const setup = trackedRecovery(snapshotWith({ channels: [lostChannel] }));
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
+
+  const down = await setup.runtime.restore({ ...setup.guild, recreateChannel: async () => { throw outage(); } }, INCIDENT);
+  assert.equal(down.kind === "restored" && down.complete, false);
+  assert.deepEqual([setup.created, setup.orders], [[], []]);
+
+  const back = await setup.runtime.restore(setup.guild, INCIDENT);
+  assert.equal(back.kind === "restored" && back.complete, true);
+  assert.deepEqual([setup.created, setup.orders], [["channel:c1"], ["channel"]]);
+});
+
+test("un canal asteapta categoria lui, nu se recreeaza in afara ei", async () => {
+  const setup = trackedRecovery(snapshotWith({ channels: [{ ...lostChannel, channelId: "cat", name: "Info", channelType: 4 }, { ...lostChannel, parentId: "cat" }] }));
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
+  const tried: string[] = [];
+  await setup.runtime.restore({ ...setup.guild, recreateChannel: async channel => { tried.push(channel.channelId); throw outage(); } }, INCIDENT);
+  assert.deepEqual(tried, ["cat"]);
+});
+
+test("mutarea protectiei pe canalul recreat se reincearca, iar incidentul nu se inchide pana reuseste", async () => {
+  let failing = true;
+  const moved: string[] = [];
+  const setup = trackedRecovery(snapshotWith({ channels: [lostChannel] }), {
+    onResourceRecreated: async (_guildId, previousId, nextId) => {
+      if (failing) throw new Error("mongo cazut");
+      moved.push(`${previousId}>${nextId}`);
+    }
+  });
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
+
+  const first = await setup.runtime.restore(setup.guild, INCIDENT);
+  assert.equal(first.kind === "restored" && first.complete, false);
+  failing = false;
+  const second = await setup.runtime.restore(setup.guild, INCIDENT);
+  assert.equal(second.kind === "restored" && second.complete, true);
+  assert.deepEqual([moved, setup.created], [["c1>c1-nou"], ["channel:c1"]]);
+});
+
+test("protectia ramasa pe un inlocuitor sters intre timp ajunge si ea pe canalul final", () => {
+  const known = [{ previousId: "c1", nextId: "c1-a" }, { previousId: "c1-a", nextId: "c1-b" }];
+  assert.deepEqual(withAbandonedReplacements([{ previousId: "c1", nextId: "c1-b" }], known, new Set(["c1-b"])),
+    [{ previousId: "c1", nextId: "c1-b" }, { previousId: "c1-a", nextId: "c1-b" }]);
+});
+
+test("canalul sters cu voie in raid nu se mai recreeaza", async () => {
+  const setup = trackedRecovery(snapshotWith({ channels: [lostChannel] }));
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
+  await setup.runtime.rememberPermitted("g1", { at: new Date(NOW + 1), kind: "channel", resourceId: "c1", before: null, after: null });
+
+  const outcome = await setup.runtime.restore(setup.guild, INCIDENT);
+  assert.deepEqual([outcome.kind, setup.created], ["nothing-to-restore", []]);
+});
+
+test("daca schimbarile permise nu pot fi citite, refacerea asteapta in loc sa le anuleze", async () => {
+  const setup = trackedRecovery(snapshotWith({ channels: [lostChannel] }));
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT);
+  const find = setup.model.findOne;
+  setup.model.findOne = filter => String(filter._id).startsWith("permitted:") ? { lean: async () => { throw new Error("mongo cazut"); } } : find(filter);
+
+  assert.deepEqual([await setup.runtime.restore(setup.guild, INCIDENT), setup.created], [{ kind: "unavailable" }, []]);
+});
+
+test("starea serverului se citeste de la Discord, fara fire de discutie, iar o cadere amana planul", async () => {
+  const channel = (id: string, position: number, thread = false) => ({ id, name: id, type: thread ? 11 : 0, rawPosition: position, isThread: () => thread });
+  let down = false;
+  const guild = {
+    id: "g1",
+    channels: {
+      cache: new Map([["c1", channel("c1", 0)], ["sters", channel("sters", 1)], ["fir", channel("fir", 0, true)]]),
+      fetch: async () => { if (down) throw outage(); return new Map([["c1", channel("c1", 4)]]); }
+    },
+    roles: { cache: new Map<string, object>() }
+  };
+  const port = adaptRecoveryGuild(guild, createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined);
+  assert.ok(port);
+  assert.deepEqual((await port.readCurrentState()).channels?.map(entry => [entry.channelId, entry.position]), [["c1", 4]]);
+
+  down = true;
+  await assert.rejects(port.readCurrentState(), /Service Unavailable/);
+  assert.deepEqual((await port.captureSnapshot()).channels.map(entry => entry.channelId), ["c1", "sters"], "in memorie sunt si firele, dar nu se refac ca un canal");
 });

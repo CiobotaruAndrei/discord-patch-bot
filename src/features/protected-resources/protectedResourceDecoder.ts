@@ -1,33 +1,8 @@
-import { booleanOrNull, dateOrNull, memberOf, numberOrNull, recordOf, recordsIn, textOf, textOrNull, textsIn } from "../../shared/unknownValues.js";
+import { dateOrNull, memberOf, recordsIn, textOf, textOrNull, textsIn } from "../../shared/unknownValues.js";
+import { decodeResourceSnapshot } from "../resource-state/resourceStateDecoder.js";
 import { PREVIOUS_ACCESS } from "./protectedResourcePrevention.js";
 import { PROTECTED_RESOURCE_TYPES } from "./protectedResourceTypes.js";
-import type { ProtectedOverwrite, ProtectedResourceRecord, ProtectedResourceSnapshot } from "./protectedResourceTypes.js";
-
-function decodeOverwrite(entry: Record<string, unknown>): ProtectedOverwrite[] {
-  const id = textOf(entry.id);
-  if (!id) return [];
-  return [{ id, type: numberOrNull(entry.type) ?? 0, allow: textOf(entry.allow, "0"), deny: textOf(entry.deny, "0") }];
-}
-
-function decodeResourceSnapshot(value: unknown): ProtectedResourceSnapshot {
-  const stored = recordOf(value);
-  return {
-    name: textOf(stored.name),
-    position: numberOrNull(stored.position),
-    parentId: textOrNull(stored.parentId),
-    topic: textOrNull(stored.topic),
-    nsfw: booleanOrNull(stored.nsfw),
-    rateLimitPerUser: numberOrNull(stored.rateLimitPerUser),
-    bitrate: numberOrNull(stored.bitrate),
-    userLimit: numberOrNull(stored.userLimit),
-    channelType: numberOrNull(stored.channelType),
-    permissions: textOrNull(stored.permissions),
-    color: numberOrNull(stored.color),
-    hoist: booleanOrNull(stored.hoist),
-    mentionable: booleanOrNull(stored.mentionable),
-    overwrites: recordsIn(stored.overwrites).flatMap(decodeOverwrite)
-  };
-}
+import type { ProtectedResourceRecord } from "./protectedResourceTypes.js";
 
 export function decodeProtectedResource(document: Record<string, unknown> | null): ProtectedResourceRecord | null {
   if (!document) return null;

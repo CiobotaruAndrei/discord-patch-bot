@@ -5,7 +5,8 @@ import type { AlwaysReplies, BaseChatInputInteraction, DiscordReplyPayload, Stri
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { createProtectedResourceRepository } from "../protectedResourceRepository.js";
 import type { ProtectedResourceModelLike } from "../protectedResourceRepository.js";
-import { captureSnapshot, isProtectedResourceType } from "../protectedResourceTypes.js";
+import { isProtectedResourceType } from "../protectedResourceTypes.js";
+import { captureSnapshot } from "../../resource-state/resourceState.js";
 import type { ProtectedResourceType } from "../protectedResourceTypes.js";
 import { evaluateProtectionReadiness } from "../protectedResourceReadiness.js";
 import type { GuardCapability, ReadinessInput } from "../protectedResourceReadiness.js";

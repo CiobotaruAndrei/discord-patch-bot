@@ -1,6 +1,6 @@
 import { emptyProtections, RAID_SNAPSHOT_VERSION } from "../../features/anti-raid/raidSnapshotTypes.js";
 import type { RaidSnapshot } from "../../features/anti-raid/raidSnapshotTypes.js";
-import type { ProtectedResourceSnapshot } from "../../features/protected-resources/protectedResourceTypes.js";
+import type { ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
 
 export function emptyRaidSnapshot(capturedAt: Date): RaidSnapshot {
   return {
