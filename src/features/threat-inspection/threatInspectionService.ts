@@ -1,6 +1,7 @@
 "use strict";
 
-import { DISCORD_INVITE_PATTERN } from "../../shared/discordInvites.js";
+import { extractUrls } from "../../shared/messageLinks.js";
+import { discordInviteIn } from "../../shared/discordInvites.js";
 import { memberOf } from "../../shared/unknownValues.js";
 import type { DirectAttachment } from "../moderation/moderationInputPolicy.js";
 import type { InspectContent } from "./untrustedContentInspection.js";
@@ -218,19 +219,6 @@ async function classifyResource(inspectContent: InspectContent, mime: string, bu
   return { verdict: "safe", reason: tr`nu au fost identificate semnaturi periculoase`, source: "attachment", kind: magic, detectedKind: detection?.kind };
 }
 
-const TRAILING_PUNCTUATION = new Set(".,;:!?'\"*|]}`");
-
-function withoutTrailingPunctuation(value: string): string {
-  let end = value.length;
-  while (end > 0 && TRAILING_PUNCTUATION.has(value[end - 1])) end -= 1;
-  return value.slice(0, end);
-}
-
-function extractUrls(content: string): string[] {
-  const raw = (content.match(/\bhttps?:\/\/[^\s<>()]+|\bwww\.[^\s<>()]+/gi) ?? []).map(withoutTrailingPunctuation);
-  return [...new Set(raw.map(value => /^www\./i.test(value) ? `https://${value}` : value))];
-}
-
 function resourceFilename(url: string): string {
   try {
     return decodeURIComponent(new URL(url).pathname.split("/").pop() ?? "");
@@ -252,7 +240,7 @@ function policyThreats(content: string): ThreatInspectionResult[] {
   if (/@everyone|@here/i.test(content)) {
     findings.push({ verdict: "policy-violation", reason: tr`mentionare in masa interzisa de politica de protectie`, source: "content" });
   }
-  if (DISCORD_INVITE_PATTERN.test(content)) {
+  if (discordInviteIn(content)) {
     findings.push({ verdict: "policy-violation", reason: tr`invitatie Discord externa interzisa de politica de protectie`, source: "content" });
   }
   return findings;

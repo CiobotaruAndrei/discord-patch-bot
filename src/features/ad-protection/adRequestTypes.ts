@@ -1,6 +1,6 @@
 "use strict";
 
-import { DISCORD_INVITE_PATTERN } from "../../shared/discordInvites.js";
+import { DISCORD_INVITE_SOURCE, discordInviteIn } from "../../shared/discordInvites.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export const AD_REQUEST_STATUSES = ["pending", "approved", "rejected", "used", "expired", "cancelled"] as const;
@@ -41,7 +41,7 @@ export interface AdAttemptRecord {
 
 
 const LINK_PATTERN = /https?:\/\/[^\s]+|\bwww\.[^\s]+/i;
-const DESTINATION_PATTERN = new RegExp(`${LINK_PATTERN.source}|${DISCORD_INVITE_PATTERN.source}`, "gi");
+const DESTINATION_PATTERN = new RegExp(`${LINK_PATTERN.source}|${DISCORD_INVITE_SOURCE}`, "gi");
 
 const PROMO_PHRASES = [
   "intra pe serverul", "intrati pe serverul", "vino pe serverul", "veniti pe server", "veniti pe serverul",
@@ -116,7 +116,7 @@ function currentFingerprint(record: AdRequestRecord): string {
 }
 
 export function extractInvite(text: string): string | null {
-  return DISCORD_INVITE_PATTERN.exec(text)?.[0] ?? null;
+  return discordInviteIn(text);
 }
 
 export function extractLink(text: string): string | null {

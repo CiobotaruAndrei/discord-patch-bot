@@ -24,6 +24,18 @@ function repository() {
   return { requests, attempts, repo: createAdProtectionRepository(requests, attempts) };
 }
 
+test("invitatia mascata in adresa este recunoscuta ca invitatia pe care o deschide browserul", () => {
+  const links = [
+    "https://discord.gg/./abc", "https://discord.gg:443/abc", "https://discord.gg//abc", "https://discord.gg/%61bc",
+    "https://discord.com/%69nvite/abc", "https://discord.gg./abc", "[joc](https://discord.gg/x/../abc)"
+  ];
+  for (const link of links) {
+    assert.match(String(extractInvite(link)), /(?:discord\.gg|discord\.com\/invite)\/(?:abc|x)$/, link);
+    assert.equal(detectAd(link, 0).isAd, true, link);
+  }
+  for (const link of ["https://discord.com/channels/1/2", "https://discord.gg/", "https://site.test/%zz"]) assert.equal(extractInvite(link), null, link);
+});
+
 test("o invitatie catre alt server e reclama, chiar fara text de promovare", () => {
   const detection = detectAd("hai si tu discord.gg/abcdef", 0);
   assert.equal(detection.isAd, true);

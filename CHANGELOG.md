@@ -1,5 +1,11 @@
 # Changelog
 
+- **Botul verifica exact linkul pe care il deschide membrul.** `https://site/joc(1).exe` era taiat la paranteza, deci se scana alta adresa, iar un link lipit de un cuvant, de `_` sau de alt link mascat nu era scanat deloc.
+- **Invitatiile Discord mascate sunt recunoscute.** Forme ca `https://discord.gg/./cod`, `https://discord.gg:443/cod` sau `https://discord.com/%69nvite/cod` treceau de ad-protection, anti-raid si threat-protection.
+- **`THREAT_REPUTATION_TIMEOUT_MS` are efect.** Botul nu il citea si astepta mereu 8 secunde raspunsul motorului antivirus.
+- **O scanare YARA esuata nu mai trece drept „fara potriviri”.** Apare in loguri si in contorul de rezerva nativa.
+- **Un canal ramas blocat sau deblocat gresit este reparat din prima incercare.** Botul confirma permisiunea pe o copie veche a canalului, scria degeaba „esec Discord” si inchidea cazul abia la verificarea urmatoare.
+- **Toate setarile din mediu sunt descrise in `.env.example`.** Lipseau opt; un test opreste acum orice variabila citita, dar nedocumentata.
 - **Regulile YARA proprii functioneaza.** `YARA_RULES_PATH` era documentata, dar botul nu o citea niciodata, deci scanarea pe reguli ramanea oprita fara nicio eroare. Un test verifica acum ca fiecare variabila din `.env.example` este citita.
 - **Intern: configuratia din mediu se citeste intr-un singur loc,** `shared/env.ts`. Codul de acces global, lista de utilizatori pentru comenzile sensibile, inspectia fisierelor, calea `config.json` si programarea verificarilor si a trimiterilor erau citite direct in cod. Raman trei exceptii care pornesc inaintea configuratiei: logurile, limba lor si addon-ul Rust.
 - **Intern: notificarile sunt impartite pe module.** Folderul comun avea peste 60 de fisiere; acum update-urile, reducerile, alertele de pret, rezumatul zilnic, coada de trimitere si celelalte au fiecare folderul lor, iar `features/notifications` doar le leaga. Un test opreste revenirea la un folder comun. Comenzile si mesajele raman la fel.

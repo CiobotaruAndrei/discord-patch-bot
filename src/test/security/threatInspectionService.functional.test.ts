@@ -4,6 +4,7 @@ import { inspectContent } from "./inProcessInspection.js";
 import { documentIndicators } from "../../features/threat-inspection/passiveArchiveInspection.js";
 
 import { createThreatInspectionService, describeResponseCompleteness } from "../../features/threat-inspection/threatInspectionService.js";
+import { extractUrls } from "../../shared/messageLinks.js";
 import { hasObfuscatedPdfActionName, inspectCompoundFileBinary } from "../../features/threat-inspection/passiveArchiveInspection.js";
 import { isRecentAccount, recentAccountCutoff } from "../../features/account-security/recentAccountPolicy.js";
 
@@ -573,6 +574,26 @@ test("punctuatia de la finalul propozitiei nu intra in adresa verificata", async
   const result = await plainPageService(requested).inspectMessage("vezi https://github.com, apoi **https://nodejs.org/en**, WWW.example.org! si https://github.com.", []);
   assert.deepEqual(requested, ["https://github.com", "https://nodejs.org/en", "https://WWW.example.org"]);
   assert.equal(result.verdict, "safe");
+});
+
+test("linkul verificat este cel pe care il deschide membrul", () => {
+  const cases: ReadonlyArray<readonly [string, readonly string[]]> = [
+    ["https://site.test/joc(1).exe", ["https://site.test/joc(1).exe"]],
+    ["(vezi https://site.test/a).", ["https://site.test/a"]],
+    ["(https://site.test/a_(b))", ["https://site.test/a_(b)"]],
+    ["[poza](https://site.test/a(1).exe)gata", ["https://site.test/a(1).exe"]],
+    ["||https://site.test/a.exe||salut", ["https://site.test/a.exe"]],
+    ["[sigur](https://safe.test)[descarca](https://evil.test/a.exe)", ["https://safe.test", "https://evil.test/a.exe"]],
+    ["(https://safe.test)[descarca](https://evil.test/a.exe)", ["https://safe.test", "https://evil.test/a.exe"]],
+    ["https://evil.test/b.exe](https://safe.test/a", ["https://evil.test/b.exe](https://safe.test/a", "https://evil.test/b.exe", "https://safe.test/a"]],
+    ["||https://safe.test||https://evil.test/a.exe", ["https://safe.test", "https://evil.test/a.exe"]],
+    ["https://web.test/save/https://site.test/a", ["https://web.test/save/https://site.test/a"]],
+    ["ahttps://site.test/a.exe", ["https://site.test/a.exe"]],
+    ["_https://site.test/a.exe", ["https://site.test/a.exe"]],
+    ["<https://site.test/a>", ["https://site.test/a"]],
+    ["scrie https://... sau www.", []]
+  ];
+  for (const [message, links] of cases) assert.deepEqual(extractUrls(message), links, message);
 });
 
 test("un executabil trimis ca imagine este recunoscut ca deghizat si cand adresa Discord are parametri", async () => {

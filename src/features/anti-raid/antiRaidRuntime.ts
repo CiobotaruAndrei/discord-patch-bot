@@ -24,7 +24,6 @@ interface AntiRaidRuntimeDeps {
   RaidIncidentModel: RaidIncidentModelLike;
   readGuildSettings: (guildId: string) => Promise<(TrustedRaidBotSettings & { antiRaidThresholds?: Record<string, unknown> | null; antiRaidAlertChannelId?: string | null; antiRaidEnabled?: boolean; antiRaidDryRunEnabled?: boolean }) | null>;
   guildLanguages: Pick<GuildLanguageRunner, "runLoaded">;
-  listActiveGuildIds?: () => Promise<string[]>;
   findStructureActor?: (guildId: string, resourceId: string) => Promise<{ id: string; bot: boolean } | null>;
   isGuildOwner?: (guildId: string, actorId: string) => Promise<boolean>;
   consumeStructureApproval?: (guildId: string, actorId: string, resourceId: string, action: string) => Promise<boolean>;
@@ -427,9 +426,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   }
 
   async function sweep(): Promise<string[]> {
-    const guildIds = await (deps.listActiveGuildIds
-      ? deps.listActiveGuildIds()
-      : incidents.activeGuildIds()).catch(() => []);
+    const guildIds = await incidents.activeGuildIds().catch(() => []);
     const driven: string[] = [];
     for (const guildId of guildIds) {
       const outcome = await deps.guildLanguages.runLoaded(guildId, () => tick(guildId)).catch(() => ({ kind: "quiet" as const }));

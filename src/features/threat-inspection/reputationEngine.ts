@@ -15,7 +15,7 @@ type ReputationHttpRequest = (
 interface ReputationEngineEnv {
   THREAT_REPUTATION_URL?: string;
   THREAT_REPUTATION_TOKEN?: string;
-  THREAT_REPUTATION_TIMEOUT_MS?: number;
+  THREAT_REPUTATION_TIMEOUT_MS: number;
 }
 
 export interface ReputationEngineDetails {
@@ -40,7 +40,6 @@ export interface ReputationEngineStatus {
   reason: string;
 }
 
-const DEFAULT_TIMEOUT_MS = 8000;
 const MIN_TOKEN_LENGTH = 8;
 
 function isHttpsUrl(value: string | undefined) {
@@ -52,7 +51,9 @@ function isHttpsUrl(value: string | undefined) {
   }
 }
 
-export function resolveReputationEngineStatus(env: ReputationEngineEnv): ReputationEngineStatus {
+export function resolveReputationEngineStatus(
+  env: Pick<ReputationEngineEnv, "THREAT_REPUTATION_URL" | "THREAT_REPUTATION_TOKEN">
+): ReputationEngineStatus {
   if (!env.THREAT_REPUTATION_URL) {
     return { configured: false, reason: "motor de reputatie/antivirus neconfigurat (THREAT_REPUTATION_URL absent)" };
   }
@@ -98,7 +99,7 @@ export function createReputationEngine(deps: ReputationEngineDeps): ReputationSc
   const endpoint = deps.env.THREAT_REPUTATION_URL;
   if (!endpoint) return null;
   const token = deps.env.THREAT_REPUTATION_TOKEN;
-  const timeout = deps.env.THREAT_REPUTATION_TIMEOUT_MS ?? DEFAULT_TIMEOUT_MS;
+  const timeout = deps.env.THREAT_REPUTATION_TIMEOUT_MS;
   const httpReq = deps.httpReq;
 
   return async function reputationScan(input: ReputationScanInput): Promise<ReputationVerdict> {

@@ -121,6 +121,7 @@ export async function scanWithYara(
   if (!fn) return unavailable("addonul nativ nu expune scanarea YARA");
   try {
     const report = await fn.call(native, buffer, timeoutMs, maxMatches);
+    if (report?.status === "error") recordNativeFallback("scanYara", new Error(String(report.reason ?? "")));
     if (report && (report.status === "scanned" || report.status === "unavailable" || report.status === "error")) {
       return {
         status: report.status,

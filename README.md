@@ -146,6 +146,7 @@ Variabile utile suplimentare:
 - `DATABASE_BACKUP_DIR` - folderul copiilor (implicit `backups`, relativ la `src`; in Docker este volumul `bot-backups`). Contine datele tuturor serverelor: nu se publica si nu se comite.
 - `DATABASE_BACKUP_KEEP` - cate copii se pastreaza (implicit `7`; min `1`, max `90`).
 - `GUILD_AUDIT_LOG_TTL_DAYS` - retentia (zile) a audit-ului admin din colectia `guildAuditLogs` (intrarile `/bot-log` si `/server-log`). Un index TTL pe `at` expira intrarile vechi, inlocuind vechiul cap de 100 de intrari per array de pe documentul guild: intrarile expira dupa timp, nu dupa numar, deci un val de comenzi nu mai poate impinge afara istoricul recent (implicit `180`; clamp `30`..`730`).
+- `THREAT_REPUTATION_TIMEOUT_MS` - cat asteapta botul raspunsul motorului extern de reputatie (implicit `8000`; min `1000`, max `60000`).
 - `YARA_RULES_PATH` - optional, fisier sau folder cu reguli YARA proprii (`.yar`/`.yara`, cel mult 8 MiB). O potrivire marcheaza fisierul ca nesigur, dar nu il declara niciodata malware confirmat.
 - `CONFIG_PATH` - calea catre lista de jocuri (implicit `./config.json`).
 - `LOG_FORMAT` - `json` sau `text`; implicit text in terminal si JSON in rest.

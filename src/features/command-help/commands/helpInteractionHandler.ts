@@ -33,8 +33,6 @@ type EmbedBuilderCtor = new () => EmbedBuilderInstance;
 type HelpDeclaredKeysDeps = {
   buildHelpEmbed: () => HelpEmbed;
   MessageFlags?: { Ephemeral: number };
-  findCommandHelpEntry?: typeof findCommandHelpEntry;
-  renderCommandHelpEntry?: typeof renderCommandHelpEntry;
 };
 
 type HelpContext = {
@@ -68,13 +66,11 @@ function createHelpHandler(deps: HelpDeclaredKeysDeps) {
   async function handleHelpInteraction(interaction: DiscordInteraction) {
     const requestedCommand = readRequestedCommand(interaction);
     if (requestedCommand) {
-      const findEntry = deps.findCommandHelpEntry || findCommandHelpEntry;
-      const renderEntry = deps.renderCommandHelpEntry || renderCommandHelpEntry;
-      const entry = findEntry(requestedCommand);
+      const entry = findCommandHelpEntry(requestedCommand);
       if (!entry) {
         throw refusal(tr`Nu am gasit comanda \`${requestedCommand}\`. Alege o comanda din autocomplete la \`/help command:\`.`);
       }
-      return interaction.reply(commandHelpPayload(renderEntry(entry), deps.MessageFlags));
+      return interaction.reply(commandHelpPayload(renderCommandHelpEntry(entry), deps.MessageFlags));
     }
     return interaction.reply({ embeds: [deps.buildHelpEmbed()] });
   }

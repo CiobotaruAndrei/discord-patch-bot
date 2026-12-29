@@ -40,7 +40,6 @@ export interface RecoveryChannel extends LockOverwriteHolder {
 interface ChannelLockRecoveryDeps {
   RecoveryModel: ChannelLockRecoveryModelLike;
   fetchChannel(guildId: string, channelId: string): Promise<RecoveryChannel | null>;
-  readState?(channel: RecoveryChannel, everyoneId: string): LockedChannelPermissionState;
   persistState(guildId: string, channelId: string, previous: LockedChannelPermissionState, locked: boolean): Promise<unknown>;
   logger?: LoggerFunction;
   batchSize?: number;
@@ -53,7 +52,6 @@ function permissionValue(state: LockedChannelPermissionState): boolean | null {
 }
 
 export function createChannelLockRecoveryRuntime(deps: ChannelLockRecoveryDeps) {
-  const readState = deps.readState ?? readLockedChannelPermissionState;
   async function recoverOne(record: ChannelLockRecoveryRecord): Promise<RecoveryOutcome> {
     const channel = await deps.fetchChannel(record.guildId, record.channelId).catch(() => null);
     const everyone = channel?.guild?.roles?.everyone ?? null;
@@ -63,7 +61,7 @@ export function createChannelLockRecoveryRuntime(deps: ChannelLockRecoveryDeps) 
       return "unavailable";
     }
 
-    const current = readState(channel, everyone.id);
+    const current = readLockedChannelPermissionState(channel, everyone.id);
     if (current === record.desiredState) {
       return await persistAndClose(record) ? "converged" : "persist-failed";
     }
@@ -85,9 +83,10 @@ export function createChannelLockRecoveryRuntime(deps: ChannelLockRecoveryDeps) 
       return "discord-failed";
     }
 
-    const verified = readState(channel, everyone.id);
+    const reread = await deps.fetchChannel(record.guildId, record.channelId).catch(() => null);
+    const verified = reread ? readLockedChannelPermissionState(reread, everyone.id) : null;
     if (verified !== record.desiredState) {
-      await recordChannelLockRecoveryAttempt(deps.RecoveryModel, record.guildId, record.channelId, `verificarea post-restaurare a intors ${verified}`);
+      await recordChannelLockRecoveryAttempt(deps.RecoveryModel, record.guildId, record.channelId, `verificarea post-restaurare a intors ${verified ?? "canal indisponibil"}`);
       return "discord-failed";
     }
 

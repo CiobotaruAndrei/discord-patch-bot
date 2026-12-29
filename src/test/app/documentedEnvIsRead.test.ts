@@ -32,9 +32,21 @@ function namesReadByConfiguration(): Set<string> {
   return names;
 }
 
+const SET_BY_PLATFORM = new Set(["GIT_SHA"]);
+
+function documentedNames(): Set<string> {
+  return new Set([...envExample.matchAll(/^#?\s?([A-Z][A-Z0-9_]+)=/gm)].map(match => match[1]));
+}
+
+test("fiecare variabila citita de bot este documentata in .env.example", () => {
+  const documented = documentedNames();
+  const missing = [...namesReadByConfiguration()].filter(name => !documented.has(name) && !SET_BY_PLATFORM.has(name));
+  assert.deepEqual(missing, []);
+});
+
 test("fiecare variabila din .env.example este citita de bot", () => {
   const read = namesReadByConfiguration();
-  const documented = new Set([...envExample.matchAll(/^#?\s?([A-Z][A-Z0-9_]+)=/gm)].map(match => match[1]));
+  const documented = documentedNames();
   assert.ok(documented.size > 40, String(documented.size));
   const unread = [...documented].filter(name => !read.has(name) && !(name in READ_ELSEWHERE));
   assert.deepEqual(unread, [], "o variabila documentata si necitita e o setare care nu face nimic");

@@ -165,7 +165,7 @@ interface PerformanceLike {
 }
 
 export interface DiscordClientLike extends LifecycleEventClient, PrivateMessageClient {
-  channels: { fetch(channelId: string): Promise<LifecycleDiscordChannel | null> | LifecycleDiscordChannel | null };
+  channels: { fetch(channelId: string, options?: { force: boolean }): Promise<LifecycleDiscordChannel | null> | LifecycleDiscordChannel | null };
   guilds?: { fetch?(guildId: string): Promise<unknown>; cache: { values(): IterableIterator<{ id: string; bans?: { fetch?(options: { user: string; force: boolean }): Promise<{ reason?: string | null }>; remove(userId: string, reason?: string): Promise<unknown> }; members: { fetch(): Promise<{ values(): IterableIterator<{ id: string; communicationDisabledUntil?: Date | null }> }> } }> } };
   emit?(event: string, ...args: readonly unknown[]): boolean;
   login(token: string): Promise<unknown>;
