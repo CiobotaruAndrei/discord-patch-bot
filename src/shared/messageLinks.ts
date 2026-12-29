@@ -40,7 +40,7 @@ function writtenLinks(content: string): string[] {
     const link = linkedPart(match[0], content.slice(0, match.index));
     const nextMaskedLink = link.indexOf(MASKED_LINK_OPENING);
     links.push(link);
-    if (nextMaskedLink >= 0) links.push(withoutTrailingPunctuation(link.slice(0, link.lastIndexOf("[", nextMaskedLink))));
+    if (nextMaskedLink >= 0) links.push(withoutTrailingPunctuation(link.slice(0, nextMaskedLink).replace(/\[[^[]*$/, "")));
     scanner.lastIndex = match.index + Math.max(1, nextMaskedLink >= 0 ? nextMaskedLink : link.length);
   }
   return links;

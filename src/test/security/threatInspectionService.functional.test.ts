@@ -585,6 +585,7 @@ test("linkul verificat este cel pe care il deschide membrul", () => {
     ["||https://site.test/a.exe||salut", ["https://site.test/a.exe"]],
     ["[sigur](https://safe.test)[descarca](https://evil.test/a.exe)", ["https://safe.test", "https://evil.test/a.exe"]],
     ["(https://safe.test)[descarca](https://evil.test/a.exe)", ["https://safe.test", "https://evil.test/a.exe"]],
+    ["https://evil.test/b.exe](https://safe.test/a", ["https://evil.test/b.exe](https://safe.test/a", "https://evil.test/b.exe", "https://safe.test/a"]],
     ["||https://safe.test||https://evil.test/a.exe", ["https://safe.test", "https://evil.test/a.exe"]],
     ["https://web.test/save/https://site.test/a", ["https://web.test/save/https://site.test/a"]],
     ["ahttps://site.test/a.exe", ["https://site.test/a.exe"]],
