@@ -62,5 +62,4 @@ export interface SubscriptionFamily {
 }
 
 export type SubscriptionContext = SubscriptionInteractionDeps & {
-  MessageFlags: { Ephemeral: number };
 };

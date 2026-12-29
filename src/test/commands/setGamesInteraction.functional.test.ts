@@ -35,7 +35,6 @@ function buildContext() {
       replies.push(payload);
       return null;
     },
-    formatUserError: (_err: unknown, fallback: string) => fallback,
     getGuildSettings: async () => ({ _id: "guild-1", enabledGames: ["alt-joc"] }),
     safeDefer: async () => undefined
   };

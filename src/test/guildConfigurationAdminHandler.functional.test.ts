@@ -47,7 +47,6 @@ function makeHarness(permissionState = { viewChannel: true, sendMessages: true, 
     checkChannelPermissions: async () => permissionState,
     DEFAULT_CURRENCY: "USD",
     logger: () => undefined,
-    MessageFlags: { Ephemeral: 64 }
   });
   return { handler, calls, replies, deadLetterDeletes, auditDocs, watch, cancelledApprovals };
 }

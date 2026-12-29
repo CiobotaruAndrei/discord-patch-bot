@@ -38,10 +38,14 @@ export function receivedSubcommand(interaction: unknown): string {
   return optionText(interaction, "getSubcommand") ?? "";
 }
 
-export function isCommand(interaction: unknown, ...prefixes: readonly CommandPrefix[]): boolean {
-  const received = [isRecord(interaction) ? textOf(interaction.commandName) : "", optionText(interaction, "getSubcommandGroup"), receivedSubcommand(interaction)]
+export function receivedCommandPath(interaction: unknown): string {
+  return [isRecord(interaction) ? textOf(interaction.commandName) : "", optionText(interaction, "getSubcommandGroup"), receivedSubcommand(interaction)]
     .filter(word => word)
     .join(" ");
+}
+
+export function isCommand(interaction: unknown, ...prefixes: readonly CommandPrefix[]): boolean {
+  const received = receivedCommandPath(interaction);
   return prefixes.some(prefix => received === prefix || received.startsWith(`${prefix} `));
 }
 

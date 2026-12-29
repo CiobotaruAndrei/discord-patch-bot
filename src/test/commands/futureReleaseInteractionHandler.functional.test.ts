@@ -70,8 +70,6 @@ function makeHarness(settings: GuildSettings | null) {
     missingChannelPermsMessage: () => "lipsesc permisiuni",
     checkChannelPermissions: async () => ({ sendMessages: true, embedLinks: true, readMessageHistory: true }),
     makeActivationId: () => "activation-1",
-    logger: () => undefined,
-    MessageFlags: { Ephemeral: 64 }
   });
   return { handler, calls, replies, deferModes };
 }

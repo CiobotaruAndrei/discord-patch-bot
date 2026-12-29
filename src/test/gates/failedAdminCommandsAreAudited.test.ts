@@ -24,6 +24,16 @@ test("o comanda esuata ajunge in audit si in metrici ca eroare, nu ca reusita", 
   assert.deepEqual(silent, [], "handler-ul raspunde cu eroare, dar auditul si bot_command_errors_total ar vedea o reusita");
 });
 
+test("comenzile arunca eroarea, iar raspunsul catre utilizator se scrie intr-un singur loc", () => {
+  const answering = loadCommandModules()
+    .filter(query => catchClauses(query).some(clause => {
+      const invoked = clause.calls.map(lastSegment);
+      return invoked.includes("handledCommandError") && invoked.some(name => REPLIES.includes(name));
+    }))
+    .map(query => query.relativePath);
+  assert.deepEqual(answering, [], "arunca eroarea sau commandFailure(...); raspunsul, logul si metrica sunt in command-routing/commandFailure.ts");
+});
+
 test("raspunsurile catre utilizator nu contin stack-ul erorii", () => {
   const leaking = loadCommandModules()
     .filter(query => calls(query).some(call =>

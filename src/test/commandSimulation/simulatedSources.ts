@@ -33,14 +33,15 @@ function dealsIn(currency: string, text: string, count: number): ValidatedDealIn
   });
 }
 
+export const OUTAGE = "simulated outage";
 export type SourceCondition = "working" | "long-texts" | "down";
 
 async function sourceIsDown(): Promise<never> {
-  throw new Error("simulated outage");
+  throw new Error(OUTAGE);
 }
 
 function stoppedSources(real: SourceRegistryApi): SourceRegistryApi {
-  const failed = (game: GameConfig): FetchResult => ({ game, latest: null, error: "simulated outage", outcome: "transient-error" });
+  const failed = (game: GameConfig): FetchResult => ({ game, latest: null, error: OUTAGE, outcome: "transient-error" });
   return {
     ...real,
     fetchGameUpdate: sourceIsDown, fetchDeals: sourceIsDown, fetchSteamReviewData: sourceIsDown, fetchSteamAppPrices: sourceIsDown,

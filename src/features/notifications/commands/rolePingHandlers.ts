@@ -2,8 +2,6 @@
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
 import { matchesGuildCommand, receivedSubcommand } from "../../command-routing/commandMatch.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { createInteractionErrorPayload } from "../../command-routing/interactionErrorPayload.js";
 
 import type {
   ChatInputInteraction,
@@ -16,10 +14,10 @@ import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 
 import { PermissionFlagsBits } from "discord.js";
-import { errorDetail } from "../../../shared/errors.js";
 import { fieldAt } from "../../../shared/discordGuildReading.js";
 import { callMethod } from "../../../shared/objectMethods.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { type DeferredText, msg, tr, translated } from "../../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
@@ -32,7 +30,6 @@ type RolePingInteractionDeps = {
   logger?: LoggerFunction;
   safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
   safeEdit: (interaction: DiscordInteraction, payload: InteractionPayload) => Promise<unknown>;
-  formatUserError: (err: unknown, fallback: string) => string;
   MessageFlags: { Ephemeral: number };
 };
 
@@ -55,7 +52,7 @@ const KNOWN_ROLE_SUBS: Partial<Record<string, { field: NotificationRoleField; la
 };
 
 function createRolePingInteractionHandlers(deps: RolePingInteractionDeps) {
-  const { GuildModel, safeDefer, safeEdit, formatUserError, logger } = deps;
+  const { GuildModel, safeDefer, safeEdit, logger } = deps;
 
   async function handleSetRole(interaction: DiscordInteraction, sub: string, guildId: string) {
     const knownSub = KNOWN_ROLE_SUBS[sub];
@@ -78,8 +75,7 @@ function createRolePingInteractionHandlers(deps: RolePingInteractionDeps) {
       await clearNotificationRole(GuildModel, guildId, field);
       return safeEdit(interaction, tr`OK: Rol pentru ${label} eliminat (fara ping).`);
     } catch (err: unknown) {
-      await safeEdit(interaction, formatUserError(err, tr`Eroare la setarea rolului.`));
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Eroare la setarea rolului.`);
     }
   }
 
@@ -104,26 +100,12 @@ function buildRolePingCommandHandler(target: RolePingContext) {
     logger: target.logger,
     safeDefer: target.safeDefer,
     safeEdit: target.safeEdit,
-    formatUserError: target.formatUserError,
     MessageFlags: target.MessageFlags
   });
 
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isSetRoleCommand(interaction),
-    handle: async (interaction) => {
-      const di = interaction;
-      try {
-        return await handlers.handleSetRoleInteraction(di);
-      } catch (err: unknown) {
-        target.logger?.("ERROR", "ROLE_PING_INTERACTION", "Eroare in handler-ul /set role", errorDetail(err));
-        const payload = createInteractionErrorPayload(target.MessageFlags);
-        try {
-          if ((di.deferred || di.replied) && typeof di.followUp === "function") await di.followUp(payload);
-          else if (typeof di.reply === "function") await di.reply(payload);
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction) => handlers.handleSetRoleInteraction(interaction)
   };
   return { handlers, ...command };
 }
@@ -133,7 +115,6 @@ export default { createRolePingInteractionHandlers, buildCommandHandler: buildRo
 export const ROLE_PING_HANDLER_KEYS = [
   "GuildModel",
   "MessageFlags",
-  "formatUserError",
   "logger",
   "safeDefer",
   "safeEdit"

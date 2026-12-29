@@ -43,10 +43,10 @@ import type { StoredReviewSnapshot } from "../reviewTrendSnapshotService.js";
 import { assemblePlayerCount, assembleReviewTrend, assembleTopActive } from "../gameInfoDataAssembly.js";
 
 import { incompleteStoresNote } from "../../notifications/discountRebaseline.js";
-import { errorDetail, errorMessage } from "../../../shared/errors.js";
+import { errorMessage } from "../../../shared/errors.js";
 import ________shared_utilities from "../../../shared/utilities.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 const { mapWithConcurrency } = ________shared_utilities;
 
@@ -89,7 +89,6 @@ interface GameInfoDeps {
   formatPrice(value: PriceValue, currencyCode?: string | null): string;
   safeCheerioLoad(html: string): CheerioAPI;
   DEFAULT_CURRENCY: string;
-  MessageFlags: { Ephemeral: number };
 }
 
 type GameInfoContext = GameInfoDeps;
@@ -218,8 +217,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
       const msg = err instanceof Error ? err.message : String(err);
       deps.logger("WARN", "GAME_INFO", `Eroare la /${command}`, { errorMsg: msg });
       endLog("error", { errorMsg: msg });
-      await safeEdit(interaction, tr`Eroare: nu am putut procesa comanda acum: ${errorMessage(err)}`);
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Nu am putut procesa comanda acum. Incearca din nou peste cateva minute.`);
     }
   }
 
@@ -234,19 +232,7 @@ function buildGameInfoCommandHandler(target: GameInfoContext) {
   const handlers = createGameInfoInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: isGameInfoCommand,
-    handle: async (interaction, games) => {
-      try {
-        return await handlers.handleGameInfo(interaction, games);
-      } catch (err) {
-        target.logger("ERROR", "GAME_INFO", "Eroare neasteptata in handler-ul de game info", { errorMsg: err instanceof Error ? err.message : String(err) });
-        const payload = { content: tr`Eroare: nu am putut procesa comanda.`, flags: target.MessageFlags.Ephemeral };
-        try {
-          if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") await interaction.followUp(payload);
-          else if (typeof interaction.reply === "function") await interaction.reply(payload);
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction, games) => handlers.handleGameInfo(interaction, games)
   };
   return { handlers, ...command };
 }
@@ -269,7 +255,6 @@ export default {
 
 export const GAME_INFO_HANDLER_KEYS = [
   "DEFAULT_CURRENCY",
-  "MessageFlags",
   "chooseBestSteamMatch",
   "enforceCooldown",
   "enrichDealData",

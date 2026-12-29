@@ -2,7 +2,6 @@
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
-import { createInteractionErrorPayload } from "../../command-routing/interactionErrorPayload.js";
 
 import type {
   AlwaysReplies,
@@ -20,8 +19,6 @@ import {
   type SourcesStatusEmbed
 } from "./sourcesStatusView.js";
 
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { errorDetail } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
@@ -80,23 +77,7 @@ function buildSourcesStatusCommandHandler(target: SourcesStatusContext) {
   });
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isSourcesStatusCommand(interaction),
-    handle: async (interaction, games) => {
-      const di = interaction;
-      try {
-        return await handlers.handleSourcesStatus(di, games);
-      } catch (err: unknown) {
-        target.logger?.("ERROR", "SOURCES_STATUS", "Eroare in handler-ul /sources status", errorDetail(err));
-        const payload = createInteractionErrorPayload(target.MessageFlags);
-        try {
-          if ((di.deferred || di.replied) && typeof di.followUp === "function") {
-            await di.followUp(payload);
-          } else {
-            await di.reply(payload);
-          }
-        } catch {  }
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction, games) => handlers.handleSourcesStatus(interaction, games)
   };
   return { handlers, ...command };
 }

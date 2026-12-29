@@ -41,7 +41,6 @@ import {
 } from "./adminCommandAccessViews.js";
 import { parseAdminScopeId } from "../adminScopeIds.js";
 import adminCommandRouterGuard from "../adminCommandRouterGuard.js";
-import { errorDetail } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr, type TextPerLanguage } from "../../../shared/language/botLanguage.js";
 
@@ -233,20 +232,7 @@ function buildAdminCommandAccessCommandHandler(target: AdminCommandAccessContext
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isAdminCommandAccessCommand(interaction),
     handle: async interaction => {
-      try {
-        return await handlers.handleAdminCommandAccess(interaction);
-      } catch (err: unknown) {
-        target.logger("ERROR", "ADMIN_COMMAND_ACCESS", "Eroare la configurarea accesului admin", errorDetail(err));
-        const payload = { content: tr`Eroare: nu am putut actualiza accesul pentru comenzile admin.`, flags: target.MessageFlags.Ephemeral };
-        try {
-          if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
-            await interaction.followUp(payload);
-          } else if (typeof interaction.reply === "function") {
-            await interaction.reply(payload);
-          }
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
+      return handlers.handleAdminCommandAccess(interaction);
     }
   };
   return { handlers, ...command };

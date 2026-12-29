@@ -25,9 +25,9 @@ import {
 import { closestTitleMatches } from "../../../shared/gameTitleMatching.js";
 
 import { incompleteStoresNote } from "../../notifications/discountRebaseline.js";
-import { errorDetail, errorMessage } from "../../../shared/errors.js";
+import { errorMessage } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
@@ -147,16 +147,12 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
     setDealsCache, fetchDeals, getGuildSettings, formatPrice, DEFAULT_CURRENCY
   } = deps;
 
-  async function loadDeals(currency: string): Promise<{ deals: DealInfo[]; error: string | null }> {
+  async function loadDeals(currency: string): Promise<DealInfo[]> {
     const cached = getDealsCacheData(currency);
-    if (cached) return { deals: cached, error: null };
-    try {
-      const deals = await fetchDeals({ currency });
-      setDealsCache(currency, deals);
-      return { deals, error: null };
-    } catch (err: unknown) {
-      return { deals: [], error: errorMessage(err) };
-    }
+    if (cached) return cached;
+    const deals = await fetchDeals({ currency });
+    setDealsCache(currency, deals);
+    return deals;
   }
 
   async function handleDealScore(interaction: DiscordInteraction, games: readonly GameConfig[] = []): Promise<unknown> {
@@ -167,16 +163,14 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
     await safeDefer(interaction);
     const guild = interaction.guild?.id ? await getGuildSettings(interaction.guild.id) : null;
     const currency = String(guild?.currency || DEFAULT_CURRENCY);
-    const loaded = await loadDeals(currency);
-    if (loaded.error) {
-      endLog("source_error", { errorMsg: loaded.error });
-      await safeEdit(interaction, tr`Eroare: nu am putut incarca ofertele pentru scor acum: ${loaded.error}`);
-      return handledCommandError(loaded.error);
-    }
-    const best = await selectBestDeal(deps, loaded.deals, catalogFor(games).byKeyOrAlias(query)?.name ?? query, currency);
+    const deals = await loadDeals(currency).catch((error: unknown) => {
+      endLog("source_error", { errorMsg: errorMessage(error) });
+      throw commandFailure(error, tr`Nu am putut incarca ofertele pentru scor acum. Incearca din nou peste cateva minute.`);
+    });
+    const best = await selectBestDeal(deps, deals, catalogFor(games).byKeyOrAlias(query)?.name ?? query, currency);
     if (!best) {
       endLog("not_found");
-      const storesNote = incompleteStoresNote(loaded.deals);
+      const storesNote = incompleteStoresNote(deals);
       return safeEdit(interaction, tr`Nu am gasit o oferta activa comparabila pentru \`${query}\`.${storesNote ? `\n${storesNote}` : ""}`);
     }
     const { deal, scored } = best;
@@ -204,19 +198,7 @@ function buildDealScoreCommandHandler(target: DealScoreContext) {
   const handlers = createDealScoreInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isDealScoreCommand(interaction),
-    handle: async (interaction, games) => {
-      try {
-        return await handlers.handleDealScore(interaction, games);
-      } catch (err: unknown) {
-        target.logger("ERROR", "DEAL_SCORE", "Eroare in /deal-score", errorDetail(err));
-        const payload = { content: tr`Eroare: nu am putut calcula scorul ofertei.`, flags: target.MessageFlags.Ephemeral };
-        try {
-          if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") await interaction.followUp(payload);
-          else if (typeof interaction.reply === "function") await interaction.reply(payload);
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction, games) => handlers.handleDealScore(interaction, games)
   };
   return { handlers, ...command };
 }

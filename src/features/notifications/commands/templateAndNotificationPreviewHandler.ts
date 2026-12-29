@@ -1,8 +1,6 @@
 "use strict";
 
-import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand, subcommandOf } from "../../command-routing/commandMatch.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import type {
   ChatInputInteraction,
   StringOption,
@@ -13,7 +11,6 @@ import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { buildNotificationContent } from "../notificationTemplate.js";
 import { allYoutubeChannelsHaveDestination, renderYouTubeMessageTemplate } from "../../youtube/youtubeDeliveryPolicy.js";
 import { invalidTemplatePlaceholders, templateSpecFor } from "../templateCatalog.js";
-import { errorDetail } from "../../../shared/errors.js";
 import { saveMessageTemplate, type MessageTemplateField } from "../../guild-config/guildConfigRepository.js";
 import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
 import { validateUserText } from "../../../shared/userTextPolicy.js";
@@ -23,12 +20,10 @@ import { tr } from "../../../shared/language/botLanguage.js";
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption>;
 
 interface TemplatePreviewDeps {
-  logger: LoggerFunction;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   GuildModel: GuildWriteModel;
-  MessageFlags: { Ephemeral: number };
 }
 
 function activeTemplate(settings: GuildSettings | null, field: MessageTemplateField): string | null {
@@ -138,15 +133,7 @@ function buildTemplatePreviewHandler(target: TemplatePreviewDeps) {
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isTemplateOrPreview(interaction),
     handle: async interaction => {
-      try {
-        return await suite.handle(interaction);
-      } catch (error: unknown) {
-        target.logger("ERROR", "TEMPLATE_PREVIEW", "Eroare la template sau preview", errorDetail(error));
-        const payload = { content: tr`Eroare: operatia de template nu a putut fi finalizata.`, flags: target.MessageFlags.Ephemeral };
-        if ((interaction.deferred || interaction.replied) && interaction.followUp) await interaction.followUp(payload);
-        else await interaction.reply?.(payload);
-        return handledCommandError(errorDetail(error));
-      }
+      return await suite.handle(interaction);
     }
   };
   return { suite, ...command };
@@ -156,9 +143,7 @@ export default { createTemplatePreviewHandler, buildCommandHandler: buildTemplat
 
 export const TEMPLATE_PREVIEW_HANDLER_KEYS = [
   "GuildModel",
-  "MessageFlags",
   "getGuildSettings",
-  "logger",
   "safeDefer",
   "safeEdit"
 ] as const;

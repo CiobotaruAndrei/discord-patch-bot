@@ -1,6 +1,5 @@
 "use strict";
 
-import type { LoggerFunction } from "../../../shared/logging.js";
 import type { PriceAlertGuildModel } from "../priceAlertRepository.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand } from "../../command-routing/commandMatch.js";
 import type {
@@ -26,10 +25,9 @@ import {
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { errorDetail } from "../../../shared/errors.js";
 import { findGameByKey } from "../../../config/gameCatalog.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
@@ -41,10 +39,7 @@ interface PriceAlertInteractionDeps {
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
-  formatUserError(err: unknown, fallback: string): string;
   SUPPORTED_CURRENCIES: Record<string, unknown>;
-  logger: LoggerFunction;
-  MessageFlags: { Ephemeral: number };
 }
 
 type PriceAlertContext = PriceAlertInteractionDeps;
@@ -62,7 +57,7 @@ function formatAlertLine(alert: PriceAlertRule, index: number, deliverable: bool
 function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
   const {
     GuildModel, getGuildSettings, safeDefer, safeEdit,
-    formatUserError, SUPPORTED_CURRENCIES
+    SUPPORTED_CURRENCIES
   } = deps;
 
   async function handleAdd(interaction: DiscordInteraction, games: readonly GameConfig[], guildId: string): Promise<unknown> {
@@ -130,9 +125,7 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
       if (isCommand(interaction, "price-alert list")) return await handleList(interaction, guildId);
       return safeEdit(interaction, tr`Eroare: subcomanda \`/price-alert ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
     } catch (err: unknown) {
-      deps.logger("WARN", "PRICE_ALERT_COMMAND", "Nu am putut modifica alertele de pret", errorDetail(err));
-      await safeEdit(interaction, formatUserError(err, tr`Eroare la modificarea alertelor de pret.`));
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Eroare la modificarea alertelor de pret.`);
     }
   }
 
@@ -147,22 +140,7 @@ function buildPriceAlertCommandHandler(target: PriceAlertContext) {
   const handlers = createPriceAlertInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isPriceAlertCommand(interaction),
-    handle: async (interaction, games) => {
-      try {
-        return await handlers.handlePriceAlertInteraction(interaction, games);
-      } catch (err: unknown) {
-        target.logger("ERROR", "PRICE_ALERT_COMMAND", "Eroare neasteptata in /price-alert", errorDetail(err));
-        const payload = { content: tr`Eroare: nu am putut procesa comanda /price-alert.`, flags: target.MessageFlags.Ephemeral };
-        try {
-          if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
-            await interaction.followUp(payload);
-          } else if (typeof interaction.reply === "function") {
-            await interaction.reply(payload);
-          }
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction, games) => handlers.handlePriceAlertInteraction(interaction, games)
   };
   return { handlers, ...command };
 }
@@ -176,11 +154,8 @@ export default {
 
 export const PRICE_ALERT_HANDLER_KEYS = [
   "GuildModel",
-  "MessageFlags",
   "SUPPORTED_CURRENCIES",
-  "formatUserError",
   "getGuildSettings",
-  "logger",
   "safeDefer",
   "safeEdit"
 ] as const;

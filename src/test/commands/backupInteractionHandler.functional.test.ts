@@ -7,7 +7,6 @@ import type { GuildConfigBackupRecord } from "../../features/config-backup/confi
 import { valueAt } from "../recordedValuePath.js";
 
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
-import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 
 import installBackup from "../../features/config-backup/commands/backupInteractionHandler.js";
 import type {
@@ -145,9 +144,7 @@ function makeHarness(
     getGuildSettings: async () => { beforeSave(backupDocs); return settings; },
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload) => { replies.push(payload); return payload; },
-    formatUserError: (_err, fallback) => fallback,
     logger: () => undefined,
-    MessageFlags: { Ephemeral: 64 }
   });
   return { handler, calls, replies, auditDocs, backupDocs };
 }
@@ -267,17 +264,14 @@ test("/backup load: daca scrierea de restore esueaza, NIMIC nu e restaurat si co
     getGuildSettings: async () => ({ _id: "guild-1" }),
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload) => { replies.push(payload); return payload; },
-    formatUserError: (_err, fallback) => fallback,
     logger: () => undefined,
-    MessageFlags: { Ephemeral: 64 }
   });
 
-  const result = await handler.handleBackupInteraction(makeInteraction("load", { name: "prod", confirm: true }));
+  await assert.rejects(handler.handleBackupInteraction(makeInteraction("load", { name: "prod", confirm: true })), { message: "Eroare la procesarea backup-ului." });
 
   assert.equal(writes, 1, "o singura scriere pe guild incercata");
   assert.equal(auditDocs.length, 0, "daca scrierea principala esueaza, nu se scrie audit pentru o restaurare care nu a avut loc");
-  assert.match(JSON.stringify(replies.at(-1)), /Eroare/, "userul afla ca operatia a esuat integral, nu primeste un succes partial");
-  assert.equal(handledCommandErrorOf(result) !== null, true, "esecul scrierii de restore e o eroare de comanda reala");
+  assert.doesNotMatch(JSON.stringify(replies), /restaurat/, "userul nu primeste un succes partial");
 });
 
 test("/backup preview foloseste planul real fara sa creeze resurse Discord", async () => {
@@ -407,11 +401,11 @@ test("/backup add spune ca limita e atinsa cand alta comanda ocupa ultimul loc i
 test("/backup load spune ce resursa nu a putut fi creata si nu schimba setarile", async () => {
   const guild = makeDiscordGuild([], []);
   guild.channels.create = async () => { throw new Error("Missing Permissions"); };
-  const { handler, calls, replies } = makeHarness({ _id: "guild-1" }, [{ ...PROD_BACKUP, snapshot: { discountChannelId: "deleted-channel" } }]);
+  const { handler, calls } = makeHarness({ _id: "guild-1" }, [{ ...PROD_BACKUP, snapshot: { discountChannelId: "deleted-channel" } }]);
 
-  const result = await handler.handleBackupInteraction(makeInteraction("load", { name: "prod", confirm: true }, guild));
-
-  assert.match(String(replies.at(-1)), /Eroare: Nu am putut crea canalul .+ Manage Channels .+ Setarile serverului au ramas neschimbate/);
+  await assert.rejects(
+    handler.handleBackupInteraction(makeInteraction("load", { name: "prod", confirm: true }, guild)),
+    /Nu am putut crea canalul .+ Manage Channels .+ Setarile serverului au ramas neschimbate/
+  );
   assert.equal(calls.length, 0);
-  assert.equal(handledCommandErrorOf(result) !== null, true);
 });

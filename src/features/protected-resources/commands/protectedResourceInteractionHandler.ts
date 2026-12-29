@@ -1,6 +1,5 @@
 import { MessageFlags } from "discord.js";
 import { matchesCommandAnywhere } from "../../command-routing/commandMatch.js";
-import { errorDetail } from "../../../shared/errors.js";
 import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import type { AlwaysReplies, BaseChatInputInteraction, DiscordReplyPayload, StringOption } from "../../command-routing/discordInteractionPorts.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
@@ -29,6 +28,7 @@ import { deferEphemeralResponder, type EphemeralResponder } from "../../command-
 import { sendTextPages } from "../../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { isGuildOwnerOrGlobalCode } from "../../admin-access/adminAccessResolver.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 const CATEGORY_CHANNEL_TYPE = 4;
@@ -274,11 +274,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     try {
       record = await repository.read(guild.id, targetId);
     } catch (error: unknown) {
-      await responder.reply({
-        content: tr`Starea resursei \`${targetId}\` nu a putut fi citita, deci accesul restrictionat preventiv nu poate fi restaurat acum. Resursa ramane protejata; incearca din nou.`,
-        flags: MessageFlags.Ephemeral
-      });
-      return handledCommandError(errorDetail(error));
+      throw commandFailure(error, tr`Starea resursei \`${targetId}\` nu a putut fi citita, deci accesul restrictionat preventiv nu poate fi restaurat acum. Resursa ramane protejata; incearca din nou.`);
     }
     if (record && rawType && record.type !== rawType) {
       return responder.reply({ content: tr`Resursa \`${targetId}\` este protejata ca \`${record.type}\`, nu \`${rawType}\`.`, flags: MessageFlags.Ephemeral });

@@ -1,8 +1,6 @@
 "use strict";
-import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
-import { createInteractionErrorPayload } from "../../command-routing/interactionErrorPayload.js";
 
 import type {
   AlwaysReplies,
@@ -13,8 +11,6 @@ import type {
 import { clearCommandSnooze, setCommandSnooze } from "../../guild-config/guildConfigRepository.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { errorDetail } from "../../../shared/errors.js";
 import {
   commandCanBeSnoozed,
   commandPathToSnoozeKey,
@@ -37,7 +33,6 @@ type SnoozeInteractionDeps = {
 };
 
 type SnoozeContext = SnoozeInteractionDeps & {
-  logger?: LoggerFunction;
 };
 
 function commandError(message: string, MessageFlags: { Ephemeral: number }): InteractionPayload {
@@ -109,24 +104,7 @@ function buildSnoozeCommandHandler(target: SnoozeContext) {
 
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isSnoozeCommand(interaction),
-    handle: async (interaction) => {
-      const di = interaction;
-      try {
-        return await handlers.handleSnoozeInteraction(di);
-      } catch (err: unknown) {
-        target.logger?.("ERROR", "SNOOZE_INTERACTION", "Eroare in handler-ul /snooze", errorDetail(err));
-        const payload = createInteractionErrorPayload(target.MessageFlags);
-        try {
-          if ((di.deferred || di.replied) && typeof di.followUp === "function") {
-            await di.followUp(payload);
-          } else {
-            await di.reply(payload);
-          }
-        } catch {
-        }
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction) => handlers.handleSnoozeInteraction(interaction)
   };
   return { handlers, ...command };
 }
@@ -139,7 +117,6 @@ export default {
 export const SNOOZE_HANDLER_KEYS = [
   "GuildModel",
   "MessageFlags",
-  "logger",
   "safeDefer",
   "safeEdit"
 ] as const;

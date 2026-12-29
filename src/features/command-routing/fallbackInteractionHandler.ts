@@ -5,7 +5,6 @@ import type { BaseChatInputInteraction } from "./discordInteractionPorts.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { CommandHandler } from "./commandHandler.js";
 
-import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
@@ -23,41 +22,29 @@ function createFallbackInteractionHandler(deps: RouterContext) {
   const { MessageFlags, logger } = deps;
 
   async function handleInteraction(interaction: DiscordInteraction, _games: readonly GameConfig[]) {
-    try {
-      if (typeof interaction.isAutocomplete === "function" && interaction.isAutocomplete()) {
-        if (typeof interaction.respond === "function") {
-          await interaction.respond([]).catch(() => null);
-        }
-        return;
+    if (typeof interaction.isAutocomplete === "function" && interaction.isAutocomplete()) {
+      if (typeof interaction.respond === "function") {
+        await interaction.respond([]).catch(() => null);
       }
+      return;
+    }
 
-      if (typeof interaction.isChatInputCommand !== "function" || !interaction.isChatInputCommand()) {
-        return;
-      }
-      if (!interaction.guild) {
-        return interaction.reply?.({
-          content: tr`Comenzile sunt disponibile doar pe servere.`,
-          flags: MessageFlags.Ephemeral
-        }).catch(() => null);
-      }
-
-      const cmd = interaction.commandName || "<undefined>";
-      logger("WARN", "INTERACTION", `Comanda necunoscuta: /${cmd} — niciun handler in chain nu a interceptat-o`);
+    if (typeof interaction.isChatInputCommand !== "function" || !interaction.isChatInputCommand()) {
+      return;
+    }
+    if (!interaction.guild) {
       return interaction.reply?.({
-        content: tr`Eroare: Comanda \`/${cmd}\` nu este recunoscuta. Foloseste \`/help\` pentru lista.`,
+        content: tr`Comenzile sunt disponibile doar pe servere.`,
         flags: MessageFlags.Ephemeral
       }).catch(() => null);
-    } catch (err: unknown) {
-      logger("ERROR", "INTERACTION", "Eroare in bottom-of-chain handler", errorDetail(err));
-      const payload = { content: tr`Eroare neasteptata la procesarea comenzii.`, flags: MessageFlags.Ephemeral };
-      try {
-        if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
-          await interaction.followUp(payload);
-        } else {
-          await interaction.reply?.(payload);
-        }
-      } catch {  }
     }
+
+    const cmd = interaction.commandName || "<undefined>";
+    logger("WARN", "INTERACTION", `Comanda necunoscuta: /${cmd} — niciun handler in chain nu a interceptat-o`);
+    return interaction.reply?.({
+      content: tr`Eroare: Comanda \`/${cmd}\` nu este recunoscuta. Foloseste \`/help\` pentru lista.`,
+      flags: MessageFlags.Ephemeral
+    }).catch(() => null);
   }
 
   return { handleInteraction };

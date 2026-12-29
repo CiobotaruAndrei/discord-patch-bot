@@ -17,9 +17,7 @@ import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { selectBestDeal } from "./dealScoreInteractionHandler.js";
 import type { DealPricePoint } from "../dealPriceHistoryService.js";
 import { fetchGameDlcs } from "../../dlc/dlcSourceService.js";
-import { errorDetail } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
@@ -140,14 +138,7 @@ function buildGameOverviewHandler(target: GameOverviewDeps) {
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isGameOverview(interaction),
     handle: async (interaction, games) => {
-      try {
-        return await overview.handle(interaction, games);
-      } catch (error: unknown) {
-        target.logger("ERROR", "GAME_OVERVIEW", "Eroare la /game overview", errorDetail(error));
-        const payload = { content: tr`Eroare: overview-ul jocului nu este disponibil acum.`, flags: target.MessageFlags.Ephemeral };
-        await Promise.resolve((interaction.deferred || interaction.replied) && interaction.followUp ? interaction.followUp(payload) : interaction.reply?.(payload)).catch(() => undefined);
-        return handledCommandError(errorDetail(error));
-      }
+      return await overview.handle(interaction, games);
     }
   };
   return { overview, ...command };
@@ -169,10 +160,10 @@ export const GAME_OVERVIEW_HANDLER_KEYS = [
   "getDealsCacheData",
   "getGuildSettings",
   "httpReq",
-  "logger",
   "readDealPriceHistory",
   "recordDealPriceSnapshots",
   "safeCheerioLoad",
+  "logger",
   "safeDefer",
   "safeEdit",
   "setDealsCache"

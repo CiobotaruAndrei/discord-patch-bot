@@ -1,5 +1,6 @@
 "use strict";
 
+import { UserFacingError } from "../../shared/errors.js";
 import type {
   BackupResourceIdRemap,
   BackupResourceKind,
@@ -47,7 +48,7 @@ export interface MaterializedBackupResources {
   roleIds: Set<string>;
 }
 
-export class BackupRestoreError extends Error {
+export class BackupRestoreError extends UserFacingError {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = "BackupRestoreError";

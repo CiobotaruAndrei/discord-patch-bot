@@ -6,7 +6,6 @@ import { appendedLiteral, priceAlertRuleOf } from "../pipelineLiteralTestKit.js"
 import { listOf } from "../../shared/unknownValues.js";
 
 import type { PriceAlertRule } from "../../features/guild-config/notificationSettingsTypes.js";
-import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 
 import mod from "../../features/notifications/commands/priceAlertInteractionHandler.js";
 import { PRICE_ALERT_MAX_THRESHOLD, PRICE_ALERT_MIN_THRESHOLD } from "../../features/notifications/priceAlertRepository.js";
@@ -40,10 +39,7 @@ function makeHarness(settings: Partial<GuildSettings> = {}) {
     getGuildSettings: async () => ({ _id: "guild-1", ...settings }),
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload) => { replies.push(payload); return payload; },
-    formatUserError: (_err, fallback) => fallback,
     SUPPORTED_CURRENCIES: { USD: {}, EUR: {}, GBP: {}, RON: {} },
-    logger: () => undefined,
-    MessageFlags: { Ephemeral: 64 }
   });
   return { handler, calls, replies };
 }
@@ -214,10 +210,7 @@ test("/add price-alert: refuza un joc NOU peste limita (pre-check), fara sa scri
     getGuildSettings: async () => ({ _id: "guild-1", priceAlerts: full }),
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload) => { replies.push(payload); return payload; },
-    formatUserError: (_err, fallback) => fallback,
     SUPPORTED_CURRENCIES: { USD: {}, EUR: {}, GBP: {}, RON: {} },
-    logger: () => undefined,
-    MessageFlags: { Ephemeral: 64 }
   });
 
   await handler.handlePriceAlertInteraction(interaction("add", { joc: "elden-ring", price: 30, currency: "EUR" }), games);
@@ -237,10 +230,7 @@ test("/add price-alert: cand findOneAndUpdate confirma ca regula NU s-a salvat (
     getGuildSettings: async () => ({ _id: "guild-1", priceAlerts: full.slice(0, 24) }),
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload) => { replies.push(payload); return payload; },
-    formatUserError: (_err, fallback) => fallback,
     SUPPORTED_CURRENCIES: { USD: {}, EUR: {}, GBP: {}, RON: {} },
-    logger: () => undefined,
-    MessageFlags: { Ephemeral: 64 }
   });
 
   await handler.handlePriceAlertInteraction(interaction("add", { joc: "elden-ring", price: 30, currency: "EUR" }), games);
@@ -248,19 +238,15 @@ test("/add price-alert: cand findOneAndUpdate confirma ca regula NU s-a salvat (
   assert.match(JSON.stringify(replies.at(-1)), /limita de 25/, "doc-ul returnat de findOneAndUpdate nu contine regula -> handler-ul nu mai confirma fals succesul");
 });
 
-test("/price-alert: o eroare interna intoarce handledCommandError (audit onest, R[P2] #2)", async () => {
+test("/price-alert: o eroare interna nu trece drept reusita (audit onest, R[P2] #2)", async () => {
   const command = mod.buildCommandHandler({
     GuildModel: { updateOne: async () => ({}), findOneAndUpdate: async () => { throw new Error("mongo down"); } },
     getGuildSettings: async () => ({ _id: "guild-1", priceAlerts: [] }),
     safeDefer: async () => undefined,
     safeEdit: async () => undefined,
-    formatUserError: (_e: unknown, f: string) => f,
     SUPPORTED_CURRENCIES: { EUR: {} },
-    logger: () => undefined,
-    MessageFlags: { Ephemeral: 64 }
   });
-  const result = await command.handle(interaction("add", { joc: "elden-ring", price: 30, currency: "EUR" }), games);
-  assert.equal(handledCommandErrorOf(result) !== null, true, "eroarea interna devine handledCommandError, deci /bot-log nu mai zice Access granted.");
+  await assert.rejects(async () => await command.handle(interaction("add", { joc: "elden-ring", price: 30, currency: "EUR" }), games), { message: "Eroare la modificarea alertelor de pret." });
 });
 
 function verbInteraction(commandName: "add" | "remove", values: { joc?: string; price?: number; currency?: string } = {}) {

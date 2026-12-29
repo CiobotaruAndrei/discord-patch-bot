@@ -6,6 +6,7 @@ import type { GameConfig } from "../../../config/configTypes.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../subscriptionService.js";
 import { resolveWatchedGames } from "../../player-count/playerCountWatchlist.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 const PENDING_GAMES_SHOWN = 10;
@@ -38,8 +39,7 @@ export function createDlcSubscriptionFamily(deps: SubscriptionInteractionDeps): 
       }
       return safeEdit(interaction, tr`OK: notificarile DLC au fost activate pentru jocurile active ale serverului.${pendingGamesNote(pendingGames)}`);
     } catch (err: unknown) {
-      await safeEdit(interaction, formatUserError(err, tr`Eroare la configurarea notificarilor DLC.`));
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Eroare la configurarea notificarilor DLC.`);
     }
   }
 

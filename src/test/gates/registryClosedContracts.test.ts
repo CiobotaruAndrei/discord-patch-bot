@@ -110,14 +110,10 @@ test("DI-ul handler-elor e verificat de TypeScript, nu simulat printr-un Proxy p
 });
 
 test("contextele de handler tipeaza logger canonic (LoggerFunction), nu loose", () => {
-  for (const file of ["simpleCommandsHandler.ts", "helpInteractionHandler.ts"]) {
-    const query = loadCommandModule(file);
-    const loggers = allMembers(query).filter(member => member.name === "logger");
-    assert.ok(loggers.length > 0, `${file}: contextul declara logger`);
-    for (const logger of loggers) {
-      assert.equal(logger.type, "LoggerFunction", `${file}: logger e tipat canonic LoggerFunction, nu (...args: unknown[]) => void`);
-    }
-  }
+  const loggers = loadCommandModules().flatMap(query =>
+    allMembers(query).filter(member => member.name === "logger").map(member => ({ file: query.relativePath, type: member.type })));
+  assert.ok(loggers.length > 0);
+  assert.deepEqual(loggers.filter(logger => logger.type !== "LoggerFunction"), [], "logger e tipat canonic LoggerFunction, nu (...args: unknown[]) => void");
 });
 
 test("registrele compun modulele prin importuri statice, nu require-uri inline", () => {

@@ -6,6 +6,7 @@ import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, Subsc
 import { activeSubscriptionChannel, baselineFailureText, createSubscriptionService } from "../subscriptionService.js";
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import { resolveWatchedGames } from "../../player-count/playerCountWatchlist.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
   const { getGuildSettings, safeEdit, formatUserError, fetchSteamCurrentPlayers } = deps;
@@ -36,8 +37,7 @@ export function createPlayerCountSubscriptionFamily(deps: SubscriptionInteractio
       const omitted = watched.length - eligible.length;
       return safeEdit(interaction, tr`OK: player-count pornit pentru watchlist. Jocuri eligibile: ${eligible.length}; fara Steam appId: ${omitted}.`);
     } catch (err: unknown) {
-      await safeEdit(interaction, formatUserError(err, tr`Eroare la pornirea player-count.`));
-      return handledCommandError(errorDetail(err));
+      throw commandFailure(err, tr`Eroare la pornirea player-count.`);
     }
   }
 

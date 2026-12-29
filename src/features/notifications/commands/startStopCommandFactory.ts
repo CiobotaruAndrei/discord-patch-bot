@@ -1,19 +1,18 @@
 "use strict";
 
 import { receivedSubcommand } from "../../command-routing/commandMatch.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { errorDetail } from "../../../shared/errors.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type StartStopFactoryDeps = Pick<
   SubscriptionInteractionDeps,
-  "logger" | "safeDefer" | "safeEdit" | "canSendEmbeds" | "listMissingChannelPerms" | "missingChannelPermsMessage" | "formatUserError"
+  "logger" | "safeDefer" | "safeEdit" | "canSendEmbeds" | "listMissingChannelPerms" | "missingChannelPermsMessage"
 >;
 
 export function createStartStopHandlers(deps: StartStopFactoryDeps, families: Record<string, SubscriptionFamily>) {
-  const { logger, safeDefer, safeEdit, canSendEmbeds, listMissingChannelPerms, missingChannelPermsMessage, formatUserError } = deps;
+  const { logger, safeDefer, safeEdit, canSendEmbeds, listMissingChannelPerms, missingChannelPermsMessage } = deps;
 
   async function handleStartInteraction(interaction: SubscriptionInteraction, games: readonly GameConfig[]) {
     const sub = receivedSubcommand(interaction);
@@ -47,8 +46,7 @@ export function createStartStopHandlers(deps: StartStopFactoryDeps, families: Re
       try {
         return await family.stop(interaction, guildId, games);
       } catch (err: unknown) {
-        await safeEdit(interaction, formatUserError(err, tr`Eroare la baza de date.`));
-        return handledCommandError(errorDetail(err));
+        throw commandFailure(err, tr`Eroare la baza de date.`);
       }
     }
 

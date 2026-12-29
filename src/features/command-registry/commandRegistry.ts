@@ -11,6 +11,7 @@ import type { HelpEmbed } from "../command-help/commands/helpInteractionHandler.
 import type { Interaction } from "discord.js";
 import type { CommandGame, InteractionRoute } from "../command-routing/commandHandler.js";
 import { chatInputRoute } from "../command-routing/commandHandler.js";
+import { reportingFailures } from "../command-routing/commandFailure.js";
 
 import type { MaybePromise } from "../../shared/utilities.js";
 type GuildGameFilter = Pick<GuildSettings, "enabledGames">;
@@ -78,7 +79,7 @@ function buildCommandHandlerList(ctx: CommandAppServices): { commandHandlers: In
     descriptor,
     handler: descriptor.id === "help" ? chatInputRoute(helpCommand) : descriptor.buildFrom(ctx)
   }));
-  const commandHandlers: InteractionRoute[] = built.map(entry => entry.handler);
+  const commandHandlers: InteractionRoute[] = built.map(entry => reportingFailures(entry.handler, ctx));
   const commandOwners: CommandOwnerCandidate[] = built.map(entry => ({
     id: entry.descriptor.id,
     domain: entry.descriptor.domain,

@@ -3,7 +3,6 @@ import { routeThrough } from "../commandChainTestKit.js";
 import { valueAt } from "../recordedValuePath.js";
 import { listOf } from "../../shared/unknownValues.js";
 import test from "node:test";
-import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import { decodeUpdateFetchSnapshot as _vUpd, decodePendingDiscountSnapshot as _vDisc } from "../../sources/fetchSnapshotDecoding.js";
 import assert from "node:assert/strict";
 
@@ -87,7 +86,6 @@ function makeContext(overrides: Partial<HandlerDeps> = {}) {
     saveSystemTime: async () => undefined,
     smoothTime: (est: number) => est,
     getGuildSettings: async () => ({ _id: "guild-1", notificationMode: "detailed", currency: "USD" }),
-    formatUserError: (_err: unknown, fallback: string) => fallback,
     buildUpdateEmbed: () => buildEmbedStub(),
     buildDealEmbed: () => buildEmbedStub(),
     handlePagination: async (_msg: unknown, authorId: string) => { log("handlePagination", authorId); },
@@ -139,13 +137,11 @@ test("/latest updates: fetch live picat + snapshot proaspat -> update-urile vin 
 });
 
 test("/latest updates: fetch live picat + fara snapshot -> eroarea ramane explicita (review #449 #1)", async () => {
-  const { context, safeEditPayloads } = makeContext({
+  const { context } = makeContext({
     getLatestForAllGames: async () => { throw new Error("fetch live picat"); },
     loadFetchSnapshot: async () => null
   });
-  const outcome = await context.handleInteraction(makeInteraction({ sub: "updates" }), [{ key: "cs2", name: "CS2" }]);
-  assert.match(handledCommandErrorOf(outcome)?.reason ?? "", /fetch live picat/, "esecul ajunge in metrici");
-  assert.ok(safeEditPayloads.some(p => String(p).includes("Nu am reusit sa obtin update-urile")), "fara snapshot proaspat, eroarea ramane explicita");
+  await assert.rejects(async () => await context.handleInteraction(makeInteraction({ sub: "updates" }), [{ key: "cs2", name: "CS2" }]), /Nu am reusit sa obtin update-urile/, "fara snapshot proaspat, eroarea ramane explicita");
 });
 
 test("/latest reduceri loads + paginates", async () => {
@@ -208,21 +204,19 @@ test("/latest reduceri: backoff negativ - dupa un esec live, urmatorul request n
 });
 
 test("/latest reduceri: snapshot corupt (itemi care nu trec validatorul) -> eroarea explicita, nu render pe date invalide (review #15.2)", async () => {
-  const { context, safeEditPayloads } = makeContext({
+  const { context } = makeContext({
     fetchDeals: async () => { throw new Error("ambele magazine picate"); },
     loadFetchSnapshot: async () => ({ payload: [{ id: "fara-titlu" }, 42, null], fetchedAt: new Date() })
   });
-  await context.handleInteraction(makeInteraction({ sub: "reduceri" }), []);
-  assert.ok(safeEditPayloads.some(p => String(p).includes("Nu am putut interoga magazinele")), "snapshot-ul corupt nu ajunge in filtrare/render");
+  await assert.rejects(async () => await context.handleInteraction(makeInteraction({ sub: "reduceri" }), []), /Nu am putut interoga magazinele/, "snapshot-ul corupt nu ajunge in filtrare/render");
 });
 
 test("/latest reduceri: fetch picat si fara snapshot proaspat -> eroarea existenta (review #14.2)", async () => {
-  const { context, safeEditPayloads } = makeContext({
+  const { context } = makeContext({
     fetchDeals: async () => { throw new Error("ambele magazine picate"); },
     loadFetchSnapshot: async () => null
   });
-  await context.handleInteraction(makeInteraction({ sub: "reduceri" }), []);
-  assert.ok(safeEditPayloads.some(p => String(p).includes("Nu am putut interoga magazinele")), "fara snapshot, eroarea ramane explicita");
+  await assert.rejects(async () => await context.handleInteraction(makeInteraction({ sub: "reduceri" }), []), /Nu am putut interoga magazinele/, "fara snapshot, eroarea ramane explicita");
 });
 
 test("/latest update <joc> calls executeFetchWithCircuitBreaker when cache empty", async () => {
@@ -377,7 +371,6 @@ test("/latest raspunde si cand duratele estimate nu pot fi citite sau salvate", 
       logger: (_level, logContext) => { logs.push(logContext); },
       getSystemTimes: async () => { throw new Error("mongo down"); },
       saveSystemTime: async () => { throw new Error("mongo down"); },
-      formatUserError: () => "EROARE"
     });
     await context.handleInteraction(makeInteraction({ sub, joc: "cs2" }), [{ key: "cs2", name: "CS2" }]);
     assert.ok(calls.some(call => call.name === fetched), sub);

@@ -1,8 +1,6 @@
 import { MessageFlags } from "discord.js";
 import { PERMISSION_REQUEST_BUTTONS } from "../../command-routing/buttonIds.js";
 import { isCommand, matchesGuildCommand, readInteractionSource } from "../../command-routing/commandMatch.js";
-import { errorDetail } from "../../../shared/errors.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { ComponentType, TextInputStyle, type APIModalInteractionResponseCallbackData } from "discord.js";
 import { requestedDurationLabel, validateRestrictionIsSubset } from "../approvalSubsetPolicy.js";
 
@@ -32,6 +30,7 @@ import { sendTextPages } from "../../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import type { DiscordReplyPayload } from "../../command-routing/discordInteractionPorts.js";
 import { isGuildOwnerOrGlobalCode } from "../../admin-access/adminAccessResolver.js";
+import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type Channel = { id: string; send?(payload: DiscordReplyPayload): Promise<unknown> };
@@ -280,11 +279,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       });
     } catch (error: unknown) {
       await repository.cancelUndelivered(guild.id, requestId).catch(() => false);
-      await responder.reply({
-        content: tr`Nu am putut livra cererea in canalul de aprobare; cererea a fost anulata. Reincearca.`,
-        flags: MessageFlags.Ephemeral
-      });
-      return handledCommandError(errorDetail(error));
+      throw commandFailure(error, tr`Nu am putut livra cererea in canalul de aprobare; cererea a fost anulata. Reincearca.`);
     }
     return responder.reply({ content: tr`Cererea a fost trimisa proprietarului serverului.`, flags: MessageFlags.Ephemeral });
   }

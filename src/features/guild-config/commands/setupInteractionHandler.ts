@@ -23,6 +23,7 @@ type SetupContext = Omit<SubscriptionContext, "safeEdit" | "canSendEmbeds" | "li
   listMissingChannelPerms: (channel: unknown, botId: string) => string[] | null;
   safeEdit: (interaction: SubscriptionInteraction, payload: Parameters<SubscriptionInteractionDeps["safeEdit"]>[1]) => Promise<InteractionMessage | null>;
   COLLECTOR_TIMEOUT_MS: number;
+  MessageFlags: { Ephemeral: number };
 };
 
 function cached(interaction: SetupInteraction, collection: "channels" | "roles", id: string): unknown {
@@ -155,6 +156,6 @@ function buildSetupCommandHandler(target: SetupContext) {
 
 export default { buildCommandHandler: buildSetupCommandHandler };
 
-export const SETUP_HANDLER_KEYS = [...SUBSCRIPTION_HANDLER_KEYS, "COLLECTOR_TIMEOUT_MS"] as const;
+export const SETUP_HANDLER_KEYS = [...SUBSCRIPTION_HANDLER_KEYS, "COLLECTOR_TIMEOUT_MS", "MessageFlags"] as const;
 
 export type SetupKeysProof = Proven<ExactKeys<SetupContext, typeof SETUP_HANDLER_KEYS>>;

@@ -149,7 +149,6 @@ export function createHarness(settingsOverrides: object = {}, overrides: Harness
     })),
     safeDefer: async () => undefined,
     safeEdit: async (_interaction, payload) => { replies.push(payload); return {}; },
-    formatUserError: (_error, fallback) => fallback,
     logger: () => undefined,
     MessageFlags: { Ephemeral: 64 }
   } satisfies HandlerDeps;

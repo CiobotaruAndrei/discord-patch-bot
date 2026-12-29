@@ -239,15 +239,7 @@ function buildReportCommandHandler(target: ReportDeclaredKeysDeps) {
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => matchesGuildCommand(interaction, "report"),
     handle: async (interaction, games) => {
-      try {
-        return await reports.handle(interaction, games);
-      } catch (error: unknown) {
-        target.logger("ERROR", "REPORT_INTERACTION", "Eroare la /report", errorDetail(error));
-        const payload = { content: tr`Eroare: raportul nu a putut fi procesat.`, flags: target.MessageFlags.Ephemeral };
-        if ((interaction.deferred || interaction.replied) && interaction.followUp) await interaction.followUp(payload);
-        else await interaction.reply?.(payload);
-        return handledCommandError(errorDetail(error));
-      }
+      return await reports.handle(interaction, games);
     }
   };
   return { reports, ...command };

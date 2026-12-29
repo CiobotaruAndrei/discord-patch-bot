@@ -1,8 +1,6 @@
 "use strict";
 
-import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand, subcommandOf } from "../../command-routing/commandMatch.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import type {
   ChatInputInteraction,
   InteractionUserRef,
@@ -15,7 +13,6 @@ import type { GuildSettings } from "../guildSettingsTypes.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { MAX_ALIASES_PER_GAME, MAX_TOTAL_GAME_ALIASES, aliasOwner, countTotalGameAliases, gameAliasRecord, normalizeGameAlias } from "../gameAliasService.js";
 import { validateUserText } from "../../../shared/userTextPolicy.js";
-import { errorDetail } from "../../../shared/errors.js";
 import { addGameAlias, removeGameAlias, type GameAliasGuildModel } from "../gameAliasRepository.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
@@ -24,14 +21,12 @@ import { tr } from "../../../shared/language/botLanguage.js";
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> & { user?: InteractionUserRef | null };
 
 interface CoverageAliasDeps {
-  logger: LoggerFunction;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<InteractionMessage | null>;
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   findGameAndSuggestion(query: string, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
   GuildModel: GameAliasGuildModel;
   handlePagination<TItem, TEmbed>(message: InteractionMessage, userId: string, prefix: string, items: TItem[], pageSize: number, render: (page: number, totalPages: number) => TEmbed[]): Promise<void>;
-  MessageFlags: { Ephemeral: number };
 }
 
 const COVERAGE_PAGE_SIZE = 8;
@@ -129,15 +124,7 @@ function buildCoverageAliasHandler(target: CoverageAliasDeps) {
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isCoverageOrAlias(interaction),
     handle: async (interaction, games) => {
-      try {
-        return await suite.handle(interaction, games);
-      } catch (error: unknown) {
-        target.logger("ERROR", "COVERAGE_ALIAS", "Eroare la coverage sau alias", errorDetail(error));
-        const payload = { content: tr`Eroare: operatia nu a putut fi finalizata.`, flags: target.MessageFlags.Ephemeral };
-        if ((interaction.deferred || interaction.replied) && interaction.followUp) await interaction.followUp(payload);
-        else await interaction.reply?.(payload);
-        return handledCommandError(errorDetail(error));
-      }
+      return await suite.handle(interaction, games);
     }
   };
   return { suite, ...command };
@@ -147,11 +134,9 @@ export default { createCoverageAliasHandler, buildCommandHandler: buildCoverageA
 
 export const COVERAGE_ALIAS_HANDLER_KEYS = [
   "GuildModel",
-  "MessageFlags",
   "findGameAndSuggestion",
   "getGuildSettings",
   "handlePagination",
-  "logger",
   "safeDefer",
   "safeEdit"
 ] as const;

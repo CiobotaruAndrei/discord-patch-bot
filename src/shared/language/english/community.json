@@ -76,7 +76,6 @@
   "Eroare: Nu pot activa notificarile pe acest canal. Lipsesc permisiunile: {0}. Adauga-le rolului botului pe acest canal si reincearca.": "Error: I cannot turn on notifications in this channel. Missing permissions: {0}. Give them to the bot's role in this channel and try again.",
   "Eroare: Nu pot activa notificarile pe acest canal. Am nevoie de **View Channel**, **Send Messages** si **Embed Links**.": "Error: I cannot turn on notifications in this channel. I need **View Channel**, **Send Messages** and **Embed Links**.",
   "A aparut o eroare interna.": "An internal error occurred.",
-  "Eroare: {0}{1}": "Error: {0}{1}",
   "user necunoscut": "unknown user",
   "pret indisponibil": "price unavailable",
   "{0} (aprox. {1})": "{0} (approx. {1})",

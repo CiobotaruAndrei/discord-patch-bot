@@ -7,7 +7,7 @@ import type { GuildSettings } from "../../features/guild-config/guildSettingsTyp
 import type { DealInfo } from "../../sources/sourceTypes.js";
 
 import installDealScore from "../../features/game-info/commands/dealScoreInteractionHandler.js";
-import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
+import { UserFacingError, errorMessage } from "../../shared/errors.js";
 import type { DealPricePoint } from "../../features/game-info/dealPriceHistoryService.js";
 
 function makeInteraction(game: string) {
@@ -153,7 +153,9 @@ test("/deal-score fara oferta spune ce magazin nu a raspuns complet", async () =
 
 test("/deal-score raporteaza sursele cazute ca eroare de comanda", async () => {
   const { command, replies } = brokenSourcesHarness();
-  const result = await command.handleDealScore(makeInteraction("Hades"));
-  assert.match(String(replies.at(-1)), /nu am putut incarca ofertele/);
-  assert.equal(handledCommandErrorOf(result)?.reason, "magazine indisponibile");
+  await assert.rejects(async () => await command.handleDealScore(makeInteraction("Hades")), error => error instanceof UserFacingError
+    && /Nu am putut incarca ofertele/.test(error.message)
+    && !/magazine indisponibile/.test(error.message)
+    && errorMessage(error.cause) === "magazine indisponibile");
+  assert.equal(replies.length, 0);
 });

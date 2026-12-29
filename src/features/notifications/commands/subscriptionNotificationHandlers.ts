@@ -1,7 +1,5 @@
 "use strict";
 import { isCommand, matchesGuildCommand, receivedSubcommand } from "../../command-routing/commandMatch.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
-import { createInteractionErrorPayload } from "../../command-routing/interactionErrorPayload.js";
 
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import type { SubcommandOf } from "../../command-catalog/commandPaths.js";
@@ -13,7 +11,6 @@ import { createDigestSubscriptionFamily } from "./digestSubscriptionFamily.js";
 import { createDlcSubscriptionFamily } from "./dlcSubscriptionFamily.js";
 import { createPlayerCountSubscriptionFamily } from "./playerCountSubscriptionFamily.js";
 
-import { errorDetail } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { protectionSubcommandOf } from "../../command-catalog/securitySubcommands.js";
 
@@ -66,18 +63,8 @@ function buildSubscriptionCommandHandler(target: SubscriptionContext) {
     canHandle: (interaction: unknown): boolean => isSubscriptionStartStop(interaction),
     handle: async (interaction, games) => {
       const di = interaction;
-      try {
-        if (isCommand(di, "start")) return await handlers.handleStartInteraction(di, games);
-        return await handlers.handleStopInteraction(di, games);
-      } catch (err: unknown) {
-        target.logger?.("ERROR", "SUBSCRIPTION_INTERACTION", "Eroare in handler-ul de start/stop", errorDetail(err));
-        const payload = createInteractionErrorPayload(target.MessageFlags);
-        try {
-          if ((di.deferred || di.replied) && typeof di.followUp === "function") await di.followUp(payload);
-          else if (typeof di.reply === "function") await di.reply(payload);
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
+      if (isCommand(di, "start")) return handlers.handleStartInteraction(di, games);
+      return handlers.handleStopInteraction(di, games);
     }
   };
   return { handlers, ...command };
@@ -90,7 +77,6 @@ export const SUBSCRIPTION_HANDLER_KEYS = [
   "DEFAULT_CURRENCY",
   "GuildModel",
   "PlayerCountWatchModel",
-  "MessageFlags",
   "OP_UPDATE_OPTS",
   "canSendEmbeds",
   "dealHash",

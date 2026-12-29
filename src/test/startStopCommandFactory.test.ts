@@ -18,7 +18,6 @@ function makeDeps(overrides: Partial<FactoryDeps> = {}): FactoryDeps & { edits: 
     canSendEmbeds: () => true,
     listMissingChannelPerms: () => null,
     missingChannelPermsMessage: () => "LIPSA PERMISIUNI",
-    formatUserError: (_err, fallback) => fallback,
     ...overrides
   } as FactoryDeps & { edits: string[]; warns: string[] };
 }
@@ -82,13 +81,13 @@ test("start refuza cand botul nu poate posta embed-uri pe canal, fara sa apeleze
   assert.equal(deps.edits[0], "LIPSA PERMISIUNI");
 });
 
-test("stop prinde exceptia unei familii si o converteste intr-un mesaj de eroare de baza de date", async () => {
+test("stop explica exceptia unei familii ca eroare de baza de date", async () => {
   const deps = makeDeps();
   const throwingFamily: SubscriptionFamily = {
     start: async () => undefined,
     stop: async () => { throw new Error("mongo down"); }
   };
   const handlers = createStartStopHandlers(deps, { updates: throwingFamily });
-  await handlers.handleStopInteraction(makeInteraction("stop", "updates"), []);
-  assert.equal(deps.edits[0], "Eroare la baza de date.");
+  await assert.rejects(async () => await handlers.handleStopInteraction(makeInteraction("stop", "updates"), []), { message: "Eroare la baza de date." });
+  assert.equal(deps.edits.length, 0);
 });

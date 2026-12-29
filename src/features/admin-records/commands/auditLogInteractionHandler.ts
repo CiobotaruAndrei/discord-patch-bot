@@ -17,7 +17,6 @@ import {
   listServerAuditEntriesInRange,
   type GuildAuditLogModelLike
 } from "../auditLogRepository.js";
-import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { NO_MENTIONS } from "../../../shared/discordText.js";
 import { errorDetail } from "../../../shared/errors.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
@@ -173,22 +172,7 @@ function buildAuditLogCommandHandler(target: AuditLogContext) {
   const handlers = createAuditLogInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isAuditLogCommand(interaction),
-    handle: async (interaction) => {
-      try {
-        return await handlers.handleAuditLogInteraction(interaction);
-      } catch (err: unknown) {
-        target.logger("ERROR", "AUDIT_LOG_COMMAND", "Eroare in comenzile de log", errorDetail(err));
-        const payload = { content: tr`Eroare: nu am putut afisa logurile.`, flags: target.MessageFlags.Ephemeral };
-        try {
-          if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
-            await interaction.followUp(payload);
-          } else if (typeof interaction.reply === "function") {
-            await interaction.reply(payload);
-          }
-        } catch {}
-        return handledCommandError(errorDetail(err));
-      }
-    }
+    handle: (interaction) => handlers.handleAuditLogInteraction(interaction)
   };
   return { handlers, ...command };
 }

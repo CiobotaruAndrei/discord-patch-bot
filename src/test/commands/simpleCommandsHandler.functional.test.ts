@@ -119,9 +119,8 @@ test("non-chat-input interactions delegate", async () => {
   assert.deepEqual(delegated, ["ping"]);
 });
 
-test("logger fires ERROR on internal exception, user gets generic error reply", async () => {
-
-  const { context, logs } = makeContext();
+test("/ping care nu poate raspunde da eroarea mai departe", async () => {
+  const { context } = makeContext();
   const interaction = {
     commandName: "ping",
     guild: { id: "guild-1" },
@@ -131,6 +130,5 @@ test("logger fires ERROR on internal exception, user gets generic error reply", 
     reply: async () => { throw new Error("Discord unreachable"); },
     followUp: async () => undefined
   };
-  await context.handleInteraction(interaction, []);
-  assert.ok(logs.some(l => l.level === "ERROR" && l.context === "SIMPLE_COMMAND"));
+  await assert.rejects(async () => await context.handleInteraction(interaction, []), /Discord unreachable/);
 });
