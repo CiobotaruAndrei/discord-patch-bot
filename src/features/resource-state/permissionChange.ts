@@ -7,6 +7,12 @@ function changedBits(kept: string, before: string, after: string): string {
   return String((BigInt(kept) & ~(previous & ~next)) | (next & ~previous));
 }
 
+const addedBits = (before: string, after: string): bigint => BigInt(after) & ~BigInt(before);
+
+function withoutBits(kept: string, removed: bigint): string {
+  return String(BigInt(kept) & ~removed);
+}
+
 function withOverwriteChanges(
   kept: readonly ProtectedOverwrite[],
   before: readonly ProtectedOverwrite[],
@@ -19,10 +25,11 @@ function withOverwriteChanges(
     const earlier = previous.get(id);
     if (earlier?.allow === entry.allow && earlier.deny === entry.deny) continue;
     const base = result.get(id);
+    const [oldAllow, oldDeny] = [earlier?.allow ?? "0", earlier?.deny ?? "0"];
     result.set(id, {
       ...entry,
-      allow: changedBits(base?.allow ?? "0", earlier?.allow ?? "0", entry.allow),
-      deny: changedBits(base?.deny ?? "0", earlier?.deny ?? "0", entry.deny)
+      allow: withoutBits(changedBits(base?.allow ?? "0", oldAllow, entry.allow), addedBits(oldDeny, entry.deny)),
+      deny: withoutBits(changedBits(base?.deny ?? "0", oldDeny, entry.deny), addedBits(oldAllow, entry.allow))
     });
   }
   return [...result.values()].sort((left, right) => left.id.localeCompare(right.id));

@@ -752,8 +752,10 @@ test("in raid, botul nu isi corecteaza propriile modificari, nici cand canalul a
   const altered = channelState({ name: "redenumit" });
   const own = harness({ raidConfirmed: true, auditActor: null });
   await protect(own);
-  await own.runtime.handleResourceUpdate({ ...own.guild, recentlyRestored: () => true }, "c1", altered, channelState());
+  await own.runtime.handleResourceUpdate({ ...own.guild, restoredState: () => altered }, "c1", altered, channelState());
   assert.deepEqual(own.restored, []);
+  await own.runtime.handleResourceUpdate({ ...own.guild, restoredState: () => altered }, "c1", channelState({ name: "furat" }), altered);
+  assert.deepEqual(own.restored, ["c1"], "o schimbare fara autor, facuta dupa cea a botului, se corecteaza");
 
   const settled = harness({ raidConfirmed: true });
   await protect(settled);

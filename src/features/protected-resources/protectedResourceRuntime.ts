@@ -41,7 +41,7 @@ export interface ProtectedResourceGuild extends SanctionServer {
   eventTime?: number;
   findAuditActor(resourceId: string, events: readonly number[], actions?: readonly ResourceChangeAction[]): Promise<string | null>;
   liveState?(resourceId: string): ProtectedResourceSnapshot | null;
-  recentlyRestored?(resourceId: string): boolean;
+  restoredState?(resourceId: string): ProtectedResourceSnapshot | null;
   hasChannel(channelId: string): boolean;
   restoreChannel(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
   restoreRole(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
@@ -244,9 +244,10 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       if (diffSnapshot(record.snapshot, kept).length > 0) await repository.changeSnapshot(guild.id, resourceId, record.snapshot, kept, new Date(now())).catch(() => false);
       return decision.outcome;
     }
-    if (decision?.actorId === null && guild.recentlyRestored?.(resourceId)) return { kind: "raid-active", corrected: false, restored: false };
-
     const current = guild.liveState?.(resourceId) ?? observed;
+    const leftByBot = decision?.actorId === null ? guild.restoredState?.(resourceId) ?? null : null;
+    if (leftByBot && diffSnapshot(leftByBot, current).every(action => action === "reposition")) return { kind: "raid-active", corrected: false, restored: false };
+
     const target = withUntrackedFields(expectedFor(current), current) ?? expectedFor(current);
     const remaining = diffSnapshot(target, current);
     if (remaining.length === 0 || onlyRepositioned(remaining)) {

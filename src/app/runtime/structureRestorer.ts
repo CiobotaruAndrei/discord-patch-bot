@@ -1,4 +1,4 @@
-import type { ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
+import { captureSnapshot, type ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
 import { webhookAvatarUrl } from "../../features/anti-raid/raidSnapshotTypes.js";
 import { fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
@@ -70,8 +70,8 @@ export function createStructureRestorer(guild: unknown, ownChanges: OwnStructure
       const edit = asyncMethodOf(live, "edit");
       if (!edit) return false;
       const converted = saved.channelType !== null && saved.channelType !== recordOf(live).type;
-      ownChanges.remember("channelUpdate", channelId);
-      await edit({ ...channelPayload(saved), ...(converted ? { type: saved.channelType } : {}) });
+      const edited = await edit({ ...channelPayload(saved), ...(converted ? { type: saved.channelType } : {}) });
+      ownChanges.rememberRestored(channelId, captureSnapshot(edited ?? live));
       return returnChannelToPlace(guild, channelId, saved.position, reason());
     },
 
@@ -79,8 +79,8 @@ export function createStructureRestorer(guild: unknown, ownChanges: OwnStructure
       const live = liveResource("role", roleId);
       const edit = asyncMethodOf(live, "edit");
       if (!edit) return false;
-      ownChanges.remember("roleUpdate", roleId);
-      await edit(rolePayload(saved));
+      const edited = await edit(rolePayload(saved));
+      ownChanges.rememberRestored(roleId, captureSnapshot(edited ?? live));
       return returnRoleToPlace(guild, live, saved.position, reason());
     },
 

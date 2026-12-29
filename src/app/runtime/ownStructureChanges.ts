@@ -1,35 +1,54 @@
 import type { StructureChangeKind } from "../../features/server-structure/serverStructureActions.js";
-
-type OwnChangeKind = StructureChangeKind | "channelUpdate" | "roleUpdate";
+import type { ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
 
 const REMEMBERED_MS = 10 * 60_000;
 const MAX_REMEMBERED = 2_000;
 
 export interface OwnStructureChanges {
-  remember(kind: OwnChangeKind, resourceId: string, at?: number): void;
-  forget(kind: OwnChangeKind, resourceId: string): void;
-  includes(kind: OwnChangeKind, resourceId: string, at?: number): boolean;
+  remember(kind: StructureChangeKind, resourceId: string, at?: number): void;
+  forget(kind: StructureChangeKind, resourceId: string): void;
+  includes(kind: StructureChangeKind, resourceId: string, at?: number): boolean;
+  rememberRestored(resourceId: string, state: ProtectedResourceSnapshot, at?: number): void;
+  restoredState(resourceId: string, at?: number): ProtectedResourceSnapshot | null;
+}
+
+function recentMemory<Value>() {
+  const entries = new Map<string, { value: Value; at: number }>();
+  return {
+    set(key: string, value: Value, at: number): void {
+      entries.delete(key);
+      entries.set(key, { value, at });
+      for (const [known, entry] of entries) {
+        if (entries.size <= MAX_REMEMBERED && at - entry.at < REMEMBERED_MS) return;
+        entries.delete(known);
+      }
+    },
+    get(key: string, at: number): Value | null {
+      const entry = entries.get(key);
+      return entry && at - entry.at < REMEMBERED_MS ? entry.value : null;
+    },
+    forget(key: string): void { entries.delete(key); }
+  };
 }
 
 export function createOwnStructureChanges(): OwnStructureChanges {
-  const rememberedAt = new Map<string, number>();
-  const keyOf = (kind: OwnChangeKind, resourceId: string): string => `${kind}:${resourceId}`;
+  const changes = recentMemory<true>();
+  const restored = recentMemory<ProtectedResourceSnapshot>();
+  const keyOf = (kind: StructureChangeKind, resourceId: string): string => `${kind}:${resourceId}`;
 
   return {
     remember(kind, resourceId, at = Date.now()) {
-      rememberedAt.delete(keyOf(kind, resourceId));
-      rememberedAt.set(keyOf(kind, resourceId), at);
-      for (const [known, knownAt] of rememberedAt) {
-        if (rememberedAt.size <= MAX_REMEMBERED && at - knownAt < REMEMBERED_MS) return;
-        rememberedAt.delete(known);
-      }
+      changes.set(keyOf(kind, resourceId), true, at);
     },
     forget(kind, resourceId) {
-      rememberedAt.delete(keyOf(kind, resourceId));
+      changes.forget(keyOf(kind, resourceId));
     },
     includes(kind, resourceId, at = Date.now()) {
-      const known = rememberedAt.get(keyOf(kind, resourceId));
-      return known !== undefined && at - known < REMEMBERED_MS;
-    }
+      return changes.get(keyOf(kind, resourceId), at) === true;
+    },
+    rememberRestored(resourceId, state, at = Date.now()) {
+      restored.set(resourceId, state, at);
+    },
+    restoredState: (resourceId, at = Date.now()) => restored.get(resourceId, at)
   };
 }

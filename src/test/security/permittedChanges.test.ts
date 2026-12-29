@@ -125,3 +125,13 @@ test("schimbarile ownerului se retin doar pe serverele cu anti-raid pornit", asy
   await memoryWith(true).remember("g1", change({ resourceId: "c9" }));
   assert.deepEqual(saved.map(entry => [entry.kind, entry.resourceId, entry.after]), [["channel", "c1", null], ["channel", "c9", null]]);
 });
+
+test("un drept refuzat de owner nu ramane si acordat din starea salvata, nici invers", () => {
+  const refused = change({ before: state({ overwrites: [overwrite("r1", "0", "0")] }), after: state({ overwrites: [overwrite("r1", "0", "1024")] }) });
+  const afterRefusal = withPermittedChanges(snapshot, [refused], []);
+  assert.deepEqual(afterRefusal.channels.find(entry => entry.channelId === "c1")?.overwrites, [overwrite("r1", "0", "1024")]);
+
+  const granted = change({ at: new Date(LATER.getTime() + 1), before: state({ overwrites: [overwrite("r1", "0", "0")] }), after: state({ overwrites: [overwrite("r1", "1024", "0")] }) });
+  const afterGrant = withPermittedChanges(snapshot, [refused, granted], []);
+  assert.deepEqual(afterGrant.channels.find(entry => entry.channelId === "c1")?.overwrites, [overwrite("r1", "1024", "0")]);
+});

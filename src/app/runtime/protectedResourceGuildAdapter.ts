@@ -58,7 +58,7 @@ export function adaptProtectedResourceGuild(
       const live = callMethod(fieldAt(guild, "channels", "cache"), "get", resourceId) ?? callMethod(fieldAt(guild, "roles", "cache"), "get", resourceId);
       return live ? captureSnapshot(live) : null;
     },
-    recentlyRestored: resourceId => ownChanges.includes("channelUpdate", resourceId) || ownChanges.includes("roleUpdate", resourceId),
+    restoredState: resourceId => ownChanges.restoredState(resourceId),
     resolveActor: actorId => resolveSanctionActor(guild, actorId),
     hasChannel: channelId => Boolean(callMethod(fieldAt(guild, "channels", "cache"), "get", channelId)),
     restoreChannel: restorer.restoreChannel,
