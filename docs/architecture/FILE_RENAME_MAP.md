@@ -28,6 +28,6 @@ Repo-ul de pe `main` foloseste deja nume descriptive pentru agregatoarele care e
 
 Fisierele `src/sources/steam/index.ts`, `src/sources/deals/index.ts` si `src/sources/updates/index.ts` raman inca fisiere mari de implementare. Ele nu sunt simple re-exporturi; contin logica efectiva a modulelor respective.
 
-`src/features/notifications/index.ts` nu mai este in aceeasi categorie: acum este strat de wiring, iar logica pentru update-uri si reduceri este in `updateNotificationService.ts` si `discountNotificationService.ts`.
+`src/features/notifications/index.ts` nu mai este in aceeasi categorie: acum doar leaga modulele de notificari, iar fiecare functie are folderul ei (`src/features/update-notifications`, `src/features/discount-notifications` si celelalte).
 
 Daca se cere zero fisiere `index.ts` peste tot, urmatorul pas sigur este mutarea lor pe rand in `steamSource.ts`, `dealSources.ts` si `updateSources.ts`, cu aceleasi teste dupa fiecare mutare.

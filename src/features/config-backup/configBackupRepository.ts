@@ -1,7 +1,7 @@
 "use strict";
 
 import { randomUUID } from "crypto";
-import { discountRebaseline, dlcRebaseline, updateRebaseline } from "../notifications/subscriptionStateRepository.js";
+import { discountRebaseline, dlcRebaseline, updateRebaseline } from "../subscriptions/subscriptionStateRepository.js";
 import { restoredFutureReleaseActivation } from "../future-release/futureReleaseGamesRepository.js";
 import { jsonRecord } from "../../shared/unknownValues.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";

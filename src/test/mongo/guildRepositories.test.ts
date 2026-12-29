@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 import { loadAdminAccessDoc, saveAdminAccessRule, deleteAdminAccessRule } from "../../features/admin-access/adminAccessRepository.js";
 import { parseAdminScopeId } from "../../features/admin-access/adminScopeIds.js";
-import { upsertPriceAlert, removePriceAlertsForGame, buildPriceAlertRule, MAX_PRICE_ALERTS_PER_GUILD } from "../../features/notifications/priceAlertRepository.js";
+import { upsertPriceAlert, removePriceAlertsForGame, buildPriceAlertRule, MAX_PRICE_ALERTS_PER_GUILD } from "../../features/price-alerts/priceAlertRepository.js";
 import { resetGuildConfigurationWithAudit } from "../../features/config-reset/guildConfigReset.js";
 import { setAdminAlertChannel, savePreferences, clearNotificationRole, addWatchlistGame, removeWatchlistGame, setCommandSnooze, clearCommandSnooze } from "../../features/guild-config/guildConfigRepository.js";
 import { buildResetConfiguration } from "../../features/guild-config/guildConfigDefaults.js";

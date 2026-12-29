@@ -53,7 +53,7 @@ test("contractul de recordere e in shared, ca sa nu lege consumatorii de forma c
   assert.deepEqual(
     membersOf(contract, "MetricRecorders").map(member => member.name).sort(),
     [
-      "channelLockRecovery", "command", "cron", "databaseBackup", "departedGuilds", "http", "httpServer", "inspector", "moderationCleanup",
+      "channelLockRecovery", "command", "coverageGaps", "cron", "databaseBackup", "departedGuilds", "http", "httpServer", "inspector", "moderationCleanup",
       "outbox", "permissionDelegation", "redis", "security", "threatEngine", "threatSurface"
     ],
     "orice familie noua trece prin contractul din shared, nu printr-un camp scris direct"

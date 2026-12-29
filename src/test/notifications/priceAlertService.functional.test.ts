@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { recordOf } from "../../shared/unknownValues.js";
 
 import { cheapestMatchingDeal, dealMatchesPriceAlert } from "../../domain/deals/priceAlertMatching.js";
-import { createPriceAlertService, numericPrice } from "../../features/notifications/priceAlertService.js";
+import { createPriceAlertService, numericPrice } from "../../features/price-alerts/priceAlertService.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import type { PriceAlertRule } from "../../features/guild-config/notificationSettingsTypes.js";
 import { makeNotificationDiscordClient } from "../typedTestBuilders.js";

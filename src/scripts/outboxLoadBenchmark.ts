@@ -1,7 +1,7 @@
 import { pathToFileURL as __pathToFileURL } from "node:url";
 "use strict";
 
-import { createOutboxRuntime, DeliverResult } from "../features/notifications/notificationOutbox.js";
+import { createOutboxRuntime, DeliverResult } from "../features/notification-outbox/notificationOutbox.js";
 import { strictEnvInt } from "./benchmarkEnv.js";
 
 import mongoose from "mongoose";

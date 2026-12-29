@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { normalizedUpdate } from "../notificationServiceTestKit.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 
-import subscriptionInteractionsModule from "../../features/notifications/commands/subscriptionNotificationHandlers.js";
+import subscriptionInteractionsModule from "../../features/subscriptions/commands/subscriptionNotificationHandlers.js";
 import { showingRefusal } from "../shownReplyText.js";
 const subscriptionInteractions = subscriptionInteractionsModule;
 

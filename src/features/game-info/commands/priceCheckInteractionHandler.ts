@@ -18,7 +18,7 @@ import {
   type SteamPriceData
 } from "./priceCheckComparison.js";
 
-import { incompleteStoresNote } from "../../notifications/discountRebaseline.js";
+import { incompleteStoresNote } from "../../discount-notifications/discountRebaseline.js";
 import { errorMessage } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";

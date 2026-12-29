@@ -1,4 +1,4 @@
-import type { OutboxJob } from "../features/notifications/notificationOutbox.js";
+import type { OutboxJob } from "../features/notification-outbox/notificationOutbox.js";
 import { NOTIFICATION_KINDS } from "../shared/notificationKinds.js";
 import { listOf, recordOf, textOf } from "../shared/unknownValues.js";
 import { valueAt } from "./recordedValuePath.js";

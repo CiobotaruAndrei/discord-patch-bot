@@ -1,8 +1,8 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
-import { createOutboxRepository, countGuildQueuedJobs } from "../../features/notifications/outboxRepository.js";
-import { createSeenRepository } from "../../features/notifications/seenRepository.js";
+import { createOutboxRepository, countGuildQueuedJobs } from "../../features/notification-outbox/outboxRepository.js";
+import { createSeenRepository } from "../../features/seen-items/seenRepository.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { testMongoModels } from "../mongoModelsTestKit.js";
 

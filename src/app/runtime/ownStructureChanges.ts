@@ -1,30 +1,33 @@
-"use strict";
-
 import type { StructureChangeKind } from "../../features/server-structure/serverStructureActions.js";
 
 const REMEMBERED_MS = 10 * 60_000;
 const MAX_REMEMBERED = 2_000;
 
-const rememberedAt = new Map<string, number>();
-
-function keyOf(kind: StructureChangeKind, resourceId: string): string {
-  return `${kind}:${resourceId}`;
+export interface OwnStructureChanges {
+  remember(kind: StructureChangeKind, resourceId: string, at?: number): void;
+  forget(kind: StructureChangeKind, resourceId: string): void;
+  includes(kind: StructureChangeKind, resourceId: string, at?: number): boolean;
 }
 
-export function rememberOwnStructureChange(kind: StructureChangeKind, resourceId: string, at: number = Date.now()): void {
-  rememberedAt.delete(keyOf(kind, resourceId));
-  rememberedAt.set(keyOf(kind, resourceId), at);
-  for (const [known, knownAt] of rememberedAt) {
-    if (rememberedAt.size <= MAX_REMEMBERED && at - knownAt < REMEMBERED_MS) return;
-    rememberedAt.delete(known);
-  }
-}
+export function createOwnStructureChanges(): OwnStructureChanges {
+  const rememberedAt = new Map<string, number>();
+  const keyOf = (kind: StructureChangeKind, resourceId: string): string => `${kind}:${resourceId}`;
 
-export function forgetOwnStructureChange(kind: StructureChangeKind, resourceId: string): void {
-  rememberedAt.delete(keyOf(kind, resourceId));
-}
-
-export function isOwnStructureChange(kind: StructureChangeKind, resourceId: string, at: number = Date.now()): boolean {
-  const known = rememberedAt.get(keyOf(kind, resourceId));
-  return known !== undefined && at - known < REMEMBERED_MS;
+  return {
+    remember(kind, resourceId, at = Date.now()) {
+      rememberedAt.delete(keyOf(kind, resourceId));
+      rememberedAt.set(keyOf(kind, resourceId), at);
+      for (const [known, knownAt] of rememberedAt) {
+        if (rememberedAt.size <= MAX_REMEMBERED && at - knownAt < REMEMBERED_MS) return;
+        rememberedAt.delete(known);
+      }
+    },
+    forget(kind, resourceId) {
+      rememberedAt.delete(keyOf(kind, resourceId));
+    },
+    includes(kind, resourceId, at = Date.now()) {
+      const known = rememberedAt.get(keyOf(kind, resourceId));
+      return known !== undefined && at - known < REMEMBERED_MS;
+    }
+  };
 }

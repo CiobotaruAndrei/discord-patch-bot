@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 import attachModerationAppealHandler from "../../features/moderation/commands/moderationAppealHandler.js";
 import { contestableServerChoices } from "../../features/moderation/contestableSanctions.js";
 import { createModerationCaseRepository } from "../../features/moderation/moderationCaseRepository.js";
@@ -55,6 +56,7 @@ function harness(record: Record<string, unknown>, options: HarnessOptions = {}, 
     },
     ModerationCaseModel: store,
     MessageFlags: { Ephemeral: 64 },
+    guildLanguages: createGuildLanguages(async () => null),
     getGuildSettings: async guildId => options.settings ?? { adminAlertChannelId: `staff-${guildId}` },
     logger: () => undefined
   });

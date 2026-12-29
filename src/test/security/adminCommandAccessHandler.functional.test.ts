@@ -1,4 +1,5 @@
 import test from "node:test";
+import { createAccessCodeAttempts } from "../../features/admin-access/accessCodeAttempts.js";
 import { modalCustomIdOf } from "../typedTestBuilders.js";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
@@ -77,6 +78,7 @@ function makeHarness(initial: StoredAccess = null, scopedInitial: Record<string,
         lean: async () => ({ adminCommandAccess: stored, adminCommandAccessByCommand: scoped })
       })
     },
+    accessCodeAttempts: createAccessCodeAttempts(),
     safeDefer: async () => undefined,
     safeEdit: async (_interaction: object, payload: unknown) => { edits.push(payload); return payload; },
     logger: () => undefined,

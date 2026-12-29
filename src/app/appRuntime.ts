@@ -27,7 +27,6 @@ import { createSchedulers } from "./runtime/runtimeSchedulers.js";
 import { createBootSequence, connectMongoWithRetry, hydrateStartupCaches } from "./runtime/bootSequence.js";
 import { createGuildSettingsInvalidationChannel } from "../infra/redis/guildSettingsInvalidationChannel.js";
 import { createThreatEngineMonitor } from "../features/threat-inspection/threatEngineMonitor.js";
-import { stopIsolatedInspection } from "../features/threat-inspection/isolatedInspection.js";
 import { createModerationLifecycleRuntime } from "../features/moderation/moderationLifecycleRuntime.js";
 import { createModerationStore } from "../features/moderation/moderationStore.js";
 import { createGatewayFeatureRuntimes, createInactiveGatewayFeatureRuntimes, reconcileNewAccountAlertsOnBoot } from "./runtime/gatewayFeatureRuntimes.js";
@@ -95,7 +94,7 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
     lifecycle, logger, env, client, mongoose, httpServer, activeLocks, ingress,
     releaseDbLock, cronController: schedulers?.cronController, outboxWorker: schedulers?.outboxWorker, housekeeping, adminAlert,
     redis: deps.redis, guildInvalidationChannel, stopOperationJournalRecovery: deps.stopOperationJournalRecovery, backgroundTasks,
-    stopIsolatedInspection,
+    stopIsolatedInspection: services.contentInspection.stop,
     errorMessage, errorDetail
   });
 
@@ -136,6 +135,7 @@ function composeGatewayFeatures(deps: SharedRuntimeDeps & GatewayCapabilities, s
     mongo: deps.mongo,
     client: services.client,
     recorders,
+    inspectContent: services.contentInspection.inspect,
     scrapers: deps.scrapers,
     crypto: deps.crypto,
     onThreatDetails: threatEngineMonitor.onDetails,

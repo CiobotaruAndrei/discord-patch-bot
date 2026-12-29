@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createFutureReleaseNotificationService } from "../../features/notifications/futureReleaseNotificationService.js";
+import { createFutureReleaseNotificationService } from "../../features/future-release/futureReleaseNotificationService.js";
 import { notificationKindForContext } from "../../shared/notificationKinds.js";
 import type { FutureReleaseGameEntry } from "../../features/guild-config/gameListSettingsTypes.js";
 

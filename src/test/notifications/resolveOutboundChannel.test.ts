@@ -5,8 +5,8 @@ import {
   isPermanentDiscordError,
   transientErrorMessage
 } from "../../features/notification-delivery/outboundChannel.js";
-import { notificationKindForContext } from "../../features/notifications/notificationKinds.js";
-import type { NotificationKind } from "../../features/notifications/notificationKinds.js";
+import { notificationKindForContext } from "../../shared/notificationKinds.js";
+import type { NotificationKind } from "../../shared/notificationKinds.js";
 import type { EnqueueOutbox, OutboundChannel, OutboundChannelResolverDeps, ResolveOutboundChannelResult } from "../../features/notification-delivery/outboundChannel.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";

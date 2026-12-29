@@ -1,10 +1,12 @@
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CHANNEL_LOSS_SPECS } from "../../features/notifications/channelLossSpecs.js";
+import { DAILY_DIGEST_CHANNEL_LOSS } from "../../features/daily-digest/dailyDigestChannelLoss.js";
+import { FUTURE_RELEASE_CHANNEL_LOSS } from "../../features/future-release/futureReleaseChannelLoss.js";
+import { SUBSCRIPTION_CHANNEL_LOSS } from "../../features/subscriptions/subscriptionChannelLoss.js";
 import { PLAYER_COUNT_CHANNEL_LOSS } from "../../features/player-count/playerCountRecoverySpecs.js";
 import { stopModuleAfterChannelLoss } from "../../features/notification-delivery/channelLoss.js";
-import { createFutureReleaseNotificationService } from "../../features/notifications/futureReleaseNotificationService.js";
+import { createFutureReleaseNotificationService } from "../../features/future-release/futureReleaseNotificationService.js";
 import { createPlayerCountNotifier } from "../../features/player-count/playerCountNotifier.js";
 import { valueAt } from "../recordedValuePath.js";
 
@@ -19,7 +21,12 @@ function recorder(matchedCount = 1) {
   };
 }
 
-const ALL_SPECS = { ...CHANNEL_LOSS_SPECS, playerCount: PLAYER_COUNT_CHANNEL_LOSS };
+const ALL_SPECS = {
+  ...SUBSCRIPTION_CHANNEL_LOSS,
+  futureRelease: FUTURE_RELEASE_CHANNEL_LOSS,
+  playerCount: PLAYER_COUNT_CHANNEL_LOSS,
+  digest: DAILY_DIGEST_CHANNEL_LOSS
+};
 
 const LOST_MODULE_FIELDS: Record<keyof typeof ALL_SPECS, { subscribed: string; channel: string; lastError: string; initializing?: string }> = {
   updates: { subscribed: "subscribed", channel: "notificationChannelId", lastError: "updatesLastError", initializing: "updatesInitializing" },

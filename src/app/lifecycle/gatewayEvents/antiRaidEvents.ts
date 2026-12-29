@@ -5,9 +5,14 @@ import type { ServerStructureGuardRuntime } from "../../../features/server-struc
 import { identifierAt } from "../../../shared/discordGuildReading.js";
 import { recordOf } from "../../../shared/unknownValues.js";
 import { adaptStructureGuardGuild } from "../../runtime/serverStructureGuildAdapter.js";
+import type { OwnStructureChanges } from "../../runtime/ownStructureChanges.js";
 import type { GatewayEventModule } from "./gatewayEventModule.js";
 
-export function antiRaidEvents(runtime: AntiRaidRuntime, structureGuard: ServerStructureGuardRuntime): GatewayEventModule {
+export function antiRaidEvents(
+  runtime: AntiRaidRuntime,
+  structureGuard: ServerStructureGuardRuntime,
+  ownStructureChanges: OwnStructureChanges
+): GatewayEventModule {
   return {
     name: "anti-raid",
     register({ client, messages, logger, errorDetail, track }) {
@@ -21,7 +26,7 @@ export function antiRaidEvents(runtime: AntiRaidRuntime, structureGuard: ServerS
         const guildId = identifierAt(rawGuild, "id");
         if (!guildId || !resourceId) return;
         const deleted = event === "channelDelete" || event === "roleDelete";
-        const adapted = adaptStructureGuardGuild(rawGuild);
+        const adapted = adaptStructureGuardGuild(rawGuild, ownStructureChanges);
         if (adapted) {
           const snapshot = deleted ? captureSnapshot(rawResource) : null;
           watch(event, guildId, () => structureGuard.handleStructureChange(adapted, event, resourceId, snapshot));

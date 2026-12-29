@@ -2,7 +2,7 @@ import test from "node:test";
 import { listOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
-import { sendEmbedBatch } from "../../features/notifications/notificationBatchExecutor.js";
+import { sendEmbedBatch } from "../../features/notification-cycle/notificationBatchExecutor.js";
 import { isRecord } from "../../shared/unknownValues.js";
 
 type Entry = { id: string; embed: { title: string } };

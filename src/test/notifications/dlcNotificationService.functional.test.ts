@@ -4,8 +4,8 @@ import type { ConcurrentRunResult } from "../../shared/concurrencyPort.js";
 import assert from "node:assert/strict";
 import * as cheerio from "cheerio";
 
-import { createDlcNotificationService } from "../../features/notifications/dlcNotificationService.js";
-import type { DlcNotificationServiceDeps } from "../../features/notifications/dlcNotificationService.js";
+import { createDlcNotificationService } from "../../features/dlc/dlcNotificationService.js";
+import type { DlcNotificationServiceDeps } from "../../features/dlc/dlcNotificationService.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient } from "../../features/notification-delivery/outboundChannel.js";

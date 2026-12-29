@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import attachSlashCommands from "../../features/command-definitions/slashCommandDefinitions.js";
 import type { CurrencyRegistry } from "../../shared/currencyTypes.js";
 import { isRecord, listOf } from "../../shared/unknownValues.js";
-import { PRICE_ALERT_MAX_THRESHOLD, PRICE_ALERT_MIN_THRESHOLD } from "../../features/notifications/priceAlertRepository.js";
+import { PRICE_ALERT_MAX_THRESHOLD, PRICE_ALERT_MIN_THRESHOLD } from "../../features/price-alerts/priceAlertRepository.js";
 
 function asDefinitionNodes(value: unknown): Array<Record<string, unknown>> {
   return listOf(value).filter(isRecord);

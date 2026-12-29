@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDiscordRateLimiter, createDefaultDiscordSendLimiter, DiscordRateLimiterOptions, RateLimitWaitExceededError } from "../features/notifications/discordRateLimiter.js";
+import { createDiscordRateLimiter, createDefaultDiscordSendLimiter, DiscordRateLimiterOptions, RateLimitWaitExceededError } from "../features/notification-outbox/discordRateLimiter.js";
 
 function harness(opts: Omit<DiscordRateLimiterOptions, "now" | "sleep">) {
   const state = { clock: 0 };
@@ -69,10 +69,10 @@ test("createDefaultDiscordSendLimiter: configureaza limiter-ul din RuntimeEnv (c
 });
 
 test("discordRateLimiter: fara singleton legacy si fara citire process.env (config doar prin createDefaultDiscordSendLimiter(env))", async () => {
-  const mod: Record<string, unknown> = { ...await import("../features/notifications/discordRateLimiter.js") };
+  const mod: Record<string, unknown> = { ...await import("../features/notification-outbox/discordRateLimiter.js") };
   assert.equal(mod.defaultDiscordSendLimiter, undefined, "singleton-ul eager defaultDiscordSendLimiter a fost eliminat (nu mai citeste process.env la import)");
   assert.equal(typeof mod.createDefaultDiscordSendLimiter, "function", "configurarea se face exclusiv prin createDefaultDiscordSendLimiter(env)");
-  const source = fs.readFileSync(path.join(process.cwd(), "features", "notifications", "discordRateLimiter.ts"), "utf8");
+  const source = fs.readFileSync(path.join(process.cwd(), "features", "notification-outbox", "discordRateLimiter.ts"), "utf8");
   assert.equal(/process\.env/.test(source), false, "modulul nu mai contine nicio citire process.env");
 });
 

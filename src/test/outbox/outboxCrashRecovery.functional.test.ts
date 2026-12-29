@@ -8,9 +8,9 @@ import {
   applyDedupeMarker,
   messageHasDedupeMarker,
   outboxDedupeMarker
-} from "../../features/notifications/notificationOutbox.js";
-import { createOutboxDelivery } from "../../features/notifications/outboxDelivery.js";
-import type { OutboxDeliveryClient } from "../../features/notifications/outboxDelivery.js";
+} from "../../features/notification-outbox/notificationOutbox.js";
+import { createOutboxDelivery } from "../../features/notification-outbox/outboxDelivery.js";
+import type { OutboxDeliveryClient } from "../../features/notification-outbox/outboxDelivery.js";
 type OutboxRuntimeDeps = Parameters<typeof createOutboxRuntime>[0];
 type OutboxModelMock = OutboxRuntimeDeps["NotificationOutboxModel"];
 type OutboxSentModelMock = OutboxRuntimeDeps["NotificationOutboxSentModel"];

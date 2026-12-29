@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 
 import {
   documentIndicators,
-  inspectUntrustedContent,
   inspectUntrustedContentFallback,
   DEFAULT_INSPECTION_LIMITS,
   type InspectionReport
 } from "../../features/threat-inspection/passiveArchiveInspection.js";
+import { inspectContent } from "./inProcessInspection.js";
 import { buildInspectionFixtures, buildHeavyFixture, inspectionParityMismatches } from "../../scripts/inspectionBenchmark.js";
 import { isRustFuzzyAvailable } from "../../native/fuzzy.js";
 
@@ -52,9 +52,9 @@ test("corpusul de paritate acopera ZIP/TAR/GZIP/CFB/PDF/RAR/7z plus cazurile de 
   }
 });
 
-test("inspectUntrustedContent este asincron: nu blocheaza apelantul si intoarce un Promise", async () => {
+test("inspectContent este asincron: nu blocheaza apelantul si intoarce un Promise", async () => {
   const heavy = buildHeavyFixture(8);
-  const pending = inspectUntrustedContent(heavy.bytes, heavy.filename, heavy.mime, heavy.mode);
+  const pending = inspectContent(heavy.bytes, heavy.filename, heavy.mime, heavy.mode);
   assert.equal(typeof pending.then, "function", "API-ul este asincron (AsyncTask), nu un apel sincron");
   const report = await pending;
   assert.equal(report.status, "inspected");
@@ -64,7 +64,7 @@ test("inspectUntrustedContent este asincron: nu blocheaza apelantul si intoarce 
 
 test("inspectiile concurente nu se contamineaza intre ele (buget per apel, nu global)", async () => {
   const fixtures = buildInspectionFixtures();
-  const reports = await Promise.all(fixtures.map(fixture => inspectUntrustedContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode)));
+  const reports = await Promise.all(fixtures.map(fixture => inspectContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode)));
   const sequential = fixtures.map(fixture => inspectUntrustedContentFallback(fixture.bytes, fixture.filename, fixture.mime, fixture.mode));
   reports.forEach((report, index) => {
     assert.equal(report.status, sequential[index].status, `${fixtures[index].name}: status identic sub concurenta`);
@@ -79,7 +79,7 @@ test("limitele transmise sunt respectate identic de Rust si de fallback-ul TS", 
   assert.equal(tsReport.status, "uncertain", "peste bugetul de intrari verdictul ramane neconfirmat");
   assert.equal(tsReport.reason, "arhiva depaseste limita de 3 intrari");
   if (!isRustFuzzyAvailable()) return;
-  const nativeReport = await inspectUntrustedContent(heavy.bytes, heavy.filename, heavy.mime, heavy.mode, limits);
+  const nativeReport = await inspectContent(heavy.bytes, heavy.filename, heavy.mime, heavy.mode, limits);
   assert.equal(nativeReport.status, tsReport.status);
   assert.equal(nativeReport.reason, tsReport.reason);
   assert.equal(nativeReport.entriesInspected, tsReport.entriesInspected);
@@ -88,8 +88,8 @@ test("limitele transmise sunt respectate identic de Rust si de fallback-ul TS", 
 test("limitele implicite sunt sursa unica: fara limite explicite raportul e identic cu cel cu limitele implicite pasate explicit", async () => {
   const fixture = buildInspectionFixtures().find(entry => entry.name === "zip-deflate-executabile");
   assert.ok(fixture, "fixture-ul de executabile exista");
-  const implicit = await inspectUntrustedContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
-  const explicit = await inspectUntrustedContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode, DEFAULT_INSPECTION_LIMITS);
+  const implicit = await inspectContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
+  const explicit = await inspectContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode, DEFAULT_INSPECTION_LIMITS);
   assert.deepEqual([...explicit.indicators].sort(), [...implicit.indicators].sort());
   assert.equal(explicit.status, implicit.status);
   assert.equal(explicit.entriesInspected, implicit.entriesInspected);
@@ -98,8 +98,8 @@ test("limitele implicite sunt sursa unica: fara limite explicite raportul e iden
 test("modul de inspectie ramane decis de TypeScript: acelasi .docx da rezultate diferite ca arhiva vs ca document", async () => {
   const fixture = buildInspectionFixtures().find(entry => entry.name === "auto-docx-ca-zip");
   assert.ok(fixture, "fixture-ul docx exista");
-  const asArchive = await inspectUntrustedContent(fixture.bytes, fixture.filename, fixture.mime, "archive");
-  const asDocument = await inspectUntrustedContent(fixture.bytes, fixture.filename, fixture.mime, "document");
+  const asArchive = await inspectContent(fixture.bytes, fixture.filename, fixture.mime, "archive");
+  const asDocument = await inspectContent(fixture.bytes, fixture.filename, fixture.mime, "document");
   assert.ok(asArchive.indicators.includes("macro sau script Office intern"), "pe ruta de arhiva intrarile interne sunt clasificate");
   assert.ok(!asDocument.indicators.includes("macro sau script Office intern"), "pe ruta de document nu se traverseaza intrarile ZIP");
   assert.notEqual(asArchive.reason, asDocument.reason, "motivul reflecta ruta aleasa de TypeScript, nu o autodetectie in Rust");
@@ -108,7 +108,7 @@ test("modul de inspectie ramane decis de TypeScript: acelasi .docx da rezultate 
 test("continutul care nu are decodor pasiv local ramane neconfirmat, nu curat", async () => {
   const fixture = buildInspectionFixtures().find(entry => entry.name === "format-fara-decodor");
   assert.ok(fixture, "fixture-ul fara decodor exista");
-  const report = await inspectUntrustedContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
+  const report = await inspectContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
   assert.equal(report.status, "uncertain", "fara decodor local verdictul nu poate fi \"inspectat\"");
   assert.equal(report.reason, "formatul arhivei nu are un decodor pasiv local; verdictul ramane neconfirmat");
 });
@@ -116,7 +116,7 @@ test("continutul care nu are decodor pasiv local ramane neconfirmat, nu curat", 
 async function fixtureReport(name: string): Promise<InspectionReport> {
   const fixture = buildInspectionFixtures().find(entry => entry.name === name);
   assert.ok(fixture, `fixture-ul ${name} exista`);
-  return inspectUntrustedContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
+  return inspectContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
 }
 
 test("RAR: headerele expun numele intrarilor, deci un executabil intern e semnalat fara a decomprima nimic", async () => {
@@ -170,7 +170,7 @@ test("7z: headerul codificat/criptat si cel simplu au motive distincte, ambele n
 test("bugetul de intrari se aplica si scanarii de headere RAR (fara decompresie)", async () => {
   const fixture = buildInspectionFixtures().find(entry => entry.name === "rar4-headere-cu-executabil");
   assert.ok(fixture);
-  const limited = await inspectUntrustedContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode, { maxEntries: 1 });
+  const limited = await inspectContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode, { maxEntries: 1 });
   assert.equal(limited.status, "uncertain");
   assert.equal(limited.reason, "arhiva depaseste limita de 1 intrari");
 });
@@ -183,7 +183,7 @@ test("PDF: actiunea ascunsa intr-un flux FlateDecode e prinsa de parserul struct
     [],
     "scanarea de fereastra pe bytes-ul brut NU vede JavaScript-ul: e comprimat, deci fixture-ul chiar testeaza parserul structural"
   );
-  const report = await inspectUntrustedContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
+  const report = await inspectContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
   assert.equal(report.status, "inspected");
   assert.ok(report.indicators.includes("actiune automata sau script PDF in flux comprimat (parser structural PDF)"));
   assert.ok(report.expandedBytes > 0, "bytes-ii decomprimati din fluxurile PDF intra in bugetul raportat");
@@ -224,7 +224,7 @@ test("libarchive e un strat PESTE scanarea de headere: cand nu poate parsa, rapo
   for (const name of headerOnly) {
     const fixture = buildInspectionFixtures().find(entry => entry.name === name);
     assert.ok(fixture, `fixture-ul ${name} exista`);
-    const engine = await inspectUntrustedContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
+    const engine = await inspectContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
     const floor = inspectUntrustedContentFallback(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
     assert.equal(engine.status, floor.status, `${name}: decodorul nativ nu coboara verdictul sub scanarea de headere`);
     assert.equal(engine.reason, floor.reason, `${name}: motivul structural nu se pierde cand libarchive esueaza`);
@@ -236,7 +236,7 @@ test("nicio arhiva RAR/7z nu poate fi declarata curata pe ruta locala, indiferen
   const archives = buildInspectionFixtures().filter(fixture => /^rar|^sevenzip/.test(fixture.name));
   assert.ok(archives.length >= 6, "corpusul contine arhivele RAR/7z");
   for (const fixture of archives) {
-    const report = await inspectUntrustedContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
+    const report = await inspectContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
     assert.equal(report.status, "uncertain", `${fixture.name}: confirmarea ramane pe motorul extern (PDF, sectiunea 6)`);
   }
 });
@@ -268,7 +268,7 @@ test("qpdf gaseste o actiune ascunsa intr-un filtru pe care calea rapida nu il d
     1
   );
 
-  const engine = await inspectUntrustedContent(pdf, "raport.pdf", "application/pdf", "document");
+  const engine = await inspectContent(pdf, "raport.pdf", "application/pdf", "document");
   const fallback = inspectUntrustedContentFallback(pdf, "raport.pdf", "application/pdf", "document");
 
   for (const indicator of fallback.indicators) {
@@ -293,7 +293,7 @@ test("qpdf gaseste o actiune ascunsa intr-un filtru pe care calea rapida nu il d
 
 test("escaladarea la qpdf se face doar cand structura o cere, nu la fiecare PDF", async () => {
   const simple = pdfWithObjects(["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [] /Count 0 >>"], 1);
-  const engine = await inspectUntrustedContent(simple, "curat.pdf", "application/pdf", "document");
+  const engine = await inspectContent(simple, "curat.pdf", "application/pdf", "document");
   const fallback = inspectUntrustedContentFallback(simple, "curat.pdf", "application/pdf", "document");
   assert.deepEqual(engine.indicators, fallback.indicators, "un PDF simplu ramane identic pe ambele motoare");
   assert.equal(engine.status, fallback.status);
@@ -410,7 +410,7 @@ function minimalPe(sectionName: string, payload: Buffer, characteristics: number
 test("un executabil intern impachetat produce indicatori structurali, nu doar recunoasterea formatului", async () => {
   const highEntropy = Buffer.from(Array.from({ length: 8192 }, (_, index) => index % 256));
   const pe = minimalPe("UPX0", highEntropy, 0xe0000020);
-  const report = await inspectUntrustedContent(pe, "setup.exe", "application/vnd.microsoft.portable-executable", "archive");
+  const report = await inspectContent(pe, "setup.exe", "application/vnd.microsoft.portable-executable", "archive");
 
   if (!isRustFuzzyAvailable()) return;
 
@@ -425,7 +425,7 @@ test("un executabil intern impachetat produce indicatori structurali, nu doar re
 test("un executabil obisnuit nu primeste indicatorii de packer", async () => {
   const plain = Buffer.from("cod obisnuit cu structura repetitiva si entropie mica ".repeat(200), "latin1");
   const pe = minimalPe(".text", plain, 0x60000020);
-  const report = await inspectUntrustedContent(pe, "tool.exe", "application/vnd.microsoft.portable-executable", "archive");
+  const report = await inspectContent(pe, "tool.exe", "application/vnd.microsoft.portable-executable", "archive");
 
   if (!isRustFuzzyAvailable()) return;
 
@@ -441,7 +441,7 @@ test("un instalator MSI produce indicatori de tabele, nu doar recunoasterea cont
   const fixture = buildInspectionFixtures().find(entry => entry.name === "document-ole-macro");
   assert.ok(fixture, "corpusul contine un document OLE");
 
-  const report = await inspectUntrustedContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
+  const report = await inspectContent(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
   const fallback = inspectUntrustedContentFallback(fixture.bytes, fixture.filename, fixture.mime, fixture.mode);
 
   for (const indicator of fallback.indicators) {
@@ -463,14 +463,14 @@ const TINY_PNG = Buffer.from(
 );
 
 test("o imagine fara cod QR este scanata si nu produce indicatori inventati", async () => {
-  const report = await inspectUntrustedContent(TINY_PNG, "captura.png", "image/png", "archive");
+  const report = await inspectContent(TINY_PNG, "captura.png", "image/png", "archive");
   assert.deepEqual(report.indicators, [], JSON.stringify(report.indicators));
   assert.equal(report.status, "inspected");
 });
 
 test("un continut care nu e imagine nu intra pe ruta vizuala", async () => {
   const notImage = Buffer.from("%PDF-1.7\nstartxref\n0\n%%EOF\n", "latin1");
-  const report = await inspectUntrustedContent(notImage, "raport.pdf", "application/pdf", "document");
+  const report = await inspectContent(notImage, "raport.pdf", "application/pdf", "document");
   assert.ok(
     !report.indicators.some(entry => /cod QR|coduri vizuale/.test(entry)),
     JSON.stringify(report.indicators)

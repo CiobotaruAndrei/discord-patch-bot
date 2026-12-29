@@ -14,7 +14,7 @@ import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import { deleteFutureReleaseGame, listFutureReleaseGames, saveFutureReleaseGame, startFutureReleaseNotifications, stopFutureReleaseNotifications } from "../futureReleaseGamesRepository.js";
-import { parseReleaseTimestamp } from "../../notifications/futureReleaseNotifications.js";
+import { parseReleaseTimestamp } from "../futureReleaseNotifications.js";
 import { escapeInlineText, inlineCode, NO_MENTIONS } from "../../../shared/discordText.js";
 
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";

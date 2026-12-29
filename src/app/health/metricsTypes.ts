@@ -64,6 +64,8 @@ export interface BotMetrics {
   threatEngineLastScanAt?: number;
   threatEngineVersion?: string;
   threatEngineDatabaseVersion?: string;
+  uninspectableFormats: Record<string, number>;
+  analysisBlindSpots: Record<string, number>;
   commandRuns: Record<string, number>;
   commandErrors: Record<string, number>;
   commandDurationMsTotal: Record<string, number>;

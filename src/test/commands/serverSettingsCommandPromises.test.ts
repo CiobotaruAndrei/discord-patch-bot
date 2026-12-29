@@ -7,10 +7,10 @@ import gameFilterModule from "../../features/guild-config/commands/gameFilterHan
 import guildAdminModule from "../../features/config-reset/commands/guildConfigurationAdminHandler.js";
 import maintenanceModule from "../../features/bot-status/commands/maintenanceInteractionHandler.js";
 import reportModule from "../../features/feedback/commands/reportInteractionHandler.js";
-import rolePingModule from "../../features/notifications/commands/rolePingHandlers.js";
+import rolePingModule from "../../features/subscriptions/commands/rolePingHandlers.js";
 import snoozeModule from "../../features/command-snooze/commands/snoozeInteractionHandler.js";
 import suggestionModule from "../../features/admin-records/commands/watchlistGameSuggestionHandler.js";
-import templateModule from "../../features/notifications/commands/templateAndNotificationPreviewHandler.js";
+import templateModule from "../../features/notification-templates/commands/templateAndNotificationPreviewHandler.js";
 import { buildConfigSnapshot } from "../../features/config-backup/configBackupRepository.js";
 import { listOf } from "../../shared/unknownValues.js";
 import { moduleContext } from "../moduleContextStub.js";

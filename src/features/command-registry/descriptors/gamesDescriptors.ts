@@ -6,7 +6,7 @@ import { GAME_INFO_HANDLER_KEYS } from "../../game-info/commands/gameInfoInterac
 import { GAME_OVERVIEW_HANDLER_KEYS } from "../../game-info/commands/gameOverviewInteractionHandler.js";
 import { PLAYER_COUNT_HANDLER_KEYS } from "../../player-count/commands/playerCountAnalyticsHandler.js";
 import { PRICE_CHECK_HANDLER_KEYS } from "../../game-info/commands/priceCheckInteractionHandler.js";
-import { ROLE_PING_HANDLER_KEYS } from "../../notifications/commands/rolePingHandlers.js";
+import { ROLE_PING_HANDLER_KEYS } from "../../subscriptions/commands/rolePingHandlers.js";
 import { SET_HANDLER_KEYS } from "../../guild-config/commands/setInteractionHandler.js";
 import { SNOOZE_HANDLER_KEYS } from "../../command-snooze/commands/snoozeInteractionHandler.js";
 import { WATCHLIST_SUGGESTION_HANDLER_KEYS } from "../../admin-records/commands/watchlistGameSuggestionHandler.js";
@@ -20,7 +20,7 @@ import attachGameInfoInteractionHandler from "../../game-info/commands/gameInfoI
 import attachGameOverviewInteractionHandler from "../../game-info/commands/gameOverviewInteractionHandler.js";
 import attachPlayerCountAnalyticsHandler from "../../player-count/commands/playerCountAnalyticsHandler.js";
 import attachPriceCheckInteractionHandler from "../../game-info/commands/priceCheckInteractionHandler.js";
-import attachRolePingHandlers from "../../notifications/commands/rolePingHandlers.js";
+import attachRolePingHandlers from "../../subscriptions/commands/rolePingHandlers.js";
 import attachSetInteractionHandler from "../../guild-config/commands/setInteractionHandler.js";
 import attachSnoozeInteractionHandler from "../../command-snooze/commands/snoozeInteractionHandler.js";
 import attachWatchlistGameSuggestionHandler from "../../admin-records/commands/watchlistGameSuggestionHandler.js";

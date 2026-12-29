@@ -3,7 +3,7 @@
 import { DISCORD_INVITE_PATTERN } from "../../shared/discordInvites.js";
 import { memberOf } from "../../shared/unknownValues.js";
 import type { DirectAttachment } from "../moderation/moderationInputPolicy.js";
-import { inspectUntrustedContent } from "./passiveArchiveInspection.js";
+import type { InspectContent } from "./untrustedContentInspection.js";
 import { describeMismatches, inspectMagic, isZipContainerMime, MISMATCH_DISGUISED_EXECUTABLE, type DetectedKind } from "./contentTypeDetection.js";
 import { brandImitations } from "./linkIdentityPolicy.js";
 import { scannerText } from "../../shared/language/scannerText.js";
@@ -99,6 +99,7 @@ export function describeResponseCompleteness(
 }
 
 interface ThreatInspectionDeps {
+  inspectContent: InspectContent;
   httpReq?: HttpRequest;
   maxResources?: number;
   reputationScan?: ReputationScan;
@@ -157,7 +158,7 @@ function harmlessWhenPartial(mime: string, detectedKind: DetectedKind | undefine
   return isLink && detectedKind === "text" && WEB_PAGE_MIME.has(mime);
 }
 
-async function classifyResource(mime: string, buffer: Buffer | null, filename = ""): Promise<ThreatInspectionResult & { kind: ResourceKind; detectedKind?: DetectedKind }> {
+async function classifyResource(inspectContent: InspectContent, mime: string, buffer: Buffer | null, filename = ""): Promise<ThreatInspectionResult & { kind: ResourceKind; detectedKind?: DetectedKind }> {
   const detection = buffer ? inspectMagic(buffer, filename, mime) : null;
   const magic: ResourceKind = detection ? toResourceKind(detection.kind) : "other";
   const mismatchNotes = detection ? describeMismatches(detection) : [];
@@ -199,7 +200,7 @@ async function classifyResource(mime: string, buffer: Buffer | null, filename = 
     const kind: ResourceKind = magic === "other" ? (ARCHIVE_MIME.has(mime) ? "archive" : "document") : magic;
     const detectedMime = detection ? detection.mime : mime;
     if (buffer && (kind === "archive" || isZipContainerMime(detectedMime))) {
-      const archive = await inspectUntrustedContent(buffer, filename, detectedMime, "archive");
+      const archive = await inspectContent(buffer, filename, detectedMime, "archive");
       const details = archive.indicators.length > 0 ? `; ${archive.indicators.map(scannerText).join(tr` si `)}` : "";
       return {
         verdict: archive.indicators.some(indicator => /executabil|script/i.test(indicator)) ? "risky-file" : "uncertain",
@@ -208,7 +209,7 @@ async function classifyResource(mime: string, buffer: Buffer | null, filename = 
         kind
       };
     }
-    const indicators = buffer ? (await inspectUntrustedContent(buffer, filename, detectedMime, "document")).indicators : [];
+    const indicators = buffer ? (await inspectContent(buffer, filename, detectedMime, "document")).indicators : [];
     if (indicators.length > 0) {
       return { verdict: "uncertain", reason: tr`document/arhiva cu ${indicators.map(scannerText).join(tr` si `)}${mismatchDetail}${yaraDetail} - necesita confirmare de motor antivirus extern inainte de orice actiune`, source: "attachment", kind };
     }
@@ -337,7 +338,7 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
       const mime = contentType(response.headers);
       const buffer = toBuffer(response.data);
       const { complete, totalLength } = describeResponseCompleteness(response.status, response.headers, buffer?.length ?? 0, LOCAL_INSPECTION_MAX_BYTES);
-      const { kind, detectedKind, ...result } = await classifyResource(mime, buffer, filename);
+      const { kind, detectedKind, ...result } = await classifyResource(deps.inspectContent, mime, buffer, filename);
       const base: ThreatInspectionResult = !complete && result.verdict === "safe" && !harmlessWhenPartial(mime, detectedKind, origin === "link")
         ? { verdict: "uncertain", reason: tr`resursa depaseste limita locala de inspectie; a fost verificat doar primul fragment`, source: "link" }
         : { ...result, source: "link" };
@@ -357,7 +358,7 @@ export function createThreatInspectionService(deps: ThreatInspectionDeps) {
 
   async function classifyAttachment(attachment: DirectAttachment): Promise<ClassifiedResource> {
     const declaredMime = normalizeMime(attachment.contentType);
-    const { kind: declaredKind, detectedKind: _detectedKind, ...declaredResult } = await classifyResource(declaredMime, null, attachment.name ?? "");
+    const { kind: declaredKind, detectedKind: _detectedKind, ...declaredResult } = await classifyResource(deps.inspectContent, declaredMime, null, attachment.name ?? "");
     const declaredScan: ScanCandidate = { url: attachment.url, mime: declaredMime, buffer: null, kind: declaredKind, complete: false, totalLength: null };
     if (!attachment.url || !deps.httpReq) {
       const base: ThreatInspectionResult = declaredResult.verdict === "safe"

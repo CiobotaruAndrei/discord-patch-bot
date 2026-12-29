@@ -1,8 +1,7 @@
 import type { LoggerFunction } from "../../shared/logging.js";
 import { errorDetail } from "../../shared/errors.js";
-import { inGuildLanguage } from "../../shared/language/guildLanguage.js";
+import type { GuildLanguageRunner } from "../../shared/language/guildLanguage.js";
 import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
-import { loadGuildLanguage } from "../guild-config/guildLanguageLoading.js";
 import { createModerationCaseRepository, type ModerationCase, type ModerationCaseModelLike } from "./moderationCaseRepository.js";
 import { liftRecordedBan, type GuildBans } from "./recordedBan.js";
 
@@ -15,7 +14,7 @@ interface ExpiredBanClient {
 
 interface ExpiredBanRuntimeDeps {
   ModerationCaseModel: ModerationCaseModelLike;
-  getGuildSettings(guildId: string): Promise<unknown>;
+  guildLanguages: Pick<GuildLanguageRunner, "runLoaded">;
   logger: LoggerFunction;
   adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<unknown>;
   now?(): Date;
@@ -52,8 +51,7 @@ export function createExpiredBanRuntime(deps: ExpiredBanRuntimeDeps) {
         await cases.postponeUnban(record._id, new Date(now().getTime() + RETRY_DELAY_MS));
         continue;
       }
-      await loadGuildLanguage(deps.getGuildSettings, record.guildId);
-      await inGuildLanguage(record.guildId, () => lift(bans, record).catch((error: unknown) => reportFailure(record, error)));
+      await deps.guildLanguages.runLoaded(record.guildId, () => lift(bans, record).catch((error: unknown) => reportFailure(record, error)));
     }
   }
 

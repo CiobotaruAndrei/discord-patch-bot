@@ -30,7 +30,7 @@ type MongoPlatformBundle = Pick<
 
 type MongoGuildCacheBundle = Pick<
   MongoContextValue,
-  "getGuildSettings" | "invalidateGuildCache" | "cleanGuildCache" | "getGuildCacheSize"
+  "getGuildSettings" | "guildLanguages" | "invalidateGuildCache" | "cleanGuildCache" | "getGuildCacheSize"
 >;
 
 type MongoOutboxStateBundle = Pick<MongoContextValue, "getOutboxPaused" | "setOutboxPaused">;
@@ -103,6 +103,7 @@ function selectMongoPlatform(context: MongoPlatformBundle): MongoPlatformBundle 
 function selectMongoGuildCache(context: MongoGuildCacheBundle): MongoGuildCacheBundle {
   return {
     getGuildSettings: context.getGuildSettings,
+    guildLanguages: context.guildLanguages,
     invalidateGuildCache: context.invalidateGuildCache,
     cleanGuildCache: context.cleanGuildCache,
     getGuildCacheSize: context.getGuildCacheSize

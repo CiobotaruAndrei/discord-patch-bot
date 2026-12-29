@@ -11,7 +11,7 @@ import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { DealInfo, ValidatedDealInfo } from "../../../sources/sourceTypes.js";
 
 import { errorMessage } from "../../../shared/errors.js";
-import { incompleteStoresNote } from "../../notifications/discountRebaseline.js";
+import { incompleteStoresNote } from "../../discount-notifications/discountRebaseline.js";
 import { createLoadEstimate } from "./loadEstimate.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";

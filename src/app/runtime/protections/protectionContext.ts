@@ -9,6 +9,7 @@ import { cachedGuild } from "../../../shared/discordGuildReading.js";
 import type { GatewayMongoContext, RuntimeServices, ScraperRuntime } from "../../appRuntimeContracts.js";
 import { createAntiRaidGatewayRuntime } from "../antiRaidGatewayRuntime.js";
 import { createModerationGuardAlerts } from "../moderationGuardAlerts.js";
+import { createOwnStructureChanges } from "../ownStructureChanges.js";
 import { createProtectionAlertPublisher } from "../protectionAlertPublisher.js";
 import { adaptDelegationSanctionContext } from "../sanctionActorAdapter.js";
 
@@ -18,6 +19,7 @@ export type ProtectionInput = {
   readonly mongo: GatewayMongoContext;
   readonly client: RuntimeServices["client"];
   readonly recorders: MetricRecorders;
+  readonly inspectContent: RuntimeServices["contentInspection"]["inspect"];
   readonly scrapers: ScraperRuntime;
   readonly crypto: { randomBytes(size: number): Buffer };
   readonly onThreatDetails: ReputationEngineInput["onDetails"];
@@ -29,7 +31,8 @@ export function createProtectionContext(input: ProtectionInput) {
   const { logger, env, adminAlert } = mongo;
   const guildOf = (guildId: string) => cachedGuild(client, guildId);
   const protectedResources = createProtectedResourceRepository(mongo.ProtectedResourceModel);
-  const { antiRaidRuntime, rememberRecreated } = createAntiRaidGatewayRuntime({ mongo, client, protectedResources });
+  const ownStructureChanges = createOwnStructureChanges();
+  const { antiRaidRuntime, rememberRecreated } = createAntiRaidGatewayRuntime({ mongo, client, protectedResources, ownStructureChanges });
 
   const publisherFor = (channelField: "adAlertChannelId" | "permissionRequestChannelId") =>
     createProtectionAlertPublisher({
@@ -45,6 +48,7 @@ export function createProtectionContext(input: ProtectionInput) {
     ...input,
     guildOf,
     protectedResources,
+    ownStructureChanges,
     antiRaidRuntime,
     rememberRecreated,
     publishToAdChannel: publisherFor("adAlertChannelId"),

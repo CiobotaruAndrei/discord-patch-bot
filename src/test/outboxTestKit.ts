@@ -1,4 +1,4 @@
-import { createOutboxRuntime, OutboxJob } from "../features/notifications/notificationOutbox.js";
+import { createOutboxRuntime, OutboxJob } from "../features/notification-outbox/notificationOutbox.js";
 import { recordOf } from "../shared/unknownValues.js";
 import { valueAt } from "./recordedValuePath.js";
 

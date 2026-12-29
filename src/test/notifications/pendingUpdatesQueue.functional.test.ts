@@ -4,9 +4,9 @@ import {
   buildPendingUpdatesQueue,
   type BuildPendingUpdatesQueueDeps,
   type BuildPendingUpdatesQueueInput
-} from "../../features/notifications/pendingUpdatesQueue.js";
+} from "../../features/update-notifications/pendingUpdatesQueue.js";
 import { toEntries } from "../../domain/deals/filtersCore.js";
-import { normalizePendingUpdateArray } from "../../features/notifications/pendingQueueNormalization.js";
+import { normalizePendingUpdateArray } from "../../features/notification-cycle/pendingQueueNormalization.js";
 import { normalizedUpdate } from "../notificationServiceTestKit.js";
 
 function makeDeps(overrides: Partial<BuildPendingUpdatesQueueDeps> = {}): BuildPendingUpdatesQueueDeps {

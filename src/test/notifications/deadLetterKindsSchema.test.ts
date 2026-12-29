@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 
 import { buildDeadLetterLogSchemas } from "../../infra/mongo/deadLetterLogSchemas.js";
-import { createReportRollbackFailure } from "../../features/notifications/notificationRuntimeContracts.js";
+import { createReportRollbackFailure } from "../../features/dead-letters/rollbackDeadLetters.js";
 import { createDeadLetterCollection } from "../notificationServiceTestKit.js";
 import { DEAD_LETTER_KINDS, NOTIFICATION_KINDS } from "../../shared/notificationKinds.js";
-import type { GuildDeadLetterRecord } from "../../features/notifications/deadLetterRepository.js";
+import type { GuildDeadLetterRecord } from "../../features/dead-letters/deadLetterRepository.js";
 
 const isolated = new mongoose.Mongoose();
 const { guildDeadLetterSchema } = buildDeadLetterLogSchemas({ mongoose: isolated });

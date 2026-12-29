@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadNotificationFeed } from "../../features/notifications/notificationFeedLoader.js";
+import { loadNotificationFeed } from "../../features/notification-cycle/notificationFeedLoader.js";
 
 const decodeNumber = (value: unknown): number | null => typeof value === "number" ? value : null;
 

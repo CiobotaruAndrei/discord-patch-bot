@@ -22,7 +22,7 @@ export interface YoutubeSliceReaderModel {
   find(filter: Record<string, unknown>): GuildLeanQuery<YoutubeSliceDocument>;
 }
 
-interface YoutubeStateReaderDeps {
+export interface YoutubeStateReaderDeps {
   guildModel: YoutubeGuildReaderModel;
   stateModel: YoutubeSliceReaderModel;
 }

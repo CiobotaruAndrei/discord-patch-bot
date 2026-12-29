@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 
 import {
   loadModule,
+  loadModulesUnder,
   calls,
   callsWithin,
   comparisons,
   declaresType,
   exportedConstNames,
   importedModules,
-  reExports,
   propertyValues,
   stringLiteralsWithin
 } from "./sourceStructureQueries.js";
@@ -17,8 +17,7 @@ import {
 import { NOTIFICATION_KINDS, NOTIFICATION_KIND_REGISTRY, subscriptionFilterFor } from "../../shared/notificationKinds.js";
 
 const schemas = loadModule("infra", "mongo", "outboxSchemas.ts");
-const factory = loadModule("features", "notifications", "outboxRuntimeFactory.ts");
-const featureBarrel = loadModule("features", "notifications", "notificationKinds.ts");
+const factory = loadModule("features", "notification-outbox", "outboxRuntimeFactory.ts");
 
 test("schemele Mongo isi iau enum-ul de kind din registru, nu dintr-o lista scrisa de mana", () => {
   const enums = propertyValues(schemas, "kind").filter(declared => declared.includes("enum:"));
@@ -103,16 +102,13 @@ test("registrul de kind-uri traieste in shared, ca infra si features sa poata po
     importedModules(schemas).some(module => module.endsWith("shared/notificationKinds.js")),
     "schemele Mongo pornesc din registrul comun"
   );
-  assert.ok(
-    reExports(featureBarrel).every(entry => entry.module.endsWith("shared/notificationKinds.js")),
-    "barrel-ul din features doar re-exporta registrul comun, nu adauga o a doua sursa"
-  );
-  assert.ok(
-    !exportedConstNames(featureBarrel).includes("NOTIFICATION_KIND_REGISTRY"),
-    "features nu isi mai tine propria copie a registrului"
-  );
-  assert.ok(
-    !declaresType(featureBarrel, "NotificationKindRegistry"),
-    "nici tipul registrului nu se dubleaza in features"
+  const copies = loadModulesUnder(["features"])
+    .filter(query => exportedConstNames(query).includes("NOTIFICATION_KIND_REGISTRY") || declaresType(query, "NotificationKindRegistry"))
+    .map(query => query.relativePath);
+  assert.deepEqual(copies, [], "features nu isi mai tine propria copie a registrului, nici macar ca tip");
+  assert.deepEqual(
+    loadModulesUnder(["features"], file => file.endsWith("notificationKinds.ts")).map(query => query.relativePath),
+    [],
+    "registrul se importa direct din shared, fara un fisier care doar il re-exporta"
   );
 });

@@ -14,6 +14,11 @@ export interface InspectorMetricRecorder {
   scanTimedOut(): void;
 }
 
+export interface CoverageGapRecorder {
+  uninspectableFormat(format: string): void;
+  analysisBlindSpot(kind: string): void;
+}
+
 export interface ThreatEngineVersions {
   engine: string;
   database: string;
@@ -109,6 +114,7 @@ export interface HttpServerMetricRecorder {
 export interface MetricRecorders {
   security: SecurityMetricRecorder;
   inspector: InspectorMetricRecorder;
+  coverageGaps: CoverageGapRecorder;
   threatEngine: ThreatEngineMetricRecorder;
   permissionDelegation: PermissionDelegationMetricRecorder;
   http: HttpMetricRecorder;

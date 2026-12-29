@@ -5,7 +5,7 @@ import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import assert from "node:assert/strict";
 import { createOutboxWorker, OUTBOX_DRAIN_LOCK_NAME } from "../../app/scheduler/outboxWorker.js";
 import type { CreateOutboxWorkerDeps, OutboxDrainResult } from "../../app/scheduler/outboxWorker.js";
-import type { createOutboxServices } from "../../features/notifications/outboxRuntimeFactory.js";
+import type { createOutboxServices } from "../../features/notification-outbox/outboxRuntimeFactory.js";
 import type { DrainOutboxResult } from "../../features/notification-delivery/outboxTypes.js";
 
 type WorkerDrainReturn = Awaited<ReturnType<CreateOutboxWorkerDeps["drainOutbox"]>>;

@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createDigestSubscriptionFamily } from "../../features/notifications/commands/digestSubscriptionFamily.js";
+import { createDigestSubscriptionFamily } from "../../features/subscriptions/commands/digestSubscriptionFamily.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
-import type { SubscriptionInteraction } from "../../features/notifications/commands/subscriptionCommandContracts.js";
+import type { SubscriptionInteraction } from "../../features/subscriptions/commands/subscriptionCommandContracts.js";
 import { subscriptionTestDeps } from "../subscriptionTestKit.js";
 import { showingRefusal } from "../shownReplyText.js";
 

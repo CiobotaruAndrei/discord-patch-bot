@@ -65,6 +65,8 @@ function createMetrics(): BotMetrics {
     threatEngineLastScanAt: 0,
     threatEngineVersion: "",
     threatEngineDatabaseVersion: "",
+    uninspectableFormats: {},
+    analysisBlindSpots: {},
     commandRuns: {},
     commandErrors: {},
     commandDurationMsTotal: {},

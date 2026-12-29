@@ -4,13 +4,15 @@ import { pathToFileURL as __pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { deflateRawSync, deflateSync, gzipSync } from "node:zlib";
 import {
-  inspectUntrustedContent,
   inspectUntrustedContentFallback,
   type InspectionMode,
   type InspectionReport
 } from "../features/threat-inspection/passiveArchiveInspection.js";
+import { createUntrustedContentInspection } from "../features/threat-inspection/untrustedContentInspection.js";
 import { isRustFuzzyAvailable } from "../native/fuzzy.js";
 import { strictEnvInt } from "./benchmarkEnv.js";
+
+const { inspect: inspectUntrustedContent } = createUntrustedContentInspection({ isolated: null });
 
 export interface InspectionFixture {
   name: string;

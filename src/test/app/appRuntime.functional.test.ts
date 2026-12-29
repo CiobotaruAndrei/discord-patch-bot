@@ -1,3 +1,4 @@
+import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import { testBootEnv } from "../runtimeEnvTestKit.js";
 import { stubRuntimePorts } from "./runtimePortStubs.js";
@@ -85,6 +86,7 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
     mongo: {
       ...inertRuntimeModels(),
       guildSettingsBus: createGuildSettingsEventBus(),
+      guildLanguages: createGuildLanguages(async () => null),
       logger: () => undefined,
       env: testBootEnv({ MONGO_URI: "mongodb://x", MONGO_MAX_POOL_SIZE: 5, PORT: "3000", DISCORD_TOKEN: "t" }),
       parseEnvNumber: (_n: string, d: number) => d,

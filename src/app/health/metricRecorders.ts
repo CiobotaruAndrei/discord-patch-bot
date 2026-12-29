@@ -1,4 +1,5 @@
 import type { BotMetrics } from "./metricsTypes.js";
+import { countCoverageGap } from "../../features/threat-inspection/coverageGapMetrics.js";
 import { observeDuration } from "../../shared/durationHistogram.js";
 import type { ReportSlowOperation } from "../../shared/slowOperationLog.js";
 import type { MetricRecorders } from "../../shared/metricRecorderPorts.js";
@@ -29,6 +30,10 @@ export function createMetricRecorders(metrics: BotMetrics, reportSlow?: ReportSl
       processKilled: () => bump(metrics, "nativeInspectorKills"),
       processRestarted: total => assign(metrics, "nativeInspectorRestarts", total),
       scanTimedOut: () => bump(metrics, "nativeInspectorTimeouts")
+    },
+    coverageGaps: {
+      uninspectableFormat: format => countCoverageGap(metrics.uninspectableFormats, format),
+      analysisBlindSpot: kind => countCoverageGap(metrics.analysisBlindSpots, kind)
     },
     threatEngine: {
       scanned: at => {

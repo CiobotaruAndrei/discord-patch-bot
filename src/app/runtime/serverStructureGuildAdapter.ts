@@ -7,7 +7,7 @@ import { readAuditEntries } from "../../shared/auditLogReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import { channelCreatePayload, roleEditPayload } from "../../features/protected-resources/resourceSnapshotPayload.js";
 
-import { forgetOwnStructureChange, isOwnStructureChange, rememberOwnStructureChange } from "./ownStructureChanges.js";
+import type { OwnStructureChanges } from "./ownStructureChanges.js";
 
 import type { StructureGuardGuild } from "../../features/server-structure/serverStructureGuardRuntime.js";
 import type { StructureChangeKind } from "../../features/server-structure/serverStructureActions.js";
@@ -29,6 +29,7 @@ function cachedResource(guild: unknown, kind: StructureChangeKind, resourceId: s
 
 export function adaptStructureGuardGuild(
   guild: unknown,
+  ownChanges: OwnStructureChanges,
   now: () => number = Date.now,
   wait: (ms: number) => Promise<void> = waitFor
 ): StructureGuardGuild | null {
@@ -46,7 +47,7 @@ export function adaptStructureGuardGuild(
     async findStructureActor(kind, resourceId) {
       for (const delayMs of AUDIT_RETRY_DELAYS_MS) {
         if (delayMs > 0) await wait(delayMs);
-        if (isOwnStructureChange(kind, resourceId)) return selfBotId;
+        if (ownChanges.includes(kind, resourceId)) return selfBotId;
         const cutoff = now() - AUDIT_WINDOW_MS;
         const entries = await readAuditEntries(guild, [AUDIT_EVENT_BY_KIND[kind]], eventTime, entry =>
           entry.targetId === resourceId && entry.createdTimestamp >= cutoff && entry.executorId !== null).catch(() => []);
@@ -62,11 +63,11 @@ export function adaptStructureGuardGuild(
       const remove = asyncMethodOf(cachedResource(guild, kind, resourceId), "delete");
       if (!remove) return false;
       const deletion = kind === "roleCreate" ? "roleDelete" : "channelDelete";
-      rememberOwnStructureChange(deletion, resourceId);
+      ownChanges.remember(deletion, resourceId);
       try {
         await remove(reason);
       } catch (error: unknown) {
-        forgetOwnStructureChange(deletion, resourceId);
+        ownChanges.forget(deletion, resourceId);
         throw error;
       }
       return true;
@@ -76,7 +77,7 @@ export function adaptStructureGuardGuild(
       const create = asyncMethodOf(fieldAt(guild, isRole ? "roles" : "channels"), "create");
       if (!create) return null;
       const recreatedId = identifierAt(await create(isRole ? roleEditPayload(snapshot) : channelCreatePayload(snapshot)), "id");
-      if (recreatedId) rememberOwnStructureChange(isRole ? "roleCreate" : "channelCreate", recreatedId);
+      if (recreatedId) ownChanges.remember(isRole ? "roleCreate" : "channelCreate", recreatedId);
       return recreatedId;
     },
     async resourceExists(kind, resourceId) {

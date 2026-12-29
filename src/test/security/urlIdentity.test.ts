@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { inspectContent } from "./inProcessInspection.js";
 import { getNativeFuzzy, isRustFuzzyAvailable } from "../../native/fuzzy.js";
 import { brandImitations, PROTECTED_BRANDS } from "../../features/threat-inspection/linkIdentityPolicy.js";
 import { createThreatInspectionService } from "../../features/threat-inspection/threatInspectionService.js";
@@ -43,7 +44,7 @@ test("un text care nu este adresa valida nu opreste verificarea celorlalte linku
 });
 
 test("mesajul cu un link care imita un brand cere verificare, fara sa fie declarat confirmat", async () => {
-  const inspector = createThreatInspectionService({ httpReq: htmlPage });
+  const inspector = createThreatInspectionService({ inspectContent, httpReq: htmlPage });
 
   const suspect = await inspector.inspectMessage("nitro gratis https://discord.com.evil.xyz/gift", []);
   assert.equal(suspect.verdict, "uncertain");
@@ -55,13 +56,13 @@ test("mesajul cu un link care imita un brand cere verificare, fara sa fie declar
 });
 
 test("linkurile peste plafonul de resurse sunt verificate si ele dupa nume", { skip: !engineReady }, async () => {
-  const inspector = createThreatInspectionService({ httpReq: htmlPage, maxResources: 1 });
+  const inspector = createThreatInspectionService({ inspectContent, httpReq: htmlPage, maxResources: 1 });
   const result = await inspector.inspectMessage("https://example.com https://discord-nitro.xyz", []);
   assert.match(result.reason, /imitare/);
 });
 
 test("un mesaj plin de linkuri suspecte produce un motiv scurt, care incape in alerta", { skip: !engineReady }, async () => {
-  const inspector = createThreatInspectionService({ httpReq: htmlPage });
+  const inspector = createThreatInspectionService({ inspectContent, httpReq: htmlPage });
   const links = Array.from({ length: 40 }, (_value, index) => `https://discord-nitro${index}.xyz https://discord.com.evil${index}.xyz`);
   const result = await inspector.inspectMessage(links.join(" "), []);
   assert.match(result.reason, /inca 37 asemenea linkuri/);
@@ -69,7 +70,7 @@ test("un mesaj plin de linkuri suspecte produce un motiv scurt, care incape in a
 });
 
 test("un motor extern poate confirma mai departe un link care doar parea suspect", { skip: !engineReady }, async () => {
-  const inspector = createThreatInspectionService({ httpReq: htmlPage, reputationScan: async () => "phishing" });
+  const inspector = createThreatInspectionService({ inspectContent, httpReq: htmlPage, reputationScan: async () => "phishing" });
   const result = await inspector.inspectMessage("https://discord-nitro.xyz", []);
   assert.equal(result.verdict, "confirmed");
   assert.match(result.reason, /imitare/);

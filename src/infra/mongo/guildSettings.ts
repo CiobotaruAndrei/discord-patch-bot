@@ -1,5 +1,5 @@
 import { sliceOf } from "../../shared/guildDomainSliceStore.js";
-import { expireGuildLanguage, rememberGuildLanguage } from "../../shared/language/guildLanguage.js";
+import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { CacheEntry } from "../../features/command-cache/commandCacheTypes.js";
@@ -29,6 +29,7 @@ interface GuildSettingsContext {
 
 export function createGuildSettings({ env, GuildModel, guildSettingsBus, guildSlices = [] }: GuildSettingsContext) {
   const guildSettingsCache = new Map<string, CacheEntry<GuildSettings | null>>();
+  const guildLanguages = createGuildLanguages(getGuildSettings);
   let guildCacheGeneration = 0;
 
   function touchEntry(guildId: string, entry: CacheEntry<GuildSettings | null>): void {
@@ -68,7 +69,7 @@ export function createGuildSettings({ env, GuildModel, guildSettingsBus, guildSl
     if (guildCacheGeneration !== generationBeforeLoad) {
       return fresh;
     }
-    rememberGuildLanguage(guildId, fresh?.language);
+    guildLanguages.remember(guildId, fresh?.language);
     const entry = { data: fresh, expiresAt: now + env.GUILD_CACHE_TTL_MS };
     guildSettingsCache.delete(guildId);
     guildSettingsCache.set(guildId, entry);
@@ -79,7 +80,7 @@ export function createGuildSettings({ env, GuildModel, guildSettingsBus, guildSl
   function invalidateGuildCache(guildId: string): void {
     guildCacheGeneration += 1;
     guildSettingsCache.delete(guildId);
-    expireGuildLanguage(guildId);
+    guildLanguages.expire(guildId);
   }
 
   function cleanGuildCache(): void {
@@ -96,5 +97,5 @@ export function createGuildSettings({ env, GuildModel, guildSettingsBus, guildSl
 
   guildSettingsBus.subscribe(invalidateGuildCache);
 
-  return { getGuildSettings, invalidateGuildCache, cleanGuildCache, getGuildCacheSize };
+  return { getGuildSettings, guildLanguages, invalidateGuildCache, cleanGuildCache, getGuildCacheSize };
 }

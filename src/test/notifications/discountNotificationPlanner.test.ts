@@ -2,7 +2,7 @@ import { decodePendingDiscountSnapshot } from "../../sources/fetchSnapshotDecodi
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { buildDealsHashIndex, planDiscountFailure, planPendingDiscounts } from "../../features/notifications/discountNotificationPlanner.js";
+import { buildDealsHashIndex, planDiscountFailure, planPendingDiscounts } from "../../features/discount-notifications/discountNotificationPlanner.js";
 import type { PendingDiscount } from "../../features/guild-config/notificationSettingsTypes.js";
 import type { DealInfo, ValidatedDealInfo } from "../../sources/sourceTypes.js";
 import { makeDealInfo } from "../typedTestBuilders.js";

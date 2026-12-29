@@ -2,6 +2,7 @@ import requireGuildAdmin from "../features/admin-access/adminPermissionGuard.js"
 import { modalCustomIdOf } from "./typedTestBuilders.js";
 import { moduleContext } from "./moduleContextStub.js";
 import adminCommandGuard from "../features/admin-access/adminCommandRouterGuard.js";
+import { createAccessCodeAttempts } from "../features/admin-access/accessCodeAttempts.js";
 import assert from "node:assert/strict";
 
 export type TestInteraction = {
@@ -49,7 +50,7 @@ type GuardedTarget = Record<string, unknown> & {
 type GuardContext = Parameters<typeof adminCommandGuard.createAdminCommandGuard>[1];
 export function buildGuardedHandleInteraction(target: GuardedTarget) {
   const next = target.handleInteraction;
-  const context = moduleContext<NonNullable<GuardContext>>(target as Record<string, unknown>);
+  const context = { ...moduleContext<NonNullable<GuardContext>>(target as Record<string, unknown>), accessCodeAttempts: createAccessCodeAttempts() };
   const guard = adminCommandGuard.createAdminCommandGuard({
     requireGuildAdmin: interaction => adminCommandGuard.requireGuildAdminWithConfiguredAccess(context, interaction)
   }, context);

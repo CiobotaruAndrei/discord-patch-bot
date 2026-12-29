@@ -42,7 +42,7 @@ test("NU flag typed-require `as typeof import(...)`", () => {
 });
 
 test("gate pe cod real: un fisier de productie narrowing-heavy nu are constructii care slabesc tiparea", () => {
-  const file = path.join(process.cwd(), "features", "notifications", "notificationOutbox.ts");
+  const file = path.join(process.cwd(), "features", "notification-outbox", "notificationOutbox.ts");
   const text = fs.readFileSync(file, "utf8");
   assert.deepEqual(findWeakeningTypes(text), [],
     "notificationOutbox.ts foloseste doar narrowing (as Record<string, unknown>), nu any/as never/as unknown as");

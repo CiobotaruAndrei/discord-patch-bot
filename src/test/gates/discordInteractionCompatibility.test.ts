@@ -28,11 +28,11 @@ import attachPersonalPriceAlertHandler from "../../features/personal-alerts/comm
 import attachModerationInteractionHandler from "../../features/moderation/commands/moderationInteractionHandler.js";
 import attachPermissionRequestInteractionHandler from "../../features/moderation-guard/commands/permissionRequestInteractionHandler.js";
 import attachPlayerCountAnalyticsHandler from "../../features/player-count/commands/playerCountAnalyticsHandler.js";
-import attachPriceAlertInteractionHandler from "../../features/notifications/commands/priceAlertInteractionHandler.js";
+import attachPriceAlertInteractionHandler from "../../features/price-alerts/commands/priceAlertInteractionHandler.js";
 import attachPriceCheckInteractionHandler from "../../features/game-info/commands/priceCheckInteractionHandler.js";
 import attachProtectedResourceInteractionHandler from "../../features/protected-resources/commands/protectedResourceInteractionHandler.js";
 import attachReportInteractionHandler from "../../features/feedback/commands/reportInteractionHandler.js";
-import attachRolePingHandlers from "../../features/notifications/commands/rolePingHandlers.js";
+import attachRolePingHandlers from "../../features/subscriptions/commands/rolePingHandlers.js";
 import attachSecurityInteractionHandler from "../../features/protection-settings/commands/securityInteractionHandler.js";
 import attachSecurityOverviewHandler from "../../features/security-overview/commands/securityOverviewHandler.js";
 import attachSetInteractionHandler from "../../features/guild-config/commands/setInteractionHandler.js";
@@ -41,9 +41,9 @@ import attachSimpleCommandsHandler from "../../features/bot-status/commands/simp
 import attachSnoozeInteractionHandler from "../../features/command-snooze/commands/snoozeInteractionHandler.js";
 import attachSourcesStatusHandler from "../../features/bot-status/commands/sourcesStatusHandler.js";
 import attachStatusInteractionHandler from "../../features/bot-status/commands/statusInteractionHandler.js";
-import attachSubscriptionNotificationHandlers from "../../features/notifications/commands/subscriptionNotificationHandlers.js";
+import attachSubscriptionNotificationHandlers from "../../features/subscriptions/commands/subscriptionNotificationHandlers.js";
 import attachSuggestCommandInteractionHandler from "../../features/admin-records/commands/suggestCommandInteractionHandler.js";
-import attachTemplatePreviewHandler from "../../features/notifications/commands/templateAndNotificationPreviewHandler.js";
+import attachTemplatePreviewHandler from "../../features/notification-templates/commands/templateAndNotificationPreviewHandler.js";
 import attachWatchlistGameSuggestionHandler from "../../features/admin-records/commands/watchlistGameSuggestionHandler.js";
 import attachYouTubeInteractionHandler from "../../features/youtube/commands/youtubeInteractionHandler.js";
 

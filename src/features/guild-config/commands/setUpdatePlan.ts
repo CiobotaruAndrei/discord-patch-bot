@@ -1,7 +1,7 @@
 import type { SubcommandOf } from "../../command-catalog/commandPaths.js";
 import { BOT_LANGUAGES, inLanguage, tr } from "../../../shared/language/botLanguage.js";
 import type { GuildPreferences } from "../guildConfigRepository.js";
-import type { DiscountFilters } from "../../notifications/subscriptionStateRepository.js";
+import type { DiscountFilters } from "../../subscriptions/subscriptionStateRepository.js";
 import { memberOf } from "../../../shared/unknownValues.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 import { success } from "../../../shared/commandReply.js";

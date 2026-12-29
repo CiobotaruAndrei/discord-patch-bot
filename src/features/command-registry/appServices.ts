@@ -1,6 +1,7 @@
 import { dealPassesFilters, mapToObject, rotateAfter, toEntries } from "../../domain/deals/filtersCore.js";
 import { createAttachmentBytesReader } from "../../infra/http/attachmentBytes.js";
 import { pickDeclaredKeys } from "../../shared/dependencyKeyContract.js";
+import { createAccessCodeAttempts } from "../admin-access/accessCodeAttempts.js";
 import attachAdminCommandRouterGuard from "../admin-access/adminCommandRouterGuard.js";
 import commandCache, { COMMAND_CACHE_KEYS } from "../command-cache/commandCache.js";
 import slashCommandDefinitions, { SLASH_DEFINITIONS_KEYS } from "../command-definitions/slashCommandDefinitions.js";
@@ -12,7 +13,7 @@ import { createReviewTrendSnapshotService, REVIEW_TREND_KEYS, reviewTrendPeriodi
 import notificationsModule from "../notifications/index.js";
 import { notificationPeriodicChecks } from "../notifications/notificationPeriodicChecks.js";
 import { NOTIFICATION_RUNTIME_KEYS } from "../notifications/notificationRuntimeContracts.js";
-import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../notifications/pendingQueueNormalization.js";
+import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../notification-cycle/pendingQueueNormalization.js";
 import { createPersonalPriceAlertRuntime, PERSONAL_PRICE_ALERT_RUNTIME_KEYS, personalPriceAlertPeriodicCheck } from "../personal-alerts/personalPriceAlertRuntime.js";
 import cachedSteamPlayerCount from "../player-count/cachedSteamPlayerCount.js";
 import playerCountSnapshots, { PLAYER_COUNT_SNAPSHOT_KEYS, playerCountPeriodicCheck } from "../player-count/playerCountSnapshotService.js";
@@ -61,9 +62,11 @@ export function createServiceGroups(input: CommandRuntimeInput) {
   const reviews = createReviewTrendSnapshotService(pickDeclaredKeys({ ...mongo, ...gameSources }, REVIEW_TREND_KEYS));
   const feedback = createReportRepository(pickDeclaredKeys(mongo, REPORT_REPOSITORY_KEYS));
   const definitions = slashCommandDefinitions.createSlashCommandDefinitions(pickDeclaredKeys({ ...discord, ...mongo }, SLASH_DEFINITIONS_KEYS));
+  const accessCodeAttempts = createAccessCodeAttempts();
   const access = {
+    accessCodeAttempts,
     requireGuildAdmin: (interaction: Parameters<typeof attachAdminCommandRouterGuard.requireGuildAdminWithConfiguredAccess>[1]) =>
-      attachAdminCommandRouterGuard.requireGuildAdminWithConfiguredAccess({ ...discord, ...mongo }, interaction)
+      attachAdminCommandRouterGuard.requireGuildAdminWithConfiguredAccess({ ...discord, ...mongo, accessCodeAttempts }, interaction)
   };
   const attachments = { fetchAttachmentBytes: createAttachmentBytesReader() };
   const schedule = {

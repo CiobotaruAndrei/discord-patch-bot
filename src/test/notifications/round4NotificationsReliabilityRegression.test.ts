@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { createYouTubeDeliveryExecutor } from "../../features/youtube/youtubeDeliveryExecutor.js";
 import { createYouTubeMetadataResolver } from "../../features/youtube/youtubeMetadataResolver.js";
-import { createDlcNotificationService } from "../../features/notifications/dlcNotificationService.js";
+import { createDlcNotificationService } from "../../features/dlc/dlcNotificationService.js";
 import { createPlayerCountNotifier } from "../../features/player-count/playerCountNotifier.js";
 
 test("youtubeDeliveryExecutor: livrarea partiala multi-destinatie raporteaza succeededDestinations > 0", async () => {

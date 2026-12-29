@@ -1,5 +1,7 @@
 # Changelog
 
+- **Intern: notificarile sunt impartite pe module.** Folderul comun avea peste 60 de fisiere; acum update-urile, reducerile, alertele de pret, rezumatul zilnic, coada de trimitere si celelalte au fiecare folderul lor, iar `features/notifications` doar le leaga. Un test opreste revenirea la un folder comun. Comenzile si mesajele raman la fel.
+- **Intern: botul nu mai tine liste globale in memorie.** Preturile completate, canalele recreate de bot, codurile de acces gresite, limba serverelor si contoarele de inspectie apartin acum instantei create la pornire. Un test pica la orice lista noua de acest fel care nu este declarata cu motivul ei.
 - **Setarile de securitate, moderare, YouTube si future-release se citesc dintr-un singur loc.** La fiecare citire, botul se uita si in documentul vechi al serverului si repara copiile lipsa. Migrarea 26 muta la pornire orice setare ramasa acolo, fara sa inlocuiasca valorile folosite deja, apoi citirea veche nu mai exista. Fa o copie a bazei de date inainte de prima pornire cu aceasta versiune.
 - **Intern: o colectie noua din baza de date se declara o singura data,** in `infra/mongo/models.ts`. Inainte trebuia scrisa de mana in inca patru fisiere, iar una uitata oprea functia fara nicio eroare.
 - **`/bot-log` deosebeste o comanda reusita de una refuzata.** O valoare gresita, o permisiune lipsa sau o limita atinsa aparea ca „acces permis”. Acum apare „comanda refuzata”, cu motivul. La fel, `/warn add` si `/mute remove` terminate doar pe jumatate apar ca eroare.

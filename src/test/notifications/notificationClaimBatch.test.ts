@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { claimIntoBatch } from "../../features/notifications/notificationClaimBatch.js";
+import { claimIntoBatch } from "../../features/notification-cycle/notificationClaimBatch.js";
 
 type Candidat = { id: string };
 

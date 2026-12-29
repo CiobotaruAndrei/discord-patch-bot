@@ -4,7 +4,7 @@ import type { GameConfig } from "../../../config/configTypes.js";
 import type { SteamSearchItem } from "../../../sources/sourceTypes.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
-import { isValidPriceAlertThreshold } from "../../notifications/priceAlertRepository.js";
+import { isValidPriceAlertThreshold } from "../../price-alerts/priceAlertRepository.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import { readPriceWatch } from "../dealActionRow.js";
 import {

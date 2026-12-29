@@ -11,9 +11,9 @@ type MongoFilter = Record<string, unknown>;
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { findNewestConfigBackup, type ConfigBackupModelLike } from "../../config-backup/configBackupRepository.js";
 import { countYoutubeErrors, type YoutubeErrorModelLike } from "../../youtube/youtubeErrorsRepository.js";
-import { countGuildDelayedJobs, countGuildQueuedJobs, DELAYED_JOB_MINUTES } from "../../notifications/outboxRepository.js";
+import { countGuildDelayedJobs, countGuildQueuedJobs, DELAYED_JOB_MINUTES } from "../../notification-outbox/outboxRepository.js";
 import { allYoutubeChannelsHaveDestination } from "../../youtube/youtubeDeliveryPolicy.js";
-import { countDeadLetters, type DeadLetterModelLike } from "../../notifications/deadLetterRepository.js";
+import { countDeadLetters, type DeadLetterModelLike } from "../../dead-letters/deadLetterRepository.js";
 import { countUnresolvedNewAccountSends, type NewAccountAlertDeliveryModelLike } from "../../account-security/newAccountAlertDedup.js";
 import { countChannelLockRecoveries, type ChannelLockRecoveryModelLike } from "../../channel-lock/channelLockRecoveryRepository.js";
 

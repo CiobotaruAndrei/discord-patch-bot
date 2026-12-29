@@ -3,8 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
-import { createSeenRepository } from "../../features/notifications/seenRepository.js";
-import { dlcSeenDedupKey } from "../../features/notifications/seenDlcKeys.js";
+import { createSeenRepository } from "../../features/seen-items/seenRepository.js";
+import { dlcSeenDedupKey } from "../../features/seen-items/seenDlcKeys.js";
 
 test("dlcSeenDedupKey: codificare structurala fara coliziuni pentru valori cu delimitatori obisnuiti; sursa ramane text (audit, #10)", () => {
   assert.notEqual(dlcSeenDedupKey("a b", "c"), dlcSeenDedupKey("a", "b c"), "un delimitator de spatiu ar fi produs coliziune; JSON.stringify nu");

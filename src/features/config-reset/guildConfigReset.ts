@@ -4,7 +4,7 @@ import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-re
 import { buildResetConfiguration } from "../guild-config/guildConfigDefaults.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { clearYoutubeErrors, type YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
-import { clearDeadLetters, type DeadLetterModelLike } from "../notifications/deadLetterRepository.js";
+import { clearDeadLetters, type DeadLetterModelLike } from "../dead-letters/deadLetterRepository.js";
 import { sequentialRunner, type TransactionRunner } from "../../shared/transactionPort.js";
 
 export interface ApprovalCancellationModel {

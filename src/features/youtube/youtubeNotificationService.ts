@@ -22,7 +22,7 @@ import { sortedVideos, type PreparedVideo } from "./youtubeDeliveryPlanner.js";
 import { pendingDeliveryKey, type YouTubePendingDeliveries } from "./youtubePendingDeliveries.js";
 import { inLanguage, tr } from "../../shared/language/botLanguage.js";
 
-interface YouTubeNotificationServiceDeps {
+export interface YouTubeNotificationServiceDeps {
   listActiveGuilds: () => Promise<GuildSettings[]>;
   logger: LoggerFunction;
   runConcurrent<T>(

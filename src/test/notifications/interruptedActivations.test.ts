@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { INTERRUPTED_ACTIVATION_AFTER_MS, resumeInterruptedActivations } from "../../features/notification-delivery/interruptedActivations.js";
-import { SUBSCRIPTION_ACTIVATIONS } from "../../features/notifications/activationRecoverySpecs.js";
+import { SUBSCRIPTION_ACTIVATIONS } from "../../features/subscriptions/activationRecoverySpecs.js";
 import { PLAYER_COUNT_ACTIVATION } from "../../features/player-count/playerCountRecoverySpecs.js";
 import { buildActivationId } from "../../shared/activationId.js";
 import { createGuildModel } from "../inMemoryGuildStoreTestKit.js";

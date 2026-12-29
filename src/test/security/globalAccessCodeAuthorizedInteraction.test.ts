@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { clearAccessCodeFailures, promptGlobalAccessCode, recordAccessCodeFailure } from "../../features/admin-access/globalAccessCodeModal.js";
+import { createAccessCodeAttempts } from "../../features/admin-access/accessCodeAttempts.js";
+import { promptGlobalAccessCode } from "../../features/admin-access/globalAccessCodeModal.js";
 import globalAccessCode from "../../features/admin-access/globalAccessCode.js";
 import { readInteractionSource, receivedSubcommand } from "../../features/command-routing/commandMatch.js";
 import type { ModalSubmitLike } from "../../features/admin-access/adminGuardContracts.js";
@@ -50,7 +51,7 @@ class PrototypeChatInputInteraction {
 
 test("dupa codul global, comanda autorizata ramane o comanda de server: metodele si getterii de pe prototip nu se pierd", async () => {
   const interaction = new PrototypeChatInputInteraction();
-  const authorized = await promptGlobalAccessCode({ env: { BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
+  const authorized = await promptGlobalAccessCode({ accessCodeAttempts: createAccessCodeAttempts(), env: { BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
   assert.ok(authorized, "codul corect autorizeaza comanda");
   assert.equal(authorized.globalAccessCodeAuthorized, true);
   const route = readInteractionSource(authorized);
@@ -62,7 +63,7 @@ test("dupa codul global, comanda autorizata ramane o comanda de server: metodele
 
 test("dupa codul global, raspunsurile comenzii pleaca prin modal si starea deferred/replied o urmeaza", async () => {
   const interaction = new PrototypeChatInputInteraction();
-  const authorized = await promptGlobalAccessCode({ env: { BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
+  const authorized = await promptGlobalAccessCode({ accessCodeAttempts: createAccessCodeAttempts(), env: { BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
   assert.ok(authorized);
   const submit = interaction.submit;
   assert.ok(submit);
@@ -76,7 +77,7 @@ test("dupa codul global, raspunsurile comenzii pleaca prin modal si starea defer
 
 test("dupa codul global, interaction.reply() face fallback la followUp() cand modalul a raspuns deja", async () => {
   const interaction = new PrototypeChatInputInteraction();
-  const authorized = await promptGlobalAccessCode({ env: { BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
+  const authorized = await promptGlobalAccessCode({ accessCodeAttempts: createAccessCodeAttempts(), env: { BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } }, interaction);
   assert.ok(authorized);
   const submit = interaction.submit;
   assert.ok(submit);
@@ -86,25 +87,22 @@ test("dupa codul global, interaction.reply() face fallback la followUp() cand mo
 });
 
 test("ferestrele deschise dinainte nu ocolesc blocarea dupa prea multe coduri gresite", async () => {
-  const target = { env: { BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } };
+  const accessCodeAttempts = createAccessCodeAttempts();
+  const target = { accessCodeAttempts, env: { BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex(ACCESS_CODE) } };
   const interaction = new PrototypeChatInputInteraction();
   const openModal = interaction.showModal.bind(interaction);
   interaction.showModal = async modal => {
     await openModal(modal);
-    for (let attempt = 0; attempt < 5; attempt += 1) await recordAccessCodeFailure(target, interaction);
+    for (let attempt = 0; attempt < 5; attempt += 1) accessCodeAttempts.recordFailure(interaction.user.id);
   };
-  try {
-    assert.equal(await promptGlobalAccessCode(target, interaction), null, "codul corect venit dupa blocare nu mai autorizeaza");
-    assert.match(textOf(recordOf(interaction.submit?.sent.at(-1)).content), /Acces refuzat/);
-  } finally {
-    clearAccessCodeFailures(interaction);
-  }
+  assert.equal(await promptGlobalAccessCode(target, interaction), null, "codul corect venit dupa blocare nu mai autorizeaza");
+  assert.match(textOf(recordOf(interaction.submit?.sent.at(-1)).content), /Acces refuzat/);
 });
 
 test("fara cod global configurat, comanda este refuzata direct, fara o fereastra care nu poate accepta niciun cod", async () => {
   for (const env of [{}, { BOT_GLOBAL_ACCESS_CODE_HASH: "change_me", BOT_GLOBAL_ACCESS_CODE: "change_me" }]) {
     const interaction = new PrototypeChatInputInteraction();
-    assert.equal(await promptGlobalAccessCode({ env }, interaction), null);
+    assert.equal(await promptGlobalAccessCode({ accessCodeAttempts: createAccessCodeAttempts(), env }, interaction), null);
     assert.equal(interaction.submit, null, "fereastra pentru cod nu se deschide");
     assert.deepEqual(interaction.originalCalls, ["reply"]);
   }

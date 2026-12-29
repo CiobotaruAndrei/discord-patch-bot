@@ -3,7 +3,7 @@
 import globalAccessCode from "./globalAccessCode.js";
 import { commandAuditName, guildIdOf } from "./adminAccessResolver.js";
 import type {
-  AdminCommandGuardContext,
+  AccessCodeContext,
   AdminGuardInteraction,
   AdminGuardPayload,
   DefaultRequireGuildAdmin,
@@ -24,11 +24,6 @@ const defaultRequireGuildAdmin: DefaultRequireGuildAdmin = defaultRequireGuildAd
 
 const ACCESS_CODE_MODAL_INPUT_ID = "access-code";
 const ACCESS_CODE_MODAL_TIMEOUT_MS = 60_000;
-const ACCESS_CODE_LOCK_MS = 15 * 60_000;
-const ACCESS_CODE_FAILURE_WINDOW_MS = 10 * 60_000;
-const ACCESS_CODE_MAX_FAILURES = 5;
-const ACCESS_CODE_MAX_ENTRIES = 1000;
-const accessCodeFailures = new Map<string, { count: number; firstFailedAt: number; lockedUntil: number; alertSent: boolean }>();
 
 async function replyEphemeral(interaction: AdminGuardInteraction | ModalSubmitLike, content: string): Promise<void> {
   const payload: AdminGuardPayload = { content, flags: MessageFlags.Ephemeral };
@@ -39,70 +34,21 @@ async function replyEphemeral(interaction: AdminGuardInteraction | ModalSubmitLi
   if (typeof interaction.reply === "function") await interaction.reply(payload);
 }
 
-function accessFailureKey(interaction: AdminGuardInteraction): string {
-  return interaction.user?.id || "";
+async function reportWrongCode(target: AccessCodeContext, interaction: AdminGuardInteraction, userId: string): Promise<void> {
+  const { count, justLocked } = target.accessCodeAttempts.recordFailure(userId);
+  if (!justLocked) return;
+  await target.adminAlert?.(
+    "security:access-code",
+    "Incercari esuate pentru codul de acces global",
+    () => tr`User ${userId} a introdus codul global gresit de ${count} ori pentru ${commandAuditName(interaction)}.`,
+    guildIdOf(interaction),
+    userId
+  ).catch(() => undefined);
 }
 
-function pruneAccessCodeFailures(nowMs: number): void {
-  for (const [entryKey, state] of accessCodeFailures) {
-    if (state.lockedUntil <= nowMs && state.firstFailedAt + ACCESS_CODE_FAILURE_WINDOW_MS < nowMs) {
-      accessCodeFailures.delete(entryKey);
-    }
-  }
-  while (accessCodeFailures.size >= ACCESS_CODE_MAX_ENTRIES) {
-    const oldest = accessCodeFailures.keys().next().value;
-    if (oldest === undefined) break;
-    accessCodeFailures.delete(oldest);
-  }
-}
-
-function activeFailureState(key: string, nowMs: number) {
-  if (!key) return null;
-  const state = accessCodeFailures.get(key);
-  if (!state) return null;
-  if (state.lockedUntil > nowMs) return state;
-  if (state.firstFailedAt + ACCESS_CODE_FAILURE_WINDOW_MS < nowMs) {
-    accessCodeFailures.delete(key);
-    return null;
-  }
-  return state;
-}
-
-export function clearAccessCodeFailures(interaction: AdminGuardInteraction): void {
-  const key = accessFailureKey(interaction);
-  if (key) accessCodeFailures.delete(key);
-}
-
-export async function recordAccessCodeFailure(target: AdminCommandGuardContext, interaction: AdminGuardInteraction): Promise<void> {
-  const key = accessFailureKey(interaction);
-  if (!key || !guildIdOf(interaction)) return;
-  const nowMs = Date.now();
-  const current = activeFailureState(key, nowMs);
-  if (!current) pruneAccessCodeFailures(nowMs);
-  const next = current || { count: 0, firstFailedAt: nowMs, lockedUntil: 0, alertSent: false };
-  next.count += 1;
-  if (next.count >= ACCESS_CODE_MAX_FAILURES) next.lockedUntil = nowMs + ACCESS_CODE_LOCK_MS;
-  accessCodeFailures.set(key, next);
-  if (next.lockedUntil > nowMs && !next.alertSent) {
-    next.alertSent = true;
-    await target.adminAlert?.(
-      "security:access-code",
-      "Incercari esuate pentru codul de acces global",
-      () => tr`User ${key} a introdus codul global gresit de ${next.count} ori pentru ${commandAuditName(interaction)}.`,
-      guildIdOf(interaction),
-      key
-    ).catch(() => undefined);
-  }
-}
-
-export function isAccessCodeLocked(interaction: AdminGuardInteraction): boolean {
-  const nowMs = Date.now();
-  const state = activeFailureState(accessFailureKey(interaction), nowMs);
-  return (state?.lockedUntil ?? 0) > nowMs;
-}
-
-export async function promptGlobalAccessCode<T extends AdminGuardInteraction>(target: AdminCommandGuardContext, interaction: T): Promise<T | null> {
-  if (isAccessCodeLocked(interaction)) {
+export async function promptGlobalAccessCode<T extends AdminGuardInteraction>(target: AccessCodeContext, interaction: T): Promise<T | null> {
+  const userId = interaction.user?.id || "";
+  if (target.accessCodeAttempts.isLocked(userId)) {
     await replyEphemeral(interaction, tr`Acces refuzat.`);
     return null;
   }
@@ -114,7 +60,6 @@ export async function promptGlobalAccessCode<T extends AdminGuardInteraction>(ta
     await defaultRequireGuildAdmin.rejectNonAdmin(interaction);
     return null;
   }
-  const userId = interaction.user?.id || "";
   if (!userId) {
     await defaultRequireGuildAdmin.rejectNonAdmin(interaction);
     return null;
@@ -138,18 +83,18 @@ export async function promptGlobalAccessCode<T extends AdminGuardInteraction>(ta
     filter: modalInteraction => modalInteraction.customId === customId && modalInteraction.user?.id === userId
   }).catch(() => null);
   if (!submit) return null;
-  if (isAccessCodeLocked(interaction)) {
+  if (target.accessCodeAttempts.isLocked(userId)) {
     await replyEphemeral(submit, tr`Acces refuzat.`);
     return null;
   }
   const candidate = submit.fields?.getTextInputValue?.(ACCESS_CODE_MODAL_INPUT_ID) || "";
   const result = globalAccessCode.verifyGlobalAccessCode(candidate, target?.env ?? process.env);
   if (result !== "valid") {
-    await recordAccessCodeFailure(target, interaction);
+    await reportWrongCode(target, interaction, userId);
     await replyEphemeral(submit, tr`Acces refuzat.`);
     return null;
   }
-  clearAccessCodeFailures(interaction);
+  target.accessCodeAttempts.clear(userId);
   await replyEphemeral(submit, "Access granted.");
   answerThroughModal(interaction, submit);
   return interaction;

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 
-import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "../../features/notifications/notificationCycle.js";
+import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "../../features/notification-cycle/notificationCycle.js";
 import type { OutboundChannel } from "../../features/notification-delivery/outboundChannel.js";
 
 type LogLine = { level: string; context: string; message: string };

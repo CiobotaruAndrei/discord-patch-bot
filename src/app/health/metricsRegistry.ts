@@ -2,7 +2,6 @@ import type { BotMetrics } from "./metricsTypes.js";
 import { DURATION_BUCKETS_MS, type DurationHistograms } from "../../shared/durationHistogram.js";
 import type { CommandCacheSizes } from "../../features/command-cache/commandCacheTypes.js";
 import { getNativeFallbackTotals, NATIVE_FALLBACK_FUNCTIONS } from "../../native/fuzzy.js";
-import { getAnalysisBlindSpotTotals, getUninspectableFormatTotals } from "../../features/threat-inspection/coverageGapMetrics.js";
 
 type PrometheusMetricType = "counter" | "gauge" | "histogram";
 
@@ -174,7 +173,7 @@ function renderPrometheusMetrics(input: MetricsSnapshotInput): string {
   for (const fnName of nativeFallbackFns) {
     pushMetric(lines, seenMetricNames, "bot_native_fallback_total", "counter", "Native (Rust) calls that threw and fell back to the TypeScript implementation, per function (>0 means that native function is partially failing)", nativeFallbackTotals[fnName] || 0, { fn: fnName });
   }
-  for (const [format, total] of Object.entries(getUninspectableFormatTotals())) {
+  for (const [format, total] of Object.entries(metrics.uninspectableFormats)) {
     pushMetric(
       lines,
       seenMetricNames,
@@ -185,7 +184,7 @@ function renderPrometheusMetrics(input: MetricsSnapshotInput): string {
       { format }
     );
   }
-  for (const [kind, total] of Object.entries(getAnalysisBlindSpotTotals())) {
+  for (const [kind, total] of Object.entries(metrics.analysisBlindSpots)) {
     pushMetric(
       lines,
       seenMetricNames,

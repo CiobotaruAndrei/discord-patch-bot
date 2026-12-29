@@ -10,15 +10,17 @@ import { adaptRaidGuild, findRaidStructureActor } from "./antiRaidGuildAdapter.j
 import { adaptRecoveryGuild } from "./raidRecoveryGuildAdapter.js";
 
 import type { createProtectedResourceRepository } from "../../features/protected-resources/protectedResourceRepository.js";
+import type { OwnStructureChanges } from "./ownStructureChanges.js";
 import type { GatewayMongoContext, RuntimeServices } from "../appRuntimeContracts.js";
 
 interface AntiRaidGatewayInput {
   readonly mongo: GatewayMongoContext;
   readonly client: RuntimeServices["client"];
   readonly protectedResources: ReturnType<typeof createProtectedResourceRepository>;
+  readonly ownStructureChanges: OwnStructureChanges;
 }
 
-export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources }: AntiRaidGatewayInput) {
+export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources, ownStructureChanges }: AntiRaidGatewayInput) {
   const { logger } = mongo;
   const permissionRequestModel = mongo.PermissionRequestModel;
   const readGuildSettings = mongo.getGuildSettings;
@@ -46,6 +48,7 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
   const antiRaidRuntime = createAntiRaidRuntime({
     RaidIncidentModel: mongo.RaidIncidentModel,
     readGuildSettings: guildId => readGuildSettings(guildId),
+    guildLanguages: mongo.guildLanguages,
     isGuildOwner: async (guildId, actorId) => recordOf(cachedGuild(client, guildId)).ownerId === actorId,
     consumeStructureApproval: async (guildId, actorId, resourceId, action) => {
       const approval = await createPermissionRequestRepository(permissionRequestModel)
@@ -58,7 +61,7 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
       if (!guild) return null;
       const port = adaptRaidGuild(guild, guildId, readGuildSettings, logger, Date.now, undefined, (id, body, subject) =>
         mongo.adminAlert("security:protection-channel", "O alerta anti-raid nu a ajuns in canalul ei", body, id, subject));
-      const recovery = adaptRecoveryGuild(guild, readGuildSettings, applyProtection, body => port.publish(body));
+      const recovery = adaptRecoveryGuild(guild, ownStructureChanges, readGuildSettings, applyProtection, body => port.publish(body));
       if (!recovery) return port;
       return {
         ...port,
