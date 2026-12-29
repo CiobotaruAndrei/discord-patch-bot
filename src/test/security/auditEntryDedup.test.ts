@@ -1,5 +1,6 @@
 import test from "node:test";
 import { createOwnStructureChanges } from "../../app/runtime/ownStructureChanges.js";
+import { AUTHOR_RETRY_DELAYS_MS } from "../../shared/changeAuthor.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
@@ -120,7 +121,7 @@ test("dupa toate reincercarile fara rezultat, autorul ramane necunoscut (F-23)",
   const adapted = adaptProtectedResourceGuild(guildWith([], attempts), "g1", createOwnStructureChanges(), () => NOW, new Set(), { wait: async () => undefined });
 
   assert.equal(await adapted.findAuditActor("res-1", [12]), null);
-  assert.equal(attempts.length, 3, "se reincearca de trei ori, apoi se renunta");
+  assert.equal(attempts.length, AUTHOR_RETRY_DELAYS_MS.length, "se reincearca de cateva ori, apoi se renunta");
 });
 
 test("ambiguitatea ramane refuzata conservator, chiar cu dedup persistent (F-23)", async () => {

@@ -613,3 +613,30 @@ test("un canal fara categorie si fara subiect este scos din categoria in care a 
   assert.equal(valueAt(edits[0], "topic"), null);
   assert.equal(valueAt(edits[1], "parent"), undefined, "o categorie nu are parinte");
 });
+
+test("cine schimba doar descrierea nu raspunde pentru o schimbare mai veche fara autor", async () => {
+  const setup = harness({ auditActor: null });
+  await protect(setup);
+  const renamed = channel({ name: "redenumit-de-necunoscut" });
+  assert.equal((await setup.runtime.handleResourceUpdate(setup.guild, "c1", renamed, channel())).kind, "actor-unknown");
+
+  const bystander = { ...setup.guild, findAuditActor: async () => "mod-nevinovat" };
+  const outcome = await setup.runtime.handleResourceUpdate(bystander, "c1", channel({ name: "redenumit-de-necunoscut", topic: "nou" }), renamed);
+
+  assert.deepEqual(outcome, { kind: "no-change" });
+  assert.deepEqual(setup.removedRoles, []);
+  assert.equal((await setup.repository.read("g1", "c1"))?.snapshot.name, "reguli", "schimbarea nerezolvata nu devine starea protejata");
+});
+
+test("o aprobare muta in snapshot numai ce acopera, nu si o schimbare mai veche fara autor", async () => {
+  const setup = harness({ approvedActions: ["rename"] });
+  await protect(setup);
+  const opened = { permissionOverwrites: { cache: { values: () => [] } } };
+
+  const outcome = await setup.runtime.handleResourceUpdate(setup.guild, "c1", channel({ ...opened, name: "aprobat" }), channel(opened));
+
+  assert.deepEqual(outcome, { kind: "allowed-approval", requestId: "req-rename" });
+  const stored = await setup.repository.read("g1", "c1");
+  assert.equal(stored?.snapshot.name, "aprobat");
+  assert.equal(stored?.snapshot.overwrites.length, 1);
+});

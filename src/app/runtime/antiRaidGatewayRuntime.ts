@@ -6,7 +6,7 @@ import { cachedGuild } from "../../shared/discordGuildReading.js";
 import { saveProtectionEnabled, type ProtectionEnabledField } from "../../features/protection-settings/protectionSettingsRepository.js";
 import { errorMessage } from "../../shared/errors.js";
 import { recordOf } from "../../shared/unknownValues.js";
-import { adaptRaidGuild, findRaidStructureActor } from "./antiRaidGuildAdapter.js";
+import { adaptRaidGuild } from "./antiRaidGuildAdapter.js";
 import { adaptRecoveryGuild } from "./raidRecoveryGuildAdapter.js";
 
 import type { createProtectedResourceRepository } from "../../features/protected-resources/protectedResourceRepository.js";
@@ -84,10 +84,6 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
           };
         }
       };
-    },
-    findStructureActor: async (guildId, resourceId) => {
-      const guild = cachedGuild(client, guildId);
-      return guild ? findRaidStructureActor(guild, resourceId) : null;
     },
     logger
   });

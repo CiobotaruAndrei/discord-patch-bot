@@ -306,7 +306,7 @@ test("Audit Log intarziat: solicitantul e gasit la reincercare, botul aprobat nu
   });
 
   assert.equal(fetchCalls, 2, "Audit Log-ul e recitit dupa prima incercare esuata");
-  assert.deepEqual(waits, [2_000], "reincercarea e scurta si controlata");
+  assert.deepEqual(waits, [1_000], "reincercarea e scurta si controlata");
   assert.equal(kicks.length, 0, "botul aprobat gasit la retry nu este eliminat");
   assert.equal(audits[0].action, "bot-add-approved-used");
   assert.match(sent[0].content ?? "", /Bot aprobat adaugat/);
@@ -355,8 +355,8 @@ test("solicitant nedetectat dupa toate reincercarile Audit Log => botul e elimin
     kick: async reason => { kicks.push(reason ?? ""); }
   });
 
-  assert.equal(fetchCalls, 3, "toate reincercarile Audit Log sunt epuizate inainte de eliminare");
-  assert.deepEqual(waits, [2_000, 5_000]);
+  assert.equal(fetchCalls, 4, "toate reincercarile Audit Log sunt epuizate inainte de eliminare");
+  assert.deepEqual(waits, [1_000, 2_000, 4_000]);
   assert.equal(kicks.length, 1, "fara solicitant detectat, botul e eliminat");
   assert.match(sent[0].content ?? "", /nedetectat dupa reincercari/);
 });

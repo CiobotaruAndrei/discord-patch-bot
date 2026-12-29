@@ -67,7 +67,7 @@ test("o schimbare de subiect nu face din autorul ei si autorul unei mutari", asy
   });
   const actorFor = (key: string) => adaptProtectedResourceGuild(
     guildWithChange(key), "g1", createOwnStructureChanges(), () => NOW, new Set(), { wait: NO_WAIT }
-  ).findAuditActor("c1", [AuditLogEvent.ChannelUpdate], "position");
+  ).findAuditActor("c1", [AuditLogEvent.ChannelUpdate], ["reposition"]);
 
   assert.equal(await actorFor("topic"), null);
   assert.equal(await actorFor("position"), "mod-1");
@@ -122,4 +122,15 @@ test("intrarile din afara ferestrei nu sunt luate in seama (F-23)", async () => 
   }, asked);
 
   assert.equal(await adaptProtectedResourceGuild(guild, "g1", createOwnStructureChanges(), () => NOW, new Set(), { wait: NO_WAIT }).findAuditActor("c1", [AuditLogEvent.ChannelUpdate]), null);
+});
+
+test("stergerea isi gaseste autorul chiar daca intrarea enumera si numele resursei", async () => {
+  const deleted = {
+    fetchAuditLogs: async () => ({
+      entries: [{ id: "e1", executor: { id: "mod-1" }, target: { id: "c1" }, createdTimestamp: NOW, changes: [{ key: "name" }, { key: "type" }] }]
+    })
+  };
+  const adapted = adaptProtectedResourceGuild(deleted, "g1", createOwnStructureChanges(), () => NOW, new Set(), { wait: NO_WAIT });
+
+  assert.equal(await adapted.findAuditActor("c1", [AuditLogEvent.ChannelDelete], ["delete"]), "mod-1");
 });

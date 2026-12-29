@@ -15,7 +15,6 @@ function harness(options: {
   enabled?: boolean;
   resolvable?: boolean;
   dryRun?: boolean;
-  structureActor?: { id: string; bot: boolean } | null;
   ownerId?: string;
   approvedStructure?: boolean;
   trustedBots?: string[];
@@ -47,7 +46,6 @@ function harness(options: {
     guildLanguages,
     RaidIncidentModel: model,
     readGuildSettings: async () => ({ antiRaidTrustedBotIds: options.trustedBots ?? [], antiRaidThresholds: options.thresholds ?? null, antiRaidEnabled: options.enabled !== false, antiRaidDryRunEnabled: options.dryRun === true }),
-    findStructureActor: async () => options.structureActor ?? null,
     isGuildOwner: async (_guildId, actorId) => options.ownerId === actorId,
     consumeStructureApproval: async () => {
       approvalChecks += 1;
@@ -259,16 +257,6 @@ test("sweep-ul impinge incidentele active si le ignora pe cele inchise", async (
 
   assert.deepEqual(driven, ["g1"], "fara un ciclu periodic, un incident ramane blocat cand atacul se opreste");
   assert.equal((await setup.incidents.active("g1"))?.stage, "containment");
-});
-
-test("modificarile de structura folosesc autorul din Audit Log cand nu e dat explicit", async () => {
-  const setup = harness({ structureActor: { id: "mod-audit", bot: false } });
-  await setup.runtime.observeStructureChange("g1", "c1");
-  await setup.runtime.observeStructureChange("g1", "c2");
-  const outcome = await setup.runtime.observeStructureChange("g1", "c3");
-
-  assert.equal(outcome.kind, "opened");
-  assert.deepEqual(setup.sanctions, [{ userId: "mod-audit", step: "mute" }]);
 });
 
 test("fara activare explicita, detectorul nu acumuleaza nimic (audit, F-24)", async () => {

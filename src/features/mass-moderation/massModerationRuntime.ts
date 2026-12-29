@@ -88,7 +88,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
   ): Promise<MassModerationOutcome> {
     const outcome = await executeElevatedRoleSanction({
       resolveActor: () => guild.resolveActor(actorId),
-      botHighestRolePosition: guild.botHighestRolePosition,
+      botHighestRolePosition: () => guild.botHighestRolePosition,
       everyoneRoleId: guild.everyoneRoleId,
       reason: translated(REASON)
     });

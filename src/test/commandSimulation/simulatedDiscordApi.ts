@@ -1,6 +1,7 @@
-import { jsonRecord, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
+import { jsonRecord, listOf, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { componentsOf, payloadProblems } from "./discordPayloadLimits.js";
 import { SIMULATED_IDS, simulatedUser, type SimulatedGuild } from "./simulatedGuild.js";
+import type { SimulatedStructure } from "./simulatedStructure.js";
 
 type Payload = Record<string, unknown>;
 
@@ -28,6 +29,7 @@ interface ApiRequest {
   path: string;
   query: URLSearchParams;
   body: Payload;
+  list: readonly Payload[];
   reason: string | null;
 }
 
@@ -65,12 +67,17 @@ function decodedBody(body: unknown): Payload {
   return typeof body === "string" && body.startsWith("{") ? jsonRecord(body) : {};
 }
 
+function decodedList(body: unknown): readonly Payload[] {
+  const list: unknown = typeof body === "string" && body.startsWith("[") ? JSON.parse(body) : [];
+  return recordsIn(list);
+}
+
 function auditReason(headers: unknown): string | null {
   const reason = recordOf(headers)["X-Audit-Log-Reason"];
   return typeof reason === "string" ? decodeURIComponent(reason) : null;
 }
 
-export function createSimulatedDiscordApi(guild: SimulatedGuild, nextId: () => string): SimulatedDiscordApi {
+export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: SimulatedStructure, nextId: () => string): SimulatedDiscordApi {
   const bans = new Map<string, string | null>();
   const originalMessages = new Map<string, string>();
   let activity: DiscordActivity = emptyActivity();
@@ -120,29 +127,27 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, nextId: () => s
     return json(messagePayload(body, id, channelId));
   }
 
-  function patched<Item extends Payload>(item: Item | undefined, body: Payload, missing: SimulatedFailure): Response {
-    if (!item) return refused(missing);
-    Object.assign(item, body);
-    return json(item);
+  function found(item: Payload | null | undefined, missing: SimulatedFailure): Response {
+    return item ? json(item) : refused(missing);
   }
 
+  const bot = SIMULATED_IDS.bot;
   const memberById = (id: string) => guild.members.find(member => member.user.id === id);
   const channelById = (id: string) => guild.channels.find(channel => channel.id === id);
   const roleById = (id: string) => guild.roles.find(role => role.id === id);
   const unknown = (what: string, code: number): SimulatedFailure => ({ status: 404, code, message: `Unknown ${what}` });
   const banPayload = (id: string) => ({ user: simulatedUser(id, "tinta"), reason: bans.get(id) ?? null });
 
-  function removeChannel(id: string): Response {
-    const channel = channelById(id);
-    if (!channel) return refused(unknown("Channel", 10003));
-    guild.channels.splice(guild.channels.indexOf(channel), 1);
-    return json(channel);
+  function changeMemberRole(memberId: string, reason: string | null, change: (roles: readonly unknown[]) => readonly unknown[]): Response {
+    const member = memberById(memberId);
+    if (!member) return refused(unknown("Member", 10007));
+    structure.editMember(bot, memberId, { roles: change(listOf(member.roles)) }, reason);
+    return done();
   }
 
-  function createChannel(body: Payload): Response {
-    const channel = { ...body, id: nextId(), type: typeof body.type === "number" ? body.type : 0, guild_id: SIMULATED_IDS.guild, permission_overwrites: recordsIn(body.permission_overwrites) };
-    guild.channels.push(channel);
-    return json(channel);
+  function deleteRole(id: string, reason: string | null): Response {
+    if (roleById(id)?.managed) return refused({ status: 400, code: 50028, message: "Invalid Role" });
+    return structure.deleteRole(bot, id, reason) ? done() : refused(unknown("Role", 10011));
   }
 
   function addBan(id: string, reason: string | null): Response {
@@ -152,8 +157,11 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, nextId: () => s
 
   const routes: readonly ApiRoute[] = [
     { method: "POST", pattern: /^\/interactions\/\d+\/([^/]+)\/callback$/, answer: answerInteraction },
-    { method: "POST", pattern: /^\/webhooks\/\d+\/[^/]+$/, answer: ({ body }) => sendMessage({ body, method: "", path: "", query: new URLSearchParams(), reason: null }, SIMULATED_IDS.channel) },
+    { method: "POST", pattern: /^\/webhooks\/\d+\/[^/]+$/, answer: ({ body }) => sendMessage({ body, method: "", path: "", query: new URLSearchParams(), list: [], reason: null }, SIMULATED_IDS.channel) },
     { method: "PATCH", pattern: /^\/webhooks\/\d+\/([^/]+)\/messages\/([^/]+)$/, answer: editInteractionMessage },
+    { method: "PATCH", pattern: /^\/webhooks\/(\d+)$/, answer: ({ body, reason }, [id]) => found(structure.editWebhook(bot, id, body, reason), unknown("Webhook", 10015)) },
+    { method: "PATCH", pattern: /^\/webhooks\/(\d+)\/[^/]+$/, answer: ({ body, reason }, [id]) => found(structure.editWebhook(bot, id, body, reason), unknown("Webhook", 10015)) },
+    { method: "DELETE", pattern: /^\/webhooks\/(\d+)(?:\/simulat\d+)?$/, answer: ({ reason }, [id]) => structure.deleteWebhook(bot, id, reason) ? done() : refused(unknown("Webhook", 10015)) },
     { method: "DELETE", pattern: /^\/webhooks\//, answer: done },
     { method: "GET", pattern: /^\/channels\/\d+\/messages$/, answer: () => json([messagePayload({ content: "mesaj vechi" })]) },
     { method: "POST", pattern: /^\/channels\/(\d+)\/messages$/, answer: (request, [id]) => sendMessage(request, id) },
@@ -161,28 +169,37 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, nextId: () => s
     { method: "GET", pattern: /^\/channels\/(\d+)\/messages\/(\d+)$/, answer: (_request, [channelId, id]) => json(messagePayload({}, id, channelId)) },
     { method: "DELETE", pattern: /^\/channels\/\d+\/messages\/\d+$/, answer: done },
     { method: "POST", pattern: /^\/channels\/\d+\/messages\/bulk-delete$/, answer: done },
-    { method: "PUT", pattern: /^\/channels\/\d+\/permissions\/\d+$/, answer: done },
-    { method: "DELETE", pattern: /^\/channels\/\d+\/permissions\/\d+$/, answer: done },
-    { method: "GET", pattern: /^\/channels\/(\d+)$/, answer: (_request, [id]) => patched(channelById(id), {}, unknown("Channel", 10003)) },
-    { method: "PATCH", pattern: /^\/channels\/(\d+)$/, answer: ({ body }, [id]) => patched(channelById(id), body, unknown("Channel", 10003)) },
-    { method: "DELETE", pattern: /^\/channels\/(\d+)$/, answer: (_request, [id]) => removeChannel(id) },
+    { method: "PUT", pattern: /^\/channels\/(\d+)\/permissions\/(\d+)$/, answer: ({ body, reason }, [id, target]) => structure.editOverwrite(bot, id, target, body, reason) ? done() : refused(unknown("Channel", 10003)) },
+    { method: "DELETE", pattern: /^\/channels\/(\d+)\/permissions\/(\d+)$/, answer: ({ reason }, [id, target]) => structure.editOverwrite(bot, id, target, null, reason) ? done() : refused(unknown("Channel", 10003)) },
+    { method: "GET", pattern: /^\/channels\/(\d+)$/, answer: (_request, [id]) => found(channelById(id), unknown("Channel", 10003)) },
+    { method: "PATCH", pattern: /^\/channels\/(\d+)$/, answer: ({ body, reason }, [id]) => found(structure.editChannel(bot, id, body, reason), unknown("Channel", 10003)) },
+    { method: "DELETE", pattern: /^\/channels\/(\d+)$/, answer: ({ reason }, [id]) => found(structure.deleteChannel(bot, id, reason), unknown("Channel", 10003)) },
     { method: "GET", pattern: /^\/guilds\/\d+\/members(?:\/search)?$/, answer: () => json(guild.members) },
-    { method: "GET", pattern: /^\/guilds\/\d+\/members\/(\d+)$/, answer: (_request, [id]) => patched(memberById(id), {}, unknown("Member", 10007)) },
-    { method: "PATCH", pattern: /^\/guilds\/\d+\/members\/(\d+)$/, answer: ({ body }, [id]) => patched(memberById(id), body, unknown("Member", 10007)) },
-    { method: "DELETE", pattern: /^\/guilds\/\d+\/members\/\d+$/, answer: done },
-    { method: "PATCH", pattern: /^\/guilds\/\d+\/roles\/(\d+)$/, answer: ({ body }, [id]) => patched(roleById(id), body, unknown("Role", 10011)) },
+    { method: "GET", pattern: /^\/guilds\/\d+\/members\/(\d+)$/, answer: (_request, [id]) => found(memberById(id), unknown("Member", 10007)) },
+    { method: "PATCH", pattern: /^\/guilds\/\d+\/members\/(\d+)$/, answer: ({ body, reason }, [id]) => found(structure.editMember(bot, id, body, reason), unknown("Member", 10007)) },
+    { method: "DELETE", pattern: /^\/guilds\/\d+\/members\/(\d+)$/, answer: ({ reason }, [id]) => structure.removeMember(bot, id, reason) ? done() : refused(unknown("Member", 10007)) },
+    { method: "PUT", pattern: /^\/guilds\/\d+\/members\/(\d+)\/roles\/(\d+)$/, answer: ({ reason }, [id, role]) => changeMemberRole(id, reason, roles => [...roles, role]) },
+    { method: "DELETE", pattern: /^\/guilds\/\d+\/members\/(\d+)\/roles\/(\d+)$/, answer: ({ reason }, [id, role]) => changeMemberRole(id, reason, roles => roles.filter(held => held !== role)) },
+    { method: "POST", pattern: /^\/guilds\/\d+\/roles$/, answer: ({ body, reason }) => json(structure.createRole(bot, body, reason)) },
+    { method: "PATCH", pattern: /^\/guilds\/\d+\/roles$/, answer: ({ list, reason }) => { structure.moveRoles(bot, list, reason); return json(guild.roles); } },
+    { method: "DELETE", pattern: /^\/guilds\/\d+\/roles\/(\d+)$/, answer: ({ reason }, [id]) => deleteRole(id, reason) },
+    { method: "PATCH", pattern: /^\/guilds\/\d+\/roles\/(\d+)$/, answer: ({ body, reason }, [id]) => found(structure.editRole(bot, id, body, reason), unknown("Role", 10011)) },
     { method: "GET", pattern: /^\/guilds\/\d+\/roles$/, answer: () => json(guild.roles) },
     { method: "GET", pattern: /^\/guilds\/\d+\/bans$/, answer: () => json([...bans.keys()].map(banPayload)) },
     { method: "GET", pattern: /^\/guilds\/\d+\/bans\/(\d+)$/, answer: (_request, [id]) => bans.has(id) ? json(banPayload(id)) : refused(unknown("Ban", 10026)) },
     { method: "PUT", pattern: /^\/guilds\/\d+\/bans\/(\d+)$/, answer: ({ reason }, [id]) => addBan(id, reason) },
     { method: "DELETE", pattern: /^\/guilds\/\d+\/bans\/(\d+)$/, answer: (_request, [id]) => bans.delete(id) ? done() : refused(unknown("Ban", 10026)) },
-    { method: "GET", pattern: /^\/guilds\/\d+\/(?:webhooks|invites|integrations)$/, answer: () => json([]) },
-    { method: "GET", pattern: /^\/channels\/\d+\/(?:webhooks|invites)$/, answer: () => json([]) },
-    { method: "GET", pattern: /^\/guilds\/\d+\/audit-logs$/, answer: () => json({ audit_log_entries: [], users: guild.members.map(member => member.user), webhooks: [], integrations: [], guild_scheduled_events: [], threads: [], application_commands: [], auto_moderation_rules: [] }) },
+    { method: "GET", pattern: /^\/guilds\/\d+\/webhooks$/, answer: () => json(structure.webhooks(null)) },
+    { method: "GET", pattern: /^\/channels\/(\d+)\/webhooks$/, answer: (_request, [id]) => json(structure.webhooks(id)) },
+    { method: "POST", pattern: /^\/channels\/(\d+)\/webhooks$/, answer: ({ body, reason }, [id]) => json(structure.createWebhook(bot, id, body, reason)) },
+    { method: "GET", pattern: /^\/guilds\/\d+\/(?:invites|integrations)$/, answer: () => json([]) },
+    { method: "GET", pattern: /^\/channels\/\d+\/invites$/, answer: () => json([]) },
+    { method: "GET", pattern: /^\/guilds\/\d+\/audit-logs$/, answer: ({ query }) => json({ audit_log_entries: structure.auditLog(query.has("action_type") ? Number(query.get("action_type")) : null).slice(0, Number(query.get("limit") ?? 50)), users: guild.members.map(member => member.user), webhooks: [], integrations: [], guild_scheduled_events: [], threads: [], application_commands: [], auto_moderation_rules: [] }) },
     { method: "GET", pattern: /^\/guilds\/\d+\/channels$/, answer: () => json(guild.channels) },
-    { method: "POST", pattern: /^\/guilds\/\d+\/channels$/, answer: ({ body }) => createChannel(body) },
+    { method: "POST", pattern: /^\/guilds\/\d+\/channels$/, answer: ({ body, reason }) => json(structure.createChannel(bot, body, reason)) },
+    { method: "PATCH", pattern: /^\/guilds\/\d+\/channels$/, answer: ({ list, reason }) => { structure.moveChannels(bot, list, reason); return done(); } },
     { method: "GET", pattern: /^\/guilds\/\d+$/, answer: () => json(guild.payload()) },
-    { method: "GET", pattern: /^\/users\/(\d+)$/, answer: (_request, [id]) => patched(memberById(id)?.user, {}, unknown("User", 10013)) },
+    { method: "GET", pattern: /^\/users\/(\d+)$/, answer: (_request, [id]) => found(memberById(id)?.user, unknown("User", 10013)) },
     { method: "POST", pattern: /^\/users\/@me\/channels$/, answer: ({ body }) => json({ id: "900000000000000500", type: 1, recipients: [simulatedUser(textOf(body.recipient_id), "tinta")], last_message_id: null }) }
   ];
 
@@ -195,7 +212,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, nextId: () => s
       if (failure) return refused(failure);
       for (const route of routes) {
         const match = route.method === method ? route.pattern.exec(path) : null;
-        if (match) return route.answer({ method, path, query: target.searchParams, body: decodedBody(init.body), reason: auditReason(init.headers) }, match.slice(1));
+        if (match) return route.answer({ method, path, query: target.searchParams, body: decodedBody(init.body), list: decodedList(init.body), reason: auditReason(init.headers) }, match.slice(1));
       }
       activity.problems.push(`cerere Discord nesimulata: ${method} ${path}`);
       return refused({ status: 404, code: 0, message: `${method} ${path}` });

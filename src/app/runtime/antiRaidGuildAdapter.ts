@@ -2,11 +2,11 @@
 
 import type { LoggerFunction } from "../../shared/logging.js";
 import { waitFor } from "../../shared/wait.js";
-import { PermissionFlagsBits } from "discord.js";
+import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
 
 import { numberOrNull, recordOf, textOf, textOrNull } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
-import { readAuditEntries } from "../../shared/auditLogReading.js";
+import { findChangeAuthor } from "../../shared/changeAuthor.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 
 import { lockRaidChannel, unlockRaidChannel } from "./raidChannelLockdown.js";
@@ -42,13 +42,9 @@ function sizeOf(collection: unknown): number {
   return numberOrNull(recordOf(collection).size) ?? 0;
 }
 
-const BOT_ADD_AUDIT_EVENT = 28;
-const BOT_ADD_WINDOW_MS = 60_000;
-const BOT_ADD_RETRY_DELAYS_MS = [0, 1_000, 2_000] as const;
 const TIMEOUT_CAP_MS = 28 * 24 * 3_600_000;
 const RETRYABLE_CODES = new Set([500, 502, 503, 504, 429]);
 
-const AUDIT_WINDOW_MS = 60_000;
 const UNKNOWN_MEMBER_CODE = 10007;
 
 function errorCode(error: unknown): number | null {
@@ -74,20 +70,6 @@ function failure(error: unknown): SanctionOutcome {
     retryable: isRetryable(error),
     error: error instanceof Error ? error.message : String(error)
   };
-}
-
-export async function findRaidStructureActor(
-  guild: unknown,
-  resourceId: string,
-  now: () => number = Date.now
-): Promise<{ id: string; bot: boolean } | null> {
-  const eventTime = now();
-  const entries = await readAuditEntries(guild, [], eventTime, entry =>
-    entry.targetId === resourceId
-    && entry.executorIsBot !== null
-    && entry.createdTimestamp >= eventTime - AUDIT_WINDOW_MS).catch(() => []);
-  const [latest] = entries.sort((left, right) => right.createdTimestamp - left.createdTimestamp);
-  return latest?.executorId ? { id: latest.executorId, bot: latest.executorIsBot === true } : null;
 }
 
 export function adaptRaidGuild(
@@ -275,14 +257,10 @@ export function adaptRaidGuild(
     },
 
     async findBotAdder(botId: string) {
-      const eventTime = now();
-      for (const delayMs of BOT_ADD_RETRY_DELAYS_MS) {
-        if (delayMs > 0) await wait(delayMs);
-        const [added] = await readAuditEntries(guild, [BOT_ADD_AUDIT_EVENT], eventTime, entry =>
-          entry.targetId === botId && entry.createdTimestamp >= eventTime - BOT_ADD_WINDOW_MS && entry.executorId !== null).catch(() => []);
-        if (added) return added.executorId;
-      }
-      return null;
+      const author = await findChangeAuthor({
+        guild, types: [AuditLogEvent.BotAdd], eventTime: now(), wait, concerns: entry => entry.targetId === botId
+      });
+      return author?.executorId ?? null;
     },
 
     async stripElevatedRoles(userId: string, reason: string) {

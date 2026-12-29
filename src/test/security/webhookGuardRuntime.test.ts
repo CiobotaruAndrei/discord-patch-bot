@@ -437,13 +437,13 @@ test("cautarea autorului reincearca inainte sa declare Audit Log gol (F-48)", as
       fetchAuditLogs: async () => {
         calls += 1;
         if (calls <= 3) return { entries: new Map<string, never>() };
-        return { entries: new Map([["e", { executor: { id: "intarziat" }, createdTimestamp: NOW }]]) };
+        return { entries: new Map([["e", { executor: { id: "intarziat" }, target: { id: "w1" }, createdTimestamp: NOW }]]) };
       }
     },
     fetchWebhooks: async () => []
   }), () => NOW, async () => undefined);
 
-  assert.equal(await channel?.findAuditActor(), "intarziat", "evenimentul de gateway poate sosi inaintea intrarii din Audit Log");
+  assert.equal(await channel?.findAuditActor({ kind: "update", webhookId: "w1" }), "intarziat", "evenimentul de gateway poate sosi inaintea intrarii din Audit Log");
 });
 
 test("dupa toate reincercarile, autorul ramane necunoscut si nu se inventeaza unul (F-48)", async () => {
@@ -454,12 +454,12 @@ test("dupa toate reincercarile, autorul ramane necunoscut si nu se inventeaza un
       id: "g1",
       ownerId: "owner-1",
       roles: { everyone: { id: "everyone" } },
-      fetchAuditLogs: async () => ({ entries: new Map([["e", { executor: null, createdTimestamp: NOW }]]) })
+      fetchAuditLogs: async () => ({ entries: new Map([["e", { executor: null, target: { id: "w1" }, createdTimestamp: NOW }]]) })
     },
     fetchWebhooks: async () => []
   }), () => NOW, async () => undefined);
 
-  assert.equal(await channel?.findAuditActor(), null, "o intrare fara executor nu e un autor");
+  assert.equal(await channel?.findAuditActor({ kind: "update", webhookId: "w1" }), null, "o intrare fara executor nu e un autor");
 });
 
 test("cand aprobarea nu poate fi citita, webhook-ul este corectat fara sanctiune", async () => {
@@ -537,4 +537,27 @@ test("webhook-uri care nu pot fi citite nu trec drept canal neschimbat", async (
   });
 
   assert.deepEqual(await setup.runtime.handleWebhookUpdate(channel), { kind: "guard-unavailable" });
+});
+
+test("fiecare webhook modificat este pus pe seama celui care l-a modificat", async () => {
+  const setup = harness({ before: [hook("w1", "vechi"), hook("w2", "vechi")], after: [hook("w1", "de la owner"), hook("w2", "malitios")] });
+  setup.channel.findAuditActor = async ({ webhookId }) => (webhookId === "w1" ? "owner-1" : "mod-1");
+
+  const outcome = await setup.runtime.handleWebhookUpdate(setup.channel);
+
+  assert.equal(outcome.kind, "reverted");
+  assert.deepEqual(setup.edited, [{ webhookId: "w2", name: "vechi" }], "schimbarea ownerului ramane");
+  assert.deepEqual(setup.model.stored?.map(entry => entry.name), ["de la owner", "vechi"]);
+});
+
+test("un webhook fara autor cunoscut nu este pus pe seama celui care modifica altul", async () => {
+  const setup = harness({ before: [hook("w1", "vechi")], after: [hook("w1", "vechi"), hook("w2", "necunoscut"), hook("w3", "malitios")] });
+  setup.channel.findAuditActor = async ({ webhookId }) => (webhookId === "w3" ? "mod-1" : null);
+
+  const outcome = await setup.runtime.handleWebhookUpdate(setup.channel);
+
+  assert.equal(outcome.kind, "reverted");
+  assert.deepEqual(setup.deleted, ["w3"]);
+  assert.deepEqual(setup.model.stored?.map(entry => entry.webhookId), ["w1"], "webhook-ul necunoscut nu devine stare de referinta");
+  assert.ok(setup.model.ownerInterventionAt, "semnalarea catre owner ramane deschisa");
 });

@@ -27,13 +27,9 @@ export function antiRaidEvents(
         if (!guildId || !resourceId) return;
         const deleted = event === "channelDelete" || event === "roleDelete";
         const adapted = adaptStructureGuardGuild(rawGuild, ownStructureChanges);
-        if (adapted) {
-          const snapshot = deleted ? captureSnapshot(rawResource) : null;
-          watch(event, guildId, () => structureGuard.handleStructureChange(adapted, event, resourceId, snapshot, managed === true));
-          return;
-        }
-        const surface = event === "roleCreate" || event === "roleDelete" ? "role" : "channel";
-        watch(event, guildId, () => runtime.observeStructureChange(guildId, resourceId, null, { surface, action: deleted ? "delete" : "create" }));
+        if (!adapted) return;
+        const snapshot = deleted ? captureSnapshot(rawResource) : null;
+        watch(event, guildId, () => structureGuard.handleStructureChange(adapted, event, resourceId, snapshot, managed === true));
       };
       messages.subscribe((message, change) => {
         if (change === "edited") return;

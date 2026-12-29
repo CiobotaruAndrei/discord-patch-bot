@@ -1,19 +1,21 @@
 "use strict";
 
-import { waitFor } from "../../shared/wait.js";
+import { AuditLogEvent } from "discord.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
-import { readAuditEntries } from "../../shared/auditLogReading.js";
+import { findChangeAuthor } from "../../shared/changeAuthor.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { webhookAvatarUrl } from "../../features/anti-raid/raidSnapshotTypes.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 
 import type { WebhookBaselineChannel, WebhookGuardChannel } from "../../features/webhook-guard/webhookGuardRuntime.js";
-import type { WebhookSnapshotEntry } from "../../features/webhook-guard/webhookGuardTypes.js";
+import type { WebhookChange, WebhookSnapshotEntry } from "../../features/webhook-guard/webhookGuardTypes.js";
 
-const AUDIT_WINDOW_MS = 60_000;
-const AUDIT_RETRY_DELAYS_MS = [0, 1_000, 2_000] as const;
-const WEBHOOK_AUDIT_EVENTS = [50, 51, 52];
+const AUDIT_EVENT_BY_KIND: Readonly<Record<WebhookChange["kind"], number>> = {
+  create: AuditLogEvent.WebhookCreate,
+  update: AuditLogEvent.WebhookUpdate,
+  delete: AuditLogEvent.WebhookDelete
+};
 
 function webhookEntry(hook: Record<string, unknown>, channelId: string): WebhookSnapshotEntry[] {
   const id = identifier(hook.id);
@@ -46,7 +48,7 @@ export async function readGuildWebhookBaseline(guild: unknown): Promise<WebhookB
 export function adaptWebhookGuardChannel(
   channel: unknown,
   now: () => number = Date.now,
-  wait: (ms: number) => Promise<void> = waitFor
+  wait?: (ms: number) => Promise<void>
 ): WebhookGuardChannel | null {
   const { guild } = recordOf(channel);
   const guildId = identifierAt(guild, "id");
@@ -72,22 +74,14 @@ export function adaptWebhookGuardChannel(
     channelName: identifierAt(channel, "name") ?? channelId,
     ownerId: identifierAt(guild, "ownerId"),
     selfBotId: identifier(fieldAt(guild, "members", "me", "id")),
-    botHighestRolePosition: botHighestRolePosition(guild),
+    get botHighestRolePosition() { return botHighestRolePosition(guild); },
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     listWebhooks: () => listWebhooks(channelId),
-    async findAuditActor(targetWebhookIds) {
-      const targetSet = targetWebhookIds && targetWebhookIds.length > 0 ? new Set(targetWebhookIds) : null;
-      for (const delayMs of AUDIT_RETRY_DELAYS_MS) {
-        if (delayMs > 0) await wait(delayMs);
-        const cutoff = now() - AUDIT_WINDOW_MS;
-        const entries = await readAuditEntries(guild, WEBHOOK_AUDIT_EVENTS, eventTime, entry =>
-          entry.executorId !== null
-          && entry.createdTimestamp >= cutoff
-          && (!targetSet || entry.targetId === null || targetSet.has(entry.targetId))).catch(() => []);
-        const [latest] = entries.sort((left, right) => right.createdTimestamp - left.createdTimestamp);
-        if (latest) return latest.executorId;
-      }
-      return null;
+    async findAuditActor({ kind, webhookId }) {
+      const author = await findChangeAuthor({
+        guild, types: [AUDIT_EVENT_BY_KIND[kind]], eventTime, wait, concerns: entry => entry.targetId === webhookId
+      });
+      return author?.executorId ?? null;
     },
     async deleteWebhook(webhookId, reason) {
       const remove = asyncMethodOf(webhookById.get(webhookId), "delete");

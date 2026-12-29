@@ -36,7 +36,7 @@ export async function resolveSanctionActor(guild: unknown, actorId: string): Pro
 export function adaptDelegationSanctionContext(guild: unknown): DelegationSanctionContext | null {
   if (!guild) return null;
   return {
-    botHighestRolePosition: botHighestRolePosition(guild),
+    get botHighestRolePosition() { return botHighestRolePosition(guild); },
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     resolveActor: actorId => resolveSanctionActor(guild, actorId)
   };

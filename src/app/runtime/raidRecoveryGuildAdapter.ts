@@ -1,5 +1,6 @@
 "use strict";
 
+import { returnChannelToPlace } from "./listPosition.js";
 import type { OwnStructureChanges } from "./ownStructureChanges.js";
 import { booleanOrNull, numberOrNull, recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
@@ -211,7 +212,7 @@ export function adaptRecoveryGuild(
       const created = await create({
         name: role.name,
         permissions: BigInt(role.permissions),
-        color: role.color ?? undefined,
+        colors: role.color === null ? undefined : { primaryColor: role.color },
         hoist: role.hoist,
         mentionable: role.mentionable,
         reason: translated(RECOVERY_REASON)
@@ -257,9 +258,9 @@ export function adaptRecoveryGuild(
         })),
         reason: translated(RECOVERY_REASON)
       };
-      if (channel.position !== null) payload.position = channel.position;
       if (channel.channelType !== null) payload.type = channel.channelType;
-      return edit(payload).then(() => true).catch(() => false);
+      const edited = await edit(payload).then(() => true).catch(() => false);
+      return edited && returnChannelToPlace(guild, channel.channelId, channel.position, translated(RECOVERY_REASON));
     },
 
     async restoreRole(role) {
@@ -269,7 +270,7 @@ export function adaptRecoveryGuild(
       const edited = await edit({
         name: role.name,
         permissions: BigInt(role.permissions),
-        color: role.color ?? undefined,
+        colors: role.color === null ? undefined : { primaryColor: role.color },
         hoist: role.hoist,
         mentionable: role.mentionable,
         reason: translated(RECOVERY_REASON)

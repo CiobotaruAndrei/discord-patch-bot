@@ -951,6 +951,7 @@ test("restaurarea semantica ajunge la portul de editare, nu doar in plan (N-03)"
       cache: {
         get: (id: string) => ({
           edit: async (payload: Record<string, unknown>) => { edited.push({ id, name: payload.name }); },
+          setPosition: async () => undefined,
           delete: async () => { deleted.push(id); }
         }),
         values: () => []

@@ -54,7 +54,6 @@ function harness(auditEntries: Partial<Record<AuditLogEvent, FakeAuditEntry[]>> 
     GuildAuditLogModel: model,
     now: () => 100_000,
     sleep: async () => undefined,
-    auditRetryDelaysMs: [0],
     memberRemoveDelayMs: 0,
     observeBotAction: async (guildId, actorId, auditEntryId, kind) => { observeCalls.push({ guildId, actorId, auditEntryId, kind }); }
   });
