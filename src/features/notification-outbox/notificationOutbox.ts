@@ -28,6 +28,7 @@ const DEFAULT_LEASE_MS = 60_000;
 
 export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry, logger }: OutboxRuntimeDeps): OutboxRuntime {
   const repository = createOutboxRepository({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry });
+  const deliveredUnconfirmed = new Set<string>();
 
   async function enqueueOutbox(job: EnqueueOutboxJobInput): Promise<void> {
     if (!isDeliverableOutboxPayload(job.payload)) {
@@ -134,6 +135,7 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
         try {
           return (await repository.markDeliveryAccepted(lease, nowFn())) > 0;
         } catch (err) {
+          deliveredUnconfirmed.add(String(lease._id));
           logger("WARN", "OUTBOX", `Nu am putut persista confirmarea livrarii Discord pentru jobul ${String(lease._id)}; opresc drain-ul ca sa reduc riscul de duplicare`, err instanceof Error ? err.message : String(err));
           return false;
         }
@@ -160,7 +162,7 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
     });
 
     const processClaimedJob = async (job: OutboxJob): Promise<"continue" | "stop"> => {
-      if (job.deliveryAcceptedAt) {
+      if (job.deliveryAcceptedAt || deliveredUnconfirmed.delete(String(job._id))) {
         const outcome = await finalizer.finalizeDeliveredJob(job, { ok: true });
         resumedFinalizations++;
         if (outcome.markSentFailed) markSentFailures++;

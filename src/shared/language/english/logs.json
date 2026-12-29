@@ -531,6 +531,7 @@
   "Eroare catalog GOG": "GOG catalog error",
   "Niciun produs GOG nu mai are forma asteptata": "No GOG product has the expected shape anymore",
   "Nu am putut numara un eveniment pentru raportul saptamanal": "Could not count an event for the weekly report",
+  "O alerta personala trimisa nu a putut fi incheiata; se incheie la ciclul urmator, fara alt mesaj": "A sent personal alert could not be closed; it will be closed on the next cycle, without another message",
   "O alerta personala de pret nu a putut fi trimisa; se reincearca la ciclul urmator": "A personal price alert could not be sent; it is retried on the next cycle",
   "Preturile din {0} nu au putut fi citite; alertele personale se verifica din nou la ciclul urmator": "Prices from {0} could not be read; personal alerts are checked again on the next cycle",
   "Raportul saptamanal nu a putut fi trimis; reincerc la urmatoarea verificare": "The weekly report could not be sent; retrying at the next check",

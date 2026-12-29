@@ -61,3 +61,10 @@ test("asteptarea conexiunii se incheie la conectare, la eroare sau la expirare, 
   assert.equal(await setup(0, 2).waitForMongoReady(5), false);
   assert.equal(await setup(0, 1).waitForMongoReady(), true);
 });
+
+test("caderea conexiunii pentru operatiile aflate la rand se reincearca la fel ca o eroare de retea", async () => {
+  const cleared = failing(1, Object.assign(new Error("pool cleared"), { name: "MongoPoolClearedError" }));
+  assert.equal(await setup(1).withMongoRetry(cleared.run), "gata");
+  const labelled = failing(1, Object.assign(new Error("primar schimbat"), { errorLabels: ["RetryableWriteError"] }));
+  assert.equal(await setup(1).withMongoRetry(labelled.run), "gata");
+});

@@ -50,7 +50,6 @@ export interface YouTubeNotificationServiceDeps {
   transientErrorMessage(error: unknown): string;
   GUILD_PROCESS_CONCURRENCY: number;
   FETCH_CONCURRENCY: number;
-  sleepIfPositive(ms: number): Promise<void>;
   youtubeBatchDelayMs?: number;
   now?: () => Date;
   reportRollbackFailure?: ReportRollbackFailure;
@@ -70,7 +69,6 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
     recordChannelError,
     disableNotificationsForChannelError,
     removeRouteForChannelError,
-    sleepIfPositive,
     resolveOutboundChannel,
     transientErrorMessage,
     GUILD_PROCESS_CONCURRENCY,
@@ -84,7 +82,7 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
   const metadataResolver = createYouTubeMetadataResolver({ fetchYouTubeVideoMetadata });
   const filterEngine = createYouTubeFilterEngine({ fetchYouTubeVideoMetadata, videoPassesYouTubeFilters });
   const deliveryExecutor = createYouTubeDeliveryExecutor({
-    logger, resolveOutboundChannel, disableNotificationsForChannelError, removeRouteForChannelError, sleepIfPositive, batchDelayMs, now
+    logger, resolveOutboundChannel, disableNotificationsForChannelError, removeRouteForChannelError, batchDelayMs, now
   });
   const rollbackPolicy = createYouTubeRollbackPolicy({ rollbackVideo, savePendingDestinations: pendingDeliveries.save, logger, reportRollbackFailure });
 

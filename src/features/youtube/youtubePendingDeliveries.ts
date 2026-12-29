@@ -40,7 +40,7 @@ export function createYouTubePendingDeliveries(model: PendingDeliveryModelLike, 
           "pendingDestinationIds.0": { $exists: true }
         },
         { channelId: 1, videoId: 1, pendingDestinationIds: 1 }
-      ).lean(), { label: "youtube:load-pending", retries: 1 });
+      ).lean(), { label: "youtube:load-pending" });
       return new Map(docs.flatMap(doc => doc.channelId && doc.videoId && doc.pendingDestinationIds?.length
         ? [[pendingDeliveryKey({ channelId: doc.channelId, videoId: doc.videoId }), doc.pendingDestinationIds] as const]
         : []));
@@ -55,7 +55,7 @@ export function createYouTubePendingDeliveries(model: PendingDeliveryModelLike, 
       await withMongoRetry(async () => model.updateOne(
         { guildId, channelId: video.channelId, videoId: video.videoId },
         { $set: { pendingDestinationIds: [...destinationIds] } }
-      ), { label: "youtube:save-pending", retries: 1 });
+      ), { label: "youtube:save-pending" });
     }
   };
 }
