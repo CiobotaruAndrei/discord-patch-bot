@@ -39,6 +39,7 @@ export async function startSimulatedProtections(
   passTime: SimulatedProtections["passTime"]
 ): Promise<SimulatedProtections> {
   const { createGatewayFeatureRuntimes } = await import("../../app/runtime/gatewayFeatureRuntimes.js");
+  const { createGuildEventFeed } = await import("../../app/lifecycle/guildEventFeed.js");
   const { createIncomingMessageFeed } = await import("../../app/lifecycle/incomingMessageFeed.js");
   const { createMetricRecorders } = await import("../../app/health/metricRecorders.js");
   const { createMetrics } = await import("../../app/health/metrics.js");
@@ -74,8 +75,9 @@ export async function startSimulatedProtections(
   mongo.raidIntervention.bindWebhookBaseline(guildId => gateway.webhookGuardRuntime.captureBaseline(guildId));
   client.on("guildAuditLogEntryCreate", (entry, guild) => deliverAuditEntry(guild, entry));
   const messages = createIncomingMessageFeed(client);
+  const guildEvents = createGuildEventFeed(client);
   for (const module of gateway.eventModules) {
-    module.register({ client, messages, logger: mongo.logger, adminAlert: mongo.adminAlert, security: recorders.security, errorMessage, errorDetail, track });
+    module.register({ guildEvents, messages, logger: mongo.logger, adminAlert: mongo.adminAlert, security: recorders.security, errorMessage, errorDetail, track });
   }
 
   const requests = createPermissionRequestRepository(mongo.PermissionRequestModel);

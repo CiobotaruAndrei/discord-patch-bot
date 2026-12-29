@@ -52,7 +52,7 @@ test("o intrare primita direct de la Discord se foloseste fara nicio cerere", as
   const { guild, requests } = guildWith();
   deliverAuditEntry(guild, entry("e1", AuditLogEvent.ChannelDelete, "c1"));
   deliverAuditEntry(guild, entry("e2", AuditLogEvent.ChannelDelete, "c2", "altul"));
-  assert.equal(await adaptStructureGuardGuild(guild, createOwnStructureChanges())?.findStructureActor("channelDelete", "c1"), "mod-1");
+  assert.equal(await adaptStructureGuardGuild(guild, "g1", createOwnStructureChanges()).findStructureActor("channelDelete", "c1"), "mod-1");
   assert.deepEqual(requests, []);
 });
 

@@ -7,16 +7,17 @@ import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import { returningMemberTimeoutEvents } from "../../app/lifecycle/gatewayEvents/returningMemberTimeoutEvents.js";
 import { serverEventLogEvents } from "../../app/lifecycle/gatewayEvents/serverEventLogEvents.js";
 import { webhookGuardEvents } from "../../app/lifecycle/gatewayEvents/webhookGuardEvents.js";
+import { createGuildEventFeed } from "../../app/lifecycle/guildEventFeed.js";
 import type { GatewayEventModule } from "../../app/lifecycle/gatewayEvents/gatewayEventModule.js";
 
 function start(module: GatewayEventModule) {
-  const { client, emit, registeredEvents } = recordingLifecycleClient();
+  const { client, emit } = recordingLifecycleClient();
   const metrics = createMetrics();
   const tracked: string[] = [];
   const logged: string[] = [];
   const alerts: Array<{ kind: string; guildId: string | undefined }> = [];
   module.register({
-    client,
+    guildEvents: createGuildEventFeed(client),
     messages: { subscribe: () => undefined },
     logger: (_level, context) => { logged.push(context); },
     adminAlert: async (kind, _title, _body, guildId) => { alerts.push({ kind, guildId }); },
@@ -28,7 +29,7 @@ function start(module: GatewayEventModule) {
       return work;
     }
   });
-  return { emit, registeredEvents, metrics, tracked, logged, alerts };
+  return { emit, metrics, tracked, logged, alerts };
 }
 
 async function settle(): Promise<void> {
@@ -41,7 +42,6 @@ test("protectia webhook-urilor isi asculta singura evenimentele, iar esecul ei a
     handleChannelCreate: async () => undefined,
     captureBaseline: async () => true
   }));
-  assert.deepEqual(run.registeredEvents, ["webhooksUpdate", "channelCreate"]);
 
   await run.emit("webhooksUpdate", { id: "c1", guild: { id: "g1" } });
   await run.emit("channelCreate", { id: "c2", guild: { id: "g1" } });
@@ -83,15 +83,15 @@ test("jurnalul serverului inregistreaza fiecare eveniment si logheaza esecul far
     handleGuildMemberTimeout: note("member-timeout")
   }));
   const guild = { id: "g1" };
-  await run.emit("guildMemberAdd", { guild });
-  await run.emit("channelCreate", { guild });
-  await run.emit("channelDelete", { guild });
+  await run.emit("guildMemberAdd", { id: "u1", guild });
+  await run.emit("channelCreate", { id: "c1", guild });
+  await run.emit("channelDelete", { id: "c1", guild });
   await run.emit("roleCreate", { id: "r1", guild });
   await run.emit("roleDelete", { id: "r1", guild });
-  await run.emit("guildBanAdd", { guild });
-  await run.emit("guildBanRemove", { guild });
-  await run.emit("guildMemberRemove", { guild });
-  await run.emit("guildMemberUpdate", { guild }, { guild });
+  await run.emit("guildBanAdd", { id: "u1", guild });
+  await run.emit("guildBanRemove", { id: "u1", guild });
+  await run.emit("guildMemberRemove", { id: "u1", guild });
+  await run.emit("guildMemberUpdate", { id: "u1", guild }, { id: "u1", guild });
   await settle();
 
   assert.deepEqual(handled, [
