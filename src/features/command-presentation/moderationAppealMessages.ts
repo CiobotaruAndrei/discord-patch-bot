@@ -1,3 +1,4 @@
+import { APPEAL_BUTTONS } from "../command-routing/buttonIds.js";
 import { quoteUntrusted } from "../../shared/discordText.js";
 import type { AppealDecision, CaseSanction, ModerationCase } from "../moderation/moderationCaseRepository.js";
 import type { AppealLift } from "../moderation/acceptedAppealLift.js";
@@ -18,8 +19,8 @@ export function appealButtons(caseId: string): Array<Record<string, unknown>> {
   return [{
     type: 1,
     components: [
-      { type: 2, style: 3, label: tr`Accepta`, custom_id: `moderation-appeal:accept:${caseId}` },
-      { type: 2, style: 4, label: tr`Respinge`, custom_id: `moderation-appeal:reject:${caseId}` }
+      { type: 2, style: 3, label: tr`Accepta`, custom_id: APPEAL_BUTTONS.id("accept", caseId) },
+      { type: 2, style: 4, label: tr`Respinge`, custom_id: APPEAL_BUTTONS.id("reject", caseId) }
     ]
   }];
 }

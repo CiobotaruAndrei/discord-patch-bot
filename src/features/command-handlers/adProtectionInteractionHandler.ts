@@ -1,3 +1,4 @@
+import { AD_REQUEST_BUTTONS } from "../command-routing/buttonIds.js";
 import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../command-routing/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "./discordInteractionPorts.js";
 import { hashAttachment } from "../ad-protection/adAttachmentHash.js";
@@ -56,7 +57,7 @@ function newRequestId(): string {
 
 function isAdInteraction(interaction: unknown): boolean {
   const route = readInteractionSource(interaction);
-  if (route.kind === "button") return route.customId.startsWith("ad-request:");
+  if (route.kind === "button") return AD_REQUEST_BUTTONS.read(route.customId) !== null;
   return matchesCommandAnywhere(interaction, "ad");
 }
 
@@ -177,9 +178,8 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     }
 
     if (interaction.isButton?.() === true) {
-      const match = /^ad-request:(approve|reject):(.+)$/.exec(interaction.customId ?? "");
-      if (!match) return undefined;
-      return decide(interaction, guild, match[1] === "approve", match[2]);
+      const pressed = AD_REQUEST_BUTTONS.read(interaction.customId);
+      return pressed ? decide(interaction, guild, pressed.action === "approve", pressed.subject) : undefined;
     }
 
     switch (subcommandOf(interaction, "ad", ["permissions", "attempts", "request"])) {

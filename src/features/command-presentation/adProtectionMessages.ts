@@ -1,5 +1,6 @@
 "use strict";
 
+import { AD_REQUEST_BUTTONS } from "../command-routing/buttonIds.js";
 import { AD_STRIKE_LIMIT } from "../ad-protection/adRequestTypes.js";
 
 import { escapeInlineText, quoteUntrusted } from "../../shared/discordText.js";
@@ -112,8 +113,8 @@ export function adRequestButtons(requestId: string): Array<Record<string, unknow
   return [{
     type: 1,
     components: [
-      { type: 2, style: 3, label: tr`Aproba`, custom_id: `ad-request:approve:${requestId}` },
-      { type: 2, style: 4, label: tr`Respinge`, custom_id: `ad-request:reject:${requestId}` }
+      { type: 2, style: 3, label: tr`Aproba`, custom_id: AD_REQUEST_BUTTONS.id("approve", requestId) },
+      { type: 2, style: 4, label: tr`Respinge`, custom_id: AD_REQUEST_BUTTONS.id("reject", requestId) }
     ]
   }];
 }

@@ -4,6 +4,7 @@ import { errorDetail } from "../../shared/errors.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { APPEAL_BUTTONS } from "../command-routing/buttonIds.js";
 import type { CaseSanction, ModerationCaseRepository } from "./moderationCaseRepository.js";
 
 export interface AnnouncedSanction {
@@ -57,7 +58,7 @@ export function sanctionNoticePayload(sanction: AnnouncedSanction, guildName: st
   return {
     content: lines.join("\n"),
     components: appealCaseId
-      ? [{ type: 1, components: [{ type: 2, style: 1, label: tr`Contesta`, custom_id: `moderation-appeal:open:${appealCaseId}` }] }]
+      ? [{ type: 1, components: [{ type: 2, style: 1, label: tr`Contesta`, custom_id: APPEAL_BUTTONS.id("open", appealCaseId) }] }]
       : [],
     allowedMentions: { parse: [] }
   };
