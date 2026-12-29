@@ -1,5 +1,7 @@
 # Changelog
 
+- **Doi moderatori care scot acelasi timeout sau mute in acelasi timp nu il mai pun la loc.** A doua comanda nu mai gasea inregistrarea, credea ca stergerea a esuat si restaura timeout-ul pe Discord.
+- **Doua comenzi `/lock-channel` simultane nu mai lasa canalul blocat dupa `/unlock-channel`.** Permisiunea retinuta ramane cea de dinaintea primei blocari.
 - **Aprobarea unei cereri `/permission-request` functioneaza din nou.** Fereastra de aprobare nu are toate campurile pentru fiecare tip de cerere, iar botul le citea pe toate, deci aprobarea dadea eroare de fiecare data.
 - **Fara dreptul View Audit Log, protectia structurii nu mai intra in bucla.** Botul nu isi recunostea propria stergere, asa ca recrea canalul, apoi il stergea din nou. Acum tine minte 10 minute ce a sters si ce a recreat.
 - **Alertele despre permisiuni sensibile ajung in canalul ales cu `/set permission-request-channel`,** cum promite comanda. Inainte mergeau doar in canalul `/admin-alerts`. Fara canal, sau daca e inaccesibil, merg tot acolo.

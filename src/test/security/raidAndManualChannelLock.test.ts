@@ -39,7 +39,7 @@ async function server() {
   const handler = securityInteractionHandler.buildCommandHandler({
     GuildModel: {
       updateOne: async (_filter, update) => {
-        const previous = valueAt(update, 0, "$set", "lockedChannelPermissions", "$concatArrays", 1, 0, "sendMessages");
+        const previous = valueAt(update, 0, "$set", "lockedChannelPermissions", "$concatArrays", 1, "$cond", 2, 0, "sendMessages");
         locked = previous === undefined ? null : { id: "c1", previous: textOf(previous) === "inherit" ? "inherit" : "deny" };
         return { modifiedCount: 1 };
       }
