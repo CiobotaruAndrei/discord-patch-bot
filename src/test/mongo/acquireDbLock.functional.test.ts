@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import attachLocks from "../../infra/mongo/locks.js";
+import { createLocks } from "../../infra/mongo/locks.js";
 
 type LockQuery = { _id: string };
 type LockUpdate = { $set: { lockedUntil: Date; ownerToken: string } };
@@ -35,7 +35,7 @@ function makeLocksContext(opts: {
     async updateOne() { return { matchedCount: 1, modifiedCount: 1 }; }
   };
 
-  const runtime = attachLocks.buildFrom({
+  const runtime = createLocks({
     crypto: { randomUUID: () => "test-token-fixed" },
     JobLockModel,
     logger: (level: string, context: string, msg: string) => { logs.push({ level, context, msg }); }

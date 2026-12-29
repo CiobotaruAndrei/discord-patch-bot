@@ -31,11 +31,6 @@ type SetOutboxPaused = (paused: boolean) => Promise<void>;
 
 interface SystemStateContext {
   SystemModel: SystemStateModelLike;
-  getSystemTimes?: GetSystemTimes;
-  saveSystemTimes?: SaveSystemTimes;
-  saveSystemTime?: SaveSystemTime;
-  getOutboxPaused?: GetOutboxPaused;
-  setOutboxPaused?: SetOutboxPaused;
 }
 
 const DEFAULT_SYSTEM_TIMES: SystemTimes = { all: 35000, single: 2000, reduceri: 10000 };
@@ -45,7 +40,7 @@ function defaultSystemTimes(): SystemTimes {
   return { ...DEFAULT_SYSTEM_TIMES };
 }
 
-function buildSystemStateFrom(context: SystemStateContext) {
+export function createSystemState(context: SystemStateContext) {
   const SystemModel = context.SystemModel;
 
   const getSystemTimes: GetSystemTimes = async () => {
@@ -92,11 +87,3 @@ function buildSystemStateFrom(context: SystemStateContext) {
     setOutboxPaused
   };
 }
-
-function attachSystemState(target: SystemStateContext): void {
-  Object.assign(target, buildSystemStateFrom(target));
-}
-
-attachSystemState.buildFrom = buildSystemStateFrom;
-
-export default attachSystemState;

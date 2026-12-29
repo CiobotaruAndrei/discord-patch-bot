@@ -32,13 +32,9 @@ interface LocksContext {
   crypto: CryptoLike;
   JobLockModel: JobLockModelLike;
   logger: LoggerFunction;
-  activeLocks?: ActiveLocks;
-  acquireDbLock?: (jobName: string, ttlMs?: number) => Promise<LockToken | null>;
-  renewDbLock?: (jobName: string, token: LockToken | null, ttlMs?: number) => Promise<boolean>;
-  releaseDbLock?: (jobName: string, token: LockToken | null) => Promise<void>;
 }
 
-function buildLocksFrom(context: LocksContext) {
+export function createLocks(context: LocksContext) {
   const { crypto, JobLockModel, logger } = context;
 
   const activeLocks: ActiveLocks = new Map();
@@ -94,11 +90,3 @@ function buildLocksFrom(context: LocksContext) {
     releaseDbLock
   };
 }
-
-function attachLocks(target: LocksContext): void {
-  Object.assign(target, buildLocksFrom(target));
-}
-
-attachLocks.buildFrom = buildLocksFrom;
-
-export default attachLocks;

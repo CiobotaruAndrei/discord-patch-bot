@@ -259,7 +259,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 ### `src/infra/mongo/locks.ts`
 
-- Gestioneaza lock-ul distribuit pentru cron.
+- `createLocks` gestioneaza lock-ul distribuit pentru cron. Ca `createSystemState`, `createSourceHealth` si `createFetchSnapshots`, primeste dependintele si intoarce un obiect nou, fara sa modifice ce a primit.
 - Trebuie sa distinga intre lock pierdut si erori Mongo tranzitorii.
 
 ### `src/infra/mongo/migrations.ts` (+ `migrations/` — un fisier per migrare)

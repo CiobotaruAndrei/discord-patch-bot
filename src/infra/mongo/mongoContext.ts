@@ -89,14 +89,14 @@ import type { DepartedGuildStore } from "../../features/guild-config/departedGui
 import { operatorActivityModule } from "./operatorActivityStore.js";
 import type { OperatorActivityStore } from "../../features/operator-report/operatorActivity.js";
 import type { OperatorReportPayload } from "../../features/operator-report/weeklyOperatorReport.js";
-import attachLocksModule from "./locks.js";
+import { createLocks } from "./locks.js";
 import { createMigrations } from "./migrations.js";
-import attachSystemStateModule from "./systemState.js";
+import { createSystemState } from "./systemState.js";
 import type { GuildLanguageRunner } from "../../shared/language/guildLanguage.js";
 import { createGuildSettings } from "./guildSettings.js";
 import { createAdminAlerts } from "./adminAlerts.js";
-import attachFetchSnapshotsModule from "./fetchSnapshots.js";
-import attachSourceHealthModule from "./sourceHealth.js";
+import { createFetchSnapshots } from "./fetchSnapshots.js";
+import { createSourceHealth } from "./sourceHealth.js";
 import { createGuildSettingsEventBus } from "./guildSettingsEventBus.js";
 import type { GuildSettingsEventBus } from "./guildSettingsEventBus.js";
 import { createRaidInterventionSeam } from "../../features/anti-raid/antiRaidInterventionSeam.js";
@@ -176,14 +176,14 @@ function createMongoContext(): MongoRuntimeContext {
   const withEnv = { ...withDomain, ...attachEnvModule.buildFrom(withDomain) };
   const withMongoRetryRuntime = { ...withEnv, ...createMongoRetry(withEnv), runConcurrent, decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot, guildSettingsBus };
   const withModels = { ...withMongoRetryRuntime, ...attachModelsModule.buildFrom(withMongoRetryRuntime) };
-  const withLocks = { ...withModels, ...attachLocksModule.buildFrom(withModels) };
+  const withLocks = { ...withModels, ...createLocks(withModels) };
   const withMigrations = { ...withLocks, ...createMigrations(withLocks) };
-  const withSystemState = { ...withMigrations, ...attachSystemStateModule.buildFrom(withMigrations) };
+  const withSystemState = { ...withMigrations, ...createSystemState(withMigrations) };
   const withGuildSettings = { ...withSystemState, ...createGuildSettings(withSystemState) };
   const withOperatorActivity = { ...withGuildSettings, ...operatorActivityModule.buildFrom(withGuildSettings) };
   const withAdminAlerts = { ...withOperatorActivity, ...createAdminAlerts(withOperatorActivity) };
-  const withFetchSnapshots = { ...withAdminAlerts, ...attachFetchSnapshotsModule.buildFrom(withAdminAlerts) };
-  const withSourceHealth = { ...withFetchSnapshots, ...attachSourceHealthModule.buildFrom(withFetchSnapshots) };
+  const withFetchSnapshots = { ...withAdminAlerts, ...createFetchSnapshots(withAdminAlerts) };
+  const withSourceHealth = { ...withFetchSnapshots, ...createSourceHealth(withFetchSnapshots) };
   guildSettingsBus.setErrorReporter((guildId, error) => {
     withSourceHealth.logger("WARN", "GUILD_EVENTS", `Listener GuildSettingsChanged a esuat pentru guild ${guildId}`, error);
   });

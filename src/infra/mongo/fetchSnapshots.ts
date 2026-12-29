@@ -38,9 +38,6 @@ interface FetchSnapshotsContext {
   FetchSnapshotModel: FetchSnapshotModelLike;
   withMongoRetry: WithMongoRetry;
   logger: LoggerFunction;
-  saveFetchSnapshot?: SaveFetchSnapshot;
-  loadFetchSnapshot?: LoadFetchSnapshot;
-  loadDealsFetchSnapshots?: LoadDealsFetchSnapshots;
 }
 
 const DEALS_SNAPSHOT_PREFIX = "deals:";
@@ -61,7 +58,7 @@ function toValidDate(value: unknown): Date | null {
   return date ? new Date(date.getTime()) : null;
 }
 
-function buildFetchSnapshotsFrom(context: FetchSnapshotsContext) {
+export function createFetchSnapshots(context: FetchSnapshotsContext) {
   const { FetchSnapshotModel, withMongoRetry, logger } = context;
 
   const saveFetchSnapshot: SaveFetchSnapshot = async (id, payload) => {
@@ -120,11 +117,3 @@ function buildFetchSnapshotsFrom(context: FetchSnapshotsContext) {
     loadDealsFetchSnapshots
   };
 }
-
-function attachFetchSnapshots(target: FetchSnapshotsContext): void {
-  Object.assign(target, buildFetchSnapshotsFrom(target));
-}
-
-attachFetchSnapshots.buildFrom = buildFetchSnapshotsFrom;
-
-export default attachFetchSnapshots;
