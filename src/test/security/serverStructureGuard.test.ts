@@ -10,6 +10,9 @@ import { emptyResourceSnapshot } from "./emptySnapshotFixtures.js";
 import { batchTarget } from "../../features/moderation-guard/permissionRequestTypes.js";
 import type { ServerStructureGuardDeps, StructureGuardGuild } from "../../features/server-structure/serverStructureGuardRuntime.js";
 import { adaptStructureGuardGuild } from "../../app/runtime/serverStructureGuildAdapter.js";
+import { antiRaidEvents } from "../../app/lifecycle/gatewayEvents/antiRaidEvents.js";
+import { createIncomingMessageFeed } from "../../app/lifecycle/incomingMessageFeed.js";
+import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
 
 const NOW = Date.parse("2026-08-02T13:00:00.000Z");
 
@@ -123,6 +126,45 @@ test("o aprobare server-structure exacta lasa modificarea sa treaca fara semnal 
   assert.deepEqual(setup.signals, [], "operatiunea aprobata nu alimenteaza detectorul de raid");
   assert.equal(approvals.records[0].status, "used", "aprobarea este de unica folosinta");
 });
+
+test("evenimentele Discord spun protectiei structurii care roluri sunt gestionate de integrari", async () => {
+  const { client, emit } = recordingLifecycleClient();
+  const seen: Array<[string, boolean | undefined]> = [];
+  antiRaidEvents(moduleContext<Parameters<typeof antiRaidEvents>[0]>({}), {
+    handleStructureChange: async (_guild, _kind, resourceId, _snapshot, managed) => {
+      seen.push([resourceId, managed]);
+      return { kind: "allowed-owner" };
+    }
+  }, createOwnStructureChanges()).register({
+    client, messages: createIncomingMessageFeed(client), logger: () => undefined, adminAlert: async () => undefined,
+    security: { runtimeErrored: () => undefined, threatDeleted: () => undefined, threatDeleteFailed: () => undefined, botAddBlocked: () => undefined },
+    errorMessage: String, errorDetail: String, track: async (_label, work) => work
+  });
+  const guild = { id: "g1" };
+  const integrationRole = { id: "rol-bot", guild, managed: true };
+  await emit("roleCreate", integrationRole);
+  await emit("roleDelete", integrationRole);
+  await emit("roleCreate", { id: "rol-om", guild });
+  assert.deepEqual(seen, [["rol-bot", true], ["rol-bot", true], ["rol-om", false]]);
+});
+
+for (const kind of ["roleCreate", "roleDelete"] as const) {
+  test(`rolul unui bot, ${kind === "roleCreate" ? "creat de Discord la adaugarea botului" : "sters de Discord la eliminarea lui"}, nu este tratat ca modificare de structura`, async () => {
+    for (const raidConfirmed of [false, true]) {
+      const approvals = await structureApproval(kind === "roleCreate" ? "create" : "delete", "rol-bot");
+      const setup = harness({ approvals, raidConfirmed, live: ["rol-bot"] });
+
+      const outcome = await setup.runtime.handleStructureChange(setup.guild, kind, "rol-bot", SNAPSHOT, true);
+
+      assert.deepEqual(outcome, { kind: "integration-role", actorId: "mod-1" });
+      assert.deepEqual(setup.removedRoles, [], "cine a adaugat sau a dat afara botul isi pastreaza rolurile");
+      assert.deepEqual([...setup.removedResources, ...setup.recreated], []);
+      assert.deepEqual(setup.published, []);
+      assert.equal(approvals.records[0].status, "approved", "aprobarea de structura nu este consumata");
+      assert.equal(setup.signals.length, 1, "anti-raid il numara in continuare");
+    }
+  });
+}
 
 test("o aprobare pentru alta resursa nu acopera modificarea", async () => {
   const approvals = await structureApproval("delete", "chan-9");

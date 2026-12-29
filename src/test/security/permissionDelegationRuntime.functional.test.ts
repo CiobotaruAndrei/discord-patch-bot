@@ -343,6 +343,32 @@ test("roleCreate: ownerul poate crea roluri sensibile; rolurile gestionate de in
   assert.match(alerts[0], /verificare owner necesara/);
 });
 
+test("un rol gestionat de Discord primit de un bot sau de un booster nu este scos si nu cere interventia ownerului", async () => {
+  const audits: GuildAuditLogRecord[] = [];
+  const alerts: string[] = [];
+  const removed: string[] = [];
+  const guild = { id: "guild-1", ownerId: "owner-1", fetchAuditLogs: async () => ({ entries: new Map() }) };
+  const role = (id: string, managed: boolean) => ({ id, managed, permissions: permissions(PermissionFlagsBits.Administrator), guild });
+  const member = (id: string, ...held: ReturnType<typeof role>[]) => ({
+    id, guild,
+    roles: { cache: new Map(held.map(entry => [entry.id, entry])), remove: async (roleId: string) => { removed.push(roleId); } }
+  });
+  const runtime = createPermissionDelegationRuntime({
+    sanctionContext: async () => null,
+    GuildModel: { findOne: async () => null, findOneAndUpdate: async () => null, updateOne: async () => ({ modifiedCount: 0 }) },
+    GuildAuditLogModel: auditModel(audits),
+    adminAlert: async (_kind, _title, body) => { alerts.push(shownText(body)); },
+    wait: async () => undefined
+  });
+
+  await runtime.handleGuildMemberUpdate(member("bot-9"), member("bot-9", role("rol-bot", true)));
+  await runtime.handleGuildMemberAvailable(member("bot-9", role("rol-bot", true)));
+  assert.deepEqual([removed, audits, alerts], [[], [], []]);
+
+  await runtime.handleGuildMemberUpdate(member("bot-9"), member("bot-9", role("rol-bot", true), role("rol-admin", false)));
+  assert.deepEqual(removed, ["rol-admin"], "un rol dat de un om este verificat in continuare");
+});
+
 test("channelUpdate: overwrite-urile care acorda Manage Webhooks sau Manage Roles sunt restaurate la starea anterioara (F-17)", async () => {
   const edits: Array<{ targetId: string; permissions: Record<string, boolean | null>; reason?: string }> = [];
   const alerts: string[] = [];
