@@ -9,6 +9,7 @@ import { handledCommandErrorOf } from "../../features/admin-access/commandOutcom
 import { callMethod } from "../../shared/objectMethods.js";
 import { jsonRecord, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { createSimulatedDiscordApi, type DiscordActivity, type RecordedMessage, type SimulatedFailure } from "./simulatedDiscordApi.js";
+import { trackCollectorWork } from "./collectorWork.js";
 import { visibleTexts } from "./discordPayloadLimits.js";
 import { SIMULATED_IDS, createSimulatedGuild, type SimulatedGuild } from "./simulatedGuild.js";
 import type { SourceCondition } from "./simulatedSources.js";
@@ -142,6 +143,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     mongo: { ...commandRuntimeInput.mongo, captureRaidBaseline: async () => true, captureWebhookBaseline: async () => true, runRaidIntervention: async () => true }
   });
   const { games } = await loadConfig();
+  const collectorWork = trackCollectorWork();
   let handled: Promise<unknown> = Promise.resolve();
   client.on("interactionCreate", interaction => {
     if (!interaction.isModalSubmit()) handled = Promise.resolve(registry.handleInteraction(interaction, games));
@@ -176,12 +178,12 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     const modalWatch = setInterval(() => { void submitOpenModals(activity, options); }, 5);
     let deadline: NodeJS.Timeout | undefined;
     try {
-      const outcome = await Promise.race([work, new Promise((_resolve, reject) => {
+      const tooLong = new Promise<never>((_resolve, reject) => {
         deadline = setTimeout(() => reject(new Error("comanda nu s-a terminat")), TIMEOUT_MS);
-      })]);
-      failure = handledCommandErrorOf(outcome)?.reason ?? null;
+      });
+      failure = handledCommandErrorOf(await Promise.race([work, tooLong]))?.reason ?? null;
       for (const startedAt = performance.now(); activity.acknowledgements.length === 0 && performance.now() - startedAt < BUTTON_TIMEOUT_MS;) await delay(SETTLE_MS);
-      if (data.type === PRESS) await delay(SETTLE_MS);
+      await Promise.race([collectorWork.settled(), tooLong]);
     } catch (error: unknown) {
       problems.push(`exceptie: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
     } finally {
@@ -236,7 +238,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     },
     async close() {
       await client.destroy();
-      await delay(SETTLE_MS * 20);
+      await collectorWork.settled();
       mock.restoreAll();
       await mongoose.connection.dropDatabase();
       await mongoose.disconnect();
