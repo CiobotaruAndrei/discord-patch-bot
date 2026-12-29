@@ -114,7 +114,7 @@ test("real Mongo: sanctiunile expirate se curata, iar motivul care incepe cu $ s
 test("real Mongo: canalul de avertizare setat din moderare ajunge la cititorul de setari", async t => {
   if (!await ready) { t.skip("MongoDB indisponibil"); return; }
   const guildId = await freshGuild();
-  await GuildModel.updateOne({ _id: guildId }, { $set: { purgeAmount: 5 } }, { upsert: true });
+  await GuildModel.updateOne({ _id: guildId }, { $set: { newAccountAlertChannelId: "canal-5" } }, { upsert: true });
   await saveSecurityChannel(moderation, guildId, "warningChannelId", "canal-avertizari");
   assert.equal((await settings.getGuildSettings(guildId))?.warningChannelId, "canal-avertizari");
 });
@@ -159,7 +159,7 @@ test("real Mongo: migrarea 20 aduce starea scrisa de comenzi in documentul vechi
     youtubeChannels: [{ channelId: "dezabonat" }],
     timezone: "UTC"
   });
-  await connection.collection<RawSliceDoc>("guildSecurity").insertOne({ _id: guildId, threatProtectionEnabled: true, purgeAmount: 9 });
+  await connection.collection<RawSliceDoc>("guildSecurity").insertOne({ _id: guildId, threatProtectionEnabled: true, newAccountAlertChannelId: "canal-9" });
   await connection.collection<RawSliceDoc>("guildYoutubeState").insertOne({
     _id: guildId, youtubeChannels: [{ channelId: "activ", subscribedAt: "2026-08-01T10:00:00.000Z" }]
   });
@@ -168,7 +168,7 @@ test("real Mongo: migrarea 20 aduce starea scrisa de comenzi in documentul vechi
   await m20_reconcileSliceFieldsWrittenToGuilds.up(connection);
 
   const security = await connection.collection<RawSliceDoc>("guildSecurity").findOne({ _id: guildId });
-  assert.deepEqual(security, { _id: guildId, threatProtectionEnabled: false, purgeAmount: 9 }, "comanda era ultima scriere, deci valoarea ei castiga");
+  assert.deepEqual(security, { _id: guildId, threatProtectionEnabled: false, newAccountAlertChannelId: "canal-9" }, "comanda era ultima scriere, deci valoarea ei castiga");
   assert.equal((await getModerationState(moderation, guildId)).moderationWarnings?.length, 1);
   const youtube = await connection.collection<RawSliceDoc>("guildYoutubeState").findOne({ _id: guildId });
   assert.deepEqual(

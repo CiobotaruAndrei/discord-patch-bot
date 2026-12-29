@@ -17,7 +17,6 @@ interface OutboxJobBase {
   attempts: number;
   deliveries?: number;
   dedupeKey?: string;
-  recoveryVerify?: boolean;
   manual?: boolean;
   createdAt?: Date;
   availableAt?: Date;
@@ -117,16 +116,11 @@ export interface DrainOutboxResult {
   resumedFinalizations: number;
 }
 
-export interface DrainOutboxWorkerResult extends DrainOutboxResult {
-  recoveryVerifyEnabledGuilds?: number;
-}
-
 export interface EnqueueOutboxJobInput {
   guildId: string;
   channelId: string;
   kind: OutboxKind;
   payload: OutboxMessagePayload;
-  recoveryVerify?: boolean;
   manual?: boolean;
   availableAt?: Date;
 }

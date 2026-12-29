@@ -21,7 +21,6 @@ export function buildResetConfiguration(defaultCurrency: CurrencyCode): ResetCon
     updateMessageTemplate: null,
     discountMessageTemplate: null,
     currency: defaultCurrency,
-    outboxRecoveryVerify: false,
     lastProcessedGameKey: null,
     seenHashVersionUpdates: 0,
     seenHashVersionDiscounts: 0,
@@ -93,7 +92,6 @@ export function buildResetConfiguration(defaultCurrency: CurrencyCode): ResetCon
     adProtectionEnabled: false,
     moderationGuardEnabled: false,
     warningChannelId: null,
-    purgeAmount: 50,
     botObservations: [],
     moderationWarnBanLimit: 0
   };

@@ -21,8 +21,6 @@ const TRUSTED_BOTS = "features/anti-raid/trustedRaidBots.ts";
 const WARNINGS = "features/moderation/warningRepository.ts";
 const YOUTUBE = "features/youtube/youtubeGuildConfigRepository.ts";
 
-export const NO_COMMAND_WRITES_IT = "nicio comanda nu il schimba";
-
 export const GUILD_SETTINGS_OWNERS: Readonly<Record<GuildSettingsField, string>> = {
   adminCommandAccess: ADMIN_ACCESS,
   adminCommandAccessByCommand: ADMIN_ACCESS,
@@ -114,9 +112,7 @@ export const GUILD_SETTINGS_OWNERS: Readonly<Record<GuildSettingsField, string>>
   youtubeHasActivated: YOUTUBE,
   youtubeFilters: YOUTUBE,
   youtubeChannelRoutes: YOUTUBE,
-  youtubeTitleIncludeWords: YOUTUBE,
-  outboxRecoveryVerify: NO_COMMAND_WRITES_IT,
-  purgeAmount: NO_COMMAND_WRITES_IT
+  youtubeTitleIncludeWords: YOUTUBE
 };
 
 export const SAME_NAME_ELSEWHERE: Readonly<Record<string, readonly string[]>> = {

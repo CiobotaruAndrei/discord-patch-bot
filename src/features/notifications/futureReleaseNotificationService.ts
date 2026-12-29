@@ -44,7 +44,6 @@ export interface FutureReleaseGuildDoc {
   futureReleaseGames?: FutureReleaseGameEntry[];
   currency?: string;
   language?: string;
-  outboxRecoveryVerify?: boolean;
 }
 
 interface FutureReleaseGuildModelLike {

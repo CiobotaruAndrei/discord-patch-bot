@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 
 import { loadModulesUnder, parseModule } from "./sourceStructureQueries.js";
 import { guildSettingsWrites } from "./guildSettingsWrites.js";
-import { GUILD_SETTINGS_OWNERS, NO_COMMAND_WRITES_IT, SAME_NAME_ELSEWHERE, WHOLE_DOCUMENT_WRITERS } from "./guildSettingsOwners.js";
+import { GUILD_SETTINGS_OWNERS, SAME_NAME_ELSEWHERE, WHOLE_DOCUMENT_WRITERS } from "./guildSettingsOwners.js";
 
 const owners = new Map(Object.entries(GUILD_SETTINGS_OWNERS));
 const fields: ReadonlySet<string> = new Set(owners.keys());
-const ownerFiles = new Set([...owners.values()].filter(owner => owner !== NO_COMMAND_WRITES_IT));
+const ownerFiles = new Set(owners.values());
 const RESET_VALUES = "buildResetConfiguration(defaultCurrency)";
 const modules = ["features", "app", "infra", "shared"]
   .flatMap(folder => loadModulesUnder([folder], relativePath => !relativePath.startsWith("infra/mongo/migrations/")))
@@ -35,7 +35,7 @@ test("fiecare camp de setari are un singur fisier care il scrie", () => {
 
 test("proprietarii chiar scriu campurile trecute la ei", () => {
   const written = new Map(modules.map(({ file, writes }) => [file, writes.ownedNames]));
-  const stale = [...owners].filter(([field, owner]) => owner !== NO_COMMAND_WRITES_IT && !written.get(owner)?.includes(field));
+  const stale = [...owners].filter(([field, owner]) => !written.get(owner)?.includes(field));
   assert.deepEqual(stale, [], "un camp mutat sau sters se actualizeaza si in guildSettingsOwners.ts");
   for (const file of Object.keys(WHOLE_DOCUMENT_WRITERS)) {
     assert.ok(modules.some(entry => entry.file === file && entry.writes.writesGuildModel), `${file}: exceptia nu mai este necesara`);

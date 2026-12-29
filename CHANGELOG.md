@@ -1,5 +1,7 @@
 # Changelog
 
+- **Au fost sterse doua setari de server pe care nicio comanda nu le mai schimba:** `purgeAmount` si `outboxRecoveryVerify`. `/purge` sterge in continuare 50 de mesaje, iar `/purge-amount` cate ceri. La prima pornire, migrarea 24 le scoate din baza de date si din copiile de configurare, impreuna cu indexul lor. Verificarea suplimentara contra duplicatelor ramane, pentru toate serverele, prin `NOTIFICATION_OUTBOX_RECOVERY_VERIFY`.
+- **Metrica `bot_outbox_recovery_verify_enabled_guilds` si panoul ei din Grafana au disparut** odata cu setarea pe server.
 - **Intern: modulele din `src/features` nu mai depind circular unul de altul.** Erau 10 perechi care se importau reciproc si un lant de 26 de module legate in cerc, deci o schimbare intr-unul le putea atinge pe toate. Comenzile si datele raman la fel. Un test opreste acum orice cerc, nu doar perechile.
 - **Intern: patru verificari de cod acopera tot folderul `src/features`.** Aveau liste de foldere scrise de mana, din care lipseau modulele mai noi.
 - **Intern: fiecare mesaj de pe server se citeste o singura data** si aceeasi citire ajunge la protectia de reclame, la cea de amenintari si la anti-raid. Inainte fiecare il citea separat, deci un tip nou de mesaj putea fi verificat de una si scapat de alta.

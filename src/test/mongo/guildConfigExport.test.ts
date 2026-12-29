@@ -39,7 +39,7 @@ test("exportul citeste si colectiile dedicate, inclusiv serverele care exista do
       { _id: "guild-1", youtubeNotificationsEnabled: true, schemaVersion: 1 },
       { _id: "guild-2", youtubeNotificationsEnabled: false }
     ] },
-    { fields: ["purgeAmount"], documents: [{ _id: "guild-1", purgeAmount: 5 }] }
+    { fields: ["newAccountAlertChannelId"], documents: [{ _id: "guild-1", newAccountAlertChannelId: "canal-5" }] }
   ]);
   const config = buildGuildConfigExport(merged, new Date("2026-07-13T08:00:00.000Z"));
 
@@ -47,7 +47,7 @@ test("exportul citeste si colectiile dedicate, inclusiv serverele care exista do
   assert.equal(config.guilds[0].youtubeNotificationsEnabled, true);
   assert.equal(config.guilds[0].subscribed, true);
   assert.equal(Object.hasOwn(merged[0], "schemaVersion"), false, "campurile interne ale colectiei nu ajung in export");
-  assert.equal(merged[0].purgeAmount, 5);
+  assert.equal(merged[0].newAccountAlertChannelId, "canal-5");
   assert.deepEqual(merged[1], { _id: "guild-2", youtubeNotificationsEnabled: false });
 });
 

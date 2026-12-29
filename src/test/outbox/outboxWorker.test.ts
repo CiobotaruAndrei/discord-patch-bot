@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createOutboxWorker, OUTBOX_DRAIN_LOCK_NAME } from "../../app/scheduler/outboxWorker.js";
 import type { CreateOutboxWorkerDeps, OutboxDrainResult } from "../../app/scheduler/outboxWorker.js";
 import type { createOutboxServices } from "../../features/notifications/outboxRuntimeFactory.js";
-import type { DrainOutboxWorkerResult } from "../../features/notification-delivery/outboxTypes.js";
+import type { DrainOutboxResult } from "../../features/notification-delivery/outboxTypes.js";
 
 type WorkerDrainReturn = Awaited<ReturnType<CreateOutboxWorkerDeps["drainOutbox"]>>;
 const workerDrainResultStaysTyped: [WorkerDrainReturn] extends [OutboxDrainResult]
@@ -14,14 +14,14 @@ const workerDrainResultStaysTyped: [WorkerDrainReturn] extends [OutboxDrainResul
   : never = true;
 
 type FactoryDrainReturn = Awaited<ReturnType<ReturnType<typeof createOutboxServices>["drainOutbox"]>>;
-const factoryGuaranteesDrainResult: [FactoryDrainReturn] extends [DrainOutboxWorkerResult] ? true : never = true;
+const factoryGuaranteesDrainResult: [FactoryDrainReturn] extends [DrainOutboxResult] ? true : never = true;
 
 test("contract compile-time: drainOutbox garanteaza OutboxDrainResult pe tot lantul, fara unknown si fara cast in recordDrain (review nou, Mediu #14)", () => {
   assert.equal(workerDrainResultStaysTyped, true, "CreateOutboxWorkerDeps.drainOutbox returneaza exact OutboxDrainResult; daca cineva reintroduce `| unknown`, asertarea de tip pica la compilare");
-  assert.equal(factoryGuaranteesDrainResult, true, "createOutboxServices().drainOutbox garanteaza DrainOutboxWorkerResult (rezultatul complet + recoveryVerifyEnabledGuilds)");
+  assert.equal(factoryGuaranteesDrainResult, true, "createOutboxServices().drainOutbox garanteaza DrainOutboxResult");
 });
 
-interface DrainResult { sent?: number; retried?: number; deadLettered?: number; queued?: number; deliveryMsTotal?: number; oldestJobAgeMs?: number; recoveryDuplicates?: number; recoveryFetches?: number; recoveryFailures?: number; recoveryMarkerMissing?: number; markSentFailures?: number; deleteFailures?: number; deadLetterFailures?: number; recoveryVerifyEnabledGuilds?: number }
+interface DrainResult { sent?: number; retried?: number; deadLettered?: number; queued?: number; deliveryMsTotal?: number; oldestJobAgeMs?: number; recoveryDuplicates?: number; recoveryFetches?: number; recoveryFailures?: number; recoveryMarkerMissing?: number; markSentFailures?: number; deleteFailures?: number; deadLetterFailures?: number }
 interface Harness {
   drainCalls: number;
   releaseCalls: Array<{ jobName: string; token: string }>;
@@ -187,7 +187,7 @@ test("outboxWorker: eroarea de drain este prinsa si lock-ul tot se elibereaza", 
 });
 
 test("outboxWorker: actualizeaza metrics din rezultatul drenarii (countere + latenta + vechime)", async () => {
-  const { worker, harness } = makeWorker({ drainResult: { sent: 3, retried: 1, deadLettered: 2, queued: 7, deliveryMsTotal: 1200, oldestJobAgeMs: 45_000, recoveryDuplicates: 2, recoveryFetches: 5, recoveryFailures: 1, recoveryMarkerMissing: 3, markSentFailures: 4, deleteFailures: 6, deadLetterFailures: 8, recoveryVerifyEnabledGuilds: 9 } });
+  const { worker, harness } = makeWorker({ drainResult: { sent: 3, retried: 1, deadLettered: 2, queued: 7, deliveryMsTotal: 1200, oldestJobAgeMs: 45_000, recoveryDuplicates: 2, recoveryFetches: 5, recoveryFailures: 1, recoveryMarkerMissing: 3, markSentFailures: 4, deleteFailures: 6, deadLetterFailures: 8 } });
   await worker.drainTick();
   assert.equal(harness.metrics.outboxDrains, 1, "numara ciclul de drenare");
   assert.equal(harness.metrics.outboxSent, 3);
@@ -203,7 +203,6 @@ test("outboxWorker: actualizeaza metrics din rezultatul drenarii (countere + lat
   assert.equal(harness.metrics.outboxMarkSentFailures, 4, "esecuri de marcare in istoricul de dedupe");
   assert.equal(harness.metrics.outboxDeleteFailures, 6, "esecuri de stergere a job-urilor procesate (-> bot_outbox_delete_failures)");
   assert.equal(harness.metrics.outboxDeadLetterWriteFailures, 8, "esecuri de scriere a auditului dead-letter (-> bot_outbox_deadletter_write_failures)");
-  assert.equal(harness.metrics.outboxRecoveryVerifyEnabledGuilds, 9, "gauge cu numarul de guild-uri cu recovery-verify activ");
   worker.stop();
 });
 

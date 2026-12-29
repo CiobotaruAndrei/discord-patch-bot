@@ -15,7 +15,6 @@ export type GuildSettingsLike = {
   antiRaidThresholds?: Record<string, unknown> | null;
   adAlertChannelId?: string | null;
   adProtectionEnabled?: boolean;
-  purgeAmount?: number;
   lockedChannelIds?: string[];
   lockedChannelPermissions?: Array<{ channelId: string; sendMessages: LockedChannelPermissionState }>;
 } | null;

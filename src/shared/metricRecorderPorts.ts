@@ -72,7 +72,6 @@ export interface OutboxDrainTotals {
   queued?: number;
   oldestJobAgeMs?: number;
   futureScheduledCount?: number;
-  recoveryVerifyEnabledGuilds?: number;
 }
 
 export interface OutboxMetricRecorder {

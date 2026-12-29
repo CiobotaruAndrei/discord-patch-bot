@@ -69,7 +69,7 @@ const TERMINAL_E2E = ["delivered", "dead-lettered", "dropped"];
   return { NotificationOutboxModel, NotificationOutboxSentModel, jobs, sent };
 }
 
-test("E2E outbox: cron -> enqueue (cu recoveryVerify) -> drain -> delivery -> markSent -> job sters", async () => {
+test("E2E outbox: cron -> enqueue -> drain -> delivery -> markSent -> job sters", async () => {
   const store = makeInMemoryOutbox();
   const runtime = createOutboxRuntime({
     NotificationOutboxModel: store.NotificationOutboxModel,
@@ -92,7 +92,7 @@ test("E2E outbox: cron -> enqueue (cu recoveryVerify) -> drain -> delivery -> ma
 
   const resolved = await resolveOutboundChannel({
     client: resolverClient,
-    guild: { _id: "guild-1", outboxRecoveryVerify: true },
+    guild: { _id: "guild-1" },
     channelId: "chan-1",
     context: "CRON_UPDATES",
     disableFn: async () => undefined
@@ -105,7 +105,6 @@ test("E2E outbox: cron -> enqueue (cu recoveryVerify) -> drain -> delivery -> ma
   assert.equal(await store.NotificationOutboxModel.countDocuments(), 1, "send-ul a pus un job in coada");
   const dedupeKey = String(store.jobs[0].dedupeKey);
   assert.match(dedupeKey, /^[0-9a-f]{64}$/, "jobul are dedupeKey SHA-256");
-  assert.equal(store.jobs[0].recoveryVerify, true, "jobul poarta recoveryVerify din setarea guild-ului");
 
   const delivered: unknown[] = [];
   const deliveryChannel = { id: "chan-1", send: async (payload: unknown) => { delivered.push(payload); return { id: "msg-1" }; } };

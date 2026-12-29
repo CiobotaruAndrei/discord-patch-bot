@@ -21,7 +21,6 @@ export function buildOutboxSchemas({ mongoose, ONE_DAY_MS, env }: OutboxSchemasD
     lockedBy: { type: String, default: null },
     leaseVersion: { type: Number, default: 0 },
     dedupeKey: { type: String },
-    recoveryVerify: { type: Boolean, default: null },
     manual: { type: Boolean, default: false },
     deliveryAcceptedAt: { type: Date, default: null },
     status: { type: String, enum: ["queued", "leased", "delivered-pending", "delivered", "dead-lettered", "dropped"], default: "queued" },

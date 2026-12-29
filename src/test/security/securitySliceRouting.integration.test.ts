@@ -65,8 +65,8 @@ test("real Mongo: o scriere de securitate ajunge doar in colectia dedicata", asy
     "colectia dedicata detine campul, iar migrarea 16 il scoate din documentul vechi; o scriere acolo l-ar reinvia"
   );
 
-  await store.updateOne({ _id: guildId }, { $set: { purgeAmount: 25 } }, { upsert: true });
-  assert.equal(await GuildSecurityModel.countDocuments({ _id: guildId, purgeAmount: 25 }), 1);
+  await store.updateOne({ _id: guildId }, { $set: { newAccountAlertChannelId: "canal-25" } }, { upsert: true });
+  assert.equal(await GuildSecurityModel.countDocuments({ _id: guildId, newAccountAlertChannelId: "canal-25" }), 1);
 
   await GuildModel.deleteMany({ _id: guildId });
   await GuildSecurityModel.deleteMany({ _id: guildId });

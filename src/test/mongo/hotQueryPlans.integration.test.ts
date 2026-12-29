@@ -92,9 +92,8 @@ test("Mongo real: coada nu reciteste istoricul mesajelor deja livrate", async t 
   }
 });
 
-test("Mongo real: update-urile vazute si serverele cu recovery-verify se citesc prin index", async t => {
+test("Mongo real: update-urile vazute se citesc prin index", async t => {
   if (!await ready) { t.skip("MongoDB indisponibil"); return; }
-  await models.GuildModel.insertMany(Array.from({ length: 200 }, (_, index) => ({ _id: `plan-${index}`, outboxRecoveryVerify: index === 0 })));
   await models.GuildSeenUpdateModel.insertMany(Array.from({ length: 500 }, (_, index) => ({ guildId: `plan-${index % 50}`, gameKey: `joc-${index % 10}`, updateId: `u-${index}`, seenAt: new Date() })));
   const seen = createSeenRepository({
     GuildModel: models.GuildModel,
@@ -108,11 +107,7 @@ test("Mongo real: update-urile vazute si serverele cu recovery-verify se citesc 
     await seen.loadSeenUpdates("plan-1", [{ gameKey: "joc-1", updateId: "u-1" }, { gameKey: "joc-1", updateId: "necunoscut" }]),
     [{ gameKey: "joc-1", updateId: "u-1" }]
   );
-  const plans = [
-    ...await plansOf(() => seen.loadSeenUpdates("plan-1", [{ gameKey: "joc-1", updateId: "u-1" }])),
-    ...await plansOf(() => models.GuildModel.countDocuments({ outboxRecoveryVerify: true }))
-  ];
-  for (const { stages, examined } of plans) {
+  for (const { stages, examined } of await plansOf(() => seen.loadSeenUpdates("plan-1", [{ gameKey: "joc-1", updateId: "u-1" }]))) {
     assert.ok(!stages.includes("COLLSCAN"), stages.join(" > "));
     assert.ok(examined <= 2, `a citit ${examined} documente`);
   }

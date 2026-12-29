@@ -33,5 +33,5 @@ test("reset-config nu sterge starea canalelor blocate, deci /unlock-channel le p
   const isLocked = Array.isArray(lockedIds) && lockedIds.includes("c1");
   const outcome = await applyChannelLock({ command: "unlock-channel", rawReason: null, hasAttachment: false, isLocked }, unlockDeps());
   assert.notEqual(outcome.kind, "not-locked", "dupa reset canalul ramane cunoscut ca blocat");
-  assert.equal(document.purgeAmount, 50, "setarile propriu-zise revin totusi la valorile implicite");
+  assert.equal(document.currency, "EUR", "setarile propriu-zise revin totusi la valorile implicite");
 });

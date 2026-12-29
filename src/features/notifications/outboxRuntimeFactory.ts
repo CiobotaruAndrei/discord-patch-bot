@@ -1,6 +1,6 @@
 "use strict";
 
-import type { DrainOutboxWorkerResult } from "../notification-delivery/outboxTypes.js";
+import type { DrainOutboxResult } from "../notification-delivery/outboxTypes.js";
 import type { OutboxDiscordClient } from "../notification-delivery/outboundChannel.js";
 import type { NotificationsRuntimeDeps } from "./notificationRuntimeContracts.js";
 
@@ -19,7 +19,7 @@ import { notificationKindOr, subscriptionFilterFor } from "./notificationKinds.j
 const OUTBOX_MAX_ATTEMPTS = 5;
 const OUTBOX_BACKOFF_MS = 60_000;
 
-interface OutboxJobShape { _id?: unknown; guildId: string; channelId: string; kind: NotificationKind; payload: unknown; attempts?: number; deliveries?: number; dedupeKey?: string; recoveryVerify?: boolean; manual?: boolean; }
+interface OutboxJobShape { _id?: unknown; guildId: string; channelId: string; kind: NotificationKind; payload: unknown; attempts?: number; deliveries?: number; dedupeKey?: string; manual?: boolean; }
 
 export function outboxSubscriptionFilter(job: OutboxJobShape): Record<string, unknown> {
   return subscriptionFilterFor({
@@ -74,8 +74,8 @@ export function createOutboxServices(deps: NotificationsRuntimeDeps) {
     });
   }
 
-  async function drainOutbox(client: OutboxDiscordClient, shouldAbort?: () => boolean): Promise<DrainOutboxWorkerResult> {
-    const result = await outbox.drainOutbox({
+  async function drainOutbox(client: OutboxDiscordClient, shouldAbort?: () => boolean): Promise<DrainOutboxResult> {
+    return outbox.drainOutbox({
       deliver: (job: OutboxJobShape) => outboxDelivery.deliver(client, job),
       isStillSubscribed: createIsStillSubscribed(GuildModel),
       recordDeadLetter: recordOutboxDeadLetter,
@@ -86,8 +86,6 @@ export function createOutboxServices(deps: NotificationsRuntimeDeps) {
       maxAgeMs: OUTBOX_MAX_AGE_MS,
       shouldAbort
     });
-    const recoveryVerifyEnabledGuilds = await GuildModel.countDocuments({ outboxRecoveryVerify: true }).catch(() => undefined);
-    return typeof recoveryVerifyEnabledGuilds === "number" ? { ...result, recoveryVerifyEnabledGuilds } : result;
   }
 
   return { enqueueOutbox, resolveOutboundChannel, drainOutbox };

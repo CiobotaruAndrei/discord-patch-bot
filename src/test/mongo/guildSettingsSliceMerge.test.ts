@@ -51,14 +51,14 @@ function build(context: Omit<Parameters<typeof attachGuildSettings.buildFrom>[0]
 
 test("felia dedicata invinge documentul vechi pentru campurile ei", async () => {
   const runtime = build({
-    GuildModel: guildModel({ g1: { _id: "g1", threatProtectionEnabled: false, purgeAmount: 10, notificationChannelId: "canal" } }),
-    guildSlices: [{ domain: "security", fields: SECURITY_FIELDS, model: sliceModel({ g1: { _id: "g1", threatProtectionEnabled: true, purgeAmount: 50 } }) }]
+    GuildModel: guildModel({ g1: { _id: "g1", threatProtectionEnabled: false, newAccountAlertChannelId: "canal-10", notificationChannelId: "canal" } }),
+    guildSlices: [{ domain: "security", fields: SECURITY_FIELDS, model: sliceModel({ g1: { _id: "g1", threatProtectionEnabled: true, newAccountAlertChannelId: "canal-50" } }) }]
   });
 
   const settings = await runtime.getGuildSettings("g1");
 
   assert.equal(settings?.threatProtectionEnabled, true);
-  assert.equal(settings?.purgeAmount, 50);
+  assert.equal(settings?.newAccountAlertChannelId, "canal-50");
   assert.equal(settings?.notificationChannelId, "canal");
 });
 
@@ -78,7 +78,7 @@ test("copia dedicata lipsa e raportata si refacuta din documentul vechi", async 
   const writes: SliceWrite[] = [];
   const missing: Array<[string, string]> = [];
   const runtime = build({
-    GuildModel: guildModel({ g3: { _id: "g3", threatProtectionEnabled: true, purgeAmount: 25 } }),
+    GuildModel: guildModel({ g3: { _id: "g3", threatProtectionEnabled: true, newAccountAlertChannelId: "canal-25" } }),
     guildSlices: [{ domain: "security", fields: SECURITY_FIELDS, model: sliceModel({}, writes) }],
     onSliceCopyMissing: (domain, guildId) => missing.push([domain, guildId])
   });
@@ -89,7 +89,7 @@ test("copia dedicata lipsa e raportata si refacuta din documentul vechi", async 
   assert.deepEqual(missing, [["security", "g3"]]);
   assert.equal(writes.length, 1);
   assert.deepEqual(writes[0].filter, { _id: "g3" });
-  assert.deepEqual(writes[0].update, { $setOnInsert: { threatProtectionEnabled: true, purgeAmount: 25 } });
+  assert.deepEqual(writes[0].update, { $setOnInsert: { threatProtectionEnabled: true, newAccountAlertChannelId: "canal-25" } });
   assert.equal(writes[0].options?.upsert, true);
 });
 

@@ -70,7 +70,7 @@ test("campurile de guild din afara feliei raman din documentul vechi", async () 
     guildModel: guildModelOf([{
       _id: "g1",
       youtubeChannels: [subscription],
-      outboxRecoveryVerify: true,
+      timezone: "UTC",
       notificationChannelId: "canal-general"
     }]),
     stateModel: stateModelOf([{ _id: "g1", youtubeChannels: [subscription] }])
@@ -78,7 +78,7 @@ test("campurile de guild din afara feliei raman din documentul vechi", async () 
 
   const guilds = await reader.listActiveGuilds();
 
-  assert.equal(guilds[0].outboxRecoveryVerify, true);
+  assert.equal(guilds[0].timezone, "UTC");
   assert.equal(guilds[0].notificationChannelId, "canal-general");
 });
 
@@ -139,7 +139,7 @@ test("o reparare esuata e raportata, dar enumerarea continua cu datele vechi", a
 
 test("un guild activ doar in colectia dedicata e enumerat cu restul setarilor lui", async () => {
   const reader = createYoutubeStateReader({
-    guildModel: guildModelOf([{ _id: "g1", outboxRecoveryVerify: true }]),
+    guildModel: guildModelOf([{ _id: "g1", timezone: "UTC" }]),
     stateModel: stateModelOf([{
       _id: "g1",
       youtubeChannels: [subscription],
@@ -152,7 +152,7 @@ test("un guild activ doar in colectia dedicata e enumerat cu restul setarilor lu
   assert.equal(guilds.length, 1);
   assert.equal(guilds[0]._id, "g1");
   assert.equal(guilds[0].youtubeNotificationChannelId, "nou");
-  assert.equal(guilds[0].outboxRecoveryVerify, true);
+  assert.equal(guilds[0].timezone, "UTC");
 });
 
 test("un guild dedicat fara document vechi ramane enumerat", async () => {

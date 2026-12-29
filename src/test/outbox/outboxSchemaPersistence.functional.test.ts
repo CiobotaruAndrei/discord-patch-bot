@@ -8,7 +8,7 @@ function getOutboxModel() {
   return testMongoModels().NotificationOutboxModel;
 }
 
-test("notificationOutbox: schema persista recoveryVerify / dedupeKey / deliveries (strict mode nu le sterge)", () => {
+test("notificationOutbox: schema persista dedupeKey / deliveries (strict mode nu le sterge)", () => {
   const OutboxModel = getOutboxModel();
   const doc = new OutboxModel({
     guildId: "g1",
@@ -16,11 +16,9 @@ test("notificationOutbox: schema persista recoveryVerify / dedupeKey / deliverie
     kind: "update",
     payload: { x: 1 },
     dedupeKey: "k-1",
-    deliveries: 2,
-    recoveryVerify: true
+    deliveries: 2
   });
   const obj = doc.toObject();
-  assert.equal(obj.recoveryVerify, true, "recoveryVerify trebuie declarat in schema, altfel strict mode il sterge la salvare");
   assert.equal(obj.dedupeKey, "k-1", "dedupeKey persistat");
   assert.equal(obj.deliveries, 2, "deliveries persistat");
 });
@@ -88,5 +86,5 @@ test("notificationOutbox: campurile necunoscute sunt eliminate de strict mode (c
     somethingNotInSchema: "x"
   } as Record<string, unknown>);
   const obj = doc.toObject() as Record<string, unknown>;
-  assert.equal(obj.somethingNotInSchema, undefined, "un camp nedeclarat e sters -> deci recoveryVerify trebuie declarat explicit");
+  assert.equal(obj.somethingNotInSchema, undefined, "un camp nedeclarat e sters -> deci orice camp nou trebuie declarat explicit");
 });

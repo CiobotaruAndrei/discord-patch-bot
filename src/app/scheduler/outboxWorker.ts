@@ -39,7 +39,6 @@ interface OutboxDrainResult {
   markSentFailures?: number;
   deleteFailures?: number;
   deadLetterFailures?: number;
-  recoveryVerifyEnabledGuilds?: number;
 }
 
 type AdminAlert = (kind: string, title: string, body: string) => Promise<unknown>;

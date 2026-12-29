@@ -81,7 +81,6 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     updateMessageTemplate: { type: String, default: null, maxlength: 500 },
     discountMessageTemplate: { type: String, default: null, maxlength: 500 },
     currency: { type: String, enum: Object.keys(SUPPORTED_CURRENCIES), default: DEFAULT_CURRENCY },
-    outboxRecoveryVerify: { type: Boolean, default: false },
     lastProcessedGameKey: { type: String, default: null },
     seenHashVersionUpdates: { type: Number, default: 0 },
     seenHashVersionDiscounts: { type: Number, default: 0 },
@@ -162,7 +161,6 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
   guildSchema.index({ dlcSubscribed: 1, dlcChannelId: 1 }, { background: true });
   guildSchema.index({ digestEnabled: 1, digestChannelId: 1 }, { background: true });
   guildSchema.index({ playerCountSubscribed: 1, playerCountChannelId: 1 }, { background: true });
-  guildSchema.index({ outboxRecoveryVerify: 1 }, { background: true, partialFilterExpression: { outboxRecoveryVerify: true } });
 
   const publishChange = guildChangePublisher(context.guildSettingsBus);
   guildSchema.post("updateOne", publishChange);
