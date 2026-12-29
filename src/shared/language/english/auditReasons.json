@@ -43,6 +43,7 @@
   "acces refuzat": "access denied",
   "comanda a dat eroare": "the command failed",
   "Backup salvat": "Backup saved",
+  "Configuratia serverului a fost resetata la valorile implicite": "The server configuration was reset to the default values",
   "Backup incarcat": "Backup loaded",
   "Backup sters": "Backup deleted",
   "Contestatie acceptata": "Appeal accepted",

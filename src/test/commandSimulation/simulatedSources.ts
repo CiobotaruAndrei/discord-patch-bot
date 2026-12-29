@@ -1,0 +1,82 @@
+import type { SourceRegistryApi } from "../../sources/sourceRegistryFactory.js";
+import type { GameConfig } from "../../config/configTypes.js";
+import type { FetchResult, NormalizedUpdate, ValidatedDealInfo } from "../../sources/sourceTypes.js";
+
+const STORE_PAGE = "https://store.steampowered.com/app/381210";
+const DAY_MS = 86_400_000;
+const STORES = ["Steam", "Epic Games", "GOG"];
+const YOUTUBE_CHANNEL_ID = "UCxxxxxxxxxxxxxxxxxxxxxx";
+
+const YOUTUBE_FEED = `<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom"><title>Canal de proba</title><yt:channelId>${YOUTUBE_CHANNEL_ID}</yt:channelId><author><name>Canal de proba</name><uri>https://www.youtube.com/channel/${YOUTUBE_CHANNEL_ID}</uri></author><entry><id>yt:video:aaaaaaaaaaa</id><yt:videoId>aaaaaaaaaaa</yt:videoId><yt:channelId>${YOUTUBE_CHANNEL_ID}</yt:channelId><title>Video</title><link rel="alternate" href="https://www.youtube.com/watch?v=aaaaaaaaaaa"/><published>2026-12-28T10:00:00+00:00</published><updated>2026-12-28T10:00:00+00:00</updated></entry></feed>`;
+
+function dlcPage(text: string): string {
+  return `<html><body><div class="apphub_AppName">Dead by Daylight</div><a class="game_area_dlc_row" href="https://store.steampowered.com/app/1"><div class="game_area_dlc_name">DLC de proba${text}</div><div class="game_area_dlc_price">9,99€</div></a></body></html>`;
+}
+
+function updateOf(game: GameConfig, text: string): NormalizedUpdate {
+  return {
+    id: `update-${game.key}`, title: `Patch 1.2 ${game.name}${text}`, link: STORE_PAGE, excerpt: `Schimbari${text}`,
+    fullText: `Text de proba. ${text}`.repeat(20), image: null, thumbnail: null, timestamp: new Date().toISOString()
+  };
+}
+
+function dealsIn(currency: string, text: string, count: number): ValidatedDealInfo[] {
+  return Array.from({ length: count }, (_, index) => {
+    const free = index % 4 === 3;
+    const appId = String(381210 + index);
+    return {
+      id: `deal-${index}`, title: `${index === 0 ? "Dead by Daylight" : `Joc de proba ${index}`}${text}`, link: `https://store.steampowered.com/app/${appId}`,
+      store: STORES[index % STORES.length], appId, steamAppID: appId, normalPrice: "40.00", salePrice: free ? "0" : "10.00", savings: free ? "100" : "75",
+      currency, totalReviews: 12_000, qualityScore: 88, popularityScore: 90, endsAt: new Date(Date.now() + DAY_MS * (index % 3 + 1)), endDateStr: "",
+      enriched: true, thumbnail: null, image: null
+    };
+  });
+}
+
+export type SourceCondition = "working" | "long-texts" | "down";
+
+async function sourceIsDown(): Promise<never> {
+  throw new Error("simulated outage");
+}
+
+function stoppedSources(real: SourceRegistryApi): SourceRegistryApi {
+  const failed = (game: GameConfig): FetchResult => ({ game, latest: null, error: "simulated outage", outcome: "transient-error" });
+  return {
+    ...real,
+    fetchGameUpdate: sourceIsDown, fetchDeals: sourceIsDown, fetchSteamReviewData: sourceIsDown, fetchSteamAppPrices: sourceIsDown,
+    searchSteamGameByName: sourceIsDown, fetchSteamCurrentPlayers: sourceIsDown, fetchSteamLatestUpdateSize: sourceIsDown,
+    fetchSteamPriceDetails: sourceIsDown, extractSteamOfferEndDate: sourceIsDown, httpReq: sourceIsDown, fetchWithProxy: sourceIsDown,
+    executeFetchWithCircuitBreaker: async game => failed(game),
+    getLatestForAllGames: async games => games.map(failed),
+    enrichDealData: async deal => deal
+  };
+}
+
+export function createSimulatedSources(real: SourceRegistryApi, condition: SourceCondition): SourceRegistryApi {
+  if (condition === "down") return stoppedSources(real);
+  const longTexts = condition === "long-texts";
+  const text = longTexts ? " foarte lung *bold* `cod` @everyone <@&7>".repeat(12) : "";
+  const resultOf = (game: GameConfig): FetchResult => ({ game, latest: updateOf(game, text), error: null, outcome: "ok" });
+  return {
+    ...real,
+    fetchGameUpdate: async game => updateOf(game, text),
+    executeFetchWithCircuitBreaker: async game => resultOf(game),
+    getLatestForAllGames: async games => games.map(resultOf),
+    fetchDeals: async options => dealsIn(options?.currency ?? "EUR", text, longTexts ? 60 : 6),
+    enrichDealData: async deal => deal,
+    fetchSteamReviewData: async () => ({ totalReviews: 12_345, qualityPercent: 87, success: true }),
+    fetchSteamAppPrices: async (appIds, currency) => dealsIn(currency ?? "EUR", text, [...appIds].length),
+    searchSteamGameByName: async () => [{ id: 381210, name: "Dead by Daylight", type: "app", price: { final: 999, initial: 1999, currency: "EUR" } }],
+    fetchSteamCurrentPlayers: async appId => ({ appId: String(appId), success: true, playerCount: 54_321 }),
+    fetchSteamLatestUpdateSize: async () => ({ size: null, title: null, publishedAt: null, sourceUrl: null }),
+    fetchSteamPriceDetails: async () => ({
+      name: `Dead by Daylight${text}`, type: "game", header_image: "https://cdn.akamai.steamstatic.com/x.jpg", platforms: { windows: true },
+      categories: [{ description: "Online Co-op" }, { description: "Cross-Platform Multiplayer" }],
+      pc_requirements: { minimum: `<strong>Minimum:</strong><br><ul><li>OS: Windows 10${text}</li><li>Storage: 50 GB</li></ul>`, recommended: `<ul><li>Memory: 8 GB${text}</li></ul>` },
+      price_overview: { currency: "EUR", initial: 1999, final: 999, discount_percent: 50, final_formatted: "9,99€", initial_formatted: "19,99€" }
+    }),
+    extractSteamOfferEndDate: async () => null,
+    httpReq: async (_method, url) => ({ data: /youtube/.test(url) ? YOUTUBE_FEED : dlcPage(text) }),
+    fetchWithProxy: sourceIsDown
+  };
+}
