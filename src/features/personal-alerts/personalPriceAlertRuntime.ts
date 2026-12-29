@@ -34,6 +34,7 @@ interface PersonalPriceAlertRuntimeDeps {
 
 export function createPersonalPriceAlertRuntime(deps: PersonalPriceAlertRuntimeDeps) {
   const alerts = createPersonalPriceAlertRepository(deps.PersonalPriceAlertModel);
+  const sentButActive = new Set<string>();
 
   async function readable(label: string, load: () => Promise<DealInfo[]>): Promise<DealInfo[]> {
     try {
@@ -87,9 +88,20 @@ export function createPersonalPriceAlertRuntime(deps: PersonalPriceAlertRuntimeD
         return false;
       }
     }
-    await deps.withMongoRetry(() => alerts.finish(alert), { label: "personalPriceAlert:finish" });
+    await finish(alert);
     await deps.sleepIfPositive(deps.DISCORD_SEND_DELAY_MS);
     return true;
+  }
+
+  async function finish(alert: PersonalPriceAlert): Promise<void> {
+    const key = `${alert._id}:${alert.createdAt.getTime()}`;
+    sentButActive.add(key);
+    try {
+      await deps.withMongoRetry(() => alerts.finish(alert), { label: "personalPriceAlert:finish" });
+      sentButActive.delete(key);
+    } catch (error: unknown) {
+      deps.logger("WARN", "PERSONAL_PRICE_ALERT", "O alerta personala trimisa nu a putut fi incheiata; se incheie la ciclul urmator, fara alt mesaj", errorMessage(error));
+    }
   }
 
   async function checkForPersonalPriceAlerts(client: PrivateMessageClient, shouldAbort: (() => boolean) | null = null): Promise<void> {
@@ -99,6 +111,10 @@ export function createPersonalPriceAlertRuntime(deps: PersonalPriceAlertRuntimeD
       const prices = await pricesIn(currency, [...new Set(sameCurrency.flatMap(alert => alert.appId || []))]);
       for (const alert of sameCurrency) {
         if (shouldAbort?.()) return;
+        if (sentButActive.has(`${alert._id}:${alert.createdAt.getTime()}`)) {
+          await finish(alert);
+          continue;
+        }
         if (unreachable.has(alert.userId)) continue;
         const best = cheapestMatchingDeal(prices, alert);
         if (!best || best.price > alert.threshold) continue;

@@ -37,13 +37,15 @@ const TRANSIENT_MONGO_CODES = new Set([
   13436
 ]);
 
+const TRANSIENT_MONGO_ERRORS: ReadonlySet<string> = new Set(["MongoNetworkError", "MongoNetworkTimeoutError", "MongoPoolClearedError"]);
+const TRANSIENT_MONGO_LABELS: ReadonlySet<unknown> = new Set(["TransientTransactionError", "RetryableWriteError"]);
+
 function isTransientMongoError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
   const mongoErr = err as MongoErrorLike;
-  if (mongoErr.name === "MongoNetworkError") return true;
-  if (mongoErr.name === "MongoNetworkTimeoutError") return true;
+  if (typeof mongoErr.name === "string" && TRANSIENT_MONGO_ERRORS.has(mongoErr.name)) return true;
   if (typeof mongoErr.code === "number" && TRANSIENT_MONGO_CODES.has(mongoErr.code)) return true;
-  if (Array.isArray(mongoErr.errorLabels) && mongoErr.errorLabels.includes("TransientTransactionError")) return true;
+  if (Array.isArray(mongoErr.errorLabels) && mongoErr.errorLabels.some(label => TRANSIENT_MONGO_LABELS.has(label))) return true;
   return false;
 }
 

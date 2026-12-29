@@ -171,3 +171,27 @@ test("crash-sim fara recovery-verify: starea deliveryAccepted previne duplicatul
   assert.equal(sentPayloads.length, 1, "jobul confirmat de Discord nu este retrimis");
   assert.equal(resumed.resumedFinalizations, 1, "finalizarea Mongo este reluata separat de livrare");
 });
+
+test("un mesaj trimis a carui confirmare nu s-a putut salva este doar finalizat la urmatoarea golire a cozii", async () => {
+  const store = makeStore();
+  const runtime = createOutboxRuntime({
+    NotificationOutboxModel: store.model,
+    NotificationOutboxSentModel: store.sentModel,
+    withMongoRetry: async <T>(fn: () => Promise<T>) => fn(),
+    logger: () => undefined
+  });
+  const { client, sentPayloads } = makeChannel();
+  const delivery = makeDelivery(false);
+  const drain = () => runtime.drainOutbox({
+    deliver: job => delivery.deliver(client, job), recordDeadLetter: async () => undefined, maxAttempts: 5, backoffMs: 1000, limit: 5
+  });
+  await runtime.enqueueOutbox({ guildId: "g1", channelId: "c1", kind: "update", payload: { embeds: [{ title: "Patch 1.2" }] } });
+  const { updateOne } = store.model;
+  store.model.updateOne = async () => { throw new Error("baza de date a cazut"); };
+  await drain();
+  store.model.updateOne = updateOne;
+  store.jobs[0].lockedUntil = undefined;
+  await drain();
+  assert.equal(sentPayloads.length, 1);
+  assert.equal(await store.model.countDocuments(), 0);
+});

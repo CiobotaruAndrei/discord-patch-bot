@@ -31,13 +31,12 @@ export interface YouTubeDeliveryExecutorDeps {
   }): Promise<ResolveOutboundChannelResult>;
   disableNotificationsForChannelError(guildId: string, channelId: string, message: string): Promise<object>;
   removeRouteForChannelError(guildId: string, channelId: string, message: string): Promise<object>;
-  sleepIfPositive(ms: number): Promise<void>;
   batchDelayMs: number;
   now(): Date;
 }
 
 export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps) {
-  const { logger, resolveOutboundChannel, disableNotificationsForChannelError, removeRouteForChannelError, sleepIfPositive, batchDelayMs, now } = deps;
+  const { logger, resolveOutboundChannel, disableNotificationsForChannelError, removeRouteForChannelError, batchDelayMs, now } = deps;
 
   async function deliverPrepared(
     client: NotificationDiscordClient,
@@ -80,8 +79,7 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
       destinations++;
       const chunks = packYouTubeDeliveries(destinationItems, guild.youtubeMessageTemplate);
       for (let index = 0; index < chunks.length; index++) {
-        if (index > 0 && resolved.channel.honorsAvailableAt !== true) await sleepIfPositive(batchDelayMs);
-        if (shouldAbort()) break;
+        if (shouldAbort() || (index > 0 && resolved.channel.honorsAvailableAt !== true)) break;
         const chunk = chunks[index];
         try {
           await resolved.channel.send(

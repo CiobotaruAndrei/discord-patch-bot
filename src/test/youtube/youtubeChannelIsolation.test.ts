@@ -40,7 +40,6 @@ function makeService(brokenChannels: readonly string[]) {
     transientErrorMessage: error => String(error),
     youtubeBatchDelayMs: 0,
     now: () => new Date("2026-06-25T06:00:00.000Z"),
-    sleepIfPositive: async () => undefined,
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1
   } satisfies ServiceDeps);

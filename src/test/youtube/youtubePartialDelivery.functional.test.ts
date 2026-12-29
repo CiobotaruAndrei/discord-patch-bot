@@ -63,7 +63,6 @@ function harness(routes: string[]) {
     transientErrorMessage: error => String(error),
     GUILD_PROCESS_CONCURRENCY: 1,
     FETCH_CONCURRENCY: 1,
-    sleepIfPositive: async () => undefined,
     youtubeBatchDelayMs: 0,
     now: () => new Date("2026-06-25T06:00:00.000Z")
   });

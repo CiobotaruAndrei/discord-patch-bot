@@ -56,7 +56,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     }));
     await withMongoRetry(
       () => GuildSeenYoutubeModel.bulkWrite(operations, { ordered: false }),
-      { label: "youtube:seed-seen", retries: 1 }
+      { label: "youtube:seed-seen" }
     );
   }
 
@@ -64,7 +64,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     try {
       await withMongoRetry(
         () => GuildSeenYoutubeModel.create({ guildId, channelId, videoId, seenAt: new Date() }),
-        { label: "youtube:claim", retries: 1 }
+        { label: "youtube:claim" }
       );
       return true;
     } catch (error) {
@@ -76,14 +76,14 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
   async function rollbackVideo(guildId: string, channelId: string, videoId: string): Promise<void> {
     await withMongoRetry(
       () => GuildSeenYoutubeModel.deleteOne({ guildId, channelId, videoId }),
-      { label: "youtube:rollback", retries: 1 }
+      { label: "youtube:rollback" }
     );
   }
 
   async function removeSeenChannel(guildId: string, channelId: string): Promise<void> {
     await withMongoRetry(
       () => GuildSeenYoutubeModel.deleteMany({ guildId, channelId }),
-      { label: "youtube:remove-seen", retries: 1 }
+      { label: "youtube:remove-seen" }
     );
   }
 

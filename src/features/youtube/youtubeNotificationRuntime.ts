@@ -12,7 +12,7 @@ import { createYoutubeStateReader, type YoutubeSliceReaderModel, type YoutubeSta
 
 export type YouTubeNotificationRuntimeDeps = Pick<YouTubeSourceDeps, "httpReq" | "safeCheerioLoad">
   & Pick<YouTubeRepositoryDeps, "GuildYoutubeErrorModel" | "withMongoRetry">
-  & Pick<YouTubeNotificationServiceDeps, "runConcurrent" | "sleepIfPositive" | "GUILD_PROCESS_CONCURRENCY" | "FETCH_CONCURRENCY">
+  & Pick<YouTubeNotificationServiceDeps, "runConcurrent" | "GUILD_PROCESS_CONCURRENCY" | "FETCH_CONCURRENCY">
   & RollbackReportDeps
   & {
     GuildModel: YouTubeRepositoryDeps["GuildModel"] & YoutubeStateReaderDeps["guildModel"];
@@ -24,7 +24,7 @@ export function createYouTubeNotificationRuntime(
   deps: YouTubeNotificationRuntimeDeps,
   resolveOutboundChannel: OutboundChannelResolver
 ) {
-  const { logger, runConcurrent, sleepIfPositive, GUILD_PROCESS_CONCURRENCY } = deps;
+  const { logger, runConcurrent, GUILD_PROCESS_CONCURRENCY } = deps;
   const reportRollbackFailure = createReportRollbackFailure(deps);
 
   const youtubeSource = createYouTubeSource({
@@ -49,7 +49,6 @@ export function createYouTubeNotificationRuntime(
     listActiveGuilds: youtubeStateReader.listActiveGuilds,
     logger,
     runConcurrent,
-    sleepIfPositive,
     fetchYouTubeFeed: youtubeSource.fetchYouTubeFeed,
     fetchYouTubeVideoMetadata: youtubeSource.fetchYouTubeVideoMetadata,
     videoPassesYouTubeFilters: youtubeSource.videoPassesYouTubeFilters,

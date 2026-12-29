@@ -164,3 +164,15 @@ test("butonul de pret apare doar cand poate functiona, iar identificatorul incap
 test("aceeasi oferta nu produce doua randuri de butoane in acelasi mesaj", () => {
   assert.equal(dealActionRows([PORTAL, { ...PORTAL, id: "d2" }, { ...PORTAL, id: "d3", appId: "620", title: "Portal 2" }], "EUR").length, 2);
 });
+
+test("o alerta trimisa ramane trimisa si daca baza de date cade mai mult decat reincercarile", async () => {
+  const { store, sent, logs, watch, check } = await runtimeWith({ feed: [PORTAL], finishFailures: 2 });
+  await watch("u1", 5);
+  await watch("u2", 5);
+  await check();
+  assert.equal(sent.length, 2, "ceilalti primesc alerta in acelasi ciclu");
+  assert.match(logs[0], /fara alt mesaj/);
+  await check();
+  assert.equal(sent.length, 2);
+  assert.equal(store.records.length, 0);
+});

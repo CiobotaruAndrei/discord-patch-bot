@@ -1,5 +1,10 @@
 # Changelog
 
+- **Un canal YouTube cu multe videoclipuri noi nu mai intarzie tot botul.** Fara coada de livrare (implicit), botul astepta 10 minute dupa fiecare 5 videoclipuri, iar toate serverele primeau tarziu update-urile si reducerile. Acum trimite un lot si continua cu restul la verificarea urmatoare.
+- **O conexiune MongoDB cazuta se reincearca si pentru operatiile aflate la rand.** Primeau `MongoPoolClearedError`, pe care botul nu il recunostea ca trecator, deci renunta imediat.
+- **Un videoclip YouTube netrimis nu mai ramane marcat ca vazut dupa o cadere scurta a bazei de date.** Eliberarea lui se incerca de doua ori, nu de patru ca in restul botului.
+- **O notificare din coada sau o alerta personala deja trimisa nu mai pleaca a doua oara**, nici cand baza de date cade mai mult decat reincercarile. Botul o tine minte si doar o incheie.
+- **Simularea notificarilor acopera acum si YouTube, DLC, `/future-release` si alertele de pret**, opriri ale botului in mijlocul verificarii, pornirea si oprirea rezumatului zilnic si servere in engleza.
 - **Rezumatul zilnic nu mai pierde update-uri.** Cu `/start daily-digest` pornit, al saselea update al aceluiasi joc intr-o zi il scotea pe primul din asteptare, fara niciun mesaj. Acum se pastreaza cel putin 30 pe joc.
 - **O cadere scurta a bazei de date dupa trimitere nu mai dubleaza o notificare din coada.** Confirmarea livrarii se incerca o singura data; acum se reincearca, ca restul scrierilor. La fel alertele personale de pret si cele din `/future-release`.
 - **Erorile salvate apar in limba serverului** in `/youtube notify status`, `/youtube list`, starea mentenantei si starea surselor. Pe serverele in engleza ramaneau in romana.
