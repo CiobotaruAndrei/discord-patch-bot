@@ -86,7 +86,7 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
       audit: {
         userId: interaction.user?.id || "",
         action: "reset_config",
-        details: "Configuratia serverului a fost resetata la valorile implicite"
+        details: tr`Configuratia serverului a fost resetata la valorile implicite`
       }
     }, {
       schemaVersion: OPERATION_PAYLOAD_SCHEMA_VERSION,

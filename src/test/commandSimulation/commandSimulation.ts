@@ -1,0 +1,247 @@
+import { Client, Partials, Status } from "discord.js";
+import { mock } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
+import mongoose from "mongoose";
+
+import { deliverEventsInGuildLanguage } from "../../app/runtime/guildLanguageEvents.js";
+import { isAdminProtectedCommand } from "../../features/admin-access/adminAccessResolver.js";
+import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
+import { callMethod } from "../../shared/objectMethods.js";
+import { jsonRecord, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
+import { createSimulatedDiscordApi, type DiscordActivity, type RecordedMessage, type SimulatedFailure } from "./simulatedDiscordApi.js";
+import { trackCollectorWork } from "./collectorWork.js";
+import { visibleTexts } from "./discordPayloadLimits.js";
+import { SIMULATED_IDS, createSimulatedGuild, type SimulatedGuild } from "./simulatedGuild.js";
+import type { SourceCondition } from "./simulatedSources.js";
+import { noResolvedOptions, optionDefinition, type OptionDefinition, type ResolvedOptions } from "./optionValues.js";
+
+type Payload = Record<string, unknown>;
+
+export interface SimulatedCommand {
+  path: string;
+  name: string;
+  group: string | null;
+  subcommand: string | null;
+  options: readonly OptionDefinition[];
+  adminOnly: boolean;
+}
+
+export interface SimulatedRun {
+  activity: DiscordActivity;
+  problems: string[];
+  failure: string | null;
+  logged: string[];
+  texts: string[];
+}
+
+type OptionChooser = (option: OptionDefinition, resolved: ResolvedOptions) => string | number | boolean | undefined;
+
+interface RunOptions {
+  by?: string;
+  privately?: boolean;
+}
+
+export interface CommandSimulation {
+  commands: readonly SimulatedCommand[];
+  guild: SimulatedGuild;
+  run(command: SimulatedCommand, choose: OptionChooser, options?: RunOptions): Promise<SimulatedRun>;
+  press(component: Payload, shownIn: RecordedMessage, options?: RunOptions): Promise<SimulatedRun>;
+  runPeriodicChecks(): Promise<Pick<SimulatedRun, "problems" | "logged">>;
+  failRequests(choose: ((path: string) => SimulatedFailure | null) | null): void;
+  close(): Promise<void>;
+}
+
+const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
+const DISCORD_EPOCH_MS = 1_420_070_400_000;
+const EPHEMERAL = 64;
+const TIMEOUT_MS = 15_000;
+const BUTTON_TIMEOUT_MS = 2_000;
+const SETTLE_MS = 5;
+const SUBCOMMAND = 1;
+const SUBCOMMAND_GROUP = 2;
+const PRESS = 3;
+const CHANNEL_SELECT = 8;
+const ROLE_SELECT = 6;
+const TEXT_SELECT = 3;
+const REPORTED_LEVELS = new Set(["ERROR", "WARN"]);
+
+function listCommands(definitions: readonly unknown[]): SimulatedCommand[] {
+  const leaf = (name: string, group: string | null, subcommand: string | null, options: unknown): SimulatedCommand => ({
+    path: [name, group, subcommand].filter(Boolean).join(" "), name, group, subcommand,
+    options: recordsIn(options).map(optionDefinition),
+    adminOnly: isAdminProtectedCommand({
+      commandName: name, isChatInputCommand: () => true, options: { getSubcommandGroup: () => group, getSubcommand: () => subcommand ?? "" }
+    })
+  });
+  return definitions.map(recordOf).flatMap(definition => {
+    const name = textOf(definition.name);
+    const options = recordsIn(definition.options);
+    const nested = options.filter(option => option.type === SUBCOMMAND || option.type === SUBCOMMAND_GROUP);
+    if (nested.length === 0) return [leaf(name, null, null, options)];
+    return nested.flatMap(option => option.type === SUBCOMMAND
+      ? [leaf(name, null, textOf(option.name), option.options)]
+      : recordsIn(option.options).map(inner => leaf(name, textOf(option.name), textOf(inner.name), inner.options)));
+  });
+}
+
+export async function mongoIsReachable(dbName: string): Promise<boolean> {
+  mongoose.set("updatePipeline", true);
+  return mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 2000, dbName }).then(() => true, () => false);
+}
+
+export async function startCommandSimulation(sources: SourceCondition = "working"): Promise<CommandSimulation> {
+  process.env.MONGO_URI ||= MONGO_URI;
+  process.env.DISCORD_TOKEN ||= "test_discord_token";
+  process.env.DISCORD_CLIENT_ID ||= SIMULATED_IDS.bot;
+  process.env.METRICS_PUBLIC ||= "true";
+  process.env.USER_COMMAND_COOLDOWN_MS = "0";
+  process.env.LOG_FORMAT = "json";
+
+  const logged: string[] = [];
+  const keepLog = (line: unknown): void => {
+    const entry = typeof line === "string" && line.startsWith("{") ? jsonRecord(line) : { level: "ERROR", message: line };
+    if (REPORTED_LEVELS.has(textOf(entry.level))) logged.push(`${String(entry.level)} ${String(entry.context)}: ${String(entry.message)} ${JSON.stringify(entry.meta ?? "").slice(0, 600)}`);
+  };
+  for (const method of ["log", "info", "warn", "error"] as const) mock.method(console, method, keepLog);
+
+  const { commandRuntimeInput } = await import("../../app/runtimeComposition.js");
+  const { default: commandRegistry } = await import("../../features/command-registry/commandRegistry.js");
+  const { loadConfig } = await import("../../config/configLoader.js");
+  const { createSimulatedSources } = await import("./simulatedSources.js");
+  await mongoose.connection.dropDatabase();
+  await Promise.all(Object.values(mongoose.models).map(model => model.createIndexes()));
+
+  let sequence = 910_000_000_000_000_000n;
+  const nextId = (): string => String(++sequence);
+  const interactionId = (): string => String((BigInt(Date.now() - DISCORD_EPOCH_MS) << 22n) + (++sequence % 4_000_000n));
+  const guild = createSimulatedGuild();
+  const api = createSimulatedDiscordApi(guild, nextId);
+  const client = new Client({
+    intents: [1, 2, 4, 512, 32768], partials: [Partials.Message], allowedMentions: { parse: [] },
+    rest: { makeRequest: api.makeRequest, offset: 0, globalRequestsPerSecond: 100_000 }
+  });
+  client.token = "simulare";
+  client.rest.setToken("simulare");
+  deliverEventsInGuildLanguage(client);
+
+  const shard = {
+    id: 0, status: Status.Ready, checkReady: () => undefined,
+    send: (packet: unknown) => {
+      const { nonce } = recordOf(recordOf(packet).d);
+      setImmediate(() => receive("GUILD_MEMBERS_CHUNK", { guild_id: SIMULATED_IDS.guild, members: guild.members, chunk_index: 0, chunk_count: 1, nonce }));
+    }
+  };
+  const receive = (type: string, data: Payload): void => { callMethod(client.ws, "handlePacket", { t: type, d: data }, shard); };
+  callMethod(client.ws.shards, "set", shard.id, shard);
+  receive("READY", { user: { ...guild.members.find(member => member.user.id === SIMULATED_IDS.bot)?.user }, guilds: [guild.payload()], application: { id: SIMULATED_IDS.bot, flags: 0 } });
+  callMethod(client.ws, "triggerClientReady");
+
+  commandRuntimeInput.mongo.setAdminAlertDiscordClient(client);
+  const registry = commandRegistry.createCommandRegistry({
+    ...commandRuntimeInput,
+    sources: createSimulatedSources(commandRuntimeInput.sources, sources),
+    mongo: { ...commandRuntimeInput.mongo, captureRaidBaseline: async () => true, captureWebhookBaseline: async () => true, runRaidIntervention: async () => true }
+  });
+  const { games } = await loadConfig();
+  const collectorWork = trackCollectorWork();
+  let handled: Promise<unknown> = Promise.resolve();
+  client.on("interactionCreate", interaction => {
+    if (!interaction.isModalSubmit()) handled = Promise.resolve(registry.handleInteraction(interaction, games));
+  });
+
+  function interactionPayload(data: Payload, { by = SIMULATED_IDS.owner, privately = false }: RunOptions): Payload {
+    const member = guild.members.find(candidate => candidate.user.id === by) ?? guild.members[0];
+    const place = privately ? { user: member.user } : { guild_id: SIMULATED_IDS.guild, member, guild_locale: "ro" };
+    return {
+      id: interactionId(), application_id: SIMULATED_IDS.bot, token: `simulare${nextId()}`, version: 1, channel_id: SIMULATED_IDS.channel,
+      channel: guild.channels.find(channel => channel.id === SIMULATED_IDS.channel), locale: "ro", entitlements: [], authorizing_integration_owners: {}, app_permissions: "8", ...place, ...data
+    };
+  }
+
+  async function submitOpenModals(activity: DiscordActivity, options: RunOptions): Promise<void> {
+    for (const modal of activity.modals.splice(0)) {
+      const components = recordsIn(modal.components).map(row => ({
+        type: 1, components: recordsIn(row.components).map(input => ({ type: 4, custom_id: input.custom_id, value: "text de proba" }))
+      }));
+      receive("INTERACTION_CREATE", interactionPayload({ type: 5, data: { custom_id: modal.custom_id, components } }, options));
+    }
+  }
+
+  async function interact(data: Payload, options: RunOptions): Promise<SimulatedRun> {
+    const activity = api.startRecording();
+    logged.length = 0;
+    const problems: string[] = [];
+    let failure: string | null = null;
+    handled = Promise.resolve();
+    receive("INTERACTION_CREATE", interactionPayload(data, options));
+    const work = handled;
+    const modalWatch = setInterval(() => { void submitOpenModals(activity, options); }, 5);
+    let deadline: NodeJS.Timeout | undefined;
+    try {
+      const tooLong = new Promise<never>((_resolve, reject) => {
+        deadline = setTimeout(() => reject(new Error("comanda nu s-a terminat")), TIMEOUT_MS);
+      });
+      failure = handledCommandErrorOf(await Promise.race([work, tooLong]))?.reason ?? null;
+      for (const startedAt = performance.now(); activity.acknowledgements.length === 0 && performance.now() - startedAt < BUTTON_TIMEOUT_MS;) await delay(SETTLE_MS);
+      await Promise.race([collectorWork.settled(), tooLong]);
+    } catch (error: unknown) {
+      problems.push(`exceptie: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
+    } finally {
+      clearInterval(modalWatch);
+      clearTimeout(deadline);
+    }
+    if (activity.acknowledgements.length === 0) problems.push("comanda nu a raspuns");
+    problems.push(...activity.problems);
+    return { activity, problems, failure, logged: [...logged], texts: activity.messages.flatMap(({ message }) => visibleTexts(message)) };
+  }
+
+  return {
+    commands: listCommands(registry.buildSlashCommandDefinitions()),
+    guild,
+    failRequests: api.failRequests,
+    async run(command, choose, options = {}) {
+      const resolved = noResolvedOptions();
+      const values = command.options.flatMap(option => {
+        const value = choose(option, resolved);
+        return value === undefined ? [] : [{ name: option.name, type: option.type, value }];
+      });
+      const inSubcommand = command.subcommand ? [{ name: command.subcommand, type: SUBCOMMAND, options: values }] : values;
+      const nested = command.group ? [{ name: command.group, type: SUBCOMMAND_GROUP, options: inSubcommand }] : inSubcommand;
+      const run = await interact({ type: 2, data: { id: nextId(), name: command.name, type: 1, options: nested, resolved } }, options);
+      const hidden = Number(recordOf(run.activity.acknowledgements[0]?.data).flags ?? 0) & EPHEMERAL;
+      if (command.adminOnly && !hidden) run.problems.push("raspunsul unei comenzi de administrare este vizibil tuturor");
+      return run;
+    },
+    press(component, shownIn, options = {}) {
+      const kind = Number(component.type);
+      const values = kind === TEXT_SELECT ? [recordOf(recordsIn(component.options)[0]).value]
+        : kind === CHANNEL_SELECT ? [SIMULATED_IDS.channel] : kind === ROLE_SELECT ? [SIMULATED_IDS.role] : undefined;
+      const resolved = kind === CHANNEL_SELECT ? { channels: { [SIMULATED_IDS.channel]: guild.channels[0] } }
+        : kind === ROLE_SELECT ? { roles: { [SIMULATED_IDS.role]: guild.roles[1] } } : undefined;
+      return interact({
+        type: PRESS, message: api.messagePayload(shownIn.message, shownIn.id),
+        data: { component_type: kind, custom_id: component.custom_id, ...(values ? { values } : {}), ...(resolved ? { resolved } : {}) }
+      }, options);
+    },
+    async runPeriodicChecks() {
+      const activity = api.startRecording();
+      logged.length = 0;
+      const problems: string[] = [];
+      for (const check of registry.periodicChecks) {
+        try {
+          await check.run({ client, games, shouldAbort: () => false });
+        } catch (error: unknown) {
+          problems.push(`${check.label}: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
+        }
+      }
+      return { problems: [...problems, ...activity.problems], logged: [...logged] };
+    },
+    async close() {
+      await client.destroy();
+      await collectorWork.settled();
+      mock.restoreAll();
+      await mongoose.connection.dropDatabase();
+      await mongoose.disconnect();
+    }
+  };
+}

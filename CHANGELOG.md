@@ -1,5 +1,7 @@
 # Changelog
 
+- **Toate comenzile sunt rulate la fiecare verificare**, cu discord.js si MongoDB reale si un Discord simulat: in romana si engleza, in privat, cu texte foarte lungi, cu sursele oprite, plus mii de comenzi si butoane la intamplare. Testele pica daca o comanda nu raspunde, depaseste limitele Discord, arata tuturor un raspuns de administrare sau ramane netradusa.
+- **`/server-log` arata si resetarea configuratiei in limba serverului.** Textul ramanea mereu in romana.
 - **Comenzile care cer un canal nu mai accepta categorii sau forumuri.** `/admin-alerts set` si comenzile `/set ...-channel` raspundeau cu OK, dar alertele nu ajungeau nicaieri. Lista din Discord arata acum doar canale in care botul poate scrie.
 - **`/youtube subscribe` spune ce e gresit la canalul scris:** link din alta parte, canal inexistent sau nume neidentificat. Inainte raspundea doar „Eroare la procesarea comenzii YouTube.".
 - **Un text foarte lung scris intr-o comanda nu mai duce la o eroare.** `/help`, `/dlc`, `/deal-score` si `/latest pret` repetau textul si depaseau limita Discord; campurile de text au acum cel mult 200 de caractere.
