@@ -1,6 +1,6 @@
 import { MODERATION_FIELDS } from "../../../shared/guildModerationFields.js";
-import { SECURITY_FIELDS } from "../../../shared/guildSecurityFields.js";
 import { YOUTUBE_FIELDS } from "../../../shared/guildYoutubeFields.js";
+import { SECURITY_FIELDS_BEFORE_PROTECTIONS } from "./securityFieldsBeforeProtections.js";
 
 import type { Migration } from "./migrationTypes.js";
 
@@ -12,7 +12,7 @@ interface ReconciledDomain {
 
 const DOMAINS: readonly ReconciledDomain[] = [
   { collection: "guildModeration", fields: MODERATION_FIELDS, latestWriter: "guilds" },
-  { collection: "guildSecurity", fields: SECURITY_FIELDS, latestWriter: "guilds" },
+  { collection: "guildSecurity", fields: SECURITY_FIELDS_BEFORE_PROTECTIONS, latestWriter: "guilds" },
   { collection: "guildYoutubeState", fields: YOUTUBE_FIELDS, latestWriter: "dedicated" }
 ];
 
