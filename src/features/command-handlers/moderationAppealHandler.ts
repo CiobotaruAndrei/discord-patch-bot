@@ -1,6 +1,7 @@
+import { isCommand, matchesCommandAnywhere, matchesGuildCommand, readInteractionSource } from "../command-registry/commandMatch.js";
+import type { CommandPath } from "../command-catalog/commandPaths.js";
 import { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
 
-import { matchesCommand, readCommandRoute } from "../command-registry/commandMatch.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { appealButtons, appealDecisionMessage, appealDecisionNotice, appealMessage, appealSummary } from "../command-presentation/moderationAppealMessages.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
@@ -68,8 +69,8 @@ const MODAL_TIMEOUT_MS = 10 * 60_000;
 const APPEAL_INPUT_ID = "appeal";
 const MAX_PENDING_SHOWN = 10;
 const MAX_HISTORY_SHOWN = 25;
-const SANCTION_COMMAND_SCOPES: Record<ModerationCase["sanction"], string> = {
-  timeout: "timeout:add", mute: "mute:add", warn: "warn:add", kick: "kick", ban: "ban"
+const SANCTION_COMMANDS: Record<ModerationCase["sanction"], CommandPath> = {
+  timeout: "timeout add", mute: "mute add", warn: "warn add", kick: "kick", ban: "ban"
 };
 const BUTTON = /^moderation-appeal:(open|accept|reject):([\w-]+)$/;
 
@@ -180,12 +181,12 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
   async function mayDecide(interaction: AppealInteraction, record: ModerationCase): Promise<boolean> {
     if (adminPermissionGuard.isGuildAdmin(interaction)) return true;
     const access = await loadAdminAccessDoc({ GuildModel: deps.GuildModel }, record.guildId);
-    return adminPermissionGuard.hasConfiguredAdminRole(interaction, resolveAdminCommandAccessForScope(access, SANCTION_COMMAND_SCOPES[record.sanction]));
+    return adminPermissionGuard.hasConfiguredAdminRole(interaction, resolveAdminCommandAccessForScope(access, SANCTION_COMMANDS[record.sanction]));
   }
 
   async function decideAppeal(interaction: AppealInteraction, guild: ModerationGuild, record: ModerationCase, decision: AppealDecision): Promise<unknown> {
     const moderatorId = interaction.user?.id ?? "";
-    if (!(await mayDecide(interaction, record))) return interaction.reply(ephemeral(tr`Doar un moderator care poate folosi \`${displayAdminCommandAccessScope(SANCTION_COMMAND_SCOPES[record.sanction])}\` decide contestatiile.`));
+    if (!(await mayDecide(interaction, record))) return interaction.reply(ephemeral(tr`Doar un moderator care poate folosi \`${displayAdminCommandAccessScope(SANCTION_COMMANDS[record.sanction])}\` decide contestatiile.`));
     if (moderatorId === record.userId) return interaction.reply(ephemeral(tr`Nu poti decide propria contestatie.`));
     await interaction.deferUpdate?.();
     if (!(await cases.decideAppeal(guild.id, record._id, decision, moderatorId))) {
@@ -211,8 +212,8 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
   }
 
   async function handle(interaction: AppealInteraction): Promise<unknown> {
-    if (interaction.commandName === "contest") return contest(interaction);
-    if (interaction.commandName === "contest-list") return interaction.guild ? listAppeals(interaction, interaction.guild.id) : undefined;
+    if (isCommand(interaction, "contest")) return contest(interaction);
+    if (isCommand(interaction, "contest-list")) return interaction.guild ? listAppeals(interaction, interaction.guild.id) : undefined;
     const match = BUTTON.exec(interaction.customId ?? "");
     if (!match) return undefined;
     const record = await cases.read(match[2]);
@@ -228,9 +229,9 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
 
   return {
     canHandle: interaction => {
-      const route = readCommandRoute(interaction);
+      const route = readInteractionSource(interaction);
       return route.kind === "button" ? BUTTON.test(route.customId)
-        : matchesCommand(interaction, { commandNames: ["contest"], requireGuild: false }) || matchesCommand(interaction, { commandNames: ["contest-list"] });
+        : matchesCommandAnywhere(interaction, "contest") || matchesGuildCommand(interaction, "contest-list");
     },
     handle
   };

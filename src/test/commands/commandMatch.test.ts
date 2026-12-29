@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { matchesCommand, readCommandRoute, readGuildCommand, type CommandDescriptor } from "../../features/command-registry/commandMatch.js";
+import { isCommand, matchesCommandAnywhere, matchesGuildCommand, readInteractionSource, receivedSubcommand, subcommandOf } from "../../features/command-registry/commandMatch.js";
 
 function makeInteraction(opts: {
   commandName?: string;
@@ -25,79 +25,53 @@ function makeInteraction(opts: {
   };
 }
 
-test("matchesCommand: nu e chat input command -> false", () => {
-  assert.equal(matchesCommand(makeInteraction({ commandName: "config", chatInput: false }), { commandNames: ["config"] }), false);
+test("o comanda se potriveste numai daca vine ca slash command", () => {
+  assert.equal(matchesGuildCommand(makeInteraction({ commandName: "config", chatInput: false }), "config"), false);
+  assert.equal(matchesGuildCommand(null, "config"), false);
+  assert.equal(matchesGuildCommand("config", "config"), false);
+  assert.equal(matchesGuildCommand(makeInteraction({}), "config"), false);
 });
 
-test("matchesCommand: valoare non-obiect -> false", () => {
-  assert.equal(matchesCommand(null, { commandNames: ["config"] }), false);
-  assert.equal(matchesCommand("config", { commandNames: ["config"] }), false);
+test("comenzile de server cer serverul, celelalte merg si in mesaje private", () => {
+  const inDm = makeInteraction({ commandName: "health", guild: null });
+  assert.equal(matchesGuildCommand(inDm, "health"), false);
+  assert.equal(matchesCommandAnywhere(inDm, "health"), true);
+  assert.equal(matchesGuildCommand(makeInteraction({ commandName: "health" }), "health"), true);
 });
 
-test("matchesCommand: requireGuild implicit true respinge fara guild", () => {
-  assert.equal(matchesCommand(makeInteraction({ commandName: "config", guild: null }), { commandNames: ["config"] }), false);
-  assert.equal(matchesCommand(makeInteraction({ commandName: "config" }), { commandNames: ["config"] }), true);
+test("prefixul acopera comanda intreaga, un grup sau o singura subcomanda", () => {
+  const addGames = makeInteraction({ commandName: "set", group: "add", subcommand: "games" });
+  assert.equal(isCommand(addGames, "set"), true);
+  assert.equal(isCommand(addGames, "set add"), true);
+  assert.equal(isCommand(addGames, "set add games"), true);
+  assert.equal(isCommand(addGames, "set remove games", "set games"), false);
+  assert.equal(isCommand(makeInteraction({ commandName: "bot-log", subcommand: "older" }), "server-log", "bot-log older"), true);
 });
 
-test("matchesCommand: requireGuild false accepta fara guild", () => {
-  const desc: CommandDescriptor = { commandNames: ["health"], requireGuild: false };
-  assert.equal(matchesCommand(makeInteraction({ commandName: "health", guild: null }), desc), true);
+test("un nume care incepe la fel nu este aceeasi comanda", () => {
+  assert.equal(isCommand(makeInteraction({ commandName: "contest-list" }), "contest"), false);
+  assert.equal(isCommand(makeInteraction({ commandName: "contest" }), "contest-list"), false);
+  assert.equal(isCommand(makeInteraction({ commandName: "purge-amount" }), "purge"), false);
 });
 
-test("matchesCommand: nume de comanda simplu si multiplu", () => {
-  assert.equal(matchesCommand(makeInteraction({ commandName: "config" }), { commandNames: ["config"] }), true);
-  assert.equal(matchesCommand(makeInteraction({ commandName: "other" }), { commandNames: ["config"] }), false);
-  const multi: CommandDescriptor = { commandNames: ["bot-log", "server-log"] };
-  assert.equal(matchesCommand(makeInteraction({ commandName: "bot-log" }), multi), true);
-  assert.equal(matchesCommand(makeInteraction({ commandName: "server-log" }), multi), true);
-  assert.equal(matchesCommand(makeInteraction({ commandName: "audit" }), multi), false);
+test("subcomenzile citite sunt numai cele care exista la acea comanda", () => {
+  const add = makeInteraction({ commandName: "warn", subcommand: "add" });
+  assert.equal(subcommandOf(add, "warn", ["add", "remove"]), "add");
+  assert.equal(subcommandOf(add, "timeout", ["add"]), null);
+  const unknown = makeInteraction({ commandName: "warn", subcommand: "viitoare" });
+  assert.equal(subcommandOf(unknown, "warn", ["add", "remove"]), null);
+  assert.equal(receivedSubcommand(unknown), "viitoare", "mesajul de eroare arata ce a trimis Discord");
 });
 
-test("matchesCommand: filtreaza pe grup cand descriptorul cere grup", () => {
-  const desc: CommandDescriptor = { commandNames: ["set"], group: "role" };
-  assert.equal(matchesCommand(makeInteraction({ commandName: "set", group: "role" }), desc), true);
-  assert.equal(matchesCommand(makeInteraction({ commandName: "set", group: "games" }), desc), false);
-  assert.equal(matchesCommand(makeInteraction({ commandName: "set", group: null }), desc), false);
+test("o citire care arunca sau lipseste inseamna fara subcomanda", () => {
+  assert.equal(isCommand(makeInteraction({ commandName: "sources", subcommandThrows: true }), "sources status"), false);
+  const bare = { commandName: "sources", guild: { id: "g1" }, isChatInputCommand: () => true };
+  assert.equal(matchesGuildCommand(bare, "sources status"), false);
+  assert.equal(matchesGuildCommand(bare, "sources"), true);
 });
 
-test("matchesCommand: filtreaza pe subcomanda si trateaza throw-ul ca fara subcomanda", () => {
-  const desc: CommandDescriptor = { commandNames: ["sources"], subcommand: "status" };
-  assert.equal(matchesCommand(makeInteraction({ commandName: "sources", subcommand: "status" }), desc), true);
-  assert.equal(matchesCommand(makeInteraction({ commandName: "sources", subcommand: "refresh" }), desc), false);
-  assert.equal(matchesCommand(makeInteraction({ commandName: "sources", subcommandThrows: true }), desc), false);
-});
-
-test("matchesCommand: commandName lipsa -> false", () => {
-  assert.equal(matchesCommand(makeInteraction({}), { commandNames: ["config"] }), false);
-});
-
-test("matchesCommand: interactiune fara options -> group/subcommand cerute nu se potrivesc", () => {
-  const bare = {
-    commandName: "sources",
-    guild: { id: "g1" },
-    isChatInputCommand: () => true
-  };
-  assert.equal(matchesCommand(bare, { commandNames: ["sources"], subcommand: "status" }), false);
-  assert.equal(matchesCommand(bare, { commandNames: ["sources"], group: "x" }), false);
-  assert.equal(matchesCommand(bare, { commandNames: ["sources"] }), true);
-});
-
-test("matchesCommand: grup si subcomanda combinate trebuie sa se potriveasca amandoua", () => {
-  const desc: CommandDescriptor = { commandNames: ["set"], group: "add", subcommand: "games" };
-  assert.equal(matchesCommand(makeInteraction({ commandName: "set", group: "add", subcommand: "games" }), desc), true);
-  assert.equal(matchesCommand(makeInteraction({ commandName: "set", group: "add", subcommand: "role" }), desc), false);
-  assert.equal(matchesCommand(makeInteraction({ commandName: "set", group: "remove", subcommand: "games" }), desc), false);
-});
-
-test("readCommandRoute citeste doar valori verificate si nu arunca pe interactiuni incomplete", () => {
-  assert.deepEqual(readCommandRoute(null), { kind: "other", commandName: "", customId: "", inGuild: false, group: null, subcommand: null });
-  const throwing = {
-    isChatInputCommand: () => true,
-    commandName: 7,
-    guild: { id: "g" },
-    options: { getSubcommand: () => { throw new Error("fara subcomanda"); } }
-  };
-  assert.deepEqual(readCommandRoute(throwing), { kind: "command", commandName: "", customId: "", inGuild: true, group: null, subcommand: null });
-  assert.equal(readCommandRoute({ isButton: () => true, customId: "ad-request:1" }).customId, "ad-request:1");
-  assert.equal(readGuildCommand({ isChatInputCommand: () => true, commandName: "help" }), null, "in DM nu exista ruta de server");
+test("sursa interactiunii se citeste fara sa arunce pe obiecte incomplete", () => {
+  assert.deepEqual(readInteractionSource(null), { kind: "other", customId: "", inGuild: false });
+  assert.deepEqual(readInteractionSource({ isButton: () => true, customId: "ad-request:1", guild: {} }), { kind: "button", customId: "ad-request:1", inGuild: true });
+  assert.equal(readInteractionSource({ isAutocomplete: () => true }).kind, "autocomplete");
 });

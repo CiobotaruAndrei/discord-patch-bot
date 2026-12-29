@@ -1,5 +1,5 @@
 import test from "node:test";
-import { readCommandRoute } from "../../features/command-registry/commandMatch.js";
+import { isCommand } from "../../features/command-registry/commandMatch.js";
 import assert from "node:assert/strict";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
@@ -29,10 +29,7 @@ test("enumerateCommandProbes acopera comenzi simple, subcomenzi si grupuri de su
 
 test("assertExclusiveCommandOwnership arunca si numeste ambele handlere cand doua revendica aceeasi comanda", () => {
   const definitions = [{ name: "set", options: [{ type: 2, name: "add", options: [{ type: 1, name: "games" }] }] }];
-  const claimsSetAddGames = (interaction: unknown) => {
-    const route = readCommandRoute(interaction);
-    return route.commandName === "set" && route.group === "add" && route.subcommand === "games";
-  };
+  const claimsSetAddGames = (interaction: unknown) => isCommand(interaction, "set add games");
   assert.throws(
     () => assertExclusiveCommandOwnership(definitions, [
       { id: "primul", domain: "configuration", canHandle: claimsSetAddGames },
@@ -53,7 +50,7 @@ test("assertExclusiveCommandOwnership arunca pentru o comanda orfana (nerevendic
 
 test("assertExclusiveCommandOwnership ignora handler-ele de routing (fallback-ul care revendica orice nu e o coliziune)", () => {
   assert.doesNotThrow(() => assertExclusiveCommandOwnership([{ name: "ping" }], [
-    { id: "simple", domain: "core", canHandle: interaction => readCommandRoute(interaction).commandName === "ping" },
+    { id: "simple", domain: "core", canHandle: interaction => isCommand(interaction, "ping") },
     { id: "fallback", domain: "routing", canHandle: () => true }
   ]));
 });

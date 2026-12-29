@@ -1,8 +1,8 @@
+import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../command-registry/commandMatch.js";
 import { findGameByKey } from "../../config/gameCatalog.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SteamSearchItem } from "../../sources/sourceTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
-import { matchesCommand, readCommandRoute } from "../command-registry/commandMatch.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { isValidPriceAlertThreshold } from "../notifications/priceAlertRepository.js";
@@ -18,6 +18,7 @@ import { currentLanguage, inLanguage, tr } from "../../shared/language/botLangua
 import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
 
 interface PersonalAlertInteraction {
+  commandName?: string;
   customId?: string;
   guild?: { id: string } | null;
   user?: { id: string } | null;
@@ -123,7 +124,7 @@ function buildCommandHandler(deps: PersonalPriceAlertDeps): CommandHandler<Perso
     if (interaction.customId) return watchFromButton(interaction, userId);
     if (!(await deps.enforceCooldown(interaction, COMMAND))) return undefined;
     await deps.safeDefer(interaction, true);
-    switch (interaction.options?.getSubcommand()) {
+    switch (subcommandOf(interaction, "personal-price-alert", ["add", "remove"])) {
       case "add": return add(interaction, userId, games);
       case "remove": return remove(interaction, userId);
       default: return list(interaction, userId);
@@ -132,9 +133,9 @@ function buildCommandHandler(deps: PersonalPriceAlertDeps): CommandHandler<Perso
 
   return {
     canHandle: interaction => {
-      const route = readCommandRoute(interaction);
+      const route = readInteractionSource(interaction);
       return route.kind === "button" ? readPriceWatch(route.customId) !== null
-        : matchesCommand(interaction, { commandNames: [COMMAND], requireGuild: false });
+        : matchesCommandAnywhere(interaction, COMMAND);
     },
     handle: async (interaction, games) => {
       try {

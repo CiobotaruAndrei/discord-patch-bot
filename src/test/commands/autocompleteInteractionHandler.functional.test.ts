@@ -183,13 +183,13 @@ test("/set remove games restricts pool to enabledGames + stale placeholders", as
   assert.ok(!keys.includes("dota2"));
 });
 
-test("/watchlist remove restricts pool to enabledGames + stale placeholders", async () => {
+test("/remove watchlist restricts pool to enabledGames + stale placeholders", async () => {
   const { context } = makeContext({
     getGuildSettings: async (_id: string) => ({ enabledGames: ["cs2", "ghost_game_no_longer_in_config"] })
   });
   const { interaction, responses } = makeInteraction({
-    command: "watchlist",
-    sub: "remove",
+    command: "remove",
+    sub: "watchlist",
     focused: { name: "joc", value: "" },
     guildId: "guild-1"
   });
@@ -201,7 +201,7 @@ test("/watchlist remove restricts pool to enabledGames + stale placeholders", as
   assert.ok(!keys.includes("fortnite"));
 });
 
-test("/price-alert remove sugereaza doar jocurile care au alerte", async () => {
+test("/remove price-alert sugereaza doar jocurile care au alerte", async () => {
   const { context } = makeContext({
     getGuildSettings: async (_id: string) => ({
       priceAlerts: [
@@ -211,8 +211,8 @@ test("/price-alert remove sugereaza doar jocurile care au alerte", async () => {
     })
   });
   const { interaction, responses } = makeInteraction({
-    command: "price-alert",
-    sub: "remove",
+    command: "remove",
+    sub: "price-alert",
     focused: { name: "joc", value: "" },
     guildId: "guild-1"
   });

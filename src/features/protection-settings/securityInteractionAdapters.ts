@@ -1,10 +1,10 @@
 "use strict";
 
 
-import { readGuildCommand } from "../command-registry/commandMatch.js";
 
+import { matchesGuildCommand, receivedSubcommand } from "../command-registry/commandMatch.js";
 import { readLockedChannelPermissionState } from "../channel-lock/channelLockRecoveryRuntime.js";
-import { isSecuritySetSubcommand, START_STOP_TOGGLE_FIELDS } from "./securityCommandFields.js";
+import { isSecuritySetSubcommand, protectionSubcommandOf } from "./securityCommandFields.js";
 
 import type { LockedChannelPermissionState } from "../channel-lock/lockedChannelsRepository.js";
 import { accountAgeLabel, isRecentAccount } from "../account-security/recentAccountPolicy.js";
@@ -30,12 +30,10 @@ export function missingChannelPermissions(perms: { has(flag: bigint): boolean },
 }
 
 export function isSecurityInteraction(interaction: unknown): boolean {
-  const route = readGuildCommand(interaction);
-  if (!route) return false;
-  if (["lock-channel", "unlock-channel", "purge", "purge-amount"].includes(route.commandName)) return true;
-  const subcommand = route.subcommand ?? "";
-  if (route.commandName === "set") return isSecuritySetSubcommand(subcommand);
-  return (route.commandName === "start" || route.commandName === "stop") && Object.hasOwn(START_STOP_TOGGLE_FIELDS, subcommand);
+  if (matchesGuildCommand(interaction, "lock-channel", "unlock-channel", "purge", "purge-amount")) return true;
+  const subcommand = receivedSubcommand(interaction);
+  if (matchesGuildCommand(interaction, "set")) return isSecuritySetSubcommand(subcommand);
+  return matchesGuildCommand(interaction, "start", "stop") && protectionSubcommandOf(subcommand) !== null;
 }
 
 export function resultSize(result: unknown): number {

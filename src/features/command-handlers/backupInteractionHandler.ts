@@ -1,6 +1,6 @@
 "use strict";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-registry/commandMatch.js";
 import type {
   BooleanOption,
   ChatInputInteraction,
@@ -208,14 +208,14 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
     await safeDefer(interaction, true);
-    const subcommand = interaction.commandName === "add" ? "add" : interaction.options.getSubcommand();
+    const subcommand = isCommand(interaction, "add backup") ? "add" : subcommandOf(interaction, "backup", ["add", "list", "preview", "load", "delete"]);
     try {
       if (subcommand === "add") return await handleAdd(interaction, guildId);
       if (subcommand === "list") return await handleList(interaction, guildId);
       if (subcommand === "preview") return await handlePreview(interaction, guildId);
       if (subcommand === "load") return await handleLoad(interaction, guildId);
       if (subcommand === "delete") return await handleDelete(interaction, guildId);
-      return safeEdit(interaction, tr`Eroare: subcomanda \`/backup ${subcommand}\` nu este recunoscuta.`);
+      return safeEdit(interaction, tr`Eroare: subcomanda \`/backup ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
     } catch (err: unknown) {
       deps.logger("WARN", "BACKUP_COMMAND", "Nu am putut procesa /backup", errorDetail(err));
       await safeEdit(interaction, err instanceof BackupRestoreError
@@ -229,8 +229,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
 }
 
 function isBackupCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["backup"] })
-    || matchesCommand(interaction, { commandNames: ["add"], subcommand: "backup" });
+  return matchesGuildCommand(interaction, "backup", "add backup");
 }
 
 function buildBackupCommandHandler(target: BackupContext) {

@@ -1,7 +1,7 @@
 "use strict";
+import { matchesCommandAnywhere } from "../command-registry/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -115,7 +115,7 @@ function createHealthInteractionHandler(deps: HealthDeclaredKeysDeps) {
 }
 
 function isHealthCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["health"], requireGuild: false });
+  return matchesCommandAnywhere(interaction, "health");
 }
 
 

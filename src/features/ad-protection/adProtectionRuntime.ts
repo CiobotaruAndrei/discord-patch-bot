@@ -15,7 +15,6 @@ export interface AdMessage {
   guildId: string;
   authorId: string;
   authorTag: string;
-  bot: boolean;
   channelId: string | null;
   content: string;
   attachmentUrl: string | null;

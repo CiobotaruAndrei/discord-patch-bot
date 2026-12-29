@@ -1,5 +1,6 @@
 "use strict";
 
+import { isCommand, receivedSubcommand } from "../command-registry/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { errorDetail } from "../../shared/errors.js";
@@ -26,7 +27,7 @@ import {
   revertOverwriteWithRetry
 } from "../protection-settings/securityInteractionAdapters.js";
 import { securityRepositories } from "../protection-settings/securityCommandRepositories.js";
-import { SET_CHANNEL_FIELDS, START_STOP_TOGGLE_FIELDS } from "../protection-settings/securityCommandFields.js";
+import { protectionSubcommandOf, securityChannelFieldOf, START_STOP_TOGGLE_FIELDS } from "../protection-settings/securityCommandFields.js";
 import { protectionStopActions } from "../protection-settings/protectionStopActions.js";
 import { captureBaselineOnStart } from "../protection-settings/antiRaidBaselineTrigger.js";
 import { webhookBaselineNoteOnStart } from "../protection-settings/webhookBaselineTrigger.js";
@@ -65,8 +66,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
     if (!guildId) return undefined;
     const guild = interaction.guild;
     await target.safeDefer(interaction, true);
-    const command = interaction.commandName;
-    if (command === "set" && interaction.options.getSubcommand() === "anti-raid-thresholds") {
+    if (isCommand(interaction, "set anti-raid-thresholds")) {
       const stored = await target.getGuildSettings(guildId).then(value => ({ ok: true as const, stored: value?.antiRaidThresholds })).catch((error: unknown) => ({ ok: false as const, error }));
       let failure: unknown = stored.ok ? undefined : stored.error;
       const message = await runAntiRaidThresholdsCommand(interaction.options, {
@@ -80,12 +80,12 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       });
       return respond(interaction, message, failure);
     }
-    if (command === "set") {
+    if (isCommand(interaction, "set")) {
       const channel = interaction.options.getChannel("canal", false) ?? interaction.options.getChannel("channel", true);
       const outcome = await setSecurityChannel(
         {
           guildId,
-          field: SET_CHANNEL_FIELDS[interaction.options.getSubcommand()],
+          field: securityChannelFieldOf(receivedSubcommand(interaction)),
           channelId: channel?.id
         },
         {
@@ -99,10 +99,11 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       const message = renderSetChannelOutcome(outcome, error => target.formatUserError(error, tr`Eroare la salvarea setarii.`));
       return message === null ? undefined : respond(interaction, message, outcomeFailure(outcome));
     }
-    if (command === "start" || command === "stop") {
-      const sub = interaction.options.getSubcommand();
+    if (isCommand(interaction, "start", "stop")) {
+      const command = isCommand(interaction, "start") ? "start" : "stop";
+      const sub = protectionSubcommandOf(receivedSubcommand(interaction));
+      if (sub === null) return undefined;
       const toggle = START_STOP_TOGGLE_FIELDS[sub];
-      if (!toggle) return undefined;
       const toggleGate = protectionToggleGate(interaction, sub);
       const settings = await target.getGuildSettings(guildId);
       const stopActions = protectionStopActions(sub, guildId, {
@@ -135,7 +136,8 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       const message = renderToggleProtectionOutcome(outcome);
       return message === null ? undefined : respond(interaction, webhookNote ? `${message}\n${webhookNote}` : message, outcomeFailure(outcome));
     }
-    if (command === "lock-channel" || command === "unlock-channel") {
+    if (isCommand(interaction, "lock-channel", "unlock-channel")) {
+      const command = isCommand(interaction, "lock-channel") ? "lock-channel" : "unlock-channel";
       const channel = interaction.options.getChannel("canal", false) ?? interaction.options.getChannel("channel", true);
       const everyone = guild?.roles?.everyone;
       const overwrites = channel?.permissionOverwrites;
@@ -221,11 +223,11 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       }
       return respond(interaction, renderLock(outcome), outcomeFailure(outcome));
     }
-    if (command === "purge" || command === "purge-amount") {
+    if (isCommand(interaction, "purge", "purge-amount")) {
       const requested = interaction.options.getInteger("numar", false);
       const purgeChannel = interaction.channel;
       const outcome = await purgeMessages(
-        { amount: requested ?? (command === "purge" ? 50 : 0) },
+        { amount: requested ?? (isCommand(interaction, "purge") ? 50 : 0) },
         {
           canBulkDelete: () => channelBulkDelete(purgeChannel),
           missingPermissions: () => {

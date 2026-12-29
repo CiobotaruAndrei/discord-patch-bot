@@ -1,7 +1,8 @@
 "use strict";
 
-import { isOneOf, memberOf } from "../../shared/unknownValues.js";
-import { readGuildCommand } from "../command-registry/commandMatch.js";
+import { isCommand, subcommandOf } from "../command-registry/commandMatch.js";
+import type { CommandName, SubcommandOf } from "../command-catalog/commandPaths.js";
+import { isOneOf } from "../../shared/unknownValues.js";
 import type {
   ChatInputInteraction,
   IntegerOption,
@@ -93,16 +94,14 @@ interface GameInfoDeps {
 
 type GameInfoContext = GameInfoDeps;
 
-const GAME_INFO_COMMANDS = ["best", "ending", "review-trend", "system", "player-count", "top"] as const;
-const GAME_SUBCOMMANDS = ["crossplay", "platforms", "co-op", "size"] as const;
+const GAME_INFO_COMMANDS = ["best", "ending", "review-trend", "system", "player-count", "top"] as const satisfies readonly CommandName[];
+const GAME_SUBCOMMANDS = ["crossplay", "platforms", "co-op", "size"] as const satisfies readonly SubcommandOf<"game">[];
 type GameInfoKind = (typeof GAME_INFO_COMMANDS)[number] | (typeof GAME_SUBCOMMANDS)[number];
 
 function gameInfoKind(interaction: unknown): GameInfoKind | null {
-  const route = readGuildCommand(interaction);
-  if (route === null) return null;
-  if (route.commandName === "game") return memberOf(GAME_SUBCOMMANDS, route.subcommand);
-  if (route.commandName === "player-count" && route.subcommand !== "game") return null;
-  return memberOf(GAME_INFO_COMMANDS, route.commandName);
+  if (isCommand(interaction, "game")) return subcommandOf(interaction, "game", GAME_SUBCOMMANDS);
+  if (isCommand(interaction, "player-count") && !isCommand(interaction, "player-count game")) return null;
+  return GAME_INFO_COMMANDS.find(name => isCommand(interaction, name)) ?? null;
 }
 
 const TOP_ACTIVE_PLAYER_COUNT_CONCURRENCY = 5;

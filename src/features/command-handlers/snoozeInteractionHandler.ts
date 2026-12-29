@@ -1,7 +1,7 @@
 "use strict";
+import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -81,7 +81,7 @@ function createSnoozeInteractionHandler(deps: SnoozeInteractionDeps) {
     const commandLabel = displayCommandPath(catalogCommand);
     const key = commandPathToSnoozeKey(catalogCommand);
 
-    if (interaction.commandName === "unsnooze") {
+    if (isCommand(interaction, "unsnooze")) {
       await safeDefer(interaction, true);
       const wasSnoozed = await clearCommandSnooze(GuildModel, guildId, key);
       return safeEdit(interaction, wasSnoozed
@@ -103,7 +103,7 @@ function createSnoozeInteractionHandler(deps: SnoozeInteractionDeps) {
 }
 
 function isSnoozeCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["snooze", "unsnooze"] });
+  return matchesGuildCommand(interaction, "snooze", "unsnooze");
 }
 
 

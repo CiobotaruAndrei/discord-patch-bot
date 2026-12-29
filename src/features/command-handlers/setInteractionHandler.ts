@@ -1,6 +1,6 @@
 "use strict";
 
-import { readGuildCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -14,7 +14,7 @@ type MongoFilter = Record<string, unknown>;
 type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
 import { saveDiscountFilters } from "../notifications/subscriptionStateRepository.js";
-import { buildSetUpdatePlan } from "./setUpdatePlan.js";
+import { SET_PLAN_SUBCOMMANDS, buildSetUpdatePlan } from "./setUpdatePlan.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 
 import { handledCommandError } from "../admin-access/commandOutcome.js";
@@ -68,7 +68,7 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
   async function handleSetInteraction(interaction: DiscordInteraction): Promise<unknown> {
     if (!interaction.guild) return undefined;
     const guildId = interaction.guild.id;
-    const sub = interaction.options.getSubcommand();
+    const sub = subcommandOf(interaction, "set", SET_PLAN_SUBCOMMANDS);
     await safeDefer(interaction, true);
 
     const plan = buildSetUpdatePlan(sub, interaction, SUPPORTED_CURRENCIES);
@@ -77,10 +77,8 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
       return safeEdit(interaction, plan.earlyReply);
     }
     if (!plan.confirmMsg || Object.keys({ ...plan.preferences, ...plan.discountFilters }).length === 0) {
-
-      const group = interaction.options.getSubcommandGroup(false);
-      logger("WARN", "SET_COMMAND", `Subcomanda /set necunoscuta: ${sub} (group=${group || "none"})`);
-      return safeEdit(interaction, tr`Eroare: Subcomanda \`/set ${sub}\` nu este recunoscuta. Foloseste \`/help\` pentru lista.`);
+      logger("WARN", "SET_COMMAND", `Subcomanda /set necunoscuta: ${receivedSubcommand(interaction)}`);
+      return safeEdit(interaction, tr`Eroare: Subcomanda \`/set ${receivedSubcommand(interaction)}\` nu este recunoscuta. Foloseste \`/help\` pentru lista.`);
     }
 
     try {
@@ -102,13 +100,9 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
 }
 
 function isDirectSetCommand(interaction: unknown): boolean {
-  const route = readGuildCommand(interaction);
-  if (route?.commandName !== "set") return false;
-  const { group, subcommand } = route;
-  return group !== "games" && group !== "role"
-    && !((group === "add" || group === "remove") && subcommand === "games")
-    && subcommand !== "admin-command-access"
-    && !isSecuritySetSubcommand(subcommand ?? "");
+  return matchesGuildCommand(interaction, "set")
+    && !isCommand(interaction, "set games", "set role", "set add games", "set remove games", "set admin-command-access")
+    && !isSecuritySetSubcommand(receivedSubcommand(interaction));
 }
 
 function buildSetCommandHandler(target: SetContext) {

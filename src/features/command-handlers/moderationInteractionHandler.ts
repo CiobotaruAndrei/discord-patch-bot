@@ -1,7 +1,8 @@
 "use strict";
 
+import { matchesGuildCommand } from "../command-registry/commandMatch.js";
+import type { CommandPath } from "../command-catalog/commandPaths.js";
 import { isOneOf } from "../../shared/unknownValues.js";
-import { readGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   AttachmentOption,
@@ -75,7 +76,7 @@ type Deps = {
 const LIST_ACTIONS = ["timeout-list", "mute-list", "warn-list"] as const;
 type ModerationList = (typeof LIST_ACTIONS)[number];
 
-const ACTION_BY_PATH: ReadonlyMap<string, ModerationCommand | ModerationList> = new Map<string, ModerationCommand | ModerationList>([
+const ACTION_BY_PATH: ReadonlyMap<CommandPath, ModerationCommand | ModerationList> = new Map<CommandPath, ModerationCommand | ModerationList>([
   ["timeout add", "timeout"],
   ["timeout remove", "remove-timeout"],
   ["timeout list", "timeout-list"],
@@ -92,9 +93,8 @@ const ACTION_BY_PATH: ReadonlyMap<string, ModerationCommand | ModerationList> = 
 ]);
 
 function moderationAction(interaction: unknown): ModerationCommand | ModerationList | null {
-  const route = readGuildCommand(interaction);
-  if (route === null) return null;
-  return ACTION_BY_PATH.get(`${route.commandName} ${route.subcommand ?? ""}`) ?? ACTION_BY_PATH.get(route.commandName) ?? null;
+  for (const [path, action] of ACTION_BY_PATH) if (matchesGuildCommand(interaction, path)) return action;
+  return null;
 }
 
 function optionUser(interaction: Interaction): ModerationUser | null { return interaction.options.getUser("utilizator", false) ?? interaction.options.getUser("user", false); }

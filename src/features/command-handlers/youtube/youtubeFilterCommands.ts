@@ -1,5 +1,6 @@
 "use strict";
 
+import type { SubcommandOf } from "../../command-catalog/commandPaths.js";
 import type { YouTubeFilters } from "../../youtube/youtubeTypes.js";
 import type { DiscordInteraction, YouTubeInteractionDeps } from "./youtubeCommandTypes.js";
 import { YOUTUBE_TITLE_WORD_LIMIT, normalizeYouTubeTitleWord } from "../../youtube/youtubeDeliveryPolicy.js";
@@ -15,11 +16,13 @@ import { defaultFilters, formatFilters, onOff, sendYouTubePages } from "./youtub
 import { checkedInput } from "./youtubeCheckedInput.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
+export const YOUTUBE_FILTER_SUBCOMMANDS = ["status", "min-duration", "shorts", "lives", "premieres"] as const satisfies readonly SubcommandOf<"youtube">[];
+
 export function createYouTubeFilterCommands(deps: YouTubeInteractionDeps) {
   const { GuildModel, getGuildSettings, safeEdit, MessageFlags } = deps;
 
-  async function filter(interaction: DiscordInteraction, guildId: string, subcommand: string): Promise<unknown> {
-    const fieldBySubcommand: Record<string, keyof YouTubeFilters> = {
+  async function filter(interaction: DiscordInteraction, guildId: string, subcommand: (typeof YOUTUBE_FILTER_SUBCOMMANDS)[number] | null): Promise<unknown> {
+    const fieldBySubcommand: Record<"shorts" | "lives" | "premieres", keyof YouTubeFilters> = {
       shorts: "excludeShorts",
       lives: "excludeLives",
       premieres: "excludePremieres"
@@ -35,7 +38,7 @@ export function createYouTubeFilterCommands(deps: YouTubeInteractionDeps) {
       await setYouTubeMinDurationSeconds(GuildModel, guildId, seconds);
       return safeEdit(interaction, tr`OK: durata minima YouTube este ${seconds}s.`);
     }
-    const field = fieldBySubcommand[subcommand];
+    const field = subcommand === null ? undefined : fieldBySubcommand[subcommand];
     const state = interaction.options.getString("state", true);
     if (!field || (state !== "on" && state !== "off")) {
       return safeEdit(interaction, tr`Eroare: filtrul sau starea on/off nu este valida.`);
@@ -48,16 +51,16 @@ export function createYouTubeFilterCommands(deps: YouTubeInteractionDeps) {
   async function titleFilter(
     interaction: DiscordInteraction,
     guildId: string,
-    subcommand: string
+    operation: "list" | "clear" | "add" | "remove"
   ): Promise<unknown> {
     const settings = await getGuildSettings(guildId);
     const words = settings?.youtubeTitleIncludeWords || [];
-    if (subcommand === "list") {
+    if (operation === "list") {
       const header = tr`Filtrul inclusiv accepta titluri care contin cel putin una dintre valorile:`;
       const lines = words.length ? [header, ...words.map(word => `- \`${word}\``)] : [];
       return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, lines, tr`Filtrul inclusiv de titlu este gol. Toate titlurile trec acest filtru.`);
     }
-    if (subcommand === "clear") {
+    if (operation === "clear") {
       await clearYouTubeTitleWords(GuildModel, guildId);
       return safeEdit(interaction, tr`OK: filtrul inclusiv de titlu a fost golit.`);
     }
@@ -66,7 +69,7 @@ export function createYouTubeFilterCommands(deps: YouTubeInteractionDeps) {
     const checked = checkedInput(() => normalizeYouTubeTitleWord(rawWord));
     if (!checked.valid) return safeEdit(interaction, tr`Eroare: ${checked.problem}`);
     const word = checked.value;
-    if (subcommand === "add") {
+    if (operation === "add") {
       if (words.length >= YOUTUBE_TITLE_WORD_LIMIT && !words.includes(word)) {
         return safeEdit(interaction, tr`Eroare: filtrul poate avea cel mult ${YOUTUBE_TITLE_WORD_LIMIT} valori.`);
       }

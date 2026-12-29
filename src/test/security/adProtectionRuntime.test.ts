@@ -55,7 +55,6 @@ function message(setup: ReturnType<typeof harness>, overrides: Partial<AdMessage
     guildId: "g1",
     authorId: "u1",
     authorTag: "user#0001",
-    bot: false,
     channelId: "c1",
     content: "Intra pe serverul meu discord.gg/abcd",
     attachmentUrl: null,

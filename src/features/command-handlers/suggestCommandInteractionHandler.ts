@@ -1,7 +1,7 @@
 "use strict";
 
+import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   IntegerOption,
@@ -122,11 +122,9 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
     await safeDefer(interaction, true);
-    if (interaction.commandName === "suggest-command") return handleAdd(interaction, guildId);
-    const resource = interaction.options.getSubcommand();
-    if (interaction.commandName === "add" && resource === "suggestion") return handleAdd(interaction, guildId);
-    if (interaction.commandName === "list" && resource === "suggest-command") return handleList(interaction, guildId);
-    if (interaction.commandName === "delete" && resource === "suggest-command") return handleDelete(interaction, guildId);
+    if (isCommand(interaction, "suggest-command", "add suggestion")) return handleAdd(interaction, guildId);
+    if (isCommand(interaction, "list suggest-command")) return handleList(interaction, guildId);
+    if (isCommand(interaction, "delete suggest-command")) return handleDelete(interaction, guildId);
     return safeEdit(interaction, tr`Eroare: ruta pentru sugestii nu este recunoscuta.`);
   }
 
@@ -134,9 +132,7 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
 }
 
 function isSuggestCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["suggest-command"] })
-    || matchesCommand(interaction, { commandNames: ["add"], subcommand: "suggestion" })
-    || matchesCommand(interaction, { commandNames: ["list", "delete"], subcommand: "suggest-command" });
+  return matchesGuildCommand(interaction, "suggest-command", "add suggestion", "list suggest-command", "delete suggest-command");
 }
 
 function buildSuggestCommandHandler(target: SuggestCommandContext) {

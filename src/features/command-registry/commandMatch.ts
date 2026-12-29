@@ -1,21 +1,12 @@
 "use strict";
 
-import { isRecord, textOf, textOrNull } from "../../shared/unknownValues.js";
+import { isRecord, memberOf, textOf, textOrNull } from "../../shared/unknownValues.js";
+import type { CommandName, CommandPrefix, SubcommandOf } from "../command-catalog/commandPaths.js";
 
-export interface CommandDescriptor {
-  commandNames: readonly string[];
-  requireGuild?: boolean;
-  group?: string | null;
-  subcommand?: string;
-}
-
-export interface CommandRoute {
+export interface InteractionSource {
   kind: "command" | "button" | "autocomplete" | "other";
-  commandName: string;
   customId: string;
   inGuild: boolean;
-  group: string | null;
-  subcommand: string | null;
 }
 
 function callMethod(target: object, name: string, ...args: readonly unknown[]): unknown {
@@ -28,36 +19,44 @@ function callMethod(target: object, name: string, ...args: readonly unknown[]): 
   }
 }
 
-function kindOf(interaction: object): CommandRoute["kind"] {
+function kindOf(interaction: object): InteractionSource["kind"] {
   if (callMethod(interaction, "isChatInputCommand") === true) return "command";
   if (callMethod(interaction, "isButton") === true) return "button";
   return callMethod(interaction, "isAutocomplete") === true ? "autocomplete" : "other";
 }
 
-export function readCommandRoute(interaction: unknown): CommandRoute {
+export function readInteractionSource(interaction: unknown): InteractionSource {
   const source = isRecord(interaction) ? interaction : {};
-  const kind = kindOf(source);
-  const options = kind === "command" && isRecord(source.options) ? source.options : {};
-  return {
-    kind,
-    commandName: textOf(source.commandName),
-    customId: textOf(source.customId),
-    inGuild: Boolean(source.guild),
-    group: textOrNull(callMethod(options, "getSubcommandGroup", false)),
-    subcommand: textOrNull(callMethod(options, "getSubcommand", false))
-  };
+  return { kind: kindOf(source), customId: textOf(source.customId), inGuild: Boolean(source.guild) };
 }
 
-export function readGuildCommand(interaction: unknown): CommandRoute | null {
-  const route = readCommandRoute(interaction);
-  return route.kind === "command" && route.inGuild ? route : null;
+function optionText(interaction: unknown, method: "getSubcommand" | "getSubcommandGroup"): string | null {
+  return isRecord(interaction) && isRecord(interaction.options) ? textOrNull(callMethod(interaction.options, method, false)) : null;
 }
 
-export function matchesCommand(interaction: unknown, descriptor: CommandDescriptor): boolean {
-  const route = readCommandRoute(interaction);
-  if (route.kind !== "command") return false;
-  if (descriptor.requireGuild !== false && !route.inGuild) return false;
-  if (!descriptor.commandNames.includes(route.commandName)) return false;
-  if (descriptor.group !== undefined && route.group !== descriptor.group) return false;
-  return descriptor.subcommand === undefined || route.subcommand === descriptor.subcommand;
+export function receivedSubcommand(interaction: unknown): string {
+  return optionText(interaction, "getSubcommand") ?? "";
+}
+
+export function isCommand(interaction: unknown, ...prefixes: readonly CommandPrefix[]): boolean {
+  const received = [isRecord(interaction) ? textOf(interaction.commandName) : "", optionText(interaction, "getSubcommandGroup"), receivedSubcommand(interaction)]
+    .filter(word => word)
+    .join(" ");
+  return prefixes.some(prefix => received === prefix || received.startsWith(`${prefix} `));
+}
+
+export function subcommandOf<Name extends CommandName, const Known extends SubcommandOf<Name>>(
+  interaction: unknown,
+  name: Name,
+  known: readonly Known[]
+): Known | null {
+  return isCommand(interaction, name) ? memberOf(known, receivedSubcommand(interaction)) : null;
+}
+
+export function matchesCommandAnywhere(interaction: unknown, ...prefixes: readonly CommandPrefix[]): boolean {
+  return readInteractionSource(interaction).kind === "command" && isCommand(interaction, ...prefixes);
+}
+
+export function matchesGuildCommand(interaction: unknown, ...prefixes: readonly CommandPrefix[]): boolean {
+  return readInteractionSource(interaction).inGuild && matchesCommandAnywhere(interaction, ...prefixes);
 }

@@ -25,7 +25,8 @@ import type { DelegationSanctionContext } from "../moderation-guard/elevatedRole
 import type { PermissionRequestModelLike } from "../moderation-guard/permissionRequestRepository.js";
 import type { BotObservationModelLike } from "./botObservationRepository.js";
 import type { NewAccountAlertClaim } from "./newAccountAlertDedup.js";
-import { alertChannel, ownerMention, type MessageEvent, type SecurityClient } from "../security-alerts/securityAlertChannel.js";
+import type { IncomingMessage } from "../../shared/incomingMessage.js";
+import { alertChannel, ownerMention, type SecurityClient } from "../security-alerts/securityAlertChannel.js";
 import { botRequesterWithRetry, memberRoles, type GuildMemberEvent } from "./botAddRequester.js";
 import { tr, msg, translated } from "../../shared/language/botLanguage.js";
 
@@ -102,11 +103,11 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
   async function observeBotMessage(
     guildId: string,
     botId: string,
-    message: MessageEvent,
+    message: IncomingMessage,
     verdict: "safe" | "uncertain" | "policy-violation" | "risky-file" | "confirmed"
   ) {
-    const at = new Date(message.createdTimestamp ?? now());
-    const key = `message:${message.id ?? `${message.channel?.id ?? ""}:${at.getTime()}`}:${verdict}`;
+    const at = new Date(message.createdAt ?? now());
+    const key = `message:${message.id ?? `${message.channelId ?? ""}:${at.getTime()}`}:${verdict}`;
     return recordBotObservationEvent(deps.GuildModel, guildId, botId, {
       key,
       kind: `message-${verdict}`,

@@ -1,7 +1,7 @@
 "use strict";
+import { matchesGuildCommand } from "../command-registry/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -63,7 +63,7 @@ function createSourcesStatusHandler(deps: SourcesStatusDeps) {
 }
 
 function isSourcesStatusCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["sources"], subcommand: "status" });
+  return matchesGuildCommand(interaction, "sources status");
 }
 
 

@@ -31,6 +31,6 @@ export function buildSettableAdminScopeChoices(inputValue: unknown): AdminScopeC
       value: entry.command
     }));
   const includeGlobal = !input || GLOBAL_ADMIN_SCOPE_ID.includes(input) || "toate".includes(input);
-  const head = includeGlobal ? [{ name: tr`global (toate comenzile admin)`, value: GLOBAL_ADMIN_SCOPE_ID as string }] : [];
+  const head = includeGlobal ? [{ name: tr`global (toate comenzile admin)`, value: GLOBAL_ADMIN_SCOPE_ID }] : [];
   return [...head, ...matched].slice(0, MAX_SCOPE_CHOICES);
 }

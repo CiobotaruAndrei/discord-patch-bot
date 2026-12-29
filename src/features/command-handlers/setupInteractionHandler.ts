@@ -1,3 +1,4 @@
+import { matchesGuildCommand } from "../command-registry/commandMatch.js";
 import { randomBytes } from "node:crypto";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { InteractionMessage, MessageComponentInteraction } from "../command-presentation/paginationTypes.js";
@@ -6,7 +7,6 @@ import type { DiscordChannel, SubscriptionContext, SubscriptionInteraction, Subs
 import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
 import { INTERACTION_EDIT_WINDOW_MS } from "../command-presentation/paginationControls.js";
 import { buildSetupComponents, buildSetupEmbeds, SETUP_MODULES, setupControlId, type SetupModule, type SetupModuleKey, type SetupSelection } from "../command-presentation/setupPanel.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import { saveNotificationRole } from "../guild-config/guildConfigRepository.js";
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import { fieldAt } from "../../shared/discordGuildReading.js";
@@ -141,7 +141,7 @@ function buildSetupCommandHandler(target: SetupContext) {
   }
 
   const command: CommandHandler<SetupInteraction> = {
-    canHandle: interaction => matchesCommand(interaction, { commandNames: ["setup"] }),
+    canHandle: interaction => matchesGuildCommand(interaction, "setup"),
     handle: async (interaction, games) => {
       const guildId = interaction.guild?.id;
       if (!guildId) return undefined;

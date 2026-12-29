@@ -1,9 +1,9 @@
 "use strict";
+import { matchesGuildCommand } from "../command-registry/commandMatch.js";
 import { parseNumericPrice as numericPrice } from "../../shared/priceParsing.js";
 
 import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 import { resolveCurrencyCode } from "../../shared/domain.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption
@@ -196,7 +196,7 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
 }
 
 function isDealScoreCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["deal-score"] });
+  return matchesGuildCommand(interaction, "deal-score");
 }
 
 function buildDealScoreCommandHandler(target: DealScoreContext) {

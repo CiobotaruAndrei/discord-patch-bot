@@ -28,7 +28,7 @@ function harness() {
     errorDetail: (err: unknown) => String(err),
     eventModules: [securityEvents({
       handleGuildMemberAdd: async () => undefined,
-      handleMessageCreate: async (message: { content?: string | null }) => { scanned.push(message.content ?? ""); },
+      handleMessage: async message => { scanned.push(message.text); },
       handleChannelDelete: async () => undefined
     }), adProtectionEvents({
       handleMessage: async message => { ads.push(message); return { kind: "not-an-ad" as const }; }

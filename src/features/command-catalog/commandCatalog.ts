@@ -1,12 +1,14 @@
 "use strict";
 
 import type { CommandAccessRule, CommandCatalogHelpEntry } from "./commandCatalogTypes.js";
-import { CORE_COMMAND_ACCESS, CORE_CATALOG_HELP } from "./coreCatalog.js";
-import { GAME_INFO_COMMAND_ACCESS, GAME_INFO_CATALOG_HELP } from "./gameInfoCatalog.js";
-import { NOTIFICATIONS_COMMAND_ACCESS, NOTIFICATIONS_CATALOG_HELP } from "./notificationsCatalog.js";
-import { YOUTUBE_COMMAND_ACCESS, YOUTUBE_CATALOG_HELP } from "./youtubeCatalog.js";
-import { ADMIN_COMMAND_ACCESS, ADMIN_CATALOG_HELP } from "./adminCatalog.js";
-export const COMMAND_ACCESS_MANIFEST: readonly CommandAccessRule[] = [
+import { DECLARED_COMMANDS, type DeclaredAccessRule } from "./commandPaths.js";
+import { CORE_COMMAND_ACCESS } from "./coreCatalog.js";
+import { GAME_INFO_COMMAND_ACCESS } from "./gameInfoCatalog.js";
+import { NOTIFICATIONS_COMMAND_ACCESS } from "./notificationsCatalog.js";
+import { YOUTUBE_COMMAND_ACCESS } from "./youtubeCatalog.js";
+import { ADMIN_COMMAND_ACCESS } from "./adminCatalog.js";
+
+const DECLARED_ACCESS: readonly DeclaredAccessRule[] = [
   ...CORE_COMMAND_ACCESS,
   ...GAME_INFO_COMMAND_ACCESS,
   ...NOTIFICATIONS_COMMAND_ACCESS,
@@ -14,13 +16,9 @@ export const COMMAND_ACCESS_MANIFEST: readonly CommandAccessRule[] = [
   ...ADMIN_COMMAND_ACCESS
 ];
 
-export const COMMAND_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
-  ...CORE_CATALOG_HELP,
-  ...GAME_INFO_CATALOG_HELP,
-  ...NOTIFICATIONS_CATALOG_HELP,
-  ...YOUTUBE_CATALOG_HELP,
-  ...ADMIN_CATALOG_HELP
-];
+export const COMMAND_ACCESS_MANIFEST: readonly CommandAccessRule[] = DECLARED_ACCESS;
+
+export const COMMAND_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = DECLARED_COMMANDS;
 
 const RULE_BY_COMMAND = new Map(COMMAND_ACCESS_MANIFEST.map(rule => [rule.command, rule] as const));
 

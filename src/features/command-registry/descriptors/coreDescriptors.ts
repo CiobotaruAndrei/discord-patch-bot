@@ -18,11 +18,11 @@ export function coreDescriptors(
   define: DefineDescriptor
 ): readonly AnyCommandHandlerDescriptor[] {
   return [
-    define({ id: "suggest-command", needs: SUGGEST_COMMAND_HANDLER_KEYS, domain: "core", help: ["suggest-command"], build: context => chatInputRoute(attachSuggestCommandInteractionHandler.buildCommandHandler(context)) }),
-    define({ id: "report", needs: REPORT_HANDLER_KEYS, domain: "core", help: ["report"], build: context => chatInputRoute(attachReportInteractionHandler.buildCommandHandler(context)) }),
-    define({ id: "status", needs: STATUS_HANDLER_KEYS, domain: "core", help: ["status"], build: context => chatInputRoute(attachStatusInteractionHandler.buildCommandHandler(context)) }),
-    define({ id: "latest", needs: LATEST_HANDLER_KEYS, domain: "core", help: ["latest"], build: context => chatInputRoute(attachLatestInteractionHandler.buildCommandHandler(context)) }),
-    define({ id: "simple", needs: SIMPLE_HANDLER_KEYS, domain: "core", scope: "global", help: ["ping", "games"], build: context => chatInputRoute(attachSimpleCommandsHandler.buildCommandHandler(context)) }),
-    define({ id: "help", needs: HELP_HANDLER_KEYS, domain: "core", scope: "global", help: ["help"], autocomplete: ["help command"], build: context => chatInputRoute(attachHelpInteractionHandler.buildCommandHandler(context)) }),
+    define({ id: "suggest-command", needs: SUGGEST_COMMAND_HANDLER_KEYS, domain: "core", build: context => chatInputRoute(attachSuggestCommandInteractionHandler.buildCommandHandler(context)) }),
+    define({ id: "report", needs: REPORT_HANDLER_KEYS, domain: "core", build: context => chatInputRoute(attachReportInteractionHandler.buildCommandHandler(context)) }),
+    define({ id: "status", needs: STATUS_HANDLER_KEYS, domain: "core", build: context => chatInputRoute(attachStatusInteractionHandler.buildCommandHandler(context)) }),
+    define({ id: "latest", needs: LATEST_HANDLER_KEYS, domain: "core", build: context => chatInputRoute(attachLatestInteractionHandler.buildCommandHandler(context)) }),
+    define({ id: "simple", needs: SIMPLE_HANDLER_KEYS, domain: "core", build: context => chatInputRoute(attachSimpleCommandsHandler.buildCommandHandler(context)) }),
+    define({ id: "help", needs: HELP_HANDLER_KEYS, domain: "core", build: context => chatInputRoute(attachHelpInteractionHandler.buildCommandHandler(context)) }),
   ];
 }

@@ -95,7 +95,7 @@ test("stores: reset/gol -> lista goala; tokens mapati; token necunoscut respins"
 });
 
 test("subcomanda necunoscuta -> plan gol, fara confirmMsg", () => {
-  const plan = buildSetUpdatePlan("does-not-exist", makeInteraction({}), CURRENCIES);
+  const plan = buildSetUpdatePlan(null, makeInteraction({}), CURRENCIES);
   assert.deepEqual([plan.preferences, plan.discountFilters], [{}, {}]);
   assert.equal(plan.confirmMsg, "");
   assert.equal(plan.earlyReply, undefined);

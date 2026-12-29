@@ -1,10 +1,10 @@
 import type { CommandAccessRule, CommandCatalogHelpEntry } from "./commandCatalogTypes.js";
 
-export const YOUTUBE_COMMAND_ACCESS: readonly CommandAccessRule[] = [
+export const YOUTUBE_COMMAND_ACCESS = [
   { command: "youtube", access: "admin", discordAdminPermissions: true }
-];
+] as const satisfies readonly CommandAccessRule[];
 
-export const YOUTUBE_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
+export const YOUTUBE_CATALOG_HELP = [
   { command: "/youtube subscribe", topic: "youtube", description: "Adauga un canal YouTube in lista urmarita folosind un link, un handle @nume sau un channel ID. Videoclipurile mai vechi de o luna sunt ignorate, iar cele recente pot fi livrate la prima activare.", example: "/youtube subscribe canal:@numeCanal" },
   { command: "/youtube unsubscribe", topic: "youtube", description: "Scoate un canal YouTube din lista urmarita. Autocomplete afiseaza numai canalele salvate pe server.", example: "/youtube unsubscribe canal:UCxxxxxxxxxxxxxxxxxxxxxx" },
   { command: "/youtube list", topic: "youtube", description: "Listeaza canalele YouTube urmarite, ultima verificare si ultima eroare cunoscuta pentru fiecare.", example: "/youtube list" },
@@ -26,4 +26,4 @@ export const YOUTUBE_CATALOG_HELP: readonly CommandCatalogHelpEntry[] = [
   { command: "/youtube title-filter clear", topic: "youtube", description: "Goleste filtrul inclusiv, astfel incat titlul sa nu mai fie restrictionat.", example: "/youtube title-filter clear" },
   { command: "/youtube status", topic: "youtube", description: "Afiseaza starea completa a modulului YouTube: notificari, canal Discord, canale urmarite, ultima verificare, erori si filtre.", example: "/youtube status" },
   { command: "/youtube clear-errors", topic: "youtube", description: "Curata istoricul local al erorilor YouTube dupa ce problema a fost investigata sau rezolvata.", example: "/youtube clear-errors" }
-];
+] as const satisfies readonly CommandCatalogHelpEntry[];

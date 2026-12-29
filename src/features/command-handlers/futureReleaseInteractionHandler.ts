@@ -1,7 +1,7 @@
 "use strict";
 
+import { matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-registry/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   InteractionUserRef,
@@ -153,21 +153,21 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
   async function handleFutureRelease(interaction: DiscordInteraction): Promise<unknown> {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
-    const subcommand = interaction.options.getSubcommand();
+    const subcommand = subcommandOf(interaction, "future-release", ["add", "list", "delete", "start", "stop"]);
     await safeDefer(interaction, subcommand !== "list");
     if (subcommand === "add") return handleAdd(interaction, guildId);
     if (subcommand === "list") return handleList(interaction, guildId);
     if (subcommand === "delete") return handleDelete(interaction, guildId);
     if (subcommand === "start") return handleStart(interaction, guildId);
     if (subcommand === "stop") return handleStop(interaction, guildId);
-    return safeEdit(interaction, tr`Eroare: subcomanda \`/future-release ${subcommand}\` nu este recunoscuta.`);
+    return safeEdit(interaction, tr`Eroare: subcomanda \`/future-release ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
   }
 
   return { handleFutureRelease };
 }
 
 function isFutureReleaseCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["future-release"] });
+  return matchesGuildCommand(interaction, "future-release");
 }
 
 function buildFutureReleaseCommandHandler(target: FutureReleaseContext) {

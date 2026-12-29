@@ -192,8 +192,8 @@ test("/youtube notify channel blocheaza configurarea fara View Channel (R[Medium
 test("un cuvant nevalid pentru filtru primeste motivul, fara stack-ul erorii", async () => {
   const harness = createHarness();
   const result = await harness.handler.handleYouTubeInteraction(makeInteraction({
-    group: "title-filter",
-    subcommand: "add",
+    group: "add",
+    subcommand: "title-filter",
     strings: { word: "x".repeat(101) }
   }));
   assert.equal(harness.writes.length, 0);
@@ -204,8 +204,8 @@ test("un cuvant nevalid pentru filtru primeste motivul, fara stack-ul erorii", a
 test("o eroare a bazei de date la filtru ajunge la plasa comenzii, nu este aratata utilizatorului", async () => {
   const harness = createHarness({}, { findOneAndUpdate: async () => { throw new Error("mongo-host-intern cazut"); } });
   await assert.rejects(harness.handler.handleYouTubeInteraction(makeInteraction({
-    group: "title-filter",
-    subcommand: "add",
+    group: "add",
+    subcommand: "title-filter",
     strings: { word: "trailer" }
   })), /mongo-host-intern/);
   assert.equal(harness.replies.some(reply => String(reply).includes("mongo-host-intern")), false);

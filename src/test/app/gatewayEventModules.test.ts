@@ -17,6 +17,7 @@ function start(module: GatewayEventModule) {
   const alerts: Array<{ kind: string; guildId: string | undefined }> = [];
   module.register({
     client,
+    messages: { subscribe: () => undefined },
     logger: (_level, context) => { logged.push(context); },
     adminAlert: async (kind, _title, _body, guildId) => { alerts.push({ kind, guildId }); },
     security: createMetricRecorders(metrics).security,

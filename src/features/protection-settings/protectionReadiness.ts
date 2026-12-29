@@ -1,5 +1,6 @@
 "use strict";
 
+import type { ProtectionSubcommand } from "./securityCommandFields.js";
 import { PermissionFlagsBits } from "discord.js";
 
 import { blockingGaps, describeGuardReadiness, moderationGuardReadiness } from "../moderation-guard/moderationGuardReadiness.js";
@@ -31,7 +32,7 @@ export interface ProtectionToggleGate {
   degradedReport: () => string | null;
 }
 
-export function protectionToggleGate(interaction: SecurityInteraction, subcommand: string): ProtectionToggleGate {
+export function protectionToggleGate(interaction: SecurityInteraction, subcommand: ProtectionSubcommand): ProtectionToggleGate {
   const ownerId = interaction.guild?.ownerId;
   return {
     ownerOnly: subcommand === "anti-raid",

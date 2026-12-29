@@ -347,7 +347,7 @@ test("fara acces la incidente, oprirea anti-raid se refuza in loc sa presupuna c
 });
 
 test("subcomenzile care nu sunt anti-raid nu consulta deloc incidentele (F-25)", async () => {
-  for (const sub of ["moderation-guard", "ad-protection", "anti-raid-dry-run", "new-account-alerts"]) {
+  for (const sub of ["moderation-guard", "ad-protection", "anti-raid-dry-run", "new-account-alerts"] as const) {
     const actions = protectionStopActions(sub, "g1", { disableProtection: async () => undefined });
     assert.equal(actions.needsActiveIncident, false, `${sub} nu depinde de un incident anti-raid`);
     assert.equal(await actions.readStopRefusal(), null);

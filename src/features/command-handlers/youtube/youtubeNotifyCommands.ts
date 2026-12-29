@@ -22,7 +22,7 @@ import { tr, translated } from "../../../shared/language/botLanguage.js";
 export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
   const { GuildModel, GuildYoutubeErrorModel, getGuildSettings, checkChannelPermissions, safeEdit, MessageFlags } = deps;
 
-  async function notify(interaction: DiscordInteraction, guildId: string, subcommand: string): Promise<unknown> {
+  async function notify(interaction: DiscordInteraction, guildId: string, subcommand: "channel" | "on" | "off" | "status" | null): Promise<unknown> {
     const settings = await getGuildSettings(guildId);
     if (subcommand === "channel") {
       const channel = interaction.options.getChannel("channel", true);
@@ -62,17 +62,17 @@ export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
   async function channelRoute(
     interaction: DiscordInteraction,
     guildId: string,
-    subcommand: string
+    operation: "list" | "add" | "remove"
   ): Promise<unknown> {
     const settings = await getGuildSettings(guildId);
-    if (subcommand === "list") return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, youTubeRouteLines(settings), translated(YOUTUBE_ROUTES_EMPTY));
+    if (operation === "list") return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, youTubeRouteLines(settings), translated(YOUTUBE_ROUTES_EMPTY));
     const youtubeChannelId = interaction.options.getString("canal", true);
     const subscription = settings?.youtubeChannels?.find(channel => channel.channelId === youtubeChannelId);
     if (!youtubeChannelId || !subscription) {
       return safeEdit(interaction, tr`Eroare: alege un canal YouTube urmarit.`);
     }
     const existingRoute = (settings?.youtubeChannelRoutes || []).find(route => route.channelId === youtubeChannelId);
-    if (subcommand === "add") {
+    if (operation === "add") {
       const discordChannel = interaction.options.getChannel("discord", true);
       if (!discordChannel?.id) return safeEdit(interaction, tr`Eroare: alege un canal Discord valid.`);
       const permissions = await checkChannelPermissions(interaction, discordChannel.id);

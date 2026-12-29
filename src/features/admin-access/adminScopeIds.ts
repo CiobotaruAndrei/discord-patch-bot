@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CommandRoleScope } from "../command-catalog/commandPaths.js";
 import { COMMAND_HELP_ENTRIES } from "../command-help/commandHelpCatalog.js";
 import { canonicalAdminCommandAccessScope } from "./adminCommandAccessScope.js";
 import adminCommandRouterGuard from "./adminCommandRouterGuard.js";
@@ -14,8 +15,7 @@ type ScopeProbeInteraction = {
   };
 };
 
-declare const adminScopeIdBrand: unique symbol;
-export type AdminScopeId = string & { readonly [adminScopeIdBrand]: true };
+export type AdminScopeId = CommandRoleScope;
 
 
 function probeInteractionFromPath(commandPath: string): ScopeProbeInteraction {
@@ -53,12 +53,8 @@ export function isAdminScopeId(value: string): value is AdminScopeId {
   return ADMIN_SCOPE_ID_SET.has(value);
 }
 
-function requiredScopeId(value: string): AdminScopeId {
-  if (!isAdminScopeId(value)) throw new Error(`Scope-ul de admin ${value} lipseste din catalog`);
-  return value;
-}
+export const GLOBAL_ADMIN_SCOPE_ID = "global" satisfies AdminScopeId;
 
-export const GLOBAL_ADMIN_SCOPE_ID: AdminScopeId = requiredScopeId("global");
 export function parseAdminScopeId(value: string | null | undefined): AdminScopeId | null {
   const raw = String(value ?? "").trim();
   if (raw.startsWith("/") && !isSettableAdminCommandPath(raw)) return null;

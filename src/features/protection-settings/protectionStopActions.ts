@@ -1,5 +1,6 @@
 "use strict";
 
+import type { ProtectionSubcommand } from "./securityCommandFields.js";
 import { MODERATION_GUARD_TYPES } from "../moderation-guard/moderationGuardDecision.js";
 import { decideAntiRaidStop, describeAntiRaidStopRefusal } from "../anti-raid/antiRaidStopPolicy.js";
 
@@ -24,7 +25,7 @@ export interface ProtectionStopActions {
 }
 
 export function protectionStopActions(
-  subcommand: string,
+  subcommand: ProtectionSubcommand,
   guildId: string,
   deps: ProtectionStopDeps
 ): ProtectionStopActions {

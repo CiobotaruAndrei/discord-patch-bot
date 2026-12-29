@@ -1,6 +1,6 @@
 "use strict";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -117,19 +117,19 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
   }
 
   async function handleStatusInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
-    const subcommand = interaction.options.getSubcommand?.(false) || "game";
-    if (subcommand !== "watchlist" && !interaction.options.getString("joc")) {
+    const forWatchlist = isCommand(interaction, "status watchlist");
+    if (!forWatchlist && !interaction.options.getString("joc")) {
       return interaction.reply({ content: tr`Eroare: Trebuie sa specifici un joc.`, flags: MessageFlags.Ephemeral });
     }
     if (!(await enforceCooldown(interaction, "status"))) return undefined;
-    return subcommand === "watchlist" ? handleWatchlist(interaction, games) : handleGame(interaction, games);
+    return forWatchlist ? handleWatchlist(interaction, games) : handleGame(interaction, games);
   }
 
   return { handleStatusInteraction };
 }
 
 function isStatusCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["status"] });
+  return matchesGuildCommand(interaction, "status");
 }
 
 function buildStatusCommandHandler(target: StatusDeclaredKeysDeps) {

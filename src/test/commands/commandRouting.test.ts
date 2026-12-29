@@ -185,6 +185,7 @@ test("routing: fiecare slash command top-level e revendicat de exact un handler 
       : command === "template" ? "set"
       : command === "notification" ? "preview"
       : command === "game-alias" ? "list"
+      : command === "watchlist" ? "show"
       : "x";
     const claimants = soleClaimant(chatInput(command, null, subcommand));
     assert.deepEqual(claimants, [expectedOwner], `/${command} e rutat exact catre handler-ul ${expectedOwner}, nimic altceva nu il revendica`);
@@ -251,6 +252,7 @@ test("routing: toate familiile de comenzi din tabel au un handler care le revend
       : command === "template" ? "set"
       : command === "notification" ? "preview"
       : command === "game-alias" ? "list"
+      : command === "watchlist" ? "show"
       : "x";
     assert.equal(handlers[owner].canHandle(chatInput(command, group, subcommand)), true, `${owner} revendica /${command}`);
   }

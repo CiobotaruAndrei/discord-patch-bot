@@ -16,7 +16,7 @@ export function createSecurityRuntime(deps: SecurityRuntimeDeps) {
 
   return Object.freeze({
     handleGuildMemberAdd: botAdd.handleGuildMemberAdd,
-    handleMessageCreate: messages.handleMessageCreate,
+    handleMessage: messages.handleMessage,
     handleChannelDelete: channels.handleChannelDelete
   });
 }

@@ -1,6 +1,6 @@
 "use strict";
 
-import { readGuildCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   BooleanOption,
   ChatInputInteraction,
@@ -220,10 +220,9 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
     const authorizedInteraction = await authorizeOwner(interaction);
     if (!authorizedInteraction) return handledCommandError("owner-only-admin-command-access");
     await safeDefer(authorizedInteraction, true);
-    const subcommand = authorizedInteraction.options.getSubcommand(false);
-    if (authorizedInteraction.commandName === "set" && subcommand === "admin-command-access") return handleSet(authorizedInteraction, guildId);
-    if (authorizedInteraction.commandName === "delete" && subcommand === "admin-command-access") return handleDelete(authorizedInteraction, guildId);
-    if (authorizedInteraction.commandName === "admin-command-access" && subcommand === "list") return handleList(authorizedInteraction, guildId);
+    if (isCommand(authorizedInteraction, "set admin-command-access")) return handleSet(authorizedInteraction, guildId);
+    if (isCommand(authorizedInteraction, "delete admin-command-access")) return handleDelete(authorizedInteraction, guildId);
+    if (isCommand(authorizedInteraction, "admin-command-access list")) return handleList(authorizedInteraction, guildId);
     return safeEdit(authorizedInteraction, tr`Eroare: subcomanda de acces admin nu este recunoscuta.`);
   }
 
@@ -231,10 +230,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
 }
 
 function isAdminCommandAccessCommand(interaction: unknown): boolean {
-  const route = readGuildCommand(interaction);
-  if (!route) return false;
-  if (route.commandName === "admin-command-access") return true;
-  return (route.commandName === "set" || route.commandName === "delete") && route.subcommand === "admin-command-access";
+  return matchesGuildCommand(interaction, "admin-command-access", "set admin-command-access", "delete admin-command-access");
 }
 
 function buildAdminCommandAccessCommandHandler(target: AdminCommandAccessContext) {

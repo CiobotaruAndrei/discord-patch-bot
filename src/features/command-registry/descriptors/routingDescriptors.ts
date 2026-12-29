@@ -8,12 +8,12 @@ import attachFallbackInteractionHandler from "../../command-handlers/fallbackInt
 
 export function routingLeadingDescriptors(define: DefineDescriptor): readonly AnyCommandHandlerDescriptor[] {
   return [
-    define({ id: "autocomplete", needs: AUTOCOMPLETE_HANDLER_KEYS, domain: "routing", scope: "global", help: [], autocomplete: ["slash-options"], build: context => autocompleteRoute(attachAutocompleteInteractionHandler.buildCommandHandler(context)) })
+    define({ id: "autocomplete", needs: AUTOCOMPLETE_HANDLER_KEYS, domain: "routing", build: context => autocompleteRoute(attachAutocompleteInteractionHandler.buildCommandHandler(context)) })
   ];
 }
 
 export function routingTrailingDescriptors(define: DefineDescriptor): readonly AnyCommandHandlerDescriptor[] {
   return [
-    define({ id: "fallback", needs: FALLBACK_HANDLER_KEYS, domain: "routing", scope: "global", access: "mixed", help: [], build: context => anyInteractionRoute(attachFallbackInteractionHandler.buildCommandHandler(context)) })
+    define({ id: "fallback", needs: FALLBACK_HANDLER_KEYS, domain: "routing", build: context => anyInteractionRoute(attachFallbackInteractionHandler.buildCommandHandler(context)) })
   ];
 }

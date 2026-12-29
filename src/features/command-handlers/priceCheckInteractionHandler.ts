@@ -1,6 +1,6 @@
 "use strict";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
+import { matchesGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption
@@ -114,7 +114,7 @@ function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
 }
 
 function isPriceCheckCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["price-check"] });
+  return matchesGuildCommand(interaction, "price-check");
 }
 
 function buildPriceCheckCommandHandler(target: PriceCheckContext) {

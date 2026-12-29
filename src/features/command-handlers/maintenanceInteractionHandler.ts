@@ -1,7 +1,7 @@
 "use strict";
 
+import { matchesGuildCommand } from "../command-registry/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   BaseChatInputInteraction
 } from "./discordInteractionPorts.js";
@@ -221,7 +221,7 @@ function createMaintenanceInteractionHandler(deps: MaintenanceDeps) {
 }
 
 function isMaintenanceCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["maintenance"] });
+  return matchesGuildCommand(interaction, "maintenance");
 }
 
 function buildMaintenanceCommandHandler(target: MaintenanceContext) {

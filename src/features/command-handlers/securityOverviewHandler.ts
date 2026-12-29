@@ -1,6 +1,6 @@
 "use strict";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
@@ -81,16 +81,14 @@ interface OverviewInteraction {
   reply: (payload: { content: string; ephemeral: boolean; allowedMentions?: { parse: readonly never[] } }) => Promise<unknown>;
 }
 
-const OVERVIEW_COMMANDS = ["security-log", "security-status"] as const;
-
 function isSecurityOverviewInteraction(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: OVERVIEW_COMMANDS });
+  return matchesGuildCommand(interaction, "security-log", "security-status");
 }
 
 function readOverviewRequest(interaction: OverviewInteraction): SecurityOverviewRequest | null {
   const guildId = interaction.guild?.id;
   if (!guildId) return null;
-  const command = interaction.commandName === "security-status" ? "security-status" : "security-log";
+  const command = isCommand(interaction, "security-status") ? "security-status" : "security-log";
   const rawSource = interaction.options?.getString?.("sursa", false) ?? null;
   const source = rawSource === "audit" || rawSource === "raid" || rawSource === "ad" || rawSource === "approval"
     ? rawSource

@@ -1,7 +1,7 @@
 "use strict";
 
+import { isCommand, matchesGuildCommand, subcommandOf } from "../command-registry/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption,
@@ -36,7 +36,7 @@ function activeTemplate(settings: GuildSettings | null, field: MessageTemplateFi
 
 function createTemplatePreviewHandler(deps: TemplatePreviewDeps) {
   async function template(interaction: DiscordInteraction, guildId: string, settings: GuildSettings | null): Promise<unknown> {
-    const subcommand = interaction.options.getSubcommand(false);
+    const subcommand = subcommandOf(interaction, "template", ["status", "reset"]);
     const command = String(interaction.options.getString("command", true) || "").trim();
     const spec = templateSpecFor(command);
     if (!spec) return deps.safeEdit(interaction, tr`Comanda \`${command}\` nu suporta template personalizat.`);
@@ -121,15 +121,14 @@ function createTemplatePreviewHandler(deps: TemplatePreviewDeps) {
     if (!guildId) return undefined;
     await deps.safeDefer(interaction, true);
     const settings = await deps.getGuildSettings(guildId);
-    return interaction.commandName === "template" ? template(interaction, guildId, settings) : preview(interaction, settings);
+    return isCommand(interaction, "template") ? template(interaction, guildId, settings) : preview(interaction, settings);
   }
 
   return { handle };
 }
 
 function isTemplateOrPreview(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["template"] })
-    || matchesCommand(interaction, { commandNames: ["notification"], subcommand: "preview" });
+  return matchesGuildCommand(interaction, "template", "notification preview");
 }
 
 function buildTemplatePreviewHandler(target: TemplatePreviewDeps) {

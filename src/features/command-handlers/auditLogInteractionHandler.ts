@@ -1,6 +1,6 @@
 "use strict";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
+import { isCommand, matchesGuildCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
   IntegerOption,
@@ -123,7 +123,7 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
       batchSize: BATCH_SIZE,
       maxBatches: MAX_BATCHES,
       intervalMs: batchIntervalMs,
-      fetchPage: pageLoader(guildId, range, interaction.commandName === "bot-log"),
+      fetchPage: pageLoader(guildId, range, isCommand(interaction, "bot-log")),
       sendInitial: content => safeEdit(interaction, payloadOf(content)),
       sendFollowUp: typeof followUp === "function" ? content => followUp.call(interaction, payloadOf(content)) : null,
       schedule: scheduleAuditBatch,
@@ -148,8 +148,7 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
     if (!guildId) return undefined;
     await safeDefer(interaction, true);
     const respond = (content: string): Promise<unknown> => safeEdit(interaction, { content, allowedMentions: NO_MENTIONS });
-    const subcommand = typeof interaction.options.getSubcommand === "function" ? interaction.options.getSubcommand(false) : "recent";
-    if (subcommand === "older") {
+    if (isCommand(interaction, "bot-log older", "server-log older")) {
       const range = parseAuditDateRange(interaction.options.getString("period", true), interaction.options.getString("start", true));
       if (!range) {
         return respond(tr`Eroare: foloseste \`period:zi\` sau \`period:saptamana\` cu \`start:YYYY-MM-DD\`, ori \`period:luna\` cu \`start:YYYY-MM\`.`);
@@ -157,7 +156,7 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
       return deliverOlderBatches(interaction, guildId, frozenAt(range, new Date()), offsetFromInteraction(interaction));
     }
     const limit = limitFromInteraction(interaction);
-    const lines = interaction.commandName === "bot-log"
+    const lines = isCommand(interaction, "bot-log")
       ? botLogLines(await listBotAuditEntries(GuildAuditLogModel, guildId, limit))
       : serverLogLines(await listServerAuditEntries(GuildAuditLogModel, guildId, limit));
     return sendPaginatedEdit(interaction, payload => safeEdit(interaction, payload), lines, { ephemeral: true, allowedMentions: NO_MENTIONS });
@@ -167,7 +166,7 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
 }
 
 function isAuditLogCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["bot-log", "server-log"] });
+  return matchesGuildCommand(interaction, "bot-log", "server-log");
 }
 
 function buildAuditLogCommandHandler(target: AuditLogContext) {

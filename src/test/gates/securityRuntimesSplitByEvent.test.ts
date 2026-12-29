@@ -27,7 +27,7 @@ test("fiecare eveniment de securitate are runtime-ul lui", () => {
 
 test("fisierele de compunere doar cableaza, nu mai contin handlere", () => {
   const composed: ReadonlyArray<readonly [typeof security, readonly string[]]> = [
-    [security, ["handleGuildMemberAdd", "handleMessageCreate", "handleChannelDelete", "handleBotAdd", "handleBotMessageCreate"]],
+    [security, ["handleGuildMemberAdd", "handleMessage", "handleChannelDelete", "handleBotAdd", "handleBotMessage"]],
     [delegation, ["handleRoleUpdate", "handleGuildMemberUpdate", "handleRoleCreate", "handleChannelUpdate", "handleWebhookUpdate"]]
   ];
   for (const [query, handlers] of composed) {

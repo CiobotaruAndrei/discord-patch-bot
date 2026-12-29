@@ -1,7 +1,7 @@
 "use strict";
+import { matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-registry/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
-import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   AlwaysReplies,
   ChatInputInteraction,
@@ -40,14 +40,14 @@ function createLatestInteractionHandler(deps: LatestContextDeps) {
   const priceSearch = createPriceSearchHandler(deps);
 
   async function handleLatestInteraction(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
-    const sub = interaction.options.getSubcommand();
+    const sub = subcommandOf(interaction, "latest", ["updates", "reduceri", "update", "pret"]);
     if (sub === "updates") return latestUpdates.handleLatestUpdates(interaction, games);
     if (sub === "reduceri") return latestDeals.handleLatestDeals(interaction);
     if (sub === "update") return latestSingle.handleLatestSingle(interaction, games);
     if (sub === "pret") return priceSearch.handlePriceSearch(interaction);
-    deps.logger("WARN", "LATEST_COMMAND", `Subcomanda /latest necunoscuta: ${sub}`);
+    deps.logger("WARN", "LATEST_COMMAND", `Subcomanda /latest necunoscuta: ${receivedSubcommand(interaction)}`);
     return interaction.reply({
-      content: tr`Eroare: Subcomanda \`/latest ${sub}\` nu este recunoscuta.`,
+      content: tr`Eroare: Subcomanda \`/latest ${receivedSubcommand(interaction)}\` nu este recunoscuta.`,
       flags: deps.MessageFlags.Ephemeral
     }).catch(() => null);
   }
@@ -58,7 +58,7 @@ function createLatestInteractionHandler(deps: LatestContextDeps) {
 }
 
 function isLatestCommand(interaction: unknown): boolean {
-  return matchesCommand(interaction, { commandNames: ["latest"] });
+  return matchesGuildCommand(interaction, "latest");
 }
 
 

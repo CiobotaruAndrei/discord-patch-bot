@@ -4,18 +4,6 @@ export type SecurityChannel = { id?: string; send?(payload: unknown): Promise<un
 export type SendableSecurityChannel = SecurityChannel & { send(payload: unknown): Promise<unknown> };
 export type SecurityClient = { channels?: { fetch(channelId: string): Promise<SecurityChannel | null> | SecurityChannel | null } };
 
-export type MessageEvent = {
-  id?: string;
-  guild?: { id?: string; ownerId?: string } | null;
-  author?: { id?: string; tag?: string; bot?: boolean } | null;
-  channel?: SecurityChannel | null;
-  content?: string | null;
-  attachments?: unknown;
-  messageSnapshots?: unknown;
-  createdTimestamp?: number;
-  delete?(): Promise<unknown>;
-};
-
 export function ownerMention(ownerId: string | undefined): { prefix: string; allowedMentions: unknown } {
   return ownerId
     ? { prefix: `<@${ownerId}> `, allowedMentions: { parse: [], users: [ownerId] } }

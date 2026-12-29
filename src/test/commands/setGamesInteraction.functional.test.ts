@@ -88,6 +88,7 @@ test("/set games remove builds the expected pull update", async () => {
 test("/set add games (structura noua: verb-grup) ruteaza la add", async () => {
   const { context, calls, replies } = buildContext();
   const interaction = {
+    commandName: "set",
     guild: { id: "guild-1" },
     options: {
       getSubcommandGroup: (_required: false) => "add",
@@ -103,6 +104,7 @@ test("/set add games (structura noua: verb-grup) ruteaza la add", async () => {
 test("/set remove games (structura noua) ruteaza la remove", async () => {
   const { context, calls } = buildContext();
   const interaction = {
+    commandName: "set",
     guild: { id: "guild-1" },
     options: {
       getSubcommandGroup: (_required: false) => "remove",
@@ -117,6 +119,7 @@ test("/set remove games (structura noua) ruteaza la remove", async () => {
 test("/set games reset (verbul ramane subcomanda) inca merge", async () => {
   const { context, calls } = buildContext();
   const interaction = {
+    commandName: "set",
     guild: { id: "guild-1" },
     options: {
       getSubcommandGroup: (_required: false) => "games",

@@ -4,6 +4,7 @@ import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { CommandMetricRecorder, SecurityMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import type { LifecycleDiscordChannel, LifecycleDiscordGuild, LifecycleDiscordInteraction, LifecycleEventClient } from "./lifecycleContracts.js";
 import type { AdminAlert, GatewayEventContext, GatewayEventModule, LifecycleLogger } from "./gatewayEvents/gatewayEventModule.js";
+import { createIncomingMessageFeed } from "./incomingMessageFeed.js";
 import type { ModerationLifecycleGatewayRuntime } from "./lifecycleContracts.js";
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import { createGuildOnboarding } from "./guildOnboarding.js";
@@ -166,7 +167,7 @@ function registerDiscordEvents({
     const onboarding = createGuildOnboarding({ logger, canSendEmbeds: commands.canSendEmbeds, errorMessage });
     client.on("guildCreate", (guild: LifecycleDiscordGuild) => { track("guildCreate", onboarding.handleGuildCreate(guild)).catch(() => null); });
     client.on("guildAuditLogEntryCreate", (entry: unknown, guild: unknown) => deliverAuditEntry(guild, entry));
-    const context: GatewayEventContext = { client, logger, adminAlert, security: metrics.security, errorMessage, errorDetail, track };
+    const context: GatewayEventContext = { client, messages: createIncomingMessageFeed(client), logger, adminAlert, security: metrics.security, errorMessage, errorDetail, track };
     for (const module of eventModules ?? []) module.register(context);
   }
 

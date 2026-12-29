@@ -5,7 +5,7 @@
   "Simulari inchise: {0} ({1}). Nicio actiune reala nu a fost aplicata, iar incidentele apar in /security-log.": "Simulations closed: {0} ({1}). No real action was applied, and the incidents appear in /security-log.",
   "Nu exista nicio simulare activa de inchis.": "There is no active simulation to close.",
   "foloseste canalul de cereri de securitate, fiindca nu are unul dedicat": "it uses the security request channel, because it has no dedicated one",
-  "mesaj nesters: lipseste permisiunea sau operatia de stergere": "message not deleted: the permission or the delete operation is missing",
+  "lipseste permisiunea sau operatia de stergere": "the permission or the delete operation is missing",
   "mesaj sters": "message deleted",
   "eroare Discord necunoscuta": "unknown Discord error",
   "mesaj nesters: {0}": "message not deleted: {0}",

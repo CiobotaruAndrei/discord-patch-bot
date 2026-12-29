@@ -1,11 +1,12 @@
 "use strict";
 
+import type { CommandMention } from "../command-catalog/commandPaths.js";
 import { DEFAULT_YOUTUBE_MESSAGE_TEMPLATE } from "../youtube/youtubeDeliveryPolicy.js";
 import type { DeferredText } from "../../shared/language/botLanguage.js";
 import type { MessageTemplateField } from "../guild-config/guildConfigRepository.js";
 
 export interface NotificationTemplateSpec {
-  command: string;
+  command: CommandMention;
   field: MessageTemplateField;
   defaultTemplate: string | DeferredText;
   placeholders: readonly string[];
