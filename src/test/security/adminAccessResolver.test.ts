@@ -4,15 +4,8 @@ import assert from "node:assert/strict";
 import {
   commandAuditName,
   guildIdOf,
-  isGuildOwner,
-  parseIdList
+  isGuildOwner
 } from "../../features/admin-access/adminAccessResolver.js";
-
-test("parseIdList imparte pe virgula, taie spatiile si arunca intrarile goale", () => {
-  assert.deepEqual(parseIdList(" 1 , 2 ,, 3 "), ["1", "2", "3"]);
-  assert.deepEqual(parseIdList(undefined), []);
-  assert.deepEqual(parseIdList(""), []);
-});
 
 test("commandAuditName compune /comanda grup subcomanda si tolereaza options lipsa", () => {
   const interaction = {

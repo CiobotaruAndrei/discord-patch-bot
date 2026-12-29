@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildSourcesTuningEnv, buildCycleTuningEnv, buildCacheTuningEnv } from "../../shared/envTuning.js";
+import { buildSourcesTuningEnv, buildCycleTuningEnv, buildSchedulerTuningEnv, buildCacheTuningEnv } from "../../shared/envTuning.js";
 
 type Limits = { min?: number; max?: number };
 type Call = { name: string; def: number; limits?: Limits };
@@ -52,11 +52,21 @@ test("buildCacheTuningEnv: cache/mongo/http-rate-limit cu ONE_HOUR_MS injectat",
   assert.equal(slice.COMMAND_OUTPUT_MAX_CHARS, 1900);
 });
 
-test("cele trei subsisteme au chei disjuncte (nicio suprapunere la compunerea in RuntimeEnv)", () => {
+test("buildSchedulerTuningEnv: ce depinde de alte valori ramane nesetat pana e cerut", () => {
+  const unset = buildSchedulerTuningEnv((_name, defaultValue) => defaultValue);
+  assert.equal(unset.CRON_INTERVAL_MS, undefined);
+  assert.equal(unset.CRON_CYCLE_BUDGET_MS, undefined);
+  assert.equal(unset.NOTIFICATION_OUTBOX_LOCK_TTL_MS, undefined);
+  assert.equal(unset.NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS, 15_000);
+  assert.equal(buildSchedulerTuningEnv(() => 0).CRON_CYCLE_BUDGET_MS, 0, "0 inseamna oprit, nu nesetat");
+});
+
+test("cele patru subsisteme au chei disjuncte (nicio suprapunere la compunerea in RuntimeEnv)", () => {
   const noop = (_n: string, d: number): number => d;
   const sources = Object.keys(buildSourcesTuningEnv(noop));
   const cycle = Object.keys(buildCycleTuningEnv(noop, { ONE_HOUR_MS, ONE_DAY_MS, THIRTY_DAYS_MS }));
   const cache = Object.keys(buildCacheTuningEnv(noop, { ONE_HOUR_MS }));
-  const all = [...sources, ...cycle, ...cache];
+  const scheduler = Object.keys(buildSchedulerTuningEnv(noop));
+  const all = [...sources, ...cycle, ...scheduler, ...cache];
   assert.equal(new Set(all).size, all.length, "cheile de tuning trebuie sa fie disjuncte intre subsisteme");
 });

@@ -1,5 +1,6 @@
 import type { LoggerFunction } from "../../shared/logging.js";
-import type { ParseEnvNumber } from "../../shared/envNumberTypes.js";
+import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
+import { OUTBOX_LOCK_MAX_TTL_MS, OUTBOX_LOCK_MIN_TTL_MS } from "../../shared/envTuning.js";
 type AcquireDbLock = (jobName: string, ttlMs: number) => Promise<string | null>;
 type RenewDbLock = (jobName: string, token: string, ttlMs: number) => Promise<boolean>;
 type ReleaseDbLock = (jobName: string, token: string) => Promise<void>;
@@ -46,7 +47,7 @@ interface CreateOutboxWorkerDeps {
   mongoose: MongooseLike;
   client: DiscordClientLike;
   logger: LoggerFunction;
-  parseEnvNumber: ParseEnvNumber;
+  env: Pick<RuntimeEnv, "NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS" | "NOTIFICATION_OUTBOX_LOCK_TTL_MS">;
   acquireDbLock: AcquireDbLock;
   renewDbLock: RenewDbLock;
   releaseDbLock: ReleaseDbLock;
@@ -67,24 +68,19 @@ interface OutboxWorker {
 }
 
 const OUTBOX_DRAIN_LOCK_NAME = "outbox_drain";
-const OUTBOX_LOCK_MIN_TTL_MS = 120_000;
-const OUTBOX_LOCK_MAX_TTL_MS = 3_600_000;
 
 function createOutboxWorker({
-  mongoose, client, logger, parseEnvNumber,
+  mongoose, client, logger, env,
   acquireDbLock, renewDbLock, releaseDbLock, drainOutbox, lifecycle, metrics, errorMessage, adminAlert, isPaused,
   drainLimit, perJobBudgetMs
 }: CreateOutboxWorkerDeps): OutboxWorker {
-  const intervalMs = parseEnvNumber("NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS", 15_000, { min: 2_000, max: 600_000 });
+  const intervalMs = env.NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS;
   const worstCaseDrainMs = Math.max(drainLimit, 1) * Math.max(perJobBudgetMs, 1);
   const defaultLockTtlMs = Math.min(
     OUTBOX_LOCK_MAX_TTL_MS,
     Math.max(intervalMs * 4, worstCaseDrainMs, OUTBOX_LOCK_MIN_TTL_MS)
   );
-  const lockTtlMs = parseEnvNumber("NOTIFICATION_OUTBOX_LOCK_TTL_MS", defaultLockTtlMs, {
-    min: OUTBOX_LOCK_MIN_TTL_MS,
-    max: OUTBOX_LOCK_MAX_TTL_MS
-  });
+  const lockTtlMs = env.NOTIFICATION_OUTBOX_LOCK_TTL_MS ?? defaultLockTtlMs;
   const heartbeatIntervalMs = Math.max(15_000, Math.floor(lockTtlMs / 3));
 
   let draining = false;

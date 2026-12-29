@@ -26,7 +26,7 @@ import { createOperationJournalRuntime } from "../features/operation-journal/ope
 import { createScheduledTaskRunner } from "./scheduler/scheduledTaskRunner.js";
 
 const { repositories, locks, migrations, snapshots, administration, platform, guildCache, outboxState } = mongoContextBundles;
-const { logger, env, parseEnvNumber, requestContext, guildSettingsBus, waitForMongoReady } = platform;
+const { logger, env, requestContext, guildSettingsBus, waitForMongoReady } = platform;
 const { cleanGuildCache, getGuildCacheSize, getGuildSettings, guildLanguages } = guildCache;
 const { getOutboxPaused } = outboxState;
 
@@ -68,7 +68,7 @@ function buildAppRuntime(role: BotRole): AppRuntime {
     registerDiscordEvents, registerMongoEvents, createShutdownController,
     errorMessage, errorDetail, redis,
     mongo: {
-      logger, env, parseEnvNumber,
+      logger, env,
       guildSettingsBus,
       ...locks,
       waitForMongoReady, cleanGuildCache, getGuildCacheSize, getGuildSettings, guildLanguages,

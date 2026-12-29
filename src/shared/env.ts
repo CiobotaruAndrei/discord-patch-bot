@@ -4,9 +4,10 @@ import type { z as ZodNamespace } from "zod";
 import type { LoggerFunction } from "./logging.js";
 import type { ParseEnvNumber } from "./envNumberTypes.js";
 import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
+import { DEFAULT_CONFIG_PATH } from "../config/configLoader.js";
 import { BOOLEAN_ENV_PATTERN, parseBooleanEnv } from "./booleanEnv.js";
 import { resolveBotRole, BOT_ROLES } from "./botRole.js";
-import { buildSourcesTuningEnv, buildCycleTuningEnv, buildCacheTuningEnv } from "./envTuning.js";
+import { buildSourcesTuningEnv, buildCycleTuningEnv, buildSchedulerTuningEnv, buildCacheTuningEnv } from "./envTuning.js";
 
 type ZodLike = typeof ZodNamespace;
 
@@ -46,14 +47,18 @@ function formatEnvValidationErrors(err: unknown): EnvProblem[] {
   }));
 }
 
-function buildEnvFrom(context: EnvContext) {
+function idList(value: string | undefined): string[] {
+  return String(value || "").split(",").map(id => id.trim()).filter(Boolean);
+}
+
+function buildEnvFrom(context: EnvContext, source: NodeJS.ProcessEnv = process.env) {
   const { z, logger, parseEnvNumber, RAW_LOG_LEVEL } = context;
 
-  const isProd = process.env.NODE_ENV === "production";
+  const isProd = source.NODE_ENV === "production";
   const PLACEHOLDER_METRICS_TOKEN = "change_me_to_a_long_random_value";
-  const rawMetricsToken = process.env.METRICS_TOKEN || "";
+  const rawMetricsToken = source.METRICS_TOKEN || "";
   const effectiveMetricsToken = rawMetricsToken === PLACEHOLDER_METRICS_TOKEN ? "" : rawMetricsToken;
-  if (isProd && String(process.env.METRICS_PUBLIC || "").toLowerCase() === "true") {
+  if (isProd && String(source.METRICS_PUBLIC || "").toLowerCase() === "true") {
     logger("WARN", "ENV", "METRICS_PUBLIC=true este ignorat in productie - /metrics cere token (seteaza METRICS_TOKEN).");
   }
   if (rawMetricsToken === PLACEHOLDER_METRICS_TOKEN) {
@@ -117,32 +122,7 @@ function buildEnvFrom(context: EnvContext) {
   });
 
   try {
-    EnvSchema.parse({
-      MONGO_URI: process.env.MONGO_URI,
-      DISCORD_TOKEN: process.env.DISCORD_TOKEN,
-      DISCORD_CLIENT_ID: process.env.DISCORD_CLIENT_ID,
-      BOT_OPERATOR_LANGUAGE: process.env.BOT_OPERATOR_LANGUAGE,
-      DISCORD_DEV_GUILD_ID: process.env.DISCORD_DEV_GUILD_ID,
-      PORT: process.env.PORT,
-      NODE_ENV: process.env.NODE_ENV,
-      METRICS_TOKEN: effectiveMetricsToken || undefined,
-      METRICS_PUBLIC: process.env.METRICS_PUBLIC,
-      ADMIN_WEBHOOK_URL: process.env.ADMIN_WEBHOOK_URL,
-      LOG_LEVEL: process.env.LOG_LEVEL,
-      THREAT_REPUTATION_URL: process.env.THREAT_REPUTATION_URL,
-      THREAT_REPUTATION_TOKEN: process.env.THREAT_REPUTATION_TOKEN,
-      BOT_ROLE: process.env.BOT_ROLE,
-      PROXY_URLS: process.env.PROXY_URLS,
-      REDIS_URL: process.env.REDIS_URL,
-      TRUST_PROXY: process.env.TRUST_PROXY,
-      TRUSTED_PROXY_COUNT: process.env.TRUSTED_PROXY_COUNT,
-      NOTIFICATION_OUTBOX_ENABLED: process.env.NOTIFICATION_OUTBOX_ENABLED,
-      NOTIFICATION_OUTBOX_RECOVERY_VERIFY: process.env.NOTIFICATION_OUTBOX_RECOVERY_VERIFY,
-      NOTIFICATION_OUTBOX_RECOVERY_STRICT: process.env.NOTIFICATION_OUTBOX_RECOVERY_STRICT,
-      MIGRATIONS_CONTINUE_ON_ERROR: process.env.MIGRATIONS_CONTINUE_ON_ERROR,
-      ALLOW_DEFAULT_PROXIES: process.env.ALLOW_DEFAULT_PROXIES,
-      DATABASE_BACKUP_ENABLED: process.env.DATABASE_BACKUP_ENABLED
-    });
+    EnvSchema.parse({ ...source, METRICS_TOKEN: effectiveMetricsToken || undefined });
   } catch (err) {
     const problems = formatEnvValidationErrors(err);
     const summary = problems.map(p => `${p.variable} (${operatorText(p.problem)})`).join("; ");
@@ -155,46 +135,52 @@ function buildEnvFrom(context: EnvContext) {
   const THIRTY_DAYS_MS = 30 * ONE_DAY_MS;
 
   const env: RuntimeEnv = {
-    MONGO_URI: process.env.MONGO_URI,
-    DISCORD_TOKEN: process.env.DISCORD_TOKEN,
-    DISCORD_CLIENT_ID: process.env.DISCORD_CLIENT_ID,
-    DISCORD_DEV_GUILD_ID: process.env.DISCORD_DEV_GUILD_ID || "",
-    PORT: process.env.PORT || "3000",
-    NODE_ENV: process.env.NODE_ENV || "development",
+    MONGO_URI: source.MONGO_URI,
+    DISCORD_TOKEN: source.DISCORD_TOKEN,
+    DISCORD_CLIENT_ID: source.DISCORD_CLIENT_ID,
+    DISCORD_DEV_GUILD_ID: source.DISCORD_DEV_GUILD_ID || "",
+    PORT: source.PORT || "3000",
+    NODE_ENV: source.NODE_ENV || "development",
     BOT_OPERATOR_LANGUAGE: operatorLanguage(),
     METRICS_TOKEN: effectiveMetricsToken,
-    METRICS_PUBLIC: String(process.env.METRICS_PUBLIC || "").toLowerCase() === "true",
-    NOTIFICATION_OUTBOX_ENABLED: parseBooleanEnv(process.env.NOTIFICATION_OUTBOX_ENABLED),
+    METRICS_PUBLIC: String(source.METRICS_PUBLIC || "").toLowerCase() === "true",
+    NOTIFICATION_OUTBOX_ENABLED: parseBooleanEnv(source.NOTIFICATION_OUTBOX_ENABLED),
     NOTIFICATION_OUTBOX_DRAIN_LIMIT: parseEnvNumber("NOTIFICATION_OUTBOX_DRAIN_LIMIT", 50, { min: 1, max: 1000 }),
     NOTIFICATION_OUTBOX_CHANNEL_CONCURRENCY: parseEnvNumber("NOTIFICATION_OUTBOX_CHANNEL_CONCURRENCY", 4, { min: 1, max: 16 }),
     NOTIFICATION_OUTBOX_MAX_AGE_MS: parseEnvNumber("NOTIFICATION_OUTBOX_MAX_AGE_MS", 6 * 24 * 3600_000, { min: 3600_000, max: 7 * 24 * 3600_000 }),
-    NOTIFICATION_OUTBOX_RECOVERY_VERIFY: parseBooleanEnv(process.env.NOTIFICATION_OUTBOX_RECOVERY_VERIFY),
-    NOTIFICATION_OUTBOX_RECOVERY_STRICT: parseBooleanEnv(process.env.NOTIFICATION_OUTBOX_RECOVERY_STRICT),
+    NOTIFICATION_OUTBOX_RECOVERY_VERIFY: parseBooleanEnv(source.NOTIFICATION_OUTBOX_RECOVERY_VERIFY),
+    NOTIFICATION_OUTBOX_RECOVERY_STRICT: parseBooleanEnv(source.NOTIFICATION_OUTBOX_RECOVERY_STRICT),
     NOTIFICATION_OUTBOX_RECOVERY_HISTORY_LIMIT: parseEnvNumber("NOTIFICATION_OUTBOX_RECOVERY_HISTORY_LIMIT", 25, { min: 5, max: 100 }),
     NOTIFICATION_OUTBOX_SENT_TTL_HOURS: parseEnvNumber("NOTIFICATION_OUTBOX_SENT_TTL_HOURS", 24, { min: 1, max: 168 }),
-    NOTIFICATION_OUTBOX_GLOBAL_ADMIN_IDS: String(process.env.NOTIFICATION_OUTBOX_GLOBAL_ADMIN_IDS || "").split(",").map(id => id.trim()).filter(Boolean),
-    BOT_SENSITIVE_USER_IDS: String(process.env.BOT_SENSITIVE_USER_IDS || "").split(",").map(id => id.trim()).filter(Boolean),
-    BOT_GLOBAL_ACCESS_CODE: String(process.env.BOT_GLOBAL_ACCESS_CODE || ""),
-    BOT_GLOBAL_ACCESS_CODE_HASH: String(process.env.BOT_GLOBAL_ACCESS_CODE_HASH || ""),
+    NOTIFICATION_OUTBOX_GLOBAL_ADMIN_IDS: idList(source.NOTIFICATION_OUTBOX_GLOBAL_ADMIN_IDS),
+    BOT_SENSITIVE_USER_IDS: idList(source.BOT_SENSITIVE_USER_IDS),
+    BOT_GLOBAL_ACCESS_CODE: String(source.BOT_GLOBAL_ACCESS_CODE || ""),
+    BOT_GLOBAL_ACCESS_CODE_HASH: String(source.BOT_GLOBAL_ACCESS_CODE_HASH || ""),
     GUILD_SEEN_DISCOUNT_TTL_DAYS: parseEnvNumber("GUILD_SEEN_DISCOUNT_TTL_DAYS", 60, { min: 30, max: 365 }),
     GUILD_AUDIT_LOG_TTL_DAYS: parseEnvNumber("GUILD_AUDIT_LOG_TTL_DAYS", 180, { min: 30, max: 730 }),
-    MIGRATIONS_CONTINUE_ON_ERROR: parseBooleanEnv(process.env.MIGRATIONS_CONTINUE_ON_ERROR),
-    ALLOW_DEFAULT_PROXIES: parseBooleanEnv(process.env.ALLOW_DEFAULT_PROXIES),
-    DATABASE_BACKUP_ENABLED: parseBooleanEnv(process.env.DATABASE_BACKUP_ENABLED || "true"),
-    DATABASE_BACKUP_DIR: process.env.DATABASE_BACKUP_DIR || "backups",
+    MIGRATIONS_CONTINUE_ON_ERROR: parseBooleanEnv(source.MIGRATIONS_CONTINUE_ON_ERROR),
+    ALLOW_DEFAULT_PROXIES: parseBooleanEnv(source.ALLOW_DEFAULT_PROXIES),
+    DATABASE_BACKUP_ENABLED: parseBooleanEnv(source.DATABASE_BACKUP_ENABLED || "true"),
+    DATABASE_BACKUP_DIR: source.DATABASE_BACKUP_DIR || "backups",
     DATABASE_BACKUP_KEEP: parseEnvNumber("DATABASE_BACKUP_KEEP", 7, { min: 1, max: 90 }),
-    TRUST_PROXY: parseBooleanEnv(process.env.TRUST_PROXY),
+    TRUST_PROXY: parseBooleanEnv(source.TRUST_PROXY),
     TRUSTED_PROXY_COUNT: parseEnvNumber("TRUSTED_PROXY_COUNT", 1, { min: 0, max: 20 }),
-    ADMIN_WEBHOOK_URL: process.env.ADMIN_WEBHOOK_URL || "",
+    ADMIN_WEBHOOK_URL: source.ADMIN_WEBHOOK_URL || "",
     LOG_LEVEL: RAW_LOG_LEVEL,
-    THREAT_REPUTATION_URL: process.env.THREAT_REPUTATION_URL || undefined,
-    THREAT_REPUTATION_TOKEN: process.env.THREAT_REPUTATION_TOKEN || undefined,
-    BOT_ROLE: resolveBotRole(process.env.BOT_ROLE),
-    PROXY_URLS: process.env.PROXY_URLS || "",
-    REDIS_URL: process.env.REDIS_URL,
+    THREAT_REPUTATION_URL: source.THREAT_REPUTATION_URL || undefined,
+    THREAT_REPUTATION_TOKEN: source.THREAT_REPUTATION_TOKEN || undefined,
+    YARA_RULES_PATH: source.YARA_RULES_PATH || undefined,
+    NATIVE_INSPECTOR_BINARY: source.NATIVE_INSPECTOR_BINARY || "",
+    NATIVE_INSPECTOR_ISOLATION: source.NATIVE_INSPECTOR_ISOLATION || "",
+    NATIVE_INSPECTOR_PROCESSES: source.NATIVE_INSPECTOR_PROCESSES || "",
+    CONFIG_PATH: source.CONFIG_PATH || DEFAULT_CONFIG_PATH,
+    BOT_ROLE: resolveBotRole(source.BOT_ROLE),
+    PROXY_URLS: source.PROXY_URLS || "",
+    REDIS_URL: source.REDIS_URL,
 
     ...buildSourcesTuningEnv(parseEnvNumber),
     ...buildCycleTuningEnv(parseEnvNumber, { ONE_HOUR_MS, ONE_DAY_MS, THIRTY_DAYS_MS }),
+    ...buildSchedulerTuningEnv(parseEnvNumber),
     ...buildCacheTuningEnv(parseEnvNumber, { ONE_HOUR_MS }),
 
     isProd

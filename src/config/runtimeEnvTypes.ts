@@ -2,16 +2,20 @@ export interface RuntimeIdentityEnv {
   MONGO_URI?: string;
   DISCORD_TOKEN?: string;
   DISCORD_CLIENT_ID?: string;
-  REDIS_URL?: string;
+  REDIS_URL: string | undefined;
   BOT_ROLE: "all" | "web" | "worker";
   DISCORD_DEV_GUILD_ID: string;
   PORT: string;
   NODE_ENV: string;
   BOT_OPERATOR_LANGUAGE: "ro" | "en";
   LOG_LEVEL: string;
-  THREAT_REPUTATION_URL?: string;
-  YARA_RULES_PATH?: string;
-  THREAT_REPUTATION_TOKEN?: string;
+  CONFIG_PATH: string;
+  THREAT_REPUTATION_URL: string | undefined;
+  THREAT_REPUTATION_TOKEN: string | undefined;
+  YARA_RULES_PATH: string | undefined;
+  NATIVE_INSPECTOR_BINARY: string;
+  NATIVE_INSPECTOR_ISOLATION: string;
+  NATIVE_INSPECTOR_PROCESSES: string;
   isProd: boolean;
 }
 
@@ -101,6 +105,14 @@ export interface ReliabilityRuntimeEnv {
   MONGO_RETRY_ATTEMPTS: number;
 }
 
+export interface SchedulerRuntimeEnv {
+  CRON_INTERVAL_MS: number | undefined;
+  CRON_JITTER_MS: number;
+  CRON_CYCLE_BUDGET_MS: number | undefined;
+  NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS: number;
+  NOTIFICATION_OUTBOX_LOCK_TTL_MS: number | undefined;
+}
+
 export interface CacheRuntimeEnv {
   GUILD_CACHE_TTL_MS: number;
   GUILD_CACHE_MAX_SIZE: number;
@@ -121,4 +133,5 @@ export type RuntimeEnv = RuntimeIdentityEnv
   & NetworkRuntimeEnv
   & NotificationDeliveryEnv
   & ReliabilityRuntimeEnv
+  & SchedulerRuntimeEnv
   & CacheRuntimeEnv;

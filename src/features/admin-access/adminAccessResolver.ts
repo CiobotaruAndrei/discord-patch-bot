@@ -9,10 +9,6 @@ import type {
   GuildModelLike
 } from "./adminGuardContracts.js";
 
-export function parseIdList(value: string | undefined): string[] {
-  return String(value || "").split(",").map(id => id.trim()).filter(Boolean);
-}
-
 function getCommandSubcommand(interaction: AdminGuardInteraction): string {
   try {
     return interaction.options?.getSubcommand?.(false) || "";
@@ -85,7 +81,7 @@ function usableGuildModel(model: GuildModelLike | null | undefined): GuildModelL
   return typeof model.db?.readyState === "number" && model.db.readyState !== 1 ? null : model;
 }
 export async function loadAdminAccessDoc(
-  target: AdminCommandGuardContext | null | undefined,
+  target: Pick<AdminCommandGuardContext, "GuildModel"> | null | undefined,
   guildId: string
 ): Promise<GuildAdminAccessDoc | null> {
   const model = usableGuildModel(target?.GuildModel);

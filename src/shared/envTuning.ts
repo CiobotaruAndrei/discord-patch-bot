@@ -1,5 +1,8 @@
 import type { ParseEnvNumber } from "./envNumberTypes.js";
 
+export const OUTBOX_LOCK_MIN_TTL_MS = 120_000;
+export const OUTBOX_LOCK_MAX_TTL_MS = 3_600_000;
+
 interface TuningDurations {
   ONE_HOUR_MS: number;
   ONE_DAY_MS: number;
@@ -55,6 +58,20 @@ export function buildCycleTuningEnv(parseEnvNumber: ParseEnvNumber, { ONE_HOUR_M
     SCHEMA_DRIFT_THRESHOLD: parseEnvNumber("SCHEMA_DRIFT_THRESHOLD", 3, { min: 1, max: 50 }),
     GLOBAL_HEALTH_WINDOW: parseEnvNumber("GLOBAL_HEALTH_WINDOW", 5, { min: 2, max: 50 }),
     GLOBAL_HEALTH_MIN_RATIO: parseEnvNumber("GLOBAL_HEALTH_MIN_RATIO", 30, { min: 5, max: 90 })
+  };
+}
+
+export function buildSchedulerTuningEnv(parseEnvNumber: ParseEnvNumber) {
+  const whenSet = (name: string, limits: { min: number; max: number }): number | undefined => {
+    const value = parseEnvNumber(name, Number.NaN, limits);
+    return Number.isNaN(value) ? undefined : value;
+  };
+  return {
+    CRON_INTERVAL_MS: whenSet("CRON_INTERVAL_MS", { min: 10 * 60 * 1000, max: 60 * 60 * 1000 }),
+    CRON_JITTER_MS: parseEnvNumber("CRON_JITTER_MS", 20_000, { min: 0, max: 120_000 }),
+    CRON_CYCLE_BUDGET_MS: whenSet("CRON_CYCLE_BUDGET_MS", { min: 0, max: 61 * 60 * 1000 }),
+    NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS: parseEnvNumber("NOTIFICATION_OUTBOX_DRAIN_INTERVAL_MS", 15_000, { min: 2_000, max: 600_000 }),
+    NOTIFICATION_OUTBOX_LOCK_TTL_MS: whenSet("NOTIFICATION_OUTBOX_LOCK_TTL_MS", { min: OUTBOX_LOCK_MIN_TTL_MS, max: OUTBOX_LOCK_MAX_TTL_MS })
   };
 }
 

@@ -79,6 +79,7 @@ function makeHarness(initial: StoredAccess = null, scopedInitial: Record<string,
       })
     },
     accessCodeAttempts: createAccessCodeAttempts(),
+    env: { BOT_SENSITIVE_USER_IDS: [], BOT_GLOBAL_ACCESS_CODE_HASH: globalAccessCode.sha256Hex("test-access-code-123") },
     safeDefer: async () => undefined,
     safeEdit: async (_interaction: object, payload: unknown) => { edits.push(payload); return payload; },
     logger: () => undefined,
@@ -297,28 +298,17 @@ test("admin-command-access permite non-owner dupa codul global autorizat de guar
 });
 
 test("admin-command-access cere cod global pentru non-owner si salveaza cand codul e corect", async () => {
-  const previousHash = process.env.BOT_GLOBAL_ACCESS_CODE_HASH;
-  const previousPlain = process.env.BOT_GLOBAL_ACCESS_CODE;
-  process.env.BOT_GLOBAL_ACCESS_CODE_HASH = globalAccessCode.sha256Hex("test-access-code-123");
-  delete process.env.BOT_GLOBAL_ACCESS_CODE;
-  try {
-    const harness = makeHarness();
-    const nonOwner = interaction("set", "admin-command-access", false) as ModalCapableInteraction;
-    const modalReplies: unknown[] = [];
-    const modalEdits: unknown[] = [];
-    attachAccessCodeModal(nonOwner, "test-access-code-123", modalReplies, modalEdits);
+  const harness = makeHarness();
+  const nonOwner = interaction("set", "admin-command-access", false) as ModalCapableInteraction;
+  const modalReplies: unknown[] = [];
+  const modalEdits: unknown[] = [];
+  attachAccessCodeModal(nonOwner, "test-access-code-123", modalReplies, modalEdits);
 
-    await harness.handler.handleAdminCommandAccess(nonOwner);
+  await harness.handler.handleAdminCommandAccess(nonOwner);
 
-    assert.equal(harness.getStored()?.roleId, "role-admin");
-    assert.equal(harness.getStored()?.mode, "role-or-higher");
-    assert.deepEqual(modalReplies, [{ content: "Access granted.", flags: 64 }]);
-  } finally {
-    if (previousHash === undefined) delete process.env.BOT_GLOBAL_ACCESS_CODE_HASH;
-    else process.env.BOT_GLOBAL_ACCESS_CODE_HASH = previousHash;
-    if (previousPlain === undefined) delete process.env.BOT_GLOBAL_ACCESS_CODE;
-    else process.env.BOT_GLOBAL_ACCESS_CODE = previousPlain;
-  }
+  assert.equal(harness.getStored()?.roleId, "role-admin");
+  assert.equal(harness.getStored()?.mode, "role-or-higher");
+  assert.deepEqual(modalReplies, [{ content: "Access granted.", flags: 64 }]);
 });
 
 test("handlerul admin-command-access nu prinde /delete suggestion", () => {

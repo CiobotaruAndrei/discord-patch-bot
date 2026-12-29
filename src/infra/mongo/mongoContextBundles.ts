@@ -25,7 +25,7 @@ export type MongoAdministrationBundle = Pick<MongoContextValue, "adminAlert" | "
 
 type MongoPlatformBundle = Pick<
   MongoContextValue,
-  "logger" | "env" | "parseEnvNumber" | "requestContext" | "guildSettingsBus" | "waitForMongoReady"
+  "logger" | "env" | "requestContext" | "guildSettingsBus" | "waitForMongoReady"
 >;
 
 type MongoGuildCacheBundle = Pick<
@@ -93,7 +93,6 @@ function selectMongoPlatform(context: MongoPlatformBundle): MongoPlatformBundle 
   return {
     logger: context.logger,
     env: context.env,
-    parseEnvNumber: context.parseEnvNumber,
     requestContext: context.requestContext,
     guildSettingsBus: context.guildSettingsBus,
     waitForMongoReady: context.waitForMongoReady

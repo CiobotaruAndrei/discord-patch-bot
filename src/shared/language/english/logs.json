@@ -38,6 +38,7 @@
   "Baza de date nu este conectata": "The database is not connected",
   "Bitfield-ul permisiunilor pentru {0} nu este disponibil pentru restaurarea stricta.": "The permission bitfield for {0} is not available for strict restoration.",
   "CRON_INTERVAL_MS={0} nu este intr-o valoare suportata (10/15/30/60 min). Folosesc default {1}.": "CRON_INTERVAL_MS={0} is not a supported value (10/15/30/60 min). Using the default {1}.",
+  "CRON_CYCLE_BUDGET_MS={0} depaseste durata blocarii ciclului. Folosesc {1}.": "CRON_CYCLE_BUDGET_MS={0} is longer than the cycle lock lasts. Using {1}.",
   "Cache hidratat din snapshot DB: updates={0}, deals={1}": "Cache hydrated from the DB snapshot: updates={0}, deals={1}",
   "Canal administrativ invalid": "Invalid admin channel",
   "Canalul de securitate {0} nu este disponibil.": "Security channel {0} is not available.",

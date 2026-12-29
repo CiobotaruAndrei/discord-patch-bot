@@ -166,7 +166,7 @@ async function main(): Promise<void> {
     console.log("[CANARY] MongoDB indisponibil; circuit breaker-ul ruleaza fail-open. Continui verificarea surselor.");
   }
 
-  const { games } = loadConfig();
+  const { games } = loadConfig(process.env.CONFIG_PATH || undefined);
   const canaryGames = filterCanaryGames(games);
 
   const crashes: CanaryCrashes = {};

@@ -52,7 +52,7 @@ export async function promptGlobalAccessCode<T extends AdminGuardInteraction>(ta
     await replyEphemeral(interaction, tr`Acces refuzat.`);
     return null;
   }
-  if (!globalAccessCode.isGlobalAccessCodeConfigured(target?.env ?? process.env)) {
+  if (!globalAccessCode.isGlobalAccessCodeConfigured(target.env)) {
     await defaultRequireGuildAdmin.rejectNonAdmin(interaction);
     return null;
   }
@@ -88,7 +88,7 @@ export async function promptGlobalAccessCode<T extends AdminGuardInteraction>(ta
     return null;
   }
   const candidate = submit.fields?.getTextInputValue?.(ACCESS_CODE_MODAL_INPUT_ID) || "";
-  const result = globalAccessCode.verifyGlobalAccessCode(candidate, target?.env ?? process.env);
+  const result = globalAccessCode.verifyGlobalAccessCode(candidate, target.env);
   if (result !== "valid") {
     await reportWrongCode(target, interaction, userId);
     await replyEphemeral(submit, tr`Acces refuzat.`);

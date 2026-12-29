@@ -10,8 +10,7 @@ import {
   isGuildOwner,
   isOwnerOnlyAdminAccessCommand,
   isSensitiveAdminCommand,
-  loadAdminAccessDoc,
-  parseIdList
+  loadAdminAccessDoc
 } from "./adminAccessResolver.js";
 import { promptGlobalAccessCode } from "./globalAccessCodeModal.js";
 import { recordAdminAudit } from "./adminAuditRecorder.js";
@@ -87,8 +86,8 @@ async function requireGuildAdminWithConfiguredAccess(
 }
 
 function createAdminCommandGuard(
-  deps: AdminCommandGuardDeps = { requireGuildAdmin: defaultRequireGuildAdmin },
-  target?: AdminCommandGuardContext
+  deps: AdminCommandGuardDeps,
+  target: AdminCommandGuardContext
 ) {
   async function handleAdminProtectedCommand<I extends AdminGuardInteraction, G>(
     interaction: I,
@@ -105,7 +104,7 @@ function createAdminCommandGuard(
     }
     const sensitiveDecision = decideSensitiveAccess({
       sensitiveCommand: isSensitiveAdminCommand(interaction),
-      allowlist: target?.env?.BOT_SENSITIVE_USER_IDS ?? parseIdList(process.env.BOT_SENSITIVE_USER_IDS),
+      allowlist: target.env.BOT_SENSITIVE_USER_IDS,
       userId: interaction.user?.id || ""
     });
     if (sensitiveDecision.blocked) {

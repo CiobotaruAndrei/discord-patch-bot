@@ -40,11 +40,13 @@ test("cronHealthWindow: fereastra e marginita la GLOBAL_HEALTH_WINDOW", () => {
 test("resolveCronScheduleConfig: interval nesuportat cade pe default-ul din config si avertizeaza", () => {
   const warns: string[] = [];
   const config: BotConfig = { checkIntervalMinutes: 15, games: [] };
-  const parseEnvNumber = (name: string, def: number) => (name === "CRON_INTERVAL_MS" ? 17 * 60 * 1000 : def);
-  const cfg = resolveCronScheduleConfig(config, parseEnvNumber, (level, _c, msg) => { if (level === "WARN") warns.push(msg); });
+  const env = { CRON_INTERVAL_MS: 17 * 60 * 1000, CRON_JITTER_MS: 20_000, CRON_CYCLE_BUDGET_MS: 60 * 60 * 1000 };
+  const cfg = resolveCronScheduleConfig(config, env, (level, _c, msg) => { if (level === "WARN") warns.push(msg); });
   assert.equal(cfg.cronIntervalMs, 15 * 60 * 1000, "cade pe intervalul din config (15 min)");
   assert.ok(cfg.lockTtlMs >= cfg.cronIntervalMs + 60_000);
   assert.ok(cfg.heartbeatIntervalMs >= 15_000);
+  assert.equal(cfg.cronCycleBudgetMs, cfg.lockTtlMs, "bugetul nu trece de durata blocarii");
+  assert.ok(warns.some(w => w.includes("CRON_CYCLE_BUDGET_MS=3600000")));
   assert.ok(warns.some(w => w.includes("nu este intr-o valoare suportata")));
 });
 

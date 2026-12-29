@@ -1,7 +1,6 @@
 import type { GuildLanguageRunner } from "../shared/language/guildLanguage.js";
 import type { UntrustedContentInspection } from "../features/threat-inspection/untrustedContentInspection.js";
 import type { LoggerFunction } from "../shared/logging.js";
-import type { ParseEnvNumber } from "../shared/envNumberTypes.js";
 import type { TextPerLanguage } from "../shared/language/botLanguage.js";
 import type { MongoCommandEvents } from "../infra/mongo/commandTimings.js";
 "use strict";
@@ -93,7 +92,6 @@ interface RequestContextLike {
 export interface MongoContextLike {
   logger: LoggerFunction;
   env: BootValidatedEnv;
-  parseEnvNumber: ParseEnvNumber;
   acquireDbLock: (jobName: string, ttlMs: number) => Promise<string | null>;
   renewDbLock: (jobName: string, token: string, ttlMs: number) => Promise<boolean>;
   releaseDbLock: (jobName: string, token: string) => Promise<void>;
@@ -186,7 +184,7 @@ export interface SharedRuntimeDeps {
   Client: new (opts: { intents: number[]; partials?: number[]; allowedMentions?: { parse: [] } }) => DiscordClientLike;
   GatewayIntentBits: typeof import("discord.js").GatewayIntentBits;
   Partials: typeof import("discord.js").Partials;
-  loadConfig: () => ConfigLoadResult;
+  loadConfig: (configPath: string) => ConfigLoadResult;
   createMetrics: () => BotMetrics;
   createRateLimiter: (env: RuntimeEnv, metrics: HttpServerMetricRecorder) => RateLimiter;
   createHousekeeping: (opts: CreateHousekeepingDeps) => HousekeepingController;
