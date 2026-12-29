@@ -210,7 +210,7 @@ test("boot lifecycle and Mongo lock modules keep TypeScript contracts after buil
     /startOutboxWorker/,
     defines("registerMongoEvents"),
     defines("createShutdownController"),
-    defines("attachLocks"),
+    defines("createLocks"),
     defines("acquireDbLock"),
     defines("renewDbLock"),
     defines("releaseDbLock")
@@ -256,8 +256,7 @@ test("Mongo helper modules keep TypeScript contracts after build", () => {
 
 test("Mongo state and migration modules keep TypeScript contracts after build", () => {
   expectAll(runtimeSource, [
-    defines("attachSystemState"),
-    defines("buildSystemStateFrom"),
+    defines("createSystemState"),
     /getSystemTimes = async/,
     /saveSystemTimes = async/,
     defines("createMigrations"),

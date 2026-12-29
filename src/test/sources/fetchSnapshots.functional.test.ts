@@ -9,7 +9,7 @@ const noopDiscordClient = makeNotificationDiscordClient();
 import { createUpdateNotificationService } from "../../features/update-notifications/updateNotificationService.js";
 import { createDiscountNotificationService } from "../../features/discount-notifications/discountNotificationService.js";
 import { makeDiscountDeps, makeUpdateDeps } from "../notificationServiceTestKit.js";
-import attachFetchSnapshots from "../../infra/mongo/fetchSnapshots.js";
+import { createFetchSnapshots } from "../../infra/mongo/fetchSnapshots.js";
 import type { GameConfig } from "../../config/configTypes.js";
 
 type UpdateDeps = Parameters<typeof createUpdateNotificationService>[0];
@@ -36,29 +36,16 @@ function makeFakeSnapshotModel() {
   };
 }
 
-type FetchSnapshotsContext = Parameters<typeof attachFetchSnapshots>[0];
-interface RepoMethods {
-  saveFetchSnapshot: (id: string, payload: unknown) => Promise<void>;
-  loadFetchSnapshot: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
-  loadDealsFetchSnapshots: () => Promise<Array<{ currency: string; payload: unknown; fetchedAt: Date }>>;
-}
-
-function attachRepo(): FetchSnapshotsContext & RepoMethods {
-  const target: FetchSnapshotsContext = {
+function createRepo() {
+  return createFetchSnapshots({
     FetchSnapshotModel: makeFakeSnapshotModel(),
     withMongoRetry: async <T>(fn: () => Promise<T>) => fn(),
     logger: () => undefined
-  };
-  attachFetchSnapshots(target);
-  const { saveFetchSnapshot, loadFetchSnapshot, loadDealsFetchSnapshots } = target;
-  if (!saveFetchSnapshot || !loadFetchSnapshot || !loadDealsFetchSnapshots) {
-    throw new Error("attachFetchSnapshots trebuie sa ataseze metodele de snapshot");
-  }
-  return Object.assign(target, { saveFetchSnapshot, loadFetchSnapshot, loadDealsFetchSnapshots });
+  });
 }
 
 test("fetchSnapshots: save apoi load intoarce acelasi payload + un fetchedAt Date", async () => {
-  const repo = attachRepo();
+  const repo = createRepo();
   await repo.saveFetchSnapshot("updates", [{ game: { key: "cs2" }, latest: { id: "u-1" } }]);
   const loaded = await repo.loadFetchSnapshot("updates");
   assert.ok(loaded, "snapshot-ul trebuie sa existe dupa save");
@@ -67,12 +54,12 @@ test("fetchSnapshots: save apoi load intoarce acelasi payload + un fetchedAt Dat
 });
 
 test("fetchSnapshots: loadFetchSnapshot intoarce null cand nu exista", async () => {
-  const repo = attachRepo();
+  const repo = createRepo();
   assert.equal(await repo.loadFetchSnapshot("updates"), null);
 });
 
 test("fetchSnapshots: loadDealsFetchSnapshots intoarce doar cheile deals:* cu moneda extrasa", async () => {
-  const repo = attachRepo();
+  const repo = createRepo();
   await repo.saveFetchSnapshot("updates", [{ id: "u" }]);
   await repo.saveFetchSnapshot("deals:USD", [{ id: "d1" }]);
   await repo.saveFetchSnapshot("deals:EUR", [{ id: "d2" }]);
@@ -84,7 +71,7 @@ test("fetchSnapshots: loadDealsFetchSnapshots intoarce doar cheile deals:* cu mo
 });
 
 test("fetchSnapshots: documentele raw cu fetchedAt invalid sunt ignorate", async () => {
-  const target: FetchSnapshotsContext = {
+  const repo = createFetchSnapshots({
     FetchSnapshotModel: {
       updateOne: async () => ({ acknowledged: true }),
       findById: () => ({ lean: async () => ({ _id: "updates", payload: [{ id: "u1" }], fetchedAt: "not-a-date" }) }),
@@ -98,13 +85,9 @@ test("fetchSnapshots: documentele raw cu fetchedAt invalid sunt ignorate", async
     },
     withMongoRetry: async <T>(fn: () => Promise<T>) => fn(),
     logger: () => undefined
-  };
-  attachFetchSnapshots(target);
-  if (!target.loadFetchSnapshot || !target.loadDealsFetchSnapshots) {
-    throw new Error("attachFetchSnapshots trebuie sa ataseze metodele de snapshot");
-  }
-  assert.equal(await target.loadFetchSnapshot("updates"), null);
-  const deals = await target.loadDealsFetchSnapshots();
+  });
+  assert.equal(await repo.loadFetchSnapshot("updates"), null);
+  const deals = await repo.loadDealsFetchSnapshots();
   assert.equal(deals.length, 1);
   assert.equal(deals[0].currency, "EUR");
   assert.deepEqual(deals[0].payload, [{ id: "d2" }]);

@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { SystemTimes } from "../infra/mongo/systemState.js";
 
-import attachSystemState from "../infra/mongo/systemState.js";
-type SystemStateContext = Parameters<typeof attachSystemState>[0];
+import { createSystemState } from "../infra/mongo/systemState.js";
+type SystemStateContext = Parameters<typeof createSystemState>[0];
 
 type SystemTimesKey = keyof SystemTimes;
 type SystemUpdate = { $set: Record<string, number | SystemTimes> };
@@ -26,7 +26,7 @@ function makeTarget() {
       findById: () => ({ lean: async () => ({ _id: "system_state", executionTimes: { all: 1, single: 1, reduceri: 1 } }) })
     }
   };
-  const runtime = attachSystemState.buildFrom(target);
+  const runtime = createSystemState(target);
   return { runtime, writes };
 }
 
@@ -83,7 +83,7 @@ function makePauseTarget(stored: boolean | undefined) {
       findOneAndUpdate: () => ({ lean: async () => ({ _id: "system_state" }) })
     }
   };
-  return { runtime: attachSystemState.buildFrom(target), writes };
+  return { runtime: createSystemState(target), writes };
 }
 
 test("getOutboxPaused returns true only when the stored flag is exactly true", async () => {
@@ -102,7 +102,7 @@ test("setOutboxPaused upserts the boolean flag and getOutboxPaused reflects it",
 });
 
 test("o citire esuata a pauzei ajunge la apelant: worker-ul nu trimite, iar statusul nu spune ca totul e pornit", async () => {
-  const runtime = attachSystemState.buildFrom({
+  const runtime = createSystemState({
     SystemModel: {
       findById: () => ({ lean: async () => { throw new Error("mongo indisponibil"); } }),
       findByIdAndUpdate: async () => null,

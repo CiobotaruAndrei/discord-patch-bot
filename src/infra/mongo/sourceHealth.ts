@@ -12,7 +12,6 @@ type LoadSourceHealth = () => Promise<SourceHealthDoc[]>;
 interface SourceHealthContext {
   CircuitBreakerModel: CircuitBreakerModelLike;
   logger: LoggerFunction;
-  loadSourceHealth?: LoadSourceHealth;
 }
 
 function toSourceHealthDoc(value: unknown): SourceHealthDoc | null {
@@ -27,7 +26,7 @@ function toSourceHealthDoc(value: unknown): SourceHealthDoc | null {
   };
 }
 
-function buildSourceHealthFrom(context: SourceHealthContext) {
+export function createSourceHealth(context: SourceHealthContext) {
   const { CircuitBreakerModel, logger } = context;
 
   const loadSourceHealth: LoadSourceHealth = async () => {
@@ -45,11 +44,3 @@ function buildSourceHealthFrom(context: SourceHealthContext) {
 
   return { loadSourceHealth };
 }
-
-function attachSourceHealth(target: SourceHealthContext): void {
-  Object.assign(target, buildSourceHealthFrom(target));
-}
-
-attachSourceHealth.buildFrom = buildSourceHealthFrom;
-
-export default attachSourceHealth;

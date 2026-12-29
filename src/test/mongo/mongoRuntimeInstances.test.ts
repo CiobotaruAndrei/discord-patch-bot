@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import attachSystemState from "../../infra/mongo/systemState.js";
-import attachSourceHealth from "../../infra/mongo/sourceHealth.js";
-import attachFetchSnapshots from "../../infra/mongo/fetchSnapshots.js";
+import { createSystemState } from "../../infra/mongo/systemState.js";
+import { createSourceHealth } from "../../infra/mongo/sourceHealth.js";
+import { createFetchSnapshots } from "../../infra/mongo/fetchSnapshots.js";
 
 function fakeSystemModel() {
   const calls: Array<Record<string, unknown>> = [];
@@ -17,7 +17,7 @@ function fakeSystemModel() {
 test("systemState: instantele buildFrom sunt independente (fara stare de modul partajata)", async () => {
   const a = fakeSystemModel();
   const b = fakeSystemModel();
-  const instA = attachSystemState.buildFrom({ SystemModel: a });
+  const instA = createSystemState({ SystemModel: a });
 
   await instA.setOutboxPaused(true);
 
@@ -28,8 +28,8 @@ test("systemState: instantele buildFrom sunt independente (fara stare de modul p
 test("sourceHealth: fiecare instanta citeste din propriul CircuitBreakerModel", async () => {
   const docsA = [{ _id: "steam", fails: 2 }];
   const docsB = [{ _id: "epic", fails: 5 }];
-  const instA = attachSourceHealth.buildFrom({ CircuitBreakerModel: { find: () => ({ lean: async () => docsA }) }, logger: () => undefined });
-  const instB = attachSourceHealth.buildFrom({ CircuitBreakerModel: { find: () => ({ lean: async () => docsB }) }, logger: () => undefined });
+  const instA = createSourceHealth({ CircuitBreakerModel: { find: () => ({ lean: async () => docsA }) }, logger: () => undefined });
+  const instB = createSourceHealth({ CircuitBreakerModel: { find: () => ({ lean: async () => docsB }) }, logger: () => undefined });
 
   const [a, b] = await Promise.all([instA.loadSourceHealth(), instB.loadSourceHealth()]);
   assert.deepEqual(a.map(d => d.key), ["steam"]);
@@ -41,7 +41,7 @@ test("fetchSnapshots: fiecare instanta scrie prin propriul model/retry injectat"
   const writesB: string[] = [];
   const modelA = { updateOne: async (f: { _id: string }) => { writesA.push(f._id); }, findById: () => ({ lean: async () => null }), find: () => ({ lean: async () => [] }) };
   const passthrough = async <T>(fn: () => Promise<T>) => fn();
-  const instA = attachFetchSnapshots.buildFrom({ FetchSnapshotModel: modelA, withMongoRetry: passthrough, logger: () => undefined });
+  const instA = createFetchSnapshots({ FetchSnapshotModel: modelA, withMongoRetry: passthrough, logger: () => undefined });
 
   await instA.saveFetchSnapshot("updates", { x: 1 });
 

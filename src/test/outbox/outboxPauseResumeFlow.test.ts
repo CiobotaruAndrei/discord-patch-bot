@@ -7,7 +7,7 @@ import { stubRuntimePorts } from "../app/runtimePortStubs.js";
 import assert from "node:assert/strict";
 import { createOutboxWorker } from "../../app/scheduler/outboxWorker.js";
 
-import attachSystemState from "../../infra/mongo/systemState.js";
+import { createSystemState } from "../../infra/mongo/systemState.js";
 import { valueAt } from "../recordedValuePath.js";
 
 function makeSystemModel() {
@@ -29,7 +29,7 @@ function makeSystemModel() {
 }
 
 function realState() {
-  const { getOutboxPaused, setOutboxPaused } = attachSystemState.buildFrom({ SystemModel: makeSystemModel() });
+  const { getOutboxPaused, setOutboxPaused } = createSystemState({ SystemModel: makeSystemModel() });
   return { getOutboxPaused, setOutboxPaused };
 }
 
