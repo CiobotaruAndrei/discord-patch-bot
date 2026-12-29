@@ -23,6 +23,8 @@ interface HarnessOptions {
   absent?: boolean;
   removeBan?: (userId: string, reason?: string) => Promise<unknown>;
   admin?: boolean;
+  accessRoles?: Record<string, string>;
+  memberRoles?: string[];
   currentBanReason?: string;
   text?: string;
   channelFails?: boolean;
@@ -40,7 +42,9 @@ function harness(record: Record<string, unknown>, options: HarnessOptions = {}, 
   const pulls: unknown[] = [];
   const handler = attachModerationAppealHandler.buildCommandHandler({
     GuildModel: {
-      findOne: async () => options.state ?? null,
+      findOne: async () => options.accessRoles
+        ? { adminCommandAccessByCommand: Object.fromEntries(Object.entries(options.accessRoles).map(([scope, roleId]) => [scope, { mode: "role", roleId }])) }
+        : options.state ?? null,
       findOneAndUpdate: async (filter: Record<string, unknown>) => { pulls.push(filter); return {}; },
       updateOne: async () => ({ modifiedCount: 1 })
     },
@@ -56,6 +60,7 @@ function harness(record: Record<string, unknown>, options: HarnessOptions = {}, 
       customId,
       user: { id: userId },
       memberPermissions: { has: () => options.admin !== false },
+      member: { roles: options.memberRoles ?? [] },
       guild: inGuild ? {
         id: "g1",
         name: "Serverul meu",
@@ -259,4 +264,18 @@ test("autocomplete-ul pentru server arata doar sanctiunile inca necontestate ale
   ]));
   assert.deepEqual(await contestableServerChoices(cases, "u1", "serv"), [{ name: "Serverul meu - ban 2026-12-28", value: "c1" }]);
   assert.deepEqual(await contestableServerChoices(cases, "u1", "alt"), []);
+});
+
+test("rolul primit pentru /warn add, /timeout add sau /mute add decide si contestatiile acelei sanctiuni", async () => {
+  for (const sanction of ["warn", "timeout", "mute"]) {
+    const record = () => caseRecord({ sanction, appealStatus: "pending" });
+    const allowed = harness(record(), { admin: false, accessRoles: { [`${sanction}:add`]: "moderator" }, memberRoles: ["moderator"] });
+    await allowed.press("moderation-appeal:reject:c1", "m1");
+    assert.equal(allowed.store.records[0].appealStatus, "rejected", sanction);
+
+    const other = harness(record(), { admin: false, accessRoles: { [`${sanction}:remove`]: "moderator" }, memberRoles: ["moderator"] });
+    await other.press("moderation-appeal:reject:c1", "m1");
+    assert.equal(other.store.records[0].appealStatus, "pending", sanction);
+    assert.ok(other.replies[0].includes(`/${sanction} add`), "mesajul numeste comanda care exista");
+  }
 });

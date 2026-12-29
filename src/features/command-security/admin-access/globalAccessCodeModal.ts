@@ -106,6 +106,10 @@ export async function promptGlobalAccessCode<T extends AdminGuardInteraction>(ta
     await replyEphemeral(interaction, "Access denied.");
     return null;
   }
+  if (!globalAccessCode.isGlobalAccessCodeConfigured(target?.env ?? process.env)) {
+    await defaultRequireGuildAdmin.rejectNonAdmin(interaction);
+    return null;
+  }
   if (typeof interaction.showModal !== "function" || typeof interaction.awaitModalSubmit !== "function") {
     await defaultRequireGuildAdmin.rejectNonAdmin(interaction);
     return null;

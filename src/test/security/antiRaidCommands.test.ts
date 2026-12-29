@@ -215,7 +215,7 @@ test("lista participantilor arata sanctiunile aplicate, cele esuate si eroarea",
   const lines = participantLines(incident).join("\n");
 
   assert.match(lines, /participanti: 2, opriti: 1, nesanctionabili: 1/);
-  assert.match(lines, /<@bot-1> \(bot, stopped\)/);
+  assert.match(lines, /<@bot-1> \(bot, sanctionat\)/);
   assert.match(lines, /esuate: mute, timeout, ban/);
   assert.match(lines, /ierarhie Discord/);
 });

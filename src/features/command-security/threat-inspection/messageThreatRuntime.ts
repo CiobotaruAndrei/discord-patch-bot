@@ -6,7 +6,7 @@ import { recordServerAuditEntry } from "../../admin-records/auditLogRepository.j
 import { createThreatInspectionService } from "./threatInspectionService.js";
 import { createUnreachableHostNotices, type UnreachableHostNotice } from "./unreachableHostNotices.js";
 import type { SecurityRuntimeDeps, MessageEvent } from "../securityEventContext.js";
-import { alertChannel, attachments, deleteThreatMessage, ownerMention } from "../securityEventContext.js";
+import { alertChannel, deleteThreatMessage, inspectedContent, ownerMention } from "../securityEventContext.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 interface MessageThreatRuntimeDeps extends SecurityRuntimeDeps {
@@ -84,7 +84,8 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
         ? settings.permissionRequestChannelId
         : null;
     if (!channelId) return;
-    const result = await threatInspector.inspectMessage(message.content ?? "", attachments(message));
+    const { text, attachments } = inspectedContent(message);
+    const result = await threatInspector.inspectMessage(text, attachments);
     if (shouldAutoDelete(result)) return reportConfirmedBotThreat(message, guildId, authorId, channelId, result.reason);
     const observation = await observeBotMessage(guildId, authorId, message, result.verdict);
     if (result.verdict === "safe") return;
@@ -116,7 +117,8 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     if (!settings) return;
     if (author.bot) return handleBotMessageCreate(message, guildId, author.id, settings);
     if (!settings.threatProtectionEnabled || !settings.threatAlertChannelId) return;
-    const result = await threatInspector.inspectMessage(message.content ?? "", attachments(message));
+    const { text, attachments } = inspectedContent(message);
+    const result = await threatInspector.inspectMessage(text, attachments);
     if (result.verdict === "safe") return;
     const { verdict } = result;
     const authorId = author.id;

@@ -1,17 +1,9 @@
 "use strict";
 
 import { compareRequestedApproved } from "../command-security/permissions-and-delegation/permissionRequestApproval.js";
-import type { PermissionRequestRecord, PermissionRequestStatus } from "../command-security/permissions-and-delegation/permissionRequestTypes.js";
-import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
-
-const STATUS_LABELS: Record<PermissionRequestStatus, DeferredText> = {
-  pending: msg("in asteptare"),
-  approved: msg("aprobata"),
-  rejected: msg("respinsa"),
-  used: msg("folosita"),
-  expired: msg("expirata"),
-  cancelled: msg("anulata")
-};
+import type { PermissionRequestRecord } from "../command-security/permissions-and-delegation/permissionRequestTypes.js";
+import { APPROVAL_STATUS_LABELS } from "../command-security/securityStateLabels.js";
+import { tr } from "../../shared/language/botLanguage.js";
 
 function relTime(value: Date | string | null | undefined): string {
   return value ? `<t:${Math.floor(new Date(value).getTime() / 1000)}:R>` : "-";
@@ -37,7 +29,7 @@ function approvedText(record: PermissionRequestRecord): string {
 export function displayPermissionRequest(record: PermissionRequestRecord): string {
   const respondedBy = record.ownerId ? tr` de <@${record.ownerId}>` : "";
   return tr`#${record._id} | tip ${record.type} | solicitant <@${record.requesterId}> | ${scopeText(record)}`
-    + tr`${approvedText(record)} | motiv ${record.reason || "-"} | status ${STATUS_LABELS[record.status]}`
+    + tr`${approvedText(record)} | motiv ${record.reason || "-"} | status ${APPROVAL_STATUS_LABELS[record.status]}`
     + tr` | cerut ${relTime(record.requestedAt)} | raspuns ${relTime(record.respondedAt)}${respondedBy}`
     + tr` | expira ${relTime(record.expiresAt)} | folosit ${relTime(record.usedAt)}`;
 }

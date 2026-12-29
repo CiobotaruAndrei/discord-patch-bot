@@ -28,6 +28,10 @@ function isPlaceholder(value: string): boolean {
   return !normalized || normalized === "change_me" || normalized === "replace_me";
 }
 
+function isGlobalAccessCodeConfigured(env: AccessCodeEnv = process.env): boolean {
+  return !isPlaceholder(normalizeHash(env.BOT_GLOBAL_ACCESS_CODE_HASH)) || !isPlaceholder(String(env.BOT_GLOBAL_ACCESS_CODE || ""));
+}
+
 function verifyGlobalAccessCode(candidate: string, env: AccessCodeEnv = process.env): AccessCodeVerification {
   const code = candidate.trim();
   if (!code) return "invalid";
@@ -43,6 +47,7 @@ function verifyGlobalAccessCode(candidate: string, env: AccessCodeEnv = process.
 }
 
 export default {
+  isGlobalAccessCodeConfigured,
   verifyGlobalAccessCode,
   sha256Hex
 };

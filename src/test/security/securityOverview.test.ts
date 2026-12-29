@@ -106,7 +106,7 @@ test("raportul arata aprobarile active, resursele degradate si operatiunile bloc
   assert.match(text, /Aprobari active: 3/);
   assert.match(text, /degradate: 2/);
   assert.match(text, /interventia ownerului: 1/);
-  assert.match(text, /etapa: containment/);
+  assert.match(text, /etapa: izolare/);
 });
 
 test("fara incident activ raportul o spune explicit (F-43)", () => {

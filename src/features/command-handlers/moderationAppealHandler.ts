@@ -68,6 +68,9 @@ const MODAL_TIMEOUT_MS = 10 * 60_000;
 const APPEAL_INPUT_ID = "appeal";
 const MAX_PENDING_SHOWN = 10;
 const MAX_HISTORY_SHOWN = 25;
+const SANCTION_COMMAND_SCOPES: Record<ModerationCase["sanction"], string> = {
+  timeout: "timeout:add", mute: "mute:add", warn: "warn:add", kick: "kick", ban: "ban"
+};
 const BUTTON = /^moderation-appeal:(open|accept|reject):([\w-]+)$/;
 
 function alreadyContested(): string {
@@ -177,12 +180,12 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
   async function mayDecide(interaction: AppealInteraction, record: ModerationCase): Promise<boolean> {
     if (adminPermissionGuard.isGuildAdmin(interaction)) return true;
     const access = await loadAdminAccessDoc({ GuildModel: deps.GuildModel }, record.guildId);
-    return adminPermissionGuard.hasConfiguredAdminRole(interaction, resolveAdminCommandAccessForScope(access, record.sanction));
+    return adminPermissionGuard.hasConfiguredAdminRole(interaction, resolveAdminCommandAccessForScope(access, SANCTION_COMMAND_SCOPES[record.sanction]));
   }
 
   async function decideAppeal(interaction: AppealInteraction, guild: ModerationGuild, record: ModerationCase, decision: AppealDecision): Promise<unknown> {
     const moderatorId = interaction.user?.id ?? "";
-    if (!(await mayDecide(interaction, record))) return interaction.reply(ephemeral(tr`Doar un moderator care poate folosi \`${displayAdminCommandAccessScope(record.sanction)}\` decide contestatiile.`));
+    if (!(await mayDecide(interaction, record))) return interaction.reply(ephemeral(tr`Doar un moderator care poate folosi \`${displayAdminCommandAccessScope(SANCTION_COMMAND_SCOPES[record.sanction])}\` decide contestatiile.`));
     if (moderatorId === record.userId) return interaction.reply(ephemeral(tr`Nu poti decide propria contestatie.`));
     await interaction.deferUpdate?.();
     if (!(await cases.decideAppeal(guild.id, record._id, decision, moderatorId))) {

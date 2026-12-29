@@ -16,6 +16,8 @@ import { type NewAccountAlertClaim } from "./bot-and-account-security/newAccount
 import type { PermissionRequestModelLike } from "./permissions-and-delegation/permissionRequestRepository.js";
 import type { DelegationSanctionContext } from "./permissions-and-delegation/permissionDelegationContext.js";
 import { tr } from "../../shared/language/botLanguage.js";
+import { numberOrNull, textOf, textOrNull } from "../../shared/unknownValues.js";
+import { visibleMessage } from "../../shared/visibleMessage.js";
 
 export type SecurityChannel = { id?: string; send?(payload: unknown): Promise<unknown> };
 export type SendableSecurityChannel = SecurityChannel & { send(payload: unknown): Promise<unknown> };
@@ -34,14 +36,14 @@ export type GuildMemberEvent = {
   roles?: { cache?: MemberRoleCollection };
   kick?(reason?: string): Promise<unknown>;
 };
-type AttachmentCollection = { values(): IterableIterator<DirectAttachment> };
 export type MessageEvent = {
   id?: string;
   guild?: { id?: string; ownerId?: string } | null;
   author?: { id?: string; tag?: string; bot?: boolean } | null;
   channel?: SecurityChannel | null;
-  content?: string;
-  attachments?: AttachmentCollection;
+  content?: string | null;
+  attachments?: unknown;
+  messageSnapshots?: unknown;
   createdTimestamp?: number;
   delete?(): Promise<unknown>;
 };
@@ -104,8 +106,18 @@ export function memberRoles(member: GuildMemberEvent): BotRiskRoleLike[] {
   return member.roles?.cache ? [...member.roles.cache.values()] : [];
 }
 
-export function attachments(message: MessageEvent): DirectAttachment[] {
-  return message.attachments ? [...message.attachments.values()] : [];
+export function inspectedContent(message: MessageEvent): { text: string; attachments: DirectAttachment[] } {
+  const { text, attachments } = visibleMessage(message);
+  return {
+    text,
+    attachments: attachments.map(attachment => ({
+      id: textOf(attachment.id),
+      name: textOrNull(attachment.name),
+      url: textOf(attachment.url),
+      contentType: textOrNull(attachment.contentType),
+      size: numberOrNull(attachment.size) ?? undefined
+    }))
+  };
 }
 
 export async function deleteThreatMessage(message: MessageEvent, metrics: SecurityMetricRecorder | undefined): Promise<string> {
