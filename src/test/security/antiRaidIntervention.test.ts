@@ -6,7 +6,7 @@ import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidI
 import { DEFAULT_ANTI_RAID_THRESHOLDS } from "../../features/anti-raid/antiRaidThresholds.js";
 import { raidIncidentStore } from "./raidIncidentStore.js";
 
-import type { RaidGuildPort, SanctionOutcome } from "../../features/anti-raid/antiRaidIntervention.js";
+import type { PurgeOutcome, RaidGuildPort, SanctionOutcome } from "../../features/anti-raid/antiRaidIntervention.js";
 import type { SanctionStep } from "../../features/anti-raid/antiRaidIncidentTypes.js";
 
 const T0 = Date.parse("2026-08-01T12:00:00.000Z");
@@ -18,6 +18,8 @@ function harness(options: {
   failingUnlocks?: readonly string[];
   thresholds?: Partial<typeof DEFAULT_ANTI_RAID_THRESHOLDS>;
   clock?: () => number;
+  purge?: () => PurgeOutcome;
+  unlockError?: () => Error | null;
 } = {}) {
   const model = raidIncidentStore();
   const incidents = createRaidIncidentRepository(model);
@@ -36,6 +38,8 @@ function harness(options: {
       return { locked: true, previousSendMessages: true };
     },
     unlockChannel: async channelId => {
+      const refused = options.unlockError?.();
+      if (refused) throw refused;
       if (options.unlockOk === false || options.failingUnlocks?.includes(channelId)) return false;
       unlocked.push(channelId);
       return true;
@@ -46,7 +50,7 @@ function harness(options: {
     },
     purgeMessages: async (channelIds, userIds) => {
       purged.push({ channelIds: [...channelIds], userIds: [...userIds] });
-      return { deleted: userIds.length * 5, unreachable: 0 };
+      return options.purge?.() ?? { deleted: userIds.length * 5, unreachable: 0 };
     },
     publish: async body => { published.push(body); return undefined; },
     alertOwner: async body => { ownerAlerts.push(body); return undefined; }
@@ -421,4 +425,57 @@ test("o curatare esuata este anuntata, nu trece drept reusita", async () => {
   await setup.intervention.advanceIncident(setup.guild, []);
 
   assert.match(setup.ownerAlerts[0] ?? "", /NU au putut fi curatate \(Discord 503\)/);
+});
+
+async function confirmedRaid(setup: ReturnType<typeof harness>): Promise<string> {
+  const incident = await setup.incidents.open({ guildId: "g1", triggerReason: "spam" }, new Date(T0));
+  const id = incident?._id ?? "";
+  await setup.incidents.addParticipant(id, "u1", false, new Date(T0));
+  return id;
+}
+
+test("cand Discord nu raspunde, sanctiunea ramane pe aceeasi treapta si se reia la verificarea urmatoare", async () => {
+  let down = true;
+  const setup = harness({ sanction: () => down ? { applied: false, retryable: true, temporary: true, error: "503" } : { applied: true, retryable: false, error: null } });
+  const id = await confirmedRaid(setup);
+
+  await setup.intervention.advanceIncident(setup.guild, []);
+  const waiting = await setup.incidents.read(id);
+  assert.equal(waiting?.participants[0].state === "stopped", false);
+  assert.match(waiting?.errors.join("\n") ?? "", /mute pentru u1 se reincearca/);
+
+  down = false;
+  await setup.intervention.advanceIncident(setup.guild, []);
+  assert.deepEqual([new Set(setup.sanctions.map(entry => entry.step)), (await setup.incidents.read(id))?.participants[0].state], [new Set(["mute"]), "stopped"]);
+});
+
+test("o curatare intrerupta de Discord se reia, nu trece drept terminata", async () => {
+  let interrupted = 1;
+  const setup = harness({ purge: () => ({ deleted: 0, unreachable: 1, interrupted }) });
+  const id = await confirmedRaid(setup);
+  await setup.intervention.advanceIncident(setup.guild, ["c1"]);
+  await setup.intervention.markContained("g1");
+  for (let round = 0; round < 2; round += 1) await setup.intervention.advanceIncident(setup.guild, ["c1"]);
+  assert.deepEqual([(await setup.incidents.read(id))?.stage, setup.purged.length], ["cleanup", 2]);
+
+  interrupted = 0;
+  await setup.intervention.advanceIncident(setup.guild, ["c1"]);
+  assert.equal((await setup.incidents.read(id))?.stage, "recovery");
+});
+
+test("cat deblocarea canalelor este intrerupta de Discord, structura serverului inca nu se reface", async () => {
+  let [now, restores, down] = [T0, 0, true];
+  const setup = harness({ clock: () => now, unlockError: () => down ? Object.assign(new Error("Service Unavailable"), { status: 503 }) : null });
+  const guild: RaidGuildPort = { ...setup.guild, restoreStructure: async () => { restores += 1; return { complete: true, blocked: 0 }; } };
+  await confirmedRaid(setup);
+  await setup.intervention.advanceIncident(guild, ["c1"]);
+  await setup.intervention.markContained("g1");
+  await setup.intervention.advanceIncident(guild, ["c1"]);
+  now += DEFAULT_ANTI_RAID_THRESHOLDS.safetyPeriodMs + 1_000;
+
+  await setup.intervention.advanceIncident(guild, ["c1"]);
+  assert.deepEqual([restores, setup.unlocked], [0, []]);
+  down = false;
+  await setup.intervention.advanceIncident(guild, ["c1"]);
+  assert.deepEqual([restores, setup.unlocked], [1, ["c1"]]);
 });

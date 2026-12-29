@@ -4,7 +4,8 @@ import { AuditLogEvent } from "discord.js";
 
 import type { AuditEntry } from "../../shared/auditLogReading.js";
 import { textOf } from "../../shared/unknownValues.js";
-import type { ProtectedResourceType, ResourceChangeAction } from "./protectedResourceTypes.js";
+import type { ProtectedResourceType } from "./protectedResourceTypes.js";
+import type { ResourceChangeAction } from "../resource-state/resourceState.js";
 
 const ACTION_BY_FIELD: ReadonlyMap<string, ResourceChangeAction> = new Map<string, ResourceChangeAction>([
   ["name", "rename"],

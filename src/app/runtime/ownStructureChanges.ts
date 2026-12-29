@@ -1,17 +1,19 @@
 import type { StructureChangeKind } from "../../features/server-structure/serverStructureActions.js";
 
+type OwnChangeKind = StructureChangeKind | "channelUpdate" | "roleUpdate";
+
 const REMEMBERED_MS = 10 * 60_000;
 const MAX_REMEMBERED = 2_000;
 
 export interface OwnStructureChanges {
-  remember(kind: StructureChangeKind, resourceId: string, at?: number): void;
-  forget(kind: StructureChangeKind, resourceId: string): void;
-  includes(kind: StructureChangeKind, resourceId: string, at?: number): boolean;
+  remember(kind: OwnChangeKind, resourceId: string, at?: number): void;
+  forget(kind: OwnChangeKind, resourceId: string): void;
+  includes(kind: OwnChangeKind, resourceId: string, at?: number): boolean;
 }
 
 export function createOwnStructureChanges(): OwnStructureChanges {
   const rememberedAt = new Map<string, number>();
-  const keyOf = (kind: StructureChangeKind, resourceId: string): string => `${kind}:${resourceId}`;
+  const keyOf = (kind: OwnChangeKind, resourceId: string): string => `${kind}:${resourceId}`;
 
   return {
     remember(kind, resourceId, at = Date.now()) {

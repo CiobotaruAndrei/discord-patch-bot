@@ -422,5 +422,6 @@
   "pana la {0}": "until {0}",
   "Contesta": "Appeal",
   "Webhook-uri": "Webhooks",
-  "Rolul recreat `{0}` nu a putut fi mutat la locul lui (probabil era peste rolul botului). Muta-l manual.": "The recreated role `{0}` could not be moved to its place (it was probably above the bot's role). Move it manually."
+  "Rolul recreat `{0}` nu a putut fi mutat la locul lui (probabil era peste rolul botului). Muta-l manual.": "The recreated role `{0}` could not be moved to its place (it was probably above the bot's role). Move it manually.",
+  "Sanctiunea {0} pentru {1} se reincearca: Discord nu raspunde ({2})": "Sanction {0} for {1} will be retried: Discord is not responding ({2})"
 }

@@ -3,6 +3,7 @@
 import type { LoggerFunction } from "../../shared/logging.js";
 import { createKeyedSerial } from "../../shared/keyedSerial.js";
 import { decideChange, escalateRefusedInRaid, isTrustedAuthor, readGuardState, sanctionRefusedChange, type GuardSituationReader, type RefusedChange, type ReportRaidActor } from "../moderation-guard/guardedChangeReview.js";
+import type { RememberPermittedChange } from "../anti-raid/permittedChanges.js";
 import { createWebhookSnapshotRepository } from "./webhookSnapshotRepository.js";
 import { applyChanges, describeChanges, diffWebhooks, undoChanges } from "./webhookGuardTypes.js";
 import { describeSanctionOutcome, type SanctionServer } from "../moderation-guard/elevatedRoleSanction.js";
@@ -44,6 +45,7 @@ export interface WebhookGuardDeps {
   publish: (guildId: string, message: string) => Promise<unknown>;
   recordAudit: (guildId: string, entry: { userId: string; action: string; details: string }) => Promise<void>;
   reportRaidActor?: ReportRaidActor;
+  rememberPermitted?: RememberPermittedChange;
   rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
   reportRaidWebhook?: (guildId: string, webhookId: string) => Promise<unknown>;
   logger?: LoggerFunction;
@@ -285,6 +287,9 @@ export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
       if (decision.kind !== "refused") {
         accepted.push(change);
         if (decision.kind === "approved") approvals.push(decision.approval._id);
+        if (decision.kind === "approved" && change.kind === "delete") {
+          await deps.rememberPermitted?.(channel.guildId, { at: new Date(now()), kind: "webhook", resourceId: change.webhookId, before: null, after: null }).catch(() => undefined);
+        }
         continue;
       }
       if (!decision.actorId) {

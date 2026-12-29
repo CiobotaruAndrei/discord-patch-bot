@@ -10,7 +10,7 @@ import { recordServerAuditEntry } from "../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "./sensitiveActionObserver.js";
 import { isTrustedAuthor } from "../moderation-guard/guardedChangeReview.js";
-import { actorLabel, correctDelegation, delegationAlertSubject, refusedDelegation } from "./delegationAuthorization.js";
+import { actorLabel, approvedPermissionChange, correctDelegation, delegationAlertSubject, refusedDelegation } from "./delegationAuthorization.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 function assignedProtectedRoles(member: MemberLike): RoleLike[] {
@@ -30,6 +30,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     );
     if (!granted.length) return;
     const eventTime = now();
+    const onApproved = approvedPermissionChange(deps, next.guild.id, "role", next.id, [previous, next], eventTime);
     const match = await findAuditMatch({
       guild: next.guild, types: [AuditLogEvent.RoleUpdate], eventTime, processed: processedAuditEntries, wait,
       concerns: entry => entry.targetId === next.id && mayHaveChanged(entry, ["permissions", "permissions_new"])
@@ -39,7 +40,7 @@ export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDep
     const stillGranted = granted.filter(({ flag }) => explicitlyHas(currentBits, flag));
     if (!stillGranted.length) return;
     const labels = stillGranted.map(({ label }) => label);
-    const refusal = await refusedDelegation(deps, next.guild, actorId, labels, next.id);
+    const refusal = await refusedDelegation(deps, next.guild, actorId, labels, next.id, onApproved);
     if (!refusal) return;
     if (!next.setPermissions) throw new Error(`Permisiunile rolului ${next.id} nu pot fi restaurate.`);
     await correctDelegation(deps, observer, refusal, {

@@ -15,6 +15,7 @@ import {
   type BotObservationModelLike,
   type RecordedObservationEvent
 } from "../account-security/botObservationRepository.js";
+import type { RememberPermittedChange } from "../anti-raid/permittedChanges.js";
 import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
 type PermissionSet = { has(flag: bigint): boolean; bitfield?: bigint };
@@ -70,6 +71,7 @@ export interface PermissionDelegationRuntimeDeps {
   wait?: (ms: number) => Promise<void>;
   guard?: GuardedDelegationGate;
   reportRaidActor?: ReportRaidActor;
+  rememberPermitted?: RememberPermittedChange;
   logger?: LoggerFunction;
 }
 

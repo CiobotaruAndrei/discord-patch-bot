@@ -1,4 +1,5 @@
 import test from "node:test";
+import { ignoredPermittedChanges } from "../permittedChangesStub.js";
 import assert from "node:assert/strict";
 
 import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
@@ -66,7 +67,7 @@ test("esecul oricarei protectii este contorizat, scris in loguri si anuntat pe s
   const own = createOwnStructureChanges();
   const modules: Array<[string, string, GatewayEventModule]> = [
     ["PROTECTED_RESOURCE", "security:protected-resource", protectedResourceEvents(moduleContext<Parameters<typeof protectedResourceEvents>[0]>({ handleResourceDelete: failing }), { claim: async () => true }, own)],
-    ["ANTI_RAID", "security:anti-raid", antiRaidEvents(moduleContext<Parameters<typeof antiRaidEvents>[0]>({ observeMessage: failing, noteStructureChange: () => undefined }), { handleStructureChange: failing }, own)],
+    ["ANTI_RAID", "security:anti-raid", antiRaidEvents(moduleContext<Parameters<typeof antiRaidEvents>[0]>({ observeMessage: failing, noteStructureChange: () => undefined }), { handleStructureChange: failing }, own, ignoredPermittedChanges)],
     ["AD_PROTECTION", "security:ad-protection", adProtectionEvents(moduleContext<Parameters<typeof adProtectionEvents>[0]>({ handleMessage: failing }))]
   ];
   for (const [scope, kind, module] of modules) {

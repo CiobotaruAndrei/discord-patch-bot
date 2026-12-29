@@ -12,6 +12,7 @@ export function startPermissionDelegation(context: ProtectionContext): GatewayEv
     guard: context.moderationGuardGate,
     sanctionContext: context.sanctionContext,
     logger: context.mongo.logger,
+    rememberPermitted: context.rememberPermitted,
     reportRaidActor: context.antiRaidRuntime.escalateActor
   }));
 }

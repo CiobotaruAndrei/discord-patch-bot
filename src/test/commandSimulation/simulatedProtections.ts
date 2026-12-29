@@ -7,6 +7,7 @@ import { createPermissionRequestRepository } from "../../features/moderation-gua
 import type { PermissionRequestScope, PermissionRequestType } from "../../features/moderation-guard/permissionRequestTypes.js";
 import type { SimulatedDiscordApi } from "./simulatedDiscordApi.js";
 import { SIMULATED_IDS } from "./simulatedGuild.js";
+import { startSimulatedProcess } from "./simulatedProcess.js";
 import type { SimulatedStructure } from "./simulatedStructure.js";
 
 export interface SimulatedProtections {
@@ -130,7 +131,9 @@ export async function startSimulatedProtections(
     },
     async crashDuring(answeredRequests, work) {
       const lost = new Promise<void>(resolve => connection.loseConnectionAfter(answeredRequests, resolve));
-      await Promise.race([lost, work().then(settled)]);
+      const crashing = startSimulatedProcess(() => work().then(settled));
+      await Promise.race([lost, crashing.result]);
+      crashing.stop();
       await new Promise<void>(resolve => setTimeout(resolve, STOPS_WITHIN_MS));
       running.clear();
       background.clear();

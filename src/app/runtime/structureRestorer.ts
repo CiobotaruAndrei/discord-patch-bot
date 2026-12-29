@@ -1,4 +1,4 @@
-import type { ProtectedResourceSnapshot } from "../../features/protected-resources/protectedResourceTypes.js";
+import type { ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
 import { webhookAvatarUrl } from "../../features/anti-raid/raidSnapshotTypes.js";
 import { fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
@@ -62,7 +62,7 @@ export function createStructureRestorer(guild: unknown, ownChanges: OwnStructure
       ownChanges.remember("roleCreate", roleId);
       if (place === null) return { roleId, positioned: true };
       const setPosition = asyncMethodOf(created, "setPosition");
-      return { roleId, positioned: setPosition ? await setPosition(place, { reason: reason() }).then(() => true, () => false) : false };
+      return { roleId, positioned: setPosition ? await setPosition(place.place, { reason: reason() }).then(() => place.reachable, () => false) : false };
     },
 
     async restoreChannel(channelId: string, saved: SavedChannel): Promise<boolean> {
@@ -70,6 +70,7 @@ export function createStructureRestorer(guild: unknown, ownChanges: OwnStructure
       const edit = asyncMethodOf(live, "edit");
       if (!edit) return false;
       const converted = saved.channelType !== null && saved.channelType !== recordOf(live).type;
+      ownChanges.remember("channelUpdate", channelId);
       await edit({ ...channelPayload(saved), ...(converted ? { type: saved.channelType } : {}) });
       return returnChannelToPlace(guild, channelId, saved.position, reason());
     },
@@ -78,6 +79,7 @@ export function createStructureRestorer(guild: unknown, ownChanges: OwnStructure
       const live = liveResource("role", roleId);
       const edit = asyncMethodOf(live, "edit");
       if (!edit) return false;
+      ownChanges.remember("roleUpdate", roleId);
       await edit(rolePayload(saved));
       return returnRoleToPlace(guild, live, saved.position, reason());
     },

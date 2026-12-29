@@ -1,4 +1,4 @@
-import type { ProtectedOverwrite, ProtectedResourceSnapshot } from "./protectedResourceTypes.js";
+import type { ProtectedOverwrite, ProtectedResourceSnapshot } from "./resourceState.js";
 
 type PermissionState = Pick<ProtectedResourceSnapshot, "permissions" | "overwrites">;
 

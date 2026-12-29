@@ -9,6 +9,10 @@ export function baselineId(guildId: string): string {
   return `baseline:${guildId}`;
 }
 
+export function permittedChangesId(guildId: string): string {
+  return `permitted:${guildId}`;
+}
+
 export interface BaselineRecord {
   guildId: string;
   snapshot: RaidSnapshot;

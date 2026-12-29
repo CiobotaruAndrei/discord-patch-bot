@@ -1,7 +1,8 @@
 import { ChannelType } from "discord.js";
 
-import { botHighestRolePosition, fieldAt, identifier } from "../../shared/discordGuildReading.js";
+import { botHighestRolePosition, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
+import { unlessTemporary } from "../../shared/errors.js";
 import { numberOrNull, recordOf } from "../../shared/unknownValues.js";
 
 const VOICE_TYPES: ReadonlySet<unknown> = new Set([ChannelType.GuildVoice, ChannelType.GuildStageVoice]);
@@ -23,8 +24,15 @@ function placeAmong(siblings: readonly unknown[], saved: number, current: number
   }).length;
 }
 
-export function placeForNewRole(guild: unknown, saved: number): number {
-  return placeAmong(recordsInCollection(fieldAt(guild, "roles", "cache")), saved, null);
+function highestRolePlace(guild: unknown, others: readonly unknown[]): number {
+  const highest = savedPositionOf(fieldAt(guild, "members", "me", "roles", "highest"));
+  return highest === null ? others.length : others.filter(role => (savedPositionOf(role) ?? highest) < highest).length;
+}
+
+export function placeForNewRole(guild: unknown, saved: number): { place: number; reachable: boolean } {
+  const others = recordsInCollection(fieldAt(guild, "roles", "cache"));
+  const [wanted, highest] = [placeAmong(others, saved, null), highestRolePlace(guild, others)];
+  return { place: Math.min(wanted, highest), reachable: wanted <= highest };
 }
 
 export async function returnRoleToPlace(guild: unknown, role: unknown, saved: number | null, reason?: string): Promise<boolean> {
@@ -34,7 +42,7 @@ export async function returnRoleToPlace(guild: unknown, role: unknown, saved: nu
   if (!setPosition) return false;
   const { id } = recordOf(role);
   const others = recordsInCollection(fieldAt(guild, "roles", "cache")).filter(candidate => candidate.id !== id);
-  return setPosition(placeAmong(others, saved, current), { reason }).then(() => true, () => false);
+  return setPosition(Math.min(placeAmong(others, saved, current), highestRolePlace(guild, others)), { reason }).then(() => true, unlessTemporary(false));
 }
 
 export async function returnChannelToPlace(guild: unknown, channelId: string, saved: number | null, reason?: string): Promise<boolean> {
@@ -47,7 +55,7 @@ export async function returnChannelToPlace(guild: unknown, channelId: string, sa
   const list = channelList(channel.type);
   const siblings = recordsInCollection(cache).filter(candidate => candidate.id !== channelId && channelList(candidate.type) === list
     && (list === "category" || candidate.parentId === channel.parentId));
-  return setPosition(placeAmong(siblings, saved, current), { reason }).then(() => true, () => false);
+  return setPosition(placeAmong(siblings, saved, current), { reason }).then(() => true, unlessTemporary(false));
 }
 
 interface PlacedItem {
@@ -70,26 +78,30 @@ function movesToOrder(live: readonly PlacedItem[], orderedIds: readonly string[]
   const arranged = live.map(item => known.has(item.id) ? wanted[next++] : item.id);
   if (arranged.every((id, index) => id === live[index].id)) return [];
   let last = Number.NEGATIVE_INFINITY;
-  const positionById = new Map(live.map(item => [item.id, item.position]));
-  return arranged.flatMap((id, index) => {
+  return arranged.map((id, index) => {
     last = Math.max(last + 1, live[index].position);
-    return positionById.get(id) === last ? [] : [{ id, position: last }];
+    return { id, position: last };
   });
 }
 
 export async function returnToOrder(guild: unknown, kind: "channel" | "role", orderedIds: readonly string[], reason: string): Promise<boolean> {
   const manager = fieldAt(guild, kind === "role" ? "roles" : "channels");
-  const items = recordsInCollection(recordOf(manager).cache);
   const setPositions = asyncMethodOf(manager, "setPositions");
   if (!setPositions) return false;
+  await asyncMethodOf(manager, "fetch")?.().catch(unlessTemporary(null));
+  const items = recordsInCollection(recordOf(manager).cache);
   if (kind === "role") {
     const ceiling = botHighestRolePosition(guild);
     const movable = placedItems(items).filter(role => role.position > 0 && (ceiling === null || role.position < ceiling));
     const moves = movesToOrder(movable, orderedIds);
-    return moves.length === 0 || setPositions(moves.map(({ id, position }) => ({ role: id, position })), reason).then(() => true, () => false);
+    const belowBot = new Set(movable.map(role => role.id));
+    const botPlace = orderedIds.indexOf(identifierAt(fieldAt(guild, "members", "me", "roles", "highest"), "id") ?? "");
+    const allReachable = botPlace < 0 || !orderedIds.slice(botPlace + 1).some(id => belowBot.has(id));
+    if (moves.length === 0) return allReachable;
+    return setPositions(moves.map(({ id, position }) => ({ role: id, position })), reason).then(() => allReachable, unlessTemporary(false));
   }
   const lists = Map.groupBy(items.filter(channel => callMethod(channel, "isThread") !== true), channel =>
     `${channelList(channel.type)}:${channel.type === ChannelType.GuildCategory ? "" : String(channel.parentId)}`);
   const moves = [...lists.values()].flatMap(list => movesToOrder(placedItems(list), orderedIds));
-  return moves.length === 0 || setPositions(moves.map(({ id, position }) => ({ channel: id, position }))).then(() => true, () => false);
+  return moves.length === 0 || setPositions(moves.map(({ id, position }) => ({ channel: id, position }))).then(() => true, unlessTemporary(false));
 }

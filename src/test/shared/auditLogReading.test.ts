@@ -35,15 +35,15 @@ const any = (): boolean => true;
 
 test("jurnalul de audit pastreaza doar valorile cu forma asteptata", async () => {
   const entries = new Collection<string, unknown>([
-    ["1", { id: "e1", executor: { id: "u1", tag: "Ana" }, target: { id: "t1", channelId: "c1" }, createdTimestamp: 50, reason: "spam", changes: [{ key: "nick" }, null] }],
+    ["1", { id: "e1", executor: { id: "u1", tag: "Ana" }, target: { id: "t1", channelId: "c1" }, extra: { id: "r1" }, createdTimestamp: 50, reason: "spam", changes: [{ key: "nick" }, null] }],
     ["2", { id: 7, executor: null, target: { id: 9 }, createdTimestamp: "azi" }],
     ["3", null]
   ]);
   const { guild } = guildWith({ [AuditLogEvent.MemberBanAdd]: entries });
   const type = AuditLogEvent.MemberBanAdd;
   assert.deepEqual(await readAuditEntries(guild, BAN, 0, any), [
-    { id: "e1", type, executorId: "u1", executorName: "Ana", targetId: "t1", webhookChannelId: "c1", createdTimestamp: 50, reason: "spam", changes: [{ key: "nick" }] },
-    { id: "7", type, executorId: null, executorName: null, targetId: null, webhookChannelId: null, createdTimestamp: 0, reason: null, changes: null }
+    { id: "e1", type, executorId: "u1", executorName: "Ana", targetId: "t1", webhookChannelId: "c1", overwriteId: "r1", createdTimestamp: 50, reason: "spam", changes: [{ key: "nick" }] },
+    { id: "7", type, executorId: null, executorName: null, targetId: null, webhookChannelId: null, overwriteId: null, createdTimestamp: 0, reason: null, changes: null }
   ]);
   assert.deepEqual(await readAuditEntries(null, BAN, 0, any), []);
 });

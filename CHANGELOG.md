@@ -1,5 +1,16 @@
 # Changelog
 
+- **Refacerea de dupa un raid pastreaza ce a schimbat ownerul sau ce era aprobat.** Se anuleaza doar restul. Inainte, schimbarile ownerului din timpul raidului si din ultimele 5 minute dinaintea lui erau anulate si ele.
+- **O cadere scurta a Discord sau a bazei de date nu mai strica refacerea.** Operatiunile erau declarate imposibile dupa prima eroare; acum se reincearca. La fel sanctiunile, curatarea mesajelor si deblocarea canalelor. O eroare la deblocare nu mai tine canalele blocate inca o perioada de siguranta.
+- **Canalele si rolurile facute de un atacator sunt eliminate si daca botul nu a apucat sa le noteze.**
+- **Botul nu isi mai anuleaza la nesfarsit propriile modificari pe un canal protejat si blocat in raid.**
+- **Un canal protejat refacut isi pastreaza subiectul, slowmode-ul si celelalte setari actuale.** Reveneau cele de la momentul protejarii. Nici legatura cu o categorie recreata nu se mai pierde.
+- **O resursa protejata stearsa in raid de owner sau cu aprobare nu mai este recreata.** Protectia unei resurse recreate de mai multe ori ajunge pe ultima, nu ramane pe una disparuta.
+- **Un fir de discutie arhivat sau sters in timpul unui raid nu mai blocheaza inchiderea incidentului.** Botul il lua drept canal lipsa, pe care nu il putea recrea.
+- **Refacerea porneste de la starea reala a serverului**, citita de la Discord. Din memorie putea fi in urma, iar cateva canale ramaneau in alta ordine.
+- **Un canal protejat ramane in categoria refacuta.** Daca protectia vedea stergerea categoriei, retinea canalul ca fiind fara categorie si il scotea din ea la urmatoarea modificare.
+- **Rolurile revin in ordine si cand unul este peste rolul botului**; ownerul afla ce trebuie mutat manual.
+- **Raidurile simulate au acum resurse protejate, caderi ale bazei de date, erori si limitari Discord si opriri ale botului**, toate in timpul refacerii.
 - **O schimbare aprobata ramane si in timpul unui raid.** Webhook-urile si permisiunile aprobate de owner erau anulate, iar cel care le facuse era tratat ca atacator.
 - **Ownerul isi poate modifica resursele protejate in timpul unui raid.** Botul le aducea inapoi. Permisiunile schimbate de owner raman chiar daca apoi un atacator modifica aceeasi resursa. Cine modifica fara aprobare intra acum in incident; inainte doar se anula modificarea.
 - **Un webhook creat de owner in timpul raidului nu mai este sters la refacerea serverului.**

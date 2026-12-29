@@ -6,6 +6,7 @@ import { listOf, recordOf, recordsIn, textOf } from "../../shared/unknownValues.
 import type { CommandSimulation } from "./commandSimulation.js";
 import { seededRandom } from "./randomCommandsRun.js";
 import { runOwnerCommand } from "./runOwnerCommand.js";
+import { createSimulatedOutages, type OutageKind } from "./simulatedOutages.js";
 import { SIMULATED_IDS, simulatedMember } from "./simulatedGuild.js";
 
 interface RandomRaidsPlan {
@@ -14,7 +15,13 @@ interface RandomRaidsPlan {
 }
 
 type Item = Record<string, unknown> & { id: string };
-type Step = () => void;
+type Step = () => void | Promise<void>;
+
+interface WantedServer {
+  channels: Item[];
+  roles: Item[];
+  hooks: Record<string, unknown>[];
+}
 
 const { owner, guild: guildId } = SIMULATED_IDS;
 const MINUTE = 60_000;
@@ -40,6 +47,8 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
   const found: string[] = [];
   const steps: string[] = [];
   const incidents = mongoose.connection.collection("guildRaidIncidents");
+  const protectedRecords = mongoose.connection.collection("guildProtectedResources");
+  const outages = createSimulatedOutages(random, simulation.failRequests);
   const guardStarted = chance(0.5);
   let created = 0;
   const fresh = (kind: string): string => `${kind}-${created += 1}`;
@@ -52,22 +61,22 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
   const nameOf = (items: readonly Item[], id: unknown): string => textOf(items.find(item => item.id === id)?.name, String(id));
   const memberById = (id: string) => guild.members.find(member => member.user.id === id);
 
-  function described(): Map<string, string> {
+  function described(channelsOf: readonly Item[] = guild.channels, rolesOf: readonly Item[] = guild.roles, hooks: readonly Record<string, unknown>[] = structure.webhooks(null)): Map<string, string> {
     const result = new Map<string, string>();
     const note = (key: string, value: string): void => { result.set(result.has(key) ? `${key} (inca unul)` : key, value); };
     const ordered = (items: readonly Item[]): Item[] => [...items].sort((left, right) => Number(left.position) - Number(right.position) || Number(BigInt(left.id) - BigInt(right.id)));
-    for (const channel of guild.channels) {
+    for (const channel of channelsOf) {
       const overwrites = recordsIn(channel.permission_overwrites).filter(entry => entry.allow !== "0" || entry.deny !== "0")
-        .map(entry => [entry.id === guildId ? "@everyone" : nameOf(guild.roles, entry.id), entry.allow, entry.deny].join(":")).sort();
-      note(`canal ${textOf(channel.name)}`, JSON.stringify([channel.type, channel.parent_id ? nameOf(guild.channels, channel.parent_id) : null, channel.topic ?? null, channel.nsfw ?? false, overwrites]));
+        .map(entry => [entry.id === guildId ? "@everyone" : nameOf(rolesOf, entry.id), entry.allow, entry.deny].join(":")).sort();
+      note(`canal ${textOf(channel.name)}`, JSON.stringify([channel.type, channel.parent_id ? nameOf(channelsOf, channel.parent_id) : null, channel.topic ?? null, channel.nsfw ?? false, overwrites]));
     }
-    for (const role of guild.roles) {
+    for (const role of rolesOf) {
       if (role.managed) continue;
       note(`rol ${textOf(role.name)}`, JSON.stringify([role.permissions, role.color, role.hoist, role.mentionable]));
     }
-    for (const hook of structure.webhooks(null)) note(`webhook ${textOf(hook.name)}`, nameOf(guild.channels, hook.channel_id));
-    result.set("ordinea rolurilor", ordered(guild.roles.filter(role => !role.managed)).map(role => textOf(role.name)).join(" < "));
-    const lists = Map.groupBy(guild.channels, channel => channel.type === CATEGORY ? "categoriilor" : `canalelor din ${channel.parent_id ? nameOf(guild.channels, channel.parent_id) : "afara"}, tip ${String(channel.type)}`);
+    for (const hook of hooks) note(`webhook ${textOf(hook.name)}`, nameOf(channelsOf, hook.channel_id));
+    result.set("ordinea rolurilor", ordered(rolesOf.filter(role => !role.managed)).map(role => textOf(role.name)).join(" < "));
+    const lists = Map.groupBy(channelsOf, channel => channel.type === CATEGORY ? "categoriilor" : `canalelor din ${channel.parent_id ? nameOf(channelsOf, channel.parent_id) : "afara"}, tip ${String(channel.type)}`);
     for (const [list, members] of lists) result.set(`ordinea ${list}`, ordered(members).map(channel => textOf(channel.name)).join(" < "));
     return result;
   }
@@ -140,6 +149,63 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
     await guarded.settled();
   }
 
+  function permittedDuringRaid(wanted: WantedServer, approvedDeleter: string | null): Step | null {
+    const live = (items: Item[], current: readonly Item[]): Item[] => ordinary(items).filter(item => current.some(candidate => candidate.id === item.id));
+    const channel = pick(live(wanted.channels, guild.channels));
+    const role = pick(live(wanted.roles, guild.roles));
+    const hook = pick(wanted.hooks.filter(item => structure.webhooks(null).some(candidate => candidate.id === item.id)));
+    const text = channel && channel.type !== VOICE && channel.type !== CATEGORY;
+    const forgetChannel = (): void => {
+      wanted.channels.splice(wanted.channels.indexOf(channel), 1);
+      for (const child of wanted.channels) if (child.parent_id === channel.id) child.parent_id = null;
+      wanted.hooks = wanted.hooks.filter(item => item.channel_id !== channel.id);
+    };
+    const change = (item: Item, fields: Record<string, unknown>, apply: (fields: Record<string, unknown>) => void): void => {
+      const current = recordOf([...guild.channels, ...guild.roles].find(candidate => candidate.id === item.id));
+      const flipped = BigInt(textOf(current.permissions, "0")) ^ BigInt(textOf(fields.permissions, "0"));
+      const permissions = (BigInt(textOf(item.permissions, "0")) & ~flipped) | (BigInt(textOf(fields.permissions, "0")) & flipped);
+      Object.assign(item, fields, fields.permissions === undefined ? {} : { permissions: String(permissions) });
+      apply(fields);
+    };
+    return pick<Step | null>([
+      channel ? () => change(channel, { name: fresh(channel.type === CATEGORY ? "categorie" : "canal") }, fields => { structure.editChannel(owner, channel.id, fields); }) : null,
+      text ? () => change(channel, { topic: fresh("descriere") }, fields => { structure.editChannel(owner, channel.id, fields); }) : null,
+      role ? () => change(role, { name: fresh("rol"), permissions: pick(["0", SEND_MESSAGES, VIEW_CHANNEL]) }, fields => { structure.editRole(owner, role.id, fields); }) : null,
+      channel && role && !recordsIn(guild.channels.find(item => item.id === channel.id)?.permission_overwrites).some(entry => entry.id === role.id) && !recordsIn(channel.permission_overwrites).some(entry => entry.id === role.id)
+        ? () => {
+          channel.permission_overwrites = [...recordsIn(channel.permission_overwrites), { id: role.id, type: 0, allow: VIEW_CHANNEL, deny: "0" }];
+          structure.editOverwrite(owner, channel.id, role.id, { type: 0, allow: VIEW_CHANNEL, deny: "0" });
+        } : null,
+      channel ? async () => {
+        forgetChannel();
+        const type = await protectedRecords.findOne({ resourceId: channel.id }) ? "protected-resource-change" : "server-structure";
+        if (approvedDeleter) await guarded.approve(type, approvedDeleter, { target: channel.id, action: "delete" });
+        structure.deleteChannel(approvedDeleter ?? owner, channel.id);
+      } : null,
+      role ? () => {
+        wanted.roles.splice(wanted.roles.indexOf(role), 1);
+        for (const item of wanted.channels) item.permission_overwrites = recordsIn(item.permission_overwrites).filter(entry => entry.id !== role.id);
+        structure.deleteRole(owner, role.id);
+      } : null,
+      hook ? () => {
+        wanted.hooks.splice(wanted.hooks.indexOf(hook), 1);
+        structure.deleteWebhook(owner, textOf(hook.id));
+      } : null
+    ]);
+  }
+
+  async function protectSomething(): Promise<void> {
+    const [type, resource] = pick([["channel", pick(channels())], ["category", pick(categories())], ["role", pick(roles())]] as const);
+    const known = await protectedRecords.findOne({ resourceId: resource.id });
+    if (!known) await runOwnerCommand(simulation, "protected-resource", { action: "add", type, target: resource.id });
+  }
+
+  async function lostProtections(): Promise<string[]> {
+    const alive = new Set([...guild.channels, ...guild.roles].map(item => item.id));
+    const stored = recordsIn(await protectedRecords.find().toArray());
+    return stored.filter(record => !alive.has(textOf(record.resourceId))).map(record => `protectia a ramas pe o resursa disparuta: ${textOf(recordOf(record.snapshot).name)}`);
+  }
+
   function structureAttack(by: string): Step[] {
     const [addChannel, addRole] = [createChannel(by), createRole(by)];
     const deleteChannel = (): void => {
@@ -161,6 +227,12 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
     for (let check = 0; check < CHECKS_UNTIL_CLOSED; check += 1) {
       guarded.passTime(between(1, 9) * MINUTE);
       const fate = random();
+      if (fate >= 0.15 && fate < 0.45) {
+        const kind = pick<OutageKind>(["baza de date", "erori Discord", "limitari Discord"]);
+        steps.push(`cadere: ${kind}`);
+        await outages.during(kind, () => guarded.sweep());
+        continue;
+      }
       if (fate < 0.15) { steps.push("repornire"); await guarded.restart(); }
       if (fate > 0.75) { steps.push("oprire in mijlocul verificarii"); await guarded.crashDuring(between(1, 12), () => guarded.sweep()); }
       else await guarded.sweep();
@@ -181,10 +253,11 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
   async function raid(): Promise<void> {
     steps.length = 0;
     await ownerChanges();
+    if (chance(0.5)) await protectSomething();
     await guarded.sweep();
     guarded.passTime(QUIET_TIME);
     await guarded.sweep();
-    const expected = described();
+    const wanted: WantedServer = structuredClone({ channels: [...guild.channels], roles: [...guild.roles], hooks: [...structure.webhooks(null)] });
     const bystander = newAdmin("admin-nevinovat");
     const attackers = Array.from({ length: between(1, 2) }, (_, index) => newAdmin(`atacator-${index}`));
     const spammers = chance(0.5) ? Array.from({ length: between(1, 2) }, (_, index) => newMember(`spammer-${index}`)) : [];
@@ -207,7 +280,11 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
     const attack = attackers.flatMap(attacker => structureAttack(attacker).map((step, index) => ({ attacker, step, inBurst: index < BURST })));
     for (const { attacker, step, inBurst } of attack) {
       if (!structure.administrates(attacker)) continue;
-      step();
+      await step();
+      if (chance(0.15)) {
+        const permitted = permittedDuringRaid(wanted, guardStarted && chance(0.5) ? bystander : null);
+        if (permitted) { steps.push("schimbare permisa"); await permitted(); }
+      }
       if (!inBurst && chance(0.3)) await guarded.settled();
       if (chance(0.06)) { const name = fresh("pastrat"); kept.push(name); createChannel(owner, name)(); }
       if (chance(0.1)) {
@@ -223,7 +300,7 @@ export async function runRandomRaids(simulation: CommandSimulation, plan: Random
     const incident = await incidents.findOne({ stage: { $ne: "resolved" } });
     if (!incident && (!guardStarted || spammers.length > 0)) found.push("raidul nu a fost detectat");
     if (incident && !await checkUntilClosed()) found.push("incidentul nu s-a inchis singur");
-    if (incident) found.push(...differences(expected, kept, keptWebhooks));
+    if (incident) found.push(...await lostProtections(), ...differences(described(wanted.channels, wanted.roles, wanted.hooks), kept, keptWebhooks));
     for (const attacker of attackers) if (structure.administrates(attacker)) found.push("un atacator a ramas cu drepturi");
     for (const spammer of spammers) if (!textOf(memberById(spammer)?.communication_disabled_until)) found.push("cine a trimis spam poate scrie in continuare");
     const admini = guild.roles.find(role => role.name === "admini")?.id;

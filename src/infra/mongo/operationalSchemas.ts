@@ -250,6 +250,7 @@ export function buildOperationalSchemas({ mongoose, ONE_DAY_MS }: OperationalSch
     snapshot: { type: Object, required: true },
     operations: { type: [Object], default: [] },
     remaps: { type: [Object], default: [] },
+    permittedChanges: { type: [Object], default: undefined },
     capturedAt: { type: Date, required: true },
     frozenAt: { type: Date, default: null }
   }, { minimize: false, _id: false });

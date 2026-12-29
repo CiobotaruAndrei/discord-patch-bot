@@ -1,4 +1,4 @@
-import { captureSnapshot, type ProtectedResourceSnapshot } from "../../features/protected-resources/protectedResourceTypes.js";
+import { captureSnapshot, type ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
 import { identifierAt } from "../../shared/discordGuildReading.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import type { LifecycleDiscordDeletedChannel, LifecycleDiscordGuildMember, LifecycleDiscordRole, LifecycleEventClient } from "./lifecycleContracts.js";

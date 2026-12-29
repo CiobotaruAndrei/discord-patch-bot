@@ -48,7 +48,7 @@ test("ordinea rolurilor revine intr-o singura cerere, fara rolurile de la botul 
     { id: "1", position: 0 }, { id: "2", position: 1 }, { id: "3", position: 2 }, { id: "4", position: 3 }, { id: "5", position: 9 }
   ]);
   assert.equal(await returnToOrder(guild, "role", ["1", "4", "2", "5"], "raid"), true);
-  assert.deepEqual(asked, [[{ role: "4", position: 1 }, { role: "2", position: 3 }]]);
+  assert.deepEqual(asked, [[{ role: "4", position: 1 }, { role: "3", position: 2 }, { role: "2", position: 3 }]]);
 });
 
 test("canalele se ordoneaza separat in fiecare categorie, iar pozitiile egale primesc numere diferite", async () => {
@@ -59,11 +59,32 @@ test("canalele se ordoneaza separat in fiecare categorie, iar pozitiile egale pr
   assert.equal(await returnToOrder(guild, "channel", ["3", "1", "2"], "raid"), true);
   assert.deepEqual(asked, [], "ordinea buna nu cere nicio modificare");
   assert.equal(await returnToOrder(guild, "channel", ["2", "1", "3"], "raid"), true);
-  assert.deepEqual(asked, [[{ channel: "1", position: 3 }]]);
+  assert.deepEqual(asked, [[{ channel: "2", position: 2 }, { channel: "1", position: 3 }]]);
 });
 
 test("un refuz al Discord la ordonare este raportat ca esec", async () => {
   const { guild } = guildWithOrder("roles", [{ id: "1", position: 1 }, { id: "2", position: 2 }]);
   Object.assign(guild.roles, { setPositions: async () => { throw new Error("Missing Permissions"); } });
   assert.equal(await returnToOrder(guild, "role", ["2", "1"], "raid"), false);
+});
+
+test("un rol de peste rolul botului se spune ca nu poate fi asezat, dar celelalte tot se ordoneaza", async () => {
+  const { guild, asked } = guildWithOrder("roles", [{ id: "1", position: 1 }, { id: "2", position: 2 }, { id: "bot", position: 9 }]);
+  Object.assign(guild.members.me.roles.highest, { id: "bot" });
+  assert.equal(await returnToOrder(guild, "role", ["2", "bot", "1"], "raid"), false);
+  assert.deepEqual(asked, [[{ role: "2", position: 1 }, { role: "1", position: 2 }]]);
+});
+
+test("cand Discord este cazut, ordonarea se reincearca in loc sa fie declarata imposibila", async () => {
+  const { guild } = guildWithOrder("roles", [{ id: "1", position: 1 }, { id: "2", position: 2 }]);
+  Object.assign(guild.roles, { setPositions: async () => { throw Object.assign(new Error("Service Unavailable"), { status: 503 }); } });
+  await assert.rejects(returnToOrder(guild, "role", ["2", "1"], "raid"), /Service Unavailable/);
+});
+
+test("ordinea se compara cu starea reala de la Discord, nu cu cea din memorie ramasa in urma", async () => {
+  const items = [{ id: "1", position: 1 }, { id: "2", position: 2 }];
+  const { guild, asked } = guildWithOrder("roles", items);
+  Object.assign(guild.roles, { fetch: async () => { [items[0].position, items[1].position] = [2, 1]; } });
+  assert.equal(await returnToOrder(guild, "role", ["1", "2"], "raid"), true);
+  assert.deepEqual(asked, [[{ role: "1", position: 1 }, { role: "2", position: 2 }]]);
 });

@@ -1,6 +1,6 @@
 "use strict";
 
-import { RESOURCE_CHANGE_ACTIONS } from "../protected-resources/protectedResourceTypes.js";
+import { RESOURCE_CHANGE_ACTIONS } from "../resource-state/resourceState.js";
 import { WEBHOOK_CHANGE_KINDS } from "../webhook-guard/webhookGuardTypes.js";
 import { MASS_MODERATION_ACTIONS } from "../mass-moderation/massModerationTypes.js";
 import { STRUCTURE_APPROVAL_ACTIONS, STRUCTURE_APPROVAL_RESOURCE_KINDS } from "../server-structure/serverStructureActions.js";

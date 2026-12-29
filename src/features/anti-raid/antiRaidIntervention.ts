@@ -1,7 +1,7 @@
 "use strict";
 
 import { waitFor } from "../../shared/wait.js";
-import { errorMessage } from "../../shared/errors.js";
+import { errorMessage, isTemporaryDiscordError } from "../../shared/errors.js";
 import { createRaidIncidentRepository } from "./antiRaidIncidentRepository.js";
 import {
   lockdownOverdue,
@@ -20,6 +20,7 @@ import { tr } from "../../shared/language/botLanguage.js";
 export interface SanctionOutcome {
   applied: boolean;
   retryable: boolean;
+  temporary?: boolean;
   error: string | null;
 }
 
@@ -27,6 +28,7 @@ export interface PurgeOutcome {
   deleted: number;
   unreachable: number;
   unscanned?: readonly { channelId: string; pagesScanned: number }[];
+  interrupted?: number;
 }
 
 export interface ChannelLockResult {
@@ -252,6 +254,14 @@ export function createRaidIntervention(deps: InterventionDeps) {
       durationMs,
       tr`Anti-raid ${incident._id}: participare confirmata la atac`
     );
+    if (!outcome.applied && outcome.temporary) {
+      await incidents.recordError(
+        incident._id,
+        tr`Sanctiunea ${step} pentru ${participant.userId} se reincearca: Discord nu raspunde (${outcome.error ?? ""})`,
+        new Date(now())
+      );
+      return [{ kind: "sanctioned", incidentId: incident._id, userId: participant.userId, step, applied: false }];
+    }
     if (step === "mute" && outcome.applied) {
       await incidents.rememberTemporaryMute(incident._id, participant.userId, new Date(now() + durationMs));
     }
@@ -280,26 +290,30 @@ export function createRaidIntervention(deps: InterventionDeps) {
     return steps;
   }
 
-  async function restore(guild: RaidGuildPort, incident: RaidIncidentRecord): Promise<{ step: InterventionStep; failed: number }> {
+  async function restore(guild: RaidGuildPort, incident: RaidIncidentRecord): Promise<{ step: InterventionStep; failed: number; interrupted: boolean }> {
     const restored: string[] = [];
     const remaining: string[] = [];
     let failed = 0;
+    let interrupted = false;
     const pending = incident.lockedChannels.filter(entry => !entry.restoredAt);
     for (const entry of pending) {
-      const done = await guild.unlockChannel(entry.channelId, entry.previousSendMessages, entry.previousAccess).catch(() => false);
-      if (done) {
+      const done = await guild.unlockChannel(entry.channelId, entry.previousSendMessages, entry.previousAccess).catch((error: unknown) => {
+        return isTemporaryDiscordError(error) ? "interrupted" as const : false;
+      });
+      if (done === true) {
         await incidents.markChannelRestored(incident._id, entry.channelId, new Date(now()));
         restored.push(entry.channelId);
       } else {
         failed += 1;
         remaining.push(tr`deblocare <#${entry.channelId}>`);
-        await incidents.recordError(incident._id, tr`Restaurarea canalului ${entry.channelId} a esuat`, new Date(now()));
+        if (done === "interrupted") interrupted = true;
+        else await incidents.recordError(incident._id, tr`Restaurarea canalului ${entry.channelId} a esuat`, new Date(now()));
       }
       await incidents.setRestoreProgress(incident._id, (restored.length / pending.length) * 100);
     }
     await incidents.setPendingActions(incident._id, remaining);
     if (pending.length === 0) await incidents.setRestoreProgress(incident._id, 100);
-    return { step: { kind: "restored", incidentId: incident._id, channelIds: restored }, failed };
+    return { step: { kind: "restored", incidentId: incident._id, channelIds: restored }, failed, interrupted };
   }
 
   async function reopenForNewParticipants(incident: RaidIncidentRecord, moment: number): Promise<RaidIncidentRecord> {
@@ -388,6 +402,9 @@ export function createRaidIntervention(deps: InterventionDeps) {
           ));
           return { deleted: 0, unreachable: 0, unscanned: [] };
         });
+      if (purge.interrupted && !safetyPeriodElapsed(current, thresholds.safetyPeriodMs, moment)) {
+        return [...steps, { kind: "waiting", incidentId: current._id, remainingMs: 0 }];
+      }
       const unscanned = purge.unscanned ?? [];
       if (unscanned.length > 0) {
         await guild.alertOwner(
@@ -413,7 +430,9 @@ export function createRaidIntervention(deps: InterventionDeps) {
       }
       const restoredOutcome = await restore(guild, current);
       steps.push(restoredOutcome.step);
-      const structure = guild.restoreStructure
+      const structure = restoredOutcome.interrupted && current.closeRequested !== true
+        ? { complete: false, blocked: 0 }
+        : guild.restoreStructure
         ? await guild.restoreStructure(current._id).catch(() => ({ complete: false, blocked: 0 }))
         : { complete: true, blocked: 0 };
       const incomplete = restoredOutcome.failed > 0 || !structure.complete;

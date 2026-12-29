@@ -4,12 +4,14 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import { createRaidSnapshotRepository } from "./raidSnapshotRepository.js";
 import { memberOf } from "../../shared/unknownValues.js";
 import {
-  describeRecovery, liveReplacements, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, SNAPSHOT_PROTECTION_KEYS,
+  describeRecovery, liveReplacements, withAbandonedReplacements, planRecovery, recoveryComplete, remapChannelId, remapOverwrites, SNAPSHOT_PROTECTION_KEYS,
   UNREADABLE_STATE_DETAIL, unreadableRecoveryKinds, withManualLocks
 } from "./raidSnapshotTypes.js";
 
+import { withPermittedChanges, type PermittedChange } from "./permittedChanges.js";
 import type { RaidSnapshotModelLike } from "./raidSnapshotRepository.js";
 import { findUnrecordedRecreation, type RecreatedKind } from "./unrecordedRecreation.js";
+import { withUnrecordedCreations } from "./unrecordedCreation.js";
 import { baselineId, chooseIncidentSnapshot, describeBaselineChoice } from "./raidBaselineSnapshot.js";
 import type {
   CurrentServerState,
@@ -35,6 +37,7 @@ export interface RecoveryGuildPort {
   recreateChannel(channel: SnapshotChannel): Promise<string | null>;
   recreateRole(role: SnapshotRole): Promise<RoleRecreation>;
   createdByBot(kind: RecreatedKind, resourceId: string, since: Date): Promise<boolean | null>;
+  createdByParticipant(kind: "channel" | "role", resourceId: string, since: Date, participantIds: readonly string[]): Promise<boolean>;
   restoreOrder(kind: "channel" | "role", orderedIds: readonly string[]): Promise<boolean>;
   restoreRolePosition(roleId: string, position: number): Promise<boolean>;
   recreateWebhook(webhook: SnapshotWebhook): Promise<string | null>;
@@ -65,7 +68,7 @@ export type RecoveryOutcome =
   | { kind: "nothing-to-restore" }
   | { kind: "restored"; operations: readonly RecoveryOperation[]; complete: boolean };
 
-const MAX_ATTEMPTS = 3;
+const MAX_ATTEMPTS = 30;
 
 const REMOVED_KINDS: Partial<Record<RecoveryOperationKind, "channel" | "role" | "webhook">> = {
   "remove-extra-channel": "channel", "remove-extra-role": "role", "remove-extra-webhook": "webhook"
@@ -75,7 +78,21 @@ function byListPosition(left: { id: string; position: number }, right: { id: str
   return left.position - right.position || left.id.length - right.id.length || (left.id < right.id ? -1 : 1);
 }
 
+function neededBy({ kind, resourceId }: RecoveryOperation, snapshot: RaidSnapshot): readonly (string | null)[] {
+  if (kind === "recreate-channel" || kind === "restore-channel") {
+    const channel = snapshot.channels.find(entry => entry.channelId === resourceId);
+    return channel ? [channel.parentId, ...channel.overwrites.map(entry => entry.id)] : [];
+  }
+  if (kind === "recreate-webhook") return snapshot.webhooks.filter(entry => entry.webhookId === resourceId).map(entry => entry.channelId);
+  if (kind === "restore-invite") return snapshot.invites.filter(entry => entry.code === resourceId).map(entry => entry.channelId);
+  return [];
+}
+
 const RECREATED_WITH_REMAP: ReadonlySet<RecoveryOperationKind> = new Set<RecoveryOperationKind>(["recreate-role", "recreate-channel", "recreate-webhook"]);
+
+const SHAPES_ORDER: ReadonlySet<RecoveryOperationKind> = new Set<RecoveryOperationKind>([
+  "recreate-role", "recreate-channel", "restore-role", "restore-channel", "remove-extra-channel", "remove-extra-role"
+]);
 
 export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
   const snapshots = createRaidSnapshotRepository(deps.RaidSnapshotModel);
@@ -86,9 +103,12 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     if (!lookup) return false;
     const baseline = lookup.found;
     if (baseline?.frozenAt) return false;
+    const capturedAt = new Date(now());
     const snapshot = await guild.captureSnapshot(baseline?.snapshot ?? null).catch(() => null);
     if (!snapshot) return false;
-    return snapshots.writeBaseline(guild.id, { ...snapshot, capturedAt: new Date(now()) }).catch(() => false);
+    const written = await snapshots.writeBaseline(guild.id, { ...snapshot, capturedAt }).catch(() => false);
+    if (written) await snapshots.forgetPermittedChanges(guild.id, capturedAt).catch(() => undefined);
+    return written;
   }
 
   async function freezeBaseline(guildId: string): Promise<boolean> {
@@ -138,6 +158,16 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       });
       return { kind: "capture-failed", error };
     }
+  }
+
+  async function rememberPermitted(guildId: string, change: PermittedChange): Promise<void> {
+    await snapshots.rememberPermittedChange(guildId, change, new Date(now())).catch((error: unknown) => {
+      deps.logger?.("WARN", "RAID_RECOVERY", "O schimbare permisa nu a putut fi retinuta; un raid ar putea-o anula la refacere", {
+        guildId,
+        resourceId: change.resourceId,
+        error: error instanceof Error ? error.message : String(error)
+      });
+    });
   }
 
   async function rememberRecreated(guildId: string, previousId: string, nextId: string): Promise<boolean> {
@@ -318,26 +348,39 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       : { status: "owner-intervention-required", detail: tr`protectia nu a putut fi readusa` };
   }
 
+  async function relink(guildId: string, recreated: readonly ResourceRemap[]): Promise<string[]> {
+    const unlinked: string[] = [];
+    for (const entry of recreated) {
+      await deps.onResourceRecreated?.(guildId, entry.previousId, entry.nextId).catch(() => { unlinked.push(entry.nextId); });
+    }
+    return unlinked;
+  }
+
   async function restore(guild: RecoveryGuildPort, incidentId: string): Promise<RecoveryOutcome> {
     const lookup = await snapshots.read(incidentId).then(found => ({ found })).catch(() => null);
     if (!lookup) return { kind: "unavailable" };
     const record = lookup.found;
     if (!record) return { kind: "no-snapshot" };
 
-    if (record.operations.length > 0 && !record.operations.some(operation => operation.status === "pending")) {
-      return { kind: "restored", operations: record.operations, complete: recoveryComplete(record.operations) };
-    }
-
     const current = await guild.readCurrentState().catch(() => null);
     if (!current) return { kind: "unavailable" };
 
-    const expected = withManualLocks(record.snapshot, current.lockedChannelIds ?? [], guild.id);
-
-    const baseline = await snapshots.readBaseline(guild.id).then(found => ({ found })).catch(() => null);
-    if (!baseline) return { kind: "unavailable" };
-
+    const [baseline, permitted] = await Promise.all([
+      snapshots.readBaseline(guild.id).then(found => ({ found })).catch(() => null),
+      snapshots.readPermittedChanges(guild.id).catch(() => null)
+    ]);
+    if (!baseline || !permitted) return { kind: "unavailable" };
+    const known = [...(baseline.found?.remaps ?? []), ...record.remaps];
     const existing = new Set([...current.channelIds, ...current.roleIds, ...(current.webhookIds ?? [])]);
-    const persisted = liveReplacements([...(baseline.found?.remaps ?? []), ...record.remaps], existing);
+    const persisted = liveReplacements(known, existing);
+    if (record.operations.length > 0 && !record.operations.some(operation => operation.status === "pending")) {
+      const unlinked = await relink(guild.id, withAbandonedReplacements(persisted, known, existing));
+      return { kind: "restored", operations: record.operations, complete: recoveryComplete(record.operations) && unlinked.length === 0 };
+    }
+
+    const wanted = withPermittedChanges(record.snapshot, permitted, known);
+    const expected = withManualLocks(wanted, current.lockedChannelIds ?? [], guild.id);
+
     const ownRemaps = new Map(record.remaps.map(entry => [entry.previousId, entry.nextId]));
     const remaps: RoleRemap[] = persisted.map(entry => ({ previousRoleId: entry.previousId, nextRoleId: entry.nextId }));
     const recreated: ResourceRemap[] = [...persisted];
@@ -346,7 +389,9 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     if (planned.length === 0) {
       const scope = deps.readIncidentScope ? await deps.readIncidentScope(incidentId).catch(() => null) : {};
       if (!scope) return { kind: "unavailable" };
-      planned = planRecovery(expected, current, scope);
+      const created = await withUnrecordedCreations(scope, expected, current, known, guild.createdByParticipant).catch(() => null);
+      if (!created) return { kind: "unavailable" };
+      planned = planRecovery(expected, current, created);
       if (planned.length === 0) return { kind: "nothing-to-restore" };
       if (!await snapshots.savePlan(incidentId, planned).catch(() => false)) return { kind: "unavailable" };
     }
@@ -360,8 +405,16 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
     };
     const unreadable = unreadableRecoveryKinds(current);
 
+    const missing = new Set<string | null>();
+    let structureUnfinished = false;
     for (const operation of planned) {
       if (operation.status !== "pending") continue;
+      const waits = operation.kind === "restore-order" ? structureUnfinished : neededBy(operation, expected).some(id => missing.has(id));
+      if (waits) {
+        if (RECREATED_WITH_REMAP.has(operation.kind)) missing.add(operation.resourceId);
+        structureUnfinished ||= SHAPES_ORDER.has(operation.kind);
+        continue;
+      }
 
       const liveSet = live[operation.kind];
       const alreadyThere = liveSet !== undefined && liveSet.has(operation.resourceId);
@@ -397,6 +450,8 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         ? { id: null, uncertain: false }
         : await findUnrecordedRecreation(operation, expected, current, recreated, guild.createdByBot);
       if (uncertain) {
+        missing.add(operation.resourceId);
+        structureUnfinished ||= SHAPES_ORDER.has(operation.kind);
         await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "pending", tr`autorul resursei cu acelasi nume nu a putut fi verificat in Audit Log`).catch(() => false);
         continue;
       }
@@ -404,7 +459,12 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         recreated.push({ previousId: operation.resourceId, nextId: unrecorded });
         if (operation.kind === "recreate-role") remaps.push({ previousRoleId: operation.resourceId, nextRoleId: unrecorded });
       } else if (!replaced && RECREATED_WITH_REMAP.has(operation.kind)) {
-        await snapshots.markStarted(incidentId, operation.kind, operation.resourceId, new Date(now())).catch(() => false);
+        const noted = await snapshots.markStarted(incidentId, operation.kind, operation.resourceId, new Date(now())).catch(() => false);
+        if (!noted) {
+          missing.add(operation.resourceId);
+          structureUnfinished ||= SHAPES_ORDER.has(operation.kind);
+          continue;
+        }
       }
       const applied = replaced
         ? adoptReplacement(guild, expected, operation, earlier.nextId, remaps, recreated, tr`recreat de moderation-guard cu ID nou ${earlier.nextId}`)
@@ -415,28 +475,32 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
         status: "pending" as const,
         detail: tr`eroare la aplicare`
       }));
+      let remembered = true;
       for (const remap of recreated.slice(before)) {
-        await snapshots.rememberRemap(incidentId, remap).catch(() => false);
+        remembered = await snapshots.rememberRemap(incidentId, remap).catch(() => false) && remembered;
       }
-      await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, result.status, result.detail).catch(() => false);
+      if (!remembered) {
+        structureUnfinished ||= SHAPES_ORDER.has(operation.kind);
+        continue;
+      }
+      if (result.status === "pending" && RECREATED_WITH_REMAP.has(operation.kind) && recreated.length === before) missing.add(operation.resourceId);
+      const marked = await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, result.status, result.detail).catch(() => false);
+      if (!marked || result.status === "pending") structureUnfinished ||= SHAPES_ORDER.has(operation.kind);
     }
 
-    const unlinked: string[] = [];
-    for (const entry of recreated) {
-      await deps.onResourceRecreated?.(guild.id, entry.previousId, entry.nextId).catch(() => { unlinked.push(entry.nextId); });
-    }
+    const unlinked = await relink(guild.id, withAbandonedReplacements(recreated, known, existing));
     if (unlinked.length > 0) {
       await guild.publish(tr`Protectia resurselor nu a putut fi mutata pe ID-urile noi: ${unlinked.slice(0, 20).join(", ")}${unlinked.length > 20 ? tr` si inca ${unlinked.length - 20}` : ""}. Verifica-le cu \`/protected-resource action:list\`.`).catch(() => undefined);
     }
 
     const after = await snapshots.read(incidentId).catch(() => null);
     const operations = after?.operations ?? planned;
-    const complete = recoveryComplete(operations);
+    const complete = recoveryComplete(operations) && unlinked.length === 0;
 
     await guild.publish(`Anti-raid ${incidentId}: ${describeRecovery(operations)}`).catch(() => undefined);
 
     return { kind: "restored", operations, complete };
   }
 
-  return { refreshBaseline, freezeBaseline, releaseBaseline, captureBeforeContainment, rememberRecreated, restore };
+  return { refreshBaseline, freezeBaseline, releaseBaseline, captureBeforeContainment, rememberRecreated, rememberPermitted, restore };
 }

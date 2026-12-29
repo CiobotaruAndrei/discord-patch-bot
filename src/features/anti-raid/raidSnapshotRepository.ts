@@ -1,12 +1,13 @@
 "use strict";
 
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
-import { decodeRaidSnapshot, decodeRecoveryOperations, decodeRemaps } from "./raidSnapshotDecoder.js";
-import { baselineId } from "./raidBaselineSnapshot.js";
+import { decodePermittedChanges, decodeRaidSnapshot, decodeRecoveryOperations, decodeRemaps } from "./raidSnapshotDecoder.js";
+import { baselineId, permittedChangesId } from "./raidBaselineSnapshot.js";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { RaidSnapshot, RecoveryOperation, RecoveryStatus } from "./raidSnapshotTypes.js";
 import type { BaselineRecord } from "./raidBaselineSnapshot.js";
+import type { PermittedChange } from "./permittedChanges.js";
 import type { ResourceRemap } from "./raidSnapshotTypes.js";
 
 export interface RaidSnapshotModelLike {
@@ -17,6 +18,8 @@ export interface RaidSnapshotModelLike {
     options?: Record<string, unknown>
   ): Promise<WriteCounts | null | undefined>;
 }
+
+const KEPT_PERMITTED_CHANGES = 500;
 
 export interface RaidSnapshotRecord {
   _id: string;
@@ -135,7 +138,30 @@ export function createRaidSnapshotRepository(model: RaidSnapshotModelLike) {
     return updatedDocument(result);
   }
 
+  async function readPermittedChanges(guildId: string): Promise<PermittedChange[]> {
+    const document = await model.findOne({ _id: permittedChangesId(guildId) }).lean();
+    return decodePermittedChanges(document?.permittedChanges);
+  }
+
+  async function rememberPermittedChange(guildId: string, change: PermittedChange, at: Date): Promise<void> {
+    const write = (): Promise<unknown> => model.updateOne(
+      { _id: permittedChangesId(guildId) },
+      {
+        $setOnInsert: { guildId, snapshot: {} },
+        $set: { capturedAt: at },
+        $push: { permittedChanges: { $each: [change], $slice: -KEPT_PERMITTED_CHANGES } }
+      },
+      { upsert: true }
+    );
+    await write().catch(write);
+  }
+
+  async function forgetPermittedChanges(guildId: string, before: Date): Promise<void> {
+    await model.updateOne({ _id: permittedChangesId(guildId) }, { $pull: { permittedChanges: { at: { $lt: before } } } });
+  }
+
   return {
+    readPermittedChanges, rememberPermittedChange, forgetPermittedChanges,
     read, capture, savePlan, markStarted, markOperation, appendOperation, rememberRemap,
     readBaseline, writeBaseline, freezeBaseline, thawBaseline
   };

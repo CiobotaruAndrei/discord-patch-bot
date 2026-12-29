@@ -1,16 +1,15 @@
 "use strict";
 
+import { isDeepStrictEqual } from "node:util";
+
 import { decodeProtectedResource } from "./protectedResourceDecoder.js";
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 
 import type { RestoredTarget } from "./protectedResourcePrevention.js";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
-import type {
-  ProtectedResourceRecord,
-  ProtectedResourceSnapshot,
-  ProtectedResourceType
-} from "./protectedResourceTypes.js";
+import type { ProtectedResourceRecord, ProtectedResourceType } from "./protectedResourceTypes.js";
+import type { ProtectedResourceSnapshot } from "../resource-state/resourceState.js";
 
 export const PROTECTED_RESOURCE_LIMIT = 100;
 
@@ -55,6 +54,8 @@ function withReplacedReference(snapshot: ProtectedResourceSnapshot, previousId: 
       .sort((left, right) => left.id.localeCompare(right.id))
   };
 }
+
+const REFERENCE_ATTEMPTS = 5;
 
 export function createProtectedResourceRepository(model: ProtectedResourceModelLike) {
   function documentId(guildId: string, resourceId: string): string {
@@ -140,6 +141,22 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
     return updatedDocument(result);
   }
 
+  async function changeSnapshot(
+    guildId: string,
+    resourceId: string,
+    previous: ProtectedResourceSnapshot,
+    next: ProtectedResourceSnapshot,
+    now = new Date()
+  ): Promise<boolean> {
+    const before = new Map<string, unknown>(Object.entries(previous));
+    const changed = Object.entries(next).filter(([field, value]) => !isDeepStrictEqual(before.get(field), value));
+    const result = await model.updateOne(
+      { _id: documentId(guildId, resourceId) },
+      { $set: { ...Object.fromEntries(changed.map(([field, value]) => [`snapshot.${field}`, value])), snapshotAt: now } }
+    );
+    return updatedDocument(result);
+  }
+
   async function markReadiness(
     guildId: string,
     resourceId: string,
@@ -184,20 +201,27 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
       deletedDuringRaidAt: null,
       ownerInterventionAt: null
     };
-    const created = await model.updateOne({ _id: record._id }, { $setOnInsert: record }, { upsert: true });
-    if (!createdDocument(created)) return null;
+    await model.updateOne({ _id: record._id }, { $setOnInsert: record }, { upsert: true });
     await remove(guildId, previousResourceId);
     return record;
   }
 
   async function replaceReferences(guildId: string, previousId: string, nextId: string): Promise<number> {
     let replaced = 0;
-    for (const record of await list(guildId)) {
+    for (const listed of await list(guildId)) {
+      if (await replaceIn(listed, previousId, nextId)) replaced += 1;
+    }
+    return replaced;
+  }
+
+  async function replaceIn(listed: ProtectedResourceRecord, previousId: string, nextId: string): Promise<boolean> {
+    let record: ProtectedResourceRecord | null = listed;
+    for (let attempt = 0; record && attempt < REFERENCE_ATTEMPTS; attempt += 1) {
       const targets = record.preventionTargets ?? [];
       const referenced = record.snapshot.parentId === previousId
         || record.snapshot.overwrites.some(overwrite => overwrite.id === previousId)
         || targets.some(target => target.id === previousId);
-      if (!referenced) continue;
+      if (!referenced) return false;
       const result = await model.updateOne(
         { _id: record._id, snapshotAt: record.snapshotAt },
         {
@@ -207,9 +231,11 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
           }
         }
       );
-      if (updatedDocument(result)) replaced += 1;
+      if (updatedDocument(result)) return true;
+      record = await read(record.guildId, record.resourceId);
     }
-    return replaced;
+    if (record) throw new Error(`Referintele resursei protejate ${listed.resourceId} s-au schimbat prea des ca sa fie mutate.`);
+    return false;
   }
 
   return {
@@ -218,6 +244,7 @@ export function createProtectedResourceRepository(model: ProtectedResourceModelL
     add,
     remove,
     refreshSnapshot,
+    changeSnapshot,
     markReadiness,
     markRestored,
     rebind,

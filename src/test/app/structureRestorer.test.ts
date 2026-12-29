@@ -4,7 +4,7 @@ import { ChannelType } from "discord.js";
 
 import { createOwnStructureChanges } from "../../app/runtime/ownStructureChanges.js";
 import { createStructureRestorer, recreateWebhook } from "../../app/runtime/structureRestorer.js";
-import { captureSnapshot } from "../../features/protected-resources/protectedResourceTypes.js";
+import { captureSnapshot } from "../../features/resource-state/resourceState.js";
 
 const REASON = "motivul din Audit Log";
 

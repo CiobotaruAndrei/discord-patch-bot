@@ -1,4 +1,6 @@
 import { dateOrNull, memberOf, numberOrNull, recordOf, recordsIn, textOf, textOrNull } from "../../shared/unknownValues.js";
+import { decodeResourceSnapshot } from "../resource-state/resourceStateDecoder.js";
+import { PERMITTED_CHANGE_KINDS, type PermittedChange } from "./permittedChanges.js";
 import { emptyProtections, RAID_SNAPSHOT_VERSION, RECOVERY_OPERATION_KINDS, RECOVERY_STATUSES } from "./raidSnapshotTypes.js";
 
 import type {
@@ -113,6 +115,20 @@ export function decodeRecoveryOperations(value: unknown): RecoveryOperation[] {
       attempts: numberOrNull(entry.attempts) ?? 0,
       detail: textOrNull(entry.detail),
       ...(entry.startedAt instanceof Date ? { startedAt: entry.startedAt } : {})
+    }];
+  });
+}
+
+export function decodePermittedChanges(value: unknown): PermittedChange[] {
+  return recordsIn(value).flatMap(entry => {
+    const at = dateOrNull(entry.at);
+    const kind = memberOf(PERMITTED_CHANGE_KINDS, entry.kind);
+    const resourceId = textOf(entry.resourceId);
+    if (!at || !kind || !resourceId) return [];
+    return [{
+      at, kind, resourceId,
+      before: entry.before ? decodeResourceSnapshot(entry.before) : null,
+      after: entry.after ? decodeResourceSnapshot(entry.after) : null
     }];
   });
 }

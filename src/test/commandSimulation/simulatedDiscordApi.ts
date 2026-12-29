@@ -1,5 +1,6 @@
 import { jsonRecord, listOf, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { componentsOf, payloadProblems } from "./discordPayloadLimits.js";
+import { neverAnswered, processStopped } from "./simulatedProcess.js";
 import { SIMULATED_IDS, simulatedUser, type SimulatedGuild } from "./simulatedGuild.js";
 import type { SimulatedMessages } from "./simulatedMessages.js";
 import type { SimulatedStructure } from "./simulatedStructure.js";
@@ -23,6 +24,7 @@ export interface SimulatedFailure {
   status: number;
   code: number;
   message: string;
+  retryAfterSeconds?: number;
 }
 
 interface ApiRequest {
@@ -61,8 +63,10 @@ function done(): Response {
   return new Response(null, { status: 204 });
 }
 
-function refused({ status, code, message }: SimulatedFailure): Response {
-  return json({ code, message }, status);
+function refused({ status, code, message, retryAfterSeconds }: SimulatedFailure): Response {
+  if (retryAfterSeconds === undefined) return json({ code, message }, status);
+  const headers = { "content-type": "application/json", "retry-after": String(retryAfterSeconds), "x-ratelimit-scope": "user" };
+  return new Response(JSON.stringify({ code, message, retry_after: retryAfterSeconds, global: false }), { status, headers });
 }
 
 function decodedBody(body: unknown): Payload {
@@ -237,13 +241,14 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
       const target = new URL(url);
       const path = decodeURIComponent(target.pathname.replace(/^\/api\/v\d+/, ""));
       const method = init.method ?? "GET";
+      if (processStopped()) throw new Error("Procesul simulat s-a oprit.");
       if (answersLeft !== null) {
         answersLeft -= 1;
         if (answersLeft === 0) {
           routeAnswer(method, path, target.searchParams, init);
           connectionLost();
         }
-        if (answersLeft <= 0) return new Promise<never>(() => undefined);
+        if (answersLeft <= 0) return neverAnswered();
       }
       const failure = path.endsWith("/callback") ? null : chooseFailure?.(path);
       if (failure) return refused(failure);

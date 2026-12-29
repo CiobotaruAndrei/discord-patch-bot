@@ -32,7 +32,7 @@ export function createProtectionContext(input: ProtectionInput) {
   const guildOf = (guildId: string) => cachedGuild(client, guildId);
   const protectedResources = createProtectedResourceRepository(mongo.ProtectedResourceModel);
   const ownStructureChanges = createOwnStructureChanges();
-  const { antiRaidRuntime, rememberRecreated } = createAntiRaidGatewayRuntime({ mongo, client, protectedResources, ownStructureChanges });
+  const { antiRaidRuntime, rememberRecreated, rememberPermitted } = createAntiRaidGatewayRuntime({ mongo, client, protectedResources, ownStructureChanges });
 
   const publisherFor = (channelField: "adAlertChannelId" | "permissionRequestChannelId") =>
     createProtectionAlertPublisher({
@@ -51,6 +51,8 @@ export function createProtectionContext(input: ProtectionInput) {
     ownStructureChanges,
     antiRaidRuntime,
     rememberRecreated,
+    rememberPermitted: rememberPermitted.remember,
+    observeOwnerChange: rememberPermitted,
     publishToAdChannel: publisherFor("adAlertChannelId"),
     publishToRequestChannel,
     approvals: createPermissionRequestRepository(mongo.PermissionRequestModel),

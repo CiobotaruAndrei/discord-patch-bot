@@ -1,4 +1,5 @@
 import test from "node:test";
+import { ignoredPermittedChanges } from "../permittedChangesStub.js";
 import assert from "node:assert/strict";
 
 import { createOwnStructureChanges } from "../../app/runtime/ownStructureChanges.js";
@@ -136,7 +137,7 @@ test("evenimentele Discord spun protectiei structurii care roluri sunt gestionat
       seen.push([resourceId, managed]);
       return { kind: "allowed-owner" };
     }
-  }, createOwnStructureChanges()).register({
+  }, createOwnStructureChanges(), ignoredPermittedChanges).register({
     guildEvents: createGuildEventFeed(client), messages: createIncomingMessageFeed(client), logger: () => undefined, adminAlert: async () => undefined,
     security: { runtimeErrored: () => undefined, threatDeleted: () => undefined, threatDeleteFailed: () => undefined, botAddBlocked: () => undefined },
     errorMessage: String, errorDetail: String, track: async (_label, work) => work
@@ -590,14 +591,13 @@ test("stergerea unei resurse protejate ramane la protectia ei: nu se recreeaza d
   assert.deepEqual([setup.recreated, setup.removedRoles, setup.signals, setup.published], [[], [], [], []]);
 });
 
-test("in raid, o resursa protejata stearsa se semnaleaza, dar recrearea ramane la planul de restaurare", async () => {
+test("in raid, stergerea unei resurse protejate ramane la protectia ei, care o semnaleaza si o verifica", async () => {
   const setup = harness({ protectedIds: ["chan-7"], raidConfirmed: true });
 
   const outcome = await setup.runtime.handleStructureChange(setup.guild, "channelDelete", "chan-7", SNAPSHOT);
 
-  assert.equal(outcome.kind, "signalled");
-  assert.equal(setup.signals.length, 1);
-  assert.deepEqual(setup.recreated, []);
+  assert.equal(outcome.kind, "protected-resource");
+  assert.deepEqual([setup.signals, setup.recreated], [[], []]);
 });
 
 test("canalul recreat de protectie este notat pentru planul de restaurare", async () => {
