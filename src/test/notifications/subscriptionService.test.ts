@@ -15,7 +15,7 @@ function makeHarness(input?: { finalizeMatchedCount?: number; rejectWrites?: boo
   const service = createSubscriptionService({
     PlayerCountWatchModel: watch,
     GuildModel: {
-      updateOne: async (filter, update, options) => {
+      updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => {
         assert.ok(!Array.isArray(update));
         writes.push({ filter, update, options });
         if (input?.rejectWrites) throw new Error("mongo down");

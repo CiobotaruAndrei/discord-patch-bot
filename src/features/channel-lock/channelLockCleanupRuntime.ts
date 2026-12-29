@@ -1,11 +1,11 @@
 "use strict";
 
 import type { SecurityChannel } from "../security-alerts/securityAlertChannel.js";
-import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { forgetLockedChannel } from "./lockedChannelsRepository.js";
 
 export interface ChannelLockCleanupDeps {
-  GuildModel: GuildConfigWriteModelLike;
+  GuildModel: GuildWriteModel;
 }
 
 export function createChannelLockCleanupRuntime(deps: ChannelLockCleanupDeps) {

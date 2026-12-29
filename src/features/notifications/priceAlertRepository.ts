@@ -1,19 +1,9 @@
+import type { GuildReadWriteModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
 import { matchedDocument, modifiedDocuments, type WriteCounts } from "../../shared/persistenceOutcome.js";
 
-interface PriceAlertGuildModelLike {
-  updateOne(
-    filter: Record<string, unknown>,
-    update: Record<string, unknown> | Array<Record<string, unknown>>,
-    options?: Record<string, unknown>
-  ): Promise<{ matchedCount?: number; modifiedCount?: number }>;
-  findOneAndUpdate(
-    filter: Record<string, unknown>,
-    update: Record<string, unknown> | Array<Record<string, unknown>>,
-    options?: Record<string, unknown>
-  ): Promise<{ priceAlerts?: PriceAlertRule[] } | null>;
-}
+export type PriceAlertGuildModel = GuildReadWriteModel<Promise<{ priceAlerts?: PriceAlertRule[] } | null>>;
 
 export const MAX_PRICE_ALERTS_PER_GUILD = 25;
 export const PRICE_ALERT_MIN_THRESHOLD = 0.01;
@@ -40,7 +30,7 @@ export function buildPriceAlertRule(game: GameConfig, threshold: number, currenc
   };
 }
 
-export function buildPriceAlertUpsertPipeline(rule: PriceAlertRule, maxAlerts: number): Array<Record<string, unknown>> {
+export function buildPriceAlertUpsertPipeline(rule: PriceAlertRule, maxAlerts: number) {
   return [{
     $set: {
       priceAlerts: {
@@ -75,7 +65,7 @@ export function buildPriceAlertUpsertPipeline(rule: PriceAlertRule, maxAlerts: n
 }
 
 export async function upsertPriceAlert(
-  GuildModel: PriceAlertGuildModelLike,
+  GuildModel: PriceAlertGuildModel,
   guildId: string,
   rule: PriceAlertRule,
   maxAlerts = MAX_PRICE_ALERTS_PER_GUILD
@@ -91,7 +81,7 @@ export async function upsertPriceAlert(
 }
 
 export async function removePriceAlertsForGame(
-  GuildModel: PriceAlertGuildModelLike,
+  GuildModel: PriceAlertGuildModel,
   guildId: string,
   gameKey: string
 ): Promise<number> {
@@ -103,7 +93,6 @@ export async function removePriceAlertsForGame(
 }
 
 type StoredAlertKey = Pick<PriceAlertRule, "gameKey" | "currency">;
-type PriceAlertWriteModel = Pick<PriceAlertGuildModelLike, "updateOne">;
 
 function onlyAlert(alert: StoredAlertKey): { arrayFilters: Array<Record<string, unknown>> } {
   return { arrayFilters: [{ "alert.gameKey": alert.gameKey, "alert.currency": alert.currency }] };
@@ -112,7 +101,7 @@ function onlyAlert(alert: StoredAlertKey): { arrayFilters: Array<Record<string, 
 const REARMED = { "priceAlerts.$[alert].triggeredAt": null };
 
 export async function saveObservedPrice(
-  GuildModel: PriceAlertWriteModel,
+  GuildModel: GuildWriteModel,
   guildId: string,
   alert: StoredAlertKey,
   price: number,
@@ -133,7 +122,7 @@ export async function saveObservedPrice(
 }
 
 export async function saveAbsentCycles(
-  GuildModel: PriceAlertWriteModel,
+  GuildModel: GuildWriteModel,
   guildId: string,
   alert: StoredAlertKey,
   absentCycles: number,
@@ -147,7 +136,7 @@ export async function saveAbsentCycles(
 }
 
 export async function claimTriggeredAlert(
-  GuildModel: PriceAlertWriteModel,
+  GuildModel: GuildWriteModel,
   guildId: string,
   alert: PriceAlertRule,
   price: number,
@@ -175,7 +164,7 @@ export async function claimTriggeredAlert(
 }
 
 export function releaseTriggeredAlert(
-  GuildModel: PriceAlertWriteModel,
+  GuildModel: GuildWriteModel,
   guildId: string,
   alert: StoredAlertKey,
   options: Record<string, unknown>

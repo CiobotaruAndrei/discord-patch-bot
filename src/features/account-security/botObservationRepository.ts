@@ -1,6 +1,7 @@
 "use strict";
 
 import { isDuplicateKeyError } from "../../shared/errors.js";
+import { guildPaths } from "../guild-config/guildDocumentWrites.js";
 import type { ModerationGuildModel } from "../moderation/moderationModel.js";
 import { dateOrNull, isRecord, listOf, memberOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { matchedDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
@@ -74,7 +75,7 @@ export async function startBotObservation(
   };
   const existing = await model.updateOne(
     { _id: guildId, "botObservations.botId": input.botId },
-    { $set: Object.fromEntries(Object.entries(reset).map(([key, value]) => [`botObservations.$[entry].${key}`, value])) },
+    { $set: guildPaths("botObservations.$[entry]", reset) },
     { arrayFilters: [{ "entry.botId": input.botId }] }
   );
   if (matchedDocument(existing)) return;

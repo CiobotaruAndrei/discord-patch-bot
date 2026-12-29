@@ -48,7 +48,7 @@ function makeService(claimMatched = true, rearmAbsentCycles = 3) {
   const sent: Array<Record<string, unknown>> = [];
   const service = createPriceAlertService({
     GuildModel: {
-      updateOne: async (filter, update, options) => {
+      updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => {
         updates.push({ filter, update, options });
         const serialized = JSON.stringify(filter);
         return serialized.includes("$elemMatch")

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-routing/commandMatch.js";
 import type {
   BooleanOption,
@@ -43,13 +44,7 @@ interface ChannelPermissions {
 }
 
 interface GuildConfigurationAdminDeps {
-  GuildModel: {
-    updateOne(
-      filter: Record<string, unknown>,
-      update: Record<string, unknown>,
-      options?: Record<string, unknown>
-    ): Promise<{ matchedCount?: number; modifiedCount?: number }>;
-  };
+  GuildModel: GuildWriteModel;
   GuildAuditLogModel: GuildAuditLogModelLike;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "deleteMany">;
   GuildDeadLetterModel: Pick<DeadLetterModelLike, "deleteMany">;

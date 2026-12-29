@@ -68,7 +68,6 @@ export type GuildAdminAccessDoc = {
 };
 export type GuildAdminAccessQuery = { lean: () => Promise<GuildAdminAccessDoc | null> };
 export type GuildAdminAccessModel = {
-  updateOne?(filter: Record<string, unknown>, update: Record<string, unknown> | Record<string, unknown>[], options?: Record<string, unknown>): Promise<unknown>;
   findOne?: (filter: { _id: string }) => GuildAdminAccessQuery | Promise<GuildAdminAccessDoc | null>;
   db?: { readyState?: number };
 };

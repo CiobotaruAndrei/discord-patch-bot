@@ -1,5 +1,6 @@
 "use strict";
 
+import type { PriceAlertGuildModel } from "../notifications/priceAlertRepository.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import type {
   ChatInputInteraction,
@@ -8,7 +9,6 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
-import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
@@ -32,24 +32,12 @@ import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
-type MongoWriteResult = WriteCounts;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption & NumberOption>;
 
 interface PriceAlertInteractionDeps {
-  GuildModel: {
-    updateOne(
-      filter: Record<string, unknown>,
-      update: Record<string, unknown> | Array<Record<string, unknown>>,
-      options?: Record<string, unknown>
-    ): Promise<MongoWriteResult>;
-    findOneAndUpdate(
-      filter: Record<string, unknown>,
-      update: Record<string, unknown> | Array<Record<string, unknown>>,
-      options?: Record<string, unknown>
-    ): Promise<{ priceAlerts?: PriceAlertRule[] } | null>;
-  };
+  GuildModel: PriceAlertGuildModel;
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;

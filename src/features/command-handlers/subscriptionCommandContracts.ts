@@ -1,5 +1,6 @@
 "use strict";
 
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type {
   ChatInputInteraction,
   IntegerOption,
@@ -9,14 +10,12 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
-import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike } from "../player-count/playerCountWatchRepository.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
 
 type SubscriptionLogger = (level: string, context: string, message: string, meta?: unknown) => void;
-export type MongoWriteResult = WriteCounts;
 export type InteractionPayload = DiscordReplyPayload;
 
 export interface DiscordChannel {
@@ -32,12 +31,9 @@ export type SubscriptionInteraction = ChatInputInteraction<
   client?: { user?: InteractionUserRef | null } | null;
 };
 
-type GuildModelLike = {
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<MongoWriteResult>;
-};
 
 export type SubscriptionInteractionDeps = {
-  GuildModel: GuildModelLike;
+  GuildModel: GuildWriteModel;
   PlayerCountWatchModel: PlayerCountWatchModelLike & PlayerCountWatchCleanupModel;
   logger: SubscriptionLogger;
   getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;

@@ -63,12 +63,12 @@ function unused(): void { behindUnused(); }
 function behindUnused(): void { console.log("mort"); }
 export default { used, unused };
 `,
-  "generic.ts": `interface Journal<Kinds> { run<K extends keyof Kinds>(kind: K, payload: Kinds[K]): number }
+  "generic.ts": `interface Journal<Kinds> { run<K extends keyof Kinds>(kind: K, payload: Kinds[K]): number; latest(): Kinds | null; lost(): Kinds | null }
 function createJournal<Kinds>(): Journal<Kinds> {
   function run<K extends keyof Kinds>(kind: K, payload: Kinds[K]): number { return kind === payload ? 1 : 0; }
-  return { run };
+  return { run, latest() { return null; }, lost() { return null; } };
 }
-export function runGeneric(): number { return createJournal<{ a: number }>().run("a", 1); }
+export function runGeneric(): number { const journal = createJournal<{ a: number }>(); return journal.latest()?.a ?? journal.run("a", 1); }
 `,
   "indexed.ts": `export function createIndexed() {
   return { byText(): number { return 1; }, first(): number { return 1; }, second(): number { return 2; }, ignored(): number { return 0; } };
@@ -119,7 +119,7 @@ test("un lant de functii care se cheama doar intre ele e mort in intregime", () 
 
 test("codul folosit prin interfata, reexport, import dinamic sau metoda generica ramane viu", () => {
   const dead = [...names(report.unreachable), ...names(report.testOnly), ...names(report.unusedMembers), ...names(report.testOnlyMembers)];
-  for (const name of ["createStore", "read", "shared", "loaded", "helper", "used", "run", "runGeneric", "LIMIT", "Total"]) {
+  for (const name of ["createStore", "read", "shared", "loaded", "helper", "used", "run", "latest", "runGeneric", "LIMIT", "Total"]) {
     assert.equal(dead.includes(name), false, `${name} e folosit in productie`);
   }
 });
@@ -127,7 +127,7 @@ test("codul folosit prin interfata, reexport, import dinamic sau metoda generica
 test("ce apeleaza doar testele e raportat separat de ce nu apeleaza nimeni", () => {
   assert.deepEqual(names(report.testOnly), ["deferred", "later", "started", "testHook"]);
   assert.deepEqual(names(report.testOnlyMembers), ["reset"]);
-  assert.deepEqual(names(report.unusedMembers), ["ignored", "never", "unused"]);
+  assert.deepEqual(names(report.unusedMembers), ["ignored", "lost", "never", "unused"]);
 });
 
 test("o metoda ceruta printr-un nume literal e folosita, la fel ca prin punct", () => {

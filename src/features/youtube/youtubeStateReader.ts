@@ -1,5 +1,6 @@
 "use strict";
 
+import type { GuildFindModel } from "../guild-config/guildDocumentWrites.js";
 import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
 
 import type { YoutubeField } from "../../shared/guildYoutubeFields.js";
@@ -15,9 +16,7 @@ interface GuildLeanQuery<T> {
   lean(): Promise<T[]>;
 }
 
-export interface YoutubeGuildReaderModel {
-  find(filter: Record<string, unknown>): GuildLeanQuery<GuildSettings>;
-}
+export type YoutubeGuildReaderModel = GuildFindModel<GuildSettings>;
 
 export interface YoutubeSliceReaderModel {
   find(filter: Record<string, unknown>): GuildLeanQuery<YoutubeSliceDocument>;

@@ -5,7 +5,7 @@ import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { ConfigBackupRecord, ServerAuditLogEntry } from "../admin-records/adminRecordsTypes.js";
 import { createOperationJournal, type OperationJournal, type OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
 import { resetGuildConfigurationWithAudit, type ApprovalCancellationModel } from "../config-reset/guildConfigReset.js";
-import { type GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import type { GuildSnapshotModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { deleteConfigBackupWithAudit, loadConfigBackupWithAudit, saveConfigBackupRecord, type ConfigBackupModelLike } from "../config-backup/configBackupRepository.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import type { YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
@@ -103,7 +103,7 @@ interface GuildRecordsCleanupModelLike {
 
 interface OperationJournalRuntimeDeps {
   OperationJournalModel: OperationJournalModelLike;
-  GuildModel: GuildConfigWriteModelLike;
+  GuildModel: GuildWriteModel & GuildSnapshotModel;
   GuildAuditLogModel: GuildAuditLogModelLike;
   GuildConfigBackupModel?: ConfigBackupModelLike;
   GuildYoutubeErrorModel?: Pick<YoutubeErrorModelLike, "deleteMany">;

@@ -5,14 +5,14 @@ import { beginActivation, finishActivation, stopSubscription, undoActivation, ty
 import {
   beginPlayerCountActivation, finishPlayerCountActivation, stopPlayerCountSubscription, undoPlayerCountActivation
 } from "../player-count/playerCountSubscriptionRepository.js";
-import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { createPlayerCountWatchRepository, forgetGuildPlayerCounts } from "../player-count/playerCountWatchRepository.js";
 import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike } from "../player-count/playerCountWatchRepository.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type SubscriptionServiceDeps = {
-  GuildModel: GuildConfigWriteModelLike;
+  GuildModel: GuildWriteModel;
   PlayerCountWatchModel: PlayerCountWatchModelLike & PlayerCountWatchCleanupModel;
   logger: (level: string, context: string, message: string, meta?: unknown) => void;
   OP_UPDATE_OPTS: Record<string, unknown>;

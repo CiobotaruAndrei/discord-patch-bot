@@ -21,6 +21,10 @@ interface PaginationControlsDeps {
   logger: PresentationLogger;
 }
 
+function pageButtonId(prefix: string, direction: "prev" | "next", sessionId: string): string {
+  return `${prefix}_${direction}_${sessionId}`;
+}
+
 export function createPaginationControls({ crypto, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags, COLLECTOR_TIMEOUT_MS, logger }: PaginationControlsDeps) {
   function generateSessionId(): string {
     return crypto.randomBytes(8).toString("hex");
@@ -28,8 +32,8 @@ export function createPaginationControls({ crypto, ActionRowBuilder, ButtonBuild
 
   function buildPaginationButtons(prefix: string, sessionId: string, page: number, totalPages: number): ActionRowComponent {
     return new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(`${prefix}_prev_${sessionId}`).setLabel(tr`<- Ant`).setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
-      new ButtonBuilder().setCustomId(`${prefix}_next_${sessionId}`).setLabel(tr`Urm ->`).setStyle(ButtonStyle.Primary).setDisabled(page >= totalPages - 1)
+      new ButtonBuilder().setCustomId(pageButtonId(prefix, "prev", sessionId)).setLabel(tr`<- Ant`).setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
+      new ButtonBuilder().setCustomId(pageButtonId(prefix, "next", sessionId)).setLabel(tr`Urm ->`).setStyle(ButtonStyle.Primary).setDisabled(page >= totalPages - 1)
     );
   }
 
@@ -79,8 +83,9 @@ export function createPaginationControls({ crypto, ActionRowBuilder, ButtonBuild
       if (btn.user.id !== authorId) {
         return btn.reply({ content: tr`Doar autorul comenzii poate naviga!`, flags: MessageFlags.Ephemeral }).catch(() => null);
       }
-      if (btn.customId !== `${prefix}_prev_${sessionId}` && btn.customId !== `${prefix}_next_${sessionId}`) return;
-      currentPage += btn.customId === `${prefix}_next_${sessionId}` ? 1 : -1;
+      const forward = btn.customId === pageButtonId(prefix, "next", sessionId);
+      if (!forward && btn.customId !== pageButtonId(prefix, "prev", sessionId)) return;
+      currentPage += forward ? 1 : -1;
       currentPage = Math.max(0, Math.min(totalPages - 1, currentPage));
       await btn.deferUpdate().catch(() => null);
       await updateMessage();

@@ -1,4 +1,5 @@
 "use strict";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { parseNonNegativePrice } from "../../shared/priceParsing.js";
 
 import { isForeignCurrencyDeal } from "../../domain/deals/comparablePrice.js";
@@ -15,30 +16,22 @@ import { errorMessage } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-type MongoWriteResult = WriteCounts;
 
-interface GuildModelLike {
-  updateOne(
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
-    options?: Record<string, unknown>
-  ): Promise<MongoWriteResult>;
-}
 
 type ResolveOutboundChannel = (options: {
   client: NotificationDiscordClient;
   guild: GuildSettings;
   channelId: string | null | undefined;
   context: string;
-  disableFn: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
+  disableFn: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
 }) => Promise<ResolveOutboundChannelResult>;
 
 interface PriceAlertServiceDeps {
-  GuildModel: GuildModelLike;
+  GuildModel: GuildWriteModel;
   logger: Logger;
   resolveOutboundChannel: ResolveOutboundChannel;
-  disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult>;
-  rollbackTriggeredAlert(guildId: string, alert: PriceAlertRule): Promise<MongoWriteResult>;
+  disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts>;
+  rollbackTriggeredAlert(guildId: string, alert: PriceAlertRule): Promise<WriteCounts>;
   formatPrice(value: PriceValue, currencyCode?: string | null): string;
   sleepIfPositive(ms: number): Promise<void>;
   DISCORD_SEND_DELAY_MS: number;

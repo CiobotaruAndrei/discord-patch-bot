@@ -1,6 +1,6 @@
 "use strict";
 
-import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { DirectAttachment } from "../moderation/moderationInputPolicy.js";
 import type { NewAccountAlertClaim, NewAccountAlertDeliveryModelLike } from "../account-security/newAccountAlertDedup.js";
 import type { PermissionRequestModelLike } from "../moderation-guard/permissionRequestRepository.js";
@@ -64,10 +64,9 @@ export type SecurityInteraction = {
   replied?: boolean;
 };
 
-type GuildModelLike = GuildConfigWriteModelLike;
 
 export type SecurityDeps = {
-  GuildModel: GuildModelLike;
+  GuildModel: GuildWriteModel;
   getGuildSettings: (guildId: string) => Promise<GuildSettingsLike>;
   safeDefer: (interaction: SecurityInteraction, ephemeral?: boolean) => Promise<void>;
   safeEdit: (interaction: SecurityInteraction, payload: unknown) => Promise<unknown>;

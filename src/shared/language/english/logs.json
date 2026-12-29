@@ -593,5 +593,6 @@
   "Un ban temporar expirat nu a putut fi ridicat; se reincearca peste o ora": "An expired temporary ban could not be lifted; retrying in one hour",
   "Utilizatorul nu poate primi mesaje private.": "The user cannot receive private messages.",
   "Verificarea raportului saptamanal a esuat": "The weekly report check failed",
-  "Avertismentul automat nu a putut fi salvat": "The automatic warning could not be saved"
+  "Avertismentul automat nu a putut fi salvat": "The automatic warning could not be saved",
+  "Id de buton invalid pentru {0}:{1}": "Invalid button id for {0}:{1}"
 }

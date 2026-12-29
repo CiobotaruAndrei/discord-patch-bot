@@ -35,7 +35,7 @@ function makeDeps(pendingDlcGames: readonly string[] = []) {
   const watch = createPlayerCountWatchCollection();
   const handlers = installSubscription.createSubscriptionInteractionHandlers({
     GuildModel: {
-      updateOne: async (filter, update, options) => {
+      updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => {
         calls.push({ filter, update, options });
         return { matchedCount: 1, modifiedCount: 1 };
       }

@@ -1,10 +1,7 @@
 
-type MongoWriteResult = WriteCounts;
-interface GuildModelLike {
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, opts?: Record<string, unknown>): Promise<MongoWriteResult>;
-  exists(filter: Record<string, unknown>): Promise<{ _id: unknown } | null>;
-}
+type SeenGuildModel = GuildWriteModel & GuildExistsModel<Promise<{ _id: unknown } | null>>;
 type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries?: number }) => Promise<T>;
+import type { GuildExistsModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
@@ -66,7 +63,7 @@ function firstSeenUpdate(guildId: string, entry: SeenUpdateEntry): Record<string
 }
 
 export interface SeenRepositoryDeps {
-  GuildModel: GuildModelLike;
+  GuildModel: SeenGuildModel;
   GuildSeenDiscountModel: GuildSeenDiscountModelLike;
   GuildSeenUpdateModel: GuildSeenUpdateModelLike;
   GuildSeenDlcModel: GuildSeenDlcModelLike;
@@ -78,30 +75,30 @@ export interface SeenRepositoryDeps {
 }
 
 export interface SeenRepository {
-  claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null, aliasIds?: readonly string[]): Promise<MongoWriteResult>;
-  rollbackSeenUpdate(guildId: string, gameKey: string, updateId: string, aliasIds?: readonly string[]): Promise<MongoWriteResult>;
+  claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null, aliasIds?: readonly string[]): Promise<WriteCounts>;
+  rollbackSeenUpdate(guildId: string, gameKey: string, updateId: string, aliasIds?: readonly string[]): Promise<WriteCounts>;
   seedSeenUpdates(guildId: string, entries: SeenUpdateEntry[]): Promise<void>;
   loadSeenUpdates(guildId: string, candidates: readonly SeenUpdateEntry[]): Promise<SeenUpdateEntry[]>;
-  disableUpdatesForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult>;
-  claimSeenDiscount(guildId: string, channelId: string, hash: string): Promise<MongoWriteResult>;
-  rollbackSeenDiscount(guildId: string, hash: string): Promise<MongoWriteResult>;
+  disableUpdatesForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts>;
+  claimSeenDiscount(guildId: string, channelId: string, hash: string): Promise<WriteCounts>;
+  rollbackSeenDiscount(guildId: string, hash: string): Promise<WriteCounts>;
   seedSeenDiscounts(guildId: string, hashes: string[]): Promise<void>;
   loadSeenDiscountHashes(guildId: string, candidateHashes?: string[]): Promise<string[]>;
-  disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult>;
-  claimSeenDlc(guildId: string, channelId: string, gameKey: string, dlcKey: string): Promise<MongoWriteResult>;
-  rollbackSeenDlc(guildId: string, gameKey: string, dlcKey: string): Promise<MongoWriteResult>;
+  disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts>;
+  claimSeenDlc(guildId: string, channelId: string, gameKey: string, dlcKey: string): Promise<WriteCounts>;
+  rollbackSeenDlc(guildId: string, gameKey: string, dlcKey: string): Promise<WriteCounts>;
   seedSeenDlcs(guildId: string, entries: Array<{ gameKey: string; dlcKey: string }>): Promise<void>;
   loadSeenDlcs(guildId: string): Promise<SeenDlcEntry[]>;
-  disableDlcForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult>;
-  disableDigestForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult>;
-  setSeenHashVersion(guildId: string, field: SeenHashVersionField, version: number): Promise<MongoWriteResult>;
-  rollbackTriggeredAlert(guildId: string, alert: PriceAlertRule): Promise<MongoWriteResult>;
+  disableDlcForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts>;
+  disableDigestForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts>;
+  setSeenHashVersion(guildId: string, field: SeenHashVersionField, version: number): Promise<WriteCounts>;
+  rollbackTriggeredAlert(guildId: string, alert: PriceAlertRule): Promise<WriteCounts>;
 }
 
 export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
   const { GuildModel, GuildSeenDiscountModel, GuildSeenUpdateModel, GuildSeenDlcModel, withMongoRetry, OP_UPDATE_OPTS } = deps;
 
-  function disableForChannelError(spec: ChannelLossSpec, guildId: string, channelId: string, message: string): Promise<MongoWriteResult> {
+  function disableForChannelError(spec: ChannelLossSpec, guildId: string, channelId: string, message: string): Promise<WriteCounts> {
     return stopModuleAfterChannelLoss({ GuildModel, adminAlert: deps.adminAlert, updateOptions: OP_UPDATE_OPTS }, spec, guildId, channelId, message);
   }
 
@@ -141,7 +138,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     return marked.length === aliasIds.length;
   }
 
-  async function claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null, aliasIds?: readonly string[]): Promise<MongoWriteResult> {
+  async function claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null, aliasIds?: readonly string[]): Promise<WriteCounts> {
     const subscribed = await withMongoRetry(() => GuildModel.exists({
       _id: guildId,
       subscribed: true,
@@ -155,7 +152,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     return { matchedCount: await olderThanKnownUpdates(guildId, gameKey, updateId, publishedAt) ? 0 : 1 };
   }
 
-  async function rollbackSeenUpdate(guildId: string, gameKey: string, updateId: string, aliasIds?: readonly string[]): Promise<MongoWriteResult> {
+  async function rollbackSeenUpdate(guildId: string, gameKey: string, updateId: string, aliasIds?: readonly string[]): Promise<WriteCounts> {
     for (const aliasId of otherIds(updateId, aliasIds)) {
       await withMongoRetry(() => GuildSeenUpdateModel.deleteOne({ guildId, gameKey, updateId: aliasId }), { label: "rollbackSeenUpdate:alias" });
     }
@@ -194,11 +191,11 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     return docs.flatMap(doc => doc.gameKey && doc.updateId ? [{ gameKey: String(doc.gameKey), updateId: String(doc.updateId) }] : []);
   }
 
-  function disableUpdatesForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult> {
+  function disableUpdatesForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts> {
     return disableForChannelError(CHANNEL_LOSS_SPECS.updates, guildId, channelId, message);
   }
 
-  async function claimSeenDiscount(guildId: string, channelId: string, hash: string): Promise<MongoWriteResult> {
+  async function claimSeenDiscount(guildId: string, channelId: string, hash: string): Promise<WriteCounts> {
     const subscribed = await withMongoRetry(() => GuildModel.exists({
       _id: guildId,
       discountsSubscribed: true,
@@ -215,7 +212,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     return { matchedCount: createdDocument(res) ? 1 : 0 };
   }
 
-  async function rollbackSeenDiscount(guildId: string, hash: string): Promise<MongoWriteResult> {
+  async function rollbackSeenDiscount(guildId: string, hash: string): Promise<WriteCounts> {
     const res = await withMongoRetry(
       () => GuildSeenDiscountModel.deleteOne({ guildId, dealHash: hash }),
       { label: "rollbackSeenDiscount" }
@@ -261,11 +258,11 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     return docs.map(doc => String(doc.dealHash || "")).filter(Boolean);
   }
 
-  function disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult> {
+  function disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts> {
     return disableForChannelError(CHANNEL_LOSS_SPECS.discounts, guildId, channelId, message);
   }
 
-  async function claimSeenDlc(guildId: string, channelId: string, gameKey: string, dlcKey: string): Promise<MongoWriteResult> {
+  async function claimSeenDlc(guildId: string, channelId: string, gameKey: string, dlcKey: string): Promise<WriteCounts> {
     const subscribed = await withMongoRetry(() => GuildModel.exists({
       _id: guildId,
       dlcSubscribed: true,
@@ -305,7 +302,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     return docs.flatMap(doc => doc.gameKey && doc.dlcKey ? [{ gameKey: String(doc.gameKey), dlcKey: String(doc.dlcKey) }] : []);
   }
 
-  async function rollbackSeenDlc(guildId: string, gameKey: string, dlcKey: string): Promise<MongoWriteResult> {
+  async function rollbackSeenDlc(guildId: string, gameKey: string, dlcKey: string): Promise<WriteCounts> {
     const res = await withMongoRetry(
       () => GuildSeenDlcModel.deleteOne({ guildId, gameKey, dlcKey }),
       { label: "rollbackSeenDlc" }
@@ -313,22 +310,22 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     return { matchedCount: res.deletedCount ?? 0 };
   }
 
-  function disableDlcForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult> {
+  function disableDlcForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts> {
     return disableForChannelError(CHANNEL_LOSS_SPECS.dlc, guildId, channelId, message);
   }
 
-  function disableDigestForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult> {
+  function disableDigestForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts> {
     return disableForChannelError(CHANNEL_LOSS_SPECS.digest, guildId, channelId, message);
   }
 
-  async function setSeenHashVersion(guildId: string, field: SeenHashVersionField, version: number): Promise<MongoWriteResult> {
+  async function setSeenHashVersion(guildId: string, field: SeenHashVersionField, version: number): Promise<WriteCounts> {
     return withMongoRetry(
       () => saveSeenHashVersion(GuildModel, guildId, field, version, OP_UPDATE_OPTS),
       { label: "setSeenHashVersion" }
     );
   }
 
-  function rollbackTriggeredAlert(guildId: string, alert: PriceAlertRule): Promise<MongoWriteResult> {
+  function rollbackTriggeredAlert(guildId: string, alert: PriceAlertRule): Promise<WriteCounts> {
     return releaseTriggeredAlert(GuildModel, guildId, alert, OP_UPDATE_OPTS);
   }
 

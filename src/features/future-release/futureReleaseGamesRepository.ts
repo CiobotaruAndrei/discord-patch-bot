@@ -1,28 +1,15 @@
 "use strict";
 
+import type { GuildExistsModel, GuildReadWriteModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { FutureReleaseGameEntry } from "../guild-config/gameListSettingsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
 import { isRecord } from "../../shared/unknownValues.js";
 
-type MongoWriteResult = WriteCounts;
 
-type GuildModelLike = {
-  updateOne(
-    filter: Record<string, unknown>,
-    update: Record<string, unknown> | Array<Record<string, unknown>>,
-    options?: Record<string, unknown>
-  ): Promise<MongoWriteResult>;
-};
 
-type FutureReleaseGuildModel = GuildModelLike & {
-  findOneAndUpdate(
-    filter: Record<string, unknown>,
-    update: Record<string, unknown> | Array<Record<string, unknown>>,
-    options?: Record<string, unknown>
-  ): Promise<{ futureReleaseGames?: FutureReleaseGameEntry[] } | null>;
-};
+type FutureReleaseGuildModel = GuildReadWriteModel<Promise<{ futureReleaseGames?: FutureReleaseGameEntry[] } | null>>;
 
 const MAX_FUTURE_RELEASE_GAMES = 20;
 
@@ -48,7 +35,7 @@ export function restoredFutureReleaseActivation(snapshot: Record<string, unknown
 function buildFutureReleaseUpsertPipeline(
   record: FutureReleaseGameEntry,
   maxGames: number
-): Array<Record<string, unknown>> {
+) {
   return [{
     $set: {
       futureReleaseGames: {
@@ -101,7 +88,7 @@ export function listFutureReleaseGames(settings: GuildSettings | null): FutureRe
   return [...entries].sort((a, b) => String(a.gameName).localeCompare(String(b.gameName)));
 }
 
-export async function deleteFutureReleaseGame(GuildModel: GuildModelLike, guildId: string, gameName: string): Promise<boolean> {
+export async function deleteFutureReleaseGame(GuildModel: GuildWriteModel, guildId: string, gameName: string): Promise<boolean> {
   const normalized = gameName.trim().toLowerCase();
   const result = await GuildModel.updateOne(
     { _id: guildId },
@@ -111,7 +98,7 @@ export async function deleteFutureReleaseGame(GuildModel: GuildModelLike, guildI
 }
 
 export async function startFutureReleaseNotifications(
-  GuildModel: GuildModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   channelId: string,
   activationId: string
@@ -136,7 +123,7 @@ export async function startFutureReleaseNotifications(
   }], { upsert: true });
 }
 
-export async function stopFutureReleaseNotifications(GuildModel: GuildModelLike, guildId: string): Promise<void> {
+export async function stopFutureReleaseNotifications(GuildModel: GuildWriteModel, guildId: string): Promise<void> {
   await GuildModel.updateOne(
     { _id: guildId },
     {
@@ -151,12 +138,12 @@ export async function stopFutureReleaseNotifications(GuildModel: GuildModelLike,
 }
 
 export function stopFutureReleaseAfterChannelLoss(
-  GuildModel: GuildModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   channelId: string,
   message: string,
   options?: Record<string, unknown>
-): Promise<MongoWriteResult> {
+): Promise<WriteCounts> {
   return GuildModel.updateOne(
     { _id: guildId, futureReleaseChannelId: channelId },
     {
@@ -187,7 +174,7 @@ function literalOr(value: string | null | undefined, existingField: string): str
 }
 
 export async function persistFutureReleaseState(
-  GuildModel: GuildModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   activationId: string,
   gameName: string,
@@ -242,7 +229,7 @@ interface FutureReleaseDeliveryTarget {
 }
 
 export async function canDeliverFutureRelease(
-  GuildModel: { exists(filter: Record<string, unknown>): PromiseLike<unknown> },
+  GuildModel: GuildExistsModel,
   target: FutureReleaseDeliveryTarget
 ): Promise<boolean> {
   return Boolean(await GuildModel.exists({
@@ -255,7 +242,7 @@ export async function canDeliverFutureRelease(
 }
 
 export async function finishFutureReleaseInitialization(
-  GuildModel: GuildModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   activationId: string
 ): Promise<boolean> {

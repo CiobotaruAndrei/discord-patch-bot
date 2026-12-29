@@ -4,6 +4,7 @@ import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-re
 import { sequentialRunner, type TransactionRunner } from "../../shared/transactionPort.js";
 import type { ServerAuditLogEntry } from "../admin-records/adminRecordsTypes.js";
 import type { AdminCommandAccessConfig } from "../guild-config/adminAccessSettingsTypes.js";
+import { guildPath, guildPaths, type GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { AdminScopeId } from "./adminScopeIds.js";
 import type { GuildAdminAccessDoc, GuildAdminAccessQuery } from "./adminGuardContracts.js";
 
@@ -18,12 +19,12 @@ export async function loadAdminAccessDoc(GuildModel: AdminAccessReadModelLike, g
   return doc || null;
 }
 
-interface AdminAccessWriteModelLike {
-  updateOne(filter: object, update: object, options?: object): Promise<unknown>;
+function accessRules(keys: readonly string[]) {
+  return guildPaths("adminCommandAccessByCommand", Object.fromEntries(keys.map(key => [key, ""])));
 }
 
 export async function saveAdminAccessRule(
-  GuildModel: AdminAccessWriteModelLike,
+  GuildModel: GuildWriteModel<unknown>,
   GuildAuditLogModel: GuildAuditLogModelLike,
   guildId: string,
   input: {
@@ -36,14 +37,12 @@ export async function saveAdminAccessRule(
   runner?: TransactionRunner
 ): Promise<void> {
   const { scope, access, legacyKeys, audit, operationId } = input;
-  const ruleUpdate: Record<string, unknown> = scope === "global"
+  const ruleUpdate = scope === "global"
     ? { $set: { adminCommandAccess: access } }
-    : legacyKeys.length
-      ? {
-          $set: { [`adminCommandAccessByCommand.${scope}`]: access },
-          $unset: Object.fromEntries(legacyKeys.map(key => [`adminCommandAccessByCommand.${key}`, ""]))
-        }
-      : { $set: { [`adminCommandAccessByCommand.${scope}`]: access } };
+    : {
+        $set: guildPath("adminCommandAccessByCommand", scope, access),
+        ...(legacyKeys.length ? { $unset: accessRules(legacyKeys) } : {})
+      };
   const run = runner ?? sequentialRunner;
   await run.atomic("admin-access-save", async session => {
     const options = session ? { session } : undefined;
@@ -53,7 +52,7 @@ export async function saveAdminAccessRule(
 }
 
 export async function deleteAdminAccessRule(
-  GuildModel: AdminAccessWriteModelLike,
+  GuildModel: GuildWriteModel<unknown>,
   GuildAuditLogModel: GuildAuditLogModelLike,
   guildId: string,
   input: {
@@ -65,9 +64,9 @@ export async function deleteAdminAccessRule(
   runner?: TransactionRunner
 ): Promise<void> {
   const { scope, lookupKeys, audit, operationId } = input;
-  const ruleUpdate: Record<string, unknown> = scope === "global"
+  const ruleUpdate = scope === "global"
     ? { $set: { adminCommandAccess: null } }
-    : { $unset: Object.fromEntries(lookupKeys.map(key => [`adminCommandAccessByCommand.${key}`, ""])) };
+    : { $unset: accessRules(lookupKeys) };
   const run = runner ?? sequentialRunner;
   await run.atomic("admin-access-delete", async session => {
     const options = session ? { session } : undefined;

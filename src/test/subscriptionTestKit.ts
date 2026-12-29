@@ -13,7 +13,7 @@ export function subscriptionTestDeps(settings: GuildSettings | null, overrides: 
   const replies: string[] = [];
   const deps: SubscriptionInteractionDeps = {
     GuildModel: {
-      updateOne: async (filter, update, options) => {
+      updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) => {
         calls.push({ filter, update, options });
         return { matchedCount: 1, modifiedCount: 1 };
       }

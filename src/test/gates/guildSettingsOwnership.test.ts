@@ -71,7 +71,9 @@ test("o scriere generica este recunoscuta, una cu tip propriu este acceptata", (
   const borrowed = "import type { Patch } from \"./altul.js\";\nfunction save(GuildModel: M, set: Patch) { return GuildModel.updateOne({ _id: 1 }, { $set: { ...set } }); }";
   const built = "import { patch } from \"./altul.js\";\nGuildModel.updateOne({ _id: 1 }, { $set: patch(value) });";
   const typed = "interface Patch { language?: string }\nfunction save(GuildModel: M, set: Patch) { return GuildModel.updateOne({ _id: 1 }, { $set: { ...set } }); }";
-  for (const source of [generic, borrowed, built]) assert.equal(scan(source).unreadableUpdates.length, 1, source);
+  const helper = "import type { Field } from \"./altul.js\";\nfunction save(GuildModel: M, field: Field) { return GuildModel.updateOne({ _id: 1 }, { $set: guildField(field, 1) }); }";
+  for (const source of [generic, borrowed, built, helper]) assert.equal(scan(source).unreadableUpdates.length, 1, source);
   assert.deepEqual(scan(typed).unreadableUpdates, []);
+  assert.deepEqual(scan("GuildModel.updateOne({ _id: 1 }, { $set: guildPath(\"commandSnoozes\", key, until) });").unreadableUpdates, []);
   assert.deepEqual(scan(typed).ownedNames, ["language"]);
 });

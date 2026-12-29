@@ -1,4 +1,5 @@
 "use strict";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
@@ -10,7 +11,6 @@ import type {
 } from "./discordInteractionPorts.js";
 import { clearCommandSnooze, setCommandSnooze } from "../guild-config/guildConfigRepository.js";
 import type { CommandHandler } from "../command-routing/commandHandler.js";
-import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
@@ -25,19 +25,13 @@ import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = string | { content: string; flags?: number };
-type MongoWriteResult = WriteCounts;
-type SnoozeSetUpdate = { $set: Record<string, Date> };
-type SnoozeUnsetUpdate = { $unset: Record<string, string> };
-type SnoozeUpdate = SnoozeSetUpdate | SnoozeUnsetUpdate;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
 
 
 type SnoozeInteractionDeps = {
-  GuildModel: {
-    updateOne(filter: Record<string, string>, update: SnoozeUpdate, options?: { upsert: boolean }): Promise<MongoWriteResult>;
-  };
+  GuildModel: GuildWriteModel;
   safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
   safeEdit: (interaction: DiscordInteraction, payload: InteractionPayload) => Promise<unknown>;
   MessageFlags: { Ephemeral: number };

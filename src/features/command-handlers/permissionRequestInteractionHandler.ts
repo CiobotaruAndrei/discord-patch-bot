@@ -1,3 +1,4 @@
+import { PERMISSION_REQUEST_BUTTONS } from "../command-routing/buttonIds.js";
 import { isCommand, matchesGuildCommand, readInteractionSource } from "../command-routing/commandMatch.js";
 import { errorDetail } from "../../shared/errors.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
@@ -119,7 +120,7 @@ export function restrictionModal(record: PermissionRequestRecord, customId: stri
 
 function isPermissionRequestInteraction(interaction: unknown): boolean {
   const route = readInteractionSource(interaction);
-  if (route.kind === "button") return route.customId.startsWith("permission-request:");
+  if (route.kind === "button") return PERMISSION_REQUEST_BUTTONS.read(route.customId) !== null;
   return matchesGuildCommand(interaction, "permission-request", "permission-requests");
 }
 
@@ -287,9 +288,8 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       return interaction.reply({ content: tr`Comanda este disponibila doar pe server.`, ephemeral: true });
     }
     if (interaction.isButton?.() === true) {
-      const match = /^permission-request:(approve|reject):(.+)$/.exec(interaction.customId ?? "");
-      if (!match) return undefined;
-      return decide(interaction, guild, match[1] === "approve" ? "approve" : "reject", match[2]);
+      const pressed = PERMISSION_REQUEST_BUTTONS.read(interaction.customId);
+      return pressed ? decide(interaction, guild, pressed.action, pressed.subject) : undefined;
     }
     if (isCommand(interaction, "permission-requests")) return listRequests(interaction, guild);
     return createRequest(interaction, guild);

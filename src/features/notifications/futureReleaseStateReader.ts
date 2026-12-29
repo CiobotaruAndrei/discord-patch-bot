@@ -1,3 +1,4 @@
+import type { GuildFindModel } from "../guild-config/guildDocumentWrites.js";
 import type { FutureReleaseGuildDoc } from "./futureReleaseNotificationService.js";
 
 type FutureReleaseStateDoc = Pick<
@@ -13,9 +14,7 @@ export interface FutureReleaseStateModel {
   find(filter: Record<string, unknown>): LeanList<FutureReleaseStateDoc>;
 }
 
-interface FutureReleaseGuildPreferencesModel {
-  find(filter: Record<string, unknown>): LeanList<Pick<FutureReleaseGuildDoc, "_id" | "currency" | "language">>;
-}
+type FutureReleaseGuildPreferencesModel = GuildFindModel<Pick<FutureReleaseGuildDoc, "_id" | "currency" | "language">>;
 
 const ACTIVE_FILTER = {
   futureReleaseSubscribed: true,

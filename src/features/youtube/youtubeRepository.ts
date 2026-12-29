@@ -1,3 +1,4 @@
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { isDuplicateKeyError } from "../../shared/errors.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
@@ -10,13 +11,7 @@ import {
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
-interface MongoWriteResult extends WriteCounts {
-  upsertedCount?: number;
-}
 
-interface GuildModelLike {
-  updateOne(filter: object, update: object, options?: object): Promise<MongoWriteResult>;
-}
 
 interface SeenYoutubeModelLike {
   create(doc: object): Promise<object>;
@@ -31,7 +26,7 @@ type WithMongoRetry = <T>(
 ) => Promise<T>;
 
 export interface YouTubeRepositoryDeps {
-  GuildModel: GuildModelLike;
+  GuildModel: GuildWriteModel;
   GuildSeenYoutubeModel: SeenYoutubeModelLike;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "create" | "find" | "deleteMany">;
   withMongoRetry: WithMongoRetry;
@@ -129,7 +124,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     guildId: string,
     channelId: string,
     message: string
-  ): Promise<MongoWriteResult> {
+  ): Promise<WriteCounts> {
     const { result, routesRemain } = await dropLostNotificationChannel(GuildModel, guildId, channelId);
     if (matchedDocument(result)) {
       await recordYoutubeError(GuildYoutubeErrorModel, guildId, {
@@ -154,7 +149,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     guildId: string,
     discordChannelId: string,
     message: string
-  ): Promise<MongoWriteResult> {
+  ): Promise<WriteCounts> {
     const result = await dropLostRouteDestination(GuildModel, guildId, discordChannelId);
     if (!matchedDocument(result)) return result;
     await recordYoutubeError(GuildYoutubeErrorModel, guildId, {

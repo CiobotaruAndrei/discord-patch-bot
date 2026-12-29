@@ -1,3 +1,4 @@
+import { APPEAL_BUTTONS } from "../command-routing/buttonIds.js";
 import { isCommand, matchesCommandAnywhere, matchesGuildCommand, readInteractionSource } from "../command-routing/commandMatch.js";
 import type { CommandPath } from "../command-catalog/commandPaths.js";
 import { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
@@ -72,7 +73,6 @@ const MAX_HISTORY_SHOWN = 25;
 const SANCTION_COMMANDS: Record<ModerationCase["sanction"], CommandPath> = {
   timeout: "timeout add", mute: "mute add", warn: "warn add", kick: "kick", ban: "ban"
 };
-const BUTTON = /^moderation-appeal:(open|accept|reject):([\w-]+)$/;
 
 function alreadyContested(): string {
   return tr`Ai contestat deja aceasta sanctiune. Moderatorii iti raspund in privat.`;
@@ -214,23 +214,23 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
   async function handle(interaction: AppealInteraction): Promise<unknown> {
     if (isCommand(interaction, "contest")) return contest(interaction);
     if (isCommand(interaction, "contest-list")) return interaction.guild ? listAppeals(interaction, interaction.guild.id) : undefined;
-    const match = BUTTON.exec(interaction.customId ?? "");
-    if (!match) return undefined;
-    const record = await cases.read(match[2]);
+    const pressed = APPEAL_BUTTONS.read(interaction.customId);
+    if (!pressed) return undefined;
+    const record = await cases.read(pressed.subject);
     if (!record) return interaction.reply(ephemeral(tr`Contestatia nu mai este disponibila.`));
     await loadGuildLanguage(deps.getGuildSettings, record.guildId);
     return inGuildLanguage(record.guildId, () => {
-      if (match[1] === "open") return openAppeal(interaction, record);
+      if (pressed.action === "open") return openAppeal(interaction, record);
       const guild = interaction.guild;
       if (guild?.id !== record.guildId) return interaction.reply(ephemeral(tr`Contestatia nu mai este disponibila.`));
-      return decideAppeal(interaction, guild, record, match[1] === "accept" ? "accepted" : "rejected");
+      return decideAppeal(interaction, guild, record, pressed.action === "accept" ? "accepted" : "rejected");
     });
   }
 
   return {
     canHandle: interaction => {
       const route = readInteractionSource(interaction);
-      return route.kind === "button" ? BUTTON.test(route.customId)
+      return route.kind === "button" ? APPEAL_BUTTONS.read(route.customId) !== null
         : matchesCommandAnywhere(interaction, "contest") || matchesGuildCommand(interaction, "contest-list");
     },
     handle

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { GameConfig } from "../../config/configTypes.js";
@@ -23,7 +24,6 @@ const DISCORD_EMBEDS_PER_MESSAGE = 10;
 const CANDIDATE_SAFETY_LIMIT = 1000;
 
 type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
-type MongoWriteResult = WriteCounts;
 
 interface DlcGuildDoc {
   _id: string | number;
@@ -35,29 +35,26 @@ interface DlcGuildDoc {
   language?: string | null;
 }
 
-interface GuildModelLike {
-  find(filter: Record<string, unknown>): { lean(): Promise<DlcGuildDoc[]> };
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<MongoWriteResult>;
-}
+type NotifiedGuildModel = GuildFindModel<DlcGuildDoc> & GuildWriteModel;
 
 type ResolveOutboundChannel = (opts: {
   client: NotificationDiscordClient;
   guild: DlcGuildDoc;
   channelId: string | null | undefined;
   context: string;
-  disableFn: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
+  disableFn: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
 }) => Promise<ResolveOutboundChannelResult>;
 
 export interface DlcNotificationServiceDeps {
-  GuildModel: GuildModelLike;
+  GuildModel: NotifiedGuildModel;
   logger: Logger;
   runConcurrent: RunConcurrent;
   resolveOutboundChannel: ResolveOutboundChannel;
-  claimSeenDlc: (guildId: string, channelId: string, gameKey: string, dlcKey: string) => Promise<MongoWriteResult>;
-  rollbackSeenDlc: (guildId: string, gameKey: string, dlcKey: string) => Promise<MongoWriteResult>;
+  claimSeenDlc: (guildId: string, channelId: string, gameKey: string, dlcKey: string) => Promise<WriteCounts>;
+  rollbackSeenDlc: (guildId: string, gameKey: string, dlcKey: string) => Promise<WriteCounts>;
   loadSeenDlcs: (guildId: string) => Promise<SeenDlcEntry[]>;
   seedSeenDlcs: (guildId: string, entries: Array<{ gameKey: string; dlcKey: string }>) => Promise<void>;
-  disableDlcForChannelError: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
+  disableDlcForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
   reportRollbackFailure?: ReportRollbackFailure;
   isPermanentDiscordError: (err: unknown) => boolean;
   transientErrorMessage: (err: unknown) => string;

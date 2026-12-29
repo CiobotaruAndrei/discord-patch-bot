@@ -6,11 +6,11 @@ import {
   trustRaidBot,
   type TrustedRaidBotSettings
 } from "../anti-raid/trustedRaidBots.js";
-import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 interface TrustedBotsDeps {
-  GuildModel: GuildConfigWriteModelLike;
+  GuildModel: GuildWriteModel;
   getGuildSettings: (guildId: string) => Promise<TrustedRaidBotSettings | null>;
   incidents: Pick<ReturnType<typeof createRaidIncidentRepository>, "active" | "removeParticipant">;
 }

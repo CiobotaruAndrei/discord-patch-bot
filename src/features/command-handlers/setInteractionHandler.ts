@@ -1,5 +1,6 @@
 "use strict";
 
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-routing/commandMatch.js";
 import type {
   AlwaysReplies,
@@ -10,9 +11,6 @@ import type {
   SubcommandOption
 } from "./discordInteractionPorts.js";
 import { savePreferences } from "../guild-config/guildConfigRepository.js";
-type MongoFilter = Record<string, unknown>;
-type MongoUpdate = Record<string, unknown>;
-type MongoQueryOptions = Record<string, unknown>;
 import { saveDiscountFilters } from "../notifications/subscriptionStateRepository.js";
 import { SET_PLAN_SUBCOMMANDS, buildSetUpdatePlan } from "./setUpdatePlan.js";
 import type { CommandHandler } from "../command-routing/commandHandler.js";
@@ -25,16 +23,13 @@ import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandGroupOption & SubcommandOption & StringOption & IntegerOption> & AlwaysReplies;
 
-type GuildModelLike = {
-  updateOne(filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions): Promise<{ matchedCount?: number; modifiedCount?: number }>;
-};
 
 type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
 
 type StoredPriceSettings = { currency?: string | null; maxAbsolutePrice?: number } | null;
 
 type SetInteractionDeps = {
-  GuildModel: GuildModelLike;
+  GuildModel: GuildWriteModel;
   formatUserError: (err: unknown, fallback: string, code?: string) => string;
   safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
   safeEdit: (interaction: DiscordInteraction, content: string) => Promise<unknown>;

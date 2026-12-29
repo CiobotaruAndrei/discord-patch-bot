@@ -1,6 +1,6 @@
 "use strict";
 
-import type { WriteCounts } from "../../shared/persistenceOutcome.js";
+import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 
 export interface PlayerCountSnapshot {
   appId: string;
@@ -80,14 +80,7 @@ export interface MilestoneGuildDoc {
   language?: string;
 }
 
-export interface GuildModelLike {
-  find(filter: Record<string, unknown>): { lean(): Promise<MilestoneGuildDoc[]> };
-  updateOne?(
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
-    options?: Record<string, unknown>
-  ): Promise<WriteCounts>;
-}
+export type GuildModelLike = GuildFindModel<MilestoneGuildDoc> & Partial<GuildWriteModel>;
 
 export interface SteamCurrentPlayersLike {
   appId: string;

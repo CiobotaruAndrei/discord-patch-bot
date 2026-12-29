@@ -1,11 +1,11 @@
 "use strict";
 
+import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { NotificationMode, PendingDiscount, PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
 import type { DealInfo, ValidatedDealInfo } from "../../sources/sourceTypes.js";
-type MongoUpdate = Record<string, unknown>;
 import { buildDeadLetterEntry, DeadLetterEntry } from "./deadLetter.js";
 import type { NotificationEmbed } from "../guild-config/notificationSettingsTypes.js";
 import type { DeadLetterModelLike } from "./deadLetterRepository.js";
@@ -33,12 +33,8 @@ const SNAPSHOT_FALLBACK_MAX_AGE_MS = 60 * 60 * 1000;
 
 type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
 
-type MongoWriteResult = WriteCounts;
 
-interface GuildModelLike {
-  find(filter: Record<string, unknown>): { lean(): Promise<Array<GuildSettings>> };
-  updateOne(filter: Record<string, unknown>, update: MongoUpdate): Promise<MongoWriteResult>;
-}
+type NotifiedGuildModel = GuildFindModel<GuildSettings> & GuildWriteModel;
 
 
 type ResolveOutboundChannel = (opts: {
@@ -46,22 +42,22 @@ type ResolveOutboundChannel = (opts: {
   guild: GuildSettings;
   channelId: string | null | undefined;
   context: string;
-  disableFn: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
+  disableFn: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
 }) => Promise<ResolveOutboundChannelResult>;
 
 export interface DiscountNotificationServiceDeps {
-  GuildModel: GuildModelLike;
+  GuildModel: NotifiedGuildModel;
   GuildDeadLetterModel: Pick<DeadLetterModelLike, "insertMany" | "find" | "deleteMany">;
   logger: Logger;
   runConcurrent: RunConcurrent;
   resolveOutboundChannel: ResolveOutboundChannel;
 
-  claimSeenDiscount: (guildId: string, channelId: string, hash: string) => Promise<MongoWriteResult>;
-  rollbackSeenDiscount: (guildId: string, hash: string) => Promise<MongoWriteResult>;
+  claimSeenDiscount: (guildId: string, channelId: string, hash: string) => Promise<WriteCounts>;
+  rollbackSeenDiscount: (guildId: string, hash: string) => Promise<WriteCounts>;
   loadSeenDiscountHashes: (guildId: string, candidateHashes?: string[]) => Promise<string[]>;
   seedSeenDiscounts: (guildId: string, hashes: string[]) => Promise<void>;
-  setSeenHashVersion: (guildId: string, field: SeenHashVersionField, version: number) => Promise<MongoWriteResult>;
-  disableDiscountsForChannelError: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
+  setSeenHashVersion: (guildId: string, field: SeenHashVersionField, version: number) => Promise<WriteCounts>;
+  disableDiscountsForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
   reportRollbackFailure?: ReportRollbackFailure;
 
   isPermanentDiscordError: (err: unknown) => boolean;

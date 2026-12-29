@@ -4,7 +4,7 @@ import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 
-import { addGameAlias, removeGameAlias, buildAddGameAliasPipeline, type GameAliasGuildModelLike } from "../../features/guild-config/gameAliasRepository.js";
+import { addGameAlias, removeGameAlias, buildAddGameAliasPipeline, type GameAliasGuildModel } from "../../features/guild-config/gameAliasRepository.js";
 import { MAX_ALIASES_PER_GAME, MAX_TOTAL_GAME_ALIASES } from "../../features/guild-config/gameAliasService.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
@@ -12,7 +12,7 @@ const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-pa
 interface AliasDoc { _id: string; gameAliases?: Record<string, string[]> }
 const schema = new mongoose.Schema({ _id: String, gameAliases: mongoose.Schema.Types.Mixed }, { strict: false, versionKey: false });
 const AliasModel = (mongoose.models.GameAliasItest as mongoose.Model<AliasDoc>) ?? mongoose.model<AliasDoc>("GameAliasItest", schema);
-const repoModel: GameAliasGuildModelLike = AliasModel;
+const repoModel: GameAliasGuildModel = AliasModel;
 
 let connected = false;
 const ready = (async () => {

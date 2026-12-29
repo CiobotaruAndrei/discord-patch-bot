@@ -11,6 +11,6 @@ export function resolveWatchedGames<G extends { key: string; name: string }>(
   return allGames.filter(game => enabled.has(normalizeGameKey(game.key)));
 }
 
-export function watchlistGameFilter(gameKey: string): Record<string, unknown> {
+export function watchlistGameFilter(gameKey: string) {
   return { $or: [{ enabledGames: gameKey }, { enabledGames: { $size: 0 } }, { enabledGames: null }] };
 }

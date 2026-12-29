@@ -2,7 +2,7 @@
 
 import { subscriptionFilterFor } from "../../shared/notificationKinds.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
-import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 
 type WriteOptions = Record<string, unknown>;
 
@@ -13,7 +13,7 @@ interface DigestSchedule {
   lastSentDay: string | null;
 }
 
-export async function enableDigest(GuildModel: GuildConfigWriteModelLike, guildId: string, schedule: DigestSchedule, options: WriteOptions): Promise<void> {
+export async function enableDigest(GuildModel: GuildWriteModel, guildId: string, schedule: DigestSchedule, options: WriteOptions): Promise<void> {
   await GuildModel.updateOne(
     { _id: guildId },
     {
@@ -30,7 +30,7 @@ export async function enableDigest(GuildModel: GuildConfigWriteModelLike, guildI
   );
 }
 
-export async function disableDigest(GuildModel: GuildConfigWriteModelLike, guildId: string, options: WriteOptions): Promise<void> {
+export async function disableDigest(GuildModel: GuildWriteModel, guildId: string, options: WriteOptions): Promise<void> {
   await GuildModel.updateOne(
     { _id: guildId },
     { $set: { digestEnabled: false, digestChannelId: null, digestLastSentDay: null } },
@@ -38,12 +38,12 @@ export async function disableDigest(GuildModel: GuildConfigWriteModelLike, guild
   );
 }
 
-export async function markDigestSent(GuildModel: GuildConfigWriteModelLike, guildId: string, channelId: string, day: string): Promise<void> {
+export async function markDigestSent(GuildModel: GuildWriteModel, guildId: string, channelId: string, day: string): Promise<void> {
   await GuildModel.updateOne(subscriptionFilterFor({ kind: "digest", guildId, channelId }), { $set: { digestLastSentDay: day } });
 }
 
 export function stopDigestAfterChannelLoss(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   channelId: string,
   message: string,

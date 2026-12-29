@@ -1,5 +1,6 @@
 "use strict";
 
+import { PERMISSION_REQUEST_BUTTONS } from "../command-routing/buttonIds.js";
 import { compareRequestedApproved } from "../moderation-guard/permissionRequestApproval.js";
 import type { PermissionRequestRecord } from "../moderation-guard/permissionRequestTypes.js";
 import { APPROVAL_STATUS_LABELS } from "../moderation-guard/approvalStatusLabels.js";
@@ -73,8 +74,8 @@ export function permissionRequestButtons(requestId: string): unknown[] {
   return [{
     type: 1,
     components: [
-      { type: 2, style: 3, label: tr`Aproba`, custom_id: `permission-request:approve:${requestId}` },
-      { type: 2, style: 4, label: tr`Respinge`, custom_id: `permission-request:reject:${requestId}` }
+      { type: 2, style: 3, label: tr`Aproba`, custom_id: PERMISSION_REQUEST_BUTTONS.id("approve", requestId) },
+      { type: 2, style: 4, label: tr`Respinge`, custom_id: PERMISSION_REQUEST_BUTTONS.id("reject", requestId) }
     ]
   }];
 }

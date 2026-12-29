@@ -42,11 +42,11 @@ function makeHarness(settings: GuildSettings | null, adminAllowed = true, cooldo
       find: () => { const chain = { sort: () => chain, skip: () => chain, limit: () => chain, lean: async () => [] }; return chain; }
     },
     GuildModel: {
-      updateOne: async (filter, update, options) => {
+      updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown> | Record<string, unknown>[], options?: Record<string, unknown>) => {
         calls.push({ filter, update, options });
         return { matchedCount: 1, modifiedCount: 1 };
       },
-      findOneAndUpdate: async (filter, update, options) => {
+      findOneAndUpdate: async (filter: Record<string, unknown>, update: Record<string, unknown> | Record<string, unknown>[], options?: Record<string, unknown>) => {
         calls.push({ filter, update, options });
         return { watchlistGameSuggestions: existing };
       }

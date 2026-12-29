@@ -277,41 +277,6 @@ export function findMember(query: ModuleQuery, typeName: string, memberName: str
   return membersOf(query, typeName).find(member => member.name === memberName);
 }
 
-function elementTypeLiteral(type: ts.TypeNode): ts.TypeLiteralNode | null {
-  if (ts.isTypeLiteralNode(type)) return type;
-  if (ts.isArrayTypeNode(type)) return elementTypeLiteral(type.elementType);
-  if (ts.isTypeReferenceNode(type) && type.typeArguments?.length === 1) {
-    return elementTypeLiteral(type.typeArguments[0]);
-  }
-  if (ts.isUnionTypeNode(type)) {
-    for (const member of type.types) {
-      const literal = elementTypeLiteral(member);
-      if (literal) return literal;
-    }
-  }
-  return null;
-}
-
-export function nestedMembers(query: ModuleQuery, ownerType: string, propertyName: string): MemberInfo[] {
-  const found: MemberInfo[] = [];
-  eachNode(query, node => {
-    const owns =
-      (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node)) && node.name.text === ownerType;
-    if (!owns) return;
-    walk(node, inner => {
-      if (!ts.isPropertySignature(inner)) return;
-      if (!inner.name || !ts.isIdentifier(inner.name) || inner.name.text !== propertyName) return;
-      const literal = inner.type ? elementTypeLiteral(inner.type) : null;
-      if (!literal) return;
-      for (const member of literal.members) {
-        const info = memberOf(member);
-        if (info) found.push(info);
-      }
-    });
-  });
-  return found;
-}
-
 export type CallBoundLocal = {
   readonly name: string;
   readonly callee: string;
