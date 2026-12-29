@@ -4,7 +4,7 @@ import type { SteamReviewData } from "../../../sources/sourceTypes.js";
 import type { SteamAppDetailsSummary } from "../../../sources/sourceApis.js";
 import type { ReviewTrendAnalysis } from "../reviewTrendAnalysis.js";
 import {
-  INFO_COLOR,
+  embedTitle, INFO_COLOR,
   WARNING_COLOR,
   hasCategory,
   normalizeText,
@@ -22,7 +22,7 @@ export function buildReviewTrendEmbed(
 ): DiscordEmbed {
   if (!review.success) {
     return {
-      title: `Review trend: ${details.name || query}`,
+      title: embedTitle("Review trend", details.name || query),
       url: `https://store.steampowered.com/app/${appId}`,
       color: WARNING_COLOR,
       description: tr`Steam nu a returnat suficiente date de review pentru acest joc.`
@@ -39,7 +39,7 @@ export function buildReviewTrendEmbed(
       ? tr`Nu exista un semnal suficient de puternic pentru review-bombing. Incredere ${analysis.confidence}.`
       : tr`Semnalul de review-bombing nu poate fi evaluat inca.`;
   return {
-    title: `Review trend: ${details.name || query}`,
+    title: embedTitle("Review trend", details.name || query),
     url: `https://store.steampowered.com/app/${appId}`,
     color: INFO_COLOR,
     fields: [
@@ -54,7 +54,7 @@ export function buildCrossplayEmbed(query: string, appId: string | number, detai
   const crossplay = hasCategory(details, "Cross-Platform Multiplayer");
   const steamCloud = hasCategory(details, "Steam Cloud");
   return {
-    title: `Crossplay: ${details.name || query}`,
+    title: embedTitle("Crossplay", details.name || query),
     url: `https://store.steampowered.com/app/${appId}`,
     color: INFO_COLOR,
     fields: [
@@ -68,7 +68,7 @@ export function buildPlatformsEmbed(query: string, appId: string | number, detai
   const platforms = platformList(details);
   const stores = ["Steam", ...externalStores].filter((store, index, list) => list.indexOf(store) === index);
   return {
-    title: `Platforms: ${details.name || query}`,
+    title: embedTitle("Platforms", details.name || query),
     url: `https://store.steampowered.com/app/${appId}`,
     color: INFO_COLOR,
     fields: [
@@ -101,7 +101,7 @@ export function buildCoopEmbed(query: string, appId: string | number, details: S
   ].filter(Boolean);
   if (!modes.some(mode => mode !== "Single-player") && hasCategory(details, "Multi-player")) modes.push("Multiplayer");
   return {
-    title: `Co-op: ${details.name || query}`,
+    title: embedTitle("Co-op", details.name || query),
     url: `https://store.steampowered.com/app/${appId}`,
     color: INFO_COLOR,
     description: modes.length ? modes.join(", ") : tr`Steam nu listeaza modurile de joc in sursa curenta.`

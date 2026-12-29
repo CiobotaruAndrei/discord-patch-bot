@@ -399,21 +399,29 @@ test("raspunsul dupa aprobare chiar include rezumatul cerut-vs-aprobat (review P
   assert.match(content, /cantitate: 10/);
 });
 
+function shownModalInputs(modal: unknown): string[] {
+  return listOf(valueAt(modal, "components")).map(row => String(valueAt(row, "components", 0, "custom_id")));
+}
+
 async function approveWithModal(model: ReturnType<typeof permissionRequestStore>, fields: Record<string, string>) {
   const handler = handlerFor(model);
   const replies: Array<{ content?: string }> = [];
   const updates: Array<{ content?: string }> = [];
+  const shownInputs = new Set<string>();
 
   const call = moduleContext<Parameters<typeof handler.handle>[0]>({
     isButton: () => true,
     customId: "permission-request:approve:req-1",
     guild: { id: "g1", ownerId: "owner-1", members: { fetch: async () => null } },
     user: { id: "owner-1" },
-    showModal: async () => undefined,
+    showModal: async (modal: unknown) => { for (const id of shownModalInputs(modal)) shownInputs.add(id); },
     awaitModalSubmit: async () => ({
       customId: "modal",
       user: { id: "owner-1" },
-      fields: { getTextInputValue: (id: string) => fields[id] ?? "" },
+      fields: { getTextInputValue: (id: string) => {
+        assert.ok(shownInputs.has(id), `Discord refuza citirea campului ${id}, care nu e in formular`);
+        return fields[id] ?? "";
+      } },
       reply: async (payload: { content: string }) => { replies.push(payload); }
     }),
     update: async (payload: { content?: string }) => { updates.push(payload); },
@@ -559,4 +567,17 @@ test("cererea si decizia sunt confirmate la Discord inainte de baza de date si d
   assert.deepEqual(steps.slice(0, 2), ["confirmat", "mesaj privat"]);
   assert.match(steps[2], /raspuns: Respinsa/);
   assert.equal(create.replies.length + reject.replies.length, 0);
+});
+
+test("formularul de aprobare functioneaza pentru fiecare tip de cerere, chiar daca nu arata toate campurile", async () => {
+  for (const type of PERMISSION_REQUEST_TYPES) {
+    const model = permissionRequestStore();
+    const repository = createPermissionRequestRepository(model);
+    await repository.create({ requestId: "req-1", guildId: "g1", type, requesterId: "u1", target: "111111111111111111", action: "grant", reason: "motiv" });
+    await approveWithModal(model, {
+      [RESTRICTION_INPUT_IDS.target]: "111111111111111111",
+      [RESTRICTION_INPUT_IDS.action]: "grant"
+    });
+    assert.equal((await repository.read("g1", "req-1"))?.status, "approved", type);
+  }
 });

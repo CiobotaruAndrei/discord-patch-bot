@@ -19,8 +19,7 @@ export function isRecentAccount(createdTimestamp: number | undefined, now = new 
   return createdTimestamp >= recentAccountCutoff(now).getTime();
 }
 
-export function accountAgeLabel(createdTimestamp: number | undefined, now = Date.now()): string {
+export function accountAgeLabel(createdTimestamp: number | undefined): string {
   if (typeof createdTimestamp !== "number" || !Number.isFinite(createdTimestamp)) return tr`varsta necunoscuta`;
-  const days = Math.max(0, (now - createdTimestamp) / 86_400_000);
-  return tr`${days.toFixed(1)} zile`;
+  return `<t:${Math.floor(createdTimestamp / 1000)}:R>`;
 }

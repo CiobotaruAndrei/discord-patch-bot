@@ -57,7 +57,7 @@ export interface LifecycleDiscordMessage {
 
 export interface LifecycleEventClient {
   user?: { id?: string; tag?: string } | null;
-  once(event: "ready", listener: () => unknown): unknown;
+  once(event: "clientReady", listener: () => unknown): unknown;
   on(event: "interactionCreate", listener: (interaction: LifecycleDiscordInteraction) => unknown): unknown;
   on(event: "guildCreate", listener: (guild: LifecycleDiscordGuild) => unknown): unknown;
   on(event: "guildMemberAdd", listener: (member: LifecycleDiscordGuildMember) => unknown): unknown;
@@ -74,7 +74,7 @@ export interface LifecycleEventClient {
   on(event: "channelCreate", listener: (channel: LifecycleDiscordDeletedChannel) => unknown): unknown;
   on(event: "channelDelete", listener: (channel: LifecycleDiscordDeletedChannel) => unknown): unknown;
   on(event: "channelUpdate", listener: (previous: LifecycleDiscordDeletedChannel, next?: LifecycleDiscordDeletedChannel) => unknown): unknown;
-  on(event: "webhookUpdate", listener: (channel: LifecycleDiscordDeletedChannel) => unknown): unknown;
+  on(event: "webhooksUpdate", listener: (channel: LifecycleDiscordDeletedChannel) => unknown): unknown;
   on(event: "guildAuditLogEntryCreate", listener: (entry: unknown, guild: unknown) => unknown): unknown;
   on(event: "error" | "shardError", listener: (err: unknown) => unknown): unknown;
   on(event: "warn", listener: (message: string) => unknown): unknown;

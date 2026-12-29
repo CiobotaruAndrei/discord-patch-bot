@@ -1,4 +1,5 @@
 {
+  "Acces refuzat.": "Access denied.",
   "Textul reclamei este prea scurt.": "The ad text is too short.",
   "Protectia impotriva reclamelor nu este pornita pe acest server, deci nu e nevoie de aprobare.": "Ad protection is not turned on for this server, so no approval is needed.",
   "Canalul pentru reclame nu este configurat. Un admin trebuie sa ruleze `/set ad-alert-channel`.": "The ad channel is not configured. An admin must run `/set ad-alert-channel`.",

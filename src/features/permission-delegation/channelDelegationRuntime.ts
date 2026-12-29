@@ -66,7 +66,7 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
     if (shouldSendIndividualAlert(observation) || needsOwner) await deps.adminAlert(
       needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
       failed.length > 0 ? INCOMPLETE_REVERT_TITLE : "Overwrite de canal cu permisiuni sensibile restaurat",
-      () => tr`Canal ${next.name ?? next.id}; tinte ${violations.map(entry => entry.overwrite.id).join(", ")}; actor ${actorId ?? tr`nedetectat`}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
+      () => tr`Canal ${next.name ?? next.id}; tinte ${violations.map(entry => entry.overwrite.id).join(", ")}; actor ${actorId ? `<@${actorId}>` : tr`nedetectat`}. ${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`,
       guild.id,
       delegationAlertSubject(actorId, next.id)
     );
@@ -103,7 +103,7 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
       await deps.adminAlert(
         "security:bot-webhook-observation",
         "Bot monitorizat a modificat un webhook",
-        () => tr`Bot ${actorId}; canal ${channel.id}; actiune atribuita precis prin Audit Log; verificare owner necesara`,
+        () => tr`Bot <@${actorId}>; canal <#${channel.id}>; actiune atribuita precis prin Audit Log; verificare owner necesara`,
         guild.id,
         delegationAlertSubject(actorId, channel.id)
       );

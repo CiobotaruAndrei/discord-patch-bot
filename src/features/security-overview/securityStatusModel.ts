@@ -50,7 +50,7 @@ const SUBPROTECTION_LABELS: Readonly<Record<string, string | DeferredText>> = {
   "bot-add": msg("Adaugare boti"),
   "permission-grant": msg("Acordare de permisiuni"),
   "moderation-mass": msg("Moderare in masa"),
-  "webhook": "Webhook-uri",
+  "webhook": msg("Webhook-uri"),
   "server-structure": msg("Structura serverului"),
   "protected-resource-change": msg("Resurse protejate")
 };

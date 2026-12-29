@@ -47,9 +47,9 @@ import { toggleProtection } from "../toggleProtectionUseCase.js";
 import {
   renderChannelLockOutcome,
   renderPurgeOutcome,
-  renderSetChannelOutcome,
   renderToggleProtectionOutcome
 } from "./securityCommandMessages.js";
+import { renderSetChannelOutcome } from "./securityChannelMessages.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<SecurityInteraction> {

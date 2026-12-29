@@ -2,22 +2,13 @@
 
 import type { ChannelLockOutcome } from "../../channel-lock/channelLockUseCase.js";
 import type { PurgeOutcome } from "../../moderation/purgeMessagesUseCase.js";
-import type { SetSecurityChannelOutcome } from "../setSecurityChannelUseCase.js";
 import type { ToggleProtectionOutcome } from "../toggleProtectionUseCase.js";
+import { channelSettingOf } from "../securityCommandFields.js";
 import { tr } from "../../../shared/language/botLanguage.js";
-
-export function renderSetChannelOutcome(outcome: SetSecurityChannelOutcome, formatError: (error: unknown) => string): string | null {
-  if (outcome.kind === "invalid-channel") return tr`Eroare: trebuie selectat un canal valid.`;
-  if (outcome.kind === "missing-permissions") {
-    return tr`Eroare: botul are nevoie de ${outcome.missing.join(", ")} in canalul selectat.`;
-  }
-  if (outcome.kind === "save-failed") return formatError(outcome.error);
-  return tr`OK: setarea **${outcome.field}** a fost actualizata.`;
-}
 
 export function renderToggleProtectionOutcome(outcome: ToggleProtectionOutcome): string | null {
   if (outcome.kind === "unknown-subcommand") return null;
-  if (outcome.kind === "channel-not-set") return tr`Eroare: seteaza mai intai canalul de alerta cu \`/set\`.`;
+  if (outcome.kind === "channel-not-set") return tr`Eroare: alege mai intai canalul cu \`/set ${channelSettingOf(outcome.subcommand)}\`.`;
   if (outcome.kind === "channel-missing-permissions") {
     return tr`Eroare: canalul configurat nu mai are permisiunile View Channel, Send Messages si Embed Links.`;
   }
@@ -49,7 +40,9 @@ export function renderToggleProtectionOutcome(outcome: ToggleProtectionOutcome):
       : "";
     return tr`OK: protectia **${outcome.subcommand}** a fost pornita. Au fost verificate conturile existente si trimise ${outcome.result.delivered} alerte confirmate.${unconfirmedNote}${undeterminedNote}`;
   }
-  const status = tr`OK: protectia **${outcome.subcommand}** a fost ${outcome.command === "start" ? tr`pornita` : tr`oprita`}.`;
+  const status = outcome.command === "start"
+    ? tr`OK: protectia **${outcome.subcommand}** a fost pornita.`
+    : tr`OK: protectia **${outcome.subcommand}** a fost oprita.`;
   return outcome.degraded ? `${status}\n${outcome.degraded}` : status;
 }
 

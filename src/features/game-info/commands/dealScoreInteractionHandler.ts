@@ -1,4 +1,7 @@
 "use strict";
+import { embedTitle } from "./gameInfoEmbedPrimitives.js";
+import type { GameConfig } from "../../../config/configTypes.js";
+import { catalogFor } from "../../../config/gameCatalog.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -156,7 +159,7 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
     }
   }
 
-  async function handleDealScore(interaction: DiscordInteraction): Promise<unknown> {
+  async function handleDealScore(interaction: DiscordInteraction, games: readonly GameConfig[] = []): Promise<unknown> {
     const query = String(interaction.options.getString("game", true) || "").trim();
     if (!query) return interaction.reply?.({ content: tr`Eroare: trebuie sa specifici jocul.`, flags: deps.MessageFlags.Ephemeral });
     if (!(await enforceCooldown(interaction, "deal-score"))) return undefined;
@@ -170,7 +173,7 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
       await safeEdit(interaction, tr`Eroare: nu am putut incarca ofertele pentru scor acum: ${loaded.error}`);
       return handledCommandError(loaded.error);
     }
-    const best = await selectBestDeal(deps, loaded.deals, query, currency);
+    const best = await selectBestDeal(deps, loaded.deals, catalogFor(games).byKeyOrAlias(query)?.name ?? query, currency);
     if (!best) {
       endLog("not_found");
       const storesNote = incompleteStoresNote(loaded.deals);
@@ -181,7 +184,7 @@ function createDealScoreInteractionHandler(deps: DealScoreDeps) {
     endLog("ok", { score: scored.score, historyConfidence: scored.confidence });
     return safeEdit(interaction, {
       embeds: [{
-        title: `Deal score: ${deal.title || query}`,
+        title: embedTitle("Deal score", deal.title || query),
         url: String(deal.link || deal.url || "") || undefined,
         color: scored.score >= 8 ? 0x2ecc71 : scored.score >= 6 ? 0xf1c40f : 0xe67e22,
         description: tr`Scor: **${scored.score}/10**\nPret: **${price}**\nMagazin: **${deal.store || tr`necunoscut`}**`,
@@ -201,9 +204,9 @@ function buildDealScoreCommandHandler(target: DealScoreContext) {
   const handlers = createDealScoreInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isDealScoreCommand(interaction),
-    handle: async (interaction) => {
+    handle: async (interaction, games) => {
       try {
-        return await handlers.handleDealScore(interaction);
+        return await handlers.handleDealScore(interaction, games);
       } catch (err: unknown) {
         target.logger("ERROR", "DEAL_SCORE", "Eroare in /deal-score", errorDetail(err));
         const payload = { content: tr`Eroare: nu am putut calcula scorul ofertei.`, flags: target.MessageFlags.Ephemeral };

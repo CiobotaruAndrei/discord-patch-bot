@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { catalogFor, createGameCatalog, normalizeGameKey } from "../../config/gameCatalog.js";
+import { catalogFor, createGameCatalog, normalizeGameKey, steamGameInCatalog } from "../../config/gameCatalog.js";
 import type { CatalogGame } from "../../config/gameCatalog.js";
 
 const GAMES: CatalogGame[] = [
@@ -40,4 +40,11 @@ test("catalogul derivat dintr-o lista este reutilizat, nu reconstruit la fiecare
   const games = [...GAMES];
   assert.equal(catalogFor(games), catalogFor(games));
   assert.notEqual(catalogFor(games), catalogFor([...GAMES]));
+});
+
+test("un joc din configuratie se gaseste pe Steam dupa cheie sau alias, fara cautare", () => {
+  assert.deepEqual(steamGameInCatalog(GAMES, "cs2"), { id: "730", name: "Counter-Strike 2" });
+  assert.deepEqual(steamGameInCatalog(GAMES, "counter strike"), { id: "730", name: "Counter-Strike 2" });
+  assert.equal(steamGameInCatalog(GAMES, "fortnite"), null, "un joc fara appId ramane pe cautarea dupa nume");
+  assert.equal(steamGameInCatalog(GAMES, "hades"), null);
 });

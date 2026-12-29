@@ -51,9 +51,9 @@ export function orderPermissionRequests(records: readonly PermissionRequestRecor
 const MESSAGE_LIMIT = 2000;
 
 export function permissionDecisionNotice(record: PermissionRequestRecord): string {
-  if (record.status === "rejected") return tr`cererea ta de securitate a fost respinsa de owner.`;
+  if (record.status === "rejected") return tr`Cererea ta de securitate a fost respinsa de owner.`;
   const deadline = record.expiresAt ? tr`, pana <t:${Math.floor(new Date(record.expiresAt).getTime() / 1000)}:f>` : "";
-  return tr`cererea ta de securitate a fost aprobata; ai o singura fereastra pentru operatiunea aprobata${deadline}.\n${compareRequestedApproved(record)}`;
+  return tr`Cererea ta de securitate a fost aprobata; ai o singura fereastra pentru operatiunea aprobata${deadline}.\n${compareRequestedApproved(record)}`;
 }
 
 export function permissionDecisionMessage(record: PermissionRequestRecord, delivered: boolean): string {

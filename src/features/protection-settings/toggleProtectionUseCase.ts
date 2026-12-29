@@ -13,7 +13,7 @@ export type ProtectionBackfillResult = {
 
 export type ToggleProtectionOutcome =
   | { kind: "unknown-subcommand" }
-  | { kind: "channel-not-set" }
+  | { kind: "channel-not-set"; subcommand: ProtectionSubcommand }
   | { kind: "channel-missing-permissions" }
   | { kind: "not-ready"; missing: readonly string[] }
   | { kind: "owner-only"; subcommand: ProtectionSubcommand }
@@ -66,7 +66,7 @@ export async function toggleProtection(
 
   if (input.command === "start") {
     const channelId = deps.readConfiguredChannel();
-    if (!channelId) return { kind: "channel-not-set" };
+    if (!channelId) return { kind: "channel-not-set", subcommand: input.subcommand };
 
     const permissions = await deps.readChannelPermissions(channelId);
     if (permissions?.viewChannel !== true || permissions.sendMessages !== true || permissions.embedLinks !== true) {

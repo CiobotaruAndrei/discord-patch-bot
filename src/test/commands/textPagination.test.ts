@@ -61,11 +61,11 @@ test("paginarea respecta limita Discord si livreaza toate paginile ephemeral", a
 
 test("sendPaginatedEdit: o lista lunga NU e trunchiata - fiecare intrare apare printr-o pagina (audit #2)", async () => {
   const edits: Array<{ content: string; allowedMentions?: unknown }> = [];
-  const followUps: Array<{ content: string; ephemeral?: boolean; allowedMentions?: unknown }> = [];
+  const followUps: Array<{ content: string; flags?: unknown; allowedMentions?: unknown }> = [];
   const lines = Array.from({ length: 40 }, (_unused, index) => `intrarea-numarul-${index}-` + "x".repeat(80));
 
   await sendPaginatedEdit(
-    { followUp: async payload => { followUps.push({ content: textOf(valueAt(payload, "content")), ephemeral: valueAt(payload, "ephemeral") === true, allowedMentions: valueAt(payload, "allowedMentions") }); return payload; } },
+    { followUp: async payload => { followUps.push({ content: textOf(valueAt(payload, "content")), flags: valueAt(payload, "flags"), allowedMentions: valueAt(payload, "allowedMentions") }); return payload; } },
     async payload => { edits.push(payload); return payload; },
     lines,
     { ephemeral: true }
@@ -77,7 +77,7 @@ test("sendPaginatedEdit: o lista lunga NU e trunchiata - fiecare intrare apare p
   for (let index = 0; index < 40; index++) {
     assert.ok(combined.includes(`intrarea-numarul-${index}-`), `intrarea ${index} trebuie sa fie vizibila pe o pagina`);
   }
-  assert.ok(followUps.every(page => page.ephemeral === true), "paginile administrative raman ephemeral");
+  assert.ok(followUps.every(page => page.flags === 64), "paginile administrative raman ephemeral");
 });
 
 test("sendPaginatedEdit: lista goala afiseaza mesajul gol, allowedMentions e propagat pe toate paginile (audit #2)", async () => {

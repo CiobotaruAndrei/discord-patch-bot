@@ -9,6 +9,7 @@ function segmentOversizedLine(line: string, maxLength: number): string[] {
   return segments;
 }
 
+import { MessageFlags } from "discord.js";
 import type { DiscordReplyPayload } from "./discordReplyPayload.js";
 import { isRecord, recordOf } from "./unknownValues.js";
 import { tr } from "./language/botLanguage.js";
@@ -51,10 +52,11 @@ export async function sendTextPages(
   emptyMessage: string,
   ephemeral = true
 ): Promise<unknown> {
+  const flags = ephemeral ? MessageFlags.Ephemeral : undefined;
   const pages = paginateTextLines(lines.length ? lines : [emptyMessage]);
-  const first = await interaction.reply({ content: pages[0], ephemeral });
+  const first = await interaction.reply({ content: pages[0], flags });
   for (const page of pages.slice(1)) {
-    if (interaction.followUp) await interaction.followUp({ content: page, ephemeral });
+    if (interaction.followUp) await interaction.followUp({ content: page, flags });
   }
   return first;
 }
@@ -65,13 +67,13 @@ export async function sendPaginatedEdit(
   lines: readonly string[],
   options: { ephemeral?: boolean; emptyMessage?: string; allowedMentions?: unknown } = {}
 ): Promise<unknown> {
-  const ephemeral = options.ephemeral ?? true;
+  const flags = options.ephemeral ?? true ? MessageFlags.Ephemeral : undefined;
   const mentions = options.allowedMentions;
   const pages = paginateTextLines(lines.length ? lines : [options.emptyMessage ?? tr`Lista este goala.`]);
   const first = await safeEdit(mentions !== undefined ? { content: pages[0], allowedMentions: mentions } : { content: pages[0] });
   for (const page of pages.slice(1)) {
     if (interaction.followUp) {
-      await interaction.followUp(mentions !== undefined ? { content: page, ephemeral, allowedMentions: mentions } : { content: page, ephemeral });
+      await interaction.followUp(mentions !== undefined ? { content: page, flags, allowedMentions: mentions } : { content: page, flags });
     }
   }
   return first;

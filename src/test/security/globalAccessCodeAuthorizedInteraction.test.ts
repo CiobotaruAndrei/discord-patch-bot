@@ -95,7 +95,7 @@ test("ferestrele deschise dinainte nu ocolesc blocarea dupa prea multe coduri gr
   };
   try {
     assert.equal(await promptGlobalAccessCode(target, interaction), null, "codul corect venit dupa blocare nu mai autorizeaza");
-    assert.match(textOf(recordOf(interaction.submit?.sent.at(-1)).content), /Access denied/);
+    assert.match(textOf(recordOf(interaction.submit?.sent.at(-1)).content), /Acces refuzat/);
   } finally {
     clearAccessCodeFailures(interaction);
   }

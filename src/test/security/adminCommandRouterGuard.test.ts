@@ -48,7 +48,7 @@ test("admin command guard blocks sensitive commands for users outside BOT_SENSIT
     assert.equal(adminCommandGuard.isSensitiveAdminCommand(asGuardInteraction(interaction)), true);
     assert.equal(result, undefined);
     assert.deepEqual(delegated, []);
-    assert.deepEqual(replies, [{ content: "Access denied.", flags: 64 }]);
+    assert.deepEqual(replies, [{ content: "Acces refuzat.", flags: 64 }]);
   } finally {
     if (previous === undefined) delete process.env.BOT_SENSITIVE_USER_IDS;
     else process.env.BOT_SENSITIVE_USER_IDS = previous;

@@ -54,7 +54,7 @@ export function renderSecurityLog(entries: readonly SecurityLogEntry[], page: nu
   const current = Math.min(Math.max(1, page), total);
   const rows = pageOf(entries, current).map(entry => {
     const actor = entry.actorId ? `<@${entry.actorId}>` : tr`actor nedetectat`;
-    return `\`${entry.at.toISOString()}\` **${SOURCE_LABELS[entry.source]}** ${entry.action} — ${actor}: ${redact(entry.summary)}`;
+    return `<t:${Math.floor(entry.at.getTime() / 1000)}:f> **${SOURCE_LABELS[entry.source]}** ${entry.action} — ${actor}: ${redact(entry.summary)}`;
   });
 
   const limitedRows = rows.map(row => row.length <= SECURITY_LOG_ROW_MAX_LENGTH

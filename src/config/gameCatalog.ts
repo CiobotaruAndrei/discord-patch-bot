@@ -71,6 +71,11 @@ export function catalogFor(games: readonly GameConfig[]): GameCatalog<GameConfig
   return catalog;
 }
 
+export function steamGameInCatalog(games: readonly GameConfig[], query: string): { id: string; name: string } | null {
+  const game = catalogFor(games).byKeyOrAlias(query);
+  return game?.appId ? { id: game.appId, name: game.name } : null;
+}
+
 export function findGameByKey(games: readonly GameConfig[], key: string | null | undefined): GameConfig | null {
   return catalogFor(games).byKey(key);
 }

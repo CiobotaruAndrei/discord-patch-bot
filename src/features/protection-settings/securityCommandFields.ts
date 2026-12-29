@@ -26,3 +26,8 @@ const CHANNEL_FIELD_BY_SUBCOMMAND = new Map<string, SecurityChannelField>(Object
 export function securityChannelFieldOf(subcommand: string): SecurityChannelField | undefined {
   return CHANNEL_FIELD_BY_SUBCOMMAND.get(subcommand);
 }
+
+export function channelSettingOf(protection: string): string {
+  const field = Object.entries(START_STOP_TOGGLE_FIELDS).find(([name]) => name === protection)?.[1].channel;
+  return Object.entries(SET_CHANNEL_FIELDS).find(([, stored]) => stored === field)?.[0] ?? "";
+}

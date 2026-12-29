@@ -1,5 +1,7 @@
 "use strict";
 
+import type { GameConfig } from "../../../config/configTypes.js";
+import { steamGameInCatalog } from "../../../config/gameCatalog.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type {
@@ -49,7 +51,7 @@ export function createPriceSearchHandler(deps: PriceSearchHandlerDeps) {
     getGuildSettings, DEFAULT_CURRENCY, MessageFlags
   } = deps;
 
-  async function handlePriceSearch(interaction: DiscordInteraction) {
+  async function handlePriceSearch(interaction: DiscordInteraction, games: readonly GameConfig[] = []) {
     const gameName = interaction.options.getString("joc");
     if (!gameName) {
       return interaction.reply({ content: tr`Eroare: Trebuie sa specifici un joc.`, flags: MessageFlags.Ephemeral });
@@ -63,12 +65,13 @@ export function createPriceSearchHandler(deps: PriceSearchHandlerDeps) {
     const currency = guild?.currency || DEFAULT_CURRENCY;
     await safeEdit(interaction, tr`Se incarca: *Caut pretul pe Steam pentru **${gameName}**...*`);
     try {
-      const items = await searchSteamGameByName(gameName, currency);
-      if (!items || !items.length) {
+      const known = steamGameInCatalog(games, gameName);
+      const items = known ? [] : await searchSteamGameByName(gameName, currency);
+      if (!known && !items?.length) {
         endLog("not_found");
         return safeEdit(interaction, tr`Eroare: Nu am gasit niciun rezultat pe Steam pentru "**${gameName}**".`);
       }
-      const bestMatch = chooseBestSteamMatch(items, gameName, { forceGameOnly: true });
+      const bestMatch = known ?? chooseBestSteamMatch(items, gameName, { forceGameOnly: true });
       if (!bestMatch?.id) {
         endLog("no_match");
         return safeEdit(interaction, tr`Eroare: Nu am putut selecta un rezultat valid de pe Steam.`);

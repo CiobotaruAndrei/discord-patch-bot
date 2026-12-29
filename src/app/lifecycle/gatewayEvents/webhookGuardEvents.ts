@@ -13,7 +13,7 @@ export function webhookGuardEvents(runtime: WebhookGuardRuntime<unknown>): Gatew
           adminAlert("security:webhook-guard", "Protectia webhook-urilor a esuat", errorMessage(err), channel.guild?.id).catch(() => null);
         });
       };
-      client.on("webhookUpdate", channel => guard(channel, runtime.handleWebhookUpdate(channel)));
+      client.on("webhooksUpdate", channel => guard(channel, runtime.handleWebhookUpdate(channel)));
       client.on("channelCreate", channel => guard(channel, runtime.handleChannelCreate(channel)));
     }
   };

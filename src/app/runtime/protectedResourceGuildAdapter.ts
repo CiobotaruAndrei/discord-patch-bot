@@ -1,5 +1,6 @@
 "use strict";
 
+import { rememberOwnStructureChange } from "./ownStructureChanges.js";
 import { waitFor } from "../../shared/wait.js";
 import { PROCESSED_AUDIT_ENTRY_LIMIT, rememberBounded } from "../../shared/boundedMemory.js";
 import type { ProtectedResourceGuild } from "../../features/protected-resources/protectedResourceRuntime.js";
@@ -92,11 +93,15 @@ export function adaptProtectedResourceGuild(
     },
     async recreateChannel(snapshot) {
       const create = asyncMethodOf(recordOf(guild).channels, "create");
-      return create ? identifierAt(await create(channelCreatePayload(snapshot)), "id") : null;
+      const recreatedId = create ? identifierAt(await create(channelCreatePayload(snapshot)), "id") : null;
+      if (recreatedId) rememberOwnStructureChange("channelCreate", recreatedId);
+      return recreatedId;
     },
     async recreateRole(snapshot) {
       const create = asyncMethodOf(recordOf(guild).roles, "create");
-      return create ? identifierAt(await create(roleEditPayload(snapshot)), "id") : null;
+      const recreatedId = create ? identifierAt(await create(roleEditPayload(snapshot)), "id") : null;
+      if (recreatedId) rememberOwnStructureChange("roleCreate", recreatedId);
+      return recreatedId;
     }
   };
 }

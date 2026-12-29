@@ -43,7 +43,7 @@ function makeRoleHarness(role: BotRole | undefined) {
     calls,
     registeredEvents,
     emit,
-    fireReady: async () => { await emit("ready"); }
+    fireReady: async () => { await emit("clientReady"); }
   };
 }
 

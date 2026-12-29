@@ -103,7 +103,7 @@ export function isAccessCodeLocked(interaction: AdminGuardInteraction): boolean 
 
 export async function promptGlobalAccessCode<T extends AdminGuardInteraction>(target: AdminCommandGuardContext, interaction: T): Promise<T | null> {
   if (isAccessCodeLocked(interaction)) {
-    await replyEphemeral(interaction, "Access denied.");
+    await replyEphemeral(interaction, tr`Acces refuzat.`);
     return null;
   }
   if (!globalAccessCode.isGlobalAccessCodeConfigured(target?.env ?? process.env)) {
@@ -139,14 +139,14 @@ export async function promptGlobalAccessCode<T extends AdminGuardInteraction>(ta
   }).catch(() => null);
   if (!submit) return null;
   if (isAccessCodeLocked(interaction)) {
-    await replyEphemeral(submit, "Access denied.");
+    await replyEphemeral(submit, tr`Acces refuzat.`);
     return null;
   }
   const candidate = submit.fields?.getTextInputValue?.(ACCESS_CODE_MODAL_INPUT_ID) || "";
   const result = globalAccessCode.verifyGlobalAccessCode(candidate, target?.env ?? process.env);
   if (result !== "valid") {
     await recordAccessCodeFailure(target, interaction);
-    await replyEphemeral(submit, "Access denied.");
+    await replyEphemeral(submit, tr`Acces refuzat.`);
     return null;
   }
   clearAccessCodeFailures(interaction);

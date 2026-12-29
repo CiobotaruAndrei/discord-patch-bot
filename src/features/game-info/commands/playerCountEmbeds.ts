@@ -6,7 +6,7 @@ import type { PlayerCountRecord } from "../../player-count/playerCountSnapshotSe
 import type { PlayerCountStats } from "../../player-count/playerCountTimeAnalysis.js";
 import { playerCountDirectionLabel } from "../../player-count/playerCountTimeAnalysis.js";
 import {
-  INFO_COLOR,
+  embedTitle, INFO_COLOR,
   RESULT_LIMIT_DEFAULT,
   WARNING_COLOR,
   type DiscordEmbed
@@ -31,7 +31,7 @@ export function buildPlayerCountEmbed(
     ? tr`${formatPlayerCount(record.playerCount)} la <t:${Math.floor(record.reachedAt.getTime() / 1000)}:F>`
     : tr`indisponibil`;
   return {
-    title: `Player count: ${details.name || query}`,
+    title: embedTitle("Player count", details.name || query),
     url: `https://store.steampowered.com/app/${appId}`,
     color: players.success ? INFO_COLOR : WARNING_COLOR,
     description: tr`Jucatori activi pe Steam acum: **${current}**.`,

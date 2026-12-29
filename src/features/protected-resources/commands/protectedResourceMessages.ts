@@ -1,5 +1,6 @@
 "use strict";
 
+import { discordMoment } from "../../../shared/discordMoment.js";
 import type { ProtectedResourceRecord } from "../protectedResourceTypes.js";
 import { type DeferredText, msg, tr } from "../../../shared/language/botLanguage.js";
 
@@ -9,24 +10,20 @@ const TYPE_LABELS: Record<string, DeferredText> = {
   role: msg("Rol")
 };
 
-function timestamp(value: Date | null): string {
-  return value ? new Date(value).toISOString().replace("T", " ").slice(0, 16) : "-";
-}
-
 function displayProtectedResource(record: ProtectedResourceRecord): string {
   const lines = [
     `**${TYPE_LABELS[record.type] ?? record.type}** \`${record.resourceId}\` — ${record.snapshot.name || tr`(fara nume salvat)`}`,
-    tr`Snapshot: ${timestamp(record.snapshotAt)}; overwrite-uri salvate: ${record.snapshot.overwrites.length}`,
+    tr`Snapshot: ${discordMoment(record.snapshotAt)}; overwrite-uri salvate: ${record.snapshot.overwrites.length}`,
     tr`Stare: ${record.degraded ? tr`degradata` : tr`protectie completa`}; prevenire aplicata: ${record.preventionApplied ? tr`da` : tr`nu`}`
   ];
   if (record.degraded && record.degradedReasons.length > 0) {
     lines.push(...record.degradedReasons.map(reason => `  - ${reason}`));
   }
   if (record.lastRestoredAt) {
-    lines.push(tr`Ultima restaurare: ${timestamp(record.lastRestoredAt)}${record.recreatedFromId ? tr` (recreata din \`${record.recreatedFromId}\`)` : ""}`);
+    lines.push(tr`Ultima restaurare: ${discordMoment(record.lastRestoredAt)}${record.recreatedFromId ? tr` (recreata din \`${record.recreatedFromId}\`)` : ""}`);
   }
   if (record.ownerInterventionAt) {
-    lines.push(tr`Interventia ownerului ceruta: ${timestamp(record.ownerInterventionAt)} (autorul ultimei modificari nu a putut fi sanctionat complet)`);
+    lines.push(tr`Interventia ownerului ceruta: ${discordMoment(record.ownerInterventionAt)} (autorul ultimei modificari nu a putut fi sanctionat complet)`);
   }
   return lines.join("\n");
 }

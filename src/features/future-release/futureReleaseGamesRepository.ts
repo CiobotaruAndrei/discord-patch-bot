@@ -91,7 +91,7 @@ export function listFutureReleaseGames(settings: GuildSettings | null): FutureRe
 export async function deleteFutureReleaseGame(GuildModel: GuildWriteModel, guildId: string, gameName: string): Promise<boolean> {
   const normalized = gameName.trim().toLowerCase();
   const result = await GuildModel.updateOne(
-    { _id: guildId },
+    { _id: guildId, "futureReleaseGames.gameName": normalized },
     { $pull: { futureReleaseGames: { gameName: normalized } } }
   );
   return updatedDocument(result);

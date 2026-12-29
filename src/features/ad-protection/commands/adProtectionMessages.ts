@@ -1,6 +1,8 @@
 "use strict";
 
+import { discordMoment } from "../../../shared/discordMoment.js";
 import { AD_REQUEST_BUTTONS } from "../../command-routing/buttonIds.js";
+import { APPROVAL_STATUS_LABELS } from "../../moderation-guard/approvalStatusLabels.js";
 import { AD_STRIKE_LIMIT } from "../adRequestTypes.js";
 
 import { escapeInlineText, quoteUntrusted } from "../../../shared/discordText.js";
@@ -11,10 +13,6 @@ const STATUS_ORDER: Record<string, number> = {
   pending: 0, approved: 1, rejected: 2, used: 3, expired: 4, cancelled: 5
 };
 
-function moment(value: Date | null): string {
-  return value ? new Date(value).toISOString().replace("T", " ").slice(0, 19) : "-";
-}
-
 function summary(text: string): string {
   const trimmed = text.replace(/\s+/g, " ").trim();
   return trimmed.length > 120 ? `${trimmed.slice(0, 117)}...` : trimmed || tr`(fara text)`;
@@ -22,15 +20,15 @@ function summary(text: string): string {
 
 export function displayAdRequest(record: AdRequestRecord): string {
   const parts = [
-    `\`${record._id}\` — <@${record.requesterId}> — **${record.status}**`,
+    `\`${record._id}\` — <@${record.requesterId}> — **${APPROVAL_STATUS_LABELS[record.status]}**`,
     tr`Reclama: ${summary(record.adText)}`
   ];
   if (record.invite) parts.push(tr`Invitatie: ${record.invite}`);
   if (record.link) parts.push(tr`Link: ${record.link}`);
   if (record.attachmentUrl) parts.push(tr`Atasament: da`);
-  if (record.target) parts.push(tr`Tinta promovata: ${record.target}`);
-  parts.push(tr`Ceruta: ${moment(record.requestedAt)}; decisa: ${moment(record.respondedAt)}${record.ownerId ? tr` de <@${record.ownerId}>` : ""}`);
-  parts.push(tr`Expira: ${moment(record.expiresAt)}; folosita: ${moment(record.usedAt)}`);
+  if (record.target) parts.push(tr`Tinta promovata: ${record.target.replace(/^invitatie:/, "discord.gg/")}`);
+  parts.push(tr`Ceruta: ${discordMoment(record.requestedAt)}; decisa: ${discordMoment(record.respondedAt)}${record.ownerId ? tr` de <@${record.ownerId}>` : ""}`);
+  parts.push(tr`Expira: ${discordMoment(record.expiresAt)}; folosita: ${discordMoment(record.usedAt)}`);
   return parts.join("\n");
 }
 
@@ -58,12 +56,12 @@ export function adAttemptLines(userId: string, record: AdAttemptRecord | null): 
   const lines = [
     tr`<@${userId}> — contor activ: **${record.strikes}/${AD_STRIKE_LIMIT}**`,
     tr`Reclame sterse in total: ${record.totalDeleted}; warn-uri automate: ${record.totalWarns}`,
-    tr`Ultima tentativa: ${moment(record.lastAttemptAt)}${record.lastChannelId ? tr` in <#${record.lastChannelId}>` : ""}`
+    tr`Ultima tentativa: ${discordMoment(record.lastAttemptAt)}${record.lastChannelId ? tr` in <#${record.lastChannelId}>` : ""}`
   ];
   if (record.history.length > 0) {
     lines.push(tr`Istoric (cele mai recente ultimele):`);
     for (const entry of record.history.slice(-15)) {
-      lines.push(`  - ${moment(entry.at)}${entry.channelId ? ` <#${entry.channelId}>` : ""}: ${entry.summary}${entry.warned ? tr` (warn emis)` : ""}`);
+      lines.push(`  - ${discordMoment(entry.at)}${entry.channelId ? ` <#${entry.channelId}>` : ""}: ${entry.summary}${entry.warned ? tr` (warn emis)` : ""}`);
     }
   }
   return lines;

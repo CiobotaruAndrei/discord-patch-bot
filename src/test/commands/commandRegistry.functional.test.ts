@@ -121,7 +121,7 @@ test("dispatcher: comanda admin de la non-admin e blocata de pre-check inainte d
 
   const reply = captured.at(0);
   assert.ok(reply, "pre-check-ul admin a apelat reply() de respingere");
-  assert.equal(String(reply?.content ?? ""), "Access denied.");
+  assert.equal(String(reply?.content ?? ""), "Acces refuzat.");
 });
 
 function makeChatInput(commandName: string, options: { admin?: boolean } = {}) {
@@ -155,7 +155,7 @@ test("dispatcher: toate comenzile admin de la non-admin sunt blocate de pre-chec
     await registry.handleInteraction(moduleContext<Interaction>(interaction), []);
     const payload = captured.payload;
     assert.ok(payload, `/${command} a primit un raspuns (pre-check-ul admin a rulat in dispatcher)`);
-    assert.equal(String(valueAt(payload, "content") ?? ""), "Access denied.", `/${command} blocat de pre-check inainte de handler`);
+    assert.equal(String(valueAt(payload, "content") ?? ""), "Acces refuzat.", `/${command} blocat de pre-check inainte de handler`);
   }
 });
 

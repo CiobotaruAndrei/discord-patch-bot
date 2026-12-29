@@ -1,13 +1,17 @@
 "use strict";
 
-import { formatDuration } from "../antiRaidThresholds.js";
+import { discordMoment } from "../../../shared/discordMoment.js";
 
 import type { RaidIncidentRecord, RaidParticipant } from "../antiRaidIncidentTypes.js";
 import { PARTICIPANT_STATE_LABELS, RAID_STAGE_LABELS } from "../raidStateLabels.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
-function moment(value: Date | null): string {
-  return value ? new Date(value).toISOString().replace("T", " ").slice(0, 19) : "-";
+function describeElapsed(ms: number): string {
+  const seconds = Math.round(ms / 1_000);
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return seconds % 60 ? `${minutes}m ${seconds % 60}s` : `${minutes}m`;
+  return minutes % 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes / 60}h`;
 }
 
 function describeParticipant(participant: RaidParticipant): string {
@@ -49,11 +53,11 @@ export function statusLines(incident: RaidIncidentRecord | null, safetyPeriodMs:
   const lines = [
     tr`**Incident \`${incident._id}\`** — etapa: **${RAID_STAGE_LABELS[incident.stage]}**${incident.dryRun ? tr` (dry-run)` : ""}${incident.manual ? tr` (pornit manual)` : ""}`,
     tr`Motiv: ${incident.triggerReason || "-"}`,
-    tr`Inceput: ${moment(incident.startedAt)}; confirmat: ${moment(incident.confirmedAt)}; inchis: ${moment(incident.resolvedAt)}`,
+    tr`Inceput: ${discordMoment(incident.startedAt)}; confirmat: ${discordMoment(incident.confirmedAt)}; inchis: ${discordMoment(incident.resolvedAt)}`,
     tr`Canale blocate acum: ${lockedActive.length > 0 ? lockedActive.map(entry => `<#${entry.channelId}>`).join(", ") : tr`niciunul`}`,
     tr`Participanti: ${incident.participants.length} (opriti: ${stopped}, nesanctionabili: ${failed}, ramasi: ${incident.participants.length - stopped - failed})`,
-    tr`Durata lockdown-ului: ${incident.confirmedAt ? formatDuration(lockdownMs) : "-"}`,
-    tr`Timp ramas din perioada de siguranta: ${incident.stage === "resolved" ? "-" : formatDuration(remainingSafety)}`,
+    tr`Durata lockdown-ului: ${incident.confirmedAt ? describeElapsed(lockdownMs) : "-"}`,
+    tr`Timp ramas din perioada de siguranta: ${incident.stage === "resolved" ? "-" : describeElapsed(remainingSafety)}`,
     tr`Restaurare: ${incident.restoreProgress}%`
   ];
 
