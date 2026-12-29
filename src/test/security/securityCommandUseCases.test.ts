@@ -4,6 +4,11 @@ import assert from "node:assert/strict";
 import { applyChannelLock } from "../../features/channel-lock/channelLockUseCase.js";
 import { purgeMessages } from "../../features/moderation/purgeMessagesUseCase.js";
 import { toggleProtection } from "../../features/protection-settings/toggleProtectionUseCase.js";
+import { renderToggleProtectionOutcome } from "../../features/protection-settings/commands/securityCommandMessages.js";
+import { renderSetChannelOutcome } from "../../features/protection-settings/commands/securityChannelMessages.js";
+import { PROTECTION_SUBCOMMANDS } from "../../features/command-catalog/securitySubcommands.js";
+import { SET_CHANNEL_FIELDS } from "../../features/protection-settings/securityCommandFields.js";
+import { inLanguage } from "../../shared/language/botLanguage.js";
 import type { ChannelLockDeps } from "../../features/channel-lock/channelLockUseCase.js";
 import type { ToggleProtectionDeps } from "../../features/protection-settings/toggleProtectionUseCase.js";
 
@@ -225,4 +230,27 @@ test("toggle: cand nici oprirea dupa un backfill esuat nu se salveaza, eroarea s
     ),
     /discord down; in plus, protectia a ramas pornita.*mongo down/
   );
+});
+
+test("confirmarea canalului spune ce ajunge acolo, nu numele intern al setarii", () => {
+  for (const field of Object.values(SET_CHANNEL_FIELDS)) {
+    const text = renderSetChannelOutcome({ kind: "saved", field, channelId: "77" }, String) ?? "";
+    assert.ok(text.includes("<#77>"), field);
+    assert.ok(!text.includes(field), `${field} e un nume intern`);
+  }
+});
+
+test("o protectie fara canal numeste comanda care il seteaza", () => {
+  for (const subcommand of PROTECTION_SUBCOMMANDS) {
+    const text = renderToggleProtectionOutcome({ kind: "channel-not-set", subcommand }) ?? "";
+    const named = /\/set ([a-z-]+)/.exec(text)?.[1] ?? "";
+    assert.ok(Object.hasOwn(SET_CHANNEL_FIELDS, named), `${subcommand}: ${text}`);
+  }
+  assert.match(renderToggleProtectionOutcome({ kind: "channel-not-set", subcommand: "threat-protection" }) ?? "", /\/set threat-alert-channel/);
+});
+
+test("in engleza pornirea si oprirea sunt spuse ca actiuni", () => {
+  const shown = (command: "start" | "stop"): string => inLanguage("en", () => renderToggleProtectionOutcome({ kind: "toggled", command, subcommand: "anti-raid", degraded: null }) ?? "");
+  assert.match(shown("start"), /was turned on/);
+  assert.match(shown("stop"), /was turned off/);
 });

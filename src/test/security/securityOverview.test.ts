@@ -229,7 +229,7 @@ test("statusul foloseste permisiunile Discord live pentru a marca protectia degr
 });
 
 test("o eroare de citire Mongo este raportata ca indisponibilitate", async () => {
-  const replies: Array<{ content: string; ephemeral: boolean }> = [];
+  const replies: Array<{ content: string; flags: number }> = [];
   const handler = buildCommandHandler(overviewContext({
     getGuildSettings: async () => { throw new Error("mongo indisponibil"); }
   }));
@@ -238,12 +238,12 @@ test("o eroare de citire Mongo este raportata ca indisponibilitate", async () =>
     guild: { id: "g1" },
     options: {},
     isChatInputCommand: () => true,
-    reply: async (payload: { content: string; ephemeral: boolean }) => { replies.push(payload); }
+    reply: async (payload: { content: string; flags: number }) => { replies.push(payload); }
   }));
 
   assert.equal(replies.length, 1);
   assert.match(replies[0]?.content ?? "", /nu poate fi citita acum/);
-  assert.equal(replies[0]?.ephemeral, true);
+  assert.equal(replies[0]?.flags, 64);
 });
 
 test("/security-log filtreaza dupa sursa (F-42)", async () => {

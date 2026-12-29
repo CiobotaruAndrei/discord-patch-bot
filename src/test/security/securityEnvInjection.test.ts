@@ -61,5 +61,5 @@ test("guard-ul de comenzi sensibile citeste allowlist-ul din env-ul contextului,
   const result = await guard.handleAdminProtectedCommand(interaction, [], async () => { delegated.push("next"); return "ok"; });
   assert.equal(result, undefined, "comanda sensibila e blocata desi process.env nu are allowlist (env-ul injectat are prioritate)");
   assert.deepEqual(delegated, [], "handler-ul urmator nu e apelat");
-  assert.match(JSON.stringify(replies), /Access denied/);
+  assert.match(JSON.stringify(replies), /Acces refuzat/);
 });

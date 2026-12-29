@@ -1,3 +1,4 @@
+import { MessageFlags } from "discord.js";
 import { AD_REQUEST_BUTTONS } from "../../command-routing/buttonIds.js";
 import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../../command-routing/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, StringOption } from "../../command-routing/discordInteractionPorts.js";
@@ -33,7 +34,7 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   isButton?: () => boolean;
   update?(payload: DiscordReplyPayload): Promise<unknown>;
   deferUpdate?(): Promise<unknown>;
-  deferReply?(options: { ephemeral: boolean }): Promise<unknown>;
+  deferReply?(options: { flags: number }): Promise<unknown>;
   editReply?(payload: DiscordReplyPayload): Promise<unknown>;
   followUp?(payload: DiscordReplyPayload): Promise<unknown>;
   options?: StringOption & {
@@ -71,11 +72,11 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   async function createRequest(interaction: Interaction, guild: Guild, requesterId: string): Promise<unknown> {
     const adText = (interaction.options?.getString?.("reclama", true) ?? "").trim();
     if (adText.length < 3) {
-      return interaction.reply({ content: tr`Textul reclamei este prea scurt.`, ephemeral: true });
+      return interaction.reply({ content: tr`Textul reclamei este prea scurt.`, flags: MessageFlags.Ephemeral });
     }
 
     const responder = await deferEphemeralResponder(interaction);
-    const respond = (content: string): Promise<unknown> => responder.reply({ content, ephemeral: true });
+    const respond = (content: string): Promise<unknown> => responder.reply({ content, flags: MessageFlags.Ephemeral });
     const settings = await deps.getGuildSettings(guild.id);
     if (settings?.adProtectionEnabled !== true) {
       return respond(tr`Protectia impotriva reclamelor nu este pornita pe acest server, deci nu e nevoie de aprobare.`);
@@ -133,7 +134,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 
   async function decide(interaction: Interaction, guild: Guild, approve: boolean, requestId: string): Promise<unknown> {
     if (!(await isOwner(interaction))) {
-      return interaction.reply({ content: tr`Doar proprietarul serverului poate decide cererile de reclama.`, ephemeral: true });
+      return interaction.reply({ content: tr`Doar proprietarul serverului poate decide cererile de reclama.`, flags: MessageFlags.Ephemeral });
     }
     const ownerId = interaction.user?.id ?? "";
     const acknowledged = interaction.deferUpdate !== undefined && interaction.editReply !== undefined;
@@ -141,7 +142,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const respond = (content: string): Promise<unknown> | undefined => {
       const payload = { content, components: [], allowedMentions: { parse: [] } };
       if (acknowledged) return interaction.editReply?.(payload);
-      return interaction.update ? interaction.update(payload) : interaction.reply({ ...payload, ephemeral: true });
+      return interaction.update ? interaction.update(payload) : interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
     };
     const resolved = await repository.resolveRequest(guild.id, requestId, approve ? "approved" : "rejected", ownerId);
     if (!resolved) return respond(staleAdRequestMessage(await repository.readRequest(guild.id, requestId)));
@@ -155,7 +156,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 
   async function listRequests(interaction: Interaction, guild: Guild): Promise<unknown> {
     if (!(await isOwner(interaction))) {
-      return interaction.reply({ content: tr`Doar proprietarul serverului poate vedea cererile de reclama.`, ephemeral: true });
+      return interaction.reply({ content: tr`Doar proprietarul serverului poate vedea cererile de reclama.`, flags: MessageFlags.Ephemeral });
     }
     const responder = await deferEphemeralResponder(interaction);
     const records = await repository.listRequests(guild.id);
@@ -164,7 +165,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
 
   async function listAttempts(interaction: Interaction, guild: Guild): Promise<unknown> {
     const target = interaction.options?.getUser?.("utilizator", true);
-    if (!target?.id) return interaction.reply({ content: tr`Alege un membru valid.`, ephemeral: true });
+    if (!target?.id) return interaction.reply({ content: tr`Alege un membru valid.`, flags: MessageFlags.Ephemeral });
     const responder = await deferEphemeralResponder(interaction);
     const record = await repository.readAttempts(guild.id, target.id);
     return sendTextPages(responder, adAttemptLines(target.id, record), tr`Nu exista tentative de afisat.`, true);
@@ -174,7 +175,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const guild = interaction.guild;
     const actorId = interaction.user?.id;
     if (!guild || !actorId) {
-      return interaction.reply({ content: tr`Comanda este disponibila doar pe server.`, ephemeral: true });
+      return interaction.reply({ content: tr`Comanda este disponibila doar pe server.`, flags: MessageFlags.Ephemeral });
     }
 
     if (interaction.isButton?.() === true) {
@@ -186,7 +187,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       case "permissions": return listRequests(interaction, guild);
       case "attempts": return listAttempts(interaction, guild);
       case "request": return createRequest(interaction, guild, actorId);
-      default: return interaction.reply({ content: tr`Subcomanda necunoscuta.`, ephemeral: true });
+      default: return interaction.reply({ content: tr`Subcomanda necunoscuta.`, flags: MessageFlags.Ephemeral });
     }
   }
 

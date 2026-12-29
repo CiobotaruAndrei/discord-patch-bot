@@ -1,5 +1,6 @@
 "use strict";
 
+import { MessageFlags } from "discord.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
 import { handledCommandError } from "../../admin-access/commandOutcome.js";
@@ -76,9 +77,9 @@ interface OverviewInteraction {
     getInteger?: (name: string, required?: boolean) => number | null;
   };
   isChatInputCommand?: () => boolean;
-  deferReply?: (payload?: { ephemeral?: boolean }) => Promise<unknown>;
+  deferReply?: (payload?: { flags?: number }) => Promise<unknown>;
   editReply?: (payload: { content: string; allowedMentions?: { parse: readonly never[] } }) => Promise<unknown>;
-  reply: (payload: { content: string; ephemeral: boolean; allowedMentions?: { parse: readonly never[] } }) => Promise<unknown>;
+  reply: (payload: { content: string; flags: number; allowedMentions?: { parse: readonly never[] } }) => Promise<unknown>;
 }
 
 function isSecurityOverviewInteraction(interaction: unknown): boolean {
@@ -204,12 +205,12 @@ export function buildCommandHandler(context: SecurityOverviewContext) {
       isSecurityOverviewInteraction(interaction),
     handle: async (interaction: OverviewInteraction): Promise<unknown> => {
       const request = readOverviewRequest(interaction);
-      if (!request) return interaction.reply({ content: tr`Comanda este disponibila doar pe server.`, ephemeral: true });
+      if (!request) return interaction.reply({ content: tr`Comanda este disponibila doar pe server.`, flags: MessageFlags.Ephemeral });
       const canDefer = typeof interaction.deferReply === "function" && typeof interaction.editReply === "function";
-      if (canDefer) await interaction.deferReply?.({ ephemeral: true });
+      if (canDefer) await interaction.deferReply?.({ flags: MessageFlags.Ephemeral });
       const send = (content: string): Promise<unknown> => (canDefer && interaction.editReply
         ? interaction.editReply({ content, allowedMentions: { parse: [] } })
-        : interaction.reply({ content, ephemeral: true, allowedMentions: { parse: [] } }));
+        : interaction.reply({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } }));
       try {
         const content = await runSecurityOverview(request, target);
         return await send(content);

@@ -44,7 +44,7 @@ function createLatestInteractionHandler(deps: LatestContextDeps) {
     if (sub === "updates") return latestUpdates.handleLatestUpdates(interaction, games);
     if (sub === "reduceri") return latestDeals.handleLatestDeals(interaction);
     if (sub === "update") return latestSingle.handleLatestSingle(interaction, games);
-    if (sub === "pret") return priceSearch.handlePriceSearch(interaction);
+    if (sub === "pret") return priceSearch.handlePriceSearch(interaction, games);
     deps.logger("WARN", "LATEST_COMMAND", `Subcomanda /latest necunoscuta: ${receivedSubcommand(interaction)}`);
     return interaction.reply({
       content: tr`Eroare: Subcomanda \`/latest ${receivedSubcommand(interaction)}\` nu este recunoscuta.`,

@@ -571,3 +571,51 @@ test("o modificare de structura neverificata fiindca setarile nu pot fi citite r
   assert.equal(setup.logs.length, 1);
   assert.match(setup.logs[0], /nu a fost verificata/);
 });
+
+test("fara acces la Audit Log, botul isi recunoaste propria stergere si propria recreare, deci nu intra in bucla", async () => {
+  let recreations = 0;
+  const cache = new Map<string, unknown>([["chan-bucla", { delete: async () => { cache.delete("chan-bucla"); } }]]);
+  const raw = moduleContext<object>({
+    id: "g1",
+    ownerId: "owner-1",
+    members: { me: { id: "bot-1" } },
+    channels: {
+      cache: { get: (id: string) => cache.get(id) },
+      create: async () => {
+        recreations += 1;
+        cache.set("chan-bucla-2", {});
+        return { id: "chan-bucla-2" };
+      }
+    },
+    roles: { everyone: { id: "everyone" }, cache: { get: () => undefined } }
+  });
+  const event = () => {
+    const adapted = adaptStructureGuardGuild(raw, () => NOW, async () => undefined);
+    assert.ok(adapted);
+    return adapted;
+  };
+  const { runtime, published } = harness();
+
+  await runtime.handleStructureChange(event(), "channelCreate", "chan-bucla");
+  const ownDeletion = await runtime.handleStructureChange(event(), "channelDelete", "chan-bucla", SNAPSHOT);
+  assert.equal(ownDeletion.kind, "allowed-owner");
+  assert.equal(recreations, 0, "canalul sters de bot nu se recreeaza");
+  assert.equal(published.length, 1);
+
+  await runtime.handleStructureChange(event(), "channelDelete", "chan-strain", SNAPSHOT);
+  assert.equal(recreations, 1, "o stergere straina se repara in continuare");
+  const ownCreation = await runtime.handleStructureChange(event(), "channelCreate", "chan-bucla-2");
+  assert.equal(ownCreation.kind, "allowed-owner");
+  assert.equal(cache.has("chan-bucla-2"), true, "canalul recreat de bot nu este sters");
+});
+
+test("o stergere esuata nu este tinuta minte ca facuta de bot", async () => {
+  const guild = adaptStructureGuardGuild(moduleContext<object>({
+    id: "g1",
+    members: { me: { id: "bot-1" } },
+    channels: { cache: { get: () => ({ delete: async () => { throw new Error("Missing Permissions"); } }) } },
+    roles: { everyone: { id: "everyone" }, cache: { get: () => undefined } }
+  }), () => NOW, async () => undefined);
+  await assert.rejects(async () => guild?.removeCreatedResource("channelCreate", "chan-esuat", "fara aprobare"), /Missing Permissions/);
+  assert.equal(await guild?.findStructureActor("channelDelete", "chan-esuat"), null);
+});

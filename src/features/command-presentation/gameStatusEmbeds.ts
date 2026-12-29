@@ -121,8 +121,7 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
     const embed = new EmbedBuilder()
       .setColor(color)
       .setTitle(tr`Status servere: ${game.name}`)
-      .setDescription(tr`**Stare:** ${status.label}\n${status.detail}`)
-      .setFooter({ text: tr`Ultima verificare: ${status.checkedAt.toISOString()}` });
+      .setDescription(`${tr`**Stare:** ${status.label}\n${status.detail}`}\n${tr`Ultima verificare: <t:${Math.floor(status.checkedAt.getTime() / 1000)}:R>`}`);
     if (status.statusUrl.startsWith("http")) embed.addFields({ name: tr`Sursa`, value: tr`[Verifica pagina oficiala](${status.statusUrl})` });
     if (game.thumbnail) embed.setThumbnail(game.thumbnail);
     return embed;
@@ -165,7 +164,7 @@ export function createGameStatusEmbeds({ EmbedBuilder, COLORS, logger, httpReq, 
 
     const embed = new EmbedBuilder()
       .setColor(color)
-      .setTitle(tr`Pret curent pe Steam: ${gameData.name}`)
+      .setTitle(tr`Pret curent pe Steam: ${gameData.name}`.slice(0, 256))
       .setURL(`https://store.steampowered.com/app/${appId}`)
       .setDescription(embedDesc);
     if (gameData.header_image) embed.setImage(gameData.header_image);

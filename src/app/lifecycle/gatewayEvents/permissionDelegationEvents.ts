@@ -48,8 +48,8 @@ export function permissionDelegationEvents(runtime: PermissionDelegationGatewayR
           alertTitle: () => tr`Protectia overwrite-urilor de canal a esuat`, guildId: next.guild?.id
         }, runtime.handleChannelUpdate(previous, next));
       });
-      client.on("webhookUpdate", channel => guard({
-        event: "webhookUpdate", label: "handleWebhookUpdate", alertKind: "security:webhook-update",
+      client.on("webhooksUpdate", channel => guard({
+        event: "webhooksUpdate", label: "handleWebhookUpdate", alertKind: "security:webhook-update",
         alertTitle: () => tr`Monitorizarea webhook-urilor a esuat`, guildId: channel.guild?.id
       }, runtime.handleWebhookUpdate(channel)));
     }

@@ -1,3 +1,4 @@
+import { inLanguage } from "../../shared/language/botLanguage.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -137,4 +138,10 @@ test("participantii la care sanctiunea a esuat nu sunt numarati ca sanctionati",
     lockedChannels: [], pendingActions: [], errors: [], raidWebhookIds: [], restoreProgress: 0
   });
   assert.match(incident.result, /participanti sanctionati: 1\/3/);
+});
+
+test("detaliile din audit apar in limba serverului", () => {
+  const record = { userId: "u1", action: "backup_delete", serverId: "g1", details: "Deleted backup proba", at: new Date(NOW) };
+  assert.equal(projectAuditEntry(record).evidence, "Backup sters proba");
+  assert.equal(inLanguage("en", () => projectAuditEntry(record).evidence), "Backup deleted proba");
 });

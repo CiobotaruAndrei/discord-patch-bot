@@ -61,7 +61,7 @@ function interaction(path: string, guild: ReturnType<typeof guildWithTarget>, re
   };
 }
 
-test("remove-timeout restaureaza sanctiunea Discord daca persistenta nu confirma eliminarea", async () => {
+test("remove-timeout restaureaza sanctiunea Discord daca eliminarea din persistenta esueaza", async () => {
   const timeoutCalls: Array<number | null> = [];
   const activeRecord = {
     userId: "user-1",
@@ -82,7 +82,7 @@ test("remove-timeout restaureaza sanctiunea Discord daca persistenta nu confirma
   const handler = moderationInteractionHandler.createModerationInteractionHandler({
     GuildModel: {
       findOne: async () => ({ moderationTimeouts: [activeRecord] }),
-      findOneAndUpdate: async () => null,
+      findOneAndUpdate: async () => { throw new Error("Mongo picat"); },
       updateOne: async () => ({ modifiedCount: 1 })
     },
     ModerationCaseModel: moderationCaseStore(),

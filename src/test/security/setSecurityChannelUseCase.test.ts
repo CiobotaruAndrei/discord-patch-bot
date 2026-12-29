@@ -53,7 +53,7 @@ test("canalul se scrie doar dupa ce permisiunile trec", async () => {
     { guildId: "g7", field: "threatAlertChannelId", channelId: "c9" },
     deps({ persist: async (guildId, field, channelId) => { scrieri.push({ guildId, field, channelId }); } })
   );
-  assert.deepEqual(rezultat, { kind: "saved", field: "threatAlertChannelId" });
+  assert.deepEqual(rezultat, { kind: "saved", field: "threatAlertChannelId", channelId: "c9" });
   assert.deepEqual(scrieri, [{ guildId: "g7", field: "threatAlertChannelId", channelId: "c9" }]);
 });
 

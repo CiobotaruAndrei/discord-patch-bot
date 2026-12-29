@@ -11,7 +11,7 @@ type ChannelPermissionsSnapshot = {
 export type SetSecurityChannelOutcome =
   | { kind: "invalid-channel" }
   | { kind: "missing-permissions"; missing: readonly string[] }
-  | { kind: "saved"; field: SecurityChannelField }
+  | { kind: "saved"; field: SecurityChannelField; channelId: string }
   | { kind: "save-failed"; error: unknown };
 
 type SetSecurityChannelInput = {
@@ -50,7 +50,7 @@ export async function setSecurityChannel(
 
   try {
     await deps.persist(input.guildId, input.field, input.channelId);
-    return { kind: "saved", field: input.field };
+    return { kind: "saved", field: input.field, channelId: input.channelId };
   } catch (error: unknown) {
     return { kind: "save-failed", error };
   }

@@ -2,8 +2,9 @@
 
 import { MessageFlags, PermissionsBitField } from "discord.js";
 import type { AdminGuardInteraction as ContractInteraction, MemberRolesLike, RoleCacheLike } from "./adminGuardContracts.js";
+import { msg, translated } from "../../shared/language/botLanguage.js";
 
-const ADMIN_REQUIRED_MESSAGE = "Access denied.";
+const ADMIN_REQUIRED_MESSAGE = msg("Acces refuzat.");
 
 type AdminGuardInteraction = Pick<ContractInteraction, "memberPermissions" | "member" | "guild" | "user" | "deferred" | "replied" | "reply" | "followUp">;
 
@@ -61,7 +62,7 @@ function hasConfiguredAdminRole(
 
 async function rejectNonAdmin(interaction: AdminGuardInteraction): Promise<void> {
   const payload = {
-    content: ADMIN_REQUIRED_MESSAGE,
+    content: translated(ADMIN_REQUIRED_MESSAGE),
     flags: MessageFlags.Ephemeral
   };
 

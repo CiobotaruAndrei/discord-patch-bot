@@ -7,6 +7,8 @@ import { readAuditEntries } from "../../shared/auditLogReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import { channelCreatePayload, roleEditPayload } from "../../features/protected-resources/resourceSnapshotPayload.js";
 
+import { forgetOwnStructureChange, isOwnStructureChange, rememberOwnStructureChange } from "./ownStructureChanges.js";
+
 import type { StructureGuardGuild } from "../../features/server-structure/serverStructureGuardRuntime.js";
 import type { StructureChangeKind } from "../../features/server-structure/serverStructureActions.js";
 
@@ -33,16 +35,18 @@ export function adaptStructureGuardGuild(
   const id = identifierAt(guild, "id");
   if (!id) return null;
   const eventTime = now();
+  const selfBotId = identifier(fieldAt(guild, "members", "me", "id"));
 
   return {
     id,
     ownerId: identifierAt(guild, "ownerId"),
-    selfBotId: identifier(fieldAt(guild, "members", "me", "id")),
+    selfBotId,
     botHighestRolePosition: botHighestRolePosition(guild),
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     async findStructureActor(kind, resourceId) {
       for (const delayMs of AUDIT_RETRY_DELAYS_MS) {
         if (delayMs > 0) await wait(delayMs);
+        if (isOwnStructureChange(kind, resourceId)) return selfBotId;
         const cutoff = now() - AUDIT_WINDOW_MS;
         const entries = await readAuditEntries(guild, [AUDIT_EVENT_BY_KIND[kind]], eventTime, entry =>
           entry.targetId === resourceId && entry.createdTimestamp >= cutoff && entry.executorId !== null).catch(() => []);
@@ -57,14 +61,23 @@ export function adaptStructureGuardGuild(
     async removeCreatedResource(kind, resourceId, reason) {
       const remove = asyncMethodOf(cachedResource(guild, kind, resourceId), "delete");
       if (!remove) return false;
-      await remove(reason);
+      const deletion = kind === "roleCreate" ? "roleDelete" : "channelDelete";
+      rememberOwnStructureChange(deletion, resourceId);
+      try {
+        await remove(reason);
+      } catch (error: unknown) {
+        forgetOwnStructureChange(deletion, resourceId);
+        throw error;
+      }
       return true;
     },
     async recreateDeletedResource(kind, snapshot) {
       const isRole = kind === "roleDelete";
       const create = asyncMethodOf(fieldAt(guild, isRole ? "roles" : "channels"), "create");
       if (!create) return null;
-      return identifierAt(await create(isRole ? roleEditPayload(snapshot) : channelCreatePayload(snapshot)), "id");
+      const recreatedId = identifierAt(await create(isRole ? roleEditPayload(snapshot) : channelCreatePayload(snapshot)), "id");
+      if (recreatedId) rememberOwnStructureChange(isRole ? "roleCreate" : "channelCreate", recreatedId);
+      return recreatedId;
     },
     async resourceExists(kind, resourceId) {
       return Boolean(cachedResource(guild, kind, resourceId));

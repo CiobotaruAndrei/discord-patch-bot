@@ -37,12 +37,14 @@ function dealScore(deal: DealInfo, budget: number, currency: string): number {
   return discount * 1.5 + quality * 0.4 + reviews + budgetFit;
 }
 
+const MAX_LINKED_TITLE = 100;
+
 function formatDealLine(deal: DealInfo, currency: string, formatPrice: FormatPrice): string {
   const priceText = dealPriceText(deal, currency, formatPrice);
   const discount = dealDiscount(deal);
   const store = String(deal.store || tr`magazin necunoscut`);
   const link = String(deal.link || deal.url || "");
-  const title = String(deal.title || tr`Oferta fara titlu`);
+  const title = String(deal.title || tr`Oferta fara titlu`).slice(0, MAX_LINKED_TITLE);
   const discountText = discount > 0 ? tr`, reducere ${discount}%` : "";
   return link ? `[${title}](${link}) - ${priceText}${discountText} (${store})` : `${title} - ${priceText}${discountText} (${store})`;
 }

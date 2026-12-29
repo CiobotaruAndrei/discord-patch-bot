@@ -95,7 +95,7 @@ export type ModerationDeps = {
   setWarnBanLimit: (limit: number) => Promise<number>;
   saveSanction: (command: "timeout" | "mute", record: ModerationRecord) => Promise<void>;
   findSanctionsForUser: () => Promise<{ timeout: ModerationRecord | null; mute: ModerationRecord | null }>;
-  removeSanction: (field: SanctionField) => Promise<boolean>;
+  removeSanction: (field: SanctionField) => Promise<unknown>;
   removeWarning: () => Promise<{ removed: boolean; remaining: number }>;
   resolveWarningChannel: () => Promise<WarningChannel>;
   addWarning: (warningId: string) => Promise<{ count: number; limit: number }>;
@@ -193,8 +193,7 @@ async function liftSanction(
   await target.timeout(null, attributeReason(undefined, moderatorId));
   if (!active) return { kind: "sanction-removed" };
   try {
-    const removed = await deps.removeSanction(SANCTION_FIELD[asked]);
-    if (!removed) throw new Error("Sanctiunea nu a putut fi eliminata din persistenta.");
+    await deps.removeSanction(SANCTION_FIELD[asked]);
   } catch {
     let restoreState: TimeoutRestoreState;
     try {

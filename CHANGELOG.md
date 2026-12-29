@@ -1,5 +1,19 @@
 # Changelog
 
+- **Doi moderatori care scot acelasi timeout sau mute in acelasi timp nu il mai pun la loc.** A doua comanda nu mai gasea inregistrarea, credea ca stergerea a esuat si restaura timeout-ul pe Discord.
+- **Doua comenzi `/lock-channel` simultane nu mai lasa canalul blocat dupa `/unlock-channel`.** Permisiunea retinuta ramane cea de dinaintea primei blocari.
+- **Aprobarea unei cereri `/permission-request` functioneaza din nou.** Fereastra de aprobare nu are toate campurile pentru fiecare tip de cerere, iar botul le citea pe toate, deci aprobarea dadea eroare de fiecare data.
+- **Fara dreptul View Audit Log, protectia structurii nu mai intra in bucla.** Botul nu isi recunostea propria stergere, asa ca recrea canalul, apoi il stergea din nou. Acum tine minte 10 minute ce a sters si ce a recreat.
+- **Alertele despre permisiuni sensibile ajung in canalul ales cu `/set permission-request-channel`,** cum promite comanda. Inainte mergeau doar in canalul `/admin-alerts`. Fara canal, sau daca e inaccesibil, merg tot acolo.
+- **Un val de mesaje identice nu mai umple canalul de alerte.** Acelasi motiv de la acelasi membru produce o alerta la 10 minute; amenintarile confirmate se anunta mereu, iar istoricul le pastreaza pe toate.
+- **Alerta threat-protection nu mai spune „mesaj pastrat" cand mesajul a fost sters de alta protectie.** Spune doar ca threat-protection nu l-a sters.
+- **Orele din alerte si din comenzile de securitate apar in fusul orar al fiecarui cititor,** nu in UTC fara explicatie. Vechimea unui cont nou apare ca „acum 5 minute", nu „0.0 zile", iar duratele din `/anti-raid status` ca „29m 36s".
+- **Comenzile de stergere nu mai confirma ceva ce nu exista.** `/youtube unsubscribe`, `/youtube remove channel-route`, `/youtube clear-errors` si `/future-release delete` raspundeau cu OK si cand nu era nimic de sters.
+- **Cheia sau aliasul unui joc urmarit este recunoscut peste tot:** `/game`, `/price-check`, `/deal-score`, `/latest` si `/dlc`.
+- **Titlurile foarte lungi nu mai opresc trimiterea mesajului.** Reducerile, preturile, DLC-urile si informatiile despre jocuri respecta limitele Discord.
+- **`/set ...-channel` spune ce mesaje vor veni in canal,** iar `/start` fara canal numeste comanda care il seteaza.
+- **Refuzul de acces apare in limba serverului:** „Acces refuzat." sau „Access denied.".
+- **Intern: pregatire pentru discord.js 15.** Botul nu mai foloseste evenimentele `ready` si `webhookUpdate` si nici optiunea `ephemeral`, toate invechite.
 - **Intern: codul fiecarei comenzi sta langa functia ei.** Folderul comun cu 81 de fisiere a disparut; comenzile sunt acum in `features/<modul>/commands`, impreuna cu mesajele lor. Comenzile din Discord raman la fel. Un test opreste modulele care ar ajunge sa depinda de comenzi.
 - **Intern: verificarile periodice se inregistreaza singure.** Update-urile, reducerile, DLC-urile, rezumatele si celelalte erau scrise de mana in patru fisiere; acum fiecare modul isi descrie verificarea o singura data. Numele din metrici raman aceleasi.
 - **Intern: sarcinile de fundal pornesc si se opresc din aceeasi lista,** deci una noua nu poate ramane pornita la inchiderea botului.

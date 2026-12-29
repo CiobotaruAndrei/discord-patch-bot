@@ -91,7 +91,7 @@ function registerDiscordEvents({
   const runsSchedulers = roleRunsSchedulers(effectiveRole);
   const runsInteractions = roleRunsInteractions(effectiveRole);
 
-  client.once("ready", async () => {
+  client.once("clientReady", async () => {
     const userTag = client.user?.tag || "unknown";
     logger("INFO", "DISCORD", `Conectat ca ${userTag} (rol: ${effectiveRole})`);
     if (runsInteractions) {

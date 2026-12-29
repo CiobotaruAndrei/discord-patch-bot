@@ -30,6 +30,7 @@ import type { NewAccountAlertClaim } from "./newAccountAlertDedup.js";
 import type { IncomingMessage } from "../../shared/incomingMessage.js";
 import { alertChannel, ownerMention, type SecurityClient } from "../security-alerts/securityAlertChannel.js";
 import { botRequesterWithRetry, memberRoles, type GuildMemberEvent } from "./botAddRequester.js";
+import { discordMoment } from "../../shared/discordMoment.js";
 import { tr, msg, translated } from "../../shared/language/botLanguage.js";
 
 const BOT_ADD_SANCTION_REASON =
@@ -219,7 +220,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
     if (risk.level === "suspicious" || risk.level === "dangerous") {
       const classification = risk.level === "dangerous"
         ? tr`${owner.prefix}:rotating_light: Bot cu risc ridicat detectat (scor ${risk.score}). Bot: ${tag} (${botId}). Semnale: ${risk.signals.join("; ")}.`
-        : tr`${owner.prefix}:warning: Bot suspect detectat (scor ${risk.score}). Bot: ${tag} (${botId}). Semnale: ${risk.signals.join("; ")}. Varsta cont: ${accountAgeLabel(member.user?.createdTimestamp, currentTime)}.`;
+        : tr`${owner.prefix}:warning: Bot suspect detectat (scor ${risk.score}). Bot: ${tag} (${botId}). Semnale: ${risk.signals.join("; ")}. Cont creat: ${accountAgeLabel(member.user?.createdTimestamp)}.`;
       await notify({ content: classification, allowedMentions: owner.allowedMentions });
       const action = risk.level === "dangerous"
         ? tr`${owner.prefix}:shield: Actiune recomandata pentru bot cu risc ridicat: ${approved ? tr`monitorizare owner necesara — verifica permisiunile si activitatea botului.` : tr`botul a fost eliminat automat; verifica cine a incercat sa il adauge.`} Aprobare: ${approvalLabel}.`
@@ -239,14 +240,14 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
     const claim = deps.claimNewAccountAlert ? await deps.claimNewAccountAlert(guildId, user.id) : null;
     if (deps.claimNewAccountAlert && !claim) return;
     const channel = await alertChannel(deps, settings.newAccountAlertChannelId);
-    const createdText = typeof user.createdTimestamp === "number" ? new Date(user.createdTimestamp).toISOString() : tr`necunoscuta`;
-    const joinedText = typeof member.joinedTimestamp === "number" ? new Date(member.joinedTimestamp).toISOString() : tr`necunoscuta`;
+    const createdText = typeof user.createdTimestamp === "number" ? discordMoment(new Date(user.createdTimestamp)) : tr`necunoscuta`;
+    const joinedText = typeof member.joinedTimestamp === "number" ? discordMoment(new Date(member.joinedTimestamp)) : tr`necunoscuta`;
     const outcome = await deliverNewAccountAlert(claim, async () => {
       await channel.send({
         content: [
           tr`:shield: Cont nou detectat: <@${user.id}> (${user.tag ?? user.id}).`,
           tr`ID utilizator: ${user.id}.`,
-          tr`Cont creat: ${createdText} (acum ${accountAgeLabel(user.createdTimestamp, now())}).`,
+          tr`Cont creat: ${createdText} (${accountAgeLabel(user.createdTimestamp)}).`,
           tr`Intrat pe server: ${joinedText}.`
         ].join("\n"),
         allowedMentions: { parse: [] }

@@ -7,6 +7,7 @@ import * as deals from "../../features/game-info/commands/dealsEmbeds.js";
 import * as comparison from "../../features/game-info/commands/comparisonEmbeds.js";
 import * as steamMetadata from "../../features/game-info/commands/steamMetadataEmbeds.js";
 import * as playerCount from "../../features/game-info/commands/playerCountEmbeds.js";
+import { embedCharCost } from "../../shared/discordEmbedChunks.js";
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
 
 test("barrel-ul gameInfoEmbeds re-exporta exact aceleasi referinte ca modulele pe domenii", () => {
@@ -97,4 +98,18 @@ test("co-op numeste si modurile pe care Steam le da generic sau doar in LAN", ()
   assert.equal(modes("Single-player", "Multi-player", "Co-op"), "Single-player, Co-op (Steam nu precizeaza daca este online sau local)", "Monster Hunter: World");
   assert.equal(modes("Single-player", "Co-op", "Online Co-op", "LAN Co-op"), "Single-player, Online co-op, LAN co-op");
   assert.equal(modes("Multi-player", "Cross-Platform Multiplayer"), "Multiplayer", "Counter-Strike 2");
+});
+
+test("titlurile foarte lungi raman in limitele Discord", () => {
+  const long = "Joc cu nume lung ".repeat(40);
+  const offers = Array.from({ length: 10 }, (_unused, index) => ({
+    title: `${index} ${long}`, salePrice: "10", normalPrice: "40", store: "Steam", link: `https://store.steampowered.com/app/${index}`,
+    savings: 75, endsAt: new Date(Date.now() + 86_400_000)
+  }));
+  const price = (value: unknown, currency?: string | null): string => `${String(value)} ${currency ?? ""}`;
+  const best = deals.buildBestDealsEmbed(offers, 50, "EUR", 10, price);
+  assert.equal(best.fields?.length, 10);
+  assert.ok(embedCharCost(best) <= 6000, `lista are ${embedCharCost(best)} caractere`);
+  assert.ok(comparison.buildCrossplayEmbed("q", 1, { ...steamDetails, name: long }).title.length <= 256);
+  assert.ok(steamMetadata.buildGameSizeEmbed("q", 1, { ...steamDetails, name: long }, cheerio.load).title.length <= 256);
 });

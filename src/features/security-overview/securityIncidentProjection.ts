@@ -9,6 +9,7 @@ import type { PermissionRequestRecord } from "../moderation-guard/permissionRequ
 import type { AdRequestRecord, AdAttemptRecord } from "../ad-protection/adRequestTypes.js";
 import { APPROVAL_STATUS_LABELS } from "../moderation-guard/approvalStatusLabels.js";
 import { RAID_STAGE_LABELS } from "../anti-raid/raidStateLabels.js";
+import { auditDetailText } from "../admin-records/auditLogDetailText.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 const CRITICAL_AUDIT_MARKERS = ["owner-intervention", "reverted", "sanctioned", "raid"];
@@ -35,7 +36,7 @@ export function projectAuditEntry(record: ServerAuditLogEntry): SecurityIncident
     actions: [record.action],
     result: tr`inregistrat in auditul serverului`,
     severity: auditSeverity(record.action),
-    evidence: record.details ?? ""
+    evidence: auditDetailText(record.details ?? "")
   });
 }
 

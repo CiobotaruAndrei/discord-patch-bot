@@ -197,7 +197,7 @@ export async function observeConfirmedBotAction(
     await adminAlert(
       "security:bot-observation-burst",
       "Rafala de activitate sensibila a unui bot monitorizat",
-      () => tr`Bot ${actorId}; ${observation.recentCount} actiuni corelate precis prin Audit Log intr-un minut; verificare owner urgenta`,
+      () => tr`Bot <@${actorId}>; ${observation.recentCount} actiuni corelate precis prin Audit Log intr-un minut; verificare owner urgenta`,
       guildId,
       actorId
     );

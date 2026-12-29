@@ -283,7 +283,7 @@ test("force-start si force-stop confirma interactiunea inainte de interventie, c
   }));
   const deferral = {
     booleans: { confirm: true },
-    deferReply: async (payload: { ephemeral?: boolean }) => { order.push(payload.ephemeral === true ? "defer ephemeral" : "defer public"); },
+    deferReply: async (payload: { flags?: number }) => { order.push(payload.flags === 64 ? "defer ephemeral" : "defer public"); },
     editReply: async (payload: { content: string }) => { order.push(payload.content.slice(0, 11)); }
   };
   for (const subcommand of ["force-start", "force-stop"]) {

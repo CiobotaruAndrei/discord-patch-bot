@@ -2,7 +2,7 @@
 
 import type { SteamAppDetailsSummary, SteamLatestUpdateSizeSummary } from "../../../sources/sourceApis.js";
 import {
-  INFO_COLOR,
+  embedTitle, INFO_COLOR,
   extractInstallSize,
   requirementValue,
   type DiscordEmbed,
@@ -14,7 +14,7 @@ export function buildSystemRequirementsEmbed(query: string, appId: string | numb
   const minimum = requirementValue(details, "minimum", load);
   const recommended = requirementValue(details, "recommended", load);
   return {
-    title: `System requirements: ${details.name || query}`,
+    title: embedTitle("System requirements", details.name || query),
     url: `https://store.steampowered.com/app/${appId}`,
     color: INFO_COLOR,
     fields: [
@@ -27,7 +27,7 @@ export function buildSystemRequirementsEmbed(query: string, appId: string | numb
 export function buildGameSizeEmbed(query: string, appId: string | number, details: SteamAppDetailsSummary, load: SafeCheerioLoad, latestUpdate?: SteamLatestUpdateSizeSummary): DiscordEmbed {
   const installSize = extractInstallSize(details, load);
   return {
-    title: `Game size: ${details.name || query}`,
+    title: embedTitle("Game size", details.name || query),
     url: `https://store.steampowered.com/app/${appId}`,
     color: INFO_COLOR,
     fields: [

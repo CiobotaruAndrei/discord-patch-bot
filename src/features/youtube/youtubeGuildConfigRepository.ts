@@ -121,7 +121,7 @@ export async function removeYouTubeChannelSubscription(
   channelId: string
 ): Promise<boolean> {
   const result = await GuildModel.updateOne(
-    { _id: guildId },
+    { _id: guildId, "youtubeChannels.channelId": channelId },
     { $pull: { youtubeChannels: { channelId }, youtubeChannelRoutes: { channelId } } }
   );
   return updatedDocument(result);
@@ -187,7 +187,7 @@ export async function removeYouTubeRouteDestination(
   discordChannelId: string
 ): Promise<void> {
   await GuildModel.updateOne(
-    { _id: guildId },
+    { _id: guildId, "youtubeChannelRoutes.channelId": youtubeChannelId },
     { $pull: { "youtubeChannelRoutes.$[route].discordChannelIds": discordChannelId } },
     { arrayFilters: [{ "route.channelId": youtubeChannelId }] }
   );
@@ -248,7 +248,7 @@ export async function saveChannelError(GuildModel: GuildWriteModel, guildId: str
 }
 
 export async function clearChannelErrors(GuildModel: GuildWriteModel, guildId: string): Promise<void> {
-  await GuildModel.updateOne({ _id: guildId }, { $set: { "youtubeChannels.$[].lastError": NO_CHANNEL_ERROR } });
+  await GuildModel.updateOne({ _id: guildId, "youtubeChannels.0": { $exists: true } }, { $set: { "youtubeChannels.$[].lastError": NO_CHANNEL_ERROR } });
 }
 
 export async function dropLostNotificationChannel(

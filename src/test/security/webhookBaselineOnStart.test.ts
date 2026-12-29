@@ -77,7 +77,7 @@ test("doar /start moderation-guard recaptureaza baseline-ul si spune daca nu a r
 
   assert.match(await webhookBaselineNoteOnStart(started, "start", "moderation-guard", "g1", deps) ?? "", /nu a putut fi capturat/);
   assert.equal(await webhookBaselineNoteOnStart(started, "start", "threat-protection", "g1", deps), null);
-  assert.equal(await webhookBaselineNoteOnStart({ kind: "channel-not-set" }, "start", "moderation-guard", "g1", deps), null);
+  assert.equal(await webhookBaselineNoteOnStart({ kind: "channel-not-set", subcommand: "moderation-guard" }, "start", "moderation-guard", "g1", deps), null);
   assert.deepEqual(calls, ["g1"]);
 });
 

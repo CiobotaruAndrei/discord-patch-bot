@@ -19,6 +19,8 @@ import { callMethod, hasMethod } from "../../shared/objectMethods.js";
 import { createAdProtectionRuntime } from "../../features/ad-protection/adProtectionRuntime.js";
 import { createAutomaticWarning } from "../../features/moderation/automaticWarning.js";
 import type { AntiRaidRuntime } from "../../features/anti-raid/antiRaidRuntime.js";
+import { createRepeatedAlertNotices } from "../../features/threat-inspection/repeatedNotices.js";
+import { createModerationGuardAlerts } from "./moderationGuardAlerts.js";
 import { createAntiRaidGatewayRuntime } from "./antiRaidGatewayRuntime.js";
 import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
 import { batchTarget } from "../../features/moderation-guard/permissionRequestTypes.js";
@@ -267,10 +269,16 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
 
   const serverStructureGuardRuntime: ServerStructureGuardRuntime | undefined = structureGuardCore;
 
+  const moderationGuardAlert = createModerationGuardAlerts({
+    notices: createRepeatedAlertNotices(() => Date.now(), env.ADMIN_ALERT_COOLDOWN_MS),
+    readSettings: guildId => readGuildSettings(guildId),
+    publish: publishToRequestChannel,
+    adminAlert
+  });
   const permissionDelegationRuntime = createPermissionDelegationRuntime({
     GuildModel: mongo.GuildModel,
     GuildAuditLogModel: mongo.GuildAuditLogModel,
-    adminAlert,
+    adminAlert: moderationGuardAlert,
     metrics: recorders.permissionDelegation,
     guard: moderationGuardGate,
     sanctionContext: async guildId => adaptDelegationSanctionContext(
@@ -283,7 +291,7 @@ export function createGatewayFeatureRuntimes(input: GatewayFeatureInput): Active
   const serverEventLogRuntime = createServerEventLogRuntime({
     GuildAuditLogModel: mongo.GuildAuditLogModel,
     logger,
-    observeBotAction: (guildId, actorId, auditEntryId, kind, at) => observeConfirmedBotAction(observationModel, adminAlert, guildId, actorId, auditEntryId, kind, at),
+    observeBotAction: (guildId, actorId, auditEntryId, kind, at) => observeConfirmedBotAction(observationModel, moderationGuardAlert, guildId, actorId, auditEntryId, kind, at),
     observeMassModeration: async input => {
       const adapted = adaptMassModerationGuild(input.guild);
       if (!adapted) return undefined;

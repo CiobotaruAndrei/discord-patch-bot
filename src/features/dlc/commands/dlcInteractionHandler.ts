@@ -1,4 +1,6 @@
 "use strict";
+import type { GameConfig } from "../../../config/configTypes.js";
+import { steamGameInCatalog } from "../../../config/gameCatalog.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -94,7 +96,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
     MessageFlags
   } = deps;
 
-  async function handleDlcInteraction(interaction: DiscordInteraction): Promise<unknown> {
+  async function handleDlcInteraction(interaction: DiscordInteraction, games: readonly GameConfig[] = []): Promise<unknown> {
     const gameName = interaction.options.getString("joc");
     if (!gameName) return interaction.reply({ content: tr`Eroare: Trebuie sa specifici un joc.`, flags: MessageFlags.Ephemeral });
     if (!(await enforceCooldown(interaction, "dlc"))) return;
@@ -109,12 +111,13 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
     await safeEdit(interaction, tr`Se incarca: *Caut DLC-urile pentru **${gameName}**...*`);
 
     try {
-      const items = await searchSteamGameByName(gameName, currency);
-      if (!items || !items.length) {
+      const known = steamGameInCatalog(games, gameName);
+      const items = known ? [] : await searchSteamGameByName(gameName, currency);
+      if (!known && !items?.length) {
         endLog("not_found");
         return safeEdit(interaction, tr`Eroare: Nu am gasit niciun rezultat pe Steam pentru "**${gameName}**".`);
       }
-      const bestMatch = chooseBestSteamMatch(items, gameName, { forceGameOnly: true });
+      const bestMatch = known ?? chooseBestSteamMatch(items, gameName, { forceGameOnly: true });
       if (!bestMatch?.id) {
         endLog("no_match");
         return safeEdit(interaction, tr`Eroare: Nu am putut selecta un joc valid de pe Steam.`);
@@ -158,7 +161,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
         const chunk = dlcList.slice(page * DLC_ITEMS_PER_PAGE, (page + 1) * DLC_ITEMS_PER_PAGE);
         const embed = new EmbedBuilder()
           .setColor(COLORS.DLC)
-          .setTitle(tr`DLC-uri: ${title}`)
+          .setTitle(truncate(tr`DLC-uri: ${title}`, 256))
           .setURL(`https://store.steampowered.com/app/${appId}`)
           .setThumbnail(thumbUrl);
         let desc = "";
@@ -218,10 +221,10 @@ function buildDlcCommandHandler(target: DlcContext) {
 
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isDlcCommand(interaction),
-    handle: async (interaction) => {
+    handle: async (interaction, games) => {
       const di = interaction;
       try {
-        return await handlers.handleDlcInteraction(di);
+        return await handlers.handleDlcInteraction(di, games);
       } catch (err: unknown) {
         target.logger?.("ERROR", "DLC_INTERACTION", "Eroare in handler-ul /dlc", errorDetail(err));
         const payload = createInteractionErrorPayload(target.MessageFlags);

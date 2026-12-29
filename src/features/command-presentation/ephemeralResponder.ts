@@ -1,10 +1,11 @@
 "use strict";
 
+import { MessageFlags } from "discord.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 
 interface DeferrableInteraction {
   reply(payload: DiscordReplyPayload): Promise<unknown>;
-  deferReply?(options: { ephemeral: boolean }): Promise<unknown>;
+  deferReply?(options: { flags: number }): Promise<unknown>;
   editReply?(payload: DiscordReplyPayload): Promise<unknown>;
   followUp?(payload: DiscordReplyPayload): Promise<unknown>;
 }
@@ -25,6 +26,6 @@ export async function deferEphemeralResponder(interaction: DeferrableInteraction
   if (!interaction.deferReply || !interaction.editReply) {
     return { reply: payload => interaction.reply(payload), followUp };
   }
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   return { reply: async payload => interaction.editReply?.(contentOnly(payload)), followUp };
 }

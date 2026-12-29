@@ -17,7 +17,7 @@ test("fiecare eveniment Discord ruleaza in limba serverului din care vine", () =
     ["guildAuditLogEntryCreate", [{ id: "intrare" }, { id: "ev-en" }]],
     ["guildCreate", [{ id: "ev-en" }]],
     ["messageCreate", [{ guildId: "ev-ro" }]],
-    ["ready", [{ user: { id: "ev-en" } }]]
+    ["clientReady", [{ user: { id: "ev-en" } }]]
   ];
   for (const [event, args] of events) {
     client.once(event, (...received: unknown[]) => { heard.push(currentLanguage()); assert.deepEqual(received, args); });

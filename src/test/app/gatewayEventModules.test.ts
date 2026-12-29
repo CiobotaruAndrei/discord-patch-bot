@@ -41,9 +41,9 @@ test("protectia webhook-urilor isi asculta singura evenimentele, iar esecul ei a
     handleChannelCreate: async () => undefined,
     captureBaseline: async () => true
   }));
-  assert.deepEqual(run.registeredEvents, ["webhookUpdate", "channelCreate"]);
+  assert.deepEqual(run.registeredEvents, ["webhooksUpdate", "channelCreate"]);
 
-  await run.emit("webhookUpdate", { id: "c1", guild: { id: "g1" } });
+  await run.emit("webhooksUpdate", { id: "c1", guild: { id: "g1" } });
   await run.emit("channelCreate", { id: "c2", guild: { id: "g1" } });
   await settle();
 

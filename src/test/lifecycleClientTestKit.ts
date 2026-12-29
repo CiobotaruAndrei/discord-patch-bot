@@ -9,7 +9,7 @@ import type {
 } from "../app/lifecycle/lifecycleContracts.js";
 
 type LifecycleEventArgs = {
-  ready: [];
+  clientReady: [];
   interactionCreate: [interaction: LifecycleDiscordInteraction];
   guildCreate: [guild: LifecycleDiscordGuild];
   guildMemberAdd: [member: LifecycleDiscordGuildMember];
@@ -26,7 +26,7 @@ type LifecycleEventArgs = {
   channelCreate: [channel: LifecycleDiscordDeletedChannel];
   channelDelete: [channel: LifecycleDiscordDeletedChannel];
   channelUpdate: [previous: LifecycleDiscordDeletedChannel, next?: LifecycleDiscordDeletedChannel];
-  webhookUpdate: [channel: LifecycleDiscordDeletedChannel];
+  webhooksUpdate: [channel: LifecycleDiscordDeletedChannel];
   guildAuditLogEntryCreate: [entry: unknown, guild: unknown];
   error: [err: unknown];
   shardError: [err: unknown];
@@ -43,7 +43,7 @@ function bucketOf<E extends LifecycleEventName>(listeners: ListenerBuckets, even
 
 export function recordingLifecycleClient(user: LifecycleEventClient["user"] = { id: "bot-1", tag: "bot#0001" }) {
   const listeners: ListenerBuckets = {
-    ready: [],
+    clientReady: [],
     interactionCreate: [],
     guildCreate: [],
     guildMemberAdd: [],
@@ -60,7 +60,7 @@ export function recordingLifecycleClient(user: LifecycleEventClient["user"] = { 
     channelCreate: [],
     channelDelete: [],
     channelUpdate: [],
-    webhookUpdate: [],
+    webhooksUpdate: [],
     guildAuditLogEntryCreate: [],
     error: [],
     shardError: [],

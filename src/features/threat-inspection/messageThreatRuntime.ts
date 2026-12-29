@@ -4,12 +4,13 @@ import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { collectStepFailures } from "../../shared/stepFailures.js";
 import { recordServerAuditEntry } from "../admin-records/auditLogRepository.js";
 import { createThreatInspectionService } from "./threatInspectionService.js";
-import { createUnreachableHostNotices, type UnreachableHostNotice } from "./unreachableHostNotices.js";
+import { createRepeatedMemberNotices, createUnreachableHostNotices, type RepeatedNotice } from "./repeatedNotices.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import type { SecurityMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import { alertChannel, ownerMention, type SecurityClient } from "../security-alerts/securityAlertChannel.js";
 import type { IncomingMessage } from "../../shared/incomingMessage.js";
 import { deleteThreatMessage } from "./deleteThreatMessage.js";
+import { discordMoment } from "../../shared/discordMoment.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export interface MessageThreatRuntimeDeps {
@@ -33,6 +34,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
   const threatInspector = createThreatInspectionService({ httpReq: deps.httpReq, reputationScan: deps.reputationScan });
   const observeBotMessage = deps.observeBotMessage;
   const unreachableNotices = createUnreachableHostNotices(now);
+  const memberNotices = createRepeatedMemberNotices(now);
 
   function threatSeverityLabel(verdict: "uncertain" | "policy-violation" | "risky-file" | "confirmed"): string {
     if (verdict === "confirmed") return tr`ridicata (amenintare confirmata)`;
@@ -48,7 +50,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     return verdicts.includes("confirmed");
   }
 
-  async function deliverNotice(notice: UnreachableHostNotice, send: () => Promise<void>): Promise<void> {
+  async function deliverNotice(notice: RepeatedNotice, send: () => Promise<void>): Promise<void> {
     try {
       await send();
     } catch (error: unknown) {
@@ -128,7 +130,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     const result = await threatInspector.inspectMessage(message.text, message.attachments);
     if (result.verdict === "safe") return;
     const { verdict } = result;
-    let action = tr`mesaj pastrat; verificare manuala necesara (doar amenintarile confirmate se sterg automat)`;
+    let action = tr`threat-protection nu a sters mesajul; verificare manuala necesara (doar amenintarile confirmate se sterg automat)`;
     if (shouldAutoDelete(result)) {
       const deletion = await deleteThreatMessage(message, deps.metrics);
       action = tr`${deletion} (amenintare confirmata); autorul nu a fost sanctionat automat`;
@@ -140,7 +142,9 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
       details: `verdict=${verdict}; channelId=${message.channelId ?? ""}; result=${action}`
     }));
     const alertChannelId = settings.threatAlertChannelId;
-    const notice = unreachableNotices.noticeFor(guildId, result.unreachableHosts);
+    const notice = result.unreachableHosts?.length || verdict === "confirmed"
+      ? unreachableNotices.noticeFor(guildId, result.unreachableHosts)
+      : memberNotices.noticeFor(guildId, [`${authorId}:${verdict}:${result.reason}`]);
     if (!notice.repeated) await steps.attempt(() => deliverNotice(notice, async () => {
       const channel = await alertChannel(deps, alertChannelId);
       await channel.send({
@@ -151,7 +155,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
           tr`Utilizator: <@${authorId}>.`,
           tr`Canal: <#${message.channelId ?? ""}>.`,
           tr`Rezultat: ${action}.`,
-          tr`Moment: ${new Date(message.createdAt ?? now()).toISOString()}.`
+          tr`Moment: ${discordMoment(new Date(message.createdAt ?? now()))}.`
         ].join("\n"),
         allowedMentions: { parse: [] }
       });

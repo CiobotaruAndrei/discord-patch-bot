@@ -384,8 +384,8 @@ test("alerta de cont nou include toate campurile si e deduplicata persistent per
   assert.equal(sent.length, 1, "a doua intrare a aceluiasi cont nou e deduplicata persistent, nu re-alerteaza");
   assert.match(sent[0].content ?? "", /Cont nou detectat/);
   assert.match(sent[0].content ?? "", /ID utilizator: user-7/);
-  assert.match(sent[0].content ?? "", /Cont creat: 2026-07-17T12:00:00.000Z/);
-  assert.match(sent[0].content ?? "", /Intrat pe server: 2026-07-18T12:00:00.000Z/);
+  assert.match(sent[0].content ?? "", /Cont creat: <t:1784289600:f>/);
+  assert.match(sent[0].content ?? "", /Intrat pe server: <t:1784376000:f>/);
 });
 
 function threatRuntime(input: {
@@ -449,8 +449,8 @@ test("implicit: incalcarile de politica si resursele neconfirmate NU se sterg �
   assert.equal(sent.length, 2);
   assert.match(sent[0].content ?? "", /policy-violation/);
   assert.match(sent[0].content ?? "", /incalcare de politica a serverului, nu amenintare informatica/);
-  assert.match(sent[0].content ?? "", /mesaj pastrat/);
-  assert.match(sent[1].content ?? "", /mesaj pastrat/);
+  assert.match(sent[0].content ?? "", /nu a sters mesajul/);
+  assert.match(sent[1].content ?? "", /nu a sters mesajul/);
   assert.doesNotMatch(sent[1].content ?? "", /example\.test/);
 });
 
@@ -476,7 +476,7 @@ test("implicit: un executabil detectat prin continut e tip riscant — alerta fa
   assert.equal(deleted, 0, "un instalator legitim nu mai e sters ca malware confirmat");
   assert.match(sent[0].content ?? "", /risky-file/);
   assert.match(sent[0].content ?? "", /neconfirmata ca malware/);
-  assert.match(sent[0].content ?? "", /mesaj pastrat/);
+  assert.match(sent[0].content ?? "", /nu a sters mesajul/);
 });
 
 test("un mesaj cu incalcare de politica SI fisier riscant NU se sterge fara confirmare de malware — doar alerta cu verdictul cel mai sever (audit, #24)", async () => {
@@ -501,7 +501,7 @@ test("un mesaj cu incalcare de politica SI fisier riscant NU se sterge fara conf
   assert.equal(deleted, 0, "risky-file + policy-violation nu mai produc stergere; nu exista optiune de opt-in");
   assert.match(sent[0].content ?? "", /risky-file/, "alerta raporteaza verdictul cel mai sever");
   assert.match(sent[0].content ?? "", /mentionare in masa/, "motivul incalcarii de politica e pastrat in alerta");
-  assert.match(sent[0].content ?? "", /mesaj pastrat/, "mesajul e pastrat pentru verificare manuala");
+  assert.match(sent[0].content ?? "", /nu a sters mesajul/, "mesajul e pastrat pentru verificare manuala");
 });
 
 test("stergerea prin threat protection se produce EXCLUSIV la verdict confirmed, nu la risky-file/policy-violation/uncertain (audit, #24)", async () => {
@@ -514,7 +514,7 @@ test("stergerea prin threat protection se produce EXCLUSIV la verdict confirmed,
     delete: async () => { deleted++; }
   });
   assert.equal(deleted, 0, "incalcarea de politica nu se mai sterge automat sub nicio setare");
-  assert.match(sent[0].content ?? "", /mesaj pastrat/);
+  assert.match(sent[0].content ?? "", /nu a sters mesajul/);
 
   const confirmedRuntime = threatRuntime({
     sent,
@@ -783,7 +783,7 @@ test("o alerta mai lunga decat un mesaj Discord ajunge intreaga, pe mai multe pa
     id: "m1", guild: { id: "guild-1" }, author: { id: "u1", bot: false }, channel: { id: "c1" }, content: "https://files.example.org/raport.pdf"
   });
   assert.ok(sent.length > 1);
-  assert.match(sent.join("\n"), /Rezultat: mesaj pastrat/);
+  assert.match(sent.join("\n"), /Rezultat: threat-protection nu a sters mesajul/);
 });
 
 test("un site care nu poate fi verificat produce o singura alerta pe zi, iar auditul ramane complet", async () => {
@@ -821,4 +821,17 @@ test("un site care nu poate fi verificat produce o singura alerta pe zi, iar aud
   assert.equal(audits.length, 6);
   await Promise.all(Array.from({ length: 10 }, () => post("https://rafala.example.test/")));
   assert.equal(sent.length, 5, "zece mesaje simultane cu acelasi site produc o singura alerta");
+});
+
+test("acelasi motiv de la acelasi membru produce o singura alerta in 10 minute, fara sa ascunda alt membru", async () => {
+  const sent: Array<{ content?: string }> = [];
+  const runtime = threatRuntime({ sent });
+  const spam = { ...threatMessageBase, content: "@everyone danger" };
+  await inspect(runtime, spam);
+  await inspect(runtime, spam);
+  assert.equal(sent.length, 1, "un val de mesaje identice nu ingroapa canalul de alerte");
+  assert.match(sent[0].content ?? "", /nu mai produce alta alerta timp de 10 minute/);
+  assert.match(sent[0].content ?? "", /Moment: <t:\d+:f>/);
+  await inspect(runtime, { ...spam, author: { id: "alt-membru" } });
+  assert.equal(sent.length, 2);
 });

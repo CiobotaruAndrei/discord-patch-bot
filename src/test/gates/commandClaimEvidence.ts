@@ -844,7 +844,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
   ],
   "/timeout remove": [
     ["Elimina timeout-ul unui membru.",
-      "remove-timeout: persistenta care nu confirma stergerea readuce sanctiunea cu timpul ramas",
+      "remove-timeout: persistenta cazuta readuce sanctiunea cu timpul ramas",
       "/timeout remove si /mute remove ridica sanctiunea si o scot din starea salvata"]
   ],
   "/timeout list": [

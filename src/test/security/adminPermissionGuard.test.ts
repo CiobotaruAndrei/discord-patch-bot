@@ -18,7 +18,7 @@ test("admin guard nu mai accepta BOT_ADMIN_ROLE_IDS ca regula implicita", async 
     interaction.member = { roles: { has: (roleId: string) => roleId === "role-allowed" } };
 
     assert.equal(await requireGuildAdmin(interaction), false);
-    assert.deepEqual(replies, [{ content: requireGuildAdmin.ADMIN_REQUIRED_MESSAGE, flags: 64 }]);
+    assert.deepEqual(replies, [{ content: String(requireGuildAdmin.ADMIN_REQUIRED_MESSAGE), flags: 64 }]);
   } finally {
     if (previous === undefined) delete process.env.BOT_ADMIN_ROLE_IDS;
     else process.env.BOT_ADMIN_ROLE_IDS = previous;
@@ -61,7 +61,7 @@ test("admin guard rejects non-admins with an ephemeral reply", async () => {
   const { interaction, replies } = makeInteraction(false);
 
   assert.equal(await requireGuildAdmin(interaction), false);
-  assert.deepEqual(replies, [{ content: requireGuildAdmin.ADMIN_REQUIRED_MESSAGE, flags: 64 }]);
+  assert.deepEqual(replies, [{ content: String(requireGuildAdmin.ADMIN_REQUIRED_MESSAGE), flags: 64 }]);
 });
 
 test("admin guard uses followUp after an interaction was deferred", async () => {
@@ -69,6 +69,6 @@ test("admin guard uses followUp after an interaction was deferred", async () => 
 
   assert.equal(await requireGuildAdmin(interaction), false);
   assert.deepEqual(replies, []);
-  assert.deepEqual(followUps, [{ content: requireGuildAdmin.ADMIN_REQUIRED_MESSAGE, flags: 64 }]);
+  assert.deepEqual(followUps, [{ content: String(requireGuildAdmin.ADMIN_REQUIRED_MESSAGE), flags: 64 }]);
 });
 

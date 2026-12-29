@@ -279,7 +279,7 @@ test("admin-command-access refuza non-owner fara modal pentru codul global", asy
 
   assert.equal(harness.updateCalls.length, 0);
   assert.deepEqual(harness.edits, []);
-  assert.deepEqual(replies, [{ content: "Access denied.", flags: 64 }]);
+  assert.deepEqual(replies, [{ content: "Acces refuzat.", flags: 64 }]);
 });
 
 test("admin-command-access permite non-owner dupa codul global autorizat de guard", async () => {

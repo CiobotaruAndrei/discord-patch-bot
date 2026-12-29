@@ -101,3 +101,18 @@ test("readFreshSnapshots trece pe fetch live cu WARN cand citirea snapshot-urilo
   assert.equal(fresh.size, 0);
   assert.equal(deps.warnings.length, 1);
 });
+
+test("resolveSteam recunoaste cheia unui joc din configuratie fara sa caute pe Steam", async () => {
+  const searched: string[] = [];
+  const asked: string[] = [];
+  const lookup = createGameInfoLookupService(makeDeps({
+    searchSteamGameByName: async query => { searched.push(query); return []; },
+    fetchSteamPriceDetails: async appId => { asked.push(String(appId)); return { name: "Dead by Daylight" }; }
+  }));
+
+  const found = await lookup.resolveSteam("dbd", "EUR", [{ key: "dbd", name: "Dead by Daylight", type: "steam", appId: "381210" }]);
+
+  assert.equal(found?.appId, "381210");
+  assert.deepEqual(asked, ["381210"]);
+  assert.deepEqual(searched, [], "`dbd` nu e un nume pe care cautarea Steam il gaseste");
+});

@@ -17,7 +17,7 @@ function makeHarness(startOutboxWorker?: () => void) {
   const calls = { housekeeping: 0, cron: 0, outbox: 0, slash: 0 };
   const client: Parameters<typeof registerDiscordEvents>[0]["client"] = {
     user: { id: "bot-1", tag: "bot#0001" },
-    once: (event, listener) => { if (event === "ready") readyListener = listener; },
+    once: (event, listener) => { if (event === "clientReady") readyListener = listener; },
     on: () => undefined
   };
   registerDiscordEvents({

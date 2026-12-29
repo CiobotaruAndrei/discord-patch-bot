@@ -10,6 +10,7 @@ import type {
   OutboxRuntimeDeps
 } from "../notification-delivery/outboxTypes.js";
 import { isDeliverableOutboxPayload } from "../notification-delivery/outboxTypes.js";
+import { jsonRecord } from "../../shared/unknownValues.js";
 import { applyDedupeMarker, dedupeKeyFor, messageHasDedupeMarker, outboxDedupeMarker } from "./outboxDedupe.js";
 import { drainChannelLanes } from "./outboxChannelLanes.js";
 import { createOutboxRepository } from "./outboxRepository.js";
@@ -33,9 +34,10 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
       logger("WARN", "OUTBOX", `Refuz enqueue pentru guild ${job.guildId} (${job.kind}): payload-ul nu e un obiect de mesaj livrabil`);
       throw new Error(`Payload outbox nelivrabil pentru ${job.kind} (guild ${job.guildId}); jobul a fost refuzat la enqueue`);
     }
-    const dedupeKey = dedupeKeyFor(job);
+    const storedJob = { ...job, payload: jsonRecord(JSON.stringify(job.payload)) };
+    const dedupeKey = dedupeKeyFor(storedJob);
     if (await repository.alreadySent(dedupeKey)) return;
-    await repository.insertJob(job, dedupeKey, new Date());
+    await repository.insertJob(storedJob, dedupeKey, new Date());
   }
 
   async function drainOutbox(options: DrainOutboxOptions): Promise<DrainOutboxResult> {

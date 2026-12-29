@@ -233,13 +233,17 @@ test("/permission-requests list filtreaza dupa status si tip si pune cererile ac
   assert.deepEqual(await list({ type: "webhook", status: "used" }), ["vechi-folosit"]);
 });
 
+function shownAt(secondsLater: number): string {
+  return `<t:${Math.floor(AT.getTime() / 1000) + secondsLater}:f>`;
+}
+
 test("/ad permissions arata toate campurile promise pentru o cerere", () => {
   const line = displayAdRequest({
     _id: "ad-1", guildId: "g1", requesterId: "u1", adText: "Vino pe serverul meu", fingerprint: "f", link: null, invite: null,
     attachmentUrl: null, target: null, ownerId: "owner-1", status: "used",
     requestedAt: AT, respondedAt: new Date(AT.getTime() + 60_000), expiresAt: new Date(AT.getTime() + 120_000), usedAt: new Date(AT.getTime() + 90_000)
   });
-  for (const expected of ["ad-1", "<@u1>", "Vino pe serverul meu", "used", "Ceruta: 2026-12-20 10:00:00", "decisa: 2026-12-20 10:01:00 de <@owner-1>", "Expira: 2026-12-20 10:02:00", "folosita: 2026-12-20 10:01:30"]) {
+  for (const expected of ["ad-1", "<@u1>", "Vino pe serverul meu", "**folosita**", `Ceruta: ${shownAt(0)}`, `decisa: ${shownAt(60)} de <@owner-1>`, `Expira: ${shownAt(120)}`, `folosita: ${shownAt(90)}`]) {
     assert.ok(line.includes(expected), expected);
   }
 });
@@ -248,7 +252,7 @@ test("/anti-raid status arata si durata lockdown-ului, si timpul ramas din perio
   const lines = statusLines({
     _id: "raid-1", guildId: "g1", stage: "containment", startedAt: AT, confirmedAt: AT, resolvedAt: null, lastActivityAt: new Date(AT.getTime() + 5 * 60_000),
     triggerReason: "spam", manual: false, dryRun: false, participants: [], lockedChannels: [], pendingActions: [], errors: [], raidWebhookIds: [], restoreProgress: 0
-  }, 10 * 60_000, AT.getTime() + 8 * 60_000);
-  assert.ok(lines.includes("Durata lockdown-ului: 8m"));
-  assert.ok(lines.includes("Timp ramas din perioada de siguranta: 7m"));
+  }, 10 * 60_000, AT.getTime() + 8 * 60_000 + 20_000);
+  assert.ok(lines.includes("Durata lockdown-ului: 8m 20s"));
+  assert.ok(lines.includes("Timp ramas din perioada de siguranta: 6m 40s"));
 });

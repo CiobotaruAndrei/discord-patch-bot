@@ -137,11 +137,11 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
     return safeEdit(interaction, withNote(incompleteStoresNote(deals), await buildEndingDealsEmbed(deps, deals, currency, limit)));
   }
 
-  async function handleSteamInfoCommand(interaction: DiscordInteraction, kind: GameInfoKind): Promise<object | void | null> {
+  async function handleSteamInfoCommand(interaction: DiscordInteraction, kind: GameInfoKind, games: readonly GameConfig[]): Promise<object | void | null> {
     const query = String(interaction.options.getString(isOneOf(GAME_SUBCOMMANDS, kind) ? "joc" : "game", true) || "").trim();
     if (!query) return safeEdit(interaction, tr`Eroare: trebuie sa specifici jocul.`);
     const currency = await resolveCurrency(interaction);
-    const resolved = await lookup.resolveSteam(query, currency);
+    const resolved = await lookup.resolveSteam(query, currency, games);
     if (!resolved) return safeEdit(interaction, tr`Eroare: nu am gasit jocul \`${query}\` pe Steam.`);
     const { appId, details } = resolved;
     if (kind === "review-trend") {
@@ -211,7 +211,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
         ? await handleDealsCommand(interaction, kind)
         : kind === "top"
           ? await handleTopActiveCommand(interaction, games)
-        : await handleSteamInfoCommand(interaction, kind);
+        : await handleSteamInfoCommand(interaction, kind, games);
       endLog("ok");
       return result;
     } catch (err) {

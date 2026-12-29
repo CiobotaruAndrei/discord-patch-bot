@@ -1,5 +1,6 @@
 "use strict";
 
+import { rememberOwnStructureChange } from "./ownStructureChanges.js";
 import { booleanOrNull, numberOrNull, recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
@@ -198,8 +199,9 @@ export function adaptRecoveryGuild(
       if (channel.topic !== null) payload.topic = channel.topic;
       if (channel.nsfw !== null) payload.nsfw = channel.nsfw;
       if (channel.rateLimitPerUser !== null) payload.rateLimitPerUser = channel.rateLimitPerUser;
-      const created = await create(payload).catch(() => null);
-      return identifierAt(created, "id");
+      const channelId = identifierAt(await create(payload).catch(() => null), "id");
+      if (channelId) rememberOwnStructureChange("channelCreate", channelId);
+      return channelId;
     },
 
     async recreateRole(role) {
@@ -216,6 +218,7 @@ export function adaptRecoveryGuild(
 
       const roleId = identifierAt(created, "id");
       if (!roleId) return { roleId: null, positioned: false };
+      rememberOwnStructureChange("roleCreate", roleId);
 
       const setPosition = asyncMethodOf(created, "setPosition");
       const positioned = setPosition ? await setPosition(role.position).then(() => true).catch(() => false) : false;

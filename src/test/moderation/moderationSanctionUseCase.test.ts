@@ -93,7 +93,21 @@ test("timeout: daca persistenta cade, sanctiunea dinainte revine cu timpul ramas
   assert.deepEqual(recorder.steps, ["resolve-target", "timeout:60000", "timeout:120000"], "o sanctiune noua nesalvata nu o anuleaza pe cea veche");
 });
 
-test("remove-timeout: persistenta care nu confirma stergerea readuce sanctiunea cu timpul ramas", async () => {
+test("remove-timeout: persistenta cazuta readuce sanctiunea cu timpul ramas", async () => {
+  const recorder: Recorder = { steps: [] };
+  const active = { userId: "u1", username: "Ana", moderatorId: "m1", appliedAt: new Date(NOW - 1000), expiresAt: new Date(NOW + 120_000), reason: "spam" };
+  const outcome = await applyModerationCommand(
+    input({ command: "remove-timeout" }),
+    deps(recorder, {
+      findSanctionsForUser: async () => ({ timeout: active, mute: null }),
+      removeSanction: async () => { throw new Error("Mongo picat"); }
+    })
+  );
+  assert.deepEqual(outcome, { kind: "sanction-remove-partial", asked: "timeout", restoreState: "restored" });
+  assert.deepEqual(recorder.steps, ["resolve-target", "timeout:null", "timeout:120000"], "sanctiunea revine cu exact timpul ramas");
+});
+
+test("remove-timeout: sanctiunea scoasa intre timp de alt moderator nu este pusa la loc", async () => {
   const recorder: Recorder = { steps: [] };
   const active = { userId: "u1", username: "Ana", moderatorId: "m1", appliedAt: new Date(NOW - 1000), expiresAt: new Date(NOW + 120_000), reason: "spam" };
   const outcome = await applyModerationCommand(
@@ -103,8 +117,8 @@ test("remove-timeout: persistenta care nu confirma stergerea readuce sanctiunea 
       removeSanction: async () => false
     })
   );
-  assert.deepEqual(outcome, { kind: "sanction-remove-partial", asked: "timeout", restoreState: "restored" });
-  assert.deepEqual(recorder.steps, ["resolve-target", "timeout:null", "timeout:120000"], "sanctiunea revine cu exact timpul ramas");
+  assert.deepEqual(outcome, { kind: "sanction-removed" });
+  assert.deepEqual(recorder.steps, ["resolve-target", "timeout:null"]);
 });
 
 test("remove-timeout: starea cu timeout si mute simultan nu atinge Discord deloc", async () => {

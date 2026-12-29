@@ -1,5 +1,7 @@
 "use strict";
 
+import type { GameConfig } from "../../../config/configTypes.js";
+import { steamGameInCatalog } from "../../../config/gameCatalog.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -73,7 +75,7 @@ function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
     }
   }
 
-  async function handlePriceCheck(interaction: DiscordInteraction): Promise<unknown> {
+  async function handlePriceCheck(interaction: DiscordInteraction, games: readonly GameConfig[] = []): Promise<unknown> {
     const query = String(interaction.options.getString("joc", true) || "").trim();
     if (!query) return interaction.reply?.({ content: tr`Eroare: trebuie sa specifici jocul.`, flags: deps.MessageFlags.Ephemeral });
     if (!(await enforceCooldown(interaction, "price-check"))) return undefined;
@@ -83,8 +85,8 @@ function createPriceCheckInteractionHandler(deps: PriceCheckDeps) {
     const currency = String(guild?.currency || DEFAULT_CURRENCY);
     await safeEdit(interaction, tr`Se incarca: compar pretul pentru **${query}**...`);
     try {
-      const items = await searchSteamGameByName(query, currency);
-      const best = chooseBestSteamMatch(items, query, { forceGameOnly: true });
+      const best = steamGameInCatalog(games, query)
+        ?? chooseBestSteamMatch(await searchSteamGameByName(query, currency), query, { forceGameOnly: true });
       if (!best?.id) {
         endLog("not_found");
         return safeEdit(interaction, tr`Eroare: nu am gasit jocul \`${query}\` pe Steam.`);
@@ -120,9 +122,9 @@ function buildPriceCheckCommandHandler(target: PriceCheckContext) {
   const handlers = createPriceCheckInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isPriceCheckCommand(interaction),
-    handle: async (interaction) => {
+    handle: async (interaction, games) => {
       try {
-        return await handlers.handlePriceCheck(interaction);
+        return await handlers.handlePriceCheck(interaction, games);
       } catch (err: unknown) {
         target.logger("ERROR", "PRICE_CHECK", "Eroare neasteptata in /price-check", errorDetail(err));
         const payload = { content: tr`Eroare: nu am putut procesa comanda /price-check.`, flags: target.MessageFlags.Ephemeral };

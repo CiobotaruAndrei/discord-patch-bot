@@ -1,5 +1,6 @@
 "use strict";
 
+import { MessageFlags } from "discord.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import { handledCommandError } from "../../admin-access/commandOutcome.js";
@@ -93,7 +94,7 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
     const pages = paginateTextLines(renderSuggestedCommandLines(entries));
     const first = await safeEdit(interaction, { content: pages[0], allowedMentions: NO_MENTIONS });
     for (const page of pages.slice(1)) {
-      if (interaction.followUp) await interaction.followUp({ content: page, ephemeral: true, allowedMentions: NO_MENTIONS });
+      if (interaction.followUp) await interaction.followUp({ content: page, flags: MessageFlags.Ephemeral, allowedMentions: NO_MENTIONS });
     }
     return first;
   }

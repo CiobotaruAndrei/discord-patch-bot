@@ -18,14 +18,14 @@ export async function setLockedChannelPermissionState(
         lockedChannelIds: { $setUnion: [{ $ifNull: ["$lockedChannelIds", []] }, [channelId]] },
         lockedChannelPermissions: {
           $concatArrays: [
+            { $ifNull: ["$lockedChannelPermissions", []] },
             {
-              $filter: {
-                input: { $ifNull: ["$lockedChannelPermissions", []] },
-                as: "entry",
-                cond: { $ne: ["$$entry.channelId", channelId] }
-              }
-            },
-            [{ channelId, sendMessages: previous }]
+              $cond: [
+                { $in: [channelId, { $ifNull: ["$lockedChannelPermissions.channelId", []] }] },
+                [],
+                [{ channelId, sendMessages: previous }]
+              ]
+            }
           ]
         }
       }

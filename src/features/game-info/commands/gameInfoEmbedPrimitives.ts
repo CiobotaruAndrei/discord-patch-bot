@@ -31,6 +31,12 @@ export const INFO_COLOR = 0x3498db;
 export const DEAL_COLOR = 0x2ecc71;
 export const WARNING_COLOR = 0xf1c40f;
 
+const EMBED_TITLE_LIMIT = 256;
+
+export function embedTitle(label: string, name: string): string {
+  return `${label}: ${name}`.slice(0, EMBED_TITLE_LIMIT);
+}
+
 export function normalizeText(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }

@@ -1,3 +1,4 @@
+import { MessageFlags } from "discord.js";
 import { matchesCommandAnywhere } from "../../command-routing/commandMatch.js";
 import { errorDetail } from "../../../shared/errors.js";
 import { handledCommandError } from "../../admin-access/commandOutcome.js";
@@ -45,7 +46,7 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
   user?: { id?: string } | null;
   globalAccessCodeAuthorized?: boolean;
   options?: StringOption;
-  deferReply?(options: { ephemeral: boolean }): Promise<unknown>;
+  deferReply?(options: { flags: number }): Promise<unknown>;
   editReply?(payload: DiscordReplyPayload): Promise<unknown>;
 };
 
@@ -163,22 +164,22 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const rawType = interaction.options?.getString?.("type", false) ?? "";
     const targetId = (interaction.options?.getString?.("target", false) ?? "").trim();
     if (!isProtectedResourceType(rawType)) {
-      return responder.reply({ content: tr`Alege \`type\`: channel, category sau role.`, ephemeral: true });
+      return responder.reply({ content: tr`Alege \`type\`: channel, category sau role.`, flags: MessageFlags.Ephemeral });
     }
     if (!/^\d{17,20}$/.test(targetId)) {
-      return responder.reply({ content: tr`\`target\` trebuie sa fie ID-ul resursei, adica 17-20 de cifre.`, ephemeral: true });
+      return responder.reply({ content: tr`\`target\` trebuie sa fie ID-ul resursei, adica 17-20 de cifre.`, flags: MessageFlags.Ephemeral });
     }
 
     const resource = resolveResource(guild, rawType, targetId);
     if (!resource) {
-      return responder.reply({ content: tr`Nu am gasit resursa \`${targetId}\` pe acest server.`, ephemeral: true });
+      return responder.reply({ content: tr`Nu am gasit resursa \`${targetId}\` pe acest server.`, flags: MessageFlags.Ephemeral });
     }
     const channelType = numberOrNull(resource.type);
     if (rawType === "category" && channelType !== CATEGORY_CHANNEL_TYPE) {
-      return responder.reply({ content: tr`Resursa \`${targetId}\` nu este o categorie.`, ephemeral: true });
+      return responder.reply({ content: tr`Resursa \`${targetId}\` nu este o categorie.`, flags: MessageFlags.Ephemeral });
     }
     if (rawType === "channel" && channelType === CATEGORY_CHANNEL_TYPE) {
-      return responder.reply({ content: tr`Resursa \`${targetId}\` este o categorie; foloseste \`type:category\`.`, ephemeral: true });
+      return responder.reply({ content: tr`Resursa \`${targetId}\` este o categorie; foloseste \`type:category\`.`, flags: MessageFlags.Ephemeral });
     }
 
     const verdict = evaluateProtectionReadiness(readBotCapability(guild), readinessInputFor(rawType, guild, resource));
@@ -195,12 +196,12 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     });
 
     if (outcome.kind === "already-protected") {
-      return responder.reply({ content: tr`Resursa \`${targetId}\` este deja protejata.`, ephemeral: true });
+      return responder.reply({ content: tr`Resursa \`${targetId}\` este deja protejata.`, flags: MessageFlags.Ephemeral });
     }
     if (outcome.kind === "limit-reached") {
       return responder.reply({
         content: tr`Limita de ${outcome.limit} resurse protejate a fost atinsa. Scoate una cu \`action:remove\` inainte sa adaugi alta.`,
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
     }
 
@@ -255,7 +256,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       : tr`Inainte sa incerci din nou, ruleaza \`action:remove\` pentru aceeasi resursa.`;
     await responder.reply({
       content: tr`Resursa \`${targetId}\` nu este protejata: baza de date nu a salvat accesul de dinainte, care trebuie restaurat la \`action:remove\`. ${access} ${next}`,
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
     return handledCommandError("Punctele de restaurare ale resursei protejate nu au putut fi salvate");
   }
@@ -263,11 +264,11 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
   async function removeResource(interaction: Interaction, responder: EphemeralResponder, guild: Guild): Promise<unknown> {
     const rawType = (interaction.options?.getString?.("type", false) ?? "").trim();
     if (rawType && !isProtectedResourceType(rawType)) {
-      return responder.reply({ content: tr`Alege \`type\`: channel, category sau role.`, ephemeral: true });
+      return responder.reply({ content: tr`Alege \`type\`: channel, category sau role.`, flags: MessageFlags.Ephemeral });
     }
     const targetId = (interaction.options?.getString?.("target", false) ?? "").trim();
     if (!/^\d{17,20}$/.test(targetId)) {
-      return responder.reply({ content: tr`\`target\` trebuie sa fie ID-ul resursei, adica 17-20 de cifre.`, ephemeral: true });
+      return responder.reply({ content: tr`\`target\` trebuie sa fie ID-ul resursei, adica 17-20 de cifre.`, flags: MessageFlags.Ephemeral });
     }
     let record: Awaited<ReturnType<typeof repository.read>>;
     try {
@@ -275,12 +276,12 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     } catch (error: unknown) {
       await responder.reply({
         content: tr`Starea resursei \`${targetId}\` nu a putut fi citita, deci accesul restrictionat preventiv nu poate fi restaurat acum. Resursa ramane protejata; incearca din nou.`,
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
       return handledCommandError(errorDetail(error));
     }
     if (record && rawType && record.type !== rawType) {
-      return responder.reply({ content: tr`Resursa \`${targetId}\` este protejata ca \`${record.type}\`, nu \`${rawType}\`.`, ephemeral: true });
+      return responder.reply({ content: tr`Resursa \`${targetId}\` este protejata ca \`${record.type}\`, nu \`${rawType}\`.`, flags: MessageFlags.Ephemeral });
     }
     const saved = record?.preventionTargets ?? [];
     const restored = await undoPrevention(guild, targetId, saved);
@@ -296,7 +297,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
       content: removed
         ? tr`Resursa \`${targetId}\` nu mai este protejata. Resursa in sine nu a fost stearsa.${restoreNote}`
         : tr`Resursa \`${targetId}\` nu era protejata.`,
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
   }
 
@@ -304,10 +305,10 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     const guild = interaction.guild;
     const actorId = interaction.user?.id;
     if (!guild || !actorId) {
-      return interaction.reply({ content: tr`Comanda este disponibila doar pe server.`, ephemeral: true });
+      return interaction.reply({ content: tr`Comanda este disponibila doar pe server.`, flags: MessageFlags.Ephemeral });
     }
     if (!(await isGuildOwnerOrGlobalCode(interaction))) {
-      return interaction.reply({ content: tr`Doar proprietarul serverului poate administra resursele protejate.`, ephemeral: true });
+      return interaction.reply({ content: tr`Doar proprietarul serverului poate administra resursele protejate.`, flags: MessageFlags.Ephemeral });
     }
 
     const responder = await deferEphemeralResponder(interaction);
