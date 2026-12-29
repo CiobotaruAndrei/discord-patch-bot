@@ -4,7 +4,7 @@
 - **Tot ce creeaza un atacator este eliminat.** Ramaneau webhook-urile lui, canalele create in acelasi timp cu altele si cele create inainte sa fie prins pentru mesaje.
 - **Rolurile si canalele revin in ordinea corecta dupa raid.** Pozitiile se refaceau cat timp resursele raidului erau inca pe server, deci ordinea iesea amestecata.
 - **Canalele isi recapata accesul pentru rolurile sterse in raid**, dupa ce rolurile sunt recreate.
-- **O oprire a botului in mijlocul restaurarii nu mai dubleaza canale, roluri sau webhook-uri.**
+- **O oprire a botului in mijlocul restaurarii nu mai dubleaza canale, roluri sau webhook-uri.** Botul preia o resursa cu acelasi nume doar daca Audit Log arata ca el a creat-o.
 - **Mesajele care au declansat raidul sunt sterse si ele**, nu doar cele de dupa deschiderea incidentului.
 - **Cu `/start moderation-guard` pornit, cine modifica structura in timpul unui raid intra in incident.** Inainte modificarea era anulata, dar atacatorul isi pastra drepturile. Un canal sau rol creat fara aprobare nu mai este refacut cand il sterge altcineva.
 - **Esecul oricarei protectii ajunge la admini.** Anti-raid si protectia de reclame scriau doar in loguri, iar resursele protejate nu apareau in contorul de erori. Toate trec acum prin `protectionGuard.ts`.

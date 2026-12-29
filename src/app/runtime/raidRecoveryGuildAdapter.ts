@@ -1,10 +1,12 @@
 "use strict";
 
+import { AuditLogEvent } from "discord.js";
 import { createStructureRestorer, recreateWebhook } from "./structureRestorer.js";
 import { returnToOrder } from "./listPosition.js";
 import type { OwnStructureChanges } from "./ownStructureChanges.js";
 import { numberOrNull, recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
+import { readAuditEntries } from "../../shared/auditLogReading.js";
 import { fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { emptyProtections, RAID_SNAPSHOT_VERSION } from "../../features/anti-raid/raidSnapshotTypes.js";
 import { captureSnapshot } from "../../features/protected-resources/protectedResourceTypes.js";
@@ -22,6 +24,12 @@ import type {
 import { tr, msg, translated } from "../../shared/language/botLanguage.js";
 
 const RECOVERY_REASON = msg("Recovery anti-raid: resursa distrusa in incident este recreata din snapshot");
+
+const CREATION_EVENTS = {
+  channel: AuditLogEvent.ChannelCreate,
+  role: AuditLogEvent.RoleCreate,
+  webhook: AuditLogEvent.WebhookCreate
+} as const;
 
 type ProtectionSettings = { [Field in keyof SnapshotProtections]?: boolean } & { lockedChannelIds?: readonly string[] };
 type ProtectionReader = (guildId: string) => Promise<ProtectionSettings | null>;
@@ -162,6 +170,12 @@ export function adaptRecoveryGuild(
         ).catch(() => undefined);
       }
       return created;
+    },
+
+    async createdByBot(kind, resourceId, since) {
+      const botId = identifier(fieldAt(guild, "members", "me", "id"));
+      const entries = await readAuditEntries(guild, [CREATION_EVENTS[kind]], since.getTime(), entry => entry.targetId === resourceId).catch(() => null);
+      return botId && entries && entries.length > 0 ? entries.some(entry => entry.executorId === botId) : null;
     },
 
     restoreOrder: (kind, orderedIds) => returnToOrder(guild, kind, orderedIds, reason()),

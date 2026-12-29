@@ -543,7 +543,7 @@ test("eliminarea unui webhook disparut odata cu canalul lui nu tine incidentul d
   assert.equal(await port(async () => { throw new Error("Discord indisponibil"); })?.removeExtraResource("webhook", "wh-2"), false);
 });
 
-test("un canal recreat chiar inainte ca botul sa se opreasca este recunoscut, nu recreat inca o data", async () => {
+async function recoveryAfterStop(createdByBot: boolean | null) {
   const setup = harness({ snapshot: snapshotWith({ channels: [CHANNEL] }) });
   await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT, new Date(NOW));
   const restored: string[] = [];
@@ -556,13 +556,40 @@ test("un canal recreat chiar inainte ca botul sa se opreasca este recunoscut, nu
   const afterRestart = moduleContext<RecoveryGuildPort>({
     ...setup.guild, restoreOrder: async () => true,
     readCurrentState: async () => ({ ...await setup.guild.readCurrentState(), channelIds: [newId], channels: [{ ...CHANNEL, channelId: newId }] }),
+    createdByBot: async () => createdByBot,
     restoreChannel: async (channel: { channelId: string }) => { restored.push(channel.channelId); return true; }
   });
   const outcome = await setup.runtime.restore(afterRestart, INCIDENT);
+  return { complete: outcome.kind === "restored" && outcome.complete, created: setup.created, restored, newId };
+}
 
-  assert.equal(outcome.kind === "restored" && outcome.complete, true);
-  assert.deepEqual(setup.created, []);
-  assert.deepEqual(restored, [newId]);
+test("un canal recreat chiar inainte ca botul sa se opreasca este recunoscut, nu recreat inca o data", async () => {
+  const { complete, created, restored, newId } = await recoveryAfterStop(true);
+  assert.deepEqual([complete, created, restored], [true, [], [newId]]);
+});
+
+test("un canal cu acelasi nume creat de altcineva cat botul era oprit nu este preluat si modificat", async () => {
+  const { created, restored } = await recoveryAfterStop(false);
+  assert.deepEqual([created, restored], [[`channel:${CHANNEL.channelId}`], []]);
+});
+
+test("cand Audit Log nu arata cine a creat canalul cu acelasi nume, nu se modifica si nu se dubleaza nimic", async () => {
+  const { complete, created, restored } = await recoveryAfterStop(null);
+  assert.deepEqual([complete, created, restored], [false, [], []]);
+});
+
+test("autorul unei resurse recreate se citeste din Audit Log", async () => {
+  const port = (fetchAuditLogs: () => Promise<unknown>) => adaptRecoveryGuild(
+    moduleContext<Parameters<typeof adaptRecoveryGuild>[0]>({ id: "g1", members: { me: { id: "bot" } }, fetchAuditLogs }),
+    createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined
+  );
+  const entry = (target: string, executor: string) => ({ id: `e-${target}`, target: { id: target }, executor: { id: executor }, createdTimestamp: NOW });
+  const readable = port(async () => ({ entries: new Map([["a", entry("rol-bot", "bot")], ["b", entry("rol-owner", "owner")]]) }));
+  const since = new Date(NOW);
+  assert.equal(await readable?.createdByBot("role", "rol-bot", since), true);
+  assert.equal(await readable?.createdByBot("role", "rol-owner", since), false);
+  assert.equal(await readable?.createdByBot("role", "rol-necunoscut", since), null);
+  assert.equal(await port(async () => { throw new Error("Missing Permissions"); })?.createdByBot("role", "rol-bot", since), null);
 });
 
 test("un baseline foarte vechi nu e folosit ca referinta (N-02)", async () => {

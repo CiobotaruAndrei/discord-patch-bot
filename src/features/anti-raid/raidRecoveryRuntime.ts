@@ -9,7 +9,7 @@ import {
 } from "./raidSnapshotTypes.js";
 
 import type { RaidSnapshotModelLike } from "./raidSnapshotRepository.js";
-import { findUnrecordedRecreation } from "./unrecordedRecreation.js";
+import { findUnrecordedRecreation, type RecreatedKind } from "./unrecordedRecreation.js";
 import { baselineId, chooseIncidentSnapshot, describeBaselineChoice } from "./raidBaselineSnapshot.js";
 import type {
   CurrentServerState,
@@ -34,6 +34,7 @@ export interface RecoveryGuildPort {
   readCurrentState(): Promise<CurrentServerState>;
   recreateChannel(channel: SnapshotChannel): Promise<string | null>;
   recreateRole(role: SnapshotRole): Promise<RoleRecreation>;
+  createdByBot(kind: RecreatedKind, resourceId: string, since: Date): Promise<boolean | null>;
   restoreOrder(kind: "channel" | "role", orderedIds: readonly string[]): Promise<boolean>;
   restoreRolePosition(roleId: string, position: number): Promise<boolean>;
   recreateWebhook(webhook: SnapshotWebhook): Promise<string | null>;
@@ -392,7 +393,13 @@ export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
       }
 
       const before = recreated.length;
-      const unrecorded = replaced ? null : findUnrecordedRecreation(operation, expected, current, recreated);
+      const { id: unrecorded, uncertain } = replaced
+        ? { id: null, uncertain: false }
+        : await findUnrecordedRecreation(operation, expected, current, recreated, guild.createdByBot);
+      if (uncertain) {
+        await snapshots.markOperation(incidentId, operation.kind, operation.resourceId, "pending", tr`autorul resursei cu acelasi nume nu a putut fi verificat in Audit Log`).catch(() => false);
+        continue;
+      }
       if (unrecorded) {
         recreated.push({ previousId: operation.resourceId, nextId: unrecorded });
         if (operation.kind === "recreate-role") remaps.push({ previousRoleId: operation.resourceId, nextRoleId: unrecorded });

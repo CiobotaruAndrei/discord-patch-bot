@@ -131,6 +131,7 @@
   "recreat anterior cu ID nou {0}": "recreated earlier with the new ID {0}",
   "esuat de {0} ori": "failed {0} times",
   "eroare la aplicare": "error while applying",
+  "autorul resursei cu acelasi nume nu a putut fi verificat in Audit Log": "the creator of the resource with the same name could not be verified in the Audit Log",
   "Protectia resurselor nu a putut fi mutata pe ID-urile noi: {0}{1}. Verifica-le cu `/protected-resource action:list`.": "The resource protection could not be moved to the new IDs: {0}{1}. Check them with `/protected-resource action:list`.",
   "Nu a ramas nimic de recreat: structura serverului este cea din snapshot.": "Nothing is left to recreate: the server structure matches the snapshot.",
   "{0} din {1} operatiuni de restaurare au reusit.": "{0} of {1} restore operations succeeded.",
