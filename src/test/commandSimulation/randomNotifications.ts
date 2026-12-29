@@ -96,10 +96,12 @@ export function createChangingSources(random: () => number): ChangingSources {
 
   function pageAt(url: string): string {
     if (failing && random() < 0.5) throw new Error("sursa simulata nu raspunde");
-    if (url.includes("/feeds/videos.xml")) return videoFeed();
-    if (url.includes("youtube.com/watch")) return "<script>var ytInitialPlayerResponse = {\"videoDetails\":{\"lengthSeconds\":\"600\"}};</script>";
-    if (url.includes("youtube.com")) return "<title>Canal de proba - YouTube</title>";
-    const rows = url.includes("/app/381210") ? dlcs.map((mark, index) => `<a class="game_area_dlc_row" data-ds-appid="${800_000 + index}"><div class="game_area_dlc_name">${mark}</div><div class="game_area_dlc_price">9,99€</div></a>`) : [];
+    const { hostname, pathname } = new URL(url);
+    const onYouTube = hostname === "www.youtube.com";
+    if (onYouTube && pathname === "/feeds/videos.xml") return videoFeed();
+    if (onYouTube && pathname === "/watch") return "<script>var ytInitialPlayerResponse = {\"videoDetails\":{\"lengthSeconds\":\"600\"}};</script>";
+    if (onYouTube) return "<title>Canal de proba - YouTube</title>";
+    const rows = pathname.startsWith("/app/381210") ? dlcs.map((mark, index) => `<a class="game_area_dlc_row" data-ds-appid="${800_000 + index}"><div class="game_area_dlc_name">${mark}</div><div class="game_area_dlc_price">9,99€</div></a>`) : [];
     return `<html><body><div class="apphub_AppName">Joc</div>${rows.join("")}</body></html>`;
   }
 
