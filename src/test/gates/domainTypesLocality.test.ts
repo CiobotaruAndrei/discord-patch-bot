@@ -16,12 +16,12 @@ const OWNERS: Readonly<Record<string, readonly string[]>> = {
   "infra/mongo/locks": ["ActiveLocks", "LockToken"],
   "infra/mongo/systemState": ["SystemTimes"],
   "shared/botRole": ["BotRole"],
+  "shared/concurrentWork": ["MaybePromise"],
   "shared/currencyTypes": ["CurrencyCode", "CurrencyConfig", "CurrencyRegistry", "PriceValue"],
   "shared/discordReplyPayload": ["DiscordReplyPayload"],
   "shared/envNumberTypes": ["ParseEnvNumber", "ParseEnvNumberLimits"],
   "shared/logging": ["LogLevel", "LoggerFunction"],
   "shared/persistenceOutcome": ["WriteCounts"],
-  "shared/utilities": ["MaybePromise"],
   "sources/sourceTypes": ["AbortPredicate", "DealInfo", "FetchResult", "NormalizedUpdate"]
 };
 

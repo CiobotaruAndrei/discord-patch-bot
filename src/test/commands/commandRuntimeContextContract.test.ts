@@ -18,7 +18,7 @@ const CURATED_PRESENT = [
 
 const UNCURATED_MONGO_ABSENT = [
   "runMigrations", "ALL_MIGRATIONS", "acquireDbLock", "renewDbLock", "releaseDbLock", "activeLocks",
-  "SchemaDriftError", "parseEnvNumber", "waitForMongoReady", "isTransientMongoError",
+  "SchemaDriftError", "parseEnvNumber", "waitForMongoReady",
   "setAdminAlertDiscordClient", "setOutboxPaused", "requestContext", "getAbortSignal", "JobLockModel", "SystemModel",
   "AdminAlertCooldownModel", "CircuitBreakerModel", "FetchSnapshotModel", "saveSystemTimes", "cleanGuildCache"
 ];

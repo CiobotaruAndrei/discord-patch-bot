@@ -1,7 +1,7 @@
 "use strict";
 
 import type { LoggerFunction } from "../../shared/logging.js";
-import type { MaybePromise } from "../../shared/utilities.js";
+import type { MaybePromise } from "../../shared/concurrentWork.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 
 import {

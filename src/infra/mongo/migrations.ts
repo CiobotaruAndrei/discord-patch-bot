@@ -28,17 +28,15 @@ interface MigrationsContext {
   acquireDbLock: (jobName: string, ttlMs: number) => Promise<LockToken | null>;
   renewDbLock: (jobName: string, token: LockToken, ttlMs: number) => Promise<boolean>;
   releaseDbLock: (jobName: string, token: LockToken) => Promise<unknown>;
-  runMigrations?: typeof runMigrations;
-  ALL_MIGRATIONS?: Migration[];
 }
 
 const MIGRATION_LOCK_NAME = "db_migrations";
 const MIGRATION_LOCK_TTL_MS = 5 * 60 * 1000;
 const MIGRATION_WAIT_TIMEOUT_MS = MIGRATION_LOCK_TTL_MS + 60 * 1000;
 const MIGRATION_WAIT_POLL_MS = 2 * 1000;
-let runtimeContext: Pick<MigrationsContext, "mongoose" | "acquireDbLock" | "renewDbLock" | "releaseDbLock">;
 
 interface MigrationRun {
+  locks: Pick<MigrationsContext, "acquireDbLock" | "renewDbLock" | "releaseDbLock">;
   db: MigrationConnectionLike;
   logger: LoggerFunction;
   timing: Required<RunMigrationsOptions>;
@@ -88,10 +86,9 @@ async function applyMigration(
 }
 
 async function runUnderLock(run: MigrationRun, lockToken: LockToken): Promise<RunMigrationsResult> {
-  const { db, logger, timing } = run;
-  const { renewDbLock, releaseDbLock } = runtimeContext;
+  const { db, logger, timing, locks } = run;
   const lease = keepLockAlive({
-    renew: () => renewDbLock(MIGRATION_LOCK_NAME, lockToken, MIGRATION_LOCK_TTL_MS),
+    renew: () => locks.renewDbLock(MIGRATION_LOCK_NAME, lockToken, MIGRATION_LOCK_TTL_MS),
     ttlMs: MIGRATION_LOCK_TTL_MS,
     now: timing.now,
     onRenewError: error => logger("WARN", "MIGRATE", "Reinnoirea lock-ului de migrari a esuat; reincerc", errorMessage(error))
@@ -114,12 +111,12 @@ async function runUnderLock(run: MigrationRun, lockToken: LockToken): Promise<Ru
     return { applied, skipped: plan.completed.length + plan.adopt.length };
   } finally {
     await lease.stop();
-    await releaseDbLock(MIGRATION_LOCK_NAME, lockToken).catch(() => null);
+    await locks.releaseDbLock(MIGRATION_LOCK_NAME, lockToken).catch(() => null);
   }
 }
 
 async function waitForOtherInstanceMigrations(run: MigrationRun): Promise<RunMigrationsResult> {
-  const { db, logger, timing } = run;
+  const { db, logger, timing, locks } = run;
   logger("INFO", "MIGRATE", "Alta instanta ruleaza migrarile; astept sa se sincronizeze schema inainte de boot");
   const deadline = timing.now() + timing.waitTimeoutMs;
   for (;;) {
@@ -133,46 +130,28 @@ async function waitForOtherInstanceMigrations(run: MigrationRun): Promise<RunMig
       throw new Error(`Timeout (${timing.waitTimeoutMs}ms) asteptand alta instanta sa termine migrarile (lipsesc ${missing.join(", ")}); schema poate fi inca neactualizata — opresc boot-ul (fail-fast; seteaza MIGRATIONS_CONTINUE_ON_ERROR=true ca sa pornesti oricum, pe propriul risc)`);
     }
     await timing.sleep(timing.pollIntervalMs);
-    const lockToken = await runtimeContext.acquireDbLock(MIGRATION_LOCK_NAME, MIGRATION_LOCK_TTL_MS);
+    const lockToken = await locks.acquireDbLock(MIGRATION_LOCK_NAME, MIGRATION_LOCK_TTL_MS);
     if (lockToken) return { ...await runUnderLock(run, lockToken), waited: true };
   }
 }
 
-async function runMigrations(logger: LoggerFunction, options: RunMigrationsOptions = {}): Promise<RunMigrationsResult> {
-  const timing: Required<RunMigrationsOptions> = {
-    sleep: options.sleep || waitFor,
-    now: options.now || (() => Date.now()),
-    waitTimeoutMs: options.waitTimeoutMs ?? MIGRATION_WAIT_TIMEOUT_MS,
-    pollIntervalMs: options.pollIntervalMs ?? MIGRATION_WAIT_POLL_MS
-  };
-  const db = runtimeContext.mongoose.connection;
-  if (!db.db) {
-    logger("WARN", "MIGRATE", "Conexiunea Mongo nu e ready, sar peste migrari");
-    return { applied: [], skipped: ALL_MIGRATIONS.length };
+export function createMigrations({ mongoose, ...locks }: MigrationsContext) {
+  async function runMigrations(logger: LoggerFunction, options: RunMigrationsOptions = {}): Promise<RunMigrationsResult> {
+    const timing: Required<RunMigrationsOptions> = {
+      sleep: options.sleep || waitFor,
+      now: options.now || (() => Date.now()),
+      waitTimeoutMs: options.waitTimeoutMs ?? MIGRATION_WAIT_TIMEOUT_MS,
+      pollIntervalMs: options.pollIntervalMs ?? MIGRATION_WAIT_POLL_MS
+    };
+    const db = mongoose.connection;
+    if (!db.db) {
+      logger("WARN", "MIGRATE", "Conexiunea Mongo nu e ready, sar peste migrari");
+      return { applied: [], skipped: ALL_MIGRATIONS.length };
+    }
+    const run: MigrationRun = { db, logger, timing, locks };
+    const lockToken = await locks.acquireDbLock(MIGRATION_LOCK_NAME, MIGRATION_LOCK_TTL_MS);
+    return lockToken ? runUnderLock(run, lockToken) : waitForOtherInstanceMigrations(run);
   }
-  const run: MigrationRun = { db, logger, timing };
-  const lockToken = await runtimeContext.acquireDbLock(MIGRATION_LOCK_NAME, MIGRATION_LOCK_TTL_MS);
-  return lockToken ? runUnderLock(run, lockToken) : waitForOtherInstanceMigrations(run);
+
+  return { runMigrations, ALL_MIGRATIONS };
 }
-
-function buildMigrationsFrom(context: MigrationsContext) {
-  runtimeContext = {
-    mongoose: context.mongoose,
-    acquireDbLock: context.acquireDbLock,
-    renewDbLock: context.renewDbLock,
-    releaseDbLock: context.releaseDbLock
-  };
-
-  return {
-    runMigrations,
-    ALL_MIGRATIONS
-  };
-}
-
-function attachMigrations(target: MigrationsContext): void {
-  Object.assign(target, buildMigrationsFrom(target));
-}
-
-attachMigrations.buildFrom = buildMigrationsFrom;
-
-export default attachMigrations;

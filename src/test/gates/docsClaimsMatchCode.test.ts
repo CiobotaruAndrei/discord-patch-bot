@@ -134,9 +134,10 @@ test("target-ul adaptoarelor ramase nu mai e o punga de chei, exact cum spune do
 test("straturile din care se compune contextul Mongo sunt exact cele enumerate in documentatie", () => {
   const context = loadModule("infra", "mongo", "mongoContext.ts");
   const composed = calls(context)
-    .filter(call => /^attach[A-Za-z]+Module\.buildFrom$/.test(call.callee))
-    .map(call => call.callee.replace(/^attach/, "").replace(/Module\.buildFrom$/, ""));
-  assert.ok(composed.length > 0, "contextul se compune prin buildFrom pe straturi");
+    .flatMap(call => /^attach([A-Za-z]+)Module\.buildFrom$/.exec(call.callee)?.[1]
+      ?? (/^with[A-Z]\w*$/.test(call.args[0] ?? "") ? /^create([A-Z]\w*)$/.exec(call.callee)?.[1] : undefined)
+      ?? []);
+  assert.ok(composed.length > 0, "contextul se compune prin fabrici pe straturi");
 
   const doc = readDoc(FUNCTION_MAP_DOC);
   const listed = /in ordinea dependentelor \(`([^`]+)`\)/.exec(doc);

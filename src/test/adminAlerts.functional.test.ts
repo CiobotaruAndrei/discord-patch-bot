@@ -1,4 +1,4 @@
-import attachAdminAlerts from "../infra/mongo/adminAlerts.js";
+import { createAdminAlerts } from "../infra/mongo/adminAlerts.js";
 import { valueAt } from "./recordedValuePath.js";
 import { testRuntimeEnv } from "./runtimeEnvTestKit.js";
 import { inLanguage, tr } from "../shared/language/botLanguage.js";
@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 type CooldownDoc = { _id: string; lastSentAt: Date };
 type CooldownFilter = { _id: string; lastSentAt?: { $lte: Date } };
 type CooldownUpdate = { $set: { lastSentAt: Date } };
-type AdminAlertsTarget = Parameters<typeof attachAdminAlerts.buildFrom>[0];
+type AdminAlertsTarget = Parameters<typeof createAdminAlerts>[0];
 
 function makeAdminAlertsContext(opts: {
   axiosPostFails?: boolean;
@@ -80,7 +80,7 @@ function makeAdminAlertsContext(opts: {
     axios,
     logger: (level: string, context: string, msg: string) => { logs.push({ level, context, msg }); }
   };
-  const runtime = attachAdminAlerts.buildFrom(target);
+  const runtime = createAdminAlerts(target);
   return {
     adminAlert: runtime.adminAlert,
     setAdminAlertDiscordClient: runtime.setAdminAlertDiscordClient,
@@ -144,7 +144,7 @@ test("adminAlert skip when ADMIN_WEBHOOK_URL is empty", async () => {
     axios: { post: async () => { throw new Error("trebuie sa nu fie apelat"); } },
     logger: () => undefined
   };
-  const runtime = attachAdminAlerts.buildFrom(target);
+  const runtime = createAdminAlerts(target);
 
   await runtime.adminAlert("test", "test", "test");
 });
@@ -261,4 +261,15 @@ test("raportul operatorului pleaca pe webhook, iar un webhook picat ajunge ca er
   await working.sendOperatorReport(() => payload);
   assert.deepEqual(working.posts, [{ url: "https://discord.example/webhook", payload }]);
   await assert.rejects(makeAdminAlertsContext({ axiosPostFails: true }).sendOperatorReport(() => payload), /503/);
+});
+
+test("doua instante de alerte isi pastreaza fiecare webhook-ul si pauza din memorie", async () => {
+  const first = makeAdminAlertsContext({ databaseDown: true, webhookUrl: "https://discord.example/primul" });
+  const second = makeAdminAlertsContext({ databaseDown: true, webhookUrl: "https://discord.example/al-doilea" });
+
+  await first.adminAlert("cron:fatal", "Cron a esuat", "Mongo down");
+  await second.adminAlert("cron:fatal", "Cron a esuat", "Mongo down");
+
+  assert.deepEqual(first.posts.map(post => post.url), ["https://discord.example/primul"]);
+  assert.deepEqual(second.posts.map(post => post.url), ["https://discord.example/al-doilea"]);
 });

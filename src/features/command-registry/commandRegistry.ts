@@ -13,7 +13,7 @@ import type { CommandGame, InteractionRoute } from "../command-routing/commandHa
 import { chatInputRoute } from "../command-routing/commandHandler.js";
 import { reportingFailures } from "../command-routing/commandFailure.js";
 
-import type { MaybePromise } from "../../shared/utilities.js";
+import type { MaybePromise } from "../../shared/concurrentWork.js";
 type GuildGameFilter = Pick<GuildSettings, "enabledGames">;
 
 interface CommandRegistryContext {

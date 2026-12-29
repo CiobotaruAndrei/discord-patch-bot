@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import attachMigrations from "../../infra/mongo/migrations.js";
+import { createMigrations } from "../../infra/mongo/migrations.js";
 import { MigrationDriftError, planMigrations } from "../../infra/mongo/migrations/migrationLedger.js";
 import { MigrationLockLostError, keepLockAlive } from "../../infra/mongo/migrations/migrationLockLease.js";
 import { MIGRATION_MANIFEST } from "../../infra/mongo/migrations/migrationManifest.js";
@@ -45,7 +45,7 @@ function setup(stored: { system?: MigrationDocument[]; ledger?: MigrationDocumen
     return documents;
   };
   const locks: Array<string | null> = [];
-  const runtime = attachMigrations.buildFrom({
+  const runtime = createMigrations({
     mongoose: { connection: { db: {}, collection: name => memoryCollection(documentsOf(name)) } },
     acquireDbLock: async () => locks.length > 0 ? locks.shift() ?? null : "token",
     renewDbLock: async () => true,

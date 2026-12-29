@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { loadModule, calls, callsWithin, functionNames, importedModules } from "./sourceStructureQueries.js";
+import { loadModule, loadModulesUnder, calls, callsWithin, functionNames, importedModules } from "./sourceStructureQueries.js";
 
 const appRuntime = loadModule("app", "appRuntime.ts");
 const gateway = loadModule("app", "runtime", "gatewayFeatureRuntimes.ts");
+const gatewayRoot = [gateway, ...loadModulesUnder(["app", "runtime", "protections"])];
 const schedulerTasks = loadModule("app", "runtime", "schedulerFeatureTasks.ts");
 
 const GATEWAY_FEATURE_FACTORIES = [
@@ -25,7 +26,7 @@ test("feature-urile de gateway se construiesc in modulul lor, nu in asamblarea c
       `${factory} nu se mai apeleaza din appRuntime: ar rula pentru orice rol, inclusiv pentru unul care nu primeste intent-urile necesare`
     );
   }
-  const gatewayBuilt = calls(gateway).map(call => call.callee);
+  const gatewayBuilt = gatewayRoot.flatMap(calls).map(call => call.callee);
   for (const factory of GATEWAY_FEATURE_FACTORIES) {
     assert.ok(gatewayBuilt.includes(factory), `${factory} traieste in radacina de compunere a gateway-ului`);
   }
@@ -66,7 +67,7 @@ test("runtime-ul de moderare are un singur proprietar, deci o singura instanta p
 });
 
 test("cele doua radacini de compunere nu se amesteca", () => {
-  const gatewayImports = importedModules(gateway);
+  const gatewayImports = gatewayRoot.flatMap(importedModules);
   for (const forbidden of ["scheduler/", "runtimeSchedulers"]) {
     assert.ok(
       !gatewayImports.some(module => module.includes(forbidden)),

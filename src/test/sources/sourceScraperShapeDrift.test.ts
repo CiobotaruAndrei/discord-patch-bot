@@ -9,7 +9,7 @@ import type { HttpReq } from "../../sources/deals/dealHelpers.js";
 import { createListingUpdates } from "../../sources/updates/listingUpdates.js";
 import attachDeals from "../../sources/deals/index.js";
 import attachSteam from "../../sources/steam/index.js";
-import attachUtilities from "../../shared/utilities.js";
+import { runConcurrent } from "../../shared/concurrentWork.js";
 
 
 
@@ -58,7 +58,7 @@ test("updates source reports schema drift when listing HTML has no valid anchors
     logger: (level: string, context: string, message: string) => logs.push({ level, context, message }),
     SchemaDriftError: TestSchemaDriftError
   };
-  const runtime = createListingUpdates({ ...context, runConcurrent: attachUtilities.runConcurrent, FETCH_CONCURRENCY_LISTING: 2 });
+  const runtime = createListingUpdates({ ...context, runConcurrent, FETCH_CONCURRENCY_LISTING: 2 });
 
   await assert.rejects(
     () => runtime.fetchListingBasedUpdate({

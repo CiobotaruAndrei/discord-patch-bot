@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 
 import attachMongoModels from "../../infra/mongo/models.js";
-import attachGuildSettings from "../../infra/mongo/guildSettings.js";
+import { createGuildSettings } from "../../infra/mongo/guildSettings.js";
 import attachGuildSliceSources from "../../infra/mongo/guildSliceSources.js";
 import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import { routeGuildSliceWrites } from "../../infra/mongo/sliceRoutedGuildModel.js";
@@ -46,7 +46,7 @@ const GuildModel = routeGuildSliceWrites(models.GuildModel, [
   { domain: "youtube", fields: YOUTUBE_FIELDS, model: models.GuildYoutubeStateModel }
 ], {});
 const moderation = createModerationStore(GuildModel, models.GuildModerationModel);
-const settings = attachGuildSettings.buildFrom({
+const settings = createGuildSettings({
   env: { GUILD_CACHE_TTL_MS: 60_000, GUILD_CACHE_MAX_SIZE: 100 },
   GuildModel: models.GuildModel,
   guildSettingsBus,

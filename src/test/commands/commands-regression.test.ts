@@ -14,7 +14,7 @@ const runtimeFiles = [
   "config/configLoader.js",
   "shared/domain.js",
   "shared/env.js",
-  "shared/utilities.js",
+  "shared/concurrentWork.js",
   "shared/logging.js",
   "infra/http/client.js",
   "infra/http/contentNormalization.js",
@@ -24,6 +24,7 @@ const runtimeFiles = [
   "infra/mongo/adminAlerts.js",
   "infra/mongo/locks.js",
   "infra/mongo/migrations.js",
+  "infra/mongo/mongoRetry.js",
   "infra/mongo/systemState.js",
   "sources/steam/index.js",
   "sources/deals/index.js",
@@ -228,13 +229,13 @@ test("shared logging and env modules keep TypeScript contracts after build", () 
   ]);
 });
 
-test("shared domain and utilities modules keep TypeScript contracts after build", () => {
+test("shared domain and Mongo retry modules keep TypeScript contracts after build", () => {
   expectAll(runtimeSource, [
     /class SchemaDriftError/,
     /SCHEMA_DRIFT/,
     defines("getCurrencyConfig"),
     defines("formatPrice"),
-    defines("attachUtilities"),
+    defines("createMongoRetry"),
     defines("isTransientMongoError"),
     defines("withMongoRetry")
   ]);
@@ -242,12 +243,12 @@ test("shared domain and utilities modules keep TypeScript contracts after build"
 
 test("Mongo helper modules keep TypeScript contracts after build", () => {
   expectAll(runtimeSource, [
-    defines("attachGuildSettings"),
+    defines("createGuildSettings"),
     defines("getGuildSettings"),
     defines("invalidateGuildCache"),
     defines("cleanGuildCache"),
     defines("getGuildCacheSize"),
-    defines("attachAdminAlerts"),
+    defines("createAdminAlerts"),
     defines("adminAlert"),
     /ADMIN_ALERT/
   ]);
@@ -259,7 +260,7 @@ test("Mongo state and migration modules keep TypeScript contracts after build", 
     defines("buildSystemStateFrom"),
     /getSystemTimes = async/,
     /saveSystemTimes = async/,
-    defines("attachMigrations"),
+    defines("createMigrations"),
     defines("runMigrations"),
     /ALL_MIGRATIONS/
   ]);

@@ -3,7 +3,7 @@
 import type { AutocompleteInteraction, ButtonInteraction, ChatInputCommandInteraction, Interaction } from "discord.js";
 import type { GameConfig } from "../../config/configTypes.js";
 
-import type { MaybePromise } from "../../shared/utilities.js";
+import type { MaybePromise } from "../../shared/concurrentWork.js";
 
 export type CommandGame = Pick<GameConfig, "key" | "name" | "appId" | "aliases">;
 
