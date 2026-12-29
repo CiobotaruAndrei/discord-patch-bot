@@ -22,6 +22,7 @@ export function createFutureReleaseNotificationRuntime(
     chooseBestSteamMatch: deps.chooseBestSteamMatch,
     fetchSteamPriceDetails: deps.fetchSteamPriceDetails,
     DEFAULT_CURRENCY: deps.DEFAULT_CURRENCY,
+    withMongoRetry: deps.withMongoRetry,
     adminAlert: deps.adminAlert
   });
 }

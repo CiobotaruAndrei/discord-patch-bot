@@ -12,6 +12,7 @@ const NEW_UPDATE_SHARE = 0.3;
 const NEW_DEAL_SHARE = 0.6;
 const SOURCE_FAILURE_SHARE = 0.1;
 const OUTAGE_SHARE = 0.35;
+const WATCHED_DEAL_SHARE = 0.4;
 const FINAL_CYCLES = 12;
 const CYCLES_PER_DAY = 25;
 const OUTAGES: readonly OutageKind[] = ["baza de date", "erori Discord", "limitari Discord"];
@@ -100,14 +101,21 @@ export function createChangingSources(random: () => number): ChangingSources {
   };
 }
 
+const personalMark = (mark: string): string => `alerta personala ${mark}`;
+
 function deliveredMarks(activity: DiscordActivity): string[] {
   return activity.messages.flatMap(({ message }) => recordsIn(message.embeds)
-    .flatMap(embed => [...new Set(`${textOf(embed.title)} ${textOf(embed.description)} ${JSON.stringify(embed.fields ?? "")}`.match(NEWS_MARK) ?? [])]));
+    .flatMap(embed => {
+      const text = `${textOf(embed.title)} ${textOf(embed.description)} ${JSON.stringify(embed.fields ?? "")}`;
+      const isPersonal = text.includes("/personal-price-alert");
+      return [...new Set(text.match(NEWS_MARK) ?? [])].map(mark => isPersonal ? personalMark(mark) : mark);
+    }));
 }
 
 export interface DeliveryQueue {
   makeDue(): Promise<unknown>;
   startNextDay(): Promise<unknown>;
+  watchPrice(gameName: string): Promise<unknown>;
   abandonedMarks(): Promise<readonly string[]>;
 }
 
@@ -119,6 +127,7 @@ export async function runRandomNotifications(
   const random = seededRandom(seed);
   const problems: string[] = [];
   const delivered = new Map<string, number>();
+  const watched: string[] = [];
   const outages = createSimulatedOutages(random, simulation.failRequests);
 
   async function run(path: string, values: Record<string, string | number> = {}): Promise<void> {
@@ -152,7 +161,13 @@ export async function runRandomNotifications(
   await cycle(null);
   for (let index = 0; index < cycles; index += 1) {
     for (const game of games) if (random() < NEW_UPDATE_SHARE) sources.publishUpdate(game);
-    if (random() < NEW_DEAL_SHARE) sources.publishDeal();
+    if (random() < NEW_DEAL_SHARE) {
+      const { mark } = sources.publishDeal();
+      if (random() < WATCHED_DEAL_SHARE) {
+        watched.push(mark);
+        await queue.watchPrice(mark);
+      }
+    }
     if (random() < SOURCE_FAILURE_SHARE) sources.failNext();
     if (index % CYCLES_PER_DAY === 0) await queue.startNextDay();
     await cycle(random() < OUTAGE_SHARE ? OUTAGES[Math.floor(random() * OUTAGES.length)] : null);
@@ -162,6 +177,10 @@ export async function runRandomNotifications(
     await cycle(null);
   }
 
+  for (const mark of watched) {
+    const times = delivered.get(personalMark(mark)) ?? 0;
+    if (times !== 1) problems.push(`${personalMark(mark)} a fost trimisa de ${times} ori`);
+  }
   const abandoned = new Set(await queue.abandonedMarks());
   for (const { mark, seenInCalmCycle, isStartingPoint } of sources.published) {
     const times = delivered.get(mark) ?? 0;

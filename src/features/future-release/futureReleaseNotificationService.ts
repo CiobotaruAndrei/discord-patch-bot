@@ -63,6 +63,7 @@ export interface FutureReleaseNotificationServiceDeps {
   chooseBestSteamMatch(items: SteamSearchItem[], query: string, options?: { forceGameOnly?: boolean }): SteamSearchItem | null;
   fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamAppDetailsSummary | null>;
   DEFAULT_CURRENCY: string;
+  withMongoRetry<T>(fn: () => Promise<T>, options?: { label?: string }): Promise<T>;
   adminAlert?: ChannelLossAlert;
   now?: () => Date;
 }
@@ -250,7 +251,7 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
         : computed.nextState;
 
       try {
-        const persisted = await persistFutureReleaseState(
+        const persisted = await deps.withMongoRetry(() => persistFutureReleaseState(
           GuildModel,
           guildId,
           activationId,
@@ -262,7 +263,7 @@ export function createFutureReleaseNotificationService(deps: FutureReleaseNotifi
             preorderPrice: observed.observation.preorderPrice
           },
           at
-        );
+        ), { label: "futureRelease:persist" });
         if (!persisted) continue;
       } catch (error) {
         initializationComplete = initializationComplete && entry.baselineDone === true;

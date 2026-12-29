@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 
 import { mongoIsReachable, startCommandSimulation, type CommandSimulation } from "./commandSimulation.js";
+import { createPersonalPriceAlertRepository } from "../../features/personal-alerts/personalPriceAlertRepository.js";
+import { SIMULATED_IDS } from "./simulatedGuild.js";
 import { seededRandom } from "./randomCommandsRun.js";
 import { NEWS_MARK, createChangingSources, runRandomNotifications, type DeliveryQueue } from "./randomNotifications.js";
 
@@ -19,7 +21,9 @@ test(`fiecare noutate ajunge o singura data, oricum ar cadea sursele, Discord sa
   const sources = createChangingSources(seededRandom(SEED));
   simulation = await startCommandSimulation("working", { acceleratedTime: true, adaptSources: sources.adapt });
   const { connection } = mongoose;
+  const personalAlerts = createPersonalPriceAlertRepository(mongoose.model("PersonalPriceAlert"));
   const queue: DeliveryQueue = {
+    watchPrice: gameName => personalAlerts.save({ userId: SIMULATED_IDS.member, game: { name: gameName }, threshold: 15, currency: "EUR", language: "ro" }),
     makeDue: () => connection.collection("notificationOutbox").updateMany({}, { $set: { availableAt: new Date(0), lockedUntil: null } }),
     startNextDay: () => connection.collection("guilds").updateMany({}, { $set: { digestLastSentDay: null } }),
     async abandonedMarks() {

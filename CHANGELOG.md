@@ -1,7 +1,7 @@
 # Changelog
 
 - **Rezumatul zilnic nu mai pierde update-uri.** Cu `/start daily-digest` pornit, al saselea update al aceluiasi joc intr-o zi il scotea pe primul din asteptare, fara niciun mesaj. Acum se pastreaza cel putin 30 pe joc.
-- **O cadere scurta a bazei de date dupa trimitere nu mai dubleaza o notificare din coada.** Confirmarea livrarii se incerca o singura data; acum se reincearca, ca restul scrierilor.
+- **O cadere scurta a bazei de date dupa trimitere nu mai dubleaza o notificare din coada.** Confirmarea livrarii se incerca o singura data; acum se reincearca, ca restul scrierilor. La fel alertele personale de pret si cele din `/future-release`.
 - **Erorile salvate apar in limba serverului** in `/youtube notify status`, `/youtube list`, starea mentenantei si starea surselor. Pe serverele in engleza ramaneau in romana.
 - **Notificarile sunt verificate cu surse simulate** (`npm run test:notifications:random`): update-uri si reduceri noi la fiecare ciclu, cu surse, Discord si MongoDB care cad uneori, cu si fara coada de livrare sau rezumat zilnic. Testul pica daca o noutate se pierde sau vine de doua ori.
 - **Refacerea de dupa un raid pastreaza ce a schimbat ownerul sau ce era aprobat.** Se anuleaza doar restul. Inainte, schimbarile ownerului din timpul raidului si din ultimele 5 minute dinaintea lui erau anulate si ele.
