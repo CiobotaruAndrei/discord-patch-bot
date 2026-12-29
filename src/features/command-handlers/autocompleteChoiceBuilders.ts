@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type {
   InteractionGuildRef,
   StringOption
@@ -10,7 +11,6 @@ import { tr } from "../../shared/language/botLanguage.js";
 
 export type AutocompleteGame = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
 export type AutocompleteChoice = { name: string; value: string };
-export type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
 export type GuildSettingsLite = {
   enabledGames?: string[];
   priceAlerts?: Array<{ gameKey?: string }>;
@@ -27,7 +27,7 @@ export type StoredValueKind = "game-alias" | "future-release" | "watchlist-game"
 type ChoiceBuilderInteraction = { guild?: InteractionGuildRef | null; options: StringOption };
 
 type AutocompleteChoiceBuilderDeps = {
-  logger: Logger;
+  logger: LoggerFunction;
   getGuildSettings: (guildId: string) => Promise<GuildSettingsLite | null>;
 };
 

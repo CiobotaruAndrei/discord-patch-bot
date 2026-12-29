@@ -1,4 +1,5 @@
-import type { ActionRowComponent, ButtonComponent, ChainableEmbed, PresentationLogger } from "./presentationContracts.js";
+import type { LoggerFunction } from "../../shared/logging.js";
+import type { ActionRowComponent, ButtonComponent, ChainableEmbed } from "./presentationContracts.js";
 import { createInteractionReplyHelpers } from "./interactionReplyHelpers.js";
 import { createNotificationEmbeds } from "./notificationEmbeds.js";
 import { createPaginationControls } from "./paginationControls.js";
@@ -19,7 +20,7 @@ type CommandUiDeps = {
   ButtonStyle: { Primary: unknown; Secondary: unknown };
   ComponentType: { Button: unknown };
   MessageFlags: { Ephemeral: number };
-  logger: PresentationLogger;
+  logger: LoggerFunction;
   checkUserCooldown(userId: unknown, command: string): { allowed: boolean; remainingMs?: number };
   COLORS: Record<string, number>;
   truncate(value: unknown, maxLen: number): string;

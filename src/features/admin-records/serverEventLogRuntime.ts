@@ -1,5 +1,7 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
+import { waitFor } from "../../shared/wait.js";
 import { AuditLogEvent } from "discord.js";
 import { errorCode, errorMessage } from "../../shared/errors.js";
 import { readAuditEntries, type AuditEntry } from "../../shared/auditLogReading.js";
@@ -35,7 +37,7 @@ interface ModeratedTarget {
 
 export interface ServerEventLogDeps {
   GuildAuditLogModel: GuildAuditLogModelLike;
-  logger?: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger?: LoggerFunction;
   now?: () => number;
   sleep?: (milliseconds: number) => Promise<void>;
   auditRetryDelaysMs?: readonly number[];
@@ -73,13 +75,9 @@ function mayHaveChanged(entry: AuditEntry, field: string | undefined): boolean {
   return entry.changes.some(change => change.key === field);
 }
 
-function defaultSleep(milliseconds: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, milliseconds));
-}
-
 export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
   const now = deps.now ?? Date.now;
-  const sleep = deps.sleep ?? defaultSleep;
+  const sleep = deps.sleep ?? waitFor;
   const retryDelays = deps.auditRetryDelaysMs ?? [0, 350, 900];
   const memberRemoveDelayMs = deps.memberRemoveDelayMs ?? 1_200;
   const moderatedTargets = new Map<string, ModeratedTarget>();

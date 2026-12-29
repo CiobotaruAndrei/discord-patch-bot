@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { BotConfig, GameConfig } from "../../config/configTypes.js";
 import type { CronMetricRecorder } from "../../shared/metricRecorderPorts.js";
@@ -8,7 +9,6 @@ import { buildCronCycleJobs, runCronJobs } from "./cronJobRunner.js";
 import { createRearmingTimer } from "./rearmingTimer.js";
 import { createLockHeartbeat } from "./lockHeartbeat.js";
 
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 import type { ParseEnvNumber } from "../../shared/envNumberTypes.js";
 type ErrorFormatter = (err: unknown) => string;
 type AdminAlert = (kind: string, title: string, body: string) => Promise<unknown>;
@@ -68,7 +68,7 @@ interface CreateCronControllerDeps {
   mongoose: MongooseLike;
   performance: PerformanceLike;
   crypto: CryptoLike;
-  logger: Logger;
+  logger: LoggerFunction;
   env: Pick<RuntimeEnv, "GLOBAL_HEALTH_WINDOW" | "GLOBAL_HEALTH_MIN_RATIO">;
   parseEnvNumber: ParseEnvNumber;
   acquireDbLock: AcquireDbLock;

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { createGuildDomainSliceStore } from "../../shared/guildDomainSliceStore.js";
 import { MODERATION_FIELDS } from "../../shared/guildModerationFields.js";
 
@@ -7,9 +8,7 @@ import type { ModerationGuildModel } from "./moderationModel.js";
 
 export { MODERATION_FIELDS };
 
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-
-export function moderationStateModel(guildModel: ModerationGuildModel, moderationModel: ModerationGuildModel | undefined, logger?: Logger): ModerationGuildModel {
+export function moderationStateModel(guildModel: ModerationGuildModel, moderationModel: ModerationGuildModel | undefined, logger?: LoggerFunction): ModerationGuildModel {
   if (!moderationModel) return guildModel;
   return createModerationStore(guildModel, moderationModel, guildId => {
     logger?.("INFO", "MODERATION_STORE", "Starea de moderare a fost mutata in colectia dedicata", { guildId });

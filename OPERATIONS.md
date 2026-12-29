@@ -250,6 +250,8 @@ intre timp.
   intrerupta ramane `running` si se reia la urmatorul boot, deci fiecare migrare trebuie sa fie idempotenta.
 - Dupa ce adaugi o migrare, ruleaza `npm run migrations:manifest`. Pentru o rescriere care chiar nu schimba
   efectul: `npm run build:ts`, apoi `npm run migrations:manifest:prebuilt -- --equivalent`.
+- Migrarea 25 muta setarile anti-raid, reclame si moderation-guard din `guilds` in `guildSecurity`. O versiune mai veche a botului nu
+  le mai gaseste in `guilds` si porneste cu aceste protectii oprite: daca revii la ea, restaureaza si copia bazei facuta inainte.
 - Escape hatch de urgenta: `MIGRATIONS_CONTINUE_ON_ERROR=true` porneste botul **oricum** peste o migrare
   esuata (log `ERROR MIGRATE ... continui fara ele` + admin alert `boot:migrations`). Foloseste-l doar
   temporar, constient ca schema poate fi inconsistenta (risc de duplicate). Revino la fail-fast (scoate

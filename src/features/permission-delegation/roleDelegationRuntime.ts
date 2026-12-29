@@ -1,5 +1,6 @@
 "use strict";
 
+import { waitFor } from "../../shared/wait.js";
 import type { PermissionDelegationRuntimeDeps, RoleLike, MemberLike } from "./permissionDelegationContext.js";
 import { AUDIT_LOG_RETRY_DELAYS_MS, recentlyAddedRoleIds, revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, auditMatch, isTrustedActor, matchWithRetry, explicitProtectedPermissions, explicitlyHas, grantedProtectedPermissions, protectedMask, requireBitfield, roles } from "./permissionDelegationContext.js";
 import { collectStepFailures } from "../../shared/stepFailures.js";
@@ -11,11 +12,10 @@ import { tr } from "../../shared/language/botLanguage.js";
 
 export function createRoleDelegationRuntime(deps: PermissionDelegationRuntimeDeps, observer: SensitiveActionObserver) {
   const now = deps.now ?? Date.now;
-  const wait = deps.wait ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
+  const wait = deps.wait ?? waitFor;
   const { observeSensitiveAction, shouldSendIndividualAlert, markProcessed, processedAuditEntries } = observer;
 
   const authorized = createDelegationAuthorizer(deps);
-
 
   async function handleRoleUpdate(previous: RoleLike, next: RoleLike): Promise<void> {
     const granted = grantedProtectedPermissions(

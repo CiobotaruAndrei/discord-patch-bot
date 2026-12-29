@@ -1,5 +1,5 @@
-type JournalLogger = (level: string, context: string, message: string, meta?: unknown) => void;
 
+import type { LoggerFunction } from "./logging.js";
 type OperationJournalStatus = "pending" | "leased" | "done" | "superseded" | "failed";
 
 interface OperationJournalDoc {
@@ -55,7 +55,7 @@ interface JournaledOperationOptions {
 
 interface CreateOperationJournalDeps<KindMap> {
   JournalModel: OperationJournalModelLike;
-  logger: JournalLogger;
+  logger: LoggerFunction;
   executors: Readonly<Record<string, OperationExecutor>> & { readonly [K in keyof KindMap]?: OperationExecutor };
   schemaVersions?: Readonly<Record<string, number>> & { readonly [K in keyof KindMap]?: number };
   now?: () => Date;
@@ -93,7 +93,6 @@ function fallbackVersion(at: Date, key: string): string {
 
 export { OperationAlreadyRunningError, errorText, fallbackVersion };
 export type {
-  JournalLogger,
   OperationJournal,
   OperationJournalDoc,
   OperationJournalModelLike,

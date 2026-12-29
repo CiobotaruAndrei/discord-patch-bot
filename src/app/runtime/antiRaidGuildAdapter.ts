@@ -1,5 +1,7 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
+import { waitFor } from "../../shared/wait.js";
 import { PermissionFlagsBits } from "discord.js";
 
 import { numberOrNull, recordOf, textOf, textOrNull } from "../../shared/unknownValues.js";
@@ -45,8 +47,6 @@ const BOT_ADD_WINDOW_MS = 60_000;
 const BOT_ADD_RETRY_DELAYS_MS = [0, 1_000, 2_000] as const;
 const TIMEOUT_CAP_MS = 28 * 24 * 3_600_000;
 const RETRYABLE_CODES = new Set([500, 502, 503, 504, 429]);
-
-type Logger = (level: string, scope: string, message: string, detail?: Record<string, unknown>) => void;
 
 const AUDIT_WINDOW_MS = 60_000;
 const UNKNOWN_MEMBER_CODE = 10007;
@@ -94,9 +94,9 @@ export function adaptRaidGuild(
   guild: unknown,
   guildId: string,
   readGuildSettings: (guildId: string) => Promise<{ antiRaidAlertChannelId?: string | null; permissionRequestChannelId?: string | null; lockedChannelIds?: readonly string[] } | null>,
-  logger?: Logger,
+  logger?: LoggerFunction,
   now: () => number = Date.now,
-  wait: (ms: number) => Promise<void> = ms => new Promise<void>(resolve => setTimeout(resolve, ms)),
+  wait: (ms: number) => Promise<void> = waitFor,
   reportUndelivered: (guildId: string, body: string, subject: string) => Promise<unknown> = async () => undefined
 ): RaidGuildPort {
   function channel(channelId: string): unknown {

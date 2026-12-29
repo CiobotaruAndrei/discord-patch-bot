@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { createKeyedSerial } from "../../shared/keyedSerial.js";
 import { lookupApproval } from "../moderation-guard/approvalLookup.js";
 import { createWebhookSnapshotRepository } from "./webhookSnapshotRepository.js";
@@ -9,7 +10,6 @@ import { APPROVAL_UNREADABLE_OUTCOME, describeSanctionOutcome, executeElevatedRo
 
 import type { WebhookSnapshotModelLike } from "./webhookSnapshotRepository.js";
 import type { WebhookChange, WebhookSnapshotEntry } from "./webhookGuardTypes.js";
-import type { LogLevel } from "../../shared/logging.js";
 import { tr, msg, translated } from "../../shared/language/botLanguage.js";
 
 interface WebhookGuardActor {
@@ -51,7 +51,7 @@ export interface WebhookGuardDeps {
   reportRaidActor?: (guildId: string, actorId: string, surface: string) => Promise<unknown>;
   rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
   reportRaidWebhook?: (guildId: string, webhookId: string) => Promise<unknown>;
-  logger?: (level: LogLevel, scope: string, message: string, meta?: Record<string, unknown>) => void;
+  logger?: LoggerFunction;
   now?: () => number;
 }
 

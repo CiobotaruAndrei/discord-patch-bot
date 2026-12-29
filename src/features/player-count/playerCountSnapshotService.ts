@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 export type { PlayerCountSnapshot, PlayerCountHistoryPoint, PlayerCountRecord, PlayerCountEndpoints } from "./playerCountTypes.js";
 
 import type { GameConfig } from "../../config/configTypes.js";
@@ -34,7 +35,7 @@ interface PlayerCountSnapshotDeps {
   PlayerCountRecordModel?: PlayerCountRecordModelLike;
   GuildModel?: GuildModelLike;
   fetchSteamCurrentPlayers(appId: string | number): Promise<SteamCurrentPlayersLike>;
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
   adminAlert?: ChannelLossAlert;
 }
 
@@ -48,9 +49,6 @@ const REFRESH_CONCURRENCY = 5;
 const CHANGE_COOLDOWN_MS = 6 * 60 * 60_000;
 const COMPARABLE_MEASUREMENT_MS = 6 * 60 * 60_000;
 const RECORD_ANNOUNCEMENT_COOLDOWN_MS = 24 * 60 * 60_000;
-
-
-
 
 function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
   const {

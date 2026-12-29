@@ -1,8 +1,9 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { decodeHostedStatusResponse, decodeStatusPageResponse } from "../../sources/responseDecoders.js";
 import type { GameConfig } from "../../config/configTypes.js";
-import type { ChainableEmbed, PresentationLogger } from "./presentationContracts.js";
+import type { ChainableEmbed } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
 import { dealEndLabel } from "../../domain/deals/dealEndDate.js";
 import { tr } from "../../shared/language/botLanguage.js";
@@ -39,7 +40,7 @@ interface SteamAppDetails {
 export interface GameStatusEmbedsDeps {
   EmbedBuilder: new () => ChainableEmbed;
   COLORS: Record<string, number>;
-  logger: PresentationLogger;
+  logger: LoggerFunction;
   httpReq(method: string, url: string, options?: Record<string, unknown>): Promise<HttpResponse>;
   DEFAULT_CURRENCY: string;
   formatPrice(value: unknown, currencyCode?: string): string;

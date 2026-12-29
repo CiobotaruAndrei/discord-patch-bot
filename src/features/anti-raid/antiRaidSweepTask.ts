@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 const DEFAULT_SWEEP_INTERVAL_MS = 60_000;
 
 interface SweepTimer {
@@ -9,7 +10,7 @@ interface SweepTimer {
 interface SweepTaskDeps {
   sweep: () => Promise<string[]>;
   intervalMs?: number;
-  logger?: (level: string, scope: string, message: string, detail?: Record<string, unknown>) => void;
+  logger?: LoggerFunction;
   setTimer?: (handler: () => void, ms: number) => SweepTimer;
   clearTimer?: (handle: SweepTimer) => void;
 }

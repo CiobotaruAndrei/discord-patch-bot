@@ -1,4 +1,6 @@
 "use strict";
+import type { CommandLogEnd } from "../command-presentation/presentationContracts.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import { matchesCommandAnywhere } from "../command-routing/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
@@ -16,13 +18,9 @@ import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
 
-
 type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionGuildRef> & AlwaysReplies & {
   client?: { isReady?: () => boolean; ws?: { ping?: number } } | null;
 };
-
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
 
 interface CacheSizesLike { single: number; dlc: number }
 
@@ -36,7 +34,7 @@ interface HealthSnapshot {
 }
 
 interface HealthDeclaredKeysDeps {
-  logger: Logger;
+  logger: LoggerFunction;
   enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
   startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
   safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
@@ -118,12 +116,10 @@ function isHealthCommand(interaction: unknown): boolean {
   return matchesCommandAnywhere(interaction, "health");
 }
 
-
 type HealthContextWithDb = HealthContext & {
   GuildModel?: { db?: { readyState?: number } };
   redis?: { status(): RedisStatus };
 };
-
 
 function buildHealthCommandHandler(target: HealthContextWithDb) {
   const getMongoReadyState = () => {

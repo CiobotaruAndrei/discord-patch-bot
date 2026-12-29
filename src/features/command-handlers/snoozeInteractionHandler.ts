@@ -1,4 +1,5 @@
 "use strict";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
@@ -25,10 +26,8 @@ import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = string | { content: string; flags?: number };
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
-
 
 type SnoozeInteractionDeps = {
   GuildModel: GuildWriteModel;
@@ -38,7 +37,7 @@ type SnoozeInteractionDeps = {
 };
 
 type SnoozeContext = SnoozeInteractionDeps & {
-  logger?: Logger;
+  logger?: LoggerFunction;
 };
 
 function commandError(message: string, MessageFlags: { Ephemeral: number }): InteractionPayload {
@@ -99,7 +98,6 @@ function createSnoozeInteractionHandler(deps: SnoozeInteractionDeps) {
 function isSnoozeCommand(interaction: unknown): boolean {
   return matchesGuildCommand(interaction, "snooze", "unsnooze");
 }
-
 
 function buildSnoozeCommandHandler(target: SnoozeContext) {
   const handlers = createSnoozeInteractionHandler({

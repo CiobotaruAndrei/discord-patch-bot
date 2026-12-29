@@ -1,5 +1,6 @@
 "use strict";
 
+import { waitFor } from "../../shared/wait.js";
 import { errorMessage } from "../../shared/errors.js";
 import { createRaidIncidentRepository } from "./antiRaidIncidentRepository.js";
 import {
@@ -93,7 +94,7 @@ function pendingChannels(incident: RaidIncidentRecord, step: InterventionStep): 
 export function createRaidIntervention(deps: InterventionDeps) {
   const incidents = createRaidIncidentRepository(deps.RaidIncidentModel);
   const now = deps.now ?? Date.now;
-  const wait = deps.wait ?? (async (ms: number) => { await new Promise(resolve => setTimeout(resolve, ms)); });
+  const wait = deps.wait ?? waitFor;
   const retryAttempts = deps.retryAttempts ?? DEFAULT_RETRY_ATTEMPTS;
   const retryDelayMs = deps.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS;
   const alertedAt = new Map<string, number>();

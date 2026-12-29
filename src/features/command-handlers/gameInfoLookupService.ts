@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
@@ -8,7 +9,6 @@ import { errorMessage } from "../../shared/errors.js";
 
 export const PLAYER_COUNT_SNAPSHOT_FRESH_MS = 15 * 60_000;
 
-type Logger = (level: string, context: string, message: string, meta?: Record<string, string | number | boolean | null>) => void;
 type SteamSearchCandidate = { id?: string | number; name?: string };
 
 export interface PlayerCountSnapshot {
@@ -17,7 +17,7 @@ export interface PlayerCountSnapshot {
 }
 
 export interface GameInfoLookupDeps {
-  logger: Logger;
+  logger: LoggerFunction;
   searchSteamGameByName(query: string, currency: string): Promise<SteamSearchCandidate[]>;
   chooseBestSteamMatch(items: SteamSearchCandidate[], query: string, options?: { forceGameOnly?: boolean }): SteamSearchCandidate | null;
   fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamAppDetailsSummary | null>;

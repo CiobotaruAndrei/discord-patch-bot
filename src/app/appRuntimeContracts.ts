@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../shared/logging.js";
 import type { ParseEnvNumber } from "../shared/envNumberTypes.js";
 import type { TextPerLanguage } from "../shared/language/botLanguage.js";
 import type { MongoCommandEvents } from "../infra/mongo/commandTimings.js";
@@ -95,7 +96,7 @@ interface RequestContextLike {
 }
 
 export interface MongoContextLike {
-  logger: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger: LoggerFunction;
   env: BootValidatedEnv;
   parseEnvNumber: ParseEnvNumber;
   acquireDbLock: (jobName: string, ttlMs: number) => Promise<string | null>;
@@ -147,8 +148,6 @@ export interface SchedulerMongoContext extends MongoContextLike, ModerationMongo
   loadSourceHealth(): Promise<SourceHealthDoc[]>;
   sendOperatorReport(buildPayload: () => OperatorReportPayload): Promise<void>;
 }
-
-
 
 export interface MongooseLike {
   connect(uri: string, opts: { maxPoolSize: number; monitorCommands: boolean }): Promise<unknown>;

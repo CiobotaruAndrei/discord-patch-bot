@@ -1,4 +1,6 @@
 "use strict";
+import type { CommandLogEnd } from "../command-presentation/presentationContracts.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
@@ -20,9 +22,6 @@ import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption> & AlwaysReplies & { user?: InteractionUserRef };
-
-type DlcHandlerLogger = (level: string, context: string, message: string, meta?: unknown) => void;
-type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
 
 type DlcCacheEntry = {
   dlcList: Array<{ name: string; price: string }>;
@@ -48,7 +47,7 @@ type ChainableEmbed = {
 };
 
 type DlcDeclaredKeysDeps = {
-  logger: DlcHandlerLogger;
+  logger: LoggerFunction;
   enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
   startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
   safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
@@ -188,7 +187,6 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
 function isDlcCommand(interaction: unknown): boolean {
   return matchesGuildCommand(interaction, "dlc");
 }
-
 
 function buildDlcCommandHandler(target: DlcContext) {
   const handlers = createDlcInteractionHandler({

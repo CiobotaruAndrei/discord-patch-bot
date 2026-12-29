@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-routing/commandMatch.js";
 import type {
@@ -23,9 +24,6 @@ import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandGroupOption & SubcommandOption & StringOption & IntegerOption> & AlwaysReplies;
 
-
-type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
-
 type StoredPriceSettings = { currency?: string | null; maxAbsolutePrice?: number } | null;
 
 type SetInteractionDeps = {
@@ -33,7 +31,7 @@ type SetInteractionDeps = {
   formatUserError: (err: unknown, fallback: string, code?: string) => string;
   safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
   safeEdit: (interaction: DiscordInteraction, content: string) => Promise<unknown>;
-  logger: Logger;
+  logger: LoggerFunction;
   SUPPORTED_CURRENCIES: Record<string, unknown>;
   getGuildSettings?: (guildId: string) => Promise<StoredPriceSettings>;
 };

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { errorCode } from "../../shared/errors.js";
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { claimIntoBatch, type ClaimOutcome, type TransientFailurePolicy } from "./notificationClaimBatch.js";
@@ -9,10 +10,8 @@ import type { NotificationEmbed } from "../guild-config/notificationSettingsType
 import type { OutboundChannel } from "../notification-delivery/outboundChannel.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-
 export interface NotificationCycleEnvironment {
-  logger: Logger;
+  logger: LoggerFunction;
   isPermanentDiscordError: (err: unknown) => boolean;
   transientErrorMessage: (err: unknown) => string;
   sleepIfPositive: (ms: number) => Promise<void>;

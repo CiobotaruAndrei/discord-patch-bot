@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import fs from "node:fs";
 import path from "node:path";
 import { getNativeFuzzy, recordNativeFallback } from "../../native/fuzzy.js";
@@ -76,7 +77,7 @@ function readRulesetSource(rulesPath: string): string {
 
 export function loadYaraRuleset(
   rulesPath: string | undefined,
-  logger?: (level: string, context: string, message: string, meta?: unknown) => void
+  logger?: LoggerFunction
 ): YaraRulesetInfo {
   const native = getNativeFuzzy();
   const info = native && typeof native.yaraRulesetInfo === "function" ? native.yaraRulesetInfo() : null;

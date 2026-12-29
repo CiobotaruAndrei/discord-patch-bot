@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../shared/logging.js";
 import { errorMessage } from "../shared/errors.js";
 import { requestOptionsFor } from "./sourcePolicies.js";
 import type { HttpReq } from "./deals/dealHelpers.js";
@@ -26,7 +27,7 @@ export function convertAmount(rates: ExchangeRates, amount: number, from: string
   return Math.round((amount / fromRate) * toRate * 100) / 100;
 }
 
-export function createExchangeRates(deps: { httpReq: HttpReq; logger: (level: string, context: string, message: string, meta?: unknown) => void; now?: () => number }) {
+export function createExchangeRates(deps: { httpReq: HttpReq; logger: LoggerFunction; now?: () => number }) {
   const now = deps.now ?? Date.now;
   let current: { rates: ExchangeRates; loadedAt: number } | null = null;
   let retryAt = 0;

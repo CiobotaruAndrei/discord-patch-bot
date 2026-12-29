@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildExistsModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { isOneOf } from "../../shared/unknownValues.js";
 import { FUTURE_RELEASE_THRESHOLD_DAYS } from "./futureReleaseNotifications.js";
@@ -28,7 +29,6 @@ import { CHANNEL_LOSS_SPECS } from "./channelLossSpecs.js";
 import { stopModuleAfterChannelLoss, type ChannelLossAlert } from "../notification-delivery/channelLoss.js";
 import { inLanguage, tr } from "../../shared/language/botLanguage.js";
 
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type ResolveOutboundChannel = (opts: {
   client: NotificationDiscordClient;
   guild: FutureReleaseGuildDoc;
@@ -57,7 +57,7 @@ interface ObservationResult {
 interface FutureReleaseNotificationServiceDeps {
   GuildModel: FutureReleaseGuildModel;
   listSubscribedGuilds(): Promise<FutureReleaseGuildDoc[]>;
-  logger: Logger;
+  logger: LoggerFunction;
   resolveOutboundChannel: ResolveOutboundChannel;
   searchSteamGameByName(query: string, currency: string): Promise<SteamSearchItem[]>;
   chooseBestSteamMatch(items: SteamSearchItem[], query: string, options?: { forceGameOnly?: boolean }): SteamSearchItem | null;

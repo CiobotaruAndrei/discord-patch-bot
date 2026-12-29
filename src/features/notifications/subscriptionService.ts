@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { errorMessage } from "../../shared/errors.js";
 import { beginActivation, finishActivation, stopSubscription, undoActivation, type SubscriptionKind } from "./subscriptionStateRepository.js";
 import {
@@ -14,7 +15,7 @@ import { tr } from "../../shared/language/botLanguage.js";
 type SubscriptionServiceDeps = {
   GuildModel: GuildWriteModel;
   PlayerCountWatchModel: PlayerCountWatchModelLike & PlayerCountWatchCleanupModel;
-  logger: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger: LoggerFunction;
   OP_UPDATE_OPTS: Record<string, unknown>;
   makeActivationId: () => string;
 };

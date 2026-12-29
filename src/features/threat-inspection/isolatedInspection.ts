@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { createNativeInspectorClient } from "./nativeInspectorProcess.js";
 import {
   decideIsolation,
@@ -8,7 +9,6 @@ import {
   readIsolationSetting,
   readProcessCount
 } from "./nativeInspectorRouting.js";
-import type { InspectorLogger } from "./nativeInspectorProcess.js";
 import type { IsolationSetting } from "./nativeInspectorRouting.js";
 import type { InspectorMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import type { InspectionLimits, InspectionReport } from "./passiveArchiveInspection.js";
@@ -31,7 +31,7 @@ interface IsolatedInspectionDeps {
   binaryPath: string | null;
   processCount: number;
   createClient(binaryPath: string): IsolatedInspectorClient;
-  logger?: InspectorLogger;
+  logger?: LoggerFunction;
 }
 
 export interface IsolatedInspectionRouter {
@@ -121,7 +121,7 @@ export function createIsolatedInspectionRouter(deps: IsolatedInspectionDeps): Is
 
 let router: IsolatedInspectionRouter | null = null;
 let attachedMetrics: InspectorMetricRecorder | undefined;
-let attachedLogger: InspectorLogger | undefined;
+let attachedLogger: LoggerFunction | undefined;
 
 function routerFromEnvironment(): IsolatedInspectionRouter {
   const binaryPath = findInspectorBinary(
@@ -143,7 +143,7 @@ function activeRouter(): IsolatedInspectionRouter {
   return router;
 }
 
-export function attachIsolatedInspection(options: { metrics?: InspectorMetricRecorder; logger?: InspectorLogger }): void {
+export function attachIsolatedInspection(options: { metrics?: InspectorMetricRecorder; logger?: LoggerFunction }): void {
   router?.stop();
   router = null;
   attachedMetrics = options.metrics;

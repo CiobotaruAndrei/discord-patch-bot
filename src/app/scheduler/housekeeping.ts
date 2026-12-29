@@ -1,16 +1,15 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildConfigStore } from "../../infra/mongo/mongoPorts.js";
 import type { DealsSourcePort } from "../../sources/sourceRegistryPorts.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { RateLimiter } from "../health/rateLimit.js";
 import { createScheduledTaskRunner } from "./scheduledTaskRunner.js";
 
-type HousekeepingLogger = (level: "INFO" | "WARN", context: string, message: string, meta?: unknown) => void;
 type ErrorFormatter = (err: unknown) => string;
 
 interface HousekeepingCommands {
   cleanCache(): unknown;
 }
-
 
 interface HousekeepingController {
   start(): void;
@@ -22,7 +21,7 @@ interface CreateHousekeepingDeps {
   guildConfig: Pick<GuildConfigStore, "sweepExpired">;
   deals: Pick<DealsSourcePort, "sweepEnrichedCache">;
   rateLimiter: Pick<RateLimiter, "prune">;
-  logger: HousekeepingLogger;
+  logger: LoggerFunction;
   env: Pick<RuntimeEnv, "HOUSEKEEPING_INTERVAL_MS">;
   errorMessage: ErrorFormatter;
 }

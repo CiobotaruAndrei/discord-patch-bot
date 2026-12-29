@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import type { CommandPath } from "../command-catalog/commandPaths.js";
 import { isOneOf } from "../../shared/unknownValues.js";
@@ -70,7 +71,7 @@ type Deps = {
   getGuildSettings(guildId: string): Promise<{ warningChannelId?: string | null } | null>;
   safeDefer(interaction: Interaction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: Interaction, payload: unknown): Promise<unknown>;
-  logger?: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger?: LoggerFunction;
 };
 
 const LIST_ACTIONS = ["timeout-list", "mute-list", "warn-list"] as const;

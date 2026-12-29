@@ -88,8 +88,6 @@ export interface SteamCurrentPlayersLike {
   success: boolean;
 }
 
-export type PlayerCountLogger = (level: string, context: string, message: string, meta?: unknown) => void;
-
 export function validDate(value: Date | string | undefined): Date | null {
   if (value === undefined) return null;
   const date = value instanceof Date ? new Date(value.getTime()) : new Date(value);

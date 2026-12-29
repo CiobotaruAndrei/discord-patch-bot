@@ -1,4 +1,6 @@
 "use strict";
+import type { CommandLogEnd } from "../command-presentation/presentationContracts.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { parseNumericPrice as numericPrice } from "../../shared/priceParsing.js";
 
@@ -25,13 +27,10 @@ import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-type CommandLogEnd = (status?: string, extra?: Record<string, unknown>) => void;
-
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
 interface DealScoreDeps {
-  logger: Logger;
+  logger: LoggerFunction;
   enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   startCommandLog(interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>): CommandLogEnd;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
@@ -60,7 +59,6 @@ function pricePoints(sale: number, currency: CurrencyCode): number {
   if (sale <= 30 * scale) return 0.8;
   return 0.3;
 }
-
 
 function discountPercent(deal: DealInfo): number {
   if (typeof deal.discountPercent === "number" && Number.isFinite(deal.discountPercent)) return Math.max(0, Math.min(100, deal.discountPercent));

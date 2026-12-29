@@ -1,4 +1,5 @@
 "use strict";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { parseNonNegativePrice } from "../../shared/priceParsing.js";
 
@@ -15,9 +16,6 @@ import { cheapestMatchingDeal, dealMatchesPriceAlert } from "../../domain/deals/
 import { errorMessage } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-
-
 type ResolveOutboundChannel = (options: {
   client: NotificationDiscordClient;
   guild: GuildSettings;
@@ -28,7 +26,7 @@ type ResolveOutboundChannel = (options: {
 
 interface PriceAlertServiceDeps {
   GuildModel: GuildWriteModel;
-  logger: Logger;
+  logger: LoggerFunction;
   resolveOutboundChannel: ResolveOutboundChannel;
   disableDiscountsForChannelError(guildId: string, channelId: string, message: string): Promise<WriteCounts>;
   rollbackTriggeredAlert(guildId: string, alert: PriceAlertRule): Promise<WriteCounts>;
@@ -46,7 +44,6 @@ interface TriggeredPriceAlert {
   triggeredAt: Date;
   embed: Record<string, unknown>;
 }
-
 
 const numericPrice = parseNonNegativePrice;
 

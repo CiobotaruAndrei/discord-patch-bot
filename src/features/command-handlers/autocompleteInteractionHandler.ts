@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { isCommand, readInteractionSource } from "../command-routing/commandMatch.js";
 import type {
   AutocompleteResponder,
@@ -10,16 +11,7 @@ import type {
   SubcommandGroupOption
 } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-routing/commandHandler.js";
-import {
-  createAutocompleteChoiceBuilders,
-  MAX_AUTOCOMPLETE_INPUT_LEN,
-  MAX_AUTOCOMPLETE_CHOICES,
-  type AutocompleteChoice,
-  type AutocompleteGame,
-  type GuildSettingsLite,
-  type Logger,
-  type StoredValueKind
-} from "./autocompleteChoiceBuilders.js";
+import { createAutocompleteChoiceBuilders, MAX_AUTOCOMPLETE_INPUT_LEN, MAX_AUTOCOMPLETE_CHOICES, type AutocompleteChoice, type AutocompleteGame, type GuildSettingsLite, type StoredValueKind } from "./autocompleteChoiceBuilders.js";
 
 import { errorMessage, errorDetail } from "../../shared/errors.js";
 import { buildGameChoices } from "./gameAutocompleteChoices.js";
@@ -42,7 +34,7 @@ type DiscordInteraction = {
 } & AutocompleteResponder<AutocompleteChoice>;
 
 type AutocompleteDeclaredKeysDeps = {
-  logger: Logger;
+  logger: LoggerFunction;
   getGuildSettings: (guildId: string) => Promise<GuildSettingsLite | null>;
   ModerationCaseModel: ModerationCaseModelLike;
   PersonalPriceAlertModel: PersonalPriceAlertModelLike;

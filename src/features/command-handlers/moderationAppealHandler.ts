@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { APPEAL_BUTTONS } from "../command-routing/buttonIds.js";
 import { isCommand, matchesCommandAnywhere, matchesGuildCommand, readInteractionSource } from "../command-routing/commandMatch.js";
 import type { CommandPath } from "../command-catalog/commandPaths.js";
@@ -63,7 +64,7 @@ interface AppealDeps {
   ModerationCaseModel: ModerationCaseModelLike;
   MessageFlags: { Ephemeral: number };
   getGuildSettings(guildId: string): Promise<AppealChannelSettings | null>;
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
 }
 
 const MODAL_TIMEOUT_MS = 10 * 60_000;

@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
@@ -21,7 +22,7 @@ type SeenWrite = Promise<WriteCounts>;
 
 export interface DailyDigestServiceDeps {
   GuildModel: GuildFindModel<GuildSettings> & GuildWriteModel;
-  logger: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger: LoggerFunction;
   runConcurrent: RunConcurrent;
   resolveOutboundChannel: (options: {
     client: NotificationDiscordClient;

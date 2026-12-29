@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { requestOptionsFor } from "../sourcePolicies.js";
 import type { DealInfo } from "../sourceTypes.js";
 import { UNKNOWN_DEAL_END } from "../../domain/deals/dealEndDate.js";
@@ -9,7 +10,7 @@ const GOG_RATING_SCALE = 50;
 
 interface GogDealsDeps {
   httpReq: HttpReq;
-  logger: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger: LoggerFunction;
   GOG_SPECIALS_LIMIT: number;
 }
 

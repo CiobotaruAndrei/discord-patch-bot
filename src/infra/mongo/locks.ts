@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { errorMessage, isDuplicateKeyError } from "../../shared/errors.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 
@@ -7,8 +8,6 @@ export type ActiveLocks = Map<string, LockToken>;
 type MongoFilter = Record<string, unknown>;
 type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
-
-type LockLogger = (level: "WARN", context: string, message: string, meta?: unknown) => void;
 
 interface CryptoLike {
   randomUUID(): string;
@@ -32,7 +31,7 @@ interface JobLockModelLike {
 interface LocksContext {
   crypto: CryptoLike;
   JobLockModel: JobLockModelLike;
-  logger: LockLogger;
+  logger: LoggerFunction;
   activeLocks?: ActiveLocks;
   acquireDbLock?: (jobName: string, ttlMs?: number) => Promise<LockToken | null>;
   renewDbLock?: (jobName: string, token: LockToken | null, ttlMs?: number) => Promise<boolean>;

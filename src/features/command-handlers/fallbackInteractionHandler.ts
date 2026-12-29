@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { BaseChatInputInteraction } from "./discordInteractionPorts.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { CommandHandler } from "../command-routing/commandHandler.js";
@@ -13,11 +14,9 @@ type DiscordInteraction = BaseChatInputInteraction & {
   respond?(choices: readonly { name: string; value: string | number }[]): Promise<unknown>;
 };
 
-type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
-
 interface RouterContext {
   MessageFlags: { Ephemeral: number };
-  logger: Logger;
+  logger: LoggerFunction;
 }
 
 function createFallbackInteractionHandler(deps: RouterContext) {

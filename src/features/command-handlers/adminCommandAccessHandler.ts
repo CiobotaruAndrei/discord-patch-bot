@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand } from "../command-routing/commandMatch.js";
 import type {
@@ -79,8 +80,6 @@ type GuildModelLike = GuildWriteModel & {
   findOne(filter: object): GuildFindQuery | Promise<GuildAdminAccessDoc | null>;
 };
 
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-
 type AdminCommandAccessDeps = {
   GuildModel: GuildModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;
@@ -88,15 +87,12 @@ type AdminCommandAccessDeps = {
   transactionRunner?: TransactionRunner;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
-  logger: Logger;
+  logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
   adminAlert?: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
 };
 
 type AdminCommandAccessContext = AdminCommandAccessDeps;
-
-
-
 
 async function resolveOwnerId(guild: DiscordGuild): Promise<string> {
   if (typeof guild.ownerId === "string" && guild.ownerId) return guild.ownerId;

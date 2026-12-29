@@ -1,5 +1,7 @@
 "use strict";
 
+import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
+import type { LoggerFunction } from "../../../shared/logging.js";
 import type {
   InteractionGuildRef,
   InteractionUserRef
@@ -21,13 +23,10 @@ const LIVE_FETCH_NEGATIVE_BACKOFF_MS = 60 * 1000;
 
 type DiscordInteraction = { guild?: InteractionGuildRef | null; user?: InteractionUserRef };
 
-type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
-type CommandLogEnd = (status?: string, extra?: Record<string, unknown>) => void;
-
 type GuildSettingsLite = GuildSettings;
 
 export interface LatestDealsHandlerDeps {
-  logger: Logger;
+  logger: LoggerFunction;
   enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
   startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
   safeDefer: (interaction: DiscordInteraction) => Promise<unknown>;

@@ -1,5 +1,6 @@
 "use strict";
 
+import { waitFor } from "../../shared/wait.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { readAuditEntries } from "../../shared/auditLogReading.js";
@@ -27,7 +28,7 @@ function cachedResource(guild: unknown, kind: StructureChangeKind, resourceId: s
 export function adaptStructureGuardGuild(
   guild: unknown,
   now: () => number = Date.now,
-  wait: (ms: number) => Promise<void> = ms => new Promise(resolve => setTimeout(resolve, ms))
+  wait: (ms: number) => Promise<void> = waitFor
 ): StructureGuardGuild | null {
   const id = identifierAt(guild, "id");
   if (!id) return null;

@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { weekOf, type OperatorActivityStore, type OperatorEventKind } from "../../features/operator-report/operatorActivity.js";
 import { errorMessage, isDuplicateKeyError } from "../../shared/errors.js";
 
@@ -14,7 +15,7 @@ interface OperatorActivityModel {
 
 interface OperatorActivityContext {
   OperatorActivityModel: OperatorActivityModel;
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
 }
 
 function eventKindOf(value: unknown): OperatorEventKind | null {

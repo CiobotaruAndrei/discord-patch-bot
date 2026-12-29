@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type {
   ChatInputInteraction,
@@ -15,7 +16,6 @@ import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike } from "..
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { DealInfo, FetchResult } from "../../sources/sourceTypes.js";
 
-type SubscriptionLogger = (level: string, context: string, message: string, meta?: unknown) => void;
 export type InteractionPayload = DiscordReplyPayload;
 
 export interface DiscordChannel {
@@ -31,11 +31,10 @@ export type SubscriptionInteraction = ChatInputInteraction<
   client?: { user?: InteractionUserRef | null } | null;
 };
 
-
 export type SubscriptionInteractionDeps = {
   GuildModel: GuildWriteModel;
   PlayerCountWatchModel: PlayerCountWatchModelLike & PlayerCountWatchCleanupModel;
-  logger: SubscriptionLogger;
+  logger: LoggerFunction;
   getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
   DEFAULT_CURRENCY: string;
   getLatestForAllGames: (games: readonly GameConfig[]) => Promise<FetchResult[]>;

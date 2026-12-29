@@ -1,3 +1,4 @@
+import { waitFor } from "../../shared/wait.js";
 import type { LockToken } from "./locks.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { Migration, MigrationCollectionLike, MigrationConnectionLike, MigrationMongooseLike } from "./migrations/migrationTypes.js";
@@ -139,7 +140,7 @@ async function waitForOtherInstanceMigrations(run: MigrationRun): Promise<RunMig
 
 async function runMigrations(logger: LoggerFunction, options: RunMigrationsOptions = {}): Promise<RunMigrationsResult> {
   const timing: Required<RunMigrationsOptions> = {
-    sleep: options.sleep || ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))),
+    sleep: options.sleep || waitFor,
     now: options.now || (() => Date.now()),
     waitTimeoutMs: options.waitTimeoutMs ?? MIGRATION_WAIT_TIMEOUT_MS,
     pollIntervalMs: options.pollIntervalMs ?? MIGRATION_WAIT_POLL_MS

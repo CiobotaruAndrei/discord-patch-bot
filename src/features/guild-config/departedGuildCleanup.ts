@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { errorCode, errorMessage } from "../../shared/errors.js";
 
 export const DEPARTED_GUILD_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -22,7 +23,7 @@ interface GuildMembershipClient {
 interface DepartedGuildCleanupDeps {
   store: DepartedGuildStore;
   client: GuildMembershipClient;
-  logger: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger: LoggerFunction;
   now?: () => Date;
 }
 

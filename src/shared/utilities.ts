@@ -1,3 +1,4 @@
+import { waitFor } from "./wait.js";
 import type { Mongoose } from "mongoose";
 import type { ConcurrentRunOptions, ConcurrentRunResult } from "./concurrencyPort.js";
 import type { LoggerFunction } from "./logging.js";
@@ -109,7 +110,6 @@ async function waitForMongoReady(timeoutMs = 10000): Promise<boolean> {
   });
 }
 
-
 const TRANSIENT_MONGO_CODES = new Set([
   112,
   189,
@@ -148,7 +148,7 @@ async function withMongoRetry<T>(
         `Retry ${label} (attempt ${i + 1}/${retries + 1}) dupa ${waitMs}ms`,
         errorMessage(err)
       );
-      await new Promise(resolve => setTimeout(resolve, waitMs));
+      await waitFor(waitMs);
     }
   }
   throw lastErr;

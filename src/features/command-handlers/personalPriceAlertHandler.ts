@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../command-routing/commandMatch.js";
 import { findGameByKey } from "../../config/gameCatalog.js";
 import type { GameConfig } from "../../config/configTypes.js";
@@ -42,7 +43,7 @@ interface PersonalPriceAlertDeps {
   safeDefer(interaction: PersonalAlertInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: PersonalAlertInteraction, payload: DiscordReplyPayload): Promise<unknown>;
   formatPrice(value: string | number, currencyCode?: string | null): string;
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
   DEFAULT_CURRENCY: string;
 }
 

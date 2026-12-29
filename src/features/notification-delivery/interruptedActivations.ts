@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { activationStartedAt } from "../../shared/activationId.js";
 import { errorMessage } from "../../shared/errors.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
@@ -17,7 +18,7 @@ export interface ActivationRecoverySpec {
 
 interface InterruptedActivationDeps {
   GuildModel: GuildFindModel<object> & Partial<GuildWriteModel>;
-  logger: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger: LoggerFunction;
   now?: () => number;
   forgetMeasurements?: (guildId: string) => Promise<void>;
 }

@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../shared/logging.js";
 import type { TextPerLanguage } from "../shared/language/botLanguage.js";
 import axios from "axios";
 import type { RunConcurrent } from "../shared/concurrencyPort.js";
@@ -11,7 +12,7 @@ import type { RuntimeEnv } from "../config/runtimeEnvTypes.js";
 
 export interface SourceRuntimeDeps {
   env: RuntimeEnv;
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
   getAbortSignal(): AbortSignal | null;
   getCurrencyConfig(code?: CurrencyCode | string | null): CurrencyConfig;
   formatPrice(value: PriceValue, currencyCode?: CurrencyCode | string | null): string;

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { createKeyedSerial } from "../../shared/keyedSerial.js";
 import { lookupApproval } from "../moderation-guard/approvalLookup.js";
 import { memberOf } from "../../shared/unknownValues.js";
@@ -54,7 +55,7 @@ export interface ProtectedResourceRuntimeDeps {
   publish(guildId: string, body: string): Promise<unknown>;
   signalAntiRaid?: (guildId: string, resourceId: string, change: { surface: "channel" | "role"; actorId: string | null }) => Promise<unknown>;
   rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
-  logger?: (level: string, scope: string, message: string, detail?: Record<string, unknown>) => void;
+  logger?: LoggerFunction;
   now?: () => number;
 }
 

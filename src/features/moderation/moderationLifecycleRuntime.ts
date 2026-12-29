@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { ModerationGuildModel } from "./moderationModel.js";
 import { getModerationState } from "./moderationStateReader.js";
 import { cleanupExpiredModeration, pullModerationRecords } from "./sanctionRepository.js";
@@ -9,9 +10,8 @@ type ReconciliationMember = { id: string; communicationDisabledUntil?: Date | nu
 type ReconciliationMemberCollection = { values(): IterableIterator<ReconciliationMember> };
 type ReconciliationGuild = { id: string; members: { fetch(): Promise<ReconciliationMemberCollection> } };
 type ReconciliationClient = { guilds?: { cache: { values(): IterableIterator<ReconciliationGuild> } } };
-type Logger = (level: string, context: string, message: string, meta?: object) => void;
 
-export function createModerationLifecycleRuntime(GuildModel: ModerationGuildModel, logger?: Logger) {
+export function createModerationLifecycleRuntime(GuildModel: ModerationGuildModel, logger?: LoggerFunction) {
   async function cleanupExpired(): Promise<void> {
     await cleanupExpiredModeration(GuildModel);
   }

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-routing/commandMatch.js";
 import type {
@@ -28,7 +29,6 @@ import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 interface DiscordChannel {
   id: string;
@@ -57,7 +57,7 @@ interface GuildConfigurationAdminDeps {
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   checkChannelPermissions(interaction: DiscordInteraction, channelId: string): Promise<ChannelPermissions | null>;
   DEFAULT_CURRENCY: CurrencyCode;
-  logger: Logger;
+  logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
 }
 

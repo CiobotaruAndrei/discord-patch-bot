@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { isCommand, matchesGuildCommand } from "../command-routing/commandMatch.js";
 import type {
   AlwaysReplies,
@@ -21,7 +22,7 @@ import { tr } from "../../shared/language/botLanguage.js";
 type DiscordInteraction = ChatInputInteraction<Partial<SubcommandOption> & StringOption> & AlwaysReplies & { user?: InteractionUserRef | null };
 
 type StatusDeclaredKeysDeps = {
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
   enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   startCommandLog(interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>): (status?: string, endExtra?: Record<string, unknown>) => void;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;

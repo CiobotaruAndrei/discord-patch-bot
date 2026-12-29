@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-routing/commandMatch.js";
 import type {
   BooleanOption,
@@ -54,7 +55,6 @@ import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { msg, tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption & BooleanOption, BackupDiscordGuild> & { user?: PartialInteractionUserRef | null };
 
@@ -68,7 +68,7 @@ interface BackupInteractionDeps {
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   formatUserError(err: unknown, fallback: string): string;
-  logger: Logger;
+  logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
 }
 

@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { CurrencyRegistry } from "../../shared/currencyTypes.js";
 import type { PermissionsBitFieldLike, SlashChoice, SlashCommandJson, SlashDefinitionTools } from "./slashDefinitionTools.js";
 import { buildAdminCommandDefinitions } from "./adminCommandDefinitions.js";
@@ -9,8 +10,6 @@ import { buildYouTubeCommandDefinitions } from "./youtubeCommandDefinitions.js";
 import { buildModerationCommandDefinitions } from "./moderationCommandDefinitions.js";
 import { addEnglishLocalizations } from "./slashLocalizations.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 interface SlashCommandContext {
   SlashCommandBuilder: typeof import("discord.js").SlashCommandBuilder;
@@ -25,7 +24,7 @@ interface SlashCommandContext {
     };
   };
   SUPPORTED_CURRENCIES: CurrencyRegistry;
-  logger: Logger;
+  logger: LoggerFunction;
   env?: { DISCORD_DEV_GUILD_ID?: string };
   CURRENCY_CHOICES?: SlashChoice[];
   buildSlashCommandDefinitions?: () => SlashCommandJson[];

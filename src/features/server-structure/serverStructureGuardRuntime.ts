@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { lookupApproval } from "../moderation-guard/approvalLookup.js";
 import { type SanctionRole } from "../moderation-guard/elevatedRoleSanction.js";
 import { APPROVAL_UNREADABLE_OUTCOME, describeSanctionOutcome, executeElevatedRoleSanction } from "../moderation-guard/elevatedRoleSanction.js";
@@ -12,7 +13,6 @@ import type { StructureChangeKind } from "./serverStructureActions.js";
 import type { StructureRollbackOutcome, StructureRollbackPort } from "./serverStructureRollback.js";
 import type { ProtectedResourceSnapshot } from "../protected-resources/protectedResourceTypes.js";
 import type { StructureSurface } from "../anti-raid/antiRaidDetection.js";
-import type { LogLevel } from "../../shared/logging.js";
 import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 
 const STRUCTURE_LABELS: Record<StructureChangeKind, DeferredText> = {
@@ -59,7 +59,7 @@ export interface ServerStructureGuardDeps {
   ) => Promise<unknown>;
   isProtectedResource?: (guildId: string, resourceId: string) => Promise<boolean>;
   rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
-  logger?: (level: LogLevel, scope: string, message: string, meta?: Record<string, unknown>) => void;
+  logger?: LoggerFunction;
 }
 
 export type StructureGuardOutcome =

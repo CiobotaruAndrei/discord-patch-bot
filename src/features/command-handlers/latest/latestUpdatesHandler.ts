@@ -1,5 +1,7 @@
 "use strict";
 
+import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
+import type { LoggerFunction } from "../../../shared/logging.js";
 import type {
   InteractionGuildRef,
   InteractionUserRef,
@@ -26,16 +28,13 @@ type DiscordInteraction = {
 
 type UpdateRecord = FetchResult;
 
-type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
-type CommandLogEnd = (status?: string, extra?: Record<string, unknown>) => void;
-
 interface GuildSettingsLite {
   enabledGames?: string[];
   notificationMode?: NotificationMode;
 }
 
 export interface LatestUpdatesHandlerDeps {
-  logger: Logger;
+  logger: LoggerFunction;
   enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
   startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
   safeDefer: (interaction: DiscordInteraction) => Promise<unknown>;

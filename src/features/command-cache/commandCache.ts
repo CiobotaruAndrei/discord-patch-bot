@@ -1,3 +1,5 @@
+import type { LoggerFunction } from "../../shared/logging.js";
+import { waitFor } from "../../shared/wait.js";
 import { createRuntimeLimits, type RuntimeLimitsEnv } from "./runtimeLimits.js";
 import { createUserCooldowns } from "./userCooldowns.js";
 import { createCommandCaches } from "./commandCaches.js";
@@ -11,14 +13,12 @@ import { buildActivationId } from "../../shared/activationId.js";
 import type { PermissionsBitFieldLike } from "./channelPermissionChecks.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-
 interface CommandCacheDeps {
   crypto: {
     randomBytes(size: number): { toString(encoding: BufferEncoding): string };
   };
   PermissionsBitField: PermissionsBitFieldLike;
-  logger: Logger;
+  logger: LoggerFunction;
   DEFAULT_CURRENCY: string;
   env: RuntimeLimitsEnv;
 }
@@ -49,7 +49,7 @@ function createCommandCache(deps: CommandCacheDeps) {
   }
 
   async function sleepIfPositive(ms: number): Promise<void> {
-    if (ms > 0) await new Promise(resolve => setTimeout(resolve, ms));
+    if (ms > 0) await waitFor(ms);
   }
 
   return {

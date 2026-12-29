@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { isCommand, matchesGuildCommand } from "../command-routing/commandMatch.js";
 import type {
   ChatInputInteraction,
@@ -33,7 +34,6 @@ import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & IntegerOption & StringOption>;
 
@@ -41,7 +41,7 @@ interface AuditLogDeps {
   GuildAuditLogModel: GuildAuditLogModelLike;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
-  logger: Logger;
+  logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
   scheduleAuditBatch?: AuditBatchScheduler;
   auditBatchIntervalMs?: number;

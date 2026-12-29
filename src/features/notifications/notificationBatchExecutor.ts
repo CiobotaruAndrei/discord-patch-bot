@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { errorCode } from "../../shared/errors.js";
 import type { OutboundChannel } from "../notification-delivery/outboundChannel.js";
 import { packEmbedsByBudget, embedCharCost } from "../../shared/discordEmbedChunks.js";
@@ -22,7 +23,7 @@ interface EmbedBatchSendInput<E> {
   rollbackEntry(entry: E): Promise<unknown>;
   rollbackFailureContext(entry: E): RollbackFailureContext;
   reportRollbackFailure?: ReportRollbackFailure;
-  logger: (level: "WARN", context: string, message: string, meta?: unknown) => void;
+  logger: LoggerFunction;
   onPermanentError(reason: string): Promise<void>;
   onTransientFailure(failed: E[], err: unknown): void;
 }

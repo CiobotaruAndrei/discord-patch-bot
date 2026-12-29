@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { matchesGuildCommand, subcommandOf } from "../command-routing/commandMatch.js";
 import { memberOf } from "../../shared/unknownValues.js";
 import type {
@@ -27,7 +28,7 @@ const PERIODS = ["24h", "7d", "30d"] as const;
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption>;
 
 interface PlayerCountAnalyticsDeps {
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
   enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;

@@ -1,5 +1,6 @@
 "use strict";
 
+import { waitFor } from "../../shared/wait.js";
 import { PROCESSED_AUDIT_ENTRY_LIMIT, rememberBounded } from "../../shared/boundedMemory.js";
 import type { ProtectedResourceGuild } from "../../features/protected-resources/protectedResourceRuntime.js";
 import { recordOf } from "../../shared/unknownValues.js";
@@ -28,7 +29,7 @@ export function adaptProtectedResourceGuild(
   correlation: AuditCorrelationDeps = {}
 ): ProtectedResourceGuild {
   const eventTime = now();
-  const wait = correlation.wait ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
+  const wait = correlation.wait ?? waitFor;
 
   function collectCandidates(resourceId: string, events: readonly number[], moment: number): Promise<AuditEntry[]> {
     return readAuditEntries(guild, events, eventTime, entry =>

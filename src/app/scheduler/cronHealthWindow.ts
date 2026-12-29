@@ -1,14 +1,13 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { CronHealthSnapshot } from "./schedulerTypes.js";
-
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 interface HealthEntry {
   success: boolean;
   durationMs: number;
 }
 
-export function createCronHealthWindow(env: Pick<RuntimeEnv, "GLOBAL_HEALTH_WINDOW" | "GLOBAL_HEALTH_MIN_RATIO">, logger: Logger) {
+export function createCronHealthWindow(env: Pick<RuntimeEnv, "GLOBAL_HEALTH_WINDOW" | "GLOBAL_HEALTH_MIN_RATIO">, logger: LoggerFunction) {
   const healthWindow: HealthEntry[] = [];
   let healthSkipScheduled = false;
 

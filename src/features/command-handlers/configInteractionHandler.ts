@@ -1,4 +1,6 @@
 "use strict";
+import type { CommandLogEnd } from "../command-presentation/presentationContracts.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
@@ -19,12 +21,10 @@ import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = BaseChatInputInteraction<PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
 type InteractionPayload = string | { content?: string; embeds?: ConfigEmbed[]; flags?: number };
 
 interface ConfigHandlerDeps {
-  logger: Logger;
+  logger: LoggerFunction;
   enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
   startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
   safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
@@ -59,8 +59,6 @@ function createConfigInteractionHandler(deps: ConfigHandlerDeps) {
 function isConfigCommand(interaction: unknown): boolean {
   return matchesGuildCommand(interaction, "config");
 }
-
-
 
 function buildConfigCommandHandler(target: ConfigContext) {
   const handlers = createConfigInteractionHandler({

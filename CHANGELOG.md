@@ -1,5 +1,7 @@
 # Changelog
 
+- **Setarile de securitate stau intr-un singur loc.** Anti-raid, protectia la reclame si moderation-guard s-au mutat in colectia `guildSecurity`, langa celelalte protectii. Migrarea 25 le muta la prima pornire; ce era pornit ramane pornit. La revenirea la o versiune mai veche trebuie restaurata si copia bazei facuta inainte.
+- **Intern: un singur tip pentru loguri si o singura functie de asteptare.** Tipul comun accepta doar nivelurile de log existente, deci un nivel scris gresit nu mai trece de compilare.
 - **Intern: scrierile in setarile serverului sunt verificate la compilare.** Peste 20 de fisiere isi descriau singure baza de date si acceptau orice nume de camp; acum exista o singura descriere, care refuza un camp inexistent sau o valoare de tip gresit. Datele si comenzile raman la fel.
 - **Intern: butoanele din Discord sunt definite intr-un singur loc.** Id-ul unui buton se creeaza si se citeste din aceeasi definitie, deci cele doua nu se mai pot desparti. Butoanele deja trimise functioneaza in continuare.
 - **Au fost sterse doua setari de server pe care nicio comanda nu le mai schimba:** `purgeAmount` si `outboxRecoveryVerify`. `/purge` sterge in continuare 50 de mesaje, iar `/purge-amount` cate ceri. La prima pornire, migrarea 24 le scoate din baza de date si din copiile de configurare, impreuna cu indexul lor. Verificarea suplimentara contra duplicatelor ramane, pentru toate serverele, prin `NOTIFICATION_OUTBOX_RECOVERY_VERIFY`.

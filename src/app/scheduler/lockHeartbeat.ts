@@ -1,5 +1,5 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 type TimerHandle = ReturnType<typeof setTimeout>;
-type HeartbeatLogger = (level: string, context: string, message: string, meta?: unknown) => void;
 type RenewDbLock = (jobName: string, token: string, ttlMs: number) => Promise<boolean>;
 type ErrorFormatter = (err: unknown) => string;
 
@@ -9,7 +9,7 @@ interface LockHeartbeatDeps {
   lockTtlMs: number;
   heartbeatIntervalMs: number;
   isShuttingDown: () => boolean;
-  logger: HeartbeatLogger;
+  logger: LoggerFunction;
   logContext: string;
   errorMessage: ErrorFormatter;
   onLost: () => void;

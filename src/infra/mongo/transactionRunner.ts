@@ -1,8 +1,7 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { TransactionRunner, TransactionSession, TransactionSupport } from "../../shared/transactionPort.js";
-
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 type SessionLike = TransactionSession & {
   withTransaction?(fn: () => Promise<void>): Promise<unknown>;
@@ -30,7 +29,7 @@ export async function detectTransactionSupport(mongoose: MongooseLike): Promise<
 export function createTransactionRunner(
   mongoose: MongooseLike,
   support: TransactionSupport,
-  logger: Logger
+  logger: LoggerFunction
 ): TransactionRunner {
   const transactional = support === "replica-set" || support === "sharded";
 
@@ -61,7 +60,7 @@ export function createTransactionRunner(
   };
 }
 
-export function createDeferredTransactionRunner(mongoose: MongooseLike, logger: Logger): TransactionRunner {
+export function createDeferredTransactionRunner(mongoose: MongooseLike, logger: LoggerFunction): TransactionRunner {
   let resolved: TransactionRunner | null = null;
 
   async function ensure(): Promise<TransactionRunner> {

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { DirectAttachment } from "../moderation/moderationInputPolicy.js";
 import type { NewAccountAlertClaim, NewAccountAlertDeliveryModelLike } from "../account-security/newAccountAlertDedup.js";
@@ -64,7 +65,6 @@ export type SecurityInteraction = {
   replied?: boolean;
 };
 
-
 export type SecurityDeps = {
   GuildModel: GuildWriteModel;
   getGuildSettings: (guildId: string) => Promise<GuildSettingsLike>;
@@ -76,7 +76,7 @@ export type SecurityDeps = {
     embedLinks: boolean;
   } | null>;
   formatUserError: (err: unknown, fallback: string) => string;
-  logger?: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger?: LoggerFunction;
   NewAccountAlertDeliveryModel?: NewAccountAlertDeliveryModelLike;
   ChannelLockRecoveryModel?: Pick<ChannelLockRecoveryModelLike, "updateOne">;
   PermissionRequestModel?: PermissionRequestModelLike;
