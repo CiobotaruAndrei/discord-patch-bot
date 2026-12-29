@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createOwnStructureChanges } from "../../app/runtime/ownStructureChanges.js";
 import { readIncomingMessage, type IncomingMessage } from "../../shared/incomingMessage.js";
 import { createIncomingMessageFeed } from "../../app/lifecycle/incomingMessageFeed.js";
+import { createGuildEventFeed } from "../../app/lifecycle/guildEventFeed.js";
 import { securityEvents } from "../../app/lifecycle/gatewayEvents/securityEvents.js";
 import { adProtectionEvents } from "../../app/lifecycle/gatewayEvents/adProtectionEvents.js";
 import { antiRaidEvents } from "../../app/lifecycle/gatewayEvents/antiRaidEvents.js";
@@ -30,7 +31,7 @@ test("un mesaj redirectionat este verificat ca unul scris direct, de reclame, am
   const inspectedMessages = async (message: IncomingMessage): Promise<void> => { inspected.push(message); };
   const observed: Array<{ content: string; attachmentCount: number }> = [];
   const context: GatewayEventContext = {
-    client, messages: createIncomingMessageFeed(client), logger: () => undefined, adminAlert: async () => undefined,
+    guildEvents: createGuildEventFeed(client), messages: createIncomingMessageFeed(client), logger: () => undefined, adminAlert: async () => undefined,
     security: { runtimeErrored: () => undefined, threatDeleted: () => undefined, threatDeleteFailed: () => undefined, botAddBlocked: () => undefined },
     errorMessage: String, errorDetail: String, track: async (_label, work) => work
   };

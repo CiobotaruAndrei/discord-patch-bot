@@ -415,5 +415,6 @@
   "Daca crezi ca este o greseala, scrie aici `/contest`, alege serverul si spune de ce, sau apasa butonul de mai jos. Contestatia ajunge doar la moderatorii acestui server si o poti trimite o singura data.": "If you think this is a mistake, type `/contest` here, pick the server and say why, or press the button below. The appeal reaches only the moderators of this server and you can send it once.",
   "pana la {0}": "until {0}",
   "Contesta": "Appeal",
-  "Webhook-uri": "Webhooks"
+  "Webhook-uri": "Webhooks",
+  "Rolul recreat `{0}` nu a putut fi mutat la locul lui (probabil era peste rolul botului). Muta-l manual.": "The recreated role `{0}` could not be moved to its place (it was probably above the bot's role). Move it manually."
 }

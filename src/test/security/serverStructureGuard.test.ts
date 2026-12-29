@@ -11,6 +11,7 @@ import { batchTarget } from "../../features/moderation-guard/permissionRequestTy
 import type { ServerStructureGuardDeps, StructureGuardGuild } from "../../features/server-structure/serverStructureGuardRuntime.js";
 import { adaptStructureGuardGuild } from "../../app/runtime/serverStructureGuildAdapter.js";
 import { antiRaidEvents } from "../../app/lifecycle/gatewayEvents/antiRaidEvents.js";
+import { createGuildEventFeed } from "../../app/lifecycle/guildEventFeed.js";
 import { createIncomingMessageFeed } from "../../app/lifecycle/incomingMessageFeed.js";
 import { recordingLifecycleClient } from "../lifecycleClientTestKit.js";
 
@@ -136,7 +137,7 @@ test("evenimentele Discord spun protectiei structurii care roluri sunt gestionat
       return { kind: "allowed-owner" };
     }
   }, createOwnStructureChanges()).register({
-    client, messages: createIncomingMessageFeed(client), logger: () => undefined, adminAlert: async () => undefined,
+    guildEvents: createGuildEventFeed(client), messages: createIncomingMessageFeed(client), logger: () => undefined, adminAlert: async () => undefined,
     security: { runtimeErrored: () => undefined, threatDeleted: () => undefined, threatDeleteFailed: () => undefined, botAddBlocked: () => undefined },
     errorMessage: String, errorDetail: String, track: async (_label, work) => work
   });
@@ -252,9 +253,9 @@ test("cautarea autorului filtreaza dupa tipul evenimentului, nu ia orice actiune
   const guild = adaptStructureGuardGuild(auditGuild({
     12: [{ executor: "vinovat", target: "chan-1", at: NOW }],
     11: [{ executor: "nevinovat", target: "chan-1", at: NOW }]
-  }, attempts), createOwnStructureChanges(), () => NOW, async () => undefined);
+  }, attempts), "g1", createOwnStructureChanges(), NOW, async () => undefined);
 
-  const actor = await guild?.findStructureActor("channelDelete", "chan-1");
+  const actor = await guild.findStructureActor("channelDelete", "chan-1");
 
   assert.equal(actor, "vinovat", "un update pe acelasi canal nu poate fi confundat cu stergerea lui");
   assert.deepEqual([...new Set(attempts)], [12], "se interogheaza doar evenimentul de stergere de canal");
@@ -274,26 +275,26 @@ test("cautarea autorului reincearca daca intrarea din Audit Log nu e inca vizibi
         entries: new Map([["e", { executor: { id: "intarziat" }, target: { id: "role-1" }, createdTimestamp: NOW }]])
       };
     }
-  }), createOwnStructureChanges(), () => NOW, async () => undefined);
+  }), "g1", createOwnStructureChanges(), NOW, async () => undefined);
 
-  const actor = await guild?.findStructureActor("roleDelete", "role-1");
+  const actor = await guild.findStructureActor("roleDelete", "role-1");
 
   assert.equal(actor, "intarziat", "evenimentul de gateway poate sosi inaintea intrarii din Audit Log");
   assert.equal(attempts.length, 3, "se reincearca de trei ori, apoi se renunta");
 });
 
 test("dupa toate reincercarile fara rezultat, autorul ramane necunoscut", async () => {
-  const guild = adaptStructureGuardGuild(auditGuild({}), createOwnStructureChanges(), () => NOW, async () => undefined);
+  const guild = adaptStructureGuardGuild(auditGuild({}), "g1", createOwnStructureChanges(), NOW, async () => undefined);
 
-  assert.equal(await guild?.findStructureActor("channelCreate", "chan-9"), null);
+  assert.equal(await guild.findStructureActor("channelCreate", "chan-9"), null);
 });
 
 test("o intrare mai veche decat fereastra de corelare nu este atribuita", async () => {
   const guild = adaptStructureGuardGuild(auditGuild({
     10: [{ executor: "vechi", target: "chan-1", at: NOW - 120_000 }]
-  }), createOwnStructureChanges(), () => NOW, async () => undefined);
+  }), "g1", createOwnStructureChanges(), NOW, async () => undefined);
 
-  assert.equal(await guild?.findStructureActor("channelCreate", "chan-1"), null);
+  assert.equal(await guild.findStructureActor("channelCreate", "chan-1"), null);
 });
 
 test("un canal creat fara aprobare este sters, nu doar semnalat (F-14)", async () => {
@@ -399,15 +400,15 @@ test("adapterul de productie chiar sterge resursa creata si o recreeaza pe cea s
       cache: { get: () => undefined },
       create: async (payload: Record<string, unknown>) => { createdRoles.push(payload); return { id: "role-recreat" }; }
     }
-  }), createOwnStructureChanges(), () => NOW, async () => undefined);
+  }), "g1", createOwnStructureChanges(), NOW, async () => undefined);
 
-  assert.equal(await guild?.removeCreatedResource("channelCreate", "chan-nou", "fara aprobare"), true);
+  assert.equal(await guild.removeCreatedResource("channelCreate", "chan-nou", "fara aprobare"), true);
   assert.deepEqual(deleted, ["chan-nou:fara aprobare"], "portul de revenire trebuie sa ajunga la stergerea reala, nu doar sa raporteze succes");
-  assert.equal(await guild?.resourceExists("channelCreate", "chan-nou"), true, "verificarea citeste starea reala, nu rezultatul apelului");
+  assert.equal(await guild.resourceExists("channelCreate", "chan-nou"), true, "verificarea citeste starea reala, nu rezultatul apelului");
 
-  assert.equal(await guild?.recreateDeletedResource("channelDelete", SNAPSHOT), "chan-recreat");
+  assert.equal(await guild.recreateDeletedResource("channelDelete", SNAPSHOT), "chan-recreat");
   assert.equal(createdChannels[0]?.name, "anunturi");
-  assert.equal(await guild?.recreateDeletedResource("roleDelete", { ...SNAPSHOT, name: "Staff", channelType: null }), "role-recreat");
+  assert.equal(await guild.recreateDeletedResource("roleDelete", { ...SNAPSHOT, name: "Staff", channelType: null }), "role-recreat");
   assert.equal(createdRoles[0]?.name, "Staff", "un rol sters nu are voie sa fie recreat ca si canal");
 });
 
@@ -417,10 +418,10 @@ test("fara permisiunea de a sterge, revenirea raporteaza esec in loc sa arunce (
     ownerId: "owner-1",
     channels: { cache: { get: () => ({}) } },
     roles: { everyone: { id: "everyone" }, cache: { get: () => undefined } }
-  }), createOwnStructureChanges(), () => NOW, async () => undefined);
+  }), "g1", createOwnStructureChanges(), NOW, async () => undefined);
 
-  assert.equal(await guild?.removeCreatedResource("channelCreate", "chan-nou", "fara aprobare"), false);
-  assert.equal(await guild?.recreateDeletedResource("channelDelete", SNAPSHOT), null);
+  assert.equal(await guild.removeCreatedResource("channelCreate", "chan-nou", "fara aprobare"), false);
+  assert.equal(await guild.recreateDeletedResource("channelDelete", SNAPSHOT), null);
 });
 
 async function batchApproval(action: string, resourceKind: string, amount: number) {
@@ -634,8 +635,7 @@ test("fara acces la Audit Log, botul isi recunoaste propria stergere si propria 
   });
   const ownChanges = createOwnStructureChanges();
   const event = () => {
-    const adapted = adaptStructureGuardGuild(raw, ownChanges, () => NOW, async () => undefined);
-    assert.ok(adapted);
+    const adapted = adaptStructureGuardGuild(raw, "g1", ownChanges, NOW, async () => undefined);
     return adapted;
   };
   const { runtime, published } = harness();
@@ -659,7 +659,7 @@ test("o stergere esuata nu este tinuta minte ca facuta de bot", async () => {
     members: { me: { id: "bot-1" } },
     channels: { cache: { get: () => ({ delete: async () => { throw new Error("Missing Permissions"); } }) } },
     roles: { everyone: { id: "everyone" }, cache: { get: () => undefined } }
-  }), createOwnStructureChanges(), () => NOW, async () => undefined);
-  await assert.rejects(async () => guild?.removeCreatedResource("channelCreate", "chan-esuat", "fara aprobare"), /Missing Permissions/);
-  assert.equal(await guild?.findStructureActor("channelDelete", "chan-esuat"), null);
+  }), "g1", createOwnStructureChanges(), NOW, async () => undefined);
+  await assert.rejects(async () => guild.removeCreatedResource("channelCreate", "chan-esuat", "fara aprobare"), /Missing Permissions/);
+  assert.equal(await guild.findStructureActor("channelDelete", "chan-esuat"), null);
 });

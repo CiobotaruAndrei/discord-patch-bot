@@ -1,11 +1,12 @@
 "use strict";
 
-import { returnChannelToPlace } from "./listPosition.js";
+import { createStructureRestorer, recreateWebhook } from "./structureRestorer.js";
 import type { OwnStructureChanges } from "./ownStructureChanges.js";
-import { booleanOrNull, numberOrNull, recordOf } from "../../shared/unknownValues.js";
+import { numberOrNull, recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
-import { emptyProtections, RAID_SNAPSHOT_VERSION, webhookAvatarUrl } from "../../features/anti-raid/raidSnapshotTypes.js";
+import { emptyProtections, RAID_SNAPSHOT_VERSION } from "../../features/anti-raid/raidSnapshotTypes.js";
+import { captureSnapshot } from "../../features/protected-resources/protectedResourceTypes.js";
 
 import type { RecoveryGuildPort } from "../../features/anti-raid/raidRecoveryRuntime.js";
 import type {
@@ -35,60 +36,26 @@ const PROTECTION_FIELDS: ReadonlyArray<keyof SnapshotProtections> = [
 ];
 
 function readChannels(guild: unknown): SnapshotChannel[] {
-  const snapshot: SnapshotChannel[] = [];
-  for (const channel of recordsInCollection(fieldAt(guild, "channels", "cache"))) {
+  return recordsInCollection(fieldAt(guild, "channels", "cache")).flatMap(channel => {
     const channelId = identifier(channel.id);
-    if (!channelId) continue;
-    snapshot.push({
-      channelId,
-      name: typeof channel.name === "string" ? channel.name : channelId,
-      channelType: numberOrNull(channel.type) ?? 0,
-      parentId: identifier(channel.parentId),
-      position: numberOrNull(channel.rawPosition) ?? numberOrNull(channel.position),
-      topic: identifier(channel.topic),
-      nsfw: booleanOrNull(channel.nsfw),
-      rateLimitPerUser: numberOrNull(channel.rateLimitPerUser),
-      bitrate: numberOrNull(channel.bitrate),
-      userLimit: numberOrNull(channel.userLimit),
-      overwrites: recordsInCollection(recordOf(channel.permissionOverwrites).cache).flatMap(overwrite => {
-        const id = identifier(overwrite.id);
-        if (!id) return [];
-        return [{
-          id,
-          type: numberOrNull(overwrite.type) ?? 0,
-          allow: String(recordOf(overwrite.allow).bitfield ?? "0"),
-          deny: String(recordOf(overwrite.deny).bitfield ?? "0")
-        }];
-      })
-    });
-  }
-  return snapshot;
-}
-
-function voicePayload(channel: SnapshotChannel): Record<string, number> {
-  const payload: Record<string, number> = {};
-  if (typeof channel.bitrate === "number") payload.bitrate = channel.bitrate;
-  if (typeof channel.userLimit === "number") payload.userLimit = channel.userLimit;
-  return payload;
+    if (!channelId) return [];
+    const { name, channelType, parentId, position, topic, nsfw, rateLimitPerUser, bitrate, userLimit, overwrites } = captureSnapshot(channel);
+    return [{
+      channelId, name: name || channelId, channelType: channelType ?? 0, parentId, position, topic, nsfw, rateLimitPerUser, bitrate, userLimit, overwrites
+    }];
+  });
 }
 
 function readRoles(guild: unknown): SnapshotRole[] {
-  const snapshot: SnapshotRole[] = [];
-  for (const role of recordsInCollection(fieldAt(guild, "roles", "cache"))) {
+  return recordsInCollection(fieldAt(guild, "roles", "cache")).flatMap(role => {
     const roleId = identifier(role.id);
-    if (!roleId) continue;
-    snapshot.push({
-      roleId,
-      name: typeof role.name === "string" ? role.name : roleId,
-      permissions: String(recordOf(role.permissions).bitfield ?? "0"),
-      position: numberOrNull(role.position) ?? 0,
-      color: numberOrNull(role.color),
-      hoist: role.hoist === true,
-      mentionable: role.mentionable === true,
-      managed: role.managed === true
-    });
-  }
-  return snapshot;
+    if (!roleId) return [];
+    const { name, permissions, position, color, hoist, mentionable } = captureSnapshot(role);
+    return [{
+      roleId, name: name || roleId, permissions: permissions ?? "0", position: position ?? 0, color,
+      hoist: hoist === true, mentionable: mentionable === true, managed: role.managed === true
+    }];
+  });
 }
 
 function readProtections(settings: ProtectionSettings | null): SnapshotProtections {
@@ -110,12 +77,10 @@ export function adaptRecoveryGuild(
       ?? await asyncMethodOf(recordOf(guild).channels, "fetch")?.(channelId).catch(() => null);
   }
 
-  function liveRole(roleId: string): unknown {
-    return recordsInCollection(fieldAt(guild, "roles", "cache")).find(role => role.id === roleId);
-  }
-
   const id = identifierAt(guild, "id");
   if (!id) return null;
+  const reason = (): string => translated(RECOVERY_REASON);
+  const restorer = createStructureRestorer(guild, ownChanges, reason);
 
   async function readWebhooks(): Promise<SnapshotWebhook[] | null> {
     const payload = await asyncMethodOf(guild, "fetchWebhooks")?.().catch(() => null);
@@ -181,125 +146,25 @@ export function adaptRecoveryGuild(
       };
     },
 
-    async recreateChannel(channel) {
-      const create = asyncMethodOf(recordOf(guild).channels, "create");
-      if (!create) return null;
-      const payload: Record<string, unknown> = {
-        name: channel.name,
-        type: channel.channelType,
-        permissionOverwrites: channel.overwrites.map(overwrite => ({
-          id: overwrite.id,
-          type: overwrite.type,
-          allow: BigInt(overwrite.allow),
-          deny: BigInt(overwrite.deny)
-        })),
-        ...voicePayload(channel),
-        reason: translated(RECOVERY_REASON)
-      };
-      if (channel.parentId !== null) payload.parent = channel.parentId;
-      if (channel.position !== null) payload.position = channel.position;
-      if (channel.topic !== null) payload.topic = channel.topic;
-      if (channel.nsfw !== null) payload.nsfw = channel.nsfw;
-      if (channel.rateLimitPerUser !== null) payload.rateLimitPerUser = channel.rateLimitPerUser;
-      const channelId = identifierAt(await create(payload).catch(() => null), "id");
-      if (channelId) ownChanges.remember("channelCreate", channelId);
-      return channelId;
-    },
+    recreateChannel: channel => restorer.recreateChannel(channel).catch(() => null),
 
     async recreateRole(role) {
-      const create = asyncMethodOf(recordOf(guild).roles, "create");
-      if (!create) return { roleId: null, positioned: false };
-      const created = await create({
-        name: role.name,
-        permissions: BigInt(role.permissions),
-        colors: role.color === null ? undefined : { primaryColor: role.color },
-        hoist: role.hoist,
-        mentionable: role.mentionable,
-        reason: translated(RECOVERY_REASON)
-      }).catch(() => null);
-
-      const roleId = identifierAt(created, "id");
-      if (!roleId) return { roleId: null, positioned: false };
-      ownChanges.remember("roleCreate", roleId);
-
-      const setPosition = asyncMethodOf(created, "setPosition");
-      const positioned = setPosition ? await setPosition(role.position).then(() => true).catch(() => false) : false;
-      if (!positioned) {
+      const created = await restorer.recreateRole(role).catch(() => ({ roleId: null, positioned: false }));
+      if (created.roleId && !created.positioned) {
         await publish(
-          tr`Recovery anti-raid: rolul \`${role.name}\` a fost recreat ca \`${roleId}\`, dar nu a putut fi mutat la pozitia `
+          tr`Recovery anti-raid: rolul \`${role.name}\` a fost recreat ca \`${created.roleId}\`, dar nu a putut fi mutat la pozitia `
             + tr`${role.position} (probabil era peste rolul botului). Rolul exista si e urmarit, insa recovery-ul ramane `
             + tr`incomplet pana cand pozitia e restaurata sau ownerul decide altfel.`
         ).catch(() => undefined);
       }
-      return { roleId, positioned };
+      return created;
     },
 
-    async restoreRolePosition(roleId, position) {
-      const setPosition = asyncMethodOf(liveRole(roleId), "setPosition");
-      if (!setPosition) return false;
-      return setPosition(position).then(() => true).catch(() => false);
-    },
-
-    async restoreChannel(channel) {
-      const edit = asyncMethodOf(callMethod(fieldAt(guild, "channels", "cache"), "get", channel.channelId), "edit");
-      if (!edit) return false;
-      const payload: Record<string, unknown> = {
-        name: channel.name,
-        parent: channel.parentId,
-        topic: channel.topic,
-        nsfw: channel.nsfw,
-        rateLimitPerUser: channel.rateLimitPerUser,
-        ...voicePayload(channel),
-        permissionOverwrites: channel.overwrites.map(overwrite => ({
-          id: overwrite.id,
-          type: overwrite.type,
-          allow: BigInt(overwrite.allow),
-          deny: BigInt(overwrite.deny)
-        })),
-        reason: translated(RECOVERY_REASON)
-      };
-      if (channel.channelType !== null) payload.type = channel.channelType;
-      const edited = await edit(payload).then(() => true).catch(() => false);
-      return edited && returnChannelToPlace(guild, channel.channelId, channel.position, translated(RECOVERY_REASON));
-    },
-
-    async restoreRole(role) {
-      const live = liveRole(role.roleId);
-      const edit = asyncMethodOf(live, "edit");
-      if (!edit) return false;
-      const edited = await edit({
-        name: role.name,
-        permissions: BigInt(role.permissions),
-        colors: role.color === null ? undefined : { primaryColor: role.color },
-        hoist: role.hoist,
-        mentionable: role.mentionable,
-        reason: translated(RECOVERY_REASON)
-      }).then(() => true).catch(() => false);
-      if (!edited) return false;
-
-      const setPosition = asyncMethodOf(live, "setPosition");
-      if (!setPosition) return false;
-      return setPosition(role.position).then(() => true).catch(() => false);
-    },
-
-    async removeExtraResource(kind, resourceId) {
-      const live = kind === "role"
-        ? liveRole(resourceId)
-        : callMethod(fieldAt(guild, "channels", "cache"), "get", resourceId);
-      const remove = asyncMethodOf(live, "delete");
-      if (!remove) return false;
-      return remove(translated(RECOVERY_REASON)).then(() => true).catch(() => false);
-    },
-
-    async recreateWebhook(webhook) {
-      const create = asyncMethodOf(await textChannel(webhook.channelId), "createWebhook");
-      if (!create) return null;
-      const avatar = webhookAvatarUrl(webhook.webhookId, webhook.avatar);
-      const created = await create({ name: webhook.name || "webhook", avatar: avatar ?? undefined, reason: translated(RECOVERY_REASON) }).catch(() => avatar
-        ? create({ name: webhook.name || "webhook", reason: translated(RECOVERY_REASON) }).catch(() => null)
-        : null);
-      return identifierAt(created, "id");
-    },
+    restoreRolePosition: restorer.returnRole,
+    restoreChannel: channel => restorer.restoreChannel(channel.channelId, channel).catch(() => false),
+    restoreRole: role => restorer.restoreRole(role.roleId, role).catch(() => false),
+    removeExtraResource: (kind, resourceId) => restorer.remove(kind, resourceId).catch(() => false),
+    recreateWebhook: async webhook => recreateWebhook(await textChannel(webhook.channelId), webhook, reason()).catch(() => null),
 
     async restoreInvite(invite) {
       if (!invite.channelId) return null;
@@ -310,7 +175,7 @@ export function adaptRecoveryGuild(
         maxUses: invite.maxUses ?? 0,
         temporary: invite.temporary,
         unique: true,
-        reason: translated(RECOVERY_REASON)
+        reason: reason()
       }).catch(() => null);
       return identifierAt(created, "code");
     },

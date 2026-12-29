@@ -1,5 +1,11 @@
 # Changelog
 
+- **Un rol protejat recreat nu mai este pierdut din evidenta.** Daca rolul nou nu putea fi mutat la locul lui, de exemplu fiindca era peste rolul botului, botul credea ca recrearea a esuat: rolul exista, dar nu mai era protejat. Acum ramane protejat, iar in canalul de cereri apare ca trebuie mutat manual.
+- **Rolurile sterse intr-un raid revin in ordinea corecta.** Se recreau in ordinea din memorie si ajungeau la un numar brut de pozitie, deci ierarhia putea iesi amestecata. Acum se refac de jos in sus, fiecare deasupra rolurilor care ii erau dedesubt.
+- **Un canal a carui categorie a disparut este refacut fara categorie.** Inainte Discord refuza toata cererea si canalul nu mai revenea.
+- **Refacerile facute de protectii au motiv in Audit Log-ul serverului.** Lipsea la resursele protejate si la structura.
+- **Refacerea canalelor si rolurilor sta intr-un singur loc** (`structureRestorer.ts`), in loc de trei variante cu reguli diferite.
+- **Evenimentele Discord se citesc o singura data** (`guildEventFeed.ts`): toate protectiile primesc aceeasi stare a resursei, cea de la momentul evenimentului.
 - **Protectiile nu mai sanctioneaza un om pentru schimbarea altuia.** Daca doi oameni modificau o resursa protejata aproape deodata, botul nu stia pe cine sa invinuiasca, dar urmatorul care schimba acolo orice, chiar si descrierea, isi pierdea rolurile. La webhook-uri, toate schimbarile unui canal erau puse pe seama ultimului autor. Acum fiecare raspunde doar pentru ce a facut el, iar o aprobare accepta doar ce acopera.
 - **Autorul unei modificari se cauta la fel in toate protectiile.** Existau opt cautari in Audit Log, cu reguli diferite; doar una tinea cont de doi autori simultani. Acum toate folosesc `shared/changeAuthor.ts`.
 - **Un canal sau rol protejat mutat revine intre vecinii lui.** Botul trimitea la Discord numarul brut al pozitiei, care inseamna altceva, deci resursa putea ajunge in alt loc.

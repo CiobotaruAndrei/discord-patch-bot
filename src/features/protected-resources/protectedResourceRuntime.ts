@@ -5,7 +5,7 @@ import { createKeyedSerial } from "../../shared/keyedSerial.js";
 import { lookupApproval } from "../moderation-guard/approvalLookup.js";
 import { memberOf } from "../../shared/unknownValues.js";
 import { createProtectedResourceRepository } from "./protectedResourceRepository.js";
-import { acceptActions, captureSnapshot, diffSnapshot } from "./protectedResourceTypes.js";
+import { acceptActions, diffSnapshot } from "./protectedResourceTypes.js";
 import { withRaidLockdown } from "./raidLockdownView.js";
 import { renderIncident } from "./protectedResourceSanction.js";
 import { auditEventsFor } from "./protectedResourceAuditEvents.js";
@@ -35,6 +35,11 @@ interface ProtectedActor {
   removeRoles(roleIds: readonly string[], reason: string): Promise<unknown>;
 }
 
+interface RecreatedRole {
+  roleId: string | null;
+  positioned: boolean;
+}
+
 export interface ProtectedResourceGuild {
   id: string;
   ownerId?: string | null;
@@ -47,7 +52,7 @@ export interface ProtectedResourceGuild {
   restoreChannel(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
   restoreRole(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
   recreateChannel(snapshot: ProtectedResourceSnapshot): Promise<string | null>;
-  recreateRole(snapshot: ProtectedResourceSnapshot): Promise<string | null>;
+  recreateRole(snapshot: ProtectedResourceSnapshot): Promise<RecreatedRole>;
 }
 
 export interface ProtectedResourceRuntimeDeps {
@@ -243,11 +248,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
   function handleResourceUpdate(
     guild: ProtectedResourceGuild,
     resourceId: string,
-    current: unknown,
-    previous: unknown = null
+    live: ProtectedResourceSnapshot,
+    before: ProtectedResourceSnapshot | null = null
   ): Promise<EnforcementOutcome> {
-    const live = captureSnapshot(current);
-    const before = previous === null ? null : captureSnapshot(previous);
     return inOrder(`${guild.id}:${resourceId}`, () => reviewUpdate(guild, resourceId, live, before));
   }
 
@@ -351,8 +354,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
       return { kind: "actor-unknown", actions: ["delete"], restored: false, recreatedId: null };
     }
 
+    const recreatedRole = record.type === "role" ? await guild.recreateRole(record.snapshot).catch(() => null) : null;
     const recreatedId = record.type === "role"
-      ? await guild.recreateRole(record.snapshot).catch(() => null)
+      ? recreatedRole?.roleId ?? null
       : await guild.recreateChannel(record.snapshot).catch(() => null);
     let stillProtected = true;
     if (recreatedId) {
@@ -366,6 +370,9 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     }
 
     await sanction(guild, decision.actorId, record, ["delete"], Boolean(recreatedId), recreatedId, decision.approvalReadable);
+    if (recreatedId && recreatedRole?.positioned === false) {
+      await deps.publish(guild.id, tr`Rolul recreat \`${recreatedId}\` nu a putut fi mutat la locul lui (probabil era peste rolul botului). Muta-l manual.`).catch(() => undefined);
+    }
     if (recreatedId && !stillProtected) {
       await deps.publish(guild.id, tr`Resursa recreata \`${recreatedId}\` NU mai este protejata: baza de date nu a salvat ID-ul nou. Scoate \`${resourceId}\` cu \`/protected-resource action:remove\` si adauga ID-ul nou.`).catch(() => undefined);
     }
