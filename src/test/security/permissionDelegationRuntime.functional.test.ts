@@ -347,7 +347,7 @@ test("un rol gestionat de Discord primit de un bot sau de un booster nu este sco
   const audits: GuildAuditLogRecord[] = [];
   const alerts: string[] = [];
   const removed: string[] = [];
-  const guild = { id: "guild-1", ownerId: "owner-1", fetchAuditLogs: async () => ({ entries: new Map() }) };
+  const guild = { id: "guild-1", ownerId: "owner-1", fetchAuditLogs: async () => ({ entries: new Map<string, never>() }) };
   const role = (id: string, managed: boolean) => ({ id, managed, permissions: permissions(PermissionFlagsBits.Administrator), guild });
   const member = (id: string, ...held: ReturnType<typeof role>[]) => ({
     id, guild,
