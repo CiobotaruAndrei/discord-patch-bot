@@ -1,0 +1,247 @@
+import type { LoggerFunction } from "../../../shared/logging.js";
+import { APPEAL_BUTTONS } from "../../command-routing/buttonIds.js";
+import { isCommand, matchesCommandAnywhere, matchesGuildCommand, readInteractionSource } from "../../command-routing/commandMatch.js";
+import type { CommandPath } from "../../command-catalog/commandPaths.js";
+import { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
+
+import type { CommandHandler } from "../../command-routing/commandHandler.js";
+import { appealButtons, appealDecisionMessage, appealDecisionNotice, appealMessage, appealSummary } from "./moderationAppealMessages.js";
+import { sendPaginatedEdit } from "../../../shared/textPagination.js";
+import { loadAdminAccessDoc } from "../../admin-access/adminAccessResolver.js";
+import { displayAdminCommandAccessScope, resolveAdminCommandAccessForScope } from "../../admin-access/adminCommandAccessScope.js";
+import adminPermissionGuard from "../../admin-access/adminPermissionGuard.js";
+import { handledCommandError } from "../../admin-access/commandOutcome.js";
+import type { AdminGuardInteraction, GuildModelLike } from "../../admin-access/adminGuardContracts.js";
+import { loadGuildLanguage } from "../../guild-config/guildLanguageLoading.js";
+import { createAcceptedAppealLift, type AppealLift } from "../acceptedAppealLift.js";
+import { contestableSanction } from "../contestableSanctions.js";
+import { appealChannelId, type AppealChannelSettings } from "../appealChannel.js";
+import { SUBMITTED_APPEAL_STATUSES, createModerationCaseRepository, type AppealDecision, type ModerationCase, type ModerationCaseModelLike } from "../moderationCaseRepository.js";
+import type { ModerationGuild } from "../moderationInteractionAdapters.js";
+import { validateModerationText } from "../moderationInputPolicy.js";
+import type { ModerationGuildModel } from "../moderationModel.js";
+import { moderationStateModel } from "../moderationStore.js";
+import { asyncMethodOf } from "../../../shared/objectMethods.js";
+import { memberOf } from "../../../shared/unknownValues.js";
+import { errorDetail, errorMessage } from "../../../shared/errors.js";
+import type { ExactKeys, Proven } from "../../../shared/dependencyKeyContract.js";
+import { tr } from "../../../shared/language/botLanguage.js";
+import { inGuildLanguage } from "../../../shared/language/guildLanguage.js";
+import type { DiscordReplyPayload } from "../../command-routing/discordInteractionPorts.js";
+
+interface AppealSubmit {
+  customId: string;
+  user?: { id: string } | null;
+  fields: { getTextInputValue(id: string): string };
+  deferReply(options: { flags: number }): Promise<unknown>;
+  editReply(payload: DiscordReplyPayload): Promise<unknown>;
+}
+
+interface AppealClient {
+  channels: { fetch(channelId: string): Promise<unknown> };
+  users: { send(userId: string, payload: DiscordReplyPayload): Promise<unknown> };
+}
+
+type AppealInteraction = Pick<AdminGuardInteraction, "member" | "memberPermissions"> & {
+  customId?: string;
+  commandName?: string;
+  options?: { getString(name: string, required?: boolean): string | null };
+  deferReply?(options: { flags: number }): Promise<unknown>;
+  guild?: (ModerationGuild & AdminGuardInteraction["guild"]) | null;
+  user?: { id: string } | null;
+  client?: AppealClient;
+  reply(payload: DiscordReplyPayload): Promise<unknown>;
+  deferUpdate?(): Promise<unknown>;
+  editReply?(payload: DiscordReplyPayload): Promise<unknown>;
+  followUp?(payload: DiscordReplyPayload): Promise<unknown>;
+  showModal?(modal: unknown): Promise<unknown>;
+  awaitModalSubmit?(options: { time: number; filter(submit: AppealSubmit): boolean }): Promise<AppealSubmit>;
+};
+
+interface AppealDeps {
+  GuildModel: ModerationGuildModel & GuildModelLike;
+  GuildModerationModel?: ModerationGuildModel;
+  ModerationCaseModel: ModerationCaseModelLike;
+  MessageFlags: { Ephemeral: number };
+  getGuildSettings(guildId: string): Promise<AppealChannelSettings | null>;
+  logger: LoggerFunction;
+}
+
+const MODAL_TIMEOUT_MS = 10 * 60_000;
+const APPEAL_INPUT_ID = "appeal";
+const MAX_PENDING_SHOWN = 10;
+const MAX_HISTORY_SHOWN = 25;
+const SANCTION_COMMANDS: Record<ModerationCase["sanction"], CommandPath> = {
+  timeout: "timeout add", mute: "mute add", warn: "warn add", kick: "kick", ban: "ban"
+};
+
+function alreadyContested(): string {
+  return tr`Ai contestat deja aceasta sanctiune. Moderatorii iti raspund in privat.`;
+}
+
+function appealModal(customId: string): ModalBuilder {
+  const input = new TextInputBuilder()
+    .setCustomId(APPEAL_INPUT_ID)
+    .setLabel(tr`De ce crezi ca este o greseala?`)
+    .setStyle(TextInputStyle.Paragraph)
+    .setRequired(true)
+    .setMinLength(5)
+    .setMaxLength(1000);
+  return new ModalBuilder()
+    .setCustomId(customId)
+    .setTitle(tr`Contesta sanctiunea`)
+    .addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input));
+}
+
+function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction> {
+  const cases = createModerationCaseRepository(deps.ModerationCaseModel);
+  const liftAppealed = createAcceptedAppealLift({
+    cases,
+    GuildModel: moderationStateModel(deps.GuildModel, deps.GuildModerationModel, deps.logger)
+  });
+  const ephemeral = (content: string): DiscordReplyPayload => ({ content, flags: deps.MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+
+  async function forwardAppeal(interaction: AppealInteraction, record: ModerationCase, appealText: string): Promise<void> {
+    const channelId = appealChannelId(await deps.getGuildSettings(record.guildId));
+    const send = channelId ? asyncMethodOf(await interaction.client?.channels.fetch(channelId), "send") : null;
+    await send?.({ content: appealMessage(record, appealText), components: appealButtons(record._id), allowedMentions: { parse: [] } });
+  }
+
+  async function recordAppeal(interaction: AppealInteraction, record: ModerationCase, rawText: string): Promise<string> {
+    let appealText: ReturnType<typeof validateModerationText>;
+    try {
+      appealText = validateModerationText(rawText);
+    } catch (error: unknown) {
+      return errorMessage(error);
+    }
+    if (!appealText) return tr`Scrie de ce crezi ca sanctiunea este o greseala.`;
+    if (!(await cases.submitAppeal(record._id, record.userId, appealText, new Date()))) return alreadyContested();
+    await forwardAppeal(interaction, record, appealText).catch((error: unknown) => {
+      deps.logger("WARN", "MODERATION_APPEAL", "Contestatia este salvata, dar nu a putut fi anuntata in canalul moderatorilor", errorDetail(error));
+    });
+    return tr`Contestatia a fost trimisa moderatorilor serverului **${record.guildName}**. Primesti raspunsul in privat.`;
+  }
+
+  async function contest(interaction: AppealInteraction): Promise<unknown> {
+    await interaction.deferReply?.({ flags: deps.MessageFlags.Ephemeral });
+    const choice = await contestableSanction(cases, interaction.user?.id ?? "", interaction.options?.getString("server", true) ?? "");
+    if (!choice) return interaction.editReply?.({ content: tr`Nu am gasit nicio sanctiune a ta pe acest server. Alege serverul din lista care apare cand completezi \`server\`.` });
+    await loadGuildLanguage(deps.getGuildSettings, choice.guildId);
+    return inGuildLanguage(choice.guildId, async () => interaction.editReply?.({
+      content: choice.appealStatus === "none"
+        ? await recordAppeal(interaction, choice, interaction.options?.getString("motiv", true) ?? "")
+        : alreadyContested(),
+      allowedMentions: { parse: [] }
+    }));
+  }
+
+  async function listAppeals(interaction: AppealInteraction, guildId: string): Promise<unknown> {
+    await interaction.deferReply?.({ flags: deps.MessageFlags.Ephemeral });
+    const requested = interaction.options?.getString("stare") ?? "pending";
+    const status = memberOf(SUBMITTED_APPEAL_STATUSES, requested);
+    if (status === "pending") {
+      const pending = await cases.appealsOf(guildId, "pending", MAX_PENDING_SHOWN + 1);
+      const shown = pending.slice(0, MAX_PENDING_SHOWN);
+      await interaction.editReply?.({
+        content: !shown.length ? tr`Nu exista contestatii in asteptare.`
+          : pending.length > shown.length ? tr`Cele mai vechi ${shown.length} contestatii in asteptare. Dupa ce le decizi, ruleaza din nou comanda pentru restul.`
+            : tr`Contestatii in asteptare: **${shown.length}**.`
+      });
+      for (const record of shown) {
+        await interaction.followUp?.({
+          content: appealMessage(record, record.appealText), components: appealButtons(record._id),
+          flags: deps.MessageFlags.Ephemeral, allowedMentions: { parse: [] }
+        });
+      }
+      return undefined;
+    }
+    const history = await cases.appealsOf(guildId, status, MAX_HISTORY_SHOWN);
+    return sendPaginatedEdit(interaction, async payload => interaction.editReply?.(payload), history.map(record => `${appealSummary(record)}\n`), {
+      emptyMessage: tr`Nu exista contestatii in aceasta lista.`, allowedMentions: { parse: [] }
+    });
+  }
+
+  async function openAppeal(interaction: AppealInteraction, record: ModerationCase): Promise<unknown> {
+    const userId = interaction.user?.id;
+    if (userId !== record.userId) return interaction.reply(ephemeral(tr`Doar membrul sanctionat poate contesta.`));
+    if (record.appealStatus !== "none") return interaction.reply(ephemeral(alreadyContested()));
+    if (!interaction.showModal || !interaction.awaitModalSubmit) return interaction.reply(ephemeral(tr`Contestatia nu poate fi scrisa acum. Reincearca.`));
+
+    const modalId = `moderation-appeal-text:${record._id}:${Date.now().toString(36)}`;
+    await interaction.showModal(appealModal(modalId));
+    const submit = await interaction.awaitModalSubmit({
+      time: MODAL_TIMEOUT_MS,
+      filter: candidate => candidate.customId === modalId && candidate.user?.id === userId
+    }).catch(() => null);
+    if (!submit) return undefined;
+    await submit.deferReply({ flags: deps.MessageFlags.Ephemeral });
+
+    return submit.editReply({ content: await recordAppeal(interaction, record, submit.fields.getTextInputValue(APPEAL_INPUT_ID)) });
+  }
+
+  async function mayDecide(interaction: AppealInteraction, record: ModerationCase): Promise<boolean> {
+    if (adminPermissionGuard.isGuildAdmin(interaction)) return true;
+    const access = await loadAdminAccessDoc({ GuildModel: deps.GuildModel }, record.guildId);
+    return adminPermissionGuard.hasConfiguredAdminRole(interaction, resolveAdminCommandAccessForScope(access, SANCTION_COMMANDS[record.sanction]));
+  }
+
+  async function decideAppeal(interaction: AppealInteraction, guild: ModerationGuild, record: ModerationCase, decision: AppealDecision): Promise<unknown> {
+    const moderatorId = interaction.user?.id ?? "";
+    if (!(await mayDecide(interaction, record))) return interaction.reply(ephemeral(tr`Doar un moderator care poate folosi \`${displayAdminCommandAccessScope(SANCTION_COMMANDS[record.sanction])}\` decide contestatiile.`));
+    if (moderatorId === record.userId) return interaction.reply(ephemeral(tr`Nu poti decide propria contestatie.`));
+    await interaction.deferUpdate?.();
+    if (!(await cases.decideAppeal(guild.id, record._id, decision, moderatorId))) {
+      return interaction.followUp?.(ephemeral(tr`Contestatia a fost deja decisa.`));
+    }
+    let lift: AppealLift | null = null;
+    if (decision === "accepted") {
+      try {
+        lift = await liftAppealed(guild, record, moderatorId);
+      } catch (error: unknown) {
+        await cases.reopenAppeal(record._id);
+        deps.logger("WARN", "MODERATION_APPEAL", "Sanctiunea contestata nu a putut fi ridicata", errorDetail(error));
+        await interaction.followUp?.(ephemeral(tr`Sanctiunea nu a putut fi ridicata, deci contestatia ramane deschisa. Verifica permisiunile botului si reincearca.`));
+        return handledCommandError(errorDetail(error));
+      }
+    }
+    const notified = await Promise.resolve(interaction.client?.users.send(record.userId, {
+      content: appealDecisionNotice(record, decision, lift, guild.name ?? guild.id), allowedMentions: { parse: [] }
+    })).then(message => message !== undefined, () => false);
+    return interaction.editReply?.({
+      content: appealDecisionMessage(record, decision, moderatorId, lift, notified), components: [], allowedMentions: { parse: [] }
+    });
+  }
+
+  async function handle(interaction: AppealInteraction): Promise<unknown> {
+    if (isCommand(interaction, "contest")) return contest(interaction);
+    if (isCommand(interaction, "contest-list")) return interaction.guild ? listAppeals(interaction, interaction.guild.id) : undefined;
+    const pressed = APPEAL_BUTTONS.read(interaction.customId);
+    if (!pressed) return undefined;
+    const record = await cases.read(pressed.subject);
+    if (!record) return interaction.reply(ephemeral(tr`Contestatia nu mai este disponibila.`));
+    await loadGuildLanguage(deps.getGuildSettings, record.guildId);
+    return inGuildLanguage(record.guildId, () => {
+      if (pressed.action === "open") return openAppeal(interaction, record);
+      const guild = interaction.guild;
+      if (guild?.id !== record.guildId) return interaction.reply(ephemeral(tr`Contestatia nu mai este disponibila.`));
+      return decideAppeal(interaction, guild, record, pressed.action === "accept" ? "accepted" : "rejected");
+    });
+  }
+
+  return {
+    canHandle: interaction => {
+      const route = readInteractionSource(interaction);
+      return route.kind === "button" ? APPEAL_BUTTONS.read(route.customId) !== null
+        : matchesCommandAnywhere(interaction, "contest") || matchesGuildCommand(interaction, "contest-list");
+    },
+    handle
+  };
+}
+
+export default { buildCommandHandler };
+
+export const MODERATION_APPEAL_HANDLER_KEYS = [
+  "GuildModel", "GuildModerationModel", "ModerationCaseModel", "MessageFlags", "getGuildSettings", "logger"
+] as const;
+
+export type ModerationAppealKeysProof = Proven<ExactKeys<AppealDeps, typeof MODERATION_APPEAL_HANDLER_KEYS>>;

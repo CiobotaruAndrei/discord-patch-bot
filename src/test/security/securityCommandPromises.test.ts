@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import moderationModule from "../../features/command-handlers/moderationInteractionHandler.js";
-import permissionRequestModule from "../../features/command-handlers/permissionRequestInteractionHandler.js";
-import securityModule from "../../features/command-handlers/securityInteractionHandler.js";
+import moderationModule from "../../features/moderation/commands/moderationInteractionHandler.js";
+import permissionRequestModule from "../../features/moderation-guard/commands/permissionRequestInteractionHandler.js";
+import securityModule from "../../features/protection-settings/commands/securityInteractionHandler.js";
 import { captureBaselineOnStart } from "../../features/protection-settings/antiRaidBaselineTrigger.js";
-import { displayAdRequest } from "../../features/command-presentation/adProtectionMessages.js";
-import { statusLines } from "../../features/command-presentation/antiRaidMessages.js";
+import { displayAdRequest } from "../../features/ad-protection/commands/adProtectionMessages.js";
+import { statusLines } from "../../features/anti-raid/commands/antiRaidMessages.js";
 import { SET_CHANNEL_FIELDS } from "../../features/protection-settings/securityCommandFields.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { valueAt } from "../recordedValuePath.js";

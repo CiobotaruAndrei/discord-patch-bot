@@ -9,7 +9,7 @@ import { valueAt } from "../recordedValuePath.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 
-import installBackup from "../../features/command-handlers/backupInteractionHandler.js";
+import installBackup from "../../features/config-backup/commands/backupInteractionHandler.js";
 import type {
   BackupDiscordGuild,
   BackupDiscordResource,

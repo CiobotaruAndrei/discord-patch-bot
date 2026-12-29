@@ -5,7 +5,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { valueAt } from "../recordedValuePath.js";
 import { textOf } from "../../shared/unknownValues.js";
 
-import securityInteractionHandler from "../../features/command-handlers/securityInteractionHandler.js";
+import securityInteractionHandler from "../../features/protection-settings/commands/securityInteractionHandler.js";
 import { permissionRequestStore } from "../security/permissionRequestStore.js";
 
 test("activarea alertelor de conturi noi revine la false daca scanarea initiala esueaza", async () => {

@@ -2,17 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { planThresholdUpdate, THRESHOLD_OPTION_NAMES, currentThresholds } from "../../features/anti-raid/antiRaidThresholdOptions.js";
-import { renderThresholdOutcome } from "../../features/command-presentation/antiRaidThresholdMessages.js";
+import { renderThresholdOutcome } from "../../features/anti-raid/commands/antiRaidThresholdMessages.js";
 import { toggleProtection } from "../../features/protection-settings/toggleProtectionUseCase.js";
 import { START_STOP_TOGGLE_FIELDS } from "../../features/protection-settings/securityCommandFields.js";
 import { antiRaidReadiness } from "../../features/protection-settings/protectionReadiness.js";
 import { isDurationOption, THRESHOLD_OPTION_FIELDS } from "../../features/anti-raid/antiRaidThresholdOptions.js";
-import { readThresholdOptions, runAntiRaidThresholdsCommand } from "../../features/command-handlers/antiRaidThresholdsCommand.js";
+import { readThresholdOptions, runAntiRaidThresholdsCommand } from "../../features/anti-raid/commands/antiRaidThresholdsCommand.js";
 import type { SecurityOptions } from "../../features/protection-settings/securityInteractionContracts.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { protectionStopActions } from "../../features/protection-settings/protectionStopActions.js";
 import { RAID_INTERVENTION_STAGES, decideAntiRaidStop, describeAntiRaidStopRefusal } from "../../features/anti-raid/antiRaidStopPolicy.js";
-import { renderToggleProtectionOutcome } from "../../features/command-presentation/securityCommandMessages.js";
+import { renderToggleProtectionOutcome } from "../../features/protection-settings/commands/securityCommandMessages.js";
 import type { ToggleProtectionDeps, ToggleProtectionInput } from "../../features/protection-settings/toggleProtectionUseCase.js";
 import type { SecurityInteraction } from "../../features/protection-settings/securityInteractionContracts.js";
 

@@ -10,19 +10,13 @@ import { createChannelLockRecoveryTask } from "../scheduler/channelLockRecoveryT
 import { createChannelLockRecoveryRuntime } from "../../features/channel-lock/channelLockRecoveryRuntime.js";
 import { setLockedChannelPermissionState } from "../../features/channel-lock/lockedChannelsRepository.js";
 
-import type { ScheduledTaskRunner } from "../scheduler/scheduledTaskRunner.js";
+import { namedTask, type BackgroundTask } from "./backgroundTask.js";
 import type { MetricRecorders } from "../../shared/metricRecorderPorts.js";
 import type { RuntimeServices, SchedulerMongoContext } from "../appRuntimeContracts.js";
 
 type ModerationLifecycle = ReturnType<typeof import("../../features/moderation/moderationLifecycleRuntime.js")["createModerationLifecycleRuntime"]>;
 
-export type SchedulerFeatureTasks = {
-  readonly moderationCleanup: ScheduledTaskRunner | null;
-  readonly channelLockRecovery: ScheduledTaskRunner | null;
-  readonly databaseBackup: ScheduledTaskRunner | null;
-  readonly departedGuilds: ScheduledTaskRunner | null;
-  readonly weeklyOperatorReport: ScheduledTaskRunner | null;
-};
+export type SchedulerFeatureTasks = readonly BackgroundTask[];
 
 type SchedulerFeatureInput = {
   readonly mongo: SchedulerMongoContext;
@@ -33,8 +27,6 @@ type SchedulerFeatureInput = {
   readonly errorMessage: (err: unknown) => string;
   readonly errorDetail: (err: unknown) => string;
 };
-
-const NO_TASKS: SchedulerFeatureTasks = { moderationCleanup: null, channelLockRecovery: null, databaseBackup: null, departedGuilds: null, weeklyOperatorReport: null };
 
 export function createSchedulerFeatureTasks(input: SchedulerFeatureInput): SchedulerFeatureTasks {
   const { mongo, database, client, recorders, moderationLifecycleRuntime, errorMessage, errorDetail } = input;
@@ -96,9 +88,15 @@ export function createSchedulerFeatureTasks(input: SchedulerFeatureInput): Sched
     })
     : null;
 
-  return { moderationCleanup, channelLockRecovery, databaseBackup, departedGuilds, weeklyOperatorReport };
+  return [
+    namedTask("moderation-cleanup", moderationCleanup),
+    namedTask("channel-lock-recovery", channelLockRecovery),
+    namedTask("departed-guilds", departedGuilds),
+    ...(databaseBackup ? [namedTask("database-backup", databaseBackup)] : []),
+    ...(weeklyOperatorReport ? [namedTask("weekly-operator-report", weeklyOperatorReport)] : [])
+  ];
 }
 
 export function createIdleSchedulerFeatureTasks(): SchedulerFeatureTasks {
-  return NO_TASKS;
+  return [];
 }

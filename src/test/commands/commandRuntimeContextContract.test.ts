@@ -12,20 +12,20 @@ const { commandRuntimeInput } = await import("./commandTestInput.js");
 const CURATED_PRESENT = [
   "logger", "env", "getGuildSettings", "GuildModel", "GuildAuditLogModel", "adminAlert",
   "DEFAULT_CURRENCY", "SUPPORTED_CURRENCIES", "formatPrice", "runConcurrent",
-  "fetchDeals", "fetchGameUpdate", "getLatestForAllGames", "cleanText", "MAX_DEALS",
+  "fetchDeals", "getLatestForAllGames", "MAX_DEALS",
   "EmbedBuilder", "PermissionsBitField", "redis", "checkChannelPermissions"
 ];
 
 const UNCURATED_MONGO_ABSENT = [
   "runMigrations", "ALL_MIGRATIONS", "acquireDbLock", "renewDbLock", "releaseDbLock", "activeLocks",
   "SchemaDriftError", "parseEnvNumber", "waitForMongoReady", "isTransientMongoError",
-  "setAdminAlertDiscordClient", "requestContext", "getAbortSignal", "JobLockModel", "SystemModel",
+  "setAdminAlertDiscordClient", "setOutboxPaused", "requestContext", "getAbortSignal", "JobLockModel", "SystemModel",
   "AdminAlertCooldownModel", "CircuitBreakerModel", "FetchSnapshotModel", "saveSystemTimes", "cleanGuildCache"
 ];
 
 const UNCURATED_SOURCE_ABSENT = [
   "USER_AGENTS", "MAX_HTML_BYTES", "MAX_JSON_BYTES", "levenshtein", "attachMetrics",
-  "stableUpdateId", "normalizeUpdate", "absoluteUrl", "isGoodSteamArticleUrl", "sourceConcurrencyGroup"
+  "fetchGameUpdate", "cleanText", "fetchWithProxy", "cleanEnrichedCache", "stableUpdateId", "normalizeUpdate", "absoluteUrl", "isGoodSteamArticleUrl", "sourceConcurrencyGroup"
 ];
 
 function flattenedKeysForAssertions(): Record<string, unknown> {

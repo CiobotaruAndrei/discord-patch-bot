@@ -25,7 +25,7 @@ const TEST_CURRENCIES: CurrencyRegistry = {
 function makeContext(devGuildId?: string) {
   const calls: Array<{ route: string; bodyLength: number }> = [];
   const logs: Array<{ level: string; context: string; msg: string }> = [];
-  const context: Parameters<typeof attachSlashCommands>[0] = {
+  const context: Parameters<typeof attachSlashCommands.createSlashCommandDefinitions>[0] = {
     SlashCommandBuilder,
     PermissionsBitField: { Flags: { Administrator: { toString: () => "8" } } },
     Routes: {

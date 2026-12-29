@@ -7,7 +7,7 @@ import { appendedLiteral, futureReleaseEntryOf } from "../pipelineLiteralTestKit
 import type { FutureReleaseGameEntry } from "../../features/guild-config/gameListSettingsTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 
-import installFutureRelease from "../../features/command-handlers/futureReleaseInteractionHandler.js";
+import installFutureRelease from "../../features/future-release/commands/futureReleaseInteractionHandler.js";
 
 type MongoCall = {
   filter: Record<string, unknown>;

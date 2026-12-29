@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { routeThrough } from "../commandChainTestKit.js";
 import { textOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
-import helpHandler from "../../features/command-handlers/helpInteractionHandler.js";
+import helpHandler from "../../features/command-help/commands/helpInteractionHandler.js";
 
 function makeHelpInteraction(commandValue?: string | null) {
   const replies: unknown[] = [];

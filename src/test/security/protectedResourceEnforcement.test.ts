@@ -5,7 +5,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { createProtectedResourceRuntime } from "../../features/protected-resources/protectedResourceRuntime.js";
 import { createProtectedResourceRepository } from "../../features/protected-resources/protectedResourceRepository.js";
 import { captureSnapshot } from "../../features/protected-resources/protectedResourceTypes.js";
-import { protectedResourceLines } from "../../features/command-presentation/protectedResourceMessages.js";
+import { protectedResourceLines } from "../../features/protected-resources/commands/protectedResourceMessages.js";
 import { renderIncident } from "../../features/protected-resources/protectedResourceSanction.js";
 import { planRoleSanction } from "../../features/moderation-guard/elevatedRoleSanction.js";
 import { protectedResourceStore } from "./protectedResourceStore.js";

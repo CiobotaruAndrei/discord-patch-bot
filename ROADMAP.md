@@ -206,7 +206,7 @@ testul lui functional isi construieste explicit lantul din `buildCommandHandler`
 
 **INCHIS COMPLET la runda 10.** Toate cele ~30 de handler-e de comenzi au trecut pe factory-only:
 niciun `installX` callable, niciun `previousHandleInteraction`, niciun `Object.assign(target, ...)`
-in `features/command-handlers/` — fiecare exporta doar `{ createX, buildCommandHandler, ...statics }`.
+in folderele `features/<modul>/commands/` — fiecare exporta doar `{ createX, buildCommandHandler, ...statics }`.
 Registry-ul folosea deja exclusiv `attach*.buildCommandHandler(ctx)`, deci productia e neschimbata.
 Testele care exercitau lantul de install (`installX(context)` + delegare) au fost repointate pe un
 test-kit nou `commandChainTestKit.installCommandChain(context, [module1, ...])` care reconstruieste
@@ -551,7 +551,7 @@ raman neschimbate.
 Cererea ("sparge handler-ul de interactiuni YouTube in use-case-uri: subscribe/unsubscribe,
 configurare notificari, filtre, erori/permisiuni") a fost verificata pe cod (regula 20): e DEJA
 livrata dintr-o runda anterioara de arhitectura. `youtubeInteractionHandler.ts` are 118 linii si
-e doar router-ul subtire; use-case-urile traiesc in `command-handlers/youtube/`:
+e doar router-ul subtire; use-case-urile traiesc in `features/youtube/commands/`:
 `youtubeSubscriptionCommands.ts` (subscribe/unsubscribe, cu subscribe ca unitate logica cu
 rollback pe baseline-ul seen), `youtubeNotifyCommands.ts` (notify/message-template/channel-route),
 `youtubeFilterCommands.ts` (filter/title-filter), `youtubeManualVideoCommands.ts` (videos show),
@@ -684,7 +684,7 @@ implementeaza speculativ. Itemele 1-2 ale reviewului nu au fost furnizate.
   costul e volum de scriere per interactiune publica.
 - **#8 Module/plugin system — EXISTA ca arhitectura.** Pentru functionalitatile reale, repo-ul
   e deja organizat pe module cu exact fatetele cerute: `features/*` per domeniu (command-catalog
-  pe 5 domenii, command-security, command-handlers cu youtube/ split pe use-case-uri,
+  pe 5 domenii, command-security, comenzile YouTube impartite pe use-case-uri,
   notifications, guild-config, admin-records), `sources/*` per sursa, fiecare cu contracte,
   repositories, teste si documentatie; descriptorii per comanda (R6 #4) leaga comanda de
   domeniu + acces + help cu fail-fast pe drift. Modulele din lista reviewului care nu exista

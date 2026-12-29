@@ -5,7 +5,7 @@ import {
   createAutocompleteChoiceBuilders,
   type AutocompleteGame,
   type GuildSettingsLite
-} from "../../features/command-handlers/autocompleteChoiceBuilders.js";
+} from "../../features/autocomplete/commands/autocompleteChoiceBuilders.js";
 
 const GUILD = { id: "guild-1" };
 

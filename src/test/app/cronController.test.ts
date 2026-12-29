@@ -3,16 +3,18 @@ import { createMetrics } from "../../app/health/metrics.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import assert from "node:assert/strict";
 import { createCronController, computeCronDelay } from "../../app/scheduler/cron.js";
+import type { PeriodicCheck } from "../../features/notification-delivery/periodicCheck.js";
 import { fakeTimer } from "../fakeTimer.js";
 
-const IDLE_JOBS = {
-  checkForDlcs: async () => undefined,
-  checkForFutureReleases: async () => undefined,
-  checkForDailyDigests: async () => undefined,
-      checkForPersonalPriceAlerts: async () => undefined,
-  refreshPlayerCountSnapshots: async () => undefined,
-  refreshReviewTrendSnapshots: async () => undefined
-};
+function cronCommands(updates: () => Promise<unknown>, discounts: () => Promise<unknown> = async () => undefined) {
+  return {
+    setGlobalCacheTtl() {},
+    periodicChecks: [
+      { label: "checkForUpdates", queues: "fills", run: updates },
+      { label: "checkForDiscounts", queues: "fills", skippedWhenBehind: true, run: discounts }
+    ] satisfies PeriodicCheck[]
+  };
+}
 
 test("computeCronDelay: fara jitter intoarce exact intervalul", () => {
   assert.equal(computeCronDelay(600_000, 0, () => 0.5), 600_000);
@@ -47,13 +49,7 @@ test("cron cycle budget: un ciclu peste buget face urmatorul ciclu sa sara peste
       acquireDbLock: async () => "tok-budget",
       renewDbLock: async () => true,
       releaseDbLock: async () => undefined,
-      commands: {
-        ...IDLE_JOBS,
-        setGlobalCacheTtl() {},
-        checkForUpdates: async () => { updatesCalls++; clock += 200; },
-        checkForDiscounts: async () => { discountsCalls++; },
-        checkForYouTube: async () => undefined
-      },
+      commands: cronCommands(async () => { updatesCalls++; clock += 200; }, async () => { discountsCalls++; }),
       adminAlert: async () => undefined,
       client: { isReady: () => true, channels: { fetch: async () => null } },
       games: [],
@@ -101,13 +97,7 @@ test("cron stop clears the scheduled timer handle", () => {
       acquireDbLock: async () => null,
       renewDbLock: async () => true,
       releaseDbLock: async () => undefined,
-      commands: {
-        ...IDLE_JOBS,
-        setGlobalCacheTtl() {},
-        checkForUpdates: async () => undefined,
-        checkForDiscounts: async () => undefined,
-        checkForYouTube: async () => undefined
-      },
+      commands: cronCommands(async () => undefined),
       adminAlert: async () => undefined,
       client: { isReady: () => true, channels: { fetch: async () => null } },
       games: [],
@@ -156,17 +146,11 @@ test("cron cycle waits for both jobs when one rejects (Promise.allSettled)", asy
       acquireDbLock: async () => "token-abc",
       renewDbLock: async () => true,
       releaseDbLock: async () => { lockReleasedAt = Date.now(); return undefined; },
-      commands: {
-        ...IDLE_JOBS,
-        setGlobalCacheTtl() {},
-        checkForUpdates: async () => { throw new Error("boom-updates"); },
-        checkForDiscounts: async () => {
+      commands: cronCommands(async () => { throw new Error("boom-updates"); }, async () => {
           await new Promise(resolve => setImmediate(resolve));
           discountsResolved = true;
           discountsFinishedAt = Date.now();
-        },
-        checkForYouTube: async () => undefined
-      },
+        }),
       adminAlert: async (kind: string, title: string, body: string) => {
         adminAlertCalls.push({ kind, title, body });
       },
@@ -223,21 +207,14 @@ test("cron heartbeat tolerates one transient renew throw but aborts on the secon
         throw new Error("mongo blip");
       },
       releaseDbLock: async () => undefined,
-      commands: {
-        ...IDLE_JOBS,
-        setGlobalCacheTtl() {},
-
-        checkForUpdates: async () => {
+      commands: cronCommands(async () => {
 
           for (let i = 0; i < 50 && renewCallCount < 2; i++) {
             await new Promise(resolve => setImmediate(resolve));
             const next = scheduledHandlers.shift();
             if (next) await next();
           }
-        },
-        checkForDiscounts: async () => undefined,
-        checkForYouTube: async () => undefined
-      },
+        }),
       adminAlert: async () => undefined,
       client: { isReady: () => true, channels: { fetch: async () => null } },
       games: [],
@@ -288,19 +265,13 @@ test("cron heartbeat aborts immediately when renew returns false (lock genuinely
         return false;
       },
       releaseDbLock: async () => undefined,
-      commands: {
-        ...IDLE_JOBS,
-        setGlobalCacheTtl() {},
-        checkForUpdates: async () => {
+      commands: cronCommands(async () => {
           for (let i = 0; i < 50 && renewCallCount < 1; i++) {
             await new Promise(resolve => setImmediate(resolve));
             const next = scheduledHandlers.shift();
             if (next) await next();
           }
-        },
-        checkForDiscounts: async () => undefined,
-        checkForYouTube: async () => undefined
-      },
+        }),
       adminAlert: async () => undefined,
       client: { isReady: () => true, channels: { fetch: async () => null } },
       games: [],
@@ -349,13 +320,7 @@ test("heartbeat tick care se reia in fereastra de release NU mai renew-uie lock-
         if (pendingTick) await pendingTick();
         return undefined;
       },
-      commands: {
-        ...IDLE_JOBS,
-        setGlobalCacheTtl() {},
-        checkForUpdates: async () => undefined,
-        checkForDiscounts: async () => undefined,
-        checkForYouTube: async () => undefined
-      },
+      commands: cronCommands(async () => undefined),
       adminAlert: async () => undefined,
       client: { isReady: () => true, channels: { fetch: async () => null } },
       games: [],
@@ -391,13 +356,7 @@ test("cron stop() anuleaza si asteapta ciclul in curs, inclusiv eliberarea lock-
     acquireDbLock: async () => "tok-stop",
     renewDbLock: async () => true,
     releaseDbLock: async () => { released++; },
-    commands: {
-      ...IDLE_JOBS,
-      setGlobalCacheTtl() {},
-      checkForUpdates: () => new Promise<void>(resolve => { finishUpdates = resolve; }),
-      checkForDiscounts: async () => undefined,
-      checkForYouTube: async () => undefined
-    },
+    commands: cronCommands(() => new Promise<void>(resolve => { finishUpdates = resolve; })),
     adminAlert: async () => undefined,
     client: { isReady: () => true, channels: { fetch: async () => null } },
     games: [],

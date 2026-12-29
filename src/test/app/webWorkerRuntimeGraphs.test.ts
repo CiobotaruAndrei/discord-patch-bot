@@ -116,15 +116,7 @@ function makeGraphHarness<R extends BotRole>(role: R) {
       loadDealsFetchSnapshots: async () => []
     },
     commands: {
-      checkForUpdates: async () => undefined,
-      checkForDiscounts: async () => undefined,
-      checkForDlcs: async () => undefined,
-      checkForFutureReleases: async () => undefined,
-      refreshPlayerCountSnapshots: async () => undefined,
-      refreshReviewTrendSnapshots: async () => undefined,
-      checkForDailyDigests: async () => undefined,
-      checkForPersonalPriceAlerts: async () => undefined,
-      checkForYouTube: async () => undefined,
+      periodicChecks: [],
       cleanCache: () => undefined,
       drainOutbox: async () => ({}),
       getCacheSizes: () => ({ single: 0, dlc: 0, updatesValid: false, dealsCurrenciesValid: 0, userCooldowns: 0 }),
@@ -268,18 +260,22 @@ test("reconcilierea alertelor de cont nou ruleaza doar la start() dupa boot si d
   );
 });
 
+const WORKER_TASKS = ["moderation-cleanup", "channel-lock-recovery", "departed-guilds", "database-backup"];
+
+function taskNames(shutdown: { backgroundTasks?: readonly { name: string }[] }): string[] {
+  return (shutdown.backgroundTasks ?? []).map(task => task.name);
+}
+
 test("task-urile de fundal apartin rolului cu schedulere, nu celui cu interactiuni", () => {
   const web = makeGraphHarness("web");
   createWebRuntime(web.deps);
   const webShutdown = web.getShutdownOpts();
-  assert.equal(webShutdown.stopModerationCleanup, undefined, "web nu porneste curatarea periodica a sanctiunilor, deci nu are ce opri");
-  assert.equal(webShutdown.stopChannelLockRecovery, undefined, "web nu porneste recuperarea lacatelor de canal");
+  assert.deepEqual(taskNames(webShutdown), ["anti-raid-sweep"], "web nu porneste curatarea sanctiunilor si nici recuperarea lacatelor de canal");
 
   const worker = makeGraphHarness("worker");
   createWorkerRuntime(worker.deps);
   const workerShutdown = worker.getShutdownOpts();
-  assert.equal(typeof workerShutdown.stopModerationCleanup, "function", "worker-ul opreste curatarea periodica pe care a pornit-o");
-  assert.equal(typeof workerShutdown.stopChannelLockRecovery, "function", "worker-ul opreste recuperarea lacatelor pe care a pornit-o");
+  assert.deepEqual(taskNames(workerShutdown), WORKER_TASKS, "worker-ul opreste tot ce a pornit");
 });
 
 test("rolul 'all' pastreaza comportamentul dinainte: ambele jumatati sunt construite", async () => {
@@ -288,7 +284,7 @@ test("rolul 'all' pastreaza comportamentul dinainte: ambele jumatati sunt constr
   await app.start();
   const events = combined.getEventsOpts();
   assert.ok((events.eventModules ?? []).length > 0, "'all' ruleaza si interactiunile");
-  assert.equal(typeof combined.getShutdownOpts().stopModerationCleanup, "function", "'all' ruleaza si schedulerele");
+  assert.deepEqual(taskNames(combined.getShutdownOpts()), [...WORKER_TASKS, "anti-raid-sweep"], "'all' ruleaza si schedulerele");
   assert.equal(combined.modelCalls.newAccountReconcile, 1, "'all' reconciliaza o singura data dupa boot");
   assert.notEqual(app.cronController, null);
 });

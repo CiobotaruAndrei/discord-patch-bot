@@ -12,7 +12,7 @@ type UpdateCall = {
   options?: unknown;
 };
 
-import installGameFilterHandlers from "../../features/command-handlers/gameFilterHandlers.js";
+import installGameFilterHandlers from "../../features/guild-config/commands/gameFilterHandlers.js";
 
 const games = [
   { key: "cs2", name: "Counter-Strike 2" },

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import mod from "../../features/command-handlers/configInteractionHandler.js";
-import { buildConfigEmbed } from "../../features/command-handlers/configView.js";
+import mod from "../../features/guild-config/commands/configInteractionHandler.js";
+import { buildConfigEmbed } from "../../features/guild-config/commands/configView.js";
 
 test("buildConfigEmbed afiseaza setarile importante ale serverului", () => {
   const embed = buildConfigEmbed({

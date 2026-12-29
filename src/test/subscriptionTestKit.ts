@@ -1,4 +1,4 @@
-import type { SubscriptionInteractionDeps } from "../features/command-handlers/subscriptionCommandContracts.js";
+import type { SubscriptionInteractionDeps } from "../features/notifications/commands/subscriptionCommandContracts.js";
 import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.js";
 import { createPlayerCountWatchCollection } from "./playerCountWatchTestKit.js";
 

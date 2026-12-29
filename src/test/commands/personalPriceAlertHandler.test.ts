@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import personalPriceAlertHandler from "../../features/command-handlers/personalPriceAlertHandler.js";
+import personalPriceAlertHandler from "../../features/personal-alerts/commands/personalPriceAlertHandler.js";
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import { MAX_PERSONAL_PRICE_ALERTS } from "../../features/personal-alerts/personalPriceAlertRepository.js";
 import { personalPriceAlertStore } from "../personalPriceAlertStore.js";

@@ -10,15 +10,22 @@ const SECURITY_MODULES: readonly string[] = [
   "security-overview", "server-structure", "threat-inspection", "webhook-guard"
 ];
 
+function moduleOf(relativePath: string): string | null {
+  const [layer, feature, folder] = relativePath.split("/");
+  if (layer !== "features") return null;
+  return folder === "commands" ? `${feature}/commands` : feature;
+}
+
 function featureGraph(): Map<string, Set<string>> {
   const graph = new Map<string, Set<string>>();
   for (const query of loadModulesUnder(["features"])) {
-    const owner = query.relativePath.split("/")[1];
+    const owner = moduleOf(query.relativePath);
+    if (owner === null) continue;
     const targets = graph.get(owner) ?? new Set<string>();
     graph.set(owner, targets);
     for (const specifier of importedModules(query).filter(name => name.startsWith("."))) {
-      const [layer, feature] = path.posix.join(path.posix.dirname(query.relativePath), specifier).split("/");
-      if (layer === "features" && feature !== owner) targets.add(feature);
+      const target = moduleOf(path.posix.join(path.posix.dirname(query.relativePath), specifier));
+      if (target !== null && target !== owner) targets.add(target);
     }
   }
   return graph;
@@ -84,4 +91,21 @@ test("cautarea cercurilor vede si cercurile lungi, si pe cele care trec pe langa
 
 test("folderul comun command-security nu reapare", () => {
   assert.equal(featureGraph().has("command-security"), false, "un modul nou de securitate primeste folderul lui, nu un subfolder comun");
+});
+
+test("comenzile stau langa functia lor, iar functiile nu depind de comenzi", () => {
+  const graph = featureGraph();
+  assert.equal(graph.has("command-handlers"), false, "o comanda noua se scrie in folderul commands al modulului ei, nu intr-un folder comun");
+  const commands = [...graph.keys()].filter(name => name.endsWith("/commands"));
+  assert.ok(commands.length >= 25, `doar ${commands.length} module au comenzi langa ele`);
+  const reversed = [...graph].flatMap(([name, targets]) => name.endsWith("/commands") || name === "command-registry"
+    ? []
+    : [...targets].filter(target => target.endsWith("/commands")).map(target => `${name} -> ${target}`));
+  assert.deepEqual(reversed, [], "ce foloseste si o functie, si o comanda sta in modul, nu in folderul commands");
+});
+
+test("un fisier care construieste o comanda sta in folderul commands", () => {
+  const outside = loadModulesUnder(["features"], file => /(Interaction|Command|Commands)Handlers?\.ts$/.test(file) && moduleOf(file)?.endsWith("/commands") !== true)
+    .map(query => query.relativePath);
+  assert.deepEqual(outside, ["features/command-routing/fallbackInteractionHandler.ts"]);
 });

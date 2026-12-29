@@ -3,7 +3,7 @@ import { modalCustomIdOf } from "../typedTestBuilders.js";
 import assert from "node:assert/strict";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 
-import attachAdminCommandAccess from "../../features/command-handlers/adminCommandAccessHandler.js";
+import attachAdminCommandAccess from "../../features/admin-access/commands/adminCommandAccessHandler.js";
 import globalAccessCode from "../../features/admin-access/globalAccessCode.js";
 import { createOperationJournalTestModel } from "../operationJournalTestModel.js";
 

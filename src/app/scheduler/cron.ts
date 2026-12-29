@@ -5,7 +5,8 @@ import type { CronMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import type { CronController } from "./schedulerTypes.js";
 import { createCronHealthWindow } from "./cronHealthWindow.js";
 import { computeCronDelay, resolveCronScheduleConfig } from "./cronScheduleConfig.js";
-import { buildCronCycleJobs, runCronJobs } from "./cronJobRunner.js";
+import { assertUniqueCheckLabels, buildCronCycleJobs, runCronJobs } from "./cronJobRunner.js";
+import type { PeriodicCheck, PeriodicCheckClient } from "../../features/notification-delivery/periodicCheck.js";
 import { createRearmingTimer } from "./rearmingTimer.js";
 import { createLockHeartbeat } from "./lockHeartbeat.js";
 
@@ -32,10 +33,8 @@ interface CryptoLike {
   };
 }
 
-interface DiscordClientLike {
+interface DiscordClientLike extends PeriodicCheckClient {
   isReady(): boolean;
-  user?: { id?: string } | null;
-  channels: { fetch(channelId: string): Promise<unknown> | unknown };
 }
 
 interface LifecycleState {
@@ -53,15 +52,7 @@ interface RequestContext {
 
 interface CronCommands {
   setGlobalCacheTtl(ms: number): void;
-  checkForUpdates(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
-  checkForDiscounts(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  checkForDlcs(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
-  checkForFutureReleases(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  checkForDailyDigests(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
-  checkForPersonalPriceAlerts(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  checkForYouTube(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  refreshPlayerCountSnapshots(games: readonly GameConfig[], shouldAbort: () => boolean, client?: DiscordClientLike): Promise<unknown>;
-  refreshReviewTrendSnapshots(games: readonly GameConfig[], shouldAbort: () => boolean): Promise<unknown>;
+  periodicChecks: readonly PeriodicCheck[];
 }
 
 interface CreateCronControllerDeps {
@@ -95,6 +86,7 @@ function createCronController({
   const { cronIntervalMs, lockTtlMs, heartbeatIntervalMs, cronJitterMs, cronCycleBudgetMs } =
     resolveCronScheduleConfig(config, parseEnvNumber, logger);
   let shedDiscountsNextCycle = false;
+  assertUniqueCheckLabels(commands.periodicChecks);
   commands.setGlobalCacheTtl(Math.min(30 * 60 * 1000, cronIntervalMs));
 
   const health = createCronHealthWindow(env, logger);
@@ -191,7 +183,7 @@ function createCronController({
         }
         logger("INFO", "CRON", `Pornire ciclu cron #${metrics.currentCycle()}`);
         const jobsStartedAt = performance.now();
-        const jobs = buildCronCycleJobs(commands, client, games, shedDiscounts, shouldAbortCron);
+        const jobs = buildCronCycleJobs(commands.periodicChecks, { client, games, shouldAbort: shouldAbortCron }, shedDiscounts);
         const failures = await runCronJobs(jobs, label => metrics.jobFinished(label, performance.now() - jobsStartedAt));
 
         if (failures.length) {

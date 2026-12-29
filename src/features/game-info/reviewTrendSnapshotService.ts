@@ -1,3 +1,4 @@
+import type { PeriodicCheck } from "../notification-delivery/periodicCheck.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SteamReviewData } from "../../sources/sourceTypes.js";
@@ -132,3 +133,7 @@ export const REVIEW_TREND_KEYS = [
 ] as const;
 
 export type ReviewTrendKeysProof = Proven<ExactKeys<Parameters<typeof createReviewTrendSnapshotService>[0], typeof REVIEW_TREND_KEYS>>;
+
+export function reviewTrendPeriodicCheck({ refreshReviewTrendSnapshots }: Pick<ReturnType<typeof createReviewTrendSnapshotService>, "refreshReviewTrendSnapshots">): PeriodicCheck {
+  return { label: "refreshReviewTrendSnapshots", run: ({ games, shouldAbort }) => refreshReviewTrendSnapshots(games, shouldAbort) };
+}

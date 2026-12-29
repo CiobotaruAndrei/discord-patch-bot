@@ -5,7 +5,7 @@ import type { GuildAuditLogRecord } from "../features/admin-records/auditLogRepo
 import { recordOf } from "../shared/unknownValues.js";
 import { valueAt } from "./recordedValuePath.js";
 
-import mod from "../features/command-handlers/guildConfigurationAdminHandler.js";
+import mod from "../features/config-reset/commands/guildConfigurationAdminHandler.js";
 import { createOperationJournalTestModel } from "./operationJournalTestModel.js";
 
 function makeHarness(permissionState = { viewChannel: true, sendMessages: true, embedLinks: true, readMessageHistory: true }, deadLetterCleanupFails = false) {

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
 import type { GuildCountModel, GuildExistsModel, GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { PriceValue } from "../../shared/currencyTypes.js";
@@ -18,6 +19,8 @@ import type { YoutubeSliceReaderModel } from "../youtube/youtubeStateReader.js";
 import type { PendingDeliveryModelLike } from "../youtube/youtubePendingDeliveries.js";
 
 type GeneratedUpdateDeps =
+  | "persistFetchSnapshot"
+  | "reportRollbackFailure"
   | "resolveOutboundChannel"
   | "claimSeenUpdate"
   | "rollbackSeenUpdate"
@@ -29,6 +32,8 @@ type GeneratedUpdateDeps =
   | "transientErrorMessage";
 
 type GeneratedDiscountDeps =
+  | "persistFetchSnapshot"
+  | "reportRollbackFailure"
   | "resolveOutboundChannel"
   | "claimSeenDiscount"
   | "rollbackSeenDiscount"
@@ -89,3 +94,22 @@ export function createReportRollbackFailure(deps: Pick<NotificationsRuntimeDeps,
     )?.catch(() => undefined);
   };
 }
+
+export const NOTIFICATION_RUNTIME_KEYS = [
+  "DEALS_HISTORY_LIMIT", "DEFAULT_CURRENCY", "DISCORD_SEND_DELAY_MS", "FETCH_CONCURRENCY", "GUILD_PROCESS_CONCURRENCY",
+  "GuildDeadLetterModel", "GuildFutureReleaseModel", "GuildModel", "GuildSeenDiscountModel", "GuildSeenDlcModel",
+  "GuildSeenUpdateModel", "GuildSeenYoutubeModel", "GuildYoutubeErrorModel", "GuildYoutubeStateModel",
+  "MAX_DEALS_PER_CYCLE", "MAX_UPDATES_PER_CYCLE", "NotificationOutboxModel", "NotificationOutboxSentModel",
+  "OP_UPDATE_OPTS", "PENDING_DISCOUNTS_LIMIT", "PENDING_DISCOUNT_GRACE_CYCLES", "PENDING_DISCOUNT_MAX_ATTEMPTS",
+  "PENDING_UPDATES_PER_GAME_LIMIT", "PENDING_UPDATE_MAX_AGE_MS", "PENDING_UPDATE_MAX_ATTEMPTS",
+  "PRICE_ALERT_REARM_ABSENT_CYCLES", "SEEN_PER_GAME_LIMIT", "adminAlert", "buildDealEmbed", "buildUpdateEmbed",
+  "canSendEmbeds", "chooseBestSteamMatch", "dealHash", "dealPassesFilters", "decodePendingDiscountSnapshot",
+  "decodeUpdateFetchSnapshot", "enrichDealData", "env", "fetchDeals", "fetchSteamAppPrices", "fetchSteamPriceDetails",
+  "formatPrice", "getDealsCacheData", "getLatestForAllGames", "httpReq", "loadFetchSnapshot", "logger", "mapToObject",
+  "normalizeCurrencyKey", "normalizePendingDiscountArray", "normalizePendingUpdateArray",
+  "readDealPriceHistory", "rotateAfter", "runConcurrent", "safeCheerioLoad",
+  "saveFetchSnapshot", "searchSteamGameByName", "setDealsCache", "setUpdatesCache", "sleepIfPositive", "toEntries",
+  "withMongoRetry"
+] as const;
+
+export type NotificationRuntimeKeysProof = Proven<ExactKeys<NotificationsRuntimeDeps, typeof NOTIFICATION_RUNTIME_KEYS>>;

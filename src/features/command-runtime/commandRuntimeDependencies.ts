@@ -62,7 +62,7 @@ type CommandMongoKey =
   | "logger" | "env" | "DEFAULT_CURRENCY" | "SUPPORTED_CURRENCIES" | "getCurrencyConfig" | "formatPrice"
   | "getGuildSettings" | "getGuildCacheSize" | "adminAlert" | "withMongoRetry"
   | "saveFetchSnapshot" | "loadFetchSnapshot" | "loadDealsFetchSnapshots" | "loadSourceHealth"
-  | "getOutboxPaused" | "setOutboxPaused" | "getSystemTimes" | "saveSystemTime"
+  | "getOutboxPaused" | "getSystemTimes" | "saveSystemTime"
   | "decodeUpdateFetchSnapshot" | "decodePendingDiscountSnapshot"
   | "GuildModel" | "GuildAuditLogModel" | "GuildConfigBackupModel" | "GuildSuggestedCommandModel"
   | "GuildYoutubeErrorModel" | "GuildDeadLetterModel" | "PlayerCountSnapshotModel" | "PlayerCountHistoryModel"
@@ -77,11 +77,11 @@ type CommandMongoKey =
 
 type CommandSourceKey =
   | "MAX_DEALS" | "FETCH_CONCURRENCY"
-  | "cleanText" | "truncate" | "normalizeTitleForDedupe" | "safeCheerioLoad" | "httpReq" | "fetchWithProxy"
-  | "fetchDeals" | "fetchSteamAppPrices" | "fetchGameUpdate" | "getLatestForAllGames" | "executeFetchWithCircuitBreaker"
+  | "truncate" | "safeCheerioLoad" | "httpReq"
+  | "fetchDeals" | "fetchSteamAppPrices" | "getLatestForAllGames" | "executeFetchWithCircuitBreaker"
   | "fetchSteamCurrentPlayers" | "fetchSteamLatestUpdateSize" | "searchSteamGameByName" | "chooseBestSteamMatch" | "fetchSteamPriceDetails"
-  | "enrichDealData" | "fetchSteamReviewData" | "extractOfferEndFromHtml" | "extractSteamOfferEndDate"
-  | "cleanEnrichedCache" | "getEnrichedCacheSize" | "dealHash";
+  | "enrichDealData" | "fetchSteamReviewData" | "extractSteamOfferEndDate"
+  | "dealHash";
 
 type CommandMongoDependencies = Pick<MongoContextExports, CommandMongoKey>;
 type CommandSourceDependencies = Pick<SourceRegistryApi, CommandSourceKey>;
@@ -160,7 +160,6 @@ export function selectCommandMongoDependencies(source: MongoContextExports): Com
     loadDealsFetchSnapshots: source.loadDealsFetchSnapshots,
     loadSourceHealth: source.loadSourceHealth,
     getOutboxPaused: source.getOutboxPaused,
-    setOutboxPaused: source.setOutboxPaused,
     getSystemTimes: source.getSystemTimes,
     saveSystemTime: source.saveSystemTime,
     decodeUpdateFetchSnapshot: source.decodeUpdateFetchSnapshot,
@@ -211,15 +210,11 @@ function selectCommandSourceDependencies(source: SourceRegistryApi): CommandSour
   return {
     MAX_DEALS: source.MAX_DEALS,
     FETCH_CONCURRENCY: source.FETCH_CONCURRENCY,
-    cleanText: source.cleanText,
     truncate: source.truncate,
-    normalizeTitleForDedupe: source.normalizeTitleForDedupe,
     safeCheerioLoad: source.safeCheerioLoad,
     httpReq: source.httpReq,
-    fetchWithProxy: source.fetchWithProxy,
     fetchDeals: source.fetchDeals,
     fetchSteamAppPrices: source.fetchSteamAppPrices,
-    fetchGameUpdate: source.fetchGameUpdate,
     getLatestForAllGames: source.getLatestForAllGames,
     executeFetchWithCircuitBreaker: source.executeFetchWithCircuitBreaker,
     fetchSteamCurrentPlayers: source.fetchSteamCurrentPlayers,
@@ -229,10 +224,7 @@ function selectCommandSourceDependencies(source: SourceRegistryApi): CommandSour
     fetchSteamPriceDetails: source.fetchSteamPriceDetails,
     enrichDealData: source.enrichDealData,
     fetchSteamReviewData: source.fetchSteamReviewData,
-    extractOfferEndFromHtml: source.extractOfferEndFromHtml,
     extractSteamOfferEndDate: source.extractSteamOfferEndDate,
-    cleanEnrichedCache: source.cleanEnrichedCache,
-    getEnrichedCacheSize: source.getEnrichedCacheSize,
     dealHash: source.dealHash
   };
 }

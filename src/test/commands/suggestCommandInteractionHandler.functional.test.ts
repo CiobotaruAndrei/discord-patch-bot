@@ -7,7 +7,7 @@ import { valueAt } from "../recordedValuePath.js";
 
 import { escapeInlineText } from "../../shared/discordText.js";
 
-import installSuggestCommand, { renderSuggestedCommandLines } from "../../features/command-handlers/suggestCommandInteractionHandler.js";
+import installSuggestCommand, { renderSuggestedCommandLines } from "../../features/admin-records/commands/suggestCommandInteractionHandler.js";
 
 function makeInteraction(subcommand: string, values: { name?: string; description?: string; numar?: number } = {}) {
   const commandName = subcommand === "list" ? "list" : subcommand === "delete" ? "delete" : "suggest-command";

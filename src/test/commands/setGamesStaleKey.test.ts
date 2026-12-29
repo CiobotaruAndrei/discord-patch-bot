@@ -2,8 +2,8 @@ import test from "node:test";
 import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 
-import installGameFilterHandlers from "../../features/command-handlers/gameFilterHandlers.js";
-import installStatusHandler from "../../features/command-handlers/statusInteractionHandler.js";
+import installGameFilterHandlers from "../../features/guild-config/commands/gameFilterHandlers.js";
+import installStatusHandler from "../../features/bot-status/commands/statusInteractionHandler.js";
 
 function attachInteractions(deps: ReturnType<typeof makeContext>) {
   return {

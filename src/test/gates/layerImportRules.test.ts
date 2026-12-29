@@ -56,12 +56,12 @@ test("domain si shared raman pure: orice dependinta spre straturile impure pica"
 test("features acceseaza Mongo doar prin repositories/DI: importul de VALORI din infra/mongo pica, cel de tip ramane permis", () => {
   const violations = findLayerViolations([
     { from: "features/notifications/notificationRuntimeContracts.ts", to: "infra/mongo/modelTypes.ts", typeOnly: true },
-    { from: "features/command-handlers/vreunHandler.ts", to: "infra/mongo/models.ts", typeOnly: false },
+    { from: "features/notifications/commands/vreunHandler.ts", to: "infra/mongo/models.ts", typeOnly: false },
     { from: "features/command-runtime/commandRuntimeDependencies.ts", to: "infra/mongo/mongoContext.ts", typeOnly: false }
   ]);
   assert.deepEqual(
     violations.map(violation => violation.from),
-    ["features/command-handlers/vreunHandler.ts", "features/command-runtime/commandRuntimeDependencies.ts"],
+    ["features/notifications/commands/vreunHandler.ts", "features/command-runtime/commandRuntimeDependencies.ts"],
     "tipurile sunt contracte (permise), valorile pica pentru orice fisier: nu mai exista allowlist de wiring"
   );
 });

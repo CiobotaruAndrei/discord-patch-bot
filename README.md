@@ -234,7 +234,7 @@ src/
     server-structure/       # canale si roluri create ori sterse fara aprobare
     threat-inspection/      # linkuri si fisiere periculoase
     webhook-guard/          # webhook-uri create sau modificate
-    command-handlers/       # handler-e tipate pentru comenzi si autocomplete
+    <modul>/commands/       # comenzile fiecarui modul, langa functia lor
     notifications/          # wiring notificari, outbox si servicii update/reduceri/YouTube
     youtube/                # rezolvare canal, feed Atom, filtre, deduplicare si dispatch YouTube
   infra/
@@ -247,7 +247,7 @@ src/
 .github/workflows/          # CI, audit, dependency review, release
 ```
 
-Nu mai exista un `command-router` activ ca structura curenta. Handler-ele cunoscute sunt in `src/features/command-handlers/`, iar `fallbackInteractionHandler.ts` ramane doar ca fallback de final pentru interactiuni necunoscute sau neacoperite explicit.
+Nu mai exista un `command-router` activ ca structura curenta. Codul fiecarei comenzi este in `src/features/<modul>/commands/`, iar `command-routing/fallbackInteractionHandler.ts` ramane doar ca fallback de final pentru interactiuni necunoscute sau neacoperite explicit.
 
 ## Testare
 
@@ -482,7 +482,7 @@ Granitele tiparii — ce ramane intentionat mai lax (ca afirmatiile de mai sus s
 
 Starea curenta:
 
-- handler-ele pentru comenzi cunoscute sunt separate in `src/features/command-handlers/`;
+- codul fiecarei comenzi sta langa functia ei, in `src/features/<modul>/commands/`;
 - routing-ul interactiunilor e o **lista tipata `InteractionRoute[]`** compusa in `commandRegistry`: fiecare handler expune `buildCommandHandler(ctx): CommandHandler<Port>` (`{ canHandle, handle }`), descriptorul il impacheteaza intr-o ruta care ingusteaza `Interaction` cu garzile discord.js, iar `dispatchCommand` itereaza lista si deleaga la primul `canHandle` adevarat (fallback-ul, mereu `canHandle: () => true`, e ultimul); comenzile admin (`start`/`stop`/`set`/`watchlist`/`snooze`/`unsnooze`/`backup`/`bot-log`/`server-log`/`outbox`/`health`/`config`/`reset-config`/`admin-alerts`/`price-alert`/`future-release`/`maintenance`/`youtube`/`sources`) trec intai printr-un pre-check `requireGuildAdmin`, apoi comenzile snoozed trec prin `commandSnoozeGuard` inainte de dispatcher; nu mai exista lantul de `attachX` care impacheteaza `handleInteraction` si nici un fisier `interactions.ts` separat;
 - `notifications/index.ts` este wiring pentru cron jobs, iar logica principala este in `updateNotificationService.ts` si `discountNotificationService.ts`;
 - toate modulele expun factory-uri cu deps explicit tipate: handler-ele de comenzi, `commandCache.ts`, `commandPresentation.ts`, `mongoContext.ts`, sursele `steam`/`deals`/`updates` (`createSteamSource`/`createDeals`/`createUpdates`) si `notifications/index.ts` (`createNotificationRuntime`); adaptorul `attachX(target)` construieste obiectul `deps` din campurile numite ale contextului (snapshot), nu mai paseaza punga de context;

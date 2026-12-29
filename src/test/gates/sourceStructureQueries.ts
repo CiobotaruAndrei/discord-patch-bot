@@ -114,6 +114,16 @@ export function loadModulesUnder(directory: readonly string[], filter: (relative
   return found.sort((a, b) => a.relativePath.localeCompare(b.relativePath));
 }
 
+export function loadCommandModules(): ModuleQuery[] {
+  return loadModulesUnder(["features"], relativePath => relativePath.split("/")[2] === "commands");
+}
+
+export function loadCommandModule(fileName: string): ModuleQuery {
+  const found = loadCommandModules().filter(query => query.relativePath.endsWith(`/${fileName}`));
+  if (found.length !== 1) throw new Error(`${fileName}: ${found.length} fisiere de comenzi cu numele acesta`);
+  return found[0];
+}
+
 function walk(node: ts.Node, visit: (node: ts.Node) => void): void {
   visit(node);
   ts.forEachChild(node, child => walk(child, visit));

@@ -20,7 +20,7 @@ type Game = { key: string; name: string };
 type SentPayload = { embeds?: Array<Record<string, unknown>>; content?: string };
 type FlowDeps = NotificationsRuntimeDeps & Omit<Parameters<typeof attachInteractions.createSubscriptionInteractionHandlers>[0], keyof ReturnType<typeof attachNotifications.createNotificationRuntime>>;
 
-import attachInteractions from "../../features/command-handlers/subscriptionNotificationHandlers.js";
+import attachInteractions from "../../features/notifications/commands/subscriptionNotificationHandlers.js";
 import attachNotifications from "../../features/notifications/index.js";
 import type { NotificationsRuntimeDeps } from "../../features/notifications/notificationRuntimeContracts.js";
 

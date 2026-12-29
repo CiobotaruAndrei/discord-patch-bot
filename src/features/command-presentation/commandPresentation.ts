@@ -1,3 +1,4 @@
+import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { ActionRowComponent, ButtonComponent, ChainableEmbed } from "./presentationContracts.js";
 import { createInteractionReplyHelpers } from "./interactionReplyHelpers.js";
@@ -64,33 +65,14 @@ function createCommandPresentation(deps: CommandUiDeps) {
   };
 }
 
-type CommandUiRuntime = ReturnType<typeof createCommandPresentation>;
-type CommandUiContext = CommandUiDeps & Partial<CommandUiRuntime>;
+const commandPresentation = { createCommandPresentation };
 
-type CommandUiInstaller = ((target: CommandUiContext) => void) & {
-  createCommandPresentation: typeof createCommandPresentation;
-};
+export default commandPresentation;
 
-const attachCommandUi: CommandUiInstaller = Object.assign((target: CommandUiContext): void => {
-  const deps: CommandUiDeps = {
-    crypto: target.crypto,
-    EmbedBuilder: target.EmbedBuilder,
-    ActionRowBuilder: target.ActionRowBuilder,
-    ButtonBuilder: target.ButtonBuilder,
-    ButtonStyle: target.ButtonStyle,
-    ComponentType: target.ComponentType,
-    MessageFlags: target.MessageFlags,
-    logger: target.logger,
-    checkUserCooldown: target.checkUserCooldown,
-    COLORS: target.COLORS,
-    truncate: target.truncate,
-    DEFAULT_CURRENCY: target.DEFAULT_CURRENCY,
-    formatPrice: target.formatPrice,
-    COLLECTOR_TIMEOUT_MS: target.COLLECTOR_TIMEOUT_MS,
-    MAX_FUZZY_SEARCH_INPUT: target.MAX_FUZZY_SEARCH_INPUT,
-    httpReq: target.httpReq
-  };
-  Object.assign(target, createCommandPresentation(deps));
-}, { createCommandPresentation });
+export const COMMAND_PRESENTATION_KEYS = [
+  "crypto", "EmbedBuilder", "ActionRowBuilder", "ButtonBuilder", "ButtonStyle", "ComponentType", "MessageFlags",
+  "logger", "checkUserCooldown", "COLORS", "truncate", "DEFAULT_CURRENCY", "formatPrice", "COLLECTOR_TIMEOUT_MS",
+  "MAX_FUZZY_SEARCH_INPUT", "httpReq"
+] as const;
 
-export default attachCommandUi;
+export type CommandPresentationKeysProof = Proven<ExactKeys<CommandUiDeps, typeof COMMAND_PRESENTATION_KEYS>>;

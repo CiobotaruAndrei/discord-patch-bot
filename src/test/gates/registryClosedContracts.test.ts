@@ -8,6 +8,8 @@ import type { SourceRegistryApi } from "../../sources/sourceRegistry.js";
 
 import {
   loadModule,
+  loadCommandModule,
+  loadCommandModules,
   loadModulesIn,
   functionNames,
   findFunction,
@@ -46,6 +48,7 @@ const commandContextClosed: HasIndexSignature<CommandContext> extends false ? tr
 const sourceApiClosed: HasIndexSignature<SourceRegistryApi> extends false ? true : never = true;
 
 const commandRegistry = loadModule("features", "command-registry", "commandRegistry.ts");
+const appServices = loadModule("features", "command-registry", "appServices.ts");
 const sourceRegistry = loadModule("sources", "sourceRegistryFactory.ts");
 const descriptors = loadModule("features", "command-registry", "commandHandlerDescriptors.ts");
 
@@ -108,7 +111,7 @@ test("DI-ul handler-elor e verificat de TypeScript, nu simulat printr-un Proxy p
 
 test("contextele de handler tipeaza logger canonic (LoggerFunction), nu loose", () => {
   for (const file of ["simpleCommandsHandler.ts", "helpInteractionHandler.ts"]) {
-    const query = loadModule("features", "command-handlers", file);
+    const query = loadCommandModule(file);
     const loggers = allMembers(query).filter(member => member.name === "logger");
     assert.ok(loggers.length > 0, `${file}: contextul declara logger`);
     for (const logger of loggers) {
@@ -118,13 +121,13 @@ test("contextele de handler tipeaza logger canonic (LoggerFunction), nu loose", 
 });
 
 test("registrele compun modulele prin importuri statice, nu require-uri inline", () => {
-  const commandImports = imports(commandRegistry);
+  const commandImports = imports(appServices);
   assert.ok(
     commandImports.some(entry => entry.module === "../command-cache/commandCache.js" && entry.defaultName !== null),
-    "commandRegistry importa modulele static, cu binding numit"
+    "compunerea serviciilor importa modulele static, cu binding numit"
   );
   assert.deepEqual(
-    requireSpecifiers(commandRegistry).filter(specifier => specifier.startsWith(".")),
+    [commandRegistry, appServices].flatMap(requireSpecifiers).filter(specifier => specifier.startsWith(".")),
     [],
     "fara require-uri de module locale in commandRegistry"
   );
@@ -139,19 +142,11 @@ test("registrele compun modulele prin importuri statice, nu require-uri inline",
   );
 });
 
-test("commandRegistry: zonele se compun prin spread imutabil, fara mutatie in-place a unui base partajat", () => {
-  assert.ok(functionNames(commandRegistry).includes("createAppServices"), "compunerea zonelor traieste intr-un createAppServices dedicat");
-  const mutations = calls(commandRegistry).filter(call => call.callee === "Object.assign" && call.args.length > 1);
-  assert.deepEqual(
-    mutations.map(call => call.args[0]),
-    [],
-    "Object.assign cu mai multe argumente muteaza primul obiect in loc; zonele se compun prin spread in obiecte noi"
-  );
-  const layers = compositionLayers(commandRegistry, "createAppServices");
-  assert.ok(layers.length > 0, "createAppServices compune straturi prin obiecte literale");
-  for (const layer of layers) {
-    assert.ok(layer.spreads.length > 0, `${layer.name}: stratul se construieste prin spread, nu prin mutatie`);
-  }
+test("serviciile se compun prin obiecte noi, fara mutarea in loc a unuia partajat", () => {
+  assert.ok(functionNames(appServices).includes("createAppServices"), "compunerea serviciilor traieste intr-un createAppServices dedicat");
+  assert.ok(callsWithin(appServices, "createAppServices").some(call => call.callee === "assertDistinctServiceNames"), "numele duplicate opresc pornirea");
+  const mutations = calls(appServices).filter(call => call.callee === "Object.assign");
+  assert.deepEqual(mutations.map(call => call.args[0]), [], "Object.assign muteaza primul obiect in loc");
 });
 
 test("helper-ele partajate accepta contractul minimal de interactiune (DeferEditInteraction), nu un DiscordInteraction bogat", () => {
@@ -172,7 +167,7 @@ test("helper-ele partajate accepta contractul minimal de interactiune (DeferEdit
 });
 
 test("contextele handler-elor nu mai cara reziduul handleInteraction din lantul legacy de installers", () => {
-  for (const query of loadModulesIn(["features", "command-handlers"], () => true)) {
+  for (const query of loadCommandModules()) {
     const residual: string[] = [];
     for (const typeName of declaredTypeNames(query)) {
       for (const member of membersOf(query, typeName)) {
@@ -181,7 +176,7 @@ test("contextele handler-elor nu mai cara reziduul handleInteraction din lantul 
     }
     assert.deepEqual(residual, [], `${query.relativePath}: God-object-ul nu mai e pasat implicit prin contexte`);
   }
-  const fallback = loadModule("features", "command-handlers", "fallbackInteractionHandler.ts");
+  const fallback = loadModule("features", "command-routing", "fallbackInteractionHandler.ts");
   const loose = allMembers(fallback).filter(member => member.name === "games" && member.type === "unknown[]");
   assert.deepEqual(loose, [], "fallback nu mai tipeaza games ca unknown[] (aliniat cu dispatcher-ul tipat)");
 });
@@ -200,7 +195,7 @@ test("safeDefer e tipat canonic (interaction, ephemeral?) => Promise<void> peste
     { file: "subscriptionCommandContracts.ts", interactionType: "SubscriptionInteraction" }
   ];
   for (const { file, interactionType } of declarations) {
-    const query = loadModule("features", "command-handlers", file);
+    const query = loadCommandModule(file);
     const found = allMembers(query).filter(member => member.name === "safeDefer");
     assert.ok(found.length > 0, `${file}: contextul declara safeDefer`);
     for (const member of found) {
@@ -272,7 +267,7 @@ test("notifications: wiring-ul central traieste in module-factory pe domenii, ia
 test("tipurile de update fetch (notifications + latest) sunt aliniate la FetchResult, nu vederi loose", () => {
   const queue = loadModule("features", "notifications", "pendingUpdatesQueue.ts");
   assert.equal(typeAliasTarget(queue, "UpdateFetchResult"), "FetchResult", "UpdateFetchResult e alias FetchResult, nu {id}&Record");
-  const latest = loadModule("features", "command-handlers", "latest", "latestUpdatesHandler.ts");
+  const latest = loadModule("features", "latest", "commands", "latestUpdatesHandler.ts");
   assert.equal(typeAliasTarget(latest, "UpdateRecord"), "FetchResult", "UpdateRecord e alias FetchResult");
   for (const query of [queue, latest]) {
     const loose = allMembers(query).filter(member => member.name === "latest" && member.type.includes("Record<string, unknown>"));
@@ -305,8 +300,7 @@ test("installerele nu mai sunt coercitate cu as unknown as sau as never in regis
 test("commandRegistry compune explicit din input injectat, cu tip de retur inchis, fara mecanism de installers", () => {
   const create = requireFunction(commandRegistry, "createCommandRegistry");
   assert.equal(create.params[0]?.type, "CommandRuntimeInput", "primul parametru e input-ul INJECTAT din bootstrap");
-  assert.ok(create.params[1]?.type.startsWith("Partial<"), "al doilea parametru e un override TIPAT pentru teste");
-  assert.ok(create.params[1]?.hasDefault, "override-ul are valoare implicita, deci productia il omite");
+  assert.equal(create.params.length, 1, "testele inlocuiesc dependinte in input, nu printr-o usa separata");
   assert.equal(create.returnType, "RequiredCommandRegistry", "tipul de retur e inchis");
   const identifiers = identifierNames(commandRegistry);
   for (const banned of [

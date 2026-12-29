@@ -6,7 +6,7 @@ import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 
-import installDealScore from "../../features/command-handlers/dealScoreInteractionHandler.js";
+import installDealScore from "../../features/game-info/commands/dealScoreInteractionHandler.js";
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import type { DealPricePoint } from "../../features/game-info/dealPriceHistoryService.js";
 

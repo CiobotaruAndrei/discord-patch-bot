@@ -1,5 +1,6 @@
 "use strict";
 
+import type { PeriodicCheck } from "../notification-delivery/periodicCheck.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 export type { PlayerCountSnapshot, PlayerCountHistoryPoint, PlayerCountRecord, PlayerCountEndpoints } from "./playerCountTypes.js";
 
@@ -238,3 +239,7 @@ export const PLAYER_COUNT_SNAPSHOT_KEYS = [
 ] as const;
 
 export type PlayerCountSnapshotKeysProof = Proven<ExactKeys<Parameters<typeof createPlayerCountSnapshotService>[0], typeof PLAYER_COUNT_SNAPSHOT_KEYS>>;
+
+export function playerCountPeriodicCheck({ refreshPlayerCountSnapshots }: Pick<ReturnType<typeof createPlayerCountSnapshotService>, "refreshPlayerCountSnapshots">): PeriodicCheck {
+  return { label: "refreshPlayerCountSnapshots", run: ({ client, games, shouldAbort }) => refreshPlayerCountSnapshots(games, shouldAbort, client) };
+}

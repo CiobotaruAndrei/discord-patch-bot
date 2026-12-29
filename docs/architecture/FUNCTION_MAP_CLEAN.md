@@ -40,7 +40,9 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - `lockHeartbeat.ts` — `createLockHeartbeat({ lockName, renewDbLock, lockTtlMs, heartbeatIntervalMs, isShuttingDown, logger, logContext, errorMessage, onLost })` -> `{ start(token), stop() }`: reinnoieste periodic un lock distribuit cat timp e detinut, tolereaza `abortAtConsecutiveErrors` (implicit 2) renew-uri esuate, apoi cheama `onLost` (apelantul abandoneaza ciclul). Impartasit de `cron.ts` (`onLost` = abort pe `AbortController`-ul ciclului) si de `outboxWorker.ts` (`onLost` = seteaza flag-ul care face `shouldAbort` sa opreasca drain-ul intre joburi). Un tick de la un token vechi e ignorat (guard pe `activeToken`). Gardat de `lockHeartbeat.test.ts`.
 - `cronScheduleConfig.ts` — `resolveCronScheduleConfig(config, env, parseEnvNumber, logger)` calculeaza intervalul (validat pe 10/15/30/60 min), `lockTtlMs`, `heartbeatIntervalMs`, jitter-ul si bugetul de ciclu; `computeCronDelay` (interval + jitter marginit) traieste tot aici si e re-exportat de `cron.ts`.
 - `cronHealthWindow.ts` — `createCronHealthWindow(env, logger)` (cere din env doar `GLOBAL_HEALTH_WINDOW` si `GLOBAL_HEALTH_MIN_RATIO`, ca si `createCronController`): fereastra de succes/durata (`recordHealth`), decizia de backoff cand rata scade sub prag (`shouldSkipForGlobalHealth`, un skip programat o singura data) si `getHealthSnapshot`.
-- `cronJobRunner.ts` — `buildCronCycleJobs` (lista de joburi ale ciclului: updates, reduceri — omise cand `shedDiscounts`, YouTube, player-count optional) + `runCronJobs` (runner generic `Promise.allSettled` care intoarce doar esecurile cu labelul lor). Gardat de `cronModules.test.ts`.
+- `cronJobRunner.ts` — `buildCronCycleJobs(checks, cycle, behindSchedule)` porneste lista de `PeriodicCheck` primita, fara sa cunoasca vreo verificare dupa nume; `runCronJobs` le asteapta pe toate si intoarce doar esecurile, cu numele lor; `assertUniqueCheckLabels` opreste pornirea la nume duplicate. Gardat de `cronModules.test.ts`.
+- **Verificarile periodice se descriu singure** (`features/notification-delivery/periodicCheck.ts`): fiecare modul spune numele din metrici (`label`), ce ruleaza, daca scrie cozile sau le citeste (`queues: "fills" | "reads"`, cele care citesc asteapta sa termine cele care scriu) si daca se sare peste ea cand ciclul anterior a depasit bugetul (`skippedWhenBehind`). Notificarile sunt in `notifications/notificationPeriodicChecks.ts`; alertele personale, numarul de jucatori si recenziile le au langa serviciul lor. O verificare noua se scrie in modulul ei; `appServices.test.ts` pica daca un serviciu ofera una care nu ajunge in cron.
+- **Sarcinile de fundal sunt o lista** (`app/runtime/backgroundTask.ts`): `createSchedulerFeatureTasks` intoarce `{ name, start, stop }[]`, iar pornirea si oprirea parcurg aceeasi lista, deci o sarcina noua nu poate fi pornita fara sa fie si oprita.
 
 ### `src/app/lifecycle/bootPhases.ts`
 
@@ -90,7 +92,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Motivul e ca „zero inseamna esec" era o conventie nescrisa cu trei dialecte: `modifiedCount === 0` (nu s-a schimbat nimic), `matchedCount === 0` (revendicare pierduta) si `!== 0` (care citea un contor absent drept succes, deci esua deschis). Contoarele ramanand optionale in porturi, forma `!== 0` insemna ca un driver care nu raporteaza nimic era interpretat ca reusita; `classifyWrite` trateaza absenta contoarelor drept `missing`, adica esueaza inchis.
 - Gardat de `persistenceOutcomeUsage.test.ts`: niciun modul din `app`/`features`/`domain`/`infra`/`sources` nu are voie sa compare direct un contor de scriere, iar numarul de module care folosesc vocabularul nu are voie sa scada.
 
-### `src/features/command-handlers/discordInteractionPorts.ts`
+### `src/features/command-routing/discordInteractionPorts.ts`
 
 - Porturile prin care handlerele vad o interactiune Discord. `BaseChatInputInteraction<Guild, Payload>` tine partea comuna (`commandName`, `guild`, `deferred`/`replied`, `reply`/`followUp`), `ChatInputInteraction<Options, Guild, Payload>` adauga `options`, iar citirile de optiuni sunt capabilitati numite si compozabile: `SubcommandOption`, `SubcommandGroupOption`, `StringOption`, `IntegerOption`, `NumberOption`, `BooleanOption`, `RoleOption<Role>`, `UserOption<User>`, `ChannelOption<Channel>`, `AttachmentOption<Attachment>`, `FocusedOptionReader<Focused>` si `AutocompleteResponder<Choice>`. `AlwaysReplies` / `AlwaysFollowsUp` marcheaza handlerele care chiar cer `reply`, nu il primesc optional.
 - Inainte, fiecare handler isi scria propria forma: treizeci si patru de declaratii aproape identice care difereau prin detalii care contau (`guild?: { id: string }` fata de `{ id?: string }`, `reply` optional fata de obligatoriu) si prin `payload: unknown`, adica orice valoare ajungea la Discord fara verificare.
@@ -274,14 +276,14 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 ### `src/features/command-registry/commandRegistry.ts`
 
 - Compune modulele de comenzi si interactiuni, importate **static** (importuri numite `attachX = require(...)`, nu `require`-uri inline).
-- Compunere **explicita si imutabila** (fara installers dinamici): un `createAppServices` apeleaza factory-urile reale tipate (`createCommandCache`, `createCommandPresentation`, `createNotificationRuntime`, `createSlashCommandDefinitions`) compunand fiecare zona prin **spread in obiecte noi** (`{ ...prev, ...createX(prev) }`), fara `Object.assign(base, ...)` pe un singur obiect mutat in loc; `createCommandRegistry` intoarce un registru **`Object.freeze`-uit**, apoi construieste o **lista tipata `InteractionRoute[]`** din `attachX.buildCommandHandler(ctx)` impachetat de descriptor in ruta potrivita rutata de `dispatchCommand` (loop `canHandle`/`handle`, fallback-ul mereu `canHandle: () => true` ultimul). Pre-check-ul admin (`requireGuildAdmin` prin `attachAdminCommandRouterGuard(ctx)`) ruleaza peste `commandSnoozeGuard`, accepta implicit `Administrator`, accepta roluri doar din `adminCommandAccess` configurat de owner, apoi codul global de acces introdus prin modal ephemeral si scrie audit in colectia `guildAuditLogs`; pentru comenzi sensibile poate cere user ID din `BOT_SENSITIVE_USER_IDS`; nu mai e un lant de `attachX` care impacheteaza `handleInteraction`, iar registrul nu mai scrie NIMIC inapoi in context dupa compunere: `handleInteraction`/`buildHelpEmbed` sunt functii locale intoarse direct in obiectul inghetat (fara `ctx.handleInteraction = ...`, fara garda `requireInstalled`), contextele celor 32 de handler-e nu mai cara reziduul `handleInteraction?:` din era installer-elor (gardat de `registryClosedContracts.test.ts`), iar `adminCommandRouterGuard` exporta un obiect inghetat de functii (installer-ul legacy apelabil, care muta target-ul prin `Object.assign`, a fost sters). `buildHelpEmbed` e cablat din `helpCommand.buildHelpEmbed`.
+- **Serviciile se compun in `appServices.ts`, pe grupuri cu nume**: `createServiceGroups` construieste `discord`, `mongo`, `sources`, `platform`, `queues`, `prices`, `cache`, `presentation`, `notifications`, `playerCounts`, `personalAlerts`, `reviews`, `feedback`, `definitions`, `access`, `attachments` si `schedule`. Fiecare fabrica primeste prin `pickDeclaredKeys` doar cheile declarate langa ea. `createAppServices` le uneste dupa ce `assertDistinctServiceNames` a verificat ca niciun nume nu apare in doua grupuri; inainte, al doilea il inlocuia tacut pe primul. `createCommandRegistry` intoarce un registru inghetat si lista tipata `InteractionRoute[]`.
 - Valideaza ca functiile adaugate de handler-e exista dupa compunere (fail-fast prin `requireInstalled`) si intoarce contractul inchis `RequiredCommandRegistry` (toate cheile `NonNullable`).
-- `CommandRegistryContext` e un contract **inchis**: doar cheile declarate, cu semnaturile reale ale functiilor (ex. `checkForUpdates(client, games, shouldAbort?)`), fara `[key: string]: unknown` (gard in `registryClosedContracts.test.ts`, pe `ReturnType<createCommandRegistry>`).
+- `CommandRegistryContext` e un contract **inchis**: doar cheile declarate, cu semnaturile reale ale functiilor (ex. `periodicChecks`), fara `[key: string]: unknown` (gard in `registryClosedContracts.test.ts`, pe `ReturnType<createCommandRegistry>`).
 - Suprafata interna nu mai expune `unknown` gratuit (review nou, Mediu #19): `registerSlashCommands` promite `Promise<void>`, `buildSlashCommandDefinitions` intoarce `SlashCommandJson[]`, `findGameAndSuggestion` intoarce `FindGameResult`, `buildHelpEmbed` intoarce `HelpEmbed` (obiect opac — embed-ul e granita Discord), iar in `appRuntimeContracts` `handleInteraction` e garantat `Promise<unknown>` (rezultatul ramane unknown — raspunsul Discord e granita legitima), `cleanEnrichedCache`/`cleanGuildCache`/`releaseDbLock`/`adminAlert` promit `void`. `unknown` ramane DOAR la granitele reale (payload-uri persistate, erori, meta de logger, clientii Discord/Mongo). Gard compile-time in `internalContractsTyped.test.ts`.
 - Boundary-ul de instalare dinamic (`installers: unknown[]` + `install(context as never)` + `LegacyInstallerTarget` + `CommandInstallerTarget` + `isCommandModuleInstaller`) a fost **eliminat**: compunerea e statica si verificata integral de `tsc`, fara niciun `as` pe boundary. **Cum a fost deblocata** estimarea anterioara (registrul ar trebui sa satisfaca simultan toate contextele locale, colapsand in `never`/`any`): reconciliind dep cu dep fiecare contract de handler la factory-ul real — stramtarea deps-urilor loose la semnaturi contravariante reale, segregare de interfata (contracte minimale ca `SteamPriceData`/`EmbeddableUpdate`, modele Mongo reduse la `OutboxRuntimeDeps`/`HistoryRepositoryDeps`) si unificarea tipurilor duplicate (`PendingUpdate`/`PendingDiscount` la alias-uri `types.*`). Garda din `registryClosedContracts.test.ts` pinuieste zero `installers`/`CommandInstallerTarget`/`isCommandModuleInstaller` si prezenta `requireInstalled`.
 - Ramane o zona de tranzitie pana cand toate dependintele sunt injectate explicit (factory-uri, fara registru).
 - **DI per feature: bundle-uri de dependinte pe domeniu** (review nou, Mare #2): `commandDomainDeps.ts` deriva AUTOMAT (din `Deps`-urile reale ale handlerelor, via `Parameters`) cate un bundle numit per domeniu — `GameInfoCommandDeps`, `AdminCommandDeps`, `NotificationCommandDeps`, `ConfigurationCommandDeps`, `CoreCommandDeps`, `YouTubeCommandDeps`, `RoutingCommandDeps` (fiecare = intersectia `&` = uniunea campurilor cerute de handlerele acelui domeniu). `define<D>` din `commandHandlerDescriptors.ts` tipeaza `build`-ul fiecarui descriptor pe `CommandDomainDeps[D]`, deci un handler de domeniu e legat contractual DOAR de bundle-ul domeniului lui (un handler `game-info` nu poate fi cablat cu o dependinta admin-only). Bundle-urile sunt derivate, deci zero liste manuale de chei / zero drift. Gard compile-time in `commandDomainDeps.test.ts`: fiecare bundle e o felie reala din `CommandAppServices` (`CommandAppServices extends bundle`) SI strict mai mica (`bundle` NU extends `CommandAppServices` — niciun domeniu nu are nevoie de tot god-object-ul), multimea domeniilor e inchisa, `GameInfoCommandDeps` nu contine modele admin-only. Compunerea runtime ramane un `CommandAppServices` unic (satisface fiecare bundle), dar contractul de tip e acum per-domeniu, nu contextul plat global.
-- **Instantele runtime sunt INJECTATE, nu importate din composition root** (review nou, Mare #1): `createCommandRuntimeDependencies(input: CommandRuntimeInput)` primeste `{ mongo, sources, redis, redisCache }` (tipul `CommandRuntimeInput` in `commandRuntimeDependencies.ts`), iar `createCommandRegistry(input, overrides?)`/`createAppServices(input, overrides?)`/`createCommandRuntimeContext(input)` il propaga. `commandRegistry.ts` NU mai importa `redisCache`/`redisRuntime`/`sourceRegistry` din `app/runtimeComposition` si NU mai construieste registrul eager la import — default export-ul e doar fabricile (`createCommandRegistry`/`createAppServices`/`buildCommandHandlerList`). Composition root (`app/runtimeComposition.ts`) expune `commandRuntimeInput` (`{ mongo: mongoContext, sources: sourceRegistry, redis: redisRuntime, redisCache }`), iar `bootstrap.ts` construieste instanta (`const commands = commandRegistryFactories.createCommandRegistry(commandRuntimeInput)`). Allowlist-ul `features -> app` din `check:layers` e GOL. In teste, input-ul vine din helper-ul `commandTestInput.ts` (stratul de test nu e supus regulii). Gardat de `layerImportRules.test.ts` + `registryClosedContracts.test.ts`.
+- **Instantele runtime sunt INJECTATE, nu importate din composition root** (review nou, Mare #1): `createCommandRuntimeDependencies(input: CommandRuntimeInput)` primeste `{ mongo, sources, redis, redisCache }` (tipul `CommandRuntimeInput` in `commandRuntimeDependencies.ts`), iar `createCommandRegistry(input)` si `createAppServices(input)` il propaga; testele inlocuiesc o dependinta chiar in input, prin `commandInputWith`. `commandRegistry.ts` NU mai importa `redisCache`/`redisRuntime`/`sourceRegistry` din `app/runtimeComposition` si NU mai construieste registrul eager la import — default export-ul e doar fabricile (`createCommandRegistry`/`createAppServices`/`buildCommandHandlerList`). Composition root (`app/runtimeComposition.ts`) expune `commandRuntimeInput` (`{ mongo: mongoContext, sources: sourceRegistry, redis: redisRuntime, redisCache }`), iar `bootstrap.ts` construieste instanta (`const commands = commandRegistryFactories.createCommandRegistry(commandRuntimeInput)`). Allowlist-ul `features -> app` din `check:layers` e GOL. In teste, input-ul vine din helper-ul `commandTestInput.ts` (stratul de test nu e supus regulii). Gardat de `layerImportRules.test.ts` + `registryClosedContracts.test.ts`.
 - **Ownership exclusiv pe comenzi** (review nou, Mediu #10): `commandOwnership.ts` enumera din slash definitions toate frunzele `(comanda, grup?, subcomanda?)` (`enumerateCommandProbes`), construieste interactiuni-sonda pure (`buildOwnershipProbeInteraction`) si `assertExclusiveCommandOwnership` cere ca fiecare frunza sa fie revendicata de EXACT un handler ne-routing (autocomplete/fallback excluse): >1 revendicari = throw cu ambele id-uri (umbrire prin ordinea de dispatch), 0 revendicari = throw (comanda orfana ar cadea pe fallback). Ruleaza la constructia registrului (`createCommandRegistry`), acelasi tipar fail-fast ca verificarea de id-uri duplicate din `commandHandlerDescriptors`. Prima rulare a prins o umbrire reala: handler-ul generic `/set` revendica si `/set add games`/`/set remove games` (raspundea el, cu „subcomanda necunoscuta", inaintea implementarii dedicate din `game-filter`) — `isDirectSetCommand` exclude acum grupurile `add`/`remove` cu subcomanda `games`. Testat in `commandOwnership.test.ts`.
 
 ### `src/features/command-routing/buttonIds.ts`
@@ -292,7 +294,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 ### `src/features/command-routing/commandMatch.ts`
 
 - Marginea dispatch-ului e `Interaction` din discord.js: `handleInteraction` -> admin guard -> snooze guard -> `dispatchCommand` circula pe el FARA niciun cast si fara predicate proprii. Garzile admin si snooze ruleaza doar pe `interaction.isChatInputCommand()` si sunt generice pe tipul interactiunii (`handleAdminProtectedCommand<I, G>`, `handleSnoozedCommand<I, G>`), deci dau mai departe exact obiectul primit. Lista e `InteractionRoute[]`: rutele din `commandHandler.ts` ingusteaza cu `isChatInputCommand()`/`isButton()`/`isAutocomplete()`, iar portul fiecarui handler e dovedit compatibil cu tipul real de `tsc` (`handle` e proprietate, contravarianta stricta). Pipeline-ul e pinuit de `registryClosedContracts.test.ts`. Porturile garzii admin (`adminGuardContracts.ts`) au membri-metoda, ca porturile handler-elor, iar `adminPermissionGuard.ts` le refoloseste in loc sa-si duplice tipurile, deci `defaultRequireGuildAdmin` e o simpla adnotare, nu `as`.
-- **Etapele de compunere primesc felia lor declarata (review nou, P2 #4).** Lantul din `createAppServices` aduna prin spread-uri, iar fiecare factory primea intreg obiectul acumulat. Sapte etape isi declara acum lista de chei langa factory (`COMMAND_CACHE_KEYS`, `DEAL_PRICE_HISTORY_KEYS`, `PLAYER_COUNT_SNAPSHOT_KEYS`, `REVIEW_TREND_KEYS`, `FEEDBACK_REPOSITORY_KEYS`, `REPORT_REPOSITORY_KEYS`, `SLASH_DEFINITIONS_KEYS`), verificata de acelasi contract ca la handlere, si primesc exact acea felie prin `pickDeclaredKeys`. Masurat cu compilatorul: agregatul are 113 chei pe care niciun handler nu le cere, toate consumate insa de cron, outbox si inregistrarea comenzilor — deci nu e cod mort, ci suprafata care nu mai trebuie sa curga peste tot. Prezentarea si runtime-ul de notificari raman ne-feliate deocamdata (contracte de ordinul zecilor de chei) si sunt numite explicit in `compositionInputsAreDeclared.test.ts`, ca lista sa poata doar sa scada.
+- **Fiecare grup de servicii primeste felia lui declarata.** Listele de chei stau langa fabrici (`COMMAND_CACHE_KEYS`, `COMMAND_PRESENTATION_KEYS`, `NOTIFICATION_RUNTIME_KEYS`, `PLAYER_COUNT_SNAPSHOT_KEYS` etc.) si sunt verificate la compilare. `compositionInputsAreDeclared.test.ts` cere acest lucru pentru toate fabricile, iar `appServices.test.ts` verifica faptul ca fiecare serviciu cerut de o comanda chiar exista la pornire.
 - **Listele de chei traiesc langa handlerele lor, nu intr-un registru central (review nou, P1 #3).** `commandHandlerKeys.ts` avea 660 de linii si tinea, pentru 36 de handlere, lista de chei plus verificarea — la doua fisiere distanta de tipul `Deps` pe care il descria. Fiecare handler isi exporta acum lista (`<NUME>_HANDLER_KEYS`) chiar in fisierul lui, cu `MissingDependencyKeys`/`ExtraDependencyKeys`/`ExactDependencyKeys` (`shared/dependencyKeyContract.ts`) aplicate pe `Parameters<typeof buildCommandHandler>[0]`, deci pe tipul real, local. Fisierele de descriptoare importa lista de la handler; registrul central a fost sters. Exceptie deliberata: securitatea isi tine lista in `securityHandlerKeys.ts`, ca sa nu sparga plafoanele de dimensiune ale handler-ului si ale contractelor lui. Gardat de `commandDomainSelection.test.ts`, care nu mai citeste un array de flag-uri adunat manual, ci verifica structural ca fiecare fisier cu lista are si verificarea langa ea.
 - **Dovada are o singura forma.** Fiecare lista e urmata de `export type XKeysProof = Proven<ExactKeys<Deps, typeof X_HANDLER_KEYS>>` (`shared/dependencyKeyContract.ts`). O cheie lipsa sau in plus pica la compilare si e numita in eroare; nu mai e nevoie de o constanta care exista doar ca sa fie verificata.
 - **Selectia de dependinte per handler e verificata acum in ambele directii (review nou, P1 #2).** Cele 36 de liste de chei erau adnotate `HandlerKeys<"domeniu">`, deci tipul lor devenea „orice cheie din domeniu", nu lista literala scrisa acolo: verificarea `Missing` compara domeniul cu el insusi si trecea intotdeauna. Listele isi pastreaza acum tipul literal, fiecare handler are `Missing` **si** `Extra`, iar `selectHandlerDeps` intoarce `Pick<CommandDomainDeps[D], K>` in loc sa declare printr-un cast ca obiectul partial e domeniul intreg. `define` e generic si peste `K`, deci lista de chei si tipul primit de `build` sunt legate la compilare. Prima rulare a gasit trei defecte reale: `OperationJournalModel` lipsea din listele de securitate, moderare si YouTube — deci copia jurnalizata a feliei nu se activa acolo — si `GuildYoutubeStateModel` din cea YouTube. Cele cinci copii ale tipului `Define` din fisierele de descriptoare au devenit una singura, `DefineDescriptor`.
@@ -329,15 +331,15 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 ## Command handlers
 
-### `src/features/command-handlers/simpleCommandsHandler.ts`
+### `src/features/bot-status/commands/simpleCommandsHandler.ts`
 
 - Gestioneaza `/ping` si `/games`.
 
-### `src/features/command-handlers/helpInteractionHandler.ts`
+### `src/features/command-help/commands/helpInteractionHandler.ts`
 
 - Gestioneaza `/help` si paginarea help-ului.
 
-### `src/features/command-handlers/subscriptionNotificationHandlers.ts` (+ `startStopCommandFactory.ts`, familii per modul, `subscriptionCommandContracts.ts`)
+### `src/features/notifications/commands/subscriptionNotificationHandlers.ts` (+ `startStopCommandFactory.ts`, familii per modul, `subscriptionCommandContracts.ts`)
 
 - Gestioneaza `/start` si `/stop` pentru update-uri, reduceri, canalul DLC si player-count; orchestratorul ramane cu export public identic (installer + `createSubscriptionInteractionHandlers` + `buildCommandHandler`).
 - `startStopCommandFactory.ts` (`createStartStopHandlers`) tine framework-ul comun: defer, verificarea permisiunilor de canal la start, rutarea pe subcomanda catre familia potrivita, mesajul de subcomanda necunoscuta, `try/catch`-ul de baza de date la stop.
@@ -345,20 +347,20 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - `features/notifications/subscriptionService.ts` (`createSubscriptionService`) tine operatiile atomice de abonare pe documentul Guild, fara nicio dependinta de Discord: `startUpdates`/`startDiscounts` (activare cu `activationId` + `seedBaseline` injectat + finalize conditionat de activation-id, cu rezultat tipat `activated`/`superseded`/`baseline-failed`), `stopUpdates`/`stopDiscounts` (dezactivare cu golirea pending-ului si `$unset` pe activation-id) si `rollbackActivation` (revenire conditionata de activation-id + `lastError` persistat + WARN + invalidare cache, best-effort). Cele doua module sunt specificatii de campuri peste acelasi nucleu generic. Acoperit de `subscriptionService.test.ts`.
 - `subscriptionCommandContracts.ts` tine tipurile partajate (`SubscriptionInteraction`, `SubscriptionInteractionDeps`, `SubscriptionFamily`, `SubscriptionContext`), inclusiv `safeDefer` tipat canonic. Gardat de `startStopCommandFactory.test.ts` (rutarea pe subcomanda, subcomanda necunoscuta, refuz la lipsa permisiunilor, `try/catch`-ul de stop) si de testele functionale existente de subscriptie (neatinse).
 
-### `src/features/command-handlers/securityInteractionHandler.ts` (router) + use-case-uri + prezentare
+### `src/features/protection-settings/commands/securityInteractionHandler.ts` (router) + use-case-uri + prezentare
 
 - **Routerul de securitate amesteca patru responsabilitati (review nou, Mediu #11).** Un singur `handle` de ~210 de linii facea rutare, verificari de permisiuni, persistenta, scara de compensare la esec si formularea mesajelor pentru `/set`, `/start`+`/stop`, `/lock-channel`+`/unlock-channel` si `/purge`. Logica cea mai periculoasa — ce se intampla cand permisiunea Discord s-a schimbat dar persistenta a esuat, si apoi si rollback-ul a esuat — traia in mijlocul unui lant de `if`-uri de rutare, unde nu putea fi testata fara un obiect de interactiune complet.
 - Decizia a fost scoasa in patru use-case-uri care intorc un rezultat tipat si nu cunosc nici Discord, nici Mongo: `setSecurityChannelUseCase.ts` (deja existent), `toggleProtectionUseCase.ts` (ordinea start/stop: canal configurat -> permisiuni pe canal -> pregatire bot-add -> oprire atomica -> comutator -> backfill cu revenire la esec), `channelLockUseCase.ts` (verificari, apoi scara de compensare completa: rollback de permisiune, inregistrare de divergenta, compensare dupa mesajul de blocare esuat) si `purgeMessagesUseCase.ts` (limite, permisiuni, raportarea mesajelor omise). Efectele se fac exclusiv prin dependinte injectate.
-- `features/command-presentation/securityCommandMessages.ts` traduce fiecare rezultat in text. Formularile nu mai sunt in router, deci o schimbare de mesaj nu atinge rutarea si invers.
+- `features/protection-settings/commands/securityCommandMessages.ts` traduce fiecare rezultat in text. Formularile nu mai sunt in router, deci o schimbare de mesaj nu atinge rutarea si invers.
 - `features/protection-settings/securityInteractionAdapters.ts` tine puntea catre Discord (permisiuni efective, starea overwrite-ului, reincercarea rollback-ului, scanarea conturilor existente, garda de bulk-delete), `securityInteractionContracts.ts` tine formele de interactiune si `SecurityDeps`, iar `securityCommandFields.ts` tine cele doua harti de subcomanda -> camp. Routerul a scazut de la 461 la 251 de linii si nu mai contine niciun `try`/`catch`: esecurile se intorc ca rezultat.
 - Gardat de `securityCommandUseCases.test.ts` (17 teste unitare pe deciziile scoase, inclusiv ordinea verificarilor inainte de a atinge Discord, rollback-ul de persistenta, divergenta cu recovery si compensarea partiala dupa mesajul esuat) si de `securityHandlerLayering.test.ts` (mesajele traiesc in prezentare, use-case-urile nu importa Discord/infra, fiecare familie e delegata exact o data, routerul nu mai are `try`/`catch`, adaptoarele sunt modul separat, plafoane de dimensiune care pot doar sa scada). Cele 17 teste functionale existente au ramas neschimbate si trec: comportamentul si formularile sunt identice.
 
-### `src/features/command-handlers/gameFilterHandlers.ts`
+### `src/features/guild-config/commands/gameFilterHandlers.ts`
 
 - Gestioneaza `/set games` si `/watchlist`.
 - Normalizeaza si valideaza input-ul pentru jocuri urmarite.
 
-### `src/features/command-handlers/gameInfoInteractionHandler.ts` (+ `gameInfoLookupService.ts`, `gameInfoEmbeds.ts` = barrel peste `gameInfoEmbedPrimitives`/`dealsEmbeds`/`comparisonEmbeds`/`steamMetadataEmbeds`/`playerCountEmbeds`)
+### `src/features/game-info/commands/gameInfoInteractionHandler.ts` (+ `gameInfoLookupService.ts`, `gameInfoEmbeds.ts` = barrel peste `gameInfoEmbedPrimitives`/`dealsEmbeds`/`comparisonEmbeds`/`steamMetadataEmbeds`/`playerCountEmbeds`)
 
 - Gestioneaza comenzile de informatii joc: `/best deals under`, `/ending deals`, `/review-trend`, `/game crossplay`, `/game platforms`, `/game co-op`, `/system requirements`, `/game size`, `/player-count`, `/top active games`; topul active games este calculat global din jocurile cunoscute de bot cu Steam appId, nu din watchlist-ul serverului.
 - `/ending deals` (`dealsEmbeds.ts`) exclude ofertele al caror termen a trecut, trateaza o data `dd.mm.yyyy` ca sfarsitul zilei, ia in calcul toate ofertele care au deja termen si imbogateste din retea cel mult 30 dintre cele fara termen; termenul apare ca timestamp Discord.
@@ -367,7 +369,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Handler-ul e orchestratorul (cooldown + defer + rutare + izolare de erori). Datele vin din lookup-ul Steam/deals, snapshot-urile player-count, istoricul persistent de review-uri si istoricul de pret. `steamMetadataEmbeds.ts` separa dimensiunea de instalare de marimea ultimului update; aceasta din urma este acceptata numai cand feed-ul oficial Steam News contine o valoare explicita KB/MB/GB/TB. `comparisonEmbeds.ts` foloseste snapshot-uri review ordonate si marcheaza volumul mic. `playerCountEmbeds.ts` afiseaza valoarea curenta reala, recordul si directia fata de esantionul anterior. Builder-ele raman pure si sunt gardate de testele de module si testele functionale ale handler-ului.
 - Contractul public al modulului e neschimbat (`createGameInfoInteractionHandler`, `buildCommandHandler`, builder-ele re-exportate). Acoperit de `gameInfoInteractionHandler.functional.test.ts` si `gameInfoLookupService.test.ts`.
 
-### `src/features/command-handlers/snoozeInteractionHandler.ts`
+### `src/features/command-snooze/commands/snoozeInteractionHandler.ts`
 
 - Gestioneaza `/snooze` si `/unsnooze`.
 - Valideaza comanda aleasa prin catalogul `/help command` si salveaza pauzele temporare in setarile guild-ului.
@@ -422,7 +424,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - **Recovery porneste de la un baseline curat, nu de la starea de dupa raid** (audit „probleme actuale", N-02): snapshotul structurii se captura la tranzitia `confirmed -> containment`, adica DUPA evenimentele care au atins pragul — canalele si rolurile distruse inainte de confirmare lipseau din el si nu mai puteau fi recreate. Exista acum un **baseline per server** (`raidBaselineSnapshot`, document `baseline:<guildId>` in aceeasi colectie): se captureaza la `/start anti-raid`, se reimprospateaza singur la `BASELINE_REFRESH_MS`, si se **ingheata la deschiderea incidentului** — la primul semnal, nu la confirmare, fiindca intre cele doua momente se produc exact stergerile pe care recovery trebuie sa le repare. Cat timp e inghetat, reimprospatarea nu il rescrie: altfel un atacator ar putea declansa o recapturare si ar sterge chiar referinta. `chooseIncidentSnapshot` refuza baseline-ul si cade pe starea curenta in trei cazuri — nu exista, nu a fost inghetat (deci a putut fi rescris in timpul raidului), sau e mai vechi de `BASELINE_MAX_AGE_MS` (descrie alt server) — si **spune in raport** ca resursele distruse inaintea confirmarii nu pot fi recreate din el. La inchiderea incidentului baseline-ul se dezgheata si se reimprospateaza din serverul restaurat. Cablarea trece prin `RaidInterventionSeam.bindBaseline`, acelasi mecanism prin care comenzile ajung la runtime-ul de gateway.
 
 - **Blocarea unui canal in raid** (`app/runtime/raidChannelLockdown.ts`): `lockRaidChannel` inchide `SendMessages` si `SendMessagesInThreads` pentru @everyone intr-o singura modificare, pentru ca discord.js porneste fiecare `edit` de la cache, iar doua modificari la rand s-ar putea anula; daca Discord o refuza, se blocheaza doar `SendMessages`. Apoi se inchid rolurile cu drept explicit gasite de `guards/channelOpenAccess.ts`; un refuz la un rol se logheaza si nu anuleaza blocarea. Rolurile cu permisiuni ridicate si cele de bot raman deschise. Starea anterioara sta in `lockedChannels[].previousAccess`, iar `unlockRaidChannel` o reface; daca adminul a dat `/lock-channel`, @everyone ramane blocat. Un thread se blocheaza prin `locked`. `withRaidLockdown` recunoaste aceste schimbari, ca garda resurselor protejate sa nu le anuleze in timpul raidului.
-- **Boti de incredere** (`anti-raid/trustedRaidBots.ts`, `command-handlers/antiRaidTrustedBotsCommand.ts`): `antiRaidTrustedBotIds` din documentul serverului se verifica in `antiRaidRuntime` inainte de detector, la intrarea unui bot in timpul raidului, la escaladarea din gardele de webhook si permisiuni si inca o data la inscrierea participantilor, ca semnalele stranse inainte de adaugarea pe lista sa nu il prinda. `detector.forgetActors` scoate semnalele lor vechi inainte de fiecare evaluare, ca sa nu declanseze un raid sau o coordonare pentru altcineva. Comanda manuala `participant-add` nu consulta lista.
+- **Boti de incredere** (`anti-raid/trustedRaidBots.ts`, `anti-raid/commands/antiRaidTrustedBotsCommand.ts`): `antiRaidTrustedBotIds` din documentul serverului se verifica in `antiRaidRuntime` inainte de detector, la intrarea unui bot in timpul raidului, la escaladarea din gardele de webhook si permisiuni si inca o data la inscrierea participantilor, ca semnalele stranse inainte de adaugarea pe lista sa nu il prinda. `detector.forgetActors` scoate semnalele lor vechi inainte de fiecare evaluare, ca sa nu declanseze un raid sau o coordonare pentru altcineva. Comanda manuala `participant-add` nu consulta lista.
 - **Citiri per mesaj**: `observeMessage` retine 2 secunde ca serverul nu are incident activ si sare peste citire numai cand mesajul nu declanseaza detectia; `adProtectionRuntime` clasifica textul inainte sa citeasca setarile.
 - **Ordinea interventiei: containment inainte de sanctiuni** (audit de conformitate, F-34): `advanceIncident` apela `sanctionParticipants` inainte de `lockAffectedChannels`, iar sanctiunile au reincercari — deci in timpul retry-urilor de mute/timeout/ban restul participantilor puteau posta in canale inca deschise. Regula de coordonare din specificatie e acum explicita in cod (`COORDINATION_MINIMUM_PARTICIPANTS`, `coordinatedRaid`): la minimum doi participanti se face snapshot, apoi **lockdown**, apoi sanctiuni. Sub prag lockdown-ul ramane, doar ordinea e cea veche. Esecurile de **notare** a lockdown-ului sunt izolate: canalul ramane blocat pe Discord, ownerul primeste alerta ca starea dinainte nu a putut fi salvata si deci deblocarea automata nu o acopera, iar sanctiunile ruleaza mai departe — altfel mutarea lockdown-ului pe primul loc ar fi transformat o eroare tranzitorie de Mongo intr-un ciclu fara nicio sanctiune. Anti-drift: `antiRaidLockdownOrder.test.ts` urmareste efectele reale pe portul de guild, deci si inversarea ordinii, si abandonul sanctiunilor la eroare de persistenta pica testele.
 
@@ -590,37 +592,37 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 - `requireGuildAdminAudited`: pentru subcomenzile admin-runtime din comenzi **publice** (`/report list|resolve`, `/suggest-command list|delete`, `/watchlist-game delete`) care nu trec prin guard-ul central; ruleaza `requireGuildAdmin` si, daca respinge, scrie `Access denied.` in colectia `guildAuditLogs` (refuzul e auditat, nu doar succesul).
 
-### `src/features/command-handlers/adminCommandAccessViews.ts`
+### `src/features/admin-access/commands/adminCommandAccessViews.ts`
 
 - Functii pure de prezentare/normalizare folosite de `adminCommandAccessHandler.ts`: `formatCurrentAccess`/`formatAccessList`/`formatScopedAccess` (mesajele de listare, inclusiv avertismentul de reguli in conflict si fallback-ul global), plus `labelMode`/`normalizeMode` si tipurile `AdminAccessMode`/`GuildAdminAccessDoc`.
 - Fara acces la Mongo/Discord/DI; depinde doar de helper-ele de scope din `admin-access/adminCommandAccessScope`. Testabil izolat.
 
-### `src/features/command-handlers/rolePingHandlers.ts`
+### `src/features/notifications/commands/rolePingHandlers.ts`
 
 - Gestioneaza `/set role`.
 
-### `src/features/command-handlers/setInteractionHandler.ts`
+### `src/features/guild-config/commands/setInteractionHandler.ts`
 
 - Gestioneaza subcomenzile directe `/set` (defer, salvare prin `savePreferences` sau `saveDiscountFilters`, tratarea erorilor).
 - Deleaga construirea planului de update (validare + campurile de scris/mesaj per subcomanda) catre `setUpdatePlan.ts`; `buildSetUpdatePlan` ramane re-exportat de aici pentru compatibilitate.
 - Trebuie sa aiba verificari runtime pentru administrator in operatiile sensibile.
 
-### `src/features/command-handlers/setUpdatePlan.ts`
+### `src/features/guild-config/commands/setUpdatePlan.ts`
 
 - Functie pura `buildSetUpdatePlan(sub, interaction, supportedCurrencies)` care mapeaza subcomenzile `/set` ramase (mode/mindiscount/maxprice/free/paid/currency/stores) la un `SetUpdatePlan` (`preferences`, `discountFilters`, `confirmMsg`, `earlyReply`).
 - Fara acces la Mongo/Discord si fara DI — depinde doar de `normalizeNotificationTemplate`; testabil izolat.
 
-### `src/features/command-handlers/configInteractionHandler.ts`
+### `src/features/guild-config/commands/configInteractionHandler.ts`
 
 - Gestioneaza `/config`.
 - Citeste setarile guild-ului si lista de jocuri configurate, apoi afiseaza intr-un embed ephemeral starea curenta a serverului; construirea embed-ului e delegata modulului pur `configView.ts` (`buildConfigEmbed`, re-exportat pentru compatibilitate).
 
-### `src/features/command-handlers/configView.ts`
+### `src/features/guild-config/commands/configView.ts`
 
 - Functie pura `buildConfigEmbed(settings, games, defaultCurrency)` care compune embed-ul `/config` (filtre reduceri, valuta, magazine, jocuri active, roluri, canale, alerte de pret, liste propuse, YouTube) + helperele `onOff`/`formatChannel`/`formatRole`/`formatAdminAlertChannel`/`formatGames`/`formatStores` si tipul `ConfigEmbed`.
 - Fara acces la Mongo/Discord/DI; depinde doar de `clampJoinedList`. Testabil izolat.
 
-### `src/features/command-handlers/guildConfigurationAdminHandler.ts`
+### `src/features/config-reset/commands/guildConfigurationAdminHandler.ts`
 
 - Gestioneaza `/reset-config` si `/admin-alerts`.
 - Resetarea cere `confirm:true` si revine la valorile implicite fara sa stearga istoricul; configurarea canalului administrativ verifica permisiunile de trimitere si embed inainte de persistenta.
@@ -628,12 +630,12 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - `resetPreservedFields.ts` este lista explicita a campurilor pe care resetarea nu are voie sa le atinga, fiecare cu motivul ei. Tipul `ResetConfiguration` respinge la compilare un camp pastrat, iar `resetConfigFieldPolicy.test.ts` cere ca fiecare camp din schemele serverului sa fie resetat sau pastrat explicit si ca valorile resetate sa fie cele implicite din schema.
 - Resetarea, `/start player-count` si `/stop player-count` curata si cifrele din `guildPlayerCountWatch`; altfel o repornire mai tarzie compara cu valori vechi si trimitea o alerta falsa.
 
-### `src/features/command-handlers/priceAlertInteractionHandler.ts`
+### `src/features/notifications/commands/priceAlertInteractionHandler.ts`
 
 - Gestioneaza `/add price-alert`, `/remove price-alert` si `/price-alert list`.
 - Persistenta este per joc+valuta, cu maximum 25 de reguli per server si stare de declansare/rearmare vizibila adminului.
 
-### `src/features/command-handlers/backupInteractionHandler.ts`
+### `src/features/config-backup/commands/backupInteractionHandler.ts`
 
 - Gestioneaza `/backup add` (plus aliasul `/add backup`), `/backup list`, `/backup preview`, `/backup load` si `/backup delete`.
 - `backupResourceRestorePlan.ts` construieste planul validat pentru configuratie, roluri, canale si structurile YouTube imbricate. `backupResourceRestoreRuntime.ts` executa planul, remapeaza referintele, compenseaza resursele create la esec si invalideaza cache-ul numai dupa commit. Preview-ul si load-ul folosesc acelasi plan, deci afisarea nu poate deriva de executie.
@@ -641,65 +643,65 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Scrie audit server pentru backup-uri salvate, incarcate sau sterse.
 - Delegheaza randarea textelor (`renderBackupList`/`renderBackupPreview`) modulului pur `backupViews.ts`; `renderBackupPreview` ramane re-exportat pentru compatibilitate.
 
-### `src/features/command-handlers/backupViews.ts`
+### `src/features/config-backup/commands/backupViews.ts`
 
 - Functii pure de randare pentru `/backup`: `renderBackupList` (lista backup-urilor cu autor + data) si `renderBackupPreview` (diff-ul fata de configuratia curenta: setari care se restaureaza, setari care se sterg, canale/roluri referite).
 - Fara acces la Mongo/Discord/DI; depinde doar de `clampJoinedList` si `CONFIG_BACKUP_KEYS`. Testabil izolat.
 
-### `src/features/command-handlers/auditLogInteractionHandler.ts`
+### `src/features/admin-records/commands/auditLogInteractionHandler.ts`
 
 - Gestioneaza `/bot-log recent/older` si `/server-log recent/older`.
 - Citeste intrarile sortate descrescator din `guildAuditLogs`, filtreaza pe zi/saptamana/luna si livreaza automat loturi ephemeral de cel mult 25, la doua minute. Livrarea se opreste la final, anulare, expirarea tokenului sau plafonul de 175; volumele mai mari cer un interval mai mic. `serverEventLogRuntime.ts` coreleaza actorul si tinta prin Audit Log cu retry, dedupe si ID de corelare.
 
-### `src/features/command-handlers/priceCheckInteractionHandler.ts`
+### `src/features/game-info/commands/priceCheckInteractionHandler.ts`
 
 - Gestioneaza `/price-check`.
 - Cauta jocul pe Steam, afiseaza pretul Steam in embed verde si compara cu ofertele similare din feed-ul de reduceri deja folosit de bot.
 - Delegheaza comparatia de titluri si construirea embed-ului (`findComparableDeals`/`buildPriceCheckEmbed`) modulului pur `priceCheckComparison.ts`; le re-exporta pentru compatibilitate.
 
-### `src/features/command-handlers/priceCheckComparison.ts`
+### `src/features/game-info/commands/priceCheckComparison.ts`
 
 - Functii pure de comparatie si prezentare pentru `/price-check`: `findComparableDeals` (filtreaza ofertele externe comparabile, exclude Steam; le ordoneaza dupa apropiere — acelasi appId, titlu identic, titlu care contine cautarea cu cele mai putine cuvinte in plus — si, cand exista o potrivire sigura pe appId sau titlu identic, pastreaza doar ofertele acelui joc, fara editii sau DLC-uri), `buildPriceCheckEmbed` (embed-ul de comparatie) + helperele `normalizeTitle`/`numericPrice`/`steamPriceLine`/`titleTokens` si tipul `SteamPriceData`.
 - Fara acces la retea/DI; `formatPrice` primit ca parametru. Testabil izolat.
 
-### `src/features/command-handlers/dealScoreInteractionHandler.ts`
+### `src/features/game-info/commands/dealScoreInteractionHandler.ts`
 
 - Gestioneaza `/deal-score`.
 - Alegerea ofertei trece prin `shared/gameTitleMatching.ts` (`matchGameTitle`/`closestTitleMatches`), regula folosita si de autocomplete, `/price-check`, `/game platforms`, cautarea in catalog (`byKeyOrAlias`) si unicitatea aliasurilor: rang 3 titlu identic, rang 2 titlul contine toate cuvintele cautarii (ultimul poate fi prefix doar intr-o cautare de mai multe cuvinte), rang 1 acoperire de 75% din cuvinte; se pastreaza doar cel mai bun rang cu cele mai putine cuvinte in plus, apoi castiga cea mai buna oferta dintre magazinele acelui titlu. Inainte, o cautare ca `elden ring` putea primi scorul unui DLC sau soundtrack mai redus, iar `/game overview` mostenea aceeasi alegere. `selectBestDeal` este singura alegere pentru `/deal-score` si `/game overview`: scrie snapshot-urile, citeste istoricul fiecarui candidat si abia apoi compara scorurile, ca cele doua comenzi sa arate aceeasi oferta.
 - Istoricul de pret se citeste, iar snapshot-ul curent se scrie, doar pentru cel mult 10 candidati finali; `fetchDeals` din `commandRegistry` salveaza deja snapshot-urile tuturor ofertelor la preluare.
 - `dealPriceHistoryService.ts` persista snapshot-uri deduplicate si calculeaza minimul/distributia istorica; scorul 1-10 combina istoricul real cu reducerea, pretul, calitatea/popularitatea si magazinul. Lipsa unui esantion suficient este declarata, nu mascata drept minim istoric.
 
-### `src/features/command-handlers/suggestCommandInteractionHandler.ts`
+### `src/features/admin-records/commands/suggestCommandInteractionHandler.ts`
 
 - Gestioneaza `/add suggestion`, `/suggest-command list` si `/suggest-command delete`.
 - `/add suggestion` ramane public pentru sugestii de useri, iar `list`/`delete` cer admin la runtime pentru administrarea propunerilor; fiindca top-level-ul e public, `delete` scrie explicit in colectia `guildAuditLogs` (`/bot-log`), nu trece prin auditul central al guard-ului.
 - Sugestiile traiesc in colectia dedicata `guildSuggestedCommands` (prin `GuildSuggestedCommandModel` + `suggestedCommandsRepository`); handler-ul nu mai atinge documentul guild si nu mai are nevoie de `getGuildSettings`/`invalidateGuildCache`.
 - Anti-spam pe comanda publica `/add suggestion`: cooldown per user (`enforceCooldown`) + dedupe atomic in `saveSuggestedCommand` (upsert `$setOnInsert` pe indexul unic, care nu dubleaza un nume normalizat deja propus), cu raspuns „e deja in lista" cand exista.
 
-### `src/features/command-handlers/watchlistGameSuggestionHandler.ts`
+### `src/features/admin-records/commands/watchlistGameSuggestionHandler.ts`
 
 - Gestioneaza `/watchlist-game add`, `/watchlist-game list` si `/watchlist-game delete`.
 - Permite userilor sa propuna jocuri noi pentru bot, iar adminilor sa stearga propunerile nepotrivite; `delete` (admin runtime pe comanda publica) scrie in colectia `guildAuditLogs`.
 - Anti-spam pe `/watchlist-game add`: cooldown per user + dedupe atomic in `saveWatchlistGameSuggestion`, la fel ca la sugestiile de comenzi.
 
-### `src/features/command-handlers/futureReleaseInteractionHandler.ts`
+### `src/features/future-release/commands/futureReleaseInteractionHandler.ts`
 
 - Gestioneaza `/future-release add`, `/future-release list`, `/future-release delete`, `/future-release start` si `/future-release stop`. `parseReleaseTimestamp` citeste datele numerice ca zi, luna, an; `manualReleaseDate` pastreaza data adminului pana cand Steam anunta ziua.
 - Pastreaza lista de maxim 20 jocuri viitoare si canalul configurat pentru notificarile future-release. `add` salveaza printr-un singur pipeline atomic (`saveFutureReleaseGame` cu `findOneAndUpdate` + `$cond`) care refuza al 21-lea joc in loc sa evacueze tacut; `list` afiseaza clar cand modulul e activ fara canal salvat, fara `<#undefined>`.
 
-### `src/features/command-handlers/maintenanceInteractionHandler.ts`
+### `src/features/bot-status/commands/maintenanceInteractionHandler.ts`
 
 - Gestioneaza `/maintenance`.
 - Afiseaza sumar operational pentru surse cu erori, outbox, dead-letter, backup, canale lipsa si module de notificare active.
 
-### `src/features/command-handlers/latestInteractionHandler.ts`
+### `src/features/latest/commands/latestInteractionHandler.ts`
 
 - `/latest reduceri`: daca fetch-ul live pica, cade pe snapshot-ul persistat (`deals:<MONEDA>`, max 60 min vechime) inainte sa raporteze eroare — aceeasi plasa de siguranta ca dispatch-ul din cron. Itemii snapshot-ului trec prin decodorul `decodePendingDiscountSnapshot` (fluxul e tipat `ValidatedDealInfo[]`, nu `unknown[]`; `savings` poate fi numar sau string numeric validat), fallback-ul NU se scrie in cache-ul live, fluxul ramane assignable la `DealInfo[]` pana la embed/paginare (`buildDealEmbed(deal: DealInfo)`, `handlePagination` generic), iar dupa un esec live exista backoff negativ de 60s: request-urile urmatoare merg direct pe snapshot (banner pastrat) fara sa loveasca sursele externe; dupa fereastra, fetch-ul live se reincearca.
 
 - Gestioneaza `/latest`.
 - Citeste ultimele update-uri sau reduceri cunoscute si raspunde cu embed-uri/paginare.
 
-### `src/features/command-handlers/dlcInteractionHandler.ts`
+### `src/features/dlc/commands/dlcInteractionHandler.ts`
 
 - Gestioneaza `/dlc`.
 - Delegheaza parsarea paginii Steam (`dlcPageHasAgeGate`/`parseDlcRows`/`dlcPageLooksLikeStorePage`) modulului pur `dlcSteamPage.ts`.
@@ -709,16 +711,16 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Functii pure de parsare a paginii de magazin Steam pe baza unui `CheerioAPI` deja incarcat: `dlcPageHasAgeGate` (detecteaza age-gate-ul), `parseDlcRows` (extrage numele + pretul DLC-urilor, deduplicat dupa `data-ds-appid`, cu `Pret indisponibil` la pret lipsa) si `dlcPageLooksLikeStorePage` (distinge schema drift de o pagina fara DLC-uri).
 - Fara acces la retea/DI; testabil izolat cu cheerio real pe HTML-fixtura.
 
-### `src/features/command-handlers/statusInteractionHandler.ts`
+### `src/features/bot-status/commands/statusInteractionHandler.ts`
 
 - Gestioneaza `/status`.
 
-### `src/features/command-handlers/sourcesStatusHandler.ts`
+### `src/features/bot-status/commands/sourcesStatusHandler.ts`
 
 - Gestioneaza `/sources status`.
 - Citeste snapshot-urile persistate pentru update-uri si reduceri, fara fetch live, si delegheaza construirea embed-ului de status modulului pur `sourcesStatusView.ts`.
 
-### `src/features/command-handlers/sourcesStatusView.ts`
+### `src/features/bot-status/commands/sourcesStatusView.ts`
 
 - Functii pure care transforma snapshot-urile persistate + sumarul de sanatate al surselor intr-un embed de status: `buildSourcesStatusEmbed` (linii per store/feed, culoare pe severitate, varsta ultimului fetch, blocul de sanatate circuit-breaker) + helperele `findUpdateEntry`/`lineForUpdateGame`/`lineForDealStore`/`formatAge`/`newestFetchDate`/`renderLine`/`renderHealthLines` si tipurile `LoadedFetchSnapshot`/`LoadedDealsFetchSnapshot`/`SourcesStatusEmbed`.
 - Fara acces la Mongo/Discord/DI. Testabil izolat.
@@ -728,37 +730,33 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - Serviciul principal e orchestratorul fluxului automat (`checkForYouTube`/`processGuild`); sub-serviciile compuse, fiecare cu dependinte minime: `youtubeFeedLoader` (feed-uri unice per canal cu concurenta marginita, erorile devin `FeedResult.error`), `youtubeMetadataResolver` (cache memoizat de metadata per videoId), `youtubeFilterEngine` (`prepareVideo`: metadata + filtrele guild-ului + filtrul de titlu), `youtubeDeliveryPlanner` (pur: `buildYouTubeEmbed`, `sortedVideos`, `packYouTubeDeliveries` cu limite de caractere/batch), `youtubeDeliveryExecutor` (`deliverPrepared`: grupare pe destinatii, resolve outbound cu disable/remove-route la eroare permanenta, chunking + `availableAt` esalonat prin outbox, fara asteptare in ciclul cron), `youtubeRollbackPolicy` (rollback-ul claim-urilor prin `rollbackOrReport`, cu raportare la esec).
 - Semantica claim/rollback: videoclipurile vechi sau cu notificarile oprite (dupa prima activare) sunt doar claim-uite; cele livrabile sunt claim-uite inainte de preparare, iar esecul de preparare/livrare/abort face rollback (raportat) ca sa poata fi reluate. La livrarea partiala, claim-ul ramane, iar destinatiile ratate se salveaza in `pendingDestinationIds` (`youtubePendingDeliveries.ts`: `load`/`take`/`save`); ciclul urmator le preia atomic si trimite numai acolo, cat timp videoclipul este in fereastra recenta.
 
-### `src/features/command-handlers/youtubeInteractionHandler.ts` + `youtube/` (module dedicate)
+### `src/features/youtube/commands/youtubeInteractionHandler.ts` + `youtube/` (module dedicate)
 
-- Fisierul principal e doar **router**: dispatch pe grup/subcomanda catre modulele dedicate din `command-handlers/youtube/` si pastreaza instalarea/catch-ul de erori; API-ul public (install + `createYouTubeInteractionHandler` + `buildCommandHandler` + formatters) e neschimbat.
+- Fisierul principal e doar **router**: dispatch pe grup/subcomanda catre modulele dedicate din `features/youtube/commands/` si pastreaza instalarea/catch-ul de erori; API-ul public (install + `createYouTubeInteractionHandler` + `buildCommandHandler` + formatters) e neschimbat.
 - `youtubeSubscriptionCommands.ts` — `subscribe`/`unsubscribe`; `youtubeNotifyCommands.ts` — `notify`, `message-template`, `channel-route`; `youtubeFilterCommands.ts` — `filter`, `title-filter`; `youtubeManualVideoCommands.ts` — `videos show` (claim + loturi + nota outbox); `youtubeDiagnosticsCommands.ts` — `errors`, `permissions`; `youtubePresentation.ts` — formatters puri (list/status/rute/filtre).
 - **Zero pipeline-uri Mongo in handlere**: toate scrierile stau in `features/youtube/youtubeGuildConfigRepository.ts` — `subscribe` (limita 25 canale), `channel-route add` (limita de fanout) si `title-filter add` salveaza prin pipeline-uri atomice (`findOneAndUpdate` cu `$cond`) care refuza depasirea sub comenzi concurente; handler-ele fac doar input, autorizare, apel de repository si raspuns. `unsubscribe` invalideaza cache-ul imediat dupa `$pull`, iar curatarea colectiei seen e best-effort. `subscribe` e o **unitate logica cu rollback**: baseline-ul seen (videoclipurile vechi marcate vazute) se scrie inainte de salvarea abonarii, iar daca salvarea esueaza sau limita e ocupata concurent, baseline-ul abia scris e curatat best-effort (`removeSeenChannel`), ca sa nu ramana intrari seen orfane pentru un canal neabonat.
 - Configurarea unui canal Discord (`notify channel`, `add channel-route`) cere `View Channel` + `Send Messages` + `Embed Links`; `permissions` afiseaza fiecare permisiune per canal.
 - Afisarea manuala a videoclipurilor din ultima luna revendica (claim) implicit videoclipurile cu destinatie (optiunea `repeta:true` forteaza repostarea); diagnoza prin `status`, `errors`, `permissions`, `clear-errors` — `errors` si numaratoarea din `status` citesc colectia dedicata `guildYoutubeErrors`, iar `clear-errors` (si `/reset-config`) o golesc per guild; toate operatiile sunt protejate de admin guard si raspund ephemeral.
 
-### `src/features/command-handlers/reportInteractionHandler.ts`
+### `src/features/feedback/commands/reportInteractionHandler.ts`
 
 - Gestioneaza formularele publice `/report bug` si `/report complaint`, plus rutele admin grupate pentru listare si stergere.
 - Pastreaza bug-urile si reclamatiile in colectii separate, cu verificari de duplicat, cooldown si validari pentru tinta reclamatiei.
 
-### `src/features/command-handlers/reportViews.ts`
 
-- Functii pure de prezentare pentru `/report`: `buildReportConfirmEmbed` (embed de confirmare), `buildReportAlertBody` (corpul alertei admin) si `buildReportListEmbed` (lista rapoartelor, cu truncare si `clampJoinedList`), plus tipul `ReportRecord`.
-- Fara acces la Mongo/Discord/DI; depinde doar de `feedback.reportTypeLabel` si `clampJoinedList`. Testabil izolat.
-
-### `src/features/command-handlers/autocompleteInteractionHandler.ts`
+### `src/features/autocomplete/commands/autocompleteInteractionHandler.ts`
 
 - Gestioneaza autocomplete pentru optiunile slash commands: rutarea cererii (help/snooze/admin-scope/youtube/joc) si predicatul `acceptsGameOption`.
 - Delegheaza scoring-ul, sortarea si limitarea optiunilor de joc catre `buildGameChoices` (`gameAutocompleteChoices.ts`), pe regula unica de titluri din `shared/gameTitleMatching.ts` (`scoreTitleSuggestion`): identic, incepe cu, toate cuvintele, contine, aproape identic. `counter strike 2`, `baldurs gate` sau `pokemon` gasesc jocul chiar daca numele are cratima, apostrof sau diacritice.
 - Delegheaza construirea pool-urilor de alegeri care citesc setarile guild-ului catre `autocompleteChoiceBuilders.ts`.
 - Trebuie tinut separat de logica de executie a comenzilor.
 
-### `src/features/command-handlers/autocompleteChoiceBuilders.ts`
+### `src/features/autocomplete/commands/autocompleteChoiceBuilders.ts`
 
 - Factory `createAutocompleteChoiceBuilders({ logger, getGuildSettings })` care intoarce cele cinci constructoare de alegeri ce depind de setarile guild-ului: `buildSetGamesRemovePool`, `buildPriceAlertRemovePool`, `buildYouTubeChannelChoices`, `buildYouTubeRouteChoices`, `buildYouTubeTitleWordChoices`.
 - Fiecare este best-effort: la eroare de citire logheaza WARN si cade pe un fallback sigur (jocurile primite sau lista goala), fara sa arunce. Detine si limitele Discord de autocomplete (`MAX_AUTOCOMPLETE_*`/`MAX_CHOICE_*`). Testabil izolat cu un `getGuildSettings` fals.
 
-### `src/features/command-handlers/fallbackInteractionHandler.ts`
+### `src/features/command-routing/fallbackInteractionHandler.ts`
 
 - Fallback de final pentru interactiuni necunoscute sau neacoperite.
 - Nu trebuie sa redezvolte logica de comenzi deja extrasa.
@@ -781,7 +779,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 - `dailyDigestContent.ts` scrie randurile si mesajul in limitele Discord. `dailyDigestService.ts` revendica elementele prin `seenRepository`, trimite si marcheaza ziua; nu scrie niciodata cozile.
 - Comenzile sunt in `digestSubscriptionFamily.ts`.
 
-### `src/features/command-handlers/setupInteractionHandler.ts` (+ `command-presentation/setupPanel.ts`)
+### `src/features/guild-config/commands/setupInteractionHandler.ts` (+ `guild-config/commands/setupPanel.ts`)
 
 - `setupPanel.ts` descrie modulele si construieste panoul, fara efecte. Handler-ul tine selectia, asculta componentele mesajului si porneste modulele prin aceleasi familii ca `/start` si `/stop` (`createSubscriptionFamilies`).
 
@@ -799,7 +797,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 - `rollbackOrReport(rollback, logger, context, report?)`: ruleaza anularea (rollback) unei revendicari de deduplicare; la esec **nu mai inghite** eroarea, ci logheaza WARN (context `ROLLBACK`, cu elementul + guild-ul) si invoca callback-ul optional `reportRollbackFailure` (conectat in wiring la `adminAlert`, familia `rollback-failed`). Folosit de `youtubeNotificationService` (3 site-uri) si `priceAlertService` ca un esec de rollback (Mongo indisponibil) sa devina vizibil operational, nu o pierdere tacuta.
 
-### `src/features/personal-alerts/` + `command-handlers/personalPriceAlertHandler.ts`
+### `src/features/personal-alerts/` + `personal-alerts/commands/personalPriceAlertHandler.ts`
 
 - `personalPriceAlertRepository` tine alertele fiecarui membru (`personalPriceAlerts`), `personalPriceAlertRuntime` le verifica la finalul ciclului de reduceri si scrie in privat o singura data. Codul Discord 50007 opreste toate alertele membrului; orice alta eroare trecatoare lasa alerta pentru ciclul urmator.
 - `dealActionRow.ts` construieste butoanele `Anunta-ma la pret mai mic` si `Vezi pe …`. Jocul, pretul, valuta si limba stau in identificatorul butonului, deci merge si pe mesaje vechi. Discord accepta 5 randuri de butoane, de aceea un mesaj de reduceri are cel mult 5 embed-uri.

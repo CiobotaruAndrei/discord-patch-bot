@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { buildSecurityStatus, renderSecurityStatus } from "../../features/security-overview/securityStatusModel.js";
 import { mergeSecurityLog, pageCount, pageOf, redact, renderSecurityLog, SECURITY_LOG_MAX_LENGTH, SECURITY_LOG_PAGE_SIZE } from "../../features/security-overview/securityLogModel.js";
-import { buildCommandHandler, composeSecurityOverviewDeps, runSecurityOverview } from "../../features/command-handlers/securityOverviewHandler.js";
+import { buildCommandHandler, composeSecurityOverviewDeps, runSecurityOverview } from "../../features/security-overview/commands/securityOverviewHandler.js";
 import { MODERATION_GUARD_TYPES } from "../../features/moderation-guard/moderationGuardDecision.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { adStore } from "./adStore.js";
@@ -13,7 +13,7 @@ import { raidIncidentStore } from "./raidIncidentStore.js";
 import type { SecurityLogEntry } from "../../features/security-overview/securityLogModel.js";
 import type { SecurityStatusInput } from "../../features/security-overview/securityStatusModel.js";
 import type { GuildSettingsLike } from "../../features/protection-settings/securitySettingsContracts.js";
-import type { SecurityOverviewContext } from "../../features/command-handlers/securityOverviewHandler.js";
+import type { SecurityOverviewContext } from "../../features/security-overview/commands/securityOverviewHandler.js";
 
 const NOW = Date.parse("2026-08-02T16:00:00.000Z");
 

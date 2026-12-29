@@ -1,5 +1,9 @@
 # Changelog
 
+- **Intern: codul fiecarei comenzi sta langa functia ei.** Folderul comun cu 81 de fisiere a disparut; comenzile sunt acum in `features/<modul>/commands`, impreuna cu mesajele lor. Comenzile din Discord raman la fel. Un test opreste modulele care ar ajunge sa depinda de comenzi.
+- **Intern: verificarile periodice se inregistreaza singure.** Update-urile, reducerile, DLC-urile, rezumatele si celelalte erau scrise de mana in patru fisiere; acum fiecare modul isi descrie verificarea o singura data. Numele din metrici raman aceleasi.
+- **Intern: sarcinile de fundal pornesc si se opresc din aceeasi lista,** deci una noua nu poate ramane pornita la inchiderea botului.
+- **Intern: serviciile botului se construiesc pe grupuri cu nume,** iar fiecare primeste doar ce foloseste. Doua servicii cu acelasi nume opresc pornirea; inainte, al doilea il inlocuia pe primul fara niciun mesaj.
 - **Setarile de securitate stau intr-un singur loc.** Anti-raid, protectia la reclame si moderation-guard s-au mutat in colectia `guildSecurity`, langa celelalte protectii. Migrarea 25 le muta la prima pornire; ce era pornit ramane pornit. La revenirea la o versiune mai veche trebuie restaurata si copia bazei facuta inainte.
 - **Intern: un singur tip pentru loguri si o singura functie de asteptare.** Tipul comun accepta doar nivelurile de log existente, deci un nivel scris gresit nu mai trece de compilare.
 - **Intern: scrierile in setarile serverului sunt verificate la compilare.** Peste 20 de fisiere isi descriau singure baza de date si acceptau orice nume de camp; acum exista o singura descriere, care refuza un camp inexistent sau o valoare de tip gresit. Datele si comenzile raman la fel.

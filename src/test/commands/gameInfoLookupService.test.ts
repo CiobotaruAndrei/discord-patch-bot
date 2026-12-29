@@ -6,7 +6,7 @@ import {
   PLAYER_COUNT_SNAPSHOT_FRESH_MS,
   createGameInfoLookupService,
   type GameInfoLookupDeps
-} from "../../features/command-handlers/gameInfoLookupService.js";
+} from "../../features/game-info/commands/gameInfoLookupService.js";
 
 function makeDeps(overrides: Partial<GameInfoLookupDeps> = {}): GameInfoLookupDeps & { warnings: string[] } {
   const warnings: string[] = [];

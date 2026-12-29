@@ -225,7 +225,7 @@ test("amprenta atasamentului foloseste hash-ul continutului, nu URL-ul CDN (F-39
 });
 
 test("bootstrap-ul de comenzi furnizeaza cititorul de octeti, altfel orice aprobare cu atasament e inutilizabila (review PR #967)", () => {
-  const registry = loadModule("features", "command-registry", "commandRegistry.ts");
+  const registry = loadModule("features", "command-registry", "appServices.ts");
   const used = new Set(calls(registry).map(call => call.callee));
 
   assert.ok(

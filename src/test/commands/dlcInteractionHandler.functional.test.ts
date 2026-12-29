@@ -7,7 +7,7 @@ import { cacheGetLRU, cacheSetLRU } from "../../features/command-cache/commandCa
 import { valueAt } from "../recordedValuePath.js";
 
 
-import dlcHandlerModule from "../../features/command-handlers/dlcInteractionHandler.js";
+import dlcHandlerModule from "../../features/dlc/commands/dlcInteractionHandler.js";
 const dlcHandler = dlcHandlerModule;
 
 function makeDlcInteraction(gameText: string | null = "cs2") {

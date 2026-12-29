@@ -7,7 +7,7 @@ import {
   assembleTopActive,
   type FreshSnapshot
 } from "../../features/game-info/gameInfoDataAssembly.js";
-import { buildPlayerCountEmbed } from "../../features/command-handlers/playerCountEmbeds.js";
+import { buildPlayerCountEmbed } from "../../features/game-info/commands/playerCountEmbeds.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SteamCurrentPlayersSummary } from "../../sources/sourceApis.js";
 

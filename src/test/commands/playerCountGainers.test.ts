@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import analyticsModule from "../../features/command-handlers/playerCountAnalyticsHandler.js";
+import analyticsModule from "../../features/player-count/commands/playerCountAnalyticsHandler.js";
 import { createPlayerCountQueryService } from "../../features/player-count/playerCountQueryService.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { PlayerCountEndpoints, PlayerCountHistoryLeanDoc } from "../../features/player-count/playerCountTypes.js";

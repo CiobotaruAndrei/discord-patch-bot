@@ -14,7 +14,7 @@ const commandRegistry = commandRegistryFactories.createCommandRegistry(commandRu
 
 const REQUIRED_REGISTRY_FUNCTIONS = [
   "cleanCache", "getCacheSizes", "setGlobalCacheTtl", "setUpdatesCache", "setDealsCache",
-  "checkForUpdates", "checkForDiscounts", "drainOutbox", "buildOptimizedGameList",
+  "drainOutbox", "buildOptimizedGameList",
   "registerSlashCommands", "buildSlashCommandDefinitions", "handleInteraction",
   "buildHelpEmbed", "findGameAndSuggestion", "getFindGameCacheSize", "clearFindGameCache", "formatUserError",
   "canSendEmbeds"
@@ -25,11 +25,11 @@ const CRITICAL_CONTEXT_DEPS = [
   "getGuildSettings", "withMongoRetry", "adminAlert",
   "getCurrencyConfig", "formatPrice",
   "fetchDeals", "getLatestForAllGames", "enrichDealData", "fetchSteamPriceDetails",
-  "fetchSteamCurrentPlayers", "searchSteamGameByName", "dealHash", "httpReq", "safeCheerioLoad", "fetchGameUpdate",
+  "fetchSteamCurrentPlayers", "searchSteamGameByName", "dealHash", "httpReq", "safeCheerioLoad",
   "checkChannelPermissions", "EmbedBuilder"
 ];
 
-test("wiring DI: lantul complet (mongoContext -> sourceRegistry -> commandRegistry) se incarca si expune cele 18 functii de registru", () => {
+test("wiring DI: lantul complet (mongoContext -> sourceRegistry -> commandRegistry) se incarca si expune toate functiile de registru", () => {
   for (const fn of REQUIRED_REGISTRY_FUNCTIONS) {
     assert.equal(typeof valueAt(commandRegistry, fn), "function", `commandRegistry trebuie sa expuna functia ${fn} (wiring rupt daca lipseste)`);
   }

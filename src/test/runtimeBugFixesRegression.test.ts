@@ -5,7 +5,7 @@ import { isPrivateIPv6, isBlockedIpAddress, assertSafeExternalUrl } from "../inf
 import { nextSanctionStep, participantSettled } from "../features/anti-raid/antiRaidIncidentTypes.js";
 import { decodeUpdateFetchSnapshot } from "../sources/fetchSnapshotDecoding.js";
 import { createLockHeartbeat } from "../app/scheduler/lockHeartbeat.js";
-import { buildSetUpdatePlan } from "../features/command-handlers/setUpdatePlan.js";
+import { buildSetUpdatePlan } from "../features/guild-config/commands/setUpdatePlan.js";
 import {
   YOUTUBE_FUTURE_SKEW_MS,
   isFutureYouTubeVideo,

@@ -9,12 +9,12 @@ import { rememberGuildLanguage } from "../../shared/language/guildLanguage.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { realSlashCommandDefinitions } from "../slashDefinitionsTestKit.js";
-import { commandRuntimeInput } from "./commandTestInput.js";
+import { commandInputWith } from "./commandTestInput.js";
 
 async function answerTo(commandName: string, guildId: string, language: string): Promise<string> {
-  const registry = commandRegistry.createCommandRegistry(commandRuntimeInput, {
+  const registry = commandRegistry.createCommandRegistry(commandInputWith({
     getGuildSettings: async id => { rememberGuildLanguage(id, language); return null; }
-  });
+  }));
   const replies: unknown[] = [];
   await registry.handleInteraction(moduleContext<Interaction>({
     isChatInputCommand: () => true, isAutocomplete: () => false,

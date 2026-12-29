@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import securityInteractionHandler from "../../features/command-handlers/securityInteractionHandler.js";
+import securityInteractionHandler from "../../features/protection-settings/commands/securityInteractionHandler.js";
 import { adaptRaidGuild } from "../../app/runtime/antiRaidGuildAdapter.js";
 import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidIncidentRepository.js";
 import { valueAt } from "../recordedValuePath.js";

@@ -6,16 +6,16 @@ import type { ModuleQuery } from "./sourceStructureQueries.js";
 
 import ts from "typescript";
 
-const handler = loadModule("features", "command-handlers", "securityInteractionHandler.ts");
-const messages = loadModule("features", "command-presentation", "securityCommandMessages.ts");
+const handler = loadModule("features", "protection-settings", "commands", "securityInteractionHandler.ts");
+const messages = loadModule("features", "protection-settings", "commands", "securityCommandMessages.ts");
 
 const USE_CASES = ["channel-lock/channelLockUseCase.ts", "moderation/purgeMessagesUseCase.ts", "protection-settings/toggleProtectionUseCase.ts", "protection-settings/setSecurityChannelUseCase.ts"];
 
 const LINE_CAPS: ReadonlyArray<readonly [readonly string[], number]> = [
-  [["features", "command-handlers", "securityInteractionHandler.ts"], 280],
+  [["features", "protection-settings", "commands", "securityInteractionHandler.ts"], 280],
   [["features", "protection-settings", "securityInteractionAdapters.ts"], 140],
   [["features", "protection-settings", "securityInteractionContracts.ts"], 110],
-  [["features", "command-presentation", "securityCommandMessages.ts"], 120]
+  [["features", "protection-settings", "commands", "securityCommandMessages.ts"], 120]
 ];
 
 function userFacingLiterals(query: ModuleQuery): string[] {

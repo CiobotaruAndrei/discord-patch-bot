@@ -5,7 +5,7 @@ import { OverwriteType, PermissionFlagsBits } from "discord.js";
 import { adaptRaidGuild } from "../../app/runtime/antiRaidGuildAdapter.js";
 import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidIncidentRepository.js";
 import { withRaidLockdown } from "../../features/protected-resources/raidLockdownView.js";
-import { renderChannelLockOutcome } from "../../features/command-presentation/securityCommandMessages.js";
+import { renderChannelLockOutcome } from "../../features/protection-settings/commands/securityCommandMessages.js";
 import { hasActiveThreads, rolesWithExplicitWriting } from "../../features/channel-lock/channelOpenAccess.js";
 import { raidIncidentStore } from "./raidIncidentStore.js";
 

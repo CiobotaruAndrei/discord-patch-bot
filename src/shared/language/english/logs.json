@@ -1,4 +1,6 @@
 {
+  "Serviciul {0} apare in doua grupuri: {1} si {2}": "Service {0} appears in two groups: {1} and {2}",
+  "Verificari periodice cu acelasi nume: {0}": "Periodic checks with the same name: {0}",
   "Timeout-ul unui membru revenit, cu contestatia acceptata, nu a putut fi ridicat": "The timeout of a returning member with an accepted appeal could not be lifted",
   "AMD RSS (sursa primara) a esuat — incerc pagina oficiala ca fallback": "AMD RSS (primary source) failed — trying the official page as fallback",
   "Abonarea s-a schimbat in timpul ciclului pentru guild {0}; nu mai livrez {1}": "The subscription changed during the cycle for guild {0}; no longer delivering {1}",

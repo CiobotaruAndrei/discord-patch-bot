@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import protectedResourceHandler from "../../features/command-handlers/protectedResourceInteractionHandler.js";
+import protectedResourceHandler from "../../features/protected-resources/commands/protectedResourceInteractionHandler.js";
 import { adaptPreventionPort } from "../../features/protected-resources/protectedResourcePrevention.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { valueAt } from "../recordedValuePath.js";

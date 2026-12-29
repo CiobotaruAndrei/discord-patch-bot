@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
+import { loadCommandModules } from "./sourceStructureQueries.js";
+
 const srcRoot = process.cwd();
-const HANDLERS = path.join(srcRoot, "features", "command-handlers");
-const PORTS = "discordInteractionPorts.ts";
+const PORTS = path.join(srcRoot, "features", "command-routing", "discordInteractionPorts.ts");
 
 const PORT_NAMES: readonly string[] = [
   "BaseChatInputInteraction",
@@ -33,18 +34,8 @@ function interactionDeclaration(source: string): string | null {
 }
 
 function handlerFiles(): string[] {
-  const found: string[] = [];
-  const stack = [HANDLERS];
-  while (stack.length) {
-    const current = stack.pop();
-    if (!current) continue;
-    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
-      const full = path.join(current, entry.name);
-      if (entry.isDirectory()) stack.push(full);
-      else if (entry.name.endsWith(".ts") && entry.name !== PORTS) found.push(full);
-    }
-  }
-  return found;
+  return [...loadCommandModules().map(query => query.relativePath), "features/command-routing/fallbackInteractionHandler.ts"]
+    .map(relativePath => path.join(srcRoot, relativePath));
 }
 
 test("niciun handler nu isi mai scrie de mana forma interactiunii Discord", () => {
@@ -75,7 +66,7 @@ test("handlerele care primesc o interactiune importa porturile, nu forme locale"
 
 test("niciun port de interactiune nu accepta payload necunoscut la reply sau followUp", () => {
   const offenders: string[] = [];
-  for (const file of [...handlerFiles(), path.join(HANDLERS, PORTS)]) {
+  for (const file of [...handlerFiles(), PORTS]) {
     const source = fs.readFileSync(file, "utf8");
     for (const [index, line] of source.split("\n").entries()) {
       if (!/\b(reply|followUp)\??[(:]/.test(line)) continue;
@@ -92,7 +83,7 @@ test("niciun port de interactiune nu accepta payload necunoscut la reply sau fol
 });
 
 test("porturile descriu capabilitati numite, nu un obiect mare cu tot", () => {
-  const ports = fs.readFileSync(path.join(HANDLERS, PORTS), "utf8");
+  const ports = fs.readFileSync(PORTS, "utf8");
   for (const name of [
     "BaseChatInputInteraction",
     "ChatInputInteraction",

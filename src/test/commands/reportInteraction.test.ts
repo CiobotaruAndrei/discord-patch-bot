@@ -2,7 +2,7 @@ import test from "node:test";
 import { modalCustomIdOf } from "../typedTestBuilders.js";
 import assert from "node:assert/strict";
 
-import reportModule from "../../features/command-handlers/reportInteractionHandler.js";
+import reportModule from "../../features/feedback/commands/reportInteractionHandler.js";
 import type { BugReportRecord, UserComplaintRecord } from "../../features/feedback/reportRepository.js";
 
 type ReportDeps = Parameters<typeof reportModule.createReportInteractionHandler>[0];

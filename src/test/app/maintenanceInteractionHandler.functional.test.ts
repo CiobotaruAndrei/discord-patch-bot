@@ -5,7 +5,7 @@ import { listOf } from "../../shared/unknownValues.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import type { GuildConfigBackupRecord } from "../../features/config-backup/configBackupRepository.js";
 
-import installMaintenance from "../../features/command-handlers/maintenanceInteractionHandler.js";
+import installMaintenance from "../../features/bot-status/commands/maintenanceInteractionHandler.js";
 
 function makeBackupModel(docs: GuildConfigBackupRecord[]) {
   return {

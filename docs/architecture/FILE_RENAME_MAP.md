@@ -18,6 +18,12 @@ Repo-ul de pe `main` foloseste deja nume descriptive pentru agregatoarele care e
 - `src/features/command-runtime/commandRuntimeDependencies.ts` si `src/sources/runtime.ts` folosesc noile nume, ca sa nu mai depinda de importuri implicite pe folder.
 - Testele care foloseau agregatoarele importa fisierele cu nume explicit.
 
+## Comenzile langa functia lor
+
+- `src/features/command-handlers/<fisier>` -> `src/features/<modul>/commands/<fisier>`: 78 de fisiere, dupa functia pe care o deserveste fiecare comanda.
+- `discordInteractionPorts.ts`, `interactionErrorPayload.ts` si `fallbackInteractionHandler.ts` -> `src/features/command-routing/`.
+- 9 fisiere de mesaje folosite de o singura comanda, din `src/features/command-presentation/` -> folderul `commands` al comenzii lor.
+
 ## Ce ramane intentionat
 
 Fisierele `src/sources/steam/index.ts`, `src/sources/deals/index.ts` si `src/sources/updates/index.ts` raman inca fisiere mari de implementare. Ele nu sunt simple re-exporturi; contin logica efectiva a modulelor respective.

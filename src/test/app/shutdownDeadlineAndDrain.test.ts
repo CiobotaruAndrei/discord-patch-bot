@@ -68,7 +68,7 @@ test("un stop care nu se rezolva produce timeout observabil, nu blocheaza shutdo
   const order: string[] = [];
   const logs: LogLine[] = [];
   const controller = createShutdownController(baseDeps(order, logs, {
-    stopModerationCleanup: () => new Promise<void>(() => undefined),
+    backgroundTasks: [{ name: "moderation-cleanup", stop: () => new Promise<void>(() => undefined) }],
     housekeeping: { stop: async () => { order.push("housekeeping.stop"); } }
   }));
 
@@ -87,7 +87,7 @@ test("lock-urile nu se elibereaza cat timp un worker n-a confirmat oprirea (B02)
   const logs: LogLine[] = [];
   const controller = createShutdownController(baseDeps(order, logs, {
     activeLocks: new Map([["cron_main", "tok"]]),
-    stopChannelLockRecovery: () => new Promise<void>(() => undefined)
+    backgroundTasks: [{ name: "channel-lock-recovery", stop: () => new Promise<void>(() => undefined) }]
   }));
 
   await controller.shutdown("SIGTERM");

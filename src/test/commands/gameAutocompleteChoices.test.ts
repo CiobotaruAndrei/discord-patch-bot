@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildGameChoices } from "../../features/command-handlers/gameAutocompleteChoices.js";
+import { buildGameChoices } from "../../features/autocomplete/commands/gameAutocompleteChoices.js";
 import { createGameLookupCache } from "../../features/command-presentation/gameLookupCache.js";
 import { scoreTitleSuggestion } from "../../shared/gameTitleMatching.js";
 

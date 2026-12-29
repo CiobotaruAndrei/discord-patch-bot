@@ -1,19 +1,19 @@
-import { DLC_HANDLER_KEYS } from "../../command-handlers/dlcInteractionHandler.js";
-import { FUTURE_RELEASE_HANDLER_KEYS } from "../../command-handlers/futureReleaseInteractionHandler.js";
-import { PRICE_ALERT_HANDLER_KEYS } from "../../command-handlers/priceAlertInteractionHandler.js";
-import attachPersonalPriceAlertHandler, { PERSONAL_PRICE_ALERT_HANDLER_KEYS } from "../../command-handlers/personalPriceAlertHandler.js";
-import { SUBSCRIPTION_HANDLER_KEYS } from "../../command-handlers/subscriptionNotificationHandlers.js";
-import { TEMPLATE_PREVIEW_HANDLER_KEYS } from "../../command-handlers/templateAndNotificationPreviewHandler.js";
-import { YOUTUBE_HANDLER_KEYS } from "../../command-handlers/youtubeInteractionHandler.js";
+import { DLC_HANDLER_KEYS } from "../../dlc/commands/dlcInteractionHandler.js";
+import { FUTURE_RELEASE_HANDLER_KEYS } from "../../future-release/commands/futureReleaseInteractionHandler.js";
+import { PRICE_ALERT_HANDLER_KEYS } from "../../notifications/commands/priceAlertInteractionHandler.js";
+import attachPersonalPriceAlertHandler, { PERSONAL_PRICE_ALERT_HANDLER_KEYS } from "../../personal-alerts/commands/personalPriceAlertHandler.js";
+import { SUBSCRIPTION_HANDLER_KEYS } from "../../notifications/commands/subscriptionNotificationHandlers.js";
+import { TEMPLATE_PREVIEW_HANDLER_KEYS } from "../../notifications/commands/templateAndNotificationPreviewHandler.js";
+import { YOUTUBE_HANDLER_KEYS } from "../../youtube/commands/youtubeInteractionHandler.js";
 import { chatInputOrButtonRoute, chatInputRoute } from "../../command-routing/commandHandler.js";
 import type { DefineDescriptor, AnyCommandHandlerDescriptor } from "../commandHandlerDescriptors.js";
-import attachDlcInteractionHandler from "../../command-handlers/dlcInteractionHandler.js";
-import attachFutureReleaseInteractionHandler from "../../command-handlers/futureReleaseInteractionHandler.js";
-import attachPriceAlertInteractionHandler from "../../command-handlers/priceAlertInteractionHandler.js";
-import attachSetupInteractionHandler, { SETUP_HANDLER_KEYS } from "../../command-handlers/setupInteractionHandler.js";
-import attachSubscriptionNotificationHandlers from "../../command-handlers/subscriptionNotificationHandlers.js";
-import attachTemplatePreviewHandler from "../../command-handlers/templateAndNotificationPreviewHandler.js";
-import attachYouTubeInteractionHandler from "../../command-handlers/youtubeInteractionHandler.js";
+import attachDlcInteractionHandler from "../../dlc/commands/dlcInteractionHandler.js";
+import attachFutureReleaseInteractionHandler from "../../future-release/commands/futureReleaseInteractionHandler.js";
+import attachPriceAlertInteractionHandler from "../../notifications/commands/priceAlertInteractionHandler.js";
+import attachSetupInteractionHandler, { SETUP_HANDLER_KEYS } from "../../guild-config/commands/setupInteractionHandler.js";
+import attachSubscriptionNotificationHandlers from "../../notifications/commands/subscriptionNotificationHandlers.js";
+import attachTemplatePreviewHandler from "../../notifications/commands/templateAndNotificationPreviewHandler.js";
+import attachYouTubeInteractionHandler from "../../youtube/commands/youtubeInteractionHandler.js";
 
 export function notificationsDescriptors(
   define: DefineDescriptor

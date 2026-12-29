@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { normalizedUpdate } from "../notificationServiceTestKit.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 
-import subscriptionInteractionsModule from "../../features/command-handlers/subscriptionNotificationHandlers.js";
+import subscriptionInteractionsModule from "../../features/notifications/commands/subscriptionNotificationHandlers.js";
 const subscriptionInteractions = subscriptionInteractionsModule;
 
 type MongoCall = unknown[];

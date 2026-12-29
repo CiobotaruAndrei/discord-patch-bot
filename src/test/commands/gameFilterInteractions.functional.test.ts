@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 
 
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
-import gameFilterInteractionsModule from "../../features/command-handlers/gameFilterHandlers.js";
+import gameFilterInteractionsModule from "../../features/guild-config/commands/gameFilterHandlers.js";
 const gameFilterInteractions = gameFilterInteractionsModule;
 
 type MongoCall = unknown[];

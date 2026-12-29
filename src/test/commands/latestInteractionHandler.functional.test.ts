@@ -1,4 +1,4 @@
-import latestHandlerModule from "../../features/command-handlers/latestInteractionHandler.js";
+import latestHandlerModule from "../../features/latest/commands/latestInteractionHandler.js";
 import { routeThrough } from "../commandChainTestKit.js";
 import { valueAt } from "../recordedValuePath.js";
 import { listOf } from "../../shared/unknownValues.js";

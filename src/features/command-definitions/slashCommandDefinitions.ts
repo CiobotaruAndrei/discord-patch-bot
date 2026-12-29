@@ -80,15 +80,9 @@ function createSlashCommandDefinitions(deps: SlashCommandDefinitionsDeps): Slash
   return { CURRENCY_CHOICES, buildSlashCommandDefinitions, registerSlashCommands };
 }
 
-type SlashCommandsInstaller = ((target: SlashCommandContext) => void) & {
-  createSlashCommandDefinitions: typeof createSlashCommandDefinitions;
-};
+const slashCommandDefinitions = { createSlashCommandDefinitions };
 
-const attachSlashCommands: SlashCommandsInstaller = Object.assign((target: SlashCommandContext): void => {
-  Object.assign(target, createSlashCommandDefinitions(target));
-}, { createSlashCommandDefinitions });
-
-export default attachSlashCommands;
+export default slashCommandDefinitions;
 
 export const SLASH_DEFINITIONS_KEYS = [
   "PermissionsBitField",

@@ -3,11 +3,11 @@ import { listOf } from "../../shared/unknownValues.js";
 import { valueAt } from "../recordedValuePath.js";
 import assert from "node:assert/strict";
 
-import attachPermissionRequestHandler, { restrictionModal } from "../../features/command-handlers/permissionRequestInteractionHandler.js";
+import attachPermissionRequestHandler, { restrictionModal } from "../../features/moderation-guard/commands/permissionRequestInteractionHandler.js";
 import { CLAIM_RECOVERY_MS, DELIVERY_FAILED_REASON, createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
 import { RESTRICTION_INPUT_IDS, compareRequestedApproved, parseDurationMs, restrictionFromModal } from "../../features/moderation-guard/permissionRequestApproval.js";
 import { PERMISSION_REQUEST_TYPES } from "../../features/moderation-guard/permissionRequestTypes.js";
-import { permissionDecisionMessage } from "../../features/command-presentation/permissionRequestMessages.js";
+import { permissionDecisionMessage } from "../../features/moderation-guard/commands/permissionRequestMessages.js";
 import { calls, loadModule } from "../gates/sourceStructureQueries.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { permissionRequestStore } from "./permissionRequestStore.js";
@@ -274,7 +274,7 @@ test("anularea nu atinge o cerere deja decisa (F-09)", async () => {
 });
 
 test("handlerul foloseste anularea, nu respingerea, la esecul livrarii (F-09)", () => {
-  const handler = loadModule("features", "command-handlers", "permissionRequestInteractionHandler.ts");
+  const handler = loadModule("features", "moderation-guard", "commands", "permissionRequestInteractionHandler.ts");
   const used = new Set(calls(handler).map(call => call.callee));
 
   assert.ok(used.has("repository.cancelUndelivered"), "istoricul nu are voie sa arate o respingere cu owner gol");
