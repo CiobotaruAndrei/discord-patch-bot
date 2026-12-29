@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDiscountNotificationService } from "../../features/notifications/discountNotificationService.js";
+import { createDiscountNotificationService } from "../../features/discount-notifications/discountNotificationService.js";
 import { makeDiscountDeps, noopDiscordClient } from "../notificationServiceTestKit.js";
 import type { DiscountGuild, DiscountDeals } from "../notificationServiceTestKit.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";

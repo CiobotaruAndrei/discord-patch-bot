@@ -20,7 +20,7 @@ import { buildSettableAdminScopeChoices } from "../../admin-access/adminSettable
 import { contestableServerChoices } from "../../moderation/contestableSanctions.js";
 import { createModerationCaseRepository, type ModerationCaseModelLike } from "../../moderation/moderationCaseRepository.js";
 import { createPersonalPriceAlertRepository, type PersonalPriceAlertModelLike } from "../../personal-alerts/personalPriceAlertRepository.js";
-import { NOTIFICATION_TEMPLATE_SPECS } from "../../notifications/templateCatalog.js";
+import { NOTIFICATION_TEMPLATE_SPECS } from "../../notification-templates/templateCatalog.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 
 type FocusedOption = { name?: string; value?: unknown };

@@ -4,18 +4,18 @@ import assert from "node:assert/strict";
 import { loadModule, calls, callsWithin, propertyValues, importedModules, functionNames, stringLiteralsIn, identifierNames } from "./sourceStructureQueries.js";
 import type { ModuleQuery } from "./sourceStructureQueries.js";
 
-const SERVICES: ReadonlyArray<readonly [string, string]> = [
-  ["updateNotificationService.ts", "update"],
-  ["discountNotificationService.ts", "discount"],
-  ["dlcNotificationService.ts", "dlc"]
+const SERVICES: ReadonlyArray<readonly [string, string, string]> = [
+  ["updateNotificationService.ts", "update", "update-notifications"],
+  ["discountNotificationService.ts", "discount", "discount-notifications"],
+  ["dlcNotificationService.ts", "dlc", "dlc"]
 ];
 
 const services = new Map<string, ModuleQuery>(
-  SERVICES.map(([file]) => [file, loadModule("features", "notifications", file)])
+  SERVICES.map(([file, , module]) => [file, loadModule("features", module, file)])
 );
 
-const core = loadModule("features", "notifications", "notificationCycle.ts");
-const claimStep = loadModule("features", "notifications", "notificationClaimBatch.ts");
+const core = loadModule("features", "notification-cycle", "notificationCycle.ts");
+const claimStep = loadModule("features", "notification-cycle", "notificationClaimBatch.ts");
 
 function serviceOf(file: string): ModuleQuery {
   const query = services.get(file);

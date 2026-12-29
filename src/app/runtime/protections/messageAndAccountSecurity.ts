@@ -30,6 +30,7 @@ export function startMessageAndAccountSecurity(context: ProtectionContext): Gate
     client,
     GuildModel: mongo.GuildModel,
     GuildAuditLogModel: mongo.GuildAuditLogModel,
+    inspectContent: context.inspectContent,
     httpReq: scrapers.httpReq,
     reputationScan,
     claimNewAccountAlert: newAccountDelivery.claim,

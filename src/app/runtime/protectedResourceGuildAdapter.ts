@@ -1,6 +1,6 @@
 "use strict";
 
-import { rememberOwnStructureChange } from "./ownStructureChanges.js";
+import type { OwnStructureChanges } from "./ownStructureChanges.js";
 import { waitFor } from "../../shared/wait.js";
 import { PROCESSED_AUDIT_ENTRY_LIMIT, rememberBounded } from "../../shared/boundedMemory.js";
 import type { ProtectedResourceGuild } from "../../features/protected-resources/protectedResourceRuntime.js";
@@ -25,6 +25,7 @@ interface AuditCorrelationDeps {
 export function adaptProtectedResourceGuild(
   guild: unknown,
   guildId: string,
+  ownChanges: OwnStructureChanges,
   now: () => number = Date.now,
   processedAuditEntries: Set<string> = new Set(),
   correlation: AuditCorrelationDeps = {}
@@ -94,13 +95,13 @@ export function adaptProtectedResourceGuild(
     async recreateChannel(snapshot) {
       const create = asyncMethodOf(recordOf(guild).channels, "create");
       const recreatedId = create ? identifierAt(await create(channelCreatePayload(snapshot)), "id") : null;
-      if (recreatedId) rememberOwnStructureChange("channelCreate", recreatedId);
+      if (recreatedId) ownChanges.remember("channelCreate", recreatedId);
       return recreatedId;
     },
     async recreateRole(snapshot) {
       const create = asyncMethodOf(recordOf(guild).roles, "create");
       const recreatedId = create ? identifierAt(await create(roleEditPayload(snapshot)), "id") : null;
-      if (recreatedId) rememberOwnStructureChange("roleCreate", recreatedId);
+      if (recreatedId) ownChanges.remember("roleCreate", recreatedId);
       return recreatedId;
     }
   };

@@ -1,12 +1,12 @@
 import { toEntries } from "../domain/deals/filtersCore.js";
-import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../features/notifications/pendingQueueNormalization.js";
-import { createUpdateNotificationService } from "../features/notifications/updateNotificationService.js";
+import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../features/notification-cycle/pendingQueueNormalization.js";
+import { createUpdateNotificationService } from "../features/update-notifications/updateNotificationService.js";
 import { recordOf, textOf } from "../shared/unknownValues.js";
 import type { ConcurrentRunResult } from "../shared/concurrencyPort.js";
 
 import { decodeUpdateFetchSnapshot as _vUpd, decodePendingDiscountSnapshot as _vDisc } from "../sources/fetchSnapshotDecoding.js";
-import type { GuildDeadLetterRecord } from "../features/notifications/deadLetterRepository.js";
-import { createDiscountNotificationService } from "../features/notifications/discountNotificationService.js";
+import type { GuildDeadLetterRecord } from "../features/dead-letters/deadLetterRepository.js";
+import { createDiscountNotificationService } from "../features/discount-notifications/discountNotificationService.js";
 import type { GameConfig } from "../config/configTypes.js";
 import type { DealInfo, NormalizedUpdate } from "../sources/sourceTypes.js";
 import { makeNotificationDiscordClient } from "./typedTestBuilders.js";

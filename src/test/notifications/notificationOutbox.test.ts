@@ -3,7 +3,7 @@ import { valueAt } from "../recordedValuePath.js";
 import { moduleContext } from "../moduleContextStub.js";
 import type { EnqueueOutboxJobInput } from "../../features/notification-delivery/outboxTypes.js";
 import assert from "node:assert/strict";
-import { createOutboxRuntime, OutboxJob, DeliverResult, applyDedupeMarker, isDeliverableOutboxPayload, messageHasDedupeMarker, outboxDedupeMarker } from "../../features/notifications/notificationOutbox.js";
+import { createOutboxRuntime, OutboxJob, DeliverResult, applyDedupeMarker, isDeliverableOutboxPayload, messageHasDedupeMarker, outboxDedupeMarker } from "../../features/notification-outbox/notificationOutbox.js";
 import { makeRuntime, type OutboxModelMock, type OutboxSentModelMock } from "../outboxTestKit.js";
 
 test("enqueueOutbox creeaza un job cu attempts 0, createdAt si availableAt", async () => {

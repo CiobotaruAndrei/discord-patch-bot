@@ -40,6 +40,7 @@ import {
   type GuildAdminAccessDoc
 } from "./adminCommandAccessViews.js";
 import { parseAdminScopeId } from "../adminScopeIds.js";
+import type { AccessCodeAttempts } from "../accessCodeAttempts.js";
 import adminCommandRouterGuard from "../adminCommandRouterGuard.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr, type TextPerLanguage } from "../../../shared/language/botLanguage.js";
@@ -86,6 +87,7 @@ type AdminCommandAccessDeps = {
   GuildAuditLogModel: GuildAuditLogModelLike;
   OperationJournalModel: OperationJournalModelLike;
   transactionRunner?: TransactionRunner;
+  accessCodeAttempts: AccessCodeAttempts;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   logger: LoggerFunction;
@@ -139,6 +141,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
     return adminCommandRouterGuard.promptGlobalAccessCode({
       GuildModel,
       GuildAuditLogModel,
+      accessCodeAttempts: deps.accessCodeAttempts,
       adminAlert: deps.adminAlert
     }, interaction);
   }
@@ -251,6 +254,7 @@ export const ADMIN_ACCESS_HANDLER_KEYS = [
   "GuildModel",
   "MessageFlags",
   "OperationJournalModel",
+  "accessCodeAttempts",
   "adminAlert",
   "logger",
   "safeDefer",

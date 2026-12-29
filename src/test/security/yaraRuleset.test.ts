@@ -10,6 +10,7 @@ import {
   yaraIndicators,
   type YaraScanReport
 } from "../../features/threat-inspection/yaraRuleset.js";
+import { inspectContent } from "./inProcessInspection.js";
 import { createThreatInspectionService } from "../../features/threat-inspection/threatInspectionService.js";
 
 const RULES = `
@@ -126,6 +127,7 @@ test("un raport indisponibil sau eroare nu produce niciun indicator", () => {
 test("o potrivire YARA NU produce verdict confirmed: verdictul ramane pe motorul extern", { skip: !engineAvailable }, async () => {
   loadYaraRuleset(withRulesDir({ "10-packer.yar": RULES }));
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({
       data: Buffer.from("%PDF-1.7 document cu UPX0 in continut\n%%EOF\n", "latin1"),
       headers: { "content-type": "application/pdf" },

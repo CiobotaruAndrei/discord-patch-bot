@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createOutboxRuntime, OutboxJob, DeliverResult } from "../../features/notifications/notificationOutbox.js";
+import { createOutboxRuntime, OutboxJob, DeliverResult } from "../../features/notification-outbox/notificationOutbox.js";
 import { makeFakeModel, makeMetricsModel, makeRuntime, makeSweepRuntime, type OutboxModelMock, type OutboxSentModelMock } from "../outboxTestKit.js";
 import { valueAt } from "../recordedValuePath.js";
 import { textOf } from "../../shared/unknownValues.js";

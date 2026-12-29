@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createOutboxRepository } from "../../features/notifications/outboxRepository.js";
-import { createOutboxRuntime } from "../../features/notifications/notificationOutbox.js";
+import { createOutboxRepository } from "../../features/notification-outbox/outboxRepository.js";
+import { createOutboxRuntime } from "../../features/notification-outbox/notificationOutbox.js";
 import type { OutboxJob } from "../../features/notification-delivery/outboxTypes.js";
 import type { OutboxModelMock, OutboxSentModelMock } from "../outboxTestKit.js";
 

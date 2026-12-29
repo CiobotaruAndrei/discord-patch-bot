@@ -42,7 +42,7 @@ import type { PlayerCountHistoryPoint, PlayerCountRecord } from "../../player-co
 import type { StoredReviewSnapshot } from "../reviewTrendSnapshotService.js";
 import { assemblePlayerCount, assembleReviewTrend, assembleTopActive } from "../gameInfoDataAssembly.js";
 
-import { incompleteStoresNote } from "../../notifications/discountRebaseline.js";
+import { incompleteStoresNote } from "../../discount-notifications/discountRebaseline.js";
 import { errorMessage } from "../../../shared/errors.js";
 import { mapWithConcurrency } from "../../../shared/concurrentWork.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";

@@ -12,7 +12,7 @@ import type {
   SubcommandOption
 } from "../../command-routing/discordInteractionPorts.js";
 import { savePreferences } from "../guildConfigRepository.js";
-import { saveDiscountFilters } from "../../notifications/subscriptionStateRepository.js";
+import { saveDiscountFilters } from "../../subscriptions/subscriptionStateRepository.js";
 import { SET_PLAN_SUBCOMMANDS, buildSetUpdatePlan } from "./setUpdatePlan.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 

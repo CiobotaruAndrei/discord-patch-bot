@@ -2,8 +2,8 @@ import test from "node:test";
 import { valueAt } from "../recordedValuePath.js";
 import { listOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
-import { buildDeadLetterEntry, deadLetterTitleFromPayload, NOTIFICATION_DEAD_LETTER_LIMIT } from "../../features/notifications/deadLetter.js";
-import { recordDeadLetters, type GuildDeadLetterRecord } from "../../features/notifications/deadLetterRepository.js";
+import { buildDeadLetterEntry, deadLetterTitleFromPayload, NOTIFICATION_DEAD_LETTER_LIMIT } from "../../features/dead-letters/deadLetter.js";
+import { recordDeadLetters, type GuildDeadLetterRecord } from "../../features/dead-letters/deadLetterRepository.js";
 
 test("buildDeadLetterEntry: pastreaza campurile de audit (kind, itemId, title, channelId, dedupeKey, reason, attempts)", () => {
   const entry = buildDeadLetterEntry({

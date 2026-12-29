@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createUpdateNotificationService } from "../../features/notifications/updateNotificationService.js";
+import { createUpdateNotificationService } from "../../features/update-notifications/updateNotificationService.js";
 import { makeUpdateDeps } from "../notificationServiceTestKit.js";
 
 const { buildOptimizedGameList } = createUpdateNotificationService(makeUpdateDeps().deps);

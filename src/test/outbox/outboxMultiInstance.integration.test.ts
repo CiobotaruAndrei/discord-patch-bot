@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createOutboxRuntime, DeliverResult } from "../../features/notifications/notificationOutbox.js";
+import { createOutboxRuntime, DeliverResult } from "../../features/notification-outbox/notificationOutbox.js";
 
 import mongoose from "mongoose";
 import { testMongoModels } from "../mongoModelsTestKit.js";

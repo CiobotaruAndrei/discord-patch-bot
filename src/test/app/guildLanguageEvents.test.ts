@@ -4,12 +4,13 @@ import { EventEmitter } from "node:events";
 
 import { deliverEventsInGuildLanguage } from "../../app/runtime/guildLanguageEvents.js";
 import { currentLanguage } from "../../shared/language/botLanguage.js";
-import { rememberGuildLanguage } from "../../shared/language/guildLanguage.js";
+import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 
 test("fiecare eveniment Discord ruleaza in limba serverului din care vine, iar in privat in limba din Discord a utilizatorului", () => {
-  rememberGuildLanguage("ev-en", "en");
+  const guildLanguages = createGuildLanguages(async () => null);
+  guildLanguages.remember("ev-en", "en");
   const client = new EventEmitter<Record<string, unknown[]>>();
-  deliverEventsInGuildLanguage(client);
+  deliverEventsInGuildLanguage(client, guildLanguages);
   const heard: string[] = [];
   const events: [string, unknown[]][] = [
     ["messageCreate", [{ guildId: "ev-en" }]],

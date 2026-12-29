@@ -30,7 +30,7 @@ test("granita ESM: niciun modul din src/features nu mai foloseste require sau cr
 test("granita ESM: modulele de feature convertite nu mai poarta shim-ul createRequire in capul fisierului", () => {
   const converted: ReadonlyArray<readonly string[]> = [
     ["features", "notifications", "index.ts"],
-    ["features", "notifications", "outboxRuntimeFactory.ts"],
+    ["features", "notification-outbox", "outboxRuntimeFactory.ts"],
     ["features", "command-snooze", "commands", "snoozeInteractionHandler.ts"],
     ["features", "command-snooze", "commandSnoozeGuard.ts"],
     ["features", "command-help", "commands", "helpInteractionHandler.ts"],

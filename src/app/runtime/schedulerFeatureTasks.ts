@@ -33,7 +33,7 @@ export function createSchedulerFeatureTasks(input: SchedulerFeatureInput): Sched
   const { logger, adminAlert, env } = mongo;
   const reporting = { logger, adminAlert, errorMessage, errorDetail };
 
-  const expiredBans = createExpiredBanRuntime({ ModerationCaseModel: mongo.ModerationCaseModel, getGuildSettings: mongo.getGuildSettings, logger, adminAlert });
+  const expiredBans = createExpiredBanRuntime({ ModerationCaseModel: mongo.ModerationCaseModel, guildLanguages: mongo.guildLanguages, logger, adminAlert });
 
   const moderationCleanup = createModerationCleanupTask({
     cleanupExpired: async () => {

@@ -1,25 +1,26 @@
 "use strict";
 
 import type { NotificationsRuntimeDeps } from "./notificationRuntimeContracts.js";
-import type { OutboundChannelResolver } from "./outboxRuntimeFactory.js";
-import type { SeenServices } from "./seenRuntimeFactory.js";
-import { SUBSCRIPTION_ACTIVATIONS } from "./activationRecoverySpecs.js";
-import type { SubscriptionKind } from "./subscriptionStateRepository.js";
+import type { OutboundChannelResolver } from "../notification-outbox/outboxRuntimeFactory.js";
+import type { SeenServices } from "../seen-items/seenRuntimeFactory.js";
+import { SUBSCRIPTION_ACTIVATIONS } from "../subscriptions/activationRecoverySpecs.js";
+import type { SubscriptionKind } from "../subscriptions/subscriptionStateRepository.js";
 
 import {
   DISCORD_PERMANENT_ERROR_CODES,
   isPermanentDiscordError,
   transientErrorMessage
 } from "../notification-delivery/outboundChannel.js";
-import { createOutboxServices, createIsStillSubscribed, outboxSubscriptionFilter } from "./outboxRuntimeFactory.js";
-import { createSeenServices } from "./seenRuntimeFactory.js";
+import { createOutboxServices, createIsStillSubscribed, outboxSubscriptionFilter } from "../notification-outbox/outboxRuntimeFactory.js";
+import { createSeenServices } from "../seen-items/seenRuntimeFactory.js";
 import { resumeInterruptedActivations } from "../notification-delivery/interruptedActivations.js";
-import { createUpdateNotificationRuntime } from "./updateNotificationRuntime.js";
-import { createDiscountNotificationRuntime } from "./discountNotificationRuntime.js";
-import { createDlcNotificationRuntime } from "./dlcNotificationRuntime.js";
-import { createDailyDigestRuntime } from "./dailyDigestRuntime.js";
-import { createYouTubeNotificationRuntime } from "./youtubeNotificationRuntime.js";
-import { createFutureReleaseNotificationRuntime } from "./futureReleaseNotificationRuntime.js";
+import { createUpdateNotificationRuntime } from "../update-notifications/updateNotificationRuntime.js";
+import { createDiscountNotificationRuntime } from "../discount-notifications/discountNotificationRuntime.js";
+import { createPriceAlertRuntime } from "../price-alerts/priceAlertRuntime.js";
+import { createDlcNotificationRuntime } from "../dlc/dlcNotificationRuntime.js";
+import { createDailyDigestRuntime } from "../daily-digest/dailyDigestRuntime.js";
+import { createYouTubeNotificationRuntime } from "../youtube/youtubeNotificationRuntime.js";
+import { createFutureReleaseNotificationRuntime } from "../future-release/futureReleaseNotificationRuntime.js";
 
 function createNotificationDispatchServices(
   deps: NotificationsRuntimeDeps,
@@ -27,8 +28,9 @@ function createNotificationDispatchServices(
   seenRepository: SeenServices
 ) {
   const updateService = createUpdateNotificationRuntime(deps, resolveOutboundChannel, seenRepository);
-  const { discountService, priceAlertService } = createDiscountNotificationRuntime(deps, resolveOutboundChannel, seenRepository);
-  const { dlcService } = createDlcNotificationRuntime(deps, resolveOutboundChannel, seenRepository);
+  const priceAlertService = createPriceAlertRuntime(deps, resolveOutboundChannel, seenRepository);
+  const discountService = createDiscountNotificationRuntime(deps, resolveOutboundChannel, seenRepository, priceAlertService.processGuildPriceAlerts);
+  const dlcService = createDlcNotificationRuntime(deps, resolveOutboundChannel, seenRepository);
   const { youtubeSource, youtubeRepository, youtubeService } = createYouTubeNotificationRuntime(deps, resolveOutboundChannel);
   const futureReleaseService = createFutureReleaseNotificationRuntime(deps, resolveOutboundChannel);
   const digestService = createDailyDigestRuntime(deps, resolveOutboundChannel, seenRepository);

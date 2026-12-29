@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PermissionFlagsBits } from "discord.js";
 
+import { createOwnStructureChanges } from "../../app/runtime/ownStructureChanges.js";
 import { createProtectedResourceRuntime } from "../../features/protected-resources/protectedResourceRuntime.js";
 import { createProtectedResourceRepository } from "../../features/protected-resources/protectedResourceRepository.js";
 import { captureSnapshot } from "../../features/protected-resources/protectedResourceTypes.js";
@@ -535,7 +536,7 @@ test("cererea de interventie a ownerului apare in lista si dispare dupa o sancti
 test("un canal fara categorie si fara subiect este scos din categoria in care a fost mutat", async () => {
   const edits: unknown[] = [];
   const target = { edit: async (payload: unknown) => { edits.push(payload); } };
-  const guild = adaptProtectedResourceGuild({ channels: { cache: new Map([["c1", target], ["cat", target]]) } }, "g1");
+  const guild = adaptProtectedResourceGuild({ channels: { cache: new Map([["c1", target], ["cat", target]]) } }, "g1", createOwnStructureChanges());
 
   await guild.restoreChannel("c1", captureSnapshot(channel({ type: 0, parentId: null, topic: null })));
   await guild.restoreChannel("cat", captureSnapshot(channel({ type: 4, parentId: null, topic: null })));

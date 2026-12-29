@@ -27,7 +27,7 @@ import { createScheduledTaskRunner } from "./scheduler/scheduledTaskRunner.js";
 
 const { repositories, locks, migrations, snapshots, administration, platform, guildCache, outboxState } = mongoContextBundles;
 const { logger, env, parseEnvNumber, requestContext, guildSettingsBus, waitForMongoReady } = platform;
-const { cleanGuildCache, getGuildCacheSize, getGuildSettings } = guildCache;
+const { cleanGuildCache, getGuildCacheSize, getGuildSettings, guildLanguages } = guildCache;
 const { getOutboxPaused } = outboxState;
 
 mongoose.set("updatePipeline", true);
@@ -71,7 +71,7 @@ function buildAppRuntime(role: BotRole): AppRuntime {
       logger, env, parseEnvNumber,
       guildSettingsBus,
       ...locks,
-      waitForMongoReady, cleanGuildCache, getGuildCacheSize, getGuildSettings,
+      waitForMongoReady, cleanGuildCache, getGuildCacheSize, getGuildSettings, guildLanguages,
       ...administration,
       runMigrations: migrations.runMigrations,
       requestContext,

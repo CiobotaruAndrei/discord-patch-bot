@@ -1,3 +1,4 @@
+import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import { testBootEnv } from "../runtimeEnvTestKit.js";
 import { stubRuntimePorts } from "./runtimePortStubs.js";
@@ -92,6 +93,7 @@ function makeGraphHarness<R extends BotRole>(role: R) {
     },
     mongo: {
       guildSettingsBus: createGuildSettingsEventBus(),
+      guildLanguages: createGuildLanguages(async () => null),
       ...inertRuntimeModels(),
       NewAccountAlertDeliveryModel: {
         ...inertModel,

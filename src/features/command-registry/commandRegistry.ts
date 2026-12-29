@@ -67,8 +67,6 @@ import { createCommandHandlerDescriptors } from "./commandHandlerDescriptors.js"
 import { assertExclusiveCommandOwnership } from "./commandOwnership.js";
 import type { CommandOwnerCandidate } from "./commandOwnership.js";
 
-import { inGuildLanguage } from "../../shared/language/guildLanguage.js";
-import { loadGuildLanguage } from "../guild-config/guildLanguageLoading.js";
 import type { CommandRuntimeInput } from "../command-runtime/commandRuntimeDependencies.js";
 import { createAppServices, type CommandAppServices } from "./appServices.js";
 
@@ -125,8 +123,8 @@ function createCommandRegistry(
 
   async function handleInteraction(interaction: Interaction, games: readonly CommandGame[]): Promise<unknown> {
     const guildId = interaction.guild?.id;
-    if (guildId) await loadGuildLanguage(ctx.getGuildSettings, guildId);
-    return inGuildLanguage(guildId, () => routeInteraction(interaction, games));
+    const answer = () => routeInteraction(interaction, games);
+    return guildId ? ctx.guildLanguages.runLoaded(guildId, answer) : answer();
   }
 
   async function routeInteraction(interaction: Interaction, games: readonly CommandGame[]): Promise<unknown> {

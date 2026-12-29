@@ -12,8 +12,6 @@ interface EnrichedCacheEntry {
   expiresAt: number;
 }
 
-const enrichedCache = new Map<string, EnrichedCacheEntry>();
-
 interface DealEnrichmentDeps {
   httpReq: HttpReq;
   logger: LoggerFunction;
@@ -25,6 +23,7 @@ interface DealEnrichmentDeps {
 }
 
 export function createDealEnrichment(deps: DealEnrichmentDeps) {
+  const enrichedCache = new Map<string, EnrichedCacheEntry>();
   const activeEnrichments = new Map<string, Promise<DealInfo>>();
 
   function enrichCacheKey(dealId: unknown, currency: string): string {

@@ -61,6 +61,7 @@ type MongoRuntimeContext = {
   getOutboxPaused: () => Promise<boolean>;
   setOutboxPaused: (paused: boolean) => Promise<void>;
   getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
+  guildLanguages: GuildLanguageRunner;
   invalidateGuildCache: (guildId: string) => void;
   cleanGuildCache: () => void;
   getGuildCacheSize: () => number;
@@ -91,6 +92,7 @@ import type { OperatorReportPayload } from "../../features/operator-report/weekl
 import attachLocksModule from "./locks.js";
 import { createMigrations } from "./migrations.js";
 import attachSystemStateModule from "./systemState.js";
+import type { GuildLanguageRunner } from "../../shared/language/guildLanguage.js";
 import { createGuildSettings } from "./guildSettings.js";
 import { createAdminAlerts } from "./adminAlerts.js";
 import attachFetchSnapshotsModule from "./fetchSnapshots.js";
@@ -141,6 +143,7 @@ function buildMongoContextExports(context: MongoRuntimeContext): MongoRuntimeCon
     getOutboxPaused: context.getOutboxPaused,
     setOutboxPaused: context.setOutboxPaused,
     getGuildSettings: context.getGuildSettings,
+    guildLanguages: context.guildLanguages,
     invalidateGuildCache: context.invalidateGuildCache,
     cleanGuildCache: context.cleanGuildCache,
     getGuildCacheSize: context.getGuildCacheSize,

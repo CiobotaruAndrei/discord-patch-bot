@@ -11,7 +11,6 @@ import { loadAdminAccessDoc } from "../../admin-access/adminAccessResolver.js";
 import { displayAdminCommandAccessScope, resolveAdminCommandAccessForScope } from "../../admin-access/adminCommandAccessScope.js";
 import adminPermissionGuard from "../../admin-access/adminPermissionGuard.js";
 import type { AdminGuardInteraction, GuildModelLike } from "../../admin-access/adminGuardContracts.js";
-import { loadGuildLanguage } from "../../guild-config/guildLanguageLoading.js";
 import { createAcceptedAppealLift, type AppealLift } from "../acceptedAppealLift.js";
 import { contestableSanction } from "../contestableSanctions.js";
 import { appealChannelId, type AppealChannelSettings } from "../appealChannel.js";
@@ -26,7 +25,7 @@ import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import type { ExactKeys, Proven } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
-import { inGuildLanguage } from "../../../shared/language/guildLanguage.js";
+import type { GuildLanguageRunner } from "../../../shared/language/guildLanguage.js";
 import type { DiscordReplyPayload } from "../../command-routing/discordInteractionPorts.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
 
@@ -65,6 +64,7 @@ interface AppealDeps {
   ModerationCaseModel: ModerationCaseModelLike;
   MessageFlags: { Ephemeral: number };
   getGuildSettings(guildId: string): Promise<AppealChannelSettings | null>;
+  guildLanguages: Pick<GuildLanguageRunner, "runLoaded">;
   logger: LoggerFunction;
 }
 
@@ -127,8 +127,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
     await interaction.deferReply?.({ flags: deps.MessageFlags.Ephemeral });
     const choice = await contestableSanction(cases, interaction.user?.id ?? "", optionsOf(interaction, "contest").text("server"));
     if (!choice) return interaction.editReply?.({ content: tr`Nu am gasit nicio sanctiune a ta pe acest server. Alege serverul din lista care apare cand completezi \`server\`.` });
-    await loadGuildLanguage(deps.getGuildSettings, choice.guildId);
-    return inGuildLanguage(choice.guildId, async () => interaction.editReply?.({
+    return deps.guildLanguages.runLoaded(choice.guildId, async () => interaction.editReply?.({
       content: choice.appealStatus === "none"
         ? await recordAppeal(interaction, choice, optionsOf(interaction, "contest").text("motiv"))
         : alreadyContested(),
@@ -218,8 +217,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
     if (!pressed) return undefined;
     const record = await cases.read(pressed.subject);
     if (!record) return interaction.reply(ephemeral(tr`Contestatia nu mai este disponibila.`));
-    await loadGuildLanguage(deps.getGuildSettings, record.guildId);
-    return inGuildLanguage(record.guildId, () => {
+    return deps.guildLanguages.runLoaded(record.guildId, () => {
       if (pressed.action === "open") return openAppeal(interaction, record);
       const guild = interaction.guild;
       if (guild?.id !== record.guildId) return interaction.reply(ephemeral(tr`Contestatia nu mai este disponibila.`));
@@ -240,7 +238,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
 export default { buildCommandHandler };
 
 export const MODERATION_APPEAL_HANDLER_KEYS = [
-  "GuildModel", "GuildModerationModel", "ModerationCaseModel", "MessageFlags", "getGuildSettings", "logger"
+  "GuildModel", "GuildModerationModel", "ModerationCaseModel", "MessageFlags", "getGuildSettings", "guildLanguages", "logger"
 ] as const;
 
 export type ModerationAppealKeysProof = Proven<ExactKeys<AppealDeps, typeof MODERATION_APPEAL_HANDLER_KEYS>>;

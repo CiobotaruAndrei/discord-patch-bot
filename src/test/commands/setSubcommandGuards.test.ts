@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 import installSetHandler from "../../features/guild-config/commands/setInteractionHandler.js";
 import installGameFilterHandlers from "../../features/guild-config/commands/gameFilterHandlers.js";
-import installRolePingHandlers from "../../features/notifications/commands/rolePingHandlers.js";
+import installRolePingHandlers from "../../features/subscriptions/commands/rolePingHandlers.js";
 import { showingRefusal } from "../shownReplyText.js";
 
 

@@ -81,6 +81,11 @@ function collectTsModules(segments: readonly string[], into: ModuleQuery[]): voi
   }
 }
 
+const NOTIFICATION_SERVICES = [
+  ["update-notifications", "updateNotificationService.ts"],
+  ["discount-notifications", "discountNotificationService.ts"]
+] as const;
+
 test("CommandRegistryContext si SourceRegistryApi sunt contracte inchise, fara index signature", () => {
   assert.equal(commandContextClosed, true, "contextul registrului de comenzi expune doar cheile declarate");
   assert.equal(sourceApiClosed, true, "API-ul registrului de surse expune doar cheile declarate");
@@ -205,47 +210,50 @@ test("safeDefer e tipat canonic (interaction, ephemeral?) => Promise<void> peste
 });
 
 test("GuildModel din notifications foloseste contract segregat, nu Pick<Model> sau cast as QueryFilter", () => {
-  const seen = loadModule("features", "notifications", "seenRepository.ts");
+  const seen = loadModule("features", "seen-items", "seenRepository.ts");
   assert.ok(
     !typeReferenceTexts(seen).some(text => text.startsWith("Pick<Model<GuildSettings>")),
     "seenRepository nu mai deriva GuildModelLike din Pick<Model<GuildSettings>>: invarianta filtrului mongoose blocheaza compunerea explicita"
   );
   assert.ok(typeReferenceTexts(seen).includes("GuildWriteModel"), "scrierile trec prin descrierea verificata din guildDocumentWrites.ts");
-  for (const file of ["updateNotificationService.ts", "discountNotificationService.ts"]) {
-    const query = loadModule("features", "notifications", file);
+  for (const [module, file] of NOTIFICATION_SERVICES) {
+    const query = loadModule("features", module, file);
     const casts = assertions(query).filter(entry => entry.type.startsWith("QueryFilter<"));
     assert.deepEqual(casts, [], `${file}: fara cast as QueryFilter<GuildSettings> (filtrul e verificat de GuildFilter)`);
   }
 });
 
 test("listele Generated*Deps omit cheile generate intern de seenRepository", () => {
-  const contracts = loadModule("features", "notifications", "notificationRuntimeContracts.ts");
-  const update = stringLiteralTypesIn(contracts, "GeneratedUpdateDeps");
+  const update = stringLiteralTypesIn(loadModule("features", "update-notifications", "updateNotificationRuntime.ts"), "GeneratedDeps");
   for (const key of ["seedSeenUpdates", "setSeenHashVersion"]) {
-    assert.ok(update.includes(key), `GeneratedUpdateDeps omite ${key} din input-ul extern (e generat intern de createSeenRepository)`);
+    assert.ok(update.includes(key), `updateNotificationRuntime omite ${key} din input-ul extern (e generat intern de createSeenRepository)`);
   }
-  const discount = stringLiteralTypesIn(contracts, "GeneratedDiscountDeps");
+  const discount = stringLiteralTypesIn(loadModule("features", "discount-notifications", "discountNotificationRuntime.ts"), "GeneratedDeps");
   for (const key of ["loadSeenDiscountHashes", "seedSeenDiscounts", "setSeenHashVersion"]) {
-    assert.ok(discount.includes(key), `GeneratedDiscountDeps omite ${key} din input-ul extern`);
+    assert.ok(discount.includes(key), `discountNotificationRuntime omite ${key} din input-ul extern`);
   }
 });
 
 test("notifications: wiring-ul central traieste in module-factory pe domenii, iar index.ts doar le compune", () => {
   const index = loadModule("features", "notifications", "index.ts");
-  const owners: Array<[string, string]> = [
-    ["outboxRuntimeFactory.ts", "createOutboxServices"],
-    ["seenRuntimeFactory.ts", "createSeenServices"],
-    ["updateNotificationRuntime.ts", "createUpdateNotificationRuntime"],
-    ["discountNotificationRuntime.ts", "createDiscountNotificationRuntime"],
-    ["youtubeNotificationRuntime.ts", "createYouTubeNotificationRuntime"]
+  const owners: Array<[string, string, string]> = [
+    ["notification-outbox", "outboxRuntimeFactory.ts", "createOutboxServices"],
+    ["seen-items", "seenRuntimeFactory.ts", "createSeenServices"],
+    ["update-notifications", "updateNotificationRuntime.ts", "createUpdateNotificationRuntime"],
+    ["discount-notifications", "discountNotificationRuntime.ts", "createDiscountNotificationRuntime"],
+    ["youtube", "youtubeNotificationRuntime.ts", "createYouTubeNotificationRuntime"],
+    ["price-alerts", "priceAlertRuntime.ts", "createPriceAlertRuntime"],
+    ["daily-digest", "dailyDigestRuntime.ts", "createDailyDigestRuntime"],
+    ["dlc", "dlcNotificationRuntime.ts", "createDlcNotificationRuntime"],
+    ["future-release", "futureReleaseNotificationRuntime.ts", "createFutureReleaseNotificationRuntime"]
   ];
-  for (const [file, builder] of owners) {
-    const query = loadModule("features", "notifications", file);
+  for (const [module, file, builder] of owners) {
+    const query = loadModule("features", module, file);
     assert.ok(functionNames(query).includes(builder), `${file} detine ${builder}`);
   }
   assert.ok(functionNames(index).includes("createNotificationDispatchServices"), "index.ts pastreaza compozitorul de dispatch");
   const dispatchCallees = callsWithin(index, "createNotificationDispatchServices").map(call => call.callee);
-  for (const builder of ["createUpdateNotificationRuntime", "createDiscountNotificationRuntime", "createYouTubeNotificationRuntime"]) {
+  for (const [, , builder] of owners.slice(2)) {
     assert.ok(dispatchCallees.includes(builder), `dispatch-ul compune runtime-ul prin ${builder}, din modulul lui`);
   }
   const runtimeCallees = callsWithin(index, "createNotificationRuntime").map(call => call.callee);
@@ -261,7 +269,7 @@ test("notifications: wiring-ul central traieste in module-factory pe domenii, ia
 });
 
 test("tipurile de update fetch (notifications + latest) sunt aliniate la FetchResult, nu vederi loose", () => {
-  const queue = loadModule("features", "notifications", "pendingUpdatesQueue.ts");
+  const queue = loadModule("features", "update-notifications", "pendingUpdatesQueue.ts");
   assert.equal(typeAliasTarget(queue, "UpdateFetchResult"), "FetchResult", "UpdateFetchResult e alias FetchResult, nu {id}&Record");
   const latest = loadModule("features", "latest", "commands", "latestUpdatesHandler.ts");
   assert.equal(typeAliasTarget(latest, "UpdateRecord"), "FetchResult", "UpdateRecord e alias FetchResult");
@@ -275,8 +283,8 @@ test("notifications: serviciile folosesc GuildSettings tipat fara intersectii sa
   const settings = loadModule("features", "guild-config", "guildSettingsTypes.ts");
   assert.ok(declaresType(settings, "GuildSettings"), "GuildSettings este declarat in modulul lui");
   assert.deepEqual(indexSignatures(settings), [], "GuildSettings ramane contract inchis, fara index signature");
-  for (const file of ["updateNotificationService.ts", "discountNotificationService.ts"]) {
-    const query = loadModule("features", "notifications", file);
+  for (const [module, file] of NOTIFICATION_SERVICES) {
+    const query = loadModule("features", module, file);
     assert.ok(
       !typeReferenceTexts(query).some(text => normalize(text) === "GuildSettings & Record<string, unknown>"),
       `${file}: fara intersectia redundanta GuildSettings & Record<string, unknown>`
@@ -455,9 +463,9 @@ test("fisierele cu contracte inchise nu au double assertions as unknown as, veri
     ["features", "command-runtime", "commandRuntimeDependencies.ts"],
     ["features", "notifications", "index.ts"],
     ["features", "notification-delivery", "outboundChannel.ts"],
-    ["features", "notifications", "outboxDelivery.ts"],
-    ["features", "notifications", "updateNotificationService.ts"],
-    ["features", "notifications", "discountNotificationService.ts"]
+    ["features", "notification-outbox", "outboxDelivery.ts"],
+    ["features", "update-notifications", "updateNotificationService.ts"],
+    ["features", "discount-notifications", "discountNotificationService.ts"]
   ];
   const offenders: string[] = [];
   for (const segments of guarded) {
@@ -475,17 +483,17 @@ test("notifications nu mai are cast pe modelul Mongo, iar clientul Discord e int
     [],
     "notifications/index.ts fara cast-uri as unknown as (countDocuments e in contractul deps)"
   );
-  const contracts = loadModule("features", "notifications", "notificationRuntimeContracts.ts");
+  const contracts = loadModule("features", "notification-outbox", "outboxRuntimeFactory.ts");
   assert.ok(
     typeReferenceTexts(contracts).includes("GuildCountModel"),
-    "capabilitatea countDocuments e declarata explicit in NotificationsRuntimeDeps"
+    "capabilitatea countDocuments e declarata explicit in OutboxServicesDeps"
   );
   const outbound = loadModule("features", "notification-delivery", "outboundChannel.ts");
   assert.ok(declaresType(outbound, "NotificationDiscordClient"), "interfata minima de client Discord exista");
   for (const query of [
     outbound,
-    loadModule("features", "notifications", "updateNotificationService.ts"),
-    loadModule("features", "notifications", "discountNotificationService.ts")
+    loadModule("features", "update-notifications", "updateNotificationService.ts"),
+    loadModule("features", "discount-notifications", "discountNotificationService.ts")
   ]) {
     const clients = allMembers(query).filter(member => member.name === "client");
     assert.ok(clients.length > 0, `${query.relativePath}: contractul declara client`);

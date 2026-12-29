@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 
-import { persistGuildCycleState } from "../../features/notifications/notificationCycleRepository.js";
-import { saveDiscountQueue, saveUpdateQueue } from "../../features/notifications/subscriptionStateRepository.js";
-import { buildDeadLetterEntry } from "../../features/notifications/deadLetter.js";
-import type { GuildDeadLetterRecord } from "../../features/notifications/deadLetterRepository.js";
+import { persistGuildCycleState } from "../../features/notification-cycle/notificationCycleRepository.js";
+import { saveDiscountQueue, saveUpdateQueue } from "../../features/subscriptions/subscriptionStateRepository.js";
+import { buildDeadLetterEntry } from "../../features/dead-letters/deadLetter.js";
+import type { GuildDeadLetterRecord } from "../../features/dead-letters/deadLetterRepository.js";
 
 function makeModels(matchedCount: number) {
   const writes: Array<{ filter: Record<string, unknown>; update: unknown }> = [];

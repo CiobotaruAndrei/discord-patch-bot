@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import templateHandler from "../../features/notifications/commands/templateAndNotificationPreviewHandler.js";
+import templateHandler from "../../features/notification-templates/commands/templateAndNotificationPreviewHandler.js";
 import { valueAt } from "../recordedValuePath.js";
 import { listOf } from "../../shared/unknownValues.js";
 import { showingRefusal } from "../shownReplyText.js";

@@ -1,12 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 import { createAntiRaidRuntime } from "../../features/anti-raid/antiRaidRuntime.js";
-import {
-  clearAccessCodeFailures,
-  isAccessCodeLocked,
-  recordAccessCodeFailure
-} from "../../features/admin-access/globalAccessCodeModal.js";
 import { cleanupExpiredModeration } from "../../features/moderation/sanctionRepository.js";
 import { routeGuildSliceWrites } from "../../infra/mongo/sliceRoutedGuildModel.js";
 import { UnroutableSliceWriteError } from "../../shared/guildSliceWritePlan.js";
@@ -31,6 +27,7 @@ test("antiRaidRuntime: cursa concurenta la open() ataseaza actorii si resursele 
   const recordedResources: string[] = [];
 
   const runtime = createAntiRaidRuntime({
+    guildLanguages: createGuildLanguages(async () => null),
     RaidIncidentModel: {
       findOne: () => {
         const lean = async () => (openAttempted ? activeIncident : null);
@@ -70,26 +67,6 @@ test("antiRaidRuntime: cursa concurenta la open() ataseaza actorii si resursele 
   assert.equal(outcome.kind === "existing" ? outcome.incidentId : "", "inc-race-1");
   assert.deepEqual(recordedResources, ["chan-97", "chan-98", "chan-99"], "canalele create inainte de prag apartin aceluiasi atac");
   assert.ok(addedParticipants.length >= 1);
-});
-
-test("globalAccessCodeModal: lockout-ul se aplica global per userId intre servere diferite", async () => {
-  const userId = `u-lock-${Date.now()}`;
-  const interactionGuildA = { guild: { id: "g-a" }, user: { id: userId }, commandName: "config" };
-  const interactionGuildB = { guild: { id: "g-b" }, user: { id: userId }, commandName: "config" };
-  const target = {
-    logger: () => undefined,
-    getGuildSettings: async () => null,
-    adminAlert: async () => undefined
-  };
-  try {
-    for (let i = 0; i < 5; i++) {
-      await recordAccessCodeFailure(target, i % 2 === 0 ? interactionGuildA : interactionGuildB);
-    }
-    assert.equal(isAccessCodeLocked(interactionGuildA), true);
-    assert.equal(isAccessCodeLocked(interactionGuildB), true);
-  } finally {
-    clearAccessCodeFailures(interactionGuildA);
-  }
 });
 
 test("cleanupExpiredModeration filtreaza cu _id.$in ca post-updateMany sa invalideze cache-ul guild", async () => {

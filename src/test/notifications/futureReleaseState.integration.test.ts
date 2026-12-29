@@ -8,7 +8,7 @@ import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEven
 import { guildSliceDefinitions } from "../../infra/mongo/guildSliceDefinitions.js";
 import { routeGuildSliceWrites } from "../../infra/mongo/sliceRoutedGuildModel.js";
 import { m21_moveFutureReleaseStateIntoCollection } from "../../infra/mongo/migrations/m21_moveFutureReleaseStateIntoCollection.js";
-import { createFutureReleaseStateReader } from "../../features/notifications/futureReleaseStateReader.js";
+import { createFutureReleaseStateReader } from "../../features/future-release/futureReleaseStateReader.js";
 import { FUTURE_RELEASE_FIELDS } from "../../shared/guildFutureReleaseFields.js";
 import {
   canDeliverFutureRelease,

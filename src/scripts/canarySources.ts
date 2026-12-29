@@ -1,4 +1,4 @@
-import { DISCOUNT_STORES } from "../features/notifications/discountRebaseline.js";
+import { DISCOUNT_STORES } from "../features/discount-notifications/discountRebaseline.js";
 import { errorMessage } from "../shared/errors.js";
 import { pathToFileURL as __pathToFileURL } from "node:url";
 "use strict";

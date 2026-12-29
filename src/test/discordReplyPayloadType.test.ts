@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { DiscordReplyPayload } from "../shared/discordReplyPayload.js";
-import type { InteractionPayload } from "../features/notifications/commands/subscriptionCommandContracts.js";
+import type { InteractionPayload } from "../features/subscriptions/commands/subscriptionCommandContracts.js";
 import { valueAt } from "./recordedValuePath.js";
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;

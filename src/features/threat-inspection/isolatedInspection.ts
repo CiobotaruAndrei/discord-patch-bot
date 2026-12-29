@@ -119,11 +119,7 @@ export function createIsolatedInspectionRouter(deps: IsolatedInspectionDeps): Is
   return { isolated: decision.isolated, reason: decision.reason, inspect, stop };
 }
 
-let router: IsolatedInspectionRouter | null = null;
-let attachedMetrics: InspectorMetricRecorder | undefined;
-let attachedLogger: LoggerFunction | undefined;
-
-function routerFromEnvironment(): IsolatedInspectionRouter {
+export function createIsolatedInspectionFromEnvironment(options: { metrics?: InspectorMetricRecorder; logger?: LoggerFunction }): IsolatedInspectionRouter {
   const binaryPath = findInspectorBinary(
     inspectorBinaryCandidates(import.meta.url, process.env.NATIVE_INSPECTOR_BINARY)
   );
@@ -133,39 +129,7 @@ function routerFromEnvironment(): IsolatedInspectionRouter {
     production: process.env.NODE_ENV === "production",
     binaryPath,
     processCount: readProcessCount(process.env.NATIVE_INSPECTOR_PROCESSES),
-    createClient: path => createNativeInspectorClient({ binaryPath: path, metrics: attachedMetrics, logger: attachedLogger }),
-    logger: attachedLogger
+    createClient: path => createNativeInspectorClient({ binaryPath: path, metrics: options.metrics, logger: options.logger }),
+    logger: options.logger
   });
-}
-
-function activeRouter(): IsolatedInspectionRouter {
-  if (!router) router = routerFromEnvironment();
-  return router;
-}
-
-export function attachIsolatedInspection(options: { metrics?: InspectorMetricRecorder; logger?: LoggerFunction }): void {
-  router?.stop();
-  router = null;
-  attachedMetrics = options.metrics;
-  attachedLogger = options.logger;
-}
-
-export function isolatedInspectionStatus(): { isolated: boolean; reason: string } {
-  const active = activeRouter();
-  return { isolated: active.isolated, reason: active.reason };
-}
-
-export function inspectInIsolatedProcess(
-  content: Buffer,
-  filename: string,
-  mime: string,
-  mode: string,
-  limits: InspectionLimits
-): Promise<InspectionReport | null> {
-  return activeRouter().inspect(content, filename, mime, mode, limits);
-}
-
-export function stopIsolatedInspection(): void {
-  router?.stop();
-  router = null;
 }

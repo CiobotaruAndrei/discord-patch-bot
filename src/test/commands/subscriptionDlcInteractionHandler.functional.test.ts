@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { recordOf } from "../../shared/unknownValues.js";
 
-import installSubscription from "../../features/notifications/commands/subscriptionNotificationHandlers.js";
+import installSubscription from "../../features/subscriptions/commands/subscriptionNotificationHandlers.js";
 
 type MongoCall = {
   filter: Record<string, unknown>;

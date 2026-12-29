@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { createOwnStructureChanges } from "../../app/runtime/ownStructureChanges.js";
 import { readIncomingMessage, type IncomingMessage } from "../../shared/incomingMessage.js";
 import { createIncomingMessageFeed } from "../../app/lifecycle/incomingMessageFeed.js";
 import { securityEvents } from "../../app/lifecycle/gatewayEvents/securityEvents.js";
@@ -45,7 +46,7 @@ test("un mesaj redirectionat este verificat ca unul scris direct, de reclame, am
     tick: async () => ({ kind: "ignored" }),
     sweep: async () => [],
     isRaidConfirmed: async () => false
-  }, { handleStructureChange: async () => ({ kind: "protected-resource" }) }).register(context);
+  }, { handleStructureChange: async () => ({ kind: "protected-resource" }) }, createOwnStructureChanges()).register(context);
 
   await emit("messageCreate", forwardedMessage());
 

@@ -5,7 +5,7 @@ import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 
 
-import rolePingInteractionsModule from "../../features/notifications/commands/rolePingHandlers.js";
+import rolePingInteractionsModule from "../../features/subscriptions/commands/rolePingHandlers.js";
 import { showingRefusal } from "../shownReplyText.js";
 const rolePingInteractions = rolePingInteractionsModule;
 

@@ -16,6 +16,7 @@ import {
 import { promptGlobalAccessCode } from "./globalAccessCodeModal.js";
 import { recordAdminAudit } from "./adminAuditRecorder.js";
 import type {
+  AccessCodeContext,
   AdminCommandGuardContext,
   AdminCommandGuardDeps,
   AdminGuardInteraction,
@@ -75,7 +76,7 @@ async function gatherAdminAccessFacts(
 }
 
 async function requireGuildAdminWithConfiguredAccess(
-  target: AdminCommandGuardContext,
+  target: AccessCodeContext,
   interaction: AdminGuardInteraction
 ): Promise<boolean> {
   if (interaction.globalAccessCodeAuthorized === true) return true;

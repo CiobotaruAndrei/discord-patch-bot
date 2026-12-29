@@ -4,23 +4,18 @@ import { loadModule, importedModules } from "./sourceStructureQueries.js";
 
 const MODULE = "isolatedInspection.js";
 
-test("inspectia trece prin decizia de izolare, nu direct pe addon-ul in-proces", () => {
-  const entry = loadModule("features", "threat-inspection", "passiveArchiveInspection.ts");
-  assert.ok(
-    importedModules(entry).some(module => module.endsWith(MODULE)),
-    "fara importul asta, procesul cu filtru de syscall redevine cod mort: exista, dar nu il apeleaza nimeni"
-  );
-});
-
-test("procesele izolate primesc metrici si sunt oprite la shutdown", () => {
+test("procesele izolate sunt create la pornire, date inspectiei si oprite la shutdown", () => {
   const services = loadModule("app", "runtime", "runtimeServices.ts");
-  const runtime = loadModule("app", "appRuntime.ts");
   assert.ok(
     importedModules(services).some(module => module.endsWith(MODULE)),
-    "fara atasarea recorderului, kill-urile si timeout-urile procesului nu ajung niciodata la /metrics"
+    "fara importul asta, procesul cu filtru de syscall redevine cod mort: exista, dar nu il apeleaza nimeni"
   );
-  assert.ok(
-    importedModules(runtime).some(module => module.endsWith(MODULE)),
+  assert.match(services.source.text, /createUntrustedContentInspection\(\{ isolated, coverageGaps: recorders\.coverageGaps \}\)/);
+  const runtime = loadModule("app", "appRuntime.ts").source.text;
+  assert.match(runtime, /inspectContent: services\.contentInspection\.inspect/, "protectiile primesc inspectia creata la pornire");
+  assert.match(
+    runtime,
+    /stopIsolatedInspection: services\.contentInspection\.stop/,
     "fara oprire la shutdown, procesele copil raman in viata si tin nodul deschis dupa semnal"
   );
 });

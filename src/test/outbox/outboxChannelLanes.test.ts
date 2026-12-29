@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { drainChannelLanes } from "../../features/notifications/outboxChannelLanes.js";
+import { drainChannelLanes } from "../../features/notification-outbox/outboxChannelLanes.js";
 
 interface LaneJob { id: string; channelId: string }
 

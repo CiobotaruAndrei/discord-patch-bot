@@ -9,7 +9,7 @@ import type { DealInfo, EmbeddableUpdate } from "../../sources/sourceTypes.js";
 import { createGuildModel, createSeenCollection, type StoredGuild } from "../inMemoryGuildStoreTestKit.js";
 import assert from "node:assert/strict";
 import { dealPassesFilters, mapToObject, rotateAfter, toEntries } from "../../domain/deals/filtersCore.js";
-import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../../features/notifications/pendingQueueNormalization.js";
+import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../../features/notification-cycle/pendingQueueNormalization.js";
 
 process.env.MONGO_URI ||= "mongodb://localhost:27017/discord-patch-bot-test";
 process.env.DISCORD_TOKEN ||= "test_discord_token";
@@ -20,7 +20,7 @@ type Game = { key: string; name: string };
 type SentPayload = { embeds?: Array<Record<string, unknown>>; content?: string };
 type FlowDeps = NotificationsRuntimeDeps & Omit<Parameters<typeof attachInteractions.createSubscriptionInteractionHandlers>[0], keyof ReturnType<typeof attachNotifications.createNotificationRuntime>>;
 
-import attachInteractions from "../../features/notifications/commands/subscriptionNotificationHandlers.js";
+import attachInteractions from "../../features/subscriptions/commands/subscriptionNotificationHandlers.js";
 import attachNotifications from "../../features/notifications/index.js";
 import type { NotificationsRuntimeDeps } from "../../features/notifications/notificationRuntimeContracts.js";
 

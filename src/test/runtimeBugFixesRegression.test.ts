@@ -11,7 +11,7 @@ import {
   isFutureYouTubeVideo,
   isRecentYouTubeVideo
 } from "../features/youtube/youtubeDeliveryPolicy.js";
-import { createOutboxStateMachine } from "../features/notifications/outboxStateMachine.js";
+import { createOutboxStateMachine } from "../features/notification-outbox/outboxStateMachine.js";
 
 test("isPrivateIPv6 blocheaza forme necanonice, compatibile IPv4 si NAT64 si nu confunda prefixe cu ::", () => {
   assert.equal(isPrivateIPv6("0:0:0:0:0:ffff:127.0.0.1"), true);

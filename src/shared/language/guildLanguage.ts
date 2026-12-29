@@ -5,25 +5,48 @@ interface KnownLanguage {
   current: boolean;
 }
 
-const known = new Map<string, KnownLanguage>();
-
-export function rememberGuildLanguage(guildId: string, language: unknown): void {
-  known.set(guildId, { language: botLanguageOf(language), current: true });
+export interface GuildLanguages {
+  remember(guildId: string, language: unknown): void;
+  expire(guildId: string): void;
+  run<Result>(guildId: string | null | undefined, action: () => Result): Result;
+  runLoaded<Result>(guildId: string, action: () => Result | Promise<Result>): Promise<Result>;
 }
 
-export function expireGuildLanguage(guildId: string): void {
-  const entry = known.get(guildId);
-  if (entry) entry.current = false;
-}
+export type GuildLanguageRunner = Pick<GuildLanguages, "run" | "runLoaded">;
 
-export function guildLanguageIsCurrent(guildId: string): boolean {
-  return known.get(guildId)?.current === true;
-}
+const LANGUAGE_READ_BUDGET_MS = 800;
 
-function guildLanguage(guildId: string | null | undefined): BotLanguage {
-  return (guildId ? known.get(guildId)?.language : undefined) ?? DEFAULT_BOT_LANGUAGE;
-}
+export function createGuildLanguages(readSettings: (guildId: string) => Promise<unknown>): GuildLanguages {
+  const known = new Map<string, KnownLanguage>();
 
-export function inGuildLanguage<Result>(guildId: string | null | undefined, run: () => Result): Result {
-  return inResolvedLanguage(() => guildLanguage(guildId), run);
+  function languageOf(guildId: string | null | undefined): BotLanguage {
+    return (guildId ? known.get(guildId)?.language : undefined) ?? DEFAULT_BOT_LANGUAGE;
+  }
+
+  async function load(guildId: string): Promise<void> {
+    if (known.get(guildId)?.current === true) return;
+    let timer: NodeJS.Timeout | undefined;
+    const budget = new Promise<void>(resolve => {
+      timer = setTimeout(resolve, LANGUAGE_READ_BUDGET_MS);
+    });
+    await Promise.race([readSettings(guildId).then(() => undefined, () => undefined), budget]);
+    clearTimeout(timer);
+  }
+
+  function run<Result>(guildId: string | null | undefined, action: () => Result): Result {
+    return inResolvedLanguage(() => languageOf(guildId), action);
+  }
+
+  return {
+    remember: (guildId, language) => { known.set(guildId, { language: botLanguageOf(language), current: true }); },
+    expire: guildId => {
+      const entry = known.get(guildId);
+      if (entry) entry.current = false;
+    },
+    run,
+    runLoaded: async (guildId, action) => {
+      await load(guildId);
+      return run(guildId, action);
+    }
+  };
 }

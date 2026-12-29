@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import type { OutboxJob } from "../../features/notification-delivery/outboxTypes.js";
-import { backoffWithJitter, createOutboxStateMachine, type OutboxStateMachineDeps } from "../../features/notifications/outboxStateMachine.js";
+import { backoffWithJitter, createOutboxStateMachine, type OutboxStateMachineDeps } from "../../features/notification-outbox/outboxStateMachine.js";
 
 function makeJob(overrides: Partial<OutboxJob> = {}): OutboxJob {
   return {

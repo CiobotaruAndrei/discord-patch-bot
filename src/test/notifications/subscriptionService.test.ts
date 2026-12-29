@@ -4,7 +4,7 @@ import { valueAt } from "../recordedValuePath.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 import { createPlayerCountWatchRepository } from "../../features/player-count/playerCountWatchRepository.js";
-import { activeSubscriptionChannel, createSubscriptionService } from "../../features/notifications/subscriptionService.js";
+import { activeSubscriptionChannel, createSubscriptionService } from "../../features/subscriptions/subscriptionService.js";
 
 type RecordedWrite = { filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> };
 

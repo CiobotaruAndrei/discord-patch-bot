@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createAntiRaidRuntime } from "../../features/anti-raid/antiRaidRuntime.js";
 import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidIncidentRepository.js";
 import { raidIncidentStore } from "./raidIncidentStore.js";
-import { rememberGuildLanguage } from "../../shared/language/guildLanguage.js";
+import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 
 import type { RaidGuildPort } from "../../features/anti-raid/antiRaidIntervention.js";
 
@@ -42,7 +42,9 @@ function harness(options: {
     alertOwner: async body => { published.push(body); return undefined; }
   };
 
+  const guildLanguages = createGuildLanguages(async () => null);
   const runtime = createAntiRaidRuntime({
+    guildLanguages,
     RaidIncidentModel: model,
     readGuildSettings: async () => ({ antiRaidTrustedBotIds: options.trustedBots ?? [], antiRaidThresholds: options.thresholds ?? null, antiRaidEnabled: options.enabled !== false, antiRaidDryRunEnabled: options.dryRun === true }),
     findStructureActor: async () => options.structureActor ?? null,
@@ -57,6 +59,7 @@ function harness(options: {
 
   return {
     runtime,
+    guildLanguages,
     incidents,
     model,
     baselineCalls,
@@ -348,6 +351,7 @@ test("schimbarea pragurilor rebuildeaza detectorul, chiar pe un server activ (re
   const model = raidIncidentStore();
   const incidents = createRaidIncidentRepository(model);
   const runtime = createAntiRaidRuntime({
+    guildLanguages: createGuildLanguages(async () => null),
     RaidIncidentModel: model,
     readGuildSettings: async () => ({ antiRaidThresholds: stored, antiRaidEnabled: true }),
     resolveGuild: async () => null,
@@ -907,12 +911,8 @@ test("verificarea periodica anti-raid scrie proprietarului in limba serverului",
   for (const offset of [0, 1_000, 2_000]) await setup.runtime.observeMessage("g1", message({ at: T0 + offset }));
   const before = setup.published.length;
   setup.advance(25 * 3_600_000);
-  rememberGuildLanguage("g1", "en");
-  try {
-    await setup.runtime.sweep();
-  } finally {
-    rememberGuildLanguage("g1", "ro");
-  }
+  setup.guildLanguages.remember("g1", "en");
+  await setup.runtime.sweep();
   const sent = setup.published.slice(before).join("\n");
   assert.match(sent, /could not/i);
   assert.doesNotMatch(sent, /nu a putut/);

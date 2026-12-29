@@ -1,3 +1,5 @@
+import type { GuildLanguageRunner } from "../shared/language/guildLanguage.js";
+import type { UntrustedContentInspection } from "../features/threat-inspection/untrustedContentInspection.js";
 import type { LoggerFunction } from "../shared/logging.js";
 import type { ParseEnvNumber } from "../shared/envNumberTypes.js";
 import type { TextPerLanguage } from "../shared/language/botLanguage.js";
@@ -99,6 +101,7 @@ export interface MongoContextLike {
   waitForMongoReady: (timeoutMs: number) => Promise<boolean>;
   cleanGuildCache: () => void;
   getGuildCacheSize: () => number;
+  guildLanguages: GuildLanguageRunner;
   adminAlert: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<boolean>;
   guildSettingsBus: GuildSettingsEventBus;
   operatorActivity: OperatorActivityStore;
@@ -224,6 +227,7 @@ export interface RuntimeServices {
   client: DiscordClientLike;
   metrics: BotMetrics;
   recorders: MetricRecorders;
+  contentInspection: UntrustedContentInspection;
   lifecycle: LifecycleState;
   ingress: IngressActivityTracker;
   rateLimiter: RateLimiter;

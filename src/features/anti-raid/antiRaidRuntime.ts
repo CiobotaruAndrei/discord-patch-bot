@@ -18,11 +18,12 @@ import type { RaidIncidentRecord } from "./antiRaidIncidentTypes.js";
 import type { AntiRaidThresholds } from "./antiRaidThresholds.js";
 import type { MessageObservation, RaidDetector } from "./antiRaidDetection.js";
 import { tr } from "../../shared/language/botLanguage.js";
-import { inGuildLanguage } from "../../shared/language/guildLanguage.js";
+import type { GuildLanguageRunner } from "../../shared/language/guildLanguage.js";
 
 interface AntiRaidRuntimeDeps {
   RaidIncidentModel: RaidIncidentModelLike;
   readGuildSettings: (guildId: string) => Promise<(TrustedRaidBotSettings & { antiRaidThresholds?: Record<string, unknown> | null; antiRaidAlertChannelId?: string | null; antiRaidEnabled?: boolean; antiRaidDryRunEnabled?: boolean }) | null>;
+  guildLanguages: Pick<GuildLanguageRunner, "runLoaded">;
   listActiveGuildIds?: () => Promise<string[]>;
   findStructureActor?: (guildId: string, resourceId: string) => Promise<{ id: string; bot: boolean } | null>;
   isGuildOwner?: (guildId: string, actorId: string) => Promise<boolean>;
@@ -425,18 +426,13 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     return { kind: "existing", incidentId: active._id };
   }
 
-  async function inLanguageOfGuild<Result>(guildId: string, run: () => Promise<Result>): Promise<Result> {
-    await deps.readGuildSettings(guildId).catch(() => null);
-    return inGuildLanguage(guildId, run);
-  }
-
   async function sweep(): Promise<string[]> {
     const guildIds = await (deps.listActiveGuildIds
       ? deps.listActiveGuildIds()
       : incidents.activeGuildIds()).catch(() => []);
     const driven: string[] = [];
     for (const guildId of guildIds) {
-      const outcome = await inLanguageOfGuild(guildId, () => tick(guildId)).catch(() => ({ kind: "quiet" as const }));
+      const outcome = await deps.guildLanguages.runLoaded(guildId, () => tick(guildId)).catch(() => ({ kind: "quiet" as const }));
       if (outcome.kind === "existing") driven.push(guildId);
     }
     await liftExpiredMutes().catch(error => {
@@ -450,7 +446,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   async function liftExpiredMutes(): Promise<void> {
     for (const mute of await incidents.expiredMutes(new Date(now()))) {
       const guild = await deps.resolveGuild(mute.guildId).catch(() => null);
-      if (guild) await inLanguageOfGuild(mute.guildId, () => intervention.liftExpiredMute(guild, mute));
+      if (guild) await deps.guildLanguages.runLoaded(mute.guildId, () => intervention.liftExpiredMute(guild, mute));
     }
   }
 

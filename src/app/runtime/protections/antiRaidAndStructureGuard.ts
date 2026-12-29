@@ -20,5 +20,5 @@ export function startAntiRaidAndStructureGuard(context: ProtectionContext): Gate
     isProtectedResource: async (guildId, resourceId) => await protectedResources.read(guildId, resourceId) !== null,
     rememberRecreated: context.rememberRecreated,
     logger: context.mongo.logger
-  }));
+  }), context.ownStructureChanges);
 }

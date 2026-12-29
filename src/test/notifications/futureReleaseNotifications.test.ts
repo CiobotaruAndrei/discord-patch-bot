@@ -6,7 +6,7 @@ import {
   initialFutureReleaseState,
   parseReleaseTimestamp,
   type FutureReleaseGameState
-} from "../../features/notifications/futureReleaseNotifications.js";
+} from "../../features/future-release/futureReleaseNotifications.js";
 
 const NOW = Date.parse("2026-07-17T00:00:00.000Z");
 const DAY = 86_400_000;

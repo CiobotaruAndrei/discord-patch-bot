@@ -1,4 +1,4 @@
-import { PRICE_ALERT_MAX_THRESHOLD, PRICE_ALERT_MIN_THRESHOLD } from "../notifications/priceAlertRepository.js";
+import { PRICE_ALERT_MAX_THRESHOLD, PRICE_ALERT_MIN_THRESHOLD } from "../price-alerts/priceAlertRepository.js";
 import type { SlashCommandJsonSource, SlashDefinitionTools } from "./slashDefinitionTools.js";
 
 export function buildNotificationCommandDefinitions({ SlashCommandBuilder, PermissionsBitField, CURRENCY_CHOICES }: SlashDefinitionTools): SlashCommandJsonSource[] {

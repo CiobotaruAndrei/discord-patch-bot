@@ -81,6 +81,26 @@ test("niciun modul din features nu ajunge inapoi la el insusi, nici prin alte mo
   );
 });
 
+const NOTIFICATION_MODULES: readonly string[] = [
+  "daily-digest", "dead-letters", "discount-notifications", "notification-cycle", "notification-delivery", "notification-outbox",
+  "notification-templates", "price-alerts", "seen-items", "subscriptions", "update-notifications"
+];
+
+test("modulul notifications doar leaga celelalte module, nu tine el functii de notificare", () => {
+  const graph = featureGraph();
+  assert.deepEqual(
+    loadModulesUnder(["features", "notifications"]).map(query => query.relativePath).sort(),
+    ["index.ts", "notificationPeriodicChecks.ts", "notificationRuntimeContracts.ts"].map(file => `features/notifications/${file}`),
+    "un fel nou de notificare primeste modulul lui; aici se scrie doar legarea lui la celelalte"
+  );
+  assert.deepEqual(NOTIFICATION_MODULES.filter(name => !graph.has(name)), [], "un modul redenumit iese de sub verificare daca lista ramane in urma");
+  assert.deepEqual(
+    [...graph].filter(([, targets]) => targets.has("notifications")).map(([name]) => name),
+    ["command-registry"],
+    "un modul care are nevoie de o parte a notificarilor o ia de la modulul ei, nu din locul care le leaga pe toate"
+  );
+});
+
 test("cautarea cercurilor vede si cercurile lungi, si pe cele care trec pe langa modulul de pornire", () => {
   const graph = new Map([["a", new Set(["b"])], ["b", new Set(["c"])], ["c", new Set(["b", "d"])], ["d", new Set<string>()]]);
   assert.equal(shortestCycle(graph, "a"), null);

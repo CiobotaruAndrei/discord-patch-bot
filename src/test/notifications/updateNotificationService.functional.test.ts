@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createUpdateNotificationService } from "../../features/notifications/updateNotificationService.js";
+import { createUpdateNotificationService } from "../../features/update-notifications/updateNotificationService.js";
 import { makeUpdateDeps, noopDiscordClient, normalizedUpdate } from "../notificationServiceTestKit.js";
 import { isRecord, listOf, recordOf } from "../../shared/unknownValues.js";
 import type { UpdateDeps, UpdateGuild, UpdateResults } from "../notificationServiceTestKit.js";

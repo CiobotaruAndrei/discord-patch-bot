@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { calls, loadModule } from "./sourceStructureQueries.js";
 
 const GUILD_WORKERS = [
-  ["features", "notifications", "updateNotificationService.ts"],
-  ["features", "notifications", "discountNotificationService.ts"],
-  ["features", "notifications", "dlcNotificationService.ts"],
-  ["features", "notifications", "futureReleaseNotificationService.ts"],
-  ["features", "notifications", "dailyDigestService.ts"],
+  ["features", "update-notifications", "updateNotificationService.ts"],
+  ["features", "discount-notifications", "discountNotificationService.ts"],
+  ["features", "dlc", "dlcNotificationService.ts"],
+  ["features", "future-release", "futureReleaseNotificationService.ts"],
+  ["features", "daily-digest", "dailyDigestService.ts"],
   ["features", "youtube", "youtubeNotificationService.ts"],
   ["features", "player-count", "playerCountNotifier.ts"]
 ] as const;

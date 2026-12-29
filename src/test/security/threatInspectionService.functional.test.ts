@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { inspectContent } from "./inProcessInspection.js";
 import { documentIndicators } from "../../features/threat-inspection/passiveArchiveInspection.js";
 
 import { createThreatInspectionService, describeResponseCompleteness } from "../../features/threat-inspection/threatInspectionService.js";
@@ -79,6 +80,7 @@ test("politica de cont nou foloseste exact trei luni calendaristice", () => {
 
 test("inspectia detecteaza executabilele prin continut ca tip riscant, NU ca malware confirmat", async () => {
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({
       data: Buffer.from([0x4d, 0x5a, 0x90, 0x00]),
       headers: { "content-type": "application/octet-stream" },
@@ -97,7 +99,7 @@ test("inspectia detecteaza executabilele prin continut ca tip riscant, NU ca mal
 });
 
 test("@everyone si invitatiile Discord sunt incalcari de politica, nu amenintari informatice confirmate", async () => {
-  const inspector = createThreatInspectionService({});
+  const inspector = createThreatInspectionService({ inspectContent });
 
   const mention = await inspector.inspectMessage("@everyone salut", []);
   const shortInvite = await inspector.inspectMessage("intra pe https://dsc.gg/abcdef", []);
@@ -124,6 +126,7 @@ test("inspectia recunoaste semnatura 7z si pastreaza documentele neconfirmate", 
     }
   ];
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => responses.shift() ?? { status: 404 }
   });
 
@@ -137,6 +140,7 @@ test("inspectia recunoaste semnatura 7z si pastreaza documentele neconfirmate", 
 test("analiza mesajului NU se opreste la prima incalcare de politica: toate resursele sunt inspectate, verdictul final e cel mai sever (raport post-#705, #3)", async () => {
   let fetches = 0;
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => {
       fetches++;
       return {
@@ -157,7 +161,7 @@ test("analiza mesajului NU se opreste la prima incalcare de politica: toate resu
 });
 
 test("doua incalcari de politica in acelasi mesaj pastreaza ambele motive", async () => {
-  const inspector = createThreatInspectionService({});
+  const inspector = createThreatInspectionService({ inspectContent });
 
   const result = await inspector.inspectMessage("@everyone intrati pe https://discord.gg/abcdef", []);
 
@@ -168,6 +172,7 @@ test("doua incalcari de politica in acelasi mesaj pastreaza ambele motive", asyn
 
 test("o resursa care nu poate fi verificata ramane uncertain, nu este declarata periculoasa", async () => {
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => {
       throw new Error("network unavailable");
     }
@@ -181,6 +186,7 @@ test("o resursa care nu poate fi verificata ramane uncertain, nu este declarata 
 
 test("verdictul confirmed NU e produs de euristici fara un motor de reputatie configurat (raport post-#705, #2)", async () => {
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({
       data: Buffer.from([0x4d, 0x5a, 0x90, 0x00]),
       headers: { "content-type": "application/octet-stream" },
@@ -197,6 +203,7 @@ test("verdictul confirmed NU e produs de euristici fara un motor de reputatie co
 test("cu un motor de reputatie configurat care raporteaza malware, verdictul escaladeaza la confirmed (raport post-#705, #2)", async () => {
   const scanInputs: Array<{ kind: string; mime: string }> = [];
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({
       data: Buffer.from([0x4d, 0x5a, 0x90, 0x00]),
       headers: { "content-type": "application/octet-stream" },
@@ -217,6 +224,7 @@ test("cu un motor de reputatie configurat care raporteaza malware, verdictul esc
 
 test("un motor de reputatie care raporteaza clean/unknown NU escaladeaza; erorile lui nu strica verdictul de baza", async () => {
   const cleanInspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({ data: Buffer.from([0x4d, 0x5a]), headers: { "content-type": "application/octet-stream" }, status: 200 }),
     reputationScan: async () => "clean"
   });
@@ -224,6 +232,7 @@ test("un motor de reputatie care raporteaza clean/unknown NU escaladeaza; eroril
   assert.equal(clean.verdict, "risky-file", "clean pastreaza verdictul de tip de fisier, nu il coboara sub risky-file");
 
   const throwingInspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({ data: Buffer.from([0x4d, 0x5a]), headers: { "content-type": "application/octet-stream" }, status: 200 }),
     reputationScan: async () => { throw new Error("reputation service down"); }
   });
@@ -234,6 +243,7 @@ test("un motor de reputatie care raporteaza clean/unknown NU escaladeaza; eroril
 test("analiza pasiva de documente: un OLE/Office cu indicator de macro VBA ramane uncertain, nu risky/dangerous, si semnaleaza macro (audit, #20)", async () => {
   const ole = Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.from("...vbaProject.bin...")]);
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({ data: ole, headers: { "content-type": "application/vnd.ms-excel" }, status: 200 })
   });
   const result = await inspector.inspectMessage("https://example.test/report.xls", []);
@@ -244,6 +254,7 @@ test("analiza pasiva de documente: un OLE/Office cu indicator de macro VBA raman
 test("analiza pasiva PDF: un PDF cu /JavaScript e semnalat ca script/actiune automata, dar ramane uncertain (audit, #20)", async () => {
   const pdf = Buffer.from("%PDF-1.7\n<< /OpenAction << /JavaScript (app.alert) >> >>");
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({ data: pdf, headers: { "content-type": "application/pdf" }, status: 200 })
   });
   const result = await inspector.inspectMessage("https://example.test/doc.pdf", []);
@@ -254,6 +265,7 @@ test("analiza pasiva PDF: un PDF cu /JavaScript e semnalat ca script/actiune aut
 test("arhiva criptata ramane unknown/uncertain, NU dangerous automat (audit, #20)", async () => {
   const encryptedZip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x01, 0x00, 0x08, 0x00]);
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({ data: encryptedZip, headers: { "content-type": "application/zip" }, status: 200 })
   });
   const result = await inspector.inspectMessage("https://example.test/secret.zip", []);
@@ -264,6 +276,7 @@ test("arhiva criptata ramane unknown/uncertain, NU dangerous automat (audit, #20
 test("ZIP curat este inspectat pasiv si ramane neconfirmat pana la verdictul extern", async () => {
   const zip = storedZip([{ name: "document.txt", data: Buffer.from("continut curat") }]);
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({ data: zip, headers: { "content-type": "application/zip" }, status: 200 })
   });
   const result = await inspector.inspectMessage("https://example.test/clean.zip", []);
@@ -278,6 +291,7 @@ test("ZIP Office cu macro si ZIP imbricat cu executabil expun indicatorii fara v
     { name: "nested.zip", data: nested }
   ]);
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({ data: zip, headers: { "content-type": "application/zip" }, status: 200 })
   });
   const result = await inspector.inspectMessage("https://example.test/nested.zip", []);
@@ -294,6 +308,7 @@ test("un OOXML recunoscut ca document e traversat tot ca arhiva: executabilul im
     { name: "word/embeddings/nested.zip", data: nested }
   ]);
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({
       data: docx,
       headers: { "content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
@@ -318,6 +333,7 @@ test("ZIP Office cu obiect OLE incorporat (embeddings/oleObject) expune indicato
     { name: "word/embeddings/oleObject1.bin", data: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]) }
   ]);
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({ data: zip, headers: { "content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }, status: 200 })
   });
   const result = await inspector.inspectMessage("https://example.test/doc.docx", []);
@@ -329,6 +345,7 @@ test("ZIP Office cu obiect OLE incorporat (embeddings/oleObject) expune indicato
 test("ZIP cu raport de compresie declarat peste limita se opreste sigur si ramane uncertain", async () => {
   const zip = storedZip([{ name: "huge.txt", data: Buffer.from("x"), declaredSize: 10_000_000 }]);
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({ data: zip, headers: { "content-type": "application/zip" }, status: 200 })
   });
   const result = await inspector.inspectMessage("https://example.test/bomb.zip", []);
@@ -339,6 +356,7 @@ test("ZIP cu raport de compresie declarat peste limita se opreste sigur si raman
 test("verdicturile externe phishing, frauda si exploit confirma amenintarea fara a expune resursa", async () => {
   for (const verdict of ["phishing", "fraud", "exploit"] as const) {
     const inspector = createThreatInspectionService({
+      inspectContent,
       httpReq: async () => ({ data: Buffer.from("pagina"), headers: { "content-type": "text/html" }, status: 200 }),
       reputationScan: async () => verdict
     });
@@ -353,6 +371,7 @@ test("un atasament e trimis O SINGURA DATA la motorul extern de reputatie, chiar
   const httpCalls: string[] = [];
   const sharedUrl = "https://cdn.example.test/installer";
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async (_method, url) => { httpCalls.push(url); return { data: Buffer.from([0x4d, 0x5a, 0x90, 0x00]), headers: { "content-type": "application/octet-stream" }, status: 200 }; },
     reputationScan: async input => { scanCalls.push(input.url ?? ""); return "clean"; }
   });
@@ -366,6 +385,7 @@ test("un atasament e trimis O SINGURA DATA la motorul extern de reputatie, chiar
 test("un atasament cu continut sigur dar MIME riscant nu dubleaza apelul la motorul de reputatie (audit, #22)", async () => {
   const scanCalls: number[] = [];
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({ data: Buffer.from("text inofensiv"), headers: { "content-type": "text/plain" }, status: 200 }),
     reputationScan: async () => { scanCalls.push(1); return "clean"; }
   });
@@ -380,6 +400,7 @@ test("plafon TOTAL de resurse pe mesaj: linkuri + atasamente sunt limitate impre
   let maxInFlight = 0;
   const httpCalls: string[] = [];
   const inspector = createThreatInspectionService({
+    inspectContent,
     maxResources: 3,
     httpReq: async (_method, url) => {
       httpCalls.push(url);
@@ -403,6 +424,7 @@ test("plafon TOTAL de resurse pe mesaj: linkuri + atasamente sunt limitate impre
 test("atasamentele cu risc declarat au prioritate fata de linkuri cand plafonul e atins (audit conformitate, #25)", async () => {
   const httpCalls: string[] = [];
   const inspector = createThreatInspectionService({
+    inspectContent,
     maxResources: 2,
     httpReq: async (_method, url) => {
       httpCalls.push(url);
@@ -437,6 +459,7 @@ test("describeResponseCompleteness: 200 fara antete e complet doar daca nu s-a a
 
 test("verdict extern periculos pe un fragment partial NU escaladeaza la confirmed (audit, #7)", async () => {
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({
       data: Buffer.from([0x4d, 0x5a, 0x90, 0x00]),
       headers: { "content-type": "application/octet-stream", "content-range": "bytes 0-3/5242880" },
@@ -452,6 +475,7 @@ test("verdict extern periculos pe un fragment partial NU escaladeaza la confirme
 test("un fisier altfel sigur descarcat doar partial devine uncertain, nu safe (audit, #7)", async () => {
   const big = Buffer.alloc(1048576, 0x20);
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({
       data: big,
       headers: { "content-type": "text/plain", "content-range": "bytes 0-1048575/4000000" },
@@ -465,6 +489,7 @@ test("un fisier altfel sigur descarcat doar partial devine uncertain, nu safe (a
 
 test("verdict extern periculos pe obiectul complet ramane confirmed (audit, #7)", async () => {
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({
       data: Buffer.from([0x4d, 0x5a, 0x90, 0x00]),
       headers: { "content-type": "application/octet-stream", "content-length": "4" },
@@ -518,6 +543,7 @@ test("hasObfuscatedPdfActionName decodeaza numai numele cu escape-uri hex pericu
 test("un PDF cu /Launch e semnalat structural dar ramane uncertain, nu se sterge (audit, #5)", async () => {
   const pdf = Buffer.from("%PDF-1.7\n<< /OpenAction << /Launch (cmd.exe) >> >>");
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({ data: pdf, headers: { "content-type": "application/pdf" }, status: 200 })
   });
   const result = await inspector.inspectMessage("https://example.test/doc.pdf", []);
@@ -527,6 +553,7 @@ test("un PDF cu /Launch e semnalat structural dar ramane uncertain, nu se sterge
 
 function plainPageService(requested: string[] = []) {
   return createThreatInspectionService({
+    inspectContent,
     httpReq: async (_method, url) => {
       requested.push(url);
       return { status: 200, headers: { "content-type": "text/html; charset=utf-8" }, data: Buffer.from("<html><body>salut</body></html>") };
@@ -550,6 +577,7 @@ test("punctuatia de la finalul propozitiei nu intra in adresa verificata", async
 
 test("un executabil trimis ca imagine este recunoscut ca deghizat si cand adresa Discord are parametri", async () => {
   const service = createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({ status: 200, headers: {}, data: Buffer.concat([Buffer.from("MZ", "latin1"), Buffer.alloc(256, 0x41)]) })
   });
   const url = "https://cdn.discordapp.com/attachments/1/2/poza.png?ex=65a1b2c3&is=65a1&hm=ab";
@@ -562,6 +590,7 @@ test("un executabil trimis ca imagine este recunoscut ca deghizat si cand adresa
 
 function partialResponse(data: Buffer, contentType: string) {
   return createThreatInspectionService({
+    inspectContent,
     httpReq: async () => ({
       data,
       headers: { "content-type": contentType, "content-range": `bytes 0-${data.length - 1}/5000000` },
@@ -592,6 +621,7 @@ test("un fisier HTML atasat si un fisier necunoscut raman uncertain cand sunt ve
 test("inspectia cere doar primul megabyte si raspuns necomprimat", async () => {
   const seen: Array<Record<string, unknown> | undefined> = [];
   const inspector = createThreatInspectionService({
+    inspectContent,
     httpReq: async (_method, _url, options) => {
       seen.push(options);
       return { data: Buffer.from("ok"), headers: { "content-type": "text/plain" }, status: 200 };

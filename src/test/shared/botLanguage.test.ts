@@ -2,8 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { botLanguageOf, currentLanguage, inLanguage, msg, tr, translated } from "../../shared/language/botLanguage.js";
-import { expireGuildLanguage, guildLanguageIsCurrent, inGuildLanguage, rememberGuildLanguage } from "../../shared/language/guildLanguage.js";
-import { loadGuildLanguage } from "../../features/guild-config/guildLanguageLoading.js";
+import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 
 const greeting = (name: string) => tr`DLC nou: ${name}`;
 
@@ -27,30 +26,38 @@ test("un text definit la pornire isi alege limba abia cand e afisat", () => {
 });
 
 test("limba serverului se schimba si pentru o actiune deja inceputa, fara sa atinga alte servere", () => {
-  rememberGuildLanguage("limba-1", "ro");
-  inGuildLanguage("limba-1", () => {
+  const languages = createGuildLanguages(async () => null);
+  languages.remember("limba-1", "ro");
+  languages.run("limba-1", () => {
     assert.equal(currentLanguage(), "ro");
-    rememberGuildLanguage("limba-1", "en");
+    languages.remember("limba-1", "en");
     assert.equal(currentLanguage(), "en");
   });
-  assert.equal(inGuildLanguage("limba-2", currentLanguage), "ro");
-  assert.equal(inGuildLanguage(null, currentLanguage), "ro");
+  assert.equal(languages.run("limba-2", currentLanguage), "ro");
+  assert.equal(languages.run(null, currentLanguage), "ro");
+  assert.equal(createGuildLanguages(async () => null).run("limba-1", currentLanguage), "ro", "o a doua instanta nu vede limbile primei");
 });
 
 test("limba se reciteste numai dupa o schimbare, iar pana atunci ramane ultima cunoscuta", async () => {
   let reads = 0;
-  const read = async (guildId: string) => { reads += 1; rememberGuildLanguage(guildId, "en"); return null; };
-  await loadGuildLanguage(read, "limba-3");
-  await loadGuildLanguage(read, "limba-3");
+  let reachable = true;
+  const languages = createGuildLanguages(async guildId => {
+    reads += 1;
+    if (!reachable) throw new Error("baza de date oprita");
+    languages.remember(guildId, "en");
+  });
+  assert.equal(await languages.runLoaded("limba-3", currentLanguage), "en");
+  await languages.runLoaded("limba-3", currentLanguage);
   assert.equal(reads, 1);
-  expireGuildLanguage("limba-3");
-  assert.equal(guildLanguageIsCurrent("limba-3"), false);
-  await loadGuildLanguage(async () => { throw new Error("baza de date oprita"); }, "limba-3");
-  assert.equal(inGuildLanguage("limba-3", currentLanguage), "en");
+  languages.expire("limba-3");
+  reachable = false;
+  assert.equal(await languages.runLoaded("limba-3", currentLanguage), "en");
+  assert.equal(reads, 2, "dupa schimbare limba se citeste din nou");
 });
 
 test("o baza de date care nu raspunde nu tine comanda pe loc", async () => {
   const started = Date.now();
-  await loadGuildLanguage(() => new Promise(() => undefined), "limba-4");
+  const languages = createGuildLanguages(() => new Promise(() => undefined));
+  assert.equal(await languages.runLoaded("limba-4", currentLanguage), "ro");
   assert.ok(Date.now() - started < 3_000);
 });

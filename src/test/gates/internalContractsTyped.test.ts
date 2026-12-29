@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import type { CommandRuntime, MongoContextLike, ScraperRuntime } from "../../app/appRuntimeContracts.js";
 import type { SlashCommandJson } from "../../features/command-definitions/slashDefinitionTools.js";
 import type { FindGameResult } from "../../features/command-presentation/gameLookupCache.js";
-import type { UpdateNotificationServiceDeps } from "../../features/notifications/updateNotificationService.js";
-import type { DiscountNotificationServiceDeps } from "../../features/notifications/discountNotificationService.js";
+import type { UpdateNotificationServiceDeps } from "../../features/update-notifications/updateNotificationService.js";
+import type { DiscountNotificationServiceDeps } from "../../features/discount-notifications/discountNotificationService.js";
 
 type UpdateEmbedReturn = ReturnType<UpdateNotificationServiceDeps["buildUpdateEmbed"]>;
 const updateEmbedIsNotUnknown: [unknown] extends [UpdateEmbedReturn] ? never : true = true;

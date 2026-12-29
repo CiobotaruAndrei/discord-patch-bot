@@ -10,7 +10,7 @@ import { romanianTextOf } from "./languageTexts.js";
 import { eachNode, loadModulesUnder } from "./sourceStructureQueries.js";
 
 const NATIVE_ROOT = path.join(process.cwd(), "native", "core", "src");
-const OPERATOR_ONLY = /(isolatedInspection|nativeInspectorProcess|nativeInspectorRouting|passiveArchiveInspection|reputationEngine|threatEngineMonitor|yaraRuleset|userTextPolicy|repeatedNotices)\.ts$/;
+const OPERATOR_ONLY = /(isolatedInspection|nativeInspectorProcess|nativeInspectorRouting|untrustedContentInspection|reputationEngine|threatEngineMonitor|yaraRuleset|userTextPolicy|repeatedNotices)\.ts$/;
 const OPERATOR_ONLY_NATIVE = new Set(["steam.rs", "yara_rules.rs"]);
 const FRAGMENTS_AND_SIGNATURES = new Set([
   "This program cannot be run in DOS mode", "SQLite format 3\\0", "obiect {} 0 R", "impachetat cu",

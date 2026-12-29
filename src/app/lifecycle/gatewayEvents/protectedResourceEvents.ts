@@ -3,9 +3,14 @@ import type { ProtectedResourceRuntime } from "../../../features/protected-resou
 import { identifierAt } from "../../../shared/discordGuildReading.js";
 import { textOrNull } from "../../../shared/unknownValues.js";
 import { adaptProtectedResourceGuild } from "../../runtime/protectedResourceGuildAdapter.js";
+import type { OwnStructureChanges } from "../../runtime/ownStructureChanges.js";
 import type { GatewayEventModule } from "./gatewayEventModule.js";
 
-export function protectedResourceEvents(runtime: ProtectedResourceRuntime, auditEntryClaim: AuditEntryClaim): GatewayEventModule {
+export function protectedResourceEvents(
+  runtime: ProtectedResourceRuntime,
+  auditEntryClaim: AuditEntryClaim,
+  ownStructureChanges: OwnStructureChanges
+): GatewayEventModule {
   return {
     name: "protected-resource",
     register({ client, logger, adminAlert, errorMessage, errorDetail, track }) {
@@ -15,7 +20,7 @@ export function protectedResourceEvents(runtime: ProtectedResourceRuntime, audit
         const guildId = identifierAt(rawGuild, "id");
         const resourceId = textOrNull(rawResourceId);
         if (!guildId || !resourceId) return;
-        const adapted = adaptProtectedResourceGuild(rawGuild, guildId, Date.now, processedAuditEntries, { claimAuditEntry });
+        const adapted = adaptProtectedResourceGuild(rawGuild, guildId, ownStructureChanges, Date.now, processedAuditEntries, { claimAuditEntry });
         const run = current === null
           ? runtime.handleResourceDelete(adapted, resourceId)
           : runtime.handleResourceUpdate(adapted, resourceId, current);

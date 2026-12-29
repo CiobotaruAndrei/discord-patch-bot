@@ -1,17 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createDailyDigestService, type DailyDigestServiceDeps } from "../../features/notifications/dailyDigestService.js";
-import { createUpdateNotificationService } from "../../features/notifications/updateNotificationService.js";
-import { createDiscountNotificationService } from "../../features/notifications/discountNotificationService.js";
-import { dueDigestDay } from "../../features/notifications/dailyDigestSchedule.js";
-import { dealLines, takeFitting, updateLine } from "../../features/notifications/dailyDigestContent.js";
+import { createDailyDigestService, type DailyDigestServiceDeps } from "../../features/daily-digest/dailyDigestService.js";
+import { createUpdateNotificationService } from "../../features/update-notifications/updateNotificationService.js";
+import { createDiscountNotificationService } from "../../features/discount-notifications/discountNotificationService.js";
+import { dueDigestDay } from "../../features/daily-digest/dailyDigestSchedule.js";
+import { dealLines, takeFitting, updateLine } from "../../features/daily-digest/dailyDigestContent.js";
 import { loadModulesUnder, imports } from "../gates/sourceStructureQueries.js";
 import { testMongoModels } from "../mongoModelsTestKit.js";
 import { localMoment } from "../../shared/localDay.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { toEntries } from "../../domain/deals/filtersCore.js";
-import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../../features/notifications/pendingQueueNormalization.js";
+import { normalizePendingDiscountArray, normalizePendingUpdateArray } from "../../features/notification-cycle/pendingQueueNormalization.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import { makeDiscountDeps, makeUpdateDeps, noopDiscordClient, normalizedUpdate } from "../notificationServiceTestKit.js";
 

@@ -17,7 +17,7 @@ import { setAdminAlertChannel } from "../../guild-config/guildConfigRepository.j
 import { type ApprovalCancellationModel } from "../guildConfigReset.js";
 import type { GuildAuditLogModelLike } from "../../admin-records/auditLogRepository.js";
 import type { YoutubeErrorModelLike } from "../../youtube/youtubeErrorsRepository.js";
-import type { DeadLetterModelLike } from "../../notifications/deadLetterRepository.js";
+import type { DeadLetterModelLike } from "../../dead-letters/deadLetterRepository.js";
 
 import type { OperationJournalModelLike } from "../../../shared/operationJournalEngine.js";
 import type { TransactionRunner } from "../../../shared/transactionPort.js";

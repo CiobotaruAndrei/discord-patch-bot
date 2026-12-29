@@ -123,7 +123,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   });
   client.token = "simulare";
   client.rest.setToken("simulare");
-  deliverEventsInGuildLanguage(client);
+  deliverEventsInGuildLanguage(client, commandRuntimeInput.mongo.guildLanguages);
 
   const shard = {
     id: 0, status: Status.Ready, checkReady: () => undefined,

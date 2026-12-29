@@ -9,7 +9,7 @@ import type { GuildSnapshotModel, GuildWriteModel } from "../guild-config/guildD
 import { deleteConfigBackupWithAudit, loadConfigBackupWithAudit, saveConfigBackupRecord, type ConfigBackupModelLike } from "../config-backup/configBackupRepository.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import type { YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
-import type { DeadLetterModelLike } from "../notifications/deadLetterRepository.js";
+import type { DeadLetterModelLike } from "../dead-letters/deadLetterRepository.js";
 import { deleteAdminAccessRule, saveAdminAccessRule } from "../admin-access/adminAccessRepository.js";
 import type { AdminCommandAccessConfig } from "../guild-config/adminAccessSettingsTypes.js";
 import { isAdminScopeId, type AdminScopeId } from "../admin-access/adminScopeIds.js";

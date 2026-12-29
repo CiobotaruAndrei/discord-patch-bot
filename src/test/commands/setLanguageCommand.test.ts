@@ -5,16 +5,15 @@ import type { Interaction } from "discord.js";
 import commandRegistry from "../../features/command-registry/commandRegistry.js";
 import { loadModule } from "../gates/sourceStructureQueries.js";
 import { ENGLISH_TEXTS } from "../../shared/language/english/index.js";
-import { rememberGuildLanguage } from "../../shared/language/guildLanguage.js";
+import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { realSlashCommandDefinitions } from "../slashDefinitionsTestKit.js";
 import { commandInputWith } from "./commandTestInput.js";
 
 async function answerTo(commandName: string, guildId: string, language: string): Promise<string> {
-  const registry = commandRegistry.createCommandRegistry(commandInputWith({
-    getGuildSettings: async id => { rememberGuildLanguage(id, language); return null; }
-  }));
+  const guildLanguages = createGuildLanguages(async id => { guildLanguages.remember(id, language); });
+  const registry = commandRegistry.createCommandRegistry(commandInputWith({ guildLanguages }));
   const replies: unknown[] = [];
   await registry.handleInteraction(moduleContext<Interaction>({
     isChatInputCommand: () => true, isAutocomplete: () => false,

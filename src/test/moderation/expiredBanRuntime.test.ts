@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 import { createExpiredBanRuntime } from "../../features/moderation/expiredBanRuntime.js";
 import { moderationCaseStore } from "../moderationCaseStore.js";
 
@@ -20,7 +21,7 @@ function harness(records: Record<string, unknown>[], bans: { reason?: string; re
   const alerts: string[] = [];
   const runtime = createExpiredBanRuntime({
     ModerationCaseModel: store,
-    getGuildSettings: async () => null,
+    guildLanguages: createGuildLanguages(async () => null),
     logger: () => undefined,
     adminAlert: async (_kind, _title, _body, guildId, subject) => { alerts.push(`${guildId}:${subject}`); },
     now: () => NOW

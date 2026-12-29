@@ -1,6 +1,6 @@
 import { identifierAt } from "../../shared/discordGuildReading.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
-import { inGuildLanguage } from "../../shared/language/guildLanguage.js";
+import type { GuildLanguageRunner } from "../../shared/language/guildLanguage.js";
 import { recordOf } from "../../shared/unknownValues.js";
 
 interface EventSource {
@@ -20,13 +20,13 @@ function readerLanguage(args: readonly unknown[]): "en" | null {
   return locale === "en-US" || locale === "en-GB" ? "en" : null;
 }
 
-export function deliverEventsInGuildLanguage(client: EventSource): void {
+export function deliverEventsInGuildLanguage(client: EventSource, guildLanguages: Pick<GuildLanguageRunner, "run">): void {
   const emit = client.emit?.bind(client);
   if (!emit) return;
   client.emit = (event, ...args) => {
     const guildId = guildIdOf(event, args);
     const privateLanguage = guildId ? null : readerLanguage(args);
     const deliver = () => emit(event, ...args);
-    return privateLanguage ? inLanguage(privateLanguage, deliver) : inGuildLanguage(guildId, deliver);
+    return privateLanguage ? inLanguage(privateLanguage, deliver) : guildLanguages.run(guildId, deliver);
   };
 }

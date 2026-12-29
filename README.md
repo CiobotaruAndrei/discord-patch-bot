@@ -235,7 +235,17 @@ src/
     threat-inspection/      # linkuri si fisiere periculoase
     webhook-guard/          # webhook-uri create sau modificate
     <modul>/commands/       # comenzile fiecarui modul, langa functia lor
-    notifications/          # wiring notificari, outbox si servicii update/reduceri/YouTube
+    subscriptions/          # pornirea si oprirea notificarilor pe canale
+    update-notifications/   # planificarea si trimiterea update-urilor
+    discount-notifications/ # planificarea si trimiterea reducerilor
+    price-alerts/           # alertele de pret ale serverului
+    daily-digest/           # rezumatul zilnic
+    notification-cycle/     # parcurgerea serverelor la fiecare verificare
+    notification-outbox/    # coada de trimitere, reincercari si limite Discord
+    notification-templates/ # sabloane si previzualizarea notificarilor
+    seen-items/             # ce a fost deja trimis, contra duplicatelor
+    dead-letters/           # notificarile care nu au putut fi trimise
+    notifications/          # doar leaga modulele de mai sus si verificarile lor periodice
     youtube/                # rezolvare canal, feed Atom, filtre, deduplicare si dispatch YouTube
   infra/
     http/                   # client HTTP, proxy, retry, limitari, DNS/IP guard
@@ -484,7 +494,7 @@ Starea curenta:
 
 - codul fiecarei comenzi sta langa functia ei, in `src/features/<modul>/commands/`;
 - routing-ul interactiunilor e o **lista tipata `InteractionRoute[]`** compusa in `commandRegistry`: fiecare handler expune `buildCommandHandler(ctx): CommandHandler<Port>` (`{ canHandle, handle }`), descriptorul il impacheteaza intr-o ruta care ingusteaza `Interaction` cu garzile discord.js, iar `dispatchCommand` itereaza lista si deleaga la primul `canHandle` adevarat (fallback-ul, mereu `canHandle: () => true`, e ultimul); comenzile admin (`start`/`stop`/`set`/`watchlist`/`snooze`/`unsnooze`/`backup`/`bot-log`/`server-log`/`outbox`/`health`/`config`/`reset-config`/`admin-alerts`/`price-alert`/`future-release`/`maintenance`/`youtube`/`sources`) trec intai printr-un pre-check `requireGuildAdmin`, apoi comenzile snoozed trec prin `commandSnoozeGuard` inainte de dispatcher; nu mai exista lantul de `attachX` care impacheteaza `handleInteraction` si nici un fisier `interactions.ts` separat;
-- `notifications/index.ts` este wiring pentru cron jobs, iar logica principala este in `updateNotificationService.ts` si `discountNotificationService.ts`;
+- `notifications` doar leaga modulele de notificari; logica sta in modulul fiecarei functii (`update-notifications`, `discount-notifications`, `price-alerts`, `daily-digest`, `dlc`, `future-release`, `youtube`);
 - toate modulele expun factory-uri cu deps explicit tipate: handler-ele de comenzi, `commandCache.ts`, `commandPresentation.ts`, `mongoContext.ts`, sursele `steam`/`deals`/`updates` (`createSteamSource`/`createDeals`/`createUpdates`) si `notifications/index.ts` (`createNotificationRuntime`); adaptorul `attachX(target)` construieste obiectul `deps` din campurile numite ale contextului (snapshot), nu mai paseaza punga de context;
 - `domain/deals/filtersCore.ts`, `outboundChannel.ts` si `seenRepository.ts` sunt module tipate, usor de testat separat;
 - `src/native/` contine Rust/N-API folosit pe calea de productie pentru hot-path-urile unde Rust e masurat mai rapid (vezi `BENCHMARKS.md`): hash-urile de dedupe (`dealHash`/`stableUpdateId`), distanta `levenshtein`, normalizarea/curatarea de text, clasificarea de patch notes, scoringul candidatilor de listing, filtrarea URL-urilor de articole Steam si scoringul de data. Potrivirea titlurilor de jocuri, inclusiv la autocomplete, este o regula unica in TS (`shared/gameTitleMatching.ts`), fara varianta Rust. `findGameKeys` (corectarea greselilor de scriere) si `dealPassesFilters` (filtrarea ofertelor) sunt acum **TS-primary** (masurat mai rapid in TS din cauza marshaling-ului NAPI / calcul trivial); functiile native echivalente raman expuse doar pentru benchmark si testele de paritate, nu pe calea de productie;

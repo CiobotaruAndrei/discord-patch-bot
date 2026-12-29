@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from "discord.js";
 import { testMongoModels } from "../mongoModelsTestKit.js";
-import { createOutboxRuntime } from "../../features/notifications/notificationOutbox.js";
+import { createOutboxRuntime } from "../../features/notification-outbox/notificationOutbox.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/discord-patch-bot-itest";
 

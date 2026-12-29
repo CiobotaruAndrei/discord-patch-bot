@@ -33,7 +33,7 @@ test("isInfra acopera Dockerfile, workflows, monitoring", () => {
 });
 
 test("isInfra NU clasifica codul aplicatiei sau testele ca infra", () => {
-  assert.equal(isInfra("src/features/notifications/notificationOutbox.ts"), false);
+  assert.equal(isInfra("src/features/notification-outbox/notificationOutbox.ts"), false);
   assert.equal(isInfra("src/test/notificationOutbox.test.ts"), false);
   assert.equal(isInfra("README.md"), false);
   assert.equal(isInfra("src/data.json"), false, "un json oarecare de sub src nu e config de infra");

@@ -1,6 +1,6 @@
 "use strict";
 
-import { rememberOwnStructureChange } from "./ownStructureChanges.js";
+import type { OwnStructureChanges } from "./ownStructureChanges.js";
 import { booleanOrNull, numberOrNull, recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
@@ -98,6 +98,7 @@ function readProtections(settings: ProtectionSettings | null): SnapshotProtectio
 
 export function adaptRecoveryGuild(
   guild: unknown,
+  ownChanges: OwnStructureChanges,
   readGuildSettings: ProtectionReader,
   writeProtection: ProtectionWriter,
   publish: (body: string) => Promise<unknown>
@@ -200,7 +201,7 @@ export function adaptRecoveryGuild(
       if (channel.nsfw !== null) payload.nsfw = channel.nsfw;
       if (channel.rateLimitPerUser !== null) payload.rateLimitPerUser = channel.rateLimitPerUser;
       const channelId = identifierAt(await create(payload).catch(() => null), "id");
-      if (channelId) rememberOwnStructureChange("channelCreate", channelId);
+      if (channelId) ownChanges.remember("channelCreate", channelId);
       return channelId;
     },
 
@@ -218,7 +219,7 @@ export function adaptRecoveryGuild(
 
       const roleId = identifierAt(created, "id");
       if (!roleId) return { roleId: null, positioned: false };
-      rememberOwnStructureChange("roleCreate", roleId);
+      ownChanges.remember("roleCreate", roleId);
 
       const setPosition = asyncMethodOf(created, "setPosition");
       const positioned = setPosition ? await setPosition(role.position).then(() => true).catch(() => false) : false;

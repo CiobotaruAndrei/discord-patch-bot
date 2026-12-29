@@ -17,6 +17,7 @@ export interface MessageThreatRuntimeDeps {
   getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
   client: SecurityClient;
   GuildAuditLogModel: GuildAuditLogModelLike;
+  inspectContent: Parameters<typeof createThreatInspectionService>[0]["inspectContent"];
   httpReq?: Parameters<typeof createThreatInspectionService>[0]["httpReq"];
   reputationScan?: Parameters<typeof createThreatInspectionService>[0]["reputationScan"];
   metrics?: SecurityMetricRecorder;
@@ -31,7 +32,7 @@ export interface MessageThreatRuntimeDeps {
 
 export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
   const now = deps.now ?? Date.now;
-  const threatInspector = createThreatInspectionService({ httpReq: deps.httpReq, reputationScan: deps.reputationScan });
+  const threatInspector = createThreatInspectionService({ inspectContent: deps.inspectContent, httpReq: deps.httpReq, reputationScan: deps.reputationScan });
   const observeBotMessage = deps.observeBotMessage;
   const unreachableNotices = createUnreachableHostNotices(now);
   const memberNotices = createRepeatedMemberNotices(now);

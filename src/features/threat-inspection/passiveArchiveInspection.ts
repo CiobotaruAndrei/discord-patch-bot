@@ -1,7 +1,6 @@
 "use strict";
 
 import { gunzipSync, inflateRawSync } from "node:zlib";
-import { getNativeFuzzy, recordNativeFallback } from "../../native/fuzzy.js";
 import { enforceBudget, inspected, resolveLimits, uncertain } from "./archiveInspectionBudget.js";
 import type { InspectionBudget, InspectionLimits, PassiveArchiveFinding } from "./archiveInspectionBudget.js";
 import { contentIndicators, nameIndicators, textLinkIndicators } from "./archiveContentIndicators.js";
@@ -11,8 +10,6 @@ import { scanRar4Headers, scanRar5Headers, scanSevenZipHeaders } from "./rarSeve
 
 export type { InspectionLimits } from "./archiveInspectionBudget.js";
 export { DEFAULT_INSPECTION_LIMITS } from "./archiveInspectionBudget.js";
-import { recordAnalysisBlindSpot, recordUninspectableFormat } from "./coverageGapMetrics.js";
-import { inspectInIsolatedProcess, isolatedInspectionStatus } from "./isolatedInspection.js";
 
 
 export interface InspectionReport {
@@ -276,60 +273,4 @@ export function inspectUntrustedContentFallback(
     expandedBytes: budget.expandedBytes,
     elapsedMs: Date.now() - startedAt
   };
-}
-
-function recordCoverageGaps(report: InspectionReport): InspectionReport {
-  if (typeof report.uninspectableFormat === "string") recordUninspectableFormat(report.uninspectableFormat);
-  for (const spot of report.analysisBlindSpots ?? []) recordAnalysisBlindSpot(String(spot));
-  return report;
-}
-
-export async function inspectUntrustedContent(
-  buffer: Buffer,
-  filename: string,
-  mime: string,
-  mode: InspectionMode = "auto",
-  limits: Partial<InspectionLimits> = {}
-): Promise<InspectionReport> {
-  if (isolatedInspectionStatus().isolated) {
-    const isolated = await inspectInIsolatedProcess(buffer, String(filename || ""), String(mime || ""), mode, resolveLimits(limits));
-    if (isolated) return recordCoverageGaps(isolated);
-    recordNativeFallback("inspectUntrustedContent", new Error("procesul izolat nu a produs verdict"));
-    return inspectUntrustedContentFallback(buffer, filename, mime, mode, limits);
-  }
-  const native = getNativeFuzzy();
-  const fn = native
-    ? (typeof native.inspectUntrustedContent === "function" ? native.inspectUntrustedContent : native.inspect_untrusted_content)
-    : undefined;
-  if (typeof fn === "function") {
-    try {
-      const report = await fn.call(native, {
-        bytes: buffer,
-        filename: String(filename || ""),
-        mime: String(mime || ""),
-        mode,
-        maxDepth: limits.maxDepth ?? 0,
-        maxEntries: limits.maxEntries ?? 0,
-        maxExpandedBytes: limits.maxExpandedBytes ?? 0,
-        maxCompressionRatio: limits.maxCompressionRatio ?? 0,
-        timeoutMs: limits.timeoutMs ?? 0
-      });
-      if (report && (report.status === "inspected" || report.status === "uncertain")) {
-        return recordCoverageGaps({
-          status: report.status,
-          indicators: Array.isArray(report.indicators) ? report.indicators.map(indicator => String(indicator)) : [],
-          reason: String(report.reason || ""),
-          entriesInspected: Number(report.entriesInspected) || 0,
-          expandedBytes: Number(report.expandedBytes) || 0,
-          elapsedMs: Number(report.elapsedMs) || 0,
-          uninspectableFormat: typeof report.uninspectableFormat === "string" ? report.uninspectableFormat : undefined,
-          analysisBlindSpots: Array.isArray(report.analysisBlindSpots) ? report.analysisBlindSpots.map(spot => String(spot)) : undefined
-        });
-      }
-      recordNativeFallback("inspectUntrustedContent", new Error("raport nativ invalid"));
-    } catch (error) {
-      recordNativeFallback("inspectUntrustedContent", error);
-    }
-  }
-  return inspectUntrustedContentFallback(buffer, filename, mime, mode, limits);
 }
