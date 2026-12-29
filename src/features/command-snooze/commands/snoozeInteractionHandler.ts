@@ -21,6 +21,7 @@ import { findCommandHelpEntry } from "../../command-help/commandHelpCatalog.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { refusal, success } from "../../../shared/commandReply.js";
 
 type InteractionPayload = string | { content: string; flags?: number };
 
@@ -36,10 +37,6 @@ type SnoozeInteractionDeps = {
 type SnoozeContext = SnoozeInteractionDeps & {
 };
 
-function commandError(message: string, MessageFlags: { Ephemeral: number }): InteractionPayload {
-  return { content: tr`Eroare: ${message}`, flags: MessageFlags.Ephemeral };
-}
-
 function resolveCatalogCommand(raw: string): string | null {
   const entry = findCommandHelpEntry(raw);
   return entry ? entry.command : null;
@@ -50,21 +47,21 @@ function formatDiscordTimestamp(date: Date): string {
 }
 
 function createSnoozeInteractionHandler(deps: SnoozeInteractionDeps) {
-  const { GuildModel, safeDefer, safeEdit, MessageFlags } = deps;
+  const { GuildModel, safeDefer, safeEdit } = deps;
 
   async function handleSnoozeInteraction(interaction: DiscordInteraction): Promise<unknown> {
     const guildId = interaction.guild?.id;
     if (!guildId) {
-      return interaction.reply(commandError(tr`comanda merge doar pe un server.`, MessageFlags));
+      throw refusal(tr`comanda merge doar pe un server.`);
     }
 
     const requested = optionsOf(interaction, "snooze", "unsnooze").text("command").trim();
     const catalogCommand = resolveCatalogCommand(requested);
     if (!catalogCommand) {
-      return interaction.reply(commandError(tr`alege o comanda existenta din autocomplete.`, MessageFlags));
+      throw refusal(tr`alege o comanda existenta din autocomplete.`);
     }
     if (!commandCanBeSnoozed(catalogCommand)) {
-      return interaction.reply(commandError(tr`nu poti pune pe pauza comenzile de snooze sau unsnooze.`, MessageFlags));
+      throw refusal(tr`nu poti pune pe pauza comenzile de snooze sau unsnooze.`);
     }
 
     const commandLabel = displayCommandPath(catalogCommand);
@@ -74,18 +71,18 @@ function createSnoozeInteractionHandler(deps: SnoozeInteractionDeps) {
       await safeDefer(interaction, true);
       const wasSnoozed = await clearCommandSnooze(GuildModel, guildId, key);
       return safeEdit(interaction, wasSnoozed
-        ? tr`OK: ${commandLabel} nu mai este in pauza.`
+        ? success(tr`${commandLabel} nu mai este in pauza.`)
         : tr`${commandLabel} nu era in pauza, deci nu era nimic de scos.`);
     }
 
     const duration = parseSnoozeDuration(optionsOf(interaction, "snooze").text("durata"));
     if (!duration.ok) {
-      return interaction.reply(commandError(duration.message, MessageFlags));
+      throw refusal(duration.message);
     }
 
     await safeDefer(interaction, true);
     await setCommandSnooze(GuildModel, guildId, key, duration.until);
-    return safeEdit(interaction, tr`OK: ${commandLabel} este in pauza pana ${formatDiscordTimestamp(duration.until)}.`);
+    return safeEdit(interaction, success(tr`${commandLabel} este in pauza pana ${formatDiscordTimestamp(duration.until)}.`));
   }
 
   return { handleSnoozeInteraction };

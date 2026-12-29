@@ -3,19 +3,14 @@ import type { Interaction } from "discord.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { UserFacingError, errorDetail, errorMessage } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
-import { handledCommandError } from "../admin-access/commandOutcome.js";
+import { handledCommandError, refusedCommand } from "../admin-access/commandOutcome.js";
+import { failureText, isRefusal } from "../../shared/commandReply.js";
 import type { InteractionRoute } from "./commandHandler.js";
 import { receivedCommandPath } from "./commandMatch.js";
 
 interface CommandFailureDeps {
   MessageFlags: { Ephemeral: number };
   logger: LoggerFunction;
-}
-
-const ALREADY_NAMES_ERROR = /^(?:eroare|error|database error)\b/i;
-
-export function failureText(message: string): string {
-  return ALREADY_NAMES_ERROR.test(message) ? message : tr`Eroare: ${message}`;
 }
 
 export function commandFailure(error: unknown, message: string, code?: string): UserFacingError {
@@ -48,12 +43,12 @@ export function reportingFailures(route: InteractionRoute, { logger, MessageFlag
           logger("ERROR", "COMMAND", path ? `Comanda /${path} a esuat` : "Un buton sau un meniu nu a putut fi procesat", errorDetail(cause));
         }
         const content = explained ? failureText(error.message)
-          : path ? tr`Eroare: comanda \`/${path}\` nu a putut fi dusa la capat. Incearca din nou peste cateva minute.`
-            : tr`Eroare: actiunea nu a putut fi dusa la capat. Incearca din nou peste cateva minute.`;
+          : path ? failureText(tr`comanda \`/${path}\` nu a putut fi dusa la capat. Incearca din nou peste cateva minute.`)
+            : failureText(tr`actiunea nu a putut fi dusa la capat. Incearca din nou peste cateva minute.`);
         await showFailure(interaction, content, MessageFlags.Ephemeral).catch((replyError: unknown) => {
           logger("WARN", "COMMAND", "Utilizatorul nu a putut fi anuntat ca o comanda a esuat", errorMessage(replyError));
         });
-        return handledCommandError(errorMessage(cause ?? error));
+        return isRefusal(error) ? refusedCommand(errorMessage(error)) : handledCommandError(errorMessage(cause ?? error));
       }
     }
   };

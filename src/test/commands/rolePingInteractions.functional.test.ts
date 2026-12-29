@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 
 
 import rolePingInteractionsModule from "../../features/notifications/commands/rolePingHandlers.js";
+import { showingRefusal } from "../shownReplyText.js";
 const rolePingInteractions = rolePingInteractionsModule;
 
 type MongoCall = unknown[];
@@ -60,7 +61,7 @@ test("/set role refuza @everyone, care nu poate fi mentionat ca rol", async () =
   const calls: MongoCall[] = [];
   const replies: unknown[] = [];
   const handlers = rolePingInteractions.createRolePingInteractionHandlers(makeBaseContext(calls, replies));
-  await handlers.handleSetRole(makeSetRoleInteraction("updates", { id: "guild-1" }), "updates", "guild-1");
+  await showingRefusal(handlers.handleSetRole(makeSetRoleInteraction("updates", { id: "guild-1" }), "updates", "guild-1"), text => replies.push(text));
   assert.equal(calls.length, 0);
   assert.match(String(replies[0]), /@everyone nu poate fi folosit/);
 });
@@ -86,7 +87,7 @@ test("role ping rejects unknown sub-commands instead of silently defaulting to d
   loggingContext.logger = (...args: [string, string, ...unknown[]]) => { logs.push(args); };
   const handlers = rolePingInteractions.createRolePingInteractionHandlers(loggingContext);
 
-  await handlers.handleSetRole(makeSetRoleInteraction("typo-not-real"), "typo-not-real", "guild-1");
+  await showingRefusal(handlers.handleSetRole(makeSetRoleInteraction("typo-not-real"), "typo-not-real", "guild-1"), text => replies.push(text));
 
   assert.equal(calls.length, 0,
     "no DB write must happen for an unknown sub — old code silently $set discountRoleId");

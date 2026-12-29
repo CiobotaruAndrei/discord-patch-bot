@@ -20,6 +20,7 @@ import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js
 import { isSecuritySetSubcommand } from "../../command-catalog/securitySubcommands.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { refusal } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandGroupOption & SubcommandOption & StringOption & IntegerOption> & AlwaysReplies;
 
@@ -63,12 +64,10 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
 
     const plan = buildSetUpdatePlan(sub, interaction, SUPPORTED_CURRENCIES);
 
-    if (plan.earlyReply) {
-      return safeEdit(interaction, plan.earlyReply);
-    }
+    if (plan.refused) throw refusal(plan.refused);
     if (!plan.confirmMsg || Object.keys({ ...plan.preferences, ...plan.discountFilters }).length === 0) {
       logger("WARN", "SET_COMMAND", `Subcomanda /set necunoscuta: ${receivedSubcommand(interaction)}`);
-      return safeEdit(interaction, tr`Eroare: Subcomanda \`/set ${receivedSubcommand(interaction)}\` nu este recunoscuta. Foloseste \`/help\` pentru lista.`);
+      throw refusal(tr`Subcomanda \`/set ${receivedSubcommand(interaction)}\` nu este recunoscuta. Foloseste \`/help\` pentru lista.`);
     }
 
     try {

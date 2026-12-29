@@ -18,6 +18,7 @@ import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { refusal, success } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> & { user?: InteractionUserRef | null };
 
@@ -78,29 +79,29 @@ function createCoverageAliasHandler(deps: CoverageAliasDeps) {
     try {
       alias = normalizeGameAlias(validateUserText("game-alias.alias", optionsOf(interaction, "game-alias add", "game-alias remove").text("alias")));
     } catch {
-      return deps.safeEdit(interaction, tr`Eroare: aliasul nu poate contine linkuri.`);
+      throw refusal(tr`aliasul nu poate contine linkuri.`);
     }
-    if (alias.length < 2) return deps.safeEdit(interaction, tr`Eroare: aliasul trebuie sa aiba cel putin 2 caractere.`);
+    if (alias.length < 2) throw refusal(tr`aliasul trebuie sa aiba cel putin 2 caractere.`);
     if (subcommand === "add") {
       const owner = aliasOwner(alias, games, dynamic);
-      if (owner && owner !== game.key) return deps.safeEdit(interaction, tr`Eroare: aliasul este deja folosit de jocul \`${owner}\`.`);
+      if (owner && owner !== game.key) throw refusal(tr`aliasul este deja folosit de jocul \`${owner}\`.`);
       if (owner === game.key) return deps.safeEdit(interaction, tr`Aliasul \`${alias}\` exista deja pentru **${game.name}**.`);
       const currentForGame = dynamic[game.key] || [];
       if (currentForGame.length >= MAX_ALIASES_PER_GAME) {
-        return deps.safeEdit(interaction, tr`Eroare: **${game.name}** are deja limita de ${MAX_ALIASES_PER_GAME} aliasuri. Sterge unul cu \`/game-alias remove\`.`);
+        throw refusal(tr`**${game.name}** are deja limita de ${MAX_ALIASES_PER_GAME} aliasuri. Sterge unul cu \`/game-alias remove\`.`);
       }
       if (countTotalGameAliases(dynamic) >= MAX_TOTAL_GAME_ALIASES) {
-        return deps.safeEdit(interaction, tr`Eroare: serverul a atins limita totala de ${MAX_TOTAL_GAME_ALIASES} aliasuri de joc. Sterge cateva inainte de a adauga altele.`);
+        throw refusal(tr`serverul a atins limita totala de ${MAX_TOTAL_GAME_ALIASES} aliasuri de joc. Sterge cateva inainte de a adauga altele.`);
       }
       const { saved } = await addGameAlias(deps.GuildModel, String(interaction.guild?.id), game.key, alias);
       if (!saved) {
-        return deps.safeEdit(interaction, tr`Eroare: nu am putut adauga aliasul (o comanda concurenta a ocupat ultimul loc din limita de ${MAX_ALIASES_PER_GAME}/joc sau ${MAX_TOTAL_GAME_ALIASES}/server). Reincearca.`);
+        throw refusal(tr`nu am putut adauga aliasul (o comanda concurenta a ocupat ultimul loc din limita de ${MAX_ALIASES_PER_GAME}/joc sau ${MAX_TOTAL_GAME_ALIASES}/server). Reincearca.`);
       }
-      return deps.safeEdit(interaction, tr`OK: aliasul \`${alias}\` a fost adaugat pentru **${game.name}** (${currentForGame.length + 1}/${MAX_ALIASES_PER_GAME}).`);
+      return deps.safeEdit(interaction, success(tr`aliasul \`${alias}\` a fost adaugat pentru **${game.name}** (${currentForGame.length + 1}/${MAX_ALIASES_PER_GAME}).`));
     }
     const { removed } = await removeGameAlias(deps.GuildModel, String(interaction.guild?.id), game.key, alias);
     if (!removed) return deps.safeEdit(interaction, tr`Aliasul \`${alias}\` nu exista pentru **${game.name}**.`);
-    return deps.safeEdit(interaction, tr`OK: aliasul \`${alias}\` a fost sters pentru **${game.name}**.`);
+    return deps.safeEdit(interaction, success(tr`aliasul \`${alias}\` a fost sters pentru **${game.name}**.`));
   }
 
   async function handle(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {

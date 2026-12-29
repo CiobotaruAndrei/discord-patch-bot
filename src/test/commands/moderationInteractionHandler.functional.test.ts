@@ -1,9 +1,11 @@
+import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
 import moderationInteractionHandler from "../../features/moderation/commands/moderationInteractionHandler.js";
 import { moderationCaseStore } from "../moderationCaseStore.js";
 import { valueAt } from "../recordedValuePath.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 type TestTarget = {
   id: string;
@@ -92,8 +94,9 @@ test("remove-timeout restaureaza sanctiunea Discord daca eliminarea din persiste
     safeEdit: async (_value, payload) => payload
   });
 
-  const reply = await handler.handle(interaction("timeout remove", guildWithTarget(target)));
-  assert.match(String(reply), /persistenta.*restaurat/i);
+  const outcome = handledCommandErrorOf(await handler.handle(interaction("timeout remove", guildWithTarget(target))));
+  assert.match(outcome?.reason ?? "", /persistenta.*restaurat/i);
+  assert.equal(outcome?.refused, false);
 
   assert.equal(timeoutCalls[0], null);
   assert.equal(typeof timeoutCalls[1], "number");
@@ -265,9 +268,9 @@ test("warn: daca livrarea SI compensarea esueaza, userul afla ca warn-ul ramane 
     channels: { fetch: async () => ({ send: async () => { throw new Error("delivery failed"); } }) }
   });
 
-  const reply = await handler.handle(interaction("warn add", guild, "motiv valid"));
+  const outcome = handledCommandErrorOf(await handler.handle(interaction("warn add", guild, "motiv valid")));
 
-  assert.match(String(reply), /interventie manuala/, "cand compensarea esueaza, userul e informat clar, nu primeste doar o eroare generica");
+  assert.match(outcome?.reason ?? "", /interventie manuala/, "cand compensarea esueaza, userul e informat clar, nu primeste doar o eroare generica");
 });
 
 test("unban foloseste API-ul de bans al guild-ului fara a cere membrul prezent", async () => {
@@ -320,7 +323,7 @@ test("remove-timeout refuza un mute si indica exact comanda opusa fara sa modifi
   });
   const target = { id: "user-1", user: { id: "user-1" }, roles: { highest: { position: 10 } }, timeout: async () => { timeoutCalls++; } };
 
-  await handler.handle(interaction("timeout remove", guildWithTarget(target)));
+  await showingRefusal(handler.handle(interaction("timeout remove", guildWithTarget(target))), text => replies.push(text));
 
   assert.equal(timeoutCalls, 0);
   assert.match(replies[0], /are mute/);
@@ -345,7 +348,7 @@ test("eliminarea sanctiunii refuza starea corupta cu timeout si mute simultan", 
   });
   const target = { id: "user-1", user: { id: "user-1" }, roles: { highest: { position: 10 } }, timeout: async () => { timeoutCalls++; } };
 
-  await handler.handle(interaction("mute remove", guildWithTarget(target)));
+  await showingRefusal(handler.handle(interaction("mute remove", guildWithTarget(target))), text => replies.push(text));
 
   assert.equal(timeoutCalls, 0);
   assert.match(replies[0], /simultan timeout si mute/);
@@ -401,7 +404,7 @@ test("warn nu salveaza canalul si avertismentul cand permisiunile nu pot fi veri
   const warnInteraction = interaction("warn add", guildWithTarget(target), "motiv");
   warnInteraction.options = { ...options("user-1", "motiv", selectedChannel), getSubcommand: () => "add" };
 
-  await handler.handle(warnInteraction);
+  await showingRefusal(handler.handle(warnInteraction), text => replies.push(text));
 
   assert.equal(writes, 0);
   assert.match(replies[0], /Lipsesc/);

@@ -9,6 +9,7 @@ import type { PriceAlertRule } from "../../features/guild-config/notificationSet
 
 import mod from "../../features/notifications/commands/priceAlertInteractionHandler.js";
 import { PRICE_ALERT_MAX_THRESHOLD, PRICE_ALERT_MIN_THRESHOLD } from "../../features/notifications/priceAlertRepository.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 type MongoCall = {
   filter: Record<string, unknown>;
@@ -100,10 +101,10 @@ test("/add price-alert salveaza regula tipata si pastreaza o singura regula per 
 test("/add price-alert: refuza un prag peste PRICE_ALERT_MAX_THRESHOLD fara sa scrie in Mongo (politica handler, audit #12)", async () => {
   const { handler, calls, replies } = makeHarness({ discountsSubscribed: true, discountChannelId: "deals", priceAlerts: [] });
 
-  await handler.handlePriceAlertInteraction(
+  await showingRefusal(handler.handlePriceAlertInteraction(
     interaction("add", { joc: "elden-ring", price: PRICE_ALERT_MAX_THRESHOLD + 1, currency: "EUR" }),
     games
-  );
+  ), text => replies.push(text));
 
   assert.equal(calls.length, 0, "un prag peste politica nu ajunge in Mongo");
   assert.match(JSON.stringify(replies.at(-1)), new RegExp(`${PRICE_ALERT_MAX_THRESHOLD}`), "eroarea citeaza pragul maxim din politica");
@@ -213,7 +214,7 @@ test("/add price-alert: refuza un joc NOU peste limita (pre-check), fara sa scri
     SUPPORTED_CURRENCIES: { USD: {}, EUR: {}, GBP: {}, RON: {} },
   });
 
-  await handler.handlePriceAlertInteraction(interaction("add", { joc: "elden-ring", price: 30, currency: "EUR" }), games);
+  await showingRefusal(handler.handlePriceAlertInteraction(interaction("add", { joc: "elden-ring", price: 30, currency: "EUR" }), games), text => replies.push(text));
 
   assert.equal(calls.length, 0, "pre-check-ul respinge un joc nou peste limita, fara scriere");
   assert.match(JSON.stringify(replies.at(-1)), /limita de 25/, "raspunde cu eroarea de limita; pipeline-ul atomic ramane plasa de siguranta pentru race-uri concurente");
@@ -233,7 +234,7 @@ test("/add price-alert: cand findOneAndUpdate confirma ca regula NU s-a salvat (
     SUPPORTED_CURRENCIES: { USD: {}, EUR: {}, GBP: {}, RON: {} },
   });
 
-  await handler.handlePriceAlertInteraction(interaction("add", { joc: "elden-ring", price: 30, currency: "EUR" }), games);
+  await showingRefusal(handler.handlePriceAlertInteraction(interaction("add", { joc: "elden-ring", price: 30, currency: "EUR" }), games), text => replies.push(text));
 
   assert.match(JSON.stringify(replies.at(-1)), /limita de 25/, "doc-ul returnat de findOneAndUpdate nu contine regula -> handler-ul nu mai confirma fals succesul");
 });

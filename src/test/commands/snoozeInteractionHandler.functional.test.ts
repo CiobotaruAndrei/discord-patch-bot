@@ -3,6 +3,7 @@ import snoozeInteractions from "../../features/command-snooze/commands/snoozeInt
 import assert from "node:assert/strict";
 import { parseSnoozeDuration } from "../../features/command-snooze/commandSnoozeState.js";
 import { valueAt } from "../recordedValuePath.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 type UpdateCall = {
   filter: unknown;
@@ -96,12 +97,12 @@ test("/snooze respinge comenzi inexistente sau comenzi de control", async () => 
   const missing = makeInteraction("snooze", "/nu-exista");
   const control = makeInteraction("snooze", "/unsnooze");
 
-  await runtime.handleSnoozeInteraction(missing.interaction);
-  await runtime.handleSnoozeInteraction(control.interaction);
+  await showingRefusal(runtime.handleSnoozeInteraction(missing.interaction), text => missing.replies.push(text));
+  await showingRefusal(runtime.handleSnoozeInteraction(control.interaction), text => control.replies.push(text));
 
   assert.equal(calls.length, 0);
-  assert.match(String(valueAt(missing.replies[0], "content")), /comanda existenta/);
-  assert.match(String(valueAt(control.replies[0], "content")), /nu poti pune pe pauza/);
+  assert.match(String(missing.replies[0]), /comanda existenta/);
+  assert.match(String(control.replies[0]), /nu poti pune pe pauza/);
 });
 
 test("/snooze accepta durata la singular in romana", () => {

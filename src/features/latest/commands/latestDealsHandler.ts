@@ -15,6 +15,7 @@ import { incompleteStoresNote } from "../../notifications/discountRebaseline.js"
 import { createLoadEstimate } from "./loadEstimate.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { refusal, success } from "../../../shared/commandReply.js";
 
 type NotificationMode = "compact" | "detailed";
 
@@ -127,11 +128,11 @@ export function createLatestDealsHandler(deps: LatestDealsHandlerDeps) {
     const incompleteNote = storesNote ? `\n${storesNote}` : "";
     if (!top.length) {
       endLog("no_data");
-      return safeEdit(interaction, tr`Eroare: Nu am gasit oferte care sa corespunda setarilor serverului.${incompleteNote}`);
+      throw refusal(tr`Nu am gasit oferte care sa corespunda setarilor serverului.${incompleteNote}`);
     }
     const msg = await safeEdit(interaction, `${snapshotAgeMin === null
-      ? tr`OK: Oferte incarcate!`
-      : tr`OK: Oferte incarcate din ultimul snapshot salvat (fetch-ul live a esuat) - vechime ~${snapshotAgeMin} min.`}${incompleteNote}`);
+      ? success(tr`Oferte incarcate!`)
+      : success(tr`Oferte incarcate din ultimul snapshot salvat (fetch-ul live a esuat) - vechime ~${snapshotAgeMin} min.`)}${incompleteNote}`);
     const generateEmbeds = async (page: number, totalP: number, currentMode: NotificationMode) => {
       const chunk = top.slice(page * ITEMS_PER_PAGE, (page + 1) * ITEMS_PER_PAGE);
       const dealsToRender = currentMode === "compact"

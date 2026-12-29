@@ -106,7 +106,7 @@ test("buildSetUpdatePlan respinge cheile din prototip la currency si trateaza st
     { options: { getString: () => "toString", getInteger: () => null } },
     { EUR: {}, USD: {} }
   );
-  assert.ok(planProto.earlyReply);
+  assert.ok(planProto.refused);
 
   const planCommas = buildSetUpdatePlan(
     "stores",

@@ -11,6 +11,7 @@ import { listYoutubeErrors } from "../youtubeErrorsRepository.js";
 
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr, translated } from "../../../shared/language/botLanguage.js";
+import { refusal, success } from "../../../shared/commandReply.js";
 
 type YouTubeContext = YouTubeInteractionDeps & {
   env?: { NOTIFICATION_OUTBOX_ENABLED?: boolean };
@@ -41,9 +42,9 @@ function createYouTubeInteractionHandler(deps: YouTubeInteractionDeps) {
     if (isCommand(interaction, "youtube status")) return safeEdit(interaction, formatYouTubeStatus(await getGuildSettings(guildId), await listYoutubeErrors(GuildYoutubeErrorModel, guildId)));
     if (isCommand(interaction, "youtube clear-errors")) {
       await clearYouTubeErrors(guildId);
-      return safeEdit(interaction, tr`OK: istoricul local de erori YouTube a fost curatat.`);
+      return safeEdit(interaction, success(tr`istoricul local de erori YouTube a fost curatat.`));
     }
-    return safeEdit(interaction, tr`Eroare: subcomanda \`/youtube ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
+    throw refusal(tr`subcomanda \`/youtube ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
   }
 
   return { handleYouTubeInteraction };

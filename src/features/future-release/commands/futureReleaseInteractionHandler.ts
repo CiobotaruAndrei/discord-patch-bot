@@ -20,6 +20,7 @@ import { escapeInlineText, inlineCode, NO_MENTIONS } from "../../../shared/disco
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { msg, tr, translated } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { refusal, success } from "../../../shared/commandReply.js";
 
 type InteractionPayload = DiscordReplyPayload;
 
@@ -90,12 +91,12 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
 
   async function handleAdd(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     const gameName = normalizeGameName(optionsOf(interaction, "future-release add").text("game"));
-    if (!gameName) return safeEdit(interaction, tr`Eroare: trebuie sa scrii numele jocului.`);
+    if (!gameName) throw refusal(tr`trebuie sa scrii numele jocului.`);
     const settings = await getGuildSettings(guildId);
     const existing = listFutureReleaseGames(settings);
     const previous = existing.find(entry => entry.gameName === gameName);
     if (!previous && existing.length >= 20) {
-      return safeEdit(interaction, tr`Eroare: lista future-release poate avea maxim 20 de jocuri.`);
+      throw refusal(tr`lista future-release poate avea maxim 20 de jocuri.`);
     }
     const writtenDate = (optionsOf(interaction, "future-release add").textIfGiven("release-date") ?? "").trim().slice(0, 40);
     const { record, saved } = await saveFutureReleaseGame(GuildModel, guildId, {
@@ -106,9 +107,9 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
       addedBy: interaction.user?.id || ""
     });
     if (!saved) {
-      return safeEdit(interaction, tr`Eroare: lista future-release poate avea maxim 20 de jocuri (o comanda concurenta a ocupat ultimul loc).`);
+      throw refusal(tr`lista future-release poate avea maxim 20 de jocuri (o comanda concurenta a ocupat ultimul loc).`);
     }
-    return safeEdit(interaction, tr`OK: \`${record.gameName}\` ${previous ? tr`era deja in lista future-release; am actualizat datele lui` : tr`a fost adaugat in lista future-release`}.${releaseDateNote(writtenDate)}`);
+    return safeEdit(interaction, success(tr`\`${record.gameName}\` ${previous ? tr`era deja in lista future-release; am actualizat datele lui` : tr`a fost adaugat in lista future-release`}.${releaseDateNote(writtenDate)}`));
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -123,27 +124,27 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
 
   async function handleDelete(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     const gameName = normalizeGameName(optionsOf(interaction, "future-release delete").text("game"));
-    if (!gameName) return safeEdit(interaction, tr`Eroare: trebuie sa scrii numele jocului de sters.`);
+    if (!gameName) throw refusal(tr`trebuie sa scrii numele jocului de sters.`);
     const deleted = await deleteFutureReleaseGame(GuildModel, guildId, gameName);
     return deleted
-      ? safeEdit(interaction, tr`OK: \`${gameName}\` a fost sters din lista future-release.`)
+      ? safeEdit(interaction, success(tr`\`${gameName}\` a fost sters din lista future-release.`))
       : safeEdit(interaction, tr`Nu am gasit \`${gameName}\` in lista future-release.`);
   }
 
   async function handleStart(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     const botId = interaction.client?.user?.id;
     if (!botId || !canSendEmbeds(interaction.channel, botId)) {
-      return safeEdit(interaction, missingChannelPermsMessage(botId ? listMissingChannelPerms(interaction.channel, botId) : null));
+      throw refusal(missingChannelPermsMessage(botId ? listMissingChannelPerms(interaction.channel, botId) : null));
     }
-    if (!interaction.channel?.id) return safeEdit(interaction, missingChannelPermsMessage());
+    if (!interaction.channel?.id) throw refusal(missingChannelPermsMessage());
     const activationId = makeActivationId();
     await startFutureReleaseNotifications(GuildModel, guildId, interaction.channel.id, activationId);
-    return safeEdit(interaction, tr`OK: future-release este activ pe <#${interaction.channel.id}>. Botul foloseste lista din \`/future-release list\`.`);
+    return safeEdit(interaction, success(tr`future-release este activ pe <#${interaction.channel.id}>. Botul foloseste lista din \`/future-release list\`.`));
   }
 
   async function handleStop(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     await stopFutureReleaseNotifications(GuildModel, guildId);
-    return safeEdit(interaction, tr`OK: notificarile future-release au fost oprite pentru acest server.`);
+    return safeEdit(interaction, success(tr`notificarile future-release au fost oprite pentru acest server.`));
   }
 
   async function handleFutureRelease(interaction: DiscordInteraction): Promise<unknown> {
@@ -156,7 +157,7 @@ function createFutureReleaseInteractionHandler(deps: FutureReleaseDeps) {
     if (subcommand === "delete") return handleDelete(interaction, guildId);
     if (subcommand === "start") return handleStart(interaction, guildId);
     if (subcommand === "stop") return handleStop(interaction, guildId);
-    return safeEdit(interaction, tr`Eroare: subcomanda \`/future-release ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
+    throw refusal(tr`subcomanda \`/future-release ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
   }
 
   return { handleFutureRelease };

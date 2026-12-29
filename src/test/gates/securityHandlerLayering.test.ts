@@ -21,9 +21,9 @@ const LINE_CAPS: ReadonlyArray<readonly [readonly string[], number]> = [
 function userFacingLiterals(query: ModuleQuery): string[] {
   const found: string[] = [];
   eachNode(query, node => {
-    if (!ts.isStringLiteral(node) && !ts.isNoSubstitutionTemplateLiteral(node) && !ts.isTemplateExpression(node)) return;
-    const text = node.getText();
-    if (/^["'`](OK:|Eroare:|Atentie:)/.test(text)) found.push(text.slice(0, 60));
+    if (!ts.isCallExpression(node) || !/^(?:success|notice|warning|refusal|failureText|commandFailure)$/.test(node.expression.getText())) return;
+    const text = node.arguments.find(argument => ts.isTaggedTemplateExpression(argument))?.getText();
+    if (text) found.push(text.slice(0, 60));
   });
   return found;
 }

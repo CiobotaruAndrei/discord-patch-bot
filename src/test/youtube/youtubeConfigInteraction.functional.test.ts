@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import { createHarness, makeInteraction } from "../youtubeInteractionTestKit.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 test("/youtube notify channel valideaza permisiunile si /youtube notify on cere configuratie completa", async () => {
   const channelId = "UC1234567890123456789012";
@@ -104,12 +104,12 @@ test("/youtube channel-route add refuza un nou canal Discord peste limita de fan
       discordChannelIds: ["100", "200", "300", "400", "500"]
     }]
   });
-  await harness.handler.handleYouTubeInteraction(makeInteraction({
+  await showingRefusal(harness.handler.handleYouTubeInteraction(makeInteraction({
     group: "add",
     subcommand: "channel-route",
     strings: { canal: youtubeChannelId },
     channelId: "999999999999999999"
-  }));
+  })), text => harness.replies.push(text));
   assert.equal(harness.writes.length, 0, "nu se scrie nicio ruta noua peste limita de fanout");
   assert.match(String(harness.replies[0]), /limita/);
 });
@@ -161,7 +161,7 @@ test("/youtube add title-filter refuza la limita atinsa concurent (atomic) (R[Me
   const harness = createHarness({ youtubeTitleIncludeWords: ["a", "b", "c"] }, {
     findOneAndUpdate: async () => ({ youtubeTitleIncludeWords: Array.from({ length: 10 }, (_unused, index) => `w${index}`) })
   });
-  await harness.handler.handleYouTubeInteraction(makeInteraction({ group: "add", subcommand: "title-filter", strings: { word: "Patch Notes" } }));
+  await showingRefusal(harness.handler.handleYouTubeInteraction(makeInteraction({ group: "add", subcommand: "title-filter", strings: { word: "Patch Notes" } })), text => harness.replies.push(text));
   assert.ok(Array.isArray(harness.writes[0].update), "title-filter add foloseste pipeline atomic");
   assert.match(String(harness.replies.at(-1)), /comanda concurenta/, "daca o comanda concurenta a umplut limita, raspunde eroare in loc sa depaseasca");
 });
@@ -175,7 +175,7 @@ test("/youtube channel-route add refuza fanout-ul atins concurent (atomic) (R[Me
   }, {
     findOneAndUpdate: async () => ({ youtubeChannelRoutes: [{ channelId: youtubeChannelId, discordChannelIds: ["100", "200", "300", "400", "500"] }] })
   });
-  await harness.handler.handleYouTubeInteraction(makeInteraction({ group: "add", subcommand: "channel-route", strings: { canal: youtubeChannelId }, channelId: "999999999999999999" }));
+  await showingRefusal(harness.handler.handleYouTubeInteraction(makeInteraction({ group: "add", subcommand: "channel-route", strings: { canal: youtubeChannelId }, channelId: "999999999999999999" })), text => harness.replies.push(text));
   assert.ok(Array.isArray(harness.writes[0].update), "ruta se adauga printr-un pipeline atomic");
   assert.match(String(harness.replies.at(-1)), /limita/, "daca o comanda concurenta a umplut fanout-ul, raspunde eroare in loc sa depaseasca");
 });
@@ -184,21 +184,20 @@ test("/youtube notify channel blocheaza configurarea fara View Channel (R[Medium
   const harness = createHarness({}, {
     checkChannelPermissions: async () => ({ viewChannel: false, sendMessages: true, embedLinks: true, readMessageHistory: true })
   });
-  await harness.handler.handleYouTubeInteraction(makeInteraction({ group: "notify", subcommand: "channel", channelId: "111111111111111111" }));
+  await showingRefusal(harness.handler.handleYouTubeInteraction(makeInteraction({ group: "notify", subcommand: "channel", channelId: "111111111111111111" })), text => harness.replies.push(text));
   assert.equal(harness.writes.length, 0, "fara View Channel nu se salveaza canalul");
   assert.match(String(harness.replies.at(-1)), /View Channel/, "mesajul listeaza permisiunea lipsa View Channel");
 });
 
 test("un cuvant nevalid pentru filtru primeste motivul, fara stack-ul erorii", async () => {
   const harness = createHarness();
-  const result = await harness.handler.handleYouTubeInteraction(makeInteraction({
+  await showingRefusal(harness.handler.handleYouTubeInteraction(makeInteraction({
     group: "add",
     subcommand: "title-filter",
     strings: { word: "x".repeat(101) }
-  }));
+  })), text => harness.replies.push(text));
   assert.equal(harness.writes.length, 0);
   assert.equal(harness.replies.at(-1), "Eroare: Cuvantul pentru filtrul de titlu poate avea cel mult 100 de caractere.");
-  assert.equal(handledCommandErrorOf(result), null);
 });
 
 test("o eroare a bazei de date la filtru ajunge la plasa comenzii, nu este aratata utilizatorului", async () => {

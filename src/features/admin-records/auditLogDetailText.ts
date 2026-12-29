@@ -14,6 +14,7 @@ const STATUS_FIELDS = new Set(["actor", "banRidicat", "revenire", "sanctiune"]);
 const RESULTS: ReadonlyMap<string, DeferredText> = new Map([
   ["Access granted.", msg("acces permis")],
   ["Access denied.", msg("acces refuzat")],
+  ["Command refused.", msg("comanda refuzata")],
   ["Command error.", msg("comanda a dat eroare")],
   ["Error.", msg("eroare")]
 ]);

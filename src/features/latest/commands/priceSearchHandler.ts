@@ -12,6 +12,7 @@ import { errorMessage } from "../../../shared/errors.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { isRefusal, refusal, success } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = { guild?: InteractionGuildRef | null; options: StringOption } & AlwaysReplies;
 
@@ -64,29 +65,29 @@ export function createPriceSearchHandler(deps: PriceSearchHandlerDeps) {
       const items = known ? [] : await searchSteamGameByName(gameName, currency);
       if (!known && !items?.length) {
         endLog("not_found");
-        return safeEdit(interaction, tr`Eroare: Nu am gasit niciun rezultat pe Steam pentru "**${gameName}**".`);
+        throw refusal(tr`Nu am gasit niciun rezultat pe Steam pentru "**${gameName}**".`);
       }
       const bestMatch = known ?? chooseBestSteamMatch(items, gameName, { forceGameOnly: true });
       if (!bestMatch?.id) {
         endLog("no_match");
-        return safeEdit(interaction, tr`Eroare: Nu am putut selecta un rezultat valid de pe Steam.`);
+        throw refusal(tr`Nu am putut selecta un rezultat valid de pe Steam.`);
       }
       const gameData = await fetchSteamPriceDetails(bestMatch.id, currency);
       if (!gameData) {
         endLog("no_details", { appId: bestMatch.id });
-        return safeEdit(interaction, tr`Eroare: Am gasit un rezultat, dar detaliile de pret nu sunt disponibile.`);
+        throw refusal(tr`Am gasit un rezultat, dar detaliile de pret nu sunt disponibile.`);
       }
       const offerEndDate = (gameData.price_overview?.discount_percent ?? 0) > 0
         ? await extractSteamOfferEndDate(bestMatch.id, currency)
         : null;
       endLog("ok", { appId: bestMatch.id });
       return safeEdit(interaction, {
-        content: tr`OK: Am obtinut datele de pe Steam!`,
+        content: success(tr`Am obtinut datele de pe Steam!`),
         embeds: [buildSteamPriceEmbed(gameData, bestMatch.id, offerEndDate, currency)]
       });
     } catch (err: unknown) {
-      endLog("error", { errorMsg: errorMessage(err) });
-      throw commandFailure(err, tr`Eroare: A aparut o eroare la cautarea pretului. \`[ERR_PRICE_GENERAL]\``);
+      if (!isRefusal(err)) endLog("error", { errorMsg: errorMessage(err) });
+      throw commandFailure(err, tr`A aparut o eroare la cautarea pretului. \`[ERR_PRICE_GENERAL]\``);
     }
   }
 

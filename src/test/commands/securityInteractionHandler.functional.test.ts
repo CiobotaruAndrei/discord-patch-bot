@@ -7,6 +7,7 @@ import { textOf } from "../../shared/unknownValues.js";
 
 import securityInteractionHandler from "../../features/protection-settings/commands/securityInteractionHandler.js";
 import { permissionRequestStore } from "../security/permissionRequestStore.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 test("activarea alertelor de conturi noi revine la false daca scanarea initiala esueaza", async () => {
   const writes: Array<Record<string, unknown> | readonly Record<string, unknown>[]> = [];
@@ -202,7 +203,7 @@ test("lock-channel restaureaza permisiunea Discord daca persistenta esueaza", as
     isChatInputCommand: () => true
   };
 
-  await handler.handle(interaction, []);
+  await showingRefusal(handler.handle(interaction, []), text => responses.push(text));
 
   assert.deepEqual(edits, [false, true]);
   assert.match(JSON.stringify(responses[0]), /Eroare la modificarea permisiunilor/);
@@ -310,7 +311,7 @@ test("/lock-channel: rollback-ul Discord reuseste dupa reincercare -> stare cons
     settings: { lockedChannelIds: [], lockedChannelPermissions: [] }
   });
 
-  await scenario.handler.handle(scenario.interaction, []);
+  await showingRefusal(scenario.handler.handle(scenario.interaction, []), text => scenario.responses.push(text));
 
   const body = JSON.stringify(scenario.responses[0]);
   assert.match(body, /Eroare la modificarea permisiunilor/, "rollback reusit la retry -> stare consistenta -> eroare generica e corecta");
@@ -408,7 +409,7 @@ test("setarea unui canal de alerta este refuzata daca lipseste o permisiune obli
     isChatInputCommand: () => true
   };
 
-  await handler.handle(interaction, []);
+  await showingRefusal(handler.handle(interaction, []), text => responses.push(text));
 
   assert.equal(writes, 0);
   assert.match(JSON.stringify(responses[0]), /Embed Links/);
@@ -436,7 +437,7 @@ test("/start moderation-guard refuza activarea cand botului ii lipsesc View Audi
     isChatInputCommand: () => true
   };
 
-  await handler.handle(interaction, []);
+  await showingRefusal(handler.handle(interaction, []), text => responses.push(text));
 
   assert.equal(writes.length, 0, "poarta NU e activata cand botul nu poate elimina un bot neaprobat");
   assert.match(responses[0], /View Audit Log/);
@@ -488,7 +489,7 @@ test("/stop moderation-guard pastreaza poarta activa daca anularea aprobarilor e
     isChatInputCommand: () => true
   };
 
-  await handler.handle(interaction, []);
+  await showingRefusal(handler.handle(interaction, []), text => responses.push(text));
 
   assert.match(responses[0], /NU a fost oprita/);
   assert.match(responses[0], /Starea anterioara a ramas activa/);
@@ -521,7 +522,7 @@ test("/lock-channel refuza cand botului ii lipsesc permisiunile efective in cana
     isChatInputCommand: () => true
   };
 
-  await handler.handle(interaction, []);
+  await showingRefusal(handler.handle(interaction, []), text => responses.push(text));
 
   assert.equal(edits.length, 0, "nu se modifica nicio permisiune cand botul nu are dreptul efectiv");
   assert.match(responses[0] ?? "", /Manage Roles/);
@@ -557,7 +558,7 @@ test("/lock-channel nu atinge nici Mongo, nici permisiunile daca mesajul obligat
     isChatInputCommand: () => true
   };
 
-  await handler.handle(command, []);
+  await showingRefusal(handler.handle(command, []), text => responses.push(text));
 
   assert.deepEqual(edits, []);
   assert.deepEqual(writes, []);
@@ -586,7 +587,7 @@ test("/purge refuza cand botului ii lipsesc permisiunile efective in canal (Mana
     isChatInputCommand: () => true
   };
 
-  await handler.handle(interaction, []);
+  await showingRefusal(handler.handle(interaction, []), text => responses.push(text));
 
   assert.equal(bulkCalls, 0, "bulkDelete nu e apelat cand lipsesc permisiunile efective");
   assert.match(responses[0] ?? "", /Manage Messages/);

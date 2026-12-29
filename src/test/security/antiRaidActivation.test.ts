@@ -15,6 +15,7 @@ import { RAID_INTERVENTION_STAGES, decideAntiRaidStop, describeAntiRaidStopRefus
 import { renderToggleProtectionOutcome } from "../../features/protection-settings/commands/securityCommandMessages.js";
 import type { ToggleProtectionDeps, ToggleProtectionInput } from "../../features/protection-settings/toggleProtectionUseCase.js";
 import type { SecurityInteraction } from "../../features/protection-settings/securityInteractionContracts.js";
+import { shownReplyText } from "../shownReplyText.js";
 
 function toggleDeps(overrides: Partial<ToggleProtectionDeps> = {}): ToggleProtectionDeps {
   return {
@@ -81,7 +82,7 @@ test("/stop anti-raid este owner-only (F-25)", async () => {
 
   assert.deepEqual(outcome, { kind: "owner-only", subcommand: "anti-raid" });
   assert.deepEqual(persisted, [], "un admin obisnuit nu poate dezactiva protectia");
-  assert.match(renderToggleProtectionOutcome(outcome) ?? "", /doar proprietarul serverului/);
+  assert.match(shownReplyText(renderToggleProtectionOutcome(outcome)), /doar proprietarul serverului/);
 });
 
 test("/stop anti-raid cere confirm:true (F-25)", async () => {
@@ -94,7 +95,7 @@ test("/stop anti-raid cere confirm:true (F-25)", async () => {
 
   assert.deepEqual(outcome, { kind: "confirmation-required", subcommand: "anti-raid" });
   assert.deepEqual(persisted, [], "fara confirmare protectia ramane pornita");
-  assert.match(renderToggleProtectionOutcome(outcome) ?? "", /confirm:true/);
+  assert.match(shownReplyText(renderToggleProtectionOutcome(outcome)), /confirm:true/);
 });
 
 test("ownerul cu confirmare opreste protectia (F-25)", async () => {
@@ -138,7 +139,7 @@ test("o valoare in afara limitelor e refuzata cu motiv, fara sa piarda valorile 
   assert.match(plan.rejected[0].reason, /intre 2 si 50/);
   assert.equal(plan.thresholds.mentionCount, 9, "valoarea valida se pastreaza");
 
-  const message = renderThresholdOutcome({ kind: "applied", applied: plan.applied, rejected: plan.rejected });
+  const message = shownReplyText(renderThresholdOutcome({ kind: "applied", applied: plan.applied, rejected: plan.rejected }));
   assert.match(message, /mention-count/);
   assert.match(message, /duplicate-message-count/);
 });
@@ -154,7 +155,7 @@ test("comanda fara nicio optiune spune explicit ca nu schimba nimic (F-26)", () 
   const plan = planThresholdUpdate(null, {});
 
   assert.equal(plan.provided, 0);
-  assert.match(renderThresholdOutcome({ kind: "nothing-provided" }), /nu ai dat niciun prag/);
+  assert.match(shownReplyText(renderThresholdOutcome({ kind: "nothing-provided" })), /nu ai dat niciun prag/);
 });
 
 test("fiecare optiune expusa de comanda ajunge la un prag real (F-26)", () => {
@@ -213,11 +214,10 @@ test("daca pragurile curente nu pot fi citite, nu se scrie nimic (review #943)",
     getChannel: () => null
   });
 
-  const message = await runAntiRaidThresholdsCommand(options, {
-    readStored: () => ({ ok: false }),
-    persist: async thresholds => { persisted.push(thresholds); },
-    formatError: () => "eroare"
-  });
+  const message = shownReplyText(await runAntiRaidThresholdsCommand(options, {
+    readStored: () => ({ ok: false, error: new Error("mongo down") }),
+    persist: async thresholds => { persisted.push(thresholds); }
+  }));
 
   assert.deepEqual(persisted, [], "o citire esuata ar fi rescris toate pragurile personalizate cu valorile implicite");
   assert.match(message, /nu au putut fi citite/);
@@ -260,7 +260,7 @@ test("/stop anti-raid refuza cand nu exista niciun incident (F-25)", async () =>
 
   assert.equal(outcome.kind, "stop-refused");
   assert.deepEqual(persisted, [], "protectia nu are voie sa fie dezactivata cand refuzul se aplica");
-  assert.match(renderToggleProtectionOutcome(outcome) ?? "", /nu exista niciun incident activ/);
+  assert.match(shownReplyText(renderToggleProtectionOutcome(outcome)), /nu exista niciun incident activ/);
 });
 
 test("/stop anti-raid refuza cand incidentul e doar suspectat (F-25)", async () => {
@@ -272,7 +272,7 @@ test("/stop anti-raid refuza cand incidentul e doar suspectat (F-25)", async () 
   );
 
   assert.equal(outcome.kind, "stop-refused");
-  assert.match(renderToggleProtectionOutcome(outcome) ?? "", /suspected/);
+  assert.match(shownReplyText(renderToggleProtectionOutcome(outcome)), /suspected/);
 });
 
 test("/stop anti-raid trece cand incidentul e intr-o etapa de interventie (F-25)", async () => {

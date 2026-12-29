@@ -8,7 +8,7 @@ Pe scurt, instrumentele de operare:
 - Metrici Prometheus la `/metrics` (vezi README sectiunea health/metrics). Pe langa seriile de
   fetch/cron/outbox/cache, exista si metrici per comanda slash: `bot_commands_total{command}`
   (interactiuni tratate per comanda top-level), `bot_command_errors_total{command}` (comenzi
-  esuate, inclusiv cand handler-ul a prins eroarea si a raspuns membrului; motivul e in log) si `bot_command_duration_ms_total{command}`
+  esuate, inclusiv cand handler-ul a prins eroarea si a raspuns membrului; motivul e in log; o valoare refuzata nu se numara) si `bot_command_duration_ms_total{command}`
   (timp total de procesare; media = duration_ms_total / commands_total). Seriile apar dupa prima
   interactiune a comenzii respective.
 - Stare operationala: metricile `bot_outbox_*`, alertele admin si colectiile `notificationOutbox` si `guildDeadLetters`.

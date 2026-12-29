@@ -17,6 +17,7 @@ import { validateUserText } from "../../../shared/userTextPolicy.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { refusal, success } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption>;
 
@@ -54,22 +55,22 @@ function createTemplatePreviewHandler(deps: TemplatePreviewDeps) {
     }
     if (subcommand === "reset") {
       await saveMessageTemplate(deps.GuildModel, guildId, spec.field, null);
-      return deps.safeEdit(interaction, tr`OK: template-ul pentru **${spec.command}** a revenit la valoarea implicita.`);
+      return deps.safeEdit(interaction, success(tr`template-ul pentru **${spec.command}** a revenit la valoarea implicita.`));
     }
     let text = "";
     try {
       text = validateUserText("template.text", optionsOf(interaction, "template set").text("text"));
     } catch {
-      return deps.safeEdit(interaction, tr`Eroare: template-ul nu poate contine linkuri introduse manual.`);
+      throw refusal(tr`template-ul nu poate contine linkuri introduse manual.`);
     }
     const invalid = invalidTemplatePlaceholders(text, spec.placeholders);
-    if (invalid.length) return deps.safeEdit(interaction, tr`Eroare: placeholdere nepermise: ${invalid.map(value => `\`{${value}}\``).join(", ")}.`);
-    if (!text) return deps.safeEdit(interaction, tr`Eroare: template-ul nu poate fi gol. Foloseste /template reset.`);
+    if (invalid.length) throw refusal(tr`placeholdere nepermise: ${invalid.map(value => `\`{${value}}\``).join(", ")}.`);
+    if (!text) throw refusal(tr`template-ul nu poate fi gol. Foloseste /template reset.`);
     if (text.length > spec.maxLength) {
-      return deps.safeEdit(interaction, tr`Eroare: template-ul are ${text.length} caractere, iar limita pentru **${spec.command}** este ${spec.maxLength}. Scurteaza-l; template-ul anterior a ramas neschimbat.`);
+      throw refusal(tr`template-ul are ${text.length} caractere, iar limita pentru **${spec.command}** este ${spec.maxLength}. Scurteaza-l; template-ul anterior a ramas neschimbat.`);
     }
     await saveMessageTemplate(deps.GuildModel, guildId, spec.field, text);
-    return deps.safeEdit(interaction, tr`OK: template-ul pentru **${spec.command}** a fost actualizat.`);
+    return deps.safeEdit(interaction, success(tr`template-ul pentru **${spec.command}** a fost actualizat.`));
   }
 
   async function preview(interaction: DiscordInteraction, settings: GuildSettings | null): Promise<unknown> {

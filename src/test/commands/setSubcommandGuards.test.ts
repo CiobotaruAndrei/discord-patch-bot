@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import installSetHandler from "../../features/guild-config/commands/setInteractionHandler.js";
 import installGameFilterHandlers from "../../features/guild-config/commands/gameFilterHandlers.js";
 import installRolePingHandlers from "../../features/notifications/commands/rolePingHandlers.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 
 function makeContext(replies: unknown[], mongoCalls: unknown[][]) {
@@ -64,10 +65,10 @@ test("/set with unknown sub returns an error instead of writing empty $set", asy
   const mongoCalls: unknown[][] = [];
   const context = makeContext(replies, mongoCalls);
 
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeSetInteraction({ group: null, sub: "future-feature" }),
     []
-  );
+  ), text => replies.push(text));
 
   assert.equal(mongoCalls.length, 0, "no Mongo write must happen for an unknown /set sub");
   assert.equal(replies.length, 1);
@@ -81,14 +82,14 @@ test("/set games with unknown sub replies to the user instead of leaving the int
   const mongoCalls: unknown[][] = [];
   const context = makeContext(replies, mongoCalls);
 
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeSetInteraction({
       group: "games",
       sub: "experimental",
       text: name => name === "joc" ? "cs2" : null
     }),
     [{ key: "cs2", name: "Counter-Strike 2" }]
-  );
+  ), text => replies.push(text));
 
   assert.equal(mongoCalls.length, 0, "no Mongo write must happen for an unknown /set games sub");
   assert.equal(replies.length, 1);
@@ -102,14 +103,14 @@ test("/set role with unknown sub does not silently target discountRoleId", async
   const mongoCalls: unknown[][] = [];
   const context = makeContext(replies, mongoCalls);
 
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeSetInteraction({
       group: "role",
       sub: "alerts",
       role: () => ({ id: "role-999" })
     }),
     []
-  );
+  ), text => replies.push(text));
 
   assert.equal(mongoCalls.length, 0, "no Mongo write must happen for an unknown /set role sub");
   assert.equal(replies.length, 1);
@@ -143,10 +144,10 @@ test("/set mode rejects unknown values", async () => {
   const mongoCalls: unknown[][] = [];
   const context = makeContext(replies, mongoCalls);
 
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeSetInteraction({ group: null, sub: "mode", text: () => "future-mode" }),
     []
-  );
+  ), text => replies.push(text));
   assert.equal(mongoCalls.length, 0, "no write on unknown mode value");
   assert.match(String(replies[0]), /accepta doar `compact` sau `detailed`/);
 });
@@ -158,18 +159,18 @@ test("/set mindiscount rejects out-of-range integers", async () => {
 
   for (const value of [-1, 101, NaN]) {
     replies.length = 0;
-    await context.handleInteraction(
+    await showingRefusal(context.handleInteraction(
       makeSetInteraction({ group: null, sub: "mindiscount", integer: () => value }),
       []
-    );
+    ), text => replies.push(text));
     assert.match(String(replies[0]), /intreg intre 0 si 100/, `value=${value} trebuie respinsa`);
   }
   assert.equal(mongoCalls.length, 0, "no write on invalid mindiscount");
 
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeSetInteraction({ group: null, sub: "mindiscount", integer: () => 50 }),
     []
-  );
+  ), text => replies.push(text));
   assert.equal(mongoCalls.length, 1, "mindiscount=50 trebuie persistat");
 });
 
@@ -180,10 +181,10 @@ test("/set maxprice rejects out-of-range integers", async () => {
 
   for (const value of [-5, 10001]) {
     replies.length = 0;
-    await context.handleInteraction(
+    await showingRefusal(context.handleInteraction(
       makeSetInteraction({ group: null, sub: "maxprice", integer: () => value }),
       []
-    );
+    ), text => replies.push(text));
     assert.match(String(replies[0]), /intreg intre 0 si 10000/, `value=${value} trebuie respinsa`);
   }
   assert.equal(mongoCalls.length, 0, "no write on invalid maxprice");
@@ -196,18 +197,18 @@ test("/set currency rejects unsupported codes", async () => {
 
   for (const value of ["", "XYZ", "usd"]) {
     replies.length = 0;
-    await context.handleInteraction(
+    await showingRefusal(context.handleInteraction(
       makeSetInteraction({ group: null, sub: "currency", text: () => value }),
       []
-    );
+    ), text => replies.push(text));
     assert.match(String(replies[0]), /USD, EUR, GBP, RON/, `value=${JSON.stringify(value)} trebuie respinsa`);
   }
   assert.equal(mongoCalls.length, 0, "no write on invalid currency");
 
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeSetInteraction({ group: null, sub: "currency", text: () => "EUR" }),
     []
-  );
+  ), text => replies.push(text));
   assert.equal(mongoCalls.length, 1, "currency=EUR trebuie persistat");
   assert.equal(valueAt(mongoCalls, 0, 1, "$set", "currency"), "EUR");
 });
@@ -219,20 +220,20 @@ test("/set free rejects invalid values instead of mis-reporting them", async () 
 
   for (const value of ["", "maybe", "ON"]) {
     replies.length = 0;
-    await context.handleInteraction(
+    await showingRefusal(context.handleInteraction(
       makeSetInteraction({ group: null, sub: "free", text: () => value }),
       []
-    );
+    ), text => replies.push(text));
     assert.match(String(replies[0]), /`free` accepta doar `on` sau `off`/, `value=${JSON.stringify(value)} trebuie respinsa`);
   }
   assert.equal(mongoCalls.length, 0, "no write on invalid free");
 
   for (const [value, expected] of [["on", true], ["off", false]] as Array<[string, boolean]>) {
     mongoCalls.length = 0;
-    await context.handleInteraction(
+    await showingRefusal(context.handleInteraction(
       makeSetInteraction({ group: null, sub: "free", text: () => value }),
       []
-    );
+    ), text => replies.push(text));
     assert.equal(mongoCalls.length, 1, `free=${value} trebuie persistat`);
     assert.equal(valueAt(mongoCalls, 0, 1, "$set", "includeFreeGames"), expected, `free=${value} -> includeFreeGames=${expected}`);
   }
@@ -245,20 +246,20 @@ test("/set paid rejects invalid values instead of mis-reporting them", async () 
 
   for (const value of ["", "maybe", "OFF"]) {
     replies.length = 0;
-    await context.handleInteraction(
+    await showingRefusal(context.handleInteraction(
       makeSetInteraction({ group: null, sub: "paid", text: () => value }),
       []
-    );
+    ), text => replies.push(text));
     assert.match(String(replies[0]), /`paid` accepta doar `on` sau `off`/, `value=${JSON.stringify(value)} trebuie respinsa`);
   }
   assert.equal(mongoCalls.length, 0, "no write on invalid paid");
 
   for (const [value, expected] of [["on", true], ["off", false]] as Array<[string, boolean]>) {
     mongoCalls.length = 0;
-    await context.handleInteraction(
+    await showingRefusal(context.handleInteraction(
       makeSetInteraction({ group: null, sub: "paid", text: () => value }),
       []
-    );
+    ), text => replies.push(text));
     assert.equal(mongoCalls.length, 1, `paid=${value} trebuie persistat`);
     assert.equal(valueAt(mongoCalls, 0, 1, "$set", "includePaidDiscounts"), expected, `paid=${value} -> includePaidDiscounts=${expected}`);
   }

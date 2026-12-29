@@ -4,6 +4,7 @@ import { routeThrough, type InteractionRoute } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 import { valueAt } from "../recordedValuePath.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 function makeOptions(opts: {
   group: string | null;
@@ -88,65 +89,65 @@ test("handles /set mode and writes notificationMode + confirms", async () => {
 
 test("handles /set mindiscount with valid 50 and rejects out-of-range", async () => {
   const { context, updateCalls, replies } = makeContext({});
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeInteraction({ command: "set", group: null, sub: "mindiscount", integer: { value: 50 } }),
     []
-  );
+  ), text => replies.push(text));
   assert.equal(updateCalls.length, 1);
   const update = recordOf(valueAt(updateCalls[0].update, "$set"));
   assert.equal(update.minDiscountPercent, 50);
   assert.deepEqual(update.pendingDiscounts, [], "filter change reseteaza pendingDiscounts");
 
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeInteraction({ command: "set", group: null, sub: "mindiscount", integer: { value: 150 } }),
     []
-  );
+  ), text => replies.push(text));
   assert.equal(updateCalls.length, 1, "nu trebuie scriere pe valoare invalida");
   assert.match(replies[1], /intre 0 si 100/);
 });
 
 test("handles /set currency with USD and rejects unknown codes", async () => {
   const { context, updateCalls, replies } = makeContext({});
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeInteraction({ command: "set", group: null, sub: "currency", string: { value: "EUR" } }),
     []
-  );
+  ), text => replies.push(text));
   assert.equal(updateCalls.length, 1);
   const update = recordOf(valueAt(updateCalls[0].update, "$set"));
   assert.equal(update.currency, "EUR");
 
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeInteraction({ command: "set", group: null, sub: "currency", string: { value: "XYZ" } }),
     []
-  );
+  ), text => replies.push(text));
   assert.equal(updateCalls.length, 1, "nu trebuie scriere pe currency necunoscut");
   assert.match(replies[1], /USD, EUR, GBP, RON/);
 });
 
 test("handles /set stores with steam,epic + rejects unknown store", async () => {
   const { context, updateCalls, replies } = makeContext({});
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeInteraction({ command: "set", group: null, sub: "stores", string: { value: "steam,epic" } }),
     []
-  );
+  ), text => replies.push(text));
   assert.equal(updateCalls.length, 1);
   const update = recordOf(valueAt(updateCalls[0].update, "$set"));
   assert.deepEqual(update.enabledStores, ["Steam", "Epic Games"]);
 
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeInteraction({ command: "set", group: null, sub: "stores", string: { value: "humble" } }),
     []
-  );
+  ), text => replies.push(text));
   assert.equal(updateCalls.length, 1, "nu trebuie scriere pe store necunoscut");
   assert.match(replies[1], /Store necunoscut/);
 });
 
 test("unknown sub returns explicit reply without empty $set write", async () => {
   const { context, updateCalls, replies, logs } = makeContext({});
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeInteraction({ command: "set", group: null, sub: "future-feature" }),
     []
-  );
+  ), text => replies.push(text));
   assert.equal(updateCalls.length, 0);
   assert.match(replies[0], /nu este recunoscuta/);
   assert.ok(logs.some(l => l.level === "WARN" && l.context === "SET_COMMAND"));
@@ -219,7 +220,7 @@ test("/set currency spune ca pretul maxim ramane acelasi numar in noua valuta", 
 test("/set language salveaza limba si confirma direct in limba aleasa", async () => {
   const { context, updateCalls, replies } = makeContext({});
   for (const value of ["en", "ro", "fr"]) {
-    await context.handleInteraction(makeInteraction({ command: "set", group: null, sub: "language", string: { value } }), []);
+    await showingRefusal(context.handleInteraction(makeInteraction({ command: "set", group: null, sub: "language", string: { value } }), []), text => replies.push(text));
   }
   assert.deepEqual(updateCalls.map(call => valueAt(call.update, "$set", "language")), ["en", "ro"]);
   assert.match(replies[0], /English/);

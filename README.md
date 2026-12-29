@@ -247,7 +247,7 @@ src/
 .github/workflows/          # CI, audit, dependency review, release
 ```
 
-Nu mai exista un `command-router` activ ca structura curenta. Codul fiecarei comenzi este in `src/features/<modul>/commands/`, iar `command-routing/fallbackInteractionHandler.ts` ramane doar ca fallback de final pentru interactiuni necunoscute sau neacoperite explicit. O comanda care esueaza arunca eroarea (sau `commandFailure(eroare, mesaj)`, cand poate explica ce s-a intamplat); raspunsul catre utilizator, logul si metrica se fac numai in `command-routing/commandFailure.ts`. Optiunile se citesc cu `optionsOf(interaction, "comanda")`; lista lor este in `command-catalog/commandOptions.ts`.
+Nu mai exista un `command-router` activ ca structura curenta. Codul fiecarei comenzi este in `src/features/<modul>/commands/`, iar `command-routing/fallbackInteractionHandler.ts` ramane doar ca fallback de final pentru interactiuni necunoscute sau neacoperite explicit. O comanda care esueaza arunca eroarea (sau `commandFailure(eroare, mesaj)`, cand poate explica ce s-a intamplat); raspunsul catre utilizator, logul si metrica se fac numai in `command-routing/commandFailure.ts`. Optiunile se citesc cu `optionsOf(interaction, "comanda")`; lista lor este in `command-catalog/commandOptions.ts`. Raspunsurile se scriu cu `success(...)`, `notice(...)` sau `warning(...)` din `shared/commandReply.ts`, iar un refuz se arunca: `throw refusal(...)`.
 
 ## Testare
 

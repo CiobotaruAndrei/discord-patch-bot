@@ -30,6 +30,7 @@ import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { notice, refusal, success } from "../../../shared/commandReply.js";
 
 type InteractionPayload = DiscordReplyPayload;
 
@@ -68,29 +69,29 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
     const currency = options.text("currency");
     const game = findGameByKey(games, gameKey);
     if (!game) {
-      return safeEdit(interaction, tr`Eroare: jocul \`${gameKey}\` nu exista. Foloseste autocomplete sau \`/games\`.`);
+      throw refusal(tr`jocul \`${gameKey}\` nu exista. Foloseste autocomplete sau \`/games\`.`);
     }
     if (!isValidPriceAlertThreshold(threshold)) {
-      return safeEdit(interaction, tr`Eroare: \`price\` trebuie sa fie intre ${PRICE_ALERT_MIN_THRESHOLD} si ${PRICE_ALERT_MAX_THRESHOLD}.`);
+      throw refusal(tr`\`price\` trebuie sa fie intre ${PRICE_ALERT_MIN_THRESHOLD} si ${PRICE_ALERT_MAX_THRESHOLD}.`);
     }
     if (!Object.hasOwn(SUPPORTED_CURRENCIES, currency)) {
-      return safeEdit(interaction, tr`Eroare: valuta trebuie sa fie una dintre ${Object.keys(SUPPORTED_CURRENCIES).join(", ")}.`);
+      throw refusal(tr`valuta trebuie sa fie una dintre ${Object.keys(SUPPORTED_CURRENCIES).join(", ")}.`);
     }
     const settings = await getGuildSettings(guildId);
     const existing = Array.isArray(settings?.priceAlerts) ? settings.priceAlerts : [];
     const replacesExisting = existing.some(alert => alert.gameKey === game.key && alert.currency === currency);
     if (!replacesExisting && existing.length >= MAX_PRICE_ALERTS_PER_GUILD) {
-      return safeEdit(interaction, tr`Eroare: serverul are deja limita de ${MAX_PRICE_ALERTS_PER_GUILD} alerte de pret.`);
+      throw refusal(tr`serverul are deja limita de ${MAX_PRICE_ALERTS_PER_GUILD} alerte de pret.`);
     }
     const rule = buildPriceAlertRule(game, threshold, currency);
     const { saved } = await upsertPriceAlert(GuildModel, guildId, rule, MAX_PRICE_ALERTS_PER_GUILD);
     if (!saved) {
-      return safeEdit(interaction, tr`Eroare: serverul are deja limita de ${MAX_PRICE_ALERTS_PER_GUILD} alerte de pret (o comanda concurenta a ocupat ultimul loc). Sterge o alerta cu \`/remove price-alert\` si reincearca.`);
+      throw refusal(tr`serverul are deja limita de ${MAX_PRICE_ALERTS_PER_GUILD} alerte de pret (o comanda concurenta a ocupat ultimul loc). Sterge o alerta cu \`/remove price-alert\` si reincearca.`);
     }
     const activation = settings?.discountsSubscribed && settings.discountChannelId
       ? tr`Alerta va fi trimisa in <#${settings.discountChannelId}>.`
       : tr`Alerta este salvata, dar devine activa dupa \`/start reduceri\`, care stabileste canalul de livrare.`;
-    return safeEdit(interaction, tr`OK: alerta pentru **${game.name}** setata la **${threshold} ${currency}**. ${activation}`);
+    return safeEdit(interaction, success(tr`alerta pentru **${game.name}** setata la **${threshold} ${currency}**. ${activation}`));
   }
 
   async function handleRemove(interaction: DiscordInteraction, games: readonly GameConfig[], guildId: string): Promise<unknown> {
@@ -98,9 +99,9 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
     const game = findGameByKey(games, gameKey);
     const removedCount = await removePriceAlertsForGame(GuildModel, guildId, game?.key ?? gameKey);
     if (removedCount === 0) {
-      return safeEdit(interaction, tr`Info: nu exista nicio alerta de pret pentru \`${gameKey}\`.`);
+      return safeEdit(interaction, notice(tr`nu exista nicio alerta de pret pentru \`${gameKey}\`.`));
     }
-    return safeEdit(interaction, tr`OK: toate alertele de pret pentru **${game?.name || gameKey}** au fost sterse.`);
+    return safeEdit(interaction, success(tr`toate alertele de pret pentru **${game?.name || gameKey}** au fost sterse.`));
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -125,7 +126,7 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
       if (isCommand(interaction, "add price-alert")) return await handleAdd(interaction, games, guildId);
       if (isCommand(interaction, "remove price-alert")) return await handleRemove(interaction, games, guildId);
       if (isCommand(interaction, "price-alert list")) return await handleList(interaction, guildId);
-      return safeEdit(interaction, tr`Eroare: subcomanda \`/price-alert ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
+      throw refusal(tr`subcomanda \`/price-alert ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
     } catch (err: unknown) {
       throw commandFailure(err, tr`Eroare la modificarea alertelor de pret.`);
     }

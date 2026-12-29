@@ -28,12 +28,13 @@ import { MessageFlags } from "discord.js";
 
 import defaultRequireGuildAdminModule from "./adminPermissionGuard.js";
 import { msg, translated } from "../../shared/language/botLanguage.js";
+import { failureText } from "../../shared/commandReply.js";
 const defaultRequireGuildAdmin: DefaultRequireGuildAdmin = defaultRequireGuildAdminModule;
-const ADMIN_OUTSIDE_GUILD_MESSAGE = msg("Eroare: Comenzile administrative sunt disponibile doar pe servere, nu in mesaje directe.");
+const ADMIN_OUTSIDE_GUILD_MESSAGE = msg("Comenzile administrative sunt disponibile doar pe servere, nu in mesaje directe.");
 const ADMIN_SENSITIVE_USER_MESSAGE = msg("Acces refuzat.");
 
 async function rejectOutsideGuild(interaction: AdminGuardInteraction): Promise<void> {
-  const payload: AdminGuardPayload = { content: translated(ADMIN_OUTSIDE_GUILD_MESSAGE), flags: MessageFlags.Ephemeral };
+  const payload: AdminGuardPayload = { content: failureText(translated(ADMIN_OUTSIDE_GUILD_MESSAGE)), flags: MessageFlags.Ephemeral };
   if ((interaction.deferred || interaction.replied) && typeof interaction.followUp === "function") {
     await interaction.followUp(payload);
     return;
@@ -116,7 +117,7 @@ function createAdminCommandGuard(
         const result = await next(interaction, games);
         const commandError = handledCommandErrorOf(result);
         if (commandError) {
-          await recordAdminAudit(target, interaction, "Command error.", commandError.reason);
+          await recordAdminAudit(target, interaction, commandError.refused ? "Command refused." : "Command error.", commandError.reason);
         } else {
           await recordAdminAudit(target, interaction, "Access granted.");
         }

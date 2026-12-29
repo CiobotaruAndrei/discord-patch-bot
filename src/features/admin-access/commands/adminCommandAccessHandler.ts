@@ -44,6 +44,7 @@ import adminCommandRouterGuard from "../adminCommandRouterGuard.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr, type TextPerLanguage } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { notice, refusal, success } from "../../../shared/commandReply.js";
 
 type InteractionPayload = string | { content: string; flags?: number };
 
@@ -147,10 +148,10 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
     const role = options.role("role");
     const mode = normalizeMode(options.text("mode"));
     const scope = parseAdminScopeId(options.textIfGiven("command"));
-    if (!role?.id) return safeEdit(interaction, tr`Eroare: trebuie sa alegi un rol valid.`);
-    if (!mode) return safeEdit(interaction, tr`Eroare: mode accepta doar \`role\` sau \`role-or-higher\`.`);
+    if (!role?.id) throw refusal(tr`trebuie sa alegi un rol valid.`);
+    if (!mode) throw refusal(tr`mode accepta doar \`role\` sau \`role-or-higher\`.`);
     if (!scope) {
-      return safeEdit(interaction, tr`Eroare: ${displayAdminCommandAccessScope(readTargetScope(interaction))} nu este o comanda admin pe care o pot restrictiona, deci regula nu ar fi aplicata niciodata. Alege o comanda admin reala din autocomplete sau lasa \`command\` gol pentru regula globala.`);
+      throw refusal(tr`${displayAdminCommandAccessScope(readTargetScope(interaction))} nu este o comanda admin pe care o pot restrictiona, deci regula nu ar fi aplicata niciodata. Alege o comanda admin reala din autocomplete sau lasa \`command\` gol pentru regula globala.`);
     }
     const access = { mode, roleId: role.id, updatedBy: interaction.user?.id || "", updatedAt: new Date() };
     const legacyKeys = scope === "global" ? [] : buildAdminCommandAccessScopeLookupKeys(scope).filter(key => key !== scope);
@@ -169,7 +170,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
       resourceKey: `admin-access:${guildId}:${scope}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, tr`OK: ${displayAdminCommandAccessScope(scope)} poate fi folosita de Administrator si de ${labelMode(mode)}: <@&${role.id}>.`);
+    return safeEdit(interaction, success(tr`${displayAdminCommandAccessScope(scope)} poate fi folosita de Administrator si de ${labelMode(mode)}: <@&${role.id}>.`));
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -191,7 +192,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
       ? tr`regula globala`
       : tr`accesul implicit: Administrator sau cod global de acces`;
     if (!hasStoredRule(before, scope)) {
-      return safeEdit(interaction, tr`Info: nu exista o regula de rol pentru ${displayAdminCommandAccessScope(scope)}, deci nu am ce sterge. Se aplica ${fallback}.`);
+      return safeEdit(interaction, notice(tr`nu exista o regula de rol pentru ${displayAdminCommandAccessScope(scope)}, deci nu am ce sterge. Se aplica ${fallback}.`));
     }
     await operationJournal.runJournaled(operationKey(interaction, ADMIN_ACCESS_DELETE_KIND, scope), ADMIN_ACCESS_DELETE_KIND, {
       guildId,
@@ -207,7 +208,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
       resourceKey: `admin-access:${guildId}:${scope}`,
       resourceVersion: journalResourceVersion(interaction.id)
     });
-    return safeEdit(interaction, tr`OK: regula de rol pentru ${displayAdminCommandAccessScope(scope)} a fost stearsa. Ramane ${fallback}.`);
+    return safeEdit(interaction, success(tr`regula de rol pentru ${displayAdminCommandAccessScope(scope)} a fost stearsa. Ramane ${fallback}.`));
   }
 
   async function handleAdminCommandAccess(interaction: DiscordInteraction): Promise<unknown> {
@@ -219,7 +220,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
     if (isCommand(authorizedInteraction, "set admin-command-access")) return handleSet(authorizedInteraction, guildId);
     if (isCommand(authorizedInteraction, "delete admin-command-access")) return handleDelete(authorizedInteraction, guildId);
     if (isCommand(authorizedInteraction, "admin-command-access list")) return handleList(authorizedInteraction, guildId);
-    return safeEdit(authorizedInteraction, tr`Eroare: subcomanda de acces admin nu este recunoscuta.`);
+    throw refusal(tr`subcomanda de acces admin nu este recunoscuta.`);
   }
 
   return { handleAdminCommandAccess };

@@ -18,6 +18,7 @@ import { errorMessage } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { notice, success, refusal } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<Partial<SubcommandOption> & StringOption> & AlwaysReplies & { user?: InteractionUserRef | null };
 
@@ -67,13 +68,13 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
     const { game, suggestion } = findGameAndSuggestion(gameText, games);
     if (!game) {
       endLog("not_found", { suggestion: suggestion?.key });
-      return safeEdit(interaction, suggestion
-        ? tr`Eroare: Nu am gasit jocul. Te refereai cumva la **${suggestion.name}** (\`${suggestion.key}\`)?`
-        : tr`Eroare: Nu am gasit jocul in baza mea de date.`);
+      throw refusal(suggestion
+        ? tr`Nu am gasit jocul. Te refereai cumva la **${suggestion.name}** (\`${suggestion.key}\`)?`
+        : tr`Nu am gasit jocul in baza mea de date.`);
     }
     const embed = await fetchGameStatus(game);
     endLog("ok", { gameKey: game.key });
-    return safeEdit(interaction, { content: tr`OK: Informatii preluate pentru **${game.name}**:`, embeds: [embed] });
+    return safeEdit(interaction, { content: success(tr`Informatii preluate pentru **${game.name}**:`), embeds: [embed] });
   }
 
   async function handleWatchlist(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
@@ -86,7 +87,7 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
     const watched = games.filter(game => (!enabled || enabled.size === 0 || enabled.has(game.key)) && supportsServerStatus(game));
     if (!watched.length) {
       endLog("no_supported_games");
-      return safeEdit(interaction, tr`Info: niciun joc din watchlist nu are o sursa de server status integrata.`);
+      return safeEdit(interaction, notice(tr`niciun joc din watchlist nu are o sursa de server status integrata.`));
     }
     const settled = await Promise.allSettled(watched.map(async game => ({
       game,

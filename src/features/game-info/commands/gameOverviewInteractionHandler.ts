@@ -20,6 +20,7 @@ import { fetchGameDlcs } from "../../dlc/dlcSourceService.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { refusal } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
@@ -74,7 +75,7 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
 
   async function handle(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<unknown> {
     const query = optionsOf(interaction, "game overview").text("joc").trim();
-    if (!query) return interaction.reply?.({ content: tr`Eroare: trebuie sa specifici jocul.`, flags: deps.MessageFlags.Ephemeral });
+    if (!query) throw refusal(tr`trebuie sa specifici jocul.`);
     if (!(await deps.enforceCooldown(interaction, "game overview"))) return undefined;
     await deps.safeDefer(interaction);
     const { game, suggestion } = deps.findGameAndSuggestion(query, games);

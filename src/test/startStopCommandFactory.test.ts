@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { createStartStopHandlers } from "../features/notifications/commands/startStopCommandFactory.js";
 import type { SubscriptionFamily, SubscriptionInteraction } from "../features/notifications/commands/subscriptionCommandContracts.js";
+import { showingRefusal } from "./shownReplyText.js";
 
 type FactoryDeps = Parameters<typeof createStartStopHandlers>[0];
 
@@ -66,7 +67,7 @@ test("subcomanda necunoscuta la start raspunde cu eroare si logheaza WARN, fara 
   const calls: string[] = [];
   const deps = makeDeps();
   const handlers = createStartStopHandlers(deps, { updates: makeFamily(calls, "updates") });
-  await handlers.handleStartInteraction(makeInteraction("start", "necunoscut"), []);
+  await showingRefusal(handlers.handleStartInteraction(makeInteraction("start", "necunoscut"), []), text => deps.edits.push(text));
   assert.equal(calls.length, 0);
   assert.equal(deps.warns.length, 1);
   assert.ok(deps.edits[0].includes("nu este recunoscuta"));
@@ -76,9 +77,9 @@ test("start refuza cand botul nu poate posta embed-uri pe canal, fara sa apeleze
   const calls: string[] = [];
   const deps = makeDeps({ canSendEmbeds: () => false });
   const handlers = createStartStopHandlers(deps, { updates: makeFamily(calls, "updates") });
-  await handlers.handleStartInteraction(makeInteraction("start", "updates"), []);
+  await showingRefusal(handlers.handleStartInteraction(makeInteraction("start", "updates"), []), text => deps.edits.push(text));
   assert.equal(calls.length, 0);
-  assert.equal(deps.edits[0], "LIPSA PERMISIUNI");
+  assert.equal(deps.edits[0], "Eroare: LIPSA PERMISIUNI");
 });
 
 test("stop explica exceptia unei familii ca eroare de baza de date", async () => {

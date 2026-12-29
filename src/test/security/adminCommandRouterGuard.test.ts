@@ -1,4 +1,4 @@
-import { handledCommandError } from "../../features/admin-access/commandOutcome.js";
+import { handledCommandError, refusedCommand } from "../../features/admin-access/commandOutcome.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { adminCommandGuard, attachAccessCodeModal, buildGuardedHandleInteraction, globalAccessCode, makeInteraction } from "../adminGuardTestKit.js";
@@ -364,7 +364,8 @@ test("guard: handler care intoarce handledCommandError e auditat ca 'Command err
   } satisfies TestInteraction;
 
   await guard.handleAdminProtectedCommand(asGuardInteraction(interaction), [], async () => handledCommandError("mongo down"));
+  await guard.handleAdminProtectedCommand(asGuardInteraction(interaction), [], async () => refusedCommand("pragul nu e valid"));
   await guard.handleAdminProtectedCommand(asGuardInteraction(interaction), [], async () => ({ content: "ok" }));
 
-  assert.deepEqual(audits, ["Command error.", "Access granted."], "un handler care si-a tratat eroarea intern e auditat onest, nu ca succes");
+  assert.deepEqual(audits, ["Command error.", "Command refused.", "Access granted."], "o eroare si un refuz nu sunt auditate ca succes");
 });

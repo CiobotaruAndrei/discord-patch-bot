@@ -17,14 +17,14 @@ function makeInteraction(opts: {
   };
 }
 
-test("mode: valid seteaza notificationMode; invalid -> earlyReply", () => {
+test("mode: valid seteaza notificationMode; invalid -> refuzat", () => {
   const ok = buildSetUpdatePlan("mode", makeInteraction({ string: { value: "compact" } }), CURRENCIES);
-  assert.equal(ok.earlyReply, undefined);
+  assert.equal(ok.refused, undefined);
   assert.equal(ok.preferences.notificationMode, "compact");
   assert.deepEqual(ok.discountFilters, {});
 
   const bad = buildSetUpdatePlan("mode", makeInteraction({ string: { value: "weird" } }), CURRENCIES);
-  assert.match(String(bad.earlyReply), /mode/);
+  assert.match(String(bad.refused), /mode/);
   assert.deepEqual([bad.preferences, bad.discountFilters], [{}, {}]);
 });
 
@@ -35,7 +35,7 @@ test("mindiscount: interval 0-100, marcat ca filter change", () => {
 
   for (const bad of [-1, 101, Number.NaN]) {
     const plan = buildSetUpdatePlan("mindiscount", makeInteraction({ integer: { value: bad } }), CURRENCIES);
-    assert.match(String(plan.earlyReply), /mindiscount/);
+    assert.match(String(plan.refused), /mindiscount/);
   }
 });
 
@@ -49,7 +49,7 @@ test("maxprice: 0 dezactiveaza, valoare seteaza, out-of-range respins", () => {
   assert.equal(set.discountFilters.maxAbsolutePrice, 50);
 
   const bad = buildSetUpdatePlan("maxprice", makeInteraction({ integer: { value: 10001 } }), CURRENCIES);
-  assert.match(String(bad.earlyReply), /maxprice/);
+  assert.match(String(bad.refused), /maxprice/);
 });
 
 test("free / paid: on/off -> boolean, filter change; alt input respins", () => {
@@ -62,7 +62,7 @@ test("free / paid: on/off -> boolean, filter change; alt input respins", () => {
   assert.deepEqual(paidOff.preferences, {});
 
   const bad = buildSetUpdatePlan("free", makeInteraction({ string: { value: "maybe" } }), CURRENCIES);
-  assert.match(String(bad.earlyReply), /free/);
+  assert.match(String(bad.refused), /free/);
 });
 
 test("currency: doar valute suportate, marcat ca filter change", () => {
@@ -71,7 +71,7 @@ test("currency: doar valute suportate, marcat ca filter change", () => {
   assert.deepEqual(ok.preferences, {});
 
   const bad = buildSetUpdatePlan("currency", makeInteraction({ string: { value: "JPY" } }), CURRENCIES);
-  assert.match(String(bad.earlyReply), /EUR/);
+  assert.match(String(bad.refused), /EUR/);
 });
 
 test("stores: reset/gol -> lista goala; tokens mapati; token necunoscut respins", () => {
@@ -89,12 +89,12 @@ test("stores: reset/gol -> lista goala; tokens mapati; token necunoscut respins"
   assert.deepEqual(dedup.discountFilters.enabledStores, ["Epic Games"]);
 
   const bad = buildSetUpdatePlan("stores", makeInteraction({ string: { value: "origin" } }), CURRENCIES);
-  assert.match(String(bad.earlyReply), /gog/);
+  assert.match(String(bad.refused), /gog/);
 });
 
 test("subcomanda necunoscuta -> plan gol, fara confirmMsg", () => {
   const plan = buildSetUpdatePlan(null, makeInteraction({}), CURRENCIES);
   assert.deepEqual([plan.preferences, plan.discountFilters], [{}, {}]);
   assert.equal(plan.confirmMsg, "");
-  assert.equal(plan.earlyReply, undefined);
+  assert.equal(plan.refused, undefined);
 });

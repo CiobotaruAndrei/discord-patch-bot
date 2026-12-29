@@ -7,6 +7,7 @@ import { valueAt } from "./recordedValuePath.js";
 
 import mod from "../features/config-reset/commands/guildConfigurationAdminHandler.js";
 import { createOperationJournalTestModel } from "./operationJournalTestModel.js";
+import { showingRefusal } from "./shownReplyText.js";
 
 function makeHarness(permissionState = { viewChannel: true, sendMessages: true, embedLinks: true, readMessageHistory: true }, deadLetterCleanupFails = false) {
   const calls: Array<{ filter: Record<string, unknown>; update: Record<string, unknown>; options?: Record<string, unknown> }> = [];
@@ -162,7 +163,7 @@ test("/admin-alerts set refuza canalul fara Embed Links", async () => {
     readMessageHistory: true
   });
 
-  await handler.handleGuildConfigurationAdmin(interaction("admin-alerts", "set", { channelId: "bot-logs" }));
+  await showingRefusal(handler.handleGuildConfigurationAdmin(interaction("admin-alerts", "set", { channelId: "bot-logs" })), text => replies.push(text));
 
   assert.equal(calls.length, 0);
   assert.match(String(replies[0]), /Embed Links/);
@@ -176,7 +177,7 @@ test("/admin-alerts set refuza canalul fara View Channel (R[Medium] #2)", async 
     readMessageHistory: true
   });
 
-  await handler.handleGuildConfigurationAdmin(interaction("admin-alerts", "set", { channelId: "bot-logs" }));
+  await showingRefusal(handler.handleGuildConfigurationAdmin(interaction("admin-alerts", "set", { channelId: "bot-logs" })), text => replies.push(text));
 
   assert.equal(calls.length, 0, "fara View Channel nu se salveaza canalul de alerte");
   assert.match(String(replies[0]), /View Channel/, "mesajul listeaza permisiunea lipsa View Channel (livrarea reala o cere)");

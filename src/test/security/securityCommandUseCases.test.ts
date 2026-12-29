@@ -11,6 +11,7 @@ import { SET_CHANNEL_FIELDS } from "../../features/protection-settings/securityC
 import { inLanguage } from "../../shared/language/botLanguage.js";
 import type { ChannelLockDeps } from "../../features/channel-lock/channelLockUseCase.js";
 import type { ToggleProtectionDeps } from "../../features/protection-settings/toggleProtectionUseCase.js";
+import { shownReplyText } from "../shownReplyText.js";
 
 function lockDeps(overrides: Partial<ChannelLockDeps> = {}): { deps: ChannelLockDeps; log: string[] } {
   const log: string[] = [];
@@ -234,7 +235,7 @@ test("toggle: cand nici oprirea dupa un backfill esuat nu se salveaza, eroarea s
 
 test("confirmarea canalului spune ce ajunge acolo, nu numele intern al setarii", () => {
   for (const field of Object.values(SET_CHANNEL_FIELDS)) {
-    const text = renderSetChannelOutcome({ kind: "saved", field, channelId: "77" }, String) ?? "";
+    const text = shownReplyText(renderSetChannelOutcome({ kind: "saved", field, channelId: "77" }));
     assert.ok(text.includes("<#77>"), field);
     assert.ok(!text.includes(field), `${field} e un nume intern`);
   }
@@ -242,15 +243,15 @@ test("confirmarea canalului spune ce ajunge acolo, nu numele intern al setarii",
 
 test("o protectie fara canal numeste comanda care il seteaza", () => {
   for (const subcommand of PROTECTION_SUBCOMMANDS) {
-    const text = renderToggleProtectionOutcome({ kind: "channel-not-set", subcommand }) ?? "";
+    const text = shownReplyText(renderToggleProtectionOutcome({ kind: "channel-not-set", subcommand }));
     const named = /\/set ([a-z-]+)/.exec(text)?.[1] ?? "";
     assert.ok(Object.hasOwn(SET_CHANNEL_FIELDS, named), `${subcommand}: ${text}`);
   }
-  assert.match(renderToggleProtectionOutcome({ kind: "channel-not-set", subcommand: "threat-protection" }) ?? "", /\/set threat-alert-channel/);
+  assert.match(shownReplyText(renderToggleProtectionOutcome({ kind: "channel-not-set", subcommand: "threat-protection" })), /\/set threat-alert-channel/);
 });
 
 test("in engleza pornirea si oprirea sunt spuse ca actiuni", () => {
-  const shown = (command: "start" | "stop"): string => inLanguage("en", () => renderToggleProtectionOutcome({ kind: "toggled", command, subcommand: "anti-raid", degraded: null }) ?? "");
+  const shown = (command: "start" | "stop"): string => inLanguage("en", () => shownReplyText(renderToggleProtectionOutcome({ kind: "toggled", command, subcommand: "anti-raid", degraded: null })));
   assert.match(shown("start"), /was turned on/);
   assert.match(shown("stop"), /was turned off/);
 });

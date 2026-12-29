@@ -53,9 +53,9 @@ export function computeMissingChannelPerms(channel: unknown, botId: string, Perm
 
 export function formatMissingChannelPerms(missing: string[] | null | undefined): string {
   if (missing && missing.length > 0) {
-    return tr`Eroare: Nu pot activa notificarile pe acest canal. Lipsesc permisiunile: ${missing.map(label => `**${label}**`).join(", ")}. Adauga-le rolului botului pe acest canal si reincearca.`;
+    return tr`Nu pot activa notificarile pe acest canal. Lipsesc permisiunile: ${missing.map(label => `**${label}**`).join(", ")}. Adauga-le rolului botului pe acest canal si reincearca.`;
   }
-  return tr`Eroare: Nu pot activa notificarile pe acest canal. Am nevoie de **View Channel**, **Send Messages** si **Embed Links**.`;
+  return tr`Nu pot activa notificarile pe acest canal. Am nevoie de **View Channel**, **Send Messages** si **Embed Links**.`;
 }
 
 interface ChannelPermissionChecksDeps {

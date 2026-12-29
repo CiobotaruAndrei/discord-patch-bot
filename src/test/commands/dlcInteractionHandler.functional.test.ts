@@ -8,6 +8,7 @@ import { valueAt } from "../recordedValuePath.js";
 
 
 import dlcHandlerModule from "../../features/dlc/commands/dlcInteractionHandler.js";
+import { showingRefusal } from "../shownReplyText.js";
 const dlcHandler = dlcHandlerModule;
 
 function makeDlcInteraction(gameText: string | null = "cs2") {
@@ -83,7 +84,7 @@ test("dlc handler factory reports not-found when Steam search returns empty", as
   deps.searchSteamGameByName = async () => [];
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
-  await handlers.handleDlcInteraction(interaction);
+  await showingRefusal(handlers.handleDlcInteraction(interaction), text => replies.push(text));
 
   assert.match(String(replies[replies.length - 1]), /Nu am gasit niciun rezultat pe Steam/);
 });
@@ -94,7 +95,7 @@ test("dlc handler factory detects age-gate via cheerio selectors", async () => {
   deps.safeCheerioLoad = steamPageLoad({ hasAgeGate: true });
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
-  await handlers.handleDlcInteraction(interaction);
+  await showingRefusal(handlers.handleDlcInteraction(interaction), text => replies.push(text));
 
   assert.match(String(replies[replies.length - 1]), /verificare de varsta/);
 });
@@ -106,7 +107,7 @@ test("dlc handler factory falls back to schema-drift message when no DLC rows AN
   deps.safeCheerioLoad = steamPageLoad({ dlcRows: [], hasPurchaseGame: false });
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
-  await handlers.handleDlcInteraction(interaction);
+  await showingRefusal(handlers.handleDlcInteraction(interaction), text => replies.push(text));
 
   assert.match(String(replies[replies.length - 1]), /Structura paginii.*nu a putut fi interpretata/);
 });
@@ -117,7 +118,7 @@ test("dlc handler factory reports no-DLC when purchase block exists but rows are
   deps.safeCheerioLoad = steamPageLoad({ dlcRows: [], hasPurchaseGame: true });
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
-  await handlers.handleDlcInteraction(interaction);
+  await showingRefusal(handlers.handleDlcInteraction(interaction), text => replies.push(text));
 
   assert.match(String(replies[replies.length - 1]), /nu are niciun DLC listat separat/);
 });

@@ -8,6 +8,7 @@ import { activeSubscriptionChannel, baselineFailureText, createSubscriptionServi
 import { resolveWatchedGames } from "../../player-count/playerCountWatchlist.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { success } from "../../../shared/commandReply.js";
 
 export function createUpdatesSubscriptionFamily(deps: SubscriptionInteractionDeps): SubscriptionFamily {
   const { getLatestForAllGames, seedSeenUpdates, safeEdit, formatUserError } = deps;
@@ -30,7 +31,7 @@ export function createUpdatesSubscriptionFamily(deps: SubscriptionInteractionDep
         await safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, tr`Nu am activat update-urile fiindca baseline-ul initial nu a putut fi incarcat.`), outcome.keptChannelId));
         return handledCommandError(errorDetail(outcome.error));
       }
-      return safeEdit(interaction, tr`OK: Update-uri automate activate.`);
+      return safeEdit(interaction, success(tr`Update-uri automate activate.`));
     } catch (err: unknown) {
       throw commandFailure(err, tr`Eroare la activarea update-urilor.`);
     }
@@ -38,7 +39,7 @@ export function createUpdatesSubscriptionFamily(deps: SubscriptionInteractionDep
 
   async function stop(interaction: SubscriptionInteraction, guildId: string) {
     await service.stopUpdates(guildId);
-    return safeEdit(interaction, tr`OK: Update-uri oprite.`);
+    return safeEdit(interaction, success(tr`Update-uri oprite.`));
   }
 
   return { start, stop };

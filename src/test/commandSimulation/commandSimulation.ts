@@ -30,6 +30,7 @@ export interface SimulatedRun {
   activity: DiscordActivity;
   problems: string[];
   failure: string | null;
+  refusal: string | null;
   logged: string[];
   texts: string[];
 }
@@ -172,6 +173,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     logged.length = 0;
     const problems: string[] = [];
     let failure: string | null = null;
+    let refusal: string | null = null;
     handled = Promise.resolve();
     receive("INTERACTION_CREATE", interactionPayload(data, options));
     const work = handled;
@@ -181,7 +183,9 @@ export async function startCommandSimulation(sources: SourceCondition = "working
       const tooLong = new Promise<never>((_resolve, reject) => {
         deadline = setTimeout(() => reject(new Error("comanda nu s-a terminat")), TIMEOUT_MS);
       });
-      failure = handledCommandErrorOf(await Promise.race([work, tooLong]))?.reason ?? null;
+      const unfinished = handledCommandErrorOf(await Promise.race([work, tooLong]));
+      if (unfinished?.refused) refusal = unfinished.reason;
+      else failure = unfinished?.reason ?? null;
       for (const startedAt = performance.now(); activity.acknowledgements.length === 0 && performance.now() - startedAt < BUTTON_TIMEOUT_MS;) await delay(SETTLE_MS);
       await Promise.race([collectorWork.settled(), tooLong]);
     } catch (error: unknown) {
@@ -192,7 +196,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     }
     if (activity.acknowledgements.length === 0) problems.push("comanda nu a raspuns");
     problems.push(...activity.problems);
-    return { activity, problems, failure, logged: [...logged], texts: activity.messages.flatMap(({ message }) => visibleTexts(message)) };
+    return { activity, problems, failure, refusal, logged: [...logged], texts: activity.messages.flatMap(({ message }) => visibleTexts(message)) };
   }
 
   return {

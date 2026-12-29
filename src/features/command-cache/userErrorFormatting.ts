@@ -1,6 +1,6 @@
 import type { LoggerFunction } from "../../shared/logging.js";
 import { UserFacingError } from "../../shared/errors.js";
-import { failureText } from "../command-routing/commandFailure.js";
+import { failureText } from "../../shared/commandReply.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 interface UserErrorFormattingDeps {

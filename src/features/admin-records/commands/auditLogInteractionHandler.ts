@@ -32,6 +32,7 @@ import {
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { refusal } from "../../../shared/commandReply.js";
 
 type InteractionPayload = DiscordReplyPayload;
 
@@ -147,12 +148,11 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
     const guildId = interaction.guild?.id;
     if (!guildId) return undefined;
     await safeDefer(interaction, true);
-    const respond = (content: string): Promise<unknown> => safeEdit(interaction, { content, allowedMentions: NO_MENTIONS });
     if (isCommand(interaction, "bot-log older", "server-log older")) {
       const options = optionsOf(interaction, "bot-log older", "server-log older");
       const range = parseAuditDateRange(options.text("period"), options.text("start"));
       if (!range) {
-        return respond(tr`Eroare: foloseste \`period:zi\` sau \`period:saptamana\` cu \`start:YYYY-MM-DD\`, ori \`period:luna\` cu \`start:YYYY-MM\`.`);
+        throw refusal(tr`foloseste \`period:zi\` sau \`period:saptamana\` cu \`start:YYYY-MM-DD\`, ori \`period:luna\` cu \`start:YYYY-MM\`.`);
       }
       return deliverOlderBatches(interaction, guildId, frozenAt(range, new Date()), offsetFromInteraction(interaction));
     }

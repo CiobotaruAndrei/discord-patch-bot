@@ -15,6 +15,7 @@ import { errorMessage } from "../../../shared/errors.js";
 import { createLoadEstimate } from "./loadEstimate.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { refusal, success } from "../../../shared/commandReply.js";
 
 const SNAPSHOT_FALLBACK_MAX_AGE_MS = 60 * 60 * 1000;
 
@@ -141,12 +142,9 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
       .sort((left, right) => publishedTime(right.latest.timestamp) - publishedTime(left.latest.timestamp));
     if (!valid.length) {
       endLog("no_data");
-      return safeEdit(
-        interaction,
-        enabledSet
-          ? tr`Eroare: Nu am date disponibile pentru jocurile active ale acestui server.`
-          : tr`Eroare: Nu am date disponibile.`
-      );
+      throw refusal(enabledSet
+        ? tr`Nu am date disponibile pentru jocurile active ale acestui server.`
+        : tr`Nu am date disponibile.`);
     }
     const mode: NotificationMode = guild?.notificationMode || "detailed";
     const shownKeys = new Set(valid.map(record => record.game.key));
@@ -154,8 +152,8 @@ export function createLatestUpdatesHandler(deps: LatestUpdatesHandlerDeps) {
       .filter(game => (!enabledSet || enabledSet.has(game.key)) && !shownKeys.has(game.key))
       .map(game => game.name));
     const loadedNote = snapshotAgeMin === null
-      ? tr`OK: Date incarcate!`
-      : tr`OK: Update-uri incarcate din ultimul snapshot salvat (fetch-ul live a esuat) - vechime ~${snapshotAgeMin} min.`;
+      ? success(tr`Date incarcate!`)
+      : success(tr`Update-uri incarcate din ultimul snapshot salvat (fetch-ul live a esuat) - vechime ~${snapshotAgeMin} min.`);
     const msg = await safeEdit(interaction, `${loadedNote}${missingNote}`);
     const generateEmbeds = async (page: number, totalP: number, currentMode: NotificationMode) =>
       valid.slice(page * ITEMS_PER_PAGE, (page + 1) * ITEMS_PER_PAGE).map((r) =>

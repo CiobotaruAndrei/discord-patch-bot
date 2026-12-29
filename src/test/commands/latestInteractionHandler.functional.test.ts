@@ -12,6 +12,7 @@ import { normalizedUpdate } from "../notificationServiceTestKit.js";
 
 
 import type { DealInfo } from "../../sources/sourceTypes.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 type Recorded = { name: string; args: unknown[] };
 type HandlerDeps = Parameters<typeof latestHandlerModule.buildCommandHandler>[0];
@@ -92,7 +93,6 @@ function makeContext(overrides: Partial<HandlerDeps> = {}) {
     DEFAULT_CURRENCY: "USD",
     ITEMS_PER_PAGE: 5,
     MAX_DEALS: 25,
-    MessageFlags: { Ephemeral: 64 }
   };
 
   const handleInteraction = routeThrough(latestHandlerModule.buildCommandHandler({ ...base, ...overrides }), async interaction => { log("delegated", valueAt(interaction, "commandName")); });
@@ -247,7 +247,7 @@ test("/latest with unknown sub returns ephemeral error reply", async () => {
     ephemeralReply: async (p: unknown) => { replied = p; return undefined; }
   });
   const { context } = makeContext();
-  await context.handleInteraction(interaction, []);
+  await showingRefusal(context.handleInteraction(interaction, []), text => { replied = { content: text }; });
   assert.match(String(valueAt(replied, "content")), /Subcomanda `\/latest future-feature` nu este recunoscuta/);
 });
 
@@ -274,10 +274,10 @@ test("/latest updates with enabledGames filter returns no_data when game not ena
     getGuildSettings: async () => ({ _id: "guild-1", enabledGames: ["other_game"], notificationMode: "detailed", currency: "USD" }),
     safeEdit: async (_int: unknown, payload: unknown) => { editArg = payload; return idleInteractionMessage(); }
   });
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeInteraction({ sub: "updates" }),
     [{ key: "cs2", name: "CS2" }]
-  );
+  ), text => { editArg = text; });
   assert.match(String(editArg), /Nu am date disponibile pentru jocurile active/);
 });
 
@@ -287,10 +287,10 @@ test("/latest reduceri returns no_data when dealPassesFilters drops everything",
     dealPassesFilters: () => false,
     safeEdit: async (_int: unknown, payload: unknown) => { editArg = payload; return idleInteractionMessage(); }
   });
-  await context.handleInteraction(
+  await showingRefusal(context.handleInteraction(
     makeInteraction({ sub: "reduceri" }),
     []
-  );
+  ), text => { editArg = text; });
   assert.match(String(editArg), /Nu am gasit oferte care sa corespunda/);
 });
 
@@ -300,7 +300,9 @@ test("/latest updates: rezultatul integral all-null NU otraveste cache-ul global
     setUpdatesCache: (data: unknown) => { cacheWrites.push(data); },
     getLatestForAllGames: async games => games.map(game => ({ game, latest: null, error: "ECONNRESET" }))
   });
-  await context.handleInteraction(makeInteraction({ sub: "updates" }), [{ key: "cs2", name: "CS2" }]);
+  const shown: string[] = [];
+  await showingRefusal(context.handleInteraction(makeInteraction({ sub: "updates" }), [{ key: "cs2", name: "CS2" }]), text => shown.push(text));
+  assert.deepEqual(shown, ["Eroare: Nu am date disponibile."]);
   assert.equal(cacheWrites.length, 0,
     "regresie: o cadere totala a surselor in timpul comenzii bloca /latest pe <Nu am date disponibile> pana expira TTL-ul, fara refetch");
 });

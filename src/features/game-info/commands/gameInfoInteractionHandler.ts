@@ -49,6 +49,7 @@ import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { isRefusal, refusal } from "../../../shared/commandReply.js";
 const { mapWithConcurrency } = ________shared_utilities;
 
 type SteamSearchCandidate = { id?: string | number; name?: string };
@@ -134,7 +135,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
     if (command === "best") {
       const budget = optionsOf(interaction, "best deals under").number("buget");
       if (!Number.isFinite(budget) || budget <= 0) {
-        return safeEdit(interaction, tr`Eroare: \`buget\` trebuie sa fie un numar pozitiv.`);
+        throw refusal(tr`\`buget\` trebuie sa fie un numar pozitiv.`);
       }
       return safeEdit(interaction, withNote(incompleteStoresNote(deals), buildBestDealsEmbed(deals, budget, currency, limit, deps.formatPrice)));
     }
@@ -145,10 +146,10 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
     const query = (isOneOf(GAME_SUBCOMMANDS, kind)
       ? optionsOf(interaction, ...GAME_PATHS).text("joc")
       : optionsOf(interaction, ...STEAM_GAME_PATHS).text("game")).trim();
-    if (!query) return safeEdit(interaction, tr`Eroare: trebuie sa specifici jocul.`);
+    if (!query) throw refusal(tr`trebuie sa specifici jocul.`);
     const currency = await resolveCurrency(interaction);
     const resolved = await lookup.resolveSteam(query, currency, games);
-    if (!resolved) return safeEdit(interaction, tr`Eroare: nu am gasit jocul \`${query}\` pe Steam.`);
+    if (!resolved) throw refusal(tr`nu am gasit jocul \`${query}\` pe Steam.`);
     const { appId, details } = resolved;
     if (kind === "review-trend") {
       const { review, analysis } = await assembleReviewTrend(appId, query, {
@@ -191,7 +192,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
     const limit = clampResultLimit(optionsOf(interaction, "top active games").integerIfGiven("numar"));
     const selectedGames = selectTopActiveGames(games);
     if (!selectedGames.length) {
-      return safeEdit(interaction, tr`Eroare: nu am jocuri cunoscute cu Steam appId pentru player-count.`);
+      throw refusal(tr`nu am jocuri cunoscute cu Steam appId pentru player-count.`);
     }
     const { playerCounts, notChecked } = await assembleTopActive(selectedGames, {
       readFreshSnapshots: lookup.readFreshSnapshots,
@@ -221,6 +222,10 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
       endLog("ok");
       return result;
     } catch (err) {
+      if (isRefusal(err)) {
+        endLog("refused", { reason: errorMessage(err) });
+        throw err;
+      }
       const msg = err instanceof Error ? err.message : String(err);
       deps.logger("WARN", "GAME_INFO", `Eroare la /${command}`, { errorMsg: msg });
       endLog("error", { errorMsg: msg });

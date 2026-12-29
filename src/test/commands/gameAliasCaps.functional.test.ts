@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import mod from "../../features/guild-config/commands/watchlistCoverageAndAliasHandler.js";
 import { MAX_ALIASES_PER_GAME, MAX_TOTAL_GAME_ALIASES } from "../../features/guild-config/gameAliasService.js";
 import type { GameConfig } from "../../config/configTypes.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 const game: GameConfig = { key: "cs2", name: "Counter-Strike 2", type: "steam" };
 
@@ -64,7 +65,7 @@ test("game-alias add refuza peste limita per joc, fara scriere in Mongo (audit #
   const full = Array.from({ length: MAX_ALIASES_PER_GAME }, (_unused, index) => `alias${index}`);
   const handler = makeHandler({ cs2: full }, log, replies);
 
-  await handler.handle(aliasInteraction("aliasnou"), [game]);
+  await showingRefusal(handler.handle(aliasInteraction("aliasnou"), [game]), text => replies.push(text));
 
   assert.equal(log.finds.length + log.updates.length, 0, "peste limita per joc nu se scrie in Mongo");
   assert.match(String(replies.at(-1)), new RegExp(`limita de ${MAX_ALIASES_PER_GAME}`));
@@ -84,7 +85,7 @@ test("game-alias add refuza peste limita totala pe server, fara scriere (audit #
   }
   const handler = makeHandler(distributed, log, replies);
 
-  await handler.handle(aliasInteraction("aliasnou"), [game]);
+  await showingRefusal(handler.handle(aliasInteraction("aliasnou"), [game]), text => replies.push(text));
 
   assert.equal(log.finds.length + log.updates.length, 0, "peste limita totala nu se scrie in Mongo");
   assert.match(String(replies.at(-1)), new RegExp(`limita totala de ${MAX_TOTAL_GAME_ALIASES}`));
@@ -110,7 +111,7 @@ test("game-alias add raporteaza cursa cand plafonul atomic respinge scrierea (al
   const replies: unknown[] = [];
   const handler = makeHandler({ cs2: ["cs"] }, log, replies, { addResult: { cs2: ["cs"] } });
 
-  await handler.handle(aliasInteraction("counter"), [game]);
+  await showingRefusal(handler.handle(aliasInteraction("counter"), [game]), text => replies.push(text));
 
   assert.match(String(replies.at(-1)), /comanda concurenta/, "cand aliasul nu e prezent dupa update-ul atomic, se raporteaza cursa, nu succes");
 });

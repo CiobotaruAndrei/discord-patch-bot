@@ -8,6 +8,7 @@ import { activeSubscriptionChannel, baselineFailureText, createSubscriptionServi
 import { resolveWatchedGames } from "../../player-count/playerCountWatchlist.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { success } from "../../../shared/commandReply.js";
 
 const PENDING_GAMES_SHOWN = 10;
 
@@ -37,7 +38,7 @@ export function createDlcSubscriptionFamily(deps: SubscriptionInteractionDeps): 
         await safeEdit(interaction, baselineFailureText(formatUserError(outcome.error, tr`Nu am activat notificarile DLC fiindca baseline-ul initial nu a putut fi incarcat.`), outcome.keptChannelId));
         return handledCommandError(errorDetail(outcome.error));
       }
-      return safeEdit(interaction, tr`OK: notificarile DLC au fost activate pentru jocurile active ale serverului.${pendingGamesNote(pendingGames)}`);
+      return safeEdit(interaction, success(tr`notificarile DLC au fost activate pentru jocurile active ale serverului.${pendingGamesNote(pendingGames)}`));
     } catch (err: unknown) {
       throw commandFailure(err, tr`Eroare la configurarea notificarilor DLC.`);
     }
@@ -45,7 +46,7 @@ export function createDlcSubscriptionFamily(deps: SubscriptionInteractionDeps): 
 
   async function stop(interaction: SubscriptionInteraction, guildId: string) {
     await service.stopDlc(guildId);
-    return safeEdit(interaction, tr`OK: Notificarile DLC au fost oprite.`);
+    return safeEdit(interaction, success(tr`Notificarile DLC au fost oprite.`));
   }
 
   return { start, stop };

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import installGameFilterHandlers from "../../features/guild-config/commands/gameFilterHandlers.js";
 import installStatusHandler from "../../features/bot-status/commands/statusInteractionHandler.js";
+import { showingRefusal } from "../shownReplyText.js";
 
 function attachInteractions(deps: ReturnType<typeof makeContext>) {
   return {
@@ -99,12 +100,12 @@ test("/set games add still rejects keys not in the current config", async () => 
   const mongoCalls: unknown[][] = [];
   const context = attachInteractions(makeContext(replies, mongoCalls));
 
-  await context.handleSetGames(
+  await showingRefusal(context.handleSetGames(
     makeSetGamesInteraction("add", "no-such-game"),
     [{ key: "cs2", name: "Counter-Strike 2" }],
     "add",
     "guild-1"
-  );
+  ), text => replies.push(text));
 
   assert.equal(mongoCalls.length, 0, "add must NOT write a stale key to Mongo");
   assert.match(String(replies[0]),

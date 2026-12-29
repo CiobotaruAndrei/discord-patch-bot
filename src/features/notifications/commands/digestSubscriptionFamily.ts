@@ -5,6 +5,7 @@ import { DEFAULT_DIGEST_HOUR, firstDigestToday } from "../dailyDigestSchedule.js
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import { optionsOf } from "../../command-routing/receivedOptions.js";
+import { refusal, success } from "../../../shared/commandReply.js";
 
 const LOCAL_TIME_ZONE = "Europe/Bucharest";
 
@@ -18,7 +19,7 @@ export function createDigestSubscriptionFamily(deps: SubscriptionInteractionDeps
       const chosenBefore = settings?.digestEnabled === true || (settings?.timezone ?? "UTC") !== "UTC";
       const saved = chosenBefore && settings?.timezone ? settings.timezone : LOCAL_TIME_ZONE;
       const timezone = optionsOf(interaction, "start daily-digest").textIfGiven("fus-orar") ?? saved;
-      if (!isTimeZone(timezone)) return safeEdit(interaction, tr`Eroare: fusul orar \`${timezone.slice(0, 60)}\` nu exista. Exemplu: Europe/Bucharest.`);
+      if (!isTimeZone(timezone)) throw refusal(tr`fusul orar \`${timezone.slice(0, 60)}\` nu exista. Exemplu: Europe/Bucharest.`);
       const first = firstDigestToday(hour, timezone, now());
       await enableDigest(
         GuildModel, guildId,
@@ -29,7 +30,7 @@ export function createDigestSubscriptionFamily(deps: SubscriptionInteractionDeps
       const covered = sources.length
         ? tr`De acum ${sources.join(tr` si `)} nu mai vin pe rand, ci intr-un singur mesaj pe zi.`
         : tr`Rezumatul strange update-urile si reducerile; porneste-le cu \`/start updates\` si \`/start reduceri\`.`;
-      return safeEdit(interaction, tr`OK: rezumatul zilnic vine in <#${channel.id}> la ora ${hour}:00 (${timezone}), primul ${first.today ? tr`azi` : tr`maine`}. ${covered}`);
+      return safeEdit(interaction, success(tr`rezumatul zilnic vine in <#${channel.id}> la ora ${hour}:00 (${timezone}), primul ${first.today ? tr`azi` : tr`maine`}. ${covered}`));
     } catch (err: unknown) {
       throw commandFailure(err, tr`Eroare la pornirea rezumatului zilnic.`);
     }
@@ -37,7 +38,7 @@ export function createDigestSubscriptionFamily(deps: SubscriptionInteractionDeps
 
   async function stop(interaction: SubscriptionInteraction, guildId: string) {
     await disableDigest(GuildModel, guildId, OP_UPDATE_OPTS);
-    return safeEdit(interaction, tr`OK: rezumatul zilnic a fost oprit. Update-urile si reducerile vin din nou imediat, in canalele lor.`);
+    return safeEdit(interaction, success(tr`rezumatul zilnic a fost oprit. Update-urile si reducerile vin din nou imediat, in canalele lor.`));
   }
 
   return { start, stop };

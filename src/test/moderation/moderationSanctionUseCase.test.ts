@@ -10,6 +10,7 @@ import {
   type WarningChannel
 } from "../../features/moderation/moderationSanctionUseCase.js";
 import { moderationOutcomeMessage } from "../../features/moderation/moderationOutcomeMessages.js";
+import { shownReplyText } from "../shownReplyText.js";
 
 const NOW = 1_700_000_000_000;
 
@@ -279,7 +280,7 @@ const OUTCOME_SAMPLES: { [K in ModerationOutcome["kind"]]: Extract<ModerationOut
 test("fiecare rezultat posibil are un mesaj propriu pentru utilizator", () => {
   const messages = new Map<string, string>();
   for (const [kind, outcome] of Object.entries(OUTCOME_SAMPLES)) {
-    const message = moderationOutcomeMessage(outcome, "Ana (<@u1>)");
+    const message = shownReplyText(moderationOutcomeMessage(outcome, "Ana (<@u1>)"));
     assert.ok(message.length > 0, `${kind} are mesaj`);
     const duplicate = [...messages.entries()].find(([, existing]) => existing === message);
     assert.equal(duplicate, undefined, `${kind} si ${duplicate?.[0]} nu pot avea acelasi mesaj: userul nu ar sti ce s-a intamplat`);
@@ -290,11 +291,11 @@ test("fiecare rezultat posibil are un mesaj propriu pentru utilizator", () => {
 
 test("mesajele de eliminare a sanctiunii trimit userul catre comanda corecta", () => {
   assert.match(
-    moderationOutcomeMessage({ kind: "wrong-sanction-type", has: "mute", asked: "timeout" }, "Ana"),
+    shownReplyText(moderationOutcomeMessage({ kind: "wrong-sanction-type", has: "mute", asked: "timeout" }, "Ana")),
     /are mute, nu timeout\. Foloseste `\/mute remove`/
   );
   assert.match(
-    moderationOutcomeMessage({ kind: "wrong-sanction-type", has: "timeout", asked: "mute" }, "Ana"),
+    shownReplyText(moderationOutcomeMessage({ kind: "wrong-sanction-type", has: "timeout", asked: "mute" }, "Ana")),
     /are timeout, nu mute\. Foloseste `\/timeout remove`/
   );
 });
