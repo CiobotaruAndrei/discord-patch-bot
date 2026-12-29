@@ -1,5 +1,6 @@
 "use strict";
 
+import { waitFor } from "../../shared/wait.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { readAuditEntries } from "../../shared/auditLogReading.js";
@@ -45,7 +46,7 @@ export async function readGuildWebhookBaseline(guild: unknown): Promise<WebhookB
 export function adaptWebhookGuardChannel(
   channel: unknown,
   now: () => number = Date.now,
-  wait: (ms: number) => Promise<void> = ms => new Promise(resolve => setTimeout(resolve, ms))
+  wait: (ms: number) => Promise<void> = waitFor
 ): WebhookGuardChannel | null {
   const { guild } = recordOf(channel);
   const guildId = identifierAt(guild, "id");

@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { errorMessage } from "../../shared/errors.js";
 import { msg, tr, translated } from "../../shared/language/botLanguage.js";
 import { summarizeSourceHealth, type SourceHealthDoc, type SourceHealthSummary } from "../../sources/sourceHealth.js";
@@ -87,7 +88,7 @@ interface WeeklyOperatorReportDeps {
   client: { isReady(): boolean; guilds?: { cache: { values(): Iterable<unknown> } } };
   loadSourceHealth(): Promise<SourceHealthDoc[]>;
   send(buildPayload: () => OperatorReportPayload): Promise<void>;
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
   now?: () => Date;
 }
 

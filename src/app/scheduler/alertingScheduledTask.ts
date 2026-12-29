@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { createScheduledTaskRunner, type ScheduledTaskRunner } from "./scheduledTaskRunner.js";
 import type { ScheduledTaskMetricRecorder } from "../../shared/metricRecorderPorts.js";
 
@@ -5,7 +6,7 @@ const ALERT_AFTER_CONSECUTIVE_FAILURES = 3;
 
 export interface ScheduledTaskReporting {
   metrics: ScheduledTaskMetricRecorder;
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
   adminAlert(kind: string, title: string, body: string): Promise<unknown>;
   errorMessage(err: unknown): string;
   errorDetail(err: unknown): string;

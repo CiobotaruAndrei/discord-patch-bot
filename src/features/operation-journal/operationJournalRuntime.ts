@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { isOneOf, isRecord } from "../../shared/unknownValues.js";
 import type { TransactionRunner } from "../../shared/transactionPort.js";
 import type { SliceUpdate } from "../../shared/guildDomainSliceStore.js";
@@ -14,8 +15,6 @@ import { deleteAdminAccessRule, saveAdminAccessRule } from "../admin-access/admi
 import type { AdminCommandAccessConfig } from "../guild-config/adminAccessSettingsTypes.js";
 import { isAdminScopeId, type AdminScopeId } from "../admin-access/adminScopeIds.js";
 import { executorsFrom, schemaVersionsFrom, type OperationCodecTable } from "./operationCodec.js";
-
-type JournalLogger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 export const RESET_CONFIG_KIND = "reset-config";
 export const BACKUP_LOAD_KIND = "backup-load";
@@ -112,7 +111,7 @@ interface OperationJournalRuntimeDeps {
   approvalModels?: readonly ApprovalCancellationModel[];
   guildSliceModels?: Readonly<Record<string, GuildSliceCopyModelLike>>;
   transactionRunner?: TransactionRunner;
-  logger: JournalLogger;
+  logger: LoggerFunction;
 }
 
 function record(value: unknown): Record<string, unknown> | null {

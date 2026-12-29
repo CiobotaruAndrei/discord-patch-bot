@@ -1,5 +1,6 @@
 "use strict";
 
+import { waitFor } from "../../shared/wait.js";
 import type { PermissionDelegationRuntimeDeps, AuditMatch, ChannelLike, GuildLike } from "./permissionDelegationContext.js";
 import { revertEach, failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, channelOverwriteMatch, closestAuditMatch, isTrustedActor, matchWithRetry, explicitlyHas, requireBitfield, overwrites, CHANNEL_PROTECTED_PERMISSIONS } from "./permissionDelegationContext.js";
 import { collectStepFailures } from "../../shared/stepFailures.js";
@@ -11,10 +12,9 @@ import { tr } from "../../shared/language/botLanguage.js";
 
 export function createChannelDelegationRuntime(deps: PermissionDelegationRuntimeDeps, observer: SensitiveActionObserver) {
   const now = deps.now ?? Date.now;
-  const wait = deps.wait ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
+  const wait = deps.wait ?? waitFor;
   const { observeSensitiveAction, shouldSendIndividualAlert, markProcessed, processedAuditEntries } = observer;
   const authorized = createDelegationAuthorizer(deps);
-
 
   async function handleChannelUpdate(previous: ChannelLike, next: ChannelLike): Promise<void> {
     const guild = next.guild;
@@ -110,7 +110,6 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
     }
     steps.rethrowFirst();
   }
-
 
   return { handleChannelUpdate, handleWebhookUpdate };
 }

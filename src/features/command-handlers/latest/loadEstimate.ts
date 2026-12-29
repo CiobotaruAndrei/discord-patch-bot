@@ -1,10 +1,11 @@
+import type { LoggerFunction } from "../../../shared/logging.js";
 import { errorMessage } from "../../../shared/errors.js";
 
 interface LoadEstimateDeps {
   getSystemTimes: () => Promise<Partial<Record<LoadEstimateKey, number>>>;
   saveSystemTime: (key: string, value: number) => Promise<unknown>;
   smoothTime: (estimate: number, actual: number) => number;
-  logger: (level: string, context: string, msg: string, meta?: unknown) => void;
+  logger: LoggerFunction;
 }
 
 type LoadEstimateKey = "all" | "single" | "reduceri";

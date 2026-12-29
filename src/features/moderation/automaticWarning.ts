@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { randomUUID } from "node:crypto";
 import { applyWarnLimitBan, type WarnLimitBanOutcome } from "./warnLimitBan.js";
 import { errorDetail } from "../../shared/errors.js";
@@ -15,7 +16,7 @@ interface AutomaticWarningDeps {
   readGuild(guildId: string): unknown;
   readUsers(): unknown;
   botUserId(): string;
-  logger?(level: string, context: string, message: string, meta?: unknown): void;
+  logger?: LoggerFunction;
 }
 
 export interface AutomaticWarning {

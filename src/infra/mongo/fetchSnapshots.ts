@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { dateOrNull, recordOf } from "../../shared/unknownValues.js";
 
 interface FetchSnapshotDoc {
@@ -8,7 +9,6 @@ interface FetchSnapshotDoc {
   fetchedAt?: unknown;
 }
 
-type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
 type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { retries?: number; label?: string }) => Promise<T>;
 
 interface LoadedFetchSnapshot {
@@ -37,7 +37,7 @@ type LoadDealsFetchSnapshots = () => Promise<LoadedDealsFetchSnapshot[]>;
 interface FetchSnapshotsContext {
   FetchSnapshotModel: FetchSnapshotModelLike;
   withMongoRetry: WithMongoRetry;
-  logger: Logger;
+  logger: LoggerFunction;
   saveFetchSnapshot?: SaveFetchSnapshot;
   loadFetchSnapshot?: LoadFetchSnapshot;
   loadDealsFetchSnapshots?: LoadDealsFetchSnapshots;

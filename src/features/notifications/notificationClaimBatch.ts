@@ -1,6 +1,5 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
-
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 export type ClaimOutcome = { matchedCount?: number };
 
@@ -11,7 +10,7 @@ type ClaimBatchOptions<Candidate, Entry> = {
   pull?: () => Candidate | null;
   limit: number;
   context: string;
-  logger: Logger;
+  logger: LoggerFunction;
   claim: (candidate: Candidate) => Promise<ClaimOutcome>;
   prepare: (candidate: Candidate) => Entry | Promise<Entry>;
   rollback: (candidate: Candidate) => Promise<void>;

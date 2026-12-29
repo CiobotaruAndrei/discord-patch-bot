@@ -1,5 +1,7 @@
 "use strict";
 
+import type { CommandLogEnd } from "../command-presentation/presentationContracts.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import type {
@@ -22,9 +24,6 @@ import { sendPaginatedEdit } from "../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-type CommandLogEnd = (status?: string, extra?: Record<string, unknown>) => void;
-
 interface MaintenanceGuild {
   id: string;
   channels?: { cache?: { has?(id: string): boolean } };
@@ -39,7 +38,7 @@ interface CountModel {
 }
 
 interface MaintenanceDeps {
-  logger: Logger;
+  logger: LoggerFunction;
   enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   startCommandLog(interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>): CommandLogEnd;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;

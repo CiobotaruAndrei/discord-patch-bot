@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { SteamReviewData } from "../../sources/sourceTypes.js";
 import type { ReviewSnapshot } from "./reviewTrendAnalysis.js";
@@ -21,7 +22,7 @@ interface ReviewTrendSnapshotModelLike {
 interface ReviewTrendSnapshotDeps {
   ReviewTrendSnapshotModel: ReviewTrendSnapshotModelLike;
   fetchSteamReviewData(appId: string | number): Promise<SteamReviewData>;
-  logger(level: string, context: string, message: string, meta?: Record<string, string | number | boolean | null>): void;
+  logger: LoggerFunction;
 }
 
 export interface StoredReviewSnapshot extends ReviewSnapshot {

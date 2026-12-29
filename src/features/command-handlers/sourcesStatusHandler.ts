@@ -1,4 +1,6 @@
 "use strict";
+import type { CommandLogEnd } from "../command-presentation/presentationContracts.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
@@ -23,12 +25,10 @@ import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-type CommandLogEnd = (status?: string, endExtra?: Record<string, unknown>) => void;
 type InteractionPayload = string | { content?: string; embeds?: SourcesStatusEmbed[]; flags?: number };
 
 interface SourcesStatusDeps {
-  logger: Logger;
+  logger: LoggerFunction;
   enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
   startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
   safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
@@ -65,7 +65,6 @@ function createSourcesStatusHandler(deps: SourcesStatusDeps) {
 function isSourcesStatusCommand(interaction: unknown): boolean {
   return matchesGuildCommand(interaction, "sources status");
 }
-
 
 function buildSourcesStatusCommandHandler(target: SourcesStatusContext) {
   const handlers = createSourcesStatusHandler({

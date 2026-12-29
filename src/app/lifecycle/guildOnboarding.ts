@@ -1,10 +1,10 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { LifecycleDiscordChannel, LifecycleDiscordGuild } from "./lifecycleContracts.js";
 import { sendTargetOf, type SendTarget } from "../../features/notification-delivery/outboundChannel.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-type Logger = (level: "INFO" | "WARN" | "ERROR", context: string, message: string, meta?: unknown) => void;
 type CanSendEmbeds = (channel: LifecycleDiscordChannel, botId: string) => boolean;
 type ErrorFormatter = (err: unknown) => string;
 
@@ -43,7 +43,7 @@ export function selectOnboardingChannel(guild: OnboardingGuildLike, botId: strin
 }
 
 interface GuildOnboardingDeps {
-  logger: Logger;
+  logger: LoggerFunction;
   canSendEmbeds: CanSendEmbeds;
   errorMessage: ErrorFormatter;
 }

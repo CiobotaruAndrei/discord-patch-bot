@@ -1,4 +1,5 @@
 "use strict";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
@@ -23,16 +24,14 @@ import { updatedDocument } from "../../shared/persistenceOutcome.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-
 type InteractionPayload = DiscordReplyPayload;
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type GameFilterSurface = "set-games" | "watchlist";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & OptionalSubcommandGroupOption & StringOption>;
 
 type GameFilterInteractionDeps = {
   GuildModel: GuildWriteModel;
-  logger?: Logger;
+  logger?: LoggerFunction;
   getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
   safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
   safeEdit: (interaction: DiscordInteraction, payload: InteractionPayload) => Promise<unknown>;
@@ -152,7 +151,6 @@ function isSetGamesCommand(interaction: unknown): boolean {
 function isWatchlistCommand(interaction: unknown): boolean {
   return matchesGuildCommand(interaction, "watchlist show", "watchlist reset", "add watchlist", "remove watchlist");
 }
-
 
 function buildGameFilterCommandHandler(target: GameFilterContext) {
   const handlers = createGameFilterInteractionHandlers({

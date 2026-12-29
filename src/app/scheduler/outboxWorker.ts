@@ -1,4 +1,4 @@
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { ParseEnvNumber } from "../../shared/envNumberTypes.js";
 type AcquireDbLock = (jobName: string, ttlMs: number) => Promise<string | null>;
 type RenewDbLock = (jobName: string, token: string, ttlMs: number) => Promise<boolean>;
@@ -21,7 +21,6 @@ type DiscordClientLike = OutboxDiscordClient;
 interface LifecycleState {
   isShuttingDown: boolean;
 }
-
 
 interface OutboxDrainResult {
   sent?: number;
@@ -46,7 +45,7 @@ type AdminAlert = (kind: string, title: string, body: string) => Promise<unknown
 interface CreateOutboxWorkerDeps {
   mongoose: MongooseLike;
   client: DiscordClientLike;
-  logger: Logger;
+  logger: LoggerFunction;
   parseEnvNumber: ParseEnvNumber;
   acquireDbLock: AcquireDbLock;
   renewDbLock: RenewDbLock;

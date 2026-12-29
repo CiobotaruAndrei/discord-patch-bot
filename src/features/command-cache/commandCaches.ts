@@ -1,7 +1,6 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { CacheEntry, CommandCacheSizes, CommandRuntimeCache } from "./commandCacheTypes.js";
 import type { DealInfo, DlcCacheEntry, FetchResult, NormalizedUpdate } from "../../sources/sourceTypes.js";
-
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 export function cacheGetLRU<T>(map: Map<string, CacheEntry<T>>, key: string): T | null {
   const value = map.get(key);
@@ -32,7 +31,7 @@ export function cacheSetLRU<T>(map: Map<string, CacheEntry<T>>, key: string, dat
 }
 
 interface CommandCachesDeps {
-  logger: Logger;
+  logger: LoggerFunction;
   DEFAULT_CURRENCY: string;
   DEALS_CURRENCY_CACHE_MAX_SIZE: number;
   SINGLE_CACHE_MAX_SIZE: number;

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { dealPriceText } from "../../domain/deals/comparablePrice.js";
 import type {
@@ -24,7 +25,7 @@ import { tr } from "../../shared/language/botLanguage.js";
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
 interface GameOverviewDeps {
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
   enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;

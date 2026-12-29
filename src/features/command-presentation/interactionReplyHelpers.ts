@@ -1,12 +1,13 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { InteractionMessage } from "./paginationTypes.js";
-import type { CommandLogEnd, DeferEditInteraction, LoggableInteraction, PresentationLogger } from "./presentationContracts.js";
+import type { CommandLogEnd, DeferEditInteraction, LoggableInteraction } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 interface InteractionReplyHelpersDeps {
-  logger: PresentationLogger;
+  logger: LoggerFunction;
   checkUserCooldown(userId: unknown, command: string): { allowed: boolean; remainingMs?: number };
   MessageFlags: { Ephemeral: number };
 }

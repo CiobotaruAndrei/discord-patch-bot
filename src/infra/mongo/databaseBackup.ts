@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, open, readdir, rename, rm } from "node:fs/promises";
 import path from "node:path";
@@ -213,7 +214,7 @@ interface DailyBackupDeps {
   source: () => BackupSource;
   directory: string;
   keep: number;
-  logger: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger: LoggerFunction;
   now?: () => Date;
 }
 

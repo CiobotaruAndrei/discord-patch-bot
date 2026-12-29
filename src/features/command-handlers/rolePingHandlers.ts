@@ -1,4 +1,5 @@
 "use strict";
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { matchesGuildCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
@@ -21,16 +22,14 @@ import { callMethod } from "../../shared/objectMethods.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 
-
 type InteractionPayload = DiscordReplyPayload;
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type DiscordRole = { id: string; mentionable?: boolean };
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & OptionalSubcommandGroupOption & RoleOption<DiscordRole>>;
 
 type RolePingInteractionDeps = {
   GuildModel: GuildWriteModel;
-  logger?: Logger;
+  logger?: LoggerFunction;
   safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
   safeEdit: (interaction: DiscordInteraction, payload: InteractionPayload) => Promise<unknown>;
   formatUserError: (err: unknown, fallback: string) => string;
@@ -98,7 +97,6 @@ function createRolePingInteractionHandlers(deps: RolePingInteractionDeps) {
 function isSetRoleCommand(interaction: unknown): boolean {
   return matchesGuildCommand(interaction, "set role");
 }
-
 
 function buildRolePingCommandHandler(target: RolePingContext) {
   const handlers = createRolePingInteractionHandlers({

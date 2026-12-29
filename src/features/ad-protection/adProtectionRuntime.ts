@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { errorMessage } from "../../shared/errors.js";
 import { createAdProtectionRepository } from "./adProtectionRepository.js";
 import { hashAttachment } from "./adAttachmentHash.js";
@@ -33,7 +34,7 @@ interface AdProtectionRuntimeDeps {
   isRaidConfirmed?: (guildId: string) => Promise<boolean>;
   issueWarn: (guildId: string, userId: string, username: string, reason: string) => Promise<{ count: number; limit: number; autoBan: "applied" | "failed" | "not-reached" } | null>;
   publish: (guildId: string, body: string) => Promise<unknown>;
-  logger?: (level: string, scope: string, message: string, detail?: Record<string, unknown>) => void;
+  logger?: LoggerFunction;
   now?: () => number;
 }
 

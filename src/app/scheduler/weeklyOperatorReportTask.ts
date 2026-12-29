@@ -1,10 +1,11 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { createScheduledTaskRunner, type ScheduledTaskRunner } from "./scheduledTaskRunner.js";
 
 const CHECK_INTERVAL_MS = 30 * 60 * 1000;
 
 interface WeeklyOperatorReportTaskDeps {
   sendIfDue(): Promise<void>;
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
   errorDetail(err: unknown): string;
 }
 

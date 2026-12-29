@@ -1,8 +1,8 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type AdminAlert = (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string) => Promise<unknown>;
 type ErrorFormatter = (err: unknown) => string;
 
@@ -12,7 +12,7 @@ interface DatabaseStartupDeps {
   runMigrations(logger: unknown): Promise<{ applied: number[] }>;
   migrationsContinueOnError: boolean;
   recoverOperationJournal?: () => Promise<{ recovered: number; failed: number }>;
-  logger: Logger;
+  logger: LoggerFunction;
   adminAlert: AdminAlert;
   errorMessage: ErrorFormatter;
   errorDetail: ErrorFormatter;
@@ -52,7 +52,7 @@ export async function runDatabaseStartupPhase(deps: DatabaseStartupDeps): Promis
 
 interface CacheHydrationDeps {
   hydrateCaches(): Promise<void>;
-  logger: Logger;
+  logger: LoggerFunction;
   errorMessage: ErrorFormatter;
 }
 
@@ -70,7 +70,7 @@ interface HttpStartupDeps {
     listen(port: number | string, callback?: () => void): unknown;
   };
   port: number | string;
-  logger: Logger;
+  logger: LoggerFunction;
   adminAlert: AdminAlert;
   errorMessage: ErrorFormatter;
   errorDetail: ErrorFormatter;

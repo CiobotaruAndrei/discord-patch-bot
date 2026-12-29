@@ -1,12 +1,9 @@
 "use strict";
 
+import type { LogLevel, LoggerFunction } from "../../shared/logging.js";
 import type { InspectorMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import { spawn } from "node:child_process";
 import type { InspectionLimits, InspectionReport } from "./passiveArchiveInspection.js";
-
-export interface InspectorLogger {
-  (level: string, context: string, message: string, meta?: unknown): void;
-}
 
 interface InspectorStream {
   on(event: "data", listener: (chunk: Buffer) => void): unknown;
@@ -32,7 +29,7 @@ export type SpawnInspector = (command: string, args: string[], options: { stdio:
 interface InspectorDeps {
   binaryPath: string;
   spawnProcess?: SpawnInspector;
-  logger?: InspectorLogger;
+  logger?: LoggerFunction;
   metrics?: InspectorMetricRecorder;
   requestTimeoutMs?: number;
   maxRestarts?: number;
@@ -223,7 +220,7 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
   let onFrame: ((decoded: { report: InspectionReport; sandboxed: boolean }) => void) | null = null;
   let onBroken: ((failure: string) => void) | null = null;
 
-  const log = (level: string, message: string, meta?: unknown): void => {
+  const log = (level: LogLevel, message: string, meta?: unknown): void => {
     deps.logger?.(level, "NATIVE-INSPECTOR", message, meta);
   };
 

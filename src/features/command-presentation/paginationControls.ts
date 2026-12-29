@@ -1,8 +1,9 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { ComponentCollector, InteractionMessage } from "./paginationTypes.js";
 import type { NotificationMode } from "../guild-config/notificationSettingsTypes.js";
-import type { ActionRowComponent, ButtonComponent, PresentationLogger } from "./presentationContracts.js";
+import type { ActionRowComponent, ButtonComponent } from "./presentationContracts.js";
 import { errorMessage } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
@@ -18,7 +19,7 @@ interface PaginationControlsDeps {
   ComponentType: { Button: unknown };
   MessageFlags: { Ephemeral: number };
   COLLECTOR_TIMEOUT_MS: number;
-  logger: PresentationLogger;
+  logger: LoggerFunction;
 }
 
 function pageButtonId(prefix: string, direction: "prev" | "next", sessionId: string): string {

@@ -21,15 +21,16 @@ const MIGRATION_MANIFEST: MigrationManifest = {
   13: { checksum: "faaabf388cae5947f96f7e325a8f5ffb" },
   14: { checksum: "7fc37ff337e681bba34b71792bcc265c" },
   15: { checksum: "7448a8984ac950f0588afcf250057df4" },
-  16: { checksum: "f9e6f01d7ed9c5b13dbb87f602806def" },
+  16: { checksum: "33d1de7bb145e20a3be6b4d16e28c182", equivalentTo: ["f9e6f01d7ed9c5b13dbb87f602806def"] },
   17: { checksum: "73c5cb81826fc095cb8593e451c67577", equivalentTo: ["a46fa1408c05b24bb1fce49f40863feb"] },
   18: { checksum: "c98026ce128c04abb939a065ab67b112", equivalentTo: ["56ce63df694bf7b85c4d25ffee08db87"] },
   19: { checksum: "a53b082b2b83ee6a19d301ad05498dc4" },
-  20: { checksum: "9ba2259339d8fade04082dde26e2d12f" },
+  20: { checksum: "d8ca4e72e9ffdaff1d4d308e7155b9b9", equivalentTo: ["9ba2259339d8fade04082dde26e2d12f"] },
   21: { checksum: "eae62d01c3c4d90fdd7dd0040a7635b6" },
   22: { checksum: "006eb9f438022799838ee15b09219158" },
   23: { checksum: "5844a4dbafad9a92dd8565e975e757ac" },
-  24: { checksum: "8914dd80a610b0bb8d41a20a65315d60" }
+  24: { checksum: "8914dd80a610b0bb8d41a20a65315d60" },
+  25: { checksum: "d7fd9e9229dd5bed98aac308cd5ecace" }
 };
 
 export { MIGRATION_MANIFEST };

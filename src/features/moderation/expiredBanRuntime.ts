@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { errorDetail } from "../../shared/errors.js";
 import { inGuildLanguage } from "../../shared/language/guildLanguage.js";
 import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
@@ -15,7 +16,7 @@ interface ExpiredBanClient {
 interface ExpiredBanRuntimeDeps {
   ModerationCaseModel: ModerationCaseModelLike;
   getGuildSettings(guildId: string): Promise<unknown>;
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
   adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<unknown>;
   now?(): Date;
 }

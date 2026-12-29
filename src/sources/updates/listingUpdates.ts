@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { requestOptionsFor } from "../sourcePolicies.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 
@@ -17,7 +18,7 @@ interface ListingUpdatesDeps {
   safeCheerioLoad: (html: unknown) => CheerioAPI;
   cleanText: (text: unknown) => string;
   normalizeUpdate: (data: PatchUpdate) => NormalizedUpdate;
-  logger: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger: LoggerFunction;
   SchemaDriftError: SchemaDriftErrorClass;
   runConcurrent: RunConcurrent;
   FETCH_CONCURRENCY_LISTING: number;

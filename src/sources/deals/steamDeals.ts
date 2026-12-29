@@ -1,3 +1,4 @@
+import { waitFor } from "../../shared/wait.js";
 import { requestOptionsFor, SOURCE_POLICIES } from "../sourcePolicies.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo, SteamReviewData } from "../sourceTypes.js";
@@ -7,7 +8,6 @@ import type { DealCurrencyCode, HttpReq } from "./dealHelpers.js";
 import { decodeSteamFeaturedCategories, decodeSteamPriceBatch, decodeSteamReviewResponse } from "../responseDecoders.js";
 
 const STEAM_PRICE_BATCH_SIZE = 100;
-
 
 interface SteamDealsDeps {
   httpReq: HttpReq;
@@ -75,7 +75,7 @@ export function createSteamDeals(deps: SteamDealsDeps) {
         reviewsData.push(...chunkResults);
         const isLastBatch = i + STEAM_REVIEW_BATCH_SIZE >= steamSpecials.length;
         if (STEAM_REVIEW_BATCH_DELAY_MS > 0 && !isLastBatch) {
-          await new Promise(res => setTimeout(res, STEAM_REVIEW_BATCH_DELAY_MS));
+          await waitFor(STEAM_REVIEW_BATCH_DELAY_MS);
         }
       }
 

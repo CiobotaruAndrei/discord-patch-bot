@@ -1,8 +1,7 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { SourceHealthDoc } from "../../sources/sourceHealth.js";
-
-type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
 
 interface CircuitBreakerModelLike {
   find(filter: Record<string, unknown>): { lean(): Promise<unknown> };
@@ -12,7 +11,7 @@ type LoadSourceHealth = () => Promise<SourceHealthDoc[]>;
 
 interface SourceHealthContext {
   CircuitBreakerModel: CircuitBreakerModelLike;
-  logger: Logger;
+  logger: LoggerFunction;
   loadSourceHealth?: LoadSourceHealth;
 }
 

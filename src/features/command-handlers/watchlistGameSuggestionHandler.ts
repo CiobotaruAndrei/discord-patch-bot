@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import type {
@@ -27,7 +28,6 @@ import { tr } from "../../shared/language/botLanguage.js";
 const defaultRequireGuildAdmin: RequireGuildAdmin = defaultRequireGuildAdminModule;
 
 type InteractionPayload = DiscordReplyPayload;
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type RequireGuildAdmin = (interaction: DiscordInteraction) => Promise<boolean>;
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption & IntegerOption> & { user?: PartialInteractionUserRef | null };
@@ -40,7 +40,7 @@ interface WatchlistGameSuggestionDeps {
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   requireGuildAdmin: RequireGuildAdmin;
-  logger: Logger;
+  logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
 }
 

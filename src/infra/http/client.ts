@@ -1,3 +1,4 @@
+import { waitFor } from "../../shared/wait.js";
 import type { NormalizedUpdate } from "../../sources/sourceTypes.js";
 import http from "http";
 import https from "https";
@@ -50,7 +51,6 @@ interface HttpClientDeps {
   getAbortSignal?: () => AbortSignal | null | undefined;
   metricsRef?: HttpMetricsRef;
 }
-
 
 const USER_AGENTS = [
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -139,7 +139,7 @@ function buildHttpClientFrom(target: HttpClientDeps) {
       } catch (error) {
         if (errorCode(error) !== "EAI_AGAIN" || attempt >= retries) throw error;
         metrics().httpRetries++;
-        await new Promise(resolve => setTimeout(resolve, computeBackoffWaitMs(backoff * 2 ** attempt, null)));
+        await waitFor(computeBackoffWaitMs(backoff * 2 ** attempt, null));
       }
     }
   }
@@ -228,7 +228,7 @@ function buildHttpClientFrom(target: HttpClientDeps) {
         metrics().httpRetries++;
         logger("WARN", "HTTP", `Esec request [${status}] (incercarea ${i + 1}/${retries}), reincerc in ${waitMs}ms: ${loggableUrl(safeUrl)}`,
           { errMsg: errorMessage(err), is5xx, isNetworkErr, isRetryable4xx });
-        await new Promise(res => setTimeout(res, waitMs));
+        await waitFor(waitMs);
         backoff *= 2;
       }
     }

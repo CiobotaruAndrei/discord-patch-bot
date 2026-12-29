@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { matchesGuildCommand, receivedSubcommand, subcommandOf } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import type {
@@ -23,7 +24,6 @@ import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { msg, tr, translated } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 interface DiscordChannel {
   id: string;
@@ -51,7 +51,7 @@ interface FutureReleaseDeps {
   missingChannelPermsMessage(missing?: string[] | null): string;
   checkChannelPermissions(interaction: DiscordInteraction, channelId: string): Promise<ChannelPermissions | null>;
   makeActivationId(): string;
-  logger: Logger;
+  logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
 }
 

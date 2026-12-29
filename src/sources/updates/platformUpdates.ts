@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { ConditionalGet } from "./updatesContracts.js";
 import { requestOptionsFor, SOURCE_POLICIES } from "../sourcePolicies.js";
 import type { GameConfig } from "../../config/configTypes.js";
@@ -8,8 +9,6 @@ import type { HttpReq, RssParserLike } from "./updateHelpers.js";
 import { newestNewsItem } from "./newsFeedSelection.js";
 import { decodeFortniteBlogResponse } from "../responseDecoders.js";
 import { decodeMinecraftManifest, decodeRobloxVersion } from "../responseDecoders.js";
-
-
 
 const FORTNITE_INDEX_PAGE = /^\s*Fortnite News\b/i;
 
@@ -25,7 +24,7 @@ interface PlatformUpdatesDeps {
   stableUpdateId: (title: unknown, link: unknown) => string;
   fetchWithProxy: (targetUrl: string, options?: HttpRequestOptions) => Promise<string>;
   httpReq: HttpReq;
-  logger: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger: LoggerFunction;
 }
 
 function createPlatformUpdates(deps: PlatformUpdatesDeps) {

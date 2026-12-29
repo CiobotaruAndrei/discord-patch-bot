@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { isCommand, matchesGuildCommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
@@ -50,7 +51,7 @@ type DiscordInteraction = ChatInputInteraction<
 };
 
 interface ReportDeclaredKeysDeps {
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
   enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<InteractionMessage | null>;

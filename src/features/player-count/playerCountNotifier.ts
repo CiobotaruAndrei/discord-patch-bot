@@ -1,12 +1,13 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient } from "../notification-delivery/outboundChannel.js";
 import { errorMessage } from "../../shared/errors.js";
 import ________shared_utilities from "../../shared/utilities.js";
 import { watchlistGameFilter } from "./playerCountWatchlist.js";
 import type { PlayerCountChange } from "./playerCountChangeSignal.js";
-import type { MilestoneGuildDoc, GuildModelLike, PlayerCountLogger } from "./playerCountTypes.js";
+import type { MilestoneGuildDoc, GuildModelLike } from "./playerCountTypes.js";
 import { PLAYER_COUNT_CHANNEL_LOSS } from "./playerCountRecoverySpecs.js";
 import { stopModuleAfterChannelLoss, type ChannelLossAlert } from "../notification-delivery/channelLoss.js";
 import { isPermanentDiscordError, sendTargetOf } from "../notification-delivery/outboundChannel.js";
@@ -16,7 +17,7 @@ const { mapWithConcurrency } = ________shared_utilities;
 
 interface PlayerCountNotifierDeps {
   GuildModel: GuildModelLike;
-  logger: PlayerCountLogger;
+  logger: LoggerFunction;
   concurrency: number;
   adminAlert?: ChannelLossAlert;
   listWatched(guildIds: readonly string[], gameKey: string): Promise<Map<string, PlayerCountWatchRecord>>;

@@ -1,13 +1,14 @@
 import { errorText } from "./operationJournalContracts.js";
 
-import type { JournalLogger, OperationExecutor, RecoverPendingResult } from "./operationJournalContracts.js";
+import type { LoggerFunction } from "./logging.js";
+import type { OperationExecutor, RecoverPendingResult } from "./operationJournalContracts.js";
 import type { OperationExecution } from "./operationJournalExecution.js";
 import type { OperationJournalStore } from "./operationJournalStore.js";
 
 interface OperationRecoveryDeps {
   store: OperationJournalStore;
   execution: OperationExecution;
-  logger: JournalLogger;
+  logger: LoggerFunction;
   now: () => Date;
   maxAttempts: number;
   executorFor: (kind: string) => OperationExecutor | undefined;

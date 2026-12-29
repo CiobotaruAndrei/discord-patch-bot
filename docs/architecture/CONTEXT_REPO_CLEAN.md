@@ -237,7 +237,7 @@ src/
       migrations/
         migrationTypes.ts
         registry.ts
-        m1_addEnabledStores.ts … m13_backfillOutboxStatus.ts
+        m1_addEnabledStores.ts … m25_moveProtectionSettingsIntoSecurity.ts
   native/
     fuzzy.ts
     fuzzyNativeBridge.ts

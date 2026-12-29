@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { createHash } from "node:crypto";
 import type { ReputationScan, ReputationVerdict, ReputationScanInput } from "./threatInspectionService.js";
 
@@ -29,7 +30,7 @@ export interface ReputationEngineDetails {
 interface ReputationEngineDeps {
   env: ReputationEngineEnv;
   httpReq?: ReputationHttpRequest;
-  logger?: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger?: LoggerFunction;
   onDetails?: (details: ReputationEngineDetails) => void;
   onFailure?: (reason: string) => void;
 }

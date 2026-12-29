@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { errorMessage } from "../../shared/errors.js";
 import { sendInPages } from "../../shared/textPagination.js";
@@ -7,7 +8,7 @@ interface ProtectionAlertPublisherDeps {
   readChannelId(guildId: string): Promise<string | null | undefined>;
   fetchChannel(channelId: string): Promise<unknown>;
   reportUndelivered(guildId: string, body: string, subject: string): Promise<unknown>;
-  logger?: (level: "WARN", context: string, message: string, meta?: Record<string, unknown>) => unknown;
+  logger?: LoggerFunction;
 }
 
 const SUBJECT_MAX_CHARS = 80;

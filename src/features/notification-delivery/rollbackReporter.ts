@@ -1,8 +1,7 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { DeadLetterKind } from "../../shared/notificationKinds.js";
-
-type RollbackLogger = (level: "WARN", context: string, message: string, meta?: unknown) => void;
 
 export interface RollbackFailureContext {
   guildId: string;
@@ -14,7 +13,7 @@ export type ReportRollbackFailure = (context: RollbackFailureContext, error: unk
 
 export async function rollbackOrReport(
   rollback: () => Promise<unknown>,
-  logger: RollbackLogger,
+  logger: LoggerFunction,
   context: RollbackFailureContext,
   report?: ReportRollbackFailure
 ): Promise<void> {

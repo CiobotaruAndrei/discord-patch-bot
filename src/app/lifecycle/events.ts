@@ -1,9 +1,10 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { BotRole } from "../../shared/botRole.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { CommandMetricRecorder, SecurityMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import type { LifecycleDiscordChannel, LifecycleDiscordGuild, LifecycleDiscordInteraction, LifecycleEventClient } from "./lifecycleContracts.js";
-import type { AdminAlert, GatewayEventContext, GatewayEventModule, LifecycleLogger } from "./gatewayEvents/gatewayEventModule.js";
+import type { AdminAlert, GatewayEventContext, GatewayEventModule } from "./gatewayEvents/gatewayEventModule.js";
 import { createIncomingMessageFeed } from "./incomingMessageFeed.js";
 import type { ModerationLifecycleGatewayRuntime } from "./lifecycleContracts.js";
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
@@ -31,7 +32,7 @@ interface RequestContextLike {
 
 interface RegisterDiscordEventsDeps {
   client: LifecycleEventClient;
-  logger: LifecycleLogger;
+  logger: LoggerFunction;
   commands: CommandsLike;
   metrics: { security: SecurityMetricRecorder; command: CommandMetricRecorder };
   env: RuntimeEnv;
@@ -62,7 +63,7 @@ interface MongooseLike {
 
 interface RegisterMongoEventsDeps {
   mongoose: MongooseLike;
-  logger: LifecycleLogger;
+  logger: LoggerFunction;
   errorMessage: ErrorFormatter;
 }
 

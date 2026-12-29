@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { isCommand, matchesGuildCommand, subcommandOf } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import type {
@@ -23,7 +24,7 @@ import { tr } from "../../shared/language/botLanguage.js";
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> & { user?: InteractionUserRef | null };
 
 interface CoverageAliasDeps {
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<InteractionMessage | null>;
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;

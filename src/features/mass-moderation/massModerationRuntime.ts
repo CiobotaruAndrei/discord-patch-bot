@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { lookupApproval } from "../moderation-guard/approvalLookup.js";
 import { createMassModerationRepository } from "./massModerationRepository.js";
 import { approvalSlices, breachesThreshold, describeSlices, describeWindow, distinctTargets, withinWindow } from "./massModerationTypes.js";
@@ -12,7 +13,6 @@ import { createKeyedSerial } from "../../shared/keyedSerial.js";
 
 import type { MassModerationModelLike } from "./massModerationRepository.js";
 import type { MassModerationAction, MassModerationEvent } from "./massModerationTypes.js";
-import type { LogLevel } from "../../shared/logging.js";
 import { tr, msg, translated } from "../../shared/language/botLanguage.js";
 
 interface MassModerationActor {
@@ -44,7 +44,7 @@ export interface MassModerationDeps {
   gate: MassModerationGate;
   publish: (guildId: string, message: string) => Promise<unknown>;
   recordAudit: (guildId: string, entry: { userId: string; action: string; details: string }) => Promise<void>;
-  logger?: (level: LogLevel, scope: string, message: string, meta?: Record<string, unknown>) => void;
+  logger?: LoggerFunction;
   now?: () => number;
 }
 

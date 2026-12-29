@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "./logging.js";
 type TimedOperationKind = "command" | "job" | "mongo" | "source";
 
 const SLOW_AFTER_MS: Readonly<Record<TimedOperationKind, number>> = { command: 5_000, job: 120_000, mongo: 250, source: 10_000 };
@@ -11,7 +12,7 @@ const LOG_SUBJECT: Readonly<Record<TimedOperationKind, string>> = {
 };
 
 interface SlowOperationLogDeps {
-  logger: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger: LoggerFunction;
   now?: () => number;
 }
 

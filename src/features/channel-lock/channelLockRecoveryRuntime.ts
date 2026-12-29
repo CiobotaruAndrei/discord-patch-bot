@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { LockedChannelPermissionState } from "./lockedChannelsRepository.js";
 import {
   closeChannelLockRecovery,
@@ -41,7 +42,7 @@ interface ChannelLockRecoveryDeps {
   fetchChannel(guildId: string, channelId: string): Promise<RecoveryChannel | null>;
   readState?(channel: RecoveryChannel, everyoneId: string): LockedChannelPermissionState;
   persistState(guildId: string, channelId: string, previous: LockedChannelPermissionState, locked: boolean): Promise<unknown>;
-  logger?(level: string, context: string, message: string, meta?: unknown): void;
+  logger?: LoggerFunction;
   batchSize?: number;
 }
 

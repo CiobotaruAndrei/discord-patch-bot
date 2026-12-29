@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 type MongoFilter = Record<string, unknown>;
 type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
@@ -66,13 +67,12 @@ export interface OutboxSentModelLike {
 }
 
 type WithMongoRetry = <T>(fn: () => Promise<T>, opts?: { label?: string; retries?: number }) => Promise<T>;
-export type OutboxLogger = (level: string, context: string, msg: string, meta?: unknown) => void;
 
 export interface OutboxRuntimeDeps {
   NotificationOutboxModel: OutboxModelLike;
   NotificationOutboxSentModel: OutboxSentModelLike;
   withMongoRetry: WithMongoRetry;
-  logger: OutboxLogger;
+  logger: LoggerFunction;
 }
 
 export type DeliverResult =

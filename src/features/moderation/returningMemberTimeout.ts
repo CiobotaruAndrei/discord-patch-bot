@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { errorDetail } from "../../shared/errors.js";
 import { fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
 import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
@@ -9,7 +10,7 @@ const SAME_TIMEOUT_TOLERANCE_MS = 60_000;
 
 interface ReturningMemberTimeoutDeps {
   ModerationCaseModel: ModerationCaseModelLike;
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
   adminAlert(kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string): Promise<unknown>;
   now?(): number;
 }

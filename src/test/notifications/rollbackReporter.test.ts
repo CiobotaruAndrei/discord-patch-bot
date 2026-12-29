@@ -5,7 +5,7 @@ import { rollbackOrReport } from "../../features/notification-delivery/rollbackR
 
 function makeLogger() {
   const logs: Array<{ level: string; context: string; message: string; meta?: unknown }> = [];
-  const logger = (level: "WARN", context: string, message: string, meta?: unknown) => {
+  const logger = (level: string, context: string, message: string, meta?: unknown) => {
     logs.push({ level, context, message, meta });
   };
   return { logger, logs };

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
@@ -30,8 +31,6 @@ const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
 const DISCORD_EMBEDS_PER_MESSAGE = 10;
 const SNAPSHOT_FALLBACK_MAX_AGE_MS = 60 * 60 * 1000;
 
-type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
-
 type GuildGameFilter = Pick<GuildSettings, "enabledGames">;
 
 type NotifiedGuildModel = GuildFindModel<GuildSettings> & GuildWriteModel;
@@ -47,7 +46,7 @@ type ResolveOutboundChannel = (opts: {
 export interface UpdateNotificationServiceDeps {
   GuildModel: NotifiedGuildModel;
   GuildDeadLetterModel: Pick<DeadLetterModelLike, "insertMany" | "find" | "deleteMany">;
-  logger: Logger;
+  logger: LoggerFunction;
   runConcurrent: RunConcurrent;
   resolveOutboundChannel: ResolveOutboundChannel;
 

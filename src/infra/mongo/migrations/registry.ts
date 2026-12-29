@@ -23,6 +23,7 @@ import { m20_reconcileSliceFieldsWrittenToGuilds } from "./m20_reconcileSliceFie
 import { m22_scopeOutboxDedupeIndexToActive } from "./m22_scopeOutboxDedupeIndexToActive.js";
 import { m23_seedCorrectedMarvelDlc } from "./m23_seedCorrectedMarvelDlc.js";
 import { m24_dropSettingsWithoutCommand } from "./m24_dropSettingsWithoutCommand.js";
+import { m25_moveProtectionSettingsIntoSecurity } from "./m25_moveProtectionSettingsIntoSecurity.js";
 
 const ALL_MIGRATIONS: Migration[] = [
   m1_addEnabledStores,
@@ -48,7 +49,8 @@ const ALL_MIGRATIONS: Migration[] = [
   m21_moveFutureReleaseStateIntoCollection,
   m22_scopeOutboxDedupeIndexToActive,
   m23_seedCorrectedMarvelDlc,
-  m24_dropSettingsWithoutCommand
+  m24_dropSettingsWithoutCommand,
+  m25_moveProtectionSettingsIntoSecurity
 ];
 
 export { ALL_MIGRATIONS };

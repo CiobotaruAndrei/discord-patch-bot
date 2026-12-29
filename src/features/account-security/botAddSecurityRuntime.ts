@@ -1,5 +1,7 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
+import { waitFor } from "../../shared/wait.js";
 import { lookupApproval } from "../moderation-guard/approvalLookup.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { createPermissionRequestRepository } from "../moderation-guard/permissionRequestRepository.js";
@@ -42,7 +44,7 @@ export interface BotAddSecurityRuntimeDeps {
   GuildAuditLogModel: GuildAuditLogModelLike;
   claimNewAccountAlert?: (guildId: string, userId: string) => Promise<NewAccountAlertClaim | null>;
   sanctionContext?: (guildId: string) => Promise<DelegationSanctionContext | null>;
-  logger?: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger?: LoggerFunction;
   metrics?: SecurityMetricRecorder;
   now?: () => number;
   wait?: (ms: number) => Promise<void>;
@@ -53,7 +55,7 @@ export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
   const approvals = deps.PermissionRequestModel
     ? createPermissionRequestRepository(deps.PermissionRequestModel)
     : null;
-  const wait = deps.wait ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
+  const wait = deps.wait ?? waitFor;
 
   async function beginBotObservation(
     member: GuildMemberEvent,

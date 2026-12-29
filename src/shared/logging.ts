@@ -5,7 +5,7 @@ import { recordOf } from "./unknownValues.js";
 import { operatorText } from "./language/operatorText.js";
 
 export type LogLevel = "DEBUG" | "INFO" | "WARN" | "ERROR";
-export type LoggerFunction = (level: LogLevel | string, context: string, message: string, meta?: unknown) => void;
+export type LoggerFunction = (level: LogLevel, context: string, message: string, meta?: unknown) => void;
 
 type AsyncLocalStorageCtor = new <T>() => AsyncLocalStorage<T>;
 

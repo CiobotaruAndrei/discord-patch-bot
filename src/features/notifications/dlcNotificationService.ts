@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
@@ -23,8 +24,6 @@ const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
 const DISCORD_EMBEDS_PER_MESSAGE = 10;
 const CANDIDATE_SAFETY_LIMIT = 1000;
 
-type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
-
 interface DlcGuildDoc {
   _id: string | number;
   dlcChannelId?: string | null;
@@ -47,7 +46,7 @@ type ResolveOutboundChannel = (opts: {
 
 export interface DlcNotificationServiceDeps {
   GuildModel: NotifiedGuildModel;
-  logger: Logger;
+  logger: LoggerFunction;
   runConcurrent: RunConcurrent;
   resolveOutboundChannel: ResolveOutboundChannel;
   claimSeenDlc: (guildId: string, channelId: string, gameKey: string, dlcKey: string) => Promise<WriteCounts>;

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { createRaidSnapshotRepository } from "./raidSnapshotRepository.js";
 import { memberOf } from "../../shared/unknownValues.js";
 import {
@@ -24,7 +25,6 @@ import type {
   SnapshotRole,
   SnapshotWebhook
 } from "./raidSnapshotTypes.js";
-import type { LogLevel } from "../../shared/logging.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export interface RecoveryGuildPort {
@@ -47,7 +47,7 @@ interface RaidRecoveryDeps {
   RaidSnapshotModel: RaidSnapshotModelLike;
   readIncidentScope?: (incidentId: string) => Promise<RecoveryScope>;
   onResourceRecreated?: (guildId: string, previousResourceId: string, nextResourceId: string) => Promise<unknown>;
-  logger?: (level: LogLevel, scope: string, message: string, meta?: Record<string, unknown>) => void;
+  logger?: LoggerFunction;
   now?: () => number;
 }
 

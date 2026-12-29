@@ -144,16 +144,7 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
       message: { type: String, default: "" },
       channelId: { type: String, default: null },
       at: { type: Date, default: null }
-    },
-    permissionRequestChannelId: { type: String, default: null },
-    antiRaidAlertChannelId: { type: String, default: null },
-    antiRaidThresholds: { type: Object, default: null },
-    antiRaidEnabled: { type: Boolean, default: false },
-    antiRaidDryRunEnabled: { type: Boolean, default: false },
-    antiRaidTrustedBotIds: { type: [String], default: [] },
-    adAlertChannelId: { type: String, default: null },
-    adProtectionEnabled: { type: Boolean, default: false },
-    moderationGuardEnabled: { type: Boolean, default: false }
+    }
   }, { minimize: false });
 
   guildSchema.index({ subscribed: 1, notificationChannelId: 1 }, { background: true });

@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { errorMessage, errorCode } from "../../shared/errors.js";
@@ -8,7 +9,6 @@ import { tr } from "../../shared/language/botLanguage.js";
 
 export const DISCORD_PERMANENT_ERROR_CODES = new Set([10003, 10004, 50001, 50013]);
 
-type NotificationLogger = (level: string, context: string, message: string, meta?: unknown) => void;
 type DisableChannelFn = (guildId: string, channelId: string, message: string) => Promise<unknown> | unknown;
 
 export interface NotificationDiscordClient {
@@ -51,7 +51,7 @@ export type ResolveOutboundChannelResult =
 export type EnqueueOutbox = (job: { guildId: string; channelId: string; kind: NotificationKind; payload: OutboxMessagePayload; manual?: boolean; availableAt?: Date }) => Promise<void>;
 
 export interface OutboundChannelResolverDeps {
-  logger: NotificationLogger;
+  logger: LoggerFunction;
   canSendEmbeds(channel: unknown, botId: string): boolean;
   acquireSendSlot: () => Promise<void>;
   enqueueOutbox?: EnqueueOutbox;

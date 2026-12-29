@@ -1,6 +1,7 @@
 "use strict";
 
-import type { DeliverResult, OutboxJob, OutboxLeaseToken, OutboxLogger } from "../notification-delivery/outboxTypes.js";
+import type { LoggerFunction } from "../../shared/logging.js";
+import type { DeliverResult, OutboxJob, OutboxLeaseToken } from "../notification-delivery/outboxTypes.js";
 
 interface OutboxDeliveryFinalizerDeps {
   deliver(job: OutboxJob): Promise<DeliverResult>;
@@ -8,7 +9,7 @@ interface OutboxDeliveryFinalizerDeps {
   recordDeadLetterBeforeDelete(job: OutboxJob, reason: string): Promise<void>;
   markDeliveryAccepted(lease: OutboxLeaseToken): Promise<boolean>;
   finalizeDelivered(lease: OutboxLeaseToken): Promise<FinalizeDeliveredResult>;
-  logger: OutboxLogger;
+  logger: LoggerFunction;
 }
 
 type FinalizeDeliveredResult = "finalized" | "lease-lost" | "delete-failed";

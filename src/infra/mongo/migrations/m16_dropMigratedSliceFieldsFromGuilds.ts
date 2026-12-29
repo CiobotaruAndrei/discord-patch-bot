@@ -1,12 +1,12 @@
 import { MODERATION_FIELDS } from "../../../shared/guildModerationFields.js";
-import { SECURITY_FIELDS } from "../../../shared/guildSecurityFields.js";
 import { YOUTUBE_FIELDS } from "../../../shared/guildYoutubeFields.js";
+import { SECURITY_FIELDS_BEFORE_PROTECTIONS } from "./securityFieldsBeforeProtections.js";
 
 import type { Migration } from "./migrationTypes.js";
 
 const DOMAINS: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["guildModeration", MODERATION_FIELDS],
-  ["guildSecurity", SECURITY_FIELDS],
+  ["guildSecurity", SECURITY_FIELDS_BEFORE_PROTECTIONS],
   ["guildYoutubeState", YOUTUBE_FIELDS]
 ];
 

@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { cheapestMatchingDeal } from "../../domain/deals/priceAlertMatching.js";
 import { errorCode, errorMessage, isMemberMissingError } from "../../shared/errors.js";
@@ -26,7 +27,7 @@ interface PersonalPriceAlertRuntimeDeps {
   formatPrice(value: string | number, currencyCode?: string | null): string;
   sleepIfPositive(ms: number): Promise<void>;
   DISCORD_SEND_DELAY_MS: number;
-  logger(level: string, context: string, message: string, meta?: unknown): void;
+  logger: LoggerFunction;
 }
 
 export function createPersonalPriceAlertRuntime(deps: PersonalPriceAlertRuntimeDeps) {

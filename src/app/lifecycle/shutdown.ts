@@ -1,3 +1,5 @@
+import type { LoggerFunction } from "../../shared/logging.js";
+import { waitFor } from "../../shared/wait.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { ActiveLocks } from "../../infra/mongo/locks.js";
 import type { LifecycleState } from "./lifecycleContracts.js";
@@ -5,7 +7,6 @@ import type { CronController } from "../scheduler/schedulerTypes.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import type { IngressActivityTracker } from "./ingressActivityTracker.js";
 
-type ShutdownLogger = (level: "INFO" | "WARN" | "ERROR", context: string, message: string, meta?: unknown) => void;
 type ErrorFormatter = (err: unknown) => string;
 type AdminAlert = (kind: string, title: TextPerLanguage, body: TextPerLanguage) => Promise<unknown>;
 
@@ -47,7 +48,7 @@ interface ShutdownController {
 
 interface CreateShutdownControllerDeps {
   lifecycle: LifecycleState;
-  logger: ShutdownLogger;
+  logger: LoggerFunction;
   env: Pick<RuntimeEnv, "SHUTDOWN_DRAIN_MS">;
   client: DiscordClientLike;
   mongoose: MongooseLike;
@@ -109,7 +110,7 @@ function createShutdownController({
     if (!ingress) {
       if (env.SHUTDOWN_DRAIN_MS > 0) {
         logger("INFO", "SHUTDOWN", `Drain ${env.SHUTDOWN_DRAIN_MS}ms pentru comenzi in zbor`);
-        await new Promise(resolve => setTimeout(resolve, env.SHUTDOWN_DRAIN_MS));
+        await waitFor(env.SHUTDOWN_DRAIN_MS);
       }
       return;
     }

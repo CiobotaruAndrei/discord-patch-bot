@@ -21,7 +21,8 @@ const ALLOWED = new Set<string>([
   path.join("infra", "mongo", "migrations", "m18_unifyPermissionRequests.ts"),
   path.join("infra", "mongo", "migrations", "m19_dropLegacyBotAddFields.ts"),
   path.join("scripts", "check-no-retired-bot-add.ts"),
-  path.join("test", "security", "botAddUnderModerationGuard.test.ts")
+  path.join("test", "security", "botAddUnderModerationGuard.test.ts"),
+  path.join("test", "mongo", "protectionSettingsMigration.integration.test.ts")
 ]);
 
 function walk(dir: string, files: string[]): void {

@@ -1,13 +1,12 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { ThreatEngineMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import type { ReputationEngineDetails } from "./reputationEngine.js";
 
-type MonitorLogger = (level: string, context: string, message: string, meta?: unknown) => void;
-
 interface ThreatEngineMonitorDeps {
   metrics: ThreatEngineMetricRecorder;
-  logger?: MonitorLogger;
+  logger?: LoggerFunction;
   now?: () => number;
 }
 

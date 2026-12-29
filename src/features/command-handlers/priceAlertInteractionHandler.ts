@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { PriceAlertGuildModel } from "../notifications/priceAlertRepository.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import type {
@@ -32,7 +33,6 @@ import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type InteractionPayload = DiscordReplyPayload;
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption & NumberOption>;
 
@@ -43,7 +43,7 @@ interface PriceAlertInteractionDeps {
   safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   formatUserError(err: unknown, fallback: string): string;
   SUPPORTED_CURRENCIES: Record<string, unknown>;
-  logger: Logger;
+  logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
 }
 

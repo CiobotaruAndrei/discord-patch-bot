@@ -1,9 +1,8 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
-
 interface UserErrorFormattingDeps {
-  logger: Logger;
+  logger: LoggerFunction;
 }
 
 export function createUserErrorFormatting({ logger }: UserErrorFormattingDeps) {

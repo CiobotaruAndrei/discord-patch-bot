@@ -1,11 +1,12 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { ProtectionSubcommand } from "../command-catalog/securitySubcommands.js";
 import type { ToggleProtectionOutcome } from "./toggleProtectionUseCase.js";
 
 interface BaselineTriggerDeps {
   captureRaidBaseline?: (guildId: string) => Promise<boolean>;
-  logger?: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger?: LoggerFunction;
   errorDetail: (error: unknown) => string;
 }
 

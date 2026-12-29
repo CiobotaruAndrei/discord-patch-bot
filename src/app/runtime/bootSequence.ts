@@ -1,3 +1,4 @@
+import { waitFor } from "../../shared/wait.js";
 import type { SharedRuntimeDeps, DiscordClientLike, HttpServerLike } from "../appRuntimeContracts.js";
 import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import { runCacheHydrationPhase, runDatabaseStartupPhase, runDiscordStartupPhase, runHttpStartupPhase } from "../lifecycle/bootPhases.js";
@@ -38,7 +39,7 @@ async function connectMongoWithRetry(deps: ConnectMongoDeps): Promise<void> {
       if (attempt === MONGO_CONNECT_MAX_ATTEMPTS) throw err;
       const jitter = Math.round(backoff * (0.5 + Math.random() * 0.5));
       logger("WARN", "BOOT", `Mongo connect a esuat (incercarea ${attempt}/${MONGO_CONNECT_MAX_ATTEMPTS}), reincerc in ${jitter}ms`, errorMessage(err));
-      await new Promise(resolve => setTimeout(resolve, jitter));
+      await waitFor(jitter);
       backoff = Math.min(backoff * 2, MONGO_CONNECT_MAX_BACKOFF_MS);
     }
   }

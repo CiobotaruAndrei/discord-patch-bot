@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { ConditionalGet } from "./updatesContracts.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
@@ -28,7 +29,7 @@ interface DriverUpdatesDeps {
   httpReq: HttpReq;
   conditionalGet: ConditionalGet;
   rssParser: RssParserLike;
-  logger: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger: LoggerFunction;
   normalizeUpdate: (data: PatchUpdate) => NormalizedUpdate;
   cleanText: (text: unknown) => string;
 }

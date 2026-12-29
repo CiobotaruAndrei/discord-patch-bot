@@ -1,5 +1,7 @@
 "use strict";
 
+import type { CommandLogEnd } from "../command-presentation/presentationContracts.js";
+import type { LoggerFunction } from "../../shared/logging.js";
 import { isCommand, subcommandOf } from "../command-routing/commandMatch.js";
 import type { CommandName, SubcommandOf } from "../command-catalog/commandPaths.js";
 import { isOneOf } from "../../shared/unknownValues.js";
@@ -48,8 +50,6 @@ import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { tr } from "../../shared/language/botLanguage.js";
 const { mapWithConcurrency } = ________shared_utilities;
 
-type Logger = (level: string, context: string, message: string, meta?: Record<string, string | number | boolean | null>) => void;
-type CommandLogEnd = (status?: string, extra?: Record<string, string | number | boolean | null>) => void;
 type SteamSearchCandidate = { id?: string | number; name?: string };
 
 type InteractionReplyPayload = string | {
@@ -65,7 +65,7 @@ type DiscordInteraction = ChatInputInteraction<
 >;
 
 interface GameInfoDeps {
-  logger: Logger;
+  logger: LoggerFunction;
   enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
   startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, string | number | boolean | null>) => CommandLogEnd;
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import { ANTI_RAID_THRESHOLD_KEYS } from "./antiRaidThresholds.js";
 import { createRaidDetector, signalsFromMessage, structureSignal } from "./antiRaidDetection.js";
 
@@ -27,7 +28,7 @@ interface AntiRaidRuntimeDeps {
   isGuildOwner?: (guildId: string, actorId: string) => Promise<boolean>;
   consumeStructureApproval?: (guildId: string, actorId: string, resourceId: string, action: string) => Promise<boolean>;
   resolveGuild: (guildId: string) => Promise<RaidGuildPort | null>;
-  logger?: (level: string, scope: string, message: string, detail?: Record<string, unknown>) => void;
+  logger?: LoggerFunction;
   now?: () => number;
 }
 

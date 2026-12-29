@@ -1,5 +1,6 @@
 "use strict";
 
+import type { LoggerFunction } from "../../shared/logging.js";
 import type { CheerioAPI } from "cheerio";
 import { requestOptionsFor } from "../../sources/sourcePolicies.js";
 import { dlcPageHasAgeGate, dlcPageLooksLikeStorePage, parseDlcRows } from "./dlcSteamPage.js";
@@ -7,7 +8,7 @@ import { dlcPageHasAgeGate, dlcPageLooksLikeStorePage, parseDlcRows } from "./dl
 export interface DlcSourceDeps {
   httpReq: (method: string, url: string, options?: Record<string, unknown>) => Promise<{ data: unknown }>;
   safeCheerioLoad: (html: unknown) => CheerioAPI;
-  logger?: (level: string, context: string, message: string, meta?: unknown) => void;
+  logger?: LoggerFunction;
 }
 
 export interface GameDlc {

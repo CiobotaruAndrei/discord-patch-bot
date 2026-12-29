@@ -1,3 +1,4 @@
+import type { LoggerFunction } from "../../shared/logging.js";
 import { randomUUID } from "node:crypto";
 import { quoteUntrusted } from "../../shared/discordText.js";
 import { errorDetail } from "../../shared/errors.js";
@@ -28,7 +29,7 @@ interface SanctionNoticeDeps {
   userId: string;
   sendPrivately(payload: NoticePayload): Promise<unknown>;
   currentBanReason(): Promise<string | null>;
-  logger?(level: string, context: string, message: string, meta?: unknown): void;
+  logger?: LoggerFunction;
 }
 
 function headline(sanction: AnnouncedSanction, guildName: string): string {
