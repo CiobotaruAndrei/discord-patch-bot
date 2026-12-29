@@ -2,65 +2,55 @@
 
 import { technicalText } from "../../shared/language/operatorText.js";
 import { matchedDocument, type WriteCounts } from "../../shared/persistenceOutcome.js";
+import { stopFutureReleaseAfterChannelLoss } from "../admin-records/futureReleaseGamesRepository.js";
+import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import { stopPlayerCountAfterChannelLoss } from "../player-count/playerCountSubscriptionRepository.js";
+import { stopDigestAfterChannelLoss } from "./digestSettingsRepository.js";
+import { stopSubscriptionAfterChannelLoss } from "./subscriptionStateRepository.js";
 import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
+type StopAfterChannelLoss = (
+  GuildModel: GuildConfigWriteModelLike,
+  guildId: string,
+  channelId: string,
+  message: string,
+  options?: Record<string, unknown>
+) => Promise<WriteCounts>;
+
 export interface ChannelLossSpec {
-  subscribedField: string;
-  channelField: string;
-  initializingField?: string;
-  activationField?: string;
-  lastErrorField: string;
+  stop: StopAfterChannelLoss;
   alertKind: string;
   alertTitle: string;
 }
 
 export const CHANNEL_LOSS_SPECS = {
   updates: {
-    subscribedField: "subscribed",
-    channelField: "notificationChannelId",
-    initializingField: "updatesInitializing",
-    lastErrorField: "updatesLastError",
+    stop: (model, guildId, channelId, message, options) => stopSubscriptionAfterChannelLoss(model, "updates", guildId, channelId, message, options),
     alertKind: "discord:updates-channel-disabled",
     alertTitle: "Notificarile de update-uri au fost oprite automat"
   },
   discounts: {
-    subscribedField: "discountsSubscribed",
-    channelField: "discountChannelId",
-    initializingField: "discountsInitializing",
-    lastErrorField: "discountsLastError",
+    stop: (model, guildId, channelId, message, options) => stopSubscriptionAfterChannelLoss(model, "discounts", guildId, channelId, message, options),
     alertKind: "discord:discounts-channel-disabled",
     alertTitle: "Alertele de reduceri au fost oprite automat"
   },
   dlc: {
-    subscribedField: "dlcSubscribed",
-    channelField: "dlcChannelId",
-    initializingField: "dlcInitializing",
-    lastErrorField: "dlcLastError",
+    stop: (model, guildId, channelId, message, options) => stopSubscriptionAfterChannelLoss(model, "dlc", guildId, channelId, message, options),
     alertKind: "discord:dlc-channel-disabled",
     alertTitle: "Notificarile DLC au fost oprite automat"
   },
   futureRelease: {
-    subscribedField: "futureReleaseSubscribed",
-    channelField: "futureReleaseChannelId",
-    initializingField: "futureReleaseInitializing",
-    activationField: "futureReleaseActivationId",
-    lastErrorField: "futureReleaseLastError",
+    stop: stopFutureReleaseAfterChannelLoss,
     alertKind: "discord:future-release-channel-disabled",
     alertTitle: "Notificarile future-release au fost oprite automat"
   },
   playerCount: {
-    subscribedField: "playerCountSubscribed",
-    channelField: "playerCountChannelId",
-    initializingField: "playerCountInitializing",
-    activationField: "playerCountActivationId",
-    lastErrorField: "playerCountLastError",
+    stop: stopPlayerCountAfterChannelLoss,
     alertKind: "discord:player-count-channel-disabled",
     alertTitle: "Alertele player-count au fost oprite automat"
   },
   digest: {
-    subscribedField: "digestEnabled",
-    channelField: "digestChannelId",
-    lastErrorField: "digestLastError",
+    stop: stopDigestAfterChannelLoss,
     alertKind: "discord:digest-channel-disabled",
     alertTitle: "Rezumatul zilnic a fost oprit automat; notificarile vin din nou imediat"
   }
@@ -69,9 +59,7 @@ export const CHANNEL_LOSS_SPECS = {
 export type ChannelLossAlert = (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
 
 interface ChannelLossDeps {
-  GuildModel: {
-    updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<WriteCounts>;
-  };
+  GuildModel: GuildConfigWriteModelLike;
   adminAlert?: ChannelLossAlert;
   updateOptions?: Record<string, unknown>;
 }
@@ -83,19 +71,7 @@ export async function stopModuleAfterChannelLoss(
   channelId: string,
   message: string
 ): Promise<WriteCounts> {
-  const result = await deps.GuildModel.updateOne(
-    { _id: guildId, [spec.channelField]: channelId },
-    {
-      $set: {
-        [spec.subscribedField]: false,
-        [spec.channelField]: null,
-        ...(spec.initializingField ? { [spec.initializingField]: false } : {}),
-        [spec.lastErrorField]: { message, channelId, at: new Date() }
-      },
-      ...(spec.activationField ? { $unset: { [spec.activationField]: "" } } : {})
-    },
-    deps.updateOptions
-  );
+  const result = await spec.stop(deps.GuildModel, guildId, channelId, message, deps.updateOptions);
   if (matchedDocument(result)) {
     deps.adminAlert?.(spec.alertKind, spec.alertTitle, () => tr`Canal: ${channelId}\nMotiv: ${technicalText(message)}`, guildId, channelId).catch(() => undefined);
   }

@@ -8,13 +8,13 @@ import attachGuildSliceSources from "../../infra/mongo/guildSliceSources.js";
 import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import { routeGuildSliceWrites } from "../../infra/mongo/sliceRoutedGuildModel.js";
 import { m20_reconcileSliceFieldsWrittenToGuilds } from "../../infra/mongo/migrations/m20_reconcileSliceFieldsWrittenToGuilds.js";
-import { applyGuildConfigUpdate } from "../../features/guild-config/guildConfigRepository.js";
+import { saveProtectionEnabled, saveSecurityChannel } from "../../features/protection-settings/protectionSettingsRepository.js";
 import { recordBotObservationEvent, startBotObservation } from "../../features/account-security/botObservationRepository.js";
 import { createModerationStore } from "../../features/moderation/moderationStore.js";
 import { addYouTubeChannelSubscription } from "../../features/youtube/youtubeGuildConfigRepository.js";
 import { getModerationState } from "../../features/moderation/moderationStateReader.js";
 import { cleanupExpiredModeration, removeModeration, saveTimeout } from "../../features/moderation/sanctionRepository.js";
-import { addWarning, removeWarningById, setWarnBanLimit, setWarningChannel } from "../../features/moderation/warningRepository.js";
+import { addWarning, removeWarningById, setWarnBanLimit } from "../../features/moderation/warningRepository.js";
 import { MODERATION_FIELDS } from "../../shared/guildModerationFields.js";
 import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
 import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
@@ -79,7 +79,7 @@ test("real Mongo: o setare de securitate schimbata prin comanda e cea citita, in
   if (!await ready) { t.skip("MongoDB indisponibil"); return; }
   const guildId = await freshGuild();
   for (const enabled of [true, false, true]) {
-    await applyGuildConfigUpdate(GuildModel, guildId, { threatProtectionEnabled: enabled });
+    await saveProtectionEnabled(GuildModel, guildId, "threatProtectionEnabled", enabled);
     const read = await settings.getGuildSettings(guildId);
     assert.equal(read?.threatProtectionEnabled, enabled, "cititorul vede ultima comanda, fara invalidare manuala a cache-ului");
   }
@@ -114,8 +114,8 @@ test("real Mongo: sanctiunile expirate se curata, iar motivul care incepe cu $ s
 test("real Mongo: canalul de avertizare setat din moderare ajunge la cititorul de setari", async t => {
   if (!await ready) { t.skip("MongoDB indisponibil"); return; }
   const guildId = await freshGuild();
-  await applyGuildConfigUpdate(GuildModel, guildId, { purgeAmount: 5 });
-  await setWarningChannel(moderation, guildId, "canal-avertizari");
+  await GuildModel.updateOne({ _id: guildId }, { $set: { purgeAmount: 5 } }, { upsert: true });
+  await saveSecurityChannel(moderation, guildId, "warningChannelId", "canal-avertizari");
   assert.equal((await settings.getGuildSettings(guildId))?.warningChannelId, "canal-avertizari");
 });
 

@@ -16,6 +16,7 @@ function makeHarness(input?: { finalizeMatchedCount?: number; rejectWrites?: boo
     PlayerCountWatchModel: watch,
     GuildModel: {
       updateOne: async (filter, update, options) => {
+        assert.ok(!Array.isArray(update));
         writes.push({ filter, update, options });
         if (input?.rejectWrites) throw new Error("mongo down");
         return { matchedCount: input?.finalizeMatchedCount ?? 1 };

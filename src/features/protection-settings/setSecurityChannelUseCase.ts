@@ -1,5 +1,7 @@
 "use strict";
 
+import type { SecurityChannelField } from "./protectionSettingsRepository.js";
+
 type ChannelPermissionsSnapshot = {
   viewChannel?: boolean;
   sendMessages?: boolean;
@@ -9,18 +11,18 @@ type ChannelPermissionsSnapshot = {
 export type SetSecurityChannelOutcome =
   | { kind: "invalid-channel" }
   | { kind: "missing-permissions"; missing: readonly string[] }
-  | { kind: "saved"; field: string }
+  | { kind: "saved"; field: SecurityChannelField }
   | { kind: "save-failed"; error: unknown };
 
 type SetSecurityChannelInput = {
   guildId: string;
-  field: string | undefined;
+  field: SecurityChannelField | undefined;
   channelId: string | undefined;
 };
 
 type SetSecurityChannelDeps = {
   readPermissions: (channelId: string) => Promise<ChannelPermissionsSnapshot>;
-  persist: (guildId: string, field: string, channelId: string) => Promise<void>;
+  persist: (guildId: string, field: SecurityChannelField, channelId: string) => Promise<void>;
 };
 
 const REQUIRED_CHANNEL_PERMISSIONS = [

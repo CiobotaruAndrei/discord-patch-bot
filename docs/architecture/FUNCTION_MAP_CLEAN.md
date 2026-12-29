@@ -186,7 +186,11 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 ### `src/features/guild-config/guildConfigRepository.ts`
 
-- Repository-ul de scrieri pe configuratia guild: `applyGuildConfigUpdate` (`$set` cu upsert), `addWatchlistGame`/`removeWatchlistGame` (`$addToSet`/`$pull` enabledGames), `setCommandSnooze`/`clearCommandSnooze`, `resetGuildConfigurationWithAudit`. TOATE scrierile de config din handlere trec prin aceste functii (review nou, Mare #5): `securityInteractionHandler` (set/start/stop → `applyGuildConfigUpdate`, lock/unlock-channel → `channelLockUseCase.ts`), `templateAndNotificationPreviewHandler` (template set/reset → `applyGuildConfigUpdate`), `watchlistCoverageAndAliasHandler` (aliasuri → `applyGuildConfigUpdate`), plus set/gameFilter/rolePing/snooze — niciun `GuildModel.updateOne` brut in handlere. Beneficiu: audit, invalidare (hook-urile post-query din `models.ts`) si concurenta consecvente, un singur loc pentru forma scrierilor. Gardat de `guildRepositories.test.ts`.
+- Scrie preferintele serverului: mod si limba (`savePreferences`), rolurile notificate, sabloanele, lista de jocuri urmarite, pauzele comenzilor si canalul de alerte admin. Tot aici este resetarea completa (`resetGuildConfigurationWithAudit`). Gardat de `guildRepositories.test.ts`.
+- **Fiecare camp din setarile serverului are un singur fisier care il scrie.** Lista este in `test/gates/guildSettingsOwners.ts`; un camp nou fara proprietar nu trece de compilare. `guildSettingsOwnership.test.ts` pica daca alt fisier scrie direct in documentul serverului, daca un proprietar atinge campul altuia sau daca o functie primeste o scriere gata facuta, fara numele campurilor. Functia generica `applyGuildConfigUpdate` a disparut.
+- Proprietarii notificarilor: `subscriptionStateRepository.ts` (update-uri, reduceri cu filtrele lor, DLC), `digestSettingsRepository.ts`, `priceAlertRepository.ts`, `playerCountSubscriptionRepository.ts`, `futureReleaseGamesRepository.ts` si `youtubeGuildConfigRepository.ts`. Filtrele de reduceri stau langa coada fiindca o schimbare de filtru o goleste in aceeasi scriere.
+- Proprietarii securitatii: `protectionSettingsRepository.ts` (canale, porniri, praguri), `lockedChannelsRepository.ts`, `trustedRaidBots.ts`, `botObservationRepository.ts`, `sanctionRepository.ts`, `warningRepository.ts` si `adminAccessRepository.ts`.
+- Singura exceptie este `/config restore`, care repune toate campurile intr-o singura scriere.
 
 ### `src/infra/mongo/guildSettingsEvents.ts`
 
@@ -503,7 +507,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 ### `src/features/moderation/sanctionRepository.ts` (+ `warningRepository.ts`, `moderationStateReader.ts`, `moderationRecords.ts`, `sanctionReconciliationPolicy.ts`, `moderationLifecycleRuntime.ts`, `moderationInputPolicy.ts`)
 
-- Fiecare modul are un singur motiv de schimbare (review 06.11, A08): `sanctionRepository` scrie timeout si mute, `warningRepository` scrie avertismentele, limita si canalul lor, `moderationStateReader` curata si citeste starea, `moderationRecords` valideaza ce vine din Mongo, iar `sanctionReconciliationPolicy` decide, fara I/O, ce sanctiuni nu mai exista in Discord. Portul comun catre Mongo sta in `moderationModel.ts`.
+- Fiecare modul are un singur motiv de schimbare (review 06.11, A08): `sanctionRepository` scrie timeout si mute, `warningRepository` scrie avertismentele si limita (canalul lor este scris de `protectionSettingsRepository`), `moderationStateReader` citeste starea dupa ce `sanctionRepository` sterge sanctiunile expirate, `moderationRecords` valideaza ce vine din Mongo, iar `sanctionReconciliationPolicy` decide, fara I/O, ce sanctiuni nu mai exista in Discord. Portul comun catre Mongo sta in `moderationModel.ts`.
 - Repository-ul foloseste update-uri Mongo atomice pentru timeout, mute si avertismente; timeout si mute se exclud reciproc fara read-modify-write. `remove-timeout` si `unmute` actualizeaza Discord si persistenta cu rezultat explicit pentru starile partiale.
 - Lifecycle-ul curata inregistrarile expirate la boot si la citire, reconciliaza timeout-ul si rolul mute real din Discord, elimina starea membrilor plecati si repara Discord cand persistenta sau aplicarea moderarii esueaza. Schimbarea limitei warn-ban pastreaza si afiseaza limita anterioara. Lock/unlock verifica permisiunile inainte de mutatie si restaureaza exact overwrite-ul tri-state.
 - **Curatarea sanctiunilor expirate ruleaza si PERIODIC** (raport post-#699, problema #6): `app/scheduler/moderationCleanupTask.ts` (`createModerationCleanupTask`, peste `createScheduledTaskRunner`) ruleaza `cleanupExpired` la fiecare 5 minute, idempotent si monitorizat — rularile reusite incrementeaza metrica `bot_moderation_cleanup_runs`, esecurile `bot_moderation_cleanup_failures` + log ERROR, iar 3 esecuri CONSECUTIVE declanseaza admin alert `moderation:cleanup-periodic` (cu reset de contor, ca alerta sa nu se repete la fiecare tick; un succes reseteaza seria). Task-ul e construit de `createSchedulerFeatureTasks` DOAR pe grafurile cu subgraful de schedulere (`worker`/`all` — pe `web`, `createIdleSchedulerFeatureTasks()` nu construieste niciun job de fundal), pornit dupa boot sequence si oprit la shutdown (`stopModerationCleanup`, inainte de inchiderea Mongo). Starea persistata nu mai ramane invechita pana la urmatoarea citire/repornire. Gardat de `moderationCleanupTask.test.ts`.
@@ -578,13 +582,13 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 ### `src/features/command-handlers/setInteractionHandler.ts`
 
-- Gestioneaza subcomenzile directe `/set` (defer, aplicare update via `applyGuildConfigUpdate`, avertisment Read Message History, tratarea erorilor).
-- Deleaga construirea planului de update (validare + `updateDoc`/mesaj per subcomanda) catre `setUpdatePlan.ts`; `buildSetUpdatePlan` ramane re-exportat de aici pentru compatibilitate.
+- Gestioneaza subcomenzile directe `/set` (defer, salvare prin `savePreferences` sau `saveDiscountFilters`, tratarea erorilor).
+- Deleaga construirea planului de update (validare + campurile de scris/mesaj per subcomanda) catre `setUpdatePlan.ts`; `buildSetUpdatePlan` ramane re-exportat de aici pentru compatibilitate.
 - Trebuie sa aiba verificari runtime pentru administrator in operatiile sensibile.
 
 ### `src/features/command-handlers/setUpdatePlan.ts`
 
-- Functie pura `buildSetUpdatePlan(sub, interaction, supportedCurrencies)` care mapeaza subcomenzile `/set` ramase (mode/mindiscount/maxprice/free/paid/currency/stores) la un `SetUpdatePlan` (`updateDoc`, `confirmMsg`, `isFilterChange`, `earlyReply`).
+- Functie pura `buildSetUpdatePlan(sub, interaction, supportedCurrencies)` care mapeaza subcomenzile `/set` ramase (mode/mindiscount/maxprice/free/paid/currency/stores) la un `SetUpdatePlan` (`preferences`, `discountFilters`, `confirmMsg`, `earlyReply`).
 - Fara acces la Mongo/Discord si fara DI — depinde doar de `normalizeNotificationTemplate`; testabil izolat.
 
 ### `src/features/command-handlers/configInteractionHandler.ts`
@@ -818,7 +822,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 ### `src/features/notifications/notificationBatchExecutor.ts` (+ `notificationCycleRepository.ts`)
 
 - `sendEmbedBatch` e pasul de trimitere al ciclului, apelat de `runGuildNotificationCycle` (nu direct de servicii): imparte batch-ul in mesaje prin `packEmbedsByBudget` (max 10 embed-uri, buget de caractere), pune content-ul/mentiunea de rol doar pe primul mesaj, scrie `historyEntries` per chunk si respecta pauza dintre mesaje; la esec face rollback best-effort pe TOATE chunk-urile ramase, apoi clasifica: eroare permanenta Discord -> `onPermanentError("Discord cod X: ...")` (dezactivarea canalului ramane in serviciu), altfel `onTransientFailure(failed, err)`, pe care nucleul il traduce in candidatii serviciului (requeue/dead-letter per-tip ramane in serviciu) si se opreste. Acoperit de `notificationBatchExecutor.test.ts`.
-- `persistGuildCycleState` e pasul de persistence al ciclului: un singur `updateOne` cu `$set` pe filtrul de abonare (guild inca abonat pe acelasi canal), iar dead-letter-ele se scriu in colectia dedicata doar daca scrierea principala a gasit documentul. Acoperit de `notificationCycleRepository.test.ts`.
+- `persistGuildCycleState` e pasul de persistence al ciclului: ruleaza `saveUpdateQueue` sau `saveDiscountQueue`, adica un singur `updateOne` pe filtrul de abonare (guild inca abonat pe acelasi canal), iar dead-letter-ele se scriu in colectia dedicata doar daca scrierea principala a gasit documentul. Acoperit de `notificationCycleRepository.test.ts`.
 
 ### `src/features/notifications/outboundChannel.ts`
 
@@ -841,7 +845,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 ### `src/features/notifications/channelLoss.ts`
 
-- `stopModuleAfterChannelLoss` opreste un modul al carui canal a devenit inaccesibil: conditionat de canalul curent, salveaza `lastError` si trimite alerta pentru admini. `CHANNEL_LOSS_SPECS` descrie update-urile, reducerile, DLC, future-release si player-count.
+- `stopModuleAfterChannelLoss` opreste un modul al carui canal a devenit inaccesibil: conditionat de canalul curent, salveaza `lastError` si trimite alerta pentru admini. `CHANNEL_LOSS_SPECS` leaga fiecare modul de functia de oprire a proprietarului campurilor lui si de textul alertei.
 
 ### `src/features/youtube/youtubeSource.ts`
 

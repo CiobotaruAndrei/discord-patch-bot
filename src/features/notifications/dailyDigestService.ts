@@ -8,8 +8,9 @@ import type { ReportRollbackFailure } from "./rollbackReporter.js";
 import { rollbackOrReport } from "./rollbackReporter.js";
 import { DIGEST_PENDING_MAX_AGE_MS, dueDigestDay } from "./dailyDigestSchedule.js";
 import { buildDigestMessage, dealLines, takeFitting, updateLine, type DigestLine, type DigestUpdate } from "./dailyDigestContent.js";
+import { markDigestSent } from "./digestSettingsRepository.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
-import { cronContextFor, subscriptionFilterFor, type NotificationKind } from "../../shared/notificationKinds.js";
+import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
 
 const NOTIFICATION_KIND: NotificationKind = "digest";
@@ -88,7 +89,7 @@ export function createDailyDigestService(deps: DailyDigestServiceDeps) {
   }
 
   async function markSent(guildId: string, channelId: string, day: string): Promise<void> {
-    await GuildModel.updateOne(subscriptionFilterFor({ kind: NOTIFICATION_KIND, guildId, channelId }), { $set: { digestLastSentDay: day } });
+    await markDigestSent(GuildModel, guildId, channelId, day);
   }
 
   async function sendDigest(client: NotificationDiscordClient, guild: GuildSettings, day: string, gameNames: ReadonlyMap<string, string>, at: Date): Promise<void> {

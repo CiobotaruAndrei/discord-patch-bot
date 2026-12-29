@@ -1,5 +1,5 @@
 import test from "node:test";
-import { checkChannelPermissions, checkReadMessageHistory } from "../../features/command-runtime/commandRuntimeDependencies.js";
+import { checkChannelPermissions } from "../../features/command-runtime/commandRuntimeDependencies.js";
 import assert from "node:assert/strict";
 
 process.env.MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/itest-perms";
@@ -56,14 +56,4 @@ test("checkChannelPermissions: raporteaza viewChannel:false cand View Channel e 
 
 test("checkChannelPermissions: canal fara permissionsFor -> null (fail-closed)", async () => {
   assert.equal(await checkChannelPermissions(interactionWith({}), "c1"), null);
-});
-
-test("checkReadMessageHistory: true/false dupa permisiune; null cand permisiunile nu se pot rezolva", async () => {
-  const granted = { permissionsFor: () => permsGranting() };
-  assert.equal(await checkReadMessageHistory(interactionWith(granted), "c1"), true);
-
-  const denied = { permissionsFor: () => permsGranting([PermissionsBitField.Flags.ReadMessageHistory]) };
-  assert.equal(await checkReadMessageHistory(interactionWith(denied), "c1"), false);
-
-  assert.equal(await checkReadMessageHistory({}, "c1"), null);
 });

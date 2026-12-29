@@ -13,7 +13,7 @@ import { buildNotificationContent } from "../notifications/notificationTemplate.
 import { allYoutubeChannelsHaveDestination, renderYouTubeMessageTemplate } from "../youtube/youtubeDeliveryPolicy.js";
 import { invalidTemplatePlaceholders, templateSpecFor } from "../notifications/templateCatalog.js";
 import { errorDetail } from "../../shared/errors.js";
-import { applyGuildConfigUpdate, type GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import { saveMessageTemplate, type GuildConfigWriteModelLike, type MessageTemplateField } from "../guild-config/guildConfigRepository.js";
 import { validateUserText } from "../../shared/userTextPolicy.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
@@ -29,7 +29,7 @@ interface TemplatePreviewDeps {
   MessageFlags: { Ephemeral: number };
 }
 
-function activeTemplate(settings: GuildSettings | null, field: "updateMessageTemplate" | "discountMessageTemplate" | "youtubeMessageTemplate"): string | null {
+function activeTemplate(settings: GuildSettings | null, field: MessageTemplateField): string | null {
   const value = settings?.[field];
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
@@ -55,7 +55,7 @@ function createTemplatePreviewHandler(deps: TemplatePreviewDeps) {
       });
     }
     if (subcommand === "reset") {
-      await applyGuildConfigUpdate(deps.GuildModel, guildId, { [spec.field]: null });
+      await saveMessageTemplate(deps.GuildModel, guildId, spec.field, null);
       return deps.safeEdit(interaction, tr`OK: template-ul pentru **${spec.command}** a revenit la valoarea implicita.`);
     }
     let text = "";
@@ -70,7 +70,7 @@ function createTemplatePreviewHandler(deps: TemplatePreviewDeps) {
     if (text.length > spec.maxLength) {
       return deps.safeEdit(interaction, tr`Eroare: template-ul are ${text.length} caractere, iar limita pentru **${spec.command}** este ${spec.maxLength}. Scurteaza-l; template-ul anterior a ramas neschimbat.`);
     }
-    await applyGuildConfigUpdate(deps.GuildModel, guildId, { [spec.field]: text });
+    await saveMessageTemplate(deps.GuildModel, guildId, spec.field, text);
     return deps.safeEdit(interaction, tr`OK: template-ul pentru **${spec.command}** a fost actualizat.`);
   }
 

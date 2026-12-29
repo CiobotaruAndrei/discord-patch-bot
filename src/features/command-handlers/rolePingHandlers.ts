@@ -9,7 +9,7 @@ import type {
   RoleOption,
   SubcommandOption
 } from "./discordInteractionPorts.js";
-import { applyGuildConfigUpdate } from "../guild-config/guildConfigRepository.js";
+import { clearNotificationRole, saveNotificationRole, type NotificationRoleField } from "../guild-config/guildConfigRepository.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
@@ -53,7 +53,7 @@ export function rolePingProblem(role: DiscordRole, guild: unknown): string | nul
   return roleCannotBePinged(role, guild) ? translated(UNPINGABLE_ROLE_NOTE) : null;
 }
 
-const KNOWN_ROLE_SUBS: Record<string, { field: string; label: DeferredText }> = {
+const KNOWN_ROLE_SUBS: Record<string, { field: NotificationRoleField; label: DeferredText }> = {
   updates: { field: "notificationRoleId", label: msg("update-uri") },
   discounts: { field: "discountRoleId", label: msg("reduceri") }
 };
@@ -74,12 +74,12 @@ function createRolePingInteractionHandlers(deps: RolePingInteractionDeps) {
         if (role.id === guildId) {
           return safeEdit(interaction, tr`Eroare: @everyone nu poate fi folosit ca rol pentru ${label}. Alege un rol creat pe server.`);
         }
-        await applyGuildConfigUpdate(GuildModel, guildId, { [field]: role.id });
+        await saveNotificationRole(GuildModel, guildId, [field], role.id);
         const saved = tr`OK: Rol pentru ${label}: <@&${role.id}> *(ping doar la prima notificare per ciclu)*`;
         return safeEdit(interaction, roleCannotBePinged(role, interaction.guild) ? `${saved}\n${UNPINGABLE_ROLE_NOTE}` : saved);
       }
 
-      await applyGuildConfigUpdate(GuildModel, guildId, { [field]: null }, { upsert: false });
+      await clearNotificationRole(GuildModel, guildId, field);
       return safeEdit(interaction, tr`OK: Rol pentru ${label} eliminat (fara ping).`);
     } catch (err: unknown) {
       await safeEdit(interaction, formatUserError(err, tr`Eroare la setarea rolului.`));

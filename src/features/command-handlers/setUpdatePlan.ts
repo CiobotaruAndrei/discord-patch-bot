@@ -1,4 +1,6 @@
 import { BOT_LANGUAGES, inLanguage, tr } from "../../shared/language/botLanguage.js";
+import type { GuildPreferences } from "../guild-config/guildConfigRepository.js";
+import type { DiscountFilters } from "../notifications/subscriptionStateRepository.js";
 import { memberOf } from "../../shared/unknownValues.js";
 
 export type SetPlanInteraction = {
@@ -9,9 +11,9 @@ export type SetPlanInteraction = {
 };
 
 export interface SetUpdatePlan {
-  updateDoc: Record<string, unknown>;
+  preferences: GuildPreferences;
+  discountFilters: DiscountFilters;
   confirmMsg: string;
-  isFilterChange: boolean;
   earlyReply?: string;
 }
 
@@ -20,7 +22,7 @@ export function buildSetUpdatePlan(
   interaction: SetPlanInteraction,
   supportedCurrencies: Record<string, unknown>
 ): SetUpdatePlan {
-  const plan: SetUpdatePlan = { updateDoc: {}, confirmMsg: "", isFilterChange: false };
+  const plan: SetUpdatePlan = { preferences: {}, discountFilters: {}, confirmMsg: "" };
 
   if (sub === "mode") {
     const value = interaction.options.getString("value");
@@ -28,7 +30,7 @@ export function buildSetUpdatePlan(
       plan.earlyReply = tr`Eroare: \`mode\` accepta doar \`compact\` sau \`detailed\`.`;
       return plan;
     }
-    plan.updateDoc.notificationMode = value;
+    plan.preferences.notificationMode = value;
     plan.confirmMsg = tr`OK: Mod setat: **${value}**`;
     return plan;
   }
@@ -39,7 +41,7 @@ export function buildSetUpdatePlan(
       plan.earlyReply = tr`Eroare: \`language\` accepta doar \`ro\` sau \`en\`.`;
       return plan;
     }
-    plan.updateDoc.language = language;
+    plan.preferences.language = language;
     plan.confirmMsg = inLanguage(language, () => tr`OK: de acum botul raspunde si trimite notificarile in romana.`);
     return plan;
   }
@@ -50,9 +52,8 @@ export function buildSetUpdatePlan(
       plan.earlyReply = tr`Eroare: \`mindiscount\` trebuie sa fie un intreg intre 0 si 100.`;
       return plan;
     }
-    plan.updateDoc.minDiscountPercent = min;
+    plan.discountFilters.minDiscountPercent = min;
     plan.confirmMsg = tr`OK: Reducere minima: **${min}%**`;
-    plan.isFilterChange = true;
     return plan;
   }
 
@@ -62,11 +63,10 @@ export function buildSetUpdatePlan(
       plan.earlyReply = tr`Eroare: \`maxprice\` trebuie sa fie un intreg intre 0 si 10000 (0 = dezactivat).`;
       return plan;
     }
-    plan.updateDoc.maxAbsolutePrice = val;
+    plan.discountFilters.maxAbsolutePrice = val;
     plan.confirmMsg = val === 0
       ? tr`OK: Filtru pret maxim dezactivat.`
       : tr`OK: Pret maxim setat: **${val}**`;
-    plan.isFilterChange = true;
     return plan;
   }
 
@@ -76,9 +76,8 @@ export function buildSetUpdatePlan(
       plan.earlyReply = tr`Eroare: \`free\` accepta doar \`on\` sau \`off\`.`;
       return plan;
     }
-    plan.updateDoc.includeFreeGames = value === "on";
+    plan.discountFilters.includeFreeGames = value === "on";
     plan.confirmMsg = tr`OK: Jocuri free: **${value.toUpperCase()}**`;
-    plan.isFilterChange = true;
     return plan;
   }
 
@@ -88,9 +87,8 @@ export function buildSetUpdatePlan(
       plan.earlyReply = tr`Eroare: \`paid\` accepta doar \`on\` sau \`off\`.`;
       return plan;
     }
-    plan.updateDoc.includePaidDiscounts = value === "on";
+    plan.discountFilters.includePaidDiscounts = value === "on";
     plan.confirmMsg = tr`OK: Oferte platite: **${value.toUpperCase()}**`;
-    plan.isFilterChange = true;
     return plan;
   }
 
@@ -101,25 +99,22 @@ export function buildSetUpdatePlan(
       plan.earlyReply = tr`Eroare: \`currency\` trebuie sa fie una dintre: ${supported}.`;
       return plan;
     }
-    plan.updateDoc.currency = value;
+    plan.discountFilters.currency = value;
     plan.confirmMsg = tr`OK: Valuta setata: **${value}**`;
-    plan.isFilterChange = true;
     return plan;
   }
 
   if (sub === "stores") {
     const raw = String(interaction.options.getString("value") || "").trim().toLowerCase();
     if (raw === "reset" || raw === "") {
-      plan.updateDoc.enabledStores = [];
+      plan.discountFilters.enabledStores = [];
       plan.confirmMsg = tr`OK: Filtru store-uri resetat (toate active).`;
-      plan.isFilterChange = true;
       return plan;
     }
     const tokens = raw.split(",").map(s => s.trim()).filter(Boolean);
     if (tokens.length === 0) {
-      plan.updateDoc.enabledStores = [];
+      plan.discountFilters.enabledStores = [];
       plan.confirmMsg = tr`OK: Filtru store-uri resetat (toate active).`;
-      plan.isFilterChange = true;
       return plan;
     }
     const selected: string[] = [];
@@ -133,9 +128,8 @@ export function buildSetUpdatePlan(
       }
     }
     const enabledStores = Array.from(new Set(selected));
-    plan.updateDoc.enabledStores = enabledStores;
+    plan.discountFilters.enabledStores = enabledStores;
     plan.confirmMsg = tr`OK: Store-uri active: **${enabledStores.join(", ")}**`;
-    plan.isFilterChange = true;
     return plan;
   }
 

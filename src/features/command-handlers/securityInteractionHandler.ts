@@ -4,10 +4,8 @@ import { PermissionFlagsBits } from "discord.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { errorDetail } from "../../shared/errors.js";
 import { handledCommandError, outcomeFailure } from "../admin-access/commandOutcome.js";
-import {
-  applyGuildConfigUpdate,
-  setLockedChannelPermissionState
-} from "../guild-config/guildConfigRepository.js";
+import { setLockedChannelPermissionState } from "../channel-lock/lockedChannelsRepository.js";
+import { saveAntiRaidThresholds, saveProtectionEnabled, saveSecurityChannel } from "../protection-settings/protectionSettingsRepository.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import { validateModerationText } from "../moderation/moderationInputPolicy.js";
 import { createNewAccountAlertDelivery } from "../account-security/newAccountAlertDedup.js";
@@ -73,7 +71,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
       let failure: unknown = stored.ok ? undefined : stored.error;
       const message = await runAntiRaidThresholdsCommand(interaction.options, {
         readStored: () => stored,
-        persist: async thresholds => { await applyGuildConfigUpdate(target.GuildModel, guildId, { antiRaidThresholds: thresholds }); },
+        persist: thresholds => saveAntiRaidThresholds(target.GuildModel, guildId, thresholds),
         onSaveFailure: error => {
           failure = error;
           target.logger?.("WARN", "SECURITY_COMMAND", "Salvarea pragurilor anti-raid a esuat", errorDetail(error));
@@ -92,9 +90,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
         },
         {
           readPermissions: channelId => target.checkChannelPermissions(interaction, channelId),
-          persist: async (id, field, channelId) => {
-            await applyGuildConfigUpdate(target.GuildModel, id, { [field]: channelId });
-          }
+          persist: (id, field, channelId) => saveSecurityChannel(target.GuildModel, id, field, channelId)
         }
       );
       if (outcome.kind === "save-failed") {
@@ -113,9 +109,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
         guardRequests,
         adRequests,
         raidIncidents,
-        disableProtection: async () => {
-          await applyGuildConfigUpdate(target.GuildModel, guildId, { [toggle.enabled]: false });
-        }
+        disableProtection: () => saveProtectionEnabled(target.GuildModel, guildId, toggle.enabled, false)
       });
       const outcome = await toggleProtection(
         {
@@ -129,9 +123,7 @@ function buildSecurityCommandHandler(target: SecurityDeps): CommandHandler<Secur
           countActiveApprovals: stopActions.countActiveApprovals,
           stopAtomically: stopActions.stopAtomically,
           readStopRefusal: stopActions.readStopRefusal,
-          persistEnabled: async enabled => {
-            await applyGuildConfigUpdate(target.GuildModel, guildId, { [toggle.enabled]: enabled });
-          },
+          persistEnabled: enabled => saveProtectionEnabled(target.GuildModel, guildId, toggle.enabled, enabled),
           runBackfill: () => backfillAccountAlerts(interaction, settings?.newAccountAlertChannelId, guildId, accountAlertClaim, target.logger)
         }
       );

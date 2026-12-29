@@ -474,7 +474,6 @@
   "Eroare la stergerea mesajelor.": "Error while deleting the messages.",
   "canalul configurat nu mai este accesibil": "the configured channel is no longer accessible",
   "Starea de securitate nu poate fi citita acum. Verifica MongoDB si incearca din nou.": "The security state cannot be read right now. Check MongoDB and try again.",
-  "\n:warning: Botul nu are permisiunea **Read Message History** pe {0}; recovery-verify nu poate citi istoricul si va trata fiecare reluare ca duplicat nedetectat.": "\n:warning: The bot does not have the **Read Message History** permission in {0}; recovery-verify cannot read the history and will treat every retry as an undetected duplicate.",
   "\n:warning: Pretul maxim ramane {0}, dar acum inseamna {1} {2}. Daca nu mai e potrivit, schimba-l cu `/set maxprice`.": "\n:warning: The maximum price stays {0}, but now it means {1} {2}. If it no longer fits, change it with `/set maxprice`.",
   "Eroare: Subcomanda `/set {0}` nu este recunoscuta. Foloseste `/help` pentru lista.": "Error: The subcommand `/set {0}` is not recognized. Use `/help` for the list.",
   " *(coada de pending a fost resetata)*": " *(the pending queue was reset)*",

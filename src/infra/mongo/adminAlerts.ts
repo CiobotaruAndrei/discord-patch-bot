@@ -1,7 +1,9 @@
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import type { LoggerFunction } from "../../shared/logging.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import { errorMessage, errorCode, isDuplicateKeyError } from "../../shared/errors.js";
+import { forgetAdminAlertChannel } from "../../features/guild-config/guildConfigRepository.js";
 import { operatorLanguage } from "../../shared/language/operatorText.js";
 import { inLanguage, shownText, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 import { alertKindFamily, buildAdminAlertEmbed, getAlertGuidance, toAdminAlertChannelPayload, toAdminAlertWebhookPayload } from "./adminAlertContent.js";
@@ -38,7 +40,7 @@ interface AdminAlertsContext {
     find(filter: Record<string, unknown>, projection?: Record<string, number>): {
       lean(): Promise<AdminAlertGuildDoc[]>;
     };
-    updateOne(filter: Record<string, unknown>, update: Record<string, unknown>): Promise<unknown>;
+    updateOne(filter: Record<string, unknown>, update: Record<string, unknown>): Promise<WriteCounts>;
   };
   axios: { post(url: string, data: unknown, config?: { timeout?: number }): Promise<unknown> };
   logger: LoggerFunction;
@@ -99,10 +101,7 @@ async function sendDiscordAdminAlerts(
     } catch (err: unknown) {
       logger("WARN", "ADMIN_ALERT", `Nu am putut trimite alerta in canalul administrativ ${channelId}`, errorMessage(err));
       if (isPermanentDiscordChannelError(err)) {
-        await GuildModel.updateOne(
-          { _id: guild._id, adminAlertChannelId: channelId },
-          { $set: { adminAlertChannelId: null } }
-        ).catch(() => undefined);
+        await forgetAdminAlertChannel(GuildModel, guild._id, channelId).catch(() => undefined);
       }
     }
   }

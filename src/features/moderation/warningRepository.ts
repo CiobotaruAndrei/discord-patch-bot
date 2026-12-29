@@ -118,11 +118,3 @@ export async function setWarnBanLimit(model: ModerationGuildModel, guildId: stri
   ));
   return typeof previous?.moderationWarnBanLimit === "number" ? previous.moderationWarnBanLimit : 0;
 }
-
-export async function setWarningChannel(model: ModerationGuildModel, guildId: string, channelId: string): Promise<void> {
-  await model.updateOne(
-    { _id: guildId },
-    { $set: { warningChannelId: channelId } },
-    { upsert: true }
-  );
-}

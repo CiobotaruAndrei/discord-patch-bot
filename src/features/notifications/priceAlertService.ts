@@ -8,9 +8,9 @@ import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { PriceAlertRule } from "./notificationTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./outboundChannel.js";
+import { claimTriggeredAlert, saveAbsentCycles, saveObservedPrice } from "./priceAlertRepository.js";
 import { rollbackOrReport, type ReportRollbackFailure } from "./rollbackReporter.js";
 import { isSameGameOrEdition, normalizeGameTitle } from "../../shared/gameTitleMatching.js";
-import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { errorMessage } from "../../shared/errors.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
@@ -140,61 +140,12 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
 
   const rearmThreshold = Math.max(1, Math.floor(rearmAbsentCycles) || 1);
 
-  async function updateObservedPrice(guildId: string, alert: PriceAlertRule, price: number, rearm: boolean): Promise<void> {
-    const setDoc: Record<string, unknown> = {
-      "priceAlerts.$[alert].lastObservedPrice": price,
-      "priceAlerts.$[alert].lastObservedAt": new Date(),
-      "priceAlerts.$[alert].absentCycles": 0
-    };
-    if (rearm) setDoc["priceAlerts.$[alert].triggeredAt"] = null;
-    await GuildModel.updateOne(
-      { _id: guildId },
-      { $set: setDoc },
-      { arrayFilters: [{ "alert.gameKey": alert.gameKey, "alert.currency": alert.currency }] }
-    );
-  }
-
   async function registerAbsentObservation(guildId: string, alert: PriceAlertRule, nextAbsent: number): Promise<void> {
     const rearm = nextAbsent >= rearmThreshold;
-    const setDoc: Record<string, unknown> = {
-      "priceAlerts.$[alert].absentCycles": rearm ? 0 : nextAbsent
-    };
-    if (rearm) setDoc["priceAlerts.$[alert].triggeredAt"] = null;
-    await GuildModel.updateOne(
-      { _id: guildId },
-      { $set: setDoc },
-      { arrayFilters: [{ "alert.gameKey": alert.gameKey, "alert.currency": alert.currency }] }
-    );
+    await saveAbsentCycles(GuildModel, guildId, alert, rearm ? 0 : nextAbsent, rearm);
     if (rearm) {
       logger("INFO", "PRICE_ALERT", `Alerta de pret rearmata (jocul ${alert.gameKey} a lipsit ${nextAbsent} cicluri din feed-ul de reduceri) pentru guild ${guildId}`);
     }
-  }
-
-  async function claimTrigger(guildId: string, alert: PriceAlertRule, price: number, store: string | undefined): Promise<Date | null> {
-    const triggeredAt = new Date();
-    const result = await GuildModel.updateOne(
-      {
-        _id: guildId,
-        priceAlerts: {
-          $elemMatch: {
-            gameKey: alert.gameKey,
-            currency: alert.currency,
-            threshold: alert.threshold,
-            triggeredAt: null
-          }
-        }
-      },
-      {
-        $set: {
-          "priceAlerts.$.triggeredAt": triggeredAt,
-          "priceAlerts.$.triggeredStore": store ?? null,
-          "priceAlerts.$.lastObservedPrice": price,
-          "priceAlerts.$.lastObservedAt": triggeredAt,
-          "priceAlerts.$.absentCycles": 0
-        }
-      }
-    );
-    return matchedDocument(result) ? triggeredAt : null;
   }
 
   async function evaluateAlert(
@@ -218,14 +169,14 @@ export function createPriceAlertService(deps: PriceAlertServiceDeps) {
     }
     if (selected.price > alert.threshold) {
       if (alert.triggeredAt && pricesIncomplete) return null;
-      await updateObservedPrice(guildId, alert, selected.price, Boolean(alert.triggeredAt));
+      await saveObservedPrice(GuildModel, guildId, alert, selected.price, Boolean(alert.triggeredAt));
       return null;
     }
     if (alert.triggeredAt) {
-      await updateObservedPrice(guildId, alert, selected.price, false);
+      await saveObservedPrice(GuildModel, guildId, alert, selected.price, false);
       return null;
     }
-    const triggeredAt = await claimTrigger(guildId, alert, selected.price, selected.deal.store);
+    const triggeredAt = await claimTriggeredAlert(GuildModel, guildId, alert, selected.price, selected.deal.store);
     if (!triggeredAt) return null;
     return {
       alert,

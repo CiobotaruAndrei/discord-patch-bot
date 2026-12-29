@@ -1,6 +1,6 @@
 "use strict";
 
-import type { LockedChannelPermissionState } from "../guild-config/guildConfigRepository.js";
+import type { LockedChannelPermissionState } from "../channel-lock/lockedChannelsRepository.js";
 
 export type GuildSettingsLike = {
   newAccountAlertChannelId?: string | null;
@@ -19,10 +19,3 @@ export type GuildSettingsLike = {
   lockedChannelIds?: string[];
   lockedChannelPermissions?: Array<{ channelId: string; sendMessages: LockedChannelPermissionState }>;
 } | null;
-
-export type ProtectionChannelField = "newAccountAlertChannelId" | "threatAlertChannelId" | "permissionRequestChannelId"
-  | "antiRaidAlertChannelId"
-  | "adAlertChannelId";
-export type ProtectionEnabledField = "newAccountAlertsEnabled" | "threatProtectionEnabled" | "moderationGuardEnabled" | "antiRaidEnabled"
-  | "antiRaidDryRunEnabled"
-  | "adProtectionEnabled";

@@ -7,7 +7,7 @@ import type { ExactKeys, Proven } from "../../shared/dependencyKeyContract.js";
 import { INTERACTION_EDIT_WINDOW_MS } from "../command-presentation/paginationControls.js";
 import { buildSetupComponents, buildSetupEmbeds, SETUP_MODULES, setupControlId, type SetupModule, type SetupModuleKey, type SetupSelection } from "../command-presentation/setupPanel.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
-import { applyGuildConfigUpdate } from "../guild-config/guildConfigRepository.js";
+import { saveNotificationRole } from "../guild-config/guildConfigRepository.js";
 import { errorDetail, errorMessage } from "../../shared/errors.js";
 import { fieldAt } from "../../shared/discordGuildReading.js";
 import { callMethod } from "../../shared/objectMethods.js";
@@ -45,7 +45,7 @@ function buildSetupCommandHandler(target: SetupContext) {
     const fields = chosen.flatMap(module => module.roleField ? [module.roleField] : []);
     if (!selection.roleId || !fields.length) return [];
     if (selection.roleId === guildId) return [tr`Eroare: @everyone nu poate fi folosit ca rol. Alege un rol creat pe server.`];
-    await applyGuildConfigUpdate(target.GuildModel, guildId, Object.fromEntries(fields.map(field => [field, selection.roleId])));
+    await saveNotificationRole(target.GuildModel, guildId, fields, selection.roleId);
     const role = cached(interaction, "roles", selection.roleId);
     const problem = isRecord(role) ? rolePingProblem({ id: selection.roleId, mentionable: role.mentionable !== false }, interaction.guild) : null;
     return [tr`OK: rolul notificat este <@&${selection.roleId}>.`, ...(problem ? [problem] : [])];

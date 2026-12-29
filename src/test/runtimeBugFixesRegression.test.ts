@@ -113,7 +113,7 @@ test("buildSetUpdatePlan respinge cheile din prototip la currency si trateaza st
     { options: { getString: () => " , , ", getInteger: () => null } },
     { EUR: {} }
   );
-  assert.deepEqual(planCommas.updateDoc.enabledStores, []);
+  assert.deepEqual(planCommas.discountFilters.enabledStores, []);
   assert.equal(planCommas.confirmMsg, "OK: Filtru store-uri resetat (toate active).");
 });
 

@@ -17,13 +17,26 @@ function recorder(matchedCount = 1) {
   };
 }
 
+const LOST_MODULE_FIELDS: Record<keyof typeof CHANNEL_LOSS_SPECS, { subscribed: string; channel: string; lastError: string; initializing?: string }> = {
+  updates: { subscribed: "subscribed", channel: "notificationChannelId", lastError: "updatesLastError", initializing: "updatesInitializing" },
+  discounts: { subscribed: "discountsSubscribed", channel: "discountChannelId", lastError: "discountsLastError", initializing: "discountsInitializing" },
+  dlc: { subscribed: "dlcSubscribed", channel: "dlcChannelId", lastError: "dlcLastError", initializing: "dlcInitializing" },
+  futureRelease: { subscribed: "futureReleaseSubscribed", channel: "futureReleaseChannelId", lastError: "futureReleaseLastError", initializing: "futureReleaseInitializing" },
+  playerCount: { subscribed: "playerCountSubscribed", channel: "playerCountChannelId", lastError: "playerCountLastError", initializing: "playerCountInitializing" },
+  digest: { subscribed: "digestEnabled", channel: "digestChannelId", lastError: "digestLastError" }
+};
+
 test("fiecare modul oprit automat pastreaza motivul si anunta adminii", async () => {
-  for (const spec of Object.values(CHANNEL_LOSS_SPECS)) {
+  for (const [name, fields] of Object.entries(LOST_MODULE_FIELDS)) {
+    const spec = Object.entries(CHANNEL_LOSS_SPECS).find(([key]) => key === name)?.[1];
+    assert.ok(spec, name);
     const store = recorder();
     await stopModuleAfterChannelLoss({ GuildModel: store, adminAlert: store.adminAlert }, spec, "g1", "ch1", "Missing Access");
-    assert.deepEqual(store.writes[0].filter, { _id: "g1", [spec.channelField]: "ch1" });
-    assert.equal(valueAt(store.writes[0].update, "$set", spec.subscribedField), false);
-    assert.equal(valueAt(store.writes[0].update, "$set", spec.lastErrorField, "message"), "Missing Access");
+    assert.deepEqual(store.writes[0].filter, { _id: "g1", [fields.channel]: "ch1" });
+    assert.equal(valueAt(store.writes[0].update, "$set", fields.subscribed), false);
+    assert.equal(valueAt(store.writes[0].update, "$set", fields.channel), null);
+    if (fields.initializing) assert.equal(valueAt(store.writes[0].update, "$set", fields.initializing), false);
+    assert.equal(valueAt(store.writes[0].update, "$set", fields.lastError, "message"), "Missing Access");
     assert.deepEqual(store.alerts.map(alert => [alert.kind, alert.guildId]), [[spec.alertKind, "g1"]]);
   }
 });

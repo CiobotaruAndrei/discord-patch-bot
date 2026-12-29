@@ -6,7 +6,7 @@ import { readGuildCommand } from "../command-registry/commandMatch.js";
 import { readLockedChannelPermissionState } from "../channel-lock/channelLockRecoveryRuntime.js";
 import { isSecuritySetSubcommand, START_STOP_TOGGLE_FIELDS } from "./securityCommandFields.js";
 
-import type { LockedChannelPermissionState } from "../guild-config/guildConfigRepository.js";
+import type { LockedChannelPermissionState } from "../channel-lock/lockedChannelsRepository.js";
 import { accountAgeLabel, isRecentAccount } from "../account-security/recentAccountPolicy.js";
 import { deliverNewAccountAlert } from "../account-security/newAccountAlertDedup.js";
 

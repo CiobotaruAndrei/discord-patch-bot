@@ -86,7 +86,6 @@ type CommandSourceKey =
 type CommandMongoDependencies = Pick<MongoContextExports, CommandMongoKey>;
 type CommandSourceDependencies = Pick<SourceRegistryApi, CommandSourceKey>;
 export type CommandPlatformDependencies = {
-  checkReadMessageHistory: typeof checkReadMessageHistory;
   checkChannelPermissions: typeof checkChannelPermissions;
   redis: RedisRuntime;
   redisCache: Pick<RedisCache, "getJson" | "setJson">;
@@ -131,12 +130,6 @@ async function resolvePermissionsFor(interaction: PermissionAwareInteraction, ch
   } catch {
     return null;
   }
-}
-
-
-export async function checkReadMessageHistory(interaction: PermissionAwareInteraction, channelId: string): Promise<boolean | null> {
-  const perms = await resolvePermissionsFor(interaction, channelId);
-  return perms ? perms.has(PermissionsBitField.Flags.ReadMessageHistory) : null;
 }
 
 export async function checkChannelPermissions(interaction: PermissionAwareInteraction, channelId: string): Promise<ChannelPermissions | null> {
@@ -250,7 +243,6 @@ export function createCommandRuntimeDependencies(input: CommandRuntimeInput): Co
     mongo: selectCommandMongoDependencies(input.mongo),
     sources: selectCommandSourceDependencies(input.sources),
     platform: {
-      checkReadMessageHistory,
       checkChannelPermissions,
       redis: input.redis,
       redisCache: input.redisCache

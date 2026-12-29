@@ -1,6 +1,18 @@
 import { resolveDocument, type ModerationGuildModel } from "./moderationModel.js";
 import type { ModerationRecord, SanctionField } from "./moderationRecords.js";
-import { getModerationState } from "./moderationStateReader.js";
+
+function pullExpired(now: Date): Record<string, unknown> {
+  return {
+    $pull: {
+      moderationTimeouts: { expiresAt: { $ne: null, $lte: now } },
+      moderationMutes: { expiresAt: { $ne: null, $lte: now } }
+    }
+  };
+}
+
+export async function cleanupExpiredSanctions(model: ModerationGuildModel, guildId: string, now = new Date()): Promise<void> {
+  await model.updateOne({ _id: guildId }, pullExpired(now));
+}
 
 export async function cleanupExpiredModeration(model: ModerationGuildModel, now = new Date()): Promise<void> {
   if (!model.updateMany) return;
@@ -21,15 +33,7 @@ export async function cleanupExpiredModeration(model: ModerationGuildModel, now 
     if (ids.length === 0) return;
     targetFilter = { _id: { $in: ids }, ...expiredFilter };
   }
-  await model.updateMany(
-    targetFilter,
-    {
-      $pull: {
-        moderationTimeouts: { expiresAt: { $ne: null, $lte: now } },
-        moderationMutes: { expiresAt: { $ne: null, $lte: now } }
-      }
-    }
-  );
+  await model.updateMany(targetFilter, pullExpired(now));
 }
 
 function saveRecordPipeline(
@@ -76,18 +80,6 @@ export async function saveMute(model: ModerationGuildModel, guildId: string, rec
     saveRecordPipeline("moderationMutes", "moderationTimeouts", record),
     { upsert: true }
   );
-}
-
-export async function findModerationRecordsForUser(
-  model: ModerationGuildModel,
-  guildId: string,
-  userId: string
-): Promise<{ timeout: ModerationRecord | null; mute: ModerationRecord | null }> {
-  const state = await getModerationState(model, guildId);
-  return {
-    timeout: state.moderationTimeouts.find(record => record.userId === userId) ?? null,
-    mute: state.moderationMutes.find(record => record.userId === userId) ?? null
-  };
 }
 
 export async function removeModeration(

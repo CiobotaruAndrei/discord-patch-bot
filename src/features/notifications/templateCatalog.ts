@@ -2,12 +2,11 @@
 
 import { DEFAULT_YOUTUBE_MESSAGE_TEMPLATE } from "../youtube/youtubeDeliveryPolicy.js";
 import type { DeferredText } from "../../shared/language/botLanguage.js";
-
-type TemplateField = "updateMessageTemplate" | "discountMessageTemplate" | "youtubeMessageTemplate";
+import type { MessageTemplateField } from "../guild-config/guildConfigRepository.js";
 
 export interface NotificationTemplateSpec {
   command: string;
-  field: TemplateField;
+  field: MessageTemplateField;
   defaultTemplate: string | DeferredText;
   placeholders: readonly string[];
   maxLength: number;

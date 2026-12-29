@@ -8,7 +8,7 @@ import { createDepartedGuildCleanup } from "../../features/guild-config/departed
 import { createExpiredBanRuntime } from "../../features/moderation/expiredBanRuntime.js";
 import { createChannelLockRecoveryTask } from "../scheduler/channelLockRecoveryTask.js";
 import { createChannelLockRecoveryRuntime } from "../../features/channel-lock/channelLockRecoveryRuntime.js";
-import { setLockedChannelPermissionState } from "../../features/guild-config/guildConfigRepository.js";
+import { setLockedChannelPermissionState } from "../../features/channel-lock/lockedChannelsRepository.js";
 
 import type { ScheduledTaskRunner } from "../scheduler/scheduledTaskRunner.js";
 import type { MetricRecorders } from "../../shared/metricRecorderPorts.js";
