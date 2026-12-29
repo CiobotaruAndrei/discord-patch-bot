@@ -82,6 +82,11 @@ export function notificationKindForContext(context: string): NotificationKind | 
   return NOTIFICATION_KINDS.find(kind => NOTIFICATION_KIND_REGISTRY[kind].cronContext === context);
 }
 
+type RegisteredGate = (typeof NOTIFICATION_KIND_REGISTRY)[NotificationKind]["subscription"];
+type RoutedGate = Extract<RegisteredGate, { mode: "routed" }>;
+type SubscriptionCondition = { [Field in RegisteredGate["enabledField" | "channelField"] | RoutedGate["routeField"]]?: string | boolean };
+type SubscriptionFilter = { _id: string; $or?: SubscriptionCondition[] } & SubscriptionCondition;
+
 interface SubscriptionFilterInput {
   kind: NotificationKind;
   guildId: string;
@@ -89,7 +94,7 @@ interface SubscriptionFilterInput {
   manual?: boolean;
 }
 
-export function subscriptionFilterFor(input: SubscriptionFilterInput): Record<string, unknown> {
+export function subscriptionFilterFor(input: SubscriptionFilterInput): SubscriptionFilter {
   const gate = NOTIFICATION_KIND_REGISTRY[input.kind].subscription;
   if (gate.mode === "routed") {
     return {

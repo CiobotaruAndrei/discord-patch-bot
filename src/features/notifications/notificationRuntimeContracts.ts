@@ -1,5 +1,6 @@
 "use strict";
 
+import type { GuildCountModel, GuildExistsModel, GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { TextPerLanguage } from "../../shared/language/botLanguage.js";
 import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
@@ -45,16 +46,7 @@ export type NotificationsRuntimeDeps = SeenRepositoryDeps
   & Omit<DiscountNotificationServiceDeps, GeneratedDiscountDeps>
   & {
     env: RuntimeEnv;
-    GuildModel: {
-      countDocuments(filter: Record<string, unknown>): Promise<number>;
-      exists(filter: Record<string, unknown>): PromiseLike<unknown>;
-      find(filter: Record<string, unknown>): { lean(): Promise<FutureReleaseGuildDoc[]> };
-      updateOne(
-        filter: Record<string, unknown>,
-        update: Record<string, unknown> | Array<Record<string, unknown>>,
-        options?: Record<string, unknown>
-      ): Promise<{ matchedCount?: number; modifiedCount?: number }>;
-    };
+    GuildModel: GuildCountModel & GuildExistsModel & GuildFindModel<FutureReleaseGuildDoc> & GuildWriteModel;
     canSendEmbeds(channel: unknown, botId: string): boolean;
     formatPrice(value: PriceValue, currencyCode?: string | null): string;
     saveFetchSnapshot?: (id: string, payload: unknown) => Promise<void>;

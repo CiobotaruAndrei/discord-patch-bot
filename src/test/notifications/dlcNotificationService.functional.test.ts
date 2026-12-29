@@ -54,7 +54,7 @@ function makeHarness(opts?: {
   const deps: DlcNotificationServiceDeps = {
     GuildModel: {
       find: () => ({ lean: async () => [{ _id: "g1", dlcChannelId: "chan1", ...opts?.guild }] }),
-      updateOne: async (_filter, update) => { guildWrites.push(update.$set); return { matchedCount: 1 }; }
+      updateOne: async (_filter, update: Record<string, unknown>) => { guildWrites.push(update.$set); return { matchedCount: 1 }; }
     },
     logger: () => undefined,
     runConcurrent: async (items, _c, fn, o) => {

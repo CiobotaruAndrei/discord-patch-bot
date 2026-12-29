@@ -13,7 +13,8 @@ import { buildNotificationContent } from "../notifications/notificationTemplate.
 import { allYoutubeChannelsHaveDestination, renderYouTubeMessageTemplate } from "../youtube/youtubeDeliveryPolicy.js";
 import { invalidTemplatePlaceholders, templateSpecFor } from "../notifications/templateCatalog.js";
 import { errorDetail } from "../../shared/errors.js";
-import { saveMessageTemplate, type GuildConfigWriteModelLike, type MessageTemplateField } from "../guild-config/guildConfigRepository.js";
+import { saveMessageTemplate, type MessageTemplateField } from "../guild-config/guildConfigRepository.js";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { validateUserText } from "../../shared/userTextPolicy.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
@@ -25,7 +26,7 @@ interface TemplatePreviewDeps {
   safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;
-  GuildModel: GuildConfigWriteModelLike;
+  GuildModel: GuildWriteModel;
   MessageFlags: { Ephemeral: number };
 }
 

@@ -1,33 +1,19 @@
 "use strict";
 
-import type { WriteCounts } from "../../shared/persistenceOutcome.js";
+import type { GuildReadWriteModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { ServerAuditLogEntry } from "./adminRecordsTypes.js";
 import type { WatchlistGameSuggestionEntry } from "../guild-config/gameListSettingsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "./auditLogRepository.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 
-type MongoWriteResult = WriteCounts;
 
-type GuildModelLike = {
-  updateOne(
-    filter: Record<string, unknown>,
-    update: Record<string, unknown> | Array<Record<string, unknown>>,
-    options?: Record<string, unknown>
-  ): Promise<MongoWriteResult>;
-};
 
-type WatchlistGameGuildModel = GuildModelLike & {
-  findOneAndUpdate(
-    filter: Record<string, unknown>,
-    update: Record<string, unknown> | Array<Record<string, unknown>>,
-    options?: Record<string, unknown>
-  ): Promise<{ watchlistGameSuggestions?: WatchlistGameSuggestionEntry[] } | null>;
-};
+type WatchlistGameGuildModel = GuildReadWriteModel<Promise<{ watchlistGameSuggestions?: WatchlistGameSuggestionEntry[] } | null>>;
 
 export const MAX_WATCHLIST_GAME_SUGGESTIONS = 100;
 
-function buildWatchlistGameSuggestionUpsertPipeline(record: WatchlistGameSuggestionEntry, maxItems: number): Array<Record<string, unknown>> {
+function buildWatchlistGameSuggestionUpsertPipeline(record: WatchlistGameSuggestionEntry, maxItems: number) {
   return [{
     $set: {
       watchlistGameSuggestions: {
@@ -74,7 +60,7 @@ export function listWatchlistGameSuggestions(settings: GuildSettings | null, lim
 }
 
 export async function deleteWatchlistGameSuggestion(
-  GuildModel: GuildModelLike,
+  GuildModel: GuildWriteModel,
   GuildAuditLogModel: GuildAuditLogModelLike,
   guildId: string,
   gameName: string,

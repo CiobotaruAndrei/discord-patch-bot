@@ -1,5 +1,7 @@
 # Changelog
 
+- **Intern: scrierile in setarile serverului sunt verificate la compilare.** Peste 20 de fisiere isi descriau singure baza de date si acceptau orice nume de camp; acum exista o singura descriere, care refuza un camp inexistent sau o valoare de tip gresit. Datele si comenzile raman la fel.
+- **Intern: butoanele din Discord sunt definite intr-un singur loc.** Id-ul unui buton se creeaza si se citeste din aceeasi definitie, deci cele doua nu se mai pot desparti. Butoanele deja trimise functioneaza in continuare.
 - **Au fost sterse doua setari de server pe care nicio comanda nu le mai schimba:** `purgeAmount` si `outboxRecoveryVerify`. `/purge` sterge in continuare 50 de mesaje, iar `/purge-amount` cate ceri. La prima pornire, migrarea 24 le scoate din baza de date si din copiile de configurare, impreuna cu indexul lor. Verificarea suplimentara contra duplicatelor ramane, pentru toate serverele, prin `NOTIFICATION_OUTBOX_RECOVERY_VERIFY`.
 - **Metrica `bot_outbox_recovery_verify_enabled_guilds` si panoul ei din Grafana au disparut** odata cu setarea pe server.
 - **Intern: modulele din `src/features` nu mai depind circular unul de altul.** Erau 10 perechi care se importau reciproc si un lant de 26 de module legate in cerc, deci o schimbare intr-unul le putea atinge pe toate. Comenzile si datele raman la fel. Un test opreste acum orice cerc, nu doar perechile.

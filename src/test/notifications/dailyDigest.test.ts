@@ -43,7 +43,7 @@ function makeDigest(guild: GuildSettings, overrides: Partial<DailyDigestServiceD
   const service = createDailyDigestService({
     GuildModel: {
       find: () => ({ lean: async () => [guild] }),
-      updateOne: async (filter, update) => { writes.push({ filter, update }); return { matchedCount: 1 }; }
+      updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => { writes.push({ filter, update }); return { matchedCount: 1 }; }
     },
     logger: () => undefined,
     runConcurrent: makeUpdateDeps().deps.runConcurrent,

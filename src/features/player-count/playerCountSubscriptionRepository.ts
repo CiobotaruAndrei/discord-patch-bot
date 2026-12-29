@@ -2,12 +2,12 @@
 
 import { errorMessage } from "../../shared/errors.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
-import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 
 type WriteOptions = Record<string, unknown>;
 
 export async function beginPlayerCountActivation(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   channelId: string,
   activationId: string,
@@ -30,7 +30,7 @@ export async function beginPlayerCountActivation(
 }
 
 export function finishPlayerCountActivation(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   activationId: string | null,
   options?: WriteOptions
@@ -46,7 +46,7 @@ export function finishPlayerCountActivation(
 }
 
 export function undoPlayerCountActivation(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   failed: { channelId: string; activationId: string; error: unknown },
   previousChannelId: string | null,
@@ -67,7 +67,7 @@ export function undoPlayerCountActivation(
   );
 }
 
-export async function stopPlayerCountSubscription(GuildModel: GuildConfigWriteModelLike, guildId: string, options: WriteOptions): Promise<void> {
+export async function stopPlayerCountSubscription(GuildModel: GuildWriteModel, guildId: string, options: WriteOptions): Promise<void> {
   await GuildModel.updateOne(
     { _id: guildId },
     {
@@ -84,7 +84,7 @@ export async function stopPlayerCountSubscription(GuildModel: GuildConfigWriteMo
 }
 
 export function stopPlayerCountAfterChannelLoss(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   channelId: string,
   message: string,

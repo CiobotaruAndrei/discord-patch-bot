@@ -1,8 +1,8 @@
 "use strict";
 
-interface ProtectionSettingsModel {
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
-}
+import { guildField, type GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
+
+type ProtectionSettingsModel = GuildWriteModel<unknown>;
 
 export type ProtectionChannelField =
   | "newAccountAlertChannelId"
@@ -22,13 +22,13 @@ export type ProtectionEnabledField =
   | "adProtectionEnabled";
 
 export async function saveSecurityChannel(GuildModel: ProtectionSettingsModel, guildId: string, field: SecurityChannelField, channelId: string): Promise<void> {
-  await GuildModel.updateOne({ _id: guildId }, { $set: { [field]: channelId } }, { upsert: true });
+  await GuildModel.updateOne({ _id: guildId }, { $set: guildField(field, channelId) }, { upsert: true });
 }
 
 export async function saveProtectionEnabled(GuildModel: ProtectionSettingsModel, guildId: string, field: ProtectionEnabledField, enabled: boolean): Promise<void> {
-  await GuildModel.updateOne({ _id: guildId }, { $set: { [field]: enabled } }, { upsert: true });
+  await GuildModel.updateOne({ _id: guildId }, { $set: guildField(field, enabled) }, { upsert: true });
 }
 
 export async function saveAntiRaidThresholds(GuildModel: ProtectionSettingsModel, guildId: string, thresholds: object | null): Promise<void> {
-  await GuildModel.updateOne({ _id: guildId }, { $set: { antiRaidThresholds: thresholds } }, { upsert: true });
+  await GuildModel.updateOne({ _id: guildId }, { $set: { antiRaidThresholds: thresholds && { ...thresholds } } }, { upsert: true });
 }

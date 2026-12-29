@@ -157,6 +157,7 @@ src/
     command-registry/
     command-routing/
       commandHandler.ts
+      buttonIds.ts
       commandMatch.ts
     config-backup/
     config-reset/

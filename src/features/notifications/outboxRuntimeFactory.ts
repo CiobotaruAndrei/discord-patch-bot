@@ -1,5 +1,6 @@
 "use strict";
 
+import type { GuildCountModel } from "../guild-config/guildDocumentWrites.js";
 import type { DrainOutboxResult } from "../notification-delivery/outboxTypes.js";
 import type { OutboxDiscordClient } from "../notification-delivery/outboundChannel.js";
 import type { NotificationsRuntimeDeps } from "./notificationRuntimeContracts.js";
@@ -21,7 +22,7 @@ const OUTBOX_BACKOFF_MS = 60_000;
 
 interface OutboxJobShape { _id?: unknown; guildId: string; channelId: string; kind: NotificationKind; payload: unknown; attempts?: number; deliveries?: number; dedupeKey?: string; manual?: boolean; }
 
-export function outboxSubscriptionFilter(job: OutboxJobShape): Record<string, unknown> {
+export function outboxSubscriptionFilter(job: OutboxJobShape) {
   return subscriptionFilterFor({
     kind: notificationKindOr(job.kind),
     guildId: job.guildId,
@@ -30,7 +31,7 @@ export function outboxSubscriptionFilter(job: OutboxJobShape): Record<string, un
   });
 }
 
-export function createIsStillSubscribed(GuildModel: { countDocuments(filter: Record<string, unknown>): Promise<number> }) {
+export function createIsStillSubscribed(GuildModel: GuildCountModel) {
   return (job: OutboxJobShape): Promise<boolean> => GuildModel.countDocuments(outboxSubscriptionFilter(job)).then(count => count > 0);
 }
 

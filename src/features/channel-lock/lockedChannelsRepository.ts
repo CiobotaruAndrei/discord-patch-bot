@@ -1,16 +1,17 @@
 "use strict";
 
-import type { GuildConfigWriteModelLike, GuildConfigWriteResult } from "../guild-config/guildConfigRepository.js";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
+import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 
 export type LockedChannelPermissionState = "allow" | "deny" | "inherit";
 
 export async function setLockedChannelPermissionState(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   channelId: string,
   previous: LockedChannelPermissionState,
   locked: boolean
-): Promise<GuildConfigWriteResult> {
+): Promise<WriteCounts> {
   const update = locked
     ? [{
       $set: {
@@ -50,7 +51,7 @@ export async function setLockedChannelPermissionState(
   return GuildModel.updateOne({ _id: guildId }, update, { upsert: true });
 }
 
-export async function forgetLockedChannel(GuildModel: GuildConfigWriteModelLike, guildId: string, channelId: string): Promise<void> {
+export async function forgetLockedChannel(GuildModel: GuildWriteModel, guildId: string, channelId: string): Promise<void> {
   await GuildModel.updateOne(
     { _id: guildId },
     { $pull: { lockedChannelIds: channelId, lockedChannelPermissions: { channelId } } }

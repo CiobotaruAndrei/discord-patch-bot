@@ -264,12 +264,18 @@ export function analyzeDeadCode(root: string, options: DeadCodeOptions): DeadCod
   const isGeneric = (type: ts.Type): boolean => type.getCallSignatures().some(signature => (signature.getTypeParameters() ?? []).length > 0);
   const takesOpenType = (type: ts.Type): boolean => type.getCallSignatures().some(signature =>
     signature.getParameters().some(parameter => (checker.getTypeOfSymbol(parameter).flags & ts.TypeFlags.Instantiable) !== 0));
+  const insideGeneric = (node: ts.Node): boolean => {
+    for (let current: ts.Node | undefined = node; current; current = current.parent) {
+      if (ts.isFunctionLike(current) && current.typeParameters?.length) return true;
+    }
+    return false;
+  };
   const memberIsUsed = (member: ts.ObjectLiteralElementLike, counts: (fromTest: boolean) => boolean): boolean => {
     const direct = usedDeclarations.get(member);
     if (direct !== undefined && counts(direct)) return true;
     const type = checker.getTypeAtLocation(member.name ?? member);
     return (accesses.get(nameOf(member)) ?? []).some(access => counts(access.fromTest)
-      && (access.type === null || isGeneric(access.type) || takesOpenType(type) || checker.isTypeAssignableTo(type, access.type)));
+      && (access.type === null || isGeneric(access.type) || takesOpenType(type) || insideGeneric(member) || checker.isTypeAssignableTo(type, access.type)));
   };
   for (const [member, { owner, targets }] of faces) {
     const reached = memberIsUsed(member, () => true);

@@ -2,11 +2,11 @@
 
 import { technicalText } from "../../shared/language/operatorText.js";
 import { matchedDocument, type WriteCounts } from "../../shared/persistenceOutcome.js";
-import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
 type StopAfterChannelLoss = (
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   channelId: string,
   message: string,
@@ -22,7 +22,7 @@ export interface ChannelLossSpec {
 export type ChannelLossAlert = (kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string) => Promise<unknown>;
 
 interface ChannelLossDeps {
-  GuildModel: GuildConfigWriteModelLike;
+  GuildModel: GuildWriteModel;
   adminAlert?: ChannelLossAlert;
   updateOptions?: Record<string, unknown>;
 }

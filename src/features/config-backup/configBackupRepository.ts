@@ -5,21 +5,13 @@ import { discountRebaseline, dlcRebaseline, updateRebaseline } from "../notifica
 import { restoredFutureReleaseActivation } from "../future-release/futureReleaseGamesRepository.js";
 import { jsonRecord } from "../../shared/unknownValues.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";
+import type { GuildSnapshotModel, GuildSnapshotUpdate } from "../guild-config/guildDocumentWrites.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import { sequentialRunner, type TransactionRunner } from "../../shared/transactionPort.js";
 import type { ConfigBackupRecord, ServerAuditLogEntry } from "../admin-records/adminRecordsTypes.js";
 import type { GuildConfigurationSettings, GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 
-type MongoWriteResult = WriteCounts;
-
-type GuildModelLike = {
-  updateOne(
-    filter: Record<string, unknown>,
-    update: Record<string, unknown> | Array<Record<string, unknown>>,
-    options?: Record<string, unknown>
-  ): Promise<MongoWriteResult>;
-};
 
 export interface GuildConfigBackupRecord {
   guildId: string;
@@ -41,7 +33,7 @@ interface ConfigBackupFindOneLike {
 }
 
 export interface ConfigBackupModelLike {
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<MongoWriteResult>;
+  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<WriteCounts>;
   deleteOne(filter: Record<string, unknown>): Promise<{ deletedCount?: number }>;
   find(filter: Record<string, unknown>): ConfigBackupQueryLike;
   findOne(filter: Record<string, unknown>): ConfigBackupFindOneLike;
@@ -126,10 +118,10 @@ export async function saveConfigBackupRecord(
   return false;
 }
 
-export function buildConfigRestoreUpdate(backup: ConfigBackupRecord, activationId: string): Record<string, unknown> {
+export function buildConfigRestoreUpdate(backup: ConfigBackupRecord, activationId: string): GuildSnapshotUpdate {
   const snapshot = backup.snapshot ?? {};
-  const set: Record<string, unknown> = {};
-  const unset: Record<string, ""> = {};
+  const set: NonNullable<GuildSnapshotUpdate["$set"]> = {};
+  const unset: NonNullable<GuildSnapshotUpdate["$unset"]> = {};
   for (const key of CONFIG_BACKUP_KEYS) {
     if (Object.prototype.hasOwnProperty.call(snapshot, key) && snapshot[key] !== undefined) {
       set[key] = snapshot[key];
@@ -145,13 +137,13 @@ export function buildConfigRestoreUpdate(backup: ConfigBackupRecord, activationI
   if (snapshot.subscribed === true) Object.assign(set, updateRebaseline());
   if (snapshot.discountsSubscribed === true) Object.assign(set, discountRebaseline());
   if (snapshot.dlcSubscribed === true) Object.assign(set, dlcRebaseline());
-  const update: Record<string, unknown> = {};
-  if (Object.keys(set).length > 0) update.$set = set;
-  if (Object.keys(unset).length > 0) update.$unset = unset;
-  return update;
+  return {
+    ...(Object.keys(set).length > 0 ? { $set: set } : {}),
+    ...(Object.keys(unset).length > 0 ? { $unset: unset } : {})
+  };
 }
 export async function loadConfigBackupWithAudit(
-  GuildModel: GuildModelLike,
+  GuildModel: GuildSnapshotModel,
   GuildAuditLogModel: GuildAuditLogModelLike,
   guildId: string,
   backup: ConfigBackupRecord,

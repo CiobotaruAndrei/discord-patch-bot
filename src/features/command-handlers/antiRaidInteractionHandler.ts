@@ -8,7 +8,7 @@ import { formatDuration, readThresholds } from "../anti-raid/antiRaidThresholds.
 import { participantLines, statusLines } from "../command-presentation/antiRaidMessages.js";
 import { addTrustedBot, listTrustedBots, removeTrustedBot } from "./antiRaidTrustedBotsCommand.js";
 import type { TrustedRaidBotSettings } from "../anti-raid/trustedRaidBots.js";
-import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { sendTextPages } from "../../shared/textPagination.js";
 import { deferEphemeralResponder, type EphemeralResponder } from "../command-presentation/ephemeralResponder.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -32,7 +32,7 @@ type Interaction = BaseChatInputInteraction<Guild> & AlwaysReplies & {
 
 type Deps = {
   RaidIncidentModel: RaidIncidentModelLike;
-  GuildModel: GuildConfigWriteModelLike;
+  GuildModel: GuildWriteModel;
   getGuildSettings: (guildId: string) => Promise<(TrustedRaidBotSettings & { antiRaidThresholds?: Record<string, unknown> | null }) | null>;
   runRaidIntervention: (guildId: string) => Promise<boolean>;
 };

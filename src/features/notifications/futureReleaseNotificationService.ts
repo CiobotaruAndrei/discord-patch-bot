@@ -1,5 +1,6 @@
 "use strict";
 
+import type { GuildExistsModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { isOneOf } from "../../shared/unknownValues.js";
 import { FUTURE_RELEASE_THRESHOLD_DAYS } from "./futureReleaseNotifications.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
@@ -46,14 +47,7 @@ export interface FutureReleaseGuildDoc {
   language?: string;
 }
 
-interface FutureReleaseGuildModelLike {
-  exists(filter: Record<string, unknown>): PromiseLike<unknown>;
-  updateOne(
-    filter: Record<string, unknown>,
-    update: Record<string, unknown> | Array<Record<string, unknown>>,
-    options?: Record<string, unknown>
-  ): Promise<WriteCounts>;
-}
+type FutureReleaseGuildModel = GuildExistsModel & GuildWriteModel;
 
 interface ObservationResult {
   observation: FutureReleaseObservation;
@@ -61,7 +55,7 @@ interface ObservationResult {
 }
 
 interface FutureReleaseNotificationServiceDeps {
-  GuildModel: FutureReleaseGuildModelLike;
+  GuildModel: FutureReleaseGuildModel;
   listSubscribedGuilds(): Promise<FutureReleaseGuildDoc[]>;
   logger: Logger;
   resolveOutboundChannel: ResolveOutboundChannel;

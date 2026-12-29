@@ -1,5 +1,6 @@
 "use strict";
 
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand } from "../command-routing/commandMatch.js";
 import type {
   BooleanOption,
@@ -40,7 +41,6 @@ import {
 import { parseAdminScopeId } from "../admin-access/adminScopeIds.js";
 import adminCommandRouterGuard from "../admin-access/adminCommandRouterGuard.js";
 import { errorDetail } from "../../shared/errors.js";
-import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
@@ -75,8 +75,7 @@ type GuildFindQuery = {
   lean(): Promise<GuildAdminAccessDoc | null>;
 };
 
-type GuildModelLike = {
-  updateOne(filter: object, update: object, options?: object): Promise<WriteCounts>;
+type GuildModelLike = GuildWriteModel & {
   findOne(filter: object): GuildFindQuery | Promise<GuildAdminAccessDoc | null>;
 };
 

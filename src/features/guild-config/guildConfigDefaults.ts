@@ -1,9 +1,10 @@
 "use strict";
 
+import type { GuildSettings } from "./guildSettingsTypes.js";
 import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { ResetPreservedField } from "./resetPreservedFields.js";
 
-type ResetConfiguration = Record<string, unknown> & Partial<Record<ResetPreservedField, never>>;
+type ResetConfiguration = Omit<Partial<GuildSettings>, ResetPreservedField> & { botObservations: never[]; moderationWarnBanLimit: number };
 
 export function buildResetConfiguration(defaultCurrency: CurrencyCode): ResetConfiguration {
   return {

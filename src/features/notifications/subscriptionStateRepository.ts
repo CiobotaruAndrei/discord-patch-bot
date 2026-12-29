@@ -5,23 +5,24 @@ import { errorMessage } from "../../shared/errors.js";
 import { subscriptionFilterFor } from "../../shared/notificationKinds.js";
 import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
-import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
-import type { PendingDiscount, PendingUpdate } from "../guild-config/notificationSettingsTypes.js";
+import { guildField, unsetGuildFields, type GuildFieldHolding, type GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
+import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
+import type { LastErrorInfo, PendingDiscount, PendingUpdate } from "../guild-config/notificationSettingsTypes.js";
 
 export type SubscriptionKind = "updates" | "discounts" | "dlc";
 export type SeenHashVersionField = "seenHashVersionUpdates" | "seenHashVersionDiscounts";
 type WriteOptions = Record<string, unknown>;
 
 interface SubscriptionFields {
-  subscribed: string;
-  channel: string;
-  initializing: string;
-  activation: string;
-  lastError: string;
-  baselinedKeys?: string;
-  emptyQueue: () => Record<string, unknown>;
-  finishedBaseline: () => Record<string, unknown>;
-  rebaseline: () => Record<string, unknown>;
+  subscribed: GuildFieldHolding<boolean>;
+  channel: GuildFieldHolding<string | null>;
+  initializing: GuildFieldHolding<boolean>;
+  activation: GuildFieldHolding<string | null>;
+  lastError: GuildFieldHolding<LastErrorInfo>;
+  baselinedKeys?: GuildFieldHolding<string[]>;
+  emptyQueue: () => Partial<GuildSettings>;
+  finishedBaseline: () => Partial<GuildSettings>;
+  rebaseline: () => Partial<GuildSettings>;
 }
 
 export interface DiscountFilters {
@@ -86,7 +87,7 @@ const SUBSCRIPTION_FIELDS: Record<SubscriptionKind, SubscriptionFields> = {
 };
 
 export async function beginActivation(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   kind: SubscriptionKind,
   guildId: string,
   channelId: string,
@@ -98,20 +99,20 @@ export async function beginActivation(
     { _id: guildId },
     {
       $set: {
-        [fields.subscribed]: true,
-        [fields.channel]: channelId,
-        [fields.initializing]: true,
-        [fields.activation]: activationId,
+        ...guildField(fields.subscribed, true),
+        ...guildField(fields.channel, channelId),
+        ...guildField(fields.initializing, true),
+        ...guildField(fields.activation, activationId),
         ...fields.emptyQueue()
       },
-      $unset: { [fields.lastError]: "" }
+      $unset: unsetGuildFields(fields.lastError)
     },
     { upsert: true, ...options }
   );
 }
 
 export function finishActivation(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   kind: SubscriptionKind,
   guildId: string,
   channelId: string,
@@ -121,21 +122,21 @@ export function finishActivation(
 ): Promise<WriteCounts> {
   const fields = SUBSCRIPTION_FIELDS[kind];
   return GuildModel.updateOne(
-    { _id: guildId, [fields.subscribed]: true, [fields.channel]: channelId, [fields.activation]: activationId },
+    { _id: guildId, ...guildField(fields.subscribed, true), ...guildField(fields.channel, channelId), ...guildField(fields.activation, activationId) },
     {
       $set: {
-        [fields.initializing]: false,
+        ...guildField(fields.initializing, false),
         ...fields.finishedBaseline(),
-        ...(fields.baselinedKeys && baselinedKeys ? { [fields.baselinedKeys]: baselinedKeys } : {})
+        ...(fields.baselinedKeys && baselinedKeys ? guildField(fields.baselinedKeys, [...baselinedKeys]) : {})
       },
-      $unset: { [fields.activation]: "", [fields.lastError]: "" }
+      $unset: unsetGuildFields(fields.activation, fields.lastError)
     },
     options
   );
 }
 
 export function undoActivation(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   kind: SubscriptionKind,
   guildId: string,
   failed: { channelId: string; activationId: string; error: unknown },
@@ -144,35 +145,35 @@ export function undoActivation(
 ): Promise<WriteCounts> {
   const fields = SUBSCRIPTION_FIELDS[kind];
   return GuildModel.updateOne(
-    { _id: guildId, [fields.activation]: failed.activationId },
+    { _id: guildId, ...guildField(fields.activation, failed.activationId) },
     {
       $set: {
-        [fields.subscribed]: previousChannelId !== null,
-        [fields.channel]: previousChannelId,
-        [fields.initializing]: false,
-        [fields.lastError]: { message: errorMessage(failed.error), channelId: failed.channelId, at: new Date() }
+        ...guildField(fields.subscribed, previousChannelId !== null),
+        ...guildField(fields.channel, previousChannelId),
+        ...guildField(fields.initializing, false),
+        ...guildField(fields.lastError, { message: errorMessage(failed.error), channelId: failed.channelId, at: new Date() })
       },
-      $unset: { [fields.activation]: "" }
+      $unset: unsetGuildFields(fields.activation)
     },
     options
   );
 }
 
 export function resumeActivation(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   kind: SubscriptionKind,
   guildId: string,
   activationId: string | null
 ): Promise<WriteCounts> {
   const fields = SUBSCRIPTION_FIELDS[kind];
   return GuildModel.updateOne(
-    { _id: guildId, [fields.initializing]: true, [fields.activation]: activationId },
-    { $set: { ...fields.rebaseline(), [fields.initializing]: false }, $unset: { [fields.activation]: "" } }
+    { _id: guildId, ...guildField(fields.initializing, true), ...guildField(fields.activation, activationId) },
+    { $set: { ...fields.rebaseline(), ...guildField(fields.initializing, false) }, $unset: unsetGuildFields(fields.activation) }
   );
 }
 
 export async function stopSubscription(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   kind: SubscriptionKind,
   guildId: string,
   options: WriteOptions
@@ -182,19 +183,19 @@ export async function stopSubscription(
     { _id: guildId },
     {
       $set: {
-        [fields.subscribed]: false,
-        [fields.channel]: null,
-        [fields.initializing]: false,
+        ...guildField(fields.subscribed, false),
+        ...guildField(fields.channel, null),
+        ...guildField(fields.initializing, false),
         ...fields.emptyQueue()
       },
-      $unset: { [fields.activation]: "" }
+      $unset: unsetGuildFields(fields.activation)
     },
     options
   );
 }
 
 export function stopSubscriptionAfterChannelLoss(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   kind: SubscriptionKind,
   guildId: string,
   channelId: string,
@@ -203,13 +204,13 @@ export function stopSubscriptionAfterChannelLoss(
 ): Promise<WriteCounts> {
   const fields = SUBSCRIPTION_FIELDS[kind];
   return GuildModel.updateOne(
-    { _id: guildId, [fields.channel]: channelId },
+    { _id: guildId, ...guildField(fields.channel, channelId) },
     {
       $set: {
-        [fields.subscribed]: false,
-        [fields.channel]: null,
-        [fields.initializing]: false,
-        [fields.lastError]: { message, channelId, at: new Date() }
+        ...guildField(fields.subscribed, false),
+        ...guildField(fields.channel, null),
+        ...guildField(fields.initializing, false),
+        ...guildField(fields.lastError, { message, channelId, at: new Date() })
       }
     },
     options
@@ -217,33 +218,33 @@ export function stopSubscriptionAfterChannelLoss(
 }
 
 export function saveSeenHashVersion(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   field: SeenHashVersionField,
   version: number,
   options: WriteOptions
 ): Promise<WriteCounts> {
-  return GuildModel.updateOne({ _id: guildId }, { $set: { [field]: version } }, options);
+  return GuildModel.updateOne({ _id: guildId }, { $set: guildField(field, version) }, options);
 }
 
-export async function saveBaselinedGames(GuildModel: GuildConfigWriteModelLike, guildId: string, gameKeys: readonly string[]): Promise<void> {
+export async function saveBaselinedGames(GuildModel: GuildWriteModel, guildId: string, gameKeys: readonly string[]): Promise<void> {
   await GuildModel.updateOne({ _id: guildId }, { $set: { updatesBaselinedGames: gameKeys } });
 }
 
-export async function saveBaselinedStores(GuildModel: GuildConfigWriteModelLike, guildId: string, stores: readonly string[]): Promise<void> {
+export async function saveBaselinedStores(GuildModel: GuildWriteModel, guildId: string, stores: readonly string[]): Promise<void> {
   await GuildModel.updateOne({ _id: guildId }, { $set: { discountsBaselinedStores: stores } });
 }
 
-export async function saveFirstDlcBaseline(GuildModel: GuildConfigWriteModelLike, guildId: string, gameKeys: readonly string[]): Promise<void> {
+export async function saveFirstDlcBaseline(GuildModel: GuildWriteModel, guildId: string, gameKeys: readonly string[]): Promise<void> {
   await GuildModel.updateOne({ _id: guildId }, { $set: { dlcBaselineSeeded: true, dlcBaselinedGames: gameKeys } });
 }
 
-export async function saveBaselinedDlcGames(GuildModel: GuildConfigWriteModelLike, guildId: string, gameKeys: readonly string[]): Promise<void> {
+export async function saveBaselinedDlcGames(GuildModel: GuildWriteModel, guildId: string, gameKeys: readonly string[]): Promise<void> {
   await GuildModel.updateOne({ _id: guildId }, { $set: { dlcBaselinedGames: gameKeys } });
 }
 
 export function saveUpdateQueue(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   channelId: string,
   queue: UpdateQueueState
@@ -252,7 +253,7 @@ export function saveUpdateQueue(
 }
 
 export function saveDiscountQueue(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   channelId: string,
   pending: readonly PendingDiscount[]
@@ -264,7 +265,7 @@ export function saveDiscountQueue(
 }
 
 export async function saveDiscountFilters(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   guildId: string,
   filters: DiscountFilters,
   currencyChanged: boolean

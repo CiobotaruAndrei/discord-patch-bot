@@ -1,4 +1,5 @@
 "use strict";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { matchesGuildCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
@@ -11,7 +12,6 @@ import type {
 } from "./discordInteractionPorts.js";
 import { clearNotificationRole, saveNotificationRole, type NotificationRoleField } from "../guild-config/guildConfigRepository.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
-import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { CommandHandler } from "../command-routing/commandHandler.js";
 
 import { PermissionFlagsBits } from "discord.js";
@@ -23,16 +23,13 @@ import { type DeferredText, msg, tr, translated } from "../../shared/language/bo
 
 
 type InteractionPayload = DiscordReplyPayload;
-type MongoWriteResult = WriteCounts;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type DiscordRole = { id: string; mentionable?: boolean };
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & OptionalSubcommandGroupOption & RoleOption<DiscordRole>>;
 
 type RolePingInteractionDeps = {
-  GuildModel: {
-    updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<MongoWriteResult>;
-  };
+  GuildModel: GuildWriteModel;
   logger?: Logger;
   safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
   safeEdit: (interaction: DiscordInteraction, payload: InteractionPayload) => Promise<unknown>;

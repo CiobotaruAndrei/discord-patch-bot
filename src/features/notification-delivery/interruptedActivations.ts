@@ -4,22 +4,19 @@ import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
-import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import { guildField, type GuildFieldHolding, type GuildFindModel, type GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 
 export const INTERRUPTED_ACTIVATION_AFTER_MS = 20 * 60_000;
 
 export interface ActivationRecoverySpec {
   kind: string;
-  initializing: string;
-  activationId: string;
-  resume: (GuildModel: GuildConfigWriteModelLike, guildId: string, activationId: string | null) => Promise<WriteCounts>;
+  initializing: GuildFieldHolding<boolean>;
+  activationId: GuildFieldHolding<string | null>;
+  resume: (GuildModel: GuildWriteModel, guildId: string, activationId: string | null) => Promise<WriteCounts>;
 }
 
 interface InterruptedActivationDeps {
-  GuildModel: {
-    find(filter: Record<string, unknown>): { lean(): Promise<readonly object[]> };
-    updateOne?(filter: Record<string, unknown>, update: Record<string, unknown>): Promise<WriteCounts>;
-  };
+  GuildModel: GuildFindModel<object> & Partial<GuildWriteModel>;
   logger: (level: string, context: string, message: string, meta?: unknown) => void;
   now?: () => number;
   forgetMeasurements?: (guildId: string) => Promise<void>;
@@ -35,7 +32,7 @@ export async function resumeInterruptedActivations(deps: InterruptedActivationDe
   const { kind, initializing, activationId: activationField, resume } = spec;
   const now = (deps.now ?? Date.now)();
   try {
-    const guilds = await GuildModel.find({ [initializing]: true }).lean();
+    const guilds = await GuildModel.find(guildField(initializing, true)).lean();
     for (const guild of guilds) {
       const fields = recordOf(guild);
       const activationId = textOf(fields[activationField]);

@@ -1,27 +1,17 @@
 "use strict";
 
+import { guildPath, type GuildReadWriteModel } from "./guildDocumentWrites.js";
 import type { GuildSettings } from "./guildSettingsTypes.js";
 import { MAX_ALIASES_PER_GAME, MAX_TOTAL_GAME_ALIASES, gameAliasRecord } from "./gameAliasService.js";
 import { updatedDocument } from "../../shared/persistenceOutcome.js";
 
-export interface GameAliasGuildModelLike {
-  findOneAndUpdate(
-    filter: Record<string, unknown>,
-    update: Record<string, unknown> | Array<Record<string, unknown>>,
-    options?: Record<string, unknown>
-  ): Promise<{ gameAliases?: GuildSettings["gameAliases"] } | null>;
-  updateOne(
-    filter: Record<string, unknown>,
-    update: Record<string, unknown> | Array<Record<string, unknown>>,
-    options?: Record<string, unknown>
-  ): Promise<{ matchedCount?: number; modifiedCount?: number }>;
-}
+export type GameAliasGuildModel = GuildReadWriteModel<Promise<Pick<GuildSettings, "gameAliases"> | null>>;
 
-export function buildAddGameAliasPipeline(gameKey: string, alias: string): Array<Record<string, unknown>> {
+export function buildAddGameAliasPipeline(gameKey: string, alias: string) {
   const field = `gameAliases.${gameKey}`;
   return [{
     $set: {
-      [field]: {
+      ...guildPath("gameAliases", gameKey, {
         $let: {
           vars: {
             existing: { $ifNull: [`$${field}`, []] },
@@ -47,13 +37,13 @@ export function buildAddGameAliasPipeline(gameKey: string, alias: string): Array
             ]
           }
         }
-      }
+      })
     }
   }];
 }
 
 export async function addGameAlias(
-  GuildModel: GameAliasGuildModelLike,
+  GuildModel: GameAliasGuildModel,
   guildId: string,
   gameKey: string,
   alias: string
@@ -68,14 +58,14 @@ export async function addGameAlias(
 }
 
 export async function removeGameAlias(
-  GuildModel: GameAliasGuildModelLike,
+  GuildModel: GameAliasGuildModel,
   guildId: string,
   gameKey: string,
   alias: string
 ): Promise<{ removed: boolean }> {
   const result = await GuildModel.updateOne(
     { _id: guildId },
-    { $pull: { [`gameAliases.${gameKey}`]: alias } }
+    { $pull: guildPath("gameAliases", gameKey, alias) }
   );
   return { removed: updatedDocument(result) };
 }

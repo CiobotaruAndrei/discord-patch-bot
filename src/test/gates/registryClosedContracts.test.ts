@@ -14,7 +14,6 @@ import {
   requireFunction,
   membersOf,
   findMember,
-  nestedMembers,
   declaresType,
   typeAliasTarget,
   stringLiteralTypesIn,
@@ -220,16 +219,11 @@ test("GuildModel din notifications foloseste contract segregat, nu Pick<Model> s
     !typeReferenceTexts(seen).some(text => text.startsWith("Pick<Model<GuildSettings>")),
     "seenRepository nu mai deriva GuildModelLike din Pick<Model<GuildSettings>>: invarianta filtrului mongoose blocheaza compunerea explicita"
   );
-  const updateOne = findMember(seen, "GuildModelLike", "updateOne");
-  assert.equal(
-    updateOne?.params[0]?.type,
-    "Record<string, unknown>",
-    "filtrul GuildModel e Record<string, unknown>, aliniat cu sibling-urile din fisier"
-  );
+  assert.ok(typeReferenceTexts(seen).includes("GuildWriteModel"), "scrierile trec prin descrierea verificata din guildDocumentWrites.ts");
   for (const file of ["updateNotificationService.ts", "discountNotificationService.ts"]) {
     const query = loadModule("features", "notifications", file);
     const casts = assertions(query).filter(entry => entry.type.startsWith("QueryFilter<"));
-    assert.deepEqual(casts, [], `${file}: fara cast as QueryFilter<GuildSettings> (filtrul e Record<string, unknown>)`);
+    assert.deepEqual(casts, [], `${file}: fara cast as QueryFilter<GuildSettings> (filtrul e verificat de GuildFilter)`);
   }
 });
 
@@ -492,9 +486,8 @@ test("notifications nu mai are cast pe modelul Mongo, iar clientul Discord e int
     "notifications/index.ts fara cast-uri as unknown as (countDocuments e in contractul deps)"
   );
   const contracts = loadModule("features", "notifications", "notificationRuntimeContracts.ts");
-  const guildModel = nestedMembers(contracts, "NotificationsRuntimeDeps", "GuildModel");
   assert.ok(
-    guildModel.some(member => member.name === "countDocuments"),
+    typeReferenceTexts(contracts).includes("GuildCountModel"),
     "capabilitatea countDocuments e declarata explicit in NotificationsRuntimeDeps"
   );
   const outbound = loadModule("features", "notification-delivery", "outboundChannel.ts");

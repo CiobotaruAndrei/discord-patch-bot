@@ -84,9 +84,13 @@ function namesDeclaredBy(query: ModuleQuery): { imported: Set<string>; localType
   return { imported, localTypes };
 }
 
+const CHECKED_FIELD_HELPERS: ReadonlyMap<string, number> = new Map([["guildField", 1], ["guildEntry", 1], ["guildPath", 1], ["guildPaths", 1], ["unsetGuildFields", Infinity]]);
+
 function unreadable(source: ts.Expression, declared: ReturnType<typeof namesDeclaredBy>): boolean {
   const root = rootIdentifier(source);
   if (!root) return false;
+  const namedFields = ts.isCallExpression(source) ? CHECKED_FIELD_HELPERS.get(root.text) : undefined;
+  if (ts.isCallExpression(source) && namedFields !== undefined) return source.arguments.slice(0, namedFields).some(field => unreadable(field, declared));
   const parameter = parameterNamed(source, root.text);
   if (!parameter) return declared.imported.has(root.text);
   const type = parameter.type;

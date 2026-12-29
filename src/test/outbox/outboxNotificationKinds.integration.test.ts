@@ -60,12 +60,13 @@ test("real Mongo: filtrul de abonament al unui job DLC cere canalul DLC, nu cana
     dlcChannelId: "dlc-channel"
   });
 
+  const filterOf = (job: Parameters<typeof outboxSubscriptionFilter>[0]): Record<string, unknown> => outboxSubscriptionFilter(job);
   const dlcJob = { guildId, channelId: "dlc-channel", kind: "dlc" as const, payload: {} };
   const wrongChannel = { guildId, channelId: "updates-channel", kind: "dlc" as const, payload: {} };
 
-  assert.equal(await GuildModel.countDocuments(outboxSubscriptionFilter(dlcJob)), 1);
+  assert.equal(await GuildModel.countDocuments(filterOf(dlcJob)), 1);
   assert.equal(
-    await GuildModel.countDocuments(outboxSubscriptionFilter(wrongChannel)),
+    await GuildModel.countDocuments(filterOf(wrongChannel)),
     0,
     "inainte, un job DLC cadea pe ramura update si ar fi trecut pe canalul de update-uri"
   );
@@ -87,7 +88,7 @@ test("real Mongo: un guild care a oprit DLC nu mai trece filtrul, chiar daca upd
     dlcChannelId: "dlc-channel"
   });
 
-  const filter = subscriptionFilterFor({ kind: "dlc", guildId, channelId: "dlc-channel" });
+  const filter: Record<string, unknown> = subscriptionFilterFor({ kind: "dlc", guildId, channelId: "dlc-channel" });
   assert.equal(await GuildModel.countDocuments(filter), 0);
   await GuildModel.deleteMany({ _id: guildId });
 });

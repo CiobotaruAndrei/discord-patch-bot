@@ -50,11 +50,11 @@ function makeHarness(settings: GuildSettings | null) {
   const existingGames: FutureReleaseGameEntry[] = Array.isArray(settings?.futureReleaseGames) ? settings.futureReleaseGames : [];
   const handler = installFutureRelease.createFutureReleaseInteractionHandler({
     GuildModel: {
-      updateOne: async (filter, update, options) => {
+      updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown> | Record<string, unknown>[], options?: Record<string, unknown>) => {
         calls.push({ filter, update, options });
         return { matchedCount: 1, modifiedCount: 1 };
       },
-      findOneAndUpdate: async (filter, update, options) => {
+      findOneAndUpdate: async (filter: Record<string, unknown>, update: Record<string, unknown> | Record<string, unknown>[], options?: Record<string, unknown>) => {
         calls.push({ filter, update, options });
         const record = recordFromPipeline(update);
         const kept = existingGames.filter(game => game.gameName !== record.gameName);

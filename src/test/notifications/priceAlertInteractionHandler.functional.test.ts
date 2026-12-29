@@ -28,11 +28,11 @@ function makeHarness(settings: Partial<GuildSettings> = {}) {
   const existing = listOf(settings.priceAlerts).flatMap(rule => priceAlertRuleOf(rule) ?? []);
   const handler = mod.createPriceAlertInteractionHandler({
     GuildModel: {
-      updateOne: async (filter, update, options) => {
+      updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown> | Record<string, unknown>[], options?: Record<string, unknown>) => {
         calls.push({ filter, update, options });
         return { matchedCount: 1, modifiedCount: 1 };
       },
-      findOneAndUpdate: async (filter, update, options) => {
+      findOneAndUpdate: async (filter: Record<string, unknown>, update: Record<string, unknown> | Record<string, unknown>[], options?: Record<string, unknown>) => {
         calls.push({ filter, update, options });
         return { priceAlerts: [...existing, ...rulesFromPipeline(update)] };
       }
@@ -208,8 +208,8 @@ test("/add price-alert: refuza un joc NOU peste limita (pre-check), fara sa scri
   const replies: unknown[] = [];
   const handler = mod.createPriceAlertInteractionHandler({
     GuildModel: {
-      updateOne: async (filter, update, options) => { calls.push({ filter, update, options }); return { matchedCount: 1, modifiedCount: 1 }; },
-      findOneAndUpdate: async (filter, update, options) => { calls.push({ filter, update, options }); return { priceAlerts: full as PriceAlertRule[] }; }
+      updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown> | Record<string, unknown>[], options?: Record<string, unknown>) => { calls.push({ filter, update, options }); return { matchedCount: 1, modifiedCount: 1 }; },
+      findOneAndUpdate: async (filter: Record<string, unknown>, update: Record<string, unknown> | Record<string, unknown>[], options?: Record<string, unknown>) => { calls.push({ filter, update, options }); return { priceAlerts: full as PriceAlertRule[] }; }
     },
     getGuildSettings: async () => ({ _id: "guild-1", priceAlerts: full }),
     safeDefer: async () => undefined,

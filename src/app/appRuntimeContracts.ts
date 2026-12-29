@@ -37,7 +37,7 @@ import type { ModerationCaseModelLike } from "../features/moderation/moderationC
 import type { AdRequestModelLike, AdAttemptModelLike } from "../features/ad-protection/adProtectionRepository.js";
 import type { RaidInterventionSeam } from "../features/anti-raid/antiRaidInterventionSeam.js";
 import type { ModerationGuildModel } from "../features/moderation/moderationModel.js";
-import type { GuildConfigWriteModelLike } from "../features/guild-config/guildConfigRepository.js";
+import type { GuildWriteModel } from "../features/guild-config/guildDocumentWrites.js";
 import type { NewAccountAlertDeliveryModelLike } from "../features/account-security/newAccountAlertDedup.js";
 import type { ChannelLockRecoveryModelLike } from "../features/channel-lock/channelLockRecoveryRepository.js";
 import type { WebhookSnapshotModelLike } from "../features/webhook-guard/webhookSnapshotRepository.js";
@@ -117,7 +117,7 @@ export interface MongoContextLike {
 }
 
 export interface ModerationMongoModels {
-  GuildModel: ModerationGuildModel & GuildConfigWriteModelLike;
+  GuildModel: ModerationGuildModel & GuildWriteModel;
   GuildModerationModel: ModerationGuildModel;
 }
 

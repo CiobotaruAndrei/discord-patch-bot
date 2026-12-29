@@ -1,4 +1,5 @@
 "use strict";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand } from "../command-routing/commandMatch.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
@@ -11,7 +12,6 @@ import type {
 } from "./discordInteractionPorts.js";
 import { addWatchlistGame, removeWatchlistGame, resetWatchlist } from "../guild-config/guildConfigRepository.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
-import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../command-routing/commandHandler.js";
@@ -25,16 +25,13 @@ import { tr } from "../../shared/language/botLanguage.js";
 
 
 type InteractionPayload = DiscordReplyPayload;
-type MongoWriteResult = WriteCounts;
 type Logger = (level: string, context: string, message: string, meta?: unknown) => void;
 type GameFilterSurface = "set-games" | "watchlist";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & OptionalSubcommandGroupOption & StringOption>;
 
 type GameFilterInteractionDeps = {
-  GuildModel: {
-    updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<MongoWriteResult>;
-  };
+  GuildModel: GuildWriteModel;
   logger?: Logger;
   getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
   safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;

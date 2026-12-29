@@ -2,7 +2,7 @@ import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { ServerAuditLogEntry } from "../admin-records/adminRecordsTypes.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import { buildResetConfiguration } from "../guild-config/guildConfigDefaults.js";
-import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import { clearYoutubeErrors, type YoutubeErrorModelLike } from "../youtube/youtubeErrorsRepository.js";
 import { clearDeadLetters, type DeadLetterModelLike } from "../notifications/deadLetterRepository.js";
 import { sequentialRunner, type TransactionRunner } from "../../shared/transactionPort.js";
@@ -16,7 +16,7 @@ interface GuildRecordsCleanup {
 }
 
 export async function resetGuildConfigurationWithAudit(
-  GuildModel: GuildConfigWriteModelLike,
+  GuildModel: GuildWriteModel,
   GuildAuditLogModel: Pick<GuildAuditLogModelLike, "create" | "updateOne">,
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "deleteMany">,
   GuildDeadLetterModel: Pick<DeadLetterModelLike, "deleteMany">,

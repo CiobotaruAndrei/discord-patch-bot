@@ -15,7 +15,7 @@ import type { CommandHandler } from "../command-routing/commandHandler.js";
 import { MAX_ALIASES_PER_GAME, MAX_TOTAL_GAME_ALIASES, aliasOwner, countTotalGameAliases, gameAliasRecord, normalizeGameAlias } from "../guild-config/gameAliasService.js";
 import { validateUserText } from "../../shared/userTextPolicy.js";
 import { errorDetail } from "../../shared/errors.js";
-import { addGameAlias, removeGameAlias, type GameAliasGuildModelLike } from "../guild-config/gameAliasRepository.js";
+import { addGameAlias, removeGameAlias, type GameAliasGuildModel } from "../guild-config/gameAliasRepository.js";
 import { sendPaginatedEdit } from "../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
@@ -28,7 +28,7 @@ interface CoverageAliasDeps {
   safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<InteractionMessage | null>;
   getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   findGameAndSuggestion(query: string, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
-  GuildModel: GameAliasGuildModelLike;
+  GuildModel: GameAliasGuildModel;
   handlePagination<TItem, TEmbed>(message: InteractionMessage, userId: string, prefix: string, items: TItem[], pageSize: number, render: (page: number, totalPages: number) => TEmbed[]): Promise<void>;
   MessageFlags: { Ephemeral: number };
 }

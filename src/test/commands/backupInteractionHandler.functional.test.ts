@@ -134,7 +134,7 @@ function makeHarness(
   const { model: backupModel, docs: backupDocs } = makeBackupModel(initialBackups);
   const handler = installBackup.createBackupInteractionHandler({
     GuildModel: {
-      updateOne: async (filter, update, options) => {
+      updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown> | Record<string, unknown>[], options?: Record<string, unknown>) => {
         calls.push({ filter, update, options });
         return { matchedCount: 1, modifiedCount: 1 };
       }

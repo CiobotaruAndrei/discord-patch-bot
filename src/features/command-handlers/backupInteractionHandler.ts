@@ -23,7 +23,7 @@ import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository
 
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
 import type { TransactionRunner } from "../../shared/transactionPort.js";
-import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
+import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import {
   BACKUP_DELETE_KIND,
   BACKUP_LOAD_KIND,
@@ -59,7 +59,7 @@ type Logger = (level: string, context: string, message: string, meta?: unknown) 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption & BooleanOption, BackupDiscordGuild> & { user?: PartialInteractionUserRef | null };
 
 interface BackupInteractionDeps {
-  GuildModel: GuildConfigWriteModelLike;
+  GuildModel: GuildWriteModel;
   GuildAuditLogModel: GuildAuditLogModelLike;
   GuildConfigBackupModel: ConfigBackupModelLike;
   OperationJournalModel: OperationJournalModelLike;

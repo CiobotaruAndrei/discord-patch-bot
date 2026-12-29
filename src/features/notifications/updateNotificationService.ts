@@ -1,11 +1,11 @@
 "use strict";
 
+import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { NotificationMode } from "../guild-config/notificationSettingsTypes.js";
 import type { EmbeddableUpdate } from "../../sources/sourceTypes.js";
-type MongoUpdate = Record<string, unknown>;
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import { buildPendingUpdatesQueue, PendingUpdate, UpdateFetchResult } from "./pendingUpdatesQueue.js";
 import type { NotificationEmbed } from "../guild-config/notificationSettingsTypes.js";
@@ -32,36 +32,31 @@ const SNAPSHOT_FALLBACK_MAX_AGE_MS = 60 * 60 * 1000;
 
 type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
 
-type MongoWriteResult = WriteCounts;
 type GuildGameFilter = Pick<GuildSettings, "enabledGames">;
-type GuildSettingsDoc = GuildSettings;
 
-interface GuildModelLike {
-  find(filter: Record<string, unknown>): { lean(): Promise<GuildSettingsDoc[]> };
-  updateOne(filter: Record<string, unknown>, update: MongoUpdate): Promise<MongoWriteResult>;
-}
+type NotifiedGuildModel = GuildFindModel<GuildSettings> & GuildWriteModel;
 
 type ResolveOutboundChannel = (opts: {
   client: NotificationDiscordClient;
   guild: GuildSettings;
   channelId: string | null | undefined;
   context: string;
-  disableFn: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
+  disableFn: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
 }) => Promise<ResolveOutboundChannelResult>;
 
 export interface UpdateNotificationServiceDeps {
-  GuildModel: GuildModelLike;
+  GuildModel: NotifiedGuildModel;
   GuildDeadLetterModel: Pick<DeadLetterModelLike, "insertMany" | "find" | "deleteMany">;
   logger: Logger;
   runConcurrent: RunConcurrent;
   resolveOutboundChannel: ResolveOutboundChannel;
 
-  claimSeenUpdate: (guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null, aliasIds?: readonly string[]) => Promise<MongoWriteResult>;
-  rollbackSeenUpdate: (guildId: string, gameKey: string, updateId: string, aliasIds?: readonly string[]) => Promise<MongoWriteResult>;
+  claimSeenUpdate: (guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null, aliasIds?: readonly string[]) => Promise<WriteCounts>;
+  rollbackSeenUpdate: (guildId: string, gameKey: string, updateId: string, aliasIds?: readonly string[]) => Promise<WriteCounts>;
   seedSeenUpdates: (guildId: string, entries: SeenUpdateEntry[]) => Promise<void>;
   loadSeenUpdates: (guildId: string, candidates: readonly SeenUpdateEntry[]) => Promise<SeenUpdateEntry[]>;
-  setSeenHashVersion: (guildId: string, field: SeenHashVersionField, version: number) => Promise<MongoWriteResult>;
-  disableUpdatesForChannelError: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
+  setSeenHashVersion: (guildId: string, field: SeenHashVersionField, version: number) => Promise<WriteCounts>;
+  disableUpdatesForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
   reportRollbackFailure?: ReportRollbackFailure;
 
   isPermanentDiscordError: (err: unknown) => boolean;
@@ -90,7 +85,7 @@ export interface UpdateNotificationServiceDeps {
 }
 
 export interface UpdateNotificationService {
-  processGuildUpdates: (client: NotificationDiscordClient, guild: GuildSettingsDoc, latestResults: UpdateFetchResult[]) => Promise<void>;
+  processGuildUpdates: (client: NotificationDiscordClient, guild: GuildSettings, latestResults: UpdateFetchResult[]) => Promise<void>;
   buildOptimizedGameList: <G extends { key: string }>(allGames: readonly G[], subscribedGuilds: readonly GuildGameFilter[]) => readonly G[];
   checkForUpdates: (client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort?: (() => boolean) | null) => Promise<void>;
 }
@@ -115,7 +110,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
 
   async function processGuildUpdates(
     client: NotificationDiscordClient,
-    guild: GuildSettingsDoc,
+    guild: GuildSettings,
     latestResults: UpdateFetchResult[]
   ): Promise<void> {
     const { channel, abort } = await resolveOutboundChannel({
