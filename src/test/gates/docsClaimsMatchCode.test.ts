@@ -135,7 +135,7 @@ test("straturile din care se compune contextul Mongo sunt exact cele enumerate i
   const context = loadModule("infra", "mongo", "mongoContext.ts");
   const composed = calls(context)
     .flatMap(call => /^attach([A-Za-z]+)Module\.buildFrom$/.exec(call.callee)?.[1]
-      ?? (/^with[A-Z]\w*$/.test(call.args[0] ?? "") ? /^create([A-Z]\w*)$/.exec(call.callee)?.[1] : undefined)
+      ?? (/^(?:base|with[A-Z]\w*)$/.test(call.args[0] ?? "") ? /^create([A-Z]\w*)$/.exec(call.callee)?.[1] : undefined)
       ?? []);
   assert.ok(composed.length > 0, "contextul se compune prin fabrici pe straturi");
 

@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import attachMongoModels from "../infra/mongo/models.js";
 import { createGuildSettingsEventBus } from "../infra/mongo/guildSettingsEventBus.js";
-import attachDomain from "../shared/domain.js";
+import { SUPPORTED_CURRENCIES } from "../shared/domain.js";
 import { testRuntimeEnv } from "./runtimeEnvTestKit.js";
 
 export type TestMongoModels = ReturnType<typeof attachMongoModels.buildFrom>;
@@ -12,7 +12,7 @@ export function testMongoModels(envOverrides: Parameters<typeof testRuntimeEnv>[
   builtModels ??= attachMongoModels.buildFrom({
     mongoose,
     guildSettingsBus: createGuildSettingsEventBus(),
-    SUPPORTED_CURRENCIES: attachDomain.buildFrom({}).SUPPORTED_CURRENCIES,
+    SUPPORTED_CURRENCIES,
     DEFAULT_CURRENCY: "USD",
     ONE_DAY_MS: 86_400_000,
     env: testRuntimeEnv({

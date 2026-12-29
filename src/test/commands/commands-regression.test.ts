@@ -219,11 +219,11 @@ test("boot lifecycle and Mongo lock modules keep TypeScript contracts after buil
 
 test("shared logging and env modules keep TypeScript contracts after build", () => {
   expectAll(runtimeSource, [
-    defines("attachLogging"),
+    defines("createLogging"),
     defines("logger"),
     defines("parseEnvNumber"),
     defines("getAbortSignal"),
-    defines("attachEnv"),
+    defines("createEnv"),
     /PLACEHOLDER_METRICS_TOKEN/,
     /LOG_SAMPLE_RATE/
   ]);

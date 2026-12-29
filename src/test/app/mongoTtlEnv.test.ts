@@ -4,7 +4,7 @@ import type { ParseEnvNumberLimits } from "../../shared/envNumberTypes.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 
 import { z } from "zod";
-import attachEnv from "../../shared/env.js";
+import { createEnv } from "../../shared/env.js";
 
 function clampingParseEnvNumber(name: string, defaultValue: number, limits: ParseEnvNumberLimits = {}): number {
   const raw = Number(process.env[name]);
@@ -26,7 +26,7 @@ function buildEnv(overrides: Record<string, string | undefined>): RuntimeEnv {
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
   }
   try {
-    return attachEnv.buildFrom({ z, logger: () => undefined, parseEnvNumber: clampingParseEnvNumber, RAW_LOG_LEVEL: "INFO" }).env;
+    return createEnv({ z, logger: () => undefined, parseEnvNumber: clampingParseEnvNumber, RAW_LOG_LEVEL: "INFO" }).env;
   } finally {
     for (const [key, value] of Object.entries(saved)) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;

@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import attachLogging from "../../shared/logging.js";
+import { createLogging } from "../../shared/logging.js";
 
 const LOGGING_URL = new URL("../../shared/logging.js", import.meta.url).href;
 
 function printedBy(format: "text" | "json", metaExpression: string): string {
   const script = `
     import { AsyncLocalStorage } from "node:async_hooks";
-    const { default: attachLogging } = await import(${JSON.stringify(LOGGING_URL)});
-    const { logger } = attachLogging.buildFrom({ AsyncLocalStorage });
+    const { createLogging } = await import(${JSON.stringify(LOGGING_URL)});
+    const { logger } = createLogging({ AsyncLocalStorage });
     logger("INFO", "PROBA", "mesaj", ${metaExpression});
   `;
   return execFileSync(process.execPath, ["--input-type=module", "-e", script], {
@@ -37,7 +37,7 @@ test("logger: configuratia cererii HTTP nu ajunge in log prin toJSON", () => {
 });
 
 test("logger: detaliile care se refera la ele insele nu opresc apelantul", () => {
-  const { logger } = attachLogging.buildFrom({ AsyncLocalStorage });
+  const { logger } = createLogging({ AsyncLocalStorage });
   const circular: Record<string, unknown> = {};
   circular.self = circular;
   assert.doesNotThrow(() => logger("DEBUG", "PROBA", "mesaj", circular));

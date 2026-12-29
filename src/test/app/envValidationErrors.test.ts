@@ -1,8 +1,7 @@
 import test from "node:test";
-import attachEnv from "../../shared/env.js";
+import { formatEnvValidationErrors } from "../../shared/env.js";
 import assert from "node:assert/strict";
 
-const { formatEnvValidationErrors } = attachEnv;
 
 import { z } from "zod";
 

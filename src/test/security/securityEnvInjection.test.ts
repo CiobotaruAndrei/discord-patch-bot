@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { z } from "zod";
-import attachEnv from "../../shared/env.js";
+import { createEnv } from "../../shared/env.js";
 import globalAccessCode from "../../features/admin-access/globalAccessCode.js";
 import { adminCommandGuard as adminCommandRouterGuard } from "../adminGuardTestKit.js";
 
-function makeEnvContext(): Parameters<typeof attachEnv.buildFrom>[0] {
+function makeEnvContext(): Parameters<typeof createEnv>[0] {
   return {
     z,
     logger: () => undefined,
@@ -16,7 +16,7 @@ function makeEnvContext(): Parameters<typeof attachEnv.buildFrom>[0] {
 }
 
 test("shared/env parseaza BOT_SENSITIVE_USER_IDS ca lista si expune secretele de acces ca string-uri", () => {
-  const { env } = attachEnv.buildFrom(makeEnvContext(), {
+  const { env } = createEnv(makeEnvContext(), {
     BOT_SENSITIVE_USER_IDS: " op-1 , op-2 ,,", MONGO_URI: "mongodb://localhost:27017/test-env", DISCORD_TOKEN: "token-test", DISCORD_CLIENT_ID: "client-test"
   });
   assert.deepEqual(env.BOT_SENSITIVE_USER_IDS, ["op-1", "op-2"]);

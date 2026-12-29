@@ -1,5 +1,5 @@
 import type { AsyncLocalStorage } from "async_hooks";
-import type { ParseEnvNumber, ParseEnvNumberLimits } from "./envNumberTypes.js";
+import type { ParseEnvNumberLimits } from "./envNumberTypes.js";
 import type { RequestContextStore } from "./requestContextTypes.js";
 import { recordOf } from "./unknownValues.js";
 import { operatorText } from "./language/operatorText.js";
@@ -11,12 +11,6 @@ type AsyncLocalStorageCtor = new <T>() => AsyncLocalStorage<T>;
 
 interface LoggingContext {
   AsyncLocalStorage: AsyncLocalStorageCtor;
-  requestContext?: AsyncLocalStorage<RequestContextStore>;
-  logger?: LoggerFunction;
-  parseEnvNumber?: ParseEnvNumber;
-  RAW_LOG_LEVEL?: string;
-  LOG_SAMPLE_RATE?: number;
-  getAbortSignal?: () => AbortSignal | null;
 }
 
 interface LogEntry {
@@ -42,7 +36,7 @@ function envRangeHint(min: number, max: number): string {
   return ` (interval permis ${min}..${max === Infinity ? "infinit" : max})`;
 }
 
-function classifyEnvNumber(name: string, raw: string | undefined, defaultValue: number, { min = 0, max = Infinity }: ParseEnvNumberLimits = {}): EnvNumberResolution {
+export function classifyEnvNumber(name: string, raw: string | undefined, defaultValue: number, { min = 0, max = Infinity }: ParseEnvNumberLimits = {}): EnvNumberResolution {
   if (raw === undefined || raw === "") return { kind: "default", value: defaultValue };
   const parsed = Number(raw);
   if (!Number.isFinite(parsed)) {
@@ -65,7 +59,7 @@ function readableStack(error: Error): string | undefined {
   return error.stack?.replace(error.message, () => operatorText(error.message));
 }
 
-function buildLoggingFrom(context: LoggingContext) {
+export function createLogging(context: LoggingContext) {
   const { AsyncLocalStorage } = context;
 
   const requestContext = new AsyncLocalStorage<RequestContextStore>();
@@ -155,12 +149,3 @@ function buildLoggingFrom(context: LoggingContext) {
     getAbortSignal
   };
 }
-
-function attachLogging(target: LoggingContext): void {
-  Object.assign(target, buildLoggingFrom(target));
-}
-
-attachLogging.buildFrom = buildLoggingFrom;
-attachLogging.classifyEnvNumber = classifyEnvNumber;
-
-export default attachLogging;
