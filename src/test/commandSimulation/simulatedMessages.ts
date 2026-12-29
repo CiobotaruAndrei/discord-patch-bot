@@ -3,7 +3,7 @@ import { SIMULATED_IDS, type SimulatedGuild } from "./simulatedGuild.js";
 
 type Payload = Record<string, unknown>;
 
-interface StoredMessage extends Payload {
+export interface StoredMessage extends Payload {
   id: string;
   channel_id: string;
 }
@@ -11,6 +11,7 @@ interface StoredMessage extends Payload {
 export interface SimulatedMessages {
   connect(deliver: (type: string, data: Payload) => void): void;
   post(authorId: string, channelId: string, content: string): string;
+  keep(message: StoredMessage): void;
   in(channelId: string, limit: number, before: string | null): readonly StoredMessage[];
   remove(channelId: string, ids: readonly unknown[]): void;
   has(id: string): boolean;
@@ -37,6 +38,7 @@ export function createSimulatedMessages(guild: SimulatedGuild): SimulatedMessage
       deliver("MESSAGE_CREATE", structuredClone(message));
       return message.id;
     },
+    keep(message) { stored.unshift(message); },
     in: (channelId, limit, before) => stored
       .filter(message => message.channel_id === channelId && (before === null || BigInt(message.id) < BigInt(before))).slice(0, limit),
     remove(channelId, ids) {

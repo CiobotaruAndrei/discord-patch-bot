@@ -4,6 +4,7 @@ import { isRecord } from "../../../shared/unknownValues.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { SourceHealthSummary } from "../../../sources/sourceHealth.js";
 import { type DeferredText, msg, tr } from "../../../shared/language/botLanguage.js";
+import { technicalText } from "../../../shared/language/operatorText.js";
 
 export interface LoadedFetchSnapshot {
   payload: unknown;
@@ -42,7 +43,7 @@ function lineForUpdateGame(game: GameConfig, snapshot: LoadedFetchSnapshot | nul
   const entry = findUpdateEntry(snapshot.payload, game.key);
   if (!entry) return { label: `Update feed ${game.name}`, state: "neverificata", detail: tr`niciun server abonat nu urmareste jocul` };
   const error = typeof entry.error === "string" ? entry.error : "";
-  if (error && error !== "abort") return { label: `Update feed ${game.name}`, state: "eroare", detail: error.slice(0, 80) };
+  if (error && error !== "abort") return { label: `Update feed ${game.name}`, state: "eroare", detail: technicalText(error).slice(0, 80) };
   if (entry.outcome === "no-update") return { label: `Update feed ${game.name}`, state: "OK", detail: tr`niciun patch note recent` };
   return entry.latest ? { label: `Update feed ${game.name}`, state: "OK", detail: "" }
     : { label: `Update feed ${game.name}`, state: "fara date", detail: tr`fara update valid` };

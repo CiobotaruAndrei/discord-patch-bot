@@ -7,6 +7,7 @@ import type { GuildYoutubeErrorRecord } from "../youtubeErrorsRepository.js";
 import { paginateTextLines } from "../../../shared/textPagination.js";
 import { escapeInlineText } from "../../../shared/discordText.js";
 import { msg, tr } from "../../../shared/language/botLanguage.js";
+import { technicalText } from "../../../shared/language/operatorText.js";
 
 const SHOWN_ERRORS = 5;
 
@@ -36,7 +37,7 @@ export function youTubeListLines(settings: GuildSettings | null): string[] {
   if (!channels.length) return [];
   const header = tr`Canale YouTube urmarite (${channels.length}):`;
   return [header, ...channels.map((channel, index) => {
-    const error = channel.lastError?.message ? tr`, ultima eroare: ${escapeInlineText(channel.lastError.message, 160)}` : "";
+    const error = channel.lastError?.message ? tr`, ultima eroare: ${escapeInlineText(technicalText(channel.lastError.message), 160)}` : "";
     return tr`${index + 1}. **${escapeInlineText(channel.channelName, 100)}** (\`${channel.channelId}\`) - ultima verificare ${formatTime(channel.lastCheckedAt)}${error}`;
   })];
 }
@@ -66,7 +67,7 @@ export function formatFilters(filters: Required<YouTubeFilters>): string {
 }
 
 function errorLine(error: GuildYoutubeErrorRecord): string {
-  return `- ${formatTime(error.at)} **${escapeInlineText(error.channelName || error.channelId || tr`canal necunoscut`, 80)}**: ${escapeInlineText(error.message || tr`fara detalii`, 160)}`;
+  return `- ${formatTime(error.at)} **${escapeInlineText(error.channelName || error.channelId || tr`canal necunoscut`, 80)}**: ${escapeInlineText(error.message ? technicalText(error.message) : tr`fara detalii`, 160)}`;
 }
 
 export function formatYouTubeStatus(settings: GuildSettings | null, recentErrors: readonly GuildYoutubeErrorRecord[]): string {

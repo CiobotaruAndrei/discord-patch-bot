@@ -5,6 +5,7 @@ import { listOf } from "../../shared/unknownValues.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 import type { GuildConfigBackupRecord } from "../../features/config-backup/configBackupRepository.js";
 
+import { inLanguage } from "../../shared/language/botLanguage.js";
 import installMaintenance from "../../features/bot-status/commands/maintenanceInteractionHandler.js";
 
 function makeBackupModel(docs: GuildConfigBackupRecord[]) {
@@ -284,4 +285,11 @@ test("buildMaintenanceReport nu alarmeaza pentru joburi aflate normal in coada, 
     NotificationOutboxModel: { countDocuments: async () => { throw new Error("mongo down"); } }
   }, "guild-1");
   assert.match(unreadable, /ATENTIE: outbox - nu am putut citi coada/);
+});
+
+test("ultima eroare salvata se afiseaza in limba serverului", async () => {
+  const report = await inLanguage("en", () => installMaintenance.buildMaintenanceReport(
+    makeDeps({ _id: "guild-1", dlcLastError: { message: "Feed RSS gol pentru demo." } }, 0, false), "guild-1"
+  ));
+  assert.doesNotMatch(report, /gol pentru/);
 });

@@ -2,7 +2,7 @@ import { jsonRecord, listOf, recordOf, recordsIn, textOf } from "../../shared/un
 import { componentsOf, payloadProblems } from "./discordPayloadLimits.js";
 import { neverAnswered, processStopped } from "./simulatedProcess.js";
 import { SIMULATED_IDS, simulatedUser, type SimulatedGuild } from "./simulatedGuild.js";
-import type { SimulatedMessages } from "./simulatedMessages.js";
+import type { SimulatedMessages, StoredMessage } from "./simulatedMessages.js";
 import type { SimulatedStructure } from "./simulatedStructure.js";
 
 type Payload = Record<string, unknown>;
@@ -96,7 +96,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     return { acknowledgements: [], messages: [], modals: [], problems: [] };
   }
 
-  function messagePayload(message: Payload, id = nextId(), channelId: string = SIMULATED_IDS.channel): Payload {
+  function messagePayload(message: Payload, id = nextId(), channelId: string = SIMULATED_IDS.channel): StoredMessage {
     return {
       id, channel_id: channelId, guild_id: SIMULATED_IDS.guild, author: simulatedUser(SIMULATED_IDS.bot, "botul", true),
       content: textOf(message.content), embeds: recordsIn(message.embeds), components: recordsIn(message.components),
@@ -133,7 +133,9 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
   function sendMessage({ body }: ApiRequest, channelId: string): Response {
     const id = nextId();
     recordMessage(body, id);
-    return json(messagePayload(body, id, channelId));
+    const sent = messagePayload(body, id, channelId);
+    messages.keep(sent);
+    return json(sent);
   }
 
   function found(item: Payload | null | undefined, missing: SimulatedFailure): Response {

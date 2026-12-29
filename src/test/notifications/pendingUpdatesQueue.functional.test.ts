@@ -149,3 +149,21 @@ test("buildPendingUpdatesQueue cu enabledGames gol = no filter (enabledSet === n
   assert.equal(result.pendingByGame.size, 2, "fara filter, ambele jocuri raman");
 });
 
+function queuedAfterNewUpdate(waiting: number, item: { heldForDigestAt?: Date }, digestMaxAgeMs: number | null): number {
+  const cs2 = Array.from({ length: waiting }, (_unused, index) => ({ ...normalizedUpdate({ id: `vechi-${index}` }), createdAt: new Date(), attempts: 0, ...item }));
+  const result = runQueue(
+    { guild: { _id: "g", pendingUpdates: { cs2 } }, latestResults: [{ game: { key: "cs2", name: "CS2" }, latest: normalizedUpdate({ id: "nou" }), error: null }] },
+    makeDeps({ PENDING_UPDATES_PER_GAME_LIMIT: 5, digestMaxAgeMs })
+  );
+  return result.pendingByGame.get("cs2")?.length ?? 0;
+}
+
+test("rezumatul zilnic pastreaza toate update-urile unui joc, nu doar ultimele cinci", () => {
+  assert.equal(queuedAfterNewUpdate(5, {}, 172_800_000), 6);
+  assert.equal(queuedAfterNewUpdate(40, {}, 172_800_000), 30);
+});
+
+test("update-urile stranse pentru rezumat raman si dupa oprirea lui, iar fara rezumat ramane limita obisnuita", () => {
+  assert.equal(queuedAfterNewUpdate(8, { heldForDigestAt: new Date() }, null), 9);
+  assert.equal(queuedAfterNewUpdate(5, {}, null), 5);
+});
