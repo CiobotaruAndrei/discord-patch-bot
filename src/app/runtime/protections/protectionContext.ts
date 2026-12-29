@@ -11,7 +11,7 @@ import { createAntiRaidGatewayRuntime } from "../antiRaidGatewayRuntime.js";
 import { createModerationGuardAlerts } from "../moderationGuardAlerts.js";
 import { createOwnStructureChanges } from "../ownStructureChanges.js";
 import { createProtectionAlertPublisher } from "../protectionAlertPublisher.js";
-import { adaptDelegationSanctionContext } from "../sanctionActorAdapter.js";
+import { adaptSanctionServer } from "../sanctionActorAdapter.js";
 
 type ReputationEngineInput = Parameters<typeof createReputationEngine>[0];
 
@@ -65,7 +65,7 @@ export function createProtectionContext(input: ProtectionInput) {
       publish: publishToRequestChannel,
       adminAlert
     }),
-    sanctionContext: async (guildId: string) => adaptDelegationSanctionContext(guildOf(guildId)),
+    sanctionContext: async (guildId: string) => adaptSanctionServer(guildOf(guildId)),
     recordAudit: async (guildId: string, entry: Parameters<typeof recordServerAuditEntry>[2]): Promise<void> => {
       await recordServerAuditEntry(mongo.GuildAuditLogModel, guildId, entry);
     }

@@ -1,5 +1,9 @@
 # Changelog
 
+- **O schimbare aprobata ramane si in timpul unui raid.** Webhook-urile si permisiunile aprobate de owner erau anulate, iar cel care le facuse era tratat ca atacator.
+- **Ownerul isi poate modifica resursele protejate in timpul unui raid.** Botul le aducea inapoi. Cine le modifica fara aprobare intra acum in incident; inainte doar se anula modificarea.
+- **Un webhook creat de owner in timpul raidului nu mai este sters la refacerea serverului.**
+- **Cele sase protectii din `/start moderation-guard` decid la fel** (`guardedChangeReview.ts`): cine are voie, ce aprobare se aplica, cine intra in incident si cum se retrag rolurile. `/help` nu mai spune ca ele functioneaza doar in afara raidurilor.
 - **Dupa un raid, serverul revine asa cum era chiar inaintea lui.** Starea de referinta se salva doar la `/start anti-raid` si dupa un incident, deci schimbarile facute mai tarziu de owner erau anulate, iar dupa 7 zile nu mai era folosita deloc. Acum se reimprospateaza la 5 minute dupa ultima schimbare sau la 6 ore.
 - **Tot ce creeaza un atacator este eliminat.** Ramaneau webhook-urile lui, canalele create in acelasi timp cu altele si cele create inainte sa fie prins pentru mesaje.
 - **Rolurile si canalele revin in ordinea corecta dupa raid.** Pozitiile se refaceau cat timp resursele raidului erau inca pe server, deci ordinea iesea amestecata.

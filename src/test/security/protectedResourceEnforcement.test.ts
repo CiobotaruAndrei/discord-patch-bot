@@ -52,6 +52,7 @@ function harness(options: {
   existingChannels?: readonly string[];
   settingsUnavailable?: boolean;
 } = {}) {
+  const escalated: string[] = [];
   const logs: string[] = [];
   const published: string[] = [];
   const restored: string[] = [];
@@ -83,6 +84,7 @@ function harness(options: {
     },
     publish: async (_guildId, body) => { published.push(body); return undefined; },
     signalAntiRaid: async (_guildId, _resourceId, change) => { signals.push(change.actorId); },
+    reportRaidActor: async (_guildId, actorId) => { escalated.push(actorId); },
     rememberRecreated: async (...entry) => { remembered.push(entry); },
     logger: (_level, _scope, message) => { logs.push(message); },
     now: () => NOW
@@ -107,7 +109,7 @@ function harness(options: {
     recreateRole: async () => { recreated.push("role"); return { roleId: options.recreatedId === undefined ? "rol-nou" : options.recreatedId, positioned: options.rolePositioned ?? true }; }
   };
 
-  return { runtime, guild, repository, model, published, restored, restoredSnapshots, recreated, removedRoles, consumeRequests, signals, remembered, logs };
+  return { runtime, guild, repository, model, published, restored, restoredSnapshots, recreated, removedRoles, consumeRequests, signals, remembered, logs, escalated };
 }
 
 async function protect(harnessed: ReturnType<typeof harness>, type: "channel" | "role" = "channel") {
@@ -148,6 +150,32 @@ test("in raid, o resursa protejata modificata e corectata imediat, nu lasata pe 
   assert.equal(outcome.kind === "raid-active" && outcome.corrected, true);
   assert.deepEqual(setup.restored, ["c1"], "corectia se aplica inaintea escaladarii, nu dupa incheierea raidului");
 });
+
+test("in raid, cine modifica fara aprobare o resursa protejata intra in incident", async () => {
+  const setup = harness({ raidConfirmed: true });
+  await protect(setup);
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", channelState({ name: "redenumit" }), channelState());
+  assert.deepEqual([setup.restored, setup.escalated], [["c1"], ["mod-1"]]);
+});
+
+test("in raid, o resursa protejata modificata de cineva necunoscut este corectata fara sa acuze pe nimeni", async () => {
+  const setup = harness({ raidConfirmed: true, auditActor: null });
+  await protect(setup);
+  await setup.runtime.handleResourceUpdate(setup.guild, "c1", channelState({ name: "redenumit" }), channelState());
+  assert.deepEqual([setup.restored, setup.escalated], [["c1"], []]);
+});
+
+for (const [who, options] of [["ownerul", { auditActor: "owner-1" }], ["cineva cu aprobare", { approvedActions: ["rename"] }]] as const) {
+  test(`in raid, redenumirea facuta de ${who} pe o resursa protejata ramane`, async () => {
+    const setup = harness({ raidConfirmed: true, ...options });
+    await protect(setup);
+    await setup.runtime.handleResourceUpdate(setup.guild, "c1", lockedChannelState({ name: "redenumit" }), lockedChannelState());
+    assert.deepEqual([setup.restored, setup.escalated], [[], []]);
+    const stored = (await setup.repository.read("g1", "c1"))?.snapshot;
+    assert.equal(stored?.name, "redenumit");
+    assert.deepEqual(stored?.overwrites, channelState().overwrites, "blocarea pusa de anti-raid nu devine starea de referinta");
+  });
+}
 
 test("in raid, snapshotul NU avanseaza din starea neautorizata (F-30)", async () => {
   const setup = harness({ raidConfirmed: true });

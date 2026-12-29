@@ -1,77 +1,97 @@
-"use strict";
-
-import { msg, translated } from "../../shared/language/botLanguage.js";
-import { lookupApproval } from "../moderation-guard/approvalLookup.js";
-import { ACTOR_UNKNOWN_OUTCOME, APPROVAL_UNREADABLE_OUTCOME, SANCTION_UNAVAILABLE_OUTCOME, describeSanctionOutcome, executeElevatedRoleSanction } from "../moderation-guard/elevatedRoleSanction.js";
-
-import type { PermissionDelegationRuntimeDeps } from "./permissionDelegationContext.js";
-import type { SanctionOutcome } from "../moderation-guard/elevatedRoleSanction.js";
-
-type DelegationVerdict = "allow" | "revert-guard" | "revert-unverified" | "revert-raid";
-
-type DelegationAuthorizer = (
-  guildId: string,
-  actorId: string | null,
-  labels: readonly string[],
-  targetId: string
-) => Promise<DelegationVerdict>;
-
-export function reverts(verdict: DelegationVerdict): boolean {
-  return verdict !== "allow";
-}
-
-export function createDelegationAuthorizer(deps: PermissionDelegationRuntimeDeps): DelegationAuthorizer {
-  return async (guildId, actorId, labels, targetId) => {
-    if (!deps.guard) return "revert-guard";
-    const situation = await deps.guard.readSituation(guildId);
-    if (situation.unavailable) {
-      throw new Error(`Starea moderation-guard nu a putut fi citita; permisiunile sensibile (${labels.join(", ")}) pentru ${targetId} au ramas neverificate.`);
-    }
-    if (!situation.guardEnabled) return "allow";
-    if (situation.raidConfirmed) return "revert-raid";
-    if (!actorId) return "revert-guard";
-    const guard = deps.guard;
-    const lookup = await lookupApproval(() => guard.consumeApproval(guildId, actorId, labels, targetId));
-    if (!lookup.readable) return "revert-unverified";
-    return lookup.approval ? "allow" : "revert-guard";
-  };
-}
+import { tr, msg, translated, type TextPerLanguage } from "../../shared/language/botLanguage.js";
+import { collectStepFailures } from "../../shared/stepFailures.js";
+import { recordServerAuditEntry } from "../admin-records/auditLogRepository.js";
+import { describeSanctionOutcome } from "../moderation-guard/elevatedRoleSanction.js";
+import { decideChange, escalateRefusedInRaid, isTrustedAuthor, readGuardState, sanctionRefusedChange, type RefusedChange } from "../moderation-guard/guardedChangeReview.js";
+import {
+  failedRevertNote, INCOMPLETE_REVERT_ACTION, INCOMPLETE_REVERT_TITLE, revertEach, trustedAuthorsOf,
+  type AuditMatch, type GuildLike, type PermissionDelegationRuntimeDeps
+} from "./permissionDelegationContext.js";
+import type { SensitiveActionObserver } from "./sensitiveActionObserver.js";
 
 const DELEGATION_SANCTION_REASON =
   msg("Protectie moderation-guard: acordare neautorizata de permisiuni ridicate; rolurile ridicate ale autorului au fost retrase");
 
-export async function sanctionDelegationAuthor(
-  deps: PermissionDelegationRuntimeDeps,
-  guildId: string,
-  actorId: string | null,
-  verdict: DelegationVerdict
-): Promise<SanctionOutcome> {
-  if (!actorId) return ACTOR_UNKNOWN_OUTCOME;
-  if (verdict === "revert-unverified") return APPROVAL_UNREADABLE_OUTCOME;
-
-  const context = await deps.sanctionContext(guildId).catch(() => null);
-  if (!context) return SANCTION_UNAVAILABLE_OUTCOME;
-
-  return executeElevatedRoleSanction({
-    resolveActor: () => context.resolveActor(actorId),
-    botHighestRolePosition: () => context.botHighestRolePosition,
-    everyoneRoleId: context.everyoneRoleId,
-    reason: translated(DELEGATION_SANCTION_REASON)
-  });
+interface RefusedDelegation extends RefusedChange {
+  duringRaid: boolean;
 }
 
-export { describeSanctionOutcome };
-
-export async function reportRaidEscalation(
-  deps: PermissionDelegationRuntimeDeps,
-  guildId: string,
-  actorId: string | null,
-  surface: string
-): Promise<void> {
-  if (!deps.reportRaidActor || !actorId) return;
-  await deps.reportRaidActor(guildId, actorId, surface).catch(() => undefined);
+interface DelegationCorrection<Item> {
+  guild: GuildLike;
+  match: AuditMatch;
+  targetId: string;
+  surface: string;
+  eventTime: number;
+  items: readonly Item[];
+  label(item: Item): string;
+  revert(item: Item): Promise<unknown>;
+  audit: { action: string; details: string };
+  alert: { title: TextPerLanguage; body(complete: boolean, actor: string, outcome: string): string };
 }
 
 export function delegationAlertSubject(actorId: string | null, targetId: string): string {
   return `${actorId ?? "nedetectat"}:${targetId}`;
+}
+
+export function actorLabel(actorId: string | null): string {
+  return actorId ? `<@${actorId}>` : tr`nedetectat`;
+}
+
+export async function refusedDelegation(
+  deps: Pick<PermissionDelegationRuntimeDeps, "guard">,
+  guild: GuildLike,
+  actorId: string | null,
+  labels: readonly string[],
+  targetId: string
+): Promise<RefusedDelegation | null> {
+  const { guard } = deps;
+  const trusted = trustedAuthorsOf(guild);
+  if (isTrustedAuthor(trusted, actorId)) return null;
+  const { mode } = guard ? await readGuardState(guard, guild.id) : { mode: "on" };
+  if (mode === "off") return null;
+  if (mode === "unreadable") {
+    throw new Error(`Starea moderation-guard nu a putut fi citita; permisiunile sensibile (${labels.join(", ")}) pentru ${targetId} au ramas neverificate.`);
+  }
+  const decision = await decideChange(trusted, actorId, guard
+    ? author => guard.consumeApproval(guild.id, author, labels, targetId)
+    : null);
+  return decision.kind === "refused" ? { ...decision, duringRaid: mode === "raid" } : null;
+}
+
+export async function correctDelegation<Item>(
+  deps: PermissionDelegationRuntimeDeps,
+  { observeSensitiveAction, shouldSendIndividualAlert, markProcessed }: SensitiveActionObserver,
+  refusal: RefusedDelegation,
+  correction: DelegationCorrection<Item>
+): Promise<void> {
+  const { guild, match, targetId, surface, items, audit, alert } = correction;
+  const { actorId } = refusal;
+  if (refusal.duringRaid) await escalateRefusedInRaid(deps.reportRaidActor, guild.id, refusal, surface);
+  markProcessed(match);
+  const steps = collectStepFailures();
+  const failed = await revertEach(items, correction.label, correction.revert);
+  if (failed.length < items.length) deps.metrics?.reverted(items.length - failed.length);
+  const sanction = await sanctionRefusedChange(refusal, {
+    guildId: guild.id,
+    scope: "PERMISSION_DELEGATION",
+    reason: translated(DELEGATION_SANCTION_REASON),
+    logger: deps.logger,
+    server: await deps.sanctionContext(guild.id).catch(() => null)
+  });
+  const complete = failed.length === 0;
+  const needsOwner = sanction.ownerInterventionRequired || !complete;
+  await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guild.id, {
+    userId: actorId ?? "",
+    action: complete ? audit.action : INCOMPLETE_REVERT_ACTION,
+    details: audit.details
+  }));
+  const observation = await steps.attempt(() => observeSensitiveAction(guild.id, actorId, match, surface, correction.eventTime));
+  if (shouldSendIndividualAlert(observation) || needsOwner) await deps.adminAlert(
+    needsOwner ? "security:owner-intervention-required" : "security:permission-delegation",
+    complete ? alert.title : INCOMPLETE_REVERT_TITLE,
+    () => alert.body(complete, actorLabel(actorId), `${describeSanctionOutcome(sanction)}${failedRevertNote(failed)}`),
+    guild.id,
+    delegationAlertSubject(actorId, targetId)
+  );
+  steps.rethrowFirst();
 }

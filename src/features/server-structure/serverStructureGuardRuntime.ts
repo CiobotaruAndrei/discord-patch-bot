@@ -1,9 +1,8 @@
 "use strict";
 
 import type { LoggerFunction } from "../../shared/logging.js";
-import { lookupApproval } from "../moderation-guard/approvalLookup.js";
-import { type SanctionRole } from "../moderation-guard/elevatedRoleSanction.js";
-import { APPROVAL_UNREADABLE_OUTCOME, describeSanctionOutcome, executeElevatedRoleSanction } from "../moderation-guard/elevatedRoleSanction.js";
+import { decideChange, escalateRefusedInRaid, readGuardState, sanctionRefusedChange, type GuardSituationReader, type RefusedChange, type ReportRaidActor } from "../moderation-guard/guardedChangeReview.js";
+import { describeSanctionOutcome, type SanctionServer } from "../moderation-guard/elevatedRoleSanction.js";
 
 import { STRUCTURE_ACTIONS, STRUCTURE_RESOURCE_KINDS } from "./serverStructureActions.js";
 import { describeStructureRollback, executeStructureRollback } from "./serverStructureRollback.js";
@@ -22,23 +21,14 @@ const STRUCTURE_LABELS: Record<StructureChangeKind, DeferredText> = {
   roleDelete: msg("rol sters")
 };
 
-interface StructureGuardActor {
-  roles: readonly SanctionRole[];
-  removeRoles(roleIds: readonly string[], reason: string): Promise<unknown>;
-}
-
-export interface StructureGuardGuild extends StructureRollbackPort {
+export interface StructureGuardGuild extends StructureRollbackPort, SanctionServer {
   id: string;
   ownerId: string | null;
   selfBotId?: string | null;
-  botHighestRolePosition: number | null;
-  everyoneRoleId: string;
   findStructureActor(kind: StructureChangeKind, resourceId: string): Promise<string | null>;
-  resolveActor(actorId: string): Promise<StructureGuardActor | null>;
 }
 
-interface StructureGuardGate {
-  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
+interface StructureGuardGate extends GuardSituationReader {
   consumeApproval(
     guildId: string,
     actorId: string,
@@ -58,7 +48,7 @@ export interface ServerStructureGuardDeps {
     change: { surface: StructureSurface; action: string; actorId: string | null; approvalChecked: boolean }
   ) => Promise<unknown>;
   isProtectedResource?: (guildId: string, resourceId: string) => Promise<boolean>;
-  reportRaidActor?: (guildId: string, actorId: string, surface: string) => Promise<unknown>;
+  reportRaidActor?: ReportRaidActor;
   rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
   logger?: LoggerFunction;
 }
@@ -113,27 +103,19 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
   async function sanction(
     guild: StructureGuardGuild,
     actorId: string,
+    refusal: RefusedChange,
     kind: StructureChangeKind,
     resourceId: string,
-    reverted: StructureRollbackOutcome,
-    approvalReadable: boolean
+    reverted: StructureRollbackOutcome
   ): Promise<void> {
-    const outcome = !approvalReadable ? APPROVAL_UNREADABLE_OUTCOME : await executeElevatedRoleSanction({
-      resolveActor: () => guild.resolveActor(actorId),
-      botHighestRolePosition: () => guild.botHighestRolePosition,
-      everyoneRoleId: guild.everyoneRoleId,
-      reason: translated(UNAPPROVED_STRUCTURE_REASON)
+    const { approvalReadable } = refusal;
+    const outcome = await sanctionRefusedChange(refusal, {
+      guildId: guild.id,
+      scope: "STRUCTURE_GUARD",
+      reason: translated(UNAPPROVED_STRUCTURE_REASON),
+      logger: deps.logger,
+      server: guild
     });
-
-    if (outcome.ownerInterventionRequired) {
-      deps.logger?.("ERROR", "STRUCTURE_GUARD", "Sanctiunea autorului nu s-a aplicat complet", {
-        guildId: guild.id,
-        actorId,
-        blocked: outcome.blocked.length,
-        failed: outcome.failed.length,
-        verified: outcome.verified
-      });
-    }
 
     await deps.recordAudit(guild.id, {
       userId: actorId,
@@ -204,8 +186,8 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     const protectionCheck = deleted && deps.isProtectedResource
       ? deps.isProtectedResource(guild.id, resourceId).catch(() => false)
       : Promise.resolve(false);
-    const situation = await deps.gate.readSituation(guild.id).catch(() => null);
-    if (!situation || situation.unavailable) {
+    const { mode } = await readGuardState(deps.gate, guild.id);
+    if (mode === "unreadable") {
       deps.logger?.("ERROR", "STRUCTURE_GUARD", "Setarile guard-ului nu au putut fi citite; modificarea de structura nu a fost verificata", {
         guildId: guild.id,
         resourceId,
@@ -214,12 +196,14 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
       return { kind: "guard-unavailable" };
     }
     const isProtected = await protectionCheck;
-    if (isProtected && situation.guardEnabled && !situation.raidConfirmed) return { kind: "protected-resource" };
+    if (isProtected && mode === "on") return { kind: "protected-resource" };
     const actorId = await guild.findStructureActor(kind, resourceId).catch(() => null);
 
-    if (actorId && ((guild.ownerId && actorId === guild.ownerId) || (guild.selfBotId && actorId === guild.selfBotId))) {
-      return { kind: "allowed-owner" };
-    }
+    const mayBeApproved = mode !== "off" && !creationRefused && !managedByIntegration;
+    const decision = await decideChange(guild, actorId, mayBeApproved
+      ? author => deps.gate.consumeApproval(guild.id, author, resourceId, STRUCTURE_ACTIONS[kind], STRUCTURE_RESOURCE_KINDS[kind])
+      : null);
+    if (decision.kind === "trusted") return { kind: "allowed-owner" };
 
     if (managedByIntegration) {
       await deps.signalAntiRaid(guild.id, resourceId, {
@@ -228,27 +212,21 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
       return { kind: "integration-role", actorId };
     }
 
-    let approvalReadable = true;
-    if (situation.guardEnabled && actorId && !creationRefused) {
-      const lookup = await lookupApproval(() => deps.gate
-        .consumeApproval(guild.id, actorId, resourceId, STRUCTURE_ACTIONS[kind], STRUCTURE_RESOURCE_KINDS[kind]));
-      if (lookup.approval) return { kind: "allowed-approval", requestId: lookup.approval._id };
-      approvalReadable = lookup.readable;
-    }
+    if (decision.kind === "approved") return { kind: "allowed-approval", requestId: decision.approval._id };
 
     await deps.signalAntiRaid(guild.id, resourceId, {
       surface: kind === "roleCreate" || kind === "roleDelete" ? "role" : "channel",
       action: STRUCTURE_ACTIONS[kind],
       actorId,
-      approvalChecked: situation.guardEnabled && Boolean(actorId)
+      approvalChecked: mode !== "off" && Boolean(actorId)
     }).catch(() => undefined);
 
-    if (!situation.guardEnabled || creationRefused) return { kind: "signalled", actorId, rollback: null };
+    if (mode === "off" || creationRefused) return { kind: "signalled", actorId, rollback: null };
 
-    if (situation.raidConfirmed) {
+    if (mode === "raid") {
       if (!correctsDuringRaid(isProtected ? "protected-resource" : "server-structure", deleted ? "delete" : "change")) return { kind: "signalled", actorId, rollback: null };
       const revertedInRaid = await rollback(guild, kind, resourceId, snapshot);
-      if (actorId && approvalReadable) await deps.reportRaidActor?.(guild.id, actorId, "server-structure").catch(() => undefined);
+      await escalateRefusedInRaid(deps.reportRaidActor, guild.id, decision, "server-structure");
       return { kind: "signalled", actorId, rollback: revertedInRaid };
     }
 
@@ -258,8 +236,8 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
       return { kind: "signalled", actorId, rollback: reverted };
     }
 
-    await sanction(guild, actorId, kind, resourceId, reverted, approvalReadable);
-    return approvalReadable
+    await sanction(guild, actorId, decision, kind, resourceId, reverted);
+    return decision.approvalReadable
       ? { kind: "sanctioned", actorId, rollback: reverted }
       : { kind: "approval-unreadable", actorId, rollback: reverted };
   }

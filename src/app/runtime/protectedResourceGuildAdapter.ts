@@ -53,10 +53,7 @@ export function adaptProtectedResourceGuild(
     everyoneRoleId: everyoneRoleId(guild) ?? "",
     get botHighestRolePosition() { return botHighestRolePosition(guild); },
     findAuditActor,
-    async resolveActor(actorId) {
-      const actor = await resolveSanctionActor(guild, actorId);
-      return actor ? { id: actorId, ...actor } : null;
-    },
+    resolveActor: actorId => resolveSanctionActor(guild, actorId),
     hasChannel: channelId => Boolean(callMethod(fieldAt(guild, "channels", "cache"), "get", channelId)),
     restoreChannel: restorer.restoreChannel,
     restoreRole: restorer.restoreRole,

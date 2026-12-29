@@ -327,7 +327,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "/start anti-raid cere baseline-ul structurii, iar alta protectie nu"]
   ],
   "/start moderation-guard": [
-    ["Porneste unitar protectiile administrative bazate pe aprobare din afara raidurilor: bot-add, permission-grant, moderation-mass, webhook, server-structure si protected-resource-change.",
+    ["Porneste unitar protectiile administrative bazate pe aprobare: bot-add, permission-grant, moderation-mass, webhook, server-structure si protected-resource-change.",
       "moderation-guard acopera exact cele sase tipuri din specificatie",
       "/start moderation-guard porneste cand botul are toate permisiunile si pozitia (audit, F-02)"],
     ["La fiecare rulare recaptureaza baseline-ul webhook al canalelor.",
@@ -348,7 +348,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "fara activare explicita, detectorul nu acumuleaza nimic (audit, F-24)"]
   ],
   "/stop moderation-guard": [
-    ["Opreste protectiile administrative din afara raidurilor si anuleaza cererile si aprobarile nefolosite pentru cele sase tipuri; istoricul si canalul raman salvate.",
+    ["Opreste protectiile administrative si anuleaza cererile si aprobarile nefolosite pentru cele sase tipuri; istoricul si canalul raman salvate.",
       "/stop moderation-guard anuleaza aprobarile ramase inainte sa stinga poarta"]
   ],
   "/set admin-command-access": [
@@ -1052,7 +1052,7 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "scoaterea din protectie nu sterge resursa si e idempotenta",
       "/protected-resource remove numeste tintele al caror acces nu a putut fi restaurat",
       "lista arata intai resursele degraded, cu numarul lor in antet"],
-    ["Aplicarea in afara raidurilor porneste doar cand /start moderation-guard este activ.",
+    ["Aplicarea porneste doar cand /start moderation-guard este activ.",
       "cu moderation-guard oprit nu se sanctioneaza, dar snapshot-ul urmareste realitatea"],
     ["O resursa e marcata degraded cand prevenirea nu poate fi garantata, de exemplu roluri cu Administrator care ignora overwrite-urile canalului sau un rol protejat mai sus decat rolul botului.",
       "un rol cu Administrator face canalul degraded, cu cauza numita",

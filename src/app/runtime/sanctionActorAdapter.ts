@@ -7,7 +7,7 @@ import { ELEVATED_PERMISSION_FLAGS } from "../../features/moderation-guard/eleva
 
 import type { SanctionRole } from "../../features/moderation-guard/elevatedRoleSanction.js";
 import type { SanctionActorLike } from "../../features/moderation-guard/elevatedRoleSanction.js";
-import type { DelegationSanctionContext } from "../../features/moderation-guard/elevatedRoleSanction.js";
+import type { SanctionServer } from "../../features/moderation-guard/elevatedRoleSanction.js";
 
 function elevated(holder: Record<string, unknown>): boolean {
   return ELEVATED_PERMISSION_FLAGS.some(flag => callMethod(holder.permissions, "has", flag) === true);
@@ -33,7 +33,7 @@ export async function resolveSanctionActor(guild: unknown, actorId: string): Pro
   return { roles, removeRoles: async (ids, reason) => remove?.(ids, reason) };
 }
 
-export function adaptDelegationSanctionContext(guild: unknown): DelegationSanctionContext | null {
+export function adaptSanctionServer(guild: unknown): SanctionServer | null {
   if (!guild) return null;
   return {
     get botHighestRolePosition() { return botHighestRolePosition(guild); },

@@ -175,7 +175,7 @@ export function describeSanctionOutcome(outcome: SanctionOutcome): string {
   return parts.join(" ");
 }
 
-export interface DelegationSanctionContext {
+export interface SanctionServer {
   botHighestRolePosition: number | null;
   everyoneRoleId: string;
   resolveActor(actorId: string): Promise<SanctionActorLike | null>;

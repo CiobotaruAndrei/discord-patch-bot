@@ -79,6 +79,7 @@ function harness(options: {
   raidConfirmed?: boolean;
   approvals?: ReturnType<typeof permissionRequestStore>;
   reportRaidActor?: (guildId: string, actorId: string, surface: string) => Promise<unknown>;
+  reportRaidWebhook?: (guildId: string, webhookId: string) => Promise<unknown>;
 }): Harness {
   const deleted: string[] = [];
   const edited: Array<{ webhookId: string; name: string }> = [];
@@ -109,6 +110,7 @@ function harness(options: {
     publish: async (_guildId, message) => { published.push(message); },
     recordAudit: async (_guildId, entry) => { audits.push({ action: entry.action, details: entry.details }); },
     reportRaidActor: options.reportRaidActor,
+    reportRaidWebhook: options.reportRaidWebhook,
     now: () => NOW
   };
 
@@ -270,6 +272,35 @@ test("in timpul unui raid confirmat, webhook-ul E sters si autorul intra in inci
   assert.deepEqual(setup.deleted, ["w2"], "anti-raid nu asculta webhookUpdate, deci nimeni nu ar fi corectat");
   assert.deepEqual(escalated, ["mod-1"]);
   assert.equal(setup.audits[0]?.action, "webhook-change-reverted-in-raid");
+});
+
+async function webhookCreatedInRaid(options: { actorId?: string | null; guardEnabled?: boolean; approved?: boolean }) {
+  const [actors, webhooks]: [string[], string[]] = [[], []];
+  const setup = harness({
+    before: [hook("w1", "vechi")],
+    after: [hook("w1", "vechi"), hook("w2", "nou")],
+    raidConfirmed: true,
+    actorId: options.actorId,
+    guardEnabled: options.guardEnabled,
+    approvals: options.approved ? await webhookApproval("create") : undefined,
+    reportRaidActor: async (_guildId, actorId) => { actors.push(actorId); },
+    reportRaidWebhook: async (_guildId, webhookId) => { webhooks.push(webhookId); }
+  });
+  await setup.runtime.handleWebhookUpdate(setup.channel);
+  return { deleted: setup.deleted, actors, webhooks };
+}
+
+test("un webhook aprobat sau creat de owner in timpul raidului ramane si nu acuza pe nimeni", async () => {
+  const untouched = { deleted: [], actors: [], webhooks: [] };
+  assert.deepEqual(await webhookCreatedInRaid({ approved: true }), untouched);
+  assert.deepEqual(await webhookCreatedInRaid({ actorId: "owner-1" }), untouched);
+  assert.deepEqual(await webhookCreatedInRaid({ actorId: "owner-1", guardEnabled: false }), untouched);
+});
+
+test("un webhook creat in raid de altcineva sau de un necunoscut este notat pentru eliminare", async () => {
+  assert.deepEqual(await webhookCreatedInRaid({}), { deleted: ["w2"], actors: ["mod-1"], webhooks: ["w2"] });
+  assert.deepEqual(await webhookCreatedInRaid({ actorId: null }), { deleted: [], actors: [], webhooks: ["w2"] });
+  assert.deepEqual(await webhookCreatedInRaid({ guardEnabled: false }), { deleted: [], actors: [], webhooks: ["w2"] });
 });
 
 test("cand autorul nu poate fi identificat din Audit Log, nu se sanctioneaza nimeni", async () => {

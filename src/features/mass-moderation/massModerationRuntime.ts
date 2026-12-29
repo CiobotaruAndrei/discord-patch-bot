@@ -1,11 +1,10 @@
 "use strict";
 
 import type { LoggerFunction } from "../../shared/logging.js";
-import { lookupApproval } from "../moderation-guard/approvalLookup.js";
+import { decideChange, isTrustedAuthor, readGuardState, sanctionRefusedChange, type GuardSituationReader, type RefusedChange } from "../moderation-guard/guardedChangeReview.js";
 import { createMassModerationRepository } from "./massModerationRepository.js";
 import { approvalSlices, breachesThreshold, describeSlices, describeWindow, distinctTargets, withinWindow } from "./massModerationTypes.js";
-import { type SanctionRole } from "../moderation-guard/elevatedRoleSanction.js";
-import { describeSanctionOutcome, executeElevatedRoleSanction } from "../moderation-guard/elevatedRoleSanction.js";
+import { describeSanctionOutcome, type SanctionServer } from "../moderation-guard/elevatedRoleSanction.js";
 
 import { attributedModerator } from "../moderation/moderationAttribution.js";
 import { errorMessage } from "../../shared/errors.js";
@@ -15,23 +14,14 @@ import type { MassModerationModelLike } from "./massModerationRepository.js";
 import type { MassModerationAction, MassModerationEvent } from "./massModerationTypes.js";
 import { tr, msg, translated } from "../../shared/language/botLanguage.js";
 
-interface MassModerationActor {
-  roles: readonly SanctionRole[];
-  removeRoles(roleIds: readonly string[], reason: string): Promise<unknown>;
-}
-
-export interface MassModerationGuild {
+export interface MassModerationGuild extends SanctionServer {
   id: string;
   ownerId: string | null;
   selfBotId?: string | null;
-  botHighestRolePosition: number | null;
-  everyoneRoleId: string;
-  resolveActor(actorId: string): Promise<MassModerationActor | null>;
   liftBan(targetId: string, reason: string): Promise<boolean>;
 }
 
-export interface MassModerationGate {
-  readSituation(guildId: string): Promise<{ guardEnabled: boolean; raidConfirmed: boolean; unavailable?: boolean }>;
+export interface MassModerationGate extends GuardSituationReader {
   consumeApprovals(
     guildId: string,
     actorId: string,
@@ -84,24 +74,16 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
   async function sanction(
     guild: MassModerationGuild,
     actorId: string,
+    refusal: RefusedChange,
     events: readonly MassModerationEvent[]
   ): Promise<MassModerationOutcome> {
-    const outcome = await executeElevatedRoleSanction({
-      resolveActor: () => guild.resolveActor(actorId),
-      botHighestRolePosition: () => guild.botHighestRolePosition,
-      everyoneRoleId: guild.everyoneRoleId,
-      reason: translated(REASON)
+    const outcome = await sanctionRefusedChange(refusal, {
+      guildId: guild.id,
+      scope: "MASS_MODERATION",
+      reason: translated(REASON),
+      logger: deps.logger,
+      server: guild
     });
-
-    if (outcome.ownerInterventionRequired) {
-      deps.logger?.("ERROR", "MASS_MODERATION", "Sanctiunea autorului nu s-a aplicat complet", {
-        guildId: guild.id,
-        actorId,
-        blocked: outcome.blocked.length,
-        failed: outcome.failed.length,
-        verified: outcome.verified
-      });
-    }
 
     const bans = await rollbackBans(guild, events);
     const targets = distinctTargets(events);
@@ -152,8 +134,8 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     input: { auditId: string; targetId: string; action: MassModerationAction; reason?: string | null }
   ): Promise<MassModerationOutcome> {
     const current = new Date(now());
-    const situation = await deps.gate.readSituation(guild.id).catch(() => null);
-    if (!situation || situation.unavailable) {
+    const { mode } = await readGuardState(deps.gate, guild.id);
+    if (mode === "unreadable") {
       deps.logger?.("ERROR", "MASS_MODERATION", "Setarile guard-ului nu au putut fi citite; sanctiunea de moderare nu a fost numarata", {
         guildId: guild.id,
         targetId: input.targetId,
@@ -161,11 +143,11 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
       });
       return { kind: "guard-unavailable" };
     }
-    if (!situation.guardEnabled) return { kind: "guard-disabled" };
-    if (situation.raidConfirmed) return { kind: "raid-active" };
+    if (mode === "off") return { kind: "guard-disabled" };
+    if (mode === "raid") return { kind: "raid-active" };
     const actorId = guild.selfBotId && executorId === guild.selfBotId ? attributedModerator(input.reason) : executorId;
     if (!actorId) return { kind: "own-automatic-action" };
-    if (guild.ownerId && actorId === guild.ownerId) return { kind: "allowed-owner" };
+    if (isTrustedAuthor({ ownerId: guild.ownerId }, actorId)) return { kind: "allowed-owner" };
 
     return inOrder(`${guild.id}:${actorId}`, () => judge(guild, actorId, input, current));
   }
@@ -186,20 +168,20 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     if (!breachesThreshold(events)) return { kind: "below-threshold", distinct: distinctTargets(events).length };
 
     const slices = approvalSlices(events);
-    const lookup = await lookupApproval(() => deps.gate
-      .consumeApprovals(guild.id, actorId, slices.map(slice => ({ action: slice.action, amount: slice.targets.length }))));
-    if (!lookup.readable) {
+    const decision = await decideChange({ ownerId: guild.ownerId }, actorId, author => deps.gate
+      .consumeApprovals(guild.id, author, slices.map(slice => ({ action: slice.action, amount: slice.targets.length }))));
+    if (decision.kind === "trusted") return { kind: "allowed-owner" };
+    if (decision.kind === "approved") {
+      await windows.clear(guild.id, actorId).catch(() => undefined);
+      return { kind: "allowed-approval", requestId: decision.approval.map(entry => entry._id).join(",") };
+    }
+    if (!decision.approvalReadable) {
       deps.logger?.("ERROR", "MASS_MODERATION", "Aprobarile nu au putut fi citite; autorul nu a fost sanctionat", { guildId: guild.id, actorId });
       await deps.publish(guild.id, [
         tr`<@${actorId}> a moderat in masa (${describeWindow(events)}), dar aprobarile nu au putut fi citite.`,
         tr`Nicio sanctiune nu a fost aplicata si niciun ban nu a fost ridicat; ownerul verifica daca lotul era aprobat.`
       ].join("\n")).catch(() => undefined);
       return { kind: "approval-unreadable" };
-    }
-    const approved = lookup.approval;
-    if (approved) {
-      await windows.clear(guild.id, actorId).catch(() => undefined);
-      return { kind: "allowed-approval", requestId: approved.map(entry => entry._id).join(",") };
     }
     deps.logger?.("WARN", "MASS_MODERATION", "Lotul nu e acoperit complet de aprobari; nicio aprobare nu a fost consumata", {
       guildId: guild.id,
@@ -217,7 +199,7 @@ export function createMassModerationRuntime(deps: MassModerationDeps) {
     });
     if (!claimed) return rejectFurtherAction(guild, actorId, input);
 
-    return sanction(guild, actorId, events);
+    return sanction(guild, actorId, decision, events);
   }
 
   return { handleModerationAction };
