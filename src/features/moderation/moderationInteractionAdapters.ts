@@ -4,7 +4,7 @@ import { PermissionFlagsBits } from "discord.js";
 
 import { isBanMissingError, isMemberMissingError } from "../../shared/errors.js";
 import { MAX_TIMEOUT_DAYS, type ModerationBotPermission, type ModerationTarget } from "./moderationSanctionUseCase.js";
-import type { DiscordReplyPayload } from "../command-handlers/discordInteractionPorts.js";
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export type ModerationUser = { id: string; username?: string; bot?: boolean; send?(payload: DiscordReplyPayload): Promise<unknown> };

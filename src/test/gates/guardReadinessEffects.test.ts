@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { MODERATION_GUARD_TYPES } from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
-import { moderationGuardReadiness } from "../../features/command-security/permissions-and-delegation/moderationGuardReadiness.js";
+import { MODERATION_GUARD_TYPES } from "../../features/moderation-guard/moderationGuardDecision.js";
+import { moderationGuardReadiness } from "../../features/moderation-guard/moderationGuardReadiness.js";
 import { MODERATION_GUARD_ENFORCERS } from "./moderationGuardEnforcers.js";
 import { calls, loadModule } from "./sourceStructureQueries.js";
-import type { PermissionRequestType } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
+import type { PermissionRequestType } from "../../features/moderation-guard/permissionRequestTypes.js";
 
 const READINESS_EFFECTS: Readonly<Record<PermissionRequestType, readonly string[]>> = {
   "bot-add": ["kick", "sanctiune roluri"],
@@ -64,7 +64,7 @@ test("efectele declarate exista chiar in codul enforcerului, nu doar in tabel (F
 
   for (const enforcer of MODERATION_GUARD_ENFORCERS) {
     const used = new Set(
-      enforcer.modules.flatMap(name => calls(loadModule("features", "command-security", `${name}.ts`)).map(call => call.callee))
+      enforcer.modules.flatMap(name => calls(loadModule("features", `${name}.ts`)).map(call => call.callee))
     );
     for (const effect of READINESS_EFFECTS[enforcer.type]) {
       const candidates = EFFECT_CALLS[effect];

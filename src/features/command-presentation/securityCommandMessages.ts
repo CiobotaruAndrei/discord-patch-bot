@@ -1,9 +1,9 @@
 "use strict";
 
-import type { ChannelLockOutcome } from "../command-security/guards/channelLockUseCase.js";
-import type { PurgeOutcome } from "../command-security/purgeMessagesUseCase.js";
-import type { SetSecurityChannelOutcome } from "../command-security/setSecurityChannelUseCase.js";
-import type { ToggleProtectionOutcome } from "../command-security/toggleProtectionUseCase.js";
+import type { ChannelLockOutcome } from "../channel-lock/channelLockUseCase.js";
+import type { PurgeOutcome } from "../moderation/purgeMessagesUseCase.js";
+import type { SetSecurityChannelOutcome } from "../protection-settings/setSecurityChannelUseCase.js";
+import type { ToggleProtectionOutcome } from "../protection-settings/toggleProtectionUseCase.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export function renderSetChannelOutcome(outcome: SetSecurityChannelOutcome, formatError: (error: unknown) => string): string | null {

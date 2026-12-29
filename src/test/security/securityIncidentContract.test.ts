@@ -7,14 +7,14 @@ import {
   orderIncidents,
   securityIncident,
   toLogEntry
-} from "../../features/command-security/securityIncidentContract.js";
+} from "../../features/security-overview/securityIncidentContract.js";
 import {
   projectAdAttempts,
   projectAdRequest,
   projectAuditEntry,
   projectPermissionRequest,
   projectRaidIncident
-} from "../../features/command-security/securityIncidentProjection.js";
+} from "../../features/security-overview/securityIncidentProjection.js";
 
 const NOW = Date.parse("2026-08-23T12:00:00.000Z");
 

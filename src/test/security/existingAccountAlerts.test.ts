@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { sendExistingAccountAlerts } from "../../features/command-security/securityInteractionAdapters.js";
+import { sendExistingAccountAlerts } from "../../features/protection-settings/securityInteractionAdapters.js";
 import { moduleContext } from "../moduleContextStub.js";
 
 type Interaction = Parameters<typeof sendExistingAccountAlerts>[0];

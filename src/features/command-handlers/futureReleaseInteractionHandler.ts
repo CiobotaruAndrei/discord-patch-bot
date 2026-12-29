@@ -1,6 +1,6 @@
 "use strict";
 
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,

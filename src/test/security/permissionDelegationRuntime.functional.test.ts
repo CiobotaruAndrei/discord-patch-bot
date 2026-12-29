@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
 
-import { createPermissionDelegationRuntime } from "../../features/command-security/permissions-and-delegation/permissionDelegationRuntime.js";
+import { createPermissionDelegationRuntime } from "../../features/permission-delegation/permissionDelegationRuntime.js";
 import type { GuildAuditLogRecord } from "../../features/admin-records/auditLogRepository.js";
 
 function permissions(...values: bigint[]) {

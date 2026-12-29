@@ -18,7 +18,7 @@ import type { DealPricePoint } from "../game-info/dealPriceHistoryService.js";
 import { fetchGameDlcs } from "./dlcSourceService.js";
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;

@@ -1,4 +1,4 @@
-import type { AdProtectionRuntime } from "../../../features/command-security/guards/adProtectionRuntime.js";
+import type { AdProtectionRuntime } from "../../../features/ad-protection/adProtectionRuntime.js";
 import { asyncMethodOf } from "../../../shared/objectMethods.js";
 import { numberOrNull, recordOf, textOrNull } from "../../../shared/unknownValues.js";
 import { visibleMessage } from "../../../shared/visibleMessage.js";

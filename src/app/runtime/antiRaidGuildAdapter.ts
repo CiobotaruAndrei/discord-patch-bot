@@ -9,14 +9,14 @@ import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifier
 
 import { lockRaidChannel, unlockRaidChannel } from "./raidChannelLockdown.js";
 import { createProtectionAlertPublisher } from "./protectionAlertPublisher.js";
-import { resolveProtectionChannel } from "../../features/command-security/securityChannelResolution.js";
-import { assessMuteEffect, describeMuteEffect, resolveWriteProbe } from "../../features/command-security/permissions-and-delegation/muteEffectiveness.js";
+import { resolveProtectionChannel } from "../../features/protection-settings/securityChannelResolution.js";
+import { assessMuteEffect, describeMuteEffect, resolveWriteProbe } from "../../features/anti-raid/muteEffectiveness.js";
 
-import type { WritableChannelProbe } from "../../features/command-security/permissions-and-delegation/muteEffectiveness.js";
+import type { WritableChannelProbe } from "../../features/anti-raid/muteEffectiveness.js";
 
-import type { RaidGuildPort, SanctionOutcome } from "../../features/command-security/anti-raid/antiRaidIntervention.js";
-import type { SanctionStep } from "../../features/command-security/anti-raid/antiRaidIncidentTypes.js";
-import { ELEVATED_PERMISSION_FLAGS } from "../../features/command-security/permissions-and-delegation/elevatedPermissions.js";
+import type { RaidGuildPort, SanctionOutcome } from "../../features/anti-raid/antiRaidIntervention.js";
+import type { SanctionStep } from "../../features/anti-raid/antiRaidIncidentTypes.js";
+import { ELEVATED_PERMISSION_FLAGS } from "../../features/moderation-guard/elevatedPermissions.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 const PURGE_BATCH = 100;

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { adFingerprint, scopeMatchesAdApproval } from "../../features/command-security/guards/adRequestTypes.js";
-import type { AdRequestRecord } from "../../features/command-security/guards/adRequestTypes.js";
+import { adFingerprint, scopeMatchesAdApproval } from "../../features/ad-protection/adRequestTypes.js";
+import type { AdRequestRecord } from "../../features/ad-protection/adRequestTypes.js";
 
 const TEXT = "Intră pe serverul meu discord.gg/test";
 

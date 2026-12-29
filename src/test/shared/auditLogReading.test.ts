@@ -5,8 +5,8 @@ import { AuditLogEvent, Collection } from "discord.js";
 import { deliverAuditEntry, readAuditEntries } from "../../shared/auditLogReading.js";
 import { findRaidStructureActor } from "../../app/runtime/antiRaidGuildAdapter.js";
 import { adaptStructureGuardGuild } from "../../app/runtime/serverStructureGuildAdapter.js";
-import { auditMatch } from "../../features/command-security/permissions-and-delegation/permissionDelegationContext.js";
-import { createServerEventLogRuntime } from "../../features/command-security/bot-and-account-security/serverEventLogRuntime.js";
+import { auditMatch } from "../../features/permission-delegation/permissionDelegationContext.js";
+import { createServerEventLogRuntime } from "../../features/admin-records/serverEventLogRuntime.js";
 
 function guildWith(pages: Partial<Record<number, unknown>> = {}) {
   const requests: Array<{ type?: number; limit?: number }> = [];

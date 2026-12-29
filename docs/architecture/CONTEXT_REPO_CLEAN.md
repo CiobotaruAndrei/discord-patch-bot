@@ -156,7 +156,22 @@ src/
     command-registry/
     command-runtime/
     command-snooze/
-    command-security/
+    admin-access/
+    account-security/
+    ad-protection/
+    anti-raid/
+    approval-requests/
+    channel-lock/
+    mass-moderation/
+    moderation-guard/
+    permission-delegation/
+    protected-resources/
+    protection-settings/
+    security-alerts/
+    security-overview/
+    server-structure/
+    threat-inspection/
+    webhook-guard/
     notifications/
       deadLetter.ts
       deadLetterRepository.ts

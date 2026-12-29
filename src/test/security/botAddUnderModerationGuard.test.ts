@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createBotAddSecurityRuntime } from "../../features/command-security/bot-and-account-security/botAddSecurityRuntime.js";
-import { createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
+import { createBotAddSecurityRuntime } from "../../features/account-security/botAddSecurityRuntime.js";
+import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
 import { permissionRequestStore, type PermissionRequestStore } from "./permissionRequestStore.js";
 import { m19_dropLegacyBotAddFields } from "../../infra/mongo/migrations/m19_dropLegacyBotAddFields.js";
 import { moduleContext } from "../moduleContextStub.js";
-import type { SecurityRuntimeDeps } from "../../features/command-security/securityEventContext.js";
+import type { BotAddSecurityRuntimeDeps } from "../../features/account-security/botAddSecurityRuntime.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 
 const NOW = Date.parse("2026-08-02T09:00:00.000Z");
@@ -45,7 +45,7 @@ function scenario(options: ScenarioOptions = {}) {
       entries: new Map([["e1", { id: "a1", executor: { id: REQUESTER }, target: { id: BOT_ID }, createdTimestamp: NOW }]])
     })
   };
-  const deps = moduleContext<SecurityRuntimeDeps>({
+  const deps = moduleContext<BotAddSecurityRuntimeDeps>({
     PermissionRequestModel: model,
     isRaidConfirmed: options.isRaidConfirmed,
     getGuildSettings: async () => settings,

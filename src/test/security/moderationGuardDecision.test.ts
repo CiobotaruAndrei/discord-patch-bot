@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { MODERATION_GUARD_TYPES } from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
-import { PERMISSION_REQUEST_TYPES, normalizePermissionName, scopeMatchesApproval } from "../../features/command-security/permissions-and-delegation/permissionRequestTypes.js";
+import { MODERATION_GUARD_TYPES } from "../../features/moderation-guard/moderationGuardDecision.js";
+import { PERMISSION_REQUEST_TYPES, normalizePermissionName, scopeMatchesApproval } from "../../features/moderation-guard/permissionRequestTypes.js";
 test("moderation-guard acopera exact cele sase tipuri din specificatie", () => {
   assert.deepEqual([...MODERATION_GUARD_TYPES].sort(), [...PERMISSION_REQUEST_TYPES].sort());
 });

@@ -1,7 +1,7 @@
-import { createAntiRaidRuntime } from "../../features/command-security/anti-raid/antiRaidRuntime.js";
-import { createRaidIncidentRepository } from "../../features/command-security/anti-raid/antiRaidIncidentRepository.js";
-import { createRaidRecoveryRuntime } from "../../features/command-security/anti-raid/raidRecoveryRuntime.js";
-import { createPermissionRequestRepository } from "../../features/command-security/permissions-and-delegation/permissionRequestRepository.js";
+import { createAntiRaidRuntime } from "../../features/anti-raid/antiRaidRuntime.js";
+import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidIncidentRepository.js";
+import { createRaidRecoveryRuntime } from "../../features/anti-raid/raidRecoveryRuntime.js";
+import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
 import { cachedGuild } from "../../shared/discordGuildReading.js";
 import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
 import { errorMessage } from "../../shared/errors.js";
@@ -9,7 +9,7 @@ import { recordOf } from "../../shared/unknownValues.js";
 import { adaptRaidGuild, findRaidStructureActor } from "./antiRaidGuildAdapter.js";
 import { adaptRecoveryGuild } from "./raidRecoveryGuildAdapter.js";
 
-import type { createProtectedResourceRepository } from "../../features/command-security/guards/protectedResourceRepository.js";
+import type { createProtectedResourceRepository } from "../../features/protected-resources/protectedResourceRepository.js";
 import type { GatewayMongoContext, RuntimeServices } from "../appRuntimeContracts.js";
 
 interface AntiRaidGatewayInput {

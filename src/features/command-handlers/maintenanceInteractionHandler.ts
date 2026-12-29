@@ -1,6 +1,6 @@
 "use strict";
 
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   BaseChatInputInteraction
@@ -14,8 +14,8 @@ import { countYoutubeErrors, type YoutubeErrorModelLike } from "../youtube/youtu
 import { countGuildDelayedJobs, countGuildQueuedJobs, DELAYED_JOB_MINUTES } from "../notifications/outboxRepository.js";
 import { allYoutubeChannelsHaveDestination } from "../youtube/youtubeDeliveryPolicy.js";
 import { countDeadLetters, type DeadLetterModelLike } from "../notifications/deadLetterRepository.js";
-import { countUnresolvedNewAccountSends, type NewAccountAlertDeliveryModelLike } from "../command-security/bot-and-account-security/newAccountAlertDedup.js";
-import { countChannelLockRecoveries, type ChannelLockRecoveryModelLike } from "../command-security/guards/channelLockRecoveryRepository.js";
+import { countUnresolvedNewAccountSends, type NewAccountAlertDeliveryModelLike } from "../account-security/newAccountAlertDedup.js";
+import { countChannelLockRecoveries, type ChannelLockRecoveryModelLike } from "../channel-lock/channelLockRecoveryRepository.js";
 
 import { errorDetail } from "../../shared/errors.js";
 import { sendPaginatedEdit } from "../command-presentation/textPagination.js";

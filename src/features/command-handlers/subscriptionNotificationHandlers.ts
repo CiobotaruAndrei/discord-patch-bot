@@ -1,5 +1,5 @@
 "use strict";
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import { readGuildCommand } from "../command-registry/commandMatch.js";
@@ -14,7 +14,7 @@ import { createPlayerCountSubscriptionFamily } from "./playerCountSubscriptionFa
 
 import { errorDetail } from "../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { START_STOP_TOGGLE_FIELDS } from "../command-security/securityCommandFields.js";
+import { START_STOP_TOGGLE_FIELDS } from "../protection-settings/securityCommandFields.js";
 
 export function createSubscriptionFamilies(deps: SubscriptionInteractionDeps) {
   return {

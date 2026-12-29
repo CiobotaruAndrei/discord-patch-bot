@@ -1,6 +1,6 @@
 "use strict";
 
-import type { SetThresholdsOutcome } from "../command-security/anti-raid/setAntiRaidThresholdsUseCase.js";
+import type { SetThresholdsOutcome } from "../anti-raid/setAntiRaidThresholdsUseCase.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type ThresholdOutcome = SetThresholdsOutcome;

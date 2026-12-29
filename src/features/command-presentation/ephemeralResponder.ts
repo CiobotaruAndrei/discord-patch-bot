@@ -1,6 +1,6 @@
 "use strict";
 
-import type { DiscordReplyPayload } from "../command-handlers/discordInteractionPorts.js";
+import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 
 interface DeferrableInteraction {
   reply(payload: DiscordReplyPayload): Promise<unknown>;

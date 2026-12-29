@@ -1,6 +1,6 @@
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { activeSubscriptionChannel } from "../notifications/subscriptionService.js";
-import { START_STOP_TOGGLE_FIELDS } from "../command-security/securityCommandFields.js";
+import { START_STOP_TOGGLE_FIELDS } from "../protection-settings/securityCommandFields.js";
 import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 
 export const SETUP_MODULES = [

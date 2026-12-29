@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
+import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import { createHarness, makeInteraction } from "../youtubeInteractionTestKit.js";
 
 test("/youtube notify channel valideaza permisiunile si /youtube notify on cere configuratie completa", async () => {

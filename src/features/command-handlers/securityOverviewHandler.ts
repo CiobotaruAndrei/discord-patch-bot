@@ -2,41 +2,41 @@
 
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import { PermissionFlagsBits } from "discord.js";
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
-import { buildSecurityStatus, renderSecurityStatus } from "../command-security/securityStatusModel.js";
-import { mergeSecurityLog, renderSecurityLog } from "../command-security/securityLogModel.js";
-import { createAdProtectionRepository } from "../command-security/guards/adProtectionRepository.js";
-import { createRaidSnapshotRepository } from "../command-security/anti-raid/raidSnapshotRepository.js";
-import { antiRaidReadiness } from "../command-security/protectionReadiness.js";
-import { resolveProtectionChannel } from "../command-security/securityChannelResolution.js";
-import { moderationGuardReadiness, readinessGapsByProtection } from "../command-security/permissions-and-delegation/moderationGuardReadiness.js";
-import { START_STOP_TOGGLE_FIELDS } from "../command-security/securityCommandFields.js";
+import { buildSecurityStatus, renderSecurityStatus } from "../security-overview/securityStatusModel.js";
+import { mergeSecurityLog, renderSecurityLog } from "../security-overview/securityLogModel.js";
+import { createAdProtectionRepository } from "../ad-protection/adProtectionRepository.js";
+import { createRaidSnapshotRepository } from "../anti-raid/raidSnapshotRepository.js";
+import { antiRaidReadiness } from "../protection-settings/protectionReadiness.js";
+import { resolveProtectionChannel } from "../protection-settings/securityChannelResolution.js";
+import { moderationGuardReadiness, readinessGapsByProtection } from "../moderation-guard/moderationGuardReadiness.js";
+import { START_STOP_TOGGLE_FIELDS } from "../protection-settings/securityCommandFields.js";
 
-import { orderIncidents, toLogEntry } from "../command-security/securityIncidentContract.js";
+import { orderIncidents, toLogEntry } from "../security-overview/securityIncidentContract.js";
 import {
   projectAdAttempts,
   projectAdRequest,
   projectAuditEntry,
   projectPermissionRequest,
   projectRaidIncident
-} from "../command-security/securityIncidentProjection.js";
+} from "../security-overview/securityIncidentProjection.js";
 
-import type { SecurityLogEntry, SecurityLogSource } from "../command-security/securityLogModel.js";
-import type { SecurityStatusInput } from "../command-security/securityStatusModel.js";
+import type { SecurityLogEntry, SecurityLogSource } from "../security-overview/securityLogModel.js";
+import type { SecurityStatusInput } from "../security-overview/securityStatusModel.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { listServerAuditEntries } from "../admin-records/auditLogRepository.js";
-import { createRaidIncidentRepository } from "../command-security/anti-raid/antiRaidIncidentRepository.js";
-import { createPermissionRequestRepository } from "../command-security/permissions-and-delegation/permissionRequestRepository.js";
-import { createProtectedResourceRepository } from "../command-security/guards/protectedResourceRepository.js";
+import { createRaidIncidentRepository } from "../anti-raid/antiRaidIncidentRepository.js";
+import { createPermissionRequestRepository } from "../moderation-guard/permissionRequestRepository.js";
+import { createProtectedResourceRepository } from "../protected-resources/protectedResourceRepository.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
-import type { RaidIncidentModelLike } from "../command-security/anti-raid/antiRaidIncidentRepository.js";
-import type { PermissionRequestModelLike } from "../command-security/permissions-and-delegation/permissionRequestRepository.js";
-import type { ProtectedResourceModelLike } from "../command-security/guards/protectedResourceRepository.js";
-import type { AdAttemptModelLike, AdRequestModelLike } from "../command-security/guards/adProtectionRepository.js";
-import type { RaidSnapshotModelLike } from "../command-security/anti-raid/raidSnapshotRepository.js";
-import type { GuildSettingsLike } from "../command-security/securitySettingsContracts.js";
-import type { SecurityInteraction } from "../command-security/securityInteractionContracts.js";
+import type { RaidIncidentModelLike } from "../anti-raid/antiRaidIncidentRepository.js";
+import type { PermissionRequestModelLike } from "../moderation-guard/permissionRequestRepository.js";
+import type { ProtectedResourceModelLike } from "../protected-resources/protectedResourceRepository.js";
+import type { AdAttemptModelLike, AdRequestModelLike } from "../ad-protection/adProtectionRepository.js";
+import type { RaidSnapshotModelLike } from "../anti-raid/raidSnapshotRepository.js";
+import type { GuildSettingsLike } from "../protection-settings/securitySettingsContracts.js";
+import type { SecurityInteraction } from "../protection-settings/securityInteractionContracts.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type SecurityOverviewGuild = NonNullable<SecurityInteraction["guild"]>;

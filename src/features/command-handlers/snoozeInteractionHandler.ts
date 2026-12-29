@@ -12,7 +12,7 @@ import { clearCommandSnooze, setCommandSnooze } from "../guild-config/guildConfi
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import {
   commandCanBeSnoozed,

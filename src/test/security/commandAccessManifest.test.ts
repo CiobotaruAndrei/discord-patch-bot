@@ -8,7 +8,7 @@ import {
   isRouterAdminCommandPath,
   isRuntimeAdminCommandPath,
   isSensitiveCommandPath
-} from "../../features/command-security/admin-access/commandAccessManifest.js";
+} from "../../features/admin-access/commandAccessManifest.js";
 import { COMMAND_HELP_ENTRIES } from "../../features/command-help/commandHelpCatalog.js";
 
 

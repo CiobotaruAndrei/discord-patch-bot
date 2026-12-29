@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseAdminScopeId } from "../../features/command-security/admin-access/adminScopeIds.js";
+import { parseAdminScopeId } from "../../features/admin-access/adminScopeIds.js";
 
-import { listSettableAdminScopePaths, buildSettableAdminScopeChoices } from "../../features/command-security/admin-access/adminSettableScopeCatalog.js";
+import { listSettableAdminScopePaths, buildSettableAdminScopeChoices } from "../../features/admin-access/adminSettableScopeCatalog.js";
 
 const ROUTER_ENFORCED = ["/start updates", "/backup load", "/add price-alert", "/config", "/report list bugs", "/watchlist-game delete"];
 const NON_ROUTER_RUNTIME = ["/suggest-command list", "/suggest-command delete"];

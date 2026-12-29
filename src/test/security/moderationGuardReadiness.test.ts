@@ -8,15 +8,15 @@ import {
   describeGuardReadiness,
   moderationGuardReadiness,
   readinessGapsByProtection
-} from "../../features/command-security/permissions-and-delegation/moderationGuardReadiness.js";
-import { MODERATION_GUARD_TYPES } from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
-import { protectionToggleGate } from "../../features/command-security/protectionReadiness.js";
-import { buildSecurityStatus } from "../../features/command-security/securityStatusModel.js";
-import type { GuildSettingsLike } from "../../features/command-security/securitySettingsContracts.js";
+} from "../../features/moderation-guard/moderationGuardReadiness.js";
+import { MODERATION_GUARD_TYPES } from "../../features/moderation-guard/moderationGuardDecision.js";
+import { protectionToggleGate } from "../../features/protection-settings/protectionReadiness.js";
+import { buildSecurityStatus } from "../../features/security-overview/securityStatusModel.js";
+import type { GuildSettingsLike } from "../../features/protection-settings/securitySettingsContracts.js";
 import { moduleContext } from "../moduleContextStub.js";
 
-import type { PermissionHolder } from "../../features/command-security/permissions-and-delegation/moderationGuardReadiness.js";
-import type { SecurityInteraction } from "../../features/command-security/securityInteractionContracts.js";
+import type { PermissionHolder } from "../../features/moderation-guard/moderationGuardReadiness.js";
+import type { SecurityInteraction } from "../../features/protection-settings/securityInteractionContracts.js";
 
 const EVERY_PERMISSION = [
   PermissionFlagsBits.ViewAuditLog,

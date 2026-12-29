@@ -42,7 +42,7 @@ test("cheile unui domeniu se deduc din handlerele lui, nu dintr-o lista scrisa d
 test("lista de chei a fiecarui handler sta langa handler si e verificata acolo", () => {
   const declarate: string[] = [];
   const fara_verificare: string[] = [];
-  const module_dirs = [["features", "command-handlers"], ["features", "command-handlers", "youtube"], ["features", "command-security"]];
+  const module_dirs = [["features", "command-handlers"], ["features", "command-handlers", "youtube"]];
   for (const query of module_dirs.flatMap(directory => loadModulesIn(directory, name => name.endsWith(".ts")))) {
     const nume = exportedConstNames(query).filter(name => name.endsWith("_HANDLER_KEYS"));
     if (nume.length === 0) continue;

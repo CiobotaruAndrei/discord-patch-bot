@@ -8,7 +8,7 @@ import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import { registerDiscordEvents } from "../../app/lifecycle/events.js";
 import { adProtectionEvents } from "../../app/lifecycle/gatewayEvents/adProtectionEvents.js";
 import { securityEvents } from "../../app/lifecycle/gatewayEvents/securityEvents.js";
-import type { AdMessage } from "../../features/command-security/guards/adProtectionRuntime.js";
+import type { AdMessage } from "../../features/ad-protection/adProtectionRuntime.js";
 
 function harness() {
   const { client, emit } = recordingLifecycleClient();

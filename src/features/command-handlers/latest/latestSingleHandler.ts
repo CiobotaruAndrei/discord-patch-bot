@@ -9,7 +9,7 @@ import type { GameConfig } from "../../../config/configTypes.js";
 import type { EmbeddableUpdate, NormalizedUpdate } from "../../../sources/sourceTypes.js";
 
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
-import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { createLoadEstimate } from "./loadEstimate.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 

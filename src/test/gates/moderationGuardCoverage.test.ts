@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { MODERATION_GUARD_TYPES } from "../../features/command-security/permissions-and-delegation/moderationGuardDecision.js";
+import { MODERATION_GUARD_TYPES } from "../../features/moderation-guard/moderationGuardDecision.js";
 import { MODERATION_GUARD_ENFORCERS, enforcerFor, typesWithoutEnforcer } from "./moderationGuardEnforcers.js";
-import { createDelegationAuthorizer } from "../../features/command-security/permissions-and-delegation/delegationAuthorization.js";
+import { createDelegationAuthorizer } from "../../features/permission-delegation/delegationAuthorization.js";
 import { moduleContext } from "../moduleContextStub.js";
 import { calls, loadModule } from "./sourceStructureQueries.js";
-import type { PermissionDelegationRuntimeDeps } from "../../features/command-security/permissions-and-delegation/permissionDelegationContext.js";
+import type { PermissionDelegationRuntimeDeps } from "../../features/permission-delegation/permissionDelegationContext.js";
 
 test("fiecare tip din MODERATION_GUARD_TYPES are un enforcer real, nu doar o valoare in enum", () => {
   assert.deepEqual(
@@ -90,13 +90,13 @@ test("toate cele sase subprotectii sanctioneaza autorul (audit F-45)", () => {
 });
 
 test("flag-ul sanctionsAuthor corespunde codului: enforcerul declarat chiar apeleaza executorul verificat", () => {
-  const shared = calls(loadModule("features", "command-security", "permissions-and-delegation", "delegationAuthorization.ts"))
+  const shared = calls(loadModule("features", "permission-delegation", "delegationAuthorization.ts"))
     .some(call => call.callee === "executeElevatedRoleSanction");
   assert.ok(shared, "helperul comun de sanctionare a delegarii nu mai foloseste executorul verificat");
 
   for (const enforcer of MODERATION_GUARD_ENFORCERS) {
     for (const name of enforcer.modules) {
-      const module = loadModule("features", "command-security", `${name}.ts`);
+      const module = loadModule("features", `${name}.ts`);
       const applies = calls(module)
         .some(call => call.callee === "executeElevatedRoleSanction" || call.callee === "sanctionDelegationAuthor");
 

@@ -6,7 +6,10 @@ import type { ModuleQuery } from "./sourceStructureQueries.js";
 
 const LAYERS: ReadonlyArray<readonly string[]> = [
   ["app"], ["app", "health"], ["app", "runtime"], ["app", "scheduler"], ["app", "lifecycle"],
-  ["features", "notifications"], ["features", "command-handlers"], ["features", "command-security"],
+  ["features", "notifications"], ["features", "command-handlers"],
+  ["features", "account-security"], ["features", "ad-protection"], ["features", "admin-access"], ["features", "anti-raid"], ["features", "channel-lock"],
+  ["features", "mass-moderation"], ["features", "moderation-guard"], ["features", "permission-delegation"], ["features", "protected-resources"], ["features", "protection-settings"],
+  ["features", "security-alerts"], ["features", "security-overview"], ["features", "server-structure"], ["features", "threat-inspection"], ["features", "webhook-guard"],
   ["features", "guild-config"], ["features", "admin-records"], ["features", "moderation"], ["features", "youtube"],
   ["domain", "deals"], ["infra", "mongo"], ["infra", "redis"], ["infra", "http"],
   ["sources"], ["sources", "updates"], ["sources", "deals"], ["shared"]

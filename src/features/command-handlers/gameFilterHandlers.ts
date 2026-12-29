@@ -1,5 +1,5 @@
 "use strict";
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { createInteractionErrorPayload } from "./interactionErrorPayload.js";
 
 import { readGuildCommand } from "../command-registry/commandMatch.js";

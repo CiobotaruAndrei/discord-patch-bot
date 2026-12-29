@@ -1,9 +1,9 @@
 "use strict";
 
-import { AD_STRIKE_LIMIT, quoteUntrusted } from "../command-security/guards/adRequestTypes.js";
+import { AD_STRIKE_LIMIT } from "../ad-protection/adRequestTypes.js";
 
-import { escapeInlineText } from "../../shared/discordText.js";
-import type { AdAttemptRecord, AdRequestRecord } from "../command-security/guards/adRequestTypes.js";
+import { escapeInlineText, quoteUntrusted } from "../../shared/discordText.js";
+import type { AdAttemptRecord, AdRequestRecord } from "../ad-protection/adRequestTypes.js";
 import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
 
 const STATUS_ORDER: Record<string, number> = {

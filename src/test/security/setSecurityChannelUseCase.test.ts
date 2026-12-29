@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   missingChannelPermissions,
   setSecurityChannel
-} from "../../features/command-security/setSecurityChannelUseCase.js";
+} from "../../features/protection-settings/setSecurityChannelUseCase.js";
 
 const permisiuniComplete = { viewChannel: true, sendMessages: true, embedLinks: true };
 

@@ -1,11 +1,11 @@
-import type { createRaidIncidentRepository } from "../command-security/anti-raid/antiRaidIncidentRepository.js";
+import type { createRaidIncidentRepository } from "../anti-raid/antiRaidIncidentRepository.js";
 import {
   distrustRaidBot,
   MAX_TRUSTED_RAID_BOTS,
   trustedRaidBotIds,
   trustRaidBot,
   type TrustedRaidBotSettings
-} from "../command-security/anti-raid/trustedRaidBots.js";
+} from "../anti-raid/trustedRaidBots.js";
 import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
 import { tr } from "../../shared/language/botLanguage.js";
 

@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createAntiRaidRuntime } from "../../features/command-security/anti-raid/antiRaidRuntime.js";
+import { createAntiRaidRuntime } from "../../features/anti-raid/antiRaidRuntime.js";
 import {
   clearAccessCodeFailures,
   isAccessCodeLocked,
   recordAccessCodeFailure
-} from "../../features/command-security/admin-access/globalAccessCodeModal.js";
+} from "../../features/admin-access/globalAccessCodeModal.js";
 import { cleanupExpiredModeration } from "../../features/moderation/sanctionRepository.js";
 import { routeGuildSliceWrites } from "../../infra/mongo/sliceRoutedGuildModel.js";
 import { UnroutableSliceWriteError } from "../../shared/guildSliceWritePlan.js";

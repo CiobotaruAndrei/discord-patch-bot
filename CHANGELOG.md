@@ -1,5 +1,8 @@
 # Changelog
 
+- **Folderul `command-security` a fost impartit in 16 module, fara nicio schimbare in comportamentul comenzilor.** Avea 132 de fisiere cu lucruri diferite (anti-raid, reclame, scanare de fisiere, drepturi de admin). Acum fiecare protectie are folderul ei in `src/features/`, iar codul comun sta langa proprietarul lui.
+- **Modulele de securitate nu mai depind circular unul de altul,** iar in tot `src/features` perechile de module care se importa reciproc au scazut de la 19 la 10. Un test nou opreste aparitia altora.
+- **In productia pe Linux, atasamentele se scaneaza din nou in procesul izolat.** De la reorganizarea din #1084, botul cauta programul `native-inspector` intr-un folder gresit, nu il gasea si scana direct in procesul principal. Un test verifica acum locul real al modulului.
 - **Mesajele redirectionate si sondajele nu mai ocolesc protectiile.** Reclamele, amenintarile si raidul se verifica acum si in textul si atasamentele unui mesaj redirectionat, si in intrebarea si variantele unui sondaj. Pana acum botul le vedea ca mesaje goale.
 - **Un moderator cu rol pe `/warn add`, `/timeout add` sau `/mute add` poate decide din nou contestatiile acelor sanctiuni.** Dupa gruparea comenzilor, botul cauta rolul pe numele vechi.
 - **Fara cod global configurat, comanda admin este refuzata direct.** Inainte se deschidea o fereastra care nu putea accepta niciun cod.

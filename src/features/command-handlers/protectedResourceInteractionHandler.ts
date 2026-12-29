@@ -1,14 +1,14 @@
 import { errorDetail } from "../../shared/errors.js";
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type { AlwaysReplies, BaseChatInputInteraction, DiscordReplyPayload, StringOption } from "./discordInteractionPorts.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
-import { createProtectedResourceRepository } from "../command-security/guards/protectedResourceRepository.js";
-import type { ProtectedResourceModelLike } from "../command-security/guards/protectedResourceRepository.js";
-import { captureSnapshot, isProtectedResourceType } from "../command-security/guards/protectedResourceTypes.js";
-import type { ProtectedResourceType } from "../command-security/guards/protectedResourceTypes.js";
-import { evaluateProtectionReadiness } from "../command-security/guards/protectedResourceReadiness.js";
-import type { GuardCapability, ReadinessInput } from "../command-security/guards/protectedResourceReadiness.js";
+import { createProtectedResourceRepository } from "../protected-resources/protectedResourceRepository.js";
+import type { ProtectedResourceModelLike } from "../protected-resources/protectedResourceRepository.js";
+import { captureSnapshot, isProtectedResourceType } from "../protected-resources/protectedResourceTypes.js";
+import type { ProtectedResourceType } from "../protected-resources/protectedResourceTypes.js";
+import { evaluateProtectionReadiness } from "../protected-resources/protectedResourceReadiness.js";
+import type { GuardCapability, ReadinessInput } from "../protected-resources/protectedResourceReadiness.js";
 import {
   adaptPreventionPort,
   applyChannelPrevention,
@@ -18,8 +18,8 @@ import {
   preventionGaps,
   preventionHolds,
   restoreChannelPrevention
-} from "../command-security/guards/protectedResourcePrevention.js";
-import type { PreventionOutcome, PreventionTarget, RestoredTarget } from "../command-security/guards/protectedResourcePrevention.js";
+} from "../protected-resources/protectedResourcePrevention.js";
+import type { PreventionOutcome, PreventionTarget, RestoredTarget } from "../protected-resources/protectedResourcePrevention.js";
 import { botHighestRolePosition, fieldAt, identifier } from "../../shared/discordGuildReading.js";
 import { callMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { isRecord, numberOrNull, recordOf, textOrNull } from "../../shared/unknownValues.js";
@@ -27,7 +27,7 @@ import { protectedResourceLines } from "../command-presentation/protectedResourc
 import { deferEphemeralResponder, type EphemeralResponder } from "../command-presentation/ephemeralResponder.js";
 import { sendTextPages } from "../command-presentation/textPagination.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
-import { isGuildOwnerOrGlobalCode } from "../command-security/admin-access/adminAccessResolver.js";
+import { isGuildOwnerOrGlobalCode } from "../admin-access/adminAccessResolver.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 const CATEGORY_CHANNEL_TYPE = 4;

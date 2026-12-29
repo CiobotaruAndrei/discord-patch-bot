@@ -11,7 +11,7 @@ import { HEALTH_HANDLER_KEYS } from "../../command-handlers/healthInteractionHan
 import { MAINTENANCE_HANDLER_KEYS } from "../../command-handlers/maintenanceInteractionHandler.js";
 import { MODERATION_HANDLER_KEYS } from "../../command-handlers/moderationInteractionHandler.js";
 import { MODERATION_APPEAL_HANDLER_KEYS } from "../../command-handlers/moderationAppealHandler.js";
-import { SECURITY_HANDLER_KEYS } from "../../command-security/securityHandlerKeys.js";
+import { SECURITY_HANDLER_KEYS } from "../../command-handlers/securityHandlerKeys.js";
 import { SOURCE_STATUS_HANDLER_KEYS } from "../../command-handlers/sourcesStatusHandler.js";
 import { chatInputOrButtonRoute, chatInputRoute } from "../commandHandler.js";
 import type { DefineDescriptor, AnyCommandHandlerDescriptor } from "../commandHandlerDescriptors.js";

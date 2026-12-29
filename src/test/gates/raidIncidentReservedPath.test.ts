@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { calls, constructedNames, loadModule, propertyValues } from "./sourceStructureQueries.js";
 
 const schemas = loadModule("infra", "mongo", "operationalSchemas.ts");
-const repository = loadModule("features", "command-security", "anti-raid", "antiRaidIncidentRepository.ts");
+const repository = loadModule("features", "anti-raid", "antiRaidIncidentRepository.ts");
 
 test("doar schema incidentelor anti-raid opreste avertismentul de cale rezervata, iar campul errors ramane", () => {
   assert.deepEqual(propertyValues(schemas, "suppressReservedKeysWarning"), ["true"], "o singura schema are nevoie de exceptie");

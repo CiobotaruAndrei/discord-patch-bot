@@ -218,7 +218,22 @@ src/
     command-runtime/        # context runtime pentru comenzi
     command-definitions/    # definitii slash commands
     command-presentation/   # embed-uri, paginare si UI Discord
-    command-security/       # guard-uri admin runtime
+    admin-access/           # cine poate rula comenzile admin: roluri, cod global, scope-uri
+    account-security/       # boti adaugati, conturi noi, observarea botilor
+    ad-protection/          # reclame neautorizate si aprobarile lor
+    anti-raid/              # detectie, interventie si restaurare dupa raid
+    approval-requests/      # validarea unei cereri de aprobare, pe tipuri
+    channel-lock/           # blocarea si redeschiderea canalelor
+    mass-moderation/        # sanctiuni date in masa
+    moderation-guard/       # aprobari one-time si retragerea rolurilor ridicate
+    permission-delegation/  # acordarea de permisiuni ridicate prin roluri sau canale
+    protected-resources/    # canale si roluri protejate
+    protection-settings/    # pornirea, oprirea si canalele protectiilor
+    security-alerts/        # trimiterea alertelor de securitate
+    security-overview/      # /security-status si /security-log
+    server-structure/       # canale si roluri create ori sterse fara aprobare
+    threat-inspection/      # linkuri si fisiere periculoase
+    webhook-guard/          # webhook-uri create sau modificate
     command-handlers/       # handler-e tipate pentru comenzi si autocomplete
     notifications/          # wiring notificari, outbox si servicii update/reduceri/YouTube
     youtube/                # rezolvare canal, feed Atom, filtre, deduplicare si dispatch YouTube

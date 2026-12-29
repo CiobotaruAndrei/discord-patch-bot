@@ -2,17 +2,17 @@ import test from "node:test";
 import { isRecord } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
 
-import { createRaidIntervention } from "../../features/command-security/anti-raid/antiRaidIntervention.js";
-import { createRaidIncidentRepository } from "../../features/command-security/anti-raid/antiRaidIncidentRepository.js";
-import { coordinatedRaid, COORDINATION_MINIMUM_PARTICIPANTS } from "../../features/command-security/anti-raid/antiRaidIncidentTypes.js";
+import { createRaidIntervention } from "../../features/anti-raid/antiRaidIntervention.js";
+import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidIncidentRepository.js";
+import { coordinatedRaid, COORDINATION_MINIMUM_PARTICIPANTS } from "../../features/anti-raid/antiRaidIncidentTypes.js";
 import { raidIncidentStore } from "./raidIncidentStore.js";
 import { moduleContext } from "../moduleContextStub.js";
 
-import type { RaidGuildPort } from "../../features/command-security/anti-raid/antiRaidIntervention.js";
-import { DEFAULT_ANTI_RAID_THRESHOLDS } from "../../features/command-security/anti-raid/antiRaidThresholds.js";
+import type { RaidGuildPort } from "../../features/anti-raid/antiRaidIntervention.js";
+import { DEFAULT_ANTI_RAID_THRESHOLDS } from "../../features/anti-raid/antiRaidThresholds.js";
 
-import type { AntiRaidThresholds } from "../../features/command-security/anti-raid/antiRaidThresholds.js";
-import type { RaidParticipant } from "../../features/command-security/anti-raid/antiRaidIncidentTypes.js";
+import type { AntiRaidThresholds } from "../../features/anti-raid/antiRaidThresholds.js";
+import type { RaidParticipant } from "../../features/anti-raid/antiRaidIncidentTypes.js";
 
 const THRESHOLDS: AntiRaidThresholds = DEFAULT_ANTI_RAID_THRESHOLDS;
 

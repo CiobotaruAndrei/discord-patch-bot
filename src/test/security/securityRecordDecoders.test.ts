@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { decodeAdAttempt, decodeAdRequest, decodePermissionRequest, decodeProtectedResource, decodeRaidIncident } from "../../features/command-security/securityRecordDecoders.js";
+import { decodeAdAttempt, decodeAdRequest } from "../../features/ad-protection/adRecordDecoders.js";
+import { decodePermissionRequest } from "../../features/moderation-guard/permissionRequestDecoder.js";
+import { decodeProtectedResource } from "../../features/protected-resources/protectedResourceDecoder.js";
+import { decodeRaidIncident } from "../../features/anti-raid/raidIncidentDecoder.js";
 
 const AT = new Date("2026-01-01T00:00:00.000Z");
 const REQUEST = {

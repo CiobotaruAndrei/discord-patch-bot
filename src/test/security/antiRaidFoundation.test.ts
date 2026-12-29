@@ -8,7 +8,7 @@ import {
   formatDuration,
   parseDuration,
   readThresholds
-} from "../../features/command-security/anti-raid/antiRaidThresholds.js";
+} from "../../features/anti-raid/antiRaidThresholds.js";
 import {
   RAID_STAGES,
   canAdvance,
@@ -17,10 +17,10 @@ import {
   participantSettled,
   raidConfirmed,
   safetyPeriodElapsed
-} from "../../features/command-security/anti-raid/antiRaidIncidentTypes.js";
-import { createRaidIncidentRepository } from "../../features/command-security/anti-raid/antiRaidIncidentRepository.js";
+} from "../../features/anti-raid/antiRaidIncidentTypes.js";
+import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidIncidentRepository.js";
 import { raidIncidentStore } from "./raidIncidentStore.js";
-import { START_STOP_TOGGLE_FIELDS } from "../../features/command-security/securityCommandFields.js";
+import { START_STOP_TOGGLE_FIELDS } from "../../features/protection-settings/securityCommandFields.js";
 
 test("pragurile implicite sunt exact cele scrise in specificatie", () => {
   assert.equal(DEFAULT_ANTI_RAID_THRESHOLDS.identicalMessages, 3);

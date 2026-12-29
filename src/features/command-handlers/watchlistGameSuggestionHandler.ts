@@ -1,6 +1,6 @@
 "use strict";
 
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
@@ -17,11 +17,11 @@ import { sendPaginatedEdit } from "../command-presentation/textPagination.js";
 import { evictedSuggestionsNote } from "../command-presentation/suggestionCapacityMessages.js";
 import { deleteWatchlistGameSuggestion, listWatchlistGameSuggestions, MAX_WATCHLIST_GAME_SUGGESTIONS, saveWatchlistGameSuggestion } from "../admin-records/watchlistGameSuggestionsRepository.js";
 import { recordBotAuditEntry } from "../admin-records/auditLogRepository.js";
-import { requireGuildAdminAudited } from "../command-security/admin-access/runtimeAdminAudit.js";
+import { requireGuildAdminAudited } from "../admin-access/runtimeAdminAudit.js";
 import { inlineCode, formatUserReference, NO_MENTIONS } from "../../shared/discordText.js";
 
 import { errorDetail } from "../../shared/errors.js";
-import defaultRequireGuildAdminModule from "../command-security/admin-access/adminPermissionGuard.js";
+import defaultRequireGuildAdminModule from "../admin-access/adminPermissionGuard.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 const defaultRequireGuildAdmin: RequireGuildAdmin = defaultRequireGuildAdminModule;

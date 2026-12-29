@@ -1,6 +1,6 @@
 "use strict";
 
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { matchesCommand } from "../command-registry/commandMatch.js";
 import type {
   ChatInputInteraction,
@@ -16,12 +16,12 @@ import { paginateTextLines } from "../command-presentation/textPagination.js";
 import { evictedSuggestionsNote } from "../command-presentation/suggestionCapacityMessages.js";
 import { deleteSuggestedCommand, listSuggestedCommands, saveSuggestedCommand, MAX_SUGGESTED_COMMANDS, type SuggestedCommandModelLike } from "../admin-records/suggestedCommandsRepository.js";
 import { recordBotAuditEntry } from "../admin-records/auditLogRepository.js";
-import { requireGuildAdminAudited } from "../command-security/admin-access/runtimeAdminAudit.js";
+import { requireGuildAdminAudited } from "../admin-access/runtimeAdminAudit.js";
 import { escapeInlineText, inlineCode, formatUserReference, NO_MENTIONS } from "../../shared/discordText.js";
-import { validateUserText } from "../command-security/threat-inspection/userTextPolicy.js";
+import { validateUserText } from "../../shared/userTextPolicy.js";
 
 import { errorDetail } from "../../shared/errors.js";
-import defaultRequireGuildAdminModule from "../command-security/admin-access/adminPermissionGuard.js";
+import defaultRequireGuildAdminModule from "../admin-access/adminPermissionGuard.js";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
 import { tr } from "../../shared/language/botLanguage.js";
 const defaultRequireGuildAdmin: RequireGuildAdmin = defaultRequireGuildAdminModule;

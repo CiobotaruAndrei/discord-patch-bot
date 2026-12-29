@@ -7,7 +7,7 @@ import type { GuildSettings } from "../../features/guild-config/guildSettingsTyp
 import type { DealInfo } from "../../sources/sourceTypes.js";
 
 import installDealScore from "../../features/command-handlers/dealScoreInteractionHandler.js";
-import { handledCommandErrorOf } from "../../features/command-security/admin-access/commandOutcome.js";
+import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
 import type { DealPricePoint } from "../../features/game-info/dealPriceHistoryService.js";
 
 function makeInteraction(game: string) {

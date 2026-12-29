@@ -36,7 +36,7 @@ function nativeTexts(): { place: string; text: string }[] {
 
 function scannerTexts(): { place: string; text: string }[] {
   const found: { place: string; text: string }[] = [];
-  for (const query of loadModulesUnder(["features", "command-security", "threat-inspection"], file => !OPERATOR_ONLY.test(file))) {
+  for (const query of loadModulesUnder(["features", "threat-inspection"], file => !OPERATOR_ONLY.test(file))) {
     eachNode(query, node => {
       const text = romanianTextOf(node);
       if (text !== null && !ts.isTaggedTemplateExpression(node.parent)) found.push({ place: query.relativePath, text });

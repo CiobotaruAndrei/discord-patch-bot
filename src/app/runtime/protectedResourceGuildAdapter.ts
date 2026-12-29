@@ -1,13 +1,13 @@
 "use strict";
 
 import { PROCESSED_AUDIT_ENTRY_LIMIT, rememberBounded } from "../../shared/boundedMemory.js";
-import type { ProtectedResourceGuild } from "../../features/command-security/guards/protectedResourceRuntime.js";
+import type { ProtectedResourceGuild } from "../../features/protected-resources/protectedResourceRuntime.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { readAuditEntries, type AuditEntry } from "../../shared/auditLogReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
-import { channelCreatePayload, channelEditPayload, roleEditPayload } from "../../features/command-security/anti-raid/resourceSnapshotPayload.js";
+import { channelCreatePayload, channelEditPayload, roleEditPayload } from "../../features/protected-resources/resourceSnapshotPayload.js";
 
 const AUDIT_WINDOW_MS = 60_000;
 const AUDIT_AMBIGUITY_MS = 2_000;

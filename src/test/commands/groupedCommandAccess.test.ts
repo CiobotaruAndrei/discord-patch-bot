@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { readCommandSnoozeUntil } from "../../features/command-snooze/commandSnoozeState.js";
-import { buildAdminCommandAccessScope, resolveAdminCommandAccessForScope } from "../../features/command-security/admin-access/adminCommandAccessScope.js";
-import { isAdminProtectedCommand, isOwnerOnlyAdminAccessCommand, isSensitiveAdminCommand } from "../../features/command-security/admin-access/adminAccessResolver.js";
-import { parseAdminScopeId } from "../../features/command-security/admin-access/adminScopeIds.js";
+import { buildAdminCommandAccessScope, resolveAdminCommandAccessForScope } from "../../features/admin-access/adminCommandAccessScope.js";
+import { isAdminProtectedCommand, isOwnerOnlyAdminAccessCommand, isSensitiveAdminCommand } from "../../features/admin-access/adminAccessResolver.js";
+import { parseAdminScopeId } from "../../features/admin-access/adminScopeIds.js";
 
 function call(commandName: string, subcommand: string | null) {
   return { commandName, isChatInputCommand: () => true, options: { getSubcommand: () => subcommand ?? "", getSubcommandGroup: () => null } };

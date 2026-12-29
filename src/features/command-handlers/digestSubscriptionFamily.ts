@@ -1,5 +1,5 @@
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
-import { handledCommandError } from "../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import { isTimeZone } from "../../shared/localDay.js";
 import { DEFAULT_DIGEST_HOUR, firstDigestToday } from "../notifications/dailyDigestSchedule.js";

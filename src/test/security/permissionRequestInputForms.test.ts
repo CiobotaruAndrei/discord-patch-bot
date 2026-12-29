@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { parsePermissionList } from "../../features/command-security/permissions-and-delegation/permissionRequestApproval.js";
-import { validatePermissionRequest } from "../../features/command-security/permissions-and-delegation/permissionRequestValidation.js";
+import { parsePermissionList } from "../../features/moderation-guard/permissionRequestApproval.js";
+import { validatePermissionRequest } from "../../features/approval-requests/permissionRequestValidation.js";
 
 const ID = "123456789012345678";
 const base = { reason: "integrare", amount: null, permissions: [], botId: null, duration: "" };

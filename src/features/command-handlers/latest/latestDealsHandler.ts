@@ -10,7 +10,7 @@ import type { DealInfo, ValidatedDealInfo } from "../../../sources/sourceTypes.j
 
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
 import { incompleteStoresNote } from "../../notifications/discountRebaseline.js";
-import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { createLoadEstimate } from "./loadEstimate.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 

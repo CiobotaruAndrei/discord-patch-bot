@@ -1,8 +1,8 @@
 "use strict";
 
-import { compareRequestedApproved } from "../command-security/permissions-and-delegation/permissionRequestApproval.js";
-import type { PermissionRequestRecord } from "../command-security/permissions-and-delegation/permissionRequestTypes.js";
-import { APPROVAL_STATUS_LABELS } from "../command-security/securityStateLabels.js";
+import { compareRequestedApproved } from "../moderation-guard/permissionRequestApproval.js";
+import type { PermissionRequestRecord } from "../moderation-guard/permissionRequestTypes.js";
+import { APPROVAL_STATUS_LABELS } from "../moderation-guard/approvalStatusLabels.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 function relTime(value: Date | string | null | undefined): string {

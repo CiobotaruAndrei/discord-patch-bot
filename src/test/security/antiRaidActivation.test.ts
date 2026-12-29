@@ -1,20 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { planThresholdUpdate, THRESHOLD_OPTION_NAMES, currentThresholds } from "../../features/command-security/anti-raid/antiRaidThresholdOptions.js";
+import { planThresholdUpdate, THRESHOLD_OPTION_NAMES, currentThresholds } from "../../features/anti-raid/antiRaidThresholdOptions.js";
 import { renderThresholdOutcome } from "../../features/command-presentation/antiRaidThresholdMessages.js";
-import { toggleProtection } from "../../features/command-security/toggleProtectionUseCase.js";
-import { START_STOP_TOGGLE_FIELDS } from "../../features/command-security/securityCommandFields.js";
-import { antiRaidReadiness } from "../../features/command-security/protectionReadiness.js";
-import { isDurationOption, THRESHOLD_OPTION_FIELDS } from "../../features/command-security/anti-raid/antiRaidThresholdOptions.js";
+import { toggleProtection } from "../../features/protection-settings/toggleProtectionUseCase.js";
+import { START_STOP_TOGGLE_FIELDS } from "../../features/protection-settings/securityCommandFields.js";
+import { antiRaidReadiness } from "../../features/protection-settings/protectionReadiness.js";
+import { isDurationOption, THRESHOLD_OPTION_FIELDS } from "../../features/anti-raid/antiRaidThresholdOptions.js";
 import { readThresholdOptions, runAntiRaidThresholdsCommand } from "../../features/command-handlers/antiRaidThresholdsCommand.js";
-import type { SecurityOptions } from "../../features/command-security/securityInteractionContracts.js";
+import type { SecurityOptions } from "../../features/protection-settings/securityInteractionContracts.js";
 import { moduleContext } from "../moduleContextStub.js";
-import { protectionStopActions } from "../../features/command-security/protectionStopActions.js";
-import { RAID_INTERVENTION_STAGES, decideAntiRaidStop, describeAntiRaidStopRefusal } from "../../features/command-security/anti-raid/antiRaidStopPolicy.js";
+import { protectionStopActions } from "../../features/protection-settings/protectionStopActions.js";
+import { RAID_INTERVENTION_STAGES, decideAntiRaidStop, describeAntiRaidStopRefusal } from "../../features/anti-raid/antiRaidStopPolicy.js";
 import { renderToggleProtectionOutcome } from "../../features/command-presentation/securityCommandMessages.js";
-import type { ToggleProtectionDeps, ToggleProtectionInput } from "../../features/command-security/toggleProtectionUseCase.js";
-import type { SecurityInteraction } from "../../features/command-security/securityInteractionContracts.js";
+import type { ToggleProtectionDeps, ToggleProtectionInput } from "../../features/protection-settings/toggleProtectionUseCase.js";
+import type { SecurityInteraction } from "../../features/protection-settings/securityInteractionContracts.js";
 
 function toggleDeps(overrides: Partial<ToggleProtectionDeps> = {}): ToggleProtectionDeps {
   return {

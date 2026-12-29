@@ -9,7 +9,7 @@ import {
   recordUninspectableFormat,
   resetAnalysisBlindSpotTotals,
   resetUninspectableFormatTotals
-} from "../../features/command-security/coverageGapMetrics.js";
+} from "../../features/threat-inspection/coverageGapMetrics.js";
 
 test("formatele sunt normalizate ca sa fie etichete Prometheus valide", () => {
   assert.equal(normalizeCoverageGapLabel("CHM"), "chm");

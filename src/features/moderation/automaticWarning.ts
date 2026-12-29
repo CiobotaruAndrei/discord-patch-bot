@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { applyWarnLimitBan, type WarnLimitBanOutcome } from "../command-security/guards/warnLimitBan.js";
+import { applyWarnLimitBan, type WarnLimitBanOutcome } from "./warnLimitBan.js";
 import { errorDetail } from "../../shared/errors.js";
 import { fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";

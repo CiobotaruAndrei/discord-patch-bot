@@ -6,7 +6,7 @@ import type {
   StringOption
 } from "../discordInteractionPorts.js";
 import { errorDetail, errorMessage } from "../../../shared/errors.js";
-import { handledCommandError } from "../../command-security/admin-access/commandOutcome.js";
+import { handledCommandError } from "../../admin-access/commandOutcome.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 
 type DiscordInteraction = { guild?: InteractionGuildRef | null; options: StringOption } & AlwaysReplies;

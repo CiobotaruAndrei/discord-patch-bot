@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { quoteUntrusted } from "../command-security/guards/adRequestTypes.js";
+import { quoteUntrusted } from "../../shared/discordText.js";
 import { errorDetail } from "../../shared/errors.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";

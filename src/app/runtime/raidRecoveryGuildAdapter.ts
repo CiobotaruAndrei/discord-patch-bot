@@ -3,9 +3,9 @@
 import { booleanOrNull, numberOrNull, recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
-import { emptyProtections, RAID_SNAPSHOT_VERSION, webhookAvatarUrl } from "../../features/command-security/anti-raid/raidSnapshotTypes.js";
+import { emptyProtections, RAID_SNAPSHOT_VERSION, webhookAvatarUrl } from "../../features/anti-raid/raidSnapshotTypes.js";
 
-import type { RecoveryGuildPort } from "../../features/command-security/anti-raid/raidRecoveryRuntime.js";
+import type { RecoveryGuildPort } from "../../features/anti-raid/raidRecoveryRuntime.js";
 import type {
   CurrentServerState,
   RaidSnapshot,
@@ -14,7 +14,7 @@ import type {
   SnapshotProtections,
   SnapshotRole,
   SnapshotWebhook
-} from "../../features/command-security/anti-raid/raidSnapshotTypes.js";
+} from "../../features/anti-raid/raidSnapshotTypes.js";
 import { tr, msg, translated } from "../../shared/language/botLanguage.js";
 
 const RECOVERY_REASON = msg("Recovery anti-raid: resursa distrusa in incident este recreata din snapshot");

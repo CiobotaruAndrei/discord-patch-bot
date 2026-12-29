@@ -24,7 +24,7 @@ import {
 import { errorMessage, errorDetail } from "../../shared/errors.js";
 import { buildGameChoices } from "./gameAutocompleteChoices.js";
 import { buildCommandHelpChoices } from "../command-help/commandHelpCatalog.js";
-import { buildSettableAdminScopeChoices } from "../command-security/admin-access/adminSettableScopeCatalog.js";
+import { buildSettableAdminScopeChoices } from "../admin-access/adminSettableScopeCatalog.js";
 import { contestableServerChoices } from "../moderation/contestableSanctions.js";
 import { createModerationCaseRepository, type ModerationCaseModelLike } from "../moderation/moderationCaseRepository.js";
 import { createPersonalPriceAlertRepository, type PersonalPriceAlertModelLike } from "../personal-alerts/personalPriceAlertRepository.js";

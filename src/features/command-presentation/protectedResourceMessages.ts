@@ -1,6 +1,6 @@
 "use strict";
 
-import type { ProtectedResourceRecord } from "../command-security/guards/protectedResourceTypes.js";
+import type { ProtectedResourceRecord } from "../protected-resources/protectedResourceTypes.js";
 import { type DeferredText, msg, tr } from "../../shared/language/botLanguage.js";
 
 const TYPE_LABELS: Record<string, DeferredText> = {
