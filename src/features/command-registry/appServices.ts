@@ -59,7 +59,7 @@ export function createServiceGroups(input: CommandRuntimeInput) {
     pickDeclaredKeys({ ...mongo, ...gameSources, ...prices, ...cache }, PERSONAL_PRICE_ALERT_RUNTIME_KEYS)
   );
   const reviews = createReviewTrendSnapshotService(pickDeclaredKeys({ ...mongo, ...gameSources }, REVIEW_TREND_KEYS));
-  const feedback = createReportRepository(pickDeclaredKeys({ ...discord, ...mongo }, REPORT_REPOSITORY_KEYS));
+  const feedback = createReportRepository(pickDeclaredKeys(mongo, REPORT_REPOSITORY_KEYS));
   const definitions = slashCommandDefinitions.createSlashCommandDefinitions(pickDeclaredKeys({ ...discord, ...mongo }, SLASH_DEFINITIONS_KEYS));
   const access = {
     requireGuildAdmin: (interaction: Parameters<typeof attachAdminCommandRouterGuard.requireGuildAdminWithConfiguredAccess>[1]) =>
