@@ -18,6 +18,7 @@ export function startAntiRaidAndStructureGuard(context: ProtectionContext): Gate
     recordAudit: context.recordAudit,
     signalAntiRaid: structureRaidSignal(context),
     isProtectedResource: async (guildId, resourceId) => await protectedResources.read(guildId, resourceId) !== null,
+    reportRaidActor: context.antiRaidRuntime.escalateActor,
     rememberRecreated: context.rememberRecreated,
     logger: context.mongo.logger
   }), context.ownStructureChanges);

@@ -3,7 +3,7 @@
 import { discordInviteIn } from "../../shared/discordInvites.js";
 import { fingerprintFor, parseFingerprint, parsedNearIdentical } from "./antiRaidFingerprint.js";
 
-import type { AntiRaidThresholds } from "./antiRaidThresholds.js";
+import { longestDetectionWindowMs, type AntiRaidThresholds } from "./antiRaidThresholds.js";
 import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 
 const SPAM_KINDS = ["identical", "mention", "invite", "link", "channel-structure", "role-structure"] as const;
@@ -109,14 +109,7 @@ export function createRaidDetector(options: DetectorOptions) {
   const signals: RaidSignal[] = [];
   const maxSignals = options.maxSignals ?? DEFAULT_MAX_SIGNALS;
   const thresholds = options.thresholds;
-  const longestWindowMs = Math.max(
-    thresholds.identicalWindowMs,
-    thresholds.mentionWindowMs,
-    thresholds.inviteWindowMs,
-    thresholds.linkWindowMs,
-    thresholds.coordinatedWindowMs,
-    thresholds.structureWindowMs
-  );
+  const longestWindowMs = longestDetectionWindowMs(thresholds);
 
   function prune(now: number): void {
     const cutoff = now - longestWindowMs;

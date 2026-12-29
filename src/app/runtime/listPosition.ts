@@ -1,6 +1,6 @@
 import { ChannelType } from "discord.js";
 
-import { fieldAt } from "../../shared/discordGuildReading.js";
+import { botHighestRolePosition, fieldAt, identifier } from "../../shared/discordGuildReading.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { numberOrNull, recordOf } from "../../shared/unknownValues.js";
 
@@ -48,4 +48,48 @@ export async function returnChannelToPlace(guild: unknown, channelId: string, sa
   const siblings = recordsInCollection(cache).filter(candidate => candidate.id !== channelId && channelList(candidate.type) === list
     && (list === "category" || candidate.parentId === channel.parentId));
   return setPosition(placeAmong(siblings, saved, current), { reason }).then(() => true, () => false);
+}
+
+interface PlacedItem {
+  id: string;
+  position: number;
+}
+
+function placedItems(items: readonly Record<string, unknown>[]): PlacedItem[] {
+  return items.flatMap(item => {
+    const [id, position] = [identifier(item.id), savedPositionOf(item)];
+    return id && position !== null ? [{ id, position }] : [];
+  }).sort((left, right) => left.position - right.position || (BigInt(left.id) < BigInt(right.id) ? -1 : 1));
+}
+
+function movesToOrder(live: readonly PlacedItem[], orderedIds: readonly string[]): PlacedItem[] {
+  const present = new Set(live.map(item => item.id));
+  const wanted = orderedIds.filter(id => present.has(id));
+  const known = new Set(wanted);
+  let next = 0;
+  const arranged = live.map(item => known.has(item.id) ? wanted[next++] : item.id);
+  if (arranged.every((id, index) => id === live[index].id)) return [];
+  let last = Number.NEGATIVE_INFINITY;
+  const positionById = new Map(live.map(item => [item.id, item.position]));
+  return arranged.flatMap((id, index) => {
+    last = Math.max(last + 1, live[index].position);
+    return positionById.get(id) === last ? [] : [{ id, position: last }];
+  });
+}
+
+export async function returnToOrder(guild: unknown, kind: "channel" | "role", orderedIds: readonly string[], reason: string): Promise<boolean> {
+  const manager = fieldAt(guild, kind === "role" ? "roles" : "channels");
+  const items = recordsInCollection(recordOf(manager).cache);
+  const setPositions = asyncMethodOf(manager, "setPositions");
+  if (!setPositions) return false;
+  if (kind === "role") {
+    const ceiling = botHighestRolePosition(guild);
+    const movable = placedItems(items).filter(role => role.position > 0 && (ceiling === null || role.position < ceiling));
+    const moves = movesToOrder(movable, orderedIds);
+    return moves.length === 0 || setPositions(moves.map(({ id, position }) => ({ role: id, position })), reason).then(() => true, () => false);
+  }
+  const lists = Map.groupBy(items.filter(channel => callMethod(channel, "isThread") !== true), channel =>
+    `${channelList(channel.type)}:${channel.type === ChannelType.GuildCategory ? "" : String(channel.parentId)}`);
+  const moves = [...lists.values()].flatMap(list => movesToOrder(placedItems(list), orderedIds));
+  return moves.length === 0 || setPositions(moves.map(({ id, position }) => ({ channel: id, position }))).then(() => true, () => false);
 }

@@ -72,6 +72,13 @@ export function createRaidSnapshotRepository(model: RaidSnapshotModelLike) {
     return savePlan(incidentId, operations);
   }
 
+  async function markStarted(incidentId: string, kind: RecoveryOperation["kind"], resourceId: string, startedAt: Date): Promise<boolean> {
+    const record = await read(incidentId);
+    if (!record) return false;
+    return savePlan(incidentId, record.operations.map(operation =>
+      operation.kind === kind && operation.resourceId === resourceId ? { ...operation, startedAt } : operation));
+  }
+
   async function readBaseline(guildId: string): Promise<BaselineRecord | null> {
     const document = await model.findOne({ _id: baselineId(guildId) }).lean();
     if (!document) return null;
@@ -100,9 +107,9 @@ export function createRaidSnapshotRepository(model: RaidSnapshotModelLike) {
     return updatedDocument(result);
   }
 
-  async function thawBaseline(guildId: string): Promise<boolean> {
+  async function thawBaseline(guildId: string, frozenBefore?: Date): Promise<boolean> {
     const result = await model.updateOne(
-      { _id: baselineId(guildId) },
+      { _id: baselineId(guildId), ...(frozenBefore ? { frozenAt: { $lt: frozenBefore } } : {}) },
       { $set: { frozenAt: null } }
     );
     return updatedDocument(result);
@@ -129,7 +136,7 @@ export function createRaidSnapshotRepository(model: RaidSnapshotModelLike) {
   }
 
   return {
-    read, capture, savePlan, markOperation, appendOperation, rememberRemap,
+    read, capture, savePlan, markStarted, markOperation, appendOperation, rememberRemap,
     readBaseline, writeBaseline, freezeBaseline, thawBaseline
   };
 }

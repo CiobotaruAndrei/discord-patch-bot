@@ -1,6 +1,7 @@
 import { jsonRecord, listOf, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { componentsOf, payloadProblems } from "./discordPayloadLimits.js";
 import { SIMULATED_IDS, simulatedUser, type SimulatedGuild } from "./simulatedGuild.js";
+import type { SimulatedMessages } from "./simulatedMessages.js";
 import type { SimulatedStructure } from "./simulatedStructure.js";
 
 type Payload = Record<string, unknown>;
@@ -44,6 +45,8 @@ export interface SimulatedDiscordApi {
   startRecording(): DiscordActivity;
   messagePayload(message: Payload, id?: string): Payload;
   failRequests(choose: ((path: string) => SimulatedFailure | null) | null): void;
+  loseConnectionAfter(requests: number, onLost: () => void): void;
+  reconnect(): void;
 }
 
 const MODAL_RESPONSE = 9;
@@ -77,10 +80,12 @@ function auditReason(headers: unknown): string | null {
   return typeof reason === "string" ? decodeURIComponent(reason) : null;
 }
 
-export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: SimulatedStructure, nextId: () => string): SimulatedDiscordApi {
+export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: SimulatedStructure, messages: SimulatedMessages, nextId: () => string): SimulatedDiscordApi {
   const bans = new Map<string, string | null>();
   const originalMessages = new Map<string, string>();
   let activity: DiscordActivity = emptyActivity();
+  let answersLeft: number | null = null;
+  let connectionLost: () => void = () => undefined;
   let chooseFailure: ((path: string) => SimulatedFailure | null) | null = null;
 
   function emptyActivity(): DiscordActivity {
@@ -152,7 +157,31 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
 
   function addBan(id: string, reason: string | null): Response {
     bans.set(id, reason);
+    structure.banMember(bot, id, reason);
     return done();
+  }
+
+  function editMember(id: string, body: Payload, reason: string | null): Response {
+    if (textOf(body.communication_disabled_until) && structure.administrates(id)) return refused({ status: 403, code: 50013, message: "Missing Permissions" });
+    return found(structure.editMember(bot, id, body, reason), unknown("Member", 10007));
+  }
+
+  function readMessages(channelId: string, query: URLSearchParams): Response {
+    const known = messages.in(channelId, Number(query.get("limit") ?? 50), query.get("before"));
+    return json(known.length > 0 || query.has("before") ? known : [messagePayload({ content: "mesaj vechi" })]);
+  }
+
+  function deleteMessages(channelId: string, ids: readonly unknown[]): Response {
+    messages.remove(channelId, ids);
+    return done();
+  }
+
+  function routeAnswer(method: string, path: string, query: URLSearchParams, init: { body?: unknown; headers?: unknown }): Response | null {
+    for (const route of routes) {
+      const match = route.method === method ? route.pattern.exec(path) : null;
+      if (match) return route.answer({ method, path, query, body: decodedBody(init.body), list: decodedList(init.body), reason: auditReason(init.headers) }, match.slice(1));
+    }
+    return null;
   }
 
   const routes: readonly ApiRoute[] = [
@@ -163,12 +192,12 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     { method: "PATCH", pattern: /^\/webhooks\/(\d+)\/[^/]+$/, answer: ({ body, reason }, [id]) => found(structure.editWebhook(bot, id, body, reason), unknown("Webhook", 10015)) },
     { method: "DELETE", pattern: /^\/webhooks\/(\d+)(?:\/simulat\d+)?$/, answer: ({ reason }, [id]) => structure.deleteWebhook(bot, id, reason) ? done() : refused(unknown("Webhook", 10015)) },
     { method: "DELETE", pattern: /^\/webhooks\//, answer: done },
-    { method: "GET", pattern: /^\/channels\/\d+\/messages$/, answer: () => json([messagePayload({ content: "mesaj vechi" })]) },
+    { method: "GET", pattern: /^\/channels\/(\d+)\/messages$/, answer: ({ query }, [id]) => readMessages(id, query) },
     { method: "POST", pattern: /^\/channels\/(\d+)\/messages$/, answer: (request, [id]) => sendMessage(request, id) },
     { method: "PATCH", pattern: /^\/channels\/(\d+)\/messages\/(\d+)$/, answer: ({ body }, [channelId, id]) => { recordMessage(body, id); return json(messagePayload(body, id, channelId)); } },
     { method: "GET", pattern: /^\/channels\/(\d+)\/messages\/(\d+)$/, answer: (_request, [channelId, id]) => json(messagePayload({}, id, channelId)) },
-    { method: "DELETE", pattern: /^\/channels\/\d+\/messages\/\d+$/, answer: done },
-    { method: "POST", pattern: /^\/channels\/\d+\/messages\/bulk-delete$/, answer: done },
+    { method: "DELETE", pattern: /^\/channels\/(\d+)\/messages\/(\d+)$/, answer: (_request, [channelId, id]) => deleteMessages(channelId, [id]) },
+    { method: "POST", pattern: /^\/channels\/(\d+)\/messages\/bulk-delete$/, answer: ({ body }, [id]) => deleteMessages(id, listOf(body.messages)) },
     { method: "PUT", pattern: /^\/channels\/(\d+)\/permissions\/(\d+)$/, answer: ({ body, reason }, [id, target]) => structure.editOverwrite(bot, id, target, body, reason) ? done() : refused(unknown("Channel", 10003)) },
     { method: "DELETE", pattern: /^\/channels\/(\d+)\/permissions\/(\d+)$/, answer: ({ reason }, [id, target]) => structure.editOverwrite(bot, id, target, null, reason) ? done() : refused(unknown("Channel", 10003)) },
     { method: "GET", pattern: /^\/channels\/(\d+)$/, answer: (_request, [id]) => found(channelById(id), unknown("Channel", 10003)) },
@@ -176,7 +205,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     { method: "DELETE", pattern: /^\/channels\/(\d+)$/, answer: ({ reason }, [id]) => found(structure.deleteChannel(bot, id, reason), unknown("Channel", 10003)) },
     { method: "GET", pattern: /^\/guilds\/\d+\/members(?:\/search)?$/, answer: () => json(guild.members) },
     { method: "GET", pattern: /^\/guilds\/\d+\/members\/(\d+)$/, answer: (_request, [id]) => found(memberById(id), unknown("Member", 10007)) },
-    { method: "PATCH", pattern: /^\/guilds\/\d+\/members\/(\d+)$/, answer: ({ body, reason }, [id]) => found(structure.editMember(bot, id, body, reason), unknown("Member", 10007)) },
+    { method: "PATCH", pattern: /^\/guilds\/\d+\/members\/(\d+)$/, answer: ({ body, reason }, [id]) => editMember(id, body, reason) },
     { method: "DELETE", pattern: /^\/guilds\/\d+\/members\/(\d+)$/, answer: ({ reason }, [id]) => structure.removeMember(bot, id, reason) ? done() : refused(unknown("Member", 10007)) },
     { method: "PUT", pattern: /^\/guilds\/\d+\/members\/(\d+)\/roles\/(\d+)$/, answer: ({ reason }, [id, role]) => changeMemberRole(id, reason, roles => [...roles, role]) },
     { method: "DELETE", pattern: /^\/guilds\/\d+\/members\/(\d+)\/roles\/(\d+)$/, answer: ({ reason }, [id, role]) => changeMemberRole(id, reason, roles => roles.filter(held => held !== role)) },
@@ -191,7 +220,7 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     { method: "DELETE", pattern: /^\/guilds\/\d+\/bans\/(\d+)$/, answer: (_request, [id]) => bans.delete(id) ? done() : refused(unknown("Ban", 10026)) },
     { method: "GET", pattern: /^\/guilds\/\d+\/webhooks$/, answer: () => json(structure.webhooks(null)) },
     { method: "GET", pattern: /^\/channels\/(\d+)\/webhooks$/, answer: (_request, [id]) => json(structure.webhooks(id)) },
-    { method: "POST", pattern: /^\/channels\/(\d+)\/webhooks$/, answer: ({ body, reason }, [id]) => json(structure.createWebhook(bot, id, body, reason)) },
+    { method: "POST", pattern: /^\/channels\/(\d+)\/webhooks$/, answer: ({ body, reason }, [id]) => channelById(id) ? json(structure.createWebhook(bot, id, body, reason)) : refused(unknown("Channel", 10003)) },
     { method: "GET", pattern: /^\/guilds\/\d+\/(?:invites|integrations)$/, answer: () => json([]) },
     { method: "GET", pattern: /^\/channels\/\d+\/invites$/, answer: () => json([]) },
     { method: "GET", pattern: /^\/guilds\/\d+\/audit-logs$/, answer: ({ query }) => json({ audit_log_entries: structure.auditLog(query.has("action_type") ? Number(query.get("action_type")) : null).slice(0, Number(query.get("limit") ?? 50)), users: guild.members.map(member => member.user), webhooks: [], integrations: [], guild_scheduled_events: [], threads: [], application_commands: [], auto_moderation_rules: [] }) },
@@ -208,12 +237,18 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
       const target = new URL(url);
       const path = decodeURIComponent(target.pathname.replace(/^\/api\/v\d+/, ""));
       const method = init.method ?? "GET";
+      if (answersLeft !== null) {
+        answersLeft -= 1;
+        if (answersLeft === 0) {
+          routeAnswer(method, path, target.searchParams, init);
+          connectionLost();
+        }
+        if (answersLeft <= 0) return new Promise<never>(() => undefined);
+      }
       const failure = path.endsWith("/callback") ? null : chooseFailure?.(path);
       if (failure) return refused(failure);
-      for (const route of routes) {
-        const match = route.method === method ? route.pattern.exec(path) : null;
-        if (match) return route.answer({ method, path, query: target.searchParams, body: decodedBody(init.body), list: decodedList(init.body), reason: auditReason(init.headers) }, match.slice(1));
-      }
+      const answer = routeAnswer(method, path, target.searchParams, init);
+      if (answer) return answer;
       activity.problems.push(`cerere Discord nesimulata: ${method} ${path}`);
       return refused({ status: 404, code: 0, message: `${method} ${path}` });
     },
@@ -222,7 +257,12 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
       return activity;
     },
     messagePayload,
-    failRequests(choose) { chooseFailure = choose; }
+    failRequests(choose) { chooseFailure = choose; },
+    loseConnectionAfter(requests, onLost) {
+      answersLeft = requests;
+      connectionLost = onLost;
+    },
+    reconnect() { answersLeft = null; }
   };
 }
 

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { ChannelType } from "discord.js";
 
-import { returnChannelToPlace } from "../../app/runtime/listPosition.js";
+import { returnChannelToPlace, returnToOrder } from "../../app/runtime/listPosition.js";
 
 function guildWithChannels(moved: number) {
   const asked: number[] = [];
@@ -31,4 +31,39 @@ test("un canal aflat deja la locul lui nu mai este mutat", async () => {
   const { guild, asked } = guildWithChannels(7);
   assert.equal(await returnChannelToPlace(guild, "c", 7), true);
   assert.deepEqual(asked, []);
+});
+
+function guildWithOrder(kind: "roles" | "channels", items: ReadonlyArray<Record<string, unknown> & { id: string }>, botPosition = 9) {
+  const asked: unknown[] = [];
+  const cache = new Map(items.map(item => [item.id, item]));
+  const guild = {
+    [kind]: { cache, setPositions: async (moves: unknown) => { asked.push(moves); } },
+    members: { me: { roles: { highest: { position: botPosition } } } }
+  };
+  return { guild, asked };
+}
+
+test("ordinea rolurilor revine intr-o singura cerere, fara rolurile de la botul in sus si fara sa mute un rol nou", async () => {
+  const { guild, asked } = guildWithOrder("roles", [
+    { id: "1", position: 0 }, { id: "2", position: 1 }, { id: "3", position: 2 }, { id: "4", position: 3 }, { id: "5", position: 9 }
+  ]);
+  assert.equal(await returnToOrder(guild, "role", ["1", "4", "2", "5"], "raid"), true);
+  assert.deepEqual(asked, [[{ role: "4", position: 1 }, { role: "2", position: 3 }]]);
+});
+
+test("canalele se ordoneaza separat in fiecare categorie, iar pozitiile egale primesc numere diferite", async () => {
+  const text = { type: ChannelType.GuildText, parentId: "9" };
+  const { guild, asked } = guildWithOrder("channels", [
+    { id: "1", ...text, rawPosition: 2 }, { id: "2", ...text, rawPosition: 2 }, { id: "3", ...text, parentId: null, rawPosition: 0 }
+  ]);
+  assert.equal(await returnToOrder(guild, "channel", ["3", "1", "2"], "raid"), true);
+  assert.deepEqual(asked, [], "ordinea buna nu cere nicio modificare");
+  assert.equal(await returnToOrder(guild, "channel", ["2", "1", "3"], "raid"), true);
+  assert.deepEqual(asked, [[{ channel: "1", position: 3 }]]);
+});
+
+test("un refuz al Discord la ordonare este raportat ca esec", async () => {
+  const { guild } = guildWithOrder("roles", [{ id: "1", position: 1 }, { id: "2", position: 2 }]);
+  Object.assign(guild.roles, { setPositions: async () => { throw new Error("Missing Permissions"); } });
+  assert.equal(await returnToOrder(guild, "role", ["2", "1"], "raid"), false);
 });

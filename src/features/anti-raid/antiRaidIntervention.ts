@@ -14,7 +14,7 @@ import {
 
 import type { ExpiredMute, RaidIncidentModelLike } from "./antiRaidIncidentRepository.js";
 import type { LockedChannelAccess, RaidIncidentRecord, RaidParticipant, SanctionStep } from "./antiRaidIncidentTypes.js";
-import type { AntiRaidThresholds } from "./antiRaidThresholds.js";
+import { longestDetectionWindowMs, type AntiRaidThresholds } from "./antiRaidThresholds.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export interface SanctionOutcome {
@@ -54,7 +54,7 @@ export interface RaidGuildPort {
   captureStructureSnapshot?(incidentId: string, incidentStartedAt: Date): Promise<unknown>;
   freezeStructureBaseline?(): Promise<unknown>;
   refreshStructureBaseline?(): Promise<unknown>;
-  releaseStructureBaseline?(): Promise<unknown>;
+  releaseStructureBaseline?(frozenBefore?: Date): Promise<unknown>;
   restoreStructure?(incidentId: string): Promise<{ complete: boolean; blocked: number }>;
 }
 
@@ -380,7 +380,7 @@ export function createRaidIntervention(deps: InterventionDeps) {
           [...new Set([...current.lockedChannels.map(entry => entry.channelId), ...(current.openChannelIds ?? [])])],
           settled,
           current.raidWebhookIds ?? [],
-          new Date(current.startedAt).getTime()
+          new Date(current.startedAt).getTime() - longestDetectionWindowMs(thresholds)
         )
         .catch(async (error: unknown): Promise<PurgeOutcome> => {
           await announce(current._id, () => guild.alertOwner(

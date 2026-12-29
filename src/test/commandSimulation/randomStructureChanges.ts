@@ -5,8 +5,8 @@ import type { PermissionRequestScope, PermissionRequestType } from "../../featur
 import { listOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import type { CommandSimulation } from "./commandSimulation.js";
 import { visibleTexts } from "./discordPayloadLimits.js";
-import { resolveChannel } from "./optionValues.js";
 import { seededRandom } from "./randomCommandsRun.js";
+import { runOwnerCommand } from "./runOwnerCommand.js";
 import { SIMULATED_IDS, simulatedMember } from "./simulatedGuild.js";
 
 interface RandomChangesPlan {
@@ -40,15 +40,6 @@ const CATEGORY = 4;
 const ORDINARY_KEPT = 3;
 const FIRST_ADDED_ID = 930_000_000_000_000_000n;
 const ANNOUNCED_EVEN_IF_APPROVED = new Set(["bot adaugat"]);
-
-async function command(simulation: CommandSimulation, path: string, values: Readonly<Record<string, string>>): Promise<void> {
-  const found = simulation.commands.find(candidate => candidate.path === path);
-  assert.ok(found, path);
-  const run = await simulation.run(found, (option, resolved) =>
-    option.name === "canal" ? resolveChannel(simulation.guild, resolved, values.canal) : values[option.name]);
-  await simulation.protections?.settled();
-  assert.deepEqual([...run.problems, run.failure, run.refusal].filter(Boolean), [], path);
-}
 
 export async function runRandomStructureChanges(simulation: CommandSimulation, plan: RandomChangesPlan): Promise<string[]> {
   const { guild, structure, protections } = simulation;
@@ -310,7 +301,7 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
     if (!channelNamed(names.category)) missing.push({ type: "category", target: structure.createChannel(owner, { name: names.category, type: CATEGORY }).id });
     if (!roleNamed(names.role)) missing.push({ type: "role", target: structure.createRole(owner, { name: names.role }).id });
     await guarded.settled();
-    for (const resource of missing) await command(simulation, "protected-resource", { action: "add", ...resource });
+    for (const resource of missing) await runOwnerCommand(simulation, "protected-resource", { action: "add", ...resource });
     guarded.passTime(5_000);
   }
 
@@ -389,8 +380,8 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
     await guarded.settled();
   }
 
-  await command(simulation, "set permission-request-channel", { canal: SIMULATED_IDS.channel });
-  await command(simulation, "start moderation-guard", {});
+  await runOwnerCommand(simulation, "set permission-request-channel", { canal: SIMULATED_IDS.channel });
+  await runOwnerCommand(simulation, "start moderation-guard", {});
   structure.deliverAudit(() => pick(["before", "after", "late"]));
   for (let action = 0; action < plan.actions && found.size === 0; action += 1) {
     await prepareServer();

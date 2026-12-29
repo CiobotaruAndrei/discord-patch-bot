@@ -1,6 +1,6 @@
-import { AuditLogEvent } from "discord.js";
+import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
 
-import { recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
+import { listOf, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { SIMULATED_IDS, simulatedMember, simulatedRole, simulatedUser, type SimulatedGuild, type SimulatedMember } from "./simulatedGuild.js";
 
 type Payload = Record<string, unknown>;
@@ -33,6 +33,8 @@ export interface SimulatedStructure {
   announceMember(member: SimulatedMember): void;
   addBot(by: string, id: string, permissions: string): void;
   removeMember(by: string | null, id: string, reason?: string | null): boolean;
+  banMember(by: string, id: string, reason?: string | null): void;
+  administrates(id: string): boolean;
   webhooks(channelId: string | null): readonly Payload[];
   createWebhook(by: string, channelId: string, data: Payload, reason?: string | null): Payload & { id: string };
   editWebhook(by: string, id: string, data: Payload, reason?: string | null): Payload | null;
@@ -45,6 +47,7 @@ const LATE_DELIVERY_MS = 25;
 const KEPT_ENTRIES = 300;
 const PERMANENT_MEMBERS: ReadonlySet<string> = new Set(Object.values(SIMULATED_IDS));
 
+const colorOf = (data: Payload): unknown => recordOf(data.colors).primary_color ?? data.color;
 const positionOf = (item: Payload): number => Number(item.position ?? 0);
 const same = (left: unknown, right: unknown): boolean => JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
 
@@ -156,7 +159,7 @@ export function createSimulatedStructure(guild: SimulatedGuild, nextId: () => st
 
   function createRole(by: string, data: Payload, reason: string | null = null, managed = false): Payload & { id: string } {
     const [name, permissions] = [textOf(data.name, "new role"), String(data.permissions ?? "0")];
-    const role = { ...simulatedRole(nextId(), name, permissions, 1, managed), hoist: data.hoist === true, mentionable: data.mentionable === true };
+    const role = { ...simulatedRole(nextId(), name, permissions, 1, managed), color: colorOf(data) ?? 0, hoist: data.hoist === true, mentionable: data.mentionable === true };
     const shifted = shiftFrom(guild.roles, 1, 1, role);
     guild.roles.push(role);
     audited([{ type: AuditLogEvent.RoleCreate, by, target: role.id, changes: changesBetween({}, { name, permissions }), reason }], () => {
@@ -206,6 +209,17 @@ export function createSimulatedStructure(guild: SimulatedGuild, nextId: () => st
     audited([{ type, by, target: textOf(hook.id), changes, reason }], () => send("WEBHOOKS_UPDATE", { channel_id: hook.channel_id }));
   }
 
+  function leave(id: string, announce: (member: SimulatedMember, leaving: () => void) => void): boolean {
+    const member = memberById(id);
+    if (!member) return false;
+    if (PERMANENT_MEMBERS.has(id)) return true;
+    guild.members.splice(guild.members.indexOf(member), 1);
+    announce(member, () => send("GUILD_MEMBER_REMOVE", { user: member.user }));
+    const own = guild.roles.find(role => recordOf(role.tags).bot_id === id);
+    if (own) deleteRoleWith(id, own.id, null);
+    return true;
+  }
+
   return {
     connect(next) { deliver = next; },
     deliverAudit(choose) { chooseAuditDelivery = choose; },
@@ -251,7 +265,9 @@ export function createSimulatedStructure(guild: SimulatedGuild, nextId: () => st
     editRole(by, id, data, reason = null) {
       const role = roleById(id);
       if (!role) return null;
-      const changes = changesBetween(structuredClone(role), data);
+      const { colors: _colors, ...fields } = data;
+      const color = colorOf(data);
+      const changes = changesBetween(structuredClone(role), color === undefined ? fields : { ...fields, color });
       for (const { key, new_value: value } of changes) role[textOf(key)] = value;
       if (changes.length > 0) audited([{ type: AuditLogEvent.RoleUpdate, by, target: id, changes, reason }], () => roleChanged(role));
       return role;
@@ -286,17 +302,19 @@ export function createSimulatedStructure(guild: SimulatedGuild, nextId: () => st
       audited([{ type: AuditLogEvent.BotAdd, by, target: id }], () => send("GUILD_MEMBER_ADD", member));
     },
     removeMember(by, id, reason = null) {
-      const member = memberById(id);
-      if (!member) return false;
-      if (PERMANENT_MEMBERS.has(id)) return true;
-      guild.members.splice(guild.members.indexOf(member), 1);
-      const own = guild.roles.find(role => recordOf(role.tags).bot_id === id);
-      const announce = (): void => send("GUILD_MEMBER_REMOVE", { user: member.user });
-      if (by) audited([{ type: AuditLogEvent.MemberKick, by, target: id, reason }], announce);
-      else announce();
-      if (own) deleteRoleWith(by ?? id, own.id, null);
-      return true;
+      return leave(id, (_member, leaving) => {
+        if (by) audited([{ type: AuditLogEvent.MemberKick, by, target: id, reason }], leaving);
+        else leaving();
+      });
     },
+    banMember(by, id, reason = null) {
+      leave(id, (member, leaving) => audited([{ type: AuditLogEvent.MemberBanAdd, by, target: id, reason }], () => {
+        leaving();
+        send("GUILD_BAN_ADD", { user: member.user });
+      }));
+    },
+    administrates: id => id === SIMULATED_IDS.owner || guild.roles.some(role =>
+      listOf(memberById(id)?.roles).includes(role.id) && (BigInt(String(role.permissions)) & PermissionFlagsBits.Administrator) !== 0n),
     webhooks: channelId => hooks.filter(hook => channelId === null || hook.channel_id === channelId),
     createWebhook(by, channelId, data, reason = null) {
       const id = nextId();

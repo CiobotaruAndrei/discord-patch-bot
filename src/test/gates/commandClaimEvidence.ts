@@ -321,9 +321,9 @@ export const COMMAND_CLAIM_EVIDENCE: Readonly<Record<string, readonly ClaimEvide
       "/start anti-raid refuza activarea cand botul nu poate sanctiona sau bloca canale (F-24)"],
     ["Fara activare explicita detectorul nu acumuleaza semnale.",
       "fara activare explicita, detectorul nu acumuleaza nimic (audit, F-24)"],
-    ["La pornire se salveaza un baseline al structurii serverului, folosit de recovery ca referinta curata; el se reimprospateaza periodic si se ingheata cand se deschide un incident.",
+    ["La pornire se salveaza un baseline al structurii serverului, folosit de recovery ca referinta curata; el se reimprospateaza la 5 minute dupa ultima schimbare a structurii sau, altfel, la 6 ore, si se ingheata cand se deschide un incident.",
       "baseline-ul inghetat inainte de raid e cel folosit de recovery, nu starea de la confirmare (N-02)",
-      "reimprospatarea nu recaptureaza inainte de intervalul stabilit (N-02)",
+      "starea de referinta se reimprospateaza dupa cinci minute fara schimbari",
       "/start anti-raid cere baseline-ul structurii, iar alta protectie nu"]
   ],
   "/start moderation-guard": [

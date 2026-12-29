@@ -1,5 +1,14 @@
 # Changelog
 
+- **Dupa un raid, serverul revine asa cum era chiar inaintea lui.** Starea de referinta se salva doar la `/start anti-raid` si dupa un incident, deci schimbarile facute mai tarziu de owner erau anulate, iar dupa 7 zile nu mai era folosita deloc. Acum se reimprospateaza la 5 minute dupa ultima schimbare sau la 6 ore.
+- **Tot ce creeaza un atacator este eliminat.** Ramaneau webhook-urile lui, canalele create in acelasi timp cu altele si cele create inainte sa fie prins pentru mesaje.
+- **Rolurile si canalele revin in ordinea corecta dupa raid.** Pozitiile se refaceau cat timp resursele raidului erau inca pe server, deci ordinea iesea amestecata.
+- **Canalele isi recapata accesul pentru rolurile sterse in raid**, dupa ce rolurile sunt recreate.
+- **O oprire a botului in mijlocul restaurarii nu mai dubleaza canale, roluri sau webhook-uri.**
+- **Mesajele care au declansat raidul sunt sterse si ele**, nu doar cele de dupa deschiderea incidentului.
+- **Cu `/start moderation-guard` pornit, cine modifica structura in timpul unui raid intra in incident.** Inainte modificarea era anulata, dar atacatorul isi pastra drepturile. Un canal sau rol creat fara aprobare nu mai este refacut cand il sterge altcineva.
+- **Esecul oricarei protectii ajunge la admini.** Anti-raid si protectia de reclame scriau doar in loguri, iar resursele protejate nu apareau in contorul de erori. Toate trec acum prin `protectionGuard.ts`.
+- **Raidurile sunt verificate pe un server simulat**, cu spam, mai multi atacatori si opriri ale botului in timpul restaurarii.
 - **Un rol protejat recreat nu mai este pierdut din evidenta.** Daca rolul nou nu putea fi mutat la locul lui, de exemplu fiindca era peste rolul botului, botul credea ca recrearea a esuat: rolul exista, dar nu mai era protejat. Acum ramane protejat, iar in canalul de cereri apare ca trebuie mutat manual.
 - **Rolurile sterse intr-un raid revin in ordinea corecta.** Se recreau in ordinea din memorie si ajungeau la un numar brut de pozitie, deci ierarhia putea iesi amestecata. Acum se refac de jos in sus, fiecare deasupra rolurilor care ii erau dedesubt.
 - **Un canal a carui categorie a disparut este refacut fara categorie.** Inainte Discord refuza toata cererea si canalul nu mai revenea.

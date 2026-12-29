@@ -58,6 +58,7 @@ export interface ServerStructureGuardDeps {
     change: { surface: StructureSurface; action: string; actorId: string | null; approvalChecked: boolean }
   ) => Promise<unknown>;
   isProtectedResource?: (guildId: string, resourceId: string) => Promise<boolean>;
+  reportRaidActor?: (guildId: string, actorId: string, surface: string) => Promise<unknown>;
   rememberRecreated?: (guildId: string, previousId: string, nextId: string) => Promise<unknown>;
   logger?: LoggerFunction;
 }
@@ -74,7 +75,19 @@ export type StructureGuardOutcome =
 
 export const UNAPPROVED_STRUCTURE_REASON = msg("Protectie moderation-guard: modificare de structura fara aprobare de tip server-structure");
 
+const MAX_REMEMBERED_CREATIONS = 500;
+
 export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps) {
+  const refusedCreations = new Map<string, Promise<boolean>>();
+
+  function rememberCreation(key: string, review: Promise<StructureGuardOutcome>): void {
+    refusedCreations.set(key, review.then(outcome => "rollback" in outcome && outcome.rollback !== null, () => false));
+    for (const known of refusedCreations.keys()) {
+      if (refusedCreations.size <= MAX_REMEMBERED_CREATIONS) return;
+      refusedCreations.delete(known);
+    }
+  }
+
   async function rollback(
     guild: StructureGuardGuild,
     kind: StructureChangeKind,
@@ -168,6 +181,25 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     snapshot: ProtectedResourceSnapshot | null = null,
     managedByIntegration = false
   ): Promise<StructureGuardOutcome> {
+    const key = `${guild.id}:${resourceId}`;
+    if (kind === "channelCreate" || kind === "roleCreate") {
+      const review = reviewChange(guild, kind, resourceId, snapshot, managedByIntegration, false);
+      rememberCreation(key, review);
+      return review;
+    }
+    const creationRefused = await refusedCreations.get(key) ?? false;
+    refusedCreations.delete(key);
+    return reviewChange(guild, kind, resourceId, snapshot, managedByIntegration, creationRefused);
+  }
+
+  async function reviewChange(
+    guild: StructureGuardGuild,
+    kind: StructureChangeKind,
+    resourceId: string,
+    snapshot: ProtectedResourceSnapshot | null,
+    managedByIntegration: boolean,
+    creationRefused: boolean
+  ): Promise<StructureGuardOutcome> {
     const deleted = kind === "channelDelete" || kind === "roleDelete";
     const protectionCheck = deleted && deps.isProtectedResource
       ? deps.isProtectedResource(guild.id, resourceId).catch(() => false)
@@ -197,7 +229,7 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
     }
 
     let approvalReadable = true;
-    if (situation.guardEnabled && !situation.raidConfirmed && actorId) {
+    if (situation.guardEnabled && actorId && !creationRefused) {
       const lookup = await lookupApproval(() => deps.gate
         .consumeApproval(guild.id, actorId, resourceId, STRUCTURE_ACTIONS[kind], STRUCTURE_RESOURCE_KINDS[kind]));
       if (lookup.approval) return { kind: "allowed-approval", requestId: lookup.approval._id };
@@ -208,14 +240,15 @@ export function createServerStructureGuardRuntime(deps: ServerStructureGuardDeps
       surface: kind === "roleCreate" || kind === "roleDelete" ? "role" : "channel",
       action: STRUCTURE_ACTIONS[kind],
       actorId,
-      approvalChecked: situation.guardEnabled && !situation.raidConfirmed && Boolean(actorId)
+      approvalChecked: situation.guardEnabled && Boolean(actorId)
     }).catch(() => undefined);
 
-    if (!situation.guardEnabled) return { kind: "signalled", actorId, rollback: null };
+    if (!situation.guardEnabled || creationRefused) return { kind: "signalled", actorId, rollback: null };
 
     if (situation.raidConfirmed) {
       if (!correctsDuringRaid(isProtected ? "protected-resource" : "server-structure", deleted ? "delete" : "change")) return { kind: "signalled", actorId, rollback: null };
       const revertedInRaid = await rollback(guild, kind, resourceId, snapshot);
+      if (actorId && approvalReadable) await deps.reportRaidActor?.(guild.id, actorId, "server-structure").catch(() => undefined);
       return { kind: "signalled", actorId, rollback: revertedInRaid };
     }
 

@@ -7,6 +7,7 @@ import { createRaidDetector, signalsFromMessage, structureSignal } from "./antiR
 import type { StructureSurface } from "./antiRaidDetection.js";
 import { createRaidIncidentRepository } from "./antiRaidIncidentRepository.js";
 import { createRaidIntervention } from "./antiRaidIntervention.js";
+import { createBaselineRefreshSchedule } from "./baselineRefreshSchedule.js";
 import { createGuildInterventionQueue } from "./guildInterventionQueue.js";
 import { raidConfirmed } from "./antiRaidIncidentTypes.js";
 import { DEFAULT_ANTI_RAID_THRESHOLDS, readThresholds } from "./antiRaidThresholds.js";
@@ -24,6 +25,7 @@ interface AntiRaidRuntimeDeps {
   RaidIncidentModel: RaidIncidentModelLike;
   readGuildSettings: (guildId: string) => Promise<(TrustedRaidBotSettings & { antiRaidThresholds?: Record<string, unknown> | null; antiRaidAlertChannelId?: string | null; antiRaidEnabled?: boolean; antiRaidDryRunEnabled?: boolean }) | null>;
   guildLanguages: Pick<GuildLanguageRunner, "runLoaded">;
+  guildIds?: () => readonly string[];
   isGuildOwner?: (guildId: string, actorId: string) => Promise<boolean>;
   consumeStructureApproval?: (guildId: string, actorId: string, resourceId: string, action: string) => Promise<boolean>;
   resolveGuild: (guildId: string) => Promise<RaidGuildPort | null>;
@@ -71,6 +73,7 @@ function listedMentions(ids: readonly string[], sign: "#" | "@"): string {
 export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   const incidents = createRaidIncidentRepository(deps.RaidIncidentModel);
   const now = deps.now ?? Date.now;
+  const baselines = createBaselineRefreshSchedule(now);
   const detectors = new Map<string, { detector: RaidDetector; thresholds: AntiRaidThresholds; touchedAt: number }>();
 
   const intervention = createRaidIntervention({
@@ -203,10 +206,12 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
   async function recordCreations(guildId: string, incidentId: string, actorIds: readonly string[]): Promise<void> {
     const known = creations.get(guildId) ?? [];
     const responsible = known.filter(entry => actorIds.includes(entry.actorId));
-    for (const entry of responsible) {
-      await incidents.recordRaidResource(incidentId, entry.surface, entry.resourceId).catch(() => false);
-    }
     creations.set(guildId, known.filter(entry => !responsible.includes(entry)));
+    const unsaved: StructureCreation[] = [];
+    for (const entry of responsible) {
+      await incidents.recordRaidResource(incidentId, entry.surface, entry.resourceId).catch(() => { unsaved.push(entry); });
+    }
+    if (unsaved.length > 0) creations.set(guildId, [...unsaved, ...creations.get(guildId) ?? []].slice(-MAX_TRACKED_CREATIONS));
   }
 
   function rememberActor(guildId: string, actorId: string, bot: boolean): void {
@@ -244,6 +249,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
       if (await isTrustedBot(guildId, actorId)) continue;
       await incidents.addParticipant(incidentId, actorId, isBotActor(guildId, actorId), new Date(now())).catch(() => false);
     }
+    await recordCreations(guildId, incidentId, actorIds);
   }
 
   async function touchIfAssociated(
@@ -359,8 +365,6 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
     }
     if (openedNew) await freezeBaselineFor(guildId);
 
-    await recordCreations(guildId, incident._id, [actorId, ...verdict.actorIds]);
-
     await registerParticipants(guildId, incident._id, verdict.actorIds);
     await runIntervention(guildId, verdict.channelIds);
     return openedNew
@@ -426,12 +430,27 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
       const outcome = await deps.guildLanguages.runLoaded(guildId, () => tick(guildId)).catch(() => ({ kind: "quiet" as const }));
       if (outcome.kind === "existing") driven.push(guildId);
     }
+    await refreshBaselines();
     await liftExpiredMutes().catch(error => {
       deps.logger?.("ERROR", "ANTI_RAID", "Ridicarea mute-urilor expirate a esuat", {
         error: error instanceof Error ? error.message : String(error)
       });
     });
     return driven;
+  }
+
+  async function refreshBaselines(): Promise<void> {
+    const guildIds = deps.guildIds?.() ?? [];
+    baselines.forgetServersOutside(guildIds);
+    for (const guildId of guildIds.filter(id => baselines.due(id))) {
+      const startedAt = now();
+      const settings = await deps.readGuildSettings(guildId).catch(() => null);
+      if (settings && settings.antiRaidEnabled !== true) baselines.refreshed(guildId, startedAt);
+      if (settings?.antiRaidEnabled !== true || await incidents.active(guildId).catch(() => "unreadable")) continue;
+      const guild = await deps.resolveGuild(guildId).catch(() => null);
+      const refreshed = await guild?.releaseStructureBaseline?.(new Date(startedAt)).catch(() => false);
+      if (refreshed === true) baselines.refreshed(guildId, startedAt);
+    }
   }
 
   async function liftExpiredMutes(): Promise<void> {
@@ -471,6 +490,7 @@ export function createAntiRaidRuntime(deps: AntiRaidRuntimeDeps) {
 
   return {
     captureBaseline,
+    noteStructureChange: baselines.changed,
     observeMessage,
     observeStructureChange,
     observeBotJoin,

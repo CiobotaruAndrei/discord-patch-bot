@@ -49,6 +49,10 @@ function snapshotModel(): RaidSnapshotModelLike & { docs: Map<string, Record<str
             if (present) return { matchedCount: 0, modifiedCount: 0 };
             continue;
           }
+          if ("$lt" in clause) {
+            if (!(actual instanceof Date && clause.$lt instanceof Date && actual < clause.$lt)) return { matchedCount: 0, modifiedCount: 0 };
+            continue;
+          }
           if ("$gt" in clause && !(typeof actual === "number" && actual > Number(clause.$gt))) {
             return { matchedCount: 0, modifiedCount: 0 };
           }
@@ -104,6 +108,7 @@ function harness(options: {
       created.push(`role:${role.roleId}`);
       return { roleId: `${role.roleId}-nou`, positioned: true };
     },
+    restoreOrder: async () => true,
     restoreRolePosition: async () => true,
     recreateWebhook: async (webhook: { webhookId: string }) => {
       if (failures.has(webhook.webhookId)) return null;
@@ -143,7 +148,7 @@ test("planul de restaurare cere doar ce lipseste fata de starea curenta", () => 
     protections: emptyProtections()
   });
 
-  assert.deepEqual(operations.map(entry => [entry.kind, entry.resourceId]), [["recreate-channel", "c2"]]);
+  assert.deepEqual(operations.map(entry => [entry.kind, entry.resourceId]), [["recreate-channel", "c2"], ["restore-order", "channel"]]);
 });
 
 test("rolurile gestionate de integrari nu se recreeaza, fiindca nu pot fi", () => {
@@ -168,7 +173,7 @@ test("rolurile se recreeaza inaintea canalelor, ca overwrite-urile sa aiba pe ci
     channelIds: [], roleIds: [], webhookIds: [], inviteCodes: [], protections: emptyProtections()
   });
 
-  assert.deepEqual(operations.map(entry => entry.kind), ["recreate-role", "recreate-channel"]);
+  assert.deepEqual(operations.map(entry => entry.kind), ["recreate-role", "recreate-channel", "restore-order", "restore-order"]);
 });
 
 test("o protectie oprita in timpul raidului este readusa la valoarea din snapshot", () => {
@@ -212,7 +217,7 @@ test("restaurarea recreeaza ce lipseste si raporteaza ID-urile noi", async () =>
 
   assert.equal(outcome.kind, "restored");
   assert.deepEqual(setup.created, ["role:r1", "channel:c1", "webhook:w1", "invite:abc"]);
-  assert.match(setup.published[0] ?? "", /4 din 4/);
+  assert.match(setup.published[0] ?? "", /6 din 6/);
   assert.match(setup.published[0] ?? "", /ID-uri noi/, "mesajul nu pretinde ca s-a recuperat totul");
 });
 
@@ -477,15 +482,87 @@ test("dupa dezghetare, baseline-ul redevine reimprospatabil (N-02)", async () =>
   assert.equal(await setup.runtime.refreshBaseline(setup.guild), true, "dupa inchiderea incidentului serverul curent redevine referinta");
 });
 
-test("reimprospatarea nu recaptureaza inainte de intervalul stabilit (N-02)", async () => {
+test("un baseline inghetat de un raid care tocmai a inceput nu este eliberat de reimprospatarea periodica", async () => {
   const setup = baselineHarness();
+  setup.setLive(snapshotWith({ roles: [ROLE] }));
   await setup.runtime.refreshBaseline(setup.guild);
-  const dupaPrima = setup.captured.length;
+  const beforeFreeze = new Date(NOW - 3 * 60 * 60 * 1000);
+  setup.advance(1_000);
+  await setup.runtime.freezeBaseline("g1");
 
-  setup.advance(60_000);
-  await setup.runtime.refreshBaseline(setup.guild);
+  await setup.runtime.releaseBaseline("g1", beforeFreeze);
+  assert.equal(await setup.runtime.refreshBaseline(setup.guild), false);
 
-  assert.equal(setup.captured.length, dupaPrima, "un baseline proaspat nu se recaptureaza la fiecare pornire");
+  await setup.runtime.releaseBaseline("g1", new Date(NOW));
+  assert.equal(await setup.runtime.refreshBaseline(setup.guild), true, "un baseline ramas inghetat fara incident se elibereaza");
+});
+
+test("ce a creat raidul se elimina inainte sa se refaca pozitiile, iar ordinea se verifica la final", () => {
+  const extra = { ...ROLE, roleId: "role-raid", name: "raid", position: 1 };
+  const plan = planRecovery(snapshotWith({ roles: [ROLE], channels: [CHANNEL] }), {
+    channelIds: [], roleIds: ["role-1", "role-raid"], webhookIds: [], inviteCodes: [], protections: emptyProtections(),
+    channels: [], roles: [{ ...ROLE, position: 4 }, extra]
+  }, { createdRoleIds: ["role-raid"] });
+
+  assert.deepEqual(plan.map(({ kind, resourceId }) => [kind, resourceId]), [
+    ["remove-extra-role", "role-raid"], ["recreate-channel", "chan-distrus"], ["restore-role", "role-1"],
+    ["restore-order", "role"], ["restore-order", "channel"]
+  ]);
+});
+
+test("un canal care avea acces pentru un rol sters isi reface permisiunile dupa recrearea rolului", () => {
+  const channel = { ...CHANNEL, overwrites: [{ id: "role-1", type: 0, allow: "1024", deny: "0" }] };
+  const plan = planRecovery(snapshotWith({ roles: [ROLE], channels: [channel] }), {
+    channelIds: ["chan-distrus"], roleIds: [], webhookIds: [], inviteCodes: [], protections: emptyProtections(), channels: [channel], roles: []
+  });
+  assert.ok(plan.some(({ kind, resourceId }) => kind === "restore-channel" && resourceId === "chan-distrus"));
+});
+
+test("webhook-urile raidului se elimina, cele adaugate de altcineva raman", () => {
+  const hook = (webhookId: string, creatorId: string | null) => ({ webhookId, channelId: "chan-1", name: webhookId, creatorId });
+  const current = {
+    channelIds: [], roleIds: [], inviteCodes: [], protections: emptyProtections(),
+    webhookIds: ["wh-1", "wh-atacator", "wh-observat", "wh-proprietar"],
+    webhooks: [hook("wh-1", "atacator"), hook("wh-atacator", "atacator"), hook("wh-observat", null), hook("wh-proprietar", "owner")]
+  };
+  const plan = planRecovery(snapshotWith({ webhooks: [WEBHOOK] }), current, { createdWebhookIds: ["wh-observat"], participantIds: ["atacator"] });
+  assert.deepEqual(plan.map(({ kind, resourceId }) => [kind, resourceId]), [["remove-extra-webhook", "wh-atacator"], ["remove-extra-webhook", "wh-observat"]]);
+});
+
+test("eliminarea unui webhook disparut odata cu canalul lui nu tine incidentul deschis", async () => {
+  const deleted: string[] = [];
+  const live = { id: "wh-2", delete: async () => { deleted.push("wh-2"); } };
+  const port = (fetchWebhooks: () => Promise<unknown>) => adaptRecoveryGuild(
+    moduleContext<Parameters<typeof adaptRecoveryGuild>[0]>({ id: "g1", fetchWebhooks }),
+    createOwnStructureChanges(), async () => ({}), async () => true, async () => undefined
+  );
+  const readable = port(async () => new Map([["wh-2", live]]));
+  assert.equal(await readable?.removeExtraResource("webhook", "wh-disparut"), true);
+  assert.equal(await readable?.removeExtraResource("webhook", "wh-2"), true);
+  assert.deepEqual(deleted, ["wh-2"]);
+  assert.equal(await port(async () => { throw new Error("Discord indisponibil"); })?.removeExtraResource("webhook", "wh-2"), false);
+});
+
+test("un canal recreat chiar inainte ca botul sa se opreasca este recunoscut, nu recreat inca o data", async () => {
+  const setup = harness({ snapshot: snapshotWith({ channels: [CHANNEL] }) });
+  await setup.runtime.captureBeforeContainment(setup.guild, INCIDENT, new Date(NOW));
+  const restored: string[] = [];
+  let recreated = 0;
+  const answered = moduleContext<RecoveryGuildPort>({ ...setup.guild, restoreOrder: async () => true, recreateChannel: () => { recreated += 1; return new Promise<never>(() => undefined); } });
+  void setup.runtime.restore(answered, INCIDENT);
+  while (recreated === 0) await new Promise(resolve => setImmediate(resolve));
+
+  const newId = String((BigInt(NOW - 1_420_070_400_000) << 22n) + 5n);
+  const afterRestart = moduleContext<RecoveryGuildPort>({
+    ...setup.guild, restoreOrder: async () => true,
+    readCurrentState: async () => ({ ...await setup.guild.readCurrentState(), channelIds: [newId], channels: [{ ...CHANNEL, channelId: newId }] }),
+    restoreChannel: async (channel: { channelId: string }) => { restored.push(channel.channelId); return true; }
+  });
+  const outcome = await setup.runtime.restore(afterRestart, INCIDENT);
+
+  assert.equal(outcome.kind === "restored" && outcome.complete, true);
+  assert.deepEqual(setup.created, []);
+  assert.deepEqual(restored, [newId]);
 });
 
 test("un baseline foarte vechi nu e folosit ca referinta (N-02)", async () => {
@@ -1080,6 +1157,7 @@ function positionHarness(options: { positioned?: boolean; repositionFails?: bool
       channelIds: [], roleIds: [], webhookIds: [], inviteCodes: [], protections: emptyProtections(), channels: [], roles: []
     }),
     recreateRole: async () => ({ roleId: "rol-nou", positioned: options.positioned ?? false }),
+    restoreOrder: async () => true,
     restoreRolePosition: async (roleId: string, position: number) => {
       if (options.repositionFails) return false;
       repositioned.push({ roleId, position });
@@ -1517,5 +1595,5 @@ test("limita schimbata a unui canal de voce este restaurata, dar un snapshot vec
 test("rolurile sterse in raid se recreeaza de jos in sus, ca fiecare sa ajunga deasupra celor de dedesubt", () => {
   const roles = [8, 3, 5].map(position => ({ ...BASE_ROLE, roleId: `rol-${position}`, position }));
   const operations = planRecovery(snapshotWith({ roles }), stateWith({}));
-  assert.deepEqual(operations.map(entry => entry.resourceId), ["rol-3", "rol-5", "rol-8"]);
+  assert.deepEqual(operations.map(entry => entry.resourceId), ["rol-3", "rol-5", "rol-8", "role"]);
 });

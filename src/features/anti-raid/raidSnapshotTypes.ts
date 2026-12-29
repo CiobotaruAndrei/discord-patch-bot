@@ -104,7 +104,9 @@ export const RECOVERY_OPERATION_KINDS = [
   "restore-role",
   "remove-extra-channel",
   "remove-extra-role",
+  "remove-extra-webhook",
   "restore-position",
+  "restore-order",
   "restore-protection"
 ] as const;
 
@@ -121,12 +123,14 @@ export interface RecoveryOperation {
   status: RecoveryStatus;
   attempts: number;
   detail: string | null;
+  startedAt?: Date | null;
 }
 
 export interface CurrentServerState {
   channelIds: readonly string[];
   roleIds: readonly string[];
   webhookIds: readonly string[] | null;
+  webhooks?: readonly { webhookId: string; channelId: string; name: string; creatorId: string | null }[];
   inviteCodes: readonly string[] | null;
   protections: SnapshotProtections | null;
   lockedChannelIds?: readonly string[] | null;
@@ -213,6 +217,8 @@ function byCategoryFirst(left: SnapshotChannel, right: SnapshotChannel): number 
 export interface RecoveryScope {
   createdChannelIds?: readonly string[];
   createdRoleIds?: readonly string[];
+  createdWebhookIds?: readonly string[];
+  participantIds?: readonly string[];
 }
 
 function operation(kind: RecoveryOperationKind, resourceId: string, label: string): RecoveryOperation {
@@ -225,10 +231,37 @@ export function planRecovery(
   scope: RecoveryScope = {}
 ): RecoveryOperation[] {
   const operations: RecoveryOperation[] = [];
+  let rolesMoved = false;
+  let channelsMoved = false;
+  const liveChannelsById = new Map((current.channels ?? []).map(channel => [channel.channelId, channel]));
+  const liveRolesById = new Map((current.roles ?? []).map(role => [role.roleId, role]));
   const liveChannels = new Set(current.channelIds);
   const liveRoles = new Set(current.roleIds);
   const liveWebhooks = current.webhookIds ? new Set(current.webhookIds) : null;
   const liveInvites = current.inviteCodes ? new Set(current.inviteCodes) : null;
+
+  const knownChannels = new Set(snapshot.channels.map(channel => channel.channelId));
+  for (const channelId of scope.createdChannelIds ?? []) {
+    if (knownChannels.has(channelId) || !liveChannels.has(channelId)) continue;
+    const live = liveChannelsById.get(channelId);
+    operations.push(operation("remove-extra-channel", channelId, live?.name ?? channelId));
+  }
+
+  const knownRoles = new Set(snapshot.roles.map(role => role.roleId));
+  for (const roleId of scope.createdRoleIds ?? []) {
+    if (knownRoles.has(roleId) || !liveRoles.has(roleId)) continue;
+    const live = liveRolesById.get(roleId);
+    if (live?.managed) continue;
+    operations.push(operation("remove-extra-role", roleId, live?.name ?? roleId));
+  }
+
+  const knownWebhooks = new Set(snapshot.webhooks.map(webhook => webhook.webhookId));
+  const raidWebhookIds = new Set(scope.createdWebhookIds ?? []);
+  for (const webhook of current.webhooks ?? []) {
+    if (knownWebhooks.has(webhook.webhookId)) continue;
+    const byParticipant = webhook.creatorId !== null && scope.participantIds?.includes(webhook.creatorId) === true;
+    if (byParticipant || raidWebhookIds.has(webhook.webhookId)) operations.push(operation("remove-extra-webhook", webhook.webhookId, webhook.name));
+  }
 
   const rolesBottomUp = [...snapshot.roles].sort((left, right) => left.position - right.position);
   for (const role of rolesBottomUp) {
@@ -246,13 +279,11 @@ export function planRecovery(
     operations.push({ kind: "recreate-webhook", resourceId: webhook.webhookId, label: webhook.name, status: "pending", attempts: 0, detail: null });
   }
 
-  const liveChannelsById = new Map((current.channels ?? []).map(channel => [channel.channelId, channel]));
-  const liveRolesById = new Map((current.roles ?? []).map(role => [role.roleId, role]));
-
   for (const role of rolesBottomUp) {
     const live = liveRolesById.get(role.roleId);
     if (!live || role.managed) continue;
     const changed = diffRole(role, live);
+    rolesMoved ||= changed.includes("position");
     if (changed.length > 0) operations.push(operation("restore-role", role.roleId, `${role.name} (${changed.join(", ")})`));
   }
 
@@ -260,23 +291,15 @@ export function planRecovery(
     const live = liveChannelsById.get(channel.channelId);
     if (!live) continue;
     const changed = diffChannel(channel, live);
+    channelsMoved ||= changed.includes("position") || changed.includes("parentId");
+    const refersToMissingRole = channel.overwrites.some(entry => knownRoles.has(entry.id) && !liveRoles.has(entry.id) && changesPermissions(entry));
+    if (refersToMissingRole && !changed.includes("permissions")) changed.push("permissions");
     if (changed.length > 0) operations.push(operation("restore-channel", channel.channelId, `${channel.name} (${changed.join(", ")})`));
   }
 
-  const knownChannels = new Set(snapshot.channels.map(channel => channel.channelId));
-  for (const channelId of scope.createdChannelIds ?? []) {
-    if (knownChannels.has(channelId) || !liveChannels.has(channelId)) continue;
-    const live = liveChannelsById.get(channelId);
-    operations.push(operation("remove-extra-channel", channelId, live?.name ?? channelId));
-  }
-
-  const knownRoles = new Set(snapshot.roles.map(role => role.roleId));
-  for (const roleId of scope.createdRoleIds ?? []) {
-    if (knownRoles.has(roleId) || !liveRoles.has(roleId)) continue;
-    const live = liveRolesById.get(roleId);
-    if (live?.managed) continue;
-    operations.push(operation("remove-extra-role", roleId, live?.name ?? roleId));
-  }
+  const planned = new Set(operations.map(({ kind }) => kind));
+  if (rolesMoved || planned.has("recreate-role")) operations.push(operation("restore-order", "role", tr`ordinea rolurilor`));
+  if (channelsMoved || planned.has("recreate-channel")) operations.push(operation("restore-order", "channel", tr`ordinea canalelor`));
 
   for (const invite of snapshot.invites) {
     if (liveInvites?.has(invite.code)) continue;
@@ -295,7 +318,7 @@ export const UNREADABLE_STATE_DETAIL = "starea curenta nu a putut fi citita";
 
 export function unreadableRecoveryKinds(current: CurrentServerState): ReadonlySet<RecoveryOperationKind> {
   const kinds = new Set<RecoveryOperationKind>();
-  if (!current.webhookIds) kinds.add("recreate-webhook");
+  if (!current.webhookIds) kinds.add("recreate-webhook").add("remove-extra-webhook");
   if (!current.inviteCodes) kinds.add("restore-invite");
   if (!current.protections) kinds.add("restore-protection");
   if (current.lockedChannelIds === null) kinds.add("restore-channel");

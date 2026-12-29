@@ -1,6 +1,7 @@
 "use strict";
 
 import { createStructureRestorer, recreateWebhook } from "./structureRestorer.js";
+import { returnToOrder } from "./listPosition.js";
 import type { OwnStructureChanges } from "./ownStructureChanges.js";
 import { numberOrNull, recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
@@ -82,7 +83,7 @@ export function adaptRecoveryGuild(
   const reason = (): string => translated(RECOVERY_REASON);
   const restorer = createStructureRestorer(guild, ownChanges, reason);
 
-  async function readWebhooks(): Promise<SnapshotWebhook[] | null> {
+  async function readWebhooks(): Promise<(SnapshotWebhook & { creatorId: string | null })[] | null> {
     const payload = await asyncMethodOf(guild, "fetchWebhooks")?.().catch(() => null);
     if (!payload) return null;
     return recordsInCollection(payload).flatMap(hook => {
@@ -92,7 +93,8 @@ export function adaptRecoveryGuild(
         webhookId,
         channelId: identifier(hook.channelId) ?? "",
         name: typeof hook.name === "string" ? hook.name : webhookId,
-        avatar: identifier(hook.avatar)
+        avatar: identifier(hook.avatar),
+        creatorId: identifierAt(hook.owner, "id")
       }];
     });
   }
@@ -124,7 +126,7 @@ export function adaptRecoveryGuild(
         capturedAt: new Date(),
         channels: readChannels(guild),
         roles: readRoles(guild),
-        webhooks: await readWebhooks() ?? previous?.webhooks ?? [],
+        webhooks: (await readWebhooks())?.map(({ creatorId: _creatorId, ...webhook }) => webhook) ?? previous?.webhooks ?? [],
         invites: await readInvites() ?? previous?.invites ?? [],
         protections: readProtections(settings)
       };
@@ -134,10 +136,12 @@ export function adaptRecoveryGuild(
       const settings = await readGuildSettings(id).catch(() => null);
       const channels = readChannels(guild);
       const roles = readRoles(guild);
+      const webhooks = await readWebhooks();
       return {
         channelIds: channels.map(channel => channel.channelId),
         roleIds: roles.map(role => role.roleId),
-        webhookIds: (await readWebhooks())?.map(webhook => webhook.webhookId) ?? null,
+        webhookIds: webhooks?.map(webhook => webhook.webhookId) ?? null,
+        ...(webhooks ? { webhooks } : {}),
         inviteCodes: (await readInvites())?.map(invite => invite.code) ?? null,
         protections: settings ? readProtections(settings) : null,
         lockedChannelIds: settings ? settings.lockedChannelIds ?? [] : null,
@@ -160,10 +164,19 @@ export function adaptRecoveryGuild(
       return created;
     },
 
+    restoreOrder: (kind, orderedIds) => returnToOrder(guild, kind, orderedIds, reason()),
     restoreRolePosition: restorer.returnRole,
     restoreChannel: channel => restorer.restoreChannel(channel.channelId, channel).catch(() => false),
     restoreRole: role => restorer.restoreRole(role.roleId, role).catch(() => false),
-    removeExtraResource: (kind, resourceId) => restorer.remove(kind, resourceId).catch(() => false),
+    async removeExtraResource(kind, resourceId) {
+      if (kind !== "webhook") return restorer.remove(kind, resourceId).catch(() => false);
+      const fetched = await asyncMethodOf(guild, "fetchWebhooks")?.().catch(() => null);
+      if (!fetched) return false;
+      const webhook = recordsInCollection(fetched).find(hook => hook.id === resourceId);
+      if (!webhook) return true;
+      const remove = asyncMethodOf(webhook, "delete");
+      return remove ? remove(reason()).then(() => true, () => false) : false;
+    },
     recreateWebhook: async webhook => recreateWebhook(await textChannel(webhook.channelId), webhook, reason()).catch(() => null),
 
     async restoreInvite(invite) {

@@ -131,7 +131,7 @@ test("o aprobare server-structure exacta lasa modificarea sa treaca fara semnal 
 test("evenimentele Discord spun protectiei structurii care roluri sunt gestionate de integrari", async () => {
   const { client, emit } = recordingLifecycleClient();
   const seen: Array<[string, boolean | undefined]> = [];
-  antiRaidEvents(moduleContext<Parameters<typeof antiRaidEvents>[0]>({}), {
+  antiRaidEvents(moduleContext<Parameters<typeof antiRaidEvents>[0]>({ noteStructureChange: () => undefined }), {
     handleStructureChange: async (_guild, _kind, resourceId, _snapshot, managed) => {
       seen.push([resourceId, managed]);
       return { kind: "allowed-owner" };
@@ -662,4 +662,22 @@ test("o stergere esuata nu este tinuta minte ca facuta de bot", async () => {
   }), "g1", createOwnStructureChanges(), NOW, async () => undefined);
   await assert.rejects(async () => guild.removeCreatedResource("channelCreate", "chan-esuat", "fara aprobare"), /Missing Permissions/);
   assert.equal(await guild.findStructureActor("channelDelete", "chan-esuat"), null);
+});
+
+test("stergerea resursei refuzate la creare nu o readuce si nu consuma o aprobare", async () => {
+  const setup = harness({ live: ["chan-nou"], removeFails: true });
+  await setup.runtime.handleStructureChange(setup.guild, "channelCreate", "chan-nou");
+  setup.live.delete("chan-nou");
+
+  const outcome = await setup.runtime.handleStructureChange(setup.guild, "channelDelete", "chan-nou", SNAPSHOT);
+
+  assert.deepEqual(setup.recreated, []);
+  assert.equal(outcome.kind === "signalled" && outcome.rollback, null);
+});
+
+test("o resursa creata fara aprobare si stearsa intre timp de altcineva conteaza ca revenita", async () => {
+  const setup = harness({ removeFails: true });
+  const outcome = await setup.runtime.handleStructureChange(setup.guild, "channelCreate", "chan-nou");
+  assert.equal(outcome.kind === "sanctioned" && outcome.rollback.verified, true);
+  assert.deepEqual(setup.logs.filter(entry => entry.includes("nu s-a confirmat")), []);
 });

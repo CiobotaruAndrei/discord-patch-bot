@@ -31,7 +31,9 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
       const incident = await createRaidIncidentRepository(raidIncidentModel).read(incidentId);
       return {
         createdChannelIds: incident?.raidCreatedChannelIds ?? [],
-        createdRoleIds: incident?.raidCreatedRoleIds ?? []
+        createdRoleIds: incident?.raidCreatedRoleIds ?? [],
+        createdWebhookIds: incident?.raidWebhookIds ?? [],
+        participantIds: incident?.participants.map(participant => participant.userId) ?? []
       };
     },
     onResourceRecreated: async (guildId, previousResourceId, nextResourceId) => {
@@ -49,6 +51,7 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
     RaidIncidentModel: mongo.RaidIncidentModel,
     readGuildSettings: guildId => readGuildSettings(guildId),
     guildLanguages: mongo.guildLanguages,
+    guildIds: () => Array.from(client.guilds?.cache.values() ?? [], guild => guild.id),
     isGuildOwner: async (guildId, actorId) => recordOf(cachedGuild(client, guildId)).ownerId === actorId,
     consumeStructureApproval: async (guildId, actorId, resourceId, action) => {
       const approval = await createPermissionRequestRepository(permissionRequestModel)
@@ -68,8 +71,8 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
         captureStructureSnapshot: (incidentId, incidentStartedAt) =>
           raidRecovery.captureBeforeContainment(recovery, incidentId, incidentStartedAt),
         freezeStructureBaseline: () => raidRecovery.freezeBaseline(guildId),
-        releaseStructureBaseline: async () => {
-          await raidRecovery.releaseBaseline(guildId);
+        releaseStructureBaseline: async frozenBefore => {
+          await raidRecovery.releaseBaseline(guildId, frozenBefore);
           return raidRecovery.refreshBaseline(recovery);
         },
         refreshStructureBaseline: () => raidRecovery.refreshBaseline(recovery),
