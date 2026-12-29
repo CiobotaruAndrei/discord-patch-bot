@@ -1,6 +1,7 @@
 "use strict";
 
 import type { Interaction } from "discord.js";
+import type { IncomingMessage } from "../../shared/incomingMessage.js";
 
 export interface LifecycleState {
   isShuttingDown: boolean;
@@ -81,7 +82,7 @@ export interface LifecycleEventClient {
 
 export interface SecurityGatewayRuntime {
   handleGuildMemberAdd(member: LifecycleDiscordGuildMember): Promise<void>;
-  handleMessageCreate(message: LifecycleDiscordMessage): Promise<void>;
+  handleMessage(message: IncomingMessage): Promise<void>;
   handleChannelDelete(channel: LifecycleDiscordDeletedChannel): Promise<void>;
 }
 

@@ -18,6 +18,7 @@ import { currentLanguage, inLanguage, tr } from "../../shared/language/botLangua
 import type { DiscordReplyPayload } from "./discordInteractionPorts.js";
 
 interface PersonalAlertInteraction {
+  commandName?: string;
   customId?: string;
   guild?: { id: string } | null;
   user?: { id: string } | null;

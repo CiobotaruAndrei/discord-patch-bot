@@ -4,14 +4,13 @@ import type { StructureChangeKind } from "../../../features/server-structure/ser
 import type { ServerStructureGuardRuntime } from "../../../features/server-structure/serverStructureGuardRuntime.js";
 import { identifierAt } from "../../../shared/discordGuildReading.js";
 import { recordOf } from "../../../shared/unknownValues.js";
-import { visibleMessage } from "../../../shared/visibleMessage.js";
 import { adaptStructureGuardGuild } from "../../runtime/serverStructureGuildAdapter.js";
 import type { GatewayEventModule } from "./gatewayEventModule.js";
 
 export function antiRaidEvents(runtime: AntiRaidRuntime, structureGuard: ServerStructureGuardRuntime): GatewayEventModule {
   return {
     name: "anti-raid",
-    register({ client, logger, errorDetail, track }) {
+    register({ client, messages, logger, errorDetail, track }) {
       const watch = (event: string, guildId: string | undefined, run: () => Promise<unknown>): void => {
         if (!guildId) return;
         track(`antiRaid:${event}`, run()).catch(err => logger("ERROR", "ANTI_RAID", `Observarea ${event} a esuat`, errorDetail(err)));
@@ -31,22 +30,15 @@ export function antiRaidEvents(runtime: AntiRaidRuntime, structureGuard: ServerS
         const surface = event === "roleCreate" || event === "roleDelete" ? "role" : "channel";
         watch(event, guildId, () => runtime.observeStructureChange(guildId, resourceId, null, { surface, action: deleted ? "delete" : "create" }));
       };
-      client.on("messageCreate", message => {
-        const guildId = message.guild?.id;
-        const actorId = message.author?.id;
-        if (!guildId || !actorId || (client.user?.id && actorId === client.user.id)) return;
-        const { text, attachments } = visibleMessage(message);
-        const mentions = message.mentions;
-        const mentionCount = (mentions?.users?.size ?? 0)
-          + (mentions?.roles?.size ?? 0)
-          + (mentions?.everyone === true ? 1 : 0);
-        watch("messageCreate", guildId, () => runtime.observeMessage(guildId, {
-          actorId,
-          bot: message.author?.bot === true,
-          channelId: message.channel?.id ?? null,
-          content: text,
-          mentionCount,
-          attachmentCount: attachments.length,
+      messages.subscribe((message, change) => {
+        if (change === "edited") return;
+        watch("messageCreate", message.guildId, () => runtime.observeMessage(message.guildId, {
+          actorId: message.authorId,
+          bot: message.bot,
+          channelId: message.channelId,
+          content: message.text,
+          mentionCount: message.mentionCount,
+          attachmentCount: message.attachments.length,
           at: Date.now()
         }));
       });

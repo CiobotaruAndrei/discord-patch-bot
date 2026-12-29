@@ -1,11 +1,11 @@
 import { tr } from "../../../shared/language/botLanguage.js";
 import type { SecurityGatewayRuntime } from "../lifecycleContracts.js";
-import { memberEditedContent, type GatewayEventModule } from "./gatewayEventModule.js";
+import type { GatewayEventModule } from "./gatewayEventModule.js";
 
 export function securityEvents(runtime: SecurityGatewayRuntime): GatewayEventModule {
   return {
     name: "security",
-    register({ client, logger, adminAlert, security, errorMessage, errorDetail, track }) {
+    register({ client, messages, logger, adminAlert, security, errorMessage, errorDetail, track }) {
       const guard = (label: string, event: string, guildId: string | undefined, work: Promise<void>): void => {
         track(label, work).catch(err => {
           security.runtimeErrored();
@@ -14,12 +14,9 @@ export function securityEvents(runtime: SecurityGatewayRuntime): GatewayEventMod
         });
       };
       client.on("guildMemberAdd", member => guard("handleGuildMemberAdd", "guild-member-add", member.guild?.id, runtime.handleGuildMemberAdd(member)));
-      client.on("messageCreate", message => {
-        if (client.user?.id && message.author?.id === client.user.id) return;
-        guard("handleMessageCreate", "message-create", message.guild?.id, runtime.handleMessageCreate(message));
-      });
-      client.on("messageUpdate", (previous, next) => {
-        if (next && memberEditedContent(previous, next)) guard("handleMessageEdit", "message-update", next.guild?.id, runtime.handleMessageCreate(next));
+      messages.subscribe((message, change) => {
+        const [label, event] = change === "created" ? ["handleMessageCreate", "message-create"] : ["handleMessageEdit", "message-update"];
+        guard(label, event, message.guildId, runtime.handleMessage(message));
       });
       client.on("channelDelete", channel => guard("handleChannelDelete", "channel-delete", channel.guild?.id, runtime.handleChannelDelete(channel)));
     }

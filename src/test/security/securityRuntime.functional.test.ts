@@ -2,6 +2,8 @@ import { createMetrics } from "../../app/health/metrics.js";
 import { createMetricRecorders } from "../../app/health/metricRecorders.js";
 import test from "node:test";
 import assert from "node:assert/strict";
+
+import { readIncomingMessage } from "../../shared/incomingMessage.js";
 import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
 
 import { createSecurityRuntime } from "../../app/runtime/securityRuntime.js";
@@ -414,6 +416,12 @@ function threatRuntime(input: {
   });
 }
 
+function inspect(runtime: ReturnType<typeof createSecurityRuntime>, raw: Record<string, unknown>): Promise<void> {
+  const message = readIncomingMessage(raw);
+  assert.ok(message, "mesajul de proba are server si autor");
+  return runtime.handleMessage(message);
+}
+
 const threatMessageBase = {
   guild: { id: "guild-1" },
   author: { id: "user-1", tag: "user", bot: false },
@@ -426,12 +434,12 @@ test("implicit: incalcarile de politica si resursele neconfirmate NU se sterg â€
   let deleted = 0;
   const runtime = threatRuntime({ sent });
 
-  await runtime.handleMessageCreate({
+  await inspect(runtime, {
     ...threatMessageBase,
     content: "@everyone danger",
     delete: async () => { deleted++; }
   });
-  await runtime.handleMessageCreate({
+  await inspect(runtime, {
     ...threatMessageBase,
     content: "https://example.test/unavailable",
     delete: async () => { deleted++; }
@@ -458,7 +466,7 @@ test("implicit: un executabil detectat prin continut e tip riscant â€” alerta fa
     })
   });
 
-  await runtime.handleMessageCreate({
+  await inspect(runtime, {
     ...threatMessageBase,
     content: "",
     attachments: new Map([["a", { id: "a", name: "installer", url: "https://cdn.example.test/file" }]]),
@@ -483,7 +491,7 @@ test("un mesaj cu incalcare de politica SI fisier riscant NU se sterge fara conf
     })
   });
 
-  await runtime.handleMessageCreate({
+  await inspect(runtime, {
     ...threatMessageBase,
     content: "@everyone uite fisierul",
     attachments: new Map([["a", { id: "a", name: "installer", url: "https://cdn.example.test/file" }]]),
@@ -500,7 +508,7 @@ test("stergerea prin threat protection se produce EXCLUSIV la verdict confirmed,
   const sent: Array<{ content?: string }> = [];
   let deleted = 0;
   const runtime = threatRuntime({ sent });
-  await runtime.handleMessageCreate({
+  await inspect(runtime, {
     ...threatMessageBase,
     content: "@everyone danger",
     delete: async () => { deleted++; }
@@ -513,7 +521,7 @@ test("stergerea prin threat protection se produce EXCLUSIV la verdict confirmed,
     httpReq: async () => ({ data: Buffer.from([0x4d, 0x5a, 0x90, 0x00]), headers: { "content-type": "application/octet-stream" }, status: 200 }),
     reputationScan: async () => "malware"
   });
-  await confirmedRuntime.handleMessageCreate({
+  await inspect(confirmedRuntime, {
     ...threatMessageBase,
     content: "",
     attachments: new Map([["a", { id: "a", name: "installer", url: "https://cdn.example.test/file" }]]),
@@ -546,7 +554,7 @@ test("wiring end-to-end: un motor de reputatie care raporteaza malware duce la v
     reputationScan: async () => "malware"
   });
 
-  await runtime.handleMessageCreate({
+  await inspect(runtime, {
     guild: { id: "guild-1" },
     author: { id: "user-1", tag: "user", bot: false },
     channel: { id: "general" },
@@ -601,7 +609,7 @@ test("un bot monitorizat care posteaza continut CONFIRMAT periculos => incident 
     reputationScan: async () => "malware"
   });
 
-  await runtime.handleMessageCreate({
+  await inspect(runtime, {
     guild: { id: "guild-1", ownerId: "owner-1" },
     author: { id: "bot-9", tag: "malicious-bot", bot: true },
     channel: { id: "general" },
@@ -629,7 +637,7 @@ test("un bot monitorizat care posteaza continut NECONFIRMAT (risky-file) => aler
     httpReq: async () => ({ data: Buffer.from([0x4d, 0x5a]), headers: { "content-type": "application/octet-stream" }, status: 200 })
   });
 
-  await runtime.handleMessageCreate({
+  await inspect(runtime, {
     guild: { id: "guild-1", ownerId: "owner-1" },
     author: { id: "bot-9", tag: "suspect-bot", bot: true },
     channel: { id: "general" },
@@ -658,7 +666,7 @@ test("threat protection inspecteaza mesajele boturilor si fara bot-add protectio
     }
   });
 
-  await runtime.handleMessageCreate({
+  await inspect(runtime, {
     guild: { id: "guild-1", ownerId: "owner-1" },
     author: { id: "bot-9", tag: "suspect-bot", bot: true },
     channel: { id: "general" },
@@ -686,7 +694,7 @@ test("esecul stergerii nu blocheaza alerta si auditul amenintarii confirmate (au
     reputationScan: async () => "malware"
   });
 
-  await assert.doesNotReject(() => runtime.handleMessageCreate({
+  await assert.doesNotReject(() => inspect(runtime, {
     ...threatMessageBase,
     content: "",
     attachments: new Map([["a", { id: "a", name: "payload", url: "https://cdn.example.test/x" }]]),
@@ -714,7 +722,7 @@ test("amenintarea confirmata este stearsa si auditata chiar daca lipseste canalu
       reputationScan: async () => "malware"
     });
 
-    await assert.rejects(() => runtime.handleMessageCreate({
+    await assert.rejects(() => inspect(runtime, {
       ...threatMessageBase,
       author: { id: "autor", tag: "autor", bot },
       content: "",
@@ -742,7 +750,7 @@ test("alerta pentru o amenintare confirmata ajunge pe canal chiar daca baza de d
       reputationScan: async () => "malware"
     });
 
-    await assert.rejects(() => runtime.handleMessageCreate({
+    await assert.rejects(() => inspect(runtime, {
       ...threatMessageBase,
       author: { id: "autor", tag: "autor", bot },
       content: "",
@@ -771,7 +779,7 @@ test("o alerta mai lunga decat un mesaj Discord ajunge intreaga, pe mai multe pa
     GuildAuditLogModel: auditModel([]),
     httpReq: async () => ({ status: 200, headers: { "content-type": "application/pdf" }, data: Buffer.from(`%PDF-1.7\n${hosts.join("\n")}\n%%EOF`) })
   });
-  await runtime.handleMessageCreate({
+  await inspect(runtime, {
     id: "m1", guild: { id: "guild-1" }, author: { id: "u1", bot: false }, channel: { id: "c1" }, content: "https://files.example.org/raport.pdf"
   });
   assert.ok(sent.length > 1);
@@ -795,7 +803,7 @@ test("un site care nu poate fi verificat produce o singura alerta pe zi, iar aud
     now: () => time,
     httpReq: async () => { throw new Error("403"); }
   });
-  const post = (content: string) => runtime.handleMessageCreate({ ...threatMessageBase, content });
+  const post = (content: string) => inspect(runtime, { ...threatMessageBase, content });
 
   await assert.rejects(() => post("https://magazin.example.test/a"), /Discord indisponibil/);
   channelDown = false;

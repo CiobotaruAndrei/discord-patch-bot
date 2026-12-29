@@ -7,8 +7,9 @@ import { createThreatInspectionService } from "./threatInspectionService.js";
 import { createUnreachableHostNotices, type UnreachableHostNotice } from "./unreachableHostNotices.js";
 import type { GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
 import type { SecurityMetricRecorder } from "../../shared/metricRecorderPorts.js";
-import { alertChannel, ownerMention, type MessageEvent, type SecurityClient } from "../security-alerts/securityAlertChannel.js";
-import { deleteThreatMessage, inspectedContent } from "./inspectedMessage.js";
+import { alertChannel, ownerMention, type SecurityClient } from "../security-alerts/securityAlertChannel.js";
+import type { IncomingMessage } from "../../shared/incomingMessage.js";
+import { deleteThreatMessage } from "./deleteThreatMessage.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 export interface MessageThreatRuntimeDeps {
@@ -22,7 +23,7 @@ export interface MessageThreatRuntimeDeps {
   observeBotMessage(
     guildId: string,
     botId: string,
-    message: MessageEvent,
+    message: IncomingMessage,
     verdict: "safe" | "uncertain" | "policy-violation" | "risky-file" | "confirmed"
   ): Promise<{ duplicate: boolean; burstStarted: boolean; recentCount: number }>;
 }
@@ -57,14 +58,14 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
   }
 
   async function reportConfirmedBotThreat(
-    message: MessageEvent,
+    message: IncomingMessage,
     guildId: string,
     botId: string,
     channelId: string,
     reason: string
   ): Promise<void> {
     const deletedNote = await deleteThreatMessage(message, deps.metrics);
-    const owner = ownerMention(message.guild?.ownerId);
+    const owner = ownerMention(message.guildOwnerId);
     const steps = collectStepFailures();
     let duplicate = false;
     await steps.attempt(async () => {
@@ -74,7 +75,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
       userId: botId,
       action: "bot-confirmed-dangerous-activity",
-      details: `botId=${botId}; verdict=confirmed; channelId=${message.channel?.id ?? ""}`
+      details: `botId=${botId}; verdict=confirmed; channelId=${message.channelId ?? ""}`
     }));
     await steps.attempt(async () => {
       const channel = await alertChannel(deps, channelId);
@@ -86,22 +87,22 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     steps.rethrowFirst();
   }
 
-  async function handleBotMessageCreate(message: MessageEvent, guildId: string, authorId: string, settings: GuildSettings): Promise<void> {
+  async function handleBotMessage(message: IncomingMessage, settings: GuildSettings): Promise<void> {
+    const { guildId, authorId } = message;
     const channelId = settings.threatProtectionEnabled && settings.threatAlertChannelId
       ? settings.threatAlertChannelId
       : settings.moderationGuardEnabled && settings.permissionRequestChannelId
         ? settings.permissionRequestChannelId
         : null;
     if (!channelId) return;
-    const { text, attachments } = inspectedContent(message);
-    const result = await threatInspector.inspectMessage(text, attachments);
+    const result = await threatInspector.inspectMessage(message.text, message.attachments);
     if (shouldAutoDelete(result)) return reportConfirmedBotThreat(message, guildId, authorId, channelId, result.reason);
     const observation = await observeBotMessage(guildId, authorId, message, result.verdict);
     if (result.verdict === "safe") return;
     if (observation.duplicate) return;
     const notice = unreachableNotices.noticeFor(guildId, result.unreachableHosts);
     if (notice.repeated && !observation.burstStarted) return;
-    const owner = ownerMention(message.guild?.ownerId);
+    const owner = ownerMention(message.guildOwnerId);
     if (!notice.repeated) await deliverNotice(notice, async () => {
       const channel = await alertChannel(deps, channelId);
       await channel.send({
@@ -118,19 +119,15 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     }
   }
 
-  async function handleMessageCreate(message: MessageEvent): Promise<void> {
-    const guildId = message.guild?.id;
-    const author = message.author;
-    if (!guildId || !author?.id) return;
+  async function handleMessage(message: IncomingMessage): Promise<void> {
+    const { guildId, authorId } = message;
     const settings = await deps.getGuildSettings(guildId);
     if (!settings) return;
-    if (author.bot) return handleBotMessageCreate(message, guildId, author.id, settings);
+    if (message.bot) return handleBotMessage(message, settings);
     if (!settings.threatProtectionEnabled || !settings.threatAlertChannelId) return;
-    const { text, attachments } = inspectedContent(message);
-    const result = await threatInspector.inspectMessage(text, attachments);
+    const result = await threatInspector.inspectMessage(message.text, message.attachments);
     if (result.verdict === "safe") return;
     const { verdict } = result;
-    const authorId = author.id;
     let action = tr`mesaj pastrat; verificare manuala necesara (doar amenintarile confirmate se sterg automat)`;
     if (shouldAutoDelete(result)) {
       const deletion = await deleteThreatMessage(message, deps.metrics);
@@ -140,7 +137,7 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     await steps.attempt(() => recordServerAuditEntry(deps.GuildAuditLogModel, guildId, {
       userId: authorId,
       action: verdict === "confirmed" ? "confirmed-threat-message" : "security-message-reviewed",
-      details: `verdict=${verdict}; channelId=${message.channel?.id ?? ""}; result=${action}`
+      details: `verdict=${verdict}; channelId=${message.channelId ?? ""}; result=${action}`
     }));
     const alertChannelId = settings.threatAlertChannelId;
     const notice = unreachableNotices.noticeFor(guildId, result.unreachableHosts);
@@ -152,9 +149,9 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
           tr`Severitate: ${threatSeverityLabel(verdict)}.`,
           tr`Motiv: ${result.reason}${notice.detail}.`,
           tr`Utilizator: <@${authorId}>.`,
-          tr`Canal: <#${message.channel?.id ?? ""}>.`,
+          tr`Canal: <#${message.channelId ?? ""}>.`,
           tr`Rezultat: ${action}.`,
-          tr`Moment: ${new Date(message.createdTimestamp ?? now()).toISOString()}.`
+          tr`Moment: ${new Date(message.createdAt ?? now()).toISOString()}.`
         ].join("\n"),
         allowedMentions: { parse: [] }
       });
@@ -162,5 +159,5 @@ export function createMessageThreatRuntime(deps: MessageThreatRuntimeDeps) {
     steps.rethrowFirst();
   }
 
-  return { handleMessageCreate };
+  return { handleMessage };
 }

@@ -28,7 +28,7 @@ test("handler-ele de securitate lansate din gateway sunt urmarite pana se termin
     ingress,
     eventModules: [securityEvents({
       handleGuildMemberAdd: async () => undefined,
-      handleMessageCreate: () => new Promise<void>(resolve => { release = resolve; }),
+      handleMessage: () => new Promise<void>(resolve => { release = resolve; }),
       handleChannelDelete: async () => undefined
     })]
   });

@@ -1,5 +1,7 @@
 # Changelog
 
+- **Intern: fiecare mesaj de pe server se citeste o singura data** si aceeasi citire ajunge la protectia de reclame, la cea de amenintari si la anti-raid. Inainte fiecare il citea separat, deci un tip nou de mesaj putea fi verificat de una si scapat de alta.
+- **O reclama care nu poate fi stearsa este raportata ca nestearsa,** si cand lipseste chiar operatia de stergere.
 - **Intern: numele comenzilor sunt verificate la compilare.** Tipurile se calculeaza din catalogul de comenzi, deci o comanda, o subcomanda sau o regula de rol scrisa gresit nu mai trece de compilare. Inainte erau texte libere, repetate in zeci de fisiere.
 - **Mesajul despre un watchlist gol trimite la o comanda care exista.** Scria `/watchlist add`; comanda este `/add watchlist`. Un test nou verifica fiecare comanda pomenita in textele botului, in romana si engleza.
 - **Intern: au fost scoase sugestiile automate pentru comenzi care nu mai exista** (`/sources refresh`, `/watchlist remove`, `/price-alert remove`) si descrierile nefolosite din registrul de comenzi.

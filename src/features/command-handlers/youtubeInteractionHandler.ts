@@ -35,7 +35,8 @@ function createYouTubeInteractionHandler(deps: YouTubeInteractionDeps) {
     if (isCommand(interaction, "youtube channel-route list")) return notifyCommands.channelRoute(interaction, guildId, "list");
     if (isCommand(interaction, "youtube add title-filter")) return filterCommands.titleFilter(interaction, guildId, "add");
     if (isCommand(interaction, "youtube remove title-filter")) return filterCommands.titleFilter(interaction, guildId, "remove");
-    if (isCommand(interaction, "youtube title-filter")) return filterCommands.titleFilter(interaction, guildId, subcommandOf(interaction, "youtube", ["list", "clear"]) ?? "list");
+    if (isCommand(interaction, "youtube title-filter list")) return filterCommands.titleFilter(interaction, guildId, "list");
+    if (isCommand(interaction, "youtube title-filter clear")) return filterCommands.titleFilter(interaction, guildId, "clear");
     if (isCommand(interaction, "youtube subscribe")) return subscriptionCommands.subscribe(interaction, guildId);
     if (isCommand(interaction, "youtube unsubscribe")) return subscriptionCommands.unsubscribe(interaction, guildId);
     if (isCommand(interaction, "youtube list")) return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, youTubeListLines(await getGuildSettings(guildId)), translated(YOUTUBE_LIST_EMPTY));
