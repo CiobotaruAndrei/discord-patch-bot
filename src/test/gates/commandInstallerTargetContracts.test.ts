@@ -8,7 +8,6 @@ import {
   functions,
   functionNames,
   namedObjectProperties,
-  typeAliasTarget,
   typeReferenceTexts
 } from "./sourceStructureQueries.js";
 import type { ModuleQuery } from "./sourceStructureQueries.js";
@@ -16,6 +15,8 @@ import type { ModuleQuery } from "./sourceStructureQueries.js";
 const FACTORY_ONLY: ReadonlyArray<readonly [readonly string[], string]> = [
   [["features", "notifications", "index.ts"], "createNotificationRuntime"],
   [["features", "command-cache", "commandCache.ts"], "createCommandCache"],
+  [["features", "command-presentation", "commandPresentation.ts"], "createCommandPresentation"],
+  [["features", "command-definitions", "slashCommandDefinitions.ts"], "createSlashCommandDefinitions"],
   [["infra", "mongo", "models.ts"], "buildFrom"]
 ];
 
@@ -43,23 +44,6 @@ test("command cache e factory-only: exportul e un obiect plat de fabrici, fara c
     namedObjectProperties(commandCache, "commandCacheModule").sort(),
     ["computeMissingChannelPerms", "createCommandCache", "formatMissingChannelPerms"],
     "exportul enumera exact fabricile modulului"
-  );
-});
-
-test("presentation isi deriveaza target-ul installer-ului din runtime-ul fabricii, nu din Record", () => {
-  assert.ok(
-    !typeReferenceTexts(commandPresentation).includes("CommandUiDeps & Record<string, unknown>"),
-    "contextul de presentation nu se mai lateste cu Record<string, unknown>"
-  );
-  assert.equal(
-    typeAliasTarget(commandPresentation, "CommandUiRuntime"),
-    "ReturnType<typeof createCommandPresentation>",
-    "runtime-ul e derivat din fabrica, deci nu poate devia de ea"
-  );
-  assert.equal(
-    typeAliasTarget(commandPresentation, "CommandUiContext"),
-    "CommandUiDeps & Partial<CommandUiRuntime>",
-    "contextul e dependentele plus partea deja construita din runtime, nimic mai larg"
   );
 });
 

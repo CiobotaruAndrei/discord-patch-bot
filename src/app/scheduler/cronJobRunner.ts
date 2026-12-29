@@ -1,24 +1,4 @@
-import type { GameConfig } from "../../config/configTypes.js";
-import type { NotificationDiscordClient } from "../../features/notification-delivery/outboundChannel.js";
-
-type ShouldAbort = () => boolean;
-
-export interface CronCommandsForJobs {
-  checkForUpdates(client: unknown, games: readonly GameConfig[], shouldAbort: ShouldAbort): Promise<void>;
-  checkForDiscounts(client: unknown, shouldAbort: ShouldAbort): Promise<void>;
-  checkForDlcs(client: unknown, games: readonly GameConfig[], shouldAbort: ShouldAbort): Promise<void>;
-  checkForFutureReleases(client: unknown, shouldAbort: ShouldAbort): Promise<void>;
-  checkForDailyDigests(client: unknown, games: readonly GameConfig[], shouldAbort: ShouldAbort): Promise<void>;
-  checkForPersonalPriceAlerts(client: unknown, shouldAbort: ShouldAbort): Promise<void>;
-  checkForYouTube(client: unknown, shouldAbort: ShouldAbort): Promise<void>;
-  refreshPlayerCountSnapshots(games: readonly GameConfig[], shouldAbort: ShouldAbort, client?: NotificationDiscordClient): Promise<unknown>;
-  refreshReviewTrendSnapshots(games: readonly GameConfig[], shouldAbort: ShouldAbort): Promise<unknown>;
-}
-
-interface CronNotificationClient {
-  user?: { id?: string } | null;
-  channels?: NotificationDiscordClient["channels"];
-}
+import type { PeriodicCheck, PeriodicCheckCycle } from "../../features/notification-delivery/periodicCheck.js";
 
 export interface CronJob {
   label: string;
@@ -30,28 +10,20 @@ export interface CronJobFailure {
   reason: unknown;
 }
 
-export function buildCronCycleJobs(
-  commands: CronCommandsForJobs,
-  client: CronNotificationClient,
-  games: readonly GameConfig[],
-  shedDiscounts: boolean,
-  shouldAbort: ShouldAbort
-): CronJob[] {
-  const queueCollectors = [
-    { label: "checkForUpdates", run: commands.checkForUpdates(client, games, shouldAbort) },
-    ...(shedDiscounts ? [] : [{ label: "checkForDiscounts", run: commands.checkForDiscounts(client, shouldAbort) }])
-  ];
-  const queuesSettled = Promise.allSettled(queueCollectors.map(job => job.run));
-  return [
-    ...queueCollectors,
-    { label: "checkForDlcs", run: commands.checkForDlcs(client, games, shouldAbort) },
-    { label: "checkForFutureReleases", run: commands.checkForFutureReleases(client, shouldAbort) },
-    { label: "checkForDailyDigests", run: queuesSettled.then(() => commands.checkForDailyDigests(client, games, shouldAbort)) },
-    ...(shedDiscounts ? [] : [{ label: "checkForPersonalPriceAlerts", run: queuesSettled.then(() => commands.checkForPersonalPriceAlerts(client, shouldAbort)) }]),
-    { label: "checkForYouTube", run: commands.checkForYouTube(client, shouldAbort) },
-    { label: "refreshPlayerCountSnapshots", run: commands.refreshPlayerCountSnapshots(games, shouldAbort, client.channels ? { user: client.user, channels: client.channels } : undefined) },
-    { label: "refreshReviewTrendSnapshots", run: commands.refreshReviewTrendSnapshots(games, shouldAbort) }
-  ];
+export function assertUniqueCheckLabels(checks: readonly PeriodicCheck[]): void {
+  const repeated = checks.map(check => check.label).filter((label, index, labels) => labels.indexOf(label) !== index);
+  if (repeated.length > 0) throw new Error(`Verificari periodice cu acelasi nume: ${repeated.join(", ")}`);
+}
+
+export function buildCronCycleJobs(checks: readonly PeriodicCheck[], cycle: PeriodicCheckCycle, behindSchedule: boolean): CronJob[] {
+  const due = checks.filter(check => !behindSchedule || !check.skippedWhenBehind);
+  const start = async (check: PeriodicCheck): Promise<unknown> => check.run(cycle);
+  const started = new Map(due.filter(check => check.queues !== "reads").map(check => [check.label, start(check)] as const));
+  const queuesSettled = Promise.allSettled(due.flatMap(check => check.queues === "fills" ? [started.get(check.label)] : []));
+  return due.map(check => ({
+    label: check.label,
+    run: started.get(check.label) ?? queuesSettled.then(() => start(check))
+  }));
 }
 
 export async function runCronJobs(jobs: CronJob[], onFinished: (label: string) => void): Promise<CronJobFailure[]> {

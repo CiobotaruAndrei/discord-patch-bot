@@ -115,6 +115,8 @@ function createNotificationRuntime(deps: NotificationsRuntimeDeps) {
   };
 }
 
+export type NotificationRuntime = ReturnType<typeof createNotificationRuntime>;
+
 const notificationsModule = {
   createNotificationRuntime,
   createIsStillSubscribed,

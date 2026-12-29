@@ -31,6 +31,7 @@ import { stopIsolatedInspection } from "../features/threat-inspection/isolatedIn
 import { createModerationLifecycleRuntime } from "../features/moderation/moderationLifecycleRuntime.js";
 import { moderationStateModel } from "../features/moderation/moderationStore.js";
 import { createGatewayFeatureRuntimes, createInactiveGatewayFeatureRuntimes, reconcileNewAccountAlertsOnBoot } from "./runtime/gatewayFeatureRuntimes.js";
+import { namedTask } from "./runtime/backgroundTask.js";
 import { createIdleSchedulerFeatureTasks, createSchedulerFeatureTasks } from "./runtime/schedulerFeatureTasks.js";
 import type { ActiveGatewayFeatureRuntimes, GatewayFeatureRuntimes } from "./runtime/gatewayFeatureRuntimes.js";
 import type { SchedulerFeatureTasks } from "./runtime/schedulerFeatureTasks.js";
@@ -85,21 +86,16 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
   const guildInvalidationChannel = createGuildSettingsInvalidationChannel({ redis: deps.redis, logger, bus: mongo.guildSettingsBus });
 
   const antiRaidRuntime = gateway.antiRaidRuntime;
-  const antiRaidSweep = antiRaidRuntime
-    ? createAntiRaidSweepTask({ sweep: () => antiRaidRuntime.sweep(), logger })
-    : null;
+  const backgroundTasks = [
+    ...tasks,
+    ...(antiRaidRuntime ? [namedTask("anti-raid-sweep", createAntiRaidSweepTask({ sweep: () => antiRaidRuntime.sweep(), logger }))] : [])
+  ];
 
   const shutdownController = createShutdownController({
     lifecycle, logger, env, client, mongoose, httpServer, activeLocks, ingress,
     releaseDbLock, cronController: schedulers?.cronController, outboxWorker: schedulers?.outboxWorker, housekeeping, adminAlert,
-    redis: deps.redis, guildInvalidationChannel, stopOperationJournalRecovery: deps.stopOperationJournalRecovery,
-    stopModerationCleanup: tasks.moderationCleanup ? tasks.moderationCleanup.stop : undefined,
-    stopChannelLockRecovery: tasks.channelLockRecovery ? tasks.channelLockRecovery.stop : undefined,
-    stopDatabaseBackup: tasks.databaseBackup ? tasks.databaseBackup.stop : undefined,
-    stopDepartedGuilds: tasks.departedGuilds ? tasks.departedGuilds.stop : undefined,
-    stopWeeklyOperatorReport: tasks.weeklyOperatorReport ? tasks.weeklyOperatorReport.stop : undefined,
+    redis: deps.redis, guildInvalidationChannel, stopOperationJournalRecovery: deps.stopOperationJournalRecovery, backgroundTasks,
     stopIsolatedInspection,
-    stopAntiRaidSweep: antiRaidSweep ? antiRaidSweep.stop : undefined,
     errorMessage, errorDetail
   });
 
@@ -119,12 +115,7 @@ function assembleAppRuntime(deps: SharedRuntimeDeps, services: RuntimeServices, 
     await bootStart();
     await composition.reconcileNewAccountAlerts?.();
     await moderationLifecycleRuntime.reconcileClient(client);
-    tasks.moderationCleanup?.start();
-    tasks.channelLockRecovery?.start();
-    tasks.databaseBackup?.start();
-    tasks.departedGuilds?.start();
-    tasks.weeklyOperatorReport?.start();
-    antiRaidSweep?.start();
+    for (const task of backgroundTasks) task.start();
   }
 
   return {

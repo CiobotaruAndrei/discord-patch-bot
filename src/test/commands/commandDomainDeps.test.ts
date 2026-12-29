@@ -6,7 +6,7 @@ import type {
   AdminCommandDeps,
   NotificationCommandDeps
 } from "../../features/command-registry/commandDomainDeps.js";
-import type { CommandAppServices } from "../../features/command-registry/commandRegistry.js";
+import type { CommandAppServices } from "../../features/command-registry/appServices.js";
 
 type CommandDomain = keyof CommandDomainDeps;
 type AssignableFromServices<D> = CommandAppServices extends D ? true : never;

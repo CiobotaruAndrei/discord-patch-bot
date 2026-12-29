@@ -5,4 +5,8 @@ process.env.METRICS_PUBLIC ||= "true";
 
 const { commandRuntimeInput } = await import("../../app/runtimeComposition.js");
 
-export { commandRuntimeInput };
+function commandInputWith(overrides: Partial<Pick<typeof commandRuntimeInput.mongo, "getGuildSettings">>): typeof commandRuntimeInput {
+  return { ...commandRuntimeInput, mongo: { ...commandRuntimeInput.mongo, ...overrides } };
+}
+
+export { commandInputWith, commandRuntimeInput };

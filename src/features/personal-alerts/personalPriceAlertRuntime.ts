@@ -1,3 +1,4 @@
+import type { PeriodicCheck } from "../notification-delivery/periodicCheck.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { cheapestMatchingDeal } from "../../domain/deals/priceAlertMatching.js";
@@ -114,3 +115,12 @@ export const PERSONAL_PRICE_ALERT_RUNTIME_KEYS = [
 ] as const;
 
 export type PersonalPriceAlertRuntimeKeysProof = Proven<ExactKeys<PersonalPriceAlertRuntimeDeps, typeof PERSONAL_PRICE_ALERT_RUNTIME_KEYS>>;
+
+export function personalPriceAlertPeriodicCheck({ checkForPersonalPriceAlerts }: ReturnType<typeof createPersonalPriceAlertRuntime>): PeriodicCheck {
+  return {
+    label: "checkForPersonalPriceAlerts",
+    queues: "reads",
+    skippedWhenBehind: true,
+    run: ({ client, shouldAbort }) => checkForPersonalPriceAlerts(client, shouldAbort)
+  };
+}

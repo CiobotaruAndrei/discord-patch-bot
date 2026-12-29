@@ -104,15 +104,7 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
       loadDealsFetchSnapshots: async () => { order.push("loadDeals"); return [{ currency: "USD", payload: [validDeal, { title: "stricat" }], fetchedAt: new Date() }]; }
     },
     commands: {
-      checkForUpdates: async () => undefined,
-      checkForDiscounts: async () => undefined,
-      checkForDlcs: async () => undefined,
-      checkForFutureReleases: async () => undefined,
-      refreshPlayerCountSnapshots: async () => undefined,
-      refreshReviewTrendSnapshots: async () => undefined,
-      checkForDailyDigests: async () => undefined,
-      checkForPersonalPriceAlerts: async () => undefined,
-      checkForYouTube: async () => undefined,
+      periodicChecks: [],
       cleanCache: () => undefined,
       drainOutbox: async () => ({}),
       getCacheSizes: () => ({ single: 0, dlc: 0, updatesValid: false, dealsCurrenciesValid: 0, userCooldowns: 0 }),

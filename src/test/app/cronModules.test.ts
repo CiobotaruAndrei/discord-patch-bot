@@ -5,7 +5,8 @@ import type { BotConfig } from "../../config/configTypes.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import { createCronHealthWindow } from "../../app/scheduler/cronHealthWindow.js";
 import { resolveCronScheduleConfig } from "../../app/scheduler/cronScheduleConfig.js";
-import { buildCronCycleJobs, runCronJobs, type CronCommandsForJobs } from "../../app/scheduler/cronJobRunner.js";
+import type { PeriodicCheck, PeriodicCheckCycle } from "../../features/notification-delivery/periodicCheck.js";
+import { assertUniqueCheckLabels, buildCronCycleJobs, runCronJobs } from "../../app/scheduler/cronJobRunner.js";
 
 type HealthEnv = Pick<RuntimeEnv, "GLOBAL_HEALTH_WINDOW" | "GLOBAL_HEALTH_MIN_RATIO">;
 
@@ -47,50 +48,41 @@ test("resolveCronScheduleConfig: interval nesuportat cade pe default-ul din conf
   assert.ok(warns.some(w => w.includes("nu este intr-o valoare suportata")));
 });
 
-function makeCommands(calls: string[]): CronCommandsForJobs {
-  return {
-    checkForUpdates: async () => { calls.push("updates"); },
-    checkForDiscounts: async () => { calls.push("discounts"); },
-    checkForDlcs: async () => { calls.push("dlc"); },
-    checkForFutureReleases: async () => { calls.push("future-release"); },
-    checkForDailyDigests: async () => { calls.push("digest"); },
-    checkForPersonalPriceAlerts: async () => { calls.push("personal"); },
-    checkForYouTube: async () => { calls.push("youtube"); },
-    refreshPlayerCountSnapshots: async () => { calls.push("playercount"); },
-    refreshReviewTrendSnapshots: async () => { calls.push("reviews"); }
-  };
+const CYCLE: PeriodicCheckCycle = { client: { channels: { fetch: async () => null } }, games: [], shouldAbort: () => false };
+
+function check(calls: string[], label: string, options: Partial<PeriodicCheck> = {}): PeriodicCheck {
+  return { label, run: async () => { calls.push(label); }, ...options };
 }
 
-test("buildCronCycleJobs: shedDiscounts omite jobul de reduceri, restul raman", async () => {
+test("un ciclu ramas in urma omite doar verificarile care accepta asta", async () => {
   const calls: string[] = [];
-  const jobs = buildCronCycleJobs(makeCommands(calls), {}, [], true, () => false);
-  await Promise.all(jobs.map(j => j.run));
-  assert.deepEqual(calls.sort(), ["digest", "dlc", "future-release", "playercount", "reviews", "updates", "youtube"]);
-  assert.ok(!jobs.some(j => j.label === "checkForDiscounts"));
+  const checks = [check(calls, "updates", { queues: "fills" }), check(calls, "discounts", { queues: "fills", skippedWhenBehind: true }), check(calls, "dlc")];
+  await Promise.all(buildCronCycleJobs(checks, CYCLE, true).map(job => job.run));
+  assert.deepEqual(calls.sort(), ["dlc", "updates"]);
+  await Promise.all(buildCronCycleJobs(checks, CYCLE, false).map(job => job.run));
+  assert.deepEqual(calls.sort(), ["discounts", "dlc", "dlc", "updates", "updates"]);
 });
 
-test("buildCronCycleJobs: fara shed ruleaza fiecare job, o singura data", async () => {
-  const calls: string[] = [];
-  const jobs = buildCronCycleJobs(makeCommands(calls), {}, [], false, () => false);
-  await Promise.all(jobs.map(j => j.run));
-  assert.deepEqual(calls.sort(), ["digest", "discounts", "dlc", "future-release", "personal", "playercount", "reviews", "updates", "youtube"]);
-});
-
-test("rezumatul zilnic porneste abia dupa ce update-urile si reducerile au terminat de scris cozile", async () => {
+test("verificarile care citesc cozile pornesc abia dupa ce toate cele care le scriu s-au terminat, chiar daca una a esuat", async () => {
   const calls: string[] = [];
   let finishDiscounts = (): void => undefined;
   const discounts = new Promise<void>(resolve => { finishDiscounts = resolve; });
-  const jobs = buildCronCycleJobs({
-    ...makeCommands(calls),
-    checkForUpdates: async () => { throw new Error("update-urile au esuat"); },
-    checkForDiscounts: async () => { await discounts; calls.push("discounts"); }
-  }, {}, [], false, () => false);
+  const jobs = buildCronCycleJobs([
+    check(calls, "digest", { queues: "reads" }),
+    { label: "updates", queues: "fills", run: () => { throw new Error("update-urile au esuat"); } },
+    { label: "discounts", queues: "fills", run: async () => { await discounts; calls.push("discounts"); } },
+    check(calls, "dlc")
+  ], CYCLE, false);
   const finished = runCronJobs(jobs, () => undefined);
   await new Promise(resolve => setImmediate(resolve));
-  assert.ok(!calls.includes("digest"), "coada de reduceri inca se scrie");
+  assert.deepEqual(calls, ["dlc"], "coada de reduceri inca se scrie");
   finishDiscounts();
-  assert.deepEqual((await finished).map(failure => failure.label), ["checkForUpdates"]);
-  assert.deepEqual(calls.slice(-3), ["discounts", "digest", "personal"]);
+  assert.deepEqual((await finished).map(failure => failure.label), ["updates"]);
+  assert.deepEqual(calls, ["dlc", "discounts", "digest"]);
+});
+
+test("doua verificari cu acelasi nume opresc pornirea: metricile si erorile lor nu s-ar mai putea deosebi", () => {
+  assert.throws(() => assertUniqueCheckLabels([check([], "dlc"), check([], "dlc")]), /dlc/);
 });
 
 test("runCronJobs: intoarce doar joburile care au aruncat, cu labelul lor, si anunta sfarsitul fiecaruia", async () => {

@@ -46,6 +46,7 @@ const commandContextClosed: HasIndexSignature<CommandContext> extends false ? tr
 const sourceApiClosed: HasIndexSignature<SourceRegistryApi> extends false ? true : never = true;
 
 const commandRegistry = loadModule("features", "command-registry", "commandRegistry.ts");
+const appServices = loadModule("features", "command-registry", "appServices.ts");
 const sourceRegistry = loadModule("sources", "sourceRegistryFactory.ts");
 const descriptors = loadModule("features", "command-registry", "commandHandlerDescriptors.ts");
 
@@ -118,13 +119,13 @@ test("contextele de handler tipeaza logger canonic (LoggerFunction), nu loose", 
 });
 
 test("registrele compun modulele prin importuri statice, nu require-uri inline", () => {
-  const commandImports = imports(commandRegistry);
+  const commandImports = imports(appServices);
   assert.ok(
     commandImports.some(entry => entry.module === "../command-cache/commandCache.js" && entry.defaultName !== null),
-    "commandRegistry importa modulele static, cu binding numit"
+    "compunerea serviciilor importa modulele static, cu binding numit"
   );
   assert.deepEqual(
-    requireSpecifiers(commandRegistry).filter(specifier => specifier.startsWith(".")),
+    [commandRegistry, appServices].flatMap(requireSpecifiers).filter(specifier => specifier.startsWith(".")),
     [],
     "fara require-uri de module locale in commandRegistry"
   );
@@ -139,19 +140,11 @@ test("registrele compun modulele prin importuri statice, nu require-uri inline",
   );
 });
 
-test("commandRegistry: zonele se compun prin spread imutabil, fara mutatie in-place a unui base partajat", () => {
-  assert.ok(functionNames(commandRegistry).includes("createAppServices"), "compunerea zonelor traieste intr-un createAppServices dedicat");
-  const mutations = calls(commandRegistry).filter(call => call.callee === "Object.assign" && call.args.length > 1);
-  assert.deepEqual(
-    mutations.map(call => call.args[0]),
-    [],
-    "Object.assign cu mai multe argumente muteaza primul obiect in loc; zonele se compun prin spread in obiecte noi"
-  );
-  const layers = compositionLayers(commandRegistry, "createAppServices");
-  assert.ok(layers.length > 0, "createAppServices compune straturi prin obiecte literale");
-  for (const layer of layers) {
-    assert.ok(layer.spreads.length > 0, `${layer.name}: stratul se construieste prin spread, nu prin mutatie`);
-  }
+test("serviciile se compun prin obiecte noi, fara mutarea in loc a unuia partajat", () => {
+  assert.ok(functionNames(appServices).includes("createAppServices"), "compunerea serviciilor traieste intr-un createAppServices dedicat");
+  assert.ok(callsWithin(appServices, "createAppServices").some(call => call.callee === "assertDistinctServiceNames"), "numele duplicate opresc pornirea");
+  const mutations = calls(appServices).filter(call => call.callee === "Object.assign");
+  assert.deepEqual(mutations.map(call => call.args[0]), [], "Object.assign muteaza primul obiect in loc");
 });
 
 test("helper-ele partajate accepta contractul minimal de interactiune (DeferEditInteraction), nu un DiscordInteraction bogat", () => {
@@ -305,8 +298,7 @@ test("installerele nu mai sunt coercitate cu as unknown as sau as never in regis
 test("commandRegistry compune explicit din input injectat, cu tip de retur inchis, fara mecanism de installers", () => {
   const create = requireFunction(commandRegistry, "createCommandRegistry");
   assert.equal(create.params[0]?.type, "CommandRuntimeInput", "primul parametru e input-ul INJECTAT din bootstrap");
-  assert.ok(create.params[1]?.type.startsWith("Partial<"), "al doilea parametru e un override TIPAT pentru teste");
-  assert.ok(create.params[1]?.hasDefault, "override-ul are valoare implicita, deci productia il omite");
+  assert.equal(create.params.length, 1, "testele inlocuiesc dependinte in input, nu printr-o usa separata");
   assert.equal(create.returnType, "RequiredCommandRegistry", "tipul de retur e inchis");
   const identifiers = identifierNames(commandRegistry);
   for (const banned of [

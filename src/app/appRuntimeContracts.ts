@@ -34,6 +34,7 @@ import type { PermissionRequestModelLike } from "../features/moderation-guard/pe
 import type { ProtectedResourceModelLike } from "../features/protected-resources/protectedResourceRepository.js";
 import type { RaidIncidentModelLike } from "../features/anti-raid/antiRaidIncidentRepository.js";
 import type { PrivateMessageClient } from "../features/personal-alerts/personalPriceAlertRuntime.js";
+import type { PeriodicCheck } from "../features/notification-delivery/periodicCheck.js";
 import type { ModerationCaseModelLike } from "../features/moderation/moderationCaseRepository.js";
 import type { AdRequestModelLike, AdAttemptModelLike } from "../features/ad-protection/adProtectionRepository.js";
 import type { RaidInterventionSeam } from "../features/anti-raid/antiRaidInterventionSeam.js";
@@ -65,15 +66,7 @@ export interface CommandRuntime {
 }
 
 interface SchedulerCommandRuntime extends CommandRuntime {
-  checkForUpdates(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
-  checkForDiscounts(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  checkForDlcs(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
-  checkForFutureReleases(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  checkForDailyDigests(client: DiscordClientLike, games: readonly GameConfig[], shouldAbort: () => boolean): Promise<void>;
-  checkForPersonalPriceAlerts(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  checkForYouTube(client: DiscordClientLike, shouldAbort: () => boolean): Promise<void>;
-  refreshPlayerCountSnapshots(games: readonly GameConfig[], shouldAbort: () => boolean, client?: DiscordClientLike): Promise<unknown>;
-  refreshReviewTrendSnapshots(games: readonly GameConfig[], shouldAbort: () => boolean): Promise<unknown>;
+  periodicChecks: readonly PeriodicCheck[];
 }
 
 export interface ScraperRuntime {

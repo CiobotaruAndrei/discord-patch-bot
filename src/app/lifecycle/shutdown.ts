@@ -61,13 +61,8 @@ interface CreateShutdownControllerDeps {
   outboxWorker?: { stop(): void | Promise<void> };
   housekeeping?: HousekeepingLike;
   stopOperationJournalRecovery?: () => Promise<void>;
-  stopModerationCleanup?: () => Promise<void>;
-  stopChannelLockRecovery?: () => Promise<void>;
-  stopDatabaseBackup?: () => Promise<void>;
-  stopWeeklyOperatorReport?: () => Promise<void>;
-  stopDepartedGuilds?: () => Promise<void>;
+  backgroundTasks?: readonly { name: string; stop(): void | Promise<void> }[];
   stopIsolatedInspection?: () => void;
-  stopAntiRaidSweep?: () => void;
   redis?: { close(): Promise<void> };
   guildInvalidationChannel?: { stop(): Promise<void> };
   adminAlert: AdminAlert;
@@ -77,7 +72,7 @@ interface CreateShutdownControllerDeps {
 
 function createShutdownController({
   lifecycle, logger, env, client, mongoose, httpServer, activeLocks, ingress,
-  releaseDbLock, stopBudgetMs = STOP_BUDGET_MS, cronController, outboxWorker, housekeeping, stopOperationJournalRecovery, stopModerationCleanup, stopChannelLockRecovery, stopDatabaseBackup, stopDepartedGuilds, stopWeeklyOperatorReport, stopIsolatedInspection, stopAntiRaidSweep, redis, guildInvalidationChannel, adminAlert,
+  releaseDbLock, stopBudgetMs = STOP_BUDGET_MS, cronController, outboxWorker, housekeeping, stopOperationJournalRecovery, backgroundTasks = [], stopIsolatedInspection, redis, guildInvalidationChannel, adminAlert,
   errorMessage, errorDetail
 }: CreateShutdownControllerDeps): ShutdownController {
   async function stopWithDeadline(component: string, stop: () => unknown): Promise<StopOutcome> {
@@ -135,13 +130,8 @@ function createShutdownController({
       ["outbox", outboxWorker ? () => outboxWorker.stop() : undefined],
       ["housekeeping", housekeeping ? () => housekeeping.stop() : undefined],
       ["operation-journal-recovery", stopOperationJournalRecovery],
-      ["moderation-cleanup", stopModerationCleanup],
-      ["channel-lock-recovery", stopChannelLockRecovery],
-      ["database-backup", stopDatabaseBackup],
-      ["weekly-operator-report", stopWeeklyOperatorReport],
-      ["departed-guilds", stopDepartedGuilds],
       ["isolated-inspection", stopIsolatedInspection],
-      ["anti-raid-sweep", stopAntiRaidSweep]
+      ...backgroundTasks.map(task => [task.name, () => task.stop()] as const)
     ]);
     const unstopped = outcomes.filter(outcome => outcome.status !== "stopped");
 
