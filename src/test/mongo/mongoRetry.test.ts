@@ -5,7 +5,7 @@ import { EventEmitter } from "node:events";
 import { createMongoRetry } from "../../infra/mongo/mongoRetry.js";
 
 function setup(retries: number, readyState = 1) {
-  const connection = Object.assign(new EventEmitter(), { readyState });
+  const connection = Object.assign(new EventEmitter<{ connected: []; error: [] }>(), { readyState });
   const logs: string[] = [];
   const runtime = createMongoRetry({
     mongoose: { connection },
