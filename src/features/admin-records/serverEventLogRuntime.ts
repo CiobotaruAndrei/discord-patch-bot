@@ -4,7 +4,7 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import { waitFor } from "../../shared/wait.js";
 import { AuditLogEvent } from "discord.js";
 import { errorCode, errorMessage } from "../../shared/errors.js";
-import { readAuditEntries, type AuditEntry } from "../../shared/auditLogReading.js";
+import { mayHaveChanged, readAuditEntries, type AuditEntry } from "../../shared/auditLogReading.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "./auditLogRepository.js";
 
 const MODERATION_MEMORY_MS = 30_000;
@@ -68,11 +68,6 @@ function targetId(source: { user?: EventUser } | NamedResource): string {
 
 function actorLabel(entry: AuditEntry | null): string {
   return labelUser({ id: entry?.executorId, tag: entry?.executorName });
-}
-
-function mayHaveChanged(entry: AuditEntry, field: string | undefined): boolean {
-  if (!field || !entry.changes) return true;
-  return entry.changes.some(change => change.key === field);
 }
 
 export function createServerEventLogRuntime(deps: ServerEventLogDeps) {

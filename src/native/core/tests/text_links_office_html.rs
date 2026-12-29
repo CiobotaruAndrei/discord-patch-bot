@@ -75,6 +75,17 @@ fn un_html_trimis_direct_e_tratat_la_fel() {
 }
 
 #[test]
+fn adresa_scrisa_cu_majuscule_sau_prin_ftp_este_gasita() {
+  for (text, gazda) in [
+    (&b"<w:t>intra pe HTTPS://BANCA-FALSA.TEST/login</w:t>"[..], "banca-falsa.test"),
+    (&b"<w:t>descarca din ftp://fisiere-false.test/joc</w:t>"[..], "fisiere-false.test")
+  ] {
+    let found = indicatori(&zip_cu_intrare("word/document.xml", text), "factura.docx", "application/zip");
+    assert!(found.iter().any(|entry| entry.contains(gazda)), "lipseste {gazda}: {found:?}");
+  }
+}
+
+#[test]
 fn un_document_fara_adrese_nu_produce_indicatori_de_link() {
   let curat = zip_cu_intrare("word/document.xml", b"<w:t>Raport trimestrial, fara adrese</w:t>");
   let found = indicatori(&curat, "raport.docx", "application/zip");

@@ -59,6 +59,20 @@ test("se interogheaza exact tipurile de eveniment cerute (F-23)", async () => {
   assert.deepEqual(asked, [AuditLogEvent.ChannelDelete], "fara tip explicit, o alta operatiune recenta pe aceeasi resursa era atribuita gresit");
 });
 
+test("o schimbare de subiect nu face din autorul ei si autorul unei mutari", async () => {
+  const guildWithChange = (key: string) => ({
+    fetchAuditLogs: async () => ({
+      entries: [{ id: key, executor: { id: "mod-1" }, target: { id: "c1" }, createdTimestamp: NOW, changes: [{ key }] }]
+    })
+  });
+  const actorFor = (key: string) => adaptProtectedResourceGuild(
+    guildWithChange(key), "g1", createOwnStructureChanges(), () => NOW, new Set(), { wait: NO_WAIT }
+  ).findAuditActor("c1", [AuditLogEvent.ChannelUpdate], "position");
+
+  assert.equal(await actorFor("topic"), null);
+  assert.equal(await actorFor("position"), "mod-1");
+});
+
 test("se alege intrarea cea mai apropiata de moment, nu cea mai recenta absoluta (F-23)", async () => {
   const asked: number[] = [];
   const guild = guildWith({

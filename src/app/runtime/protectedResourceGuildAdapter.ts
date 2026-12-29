@@ -7,7 +7,7 @@ import type { ProtectedResourceGuild } from "../../features/protected-resources/
 import { recordOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, callMethod } from "../../shared/objectMethods.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
-import { readAuditEntries, type AuditEntry } from "../../shared/auditLogReading.js";
+import { mayHaveChanged, readAuditEntries, type AuditEntry } from "../../shared/auditLogReading.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import { channelCreatePayload, channelEditPayload, roleEditPayload } from "../../features/protected-resources/resourceSnapshotPayload.js";
 
@@ -33,18 +33,19 @@ export function adaptProtectedResourceGuild(
   const eventTime = now();
   const wait = correlation.wait ?? waitFor;
 
-  function collectCandidates(resourceId: string, events: readonly number[], moment: number): Promise<AuditEntry[]> {
+  function collectCandidates(resourceId: string, events: readonly number[], moment: number, changedField: string | undefined): Promise<AuditEntry[]> {
     return readAuditEntries(guild, events, eventTime, entry =>
       entry.targetId === resourceId
+      && mayHaveChanged(entry, changedField)
       && entry.createdTimestamp >= moment - AUDIT_WINDOW_MS
       && !(entry.id !== null && processedAuditEntries.has(entry.id))).catch(() => []);
   }
 
-  async function findAuditActor(resourceId: string, events: readonly number[]): Promise<string | null> {
+  async function findAuditActor(resourceId: string, events: readonly number[], changedField?: string): Promise<string | null> {
     let candidates: AuditEntry[] = [];
     for (const delayMs of AUDIT_RETRY_DELAYS_MS) {
       if (delayMs > 0) await wait(delayMs);
-      candidates = await collectCandidates(resourceId, events, now());
+      candidates = await collectCandidates(resourceId, events, now(), changedField);
       if (candidates.length > 0) break;
     }
     if (candidates.length === 0) return null;
@@ -80,6 +81,7 @@ export function adaptProtectedResourceGuild(
       const actor = await resolveSanctionActor(guild, actorId);
       return actor ? { id: actorId, ...actor } : null;
     },
+    hasChannel: channelId => Boolean(callMethod(fieldAt(guild, "channels", "cache"), "get", channelId)),
     async restoreChannel(resourceId, snapshot) {
       const edit = asyncMethodOf(callMethod(fieldAt(guild, "channels", "cache"), "get", resourceId), "edit");
       if (!edit) return false;
