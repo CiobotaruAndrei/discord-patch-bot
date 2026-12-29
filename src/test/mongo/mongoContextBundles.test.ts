@@ -15,7 +15,7 @@ type MongoContextValue = typeof import("../../infra/mongo/mongoContext.js")["def
 type StrictSliceOf<Full, B> = Full extends B ? (B extends Full ? never : true) : never;
 type NoOverlap<A, B> = [Extract<keyof A, keyof B>] extends [never] ? true : never;
 
-const repositoriesIsStrictSlice: StrictSliceOf<MongoContextValue, MongoRepositoriesBundle> = true;
+const repositoriesIsStrictSlice: StrictSliceOf<MongoContextValue & MongoContextValue["collections"], MongoRepositoriesBundle> = true;
 const locksIsStrictSlice: StrictSliceOf<MongoContextValue, MongoLocksBundle> = true;
 const migrationsIsStrictSlice: StrictSliceOf<MongoContextValue, MongoMigrationsBundle> = true;
 const snapshotsIsStrictSlice: StrictSliceOf<MongoContextValue, MongoSnapshotsBundle> = true;
@@ -35,7 +35,9 @@ const bundlesAreDisjoint: [
 ] = [true, true, true, true, true, true, true, true, true, true];
 
 function contextStub(): MongoContextValue {
-  const memo: Record<string, unknown> = {};
+  const memo: Record<string, unknown> = {
+    collections: { GuildModel: "GuildModel", DealPriceSnapshotModel: "DealPriceSnapshotModel", NewAccountAlertDeliveryModel: "NewAccountAlertDeliveryModel" }
+  };
   return everyKeyContext<MongoContextValue>(property => {
     memo[property] ??= { bundleKey: property };
     return memo[property];
@@ -59,10 +61,11 @@ test("composeMongoContextBundles ruteaza fiecare membru catre bundle-ul corect s
   assert.equal(Object.keys(bundles.snapshots).length, 4, "cele 4 operatii de snapshot in bundle-ul snapshots");
   assert.equal(Object.keys(bundles.administration).length, 3, "adminAlert + sendOperatorReport + setAdminAlertDiscordClient in bundle-ul administration");
 
-  assert.ok(bundles.repositories.GuildModel !== undefined, "repositories expune GuildModel");
-  assert.ok(bundles.repositories.ReviewTrendSnapshotModel !== undefined, "repositories expune istoricul review-trend");
-  assert.ok(bundles.repositories.DealPriceSnapshotModel !== undefined, "repositories expune istoricul de pret");
-  assert.ok(bundles.repositories.NewAccountAlertDeliveryModel !== undefined, "repositories expune deduplicarea alertelor de cont nou");
+  assert.deepEqual(
+    Object.keys(bundles.repositories).sort(),
+    ["DealPriceSnapshotModel", "GuildModel", "NewAccountAlertDeliveryModel", "departedGuildStore", "operatorActivity", "raidIntervention", "transactionRunner"],
+    "repositories primeste toate colectiile declarate, fara o lista proprie"
+  );
   assert.ok(bundles.locks.acquireDbLock !== undefined, "locks expune acquireDbLock");
   assert.ok(bundles.snapshots.saveFetchSnapshot !== undefined, "snapshots expune saveFetchSnapshot");
   assert.ok(bundles.administration.adminAlert !== undefined, "administration expune adminAlert");

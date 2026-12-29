@@ -24,6 +24,7 @@ import { m22_scopeOutboxDedupeIndexToActive } from "./m22_scopeOutboxDedupeIndex
 import { m23_seedCorrectedMarvelDlc } from "./m23_seedCorrectedMarvelDlc.js";
 import { m24_dropSettingsWithoutCommand } from "./m24_dropSettingsWithoutCommand.js";
 import { m25_moveProtectionSettingsIntoSecurity } from "./m25_moveProtectionSettingsIntoSecurity.js";
+import { m26_finishMovingSettingsOutOfGuilds } from "./m26_finishMovingSettingsOutOfGuilds.js";
 
 const ALL_MIGRATIONS: Migration[] = [
   m1_addEnabledStores,
@@ -50,7 +51,8 @@ const ALL_MIGRATIONS: Migration[] = [
   m22_scopeOutboxDedupeIndexToActive,
   m23_seedCorrectedMarvelDlc,
   m24_dropSettingsWithoutCommand,
-  m25_moveProtectionSettingsIntoSecurity
+  m25_moveProtectionSettingsIntoSecurity,
+  m26_finishMovingSettingsOutOfGuilds
 ];
 
 export { ALL_MIGRATIONS };

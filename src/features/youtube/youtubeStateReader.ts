@@ -20,14 +20,11 @@ export type YoutubeGuildReaderModel = GuildFindModel<GuildSettings>;
 
 export interface YoutubeSliceReaderModel {
   find(filter: Record<string, unknown>): GuildLeanQuery<YoutubeSliceDocument>;
-  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
 }
 
 interface YoutubeStateReaderDeps {
   guildModel: YoutubeGuildReaderModel;
   stateModel: YoutubeSliceReaderModel;
-  onMissingCopy?: (guildId: string) => void;
-  onRepairFailed?: (guildId: string, error: unknown) => void;
 }
 
 export interface YoutubeStateReader {
@@ -47,25 +44,12 @@ function youtubeSliceOf(document: YoutubeSlice): YoutubeSlice {
   return slice;
 }
 
-function withYoutubeSlice(guild: GuildSettings, slice: YoutubeSlice): GuildSettings {
-  return { ...guild, ...slice };
-}
-
 function idOf(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
 export function createYoutubeStateReader(deps: YoutubeStateReaderDeps): YoutubeStateReader {
-  const { guildModel, stateModel, onMissingCopy, onRepairFailed } = deps;
-
-  async function repairCopy(guildId: string, slice: YoutubeSlice): Promise<void> {
-    onMissingCopy?.(guildId);
-    try {
-      await stateModel.updateOne({ _id: guildId }, { $set: slice }, { upsert: true });
-    } catch (error: unknown) {
-      onRepairFailed?.(guildId, error);
-    }
-  }
+  const { guildModel, stateModel } = deps;
 
   async function guildsById(ids: readonly string[]): Promise<Map<string, GuildSettings>> {
     const found = new Map<string, GuildSettings>();
@@ -77,36 +61,14 @@ export function createYoutubeStateReader(deps: YoutubeStateReaderDeps): YoutubeS
   }
 
   async function listActiveGuilds(): Promise<GuildSettings[]> {
-    const legacy = await guildModel.find(ACTIVE_FILTER).lean();
-
     const slices = new Map<string, YoutubeSlice>();
     for (const document of await stateModel.find(ACTIVE_FILTER).lean()) {
       const guildId = idOf(document._id);
       if (guildId) slices.set(guildId, youtubeSliceOf(document));
     }
 
-    const active: GuildSettings[] = [];
-    const enumerated = new Set<string>();
-    for (const guild of legacy) {
-      enumerated.add(guild._id);
-      const slice = slices.get(guild._id);
-      if (slice) {
-        active.push(withYoutubeSlice(guild, slice));
-        continue;
-      }
-      const fromLegacy = youtubeSliceOf(guild);
-      await repairCopy(guild._id, fromLegacy);
-      active.push(withYoutubeSlice(guild, fromLegacy));
-    }
-
-    const onlyDedicated = [...slices.keys()].filter(guildId => !enumerated.has(guildId));
-    const bases = await guildsById(onlyDedicated);
-    for (const guildId of onlyDedicated) {
-      const slice = slices.get(guildId);
-      if (!slice) continue;
-      active.push(withYoutubeSlice(bases.get(guildId) ?? { _id: guildId }, slice));
-    }
-    return active;
+    const guilds = await guildsById([...slices.keys()]);
+    return [...slices].map(([guildId, slice]) => ({ ...(guilds.get(guildId) ?? { _id: guildId }), ...slice }));
   }
 
   return { listActiveGuilds };

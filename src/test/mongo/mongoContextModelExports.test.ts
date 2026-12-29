@@ -9,11 +9,6 @@ const mongoContext = (await import("../../infra/mongo/mongoContext.js")).default
 
 const EXPECTED_MODELS = [
   "GuildModel",
-  "CircuitBreakerModel",
-  "SystemModel",
-  "JobLockModel",
-  "AdminAlertCooldownModel",
-  "FetchSnapshotModel",
   "GuildSeenDiscountModel",
   "GuildSeenUpdateModel",
   "NotificationOutboxModel",
@@ -22,11 +17,11 @@ const EXPECTED_MODELS = [
 
 test("mongoContext expune toate modelele Mongo create de attachMongoModels", () => {
   for (const name of EXPECTED_MODELS) {
-    assert.ok((mongoContext as Record<string, unknown>)[name], `mongoContext trebuie sa expuna ${name}`);
+    assert.ok((mongoContext.collections as Record<string, unknown>)[name], `mongoContext trebuie sa expuna ${name}`);
   }
 });
 
 test("mongoContext expune NotificationOutboxSentModel (regresie: lipsea din exports -> outbox markSent/dedupe primeau undefined si crapau cand NOTIFICATION_OUTBOX_ENABLED=true)", () => {
-  assert.ok(mongoContext.NotificationOutboxModel, "NotificationOutboxModel trebuie expus");
-  assert.ok(mongoContext.NotificationOutboxSentModel, "NotificationOutboxSentModel trebuie expus alaturi de NotificationOutboxModel");
+  assert.ok(mongoContext.collections.NotificationOutboxModel, "NotificationOutboxModel trebuie expus");
+  assert.ok(mongoContext.collections.NotificationOutboxSentModel, "NotificationOutboxSentModel trebuie expus alaturi de NotificationOutboxModel");
 });

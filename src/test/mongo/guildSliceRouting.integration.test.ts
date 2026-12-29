@@ -4,7 +4,8 @@ import mongoose from "mongoose";
 
 import attachMongoModels from "../../infra/mongo/models.js";
 import { createGuildSettings } from "../../infra/mongo/guildSettings.js";
-import attachGuildSliceSources from "../../infra/mongo/guildSliceSources.js";
+import { guildSliceDefinitions } from "../../infra/mongo/guildSliceDefinitions.js";
+import type { GuildSliceSource } from "../../infra/mongo/guildSettings.js";
 import { createGuildSettingsEventBus } from "../../infra/mongo/guildSettingsEventBus.js";
 import { routeGuildSliceWrites } from "../../infra/mongo/sliceRoutedGuildModel.js";
 import { m20_reconcileSliceFieldsWrittenToGuilds } from "../../infra/mongo/migrations/m20_reconcileSliceFieldsWrittenToGuilds.js";
@@ -50,13 +51,7 @@ const settings = createGuildSettings({
   env: { GUILD_CACHE_TTL_MS: 60_000, GUILD_CACHE_MAX_SIZE: 100 },
   GuildModel: models.GuildModel,
   guildSettingsBus,
-  ...attachGuildSliceSources.buildFrom({
-    logger: () => undefined,
-    GuildModerationModel: models.GuildModerationModel,
-    GuildSecurityModel: models.GuildSecurityModel,
-    GuildYoutubeStateModel: models.GuildYoutubeStateModel,
-    GuildFutureReleaseModel: models.GuildFutureReleaseModel
-  })
+  guildSlices: guildSliceDefinitions<GuildSliceSource["model"]>(models)
 });
 
 mongoose.set("updatePipeline", true);

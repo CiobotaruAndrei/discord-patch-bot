@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { MODERATION_FIELDS } from "../../features/moderation/moderationStore.js";
+import { MODERATION_FIELDS } from "../../shared/guildModerationFields.js";
 import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
 import { updateTouchesSlice, sliceOf } from "../../shared/guildDomainSliceStore.js";
 import { deriveCommandDomainKeys } from "./commandDomainKeys.js";
 
-import { loadModule, calls, callsWithin, functionNames, importedModules, membersOf } from "./sourceStructureQueries.js";
+import { loadModule, calls, callsWithin, functionNames, importedModules } from "./sourceStructureQueries.js";
 
 const models = loadModule("infra", "mongo", "models.ts");
 const mongoContext = loadModule("infra", "mongo", "mongoContext.ts");
@@ -26,10 +26,6 @@ test("fiecare domeniu scos din documentul Guild are colectia lui, pe un nume pro
 });
 
 test("modelele dedicate ajung pana la handler-e, nu se opresc in infrastructura", () => {
-  const exposed = membersOf(mongoContext, "MongoRuntimeContext").map(member => member.name);
-  for (const model of ["GuildModerationModel", "GuildSecurityModel"]) {
-    assert.ok(exposed.includes(model), `${model} e expus de contextul Mongo, altfel nu ajunge in contextul de comenzi`);
-  }
   for (const model of ["GuildModerationModel"]) {
     assert.ok(
       deriveCommandDomainKeys().admin.includes(model),
@@ -47,8 +43,7 @@ test("rutarea scrierilor de felie se compune o singura data, in contextul Mongo"
     "GuildModel iese rutat din contextul Mongo; o fatada compusa de fiecare apelant a lasat sase cai sa scrie in documentul vechi"
   );
   const moderationComposition = callsWithin(moderationHandler, "createModerationInteractionHandler").map(call => call.callee);
-  assert.ok(moderationComposition.includes("moderationStateModel"), "handler-ul de moderare citeste starea din colectia dedicata");
-  assert.ok(callsWithin(moderationStore, "moderationStateModel").some(call => call.callee === "createModerationStore"), "modelul de stare trece prin fatada colectiei dedicate");
+  assert.ok(moderationComposition.includes("createModerationStore"), "handler-ul de moderare citeste starea din colectia dedicata");
 });
 
 test("logica de oglindire are un singur loc: modulul comun din shared", () => {

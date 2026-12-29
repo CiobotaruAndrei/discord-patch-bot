@@ -24,25 +24,18 @@ function guildModelOf(documents: GuildSettings[], calls: RecordedFind[] = []): Y
 }
 
 function stateModelOf(
-  documents: YoutubeSliceDocument[],
-  writes: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> }> = [],
-  failWrites = false
+  documents: YoutubeSliceDocument[]
 ): YoutubeSliceReaderModel {
   return {
     find() {
       return { lean: async () => documents.filter(document => (document.youtubeChannels ?? []).length > 0) };
-    },
-    async updateOne(filter: Record<string, unknown>, update: Record<string, unknown>) {
-      if (failWrites) throw new Error("mongo indisponibil");
-      writes.push({ filter, update });
-      return { acknowledged: true };
     }
   };
 }
 
 const subscription = { channelId: "UC1", channelName: "Canal", channelUrl: "https://youtube.com/channel/UC1", subscribedAt: "2026-01-01T00:00:00.000Z" };
 
-test("enumerarea foloseste colectia dedicata ca sursa canonica", async () => {
+test("enumerarea citeste starea YouTube doar din colectia ei", async () => {
   const reader = createYoutubeStateReader({
     guildModel: guildModelOf([{
       _id: "g1",
@@ -65,7 +58,7 @@ test("enumerarea foloseste colectia dedicata ca sursa canonica", async () => {
   assert.equal(guilds[0].youtubeNotificationsEnabled, true);
 });
 
-test("campurile de guild din afara feliei raman din documentul vechi", async () => {
+test("campurile de guild din afara feliei vin din documentul serverului", async () => {
   const reader = createYoutubeStateReader({
     guildModel: guildModelOf([{
       _id: "g1",
@@ -80,61 +73,6 @@ test("campurile de guild din afara feliei raman din documentul vechi", async () 
 
   assert.equal(guilds[0].timezone, "UTC");
   assert.equal(guilds[0].notificationChannelId, "canal-general");
-});
-
-test("un camp absent din copia dedicata e completat din documentul vechi", async () => {
-  const reader = createYoutubeStateReader({
-    guildModel: guildModelOf([{
-      _id: "g1",
-      youtubeChannels: [subscription],
-      youtubeMessageTemplate: "sablon vechi"
-    }]),
-    stateModel: stateModelOf([{ _id: "g1", youtubeChannels: [subscription] }])
-  });
-
-  const guilds = await reader.listActiveGuilds();
-
-  assert.equal(guilds[0].youtubeMessageTemplate, "sablon vechi");
-});
-
-test("copia dedicata lipsa e raportata si refacuta din documentul vechi", async () => {
-  const writes: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> }> = [];
-  const missing: string[] = [];
-  const reader = createYoutubeStateReader({
-    guildModel: guildModelOf([{
-      _id: "g1",
-      youtubeChannels: [subscription],
-      youtubeNotificationChannelId: "vechi"
-    }]),
-    stateModel: stateModelOf([], writes),
-    onMissingCopy: guildId => missing.push(guildId)
-  });
-
-  const guilds = await reader.listActiveGuilds();
-
-  assert.deepEqual(missing, ["g1"]);
-  assert.equal(guilds[0].youtubeNotificationChannelId, "vechi");
-  assert.equal(writes.length, 1);
-  assert.deepEqual(writes[0].filter, { _id: "g1" });
-  assert.deepEqual(writes[0].update, {
-    $set: { youtubeChannels: [subscription], youtubeNotificationChannelId: "vechi" }
-  });
-});
-
-test("o reparare esuata e raportata, dar enumerarea continua cu datele vechi", async () => {
-  const failures: Array<{ guildId: string; error: unknown }> = [];
-  const reader = createYoutubeStateReader({
-    guildModel: guildModelOf([{ _id: "g1", youtubeChannels: [subscription], youtubeNotificationsEnabled: true }]),
-    stateModel: stateModelOf([], [], true),
-    onRepairFailed: (guildId, error) => failures.push({ guildId, error })
-  });
-
-  const guilds = await reader.listActiveGuilds();
-
-  assert.equal(guilds.length, 1);
-  assert.equal(guilds[0].youtubeNotificationsEnabled, true);
-  assert.equal(failures.length, 1);
-  assert.equal(failures[0].guildId, "g1");
 });
 
 test("un guild activ doar in colectia dedicata e enumerat cu restul setarilor lui", async () => {
@@ -155,7 +93,7 @@ test("un guild activ doar in colectia dedicata e enumerat cu restul setarilor lu
   assert.equal(guilds[0].timezone, "UTC");
 });
 
-test("un guild dedicat fara document vechi ramane enumerat", async () => {
+test("un server fara document propriu ramane enumerat", async () => {
   const reader = createYoutubeStateReader({
     guildModel: guildModelOf([]),
     stateModel: stateModelOf([{ _id: "g9", youtubeChannels: [subscription] }])
@@ -166,14 +104,14 @@ test("un guild dedicat fara document vechi ramane enumerat", async () => {
   assert.deepEqual(guilds.map(guild => guild._id), ["g9"]);
 });
 
-test("documentele vechi fara guild activ dedicat nu produc citiri suplimentare", async () => {
+test("serverele se cauta o singura data, dupa ID, doar cand exista abonamente", async () => {
   const calls: RecordedFind[] = [];
-  const reader = createYoutubeStateReader({
-    guildModel: guildModelOf([{ _id: "g1", youtubeChannels: [subscription] }], calls),
+  await createYoutubeStateReader({ guildModel: guildModelOf([], calls), stateModel: stateModelOf([]) }).listActiveGuilds();
+  assert.deepEqual(calls, []);
+
+  await createYoutubeStateReader({
+    guildModel: guildModelOf([{ _id: "g1" }], calls),
     stateModel: stateModelOf([{ _id: "g1", youtubeChannels: [subscription] }])
-  });
-
-  await reader.listActiveGuilds();
-
-  assert.equal(calls.length, 1);
+  }).listActiveGuilds();
+  assert.deepEqual(calls, [{ filter: { _id: { $in: ["g1"] } } }]);
 });

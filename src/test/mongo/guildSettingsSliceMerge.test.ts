@@ -7,25 +7,12 @@ import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
 import { YOUTUBE_FIELDS } from "../../shared/guildYoutubeFields.js";
 import type { GuildSettings } from "../../features/guild-config/guildSettingsTypes.js";
 
-interface SliceWrite {
-  filter: Record<string, unknown>;
-  update: Record<string, unknown>;
-  options?: Record<string, unknown>;
-}
-
 function sliceModel(
-  documents: Record<string, Record<string, unknown>>,
-  writes: SliceWrite[] = [],
-  failWrites = false
+  documents: Record<string, Record<string, unknown>>
 ) {
   return {
     findById(id: string) {
       return { lean: async () => documents[id] ?? null };
-    },
-    async updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>) {
-      if (failWrites) throw new Error("mongo indisponibil");
-      writes.push({ filter, update, options });
-      return { acknowledged: true };
     }
   };
 }
@@ -49,7 +36,7 @@ function build(context: Omit<Parameters<typeof createGuildSettings>[0], "env" | 
   });
 }
 
-test("felia dedicata invinge documentul vechi pentru campurile ei", async () => {
+test("setarile unui server se compun din documentul lui si din colectiile dedicate", async () => {
   const runtime = build({
     GuildModel: guildModel({ g1: { _id: "g1", threatProtectionEnabled: false, newAccountAlertChannelId: "canal-10", notificationChannelId: "canal" } }),
     guildSlices: [{ domain: "security", fields: SECURITY_FIELDS, model: sliceModel({ g1: { _id: "g1", threatProtectionEnabled: true, newAccountAlertChannelId: "canal-50" } }) }]
@@ -60,66 +47,6 @@ test("felia dedicata invinge documentul vechi pentru campurile ei", async () => 
   assert.equal(settings?.threatProtectionEnabled, true);
   assert.equal(settings?.newAccountAlertChannelId, "canal-50");
   assert.equal(settings?.notificationChannelId, "canal");
-});
-
-test("un camp absent din copia dedicata e completat din documentul vechi", async () => {
-  const runtime = build({
-    GuildModel: guildModel({ g2: { _id: "g2", threatProtectionEnabled: true, warningChannelId: "avertismente" } }),
-    guildSlices: [{ domain: "security", fields: SECURITY_FIELDS, model: sliceModel({ g2: { _id: "g2", threatProtectionEnabled: false } }) }]
-  });
-
-  const settings = await runtime.getGuildSettings("g2");
-
-  assert.equal(settings?.threatProtectionEnabled, false);
-  assert.equal(settings?.warningChannelId, "avertismente");
-});
-
-test("copia dedicata lipsa e raportata si refacuta din documentul vechi", async () => {
-  const writes: SliceWrite[] = [];
-  const missing: Array<[string, string]> = [];
-  const runtime = build({
-    GuildModel: guildModel({ g3: { _id: "g3", threatProtectionEnabled: true, newAccountAlertChannelId: "canal-25" } }),
-    guildSlices: [{ domain: "security", fields: SECURITY_FIELDS, model: sliceModel({}, writes) }],
-    onSliceCopyMissing: (domain, guildId) => missing.push([domain, guildId])
-  });
-
-  const settings = await runtime.getGuildSettings("g3");
-
-  assert.equal(settings?.threatProtectionEnabled, true);
-  assert.deepEqual(missing, [["security", "g3"]]);
-  assert.equal(writes.length, 1);
-  assert.deepEqual(writes[0].filter, { _id: "g3" });
-  assert.deepEqual(writes[0].update, { $setOnInsert: { threatProtectionEnabled: true, newAccountAlertChannelId: "canal-25" } });
-  assert.equal(writes[0].options?.upsert, true);
-});
-
-test("un guild fara nimic in domeniu nu produce o copie dedicata goala", async () => {
-  const writes: SliceWrite[] = [];
-  const missing: string[] = [];
-  const runtime = build({
-    GuildModel: guildModel({ g4: { _id: "g4", notificationChannelId: "canal" } }),
-    guildSlices: [{ domain: "security", fields: SECURITY_FIELDS, model: sliceModel({}, writes) }],
-    onSliceCopyMissing: (_domain, guildId) => missing.push(guildId)
-  });
-
-  await runtime.getGuildSettings("g4");
-
-  assert.deepEqual(writes, []);
-  assert.deepEqual(missing, []);
-});
-
-test("o reparare esuata e raportata, iar citirea intoarce datele vechi", async () => {
-  const failures: Array<[string, string]> = [];
-  const runtime = build({
-    GuildModel: guildModel({ g5: { _id: "g5", threatProtectionEnabled: true } }),
-    guildSlices: [{ domain: "security", fields: SECURITY_FIELDS, model: sliceModel({}, [], true) }],
-    onSliceRepairFailed: (domain, guildId) => failures.push([domain, guildId])
-  });
-
-  const settings = await runtime.getGuildSettings("g5");
-
-  assert.equal(settings?.threatProtectionEnabled, true);
-  assert.deepEqual(failures, [["security", "g5"]]);
 });
 
 test("fiecare domeniu isi imbina doar propriile campuri", async () => {
@@ -173,4 +100,9 @@ test("fara felii configurate citirea ramane exact pe documentul vechi", async ()
 
   assert.equal(settings?.threatProtectionEnabled, true);
   assert.deepEqual(reads, ["g9"]);
+});
+
+test("un server fara niciun document nu are setari", async () => {
+  const runtime = build({ GuildModel: guildModel({}), guildSlices: [{ domain: "security", fields: SECURITY_FIELDS, model: sliceModel({}) }] });
+  assert.equal(await runtime.getGuildSettings("g10"), null);
 });

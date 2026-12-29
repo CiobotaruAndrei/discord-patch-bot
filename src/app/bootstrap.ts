@@ -41,12 +41,6 @@ const operationJournal = createOperationJournalRuntime({
   GuildDeadLetterModel: repositories.GuildDeadLetterModel,
   PlayerCountWatchModel: repositories.PlayerCountWatchModel,
   approvalModels: [repositories.PermissionRequestModel, repositories.AdRequestModel],
-  guildSliceModels: {
-    moderation: repositories.GuildModerationModel,
-    security: repositories.GuildSecurityModel,
-    youtube: repositories.GuildYoutubeStateModel,
-    "future-release": repositories.GuildFutureReleaseModel
-  },
   transactionRunner: repositories.transactionRunner,
   logger
 });
@@ -84,26 +78,8 @@ function buildAppRuntime(role: BotRole): AppRuntime {
       loadFetchSnapshot: snapshots.loadFetchSnapshot,
       loadDealsFetchSnapshots: snapshots.loadDealsFetchSnapshots,
       loadSourceHealth: snapshots.loadSourceHealth,
-      operatorActivity: repositories.operatorActivity,
       getOutboxPaused,
-      GuildModel: repositories.GuildModel,
-      GuildAuditLogModel: repositories.GuildAuditLogModel,
-      GuildModerationModel: repositories.GuildModerationModel,
-      GuildSecurityModel: repositories.GuildSecurityModel,
-      PermissionRequestModel: repositories.PermissionRequestModel,
-      ProtectedResourceModel: repositories.ProtectedResourceModel,
-      WebhookSnapshotModel: repositories.WebhookSnapshotModel,
-      MassModerationModel: repositories.MassModerationModel,
-      RaidSnapshotModel: repositories.RaidSnapshotModel,
-      RaidIncidentModel: repositories.RaidIncidentModel,
-      AuditEntryClaimModel: repositories.AuditEntryClaimModel,
-      ModerationCaseModel: repositories.ModerationCaseModel,
-      AdRequestModel: repositories.AdRequestModel,
-      AdAttemptModel: repositories.AdAttemptModel,
-      NewAccountAlertDeliveryModel: repositories.NewAccountAlertDeliveryModel,
-      ChannelLockRecoveryModel: repositories.ChannelLockRecoveryModel,
-      raidIntervention: repositories.raidIntervention,
-      departedGuildStore: repositories.departedGuildStore
+      ...repositories
     },
     commands, scrapers,
     recoverOperationJournal: () => operationJournal.recoverPending({ olderThanMs: OPERATION_JOURNAL_RECOVERY_MIN_AGE_MS, limit: OPERATION_JOURNAL_RECOVERY_LIMIT }),

@@ -21,6 +21,12 @@ type TestGuildExtra = {
   channels?: { fetch(channelId: string): Promise<{ id?: string; send?: (payload: unknown) => Promise<unknown>; permissionsFor?: (memberId: string) => { has(permission: bigint): boolean } | null } | null> };
 };
 
+type HandlerDeps = Parameters<typeof moderationInteractionHandler.createModerationInteractionHandler>[0];
+
+function moderationHandlerWith(deps: Omit<HandlerDeps, "GuildModerationModel">) {
+  return moderationInteractionHandler.createModerationInteractionHandler({ ...deps, GuildModerationModel: deps.GuildModel });
+}
+
 function options(userId: string, reason: string | null = null, selectedChannel: { id: string; send(payload: unknown): Promise<unknown>; permissionsFor(memberId: string): { has(permission: bigint): boolean } } | null = null) {
   return {
     getUser: () => ({ id: userId, username: "target" }),
@@ -81,7 +87,7 @@ test("remove-timeout restaureaza sanctiunea Discord daca eliminarea din persiste
       timeoutCalls.push(duration);
     }
   };
-  const handler = moderationInteractionHandler.createModerationInteractionHandler({
+  const handler = moderationHandlerWith({
     GuildModel: {
       findOne: async () => ({ moderationTimeouts: [activeRecord] }),
       findOneAndUpdate: async () => { throw new Error("Mongo picat"); },
@@ -106,7 +112,7 @@ test("remove-timeout restaureaza sanctiunea Discord daca eliminarea din persiste
 test("/warn list grupeaza dupa utilizator: total activ per user, sortat descrescator, o singura intrare (raport post-#699, #5)", async () => {
   const replies: Array<{ content?: string }> = [];
   const base = Date.parse("2026-07-16T12:00:00.000Z");
-  const handler = moderationInteractionHandler.createModerationInteractionHandler({
+  const handler = moderationHandlerWith({
     GuildModel: {
       findOne: async () => ({
         moderationTimeouts: [],
@@ -150,7 +156,7 @@ test("warn-ul compenseaza exact inregistrarea curenta daca livrarea pe canal esu
     user: { id: "user-1", username: "target" },
     roles: { highest: { position: 10 } }
   };
-  const handler = moderationInteractionHandler.createModerationInteractionHandler({
+  const handler = moderationHandlerWith({
     GuildModel: {
       findOne: async () => null,
       findOneAndUpdate: async (filter, update) => {
@@ -210,7 +216,7 @@ test("warn livreaza mesajul cu this legat de canal, nu printr-un send detasat (a
     user: { id: "user-1", username: "target" },
     roles: { highest: { position: 10 } }
   };
-  const handler = moderationInteractionHandler.createModerationInteractionHandler({
+  const handler = moderationHandlerWith({
     GuildModel: {
       findOne: async () => null,
       findOneAndUpdate: async () => ({
@@ -245,7 +251,7 @@ test("warn: daca livrarea SI compensarea esueaza, userul afla ca warn-ul ramane 
     user: { id: "user-1", username: "target" },
     roles: { highest: { position: 10 } }
   };
-  const handler = moderationInteractionHandler.createModerationInteractionHandler({
+  const handler = moderationHandlerWith({
     GuildModel: {
       findOne: async () => null,
       findOneAndUpdate: async (filter: Record<string, unknown>) => {
@@ -276,7 +282,7 @@ test("warn: daca livrarea SI compensarea esueaza, userul afla ca warn-ul ramane 
 test("unban foloseste API-ul de bans al guild-ului fara a cere membrul prezent", async () => {
   const removals: Array<{ userId: string; reason?: string }> = [];
   const replies: unknown[] = [];
-  const handler = moderationInteractionHandler.createModerationInteractionHandler({
+  const handler = moderationHandlerWith({
     GuildModel: {
       findOne: async () => null,
       findOneAndUpdate: async () => null,
@@ -309,7 +315,7 @@ test("remove-timeout refuza un mute si indica exact comanda opusa fara sa modifi
   let timeoutCalls = 0;
   const replies: string[] = [];
   const mute = { userId: "user-1", username: "target", moderatorId: "admin-1", appliedAt: new Date(), expiresAt: new Date(Date.now() + 60_000) };
-  const handler = moderationInteractionHandler.createModerationInteractionHandler({
+  const handler = moderationHandlerWith({
     GuildModel: {
       findOne: async () => ({ moderationMutes: [mute], moderationTimeouts: [] }),
       findOneAndUpdate: async () => null,
@@ -334,7 +340,7 @@ test("eliminarea sanctiunii refuza starea corupta cu timeout si mute simultan", 
   let timeoutCalls = 0;
   const replies: string[] = [];
   const base = { userId: "user-1", username: "target", moderatorId: "admin-1", appliedAt: new Date(), expiresAt: new Date(Date.now() + 60_000) };
-  const handler = moderationInteractionHandler.createModerationInteractionHandler({
+  const handler = moderationHandlerWith({
     GuildModel: {
       findOne: async () => ({ moderationMutes: [base], moderationTimeouts: [base] }),
       findOneAndUpdate: async () => null,
@@ -363,7 +369,7 @@ test("warn configureaza atomic canalul selectat numai dupa verificarea permisiun
     permissionsFor: () => ({ has: () => true }),
     send: async (payload: unknown) => { sent.push(payload); return payload; }
   };
-  const handler = moderationInteractionHandler.createModerationInteractionHandler({
+  const handler = moderationHandlerWith({
     GuildModel: {
       findOne: async () => null,
       findOneAndUpdate: async () => ({ moderationWarnings: [{ userId: "user-1" }], moderationWarnBanLimit: 0 }),
@@ -389,7 +395,7 @@ test("warn nu salveaza canalul si avertismentul cand permisiunile nu pot fi veri
   const replies: string[] = [];
   const target = { id: "user-1", user: { id: "user-1", username: "target" }, roles: { highest: { position: 10 } } };
   const selectedChannel = { id: "warn-channel", permissionsFor: () => ({ has: () => false }), send: async (payload: unknown) => payload };
-  const handler = moderationInteractionHandler.createModerationInteractionHandler({
+  const handler = moderationHandlerWith({
     GuildModel: {
       findOne: async () => null,
       findOneAndUpdate: async () => null,
@@ -412,7 +418,7 @@ test("warn nu salveaza canalul si avertismentul cand permisiunile nu pot fi veri
 
 test("warn-ban-limit afiseaza valoarea anterioara si valoarea noua", async () => {
   const replies: string[] = [];
-  const handler = moderationInteractionHandler.createModerationInteractionHandler({
+  const handler = moderationHandlerWith({
     GuildModel: {
       findOne: async () => null,
       findOneAndUpdate: async () => ({ moderationWarnBanLimit: 3 }),
@@ -437,7 +443,7 @@ test("warn-ban-limit afiseaza valoarea anterioara si valoarea noua", async () =>
 test("/warn add nu schimba canalul de avertismente cand Discord nu raspunde, ci doar cand canalul nu mai exista", async () => {
   async function warnWith(code: number): Promise<{ channelWrites: number; failed: boolean }> {
     let channelWrites = 0;
-    const handler = moderationInteractionHandler.createModerationInteractionHandler({
+    const handler = moderationHandlerWith({
       GuildModel: {
         findOne: async () => null,
         findOneAndUpdate: async () => ({ moderationWarnings: [], moderationWarnBanLimit: 0 }),

@@ -29,7 +29,7 @@ import { createGuildSettingsInvalidationChannel } from "../infra/redis/guildSett
 import { createThreatEngineMonitor } from "../features/threat-inspection/threatEngineMonitor.js";
 import { stopIsolatedInspection } from "../features/threat-inspection/isolatedInspection.js";
 import { createModerationLifecycleRuntime } from "../features/moderation/moderationLifecycleRuntime.js";
-import { moderationStateModel } from "../features/moderation/moderationStore.js";
+import { createModerationStore } from "../features/moderation/moderationStore.js";
 import { createGatewayFeatureRuntimes, createInactiveGatewayFeatureRuntimes, reconcileNewAccountAlertsOnBoot } from "./runtime/gatewayFeatureRuntimes.js";
 import { namedTask } from "./runtime/backgroundTask.js";
 import { createIdleSchedulerFeatureTasks, createSchedulerFeatureTasks } from "./runtime/schedulerFeatureTasks.js";
@@ -149,7 +149,7 @@ function composeGatewayFeatures(deps: SharedRuntimeDeps & GatewayCapabilities, s
 }
 
 function composeModerationLifecycle({ mongo }: SharedRuntimeDeps): ModerationLifecycle {
-  return createModerationLifecycleRuntime(moderationStateModel(mongo.GuildModel, mongo.GuildModerationModel, mongo.logger), mongo.logger);
+  return createModerationLifecycleRuntime(createModerationStore(mongo.GuildModel, mongo.GuildModerationModel), mongo.logger);
 }
 
 function composeSchedulerTasks(

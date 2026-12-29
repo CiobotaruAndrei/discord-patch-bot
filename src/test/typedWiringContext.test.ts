@@ -9,7 +9,7 @@ const mongoContext = (await import("../infra/mongo/mongoContext.js")).default;
 const sourceRegistry = (await import("../app/runtimeComposition.js")).sourceRegistry;
 
 const MONGO_CONTEXT_KEYS = [
-  "logger", "env", "withMongoRetry", "GuildModel", "NotificationOutboxModel", "NotificationOutboxSentModel",
+  "logger", "env", "withMongoRetry", "collections",
   "adminAlert", "getGuildSettings",
   "SUPPORTED_CURRENCIES", "DEFAULT_CURRENCY", "formatPrice", "requestContext"
 ];

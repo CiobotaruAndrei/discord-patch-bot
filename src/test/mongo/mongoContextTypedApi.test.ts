@@ -11,12 +11,12 @@ process.env.DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || "test-client-id
 type Mod = typeof import("../../infra/mongo/mongoContext.js")["default"];
 type Expect<T extends true> = T;
 
-export type _GuildModelIsRoutedPort = Expect<Mod["GuildModel"] extends RoutedGuildWrites ? true : false>;
-export type _GuildModelHasNoUnroutedBulkWrites = Expect<Extract<keyof Mod["GuildModel"], "updateMany" | "bulkWrite" | "deleteMany" | "replaceOne"> extends never ? true : false>;
+export type _GuildModelIsRoutedPort = Expect<Mod["collections"]["GuildModel"] extends RoutedGuildWrites ? true : false>;
+export type _GuildModelHasNoUnroutedBulkWrites = Expect<Extract<keyof Mod["collections"]["GuildModel"], "updateMany" | "bulkWrite" | "deleteMany" | "replaceOne"> extends never ? true : false>;
 type IsAny<T> = 0 extends (1 & T) ? true : false;
 type ModelDoc<M> = M extends Model<infer D> ? D : never;
-export type _GuildModelNotAny = Expect<IsAny<Mod["GuildModel"]> extends false ? true : false>;
-export type _OutboxDocNotAny = Expect<IsAny<ModelDoc<Mod["NotificationOutboxModel"]>> extends false ? true : false>;
+export type _GuildModelNotAny = Expect<IsAny<Mod["collections"]["GuildModel"]> extends false ? true : false>;
+export type _OutboxDocNotAny = Expect<IsAny<ModelDoc<Mod["collections"]["NotificationOutboxModel"]>> extends false ? true : false>;
 export type _CacheSizeIsNumberFn = Expect<
   Mod["getGuildCacheSize"] extends () => number ? (number extends ReturnType<Mod["getGuildCacheSize"]> ? true : false) : false
 >;
@@ -33,8 +33,7 @@ export type _ActiveLocksIsMap = Expect<
 const mongoContext = (await import("../../infra/mongo/mongoContext.js")).default;
 
 const MODEL_KEYS = [
-  "CircuitBreakerModel", "SystemModel", "JobLockModel", "AdminAlertCooldownModel",
-  "FetchSnapshotModel", "GuildSeenDiscountModel", "GuildSeenUpdateModel", "NotificationOutboxModel",
+  "GuildSeenDiscountModel", "GuildSeenUpdateModel", "NotificationOutboxModel",
   "NotificationOutboxSentModel"
 ];
 
@@ -48,7 +47,7 @@ const FUNCTION_KEYS = [
 ];
 
 test("GuildModel e portul rutat pe felii: scrierile trec prin rutare, iar updateMany nu exista ca sa nu ocoleasca rutarea", () => {
-  const guildModel: unknown = Reflect.get(mongoContext, "GuildModel");
+  const guildModel: unknown = mongoContext.collections.GuildModel;
   assert.ok(isRecord(guildModel), "GuildModel e un obiect");
   for (const method of ["updateOne", "findOneAndUpdate", "findOne", "countDocuments", "exists", "find", "findById"]) {
     assert.equal(typeof guildModel[method], "function", `GuildModel.${method}`);
@@ -56,10 +55,10 @@ test("GuildModel e portul rutat pe felii: scrierile trec prin rutare, iar update
   assert.equal(guildModel.updateMany, undefined);
 });
 
-test("mongoContext expune cele 12 modele Mongoose ca obiecte/constructoare definite", () => {
+test("mongoContext expune colectiile Mongoose ca obiecte/constructoare definite", () => {
   for (const key of MODEL_KEYS) {
-    assert.notEqual((mongoContext as Record<string, unknown>)[key], undefined, `${key} definit`);
-    assert.equal(typeof (mongoContext as Record<string, unknown>)[key], "function", `${key} e un model Mongoose (constructor)`);
+    assert.notEqual((mongoContext.collections as Record<string, unknown>)[key], undefined, `${key} definit`);
+    assert.equal(typeof (mongoContext.collections as Record<string, unknown>)[key], "function", `${key} e un model Mongoose (constructor)`);
   }
 });
 

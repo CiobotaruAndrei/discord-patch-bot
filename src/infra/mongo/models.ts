@@ -35,7 +35,6 @@ export function guildChangePublisher(bus: GuildSettingsEventBus) {
   };
 }
 
-
 export interface MongoModelsContext {
   mongoose: typeof Mongoose;
   SUPPORTED_CURRENCIES: CurrencyRegistry;
@@ -153,42 +152,18 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
   guildSchema.index({ digestEnabled: 1, digestChannelId: 1 }, { background: true });
   guildSchema.index({ playerCountSubscribed: 1, playerCountChannelId: 1 }, { background: true });
 
-  const publishChange = guildChangePublisher(context.guildSettingsBus);
-  guildSchema.post("updateOne", publishChange);
-  guildSchema.post("updateMany", publishChange);
-  guildSchema.post("findOneAndUpdate", publishChange);
-  guildSchema.post("deleteOne", publishChange);
-
-  guildModerationStateSchema.post("updateOne", publishChange);
-  guildModerationStateSchema.post("updateMany", publishChange);
-  guildModerationStateSchema.post("findOneAndUpdate", publishChange);
-  guildModerationStateSchema.post("deleteOne", publishChange);
-
-  const GuildModel = mongoose.model("Guild", guildSchema);
-  const GuildModerationModel = mongoose.model("GuildModeration", guildModerationStateSchema, "guildModeration");
-
   const { guildSecurityStateSchema } = buildGuildSecuritySchemas({
     mongoose, botObservationSchema, lockedChannelPermissionSchema
   });
-  guildSecurityStateSchema.post("updateOne", publishChange);
-  guildSecurityStateSchema.post("updateMany", publishChange);
-  guildSecurityStateSchema.post("findOneAndUpdate", publishChange);
-  guildSecurityStateSchema.post("deleteOne", publishChange);
-  const GuildSecurityModel = mongoose.model("GuildSecurity", guildSecurityStateSchema, "guildSecurity");
 
   const { guildYoutubeStateSchema } = buildGuildYoutubeStateSchemas({ mongoose, youtubeChannelSchema, youtubeChannelRouteSchema });
-  guildYoutubeStateSchema.post("updateOne", publishChange);
-  guildYoutubeStateSchema.post("updateMany", publishChange);
-  guildYoutubeStateSchema.post("findOneAndUpdate", publishChange);
-  guildYoutubeStateSchema.post("deleteOne", publishChange);
-  const GuildYoutubeStateModel = mongoose.model("GuildYoutubeState", guildYoutubeStateSchema, "guildYoutubeState");
 
   const { guildFutureReleaseStateSchema } = buildGuildFutureReleaseSchemas({ mongoose, futureReleaseGameSchema });
-  guildFutureReleaseStateSchema.post("updateOne", publishChange);
-  guildFutureReleaseStateSchema.post("updateMany", publishChange);
-  guildFutureReleaseStateSchema.post("findOneAndUpdate", publishChange);
-  guildFutureReleaseStateSchema.post("deleteOne", publishChange);
-  const GuildFutureReleaseModel = mongoose.model("GuildFutureReleaseState", guildFutureReleaseStateSchema, "guildFutureReleaseState");
+
+  const publishChange = guildChangePublisher(context.guildSettingsBus);
+  for (const schema of [guildSchema, guildModerationStateSchema, guildSecurityStateSchema, guildYoutubeStateSchema, guildFutureReleaseStateSchema]) {
+    for (const operation of ["updateOne", "updateMany", "findOneAndUpdate", "deleteOne"] as const) schema.post(operation, publishChange);
+  }
 
   const {
     circuitBreakerSchema,
@@ -221,50 +196,16 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     userComplaintSchema,
     operationJournalSchema
   } = buildOperationalSchemas({ mongoose, ONE_DAY_MS });
-  const CircuitBreakerModel = mongoose.model("CircuitBreaker", circuitBreakerSchema);
-  const SystemModel = mongoose.model("System", systemSchema);
-  const JobLockModel = mongoose.model("JobLock", jobLockSchema);
-  const AdminAlertCooldownModel = mongoose.model("AdminAlertCooldown", adminAlertCooldownSchema);
-  const GuildDepartureModel = mongoose.model("GuildDeparture", guildDepartureSchema, "guildDepartures");
-  const FetchSnapshotModel = mongoose.model("FetchSnapshot", fetchSnapshotSchema);
-  const PlayerCountSnapshotModel = mongoose.model("PlayerCountSnapshot", playerCountSnapshotSchema, "playerCountSnapshots");
-  const PlayerCountHistoryModel = mongoose.model("PlayerCountHistory", playerCountHistorySchema, "playerCountHistory");
-  const ReviewTrendSnapshotModel = mongoose.model("ReviewTrendSnapshot", reviewTrendSnapshotSchema, "reviewTrendSnapshots");
-  const DealPriceSnapshotModel = mongoose.model("DealPriceSnapshot", dealPriceSnapshotSchema, "dealPriceSnapshots");
-  const NewAccountAlertDeliveryModel = mongoose.model("NewAccountAlertDelivery", newAccountAlertDeliverySchema, "newAccountAlertDeliveries");
-  const ChannelLockRecoveryModel = mongoose.model("ChannelLockRecovery", channelLockRecoverySchema, "channelLockRecoveries");
-  const PlayerCountRecordModel = mongoose.model("PlayerCountRecord", playerCountRecordSchema, "playerCountRecords");
-  const PlayerCountWatchModel = mongoose.model("PlayerCountWatch", playerCountWatchSchema, "guildPlayerCountWatch");
-  const PermissionRequestModel = mongoose.model("PermissionRequest", permissionRequestSchema, "guildPermissionRequests");
-  const ProtectedResourceModel = mongoose.model("ProtectedResource", protectedResourceSchema, "guildProtectedResources");
-  const WebhookSnapshotModel = mongoose.model("WebhookSnapshot", webhookSnapshotSchema, "guildWebhookSnapshots");
-  const MassModerationModel = mongoose.model("MassModerationWindow", massModerationWindowSchema, "guildMassModerationWindows");
-  const RaidSnapshotModel = mongoose.model("RaidSnapshot", raidSnapshotSchema, "guildRaidSnapshots");
-  const AuditEntryClaimModel = mongoose.model("AuditEntryClaim", auditEntryClaimSchema, "guildAuditEntryClaims");
-  const RaidIncidentModel = mongoose.model("RaidIncident", raidIncidentSchema, "guildRaidIncidents");
-  const AdRequestModel = mongoose.model("AdRequest", adRequestSchema, "guildAdRequests");
-  const AdAttemptModel = mongoose.model("AdAttempt", adAttemptSchema, "guildAdAttempts");
-  const PersonalPriceAlertModel = mongoose.model("PersonalPriceAlert", personalPriceAlertSchema, "personalPriceAlerts");
-  const OperatorActivityModel = mongoose.model("OperatorActivity", operatorActivitySchema, "operatorActivity");
-  const ModerationCaseModel = mongoose.model("ModerationCase", moderationCaseSchema, "guildModerationCases");
-  const BugReportModel = mongoose.model("BugReport", bugReportSchema, "bugReports");
-  const UserComplaintModel = mongoose.model("UserComplaint", userComplaintSchema, "userComplaints");
-  const OperationJournalModel = mongoose.model("OperationJournal", operationJournalSchema, "operationJournal");
 
   const { guildAuditLogSchema } = buildAuditLogSchemas({ mongoose, ONE_DAY_MS, env });
-  const GuildAuditLogModel = mongoose.model("GuildAuditLog", guildAuditLogSchema, "guildAuditLogs");
 
   const { guildConfigBackupSchema } = buildConfigBackupSchemas({ mongoose });
-  const GuildConfigBackupModel = mongoose.model("GuildConfigBackup", guildConfigBackupSchema, "guildConfigBackups");
 
   const { guildSuggestedCommandSchema } = buildSuggestedCommandSchemas({ mongoose });
-  const GuildSuggestedCommandModel = mongoose.model("GuildSuggestedCommand", guildSuggestedCommandSchema, "guildSuggestedCommands");
 
   const { guildYoutubeErrorSchema } = buildYoutubeErrorLogSchemas({ mongoose });
-  const GuildYoutubeErrorModel = mongoose.model("GuildYoutubeError", guildYoutubeErrorSchema, "guildYoutubeErrors");
 
   const { guildDeadLetterSchema } = buildDeadLetterLogSchemas({ mongoose });
-  const GuildDeadLetterModel = mongoose.model("GuildDeadLetter", guildDeadLetterSchema, "guildDeadLetters");
 
   const {
     guildSeenDiscountSchema,
@@ -272,70 +213,75 @@ function buildMongoModelsFrom(context: MongoModelsContext) {
     guildSeenYoutubeSchema,
     guildSeenDlcSchema
   } = buildSeenSchemas({ mongoose, ONE_DAY_MS, env });
-  const GuildSeenDiscountModel = mongoose.model("GuildSeenDiscount", guildSeenDiscountSchema, "guildSeenDiscounts");
-  const GuildSeenUpdateModel = mongoose.model("GuildSeenUpdate", guildSeenUpdateSchema, "guildSeenUpdates");
-  const GuildSeenYoutubeModel = mongoose.model("GuildSeenYoutube", guildSeenYoutubeSchema, "guildSeenYoutube");
-  const GuildSeenDlcModel = mongoose.model("GuildSeenDlc", guildSeenDlcSchema, "guildSeenDlc");
 
   const {
     notificationOutboxSchema,
     notificationOutboxSentSchema
   } = buildOutboxSchemas({ mongoose, ONE_DAY_MS, env });
-  const NotificationOutboxModel = mongoose.model("NotificationOutbox", notificationOutboxSchema, "notificationOutbox");
-  const NotificationOutboxSentModel = mongoose.model("NotificationOutboxSent", notificationOutboxSentSchema, "notificationOutboxSent");
 
   return {
-    GuildModel,
-    GuildModerationModel,
-    GuildSecurityModel,
-    GuildYoutubeStateModel,
-    GuildFutureReleaseModel,
-    GuildAuditLogModel,
-    GuildConfigBackupModel,
-    GuildSuggestedCommandModel,
-    GuildYoutubeErrorModel,
-    GuildDeadLetterModel,
-    CircuitBreakerModel,
-    SystemModel,
-    JobLockModel,
-    AdminAlertCooldownModel,
-    GuildDepartureModel,
-    FetchSnapshotModel,
-    PlayerCountSnapshotModel,
-    PlayerCountHistoryModel,
-    ReviewTrendSnapshotModel,
-    DealPriceSnapshotModel,
-    NewAccountAlertDeliveryModel,
-    ChannelLockRecoveryModel,
-    PlayerCountRecordModel,
-    PlayerCountWatchModel,
-    PermissionRequestModel,
-    ProtectedResourceModel,
-    WebhookSnapshotModel,
-    MassModerationModel,
-    RaidSnapshotModel,
-    AuditEntryClaimModel,
-    RaidIncidentModel,
-    AdRequestModel,
-    ModerationCaseModel,
-    PersonalPriceAlertModel,
-    OperatorActivityModel,
-    AdAttemptModel,
-    BugReportModel,
-    OperationJournalModel,
-    UserComplaintModel,
-    GuildSeenDiscountModel,
-    GuildSeenUpdateModel,
-    GuildSeenYoutubeModel,
-    GuildSeenDlcModel,
-    NotificationOutboxModel,
-    NotificationOutboxSentModel
+    infrastructure: {
+      CircuitBreakerModel: mongoose.model("CircuitBreaker", circuitBreakerSchema),
+      SystemModel: mongoose.model("System", systemSchema),
+      JobLockModel: mongoose.model("JobLock", jobLockSchema),
+      AdminAlertCooldownModel: mongoose.model("AdminAlertCooldown", adminAlertCooldownSchema),
+      GuildDepartureModel: mongoose.model("GuildDeparture", guildDepartureSchema, "guildDepartures"),
+      FetchSnapshotModel: mongoose.model("FetchSnapshot", fetchSnapshotSchema),
+      OperatorActivityModel: mongoose.model("OperatorActivity", operatorActivitySchema, "operatorActivity")
+    },
+    collections: {
+      GuildModel: mongoose.model("Guild", guildSchema),
+      GuildModerationModel: mongoose.model("GuildModeration", guildModerationStateSchema, "guildModeration"),
+      GuildSecurityModel: mongoose.model("GuildSecurity", guildSecurityStateSchema, "guildSecurity"),
+      GuildYoutubeStateModel: mongoose.model("GuildYoutubeState", guildYoutubeStateSchema, "guildYoutubeState"),
+      GuildFutureReleaseModel: mongoose.model("GuildFutureReleaseState", guildFutureReleaseStateSchema, "guildFutureReleaseState"),
+      PlayerCountSnapshotModel: mongoose.model("PlayerCountSnapshot", playerCountSnapshotSchema, "playerCountSnapshots"),
+      PlayerCountHistoryModel: mongoose.model("PlayerCountHistory", playerCountHistorySchema, "playerCountHistory"),
+      ReviewTrendSnapshotModel: mongoose.model("ReviewTrendSnapshot", reviewTrendSnapshotSchema, "reviewTrendSnapshots"),
+      DealPriceSnapshotModel: mongoose.model("DealPriceSnapshot", dealPriceSnapshotSchema, "dealPriceSnapshots"),
+      NewAccountAlertDeliveryModel: mongoose.model("NewAccountAlertDelivery", newAccountAlertDeliverySchema, "newAccountAlertDeliveries"),
+      ChannelLockRecoveryModel: mongoose.model("ChannelLockRecovery", channelLockRecoverySchema, "channelLockRecoveries"),
+      PlayerCountRecordModel: mongoose.model("PlayerCountRecord", playerCountRecordSchema, "playerCountRecords"),
+      PlayerCountWatchModel: mongoose.model("PlayerCountWatch", playerCountWatchSchema, "guildPlayerCountWatch"),
+      PermissionRequestModel: mongoose.model("PermissionRequest", permissionRequestSchema, "guildPermissionRequests"),
+      ProtectedResourceModel: mongoose.model("ProtectedResource", protectedResourceSchema, "guildProtectedResources"),
+      WebhookSnapshotModel: mongoose.model("WebhookSnapshot", webhookSnapshotSchema, "guildWebhookSnapshots"),
+      MassModerationModel: mongoose.model("MassModerationWindow", massModerationWindowSchema, "guildMassModerationWindows"),
+      RaidSnapshotModel: mongoose.model("RaidSnapshot", raidSnapshotSchema, "guildRaidSnapshots"),
+      AuditEntryClaimModel: mongoose.model("AuditEntryClaim", auditEntryClaimSchema, "guildAuditEntryClaims"),
+      RaidIncidentModel: mongoose.model("RaidIncident", raidIncidentSchema, "guildRaidIncidents"),
+      AdRequestModel: mongoose.model("AdRequest", adRequestSchema, "guildAdRequests"),
+      AdAttemptModel: mongoose.model("AdAttempt", adAttemptSchema, "guildAdAttempts"),
+      PersonalPriceAlertModel: mongoose.model("PersonalPriceAlert", personalPriceAlertSchema, "personalPriceAlerts"),
+      ModerationCaseModel: mongoose.model("ModerationCase", moderationCaseSchema, "guildModerationCases"),
+      BugReportModel: mongoose.model("BugReport", bugReportSchema, "bugReports"),
+      UserComplaintModel: mongoose.model("UserComplaint", userComplaintSchema, "userComplaints"),
+      OperationJournalModel: mongoose.model("OperationJournal", operationJournalSchema, "operationJournal"),
+      GuildAuditLogModel: mongoose.model("GuildAuditLog", guildAuditLogSchema, "guildAuditLogs"),
+      GuildConfigBackupModel: mongoose.model("GuildConfigBackup", guildConfigBackupSchema, "guildConfigBackups"),
+      GuildSuggestedCommandModel: mongoose.model("GuildSuggestedCommand", guildSuggestedCommandSchema, "guildSuggestedCommands"),
+      GuildYoutubeErrorModel: mongoose.model("GuildYoutubeError", guildYoutubeErrorSchema, "guildYoutubeErrors"),
+      GuildDeadLetterModel: mongoose.model("GuildDeadLetter", guildDeadLetterSchema, "guildDeadLetters"),
+      GuildSeenDiscountModel: mongoose.model("GuildSeenDiscount", guildSeenDiscountSchema, "guildSeenDiscounts"),
+      GuildSeenUpdateModel: mongoose.model("GuildSeenUpdate", guildSeenUpdateSchema, "guildSeenUpdates"),
+      GuildSeenYoutubeModel: mongoose.model("GuildSeenYoutube", guildSeenYoutubeSchema, "guildSeenYoutube"),
+      GuildSeenDlcModel: mongoose.model("GuildSeenDlc", guildSeenDlcSchema, "guildSeenDlc"),
+      NotificationOutboxModel: mongoose.model("NotificationOutbox", notificationOutboxSchema, "notificationOutbox"),
+      NotificationOutboxSentModel: mongoose.model("NotificationOutboxSent", notificationOutboxSentSchema, "notificationOutboxSent")
+    }
   };
 }
 
+export type FeatureCollections = ReturnType<typeof buildMongoModelsFrom>["collections"];
+
+function buildEveryModelFrom(context: MongoModelsContext) {
+  const { infrastructure, collections } = buildMongoModelsFrom(context);
+  return { ...infrastructure, ...collections };
+}
+
 const mongoModelsModule = {
-  buildFrom: buildMongoModelsFrom
+  buildFrom: buildEveryModelFrom,
+  buildGroupsFrom: buildMongoModelsFrom
 };
 
 export default mongoModelsModule;
-

@@ -1,5 +1,7 @@
 # Changelog
 
+- **Setarile de securitate, moderare, YouTube si future-release se citesc dintr-un singur loc.** La fiecare citire, botul se uita si in documentul vechi al serverului si repara copiile lipsa. Migrarea 26 muta la pornire orice setare ramasa acolo, fara sa inlocuiasca valorile folosite deja, apoi citirea veche nu mai exista. Fa o copie a bazei de date inainte de prima pornire cu aceasta versiune.
+- **Intern: o colectie noua din baza de date se declara o singura data,** in `infra/mongo/models.ts`. Inainte trebuia scrisa de mana in inca patru fisiere, iar una uitata oprea functia fara nicio eroare.
 - **`/bot-log` deosebeste o comanda reusita de una refuzata.** O valoare gresita, o permisiune lipsa sau o limita atinsa aparea ca „acces permis”. Acum apare „comanda refuzata”, cu motivul. La fel, `/warn add` si `/mute remove` terminate doar pe jumatate apar ca eroare.
 - **`bot_command_errors_total` numara numai erorile botului**, nu si comenzile refuzate din cauza valorilor primite.
 - **Intern: raspunsurile comenzilor au tip.** Prefixele „OK:”, „Info:”, „Atentie:” si „Eroare:” erau scrise de mana in aproape 300 de texte. Acum vin din `success`, `notice`, `warning` si `refusal` (`shared/commandReply.ts`), iar refuzul este aruncat, ca auditul sa nu il treaca drept reusita. Simularea tuturor comenzilor stie exact care au voie sa refuze.
