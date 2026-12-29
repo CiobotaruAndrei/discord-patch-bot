@@ -16,13 +16,14 @@ import { HASH_VERSION } from "../../native/fuzzy.js";
 
 import { deliversByDigest } from "./dailyDigestSchedule.js";
 import { persistGuildCycleState } from "./notificationCycleRepository.js";
+import { saveBaselinedStores, saveDiscountQueue, type SeenHashVersionField } from "./subscriptionStateRepository.js";
 import { buildDealsHashIndex, planDiscountFailure, planPendingDiscounts } from "./discountNotificationPlanner.js";
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
 import { loadNotificationFeed } from "./notificationFeedLoader.js";
 import { dealActionRows } from "../personal-alerts/dealActionRow.js";
 import { withLowestSeenPrice, type DealPricePoint } from "../game-info/dealPriceHistoryService.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "./notificationCycle.js";
-import { cronContextFor, subscriptionFilterFor, type NotificationKind } from "../../shared/notificationKinds.js";
+import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
 
 const NOTIFICATION_KIND: NotificationKind = "discount";
@@ -59,7 +60,7 @@ export interface DiscountNotificationServiceDeps {
   rollbackSeenDiscount: (guildId: string, hash: string) => Promise<MongoWriteResult>;
   loadSeenDiscountHashes: (guildId: string, candidateHashes?: string[]) => Promise<string[]>;
   seedSeenDiscounts: (guildId: string, hashes: string[]) => Promise<void>;
-  setSeenHashVersion: (guildId: string, field: "seenHashVersionUpdates" | "seenHashVersionDiscounts", version: number) => Promise<MongoWriteResult>;
+  setSeenHashVersion: (guildId: string, field: SeenHashVersionField, version: number) => Promise<MongoWriteResult>;
   disableDiscountsForChannelError: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
   reportRollbackFailure?: ReportRollbackFailure;
 
@@ -158,7 +159,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
         return;
       }
       if (orderedHashes.length) await seedSeenDiscounts(String(guild._id), orderedHashes);
-      await GuildModel.updateOne({ _id: guild._id }, { $set: { discountsBaselinedStores: DISCOUNT_STORES.filter(store => confirmedDiscountStores(deals).has(store)) } });
+      await saveBaselinedStores(GuildModel, String(guild._id), DISCOUNT_STORES.filter(store => confirmedDiscountStores(deals).has(store)));
       await setSeenHashVersion(String(guild._id), "seenHashVersionDiscounts", HASH_VERSION);
       logger("INFO", CRON_CONTEXT, `Re-baseline dedup reduceri pentru guild ${guild._id} (hashVersion -> ${HASH_VERSION}); ciclul curent nu trimite notificari`);
       return;
@@ -170,7 +171,7 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
       const awaitingRetry = new Set(oldPending.map(item => item.hash));
       const existing = orderedHashes.filter(hash => storeBaseline.confirmedNow.includes(String(dealsByHash.get(hash)?.store)) && !awaitingRetry.has(hash));
       await seedSeenDiscounts(String(guild._id), existing);
-      await GuildModel.updateOne({ _id: guild._id }, { $set: { discountsBaselinedStores: storeBaseline.next } });
+      await saveBaselinedStores(GuildModel, String(guild._id), storeBaseline.next);
       logger("INFO", CRON_CONTEXT, `Linia de start pentru ${storeBaseline.confirmedNow.join(", ")} salvata la primul raspuns complet pentru guild ${guild._id}; ofertele deja existente nu se trimit`);
     }
     const candidateHashes = Array.from(new Set([...oldPending.map(item => item.hash), ...orderedHashes]));
@@ -189,9 +190,8 @@ export function createDiscountNotificationService(deps: DiscountNotificationServ
     });
 
     const persistPending = (items: PendingDiscount[], dead: DeadLetterEntry[]) => persistGuildCycleState(
-      GuildModel, GuildDeadLetterModel, String(guild._id),
-      { ...subscriptionFilterFor({ kind: NOTIFICATION_KIND, guildId: String(guild._id), channelId: channel.id }), seenHashVersionDiscounts: HASH_VERSION },
-      { pendingDiscounts: items.slice(-PENDING_DISCOUNTS_LIMIT) }, dead
+      GuildDeadLetterModel, String(guild._id),
+      () => saveDiscountQueue(GuildModel, String(guild._id), channel.id, items.slice(-PENDING_DISCOUNTS_LIMIT)), dead
     );
     if (deliversByDigest(guild)) return persistPending(pending, []);
 

@@ -5,7 +5,8 @@ import type { ModerationCase, ModerationCaseRepository } from "./moderationCaseR
 import type { ModerationGuild } from "./moderationInteractionAdapters.js";
 import type { ModerationGuildModel } from "./moderationModel.js";
 import { liftRecordedBan } from "./recordedBan.js";
-import { findModerationRecordsForUser, removeModeration } from "./sanctionRepository.js";
+import { findModerationRecordsForUser } from "./moderationStateReader.js";
+import { removeModeration } from "./sanctionRepository.js";
 import { removeWarningById } from "./warningRepository.js";
 
 export type AppealLift = "lifted" | "inactive" | "on-return";

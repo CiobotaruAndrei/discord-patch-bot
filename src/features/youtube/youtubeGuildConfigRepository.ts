@@ -3,7 +3,7 @@
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { YouTubeChannelSubscription } from "./youtubeTypes.js";
 import { MAX_YOUTUBE_ROUTE_DESTINATIONS, YOUTUBE_TITLE_WORD_LIMIT } from "./youtubeDeliveryPolicy.js";
-import { updatedDocument } from "../../shared/persistenceOutcome.js";
+import { matchedDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 
 type MongoWriteResult = WriteCounts;
 
@@ -214,4 +214,76 @@ export async function removeYouTubeTitleWord(GuildModel: YouTubeConfigGuildModel
 
 export async function clearYouTubeTitleWords(GuildModel: YouTubeConfigGuildModel, guildId: string): Promise<void> {
   await GuildModel.updateOne({ _id: guildId }, { $set: { youtubeTitleIncludeWords: [] } }, { upsert: true });
+}
+
+type YouTubeStateModel = Pick<YouTubeConfigGuildModel, "updateOne">;
+
+const NO_CHANNEL_ERROR = { message: "", channelId: null, at: null };
+
+function onlyChannel(channelId: string): { arrayFilters: object[] } {
+  return { arrayFilters: [{ "channel.channelId": channelId }] };
+}
+
+export async function saveChannelSuccess(GuildModel: YouTubeStateModel, guildId: string, channelId: string, newestVideoId: string): Promise<void> {
+  await GuildModel.updateOne(
+    { _id: guildId },
+    {
+      $set: {
+        "youtubeChannels.$[channel].lastCheckedAt": new Date(),
+        "youtubeChannels.$[channel].lastVideoId": newestVideoId,
+        "youtubeChannels.$[channel].lastError": NO_CHANNEL_ERROR
+      }
+    },
+    onlyChannel(channelId)
+  );
+}
+
+export async function saveChannelError(GuildModel: YouTubeStateModel, guildId: string, channelId: string, message: string): Promise<void> {
+  const at = new Date();
+  await GuildModel.updateOne(
+    { _id: guildId },
+    {
+      $set: {
+        "youtubeChannels.$[channel].lastCheckedAt": at,
+        "youtubeChannels.$[channel].lastError": { message, channelId, at }
+      }
+    },
+    onlyChannel(channelId)
+  );
+}
+
+export async function clearChannelErrors(GuildModel: YouTubeStateModel, guildId: string): Promise<void> {
+  await GuildModel.updateOne({ _id: guildId }, { $set: { "youtubeChannels.$[].lastError": NO_CHANNEL_ERROR } });
+}
+
+export async function dropLostNotificationChannel(
+  GuildModel: YouTubeStateModel,
+  guildId: string,
+  channelId: string
+): Promise<{ result: MongoWriteResult; routesRemain: boolean }> {
+  const onlyMainChannelLost = await GuildModel.updateOne(
+    {
+      _id: guildId,
+      youtubeNotificationChannelId: channelId,
+      youtubeChannelRoutes: { $elemMatch: { "discordChannelIds.0": { $exists: true } } }
+    },
+    { $set: { youtubeNotificationChannelId: null } }
+  );
+  if (matchedDocument(onlyMainChannelLost)) return { result: onlyMainChannelLost, routesRemain: true };
+  const result = await GuildModel.updateOne(
+    { _id: guildId, youtubeNotificationChannelId: channelId },
+    { $set: { youtubeNotificationsEnabled: false, youtubeNotificationChannelId: null } }
+  );
+  return { result, routesRemain: false };
+}
+
+export function dropLostRouteDestination(GuildModel: YouTubeStateModel, guildId: string, discordChannelId: string): Promise<MongoWriteResult> {
+  return GuildModel.updateOne(
+    { _id: guildId, "youtubeChannelRoutes.discordChannelIds": discordChannelId },
+    { $pull: { "youtubeChannelRoutes.$[].discordChannelIds": discordChannelId } }
+  );
+}
+
+export async function dropEmptyRoutes(GuildModel: YouTubeStateModel, guildId: string): Promise<void> {
+  await GuildModel.updateOne({ _id: guildId }, { $pull: { youtubeChannelRoutes: { discordChannelIds: { $size: 0 } } } });
 }

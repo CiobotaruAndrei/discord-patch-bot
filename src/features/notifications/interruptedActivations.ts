@@ -2,10 +2,11 @@ import { activationStartedAt } from "../../shared/activationId.js";
 import { errorMessage } from "../../shared/errors.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
-import { dlcRebaseline, updateRebaseline } from "./activeGameBaseline.js";
-import { discountRebaseline } from "./discountRebaseline.js";
+import { finishPlayerCountActivation } from "../player-count/playerCountSubscriptionRepository.js";
+import { resumeActivation } from "./subscriptionStateRepository.js";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
+import type { GuildConfigWriteModelLike } from "../guild-config/guildConfigRepository.js";
 
 export const INTERRUPTED_ACTIVATION_AFTER_MS = 20 * 60_000;
 
@@ -14,29 +15,29 @@ export type RecoverableActivation = "updates" | "discounts" | "dlc" | "player-co
 interface ActivationFields {
   initializing: string;
   activationId: string;
-  resume: () => Record<string, unknown>;
+  resume: (GuildModel: GuildConfigWriteModelLike, guildId: string, activationId: string | null) => Promise<WriteCounts>;
 }
 
 const ACTIVATIONS: Record<RecoverableActivation, ActivationFields> = {
   updates: {
     initializing: "updatesInitializing",
     activationId: "updatesActivationId",
-    resume: updateRebaseline
+    resume: (model, guildId, activationId) => resumeActivation(model, "updates", guildId, activationId)
   },
   discounts: {
     initializing: "discountsInitializing",
     activationId: "discountsActivationId",
-    resume: discountRebaseline
+    resume: (model, guildId, activationId) => resumeActivation(model, "discounts", guildId, activationId)
   },
   dlc: {
     initializing: "dlcInitializing",
     activationId: "dlcActivationId",
-    resume: dlcRebaseline
+    resume: (model, guildId, activationId) => resumeActivation(model, "dlc", guildId, activationId)
   },
   "player-count": {
     initializing: "playerCountInitializing",
     activationId: "playerCountActivationId",
-    resume: () => ({ playerCountSubscribed: true })
+    resume: finishPlayerCountActivation
   }
 };
 
@@ -66,10 +67,9 @@ export async function resumeInterruptedActivations(deps: InterruptedActivationDe
       const activationId = textOf(fields[activationField]);
       if (fields[initializing] !== true || !interrupted(activationId, now)) continue;
       await deps.forgetMeasurements?.(String(fields._id));
-      const resumed = await GuildModel.updateOne?.(
-        { _id: fields._id, [initializing]: true, [activationField]: activationId || null },
-        { $set: { ...resume(), [initializing]: false }, $unset: { [activationField]: "" } }
-      );
+      const updateOne = GuildModel.updateOne?.bind(GuildModel);
+      if (!updateOne) return;
+      const resumed = await resume({ updateOne }, String(fields._id), activationId || null);
       if (matchedDocument(resumed)) {
         logger("WARN", "ACTIVATION_RECOVERY", `Pornirea ${kind} a ramas neterminata pentru guild ${String(fields._id)}; notificarile pornesc acum, cu linie de start noua`);
       }

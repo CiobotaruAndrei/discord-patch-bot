@@ -192,6 +192,8 @@ src/
       notificationFailurePolicy.ts
       notificationBatchExecutor.ts
       notificationCycleRepository.ts
+      subscriptionStateRepository.ts
+      digestSettingsRepository.ts
       outboxTypes.ts
       outboundChannel.ts
       seenRepository.ts
@@ -271,7 +273,7 @@ Routing-ul interactiunilor e compus de `commandRegistry` ca o **lista tipata `In
 - `gameFilterHandlers.ts` - filtre si validari pentru jocuri, inclusiv `/set games` si `/watchlist`;
 - `rolePingHandlers.ts` - roluri pentru ping-uri;
 - `setInteractionHandler.ts` - subcomenzile directe ramase din `/set`; construirea planului de update per subcomanda e delegata modulului pur `setUpdatePlan.ts`;
-- `setUpdatePlan.ts` - functie pura `buildSetUpdatePlan` care valideaza si mapeaza fiecare subcomanda `/set` la un `SetUpdatePlan` (`updateDoc`/`confirmMsg`/`isFilterChange`/`earlyReply`), fara acces la Mongo/Discord;
+- `setUpdatePlan.ts` - functie pura `buildSetUpdatePlan` care valideaza si mapeaza fiecare subcomanda `/set` la un `SetUpdatePlan` (`preferences`/`discountFilters`/`confirmMsg`/`earlyReply`), fara acces la Mongo/Discord;
 - `configInteractionHandler.ts` - `/config`, sumarul setarilor curente ale serverului intr-un embed ephemeral pentru admini; construirea embed-ului e delegata modulului pur `configView.ts`;
 - `configView.ts` - functie pura `buildConfigEmbed` care compune embed-ul `/config` (+ helpere + tipul `ConfigEmbed`), fara acces la Mongo/Discord;
 - `guildConfigurationAdminHandler.ts` - `/reset-config` si `/admin-alerts`, cu confirmare explicita la reset si verificarea permisiunilor canalului administrativ;

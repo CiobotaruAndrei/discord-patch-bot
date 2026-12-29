@@ -10,6 +10,8 @@ import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { PriceAlertRule } from "./notificationTypes.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";
 import { CHANNEL_LOSS_SPECS, stopModuleAfterChannelLoss, type ChannelLossSpec } from "./channelLoss.js";
+import { releaseTriggeredAlert } from "./priceAlertRepository.js";
+import { saveSeenHashVersion, type SeenHashVersionField } from "./subscriptionStateRepository.js";
 import { dlcSeenDedupKey, type SeenDlcEntry } from "./seenDlcKeys.js";
 type MongoFilter = Record<string, unknown>;
 type MongoUpdate = Record<string, unknown>;
@@ -91,7 +93,7 @@ export interface SeenRepository {
   loadSeenDlcs(guildId: string): Promise<SeenDlcEntry[]>;
   disableDlcForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult>;
   disableDigestForChannelError(guildId: string, channelId: string, message: string): Promise<MongoWriteResult>;
-  setSeenHashVersion(guildId: string, field: "seenHashVersionUpdates" | "seenHashVersionDiscounts", version: number): Promise<MongoWriteResult>;
+  setSeenHashVersion(guildId: string, field: SeenHashVersionField, version: number): Promise<MongoWriteResult>;
   rollbackTriggeredAlert(guildId: string, alert: PriceAlertRule): Promise<MongoWriteResult>;
 }
 
@@ -318,22 +320,15 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
     return disableForChannelError(CHANNEL_LOSS_SPECS.digest, guildId, channelId, message);
   }
 
-  async function setSeenHashVersion(guildId: string, field: "seenHashVersionUpdates" | "seenHashVersionDiscounts", version: number): Promise<MongoWriteResult> {
+  async function setSeenHashVersion(guildId: string, field: SeenHashVersionField, version: number): Promise<MongoWriteResult> {
     return withMongoRetry(
-      () => GuildModel.updateOne({ _id: guildId }, { $set: { [field]: version } }, OP_UPDATE_OPTS),
+      () => saveSeenHashVersion(GuildModel, guildId, field, version, OP_UPDATE_OPTS),
       { label: "setSeenHashVersion" }
     );
   }
 
-  async function rollbackTriggeredAlert(guildId: string, alert: PriceAlertRule): Promise<MongoWriteResult> {
-    return GuildModel.updateOne(
-      { _id: guildId },
-      { $set: { "priceAlerts.$[alert].triggeredAt": null } },
-      {
-        ...OP_UPDATE_OPTS,
-        arrayFilters: [{ "alert.gameKey": alert.gameKey, "alert.currency": alert.currency }]
-      }
-    );
+  function rollbackTriggeredAlert(guildId: string, alert: PriceAlertRule): Promise<MongoWriteResult> {
+    return releaseTriggeredAlert(GuildModel, guildId, alert, OP_UPDATE_OPTS);
   }
 
   return {

@@ -1,10 +1,6 @@
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-export function discountRebaseline(): { seenHashVersionDiscounts: number; pendingDiscounts: never[] } {
-  return { seenHashVersionDiscounts: 0, pendingDiscounts: [] };
-}
-
 export const DISCOUNT_STORES = ["Steam", "Epic Games", "GOG"] as const;
 
 const STORES_BEFORE_TRACKING = ["Steam", "Epic Games"] as const;

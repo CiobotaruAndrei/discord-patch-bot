@@ -2,6 +2,7 @@ import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, Subsc
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail } from "../../shared/errors.js";
 import { isTimeZone } from "../../shared/localDay.js";
+import { disableDigest, enableDigest } from "../notifications/digestSettingsRepository.js";
 import { DEFAULT_DIGEST_HOUR, firstDigestToday } from "../notifications/dailyDigestSchedule.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
@@ -19,13 +20,10 @@ export function createDigestSubscriptionFamily(deps: SubscriptionInteractionDeps
       const timezone = interaction.options.getString?.("fus-orar") ?? saved;
       if (!isTimeZone(timezone)) return safeEdit(interaction, tr`Eroare: fusul orar \`${timezone.slice(0, 60)}\` nu exista. Exemplu: Europe/Bucharest.`);
       const first = firstDigestToday(hour, timezone, now());
-      await GuildModel.updateOne(
-        { _id: guildId },
-        {
-          $set: { digestEnabled: true, digestChannelId: channel.id, digestHour: hour, timezone, digestLastSentDay: first.today ? null : first.day },
-          $unset: { digestLastError: "" }
-        },
-        { upsert: true, ...OP_UPDATE_OPTS }
+      await enableDigest(
+        GuildModel, guildId,
+        { channelId: channel.id, hour, timezone, lastSentDay: first.today ? null : first.day },
+        OP_UPDATE_OPTS
       );
       const sources = [settings?.subscribed ? tr`update-urile` : "", settings?.discountsSubscribed ? tr`reducerile` : ""].filter(Boolean);
       const covered = sources.length
@@ -39,7 +37,7 @@ export function createDigestSubscriptionFamily(deps: SubscriptionInteractionDeps
   }
 
   async function stop(interaction: SubscriptionInteraction, guildId: string) {
-    await GuildModel.updateOne({ _id: guildId }, { $set: { digestEnabled: false, digestChannelId: null, digestLastSentDay: null } }, OP_UPDATE_OPTS);
+    await disableDigest(GuildModel, guildId, OP_UPDATE_OPTS);
     return safeEdit(interaction, tr`OK: rezumatul zilnic a fost oprit. Update-urile si reducerile vin din nou imediat, in canalele lor.`);
   }
 

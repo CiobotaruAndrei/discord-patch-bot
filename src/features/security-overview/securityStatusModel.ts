@@ -5,7 +5,8 @@ import { RAID_STAGE_LABELS } from "../anti-raid/raidStateLabels.js";
 import { MODERATION_GUARD_TYPES } from "../moderation-guard/moderationGuardDecision.js";
 import { describeChannelSource, resolveProtectionChannel } from "../protection-settings/securityChannelResolution.js";
 
-import type { GuildSettingsLike, ProtectionEnabledField } from "../protection-settings/securitySettingsContracts.js";
+import type { ProtectionEnabledField } from "../protection-settings/protectionSettingsRepository.js";
+import type { GuildSettingsLike } from "../protection-settings/securitySettingsContracts.js";
 import { type DeferredText, msg, tr, translated } from "../../shared/language/botLanguage.js";
 
 type ProtectionState = "pornit" | "oprit" | "incomplet" | "degradat";

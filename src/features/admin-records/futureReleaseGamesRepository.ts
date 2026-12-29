@@ -150,6 +150,28 @@ export async function stopFutureReleaseNotifications(GuildModel: GuildModelLike,
   );
 }
 
+export function stopFutureReleaseAfterChannelLoss(
+  GuildModel: GuildModelLike,
+  guildId: string,
+  channelId: string,
+  message: string,
+  options?: Record<string, unknown>
+): Promise<MongoWriteResult> {
+  return GuildModel.updateOne(
+    { _id: guildId, futureReleaseChannelId: channelId },
+    {
+      $set: {
+        futureReleaseSubscribed: false,
+        futureReleaseChannelId: null,
+        futureReleaseInitializing: false,
+        futureReleaseLastError: { message, channelId, at: new Date() }
+      },
+      $unset: { futureReleaseActivationId: "" }
+    },
+    options
+  );
+}
+
 interface FutureReleaseStateUpdate {
   baselineDone: boolean;
   notifiedThresholdDays: number[];

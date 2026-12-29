@@ -15,13 +15,14 @@ import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "./
 import { HASH_VERSION } from "../../native/fuzzy.js";
 import { deliversByDigest, DIGEST_PENDING_MAX_AGE_MS } from "./dailyDigestSchedule.js";
 import { persistGuildCycleState } from "./notificationCycleRepository.js";
+import { saveBaselinedGames, saveUpdateQueue, type SeenHashVersionField, type UpdateQueueState } from "./subscriptionStateRepository.js";
 import { planActiveGameBaseline } from "./activeGameBaseline.js";
 import type { SeenUpdateEntry } from "./seenRepository.js";
 import { dropSeenPending, pendingCandidates, planPendingFailure, planRebaselineEntries, requeueFront, takeNextPending } from "./updateNotificationPlanner.js";
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
 import { loadNotificationFeed } from "./notificationFeedLoader.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "./notificationCycle.js";
-import { cronContextFor, subscriptionFilterFor, type NotificationKind } from "../../shared/notificationKinds.js";
+import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
 
 const NOTIFICATION_KIND: NotificationKind = "update";
@@ -59,7 +60,7 @@ export interface UpdateNotificationServiceDeps {
   rollbackSeenUpdate: (guildId: string, gameKey: string, updateId: string, aliasIds?: readonly string[]) => Promise<MongoWriteResult>;
   seedSeenUpdates: (guildId: string, entries: SeenUpdateEntry[]) => Promise<void>;
   loadSeenUpdates: (guildId: string, candidates: readonly SeenUpdateEntry[]) => Promise<SeenUpdateEntry[]>;
-  setSeenHashVersion: (guildId: string, field: "seenHashVersionUpdates" | "seenHashVersionDiscounts", version: number) => Promise<MongoWriteResult>;
+  setSeenHashVersion: (guildId: string, field: SeenHashVersionField, version: number) => Promise<MongoWriteResult>;
   disableUpdatesForChannelError: (guildId: string, channelId: string, message: string) => Promise<MongoWriteResult>;
   reportRollbackFailure?: ReportRollbackFailure;
 
@@ -139,7 +140,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
       const entries = planRebaselineEntries(resultByGameKey);
       if (entries.length) await seedSeenUpdates(String(guild._id), entries);
       const baselinedGames = [...resultByGameKey].flatMap(([gameKey, result]) => result.latest ? [gameKey] : []);
-      await GuildModel.updateOne({ _id: guild._id }, { $set: { updatesBaselinedGames: baselinedGames } });
+      await saveBaselinedGames(GuildModel, String(guild._id), baselinedGames);
       await setSeenHashVersion(String(guild._id), "seenHashVersionUpdates", HASH_VERSION);
       logger("INFO", CRON_CONTEXT, `Re-baseline dedup update-uri pentru guild ${guild._id} (hashVersion -> ${HASH_VERSION}); ciclul curent nu trimite notificari`);
       return;
@@ -156,15 +157,14 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
     }
     for (const gameKey of baseline.newlyActive) pendingByGame.delete(gameKey);
     if (baseline.changed) {
-      await GuildModel.updateOne({ _id: guild._id }, { $set: { updatesBaselinedGames: baseline.next } });
+      await saveBaselinedGames(GuildModel, String(guild._id), baseline.next);
     }
 
     dropSeenPending(pendingByGame, await loadSeenUpdates(String(guild._id), pendingCandidates(pendingByGame)));
 
-    const persistPending = (extra: Record<string, unknown>) => persistGuildCycleState(
-      GuildModel, GuildDeadLetterModel, String(guild._id),
-      subscriptionFilterFor({ kind: NOTIFICATION_KIND, guildId: String(guild._id), channelId: channel.id }),
-      { pendingUpdates: mapToObject(pendingByGame), ...extra }, deadLettered
+    const persistPending = (processed: Pick<UpdateQueueState, "lastProcessedGameKey">) => persistGuildCycleState(
+      GuildDeadLetterModel, String(guild._id),
+      () => saveUpdateQueue(GuildModel, String(guild._id), channel.id, { pendingUpdates: mapToObject(pendingByGame), ...processed }), deadLettered
     );
     if (deliversByDigest(guild)) {
       const heldForDigestAt = new Date();

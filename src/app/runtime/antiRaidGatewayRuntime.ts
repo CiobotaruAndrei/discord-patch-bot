@@ -3,7 +3,7 @@ import { createRaidIncidentRepository } from "../../features/anti-raid/antiRaidI
 import { createRaidRecoveryRuntime } from "../../features/anti-raid/raidRecoveryRuntime.js";
 import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
 import { cachedGuild } from "../../shared/discordGuildReading.js";
-import { SECURITY_FIELDS } from "../../shared/guildSecurityFields.js";
+import { saveProtectionEnabled, type ProtectionEnabledField } from "../../features/protection-settings/protectionSettingsRepository.js";
 import { errorMessage } from "../../shared/errors.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { adaptRaidGuild, findRaidStructureActor } from "./antiRaidGuildAdapter.js";
@@ -40,14 +40,8 @@ export function createAntiRaidGatewayRuntime({ mongo, client, protectedResources
     logger
   });
 
-  const applyProtection = async (guildId: string, field: string, enabled: boolean): Promise<boolean> => {
-    const securityField = SECURITY_FIELDS.some(entry => entry === field);
-    const target = securityField ? mongo.GuildSecurityModel : mongo.GuildModel;
-    const result = await target
-      .updateOne({ _id: guildId }, { $set: { [field]: enabled } }, { upsert: true })
-      .catch(() => null);
-    return result !== null;
-  };
+  const applyProtection = (guildId: string, field: ProtectionEnabledField, enabled: boolean): Promise<boolean> =>
+    saveProtectionEnabled(mongo.GuildModel, guildId, field, enabled).then(() => true, () => false);
 
   const antiRaidRuntime = createAntiRaidRuntime({
     RaidIncidentModel: mongo.RaidIncidentModel,

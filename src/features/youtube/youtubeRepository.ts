@@ -3,6 +3,9 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { YouTubeChannelSubscription, YouTubeVideo } from "./youtubeTypes.js";
 import { clearYoutubeErrors, recordYoutubeError, type YoutubeErrorModelLike } from "./youtubeErrorsRepository.js";
+import {
+  clearChannelErrors, dropEmptyRoutes, dropLostNotificationChannel, dropLostRouteDestination, saveChannelError, saveChannelSuccess
+} from "./youtubeGuildConfigRepository.js";
 import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { tr, type TextPerLanguage } from "../../shared/language/botLanguage.js";
 
@@ -93,17 +96,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     channel: YouTubeChannelSubscription,
     newestVideoId: string
   ): Promise<void> {
-    await GuildModel.updateOne(
-      { _id: guildId },
-      {
-        $set: {
-          "youtubeChannels.$[channel].lastCheckedAt": new Date(),
-          "youtubeChannels.$[channel].lastVideoId": newestVideoId,
-          "youtubeChannels.$[channel].lastError": { message: "", channelId: null, at: null }
-        }
-      },
-      { arrayFilters: [{ "channel.channelId": channel.channelId }] }
-    );
+    await saveChannelSuccess(GuildModel, guildId, channel.channelId, newestVideoId);
   }
 
   async function recordChannelError(
@@ -111,21 +104,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     channel: YouTubeChannelSubscription,
     message: string
   ): Promise<void> {
-    const at = new Date();
-    await GuildModel.updateOne(
-      { _id: guildId },
-      {
-        $set: {
-          "youtubeChannels.$[channel].lastCheckedAt": at,
-          "youtubeChannels.$[channel].lastError": {
-            message: message.slice(0, 500),
-            channelId: channel.channelId,
-            at
-          }
-        }
-      },
-      { arrayFilters: [{ "channel.channelId": channel.channelId }] }
-    );
+    await saveChannelError(GuildModel, guildId, channel.channelId, message.slice(0, 500));
     await recordYoutubeError(GuildYoutubeErrorModel, guildId, {
       channelId: channel.channelId,
       channelName: channel.channelName,
@@ -141,14 +120,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
   }
 
   async function clearErrors(guildId: string): Promise<void> {
-    await GuildModel.updateOne(
-      { _id: guildId },
-      {
-        $set: {
-          "youtubeChannels.$[].lastError": { message: "", channelId: null, at: null }
-        }
-      }
-    );
+    await clearChannelErrors(GuildModel, guildId);
     await clearYoutubeErrors(GuildYoutubeErrorModel, guildId);
   }
 
@@ -157,21 +129,7 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     channelId: string,
     message: string
   ): Promise<MongoWriteResult> {
-    const onlyMainChannelLost = await GuildModel.updateOne(
-      {
-        _id: guildId,
-        youtubeNotificationChannelId: channelId,
-        youtubeChannelRoutes: { $elemMatch: { "discordChannelIds.0": { $exists: true } } }
-      },
-      { $set: { youtubeNotificationChannelId: null } }
-    );
-    const routesRemain = matchedDocument(onlyMainChannelLost);
-    const result = routesRemain
-      ? onlyMainChannelLost
-      : await GuildModel.updateOne(
-        { _id: guildId, youtubeNotificationChannelId: channelId },
-        { $set: { youtubeNotificationsEnabled: false, youtubeNotificationChannelId: null } }
-      );
+    const { result, routesRemain } = await dropLostNotificationChannel(GuildModel, guildId, channelId);
     if (matchedDocument(result)) {
       await recordYoutubeError(GuildYoutubeErrorModel, guildId, {
         channelId: "",
@@ -196,24 +154,14 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
     discordChannelId: string,
     message: string
   ): Promise<MongoWriteResult> {
-    const result = await GuildModel.updateOne(
-      { _id: guildId, "youtubeChannelRoutes.discordChannelIds": discordChannelId },
-      {
-        $pull: {
-          "youtubeChannelRoutes.$[].discordChannelIds": discordChannelId
-        }
-      }
-    );
+    const result = await dropLostRouteDestination(GuildModel, guildId, discordChannelId);
     if (!matchedDocument(result)) return result;
     await recordYoutubeError(GuildYoutubeErrorModel, guildId, {
       channelId: "",
       channelName: tr`Ruta Discord YouTube`,
       message: message.slice(0, 500)
     });
-    await GuildModel.updateOne(
-      { _id: guildId },
-      { $pull: { youtubeChannelRoutes: { discordChannelIds: { $size: 0 } } } }
-    );
+    await dropEmptyRoutes(GuildModel, guildId);
     adminAlert(
       "discord:youtube-route",
       "O ruta YouTube invalida a fost eliminata",

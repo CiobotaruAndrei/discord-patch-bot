@@ -1,6 +1,6 @@
 "use strict";
 
-import type { LockedChannelPermissionState } from "../guild-config/guildConfigRepository.js";
+import type { LockedChannelPermissionState } from "./lockedChannelsRepository.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type ChannelLockCommand = "lock-channel" | "unlock-channel";

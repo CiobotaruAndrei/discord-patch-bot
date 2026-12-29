@@ -17,9 +17,10 @@ import type { CommandHandler } from "../command-registry/commandHandler.js";
 import { handledCommandError } from "../admin-access/commandOutcome.js";
 import { errorDetail, isChannelUnreachableError } from "../../shared/errors.js";
 import type { ModerationGuildModel } from "../moderation/moderationModel.js";
-import { getModerationState } from "../moderation/moderationStateReader.js";
-import { findModerationRecordsForUser, removeModeration, saveMute, saveTimeout } from "../moderation/sanctionRepository.js";
-import { addWarning, removeWarning, removeWarningById, setWarnBanLimit, setWarningChannel } from "../moderation/warningRepository.js";
+import { findModerationRecordsForUser, getModerationState } from "../moderation/moderationStateReader.js";
+import { removeModeration, saveMute, saveTimeout } from "../moderation/sanctionRepository.js";
+import { saveSecurityChannel } from "../protection-settings/protectionSettingsRepository.js";
+import { addWarning, removeWarning, removeWarningById, setWarnBanLimit } from "../moderation/warningRepository.js";
 import { moderationStateModel } from "../moderation/moderationStore.js";
 
 import type { OperationJournalModelLike } from "../../shared/operationJournalEngine.js";
@@ -129,7 +130,7 @@ function createModerationInteractionHandler(deps: Deps) {
         const missing = missingWarningChannelPermissions(selected, guild.members.me);
         if (missing.length > 0) return { status: "missing-permissions", missing };
         if (!selected.id) return { status: "without-id" };
-        await setWarningChannel(GuildModel, guild.id, selected.id);
+        await saveSecurityChannel(GuildModel, guild.id, "warningChannelId", selected.id);
         channel = selected;
       }
       const send = typeof channel.send === "function" ? channel.send.bind(channel) : null;

@@ -9,7 +9,7 @@ import type {
   StringOption,
   SubcommandOption
 } from "./discordInteractionPorts.js";
-import { addWatchlistGame, applyGuildConfigUpdate, removeWatchlistGame } from "../guild-config/guildConfigRepository.js";
+import { addWatchlistGame, removeWatchlistGame, resetWatchlist } from "../guild-config/guildConfigRepository.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
@@ -71,7 +71,7 @@ function createGameFilterInteractionHandlers(deps: GameFilterInteractionDeps) {
 
     if (sub === "reset") {
       try {
-        await applyGuildConfigUpdate(GuildModel, guildId, { enabledGames: [] });
+        await resetWatchlist(GuildModel, guildId);
         return safeEdit(interaction, tr`OK: Watchlist resetat. Toate jocurile sunt active.`);
       } catch (err: unknown) {
         await safeEdit(interaction, formatUserError(err, tr`Eroare la resetare.`));

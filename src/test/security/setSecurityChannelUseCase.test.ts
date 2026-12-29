@@ -21,7 +21,7 @@ test("fara camp sau fara canal, operatia nici nu porneste", async () => {
   const d = deps({ persist: async (_g, field) => { scrieri.push(field); } });
 
   assert.deepEqual(await setSecurityChannel({ guildId: "g", field: undefined, channelId: "c" }, d), { kind: "invalid-channel" });
-  assert.deepEqual(await setSecurityChannel({ guildId: "g", field: "f", channelId: undefined }, d), { kind: "invalid-channel" });
+  assert.deepEqual(await setSecurityChannel({ guildId: "g", field: "threatAlertChannelId", channelId: undefined }, d), { kind: "invalid-channel" });
   assert.deepEqual(scrieri, [], "nu se scrie nimic pentru o cerere pe care nu o putem interpreta");
 });
 
@@ -60,7 +60,7 @@ test("canalul se scrie doar dupa ce permisiunile trec", async () => {
 test("un esec de scriere e intors ca rezultat, nu aruncat peste handler", async () => {
   const eroare = new Error("mongo indisponibil");
   const rezultat = await setSecurityChannel(
-    { guildId: "g", field: "f", channelId: "c" },
+    { guildId: "g", field: "threatAlertChannelId", channelId: "c" },
     deps({ persist: async () => { throw eroare; } })
   );
   assert.deepEqual(

@@ -7,7 +7,8 @@ import { upsertPriceAlert, removePriceAlertsForGame, buildPriceAlertRule, MAX_PR
 import {
   resetGuildConfigurationWithAudit,
   setAdminAlertChannel,
-  applyGuildConfigUpdate,
+  savePreferences,
+  clearNotificationRole,
   addWatchlistGame,
   removeWatchlistGame,
   setCommandSnooze,
@@ -27,12 +28,13 @@ test("guildConfigRepository: scrierile /set (config/watchlist/snooze) pastreaza 
     }
   };
 
-  await applyGuildConfigUpdate(model, "g1", { notificationMode: "compact", currency: "EUR" });
+  await savePreferences(model, "g1", { notificationMode: "compact", language: "en" });
   assert.deepEqual(calls[0].filter, { _id: "g1" });
-  assert.deepEqual(valueAt(calls[0].update, "$set"), { notificationMode: "compact", currency: "EUR" });
+  assert.deepEqual(valueAt(calls[0].update, "$set"), { notificationMode: "compact", language: "en" });
   assert.equal(valueAt(calls[0].options, "upsert"), true, "config-ul /set face upsert implicit");
 
-  await applyGuildConfigUpdate(model, "g1", { notificationRoleId: null }, { upsert: false });
+  await clearNotificationRole(model, "g1", "notificationRoleId");
+  assert.deepEqual(valueAt(calls[1].update, "$set"), { notificationRoleId: null });
   assert.equal(valueAt(calls[1].options, "upsert"), false, "eliminarea rolului nu face upsert (paritate cu handler-ul)");
 
   await addWatchlistGame(model, "g1", "cs2");

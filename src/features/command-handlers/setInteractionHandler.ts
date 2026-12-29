@@ -9,11 +9,11 @@ import type {
   SubcommandGroupOption,
   SubcommandOption
 } from "./discordInteractionPorts.js";
-import { applyGuildConfigUpdate } from "../guild-config/guildConfigRepository.js";
+import { savePreferences } from "../guild-config/guildConfigRepository.js";
 type MongoFilter = Record<string, unknown>;
 type MongoUpdate = Record<string, unknown>;
 type MongoQueryOptions = Record<string, unknown>;
-import { discountRebaseline } from "../notifications/discountRebaseline.js";
+import { saveDiscountFilters } from "../notifications/subscriptionStateRepository.js";
 import { buildSetUpdatePlan } from "./setUpdatePlan.js";
 import type { CommandHandler } from "../command-registry/commandHandler.js";
 
@@ -31,7 +31,7 @@ type GuildModelLike = {
 
 type Logger = (level: string, context: string, msg: string, meta?: unknown) => void;
 
-type GuildChannelSettings = { notificationChannelId?: string | null; discountChannelId?: string | null; currency?: string | null; maxAbsolutePrice?: number } | null;
+type StoredPriceSettings = { currency?: string | null; maxAbsolutePrice?: number } | null;
 
 type SetInteractionDeps = {
   GuildModel: GuildModelLike;
@@ -40,8 +40,7 @@ type SetInteractionDeps = {
   safeEdit: (interaction: DiscordInteraction, content: string) => Promise<unknown>;
   logger: Logger;
   SUPPORTED_CURRENCIES: Record<string, unknown>;
-  getGuildSettings?: (guildId: string) => Promise<GuildChannelSettings>;
-  checkReadMessageHistory?: (interaction: DiscordInteraction, channelId: string) => Promise<boolean | null>;
+  getGuildSettings?: (guildId: string) => Promise<StoredPriceSettings>;
 };
 
 type SetContext = SetInteractionDeps & {
@@ -51,32 +50,17 @@ type SetContext = SetInteractionDeps & {
 function createSetInteractionHandler(deps: SetInteractionDeps) {
   const {
     GuildModel, formatUserError, safeDefer, safeEdit, logger,
-    SUPPORTED_CURRENCIES, getGuildSettings, checkReadMessageHistory
+    SUPPORTED_CURRENCIES, getGuildSettings
   } = deps;
 
-  async function readHistoryWarning(interaction: DiscordInteraction, guildId: string): Promise<string> {
-    if (!getGuildSettings || !checkReadMessageHistory) return "";
-    const settings = await getGuildSettings(guildId).catch(() => null);
-    const channelIds = Array.from(new Set([settings?.notificationChannelId, settings?.discountChannelId]
-      .flatMap(id => typeof id === "string" && id.length > 0 ? [id] : [])));
-    if (!channelIds.length) return "";
-    const missing: string[] = [];
-    for (const channelId of channelIds) {
-      const allowed = await checkReadMessageHistory(interaction, channelId).catch(() => null);
-      if (allowed === false) missing.push(channelId);
-    }
-    if (!missing.length) return "";
-    return tr`\n:warning: Botul nu are permisiunea **Read Message History** pe ${missing.map(id => `<#${id}>`).join(", ")}; recovery-verify nu poate citi istoricul si va trata fiecare reluare ca duplicat nedetectat.`;
-  }
-
-  async function currencyChange(guildId: string, updateDoc: Record<string, unknown>): Promise<{ warning: string } | null> {
-    if (typeof updateDoc.currency !== "string") return null;
+  async function currencyChange(guildId: string, currency: string | undefined): Promise<{ warning: string } | null> {
+    if (currency === undefined) return null;
     const settings = await getGuildSettings?.(guildId).catch(() => null);
-    if (settings?.currency === updateDoc.currency) return null;
+    if (settings?.currency === currency) return null;
     const maxPrice = settings?.maxAbsolutePrice ?? 0;
     return {
       warning: maxPrice > 0
-        ? tr`\n:warning: Pretul maxim ramane ${maxPrice}, dar acum inseamna ${maxPrice} ${updateDoc.currency}. Daca nu mai e potrivit, schimba-l cu \`/set maxprice\`.`
+        ? tr`\n:warning: Pretul maxim ramane ${maxPrice}, dar acum inseamna ${maxPrice} ${currency}. Daca nu mai e potrivit, schimba-l cu \`/set maxprice\`.`
         : ""
     };
   }
@@ -92,23 +76,21 @@ function createSetInteractionHandler(deps: SetInteractionDeps) {
     if (plan.earlyReply) {
       return safeEdit(interaction, plan.earlyReply);
     }
-    if (!plan.confirmMsg || Object.keys(plan.updateDoc).length === 0) {
+    if (!plan.confirmMsg || Object.keys({ ...plan.preferences, ...plan.discountFilters }).length === 0) {
 
       const group = interaction.options.getSubcommandGroup(false);
       logger("WARN", "SET_COMMAND", `Subcomanda /set necunoscuta: ${sub} (group=${group || "none"})`);
       return safeEdit(interaction, tr`Eroare: Subcomanda \`/set ${sub}\` nu este recunoscuta. Foloseste \`/help\` pentru lista.`);
     }
 
-    const updateDoc: Record<string, unknown> = { ...plan.updateDoc };
-    if (plan.isFilterChange) updateDoc.pendingDiscounts = [];
-
     try {
-      const changedCurrency = await currencyChange(guildId, updateDoc);
-      if (changedCurrency) Object.assign(updateDoc, discountRebaseline());
-      await applyGuildConfigUpdate(GuildModel, guildId, updateDoc);
-      const tail = plan.isFilterChange ? tr` *(coada de pending a fost resetata)*` : "";
-      const warning = updateDoc.outboxRecoveryVerify === true ? await readHistoryWarning(interaction, guildId) : "";
-      return safeEdit(interaction, plan.confirmMsg + tail + (changedCurrency?.warning ?? "") + warning);
+      if (Object.keys(plan.discountFilters).length === 0) {
+        await savePreferences(GuildModel, guildId, plan.preferences);
+        return safeEdit(interaction, plan.confirmMsg);
+      }
+      const changedCurrency = await currencyChange(guildId, plan.discountFilters.currency);
+      await saveDiscountFilters(GuildModel, guildId, plan.discountFilters, changedCurrency !== null);
+      return safeEdit(interaction, plan.confirmMsg + tr` *(coada de pending a fost resetata)*` + (changedCurrency?.warning ?? ""));
     } catch (err: unknown) {
       logger("WARN", "SET_COMMAND", `Eroare la salvarea preferintelor pentru ${guildId}`, errorMessage(err));
       await safeEdit(interaction, formatUserError(err, tr`Eroare la salvarea preferintelor.`));
@@ -137,8 +119,7 @@ function buildSetCommandHandler(target: SetContext) {
     safeEdit: target.safeEdit,
     logger: target.logger,
     SUPPORTED_CURRENCIES: target.SUPPORTED_CURRENCIES,
-    getGuildSettings: target.getGuildSettings,
-    checkReadMessageHistory: target.checkReadMessageHistory
+    getGuildSettings: target.getGuildSettings
   });
 
   const command: CommandHandler<DiscordInteraction> = {
@@ -170,7 +151,6 @@ export const SET_HANDLER_KEYS = [
   "GuildModel",
   "MessageFlags",
   "SUPPORTED_CURRENCIES",
-  "checkReadMessageHistory",
   "formatUserError",
   "getGuildSettings",
   "logger",

@@ -21,7 +21,7 @@ const RECOVERY_REASON = msg("Recovery anti-raid: resursa distrusa in incident es
 
 type ProtectionSettings = { [Field in keyof SnapshotProtections]?: boolean } & { lockedChannelIds?: readonly string[] };
 type ProtectionReader = (guildId: string) => Promise<ProtectionSettings | null>;
-type ProtectionWriter = (guildId: string, field: string, enabled: boolean) => Promise<boolean>;
+type ProtectionWriter = (guildId: string, field: keyof SnapshotProtections, enabled: boolean) => Promise<boolean>;
 
 const PROTECTION_FIELDS: ReadonlyArray<keyof SnapshotProtections> = [
   "moderationGuardEnabled",
@@ -311,7 +311,7 @@ export function adaptRecoveryGuild(
     },
 
     async restoreProtection(field, enabled) {
-      return writeProtection(id, String(field), enabled);
+      return writeProtection(id, field, enabled);
     },
 
     async publish(body) {

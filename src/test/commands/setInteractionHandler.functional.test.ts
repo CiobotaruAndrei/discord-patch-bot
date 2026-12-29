@@ -43,7 +43,6 @@ function makeContext(opts: {
   updateOneResult?: { matchedCount: number; modifiedCount: number };
   updateOneThrows?: Error;
   guildSettings?: { notificationChannelId?: string | null; discountChannelId?: string | null; currency?: string | null; maxAbsolutePrice?: number };
-  readHistory?: (channelId: string) => boolean | null;
 }) {
   const updateCalls: Array<{ filter: unknown; update: unknown; opts?: unknown }> = [];
   const replies: string[] = [];
@@ -64,8 +63,7 @@ function makeContext(opts: {
     logger: (level: string, c: string, msg: string) => { logs.push({ level, context: c, msg }); },
     SUPPORTED_CURRENCIES: { USD: {}, EUR: {}, GBP: {}, RON: {} },
     MessageFlags: { Ephemeral: 64 },
-    getGuildSettings: async () => opts.guildSettings ?? null,
-    checkReadMessageHistory: async (_interaction: unknown, channelId: string) => (opts.readHistory ? opts.readHistory(channelId) : null)
+    getGuildSettings: async () => opts.guildSettings ?? null
   };
   const delegate: InteractionRoute = opts.prevDelegated ?? (async interaction => {
     delegateCalls.push({ commandName: textOf(valueAt(interaction, "commandName")) });

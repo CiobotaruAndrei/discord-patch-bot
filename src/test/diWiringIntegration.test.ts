@@ -26,7 +26,7 @@ const CRITICAL_CONTEXT_DEPS = [
   "getCurrencyConfig", "formatPrice",
   "fetchDeals", "getLatestForAllGames", "enrichDealData", "fetchSteamPriceDetails",
   "fetchSteamCurrentPlayers", "searchSteamGameByName", "dealHash", "httpReq", "safeCheerioLoad", "fetchGameUpdate",
-  "checkReadMessageHistory", "checkChannelPermissions", "EmbedBuilder"
+  "checkChannelPermissions", "EmbedBuilder"
 ];
 
 test("wiring DI: lantul complet (mongoContext -> sourceRegistry -> commandRegistry) se incarca si expune cele 18 functii de registru", () => {

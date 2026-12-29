@@ -1,8 +1,8 @@
 "use strict";
 
-import type { ProtectionChannelField, ProtectionEnabledField } from "./securitySettingsContracts.js";
+import type { ProtectionChannelField, ProtectionEnabledField, SecurityChannelField } from "./protectionSettingsRepository.js";
 
-export const SET_CHANNEL_FIELDS: Record<string, string> = {
+export const SET_CHANNEL_FIELDS: Record<string, SecurityChannelField> = {
   "new-account-alert-channel": "newAccountAlertChannelId",
   "threat-alert-channel": "threatAlertChannelId",
   "permission-request-channel": "permissionRequestChannelId",

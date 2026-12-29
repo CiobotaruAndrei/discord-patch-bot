@@ -48,7 +48,7 @@ test("use-case-urile sunt decizie pura: nu cunosc Discord si nici persistenta", 
     const invoked = calls(query).map(call => call.callee);
     for (const forbidden of invoked) {
       assert.ok(
-        !forbidden.startsWith("applyGuildConfigUpdate") && !forbidden.startsWith("setLockedChannelPermissionState"),
+        !["saveSecurityChannel", "saveProtectionEnabled", "saveAntiRaidThresholds", "setLockedChannelPermissionState"].includes(forbidden),
         `${file}: efectele se fac prin dependinte injectate, nu prin apeluri directe de repository`
       );
     }

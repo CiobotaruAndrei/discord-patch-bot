@@ -1,6 +1,8 @@
 "use strict";
 
 import type { CurrencyCode } from "../../shared/currencyTypes.js";
+import type { BotLanguage } from "../../shared/language/botLanguage.js";
+import type { NotificationMode } from "../notifications/notificationTypes.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { ServerAuditLogEntry } from "../admin-records/adminRecordsTypes.js";
 import { recordServerAuditEntry, type GuildAuditLogModelLike } from "../admin-records/auditLogRepository.js";
@@ -11,7 +13,6 @@ import { clearDeadLetters, type DeadLetterModelLike } from "../notifications/dea
 import { sequentialRunner, type TransactionRunner } from "../../shared/transactionPort.js";
 
 export type GuildConfigWriteResult = WriteCounts;
-export type LockedChannelPermissionState = "allow" | "deny" | "inherit";
 
 export interface GuildConfigWriteModelLike {
   updateOne(
@@ -21,13 +22,42 @@ export interface GuildConfigWriteModelLike {
   ): Promise<GuildConfigWriteResult>;
 }
 
-export async function applyGuildConfigUpdate(
+export interface GuildPreferences {
+  notificationMode?: NotificationMode;
+  language?: BotLanguage;
+}
+
+export type NotificationRoleField = "notificationRoleId" | "discountRoleId";
+export type MessageTemplateField = "updateMessageTemplate" | "discountMessageTemplate" | "youtubeMessageTemplate";
+
+export async function savePreferences(GuildModel: GuildConfigWriteModelLike, guildId: string, preferences: GuildPreferences): Promise<void> {
+  await GuildModel.updateOne({ _id: guildId }, { $set: { ...preferences } }, { upsert: true });
+}
+
+export async function saveNotificationRole(
   GuildModel: GuildConfigWriteModelLike,
   guildId: string,
-  set: Record<string, unknown>,
-  options?: { upsert?: boolean }
-): Promise<GuildConfigWriteResult> {
-  return GuildModel.updateOne({ _id: guildId }, { $set: set }, { upsert: options?.upsert ?? true });
+  fields: readonly NotificationRoleField[],
+  roleId: string
+): Promise<void> {
+  await GuildModel.updateOne({ _id: guildId }, { $set: Object.fromEntries(fields.map(field => [field, roleId])) }, { upsert: true });
+}
+
+export async function clearNotificationRole(GuildModel: GuildConfigWriteModelLike, guildId: string, field: NotificationRoleField): Promise<void> {
+  await GuildModel.updateOne({ _id: guildId }, { $set: { [field]: null } }, { upsert: false });
+}
+
+export async function saveMessageTemplate(
+  GuildModel: GuildConfigWriteModelLike,
+  guildId: string,
+  field: MessageTemplateField,
+  text: string | null
+): Promise<void> {
+  await GuildModel.updateOne({ _id: guildId }, { $set: { [field]: text } }, { upsert: true });
+}
+
+export async function resetWatchlist(GuildModel: GuildConfigWriteModelLike, guildId: string): Promise<void> {
+  await GuildModel.updateOne({ _id: guildId }, { $set: { enabledGames: [] } }, { upsert: true });
 }
 
 export async function addWatchlistGame(GuildModel: GuildConfigWriteModelLike, guildId: string, gameKey: string): Promise<void> {
@@ -51,52 +81,6 @@ export async function clearCommandSnooze(
   const field = `commandSnoozes.${key}`;
   return updatedDocument(await GuildModel.updateOne({ _id: guildId, [field]: { $gt: now } }, { $unset: { [field]: "" } }));
 }
-export async function setLockedChannelPermissionState(
-  GuildModel: GuildConfigWriteModelLike,
-  guildId: string,
-  channelId: string,
-  previous: LockedChannelPermissionState,
-  locked: boolean
-): Promise<GuildConfigWriteResult> {
-  const update = locked
-    ? [{
-      $set: {
-        lockedChannelIds: { $setUnion: [{ $ifNull: ["$lockedChannelIds", []] }, [channelId]] },
-        lockedChannelPermissions: {
-          $concatArrays: [
-            {
-              $filter: {
-                input: { $ifNull: ["$lockedChannelPermissions", []] },
-                as: "entry",
-                cond: { $ne: ["$$entry.channelId", channelId] }
-              }
-            },
-            [{ channelId, sendMessages: previous }]
-          ]
-        }
-      }
-    }]
-    : [{
-      $set: {
-        lockedChannelIds: {
-          $filter: {
-            input: { $ifNull: ["$lockedChannelIds", []] },
-            as: "lockedChannelId",
-            cond: { $ne: ["$$lockedChannelId", channelId] }
-          }
-        },
-        lockedChannelPermissions: {
-          $filter: {
-            input: { $ifNull: ["$lockedChannelPermissions", []] },
-            as: "entry",
-            cond: { $ne: ["$$entry.channelId", channelId] }
-          }
-        }
-      }
-    }];
-  return GuildModel.updateOne({ _id: guildId }, update, { upsert: true });
-}
-
 export interface ApprovalCancellationModel {
   updateMany(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
 }
@@ -150,4 +134,12 @@ export async function setAdminAlertChannel(
     { $set: { adminAlertChannelId: channelId } },
     { upsert: true }
   );
+}
+
+export async function forgetAdminAlertChannel(
+  GuildModel: GuildConfigWriteModelLike,
+  guildId: string,
+  channelId: string
+): Promise<void> {
+  await GuildModel.updateOne({ _id: guildId, adminAlertChannelId: channelId }, { $set: { adminAlertChannelId: null } });
 }

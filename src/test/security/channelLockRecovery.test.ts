@@ -15,7 +15,7 @@ import {
   readLockedChannelPermissionState,
   type RecoveryChannel
 } from "../../features/channel-lock/channelLockRecoveryRuntime.js";
-import type { LockedChannelPermissionState } from "../../features/guild-config/guildConfigRepository.js";
+import type { LockedChannelPermissionState } from "../../features/channel-lock/lockedChannelsRepository.js";
 
 const PERMISSION_STATES: readonly LockedChannelPermissionState[] = ["allow", "deny", "inherit"];
 const LOCK_COMMANDS: readonly ChannelLockCommand[] = ["lock-channel", "unlock-channel"];

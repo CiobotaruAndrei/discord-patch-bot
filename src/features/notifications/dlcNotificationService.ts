@@ -9,6 +9,7 @@ import { currencyToSteamCountry } from "../command-handlers/dlcSourceService.js"
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
 import { planDlcCandidates, buildDlcEmbed, collectBaselineDlcEntries, type DlcCandidate } from "./dlcNotificationPlanner.js";
 import { planActiveGameBaseline } from "./activeGameBaseline.js";
+import { saveBaselinedDlcGames, saveFirstDlcBaseline } from "./subscriptionStateRepository.js";
 import type { SeenDlcEntry } from "./seenDlcKeys.js";
 import type { ReportRollbackFailure } from "./rollbackReporter.js";
 import { runGuildNotificationCycle, type NotificationCycleEnvironment } from "./notificationCycle.js";
@@ -36,7 +37,7 @@ interface DlcGuildDoc {
 
 interface GuildModelLike {
   find(filter: Record<string, unknown>): { lean(): Promise<DlcGuildDoc[]> };
-  updateOne?(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
+  updateOne(filter: Record<string, unknown>, update: Record<string, unknown>, options?: Record<string, unknown>): Promise<MongoWriteResult>;
 }
 
 type ResolveOutboundChannel = (opts: {
@@ -136,7 +137,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     }
     const entries = collectBaselineDlcEntries(settled, fetched.dlcsByGame);
     if (entries.length) await seedSeenDlcs(guildId, entries);
-    await GuildModel.updateOne?.({ _id: guildId }, { $set: { dlcBaselineSeeded: true, dlcBaselinedGames: settled.map(game => String(game.key)) } });
+    await saveFirstDlcBaseline(GuildModel, guildId, settled.map(game => String(game.key)));
     return pending.map(game => game.name);
   }
 
@@ -226,7 +227,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
       const baseline = planActiveGameBaseline(guild.dlcBaselinedGames, watchedKeys, confirmedKeys);
       const entries = collectBaselineDlcEntries(watched.filter(game => baseline.confirmedNow.includes(String(game.key))), dlcsByGame);
       if (entries.length) await seedSeenDlcs(guildId, entries);
-      if (baseline.changed) await GuildModel.updateOne?.({ _id: guildId }, { $set: { dlcBaselinedGames: baseline.next } });
+      if (baseline.changed) await saveBaselinedDlcGames(GuildModel, guildId, baseline.next);
       await processGuildDlcs(client, guild, watched.filter(game => !baseline.newlyActive.has(String(game.key))), dlcsByGame, seen, localPrices);
     }), {
       errorLogger: (guild, err) => logger("WARN", CRON_CONTEXT, `Eroare la procesarea guild-ului ${guild._id}`, transientErrorMessage(err))
