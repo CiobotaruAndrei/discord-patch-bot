@@ -24,6 +24,7 @@ import { validateUserText } from "../../../shared/userTextPolicy.js";
 import defaultRequireGuildAdminModule from "../../admin-access/adminPermissionGuard.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 const defaultRequireGuildAdmin: RequireGuildAdmin = defaultRequireGuildAdminModule;
 
 type InteractionPayload = DiscordReplyPayload;
@@ -66,8 +67,8 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
     let commandName = "";
     let description = "";
     try {
-      commandName = normalizeCommandName(validateUserText("suggest-command.name", String(interaction.options.getString("name", true) || "")));
-      description = validateUserText("suggest-command.description", String(interaction.options.getString("description", true) || "")).slice(0, 500);
+      commandName = normalizeCommandName(validateUserText("suggest-command.name", optionsOf(interaction, "suggest-command", "add suggestion").text("name")));
+      description = validateUserText("suggest-command.description", optionsOf(interaction, "suggest-command", "add suggestion").text("description")).slice(0, 500);
     } catch {
       return safeEdit(interaction, tr`Eroare: numele si descrierea sugestiei nu pot contine linkuri.`);
     }
@@ -86,7 +87,7 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     if (!(await requireGuildAdminAudited(requireGuildAdmin, GuildAuditLogModel, interaction, guildId, "/list suggest-command"))) return undefined;
-    const limit = Math.max(1, Math.min(MAX_SUGGESTED_COMMANDS, interaction.options.getInteger("numar") ?? 10));
+    const limit = Math.max(1, Math.min(MAX_SUGGESTED_COMMANDS, optionsOf(interaction, "list suggest-command").integerIfGiven("numar") ?? 10));
     const entries = await listSuggestedCommands(GuildSuggestedCommandModel, guildId, limit);
     await recordBotAuditEntry(GuildAuditLogModel, guildId, { userId: interaction.user?.id || "", command: "/list suggest-command", result: "Access granted." }).catch(() => undefined);
     const pages = paginateTextLines(renderSuggestedCommandLines(entries));
@@ -99,7 +100,7 @@ function createSuggestCommandInteractionHandler(deps: SuggestCommandDeps) {
 
   async function handleDelete(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     if (!(await requireGuildAdminAudited(requireGuildAdmin, GuildAuditLogModel, interaction, guildId, "/delete suggest-command"))) return undefined;
-    const commandName = normalizeCommandName(String(interaction.options.getString("name", true) || ""));
+    const commandName = normalizeCommandName(optionsOf(interaction, "delete suggest-command").text("name"));
     if (!commandName) return safeEdit(interaction, tr`Eroare: trebuie sa alegi numele comenzii sugerate.`);
     const deleted = await deleteSuggestedCommand(GuildSuggestedCommandModel, GuildAuditLogModel, guildId, commandName, {
       userId: interaction.user?.id || "",

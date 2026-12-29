@@ -26,7 +26,8 @@ type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> 
 type LatestContextDeps = LatestUpdatesHandlerDeps
   & LatestDealsHandlerDeps
   & LatestSingleHandlerDeps
-  & PriceSearchHandlerDeps;
+  & PriceSearchHandlerDeps
+  & { MessageFlags: { Ephemeral: number } };
 
 type LatestContext = LatestContextDeps;
 

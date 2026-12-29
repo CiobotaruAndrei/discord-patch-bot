@@ -557,5 +557,6 @@
   "Id de buton invalid pentru {0}:{1}": "Invalid button id for {0}:{1}",
   "Comanda /{0} a esuat": "The /{0} command failed",
   "Un buton sau un meniu nu a putut fi procesat": "A button or a menu could not be processed",
-  "Utilizatorul nu a putut fi anuntat ca o comanda a esuat": "The user could not be told that a command failed"
+  "Utilizatorul nu a putut fi anuntat ca o comanda a esuat": "The user could not be told that a command failed",
+  "Comanda /{0} a venit fara optiunea obligatorie {1}": "The /{0} command arrived without the required option {1}"
 }

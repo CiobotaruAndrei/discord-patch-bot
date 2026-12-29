@@ -48,6 +48,7 @@ import ________shared_utilities from "../../../shared/utilities.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 const { mapWithConcurrency } = ________shared_utilities;
 
 type SteamSearchCandidate = { id?: string | number; name?: string };
@@ -97,6 +98,10 @@ const GAME_INFO_COMMANDS = ["best", "ending", "review-trend", "system", "player-
 const GAME_SUBCOMMANDS = ["crossplay", "platforms", "co-op", "size"] as const satisfies readonly SubcommandOf<"game">[];
 type GameInfoKind = (typeof GAME_INFO_COMMANDS)[number] | (typeof GAME_SUBCOMMANDS)[number];
 
+const GAME_PATHS = ["game crossplay", "game platforms", "game co-op", "game size"] as const;
+const STEAM_GAME_PATHS = ["review-trend game", "system requirements game", "player-count game"] as const;
+const STEAM_INFO_PATHS = [...GAME_PATHS, ...STEAM_GAME_PATHS] as const;
+
 function gameInfoKind(interaction: unknown): GameInfoKind | null {
   if (isCommand(interaction, "game")) return subcommandOf(interaction, "game", GAME_SUBCOMMANDS);
   if (isCommand(interaction, "player-count") && !isCommand(interaction, "player-count game")) return null;
@@ -119,16 +124,16 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
   const lookup = createGameInfoLookupService(deps);
 
   async function resolveCurrency(interaction: DiscordInteraction): Promise<string> {
-    return lookup.resolveCurrency(interaction.options.getString("currency", false), interaction.guild?.id ?? null);
+    return lookup.resolveCurrency(optionsOf(interaction, "best deals under", "ending deals", ...STEAM_INFO_PATHS).textIfGiven("currency"), interaction.guild?.id ?? null);
   }
 
   async function handleDealsCommand(interaction: DiscordInteraction, command: GameInfoKind): Promise<object | void | null> {
     const currency = await resolveCurrency(interaction);
-    const limit = clampResultLimit(interaction.options.getInteger("numar", false));
+    const limit = clampResultLimit(optionsOf(interaction, "best deals under", "ending deals").integerIfGiven("numar"));
     const deals = await lookup.loadDeals(currency);
     if (command === "best") {
-      const budget = interaction.options.getNumber("buget", true);
-      if (typeof budget !== "number" || !Number.isFinite(budget) || budget <= 0) {
+      const budget = optionsOf(interaction, "best deals under").number("buget");
+      if (!Number.isFinite(budget) || budget <= 0) {
         return safeEdit(interaction, tr`Eroare: \`buget\` trebuie sa fie un numar pozitiv.`);
       }
       return safeEdit(interaction, withNote(incompleteStoresNote(deals), buildBestDealsEmbed(deals, budget, currency, limit, deps.formatPrice)));
@@ -137,7 +142,9 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
   }
 
   async function handleSteamInfoCommand(interaction: DiscordInteraction, kind: GameInfoKind, games: readonly GameConfig[]): Promise<object | void | null> {
-    const query = String(interaction.options.getString(isOneOf(GAME_SUBCOMMANDS, kind) ? "joc" : "game", true) || "").trim();
+    const query = (isOneOf(GAME_SUBCOMMANDS, kind)
+      ? optionsOf(interaction, ...GAME_PATHS).text("joc")
+      : optionsOf(interaction, ...STEAM_GAME_PATHS).text("game")).trim();
     if (!query) return safeEdit(interaction, tr`Eroare: trebuie sa specifici jocul.`);
     const currency = await resolveCurrency(interaction);
     const resolved = await lookup.resolveSteam(query, currency, games);
@@ -181,7 +188,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
   }
 
   async function handleTopActiveCommand(interaction: DiscordInteraction, games: readonly GameConfig[]): Promise<object | void | null> {
-    const limit = clampResultLimit(interaction.options.getInteger("numar", false));
+    const limit = clampResultLimit(optionsOf(interaction, "top active games").integerIfGiven("numar"));
     const selectedGames = selectTopActiveGames(games);
     if (!selectedGames.length) {
       return safeEdit(interaction, tr`Eroare: nu am jocuri cunoscute cu Steam appId pentru player-count.`);

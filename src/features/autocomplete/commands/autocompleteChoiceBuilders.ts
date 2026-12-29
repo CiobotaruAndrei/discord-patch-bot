@@ -8,6 +8,7 @@ import type {
 import { errorMessage } from "../../../shared/errors.js";
 import { gameAliasRecord } from "../../guild-config/gameAliasService.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 export type AutocompleteGame = { key: string; name: string; aliases?: readonly string[] } & Record<string, unknown>;
 export type AutocompleteChoice = { name: string; value: string };
@@ -122,7 +123,7 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
     if (!interaction.guild) return [];
     try {
       const guild = await getGuildSettings(interaction.guild.id);
-      const youtubeChannelId = interaction.options.getString("canal", false);
+      const youtubeChannelId = optionsOf(interaction, "youtube remove channel-route").textIfGiven("canal");
       const input = String(inputValue ?? "").toLowerCase().trim().slice(0, MAX_AUTOCOMPLETE_INPUT_LEN);
       const route = (guild?.youtubeChannelRoutes || []).find(item => item.channelId === youtubeChannelId);
       const routed = (route?.discordChannelIds || [])
@@ -164,7 +165,7 @@ export function createAutocompleteChoiceBuilders(deps: AutocompleteChoiceBuilder
     try {
       const settings = await getGuildSettings(interaction.guild.id);
       const input = String(inputValue ?? "").toLowerCase().trim().slice(0, MAX_AUTOCOMPLETE_INPUT_LEN);
-      const gameQuery = kind === "game-alias" ? interaction.options.getString("joc", false) ?? "" : "";
+      const gameQuery = kind === "game-alias" ? optionsOf(interaction, "game-alias remove").textIfGiven("joc") ?? "" : "";
       return [...new Set(storedValues(kind, settings, gameQuery, games))]
         .filter(value => value.length > 0 && value.length <= MAX_CHOICE_VALUE_LEN && value.toLowerCase().includes(input))
         .sort((left, right) => left.localeCompare(right, "ro-RO"))

@@ -15,6 +15,7 @@ import {
 import { buildHelpMenuSections } from "../commandHelpMenu.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type DiscordInteraction = BaseChatInputInteraction & AlwaysReplies & { options?: StringOption };
 
@@ -56,7 +57,7 @@ function commandHelpPayload(content: string, MessageFlags?: { Ephemeral: number 
 }
 
 function readRequestedCommand(interaction: DiscordInteraction): string | null {
-  const value = interaction.options?.getString("command", false);
+  const value = optionsOf(interaction, "help").textIfGiven("command");
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed ? trimmed : null;

@@ -17,6 +17,7 @@ import { addGameAlias, removeGameAlias, type GameAliasGuildModel } from "../game
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> & { user?: InteractionUserRef | null };
 
@@ -62,7 +63,7 @@ function createCoverageAliasHandler(deps: CoverageAliasDeps) {
   }
 
   async function aliasCommand(interaction: DiscordInteraction, games: readonly GameConfig[], settings: GuildSettings | null): Promise<unknown> {
-    const query = String(interaction.options.getString("joc", true) || "").trim();
+    const query = optionsOf(interaction, "game-alias add", "game-alias remove", "game-alias list").text("joc").trim();
     const { game, suggestion } = deps.findGameAndSuggestion(query, games);
     if (!game) return deps.safeEdit(interaction, suggestion ? tr`Nu am gasit jocul. Te refereai la **${suggestion.name}**?` : tr`Nu am gasit jocul.`);
     const subcommand = subcommandOf(interaction, "game-alias", ["list", "add"]);
@@ -75,7 +76,7 @@ function createCoverageAliasHandler(deps: CoverageAliasDeps) {
     }
     let alias = "";
     try {
-      alias = normalizeGameAlias(validateUserText("game-alias.alias", interaction.options.getString("alias", true) || ""));
+      alias = normalizeGameAlias(validateUserText("game-alias.alias", optionsOf(interaction, "game-alias add", "game-alias remove").text("alias")));
     } catch {
       return deps.safeEdit(interaction, tr`Eroare: aliasul nu poate contine linkuri.`);
     }

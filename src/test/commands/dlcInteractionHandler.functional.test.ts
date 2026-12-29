@@ -77,24 +77,6 @@ function makeBaseDeps(replies: unknown[], cacheMap: DlcCache) {
   };
 }
 
-test("dlc handler factory rejects empty gameText before cooldown/defer/Steam call", async () => {
-  const { interaction, replies } = makeDlcInteraction(null);
-  const cacheMap: DlcCache = new Map();
-  const deps = makeBaseDeps(replies, cacheMap);
-  let cooldownCalled = false;
-  let searchCalled = false;
-  deps.enforceCooldown = async () => { cooldownCalled = true; return true; };
-  deps.searchSteamGameByName = async () => { searchCalled = true; return []; };
-  const handlers = dlcHandler.createDlcInteractionHandler(deps);
-
-  await handlers.handleDlcInteraction(interaction);
-
-  assert.equal(cooldownCalled, false);
-  assert.equal(searchCalled, false);
-  assert.equal(replies.length, 1);
-  assert.match(String(valueAt(replies[0], "content")), /Trebuie sa specifici un joc/);
-});
-
 test("dlc handler factory reports not-found when Steam search returns empty", async () => {
   const { interaction, replies } = makeDlcInteraction("starcraf");
   const deps = makeBaseDeps(replies, new Map());

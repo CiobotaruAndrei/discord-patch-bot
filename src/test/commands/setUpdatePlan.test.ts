@@ -37,8 +37,6 @@ test("mindiscount: interval 0-100, marcat ca filter change", () => {
     const plan = buildSetUpdatePlan("mindiscount", makeInteraction({ integer: { value: bad } }), CURRENCIES);
     assert.match(String(plan.earlyReply), /mindiscount/);
   }
-  const missing = buildSetUpdatePlan("mindiscount", makeInteraction({}), CURRENCIES);
-  assert.match(String(missing.earlyReply), /mindiscount/);
 });
 
 test("maxprice: 0 dezactiveaza, valoare seteaza, out-of-range respins", () => {

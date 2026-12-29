@@ -14,6 +14,7 @@ import { errorMessage } from "../../../shared/errors.js";
 import { createLoadEstimate } from "./loadEstimate.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type NotificationMode = "compact" | "detailed";
 
@@ -44,7 +45,6 @@ export interface LatestSingleHandlerDeps {
   buildUpdateEmbed: (gameName: string, latest: EmbeddableUpdate, mode: NotificationMode) => unknown;
   CACHE_TTL_MS: number;
   SINGLE_CACHE_MAX_SIZE: number;
-  MessageFlags: { Ephemeral: number };
 }
 
 export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
@@ -53,15 +53,11 @@ export function createLatestSingleHandler(deps: LatestSingleHandlerDeps) {
     findGameAndSuggestion, executeFetchWithCircuitBreaker,
     cache, cacheGetLRU, cacheSetLRU, CACHE_TTL_MS, SINGLE_CACHE_MAX_SIZE,
     getGuildSettings, buildUpdateEmbed,
-    MessageFlags
   } = deps;
   const loadEstimate = createLoadEstimate(deps, "single");
 
   async function handleLatestSingle(interaction: DiscordInteraction, games: readonly GameConfig[]) {
-    const gameText = interaction.options.getString("joc");
-    if (!gameText) {
-      return interaction.reply({ content: tr`Eroare: Trebuie sa specifici un joc.`, flags: MessageFlags.Ephemeral });
-    }
+    const gameText = optionsOf(interaction, "latest update").text("joc");
     if (!(await enforceCooldown(interaction, "latest update"))) return;
     const endLog = startCommandLog(interaction, "latest update", { query: gameText });
     await safeDefer(interaction);

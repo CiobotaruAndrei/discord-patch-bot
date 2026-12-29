@@ -19,6 +19,7 @@ import { callMethod } from "../../../shared/objectMethods.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { type DeferredText, msg, tr, translated } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type InteractionPayload = DiscordReplyPayload;
 type DiscordRole = { id: string; mentionable?: boolean };
@@ -60,7 +61,7 @@ function createRolePingInteractionHandlers(deps: RolePingInteractionDeps) {
       logger?.("WARN", "SET_ROLE", `Subcomanda /set role necunoscuta: ${sub}`);
       return safeEdit(interaction, tr`Eroare: Subcomanda \`/set role ${sub}\` nu este recunoscuta.`);
     }
-    const role = interaction.options.getRole("value", false);
+    const role = optionsOf(interaction, "set role updates", "set role discounts").roleIfGiven("value");
     const { field, label } = knownSub;
     try {
       if (role) {

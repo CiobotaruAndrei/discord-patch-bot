@@ -25,6 +25,7 @@ import { createOperationJournalRuntime, journalResourceVersion, OPERATION_PAYLOA
 
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type InteractionPayload = DiscordReplyPayload;
 
@@ -74,7 +75,7 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
   });
 
   async function handleResetConfiguration(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
-    if (interaction.options.getBoolean("confirm", true) !== true) {
+    if (!optionsOf(interaction, "reset-config").confirmed("confirm")) {
       return safeEdit(interaction, tr`Resetarea a fost anulata. Foloseste \`confirm:true\` numai daca vrei sa stergi toate setarile serverului.`);
     }
     await operationJournal.runJournaled(`${RESET_CONFIG_KIND}:${guildId}:${interaction.id || `${interaction.user?.id || "unknown"}:${Date.now()}`}`, RESET_CONFIG_KIND, {
@@ -102,7 +103,7 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
     if (subcommand !== "set") {
       return safeEdit(interaction, tr`Eroare: subcomanda \`/admin-alerts ${receivedSubcommand(interaction)}\` nu este recunoscuta.`);
     }
-    const channel = interaction.options.getChannel("channel", true);
+    const channel = optionsOf(interaction, "admin-alerts set").channel("channel");
     if (!channel?.id) return safeEdit(interaction, tr`Eroare: trebuie sa alegi un canal valid.`);
     const permissions = await checkChannelPermissions(interaction, channel.id);
     if (!permissions) {

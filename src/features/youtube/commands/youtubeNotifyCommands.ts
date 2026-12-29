@@ -18,6 +18,7 @@ import { listYoutubeErrors } from "../youtubeErrorsRepository.js";
 
 import { allYoutubeChannelsHaveDestination } from "../youtubeDeliveryPolicy.js";
 import { tr, translated } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
   const { GuildModel, GuildYoutubeErrorModel, getGuildSettings, checkChannelPermissions, safeEdit, MessageFlags } = deps;
@@ -25,7 +26,7 @@ export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
   async function notify(interaction: DiscordInteraction, guildId: string, subcommand: "channel" | "on" | "off" | "status" | null): Promise<unknown> {
     const settings = await getGuildSettings(guildId);
     if (subcommand === "channel") {
-      const channel = interaction.options.getChannel("channel", true);
+      const channel = optionsOf(interaction, "youtube notify channel").channel("channel");
       if (!channel?.id) return safeEdit(interaction, tr`Eroare: trebuie sa alegi un canal Discord valid.`);
       const permissions = await checkChannelPermissions(interaction, channel.id);
       if (!permissions) return safeEdit(interaction, tr`Eroare: nu am putut verifica permisiunile botului pe canal.`);
@@ -66,14 +67,14 @@ export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
   ): Promise<unknown> {
     const settings = await getGuildSettings(guildId);
     if (operation === "list") return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, youTubeRouteLines(settings), translated(YOUTUBE_ROUTES_EMPTY));
-    const youtubeChannelId = interaction.options.getString("canal", true);
+    const youtubeChannelId = optionsOf(interaction, "youtube add channel-route", "youtube remove channel-route").text("canal");
     const subscription = settings?.youtubeChannels?.find(channel => channel.channelId === youtubeChannelId);
-    if (!youtubeChannelId || !subscription) {
+    if (!subscription) {
       return safeEdit(interaction, tr`Eroare: alege un canal YouTube urmarit.`);
     }
     const existingRoute = (settings?.youtubeChannelRoutes || []).find(route => route.channelId === youtubeChannelId);
     if (operation === "add") {
-      const discordChannel = interaction.options.getChannel("discord", true);
+      const discordChannel = optionsOf(interaction, "youtube add channel-route").channel("discord");
       if (!discordChannel?.id) return safeEdit(interaction, tr`Eroare: alege un canal Discord valid.`);
       const permissions = await checkChannelPermissions(interaction, discordChannel.id);
       if (!permissions?.viewChannel || !permissions.sendMessages || !permissions.embedLinks) {
@@ -89,8 +90,7 @@ export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
       }
       return safeEdit(interaction, tr`OK: videoclipurile de la **${escapeInlineText(subscription.channelName, 100)}** vor fi trimise exclusiv in rutele speciale configurate, inclusiv <#${discordChannel.id}>.`);
     }
-    const requested = interaction.options.getString("discord", true);
-    if (!requested) return safeEdit(interaction, tr`Eroare: alege canalul Discord sau valoarea \`toate\`.`);
+    const requested = optionsOf(interaction, "youtube remove channel-route").text("discord");
     if (!existingRoute) return safeEdit(interaction, tr`Info: canalul YouTube nu are rute speciale configurate.`);
     if (requested === "toate") {
       await removeYouTubeChannelRoute(GuildModel, guildId, youtubeChannelId);

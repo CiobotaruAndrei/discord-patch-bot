@@ -3,6 +3,7 @@ import { BOT_LANGUAGES, inLanguage, tr } from "../../../shared/language/botLangu
 import type { GuildPreferences } from "../guildConfigRepository.js";
 import type { DiscountFilters } from "../../notifications/subscriptionStateRepository.js";
 import { memberOf } from "../../../shared/unknownValues.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 export type SetPlanInteraction = {
   options: {
@@ -28,7 +29,7 @@ export function buildSetUpdatePlan(
   const plan: SetUpdatePlan = { preferences: {}, discountFilters: {}, confirmMsg: "" };
 
   if (sub === "mode") {
-    const value = interaction.options.getString("value");
+    const value = optionsOf(interaction, "set mode").text("value");
     if (value !== "compact" && value !== "detailed") {
       plan.earlyReply = tr`Eroare: \`mode\` accepta doar \`compact\` sau \`detailed\`.`;
       return plan;
@@ -39,7 +40,7 @@ export function buildSetUpdatePlan(
   }
 
   if (sub === "language") {
-    const language = memberOf(BOT_LANGUAGES, interaction.options.getString("value"));
+    const language = memberOf(BOT_LANGUAGES, optionsOf(interaction, "set language").text("value"));
     if (language === null) {
       plan.earlyReply = tr`Eroare: \`language\` accepta doar \`ro\` sau \`en\`.`;
       return plan;
@@ -50,8 +51,8 @@ export function buildSetUpdatePlan(
   }
 
   if (sub === "mindiscount") {
-    const min = interaction.options.getInteger("value");
-    if (typeof min !== "number" || !Number.isFinite(min) || min < 0 || min > 100) {
+    const min = optionsOf(interaction, "set mindiscount").integer("value");
+    if (!Number.isFinite(min) || min < 0 || min > 100) {
       plan.earlyReply = tr`Eroare: \`mindiscount\` trebuie sa fie un intreg intre 0 si 100.`;
       return plan;
     }
@@ -61,8 +62,8 @@ export function buildSetUpdatePlan(
   }
 
   if (sub === "maxprice") {
-    const val = interaction.options.getInteger("value");
-    if (typeof val !== "number" || !Number.isFinite(val) || val < 0 || val > 10000) {
+    const val = optionsOf(interaction, "set maxprice").integer("value");
+    if (!Number.isFinite(val) || val < 0 || val > 10000) {
       plan.earlyReply = tr`Eroare: \`maxprice\` trebuie sa fie un intreg intre 0 si 10000 (0 = dezactivat).`;
       return plan;
     }
@@ -74,7 +75,7 @@ export function buildSetUpdatePlan(
   }
 
   if (sub === "free") {
-    const value = String(interaction.options.getString("value") || "");
+    const value = optionsOf(interaction, "set free").text("value");
     if (value !== "on" && value !== "off") {
       plan.earlyReply = tr`Eroare: \`free\` accepta doar \`on\` sau \`off\`.`;
       return plan;
@@ -85,7 +86,7 @@ export function buildSetUpdatePlan(
   }
 
   if (sub === "paid") {
-    const value = String(interaction.options.getString("value") || "");
+    const value = optionsOf(interaction, "set paid").text("value");
     if (value !== "on" && value !== "off") {
       plan.earlyReply = tr`Eroare: \`paid\` accepta doar \`on\` sau \`off\`.`;
       return plan;
@@ -96,8 +97,8 @@ export function buildSetUpdatePlan(
   }
 
   if (sub === "currency") {
-    const value = interaction.options.getString("value");
-    if (typeof value !== "string" || !value || !Object.hasOwn(supportedCurrencies, value)) {
+    const value = optionsOf(interaction, "set currency").text("value");
+    if (!Object.hasOwn(supportedCurrencies, value)) {
       const supported = Object.keys(supportedCurrencies).join(", ");
       plan.earlyReply = tr`Eroare: \`currency\` trebuie sa fie una dintre: ${supported}.`;
       return plan;
@@ -108,7 +109,7 @@ export function buildSetUpdatePlan(
   }
 
   if (sub === "stores") {
-    const raw = String(interaction.options.getString("value") || "").trim().toLowerCase();
+    const raw = optionsOf(interaction, "set stores").text("value").trim().toLowerCase();
     if (raw === "reset" || raw === "") {
       plan.discountFilters.enabledStores = [];
       plan.confirmMsg = tr`OK: Filtru store-uri resetat (toate active).`;

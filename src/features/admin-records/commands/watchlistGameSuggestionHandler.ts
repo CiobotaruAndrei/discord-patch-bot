@@ -23,6 +23,7 @@ import { inlineCode, formatUserReference, NO_MENTIONS } from "../../../shared/di
 import defaultRequireGuildAdminModule from "../../admin-access/adminPermissionGuard.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 const defaultRequireGuildAdmin: RequireGuildAdmin = defaultRequireGuildAdminModule;
 
 type InteractionPayload = DiscordReplyPayload;
@@ -61,7 +62,7 @@ function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps)
 
   async function handleAdd(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     if (!(await enforceCooldown(interaction, "watchlist-game:add"))) return undefined;
-    const gameName = normalizeGameName(String(interaction.options.getString("game", true) || ""));
+    const gameName = normalizeGameName(optionsOf(interaction, "watchlist-game add", "add watchlist-game").text("game"));
     if (!gameName) return safeEdit(interaction, tr`Eroare: trebuie sa scrii numele jocului propus.`);
     const { record, added, evicted } = await saveWatchlistGameSuggestion(GuildModel, guildId, {
       gameName,
@@ -73,7 +74,7 @@ function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps)
   }
 
   async function handleList(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
-    const limit = Math.max(1, Math.min(25, interaction.options.getInteger("numar") ?? 10));
+    const limit = Math.max(1, Math.min(25, optionsOf(interaction, "watchlist-game list").integerIfGiven("numar") ?? 10));
     const settings = await getGuildSettings(guildId);
     return sendPaginatedEdit(
       interaction,
@@ -85,7 +86,7 @@ function createWatchlistGameSuggestionHandler(deps: WatchlistGameSuggestionDeps)
 
   async function handleDelete(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
     if (!(await requireGuildAdminAudited(requireGuildAdmin, GuildAuditLogModel, interaction, guildId, "/watchlist-game delete"))) return undefined;
-    const gameName = normalizeGameName(String(interaction.options.getString("game", true) || ""));
+    const gameName = normalizeGameName(optionsOf(interaction, "watchlist-game delete", "delete watchlist-game").text("game"));
     if (!gameName) return safeEdit(interaction, tr`Eroare: trebuie sa scrii numele jocului de sters.`);
     const deleted = await deleteWatchlistGameSuggestion(GuildModel, GuildAuditLogModel, guildId, gameName, {
       userId: interaction.user?.id || "",

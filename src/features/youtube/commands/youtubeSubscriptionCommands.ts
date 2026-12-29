@@ -12,6 +12,7 @@ import {
 
 import { errorDetail } from "../../../shared/errors.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 export function createYouTubeSubscriptionCommands(deps: YouTubeInteractionDeps) {
   const { GuildModel, getGuildSettings, resolveYouTubeChannel, fetchYouTubeFeed, seedSeenVideos, removeSeenChannel, safeEdit } = deps;
@@ -25,8 +26,7 @@ export function createYouTubeSubscriptionCommands(deps: YouTubeInteractionDeps) 
   }
 
   async function subscribe(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
-    const input = interaction.options.getString("canal", true);
-    if (!input) return safeEdit(interaction, tr`Eroare: trebuie sa introduci canalul YouTube.`);
+    const input = optionsOf(interaction, "youtube subscribe").text("canal");
     const settings = await getGuildSettings(guildId);
     const channels = settings?.youtubeChannels || [];
     if (channels.length >= MAX_YOUTUBE_CHANNELS) {
@@ -68,8 +68,7 @@ export function createYouTubeSubscriptionCommands(deps: YouTubeInteractionDeps) 
   }
 
   async function unsubscribe(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
-    const channelId = interaction.options.getString("canal", true);
-    if (!channelId) return safeEdit(interaction, tr`Eroare: trebuie sa alegi un canal urmarit.`);
+    const channelId = optionsOf(interaction, "youtube unsubscribe").text("canal");
     const settings = await getGuildSettings(guildId);
     const channel = settings?.youtubeChannels?.find(item => item.channelId === channelId);
     const removed = await removeYouTubeChannelSubscription(GuildModel, guildId, channelId);

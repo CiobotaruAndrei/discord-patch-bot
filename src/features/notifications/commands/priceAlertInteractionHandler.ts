@@ -29,6 +29,7 @@ import { findGameByKey } from "../../../config/gameCatalog.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type InteractionPayload = DiscordReplyPayload;
 
@@ -61,17 +62,18 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
   } = deps;
 
   async function handleAdd(interaction: DiscordInteraction, games: readonly GameConfig[], guildId: string): Promise<unknown> {
-    const gameKey = interaction.options.getString("joc", true);
-    const threshold = interaction.options.getNumber("price", true);
-    const currency = interaction.options.getString("currency", true);
+    const options = optionsOf(interaction, "add price-alert");
+    const gameKey = options.text("joc");
+    const threshold = options.number("price");
+    const currency = options.text("currency");
     const game = findGameByKey(games, gameKey);
     if (!game) {
       return safeEdit(interaction, tr`Eroare: jocul \`${gameKey}\` nu exista. Foloseste autocomplete sau \`/games\`.`);
     }
-    if (threshold === null || !isValidPriceAlertThreshold(threshold)) {
+    if (!isValidPriceAlertThreshold(threshold)) {
       return safeEdit(interaction, tr`Eroare: \`price\` trebuie sa fie intre ${PRICE_ALERT_MIN_THRESHOLD} si ${PRICE_ALERT_MAX_THRESHOLD}.`);
     }
-    if (!currency || !Object.hasOwn(SUPPORTED_CURRENCIES, currency)) {
+    if (!Object.hasOwn(SUPPORTED_CURRENCIES, currency)) {
       return safeEdit(interaction, tr`Eroare: valuta trebuie sa fie una dintre ${Object.keys(SUPPORTED_CURRENCIES).join(", ")}.`);
     }
     const settings = await getGuildSettings(guildId);
@@ -92,7 +94,7 @@ function createPriceAlertInteractionHandler(deps: PriceAlertInteractionDeps) {
   }
 
   async function handleRemove(interaction: DiscordInteraction, games: readonly GameConfig[], guildId: string): Promise<unknown> {
-    const gameKey = interaction.options.getString("joc", true) || "";
+    const gameKey = optionsOf(interaction, "remove price-alert").text("joc");
     const game = findGameByKey(games, gameKey);
     const removedCount = await removePriceAlertsForGame(GuildModel, guildId, game?.key ?? gameKey);
     if (removedCount === 0) {

@@ -52,6 +52,7 @@ import {
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { msg, tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type InteractionPayload = DiscordReplyPayload;
 
@@ -72,11 +73,11 @@ interface BackupInteractionDeps {
 type BackupContext = BackupInteractionDeps;
 
 function backupName(interaction: DiscordInteraction): string {
-  return String(interaction.options.getString("name", true) || "").trim();
+  return optionsOf(interaction, "add backup", "backup add", "backup preview", "backup load", "backup delete").text("name").trim();
 }
 
 function requireConfirm(interaction: DiscordInteraction): boolean {
-  return interaction.options.getBoolean("confirm", true) === true;
+  return optionsOf(interaction, "backup load", "backup delete").confirmed("confirm");
 }
 
 function resourceIds(manager: BackupDiscordResourceManager): string[] {

@@ -21,6 +21,7 @@ import { errorMessage } from "../../../shared/errors.js";
 import type { Proven, ExactKeys } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption> & AlwaysReplies & { user?: InteractionUserRef };
 
@@ -79,7 +80,6 @@ type DlcDeclaredKeysDeps = {
     generateEmbedsFn: (page: number, totalP: number, mode: NotificationMode) => Promise<TEmbed[]> | TEmbed[],
     defaultMode?: NotificationMode
   ) => Promise<void>;
-  MessageFlags: { Ephemeral: number };
 };
 
 type DlcContext = DlcDeclaredKeysDeps;
@@ -92,12 +92,10 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
     getCurrencyConfig, httpReq, safeCheerioLoad,
     cache, cacheGetLRU, cacheSetLRU, CACHE_TTL_MS, DLC_CACHE_MAX_SIZE,
     DLC_ITEMS_PER_PAGE, truncate, EmbedBuilder, COLORS, handlePagination,
-    MessageFlags
   } = deps;
 
   async function handleDlcInteraction(interaction: DiscordInteraction, games: readonly GameConfig[] = []): Promise<unknown> {
-    const gameName = interaction.options.getString("joc");
-    if (!gameName) return interaction.reply({ content: tr`Eroare: Trebuie sa specifici un joc.`, flags: MessageFlags.Ephemeral });
+    const gameName = optionsOf(interaction, "dlc").text("joc");
     if (!(await enforceCooldown(interaction, "dlc"))) return;
     const endLog = startCommandLog(interaction, "dlc", { query: gameName });
     await safeDefer(interaction);
@@ -212,8 +210,7 @@ function buildDlcCommandHandler(target: DlcContext) {
     truncate: target.truncate,
     EmbedBuilder: target.EmbedBuilder,
     COLORS: target.COLORS,
-    handlePagination: target.handlePagination,
-    MessageFlags: target.MessageFlags
+    handlePagination: target.handlePagination
   });
 
   const command: CommandHandler<DiscordInteraction> = {
@@ -232,7 +229,6 @@ export const DLC_HANDLER_KEYS = [
   "DLC_CACHE_MAX_SIZE",
   "DLC_ITEMS_PER_PAGE",
   "EmbedBuilder",
-  "MessageFlags",
   "cache",
   "cacheGetLRU",
   "cacheSetLRU",

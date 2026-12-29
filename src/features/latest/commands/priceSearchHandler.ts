@@ -11,6 +11,7 @@ import type {
 import { errorMessage } from "../../../shared/errors.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
 import { tr } from "../../../shared/language/botLanguage.js";
+import { optionsOf } from "../../command-routing/receivedOptions.js";
 
 type DiscordInteraction = { guild?: InteractionGuildRef | null; options: StringOption } & AlwaysReplies;
 
@@ -38,7 +39,6 @@ export interface PriceSearchHandlerDeps {
   buildSteamPriceEmbed: (gameData: SteamPriceData, appId: string | number, offerEndDate: string | null, currency: string) => unknown;
   getGuildSettings: (guildId: string) => Promise<GuildSettingsLite | null>;
   DEFAULT_CURRENCY: string;
-  MessageFlags: { Ephemeral: number };
 }
 
 export function createPriceSearchHandler(deps: PriceSearchHandlerDeps) {
@@ -46,14 +46,11 @@ export function createPriceSearchHandler(deps: PriceSearchHandlerDeps) {
     enforceCooldown, startCommandLog, safeDefer, safeEdit,
     searchSteamGameByName, chooseBestSteamMatch, fetchSteamPriceDetails,
     extractSteamOfferEndDate, buildSteamPriceEmbed,
-    getGuildSettings, DEFAULT_CURRENCY, MessageFlags
+    getGuildSettings, DEFAULT_CURRENCY,
   } = deps;
 
   async function handlePriceSearch(interaction: DiscordInteraction, games: readonly GameConfig[] = []) {
-    const gameName = interaction.options.getString("joc");
-    if (!gameName) {
-      return interaction.reply({ content: tr`Eroare: Trebuie sa specifici un joc.`, flags: MessageFlags.Ephemeral });
-    }
+    const gameName = optionsOf(interaction, "latest pret").text("joc");
     if (!(await enforceCooldown(interaction, "latest pret"))) return;
     const endLog = startCommandLog(interaction, "latest pret", { query: gameName });
     await safeDefer(interaction);
