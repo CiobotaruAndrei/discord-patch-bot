@@ -1,6 +1,6 @@
 # Changelog
 
-- **Botul verifica exact linkul pe care il deschide membrul.** `https://site/joc(1).exe` era taiat la paranteza, deci se scana alta adresa, iar un link lipit de un cuvant sau de `_` nu era scanat deloc.
+- **Botul verifica exact linkul pe care il deschide membrul.** `https://site/joc(1).exe` era taiat la paranteza, deci se scana alta adresa, iar un link lipit de un cuvant, de `_` sau de alt link mascat nu era scanat deloc.
 - **Invitatiile Discord mascate sunt recunoscute.** Forme ca `https://discord.gg/./cod`, `https://discord.gg:443/cod` sau `https://discord.com/%69nvite/cod` treceau de ad-protection, anti-raid si threat-protection.
 - **`THREAT_REPUTATION_TIMEOUT_MS` are efect.** Botul nu il citea si astepta mereu 8 secunde raspunsul motorului antivirus.
 - **O scanare YARA esuata nu mai trece drept „fara potriviri”.** Apare in loguri si in contorul de rezerva nativa.
