@@ -1,6 +1,7 @@
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
-import { errorMessage } from "../../shared/errors.js";
+import { errorMessage, isDuplicateKeyError } from "../../shared/errors.js";
 import type { LoggerFunction } from "../../shared/logging.js";
+import { fieldOf } from "../../shared/unknownValues.js";
 import { waitFor } from "../../shared/wait.js";
 
 interface MongoRetryOptions {
@@ -20,33 +21,31 @@ interface MongoRetryContext {
   env: Pick<RuntimeEnv, "MONGO_RETRY_ATTEMPTS">;
 }
 
-interface MongoErrorLike {
-  name?: string;
-  code?: unknown;
-  errorLabels?: unknown;
-  message?: unknown;
+interface OperationPolicy<T> {
+  label: string;
+  repeatable: boolean;
+  confirm?(result: T): T | undefined;
+  findApplied?(): Promise<T | undefined>;
 }
 
-const TRANSIENT_MONGO_CODES = new Set([
-  112,
-  189,
-  11600,
-  11602,
-  10107,
-  13435,
-  13436
-]);
+export type RepeatOperation = <T>(attempt: () => Promise<T>, policy: OperationPolicy<T>) => Promise<T>;
 
-const TRANSIENT_MONGO_ERRORS: ReadonlySet<string> = new Set(["MongoNetworkError", "MongoNetworkTimeoutError", "MongoPoolClearedError"]);
-const TRANSIENT_MONGO_LABELS: ReadonlySet<unknown> = new Set(["TransientTransactionError", "RetryableWriteError"]);
+type FailureOutcome = "final" | "notApplied" | "unknown";
 
-function isTransientMongoError(err: unknown): boolean {
-  if (!err || typeof err !== "object") return false;
-  const mongoErr = err as MongoErrorLike;
-  if (typeof mongoErr.name === "string" && TRANSIENT_MONGO_ERRORS.has(mongoErr.name)) return true;
-  if (typeof mongoErr.code === "number" && TRANSIENT_MONGO_CODES.has(mongoErr.code)) return true;
-  if (Array.isArray(mongoErr.errorLabels) && mongoErr.errorLabels.some(label => TRANSIENT_MONGO_LABELS.has(label))) return true;
-  return false;
+const NOT_APPLIED_CODES: ReadonlySet<unknown> = new Set([112, 10107, 13435, 13436]);
+const UNKNOWN_OUTCOME_CODES: ReadonlySet<unknown> = new Set([189, 11600, 11602]);
+const UNKNOWN_OUTCOME_ERRORS: ReadonlySet<unknown> = new Set(["MongoNetworkError", "MongoNetworkTimeoutError", "MongoPoolClearedOnNetworkError"]);
+const TRANSIENT_MONGO_LABELS: readonly unknown[] = ["TransientTransactionError", "RetryableWriteError"];
+
+function failureOutcome(err: unknown): FailureOutcome {
+  const name = fieldOf(err, "name");
+  const code = fieldOf(err, "code");
+  const labels = fieldOf(err, "errorLabels");
+  const labelled = (label: unknown): boolean => Array.isArray(labels) && labels.includes(label);
+  if (labelled("NoWritesPerformed") || name === "MongoPoolClearedError") return "notApplied";
+  if (NOT_APPLIED_CODES.has(code)) return name === "MongoWriteConcernError" ? "unknown" : "notApplied";
+  if (UNKNOWN_OUTCOME_ERRORS.has(name) || UNKNOWN_OUTCOME_CODES.has(code) || TRANSIENT_MONGO_LABELS.some(labelled)) return "unknown";
+  return "final";
 }
 
 export function createMongoRetry({ mongoose, logger, env }: MongoRetryContext) {
@@ -80,29 +79,56 @@ export function createMongoRetry({ mongoose, logger, env }: MongoRetryContext) {
     });
   }
 
+  const exhausted = new WeakSet<Error>();
+
+  async function pauseBeforeRetry(label: string, attempt: number, retries: number, err: unknown): Promise<void> {
+    const waitMs = Math.round(100 * (2 ** attempt) * (0.5 + Math.random()));
+    logger("WARN", "MONGO_RETRY", `Retry ${label} (attempt ${attempt + 1}/${retries + 1}) dupa ${waitMs}ms`, errorMessage(err));
+    await waitFor(waitMs);
+  }
+
+  function giveUp(err: unknown): never {
+    if (err instanceof Error) exhausted.add(err);
+    throw err;
+  }
+
+  const repeatOperation: RepeatOperation = async (attempt, { label, repeatable, confirm, findApplied }) => {
+    const retries = env.MONGO_RETRY_ATTEMPTS;
+    let unanswered: { error: unknown } | null = null;
+    for (let i = 0; ; i++) {
+      const settled = await attempt().then(result => ({ result }), (error: unknown) => ({ error }));
+      if ("result" in settled) {
+        const confirmed = unanswered && confirm ? confirm(settled.result) : settled.result;
+        if (unanswered && confirmed === undefined) throw unanswered.error;
+        return confirmed ?? settled.result;
+      }
+      const { error } = settled;
+      if (unanswered && isDuplicateKeyError(error)) {
+        const applied = await findApplied?.();
+        if (applied === undefined) throw unanswered.error;
+        return applied;
+      }
+      const outcome = failureOutcome(error);
+      if (outcome === "final" || (outcome === "unknown" && !repeatable)) throw error;
+      if (outcome === "unknown") unanswered = { error };
+      if (i >= retries) return await (unanswered ? findApplied?.().catch(() => undefined) : undefined) ?? giveUp(error);
+      await pauseBeforeRetry(label, i, retries, error);
+    }
+  };
+
   async function withMongoRetry<T>(
     fn: () => Promise<T>,
     { retries = env.MONGO_RETRY_ATTEMPTS, label = "mongo-op" }: MongoRetryOptions = {}
   ): Promise<T> {
-    let lastErr: unknown;
-    for (let i = 0; i <= retries; i++) {
+    for (let i = 0; ; i++) {
       try {
         return await fn();
       } catch (err) {
-        lastErr = err;
-        if (!isTransientMongoError(err) || i === retries) throw err;
-        const waitMs = Math.round(100 * (2 ** i) * (0.5 + Math.random()));
-        logger(
-          "WARN",
-          "MONGO_RETRY",
-          `Retry ${label} (attempt ${i + 1}/${retries + 1}) dupa ${waitMs}ms`,
-          errorMessage(err)
-        );
-        await waitFor(waitMs);
+        if (failureOutcome(err) === "final" || i >= retries || (err instanceof Error && exhausted.has(err))) throw err;
+        await pauseBeforeRetry(label, i, retries, err);
       }
     }
-    throw lastErr;
   }
 
-  return { waitForMongoReady, withMongoRetry };
+  return { waitForMongoReady, withMongoRetry, repeatOperation };
 }

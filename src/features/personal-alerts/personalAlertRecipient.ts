@@ -10,7 +10,7 @@ export function createPersonalAlertRecipient({ PersonalPriceAlertModel, withMong
   const alerts = createPersonalPriceAlertRepository(PersonalPriceAlertModel);
 
   async function waiting(userId: string, itemKey: string) {
-    const active = await withMongoRetry(() => alerts.activeOfUser(userId), { label: "personalPriceAlert:waiting" });
+    const active = await alerts.activeOfUser(userId);
     return active.find(alert => personalAlertItemKey(alert) === itemKey);
   }
 

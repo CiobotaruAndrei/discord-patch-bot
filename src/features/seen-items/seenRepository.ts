@@ -55,7 +55,7 @@ function publicationDate(value: string | Date | null | undefined): Date | null {
   return Number.isFinite(publishedMs) ? new Date(Math.min(publishedMs, Date.now())) : null;
 }
 
-function firstSeenUpdate(guildId: string, entry: SeenUpdateEntry): Record<string, unknown> {
+function firstSeenUpdate(guildId: string, entry: SeenUpdateEntry): SeenMark {
   const publishedAt = publicationDate(entry.publishedAt);
   return { guildId, gameKey: entry.gameKey, updateId: entry.updateId, seenAt: new Date(), ...(publishedAt ? { publishedAt } : {}) };
 }
@@ -91,6 +91,31 @@ export interface SeenRepository {
   setSeenHashVersion(guildId: string, field: SeenHashVersionField, version: number): Promise<WriteCounts>;
 }
 
+interface SeenMark {
+  guildId: string;
+  gameKey?: string;
+  updateId?: string;
+  dlcKey?: string;
+  dealHash?: string;
+  publishedAt?: Date;
+  seenAt: Date;
+}
+
+interface SeenMarkModel {
+  updateOne(filter: MongoFilter, update: MongoUpdate, opts?: MongoQueryOptions): Promise<WriteCounts>;
+  find(filter: MongoFilter): { lean(): Promise<unknown[]> };
+}
+
+async function markSeen(model: SeenMarkModel, key: MongoFilter, document: SeenMark): Promise<boolean> {
+  try {
+    return createdDocument(await model.updateOne(key, { $setOnInsert: document }, { upsert: true }));
+  } catch (error: unknown) {
+    const saved = await model.find({ ...key, seenAt: document.seenAt }).lean().catch(() => []);
+    if (saved.length === 0) throw error;
+    return true;
+  }
+}
+
 export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
   const { GuildModel, GuildSeenDiscountModel, GuildSeenUpdateModel, GuildSeenDlcModel, withMongoRetry, OP_UPDATE_OPTS } = deps;
 
@@ -101,24 +126,16 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
   async function olderThanKnownUpdates(guildId: string, gameKey: string, updateId: string, publishedAt: string | Date | null | undefined): Promise<boolean> {
     const published = publicationDate(publishedAt);
     if (!published || Date.now() - published.getTime() < LATE_DISCOVERY_MARGIN_MS) return false;
-    const [latest] = await withMongoRetry(
-      () => GuildSeenUpdateModel.find(
-        { guildId, gameKey, updateId: { $ne: updateId }, publishedAt: { $type: "date" } },
-        { publishedAt: 1 },
-        { sort: { publishedAt: -1 }, limit: 1 }
-      ).lean(),
-      { label: "claimSeenUpdate:previous" }
-    ).catch(() => []);
+    const [latest] = await GuildSeenUpdateModel.find(
+      { guildId, gameKey, updateId: { $ne: updateId }, publishedAt: { $type: "date" } },
+      { publishedAt: 1 },
+      { sort: { publishedAt: -1 }, limit: 1 }
+    ).lean().catch(() => []);
     return latest?.publishedAt instanceof Date && latest.publishedAt.getTime() - published.getTime() > LATE_DISCOVERY_MARGIN_MS;
   }
 
   async function markUpdateSeen(guildId: string, entry: SeenUpdateEntry): Promise<boolean> {
-    const res = await withMongoRetry(() => GuildSeenUpdateModel.updateOne(
-      { guildId, gameKey: entry.gameKey, updateId: entry.updateId },
-      { $setOnInsert: firstSeenUpdate(guildId, entry) },
-      { upsert: true }
-    ), { label: "claimSeenUpdate:seen" });
-    return createdDocument(res);
+    return markSeen(GuildSeenUpdateModel, { guildId, gameKey: entry.gameKey, updateId: entry.updateId }, firstSeenUpdate(guildId, entry));
   }
 
   async function markAliasesSeen(guildId: string, gameKey: string, updateId: string, publishedAt: string | Date | null | undefined, aliasIds: readonly string[]): Promise<boolean> {
@@ -135,12 +152,12 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
   }
 
   async function claimSeenUpdate(guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null, aliasIds?: readonly string[]): Promise<WriteCounts> {
-    const subscribed = await withMongoRetry(() => GuildModel.exists({
+    const subscribed = await GuildModel.exists({
       _id: guildId,
       subscribed: true,
       notificationChannelId: channelId,
       updatesInitializing: { $ne: true }
-    }), { label: "claimSeenUpdate:guard" });
+    });
     if (!subscribed) return { matchedCount: 0 };
 
     if (!await markUpdateSeen(guildId, { gameKey, updateId, publishedAt })) return { matchedCount: 0 };
@@ -171,19 +188,16 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
         }
       }));
     if (!ops.length) return;
-    await withMongoRetry(() => GuildSeenUpdateModel.bulkWrite(ops, { ordered: false }), { label: "seedSeenUpdates" });
+    await GuildSeenUpdateModel.bulkWrite(ops, { ordered: false });
   }
 
   async function loadSeenUpdates(guildId: string, candidates: readonly SeenUpdateEntry[]): Promise<SeenUpdateEntry[]> {
     if (!candidates.length) return [];
-    const docs = await withMongoRetry(
-      () => GuildSeenUpdateModel.find({
-        guildId,
-        gameKey: { $in: Array.from(new Set(candidates.map(entry => entry.gameKey))) },
-        updateId: { $in: Array.from(new Set(candidates.map(entry => entry.updateId))) }
-      }, { gameKey: 1, updateId: 1 }).lean(),
-      { label: "loadSeenUpdates" }
-    );
+    const docs = await GuildSeenUpdateModel.find({
+      guildId,
+      gameKey: { $in: Array.from(new Set(candidates.map(entry => entry.gameKey))) },
+      updateId: { $in: Array.from(new Set(candidates.map(entry => entry.updateId))) }
+    }, { gameKey: 1, updateId: 1 }).lean();
     return docs.flatMap(doc => doc.gameKey && doc.updateId ? [{ gameKey: String(doc.gameKey), updateId: String(doc.updateId) }] : []);
   }
 
@@ -192,20 +206,16 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
   }
 
   async function claimSeenDiscount(guildId: string, channelId: string, hash: string): Promise<WriteCounts> {
-    const subscribed = await withMongoRetry(() => GuildModel.exists({
+    const subscribed = await GuildModel.exists({
       _id: guildId,
       discountsSubscribed: true,
       discountChannelId: channelId,
       discountsInitializing: { $ne: true }
-    }), { label: "claimSeenDiscount:guard" });
+    });
     if (!subscribed) return { matchedCount: 0 };
 
-    const res = await withMongoRetry(() => GuildSeenDiscountModel.updateOne(
-      { guildId, dealHash: hash },
-      { $setOnInsert: { guildId, dealHash: hash, seenAt: new Date() } },
-      { upsert: true }
-    ), { label: "claimSeenDiscount:seen" });
-    return { matchedCount: createdDocument(res) ? 1 : 0 };
+    const created = await markSeen(GuildSeenDiscountModel, { guildId, dealHash: hash }, { guildId, dealHash: hash, seenAt: new Date() });
+    return { matchedCount: created ? 1 : 0 };
   }
 
   async function rollbackSeenDiscount(guildId: string, hash: string): Promise<WriteCounts> {
@@ -226,17 +236,14 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
         }
       }));
     if (!ops.length) return;
-    await withMongoRetry(() => GuildSeenDiscountModel.bulkWrite(ops, { ordered: false }), { label: "seedSeenDiscounts" });
+    await GuildSeenDiscountModel.bulkWrite(ops, { ordered: false });
   }
 
   async function keepActiveDiscountsSeen(guildId: string, docs: ReadonlyArray<{ dealHash?: unknown; seenAt?: unknown }>): Promise<void> {
     const staleBefore = new Date(Date.now() - SEEN_DISCOUNT_REFRESH_MS);
     const stale = docs.flatMap(doc => doc.seenAt instanceof Date && doc.seenAt < staleBefore ? [String(doc.dealHash)] : []);
     if (!stale.length) return;
-    await withMongoRetry(
-      () => GuildSeenDiscountModel.updateMany({ guildId, dealHash: { $in: stale } }, { $set: { seenAt: new Date() } }),
-      { label: "keepActiveDiscountsSeen" }
-    ).catch(() => undefined);
+    await GuildSeenDiscountModel.updateMany({ guildId, dealHash: { $in: stale } }, { $set: { seenAt: new Date() } }).catch(() => undefined);
   }
 
   async function loadSeenDiscountHashes(guildId: string, candidateHashes?: string[]): Promise<string[]> {
@@ -246,10 +253,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
       if (!unique.length) return [];
       filter.dealHash = { $in: unique };
     }
-    const docs = await withMongoRetry(
-      () => GuildSeenDiscountModel.find(filter, { dealHash: 1, seenAt: 1 }).lean(),
-      { label: "loadSeenDiscountHashes" }
-    );
+    const docs = await GuildSeenDiscountModel.find(filter, { dealHash: 1, seenAt: 1 }).lean();
     if (Array.isArray(candidateHashes)) await keepActiveDiscountsSeen(guildId, docs);
     return docs.map(doc => String(doc.dealHash || "")).filter(Boolean);
   }
@@ -259,20 +263,16 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
   }
 
   async function claimSeenDlc(guildId: string, channelId: string, gameKey: string, dlcKey: string): Promise<WriteCounts> {
-    const subscribed = await withMongoRetry(() => GuildModel.exists({
+    const subscribed = await GuildModel.exists({
       _id: guildId,
       dlcSubscribed: true,
       dlcChannelId: channelId,
       dlcInitializing: { $ne: true }
-    }), { label: "claimSeenDlc:guard" });
+    });
     if (!subscribed) return { matchedCount: 0 };
 
-    const res = await withMongoRetry(() => GuildSeenDlcModel.updateOne(
-      { guildId, gameKey, dlcKey },
-      { $setOnInsert: { guildId, gameKey, dlcKey, seenAt: new Date() } },
-      { upsert: true }
-    ), { label: "claimSeenDlc:seen" });
-    return { matchedCount: createdDocument(res) ? 1 : 0 };
+    const created = await markSeen(GuildSeenDlcModel, { guildId, gameKey, dlcKey }, { guildId, gameKey, dlcKey, seenAt: new Date() });
+    return { matchedCount: created ? 1 : 0 };
   }
 
   async function seedSeenDlcs(guildId: string, entries: Array<{ gameKey: string; dlcKey: string }>): Promise<void> {
@@ -287,14 +287,11 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
         }
       }));
     if (!ops.length) return;
-    await withMongoRetry(() => GuildSeenDlcModel.bulkWrite(ops, { ordered: false }), { label: "seedSeenDlcs" });
+    await GuildSeenDlcModel.bulkWrite(ops, { ordered: false });
   }
 
   async function loadSeenDlcs(guildId: string): Promise<SeenDlcEntry[]> {
-    const docs = await withMongoRetry(
-      () => GuildSeenDlcModel.find({ guildId }, { gameKey: 1, dlcKey: 1 }).lean(),
-      { label: "loadSeenDlcs" }
-    );
+    const docs = await GuildSeenDlcModel.find({ guildId }, { gameKey: 1, dlcKey: 1 }).lean();
     return docs.flatMap(doc => doc.gameKey && doc.dlcKey ? [{ gameKey: String(doc.gameKey), dlcKey: String(doc.dlcKey) }] : []);
   }
 
@@ -311,10 +308,7 @@ export function createSeenRepository(deps: SeenRepositoryDeps): SeenRepository {
   }
 
   async function setSeenHashVersion(guildId: string, field: SeenHashVersionField, version: number): Promise<WriteCounts> {
-    return withMongoRetry(
-      () => saveSeenHashVersion(GuildModel, guildId, field, version, OP_UPDATE_OPTS),
-      { label: "setSeenHashVersion" }
-    );
+    return saveSeenHashVersion(GuildModel, guildId, field, version, OP_UPDATE_OPTS);
   }
 
   return {

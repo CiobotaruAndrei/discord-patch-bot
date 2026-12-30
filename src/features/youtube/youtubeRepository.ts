@@ -54,18 +54,12 @@ export function createYouTubeRepository(deps: YouTubeRepositoryDeps) {
         upsert: true
       }
     }));
-    await withMongoRetry(
-      () => GuildSeenYoutubeModel.bulkWrite(operations, { ordered: false }),
-      { label: "youtube:seed-seen" }
-    );
+    await GuildSeenYoutubeModel.bulkWrite(operations, { ordered: false });
   }
 
   async function claimVideo(guildId: string, channelId: string, videoId: string): Promise<boolean> {
     try {
-      await withMongoRetry(
-        () => GuildSeenYoutubeModel.create({ guildId, channelId, videoId, seenAt: new Date() }),
-        { label: "youtube:claim" }
-      );
+      await GuildSeenYoutubeModel.create({ guildId, channelId, videoId, seenAt: new Date() });
       return true;
     } catch (error) {
       if (isDuplicateKeyError(error)) return false;

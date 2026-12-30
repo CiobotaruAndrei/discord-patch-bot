@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { createLocks } from "../../infra/mongo/locks.js";
+import { createMongoRetry } from "../../infra/mongo/mongoRetry.js";
 
 type LockQuery = { _id: string };
 type LockUpdate = { $set: { lockedUntil: Date; ownerToken: string } };
@@ -38,6 +39,7 @@ function makeLocksContext(opts: {
   const runtime = createLocks({
     crypto: { randomUUID: () => "test-token-fixed" },
     JobLockModel,
+    withMongoRetry: fn => fn(),
     logger: (level: string, context: string, msg: string) => { logs.push({ level, context, msg }); }
   });
   return {
@@ -79,4 +81,31 @@ test("acquireDbLock returns null when the upserted doc has a different ownerToke
   });
   const token = await acquireDbLock("cron_main", 60_000);
   assert.equal(token, null);
+});
+
+test("un lock luat, al carui raspuns s-a pierdut, este recunoscut la a doua incercare", async () => {
+  let owner: string | null = null;
+  let answersLost = 1;
+  const { acquireDbLock, activeLocks } = createLocks({
+    crypto: { randomUUID: () => "al-meu" },
+    logger: () => undefined,
+    withMongoRetry: createMongoRetry({
+      mongoose: { connection: { readyState: 1, once: () => undefined, off: () => undefined } },
+      logger: () => undefined,
+      env: { MONGO_RETRY_ATTEMPTS: 1 }
+    }).withMongoRetry,
+    JobLockModel: {
+      async findOneAndUpdate(filter) {
+        const mine = JSON.stringify(filter).includes('"ownerToken":"al-meu"');
+        if (owner && !mine) throw Object.assign(new Error("E11000 duplicate key"), { code: 11000 });
+        owner = "al-meu";
+        if (answersLost-- > 0) throw Object.assign(new Error("retea"), { name: "MongoNetworkError" });
+        return { ownerToken: owner };
+      },
+      async deleteOne() { return { deletedCount: 1 }; },
+      async updateOne() { return { matchedCount: 1 }; }
+    }
+  });
+  assert.equal(await acquireDbLock("cron_dlc"), "al-meu", "altfel verificarea ramane blocata pana expira lock-ul");
+  assert.equal(activeLocks.get("cron_dlc"), "al-meu");
 });

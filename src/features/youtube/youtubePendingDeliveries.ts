@@ -29,10 +29,17 @@ export function pendingDeliveryKey(video: VideoKey): string {
 }
 
 export function createYouTubePendingDeliveries(model: PendingDeliveryModelLike, withMongoRetry: WithMongoRetry): YouTubePendingDeliveries {
+  async function save(guildId: string, video: VideoKey, destinationIds: readonly string[]): Promise<void> {
+    await withMongoRetry(async () => model.updateOne(
+      { guildId, channelId: video.channelId, videoId: video.videoId },
+      { $set: { pendingDestinationIds: [...destinationIds] } }
+    ), { label: "youtube:save-pending" });
+  }
+
   return {
     async load(guildId, videos) {
       if (!videos.length) return new Map<string, readonly string[]>();
-      const docs = await withMongoRetry(async () => model.find(
+      const docs = await model.find(
         {
           guildId,
           channelId: { $in: Array.from(new Set(videos.map(video => video.channelId))) },
@@ -40,22 +47,22 @@ export function createYouTubePendingDeliveries(model: PendingDeliveryModelLike, 
           "pendingDestinationIds.0": { $exists: true }
         },
         { channelId: 1, videoId: 1, pendingDestinationIds: 1 }
-      ).lean(), { label: "youtube:load-pending" });
+      ).lean();
       return new Map(docs.flatMap(doc => doc.channelId && doc.videoId && doc.pendingDestinationIds?.length
         ? [[pendingDeliveryKey({ channelId: doc.channelId, videoId: doc.videoId }), doc.pendingDestinationIds] as const]
         : []));
     },
     async take(guildId, video, destinationIds) {
-      return updatedDocument(await model.updateOne(
-        { guildId, channelId: video.channelId, videoId: video.videoId, pendingDestinationIds: [...destinationIds] },
-        { $unset: { pendingDestinationIds: "" } }
-      ));
+      try {
+        return updatedDocument(await model.updateOne(
+          { guildId, channelId: video.channelId, videoId: video.videoId, pendingDestinationIds: [...destinationIds] },
+          { $unset: { pendingDestinationIds: "" } }
+        ));
+      } catch (error: unknown) {
+        await save(guildId, video, destinationIds);
+        throw error;
+      }
     },
-    async save(guildId, video, destinationIds) {
-      await withMongoRetry(async () => model.updateOne(
-        { guildId, channelId: video.channelId, videoId: video.videoId },
-        { $set: { pendingDestinationIds: [...destinationIds] } }
-      ), { label: "youtube:save-pending" });
-    }
+    save
   };
 }

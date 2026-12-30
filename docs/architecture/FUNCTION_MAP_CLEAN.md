@@ -87,7 +87,7 @@ Harta responsabilitatilor pentru structura curenta a proiectului. Foloseste aces
 
 ### `src/shared/errors.ts`, `src/shared/logging.ts`, `src/shared/concurrentWork.ts`
 
-- Utilitare comune folosite de app, surse, comenzi si job-uri. `concurrentWork.ts` are `runConcurrent` si `mapWithConcurrency`, functii pure. Asteptarea conexiunii si reincercarile Mongo sunt in `infra/mongo/mongoRetry.ts` (`createMongoRetry`).
+- Utilitare comune folosite de app, surse, comenzi si job-uri. `concurrentWork.ts` are `runConcurrent` si `mapWithConcurrency`, functii pure. Asteptarea conexiunii si reincercarile Mongo sunt in `infra/mongo/mongoRetry.ts`, iar `infra/mongo/repeatedCollectionCalls.ts` le aplica tuturor colectiilor: citirile si scrierile cu operatori repetabili (`$set`, `$unset`, `$addToSet`...) pe un document numit prin `_id` se repeta singure, `$inc`, `$push` si pipeline-urile doar cand serverul a refuzat sigur operatia. Cand a doua incercare nu poate dovedi efectul primei, se arunca eroarea initiala. O revendicare isi recunoaste propriul marcaj (`ownerToken`, `triggeredAt`, `seenAt`). `withMongoRetry` ramane pentru scrierile la care conteaza efectul, nu numarul de documente (stergeri la rollback, marcaje de livrare) (`createMongoRetry`).
 
 ### `src/shared/persistenceOutcome.ts`
 

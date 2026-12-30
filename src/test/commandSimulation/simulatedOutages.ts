@@ -10,8 +10,10 @@ export interface SimulatedOutages {
   during(kind: OutageKind, work: () => Promise<unknown>): Promise<void>;
 }
 
-const DATABASE_OPERATIONS = ["findOne", "find", "updateOne", "updateMany", "findOneAndUpdate", "insertOne", "deleteOne"] as const;
+const DATABASE_OPERATIONS = ["findOne", "find", "updateOne", "updateMany", "findOneAndUpdate", "deleteMany", "insertOne", "deleteOne", "bulkWrite"] as const;
+const READS: ReadonlySet<string> = new Set(["findOne", "find"]);
 const LOST_DATABASE_SHARE = 0.15;
+const LOST_ANSWER_SHARE = 0.5;
 const REFUSED_PATH_SHARE = 0.25;
 const LIMITED_REQUEST_SHARE = 0.2;
 const RETRY_AFTER_SECONDS = 0.02;
@@ -29,8 +31,17 @@ export function createSimulatedOutages(
         if (name === "find") throw new Error("Procesul simulat s-a oprit.");
         return neverAnswered();
       }
-      if (databaseLost && random() < LOST_DATABASE_SHARE) throw new mongoose.mongo.MongoServerError({ message: "baza de date simulata nu raspunde", code: 11600 });
-      return Reflect.apply(original, this, args);
+      const lost = databaseLost && random() < LOST_DATABASE_SHARE;
+      if (!lost) return Reflect.apply(original, this, args);
+      const failure = new mongoose.mongo.MongoServerError({ message: "baza de date simulata nu raspunde", code: 11600 });
+      if (name === "find") {
+        const cursor: unknown = Reflect.apply(original, this, args);
+        if (cursor instanceof mongoose.mongo.FindCursor) mock.method(cursor, "toArray", async () => { throw failure; });
+        return cursor;
+      }
+      if (READS.has(name) || random() >= LOST_ANSWER_SHARE) return Promise.reject(failure);
+      const applied: unknown = Reflect.apply(original, this, args);
+      return Promise.resolve(applied).then(() => { throw failure; });
     });
   }
 

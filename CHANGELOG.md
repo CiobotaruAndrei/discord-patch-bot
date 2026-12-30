@@ -1,5 +1,7 @@
 # Changelog
 
+- **O notificare nu se mai pierde si nu se mai dubleaza cand baza de date salveaza, dar raspunsul ei nu mai ajunge la bot.** La a doua incercare, botul isi vedea propriul marcaj si credea ca noutatea fusese deja trimisa. Acum isi recunoaste marcajul la update-uri, reduceri, DLC-uri, video-uri, alerte de pret si la pornirea verificarilor.
+- **Toate operatiile cu baza de date trec prin aceleasi reincercari** (`MONGO_RETRY_ATTEMPTS`), nu doar cele cateva scrise anume. O scriere se repeta numai daca nu poate avea efect de doua ori; cand rezultatul ramane necunoscut, comanda primeste eroarea, nu un raspuns gresit.
 - **O verificare lenta nu le mai intarzie pe celelalte.** Update-urile, DLC-urile, YouTube, `/future-release`, numarul de jucatori si recenziile rulau intr-un singur ciclu, iar urmatorul pornea abia dupa cea mai lenta. Acum fiecare are ceasul, blocarea si limita ei de timp. Update-urile, reducerile, rezumatul zilnic si alertele personale raman impreuna, fiindca folosesc aceleasi cozi.
 - **O sursa cazuta nu mai opreste toate notificarile.** Dupa mai multe esecuri, botul sarea un ciclu intreg; acum sare doar verificarea cu probleme.
 - **O verificare care ruleaza prea mult este oprita si adminii afla care este** (`CRON_CHECK_TIME_LIMIT_MS`, implicit o ora). Inlocuieste `CRON_CYCLE_BUDGET_MS`, care sarea peste reduceri dupa un ciclu lung.

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { recordOf } from "../../shared/unknownValues.js";
 import { createYouTubePendingDeliveries, type PendingDeliveryModelLike } from "../../features/youtube/youtubePendingDeliveries.js";
 import { valueAt } from "../recordedValuePath.js";
 import { channel, createYouTubeNotificationService, sequentialRunConcurrent, video } from "../youtubeServiceTestKit.js";
@@ -109,4 +110,21 @@ test("YouTube: o destinatie scoasa intre timp nu mai este reincercata", async ()
   guild.youtubeChannelRoutes = [{ channelId: channel.channelId, discordChannelIds: ["a"] }];
   await run();
   assert.deepEqual(sent, ["a"]);
+});
+
+test("destinatiile ramase nu se pierd cand raspunsul bazei de date la preluarea lor se pierde", async () => {
+  let pending: unknown = ["canal-2"];
+  const deliveries = createYouTubePendingDeliveries({
+    find: () => ({ lean: async () => [] }),
+    async updateOne(_filter, update) {
+      if ("$unset" in update) {
+        pending = null;
+        throw new Error("raspuns pierdut");
+      }
+      pending = recordOf(update.$set).pendingDestinationIds;
+      return { matchedCount: 1, modifiedCount: 1 };
+    }
+  }, fn => fn());
+  await assert.rejects(deliveries.take("g1", { channelId: "c", videoId: "v" }, ["canal-2"]), /raspuns pierdut/);
+  assert.deepEqual(pending, ["canal-2"], "verificarea urmatoare le reincearca");
 });

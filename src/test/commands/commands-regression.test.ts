@@ -156,18 +156,6 @@ test("Discord permanent errors disable broken notification channels", () => {
   ]);
 });
 
-test("Mongo retry wraps atomic notification claims", () => {
-  expectAll(allSource, [
-    defines("isTransientMongoError"),
-    defines("withMongoRetry")
-  ]);
-  expectAll(commandsSource, [
-    /withMongoRetry/,
-    /claimSeenUpdate/,
-    /claimSeenDiscount/
-  ]);
-});
-
 test("deals currency cache is LRU bounded", () => {
   expectAll(commandsSource, [
     /DEALS_CURRENCY_CACHE_MAX_SIZE/,
@@ -236,7 +224,6 @@ test("shared domain and Mongo retry modules keep TypeScript contracts after buil
     defines("getCurrencyConfig"),
     defines("formatPrice"),
     defines("createMongoRetry"),
-    defines("isTransientMongoError"),
     defines("withMongoRetry")
   ]);
 });

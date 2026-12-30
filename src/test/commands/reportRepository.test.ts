@@ -33,8 +33,7 @@ test("repository-ul deduplica bugurile si izoleaza colectiile la listare si ster
   const complaints = memoryModel();
   const repository = createReportRepository({
     BugReportModel: bugs,
-    UserComplaintModel: complaints,
-    withMongoRetry: async fn => fn()
+    UserComplaintModel: complaints
   });
   const first = await repository.saveBug({ guildId: "g1", reportType: "source", gameKey: "cs2", description: "Nu merge", authorId: "u1" });
   const duplicate = await repository.saveBug({ guildId: "g1", reportType: "SOURCE", gameKey: "CS2", description: "nu   merge", authorId: "u2" });
@@ -49,7 +48,7 @@ test("repository-ul deduplica bugurile si izoleaza colectiile la listare si ster
 
 test("un ID care nu poate exista este raportat ca lipsa, fara interogare", async () => {
   const failing = { ...memoryModel(), deleteOne: async () => { throw new Error("CastError"); } };
-  const repository = createReportRepository({ BugReportModel: failing, UserComplaintModel: failing, withMongoRetry: async fn => fn() });
+  const repository = createReportRepository({ BugReportModel: failing, UserComplaintModel: failing });
   for (const id of ["abc", "", "z".repeat(24)]) {
     assert.equal(await repository.removeBug("g1", id), false);
     assert.equal(await repository.removeComplaint("g1", id), false);
@@ -58,7 +57,7 @@ test("un ID care nu poate exista este raportat ca lipsa, fara interogare", async
 
 test("doi membri pot reclama aceeasi persoana cu acelasi motiv, dar acelasi membru nu de doua ori", async () => {
   const complaints = memoryModel();
-  const repository = createReportRepository({ BugReportModel: memoryModel(), UserComplaintModel: complaints, withMongoRetry: async fn => fn() });
+  const repository = createReportRepository({ BugReportModel: memoryModel(), UserComplaintModel: complaints });
   const send = (reporterId: string) => repository.saveComplaint({ guildId: "g1", reporterId, targetId: "u3", reason: "spam" });
   assert.equal((await send("u1")).created, true);
   assert.equal((await send("u2")).created, true);

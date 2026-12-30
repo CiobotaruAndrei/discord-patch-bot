@@ -83,6 +83,7 @@ import { DEFAULT_CURRENCY, SUPPORTED_CURRENCIES, SchemaDriftError, formatPrice, 
 import { createEnv } from "../../shared/env.js";
 import { runConcurrent } from "../../shared/concurrentWork.js";
 import { createMongoRetry } from "./mongoRetry.js";
+import { repeatCollectionCalls } from "./repeatedCollectionCalls.js";
 import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import { mongoModelsWithDepartedGuilds as attachModelsModule } from "./departedGuildStore.js";
 import type { DepartedGuildStore } from "../../features/guild-config/departedGuildCleanup.js";
@@ -175,6 +176,7 @@ function createMongoContext(): MongoRuntimeContext {
   const withEnv = { ...withLogging, ...createEnv(withLogging) };
   const withMongoRetryRuntime = { ...withEnv, ...createMongoRetry(withEnv), runConcurrent, decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot, guildSettingsBus };
   const withModels = { ...withMongoRetryRuntime, ...attachModelsModule.buildFrom(withMongoRetryRuntime) };
+  for (const collection of Object.values(withModels.mongoose.connection.collections)) repeatCollectionCalls(collection, withModels.repeatOperation);
   const withLocks = { ...withModels, ...createLocks(withModels) };
   const withMigrations = { ...withLocks, ...createMigrations(withLocks) };
   const withSystemState = { ...withMigrations, ...createSystemState(withMigrations) };

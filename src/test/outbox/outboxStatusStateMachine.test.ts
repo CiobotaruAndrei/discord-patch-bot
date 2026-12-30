@@ -82,19 +82,3 @@ test("scheduleRetry readuce jobul in queued (tranzitie explicita, nu doar unset 
   assert.equal(valueAt(update, "$set", "attempts"), 2);
   assert.deepEqual(fake.updated[0].filter, { _id: "j1", lockedBy: "w1", leaseVersion: 3 }, "reprogramarea e compare-and-set pe proprietarul lease-ului");
 });
-
-test("confirmarea livrarii se reincearca la o cadere scurta a bazei de date, ca mesajul sa nu plece de doua ori", async () => {
-  const fake = makeFakeModel([]);
-  const labels: (string | undefined)[] = [];
-  const repository = createOutboxRepository({
-    NotificationOutboxModel: fake.model,
-    NotificationOutboxSentModel: fake.sentModel,
-    withMongoRetry: async <T>(fn: () => Promise<T>, options?: { label?: string }) => {
-      labels.push(options?.label);
-      return fn();
-    }
-  });
-  await repository.markDeliveryAccepted({ _id: "j1", lockedBy: "w1", leaseVersion: 3 }, new Date());
-  assert.deepEqual(labels, ["outboxDeliveryAccepted"]);
-  assert.equal(valueAt(fake.updated[0].update, "$set", "status"), "delivered-pending");
-});

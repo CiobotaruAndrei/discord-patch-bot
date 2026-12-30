@@ -29,12 +29,12 @@ export function countGuildDelayedJobs(
 
 export function createOutboxRepository({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry }: Omit<OutboxRuntimeDeps, "logger">) {
   async function alreadySent(dedupeKey: string): Promise<boolean> {
-    return Boolean(await withMongoRetry(() => NotificationOutboxSentModel.exists({ dedupeKey })));
+    return Boolean(await NotificationOutboxSentModel.exists({ dedupeKey }));
   }
 
   async function insertJob(job: EnqueueOutboxJobInput, dedupeKey: string, at: Date): Promise<void> {
     try {
-      await withMongoRetry(() => NotificationOutboxModel.create({
+      await NotificationOutboxModel.create({
         guildId: job.guildId,
         channelId: job.channelId,
         kind: job.kind,
@@ -45,7 +45,7 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
         manual: job.manual === true,
         createdAt: at,
         availableAt: job.availableAt && job.availableAt.getTime() > at.getTime() ? job.availableAt : at
-      }), { label: "enqueueOutbox" });
+      });
     } catch (err) {
       if (isDuplicateKeyError(err)) return;
       throw err;
@@ -124,10 +124,10 @@ export function createOutboxRepository({ NotificationOutboxModel, NotificationOu
   }
 
   async function markDeliveryAccepted(lease: OutboxLeaseToken, now: Date): Promise<number> {
-    const res = await withMongoRetry(() => NotificationOutboxModel.updateOne(
+    const res = await NotificationOutboxModel.updateOne(
       leaseGuard(lease),
       { $set: { status: "delivered-pending", deliveryAcceptedAt: now, statusChangedAt: now } }
-    ), { label: "outboxDeliveryAccepted" });
+    );
     return modifiedDocuments(res);
   }
 
