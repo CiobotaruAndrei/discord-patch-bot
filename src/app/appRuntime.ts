@@ -145,9 +145,9 @@ function composeGatewayFeatures(deps: SharedRuntimeDeps & GatewayCapabilities, s
     onThreatFailure: threatEngineMonitor.onFailure
   });
   const antiRaid = gateway.antiRaidRuntime;
-  deps.mongo.raidIntervention.bind(guildId => antiRaid.tick(guildId));
-  deps.mongo.raidIntervention.bindBaseline(guildId => antiRaid.captureBaseline(guildId));
-  deps.mongo.raidIntervention.bindWebhookBaseline(gateway.startGuarding);
+  deps.raidIntervention.bind(guildId => antiRaid.tick(guildId));
+  deps.raidIntervention.bindBaseline(guildId => antiRaid.captureBaseline(guildId));
+  deps.raidIntervention.bindWebhookBaseline(gateway.startGuarding);
   return gateway;
 }
 

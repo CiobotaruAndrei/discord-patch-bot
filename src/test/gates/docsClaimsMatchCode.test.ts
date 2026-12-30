@@ -131,23 +131,14 @@ test("target-ul adaptoarelor ramase nu mai e o punga de chei, exact cum spune do
   );
 });
 
-test("straturile din care se compune contextul Mongo sunt exact cele enumerate in documentatie", () => {
-  const context = loadModule("infra", "mongo", "mongoContext.ts");
-  const composed = calls(context)
-    .flatMap(call => /^attach([A-Za-z]+)Module\.buildFrom$/.exec(call.callee)?.[1]
-      ?? (/^(?:base|with[A-Z]\w*)$/.test(call.args[0] ?? "") ? /^create([A-Z]\w*)$/.exec(call.callee)?.[1] : undefined)
-      ?? []);
-  assert.ok(composed.length > 0, "contextul se compune prin fabrici pe straturi");
-
-  const doc = readDoc(FUNCTION_MAP_DOC);
-  const listed = /in ordinea dependentelor \(`([^`]+)`\)/.exec(doc);
-  assert.ok(listed, "documentatia enumera ordinea straturilor");
-  const declared = listed[1].split(" -> ").map(name => name.trim());
-  assert.deepEqual(
-    declared.map(name => name.toLowerCase()),
-    composed.map(name => name.charAt(0).toLowerCase() + name.slice(1)).map(name => name.toLowerCase()),
-    "un strat adaugat in cod fara sa apara in text lasa documentatia sa descrie o compunere care nu mai exista"
-  );
+test("grupurile contextului Mongo sunt exact cele enumerate in documentatie", async () => {
+  process.env.MONGO_URI ||= "mongodb://127.0.0.1:27017/itest-docs";
+  process.env.DISCORD_TOKEN ||= "test-token";
+  process.env.DISCORD_CLIENT_ID ||= "test-client-id";
+  const { mongoContext } = await import("../../app/runtimeComposition.js");
+  const listed = /grupurile contextului: ((?:`\w+`(?:, )?)+)/.exec(readDoc(FUNCTION_MAP_DOC));
+  assert.ok(listed, "documentatia enumera grupurile");
+  assert.deepEqual([...listed[1].matchAll(/\w+/g)].map(match => match[0]).sort(), Object.keys(mongoContext).sort());
 });
 
 test("familiile de surse nu sunt descrise cu wrappere pe care nu le mai exporta", () => {

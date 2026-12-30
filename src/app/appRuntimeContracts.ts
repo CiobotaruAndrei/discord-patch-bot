@@ -134,7 +134,6 @@ export interface GatewayMongoContext extends MongoContextLike, ModerationMongoMo
   AdRequestModel: AdRequestModelLike;
   AdAttemptModel: AdAttemptModelLike;
   ModerationCaseModel: ModerationCaseModelLike;
-  raidIntervention: RaidInterventionSeam;
   NewAccountAlertDeliveryModel: NewAccountAlertDeliveryModelLike;
 }
 
@@ -210,6 +209,7 @@ export interface SharedRuntimeDeps {
 }
 
 export interface GatewayCapabilities {
+  raidIntervention: RaidInterventionSeam;
   mongo: GatewayMongoContext;
 }
 

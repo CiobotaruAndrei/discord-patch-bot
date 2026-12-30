@@ -1,7 +1,8 @@
 "use strict";
 
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
+import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
-import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type {
@@ -31,17 +32,8 @@ type DiscordInteraction = {
 
 type UpdateRecord = FetchResult;
 
-interface GuildSettingsLite {
-  enabledGames?: string[];
-  notificationMode?: NotificationMode;
-}
-
-export interface LatestUpdatesHandlerDeps {
+export interface LatestUpdatesHandlerDeps extends CommandReplies<unknown, InteractionMessage | null>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
-  enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
-  startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
-  safeDefer: (interaction: DiscordInteraction) => Promise<unknown>;
-  safeEdit: (interaction: DiscordInteraction, payload: unknown) => Promise<InteractionMessage | null>;
   getUpdatesCacheData: () => UpdateRecord[] | null;
   setUpdatesCache: (data: UpdateRecord[]) => void;
   getLatestForAllGames: (games: readonly GameConfig[]) => Promise<UpdateRecord[]>;
@@ -50,7 +42,6 @@ export interface LatestUpdatesHandlerDeps {
   getSystemTimes: () => Promise<{ all?: number }>;
   saveSystemTime: (key: string, value: number) => Promise<unknown>;
   smoothTime: (estimate: number, actual: number) => number;
-  getGuildSettings: (guildId: string) => Promise<GuildSettingsLite | null>;
   buildUpdateEmbed: (gameName: string, latest: EmbeddableUpdate, mode: NotificationMode) => { setFooter: (opts: { text: string }) => unknown };
   handlePagination: <TItem, TEmbed>(
     msg: InteractionMessage,

@@ -5,6 +5,8 @@ import { stubRuntimePorts } from "./runtimePortStubs.js";
 import { createGameCatalog } from "../../config/gameCatalog.js";
 import { inertRuntimeModels } from "./inertRuntimeModels.js";
 import test from "node:test";
+import { createRaidInterventionSeam } from "../../features/anti-raid/antiRaidInterventionSeam.js";
+import { silentFailures } from "../silentFailures.js";
 import assert from "node:assert/strict";
 import { GatewayIntentBits, Partials } from "discord.js";
 import { createAppRuntime, connectMongoWithRetry, hydrateStartupCaches } from "../../app/appRuntime.js";
@@ -41,6 +43,7 @@ function makeDeps(overrides: { updatesFetchedAt?: Date } = {}) {
   const deps: AppRuntimeDeps = {
     role: "all",
     ports: stubRuntimePorts(),
+    raidIntervention: createRaidInterventionSeam(silentFailures),
     mongoose: {
       connect: async () => { order.push("connect"); },
       connection: { getClient: () => ({ on: () => undefined }), readyState: 1, close: async () => undefined, on: () => undefined }

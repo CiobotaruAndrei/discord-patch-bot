@@ -1,5 +1,6 @@
 "use strict";
-import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
+import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../guildSettingsTypes.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
 
@@ -11,7 +12,6 @@ import type {
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import type { CurrencyCode } from "../../../shared/currencyTypes.js";
 import type { GameConfig } from "../../../config/configTypes.js";
-import type { GuildSettings } from "../guildSettingsTypes.js";
 import { buildConfigEmbed, type ConfigEmbed } from "./configView.js";
 
 import { tr } from "../../../shared/language/botLanguage.js";
@@ -20,13 +20,8 @@ import { refusal } from "../../../shared/commandReply.js";
 type DiscordInteraction = BaseChatInputInteraction<PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
 type InteractionPayload = string | { content?: string; embeds?: ConfigEmbed[]; flags?: number };
 
-interface ConfigHandlerDeps {
+interface ConfigHandlerDeps extends CommandReplies<InteractionPayload>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
-  enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
-  startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
-  safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
-  safeEdit: (interaction: DiscordInteraction, payload: InteractionPayload) => Promise<unknown>;
-  getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
   DEFAULT_CURRENCY: CurrencyCode;
   MessageFlags: { Ephemeral: number };
 }
@@ -58,16 +53,7 @@ function isConfigCommand(interaction: unknown): boolean {
 }
 
 function buildConfigCommandHandler(target: ConfigContext) {
-  const handlers = createConfigInteractionHandler({
-    logger: target.logger,
-    enforceCooldown: target.enforceCooldown,
-    startCommandLog: target.startCommandLog,
-    safeDefer: target.safeDefer,
-    safeEdit: target.safeEdit,
-    getGuildSettings: target.getGuildSettings,
-    DEFAULT_CURRENCY: target.DEFAULT_CURRENCY,
-    MessageFlags: target.MessageFlags
-  });
+  const handlers = createConfigInteractionHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isConfigCommand(interaction),
     handle: (interaction, games) => handlers.handleConfigInteraction(interaction, games)

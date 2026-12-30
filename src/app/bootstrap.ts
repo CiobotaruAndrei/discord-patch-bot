@@ -21,28 +21,17 @@ import type { BotRole } from "../shared/botRole.js";
 
 
 import commandRegistryFactories from "../features/command-registry/commandRegistry.js";
-import { adminAlerts, sourceRegistry as scrapers, commandRuntimeInput, mongoContextBundles, mongoPorts, sourcePorts } from "./runtimeComposition.js";
+import { sourceRegistry as scrapers, commandRuntimeInput, mongoPorts, raidIntervention, runtimeMongo, sourcePorts } from "./runtimeComposition.js";
 import { createOperationJournalRuntime } from "../features/operation-journal/operationJournalRuntime.js";
 import { createScheduledTaskRunner } from "./scheduler/scheduledTaskRunner.js";
 
-const { repositories, locks, migrations, snapshots, platform, guildCache, outboxState } = mongoContextBundles;
-const { logger, env, requestContext, guildSettingsBus, waitForMongoReady } = platform;
-const { cleanGuildCache, getGuildCacheSize, getGuildSettings, guildLanguages } = guildCache;
-const { getOutboxPaused } = outboxState;
+const { logger, env } = runtimeMongo;
 
 mongoose.set("updatePipeline", true);
 
 const operationJournal = createOperationJournalRuntime({
-  OperationJournalModel: repositories.OperationJournalModel,
-  GuildModel: repositories.GuildModel,
-  GuildAuditLogModel: repositories.GuildAuditLogModel,
-  GuildConfigBackupModel: repositories.GuildConfigBackupModel,
-  GuildYoutubeErrorModel: repositories.GuildYoutubeErrorModel,
-  GuildDeadLetterModel: repositories.GuildDeadLetterModel,
-  PlayerCountWatchModel: repositories.PlayerCountWatchModel,
-  approvalModels: [repositories.PermissionRequestModel, repositories.AdRequestModel],
-  transactionRunner: repositories.transactionRunner,
-  logger
+  ...runtimeMongo,
+  approvalModels: [runtimeMongo.PermissionRequestModel, runtimeMongo.AdRequestModel]
 });
 const OPERATION_JOURNAL_RECOVERY_MIN_AGE_MS = 5 * 60 * 1000;
 const OPERATION_JOURNAL_RECOVERY_LIMIT = 100;
@@ -67,21 +56,7 @@ function buildAppRuntime(role: BotRole): AppRuntime {
     createCronController, createOutboxWorker, createHttpServer,
     registerDiscordEvents, registerMongoEvents, createShutdownController,
     errorMessage, errorDetail, redis,
-    mongo: {
-      logger, env,
-      guildSettingsBus,
-      ...locks,
-      waitForMongoReady, cleanGuildCache, getGuildCacheSize, getGuildSettings, guildLanguages,
-      ...adminAlerts,
-      runMigrations: migrations.runMigrations,
-      requestContext,
-      loadFetchSnapshot: snapshots.loadFetchSnapshot,
-      loadDealsFetchSnapshots: snapshots.loadDealsFetchSnapshots,
-      loadSourceHealth: snapshots.loadSourceHealth,
-      loadSourceActivity: snapshots.loadSourceActivity,
-      getOutboxPaused,
-      ...repositories
-    },
+    mongo: runtimeMongo, raidIntervention,
     commands, scrapers,
     recoverOperationJournal: () => operationJournal.recoverPending({ olderThanMs: OPERATION_JOURNAL_RECOVERY_MIN_AGE_MS, limit: OPERATION_JOURNAL_RECOVERY_LIMIT }),
     startOperationJournalRecovery: operationJournalRecovery.start,
@@ -94,17 +69,9 @@ function buildAppRuntime(role: BotRole): AppRuntime {
   }
 }
 
-function buildWebRuntime(): AppRuntime {
-  return buildAppRuntime("web");
-}
-
-function buildWorkerRuntime(): AppRuntime {
-  return buildAppRuntime("worker");
-}
-
 function startBot(role: BotRole): AppRuntime {
   logger("INFO", "BOOT", `Pornire bot in rol '${role}'`);
-  const app = role === "web" ? buildWebRuntime() : role === "worker" ? buildWorkerRuntime() : buildAppRuntime(role);
+  const app = buildAppRuntime(role);
   app.registerProcessHandlers();
   app.start().catch(() => process.exit(1));
   return app;

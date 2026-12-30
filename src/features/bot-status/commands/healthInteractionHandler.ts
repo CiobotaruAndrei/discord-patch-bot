@@ -1,5 +1,5 @@
 "use strict";
-import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
+import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesCommandAnywhere } from "../../command-routing/commandMatch.js";
 
@@ -29,12 +29,8 @@ interface HealthSnapshot {
   uptimeSeconds: number;
 }
 
-interface HealthDeclaredKeysDeps {
+interface HealthDeclaredKeysDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog {
   logger: LoggerFunction;
-  enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
-  startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
-  safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
-  safeEdit: (interaction: DiscordInteraction, payload: unknown) => Promise<unknown>;
   getCacheSizes: () => CacheSizesLike;
   getMongoReadyState: () => number;
   getRedisStatus: () => RedisStatus;
@@ -133,15 +129,9 @@ function buildHealthCommandHandler(target: HealthContextWithDb) {
     }
   };
   const handlers = createHealthInteractionHandler({
-    logger: target.logger,
-    enforceCooldown: target.enforceCooldown,
-    startCommandLog: target.startCommandLog,
-    safeDefer: target.safeDefer,
-    safeEdit: target.safeEdit,
-    getCacheSizes: target.getCacheSizes,
+    ...target,
     getMongoReadyState,
-    getRedisStatus,
-    MessageFlags: target.MessageFlags
+    getRedisStatus
   });
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isHealthCommand(interaction),

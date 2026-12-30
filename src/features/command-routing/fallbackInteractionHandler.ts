@@ -51,10 +51,7 @@ function createFallbackInteractionHandler(deps: RouterContext) {
 }
 
 function buildFallbackCommandHandler(target: RouterContext): CommandHandler<DiscordInteraction> {
-  const { handleInteraction } = createFallbackInteractionHandler({
-    MessageFlags: target.MessageFlags,
-    logger: target.logger
-  });
+  const { handleInteraction } = createFallbackInteractionHandler(target);
   return {
     canHandle: (_interaction: unknown): boolean => true,
     handle: (interaction, games) => handleInteraction(interaction, games)

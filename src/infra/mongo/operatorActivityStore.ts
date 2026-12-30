@@ -74,9 +74,3 @@ export function createOperatorActivityStore({ OperatorActivityModel: model, logg
     }
   };
 }
-
-export const operatorActivityModule = {
-  buildFrom(context: OperatorActivityContext) {
-    return { operatorActivity: createOperatorActivityStore(context) };
-  }
-};

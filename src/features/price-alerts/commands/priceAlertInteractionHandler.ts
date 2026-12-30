@@ -1,5 +1,7 @@
 "use strict";
 
+import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import type { PriceAlertGuildModel } from "../priceAlertRepository.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand } from "../../command-routing/commandMatch.js";
 import type {
@@ -10,7 +12,6 @@ import type {
 } from "../../command-routing/discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { GameConfig } from "../../../config/configTypes.js";
-import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { PriceAlertRule } from "../../guild-config/notificationSettingsTypes.js";
 import {
   MAX_PRICE_ALERTS_PER_GUILD,
@@ -35,11 +36,8 @@ type InteractionPayload = DiscordReplyPayload;
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption & NumberOption>;
 
-interface PriceAlertInteractionDeps {
+interface PriceAlertInteractionDeps extends CommandReplies<InteractionPayload>, GuildSettingsReader {
   GuildModel: PriceAlertGuildModel;
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   SUPPORTED_CURRENCIES: Record<string, unknown>;
 }
 

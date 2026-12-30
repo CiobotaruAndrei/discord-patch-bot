@@ -56,41 +56,7 @@ function isLatestCommand(interaction: unknown): boolean {
 }
 
 function buildLatestCommandHandler(target: LatestContext) {
-  const handlers = createLatestInteractionHandler({
-    logger: target.logger,
-    enforceCooldown: target.enforceCooldown,
-    startCommandLog: target.startCommandLog,
-    safeDefer: target.safeDefer,
-    safeEdit: target.safeEdit,
-    getUpdatesCacheData: target.getUpdatesCacheData,
-    setUpdatesCache: target.setUpdatesCache,
-    getLatestForAllGames: target.getLatestForAllGames,
-    getSystemTimes: target.getSystemTimes,
-    saveSystemTime: target.saveSystemTime,
-    smoothTime: target.smoothTime,
-    getGuildSettings: target.getGuildSettings,
-    buildUpdateEmbed: target.buildUpdateEmbed,
-    handlePagination: target.handlePagination,
-    ITEMS_PER_PAGE: target.ITEMS_PER_PAGE,
-    getDealsCacheData: target.getDealsCacheData,
-    setDealsCache: target.setDealsCache,
-    fetchDeals: target.fetchDeals,
-    loadFetchSnapshot: target.loadFetchSnapshot,
-    decodePendingDiscountSnapshot: target.decodePendingDiscountSnapshot,
-    decodeUpdateFetchSnapshot: target.decodeUpdateFetchSnapshot,
-    enrichDealData: target.enrichDealData,
-    dealPassesFilters: target.dealPassesFilters,
-    buildDealEmbed: target.buildDealEmbed,
-    DEFAULT_CURRENCY: target.DEFAULT_CURRENCY,
-    MAX_DEALS: target.MAX_DEALS,
-    findGameAndSuggestion: target.findGameAndSuggestion,
-    executeFetchWithCircuitBreaker: target.executeFetchWithCircuitBreaker,
-    cache: target.cache,
-    findSteamGame: target.findSteamGame,
-    fetchSteamPriceDetails: target.fetchSteamPriceDetails,
-    extractSteamOfferEndDate: target.extractSteamOfferEndDate,
-    buildSteamPriceEmbed: target.buildSteamPriceEmbed
-  });
+  const handlers = createLatestInteractionHandler(target);
 
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isLatestCommand(interaction),

@@ -26,10 +26,7 @@ export function createYouTubeNotificationRuntime(
   const { logger, runConcurrent, GUILD_PROCESS_CONCURRENCY } = deps;
 
   const youtubeRepository = createYouTubeRepository({
-    GuildModel: deps.GuildModel,
-    GuildSeenYoutubeModel: deps.GuildSeenYoutubeModel,
-    GuildYoutubeErrorModel: deps.GuildYoutubeErrorModel,
-    withMongoRetry: deps.withMongoRetry,
+    ...deps,
     adminAlert: async (kind, title, body, guildId, subject) => {
       await deps.adminAlert?.(kind, title, body, guildId, subject);
     },
@@ -40,11 +37,10 @@ export function createYouTubeNotificationRuntime(
     stateModel: deps.GuildYoutubeStateModel
   });
   const youtubeService = createYouTubeNotificationService({
+    ...deps,
     listActiveGuilds: youtubeStateReader.listActiveGuilds,
     logger,
     runConcurrent,
-    fetchYouTubeFeed: deps.fetchYouTubeFeed,
-    fetchYouTubeVideoMetadata: deps.fetchYouTubeVideoMetadata,
     loadSeenVideoIds: youtubeRepository.loadSeenVideoIds,
     seedSeenVideos: youtubeRepository.seedSeenVideos,
     recordChannelSuccess: youtubeRepository.recordChannelSuccess,
@@ -53,8 +49,7 @@ export function createYouTubeNotificationRuntime(
     removeRouteForChannelError: youtubeRepository.removeRouteForChannelError,
     resolveOutboundChannel,
     transientErrorMessage,
-    GUILD_PROCESS_CONCURRENCY,
-    FETCH_CONCURRENCY: deps.FETCH_CONCURRENCY
+    GUILD_PROCESS_CONCURRENCY
   });
 
   return { youtubeRepository, youtubeService, youtubeStateReader };

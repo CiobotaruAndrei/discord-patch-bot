@@ -1,6 +1,7 @@
 "use strict";
 
-import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
+import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { dateNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, subcommandOf } from "../../command-routing/commandMatch.js";
@@ -18,7 +19,6 @@ import type {
 import type { CheerioAPI } from "cheerio";
 import type { PriceValue } from "../../../shared/currencyTypes.js";
 import type { GameConfig } from "../../../config/configTypes.js";
-import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { DealInfo, SteamReviewData } from "../../../sources/sourceTypes.js";
 import type { SteamAppDetailsSummary, SteamCurrentPlayersSummary, SteamLatestUpdateSizeSummary, SteamSourceApi } from "../../../sources/sourceApis.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
@@ -63,12 +63,8 @@ type DiscordInteraction = ChatInputInteraction<
   InteractionReplyPayload
 >;
 
-interface GameInfoDeps {
+interface GameInfoDeps extends CommandReplies<InteractionReplyPayload, object | null>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
-  enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
-  startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, string | number | boolean | null>) => CommandLogEnd;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: InteractionReplyPayload): Promise<object | null>;
   findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamAppDetailsSummary | null>;
   fetchSteamCurrentPlayers(appId: string | number): Promise<SteamCurrentPlayersSummary>;
@@ -83,7 +79,6 @@ interface GameInfoDeps {
   setDealsCache(currency: string, deals: DealInfo[]): void;
   fetchDeals(opts: { currency: string }): Promise<DealInfo[]>;
   enrichDealData(deal: DealInfo, currency?: string): Promise<DealInfo>;
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   formatPrice(value: PriceValue, currencyCode?: string | null): string;
   safeCheerioLoad(html: string): CheerioAPI;
   DEFAULT_CURRENCY: string;

@@ -1,5 +1,7 @@
 # Changelog
 
+- **Contextul bazei de date contine doar baza de date.** Serviciile lui sunt impartite pe grupuri si se scriu o singura data, in fabrica lor, nu si in inca trei liste. Jurnalul si mediul se construiesc in `app/platformRuntime.ts`, iar legatura cu interventia anti-raid sta in `app/runtimeComposition.ts`. Comportamentul nu se schimba.
+- **Comenzile nu isi mai copiaza dependintele una cate una.** Raspunsul, cooldown-ul, jurnalul comenzii si citirea setarilor sunt descrise o singura data (`CommandReplies`, `CommandCooldown`, `CommandLog`, `GuildSettingsReader`), nu in fiecare fisier. Doua teste opresc intoarcerea copiilor.
 - **O functie noua se leaga in mai putine locuri.** Dependintele unei comenzi stau doar in tipul ei; cele 52 de liste de chei, tipurile pe domenii si listele duble pentru Mongo si surse au disparut. `buildFromServices` opreste compilarea cand lipseste un serviciu declarat, chiar optional.
 - **Alertele administrative nu mai sunt trimise din stratul bazei de date.** `infra/mongo` tine doar pauza dintre alerte; decizia si trimiterea stau in `features/admin-alerts/`, cu webhook-ul operatorului si canalele Discord ca destinatii separate. Comportamentul nu se schimba.
 - **Ora Discord si linkurile Steam se scriu intr-un singur loc** (`shared/discordMoment.ts` si `sources/steam/steamStoreLinks.ts`), nu de vreo 40 de ori in cod si in traduceri. Un test nou opreste copiile.

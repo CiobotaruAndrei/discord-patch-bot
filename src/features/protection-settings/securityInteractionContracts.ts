@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CommandReplies } from "../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { DirectAttachment } from "../moderation/moderationInputPolicy.js";
@@ -65,11 +66,9 @@ export type SecurityInteraction = {
   replied?: boolean;
 };
 
-export type SecurityDeps = {
+export type SecurityDeps = CommandReplies<unknown> & {
   GuildModel: GuildWriteModel;
   getGuildSettings: (guildId: string) => Promise<GuildSettingsLike>;
-  safeDefer: (interaction: SecurityInteraction, ephemeral?: boolean) => Promise<void>;
-  safeEdit: (interaction: SecurityInteraction, payload: unknown) => Promise<unknown>;
   checkChannelPermissions: (interaction: SecurityInteraction, channelId: string) => Promise<{
     viewChannel: boolean;
     sendMessages: boolean;

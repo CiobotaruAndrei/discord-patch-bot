@@ -47,12 +47,6 @@ export type CallInfo = {
   readonly args: readonly string[];
 };
 
-export type CompositionLayer = {
-  readonly name: string;
-  readonly spreads: readonly string[];
-  readonly properties: readonly string[];
-};
-
 export type ModuleQuery = {
   readonly relativePath: string;
   readonly source: ts.SourceFile;
@@ -116,12 +110,6 @@ export function loadModulesUnder(directory: readonly string[], filter: (relative
 
 export function loadCommandModules(): ModuleQuery[] {
   return loadModulesUnder(["features"], relativePath => relativePath.split("/")[2] === "commands");
-}
-
-export function loadCommandModule(fileName: string): ModuleQuery {
-  const found = loadCommandModules().filter(query => query.relativePath.endsWith(`/${fileName}`));
-  if (found.length !== 1) throw new Error(`${fileName}: ${found.length} fisiere de comenzi cu numele acesta`);
-  return found[0];
 }
 
 function walk(node: ts.Node, visit: (node: ts.Node) => void): void {
@@ -683,31 +671,6 @@ export function linearLookupsByProperty(query: ModuleQuery, propertyName: string
   return found;
 }
 
-export function compositionLayers(query: ModuleQuery, functionName: string): CompositionLayer[] {
-  const layers: CompositionLayer[] = [];
-  eachNode(query, node => {
-    if (!ts.isFunctionDeclaration(node) || node.name?.text !== functionName || !node.body) return;
-    for (const statement of node.body.statements) {
-      if (!ts.isVariableStatement(statement)) continue;
-      for (const declaration of statement.declarationList.declarations) {
-        if (!ts.isIdentifier(declaration.name) || !declaration.initializer) continue;
-        if (!ts.isObjectLiteralExpression(declaration.initializer)) continue;
-        const spreads: string[] = [];
-        const properties: string[] = [];
-        for (const property of declaration.initializer.properties) {
-          if (ts.isSpreadAssignment(property)) {
-            spreads.push(normalize(property.expression.getText()));
-            continue;
-          }
-          if (property.name && ts.isIdentifier(property.name)) properties.push(property.name.text);
-        }
-        layers.push({ name: declaration.name.text, spreads, properties });
-      }
-    }
-  });
-  return layers;
-}
-
 export function returnedCallees(query: ModuleQuery, functionName: string): string[] {
   const found: string[] = [];
   eachNode(query, node => {
@@ -764,20 +727,6 @@ export function defaultExportName(query: ModuleQuery): string | null {
     if (ts.isIdentifier(statement.expression)) return statement.expression.text;
   }
   return null;
-}
-
-export function topLevelFrozenExports(query: ModuleQuery): string[] {
-  const frozen: string[] = [];
-  for (const statement of query.source.statements) {
-    if (!ts.isVariableStatement(statement)) continue;
-    for (const declaration of statement.declarationList.declarations) {
-      if (!ts.isIdentifier(declaration.name) || !declaration.initializer) continue;
-      if (!ts.isCallExpression(declaration.initializer)) continue;
-      if (normalize(declaration.initializer.expression.getText()) !== "Object.freeze") continue;
-      frozen.push(declaration.name.text);
-    }
-  }
-  return frozen;
 }
 
 export function arrowPropertyCount(query: ModuleQuery, propertyName: string): number {

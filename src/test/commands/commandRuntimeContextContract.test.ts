@@ -17,10 +17,10 @@ const CURATED_PRESENT = [
 ];
 
 const UNCURATED_MONGO_ABSENT = [
-  "runMigrations", "ALL_MIGRATIONS", "acquireDbLock", "renewDbLock", "releaseDbLock", "activeLocks",
+  "runMigrations", "acquireDbLock", "renewDbLock", "releaseDbLock", "activeLocks",
   "SchemaDriftError", "parseEnvNumber", "waitForMongoReady",
-  "setAdminAlertDiscordClient", "setOutboxPaused", "requestContext", "getAbortSignal", "JobLockModel", "SystemModel",
-  "AdminAlertCooldownModel", "CircuitBreakerModel", "FetchSnapshotModel", "saveSystemTimes", "cleanGuildCache"
+  "setAdminAlertDiscordClient", "setOutboxPaused", "departedGuildStore", "operatorActivity", "requestContext", "getAbortSignal", "JobLockModel", "SystemModel",
+  "AdminAlertCooldownModel", "CircuitBreakerModel", "FetchSnapshotModel", "cleanGuildCache"
 ];
 
 const UNCURATED_SOURCE_ABSENT = [
@@ -65,5 +65,7 @@ test("commandRuntimeDependencies separa Discord, Mongo, sursele si platforma", (
   assert.ok("fetchDeals" in dependencies.sources);
   assert.ok(!("redis" in dependencies.sources));
   assert.ok("redis" in dependencies.platform);
-  assert.ok(!("logger" in dependencies.platform));
+  assert.ok("logger" in dependencies.platform);
+  assert.ok(!("logger" in dependencies.mongo), "jurnalul si preturile nu vin din contextul Mongo");
+  assert.ok(!("formatPrice" in dependencies.mongo));
 });

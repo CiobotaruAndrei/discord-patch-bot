@@ -155,5 +155,5 @@ export function createMigrations({ mongoose, ...locks }: MigrationsContext) {
     return lockToken ? runUnderLock(run, lockToken) : waitForOtherInstanceMigrations(run);
   }
 
-  return { runMigrations, ALL_MIGRATIONS };
+  return { runMigrations };
 }

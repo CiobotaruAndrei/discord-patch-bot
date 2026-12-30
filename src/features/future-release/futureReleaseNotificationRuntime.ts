@@ -14,14 +14,8 @@ export function createFutureReleaseNotificationRuntime(
   resolveOutboundChannel: OutboundChannelResolver
 ) {
   return createFutureReleaseNotificationService({
-    GuildModel: deps.GuildModel,
+    ...deps,
     listSubscribedGuilds: createFutureReleaseStateReader(deps.GuildFutureReleaseModel, deps.GuildModel).listSubscribedGuilds,
-    logger: deps.logger,
-    resolveOutboundChannel,
-    findSteamGame: deps.findSteamGame,
-    fetchSteamPriceDetails: deps.fetchSteamPriceDetails,
-    DEFAULT_CURRENCY: deps.DEFAULT_CURRENCY,
-    withMongoRetry: deps.withMongoRetry,
-    adminAlert: deps.adminAlert
+    resolveOutboundChannel
   });
 }

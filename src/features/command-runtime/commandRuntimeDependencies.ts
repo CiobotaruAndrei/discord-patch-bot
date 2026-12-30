@@ -16,13 +16,21 @@ import {
 
 import type { SourceRegistryApi } from "../../sources/sourceRegistry.js";
 import type { RedisRuntime } from "../../infra/redis/redisClient.js";
+import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
+import type { MongoContext } from "../../infra/mongo/mongoContext.js";
+import { runConcurrent } from "../../shared/concurrentWork.js";
+import { DEFAULT_CURRENCY, SUPPORTED_CURRENCIES, formatPrice, getCurrencyConfig } from "../../shared/domain.js";
+import type { LoggerFunction } from "../../shared/logging.js";
+import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import type { AdminAlerts } from "../admin-alerts/adminAlerts.js";
+import type { RaidInterventionSeam } from "../anti-raid/antiRaidInterventionSeam.js";
 import type { RedisCache } from "../../infra/redis/redisCache.js";
 
-type MongoContextExports = typeof import("../../infra/mongo/mongoContext.js")["default"];
-
 export interface CommandRuntimeInput {
-  mongo: MongoContextExports;
+  logger: LoggerFunction;
+  env: RuntimeEnv;
+  mongo: Omit<MongoContext, "migrations" | "locks" | "alerts">;
+  raidIntervention: Pick<RaidInterventionSeam, "run" | "captureBaseline" | "captureWebhookBaseline">;
   sources: SourceRegistryApi;
   redis: RedisRuntime;
   redisCache: Pick<RedisCache, "getJson" | "setJson">;
@@ -62,13 +70,10 @@ interface ChannelPermissions {
 }
 
 const COMMAND_MONGO_SERVICES = [
-  "logger", "env", "DEFAULT_CURRENCY", "SUPPORTED_CURRENCIES", "getCurrencyConfig", "formatPrice",
-  "getGuildSettings", "guildLanguages", "getGuildCacheSize", "withMongoRetry",
+  "transactionRunner", "withMongoRetry",
+  "getGuildSettings", "guildLanguages", "getGuildCacheSize",
   "saveFetchSnapshot", "loadFetchSnapshot", "loadDealsFetchSnapshots", "loadSourceHealth", "loadSourceActivity",
-  "getOutboxPaused", "getSystemTimes", "saveSystemTime",
-  "decodeUpdateFetchSnapshot", "decodePendingDiscountSnapshot",
-  "runRaidIntervention", "captureRaidBaseline", "captureWebhookBaseline",
-  "transactionRunner", "runConcurrent"
+  "getOutboxPaused", "getSystemTimes", "saveSystemTime"
 ] as const;
 
 const COMMAND_SOURCE_SERVICES = [
@@ -81,14 +86,9 @@ const COMMAND_SOURCE_SERVICES = [
   "dealHash"
 ] as const;
 
-type CommandMongoDependencies = Pick<MongoContextExports, typeof COMMAND_MONGO_SERVICES[number]> & MongoContextExports["collections"];
+type CommandMongoDependencies = ReturnType<typeof selectCommandMongoDependencies>;
 type CommandSourceDependencies = Pick<SourceRegistryApi, typeof COMMAND_SOURCE_SERVICES[number]>;
-export type CommandPlatformDependencies = {
-  checkChannelPermissions: typeof checkChannelPermissions;
-  redis: RedisRuntime;
-  redisCache: Pick<RedisCache, "getJson" | "setJson">;
-  adminAlert: AdminAlerts["adminAlert"];
-};
+type CommandPlatformDependencies = ReturnType<typeof createCommandPlatform>;
 
 export interface CommandRuntimeDependencies {
   discord: DiscordRuntimeBindings;
@@ -143,8 +143,30 @@ export async function checkChannelPermissions(interaction: PermissionAwareIntera
   };
 }
 
-export function selectCommandMongoDependencies(source: MongoContextExports): CommandMongoDependencies {
-  return { ...source.collections, ...pickDeclaredKeys(source, COMMAND_MONGO_SERVICES) };
+export function selectCommandMongoDependencies({ collections, stores, connection, guildCache, snapshots, sources, systemState }: CommandRuntimeInput["mongo"]) {
+  const services = { ...stores, ...connection, ...guildCache, ...snapshots, ...sources, ...systemState };
+  return { ...collections, ...pickDeclaredKeys(services, COMMAND_MONGO_SERVICES) };
+}
+
+function createCommandPlatform({ logger, env, redis, redisCache, adminAlert, raidIntervention }: CommandRuntimeInput) {
+  return {
+    logger,
+    env,
+    checkChannelPermissions,
+    redis,
+    redisCache,
+    adminAlert,
+    DEFAULT_CURRENCY,
+    SUPPORTED_CURRENCIES,
+    getCurrencyConfig,
+    formatPrice,
+    runConcurrent,
+    decodeUpdateFetchSnapshot,
+    decodePendingDiscountSnapshot,
+    runRaidIntervention: raidIntervention.run,
+    captureRaidBaseline: raidIntervention.captureBaseline,
+    captureWebhookBaseline: raidIntervention.captureWebhookBaseline
+  };
 }
 
 export function createCommandRuntimeDependencies(input: CommandRuntimeInput): CommandRuntimeDependencies {
@@ -152,11 +174,6 @@ export function createCommandRuntimeDependencies(input: CommandRuntimeInput): Co
     discord: createDiscordRuntimeBindings(),
     mongo: selectCommandMongoDependencies(input.mongo),
     sources: pickDeclaredKeys(input.sources, COMMAND_SOURCE_SERVICES),
-    platform: {
-      checkChannelPermissions,
-      redis: input.redis,
-      redisCache: input.redisCache,
-      adminAlert: input.adminAlert
-    }
+    platform: createCommandPlatform(input)
   };
 }

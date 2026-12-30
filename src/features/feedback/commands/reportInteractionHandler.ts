@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
@@ -54,11 +55,8 @@ type DiscordInteraction = ChatInputInteraction<
   awaitModalSubmit?(options: { time: number; filter(interaction: ModalSubmit): boolean }): Promise<ModalSubmit>;
 };
 
-interface ReportDeclaredKeysDeps {
+interface ReportDeclaredKeysDeps extends CommandReplies<unknown, InteractionMessage | null>, CommandCooldown {
   logger: LoggerFunction;
-  enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<InteractionMessage | null>;
   findGameAndSuggestion(query: string, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
   saveBug(input: { guildId: string; reportType: string; gameKey: string; description: string; authorId: string }): Promise<SaveReportResult<BugReportRecord>>;
   saveComplaint(input: { guildId: string; reporterId: string; targetId: string; reason: string }): Promise<SaveReportResult<UserComplaintRecord>>;

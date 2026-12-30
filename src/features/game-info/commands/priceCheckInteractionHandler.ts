@@ -1,16 +1,16 @@
 "use strict";
 
+import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { cachedDeals } from "../../command-cache/cachedDeals.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { SteamSourceApi } from "../../../sources/sourceApis.js";
-import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import type {
   ChatInputInteraction,
   StringOption
 } from "../../command-routing/discordInteractionPorts.js";
 import type { PriceValue } from "../../../shared/currencyTypes.js";
-import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../../sources/sourceTypes.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import {
@@ -28,17 +28,12 @@ import { isRefusal, refusal, success } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
-interface PriceCheckDeps {
-  enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
-  startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
+interface PriceCheckDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog, GuildSettingsReader {
   findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamPriceData | null>;
   getDealsCacheData(currency: string): DealInfo[] | null;
   setDealsCache(currency: string, deals: DealInfo[]): void;
   fetchDeals(opts: { currency: string }): Promise<DealInfo[]>;
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   formatPrice(value: PriceValue, currencyCode?: string | null): string;
   DEFAULT_CURRENCY: string;
   MessageFlags: { Ephemeral: number };

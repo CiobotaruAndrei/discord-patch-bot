@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { dateNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -38,10 +39,8 @@ type InteractionPayload = DiscordReplyPayload;
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & IntegerOption & StringOption>;
 
-interface AuditLogDeps {
+interface AuditLogDeps extends CommandReplies<InteractionPayload> {
   GuildAuditLogModel: GuildAuditLogModelLike;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
 }

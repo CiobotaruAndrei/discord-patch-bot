@@ -1,4 +1,5 @@
 "use strict";
+import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
 
@@ -27,10 +28,8 @@ type InteractionPayload = string | { content: string; flags?: number };
 
 type DiscordInteraction = ChatInputInteraction<StringOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
 
-type SnoozeInteractionDeps = {
+type SnoozeInteractionDeps = CommandReplies<InteractionPayload> & {
   GuildModel: GuildWriteModel;
-  safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
-  safeEdit: (interaction: DiscordInteraction, payload: InteractionPayload) => Promise<unknown>;
   MessageFlags: { Ephemeral: number };
 };
 
@@ -89,12 +88,7 @@ function isSnoozeCommand(interaction: unknown): boolean {
 }
 
 function buildSnoozeCommandHandler(target: SnoozeContext) {
-  const handlers = createSnoozeInteractionHandler({
-    GuildModel: target.GuildModel,
-    safeDefer: target.safeDefer,
-    safeEdit: target.safeEdit,
-    MessageFlags: target.MessageFlags
-  });
+  const handlers = createSnoozeInteractionHandler(target);
 
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isSnoozeCommand(interaction),

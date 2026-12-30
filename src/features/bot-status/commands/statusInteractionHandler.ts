@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { dateNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -24,12 +25,8 @@ import { discordTime } from "../../../shared/discordMoment.js";
 
 type DiscordInteraction = ChatInputInteraction<Partial<SubcommandOption> & StringOption> & AlwaysReplies & { user?: InteractionUserRef | null };
 
-type StatusDeclaredKeysDeps = {
+type StatusDeclaredKeysDeps = CommandReplies<unknown, InteractionMessage | null> & CommandCooldown & CommandLog & {
   logger: LoggerFunction;
-  enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
-  startCommandLog(interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>): (status?: string, endExtra?: Record<string, unknown>) => void;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<InteractionMessage | null>;
   findGameAndSuggestion(text: unknown, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
   fetchGameStatus(game: GameConfig): Promise<unknown>;
   fetchGameStatusSummary?(game: GameConfig): Promise<GameServerStatus>;

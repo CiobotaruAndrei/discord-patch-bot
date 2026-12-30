@@ -5,6 +5,8 @@ import { stubRuntimePorts } from "./runtimePortStubs.js";
 import { createGameCatalog } from "../../config/gameCatalog.js";
 import { inertModel, inertRuntimeModels } from "./inertRuntimeModels.js";
 import test from "node:test";
+import { createRaidInterventionSeam } from "../../features/anti-raid/antiRaidInterventionSeam.js";
+import { silentFailures } from "../silentFailures.js";
 import assert from "node:assert/strict";
 import { GatewayIntentBits, MessagePayload, Partials, WebhookClient } from "discord.js";
 import type { MessageCreateOptions } from "discord.js";
@@ -40,6 +42,7 @@ function makeGraphHarness<R extends BotRole>(role: R) {
 
   const deps = {
     ports: stubRuntimePorts(),
+    raidIntervention: createRaidInterventionSeam(silentFailures),
     mongoose: {
       connect: async () => undefined,
       connection: { getClient: () => ({ on: () => undefined }), readyState: 1, close: async () => undefined, on: () => undefined }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allStringLiterals, calls, imports, loadModulesUnder } from "./sourceStructureQueries.js";
+import { allMembers, allStringLiterals, calls, imports, loadModulesUnder } from "./sourceStructureQueries.js";
 
 const FOLDERS = ["app", "config", "domain", "features", "infra", "native", "scripts", "shared", "sources"];
 const ADDON_LOADERS = new Set(["native/nativeCalls.ts", "scripts/cpuBenchmark.ts"]);
@@ -34,4 +34,20 @@ test("stratul Mongo nu trimite mesaje: webhook-urile si canalele Discord nu se c
     .filter(module => imports(module).some(entry => ["axios", "discord.js"].includes(entry.module)) || calls(module).some(call => call.callee !== "schema.post" && /(^|\.)(send|post)$/.test(call.callee)))
     .map(module => module.relativePath);
   assert.deepEqual(senders, []);
+});
+
+test("raspunsul, cooldown-ul si jurnalul unei comenzi sunt descrise o singura data", () => {
+  const owner = "features/command-presentation/presentationContracts.ts";
+  const described = loadModulesUnder(["features"])
+    .filter(module => module.relativePath !== owner)
+    .filter(module => allMembers(module).some(member => ["safeDefer", "enforceCooldown", "startCommandLog"].includes(member.name)))
+    .map(module => module.relativePath);
+  assert.deepEqual(described, [], `tipul comenzii extinde CommandReplies, CommandCooldown sau CommandLog din ${owner}`);
+});
+
+test("dependintele se paseaza intregi, nu se copiaza camp cu camp", () => {
+  const copied = modules.filter(module => calls(module).some(call =>
+    call.args.some(arg => arg.startsWith("{") && [...arg.matchAll(/\b(\w+): (?:target|deps|context)\.\1\b/g)].length > 3)
+  )).map(module => module.relativePath);
+  assert.deepEqual(copied, [], "tipul dependintelor verifica deja ce primeste functia; o copie cere o modificare in plus la fiecare camp nou");
 });

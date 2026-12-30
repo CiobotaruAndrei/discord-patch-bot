@@ -43,3 +43,16 @@ export interface LoggableInteraction {
   guild?: { id?: unknown } | null;
   channel?: { id?: unknown } | null;
 }
+
+export interface CommandReplies<Payload = unknown, Edited = unknown> {
+  safeDefer(interaction: DeferEditInteraction, ephemeral?: boolean): Promise<void>;
+  safeEdit(interaction: DeferEditInteraction, payload: Payload): Promise<Edited>;
+}
+
+export interface CommandCooldown {
+  enforceCooldown(interaction: DeferEditInteraction, command: string): Promise<boolean>;
+}
+
+export interface CommandLog {
+  startCommandLog(interaction: LoggableInteraction, command: string, extra?: Record<string, unknown>): CommandLogEnd;
+}

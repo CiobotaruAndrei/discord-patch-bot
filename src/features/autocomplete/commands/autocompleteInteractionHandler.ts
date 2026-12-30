@@ -141,12 +141,7 @@ function isAutocompleteInteraction(interaction: unknown): boolean {
 }
 
 function buildAutocompleteCommandHandler(target: AutocompleteContext) {
-  const handlers = createAutocompleteHandler({
-    logger: target.logger,
-    getGuildSettings: target.getGuildSettings,
-    ModerationCaseModel: target.ModerationCaseModel,
-    PersonalPriceAlertModel: target.PersonalPriceAlertModel
-  });
+  const handlers = createAutocompleteHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isAutocompleteInteraction(interaction),
     handle: async (interaction, games) => {

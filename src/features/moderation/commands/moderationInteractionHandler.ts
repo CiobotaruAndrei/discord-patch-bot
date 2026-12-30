@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { dateNow, timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -64,15 +65,13 @@ type Interaction = ChatInputInteraction<
   user?: ModerationUser | null;
   member?: ModerationActorMember | null;
 };
-type Deps = {
+type Deps = CommandReplies<unknown> & {
   GuildModel: ModerationGuildModel;
   GuildModerationModel: ModerationGuildModel;
   ModerationCaseModel: ModerationCaseModelLike;
   OperationJournalModel?: OperationJournalModelLike;
   MessageFlags: { Ephemeral: number };
   getGuildSettings(guildId: string): Promise<{ warningChannelId?: string | null } | null>;
-  safeDefer(interaction: Interaction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: Interaction, payload: unknown): Promise<unknown>;
   logger?: LoggerFunction;
 };
 

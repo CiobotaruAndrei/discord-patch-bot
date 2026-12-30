@@ -1,5 +1,7 @@
 "use strict";
 
+import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { dateNow, timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../../command-routing/commandMatch.js";
@@ -11,7 +13,6 @@ import type {
   SubcommandOption
 } from "../../command-routing/discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
-import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import {
   buildConfigSnapshot,
@@ -59,15 +60,12 @@ type InteractionPayload = DiscordReplyPayload;
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption & BooleanOption, BackupDiscordGuild> & { user?: PartialInteractionUserRef | null };
 
-interface BackupInteractionDeps {
+interface BackupInteractionDeps extends CommandReplies<InteractionPayload>, GuildSettingsReader {
   GuildModel: GuildWriteModel;
   GuildAuditLogModel: GuildAuditLogModelLike;
   GuildConfigBackupModel: ConfigBackupModelLike;
   OperationJournalModel: OperationJournalModelLike;
   transactionRunner?: TransactionRunner;
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   logger: LoggerFunction;
 }
 

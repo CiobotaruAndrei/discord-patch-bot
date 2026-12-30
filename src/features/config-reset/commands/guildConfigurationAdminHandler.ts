@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
@@ -43,7 +44,7 @@ interface ChannelPermissions {
   readMessageHistory: boolean;
 }
 
-interface GuildConfigurationAdminDeps {
+interface GuildConfigurationAdminDeps extends CommandReplies<InteractionPayload> {
   GuildModel: GuildWriteModel;
   GuildAuditLogModel: GuildAuditLogModelLike;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "deleteMany">;
@@ -53,8 +54,6 @@ interface GuildConfigurationAdminDeps {
   PlayerCountWatchModel: { deleteMany(filter: Record<string, unknown>): Promise<unknown> };
   PermissionRequestModel: ApprovalCancellationModel;
   AdRequestModel: ApprovalCancellationModel;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   checkChannelPermissions(interaction: DiscordInteraction, channelId: string): Promise<ChannelPermissions | null>;
   DEFAULT_CURRENCY: CurrencyCode;
   logger: LoggerFunction;

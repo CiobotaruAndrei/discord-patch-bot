@@ -1,8 +1,9 @@
+import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../../command-routing/commandMatch.js";
 import { findGameByName } from "../../../config/gameCatalog.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { SteamSourceApi } from "../../../sources/sourceApis.js";
-import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { isValidPriceAlertThreshold } from "../../price-alerts/priceAlertRepository.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
@@ -32,13 +33,9 @@ interface PersonalAlertInteraction {
   followUp?(payload: DiscordReplyPayload): Promise<unknown>;
 }
 
-interface PersonalPriceAlertDeps {
+interface PersonalPriceAlertDeps extends CommandReplies, CommandCooldown, GuildSettingsReader {
   PersonalPriceAlertModel: PersonalPriceAlertModelLike;
   findSteamGame: SteamSourceApi["findSteamGame"];
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
-  enforceCooldown(interaction: PersonalAlertInteraction, command: string): Promise<boolean>;
-  safeDefer(interaction: PersonalAlertInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: PersonalAlertInteraction, payload: DiscordReplyPayload): Promise<unknown>;
   formatPrice(value: string | number, currencyCode?: string | null): string;
   DEFAULT_CURRENCY: string;
 }

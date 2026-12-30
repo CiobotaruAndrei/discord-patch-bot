@@ -1,5 +1,7 @@
 "use strict";
 
+import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
 import type {
@@ -13,7 +15,6 @@ import type {
 import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { PlayerCountWatchCleanupModel, PlayerCountWatchModelLike } from "../../player-count/playerCountWatchRepository.js";
-import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { DealInfo, FetchResult } from "../../../sources/sourceTypes.js";
 
 export type InteractionPayload = DiscordReplyPayload;
@@ -31,11 +32,10 @@ export type SubscriptionInteraction = ChatInputInteraction<
   client?: { user?: InteractionUserRef | null } | null;
 };
 
-export type SubscriptionInteractionDeps = {
+export type SubscriptionInteractionDeps = CommandReplies<InteractionPayload> & GuildSettingsReader & {
   GuildModel: GuildWriteModel;
   PlayerCountWatchModel: PlayerCountWatchModelLike & PlayerCountWatchCleanupModel;
   logger: LoggerFunction;
-  getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
   DEFAULT_CURRENCY: string;
   getLatestForAllGames: (games: readonly GameConfig[]) => Promise<FetchResult[]>;
   fetchDeals: (options: { currency: string }) => Promise<DealInfo[]>;
@@ -47,8 +47,6 @@ export type SubscriptionInteractionDeps = {
   DEALS_HISTORY_LIMIT: number;
   OP_UPDATE_OPTS: Record<string, unknown>;
   setDealsCache: (currency: string, deals: DealInfo[]) => void;
-  safeDefer: (interaction: SubscriptionInteraction, ephemeral?: boolean) => Promise<void>;
-  safeEdit: (interaction: SubscriptionInteraction, payload: InteractionPayload) => Promise<unknown>;
   canSendEmbeds: (channel: DiscordChannel | null | undefined, botId: string) => boolean;
   listMissingChannelPerms: (channel: DiscordChannel | null | undefined, botId: string) => string[] | null;
   missingChannelPermsMessage: (missing?: string[] | null) => string;

@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { dateNow, timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
@@ -83,15 +84,13 @@ type GuildModelLike = GuildWriteModel & {
   findOne(filter: object): GuildFindQuery | Promise<GuildAdminAccessDoc | null>;
 };
 
-type AdminCommandAccessDeps = {
+type AdminCommandAccessDeps = CommandReplies<InteractionPayload> & {
   GuildModel: GuildModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;
   OperationJournalModel: OperationJournalModelLike;
   transactionRunner?: TransactionRunner;
   accessCodeAttempts: AccessCodeAttempts;
   env: SecurityEnvSlice;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
   adminAlert?: (kind: string, title: TextPerLanguage, body: TextPerLanguage, guildId?: string, subject?: string) => Promise<unknown>;
@@ -140,13 +139,7 @@ function createAdminCommandAccessHandler(deps: AdminCommandAccessDeps) {
   async function authorizeOwner(interaction: DiscordInteraction): Promise<DiscordInteraction | null> {
     if (await isGuildOwner(interaction)) return interaction;
     if (interaction.globalAccessCodeAuthorized === true) return interaction;
-    return adminCommandRouterGuard.promptGlobalAccessCode({
-      GuildModel,
-      GuildAuditLogModel,
-      accessCodeAttempts: deps.accessCodeAttempts,
-      env: deps.env,
-      adminAlert: deps.adminAlert
-    }, interaction);
+    return adminCommandRouterGuard.promptGlobalAccessCode(deps, interaction);
   }
 
   async function handleSet(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
