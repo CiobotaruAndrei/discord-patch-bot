@@ -10,6 +10,7 @@ import { acceptActions, diffSnapshot, withUntrackedFields } from "../resource-st
 import { withPermissionChange } from "../resource-state/permissionChange.js";
 import { withRaidLockdown } from "./raidLockdownView.js";
 import { renderIncident } from "./protectedResourceSanction.js";
+import { refillRecreatedCategory, type CategoryRefill } from "../resource-state/recreatedCategory.js";
 import { auditEventsFor } from "../resource-state/changeEvidence.js";
 import { changeLimitedTo, type RememberPermittedChange } from "../anti-raid/permittedChanges.js";
 import { RESOURCE_CHANGE_ACTIONS } from "../resource-state/resourceState.js";
@@ -35,7 +36,7 @@ interface RecreatedRole {
   positioned: boolean;
 }
 
-export interface ProtectedResourceGuild extends SanctionServer {
+export interface ProtectedResourceGuild extends SanctionServer, CategoryRefill {
   id: string;
   ownerId?: string | null;
   selfBotId?: string | null;
@@ -46,7 +47,7 @@ export interface ProtectedResourceGuild extends SanctionServer {
   hasChannel(channelId: string): boolean;
   restoreChannel(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
   restoreRole(resourceId: string, snapshot: ProtectedResourceSnapshot): Promise<boolean>;
-  recreateChannel(snapshot: ProtectedResourceSnapshot, resourceId: string): Promise<string | null>;
+  recreateChannel(snapshot: ProtectedResourceSnapshot): Promise<string | null>;
   recreateRole(snapshot: ProtectedResourceSnapshot): Promise<RecreatedRole>;
 }
 
@@ -417,11 +418,12 @@ export function createProtectedResourceRuntime(deps: ProtectedResourceRuntimeDep
     const recreatedRole = record.type === "role" ? await guild.recreateRole(record.snapshot).catch(() => null) : null;
     const recreatedId = record.type === "role"
       ? recreatedRole?.roleId ?? null
-      : await guild.recreateChannel(record.snapshot, resourceId).catch(() => null);
+      : await guild.recreateChannel(record.snapshot).catch(() => null);
     let stillProtected = true;
     if (recreatedId) {
       stillProtected = await repository.rebind(guild.id, resourceId, recreatedId, new Date(now())).then(rebound => rebound !== null, () => false);
       await deps.rememberRecreated?.(guild.id, resourceId, recreatedId).catch(() => undefined);
+      if (record.type === "category") await refillRecreatedCategory(guild, resourceId, recreatedId, deps);
     } else {
       deps.logger?.("WARN", "PROTECTED_RESOURCE", "Resursa protejata nu a putut fi recreata din snapshot", {
         guildId: guild.id,

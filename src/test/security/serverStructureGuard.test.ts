@@ -407,9 +407,9 @@ test("adapterul de productie chiar sterge resursa creata si o recreeaza pe cea s
   assert.deepEqual(deleted, ["chan-nou:fara aprobare"], "portul de revenire trebuie sa ajunga la stergerea reala, nu doar sa raporteze succes");
   assert.equal(await guild.resourceExists("channelCreate", "chan-nou"), true, "verificarea citeste starea reala, nu rezultatul apelului");
 
-  assert.equal(await guild.recreateDeletedResource("channelDelete", SNAPSHOT, "chan-1"), "chan-recreat");
+  assert.equal(await guild.recreateDeletedResource("channelDelete", SNAPSHOT), "chan-recreat");
   assert.equal(createdChannels[0]?.name, "anunturi");
-  assert.equal(await guild.recreateDeletedResource("roleDelete", { ...SNAPSHOT, name: "Staff", channelType: null }, "rol-1"), "role-recreat");
+  assert.equal(await guild.recreateDeletedResource("roleDelete", { ...SNAPSHOT, name: "Staff", channelType: null }), "role-recreat");
   assert.equal(createdRoles[0]?.name, "Staff", "un rol sters nu are voie sa fie recreat ca si canal");
 });
 
@@ -422,7 +422,7 @@ test("fara permisiunea de a sterge, revenirea raporteaza esec in loc sa arunce (
   }), "g1", createOwnStructureChanges(), NOW, async () => undefined);
 
   assert.equal(await guild.removeCreatedResource("channelCreate", "chan-nou", "fara aprobare"), false);
-  assert.equal(await guild.recreateDeletedResource("channelDelete", SNAPSHOT, "chan-1"), null);
+  assert.equal(await guild.recreateDeletedResource("channelDelete", SNAPSHOT), null);
 });
 
 async function batchApproval(action: string, resourceKind: string, amount: number) {

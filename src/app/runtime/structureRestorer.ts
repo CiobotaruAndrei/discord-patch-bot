@@ -1,8 +1,8 @@
 import { captureSnapshot, type ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
 import { webhookAvatarUrl } from "../../features/anti-raid/raidSnapshotTypes.js";
-import { fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
+import { fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
 import { asyncMethodOf, callMethod, recordsInCollection } from "../../shared/objectMethods.js";
-import { numberOrNull, recordOf } from "../../shared/unknownValues.js";
+import { recordOf } from "../../shared/unknownValues.js";
 import { placeForNewRole, returnChannelToPlace, returnRoleToPlace } from "./listPosition.js";
 import type { OwnStructureChanges } from "./ownStructureChanges.js";
 
@@ -44,24 +44,26 @@ export function createStructureRestorer(guild: unknown, ownChanges: OwnStructure
     };
   }
 
-  async function returnToCategory(deletedId: string, deletedAt: number, categoryId: string): Promise<void> {
-    const left = new Set(ownChanges.leftWithCategory(deletedId, deletedAt));
-    const channels = recordsInCollection(fieldAt(guild, "channels", "cache")).filter(channel =>
-      channel.parentId === deletedId || (!channel.parentId && left.has(String(channel.id))));
-    if (channels.length === 0) return;
-    await asyncMethodOf(fieldAt(guild, "channels"), "setPositions")?.(channels.map(channel => ({
-      channel: channel.id, position: numberOrNull(channel.rawPosition) ?? 0, parent: categoryId, lockPermissions: false
-    })));
-  }
-
   return {
-    async recreateChannel(saved: SavedChannel, deleted?: { id: string; at: number }): Promise<string | null> {
+    async refillCategory(deletedId: string, deletedAt: number, categoryId: string): Promise<string[]> {
+      const left = new Set(ownChanges.leftWithCategory(deletedId, deletedAt));
+      const leftOut: string[] = [];
+      for (const channel of recordsInCollection(fieldAt(guild, "channels", "cache"))) {
+        const id = identifier(channel.id);
+        if (!id || !(channel.parentId === deletedId || (!channel.parentId && left.has(id)))) continue;
+        const setParent = asyncMethodOf(channel, "setParent");
+        const moved = await setParent?.(categoryId, { lockPermissions: false, reason: reason() }).then(() => true, () => false);
+        if (!moved) leftOut.push(id);
+      }
+      return leftOut;
+    },
+
+    async recreateChannel(saved: SavedChannel): Promise<string | null> {
       const create = asyncMethodOf(fieldAt(guild, "channels"), "create");
       if (!create) return null;
       const payload = { ...channelPayload(saved), ...present({ position: saved.position }), type: saved.channelType ?? 0 };
       const channelId = identifierAt(await create(payload), "id");
       if (channelId) ownChanges.remember("channelCreate", channelId);
-      if (channelId && deleted && saved.channelType === CATEGORY_CHANNEL_TYPE) await returnToCategory(deleted.id, deleted.at, channelId).catch(() => undefined);
       return channelId;
     },
 

@@ -234,7 +234,11 @@ export function createSimulatedDiscordApi(guild: SimulatedGuild, structure: Simu
     { method: "GET", pattern: /^\/guilds\/\d+\/audit-logs$/, answer: ({ query }) => json({ audit_log_entries: structure.auditLog(query.has("action_type") ? Number(query.get("action_type")) : null).slice(0, Number(query.get("limit") ?? 50)), users: guild.members.map(member => member.user), webhooks: [], integrations: [], guild_scheduled_events: [], threads: [], application_commands: [], auto_moderation_rules: [] }) },
     { method: "GET", pattern: /^\/guilds\/\d+\/channels$/, answer: () => json(guild.channels) },
     { method: "POST", pattern: /^\/guilds\/\d+\/channels$/, answer: ({ body, reason }) => json(structure.createChannel(bot, body, reason)) },
-    { method: "PATCH", pattern: /^\/guilds\/\d+\/channels$/, answer: ({ list, reason }) => { structure.moveChannels(bot, list, reason); return done(); } },
+    { method: "PATCH", pattern: /^\/guilds\/\d+\/channels$/, answer: ({ list, reason }) => {
+      if (list.filter(move => move.parent_id !== undefined).length > 1) return refused({ status: 400, code: 50035, message: "Invalid Form Body: only one channel's parent can be changed at a time" });
+      structure.moveChannels(bot, list, reason);
+      return done();
+    } },
     { method: "GET", pattern: /^\/guilds\/\d+$/, answer: () => json(guild.payload()) },
     { method: "GET", pattern: /^\/users\/(\d+)$/, answer: (_request, [id]) => found(memberById(id)?.user, unknown("User", 10013)) },
     { method: "POST", pattern: /^\/users\/@me\/channels$/, answer: ({ body }) => json({ id: "900000000000000500", type: 1, recipients: [simulatedUser(textOf(body.recipient_id), "tinta")], last_message_id: null }) }

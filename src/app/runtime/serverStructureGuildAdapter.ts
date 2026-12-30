@@ -52,9 +52,10 @@ export function adaptStructureGuardGuild(
       return resolveSanctionActor(guild, actorId);
     },
     removeCreatedResource: (kind, resourceId, reason) => restorer.remove(kind === "roleCreate" ? "role" : "channel", resourceId, reason),
-    recreateDeletedResource: async (kind, snapshot, resourceId) => kind === "roleDelete"
+    recreateDeletedResource: async (kind, snapshot) => kind === "roleDelete"
       ? (await restorer.recreateRole(snapshot)).roleId
-      : restorer.recreateChannel(snapshot, { id: resourceId, at: eventTime }),
+      : restorer.recreateChannel(snapshot),
+    refillCategory: (deletedId, categoryId) => restorer.refillCategory(deletedId, eventTime, categoryId),
     async resourceExists(kind, resourceId) {
       return Boolean(cachedResource(guild, kind, resourceId));
     }

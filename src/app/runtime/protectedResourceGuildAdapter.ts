@@ -64,7 +64,8 @@ export function adaptProtectedResourceGuild(
     hasChannel: channelId => Boolean(callMethod(fieldAt(guild, "channels", "cache"), "get", channelId)),
     restoreChannel: restorer.restoreChannel,
     restoreRole: restorer.restoreRole,
-    recreateChannel: (snapshot, resourceId) => restorer.recreateChannel(snapshot, { id: resourceId, at: eventTime }),
+    recreateChannel: restorer.recreateChannel,
+    refillCategory: (deletedId, categoryId) => restorer.refillCategory(deletedId, eventTime, categoryId),
     recreateRole: restorer.recreateRole
   };
 }

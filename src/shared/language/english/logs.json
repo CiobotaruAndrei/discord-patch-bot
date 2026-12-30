@@ -1,4 +1,6 @@
 {
+  "Alerta despre canalele ramase fara categorie nu a putut fi trimisa": "The alert about channels left without a category could not be sent",
+  "Unele canale nu au putut fi puse inapoi in categoria recreata": "Some channels could not be put back into the recreated category",
   "Serviciul {0} apare in doua grupuri: {1} si {2}": "Service {0} appears in two groups: {1} and {2}",
   "Verificari periodice cu acelasi nume: {0}": "Periodic checks with the same name: {0}",
   "Timeout-ul unui membru revenit, cu contestatia acceptata, nu a putut fi ridicat": "The timeout of a returning member with an accepted appeal could not be lifted",
