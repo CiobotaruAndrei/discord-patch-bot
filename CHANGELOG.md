@@ -1,5 +1,10 @@
 # Changelog
 
+- **`/sources status` nu mai spune "nu exista snapshot" cand baza de date nu raspunde.** Botul confunda o citire esuata cu lipsa datelor; acum spune ca starea nu a putut fi citita.
+- **Raportul saptamanal al operatorului nu mai scrie "Nicio sursa cu probleme" cand starea surselor nu a putut fi citita.** Raportul se reia la verificarea urmatoare.
+- **`/review-trend`, `/deal-score` si `/game overview` nu mai spun ca istoricul este prea scurt cand el nu a putut fi citit.**
+- **Panoul `/setup` nu se mai blocheaza dupa o singura eroare Discord.** Daca panoul nu putea arata ca lucreaza, modulele alese nu mai porneau si butoanele nu mai faceau nimic pana la o noua comanda `/setup`.
+- **Un test nou opreste pe rand fiecare citire si scriere facuta de fiecare comanda si de butoanele ei** (`test/commandSimulation/honestAnswers.ts`). Daca raspunsul arata la fel ca atunci cand totul merge, testul pica; cele cateva cazuri permise au motivul scris.
 - **Dupa un raid, canalele protejate raman la locul lor.** Anti-raid refacea corect ordinea, apoi protectia resurselor muta canalul inapoi dupa o pozitie salvata mai demult. In timpul raidului, de ordine se ocupa acum numai anti-raid.
 - **Permisiunea unui rol sters de owner nu mai este pusa la loc pe canalele protejate.** Botul credea ca lipseste din greseala.
 - **Un rol recreat dupa raid nu mai ajunge peste rolurile de administrare.** Dupa refacerea ordinii ramanea un pas vechi care il muta din nou.

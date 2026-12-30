@@ -113,6 +113,13 @@ test("/deal-score foloseste ofertele din cache si afiseaza scorul potrivit", asy
   assert.match(String(valueAt(payload, "embeds", 0, "fields", 0, "value") ?? ""), /istoric insuficient/);
 });
 
+test("/deal-score spune ca istoricul nu a putut fi citit, nu ca este prea scurt", () => {
+  const { reasons, confidence } = installDealScore.scoreDeal({ title: "Game", store: "Epic", salePrice: 10, discountPercent: 50 }, "USD", null);
+  assert.equal(confidence, "low");
+  assert.match(reasons.join(" "), /istoricul preturilor nu a putut fi citit acum/);
+  assert.doesNotMatch(reasons.join(" "), /istoric insuficient/);
+});
+
 test("/deal-score foloseste numai seria istorica furnizata pentru oferta selectata", async () => {
   const deals: DealInfo[] = [
     { title: "Elden Ring", store: "Steam", currency: "EUR", salePrice: 20, normalPrice: 60, discountPercent: 67 }

@@ -260,6 +260,7 @@ export function createUpdateNotificationService(deps: UpdateNotificationServiceD
         if (persistFetchSnapshot) await persistFetchSnapshot("updates", results).catch(failures.instead("persistFetchSnapshot", undefined));
       },
       loadSnapshot: loadFetchSnapshot,
+      onSnapshotUnreadable: error => failures.note("loadFetchSnapshot", error),
       maxSnapshotAgeMs: SNAPSHOT_FALLBACK_MAX_AGE_MS,
       invalidSnapshotItemPolicy: "reject-snapshot",
       onFallback: error => logger("WARN", CRON_CONTEXT, "Fetch esuat; folosesc snapshot-ul recent din event store pentru dispatch", transientErrorMessage(error)),

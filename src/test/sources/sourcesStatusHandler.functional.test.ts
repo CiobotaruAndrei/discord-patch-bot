@@ -107,6 +107,33 @@ test("/sources status incarca snapshot-urile si raspunde ephemeral", async () =>
   assert.match(JSON.stringify(edits[0]), /Status surse/);
 });
 
+test("/sources status spune ca starea nu a putut fi citita, nu ca lipsesc datele", async () => {
+  const outcomes: string[] = [];
+  const handler = mod.createSourcesStatusHandler({
+    logger: () => undefined,
+    enforceCooldown: async () => true,
+    startCommandLog: () => outcome => { outcomes.push(outcome ?? ""); },
+    safeDefer: async () => undefined,
+    safeEdit: async () => assert.fail("nu exista date de aratat"),
+    loadFetchSnapshot: async () => null,
+    loadDealsFetchSnapshots: async () => [],
+    loadSourceHealth: async () => { throw new Error("baza de date nu raspunde"); },
+    MessageFlags: { Ephemeral: 64 }
+  });
+
+  await assert.rejects(() => handler.handleSourcesStatus({
+    commandName: "sources",
+    guild: { id: "g1" },
+    deferred: false,
+    replied: false,
+    isChatInputCommand: () => true,
+    reply: async payload => payload,
+    followUp: async payload => payload,
+    options: { getSubcommand: () => "status" }
+  }, []), /Starea surselor nu a putut fi citita acum/);
+  assert.deepEqual(outcomes, ["error"]);
+});
+
 test("buildSourcesStatusEmbed arata OK pentru o sursa care raspunde, dar nu are niciun patch note", () => {
   const embed = buildSourcesStatusEmbed([{ key: "battlefront2", name: "Battlefront II" }], {
     fetchedAt: new Date(),

@@ -100,7 +100,7 @@ function buildSetupCommandHandler(target: SetupContext) {
       const chosen = SETUP_MODULES.filter(module => selection.modules.includes(module.key));
       if (!chosen.length) return;
       busy = true;
-      await refresh(panel);
+      await refresh(panel).catch(reportFailure);
       try {
         results = action === "start" ? await startModules(interaction, guildId, selection, chosen, games) : await stopModules(interaction, guildId, chosen, games);
         selection = { ...selection, modules: [] };

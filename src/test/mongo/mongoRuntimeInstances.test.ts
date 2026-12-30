@@ -28,8 +28,8 @@ test("systemState: instantele buildFrom sunt independente (fara stare de modul p
 test("sourceHealth: fiecare instanta citeste din propriul CircuitBreakerModel", async () => {
   const docsA = [{ _id: "steam", fails: 2 }];
   const docsB = [{ _id: "epic", fails: 5 }];
-  const instA = createSourceHealth({ CircuitBreakerModel: { find: () => ({ lean: async () => docsA }) }, logger: () => undefined });
-  const instB = createSourceHealth({ CircuitBreakerModel: { find: () => ({ lean: async () => docsB }) }, logger: () => undefined });
+  const instA = createSourceHealth({ CircuitBreakerModel: { find: () => ({ lean: async () => docsA }) } });
+  const instB = createSourceHealth({ CircuitBreakerModel: { find: () => ({ lean: async () => docsB }) } });
 
   const [a, b] = await Promise.all([instA.loadSourceHealth(), instB.loadSourceHealth()]);
   assert.deepEqual(a.map(d => d.key), ["steam"]);

@@ -80,7 +80,8 @@ export function closestDealCandidates(deals: readonly DealInfo[], query: string)
   return closestTitleMatches(deals, query, deal => String(deal.title || "")).slice(0, MAX_SCORED_CANDIDATES);
 }
 
-export function scoreDeal(deal: DealInfo, requestedCurrency: string, history: DealPriceHistorySummary = summarizeDealPriceHistory([])): { score: number; reasons: string[]; confidence: "low" | "medium" | "high" } {
+export function scoreDeal(deal: DealInfo, requestedCurrency: string, knownHistory: DealPriceHistorySummary | null = summarizeDealPriceHistory([])): { score: number; reasons: string[]; confidence: "low" | "medium" | "high" } {
+  const history = knownHistory ?? summarizeDealPriceHistory([]);
   const currency = resolveCurrencyCode(deal.currency || requestedCurrency);
   const discount = discountPercent(deal);
   const sale = numericPrice(deal.salePrice);
@@ -107,9 +108,11 @@ export function scoreDeal(deal: DealInfo, requestedCurrency: string, history: De
     sale !== null ? tr`pret curent ${sale} ${currency}` : tr`pret curent necunoscut`,
     quality > 0 ? tr`calitate ${Math.round(quality)}%` : tr`calitate indisponibila`,
     reviews > 0 ? tr`popularitate ${reviews} recenzii` : tr`popularitate indisponibila`,
-    history.confidence === "low"
-      ? tr`istoric insuficient (${history.sampleCount}/3 zile cu preturi); incredere redusa`
-      : tr`minim istoric ${history.historicalMin} ${currency}; mediana recenta ${history.recentMedian} ${currency}; incredere ${history.confidence}`
+    knownHistory === null
+      ? tr`istoricul preturilor nu a putut fi citit acum; incredere redusa`
+      : history.confidence === "low"
+        ? tr`istoric insuficient (${history.sampleCount}/3 zile cu preturi); incredere redusa`
+        : tr`minim istoric ${history.historicalMin} ${currency}; mediana recenta ${history.recentMedian} ${currency}; incredere ${history.confidence}`
   ];
   return { score, reasons, confidence: history.confidence };
 }
@@ -130,13 +133,14 @@ export async function selectBestDeal(
     });
   }
   const candidates = await Promise.all(matches.map(async deal => {
-    let history = summarizeDealPriceHistory([]);
+    let history: DealPriceHistorySummary | null = summarizeDealPriceHistory([]);
     if (port.readDealPriceHistory) {
       try {
         const points = await port.readDealPriceHistory(deal, currency, new Date(timeNow() - 365 * 86_400_000));
         history = summarizeDealPriceHistory(points);
       } catch (error) {
         port.logger("WARN", "DEAL_PRICE_HISTORY", "Istoricul pretului nu a putut fi citit", error);
+        history = null;
       }
     }
     return { deal, scored: scoreDeal(deal, currency, history) };

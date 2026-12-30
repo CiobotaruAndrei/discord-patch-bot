@@ -19,7 +19,7 @@ function reportOver(options: { entries?: OperatorActivityEntry[]; servers?: Reco
   const claimed = new Set<string>();
   const sent: OperatorReportPayload[] = [];
   const recordedServers: number[] = [];
-  const state = { sendFails: options.sendFails ?? false };
+  const state = { sendFails: options.sendFails ?? false, healthUnreadable: false };
   const activity: OperatorActivityStore = {
     record: async () => undefined,
     recordServers: async servers => { recordedServers.push(servers); },
@@ -31,7 +31,7 @@ function reportOver(options: { entries?: OperatorActivityEntry[]; servers?: Reco
   const run = createWeeklyOperatorReport({
     activity,
     client: { isReady: () => options.ready ?? true, guilds: { cache: { values: () => ["a", "b", "c"] } } },
-    loadSourceHealth: async () => [{ key: "steam", fails: 2, cooldownUntil: null, schemaDriftFails: 0 }, { key: "gog", fails: 0, cooldownUntil: null, schemaDriftFails: 0 }],
+    loadSourceHealth: async () => state.healthUnreadable ? Promise.reject(new Error("baza de date nu raspunde")) : [{ key: "steam", fails: 2, cooldownUntil: null, schemaDriftFails: 0 }, { key: "gog", fails: 0, cooldownUntil: null, schemaDriftFails: 0 }],
     send: async build => { if (state.sendFails) throw new Error("webhook 503"); sent.push(build()); },
     logger: () => undefined,
     now: () => options.now ?? MONDAY_MORNING
@@ -76,6 +76,16 @@ test("cand webhook-ul pica, raportul este reincercat la verificarea urmatoare", 
   await run();
   assert.equal(sent.length, 0);
   state.sendFails = false;
+  await run();
+  assert.equal(sent.length, 1);
+});
+
+test("cand starea surselor nu poate fi citita, raportul asteapta in loc sa scrie ca nu sunt probleme", async () => {
+  const { run, sent, state } = reportOver({ entries: ENTRIES });
+  state.healthUnreadable = true;
+  await run();
+  assert.equal(sent.length, 0);
+  state.healthUnreadable = false;
   await run();
   assert.equal(sent.length, 1);
 });

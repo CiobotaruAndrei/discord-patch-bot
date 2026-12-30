@@ -152,13 +152,13 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
     if (!resolved) throw refusal(tr`nu am gasit jocul \`${query}\` pe Steam.`);
     const { appId, details } = resolved;
     if (kind === "review-trend") {
-      const { review, analysis } = await assembleReviewTrend(appId, query, {
+      const { review, analysis, historyUnreadable } = await assembleReviewTrend(appId, query, {
         fetchReview: fetchSteamReviewData,
         readHistory: deps.readReviewTrendHistory,
         recordSnapshot: deps.recordReviewTrendSnapshot,
         now: dateNow
       });
-      return safeEdit(interaction, { embeds: [buildReviewTrendEmbed(query, appId, details, review, analysis)] });
+      return safeEdit(interaction, { embeds: [buildReviewTrendEmbed(query, appId, details, review, analysis, historyUnreadable)] });
     }
     if (kind === "crossplay") return safeEdit(interaction, { embeds: [buildCrossplayEmbed(query, appId, details)] });
     if (kind === "co-op") return safeEdit(interaction, { embeds: [buildCoopEmbed(query, appId, details)] });
