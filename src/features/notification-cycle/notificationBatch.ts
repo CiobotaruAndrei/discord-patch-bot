@@ -1,33 +1,29 @@
 import type { LoggerFunction } from "../../shared/logging.js";
-import { matchedDocument } from "../../shared/persistenceOutcome.js";
-
-export type ClaimOutcome = { matchedCount?: number };
 
 export type TransientFailurePolicy = "continue" | "stop";
 
-type ClaimBatchOptions<Candidate, Entry> = {
+type BatchOptions<Candidate, Entry> = {
   candidates?: readonly Candidate[];
   pull?: () => Candidate | null;
   limit: number;
   context: string;
   logger: LoggerFunction;
-  claim: (candidate: Candidate) => Promise<ClaimOutcome>;
+  admit: (candidate: Candidate) => Promise<boolean>;
   prepare: (candidate: Candidate) => Entry | Promise<Entry>;
-  rollback: (candidate: Candidate) => Promise<void>;
   describe: (candidate: Candidate) => string;
   onTransientError?: (candidate: Candidate, err: unknown) => Promise<void> | void;
   transientPolicy?: TransientFailurePolicy;
   errorMessage: (err: unknown) => string;
 };
 
-export type ClaimBatchResult<Candidate, Entry> = {
+export type BatchResult<Candidate, Entry> = {
   batch: Entry[];
   remaining: Candidate[];
 };
 
-export async function claimIntoBatch<Candidate, Entry>(
-  options: ClaimBatchOptions<Candidate, Entry>
-): Promise<ClaimBatchResult<Candidate, Entry>> {
+export async function collectNotificationBatch<Candidate, Entry>(
+  options: BatchOptions<Candidate, Entry>
+): Promise<BatchResult<Candidate, Entry>> {
   const batch: Entry[] = [];
   const list = options.candidates ?? [];
   const policy = options.transientPolicy ?? "continue";
@@ -49,19 +45,15 @@ export async function claimIntoBatch<Candidate, Entry>(
     const candidate = takeNext();
     if (candidate === null) break;
 
-    let claimed = false;
     try {
-      const outcome = await options.claim(candidate);
-      if (!matchedDocument(outcome)) continue;
-      claimed = true;
+      if (!await options.admit(candidate)) continue;
       batch.push(await options.prepare(candidate));
     } catch (err: unknown) {
-      if (claimed) await options.rollback(candidate);
       await options.onTransientError?.(candidate, err);
       options.logger(
         "WARN",
         options.context,
-        `Nu am putut revendica ${options.describe(candidate)}`,
+        `Nu am putut pregati ${options.describe(candidate)}`,
         options.errorMessage(err)
       );
       if (policy === "stop") return { batch, remaining: remainingCandidates() };

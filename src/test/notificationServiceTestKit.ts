@@ -10,6 +10,7 @@ import { createDiscountNotificationService } from "../features/discount-notifica
 import type { GameConfig } from "../config/configTypes.js";
 import type { DealInfo, NormalizedUpdate } from "../sources/sourceTypes.js";
 import { makeNotificationDiscordClient } from "./typedTestBuilders.js";
+import { noneQueued } from "./outboundChannelTestKit.js";
 
 export type UpdateDeps = Parameters<typeof createUpdateNotificationService>[0];
 type DiscountDeps = Parameters<typeof createDiscountNotificationService>[0];
@@ -49,10 +50,10 @@ export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
   const updateOneCalls: Array<{ filter: unknown; update: unknown }> = [];
   const deadLetterDocs: GuildDeadLetterRecord[] = [];
   const sentPayloads: SentPayload[] = [];
-  const claims: Array<{ guildId: string; gameKey: string; updateId: string }> = [];
-  const rollbacks: Array<{ guildId: string; gameKey: string; updateId: string }> = [];
+  const marked: Array<{ guildId: string; gameKey: string; updateId: string }> = [];
   const channel = {
     id: "channel-1",
+    alreadyQueued: noneQueued,
     send: async (payload: SentPayload) => { sentPayloads.push(payload); return { id: "msg-1" }; }
   };
   const deps: UpdateDeps = {
@@ -74,16 +75,9 @@ export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
       return { processed, errors };
     },
     resolveOutboundChannel: async () => ({ channel, abort: false }),
-    claimSeenUpdate: async (gid: string, _cid: string, gkey: string, uid: string) => {
-      claims.push({ guildId: gid, gameKey: gkey, updateId: uid });
-      return { matchedCount: 1, modifiedCount: 1 };
-    },
-    rollbackSeenUpdate: async (gid: string, gkey: string, uid: string) => {
-      rollbacks.push({ guildId: gid, gameKey: gkey, updateId: uid });
-      return { matchedCount: 1, modifiedCount: 1 };
-    },
+    canAnnounceUpdate: async () => true,
     disableUpdatesForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
-    seedSeenUpdates: async () => undefined,
+    seedSeenUpdates: async (guildId, entries) => { for (const { gameKey, updateId } of entries) marked.push({ guildId, gameKey, updateId }); },
     loadSeenUpdates: async () => [],
     setSeenHashVersion: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     transientErrorMessage: messageOf,
@@ -107,16 +101,17 @@ export function makeUpdateDeps(overrides: Partial<UpdateDeps> = {}) {
     GUILD_PROCESS_CONCURRENCY: 1,
     ...overrides
   };
-  return { deps, updateOneCalls, deadLetterDocs, sentPayloads, claims, rollbacks, channel };
+  return { deps, updateOneCalls, deadLetterDocs, sentPayloads, marked, channel };
 }
 
 export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
   const updateOneCalls: Array<{ filter: unknown; update: unknown }> = [];
   const deadLetterDocs: GuildDeadLetterRecord[] = [];
   const sentPayloads: SentPayload[] = [];
-  const claims: string[] = [];
+  const marked: string[] = [];
   const channel = {
     id: "channel-d",
+    alreadyQueued: noneQueued,
     send: async (payload: SentPayload) => { sentPayloads.push(payload); return { id: "msg-1" }; }
   };
   const deps: DiscountDeps = {
@@ -138,13 +133,9 @@ export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
       return { processed, errors };
     },
     resolveOutboundChannel: async () => ({ channel, abort: false }),
-    claimSeenDiscount: async (_gid: string, _cid: string, hash: string) => {
-      claims.push(hash);
-      return { matchedCount: 1, modifiedCount: 1 };
-    },
-    rollbackSeenDiscount: async () => ({ matchedCount: 1, modifiedCount: 1 }),
+    canAnnounceDiscount: async () => true,
     loadSeenDiscountHashes: async () => [],
-    seedSeenDiscounts: async () => undefined,
+    seedSeenDiscounts: async (_guildId, hashes) => { marked.push(...hashes); },
     setSeenHashVersion: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     transientErrorMessage: messageOf,
@@ -170,5 +161,5 @@ export function makeDiscountDeps(overrides: Partial<DiscountDeps> = {}) {
     GUILD_PROCESS_CONCURRENCY: 1,
     ...overrides
   };
-  return { deps, updateOneCalls, deadLetterDocs, sentPayloads, claims, channel };
+  return { deps, updateOneCalls, deadLetterDocs, sentPayloads, marked, channel };
 }

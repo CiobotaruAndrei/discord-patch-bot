@@ -5,9 +5,10 @@ import { makeDiscountDeps, noopDiscordClient } from "../notificationServiceTestK
 import type { DiscountGuild, DiscountDeals } from "../notificationServiceTestKit.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
+import { noneQueued } from "../outboundChannelTestKit.js";
 
 test("DiscountService: trimite reduceri noi care nu sunt in seenDiscounts", async () => {
-  const { deps, sentPayloads, claims } = makeDiscountDeps();
+  const { deps, sentPayloads, marked } = makeDiscountDeps();
   const svc = createDiscountNotificationService(deps);
   const guild: DiscountGuild = {
     _id: "guild-1", discountsSubscribed: true, discountChannelId: "channel-d", seenHashVersionDiscounts: 2,
@@ -15,30 +16,11 @@ test("DiscountService: trimite reduceri noi care nu sunt in seenDiscounts", asyn
   };
   const deals: DiscountDeals = [{ id: "d1", title: "Game A" }];
   await svc.processGuildDiscounts(noopDiscordClient, guild, deals);
-  assert.equal(claims.length, 1, "trebuie sa claim-uim hash-ul nou");
+  assert.equal(marked.length, 1, "oferta trimisa ramane marcata");
   assert.equal(sentPayloads.length, 1);
 });
-
-test("DiscountService: daca rollback-ul claim-ului esueaza dupa enrich incidentul este raportat", async () => {
-  const logs: Array<{ level: string; msg: string }> = [];
-  const { deps } = makeDiscountDeps({
-    enrichDealData: async () => { throw new Error("Steam enrich cazut"); },
-    rollbackSeenDiscount: async () => { throw new Error("mongo down la rollback"); },
-    logger: (level: string, _ctx: string, msg: string) => { logs.push({ level, msg }); }
-  });
-  const svc = createDiscountNotificationService(deps);
-  const guild: DiscountGuild = {
-    _id: "guild-1", discountsSubscribed: true, discountChannelId: "channel-d", seenHashVersionDiscounts: 2,
-    pendingDiscounts: [], currency: "USD"
-  };
-  await svc.processGuildDiscounts(noopDiscordClient, guild, [{ id: "d1", title: "Game A" }]);
-  assert.ok(
-    logs.some(l => l.level === "WARN" && /rollback.*discount.*d1/i.test(l.msg)),
-    "esecul rollback-ului identifica tipul si elementul afectat"
-  );
-});
 test("DiscountService: hash deja vazut (in colectia seen) NU se mai trimite", async () => {
-  const { deps, sentPayloads, claims } = makeDiscountDeps({ loadSeenDiscountHashes: async () => ["d1"] });
+  const { deps, sentPayloads, marked } = makeDiscountDeps({ loadSeenDiscountHashes: async () => ["d1"] });
   const svc = createDiscountNotificationService(deps);
   const guild: DiscountGuild = {
     _id: "guild-1", discountsSubscribed: true, discountChannelId: "channel-d", seenHashVersionDiscounts: 2,
@@ -46,7 +28,7 @@ test("DiscountService: hash deja vazut (in colectia seen) NU se mai trimite", as
   };
   const deals: DiscountDeals = [{ id: "d1", title: "Already seen" }];
   await svc.processGuildDiscounts(noopDiscordClient, guild, deals);
-  assert.equal(claims.length, 0);
+  assert.equal(marked.length, 0);
   assert.equal(sentPayloads.length, 0);
 });
 
@@ -82,10 +64,10 @@ test("DiscountService: reducerile sunt grupate intr-un singur mesaj cu ping rol 
   assert.equal(sentPayloads[0].content, "<@&role-99>", "ping rol pe mesajul batch");
 });
 
-test("DiscountService: claim race (matchedCount=0) sare deal-ul fara enrich", async () => {
+test("DiscountService: o oferta pe care serverul nu o mai asteapta e sarita fara enrich", async () => {
   let enrichCount = 0;
   const { deps, sentPayloads } = makeDiscountDeps({
-    claimSeenDiscount: async () => ({ matchedCount: 0, modifiedCount: 0 }),
+    canAnnounceDiscount: async () => false,
     enrichDealData: async (deal: DealInfo) => { enrichCount++; return deal; }
   });
   const svc = createDiscountNotificationService(deps);
@@ -95,7 +77,7 @@ test("DiscountService: claim race (matchedCount=0) sare deal-ul fara enrich", as
   };
   await svc.processGuildDiscounts(noopDiscordClient, guild, [{ id: "d1" }]);
   assert.equal(sentPayloads.length, 0);
-  assert.equal(enrichCount, 0, "claim ruleaza inainte de enrich; race-ul evita Steam calls");
+  assert.equal(enrichCount, 0, "verificarea ruleaza inainte de cererile catre Steam");
 });
 
 test("DiscountService: dealPassesFilters=false sare deal-ul (filter-aware)", async () => {
@@ -112,7 +94,7 @@ test("DiscountService: dealPassesFilters=false sare deal-ul (filter-aware)", asy
 });
 
 test("DiscountService: livrarea care epuizeaza retry-urile intra in dead-letter (document in colectia dedicata)", async () => {
-  const channel = { id: "channel-d", send: async () => { throw new Error("ECONNRESET"); } };
+  const channel = { id: "channel-d", alreadyQueued: noneQueued, send: async () => { throw new Error("ECONNRESET"); } };
   const { deps, updateOneCalls, deadLetterDocs } = makeDiscountDeps({
     resolveOutboundChannel: async () => ({ channel, abort: false }),
     PENDING_DISCOUNT_MAX_ATTEMPTS: 1

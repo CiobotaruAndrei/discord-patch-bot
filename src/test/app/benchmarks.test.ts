@@ -25,6 +25,7 @@ function makeInMemoryModels(): OutboxLoadModels & { jobs: JobDoc[] } {
       if (update.$inc?.deliveries) job.deliveries = (job.deliveries || 0) + update.$inc.deliveries;
       return job;
     },
+    distinct: async () => [],
     find: () => ({ sort: () => ({ limit: () => ({ lean: async () => jobs.slice() }) }) }),
     deleteOne: async (filter: { _id: string }) => { const i = jobs.findIndex(j => j._id === filter._id); if (i >= 0) jobs.splice(i, 1); return { deletedCount: 1 }; },
     deleteMany: async () => ({ deletedCount: 0 }),

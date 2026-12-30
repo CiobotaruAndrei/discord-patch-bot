@@ -236,6 +236,7 @@ test("drainOutbox: sweep — joburi mai vechi decat maxAgeMs -> dead-letter (exp
     find: (filter: { createdAt?: { $lte?: unknown } }) => { findFilters.push(filter); return { sort: () => ({ limit: () => ({ lean: async () => stale }) }) }; },
     deleteOne: async (f: unknown) => { deleted.push(f); return { deletedCount: 1 }; },
     updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }),
+    distinct: async () => [],
     countDocuments: async () => 0
   };
   const sentModel: OutboxSentModelMock = { exists: async () => null, updateOne: async () => ({ upsertedCount: 1 }) };
@@ -278,6 +279,7 @@ test("drainOutbox: job revendicat mai vechi decat maxAgeMs e expirat INAINTE de 
       }
       return { matchedCount: 1, modifiedCount: 1 };
     },
+    distinct: async () => [],
     countDocuments: async () => 0
   };
   const sentModel: OutboxSentModelMock = { exists: async () => null, updateOne: async () => ({ upsertedCount: 1 }) };

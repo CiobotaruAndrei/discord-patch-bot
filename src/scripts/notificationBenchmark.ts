@@ -84,16 +84,15 @@ function benchmarkDeadLetterModel(counters: Counters): UpdateDeps["GuildDeadLett
 }
 
 function makeUpdateDeps(counters: Counters, guilds: Array<GuildSettings & Record<string, unknown>> = []): UpdateDeps {
-  const channel = { id: "chan", send: async () => { counters.discordSends++; return { id: "m" }; } };
+  const channel = { id: "chan", alreadyQueued: async () => new Set<string>(), send: async () => { counters.discordSends++; return { id: "m" }; } };
   return {
     GuildModel: benchmarkGuildModel(counters, guilds),
     GuildDeadLetterModel: benchmarkDeadLetterModel(counters),
     logger: () => undefined,
     runConcurrent,
     resolveOutboundChannel: async () => ({ channel, abort: false }),
-    claimSeenUpdate: async () => { counters.mongoWrites++; return { matchedCount: 1, modifiedCount: 1 }; },
-    rollbackSeenUpdate: async () => ({ matchedCount: 1, modifiedCount: 1 }),
-    seedSeenUpdates: async () => undefined,
+    canAnnounceUpdate: async () => true,
+    seedSeenUpdates: async () => { counters.mongoWrites++; },
     loadSeenUpdates: async () => [],
     setSeenHashVersion: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     disableUpdatesForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
@@ -123,17 +122,16 @@ function makeUpdateDeps(counters: Counters, guilds: Array<GuildSettings & Record
 }
 
 function makeDiscountDeps(counters: Counters, guilds: Array<GuildSettings & Record<string, unknown>> = []): DiscountDeps {
-  const channel = { id: "chan", send: async () => { counters.discordSends++; return { id: "m" }; } };
+  const channel = { id: "chan", alreadyQueued: async () => new Set<string>(), send: async () => { counters.discordSends++; return { id: "m" }; } };
   return {
     GuildModel: benchmarkGuildModel(counters, guilds),
     GuildDeadLetterModel: benchmarkDeadLetterModel(counters),
     logger: () => undefined,
     runConcurrent,
     resolveOutboundChannel: async () => ({ channel, abort: false }),
-    claimSeenDiscount: async () => { counters.mongoWrites++; return { matchedCount: 1, modifiedCount: 1 }; },
-    rollbackSeenDiscount: async () => ({ matchedCount: 1, modifiedCount: 1 }),
+    canAnnounceDiscount: async () => true,
     loadSeenDiscountHashes: async () => [],
-    seedSeenDiscounts: async () => undefined,
+    seedSeenDiscounts: async () => { counters.mongoWrites++; },
     setSeenHashVersion: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     disableDiscountsForChannelError: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     transientErrorMessage: (err: unknown) => String(err),

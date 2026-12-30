@@ -11,21 +11,15 @@ const noopYoutubeErrorModel = {
 };
 
 
-test("YouTube repository face baseline prin bulk upsert si claim atomic", async () => {
+test("YouTube repository face baseline prin bulk upsert si citeste videoclipurile vazute", async () => {
   const bulkOperations: object[][] = [];
-  const created = new Set<string>();
+  const filters: object[] = [];
   const repository = createYouTubeRepository({
     GuildModel: { updateOne: async () => ({ modifiedCount: 1 }) },
     GuildYoutubeErrorModel: noopYoutubeErrorModel,
     GuildSeenYoutubeModel: {
-      create: async doc => {
-        const videoId = String((doc as { videoId?: string }).videoId || "");
-        if (created.has(videoId)) throw Object.assign(new Error("duplicate"), { code: 11000 });
-        created.add(videoId);
-        return {};
-      },
+      find: filter => { filters.push(filter); return { lean: async () => [{ videoId: "abcdefghijk" }, {}] }; },
       bulkWrite: async operations => { bulkOperations.push(operations); return {}; },
-      deleteOne: async () => ({}),
       deleteMany: async () => ({})
     },
     withMongoRetry: async fn => fn(),
@@ -44,8 +38,9 @@ test("YouTube repository face baseline prin bulk upsert si claim atomic", async 
   await repository.seedSeenVideos("g1", video.channelId, [video, video]);
   assert.equal(bulkOperations.length, 1);
   assert.equal(bulkOperations[0].length, 1);
-  assert.equal(await repository.claimVideo("g1", video.channelId, video.videoId), true);
-  assert.equal(await repository.claimVideo("g1", video.channelId, video.videoId), false);
+  assert.deepEqual(await repository.loadSeenVideoIds("g1", video.channelId, [video.videoId, "altul"]), new Set([video.videoId]));
+  assert.deepEqual(await repository.loadSeenVideoIds("g1", video.channelId, []), new Set());
+  assert.deepEqual(filters, [{ guildId: "g1", channelId: video.channelId, videoId: { $in: [video.videoId, "altul"] } }]);
 });
 
 test("YouTube repository scrie erorile in colectia dedicata si dezactiveaza canalul Discord permanent invalid", async () => {
@@ -66,9 +61,8 @@ test("YouTube repository scrie erorile in colectia dedicata si dezactiveaza cana
       deleteMany: async () => ({ deletedCount: 0 })
     },
     GuildSeenYoutubeModel: {
-      create: async () => ({}),
+      find: () => ({ lean: async () => [] }),
       bulkWrite: async () => ({}),
-      deleteOne: async () => ({}),
       deleteMany: async () => ({})
     },
     withMongoRetry: async fn => fn(),
@@ -109,9 +103,8 @@ test("YouTube repository elimina o ruta Discord invalida fara sa opreasca modulu
       deleteMany: async () => ({ deletedCount: 0 })
     },
     GuildSeenYoutubeModel: {
-      create: async () => ({}),
+      find: () => ({ lean: async () => [] }),
       bulkWrite: async () => ({}),
-      deleteOne: async () => ({}),
       deleteMany: async () => ({})
     },
     withMongoRetry: async fn => fn(),

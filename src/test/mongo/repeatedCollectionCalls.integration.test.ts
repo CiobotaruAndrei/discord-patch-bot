@@ -87,17 +87,15 @@ real("o stergere cu rezultat necunoscut nu este raportata drept inexistenta", as
   assert.equal(await BugReportModel.countDocuments({ guildId }), 0);
 });
 
-real("marcarea unei reduceri ca vazuta nu pierde notificarea cand raspunsul se pierde", async () => {
-  await GuildModel.create({ _id: guildId, discountsSubscribed: true, discountChannelId: "canal" });
+real("marcarea unei reduceri ca vazuta se repeta cand raspunsul se pierde, fara dublura", async () => {
   const seen = createSeenRepository({
     GuildModel, GuildSeenDiscountModel, GuildSeenUpdateModel, GuildSeenDlcModel,
-    withMongoRetry: retry.withMongoRetry, SEEN_PER_GAME_LIMIT: 10, DEALS_HISTORY_LIMIT: 10, OP_UPDATE_OPTS: {}
+    SEEN_PER_GAME_LIMIT: 10, DEALS_HISTORY_LIMIT: 10, OP_UPDATE_OPTS: {}
   });
-  interrupted = { operation: "updateOne", times: 1 };
-  assert.equal((await seen.claimSeenDiscount(guildId, "canal", "hash")).matchedCount, 1, "marcajul este al nostru, deci notificarea pleaca");
-  assert.equal((await seen.claimSeenDiscount(guildId, "canal", "hash")).matchedCount, 0);
-  interrupted = { operation: "updateOne", times: 1 };
-  await assert.rejects(seen.claimSeenDiscount(guildId, "canal", "hash"), /raspuns pierdut/, "un marcaj vechi nu este luat drept al nostru");
+  interrupted = { operation: "bulkWrite", times: 1 };
+  await seen.seedSeenDiscounts(guildId, ["hash"]);
+  await seen.seedSeenDiscounts(guildId, ["hash"]);
+  assert.deepEqual(await seen.loadSeenDiscountHashes(guildId), ["hash"]);
 });
 
 real("confirmarea livrarii, al carei raspuns s-a pierdut, ramane a instantei care a trimis mesajul", async () => {

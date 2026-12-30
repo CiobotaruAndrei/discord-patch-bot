@@ -8,9 +8,10 @@ import { createDlcNotificationService } from "../../features/dlc/dlcNotification
 import type { DlcNotificationServiceDeps } from "../../features/dlc/dlcNotificationService.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GameConfig } from "../../config/configTypes.js";
-import type { NotificationDiscordClient } from "../../features/notification-delivery/outboundChannel.js";
+import type { NotificationDiscordClient, OutboundSendMeta } from "../../features/notification-delivery/outboundChannel.js";
 import type { FetchGameDlcsOutcome } from "../../features/dlc/dlcSourceService.js";
 import { listOf, recordOf } from "../../shared/unknownValues.js";
+import { noneQueued } from "../outboundChannelTestKit.js";
 
 const GAMES: GameConfig[] = [
   { key: "cs2", name: "CS2", appId: "730" },
@@ -22,7 +23,7 @@ const CLIENT: NotificationDiscordClient = { channels: { fetch: async () => undef
 interface SendCall { payload: Record<string, unknown>; }
 
 function makeHarness(opts?: {
-  claim?: (gameKey: string, dlcKey: string) => number;
+  announceable?: boolean;
   sendImpl?: () => Promise<unknown>;
   permanent?: (err: unknown) => boolean;
   dlcsByGame?: Record<string, FetchGameDlcsOutcome>;
@@ -31,16 +32,17 @@ function makeHarness(opts?: {
 }) {
   const guildWrites: unknown[] = [];
   const sends: SendCall[] = [];
-  const claims: string[] = [];
-  const rollbacks: string[] = [];
+  const announced: string[] = [];
   const seeded: Array<{ guildId: string; entries: Array<{ gameKey: string; dlcKey: string }> }> = [];
   const disabled: string[] = [];
   const fetched: Array<{ appId: string; currency: string }> = [];
 
   const channel = {
     id: "chan1",
-    send: async (payload: Record<string, unknown>) => {
+    alreadyQueued: noneQueued,
+    send: async (payload: Record<string, unknown>, meta?: OutboundSendMeta) => {
       if (opts?.sendImpl) return opts.sendImpl();
+      announced.push(...(meta?.announces ?? []).map(announcement => announcement.replace("dlc:", "")));
       sends.push({ payload });
       return undefined;
     }
@@ -66,14 +68,7 @@ function makeHarness(opts?: {
       return { processed, errors };
     },
     resolveOutboundChannel: async () => ({ abort: false, channel }),
-    claimSeenDlc: async (_g, _c, gameKey, dlcKey): Promise<WriteCounts> => {
-      claims.push(`${gameKey}:${dlcKey}`);
-      return { matchedCount: opts?.claim ? opts.claim(gameKey, dlcKey) : 1 };
-    },
-    rollbackSeenDlc: async (_g, gameKey, dlcKey): Promise<WriteCounts> => {
-      rollbacks.push(`${gameKey}:${dlcKey}`);
-      return { matchedCount: 1 };
-    },
+    canAnnounceDlc: async () => opts?.announceable ?? true,
     loadSeenDlcs: async () => (opts?.seenKeys ?? ["cs2:vechi"]).map(key => {
       const [gameKey, dlcKey] = key.split(":");
       return { gameKey, dlcKey };
@@ -93,7 +88,7 @@ function makeHarness(opts?: {
     GUILD_PROCESS_CONCURRENCY: 2
   };
 
-  return { deps, sends, claims, rollbacks, seeded, disabled, fetched, channel, guildWrites };
+  return { deps, sends, announced, seeded, disabled, fetched, channel, guildWrites };
 }
 
 test("checkForDlcs: preia DLC per joc cu moneda implicita si trimite embed-uri pentru DLC-urile noi (audit, #12)", async () => {
@@ -101,7 +96,7 @@ test("checkForDlcs: preia DLC per joc cu moneda implicita si trimite embed-uri p
   const service = createDlcNotificationService(h.deps);
   await service.checkForDlcs(CLIENT, GAMES);
   assert.deepEqual(h.fetched, [{ appId: "730", currency: "ro" }, { appId: "570", currency: "ro" }]);
-  assert.deepEqual(h.claims.sort(), ["cs2:111", "dota:222"]);
+  assert.deepEqual(h.announced.sort(), ["cs2:111", "dota:222"]);
   assert.equal(h.sends.length, 1);
   assert.equal((listOf(h.sends[0].payload.embeds)).length, 2);
 });
@@ -110,7 +105,7 @@ test("checkForDlcs: un server abonat fara linie de start o primeste in liniste, 
   const h = makeHarness({ seenKeys: [] });
   await createDlcNotificationService(h.deps).checkForDlcs(CLIENT, GAMES);
   assert.equal(h.sends.length, 0);
-  assert.equal(h.claims.length, 0);
+  assert.equal(h.announced.length, 0);
   assert.equal(h.seeded.length, 1);
   assert.equal(h.seeded[0].entries.length, 2);
 });
@@ -126,14 +121,14 @@ test("checkForDlcs: linia de start lasa deoparte jocul fara raspuns, ca DLC-uril
   assert.deepEqual(h.guildWrites, [{ dlcBaselineSeeded: true, dlcBaselinedGames: ["dota"] }]);
 });
 
-test("checkForDlcs: DLC-urile deja vazute (claim 0) nu sunt trimise (audit, #12)", async () => {
-  const h = makeHarness({ claim: () => 0 });
+test("checkForDlcs: DLC-urile pe care serverul nu le mai asteapta nu sunt trimise (audit, #12)", async () => {
+  const h = makeHarness({ announceable: false });
   const service = createDlcNotificationService(h.deps);
   await service.checkForDlcs(CLIENT, GAMES);
   assert.equal(h.sends.length, 0);
 });
 
-test("checkForDlcs: esec tranzitoriu la trimitere face rollback la revendicari pentru re-incercare (audit, #12)", async () => {
+test("checkForDlcs: esec tranzitoriu la trimitere lasa DLC-urile nemarcate, pentru re-incercare (audit, #12)", async () => {
   const h = makeHarness({
     sendImpl: async () => { throw { message: "timeout" }; },
     permanent: () => false
@@ -141,7 +136,7 @@ test("checkForDlcs: esec tranzitoriu la trimitere face rollback la revendicari p
   const service = createDlcNotificationService(h.deps);
   await service.checkForDlcs(CLIENT, GAMES);
   assert.equal(h.disabled.length, 0);
-  assert.deepEqual(h.rollbacks.sort(), ["cs2:111", "dota:222"]);
+  assert.deepEqual(h.seeded, []);
 });
 
 test("seedBaselineDlc: marcheaza tot catalogul curent ca vazut fara sa trimita notificari (audit, #12)", async () => {
@@ -165,7 +160,7 @@ test("checkForDlcs: sursa DLC indisponibila pentru un joc => acel joc e sarit, r
   });
   const service = createDlcNotificationService(h.deps);
   await service.checkForDlcs(CLIENT, GAMES);
-  assert.deepEqual(h.claims, ["dota:222"]);
+  assert.deepEqual(h.announced, ["dota:222"]);
   assert.equal(h.sends.length, 1);
 });
 
@@ -209,14 +204,14 @@ test("processGuildDlcs filtreaza DLC-urile dupa enabledGames ale serverului", as
     ["dota", [{ dlcKey: "222", name: "Pass", price: "$2" }]]
   ]);
   await service.processGuildDlcs(CLIENT, { _id: "g1", dlcChannelId: "chan1", enabledGames: ["dota"] }, GAMES, dlcsByGame);
-  assert.deepEqual(h.claims, ["dota:222"]);
+  assert.deepEqual(h.announced, ["dota:222"]);
 });
 
 test("checkForDlcs: un joc adaugat dupa /start dlc isi primeste linia de start in liniste, celelalte notifica normal", async () => {
   const h = makeHarness({ guild: { dlcBaselineSeeded: true, dlcBaselinedGames: ["cs2", "scos-din-lista"] } });
   await createDlcNotificationService(h.deps).checkForDlcs(CLIENT, GAMES);
-  assert.deepEqual(h.claims, ["cs2:111"]);
-  assert.deepEqual(h.seeded, [{ guildId: "g1", entries: [{ gameKey: "dota", dlcKey: "222" }] }]);
+  assert.deepEqual(h.announced, ["cs2:111"]);
+  assert.deepEqual(h.seeded.flatMap(call => call.entries).map(entry => entry.gameKey).sort(), ["cs2", "dota"]);
   assert.deepEqual(h.guildWrites, [{ dlcBaselinedGames: ["cs2", "dota"] }]);
 });
 
@@ -226,7 +221,7 @@ test("checkForDlcs: jocul nou ramane fara notificari pana cand sursa lui raspund
     dlcsByGame: { "730": { status: "ok", dlcs: [] }, "570": { status: "unavailable" } }
   });
   await createDlcNotificationService(h.deps).checkForDlcs(CLIENT, GAMES);
-  assert.deepEqual([h.claims, h.seeded, h.guildWrites], [[], [], []]);
+  assert.deepEqual([h.announced, h.seeded, h.guildWrites], [[], [], []]);
 });
 
 test("checkForDlcs: un joc fara DLC-uri confirmat de sursa isi anunta primul DLC", async () => {
@@ -239,17 +234,17 @@ test("checkForDlcs: un joc fara DLC-uri confirmat de sursa isi anunta primul DLC
   guild.dlcBaselinedGames = ["cs2", "dota"];
   const next = makeHarness({ guild, dlcsByGame: { ...dlcsByGame, "570": { status: "ok", dlcs: [{ dlcKey: "1", name: "Primul", price: "$1" }] } } });
   await createDlcNotificationService(next.deps).checkForDlcs(CLIENT, GAMES);
-  assert.deepEqual(next.claims, ["dota:1"]);
+  assert.deepEqual(next.announced, ["dota:1"]);
 });
 
-test("checkForDlcs: DLC-urile deja vazute nu mai sunt revendicate si nu ocupa limita de candidati", async () => {
+test("checkForDlcs: DLC-urile deja vazute nu ocupa limita de candidati", async () => {
   const many = Array.from({ length: 1200 }, (_, index) => ({ dlcKey: String(index), name: `DLC ${index}`, price: "$1" }));
   const h = makeHarness({
     dlcsByGame: { "730": { status: "ok", dlcs: [...many, { dlcKey: "nou", name: "Nou", price: "$1" }] }, "570": { status: "ok", dlcs: [] } },
     seenKeys: many.map(dlc => `cs2:${dlc.dlcKey}`)
   });
   await createDlcNotificationService(h.deps).checkForDlcs(CLIENT, GAMES);
-  assert.deepEqual(h.claims, ["cs2:nou"]);
+  assert.deepEqual(h.announced, ["cs2:nou"]);
 });
 
 test("notificarile DLC arata pretul in valuta serverului si pastreaza pretul implicit cand Steam nu raspunde", async () => {

@@ -23,6 +23,7 @@ export function buildOutboxSchemas({ mongoose, ONE_DAY_MS, env }: OutboxSchemasD
     leaseVersion: { type: Number, default: 0 },
     dedupeKey: { type: String },
     itemKey: { type: String },
+    announces: { type: [String], default: undefined },
     manual: { type: Boolean, default: false },
     deliveryAcceptedAt: { type: Date, default: null },
     status: { type: String, enum: ["queued", "leased", "delivered-pending", "delivered", "dead-lettered", "dropped"], default: "queued" },
@@ -58,6 +59,11 @@ export function buildOutboxSchemas({ mongoose, ONE_DAY_MS, env }: OutboxSchemasD
         status: { $in: ["queued", "leased", "delivered-pending", "delivered"] }
       }
     }
+  );
+
+  notificationOutboxSchema.index(
+    { announces: 1 },
+    { unique: true, background: true, partialFilterExpression: { announces: { $exists: true } } }
   );
 
   const OUTBOX_SENT_TTL_HOURS = env.NOTIFICATION_OUTBOX_SENT_TTL_HOURS;

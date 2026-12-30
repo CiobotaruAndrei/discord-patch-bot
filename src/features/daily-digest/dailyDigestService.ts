@@ -7,19 +7,16 @@ import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { PendingDiscount, PendingUpdate } from "../guild-config/notificationSettingsTypes.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "../notification-delivery/outboundChannel.js";
-import type { ReportRollbackFailure } from "../notification-delivery/rollbackReporter.js";
-import { rollbackOrReport } from "../notification-delivery/rollbackReporter.js";
+import { announcedDigest, announcedDiscount, announcedUpdate } from "../notification-delivery/announcements.js";
+import type { SeenUpdateEntry } from "../seen-items/seenRepository.js";
 import { DIGEST_PENDING_MAX_AGE_MS, dueDigestDay } from "./dailyDigestSchedule.js";
 import { buildDigestMessage, dealLines, takeFitting, updateLine, type DigestLine, type DigestUpdate } from "./dailyDigestContent.js";
 import { markDigestSent } from "./digestSettingsRepository.js";
-import { matchedDocument } from "../../shared/persistenceOutcome.js";
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
 import { inLanguage } from "../../shared/language/botLanguage.js";
 
 const NOTIFICATION_KIND: NotificationKind = "digest";
 const CRON_CONTEXT = cronContextFor(NOTIFICATION_KIND);
-
-type SeenWrite = Promise<WriteCounts>;
 
 export interface DailyDigestServiceDeps {
   GuildModel: GuildFindModel<GuildSettings> & GuildWriteModel;
@@ -32,12 +29,11 @@ export interface DailyDigestServiceDeps {
     context: string;
     disableFn: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
   }) => Promise<ResolveOutboundChannelResult>;
-  claimSeenUpdate: (guildId: string, channelId: string, gameKey: string, updateId: string, publishedAt?: string | Date | null, aliasIds?: readonly string[]) => SeenWrite;
-  rollbackSeenUpdate: (guildId: string, gameKey: string, updateId: string, aliasIds?: readonly string[]) => SeenWrite;
-  claimSeenDiscount: (guildId: string, channelId: string, hash: string) => SeenWrite;
-  rollbackSeenDiscount: (guildId: string, hash: string) => SeenWrite;
-  disableDigestForChannelError: (guildId: string, channelId: string, message: string) => SeenWrite;
-  reportRollbackFailure?: ReportRollbackFailure;
+  canAnnounceUpdate: (guildId: string, channelId: string, update: SeenUpdateEntry) => Promise<boolean>;
+  seedSeenUpdates: (guildId: string, entries: SeenUpdateEntry[]) => Promise<void>;
+  canAnnounceDiscount: (guildId: string, channelId: string, hash: string) => Promise<boolean>;
+  seedSeenDiscounts: (guildId: string, hashes: string[]) => Promise<void>;
+  disableDigestForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
   transientErrorMessage: (err: unknown) => string;
   normalizePendingUpdateArray: (value: unknown) => PendingUpdate[];
   normalizePendingDiscountArray: (value: unknown) => PendingDiscount[];
@@ -48,9 +44,12 @@ export interface DailyDigestServiceDeps {
   now?: () => Date;
 }
 
-interface Release {
-  itemId: string;
-  undo: () => Promise<unknown>;
+function seenEntryOf({ gameKey, update }: DigestUpdate): SeenUpdateEntry {
+  return { gameKey, updateId: update.id, publishedAt: update.timestamp, aliasIds: update.aliasIds };
+}
+
+function updateAnnouncements({ gameKey, update }: DigestUpdate): string[] {
+  return [update.id, ...(update.aliasIds ?? [])].map(id => announcedUpdate(gameKey, id));
 }
 
 export function createDailyDigestService(deps: DailyDigestServiceDeps) {
@@ -72,23 +71,10 @@ export function createDailyDigestService(deps: DailyDigestServiceDeps) {
     return dealLines(deps.normalizePendingDiscountArray(guild.pendingDiscounts), String(guild.currency || deps.DEFAULT_CURRENCY), deps.formatPrice);
   }
 
-  async function claimLines<Item>(
-    lines: readonly DigestLine<Item>[],
-    claim: (item: Item) => SeenWrite,
-    release: (item: Item) => Release,
-    releases: Release[]
-  ): Promise<string[]> {
-    const claimed: string[] = [];
-    for (const line of lines) {
-      if (!matchedDocument(await claim(line.item))) continue;
-      releases.push(release(line.item));
-      claimed.push(line.text);
-    }
-    return claimed;
-  }
-
-  async function markSent(guildId: string, channelId: string, day: string): Promise<void> {
-    await markDigestSent(GuildModel, guildId, channelId, day);
+  async function announceable<Item>(lines: readonly DigestLine<Item>[], canAnnounce: (item: Item) => Promise<boolean>): Promise<DigestLine<Item>[]> {
+    const allowed: DigestLine<Item>[] = [];
+    for (const line of lines) if (await canAnnounce(line.item)) allowed.push(line);
+    return allowed;
   }
 
   async function sendDigest(client: NotificationDiscordClient, guild: GuildSettings, day: string, gameNames: ReadonlyMap<string, string>, at: Date): Promise<void> {
@@ -102,35 +88,30 @@ export function createDailyDigestService(deps: DailyDigestServiceDeps) {
     const allDeals = pendingDealLines(guild);
     const updates = takeFitting(allUpdates);
     const deals = takeFitting(allDeals);
-    const releases: Release[] = [];
-    try {
-      const updateTexts = await claimLines(
-        updates,
-        ({ gameKey, update }) => deps.claimSeenUpdate(guildId, String(guild.notificationChannelId), gameKey, update.id, update.timestamp, update.aliasIds),
-        ({ gameKey, update }) => ({ itemId: `${gameKey}:${update.id}`, undo: () => deps.rollbackSeenUpdate(guildId, gameKey, update.id, update.aliasIds) }),
-        releases
-      );
-      const dealTexts = await claimLines(
-        deals,
-        item => deps.claimSeenDiscount(guildId, String(guild.discountChannelId), item.hash),
-        item => ({ itemId: item.hash, undo: () => deps.rollbackSeenDiscount(guildId, item.hash) }),
-        releases
-      );
-      if (updateTexts.length || dealTexts.length) {
-        await channel.send(buildDigestMessage({
-          updates: { lines: updateTexts, left: allUpdates.length - updates.length },
-          deals: { lines: dealTexts, left: allDeals.length - deals.length },
-          roleIds: [updateTexts.length ? guild.notificationRoleId : null, dealTexts.length ? guild.discountRoleId : null],
-          day
-        }));
-      }
-    } catch (err: unknown) {
-      for (const { itemId, undo } of releases) {
-        await rollbackOrReport(undo, logger, { guildId, kind: NOTIFICATION_KIND, itemId }, deps.reportRollbackFailure);
-      }
-      throw err;
+    const updatesToSend = await announceable(updates, item => deps.canAnnounceUpdate(guildId, String(guild.notificationChannelId), seenEntryOf(item)));
+    const dealsToSend = await announceable(deals, item => deps.canAnnounceDiscount(guildId, String(guild.discountChannelId), item.hash));
+    const queued = await channel.alreadyQueued([
+      ...updatesToSend.flatMap(line => updateAnnouncements(line.item)), ...dealsToSend.map(line => announcedDiscount(line.item.hash)), announcedDigest(day)
+    ]);
+    const alreadySent = queued.has(announcedDigest(day));
+    const freshUpdates = updatesToSend.filter(line => !updateAnnouncements(line.item).some(announcement => queued.has(announcement)));
+    const freshDeals = dealsToSend.filter(line => !queued.has(announcedDiscount(line.item.hash)));
+    if (!alreadySent && (freshUpdates.length || freshDeals.length)) {
+      await channel.send(buildDigestMessage({
+        updates: { lines: freshUpdates.map(line => line.text), left: allUpdates.length - updates.length },
+        deals: { lines: freshDeals.map(line => line.text), left: allDeals.length - deals.length },
+        roleIds: [freshUpdates.length ? guild.notificationRoleId : null, freshDeals.length ? guild.discountRoleId : null],
+        day
+      }), {
+        announces: [...new Set([
+          ...freshUpdates.flatMap(line => updateAnnouncements(line.item)), ...freshDeals.map(line => announcedDiscount(line.item.hash)), announcedDigest(day)
+        ])]
+      });
     }
-    await markSent(guildId, channel.id, day);
+    const waiting = new Set<unknown>(alreadySent ? [...freshUpdates, ...freshDeals] : []);
+    await deps.seedSeenUpdates(guildId, updatesToSend.filter(line => !waiting.has(line)).map(line => seenEntryOf(line.item)));
+    await deps.seedSeenDiscounts(guildId, dealsToSend.filter(line => !waiting.has(line)).map(line => line.item.hash));
+    await markDigestSent(GuildModel, guildId, channel.id, day);
   }
 
   async function checkForDailyDigests(client: NotificationDiscordClient, games: readonly GameConfig[], shouldAbort: (() => boolean) | null = null): Promise<void> {

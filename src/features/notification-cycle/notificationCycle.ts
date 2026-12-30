@@ -2,22 +2,15 @@
 
 import type { LoggerFunction } from "../../shared/logging.js";
 import { cronContextFor, type NotificationKind } from "../../shared/notificationKinds.js";
-import { claimIntoBatch, type ClaimOutcome, type TransientFailurePolicy } from "./notificationClaimBatch.js";
+import { collectNotificationBatch, type TransientFailurePolicy } from "./notificationBatch.js";
 import { sendEmbedBatch } from "./notificationBatchExecutor.js";
-import { rollbackOrReport, type ReportRollbackFailure } from "../notification-delivery/rollbackReporter.js";
 import type { NotificationEmbed } from "../guild-config/notificationSettingsTypes.js";
 import type { OutboundChannel } from "../notification-delivery/outboundChannel.js";
 
 export interface NotificationCycleEnvironment {
   logger: LoggerFunction;
   transientErrorMessage: (err: unknown) => string;
-  reportRollbackFailure?: ReportRollbackFailure;
   maxEmbedsPerMessage: number;
-}
-
-interface CycleItemIdentity {
-  itemId: string;
-  describe: string;
 }
 
 interface GuildNotificationCycle<Candidate> {
@@ -27,12 +20,13 @@ interface GuildNotificationCycle<Candidate> {
   limit: number;
   candidates?: readonly Candidate[];
   pull?: () => Candidate | null;
-  identify: (candidate: Candidate) => CycleItemIdentity;
-  claim: (candidate: Candidate) => Promise<ClaimOutcome>;
+  describe: (candidate: Candidate) => string;
+  announces: (candidate: Candidate) => readonly string[];
+  canAnnounce: (candidate: Candidate) => Promise<boolean>;
+  markSeen: (candidates: readonly Candidate[]) => Promise<unknown>;
   buildEmbed: (candidate: Candidate) => NotificationEmbed | Promise<NotificationEmbed>;
   buildComponents?: (candidates: readonly Candidate[]) => readonly object[];
-  releaseClaim: (candidate: Candidate) => Promise<unknown>;
-  onClaimFailure?: (candidate: Candidate, err: unknown) => void | Promise<void>;
+  onPrepareFailure?: (candidate: Candidate, err: unknown) => void | Promise<void>;
   onSendFailure?: (failed: readonly Candidate[], err: unknown) => void;
   transientPolicy?: TransientFailurePolicy;
   messageTemplate?: string | null;
@@ -40,57 +34,71 @@ interface GuildNotificationCycle<Candidate> {
   persist?: (outcome: CycleOutcome<Candidate>) => Promise<void>;
 }
 
-export interface CycleOutcome<Candidate> {
-  claimed: number;
-  unclaimed: Candidate[];
+interface CycleOutcome<Candidate> {
+  untouched: Candidate[];
 }
 
 export async function runGuildNotificationCycle<Candidate>(
   environment: NotificationCycleEnvironment,
   cycle: GuildNotificationCycle<Candidate>
-): Promise<CycleOutcome<Candidate>> {
-  const { logger, transientErrorMessage, reportRollbackFailure } = environment;
+): Promise<void> {
+  const { logger, transientErrorMessage } = environment;
   const context = cronContextFor(cycle.kind);
   const { guildId, channel } = cycle;
 
-  function contextOf(candidate: Candidate) {
-    return { guildId, kind: cycle.kind, itemId: cycle.identify(candidate).itemId };
-  }
-
-  function release(candidate: Candidate): Promise<void> {
-    return rollbackOrReport(() => cycle.releaseClaim(candidate), logger, contextOf(candidate), reportRollbackFailure);
-  }
-
   type Entry = { candidate: Candidate; embed: NotificationEmbed };
+  const taken = new Set<string>();
 
-  const claimed = await claimIntoBatch<Candidate, Entry>({
+  async function admit(candidate: Candidate): Promise<boolean> {
+    if (!await cycle.canAnnounce(candidate)) return false;
+    const announces = cycle.announces(candidate);
+    if (announces.some(announcement => taken.has(announcement))) return false;
+    if ((await channel.alreadyQueued(announces)).size > 0) {
+      await cycle.markSeen([candidate]);
+      return false;
+    }
+    return true;
+  }
+
+  async function prepare(candidate: Candidate): Promise<Entry> {
+    const embed = await cycle.buildEmbed(candidate);
+    for (const announcement of cycle.announces(candidate)) taken.add(announcement);
+    return { candidate, embed };
+  }
+
+  async function rememberQueued(candidates: readonly Candidate[]): Promise<void> {
+    try {
+      await cycle.markSeen(candidates);
+    } catch (err: unknown) {
+      logger("WARN", context, `Notificarile ${cycle.kind} pentru guild ${guildId} sunt in coada, dar marcajul lor nu s-a salvat; se completeaza la verificarea urmatoare`, transientErrorMessage(err));
+    }
+  }
+
+  const { batch, remaining } = await collectNotificationBatch<Candidate, Entry>({
     candidates: cycle.candidates,
     pull: cycle.pull,
     limit: cycle.limit,
     context,
     logger,
-    claim: cycle.claim,
-    prepare: async candidate => ({ candidate, embed: await cycle.buildEmbed(candidate) }),
-    rollback: release,
-    describe: candidate => cycle.identify(candidate).describe,
-    onTransientError: cycle.onClaimFailure,
+    admit,
+    prepare,
+    describe: cycle.describe,
+    onTransientError: cycle.onPrepareFailure,
     transientPolicy: cycle.transientPolicy,
     errorMessage: transientErrorMessage
   });
 
-  if (claimed.batch.length) {
+  if (batch.length) {
     await sendEmbedBatch<Entry>({
       channel,
-      batch: claimed.batch,
+      batch,
       embedOf: entry => entry.embed,
       componentsOf: entries => cycle.buildComponents?.(entries.map(entry => entry.candidate)) ?? [],
       messageTemplate: cycle.messageTemplate,
       roleId: cycle.roleId,
       maxEmbedsPerMessage: environment.maxEmbedsPerMessage,
-      rollbackEntry: entry => cycle.releaseClaim(entry.candidate),
-      rollbackFailureContext: entry => contextOf(entry.candidate),
-      reportRollbackFailure,
-      logger,
+      announcesOf: entry => cycle.announces(entry.candidate),
+      onQueued: entries => rememberQueued(entries.map(entry => entry.candidate)),
       onFailure: (failed, err) => {
         cycle.onSendFailure?.(failed.map(entry => entry.candidate), err);
         logger("WARN", context, `Nu am putut trimite notificarile ${cycle.kind} pentru guild ${guildId}`, transientErrorMessage(err));
@@ -98,10 +106,5 @@ export async function runGuildNotificationCycle<Candidate>(
     });
   }
 
-  const outcome: CycleOutcome<Candidate> = {
-    claimed: claimed.batch.length,
-    unclaimed: claimed.remaining
-  };
-  if (cycle.persist) await cycle.persist(outcome);
-  return outcome;
+  if (cycle.persist) await cycle.persist({ untouched: remaining });
 }

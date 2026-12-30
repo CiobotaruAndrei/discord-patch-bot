@@ -30,7 +30,6 @@ export function buildSeenSchemas({ mongoose, ONE_DAY_MS, env }: SeenSchemasDeps)
     guildId: { type: String, required: true },
     channelId: { type: String, required: true },
     videoId: { type: String, required: true },
-    pendingDestinationIds: { type: [String], default: undefined },
     seenAt: { type: Date, default: timeNow }
   }, { minimize: false });
   guildSeenYoutubeSchema.index({ guildId: 1, channelId: 1, videoId: 1 }, { unique: true, background: true });

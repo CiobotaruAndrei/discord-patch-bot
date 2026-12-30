@@ -109,6 +109,7 @@ test("enqueueOutbox: eroarea de cheie duplicata (E11000) e ignorata (job pending
     find: () => ({ sort: () => ({ limit: () => ({ lean: async () => [] }) }) }),
     deleteOne: async () => ({ deletedCount: 0 }),
     updateOne: async () => ({ matchedCount: 0 }),
+    distinct: async () => [],
     countDocuments: async () => 0
   };
   const sentModel: OutboxSentModelMock = { exists: async () => null, updateOne: async () => ({ upsertedCount: 1 }) };
@@ -132,6 +133,7 @@ test("enqueueOutbox: alte erori la create se propaga (nu sunt inghitite)", async
     find: () => ({ sort: () => ({ limit: () => ({ lean: async () => [] }) }) }),
     deleteOne: async () => ({ deletedCount: 0 }),
     updateOne: async () => ({ matchedCount: 0 }),
+    distinct: async () => [],
     countDocuments: async () => 0
   };
   const sentModel: OutboxSentModelMock = { exists: async () => null, updateOne: async () => ({ upsertedCount: 1 }) };

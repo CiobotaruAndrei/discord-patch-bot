@@ -54,6 +54,7 @@ export function makeFakeModel(jobs: OutboxJob[], initialSent: string[] = [], enf
     }; },
     deleteOne: async (filter: unknown) => { deleted.push(filter); return { deletedCount: 1 }; },
     updateOne: async (filter: unknown, update: unknown) => { updated.push({ filter, update }); return { matchedCount: 1, modifiedCount: 1 }; },
+    distinct: async () => [],
     countDocuments: async () => {
       const terminal = new Set(updated
         .filter(u => {
@@ -114,6 +115,7 @@ export function makeSweepRuntime(job: OutboxJob & { lockedUntil?: Date | null })
       return { deletedCount: ok ? 1 : 0 };
     },
     updateOne: async () => ({ matchedCount: 1 }),
+    distinct: async () => [],
     countDocuments: async () => 1
   };
   const sentModel: OutboxSentModelMock = { exists: async () => null, updateOne: async () => ({ upsertedCount: 1 }) };
@@ -140,6 +142,7 @@ export function makeMetricsModel(jobs: OutboxJob[]): OutboxModelMock {
     },
     deleteOne: async () => ({ deletedCount: 0 }),
     updateOne: async () => ({ matchedCount: 0 }),
+    distinct: async () => [],
     countDocuments: async (filter?: { availableAt?: { $gt?: Date } }) => {
       const gt = filter?.availableAt?.$gt;
       if (gt) return jobs.filter(j => j.availableAt && new Date(j.availableAt).getTime() > gt.getTime()).length;

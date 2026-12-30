@@ -65,10 +65,10 @@ export function createOutboxServices(deps: OutboxServicesDeps, personalAlerts: P
     NotificationOutboxModel, NotificationOutboxSentModel
   } = deps;
 
-  const { enqueueOutbox, drainOutbox: drain } = createOutboxRuntime({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry, logger });
+  const { enqueueOutbox, queuedAnnouncements, drainOutbox: drain } = createOutboxRuntime({ NotificationOutboxModel, NotificationOutboxSentModel, withMongoRetry, logger });
 
   const sendLimiter = createDefaultDiscordSendLimiter(deps.env);
-  const resolveOutboundChannel = createOutboundChannelResolver({ logger, canSendEmbeds, enqueueOutbox });
+  const resolveOutboundChannel = createOutboundChannelResolver({ logger, canSendEmbeds, enqueueOutbox, queuedAnnouncements });
 
   const outboxDelivery = createOutboxDelivery({
     canSendEmbeds,

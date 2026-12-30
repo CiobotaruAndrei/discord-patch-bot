@@ -30,7 +30,7 @@ const YOUTUBE_CHANNEL_ID = "UCxxxxxxxxxxxxxxxxxxxxxx";
 const FINAL_CYCLES = 12;
 const FINAL_DAYS = 4;
 const DAY_MS = 86_400_000;
-const OUTAGES: readonly OutageKind[] = ["baza de date", "erori Discord", "limitari Discord"];
+const OUTAGES: readonly OutageKind[] = ["baza de date", "erori Discord", "limitari Discord", "oprire brusca"];
 const STORES = ["Steam", "Epic Games", "GOG"];
 export const NEWS_MARK = /noutatea-[a-z]+-\d+/g;
 

@@ -40,8 +40,7 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
     const storedJob = { ...job, payload: jsonRecord(JSON.stringify(job.payload)) };
     const dedupeKey = dedupeKeyFor(storedJob);
     if (await repository.alreadySent(dedupeKey)) return "already-sent";
-    await repository.insertJob(storedJob, dedupeKey, dateNow());
-    return "queued";
+    return repository.insertJob(storedJob, dedupeKey, dateNow());
   }
 
   async function drainOutbox(options: DrainOutboxOptions): Promise<DrainOutboxResult> {
@@ -276,7 +275,7 @@ export function createOutboxRuntime({ NotificationOutboxModel, NotificationOutbo
     return { sent, deadLettered, retried, expired, total: processed, queued, deliveryMsTotal, oldestJobAgeMs: oldestAgeMs, futureScheduledCount: futureScheduled, recoveryDuplicates, recoveryFetches, recoveryFailures, recoveryMarkerMissing, markSentFailures, deleteFailures, deadLetterFailures, droppedUnsubscribed, leaseLost, resumedFinalizations };
   }
 
-  return { enqueueOutbox, drainOutbox };
+  return { enqueueOutbox, queuedAnnouncements: repository.queuedAnnouncements, drainOutbox };
 }
 
 export { applyDedupeMarker, isDeliverableOutboxPayload, messageHasDedupeMarker, outboxDedupeMarker };

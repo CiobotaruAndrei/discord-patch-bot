@@ -25,6 +25,7 @@ import { m23_seedCorrectedMarvelDlc } from "./m23_seedCorrectedMarvelDlc.js";
 import { m24_dropSettingsWithoutCommand } from "./m24_dropSettingsWithoutCommand.js";
 import { m25_moveProtectionSettingsIntoSecurity } from "./m25_moveProtectionSettingsIntoSecurity.js";
 import { m26_finishMovingSettingsOutOfGuilds } from "./m26_finishMovingSettingsOutOfGuilds.js";
+import { m27_dropYoutubePendingDestinations } from "./m27_dropYoutubePendingDestinations.js";
 
 const ALL_MIGRATIONS: Migration[] = [
   m1_addEnabledStores,
@@ -52,7 +53,8 @@ const ALL_MIGRATIONS: Migration[] = [
   m23_seedCorrectedMarvelDlc,
   m24_dropSettingsWithoutCommand,
   m25_moveProtectionSettingsIntoSecurity,
-  m26_finishMovingSettingsOutOfGuilds
+  m26_finishMovingSettingsOutOfGuilds,
+  m27_dropYoutubePendingDestinations
 ];
 
 export { ALL_MIGRATIONS };

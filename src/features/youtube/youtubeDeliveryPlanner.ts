@@ -12,7 +12,6 @@ export interface PreparedVideo {
   channel: YouTubeChannelSubscription;
   video: YouTubeVideo;
   metadata: YouTubeVideoMetadata;
-  retryDestinationIds?: readonly string[];
 }
 
 export function buildYouTubeEmbed(item: PreparedVideo): Record<string, unknown> {

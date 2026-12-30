@@ -3,6 +3,7 @@
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "../notification-delivery/outboundChannel.js";
+import { announcedVideo } from "../notification-delivery/announcements.js";
 import { renderYouTubeMessageTemplate, youtubeDestinationIds } from "./youtubeDeliveryPolicy.js";
 import { buildYouTubeEmbed, packYouTubeDeliveries, type PreparedVideo } from "./youtubeDeliveryPlanner.js";
 
@@ -48,8 +49,7 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
     const stateByItem = new Map(items.map((item, index) => [item, states[index]]));
     const groups = new Map<string, PreparedVideo[]>();
     for (const item of items) {
-      const destinationIds = youtubeDestinationIds(guild, item.channel.channelId)
-        .filter(destinationId => !item.retryDestinationIds || item.retryDestinationIds.includes(destinationId));
+      const destinationIds = youtubeDestinationIds(guild, item.channel.channelId);
       const state = stateByItem.get(item);
       if (state) {
         state.undeliveredDestinationIds = [...destinationIds];
@@ -61,6 +61,13 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
         groups.set(destinationId, destinationItems);
       }
     }
+    function reached(item: PreparedVideo, destinationId: string): void {
+      const state = stateByItem.get(item);
+      if (!state) return;
+      state.succeededDestinations += 1;
+      state.undeliveredDestinationIds = state.undeliveredDestinationIds.filter(id => id !== destinationId);
+    }
+
     let batches = 0;
     let destinations = 0;
     for (const [destinationId, destinationItems] of groups) {
@@ -77,7 +84,10 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
       });
       if (resolved.abort) continue;
       destinations++;
-      const chunks = packYouTubeDeliveries(destinationItems, guild.youtubeMessageTemplate);
+      const announcementOf = ({ channel, video }: PreparedVideo): string => announcedVideo(channel.channelId, video.videoId, destinationId);
+      const queued = await resolved.channel.alreadyQueued(destinationItems.map(announcementOf));
+      const chunks = packYouTubeDeliveries(destinationItems.filter(item => !queued.has(announcementOf(item))), guild.youtubeMessageTemplate);
+      for (const item of destinationItems) if (queued.has(announcementOf(item))) reached(item, destinationId);
       for (let index = 0; index < chunks.length; index++) {
         if (shouldAbort()) break;
         const chunk = chunks[index];
@@ -91,17 +101,12 @@ export function createYouTubeDeliveryExecutor(deps: YouTubeDeliveryExecutorDeps)
               allowedMentions: { parse: [] }
             },
             {
-              availableAt: new Date(now().getTime() + index * batchDelayMs)
+              availableAt: new Date(now().getTime() + index * batchDelayMs),
+              announces: chunk.map(announcementOf)
             }
           );
           batches++;
-          for (const item of chunk) {
-            const state = stateByItem.get(item);
-            if (state) {
-              state.succeededDestinations += 1;
-              state.undeliveredDestinationIds = state.undeliveredDestinationIds.filter(id => id !== destinationId);
-            }
-          }
+          for (const item of chunk) reached(item, destinationId);
         } catch (error) {
           logger("WARN", "YOUTUBE", `Livrarea YouTube a esuat pentru guild ${guild._id} si canalul ${destinationId}`, error);
           break;

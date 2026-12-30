@@ -1,5 +1,8 @@
 # Changelog
 
+- **O notificare nu se mai pierde daca botul se opreste brusc.** Botul marca intai noutatea ca vazuta si abia apoi punea mesajul in coada; daca procesul murea intre cei doi pasi, nu mai ajungea la nimeni. Acum mesajul din coada spune singur ce noutati anunta, deci cei doi pasi sunt o singura salvare. La fel pentru update-uri, reduceri, DLC-uri, YouTube, alertele de pret si rezumatul zilnic.
+- **O alerta de pret rearmata pleaca din nou si daca oferta este identica cu cea dinainte.** Coada o lua drept aceeasi si o arunca, fara niciun mesaj.
+- **Simularea notificarilor opreste brusc botul** intr-un moment la intamplare, in mijlocul verificarii.
 - **Cand doi oameni schimba in aceeasi clipa acelasi canal sau rol protejat, fiecare raspunde doar pentru schimbarea lui.** Botul alegea autorul dupa moment, asa ca cineva cu aprobare isi putea pierde rolurile, iar cel fara aprobare scapa. Acum compara numele sau categoria din Audit Log cu ce s-a schimbat.
 - **O notificare nu mai vine de doua ori cand baza de date tace si la verificare.** Dupa o salvare fara raspuns, botul intreaba daca mesajul a ajuns in coada; acum insista cateva secunde, in loc sa presupuna ca nu a ajuns.
 - **O operatie intrerupta nu mai poate fi reluata de doua instante deodata.** La recuperare, toate operatiile erau rezervate cu ora la care incepea lotul; daca primele durau peste 5 minute, rezervarea urmatoarelor era deja expirata.

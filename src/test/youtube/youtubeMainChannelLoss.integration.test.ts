@@ -22,7 +22,7 @@ test("real Mongo: pierderea canalului principal nu opreste rutele speciale YouTu
     const chain = { sort: () => chain, skip: () => chain, limit: () => chain, lean: async () => [] };
     const repository = createYouTubeRepository({
       GuildModel: { updateOne: async (filter, update) => guilds.updateOne(filter, update) },
-      GuildSeenYoutubeModel: { create: async doc => doc, bulkWrite: async () => ({}), deleteOne: async () => ({}), deleteMany: async () => ({}) },
+      GuildSeenYoutubeModel: { find: () => ({ lean: async () => [] }), bulkWrite: async () => ({}), deleteMany: async () => ({}) },
       GuildYoutubeErrorModel: { create: async doc => doc, find: () => chain, deleteMany: async () => ({ deletedCount: 0 }) },
       withMongoRetry: async work => work(),
       adminAlert: async (_kind, title) => { alerts.push(shownText(title)); },
