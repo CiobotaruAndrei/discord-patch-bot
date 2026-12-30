@@ -488,3 +488,18 @@ test("daca jurnalul nu poate fi scris, ownerul primeste totusi alerta despre per
   assert.equal(scenario.reverts.length, 1);
   assert.equal(scenario.alerts.length, 1, "esecul jurnalului ramane raportat, dar nu opreste alerta");
 });
+
+test("moderationGuardGate marcheaza unavailable la eroare de citire setari", async () => {
+  const gate = createModerationGuardGate({ failures: silentFailures,
+    PermissionRequestModel: {
+      find: () => ({ sort: () => ({ limit: () => ({ lean: async () => [] }) }) }),
+      findOne: () => ({ lean: async () => null }),
+      updateOne: async () => ({ modifiedCount: 0 }),
+      updateMany: async () => ({ modifiedCount: 0 })
+    },
+    readGuildSettings: async () => { throw new Error("mongo timeout"); }
+  });
+  const situation = await gate.readSituation("g1");
+  assert.equal(situation.guardEnabled, false);
+  assert.equal(situation.unavailable, true);
+});

@@ -7,6 +7,7 @@ import type { GuildConfigBackupRecord } from "../../features/config-backup/confi
 
 import { inLanguage } from "../../shared/language/botLanguage.js";
 import installMaintenance from "../../features/bot-status/commands/maintenanceInteractionHandler.js";
+import maintenanceHandler from "../../features/bot-status/commands/maintenanceInteractionHandler.js";
 
 function makeBackupModel(docs: GuildConfigBackupRecord[]) {
   return {
@@ -292,4 +293,39 @@ test("ultima eroare salvata se afiseaza in limba serverului", async () => {
     makeDeps({ _id: "guild-1", dlcLastError: { message: "Feed RSS gol pentru demo." } }, 0, false), "guild-1"
   ));
   assert.doesNotMatch(report, /gol pentru/);
+});
+
+test("maintenanceInteractionHandler raporteaza ATENTIE cand getOutboxPaused() esueaza (null)", async () => {
+  const edits: string[] = [];
+  const handler = maintenanceHandler.createMaintenanceInteractionHandler({ logger: () => undefined,
+    enforceCooldown: async () => true,
+    startCommandLog: () => () => undefined,
+    safeDefer: async () => undefined,
+    safeEdit: async (_interaction, payload) => {
+      edits.push(typeof payload === "string" ? payload : JSON.stringify(payload));
+      return payload;
+    },
+    getGuildSettings: async () => ({ _id: "g1", subscribed: true, notificationChannelId: "c1" }),
+    getOutboxPaused: async () => { throw new Error("redis down"); },
+    NotificationOutboxModel: { countDocuments: async () => 0 },
+    GuildConfigBackupModel: {
+      find: () => {
+        const query = {
+          sort: () => query,
+          skip: () => query,
+          limit: () => query,
+          lean: async () => [{ guildId: "g1", name: "b1", createdAt: new Date() }]
+        };
+        return query;
+      }
+    },
+    GuildYoutubeErrorModel: { countDocuments: async () => 0 },
+    GuildDeadLetterModel: { countDocuments: async () => 0 },
+  });
+
+  await handler.handleMaintenance({
+    guild: { id: "g1" }
+  });
+  assert.equal(edits.length, 1);
+  assert.match(edits[0], /ATENTIE: drenare outbox - stare necunoscuta/);
 });

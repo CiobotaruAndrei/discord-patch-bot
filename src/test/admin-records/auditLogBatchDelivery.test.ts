@@ -166,3 +166,21 @@ test("intervalul de o zi acopera exact 24 de ore, iar cel de luna trece la luna 
   assert.equal(month?.start.toISOString(), "2026-12-01T00:00:00.000Z");
   assert.equal(month?.end.toISOString(), "2027-01-01T00:00:00.000Z", "decembrie se inchide in ianuarie anul urmator");
 });
+
+test("deliverAuditBatches apeleaza onCompleted si raporteaza isActive false cand nu mai are pagini", async () => {
+  let completed = 0;
+  const delivery = await deliverAuditBatches({
+    header: "Test",
+    batchSize: 5,
+    maxBatches: 3,
+    intervalMs: 1000,
+    fetchPage: async () => ({ lines: ["linie"], visibleCount: 1, hasMore: false }),
+    sendInitial: async () => undefined,
+    sendFollowUp: async () => undefined,
+    schedule: () => ({ cancel: () => undefined }),
+    onStopped: () => undefined,
+    onCompleted: () => { completed += 1; }
+  }, 0);
+  assert.equal(completed, 1);
+  assert.equal(delivery.isActive(), false);
+});

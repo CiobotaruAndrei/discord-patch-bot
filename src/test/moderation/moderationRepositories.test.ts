@@ -147,3 +147,19 @@ test("inregistrarile din Mongo sunt validate, nu presupuse", () => {
   ]);
   assert.deepEqual(warningRecords("stricat"), []);
 });
+
+test("cleanupExpiredModeration filtreaza cu _id.$in ca post-updateMany sa invalideze cache-ul guild", async () => {
+  const updates: Array<Record<string, unknown>> = [];
+  await cleanupExpiredModeration({
+    find: () => ({ lean: async () => [{ _id: "g1" }, { _id: "g2" }] }),
+    findOne: async () => null,
+    findOneAndUpdate: async () => null,
+    updateOne: async () => ({ matchedCount: 0, modifiedCount: 0 }),
+    updateMany: async filter => {
+      updates.push(filter);
+      return { matchedCount: 2, modifiedCount: 2 };
+    }
+  }, new Date("2026-07-01T00:00:00Z"));
+  assert.equal(updates.length, 1);
+  assert.deepEqual(updates[0]?._id, { $in: ["g1", "g2"] });
+});

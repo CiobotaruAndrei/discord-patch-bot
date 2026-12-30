@@ -66,3 +66,47 @@ test("stop opreste heartbeat-ul; un tick de la un token vechi nu mai reinnoieste
     mock.timers.reset();
   }
 });
+
+test("createLockHeartbeat ignora raspunsurile sau erorile tardive ale unui token oprit", async () => {
+  let lostCount = 0;
+  let resolveFirst: ((value: boolean) => void) | undefined;
+  let rejectSecond: ((reason: Error) => void) | undefined;
+  let call = 0;
+
+  const heartbeat = createLockHeartbeat({
+    lockName: "cron_main",
+    lockTtlMs: 5000,
+    heartbeatIntervalMs: 5,
+    isShuttingDown: () => false,
+    logger: () => undefined,
+    logContext: "TEST",
+    errorMessage: err => (err instanceof Error ? err.message : String(err)),
+    onLost: () => { lostCount += 1; },
+    abortAtConsecutiveErrors: 1,
+    renewDbLock: () => {
+      call += 1;
+      if (call === 1) {
+        return new Promise<boolean>(resolve => { resolveFirst = resolve; });
+      }
+      if (call === 2) {
+        return new Promise<boolean>((_resolve, reject) => { rejectSecond = reject; });
+      }
+      return Promise.resolve(true);
+    }
+  });
+
+  heartbeat.start("token-1");
+  await new Promise<void>(resolve => setTimeout(resolve, 15));
+  heartbeat.stop();
+  heartbeat.start("token-2");
+  resolveFirst?.(false);
+  await new Promise<void>(resolve => setTimeout(resolve, 15));
+  assert.equal(lostCount, 0);
+
+  heartbeat.stop();
+  heartbeat.start("token-3");
+  rejectSecond?.(new Error("late failure"));
+  await new Promise<void>(resolve => setTimeout(resolve, 15));
+  heartbeat.stop();
+  assert.equal(lostCount, 0);
+});

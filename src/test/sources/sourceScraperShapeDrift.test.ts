@@ -161,3 +161,36 @@ test("steam source tolerates storesearch JSON without items array", async () => 
 
   assert.equal(await runtime.findSteamGame([], "Counter-Strike 2", "USD"), null);
 });
+
+test("sources/updates: fetchListingBasedUpdate arunca plain Error (nu SchemaDriftError) cand articolele esueaza transient", async () => {
+  const listingUrl = "https://example.com/news";
+  const context = {
+    httpReq: async (_method: string, url: string) => {
+      if (url === listingUrl) {
+        return { data: '<html><body><a href="/news/patch-1">Patch Notes Update</a></body></html>' };
+      }
+      throw new Error("transient network blip");
+    },
+    safeCheerioLoad: (html: unknown) => cheerio.load(String(html || "")),
+    cleanText,
+    normalizeUpdate,
+    logger: () => undefined,
+    SchemaDriftError: TestSchemaDriftError,
+    runConcurrent,
+    FETCH_CONCURRENCY_LISTING: 2
+  };
+  const runtime = createListingUpdates(context);
+
+  await assert.rejects(
+    () => runtime.fetchListingBasedUpdate({
+      key: "vendor",
+      name: "Vendor",
+      listingUrl,
+      baseUrl: "https://example.com",
+      articleHrefRegex: "/news/"
+    }),
+    (err: unknown) => err instanceof Error
+      && !(err instanceof TestSchemaDriftError)
+      && /Niciun articol/.test(err.message)
+  );
+});

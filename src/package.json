@@ -86,8 +86,6 @@
     "test:protections:random": "npm run build:ts && npm run test:protections:random:prebuilt",
     "test:protections:random:prebuilt": "node --test dist/test/commandSimulation/randomStructureChanges.integration.test.js",
     "test:commands:random:prebuilt": "node --test dist/test/commandSimulation/randomCommands.integration.test.js",
-    "test:regression": "npm run build && npm run test:regression:prebuilt",
-    "test:regression:prebuilt": "node --test dist/test/commands/commands-regression.test.js dist/test/commands/configValidator.test.js",
     "test:notifications": "npm run build && npm run test:notifications:prebuilt",
     "test:notifications:prebuilt": "node --test \"dist/test/**/*notification*.test.js\" \"dist/test/**/*Notification*.test.js\"",
     "audit": "npm audit --omit=dev --audit-level=moderate",

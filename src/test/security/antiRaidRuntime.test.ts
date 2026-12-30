@@ -7,6 +7,7 @@ import { raidIncidentStore } from "./raidIncidentStore.js";
 import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 
 import type { RaidGuildPort } from "../../features/anti-raid/antiRaidIntervention.js";
+import { recordOf } from "../../shared/unknownValues.js";
 
 const T0 = Date.parse("2026-08-01T12:00:00.000Z");
 
@@ -955,4 +956,65 @@ test("verificarea periodica anti-raid scrie proprietarului in limba serverului",
   const sent = setup.published.slice(before).join("\n");
   assert.match(sent, /could not/i);
   assert.doesNotMatch(sent, /nu a putut/);
+});
+
+test("antiRaidRuntime: cursa concurenta la open() ataseaza actorii si resursele la incidentul existent", async () => {
+  const activeIncident = {
+    _id: "inc-race-1",
+    guildId: "g-race",
+    activeKey: "g-race",
+    stage: "suspected",
+    triggerReason: "flood",
+    dryRun: false,
+    startedAt: new Date(),
+    lastActivityAt: new Date(),
+    participants: [],
+    raidCreatedChannelIds: [],
+    raidCreatedRoleIds: []
+  };
+  let openAttempted = false;
+  const addedParticipants: string[] = [];
+  const recordedResources: string[] = [];
+
+  const runtime = createAntiRaidRuntime({
+    guildLanguages: createGuildLanguages(async () => null),
+    RaidIncidentModel: {
+      findOne: () => {
+        const lean = async () => (openAttempted ? activeIncident : null);
+        return { lean, sort: () => ({ lean }) };
+      },
+      find: () => ({ sort: () => ({ limit: () => ({ lean: async () => [] }) }) }),
+      updateOne: async (_filter, update, options) => {
+        if (options && recordOf(options).upsert === true) {
+          openAttempted = true;
+          throw Object.assign(new Error("E11000 duplicate key"), { code: 11000 });
+        }
+        const doc = recordOf(update);
+        const push = recordOf(doc.$push);
+        if (push.raidCreatedChannelIds) recordedResources.push(String(push.raidCreatedChannelIds));
+        if (push.participants) addedParticipants.push("p");
+        return { matchedCount: 1, modifiedCount: 1 };
+      }
+    },
+    readGuildSettings: async () => ({
+      _id: "g-race",
+      antiRaidEnabled: true,
+      antiRaidAlertChannelId: "alert-1"
+    }),
+    resolveGuild: async () => null,
+    logger: () => undefined
+  });
+
+  await runtime.observeStructureChange("g-race", "chan-97", { id: "raider-1", bot: false }, { surface: "channel", action: "create" });
+  await runtime.observeStructureChange("g-race", "chan-98", { id: "raider-1", bot: false }, { surface: "channel", action: "create" });
+  const outcome = await runtime.observeStructureChange(
+    "g-race",
+    "chan-99",
+    { id: "raider-1", bot: false },
+    { surface: "channel", action: "create" }
+  );
+  assert.equal(outcome.kind, "existing");
+  assert.equal(outcome.kind === "existing" ? outcome.incidentId : "", "inc-race-1");
+  assert.deepEqual(recordedResources, ["chan-97", "chan-98", "chan-99"], "canalele create inainte de prag apartin aceluiasi atac");
+  assert.ok(addedParticipants.length >= 1);
 });

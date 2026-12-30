@@ -72,3 +72,24 @@ test("backoffWithJitter ramane intre 50% si 150% din baza inmultita cu incercari
   const capped = backoffWithJitter(30 * 60 * 1000, 100);
   assert.ok(capped <= 45 * 60 * 1000);
 });
+
+test("outboxStateMachine face retry fail-closed cand verificarea alreadySent esueaza", async () => {
+  const machine = createOutboxStateMachine({
+    alreadySent: async () => { throw new Error("mongo read error"); },
+    maxAgeMs: 60_000,
+    now: () => new Date("2026-12-18T12:00:00.000Z"),
+    logger: () => undefined
+  });
+  const verdict = await machine.validateClaimedJob({
+    _id: "job-1",
+    guildId: "g1",
+    channelId: "c1",
+    kind: "update",
+    payload: { content: "hi" },
+    attempts: 1,
+    deliveries: 1,
+    dedupeKey: "k1",
+    createdAt: new Date("2026-12-18T11:59:50.000Z")
+  });
+  assert.deepEqual(verdict, { step: "retry", reason: "dedupe-check-failed" });
+});

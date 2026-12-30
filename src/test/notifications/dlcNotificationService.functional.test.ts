@@ -82,7 +82,7 @@ function makeHarness(opts?: {
     },
     fetchSteamPriceDetails: async () => null,
     dlcSource: { httpReq: async () => ({ data: "" }), safeCheerioLoad: (html: unknown) => cheerio.load(String(html)), logger: () => undefined },
-    DEFAULT_CURRENCY: "ro",
+    DEFAULT_CURRENCY: "RON",
     MAX_DLCS_PER_CYCLE: 10,
     DLC_FETCH_CONCURRENCY: 2,
     GUILD_PROCESS_CONCURRENCY: 2
@@ -95,7 +95,7 @@ test("checkForDlcs: preia DLC per joc cu moneda implicita si trimite embed-uri p
   const h = makeHarness();
   const service = createDlcNotificationService(h.deps);
   await service.checkForDlcs(CLIENT, GAMES);
-  assert.deepEqual(h.fetched, [{ appId: "730", currency: "ro" }, { appId: "570", currency: "ro" }]);
+  assert.deepEqual(h.fetched, [{ appId: "730", currency: "RO" }, { appId: "570", currency: "RO" }]);
   assert.deepEqual(h.announced.sort(), ["cs2:111", "dota:222"]);
   assert.equal(h.sends.length, 1);
   assert.equal((listOf(h.sends[0].payload.embeds)).length, 2);
@@ -193,7 +193,7 @@ test("checkForDlcs converteste moneda implicita in cod de tara Steam pentru fetc
   h.deps.DEFAULT_CURRENCY = "EUR";
   const service = createDlcNotificationService(h.deps);
   await service.checkForDlcs(CLIENT, GAMES);
-  assert.deepEqual(h.fetched.map(f => f.currency), ["de", "de"], "EUR -> de (cod de tara), nu 'EUR' in cc=");
+  assert.deepEqual(h.fetched.map(f => f.currency), ["DE", "DE"], "EUR -> DE (cod de tara), nu 'EUR' in cc=");
 });
 
 test("processGuildDlcs filtreaza DLC-urile dupa enabledGames ale serverului", async () => {
@@ -263,4 +263,48 @@ test("notificarile DLC arata pretul in valuta serverului si pastreaza pretul imp
   assert.deepEqual(asked, ["111:USD", "222:USD"]);
   assert.match(descriptions[0], /Pret: \$5\.00 \(-50%\)/);
   assert.match(descriptions[1], /Pret: \$2$/);
+});
+
+test("dlcNotificationService: un server cu dlcBaselineSeeded=true notifica primul DLC chiar daca seen e gol", async () => {
+  const sent: unknown[] = [];
+  const service = createDlcNotificationService({
+    GuildModel: {
+      find: () => ({ lean: async () => [{ _id: "g-dlc", dlcChannelId: "c-dlc", dlcBaselineSeeded: true, enabledGames: ["g1"] }] }),
+      updateOne: async () => ({ modifiedCount: 1 })
+    },
+    logger: () => undefined,
+    runConcurrent: async (items, _c, worker) => {
+      for (let i = 0; i < items.length; i++) await worker(items[i], i);
+      return { processed: items.length, succeeded: items.length, failed: 0, errors: [] };
+    },
+    resolveOutboundChannel: async ({ channelId }) => ({
+      abort: false,
+      channel: { id: String(channelId || "c-dlc"), alreadyQueued: noneQueued, send: async payload => { sent.push(payload); } }
+    }),
+    disableDlcForChannelError: async () => ({}),
+    canAnnounceDlc: async () => true,
+    loadSeenDlcs: async () => [],
+    seedSeenDlcs: async () => undefined,
+    transientErrorMessage: err => String(err),
+    fetchGameDlcs: async () => ({
+      status: "ok",
+      dlcs: [{ dlcKey: "dlc-999", name: "First Expansion", price: "9.99 EUR", link: "https://store.steampowered.com/app/999" }]
+    }),
+    fetchSteamPriceDetails: async () => null,
+    dlcSource: {
+      httpReq: async () => ({ data: "" }),
+      safeCheerioLoad: () => { throw new Error("unused"); },
+      logger: () => undefined
+    },
+    DEFAULT_CURRENCY: "USD",
+    MAX_DLCS_PER_CYCLE: 10,
+    DLC_FETCH_CONCURRENCY: 1,
+    GUILD_PROCESS_CONCURRENCY: 1
+  });
+
+  await service.checkForDlcs(
+    { channels: { fetch: async () => null } },
+    [{ key: "g1", name: "Game One", type: "steam", appId: "123" }]
+  );
+  assert.equal(sent.length, 1);
 });

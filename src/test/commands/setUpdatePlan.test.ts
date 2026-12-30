@@ -98,3 +98,20 @@ test("subcomanda necunoscuta -> plan gol, fara confirmMsg", () => {
   assert.equal(plan.confirmMsg, "");
   assert.equal(plan.refused, undefined);
 });
+
+test("buildSetUpdatePlan respinge cheile din prototip la currency si trateaza stores cu virgule ca reset", () => {
+  const planProto = buildSetUpdatePlan(
+    "currency",
+    { options: { getString: () => "toString", getInteger: () => null } },
+    { EUR: {}, USD: {} }
+  );
+  assert.ok(planProto.refused);
+
+  const planCommas = buildSetUpdatePlan(
+    "stores",
+    { options: { getString: () => " , , ", getInteger: () => null } },
+    { EUR: {} }
+  );
+  assert.deepEqual(planCommas.discountFilters.enabledStores, []);
+  assert.equal(planCommas.confirmMsg, "OK: Filtru store-uri resetat (toate active).");
+});

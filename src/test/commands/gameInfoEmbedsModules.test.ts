@@ -9,6 +9,7 @@ import * as steamMetadata from "../../features/game-info/commands/steamMetadataE
 import * as playerCount from "../../features/game-info/commands/playerCountEmbeds.js";
 import { embedCharCost } from "../../shared/discordEmbedChunks.js";
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
+import { numericPrice } from "../../features/game-info/commands/gameInfoEmbedPrimitives.js";
 
 test("barrel-ul gameInfoEmbeds re-exporta exact aceleasi referinte ca modulele pe domenii", () => {
   assert.equal(barrel.buildBestDealsEmbed, deals.buildBestDealsEmbed);
@@ -112,4 +113,11 @@ test("titlurile foarte lungi raman in limitele Discord", () => {
   assert.ok(embedCharCost(best) <= 6000, `lista are ${embedCharCost(best)} caractere`);
   assert.ok(comparison.buildCrossplayEmbed("q", 1, { ...steamDetails, name: long }).title.length <= 256);
   assert.ok(steamMetadata.buildGameSizeEmbed("q", 1, { ...steamDetails, name: long }, cheerio.load).title.length <= 256);
+});
+
+test("numericPrice returneaza null pentru siruri goale sau doar spatii", () => {
+  assert.equal(numericPrice(""), null);
+  assert.equal(numericPrice("   "), null);
+  assert.equal(numericPrice("0"), 0);
+  assert.equal(numericPrice("12,50"), 12.5);
 });

@@ -141,3 +141,22 @@ test("/ending lasa deoparte ofertele fara termen cunoscut si pe un server in eng
   ));
   assert.equal(embed.fields, undefined);
 });
+
+test("buildEndingDealsEmbed sorteaza ofertele dupa endsAt si dupa endDateStr DD.MM.YYYY", async () => {
+  const embed = await buildEndingDealsEmbed(
+    {
+      enrichDealData: async deal => deal,
+      formatPrice: value => `${value} EUR`
+    },
+    [
+      { id: "late", title: "Later Deal", salePrice: "10", normalPrice: "20", savings: 50, store: "Steam", link: "https://example.com/1", endDateStr: "20.06.2026" },
+      { id: "soon", title: "Sooner Deal", salePrice: "5", normalPrice: "20", savings: 75, store: "Epic Games", link: "https://example.com/2", endDateStr: "05.05.2026", endsAt: "2026-05-05T15:00:00.000Z" },
+      { id: "mid", title: "Middle Deal", salePrice: "8", normalPrice: "20", savings: 60, store: "Steam", link: "https://example.com/3", endDateStr: "12.05.2026" }
+    ],
+    "EUR",
+    5,
+    Date.parse("2026-04-01T00:00:00.000Z")
+  );
+  const titles = (embed.fields ?? []).map(field => field.name);
+  assert.deepEqual(titles, ["1. Sooner Deal", "2. Middle Deal", "3. Later Deal"]);
+});

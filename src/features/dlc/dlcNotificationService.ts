@@ -7,7 +7,7 @@ import type { RunConcurrent } from "../../shared/concurrencyPort.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "../notification-delivery/outboundChannel.js";
 import type { GameDlc, DlcSourceDeps, FetchGameDlcsOutcome } from "./dlcSourceService.js";
-import { currencyToSteamCountry } from "./dlcSourceService.js";
+import { getCurrencyConfig } from "../../shared/domain.js";
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
 import { planDlcCandidates, buildDlcEmbed, collectBaselineDlcEntries, type DlcCandidate } from "./dlcNotificationPlanner.js";
 import { planActiveGameBaseline } from "../notification-cycle/activeGameBaseline.js";
@@ -54,7 +54,7 @@ export interface DlcNotificationServiceDeps {
   seedSeenDlcs: (guildId: string, entries: Array<{ gameKey: string; dlcKey: string }>) => Promise<void>;
   disableDlcForChannelError: (guildId: string, channelId: string, message: string) => Promise<WriteCounts>;
   transientErrorMessage: (err: unknown) => string;
-  fetchGameDlcs: (deps: DlcSourceDeps, appId: string | number, currencyCode?: string) => Promise<FetchGameDlcsOutcome>;
+  fetchGameDlcs: (deps: DlcSourceDeps, appId: string | number, country: string) => Promise<FetchGameDlcsOutcome>;
   fetchSteamPriceDetails: (appId: string | number, currencyCode?: string) => Promise<SteamAppDetailsSummary | null>;
   dlcSource: DlcSourceDeps;
   DEFAULT_CURRENCY: string;
@@ -98,7 +98,7 @@ export function createDlcNotificationService(deps: DlcNotificationServiceDeps): 
     const failedKeys = new Set<string>();
     const fetchable = games.filter(game => Boolean(game && game.key && game.appId != null && String(game.appId).trim()));
     if (!fetchable.length) return { dlcsByGame, confirmedKeys, failedKeys };
-    const country = currencyToSteamCountry(DEFAULT_CURRENCY);
+    const country = getCurrencyConfig(DEFAULT_CURRENCY).cc;
     await runConcurrent(fetchable, Math.max(1, DLC_FETCH_CONCURRENCY), async (game) => {
       if (options?.shouldAbort?.()) return;
       const outcome = await fetchGameDlcs(dlcSource, String(game.appId), country);

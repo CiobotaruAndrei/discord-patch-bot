@@ -68,3 +68,26 @@ test("policy: modulul e pur — fara dependinte de discord.js sau de interaction
   assert.ok(!/[Ii]nteraction/.test(source), "fara tipuri de interaction — motorul primeste doar fapte");
   assert.ok(!source.includes("require("), "fara require-uri runtime — modul pur de decizie");
 });
+
+test("decideAdminAccess nu permite discord-admin sau rol configurat pe comenzi owner-only", () => {
+  assert.deepEqual(
+    decideAdminAccess({
+      inGuild: true,
+      ownerOnlyCommand: true,
+      isGuildOwner: true,
+      isDiscordAdmin: false,
+      configuredRoleMatches: false
+    }),
+    { outcome: "allow", grantedBy: "guild-owner" }
+  );
+  assert.deepEqual(
+    decideAdminAccess({
+      inGuild: true,
+      ownerOnlyCommand: true,
+      isGuildOwner: false,
+      isDiscordAdmin: true,
+      configuredRoleMatches: true
+    }),
+    { outcome: "needs-global-code" }
+  );
+});
