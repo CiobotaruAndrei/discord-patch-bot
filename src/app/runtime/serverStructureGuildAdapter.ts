@@ -3,11 +3,12 @@
 import { timeNow } from "../../shared/clock.js";
 import { callMethod } from "../../shared/objectMethods.js";
 import { botHighestRolePosition, everyoneRoleId, fieldAt, identifier, identifierAt } from "../../shared/discordGuildReading.js";
-import { findChangeAuthor } from "../../shared/changeAuthor.js";
+import { findChangeAuthor, foundAuthor } from "../../shared/changeAuthor.js";
 import { createStructureRestorer } from "./structureRestorer.js";
 import { resolveSanctionActor } from "./sanctionActorAdapter.js";
 import { translated } from "../../shared/language/botLanguage.js";
 
+import type { ChangeTracker } from "../../features/change-review/handledChanges.js";
 import type { OwnStructureChanges } from "./ownStructureChanges.js";
 
 import { UNAPPROVED_STRUCTURE_REASON, type StructureGuardGuild } from "../../features/server-structure/serverStructureGuardRuntime.js";
@@ -30,7 +31,8 @@ export function adaptStructureGuardGuild(
   id: string,
   ownChanges: OwnStructureChanges,
   eventTime: number = timeNow(),
-  wait?: (ms: number) => Promise<void>
+  wait?: (ms: number) => Promise<void>,
+  tracker?: ChangeTracker
 ): StructureGuardGuild {
   const restorer = createStructureRestorer(guild, ownChanges, () => translated(UNAPPROVED_STRUCTURE_REASON));
   const selfBotId = identifier(fieldAt(guild, "members", "me", "id"));
@@ -46,7 +48,9 @@ export function adaptStructureGuardGuild(
       const author = await findChangeAuthor({
         guild, types: [AUDIT_EVENT_BY_KIND[kind]], eventTime, wait, isAlreadyKnown: isOwnChange, concerns: entry => entry.targetId === resourceId
       });
-      return isOwnChange() ? selfBotId : author?.executorId ?? null;
+      if (isOwnChange()) return selfBotId === null ? null : { executorId: selfBotId, entryId: null, madeAt: eventTime, settled: false };
+      tracker?.found(author?.id ?? null);
+      return foundAuthor(author);
     },
     async resolveActor(actorId) {
       return resolveSanctionActor(guild, actorId);

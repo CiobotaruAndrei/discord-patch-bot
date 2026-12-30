@@ -26,6 +26,7 @@ export function startMessageAndAccountSecurity(context: ProtectionContext): Gate
   );
 
   return securityEvents(createSecurityRuntime({
+    retrySanctionLater: context.unfinishedSanctions.remember,
     getGuildSettings: mongo.getGuildSettings,
     client,
     GuildModel: mongo.GuildModel,

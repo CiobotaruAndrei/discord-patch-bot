@@ -9,7 +9,7 @@ import { recordServerAuditEntry } from "../admin-records/auditLogRepository.js";
 import { AuditLogEvent } from "discord.js";
 import type { SensitiveActionObserver } from "./sensitiveActionObserver.js";
 import { approvedPermissionChange, correctDelegation, delegationAlertSubject, refusedDelegation } from "./delegationAuthorization.js";
-import { auditEventsFor, mayHaveCaused } from "../resource-state/changeEvidence.js";
+import { auditEventsFor, mayHaveCaused, startedFrom } from "../resource-state/changeEvidence.js";
 import { captureSnapshot, diffSnapshot } from "../resource-state/resourceState.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
@@ -40,7 +40,8 @@ export function createChannelDelegationRuntime(deps: PermissionDelegationRuntime
     const onApproved = approvedPermissionChange(deps, guild.id, "channel", next.id, [previous, next], eventTime);
     const match = await findAuditMatch({
       guild, types: auditEventsFor("channel", actions), eventTime, processed: processedAuditEntries, wait,
-      concerns: entry => entry.targetId === next.id && mayHaveCaused(entry, actions, after, before)
+      concerns: entry => entry.targetId === next.id && mayHaveCaused(entry, actions, after, before),
+      isExactChange: entry => startedFrom(entry, before)
     });
     const actorId = match.executorId;
     const grantedLabels = violations.flatMap(entry => entry.granted.map(({ label }) => label));

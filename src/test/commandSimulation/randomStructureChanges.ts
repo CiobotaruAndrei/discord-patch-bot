@@ -7,6 +7,7 @@ import type { CommandSimulation } from "./commandSimulation.js";
 import { visibleTexts } from "./discordPayloadLimits.js";
 import { seededRandom } from "./randomCommandsRun.js";
 import { runOwnerCommand } from "./runOwnerCommand.js";
+import { createSimulatedOutages } from "./simulatedOutages.js";
 import { SIMULATED_IDS, simulatedMember } from "./simulatedGuild.js";
 
 interface RandomChangesPlan {
@@ -49,6 +50,11 @@ const ORDINARY_KEPT = 3;
 const FIRST_ADDED_ID = 930_000_000_000_000_000n;
 const ANNOUNCED_EVEN_IF_APPROVED = new Set(["bot adaugat"]);
 
+const REVIEWED_LATER: ReadonlySet<PermissionRequestType> = new Set<PermissionRequestType>(["server-structure", "protected-resource-change", "webhook"]);
+const NEEDS_SAVED_STATE = /^(canal|rol|categorie) (sters|stearsa)$/;
+
+type Trouble = "bot oprit" | "baza de date cazuta" | "Discord cazut" | "oprire brusca";
+
 export async function runRandomStructureChanges(simulation: CommandSimulation, plan: RandomChangesPlan): Promise<string[]> {
   const { guild, structure, protections } = simulation;
   assert.ok(protections);
@@ -56,6 +62,7 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
   const random = seededRandom(plan.seed);
   const pick = <Value>(items: readonly Value[]): Value => items[Math.floor(random() * items.length)];
   const found = new Map<string, string>();
+  const outages = createSimulatedOutages(random, simulation.failRequests);
   const names = { channel: "canal-protejat", category: "categorie-protejata", role: "rol-protejat" };
   let created = 0;
   const freshName = (kind: string): string => `${kind}-${created += 1}`;
@@ -335,6 +342,43 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
   const overlap = (left: Change, right: Change): boolean => left.about.split("+").some(part => right.about.split("+").includes(part))
     || [left, right].some(change => change.about.includes("protejat")) && [left, right].some(change => /mutat|repozitionat|categorie/.test(change.name));
 
+  async function make(trouble: Trouble, changesToMake: () => void): Promise<void> {
+    if (trouble === "bot oprit") await guarded.whileStopped(changesToMake);
+    else if (trouble === "oprire brusca") await guarded.crashDuring(1 + Math.floor(random() * 12), async () => changesToMake());
+    else await outages.during(trouble === "Discord cazut" ? "erori Discord" : "baza de date", async () => { changesToMake(); await guarded.settled(); });
+    guarded.passTime(random() < 0.3 ? 2 * 60 * 60_000 : 90_000);
+    await guarded.reviewMissedChanges();
+    guarded.passTime(5 * 60_000);
+    await guarded.reviewMissedChanges();
+  }
+
+  async function runDuringTrouble(): Promise<void> {
+    const trouble = pick<Trouble>(["bot oprit", "baza de date cazuta", "Discord cazut", "oprire brusca"]);
+    let change = nextChange();
+    while (change.needs && !REVIEWED_LATER.has(change.needs.type)) change = nextChange();
+    const by = pick([...moderators.map(moderator => moderator.id), owner]);
+    const permitted = by === owner || change.needs === null || random() < 0.5;
+    if (change.needs && permitted && by !== owner) await guarded.approve(change.needs.type, by, change.needs.scope);
+    simulation.startRecording();
+    await make(trouble, () => change.make(by));
+    const step = `${trouble}: ${change.name} (${by === owner ? "owner" : permitted ? change.needs ? "cu aprobare" : "liber" : "fara aprobare"})`;
+    for (const moderator of moderators) {
+      const guilty = !permitted && moderator.id === by;
+      if (!guilty && !holds(moderator)) report(step, "un om nevinovat si-a pierdut rolul");
+      if (guilty && holds(moderator) && trouble !== "baza de date cazuta") report(step, "autorul nu a fost sanctionat");
+    }
+    const stateKnown = trouble === "baza de date cazuta" || !NEEDS_SAVED_STATE.test(change.name);
+    if (!permitted && stateKnown && !change.undone()) report(step, "schimbarea interzisa a ramas");
+    if (permitted && !change.happened() && trouble !== "baza de date cazuta") report(step, "schimbarea permisa a fost anulata");
+    if (permitted && change.happened()) change.accepted?.();
+    for (const items of [guild.channels, guild.roles]) {
+      const named = items.map(item => textOf(item.name));
+      const twice = named.find((name, index) => named.indexOf(name) !== index);
+      if (twice) report(step, `${twice} exista de doua ori`);
+    }
+    await guarded.forgetApprovals();
+  }
+
   async function runTogether(): Promise<void> {
     const authors = [...moderators.map(moderator => moderator.id), owner].sort(() => random() - 0.5);
     const planned = [nextChange()];
@@ -473,6 +517,7 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
     if (kind < 0.04) await runAgainstEachOther();
     else if (kind < 0.1) await runRivals();
     else if (kind < 0.12) await runWebhookMove();
+    else if (kind < 0.27) await runDuringTrouble();
     else await runTogether();
     await returnRoles();
     guarded.passTime(3_000 + Math.floor(random() * 90_000));

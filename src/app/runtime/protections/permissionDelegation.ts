@@ -5,6 +5,7 @@ import type { ProtectionContext } from "./protectionContext.js";
 
 export function startPermissionDelegation(context: ProtectionContext): GatewayEventModule {
   return permissionDelegationEvents(createPermissionDelegationRuntime({
+    retrySanctionLater: context.unfinishedSanctions.remember,
     GuildModel: context.mongo.GuildModel,
     GuildAuditLogModel: context.mongo.GuildAuditLogModel,
     adminAlert: context.moderationGuardAlert,

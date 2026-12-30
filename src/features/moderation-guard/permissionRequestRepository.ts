@@ -70,6 +70,18 @@ interface CreatePermissionRequestInput extends PermissionRequestScope {
   ttlMs?: number;
 }
 
+const RETURNED_APPROVAL = { $set: { status: "approved", usedAt: null, claimBatchId: null }, $unset: { spentOn: "" } };
+
+export interface ApprovedChange {
+  entryId: string | null;
+  madeAt: number;
+}
+
+interface ConsumeOptions {
+  batchId?: string | null;
+  change?: ApprovedChange | null;
+}
+
 export interface ApprovalRestriction {
   target?: string;
   action?: string;
@@ -83,7 +95,7 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
   async function expireStale(guildId: string, now: Date): Promise<void> {
     await model.updateMany(
       { guildId, claimBatchId: { $ne: null }, usedAt: { $lte: new Date(now.getTime() - CLAIM_RECOVERY_MS) } },
-      { $set: { status: "approved", usedAt: null, claimBatchId: null } }
+      RETURNED_APPROVAL
     );
     await model.updateMany(
       { guildId, status: { $in: ["pending", "approved"] }, expiresAt: { $lte: now } },
@@ -170,27 +182,38 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     requesterId: string,
     attempt: PermissionRequestScope,
     now = dateNow(),
-    batchId: string | null = null
+    { batchId = null, change = null }: ConsumeOptions = {}
   ): Promise<PermissionRequestRecord | null> {
     await expireStale(guildId, now);
-    const candidates = asRecords(await model
-      .find({ guildId, type, status: "approved", expiresAt: { $gt: now }, ...executorFilter(type, requesterId) })
+    const spentOn = change?.entryId ?? `${guildId}:${now.getTime()}:${claimSequence()}`;
+    const validAt = change && change.madeAt < now.getTime() ? new Date(change.madeAt) : now;
+    const matching = async (filter: Record<string, unknown>): Promise<PermissionRequestRecord[]> => asRecords(await model
+      .find({ guildId, type, ...filter, ...executorFilter(type, requesterId) })
       .sort({ respondedAt: 1 })
       .limit(20)
-      .lean());
-    for (const candidate of candidates) {
+      .lean()).filter(candidate => {
       const executed = attemptByExecutor(candidate, requesterId, attempt);
-      if (!executed || !scopeMatchesApproval(candidate, executed)) continue;
+      return executed !== null && scopeMatchesApproval(candidate, executed);
+    });
+    const [earlier] = change?.entryId ? await matching({ spentOn }) : [];
+    if (earlier) {
+      if (earlier.claimBatchId) await model.updateOne({ _id: earlier._id, guildId }, { $set: { claimBatchId: batchId } });
+      return earlier;
+    }
+    const candidates = await matching({ status: { $in: change ? ["approved", "expired"] : ["approved"] }, expiresAt: { $gt: validAt } });
+    for (const candidate of candidates) {
+      if (candidate.status === "expired" && !candidate.respondedAt) continue;
+      const usable = { _id: candidate._id, guildId, status: candidate.status, expiresAt: { $gt: validAt } };
 
       if (isBatchApproval(candidate)) {
         const claimed = await model.updateOne(
-          { _id: candidate._id, guildId, status: "approved", expiresAt: { $gt: now }, remainingAmount: { $gt: 0 } },
-          { $inc: { remainingAmount: -1 } }
+          { ...usable, remainingAmount: { $gt: 0 }, spentOn: { $ne: spentOn } },
+          { $inc: { remainingAmount: -1 }, $push: { spentOn } }
         );
-        if (!updatedDocument(claimed)) continue;
+        if (!updatedDocument(claimed) && !await alreadySpent(guildId, candidate._id, spentOn)) continue;
 
         await model.updateOne(
-          { _id: candidate._id, guildId, status: "approved", remainingAmount: 0 },
+          { _id: candidate._id, guildId, status: candidate.status, remainingAmount: 0 },
           { $set: { status: "used", usedAt: now, claimBatchId: batchId ?? null } }
         );
 
@@ -199,12 +222,21 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
       }
 
       const claimed = await model.updateOne(
-        { _id: candidate._id, guildId, status: "approved", expiresAt: { $gt: now } },
-        { $set: { status: "used", usedAt: now, claimBatchId: batchId ?? null } }
+        usable,
+        { $set: { status: "used", usedAt: now, claimBatchId: batchId ?? null, spentOn: [spentOn] } }
       );
-      if (updatedDocument(claimed)) return { ...candidate, status: "used", usedAt: now };
+      if (updatedDocument(claimed) || await alreadySpent(guildId, candidate._id, spentOn)) return { ...candidate, status: "used", usedAt: now };
     }
     return null;
+  }
+
+  async function alreadySpent(guildId: string, requestId: string, spentOn: string): Promise<boolean> {
+    return asRecords(await model.find({ _id: requestId, guildId, spentOn }).sort({ respondedAt: 1 }).limit(1).lean()).length > 0;
+  }
+
+  async function spentOn(guildId: string, entryId: string): Promise<PermissionRequestRecord | null> {
+    const [approval] = asRecords(await model.find({ guildId, spentOn: entryId }).sort({ respondedAt: 1 }).limit(1).lean());
+    return approval ?? null;
   }
 
   async function consumeAll(
@@ -212,12 +244,13 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     type: PermissionRequestType,
     requesterId: string,
     attempts: readonly PermissionRequestScope[],
-    now = dateNow()
+    now = dateNow(),
+    change: ApprovedChange | null = null
   ): Promise<PermissionRequestRecord[] | null> {
     const batchId = `${guildId}:${now.getTime()}:${claimSequence()}`;
     const claimed: PermissionRequestRecord[] = [];
     for (const attempt of attempts) {
-      const lookup = await lookupApproval(() => consume(guildId, type, requesterId, attempt, now, batchId));
+      const lookup = await lookupApproval(() => consume(guildId, type, requesterId, attempt, now, { batchId, change }));
       if (!lookup.approval) {
         await releaseBatch(guildId, batchId).catch(() => null);
         if (!lookup.readable) throw new Error("Aprobarile nu au putut fi citite complet; niciuna nu a fost consumata.");
@@ -225,7 +258,8 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
       }
       claimed.push(lookup.approval);
     }
-    const committed = await commitBatch(guildId, batchId).catch(async (error: unknown) => {
+    if (claimed.every(({ claimBatchId, status, usedAt }) => status === "used" && !claimBatchId && usedAt?.getTime() !== now.getTime())) return claimed;
+    const committed = await commitBatch(guildId, batchId, claimed).catch(async (error: unknown) => {
       await releaseBatch(guildId, batchId).catch(() => null);
       throw error;
     });
@@ -236,17 +270,20 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     return claimed;
   }
 
-  async function commitBatch(guildId: string, batchId: string): Promise<boolean> {
-    return updatedDocument(await model.updateMany(
+  async function commitBatch(guildId: string, batchId: string, claimed: readonly PermissionRequestRecord[]): Promise<boolean> {
+    const committed = updatedDocument(await model.updateMany(
       { guildId, claimBatchId: batchId },
       { $set: { claimBatchId: null } }
     ));
+    if (committed) return true;
+    const kept = await Promise.all(claimed.map(({ _id }) => read(guildId, _id)));
+    return kept.every(record => record?.status === "used" && !record.claimBatchId);
   }
 
   async function releaseBatch(guildId: string, batchId: string): Promise<void> {
     await model.updateMany(
       { guildId, claimBatchId: batchId },
-      { $set: { status: "approved", usedAt: null, claimBatchId: null } }
+      RETURNED_APPROVAL
     );
   }
 
@@ -275,7 +312,7 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     return active.length;
   }
 
-  return { create, read, list, resolve, consume, consumeAll, cancelUndelivered, cancelTypes, countActive, expireStale };
+  return { create, read, list, resolve, consume, spentOn, consumeAll, cancelUndelivered, cancelTypes, countActive, expireStale };
 }
 
 export type PermissionRequestRepository = ReturnType<typeof createPermissionRequestRepository>;

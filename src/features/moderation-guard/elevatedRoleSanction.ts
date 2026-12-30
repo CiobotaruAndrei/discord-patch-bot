@@ -1,6 +1,7 @@
 "use strict";
 
 import { tr } from "../../shared/language/botLanguage.js";
+import { SANCTION_RETRY_HOURS } from "./unfinishedSanctions.js";
 
 export interface SanctionRole {
   id: string;
@@ -59,6 +60,8 @@ export interface SanctionOutcome {
   verified: boolean;
   ownerInterventionRequired: boolean;
   approvalUnreadable?: boolean;
+  interrupted?: boolean;
+  retriedLater?: boolean;
 }
 
 export const APPROVAL_UNREADABLE_OUTCOME: SanctionOutcome = {
@@ -93,7 +96,12 @@ export const ACTOR_UNKNOWN_OUTCOME: SanctionOutcome = {
 };
 
 export async function executeElevatedRoleSanction(execution: SanctionExecution): Promise<SanctionOutcome> {
-  const actor = await execution.resolveActor().catch(() => null);
+  let actor: SanctionActorLike | null;
+  try {
+    actor = await execution.resolveActor();
+  } catch {
+    return { ...SANCTION_UNAVAILABLE_OUTCOME, interrupted: true };
+  }
   if (!actor) return ACTOR_UNKNOWN_OUTCOME;
 
   const plan = planRoleSanction({
@@ -125,7 +133,8 @@ export async function executeElevatedRoleSanction(execution: SanctionExecution):
       blocked: plan.blocked,
       failed: plan.removable,
       verified: false,
-      ownerInterventionRequired: true
+      ownerInterventionRequired: true,
+      interrupted: true
     };
   }
 
@@ -139,7 +148,8 @@ export async function executeElevatedRoleSanction(execution: SanctionExecution):
     blocked: plan.blocked,
     failed,
     verified: true,
-    ownerInterventionRequired: failed.length > 0 || plan.blocked.length > 0
+    ownerInterventionRequired: failed.length > 0 || plan.blocked.length > 0,
+    interrupted: failed.length > 0
   };
 }
 
@@ -148,6 +158,11 @@ function names(roles: readonly SanctionRole[]): string {
 }
 
 export function describeSanctionOutcome(outcome: SanctionOutcome): string {
+  const result = describeResult(outcome);
+  return outcome.retriedLater ? `${result} ${tr`Botul incearca din nou singur, la fiecare cateva minute, timp de ${SANCTION_RETRY_HOURS} de ore.`}` : result;
+}
+
+function describeResult(outcome: SanctionOutcome): string {
   if (!outcome.actorKnown) {
     return tr`Autorul nu a putut fi confirmat, deci nicio sanctiune nu a fost aplicata; interventia ownerului este necesara.`;
   }

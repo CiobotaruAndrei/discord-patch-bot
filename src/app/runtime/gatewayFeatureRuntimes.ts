@@ -4,6 +4,11 @@ import type { WebhookGuardRuntime } from "../../features/webhook-guard/webhookGu
 import type { ThreatSurfaceMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import type { GatewayMongoContext } from "../appRuntimeContracts.js";
 import type { GatewayEventModule } from "../lifecycle/gatewayEvents/gatewayEventModule.js";
+import { createMissedChangeReview, type MissedChangeReview } from "../../features/change-review/missedChangeReview.js";
+import { retryUnfinishedSanctions } from "../../features/moderation-guard/unfinishedSanctionRetry.js";
+import { createReviewCoverage } from "../../features/change-review/reviewCoverage.js";
+import { fieldAt } from "../../shared/discordGuildReading.js";
+import { isRecord } from "../../shared/unknownValues.js";
 import { webhookGuardEvents } from "../lifecycle/gatewayEvents/webhookGuardEvents.js";
 import { startAdProtection } from "./protections/adProtection.js";
 import { startAntiRaidAndStructureGuard } from "./protections/antiRaidAndStructureGuard.js";
@@ -16,6 +21,8 @@ import { startServerEventLogAndMassModeration } from "./protections/serverEventL
 import { createWebhookGuard } from "./protections/webhookGuard.js";
 
 export type ActiveGatewayFeatureRuntimes = {
+  readonly missedChanges: MissedChangeReview;
+  readonly startGuarding: (guildId: string) => Promise<boolean>;
   readonly antiRaidRuntime: AntiRaidRuntime;
   readonly webhookGuardRuntime: WebhookGuardRuntime<unknown>;
   readonly eventModules: readonly GatewayEventModule[];
@@ -26,7 +33,28 @@ export type GatewayFeatureRuntimes = Partial<ActiveGatewayFeatureRuntimes>;
 export function createGatewayFeatureRuntimes(input: ProtectionInput): ActiveGatewayFeatureRuntimes {
   const context = createProtectionContext(input);
   const webhookGuardRuntime = createWebhookGuard(context);
+  const structure = startAntiRaidAndStructureGuard(context);
+  const resources = startProtectedResources(context);
+  const missedChanges = createMissedChangeReview({
+    coverage: createReviewCoverage(input.mongo.ChangeReviewModel),
+    guard: context.moderationGuardGate,
+    guildLanguages: input.mongo.guildLanguages,
+    readyGuildIds: () => Array.from(input.client.guilds?.cache.values() ?? [], guild => guild.id).filter(guildId => isRecord(context.guildOf(guildId)) && fieldAt(context.guildOf(guildId), "available") !== false),
+    structure: structure.reviewMissedChanges,
+    state: [resources.reviewMissedChanges, webhookGuardRuntime.reviewMissedChanges],
+    followUnguarded: resources.reviewMissedChanges,
+    retrySanctions: guildId => retryUnfinishedSanctions(guildId, {
+      sanctions: context.unfinishedSanctions, sanctionServer: context.sanctionContext, publish: context.publishToRequestChannel
+    }),
+    forgetSanctions: context.unfinishedSanctions.forget,
+    logger: input.mongo.logger
+  });
   return {
+    missedChanges,
+    startGuarding: async guildId => {
+      await missedChanges.begin(guildId);
+      return webhookGuardRuntime.captureBaseline(guildId);
+    },
     antiRaidRuntime: context.antiRaidRuntime,
     webhookGuardRuntime,
     eventModules: [
@@ -34,8 +62,8 @@ export function createGatewayFeatureRuntimes(input: ProtectionInput): ActiveGate
       startPermissionDelegation(context),
       webhookGuardEvents(webhookGuardRuntime),
       startAdProtection(context),
-      startAntiRaidAndStructureGuard(context),
-      startProtectedResources(context),
+      structure,
+      resources,
       startReturningMemberTimeout(context),
       startServerEventLogAndMassModeration(context)
     ]

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { AuditLogEvent } from "discord.js";
 
 import type { AuditEntry } from "../../shared/auditLogReading.js";
-import { mayHaveCaused } from "../../features/resource-state/changeEvidence.js";
+import { mayHaveCaused, startedFrom } from "../../features/resource-state/changeEvidence.js";
 import { captureSnapshot, type ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
 
 function entry(type: AuditLogEvent, changes: AuditEntry["changes"], overwriteId: string | null = null): AuditEntry {
@@ -23,6 +23,15 @@ test("permisiunile unui rol sunt puse pe seama celui a carui valoare a ramas", (
   assert.equal(set("permissions_new", "40"), true);
   assert.equal(set("name", "rol"), false, "o redenumire nu da permisiuni");
   assert.equal(set("permissions", undefined), true, "o intrare fara valoare nu dovedeste contrariul");
+});
+
+test("schimbarea potrivita exact pleaca de la starea dinainte", () => {
+  const before = captureSnapshot({ name: "rol", permissions: 0n });
+  const change = (old: unknown): AuditEntry => entry(AuditLogEvent.RoleUpdate, [{ key: "permissions", old, new: "32" }]);
+  assert.equal(startedFrom(change("0"), before), true);
+  assert.equal(startedFrom(change("268435488"), before), false, "corectarea facuta de bot ajunge la aceeasi valoare, dar din alta");
+  assert.equal(startedFrom(change(undefined), before), false, "fara valoarea veche nu se poate spune");
+  assert.equal(startedFrom(entry(AuditLogEvent.ChannelOverwriteUpdate, [{ key: "allow", old: "16", new: "32" }], "a"), withOverwrites({ id: "a", allow: "16" })), true);
 });
 
 test("o permisiune de canal se potriveste numai cu overwrite-ul schimbat atunci", () => {

@@ -60,6 +60,16 @@ export function mayHaveCaused(
   });
 }
 
+export function startedFrom(entry: AuditEntry, before: ProtectedResourceSnapshot): boolean {
+  const overwrite = before.overwrites.find(candidate => candidate.id === entry.overwriteId);
+  const known = new Map<string, unknown>([
+    ["name", before.name], ["parent_id", before.parentId], ["permissions", before.permissions], ["permissions_new", before.permissions],
+    ["allow", overwrite?.allow], ["deny", overwrite?.deny]
+  ]);
+  const changes = (entry.changes ?? []).filter(change => known.has(textOf(change.key)) && change.old !== undefined);
+  return changes.length > 0 && changes.every(change => sameAuditValue(change.old, known.get(textOf(change.key))));
+}
+
 export function auditEventsFor(type: "channel" | "category" | "role", actions: readonly ResourceChangeAction[]): number[] {
   const isRole = type === "role";
   const events = actions.flatMap((action): readonly number[] => {

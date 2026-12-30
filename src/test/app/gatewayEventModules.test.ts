@@ -1,3 +1,5 @@
+import { handledChangesInMemory } from "../security/handledChangesInMemory.js";
+import { createObservedStructureChanges } from "../../app/runtime/observedStructureChanges.js";
 import test from "node:test";
 import { ignoredPermittedChanges } from "../permittedChangesStub.js";
 import assert from "node:assert/strict";
@@ -49,7 +51,8 @@ test("protectia webhook-urilor isi asculta singura evenimentele, iar esecul ei a
   const run = start(webhookGuardEvents({
     handleWebhookUpdate: async () => { throw new Error("Discord indisponibil"); },
     handleChannelCreate: async () => undefined,
-    captureBaseline: async () => true
+    captureBaseline: async () => true,
+    reviewMissedChanges: async () => true
   }));
 
   await run.emit("webhooksUpdate", { id: "c1", guild: { id: "g1" } });
@@ -66,8 +69,8 @@ test("esecul oricarei protectii este contorizat, scris in loguri si anuntat pe s
   const message = { guildId: "g1", authorId: "u1", authorTag: "u1", channelId: "c1", text: "salut", bot: false, mentionCount: 0, attachments: [] };
   const own = createOwnStructureChanges();
   const modules: Array<[string, string, GatewayEventModule]> = [
-    ["PROTECTED_RESOURCE", "security:protected-resource", protectedResourceEvents(moduleContext<Parameters<typeof protectedResourceEvents>[0]>({ handleResourceDelete: failing }), { claim: async () => true }, own)],
-    ["ANTI_RAID", "security:anti-raid", antiRaidEvents(moduleContext<Parameters<typeof antiRaidEvents>[0]>({ observeMessage: failing, noteStructureChange: () => undefined }), { handleStructureChange: failing }, own, ignoredPermittedChanges)],
+    ["PROTECTED_RESOURCE", "security:protected-resource", protectedResourceEvents(moduleContext<Parameters<typeof protectedResourceEvents>[0]>({ handleResourceDelete: failing }), handledChangesInMemory(), own)],
+    ["ANTI_RAID", "security:anti-raid", antiRaidEvents(moduleContext<Parameters<typeof antiRaidEvents>[0]>({ observeMessage: failing, noteStructureChange: () => undefined }), { handleStructureChange: failing, reviewMissedChange: failing }, own, ignoredPermittedChanges, createObservedStructureChanges(), handledChangesInMemory())],
     ["AD_PROTECTION", "security:ad-protection", adProtectionEvents(moduleContext<Parameters<typeof adProtectionEvents>[0]>({ handleMessage: failing }))]
   ];
   for (const [scope, kind, module] of modules) {
