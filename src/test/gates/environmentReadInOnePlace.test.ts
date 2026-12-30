@@ -7,7 +7,7 @@ import type { ModuleQuery } from "./sourceStructureQueries.js";
 const LAYERS = ["app", "config", "domain", "features", "infra", "native", "shared", "sources"];
 
 const ENVIRONMENT_READERS: Readonly<Record<string, string>> = {
-  "native/fuzzyNativeBridge.ts": "addon-ul se poate incarca inainte de verificarea configuratiei",
+  "native/nativeAddon.ts": "addon-ul se poate incarca inainte de verificarea configuratiei",
   "shared/env.ts": "verifica si citeste configuratia pentru tot botul",
   "shared/language/operatorText.ts": "limba logurilor e necesara chiar in mesajele despre o configuratie gresita",
   "shared/logging.ts": "logul porneste inaintea configuratiei, iar cititorul de numere verifica limitele"

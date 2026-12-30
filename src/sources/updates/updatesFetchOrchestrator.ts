@@ -1,3 +1,4 @@
+import { createSharedRequests } from "../../shared/sharedRequests.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { FetchResult, AbortPredicate } from "../sourceTypes.js";
 import { errorMessage } from "../../shared/errors.js";
@@ -6,7 +7,7 @@ import { buildCoalesceSignature } from "./coalesceSignature.js";
 import type { UpdatesDeps } from "./updatesContracts.js";
 
 export function createUpdatesFetchOrchestrator(deps: UpdatesDeps, executeFetchWithCircuitBreaker: (game: GameConfig) => Promise<FetchResult>) {
-  const inflightAllGames = new Map<string, Promise<FetchResult[]>>();
+  const shareAllGames = createSharedRequests<FetchResult[]>(context => deps.logger("INFO", "FETCH_COALESCE", `Refolosesc fetch-ul în curs (context=${context})`));
 
   function concurrencyForGroup(group: string): number {
     const {
@@ -64,24 +65,17 @@ export function createUpdatesFetchOrchestrator(deps: UpdatesDeps, executeFetchWi
   }
 
   async function getLatestForAllGames(games: readonly GameConfig[], shouldAbort?: AbortPredicate): Promise<FetchResult[]> {
-    const { crypto, logger, withInflightTimeout, trackInflight } = deps;
+    const { crypto, withInflightTimeout } = deps;
     const sourceModeBase = shouldAbort ? "cron" : "manual";
     const keysHash = crypto.createHash("sha1")
       .update(buildCoalesceSignature(games))
       .digest("hex")
       .substring(0, 8);
     const contextKey = `${sourceModeBase}:${keysHash}`;
-    const existing = inflightAllGames.get(contextKey);
-    if (existing) {
-      logger("INFO", "FETCH_COALESCE", `Refolosesc fetch-ul în curs (context=${contextKey})`);
-      return existing;
-    }
-    const promise = withInflightTimeout(
+    return shareAllGames(contextKey, () => withInflightTimeout(
       _getLatestForAllGamesImpl(games, shouldAbort),
       `getLatestForAllGames(${contextKey})`
-    );
-    trackInflight(inflightAllGames, contextKey, promise);
-    return promise;
+    ));
   }
 
   return { getLatestForAllGames };

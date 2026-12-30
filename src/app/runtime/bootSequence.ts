@@ -5,7 +5,7 @@ import type { SharedRuntimeDeps, DiscordClientLike, HttpServerLike } from "../ap
 import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../../sources/fetchSnapshotDecoding.js";
 import { runCacheHydrationPhase, runDatabaseStartupPhase, runDiscordStartupPhase, runHttpStartupPhase } from "../lifecycle/bootPhases.js";
 
-import { ensureNativeFuzzy } from "../../native/fuzzy.js";
+import { isNativeAddonAvailable } from "../../native/nativeAddon.js";
 
 const MONGO_CONNECT_MAX_ATTEMPTS = 5;
 const MONGO_CONNECT_INITIAL_BACKOFF_MS = 1000;
@@ -85,7 +85,7 @@ function createBootSequence(deps: SharedRuntimeDeps, context: { games: readonly 
   const { client, httpServer, guildInvalidationChannel, onMongoConnected, recoverOperationJournal, startOperationJournalRecovery } = context;
   return async function start(): Promise<void> {
     try {
-      if (!ensureNativeFuzzy()) logger("WARN", "BOOT", "Addon Rust indisponibil; rulez cu fallback TypeScript permis de configuratia mediului.");
+      if (!isNativeAddonAvailable()) logger("WARN", "BOOT", "Addon Rust indisponibil; rulez cu fallback TypeScript permis de configuratia mediului.");
       await runDatabaseStartupPhase({
         connectMongo: async () => {
           await connectMongoWithRetry(deps);

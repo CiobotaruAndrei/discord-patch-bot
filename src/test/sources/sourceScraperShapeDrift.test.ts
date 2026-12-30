@@ -79,12 +79,6 @@ function makeDealsContext(httpReq: HttpReq) {
     logger() {},
     getCurrencyConfig: () => ({ cc: "US", symbol: "$", placement: "prefix" as const }),
     httpReq,
-    trackInflight: <T>(map: Map<string, Promise<T>>, key: string, promise: Promise<T>) => {
-      map.set(key, promise);
-      promise.finally(() => {
-        if (map.get(key) === promise) map.delete(key);
-      }).catch(() => undefined);
-    },
     withInflightTimeout: <T>(promise: Promise<T>) => promise,
     extractOfferEndFromHtml: () => null,
     STEAM_REVIEW_BATCH_SIZE: 5,

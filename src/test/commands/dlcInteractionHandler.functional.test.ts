@@ -4,7 +4,7 @@ import { textOf } from "../../shared/unknownValues.js";
 import { routeThrough } from "../commandChainTestKit.js";
 import assert from "node:assert/strict";
 import { load, type CheerioAPI } from "cheerio";
-import { cacheGetLRU, cacheSetLRU } from "../../features/command-cache/commandCaches.js";
+import { createExpiringMemory } from "../../shared/expiringMemory.js";
 import { valueAt } from "../recordedValuePath.js";
 
 
@@ -59,10 +59,6 @@ function makeBaseDeps(replies: unknown[], cacheMap: DlcCache) {
     httpReq: async () => ({ data: "<html></html>" }),
     safeCheerioLoad: steamPageLoad({ dlcRows: [{ name: "Operation A", price: "$9.99", appId: "1" }] }),
     cache: { dlc: cacheMap },
-    cacheGetLRU,
-    cacheSetLRU,
-    CACHE_TTL_MS: 60_000,
-    DLC_CACHE_MAX_SIZE: 100,
     DLC_ITEMS_PER_PAGE: 10,
     truncate: (s: unknown) => String(s || ""),
     EmbedBuilder: class {
@@ -80,7 +76,7 @@ function makeBaseDeps(replies: unknown[], cacheMap: DlcCache) {
 
 test("dlc handler factory reports not-found when Steam search returns empty", async () => {
   const { interaction, replies } = makeDlcInteraction("starcraf");
-  const deps = makeBaseDeps(replies, new Map());
+  const deps = makeBaseDeps(replies, createExpiringMemory({ maxEntries: 100 }));
   deps.findSteamGame = async () => null;
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
@@ -91,7 +87,7 @@ test("dlc handler factory reports not-found when Steam search returns empty", as
 
 test("dlc handler factory detects age-gate via cheerio selectors", async () => {
   const { interaction, replies } = makeDlcInteraction("nsfw-game");
-  const deps = makeBaseDeps(replies, new Map());
+  const deps = makeBaseDeps(replies, createExpiringMemory({ maxEntries: 100 }));
   deps.safeCheerioLoad = steamPageLoad({ hasAgeGate: true });
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
@@ -103,7 +99,7 @@ test("dlc handler factory detects age-gate via cheerio selectors", async () => {
 test("dlc handler factory falls back to schema-drift message when no DLC rows AND no purchase block", async () => {
 
   const { interaction, replies } = makeDlcInteraction("cs2");
-  const deps = makeBaseDeps(replies, new Map());
+  const deps = makeBaseDeps(replies, createExpiringMemory({ maxEntries: 100 }));
   deps.safeCheerioLoad = steamPageLoad({ dlcRows: [], hasPurchaseGame: false });
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
@@ -114,7 +110,7 @@ test("dlc handler factory falls back to schema-drift message when no DLC rows AN
 
 test("dlc handler factory reports no-DLC when purchase block exists but rows are empty", async () => {
   const { interaction, replies } = makeDlcInteraction("cs2");
-  const deps = makeBaseDeps(replies, new Map());
+  const deps = makeBaseDeps(replies, createExpiringMemory({ maxEntries: 100 }));
   deps.safeCheerioLoad = steamPageLoad({ dlcRows: [], hasPurchaseGame: true });
   const handlers = dlcHandler.createDlcInteractionHandler(deps);
 
@@ -125,7 +121,7 @@ test("dlc handler factory reports no-DLC when purchase block exists but rows are
 
 test("dlc installer intercepts only /dlc and delegates everything else", async () => {
   const { interaction, replies } = makeDlcInteraction("cs2");
-  const cacheMap: DlcCache = new Map();
+  const cacheMap: DlcCache = createExpiringMemory({ maxEntries: 100 });
   const deps = makeBaseDeps(replies, cacheMap);
   const delegated: string[] = [];
   const runtime = {
@@ -151,7 +147,7 @@ test("dlc installer intercepts only /dlc and delegates everything else", async (
 
 test("/dlc spune ca numarul este minim cand pagina Steam isi atinge limita de 200 de DLC-uri", async () => {
   const { interaction, replies } = makeDlcInteraction("cs2");
-  const deps = makeBaseDeps(replies, new Map());
+  const deps = makeBaseDeps(replies, createExpiringMemory({ maxEntries: 100 }));
   deps.safeCheerioLoad = steamPageLoad({
     dlcRows: Array.from({ length: 200 }, (_value, index) => ({ name: `Pachet ${index}`, price: "$1.00", appId: String(index + 1) }))
   });

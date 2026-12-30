@@ -8,7 +8,6 @@ type HttpResponse<T = unknown> = { data: T };type HttpReq = (
   retries?: number,
   backoff?: number
 ) => Promise<HttpResponse<unknown>>;
-type TrackInflight = <T>(map: Map<string, Promise<T>>, key: string, promise: Promise<T>) => void;
 type WithInflightTimeout = <T>(promise: Promise<T>, label: string) => Promise<T>;
 type SchemaDriftErrorInstance = Error & { source?: string };
 type SchemaDriftErrorClass = new (message: string, source?: string) => SchemaDriftErrorInstance;
@@ -70,4 +69,4 @@ export {
   sourceConcurrencyGroup,
   applyFallbackSource
 };
-export type { HttpResponse, HttpReq, RssItem, RssParserLike, SchemaDriftErrorClass, SchemaDriftErrorInstance, TrackInflight, WithInflightTimeout };
+export type { HttpResponse, HttpReq, RssItem, RssParserLike, SchemaDriftErrorClass, SchemaDriftErrorInstance, WithInflightTimeout };

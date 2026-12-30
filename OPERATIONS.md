@@ -156,7 +156,7 @@ de Rust. Alerta `NativeFallbackActive` se declanseaza cand metrica creste.
    `bot_native_fallback_total{fn="..."}` (functiile inca native-primary, emise mereu ca serie
    stabila chiar la `0`: `extractAndRankListingCandidates`,
    `inspectUntrustedContent`, `inspectMagic`, `scanYara`, `analyzeUrlHost`); agregatul e `sum(bot_native_fallback_total)`.
-   Sau cauta in log-uri liniile `[NATIVE_FUZZY] Apelul nativ \`<functie>\` a esuat` (throttled la o
+   Sau cauta in log-uri liniile `[NATIVE] Apelul nativ \`<functie>\` a esuat` (throttled la o
    data per minut per functie).
 2. Cea mai probabila cauza este un addon nativ invechit sau incompatibil (semnatura schimbata
    intre versiuni). Re-build cu `npm run build:rust` si redeploy.

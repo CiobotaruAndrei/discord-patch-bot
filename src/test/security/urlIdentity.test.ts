@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { inspectContent } from "./inProcessInspection.js";
-import { getNativeFuzzy, isRustFuzzyAvailable } from "../../native/fuzzy.js";
+import { loadNativeAddon, isNativeAddonAvailable } from "../../native/nativeAddon.js";
 import { brandImitations, PROTECTED_BRANDS } from "../../features/threat-inspection/linkIdentityPolicy.js";
 import { createThreatInspectionService } from "../../features/threat-inspection/threatInspectionService.js";
 
-const engineReady = isRustFuzzyAvailable() && typeof getNativeFuzzy()?.analyzeUrlHost === "function";
+const engineReady = isNativeAddonAvailable() && typeof loadNativeAddon()?.analyzeUrlHost === "function";
 const htmlPage = async () => ({ status: 200, headers: { "content-type": "text/html", "content-length": "2" }, data: Buffer.from("ok") });
 
 const IMITATIONS: ReadonlyArray<readonly [string, RegExp]> = [

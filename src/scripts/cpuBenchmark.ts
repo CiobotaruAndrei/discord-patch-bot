@@ -1,14 +1,9 @@
 import { pathToFileURL as __pathToFileURL } from "node:url";
 "use strict";
 
-import {
-  getNativeFuzzy,
-  isRustFuzzyAvailable,
-  dealHashFallback,
-  stableUpdateIdFallback,
-  extractAndRankListingCandidatesFallback
-} from "../native/fuzzy.js";
-import type { NativeFuzzyModule } from "../native/fuzzyNativeBridge.js";
+import { loadNativeAddon, isNativeAddonAvailable } from "../native/nativeAddon.js";
+import { dealHashFallback, stableUpdateIdFallback, extractAndRankListingCandidatesFallback } from "../native/typescriptFallbacks.js";
+import type { NativeAddon } from "../native/nativeAddon.js";
 import type { DealInfo } from "../sources/sourceTypes.js";
 import { strictEnvInt } from "./benchmarkEnv.js";
 
@@ -115,18 +110,16 @@ function dealHashNativeArgs(deal: DealInfo): [string, string, string, string, st
   ];
 }
 
-type NativeFns = NativeFuzzyModule;
-
 interface AreaSpec {
   key: BenchmarkAreaKey;
   area: string;
   callsPerIteration: number;
   ts: () => void;
-  native: ((n: NativeFns) => void) | null;
-  parityOk: (n: NativeFns) => boolean;
+  native: ((n: NativeAddon) => void) | null;
+  parityOk: (n: NativeAddon) => boolean;
 }
 
-function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
+function buildAreaSpecs(native: NativeAddon | null): AreaSpec[] {
   const specs: AreaSpec[] = [];
 
   specs.push({
@@ -134,15 +127,15 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
     area: "hashing (dealHash)",
     callsPerIteration: SAMPLE_DEALS.length,
     ts: () => { for (const deal of SAMPLE_DEALS) dealHashFallback(deal); },
-    native: native && (native.dealHash || native.deal_hash)
-      ? (n: NativeFns) => {
-          const fn = n.dealHash || n.deal_hash;
+    native: native?.dealHash
+      ? (n: NativeAddon) => {
+          const fn = n.dealHash;
           if (!fn) return;
           for (const deal of SAMPLE_DEALS) fn(...dealHashNativeArgs(deal));
         }
       : null,
-    parityOk: (n: NativeFns) => {
-      const fn = n.dealHash || n.deal_hash;
+    parityOk: (n: NativeAddon) => {
+      const fn = n.dealHash;
       if (!fn) return true;
       return SAMPLE_DEALS.every(deal => fn(...dealHashNativeArgs(deal)) === dealHashFallback(deal));
     }
@@ -153,15 +146,15 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
     area: "hashing (stableUpdateId)",
     callsPerIteration: SAMPLE_UPDATES.length,
     ts: () => { for (const [title, link] of SAMPLE_UPDATES) stableUpdateIdFallback(title, link); },
-    native: native && (native.stableUpdateId || native.stable_update_id)
-      ? (n: NativeFns) => {
-          const fn = n.stableUpdateId || n.stable_update_id;
+    native: native?.stableUpdateId
+      ? (n: NativeAddon) => {
+          const fn = n.stableUpdateId;
           if (!fn) return;
           for (const [title, link] of SAMPLE_UPDATES) fn(title, link);
         }
       : null,
-    parityOk: (n: NativeFns) => {
-      const fn = n.stableUpdateId || n.stable_update_id;
+    parityOk: (n: NativeAddon) => {
+      const fn = n.stableUpdateId;
       if (!fn) return true;
       return SAMPLE_UPDATES.every(([title, link]) => fn(title, link) === stableUpdateIdFallback(title, link));
     }
@@ -173,15 +166,15 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
     area: "listing-batch (extractAndRankListingCandidates)",
     callsPerIteration: 1,
     ts: () => { extractAndRankListingCandidatesFallback(SAMPLE_LISTING_ANCHORS, SAMPLE_LISTING_KEYWORDS, SAMPLE_LISTING_MAX); },
-    native: native && (native.extractAndRankListingCandidates || native.extract_and_rank_listing_candidates)
-      ? (n: NativeFns) => {
-          const fn = n.extractAndRankListingCandidates || n.extract_and_rank_listing_candidates;
+    native: native?.extractAndRankListingCandidates
+      ? (n: NativeAddon) => {
+          const fn = n.extractAndRankListingCandidates;
           if (!fn) return;
           fn(anchorsPayload(), SAMPLE_LISTING_KEYWORDS, SAMPLE_LISTING_MAX);
         }
       : null,
-    parityOk: (n: NativeFns) => {
-      const fn = n.extractAndRankListingCandidates || n.extract_and_rank_listing_candidates;
+    parityOk: (n: NativeAddon) => {
+      const fn = n.extractAndRankListingCandidates;
       if (!fn) return true;
       const nativeResult = fn(anchorsPayload(), SAMPLE_LISTING_KEYWORDS, SAMPLE_LISTING_MAX);
       const tsResult = extractAndRankListingCandidatesFallback(SAMPLE_LISTING_ANCHORS, SAMPLE_LISTING_KEYWORDS, SAMPLE_LISTING_MAX);
@@ -196,8 +189,8 @@ export function runAreaBenchmarks(
   iterations = strictEnvInt("CPU_BENCH_ITER", 0),
   keys?: readonly BenchmarkAreaKey[]
 ): AreaBenchmarkResult[] {
-  const native = getNativeFuzzy();
-  const rustAvailable = isRustFuzzyAvailable();
+  const native = loadNativeAddon();
+  const rustAvailable = isNativeAddonAvailable();
   const budgetMs = benchmarkBudgetMs();
   const warmupMs = benchmarkWarmupMs();
   const specs = buildAreaSpecs(native).filter(spec => keys === undefined || keys.includes(spec.key));

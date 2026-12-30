@@ -68,8 +68,6 @@ export interface SteamSourceApi {
 
 export interface DealsApi {
   fetchSteamReviewData: (appId: string | number) => Promise<SteamReviewData>;
-  enrichCacheGet: (dealId: unknown, currency: string) => DealInfo | null;
-  enrichCacheSet: (dealId: unknown, enriched: DealInfo, currency: string) => void;
   cleanEnrichedCache: () => void;
   getEnrichedCacheSize: () => number;
   enrichDealData: (deal: DealInfo, currencyCode?: SourceCurrencyCode) => Promise<DealInfo>;

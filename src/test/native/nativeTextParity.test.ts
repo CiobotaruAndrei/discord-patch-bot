@@ -1,18 +1,12 @@
 
-"use strict";
-
 import test from "node:test";
 import assert from "node:assert/strict";
-const {
-  cleanText,
-  dealHash,
-  extractAndRankListingCandidates,
-  extractAndRankListingCandidatesFallback,
-  isRustFuzzyAvailable,
-  stableUpdateId
-} = (await import("../../native/fuzzy.js"));
-test("Rust fuzzy addon is loaded for project checks", () => {
-  assert.equal(isRustFuzzyAvailable(), true);
+import { cleanText, dealHash, extractAndRankListingCandidates, stableUpdateId } from "../../native/nativeCalls.js";
+import { isNativeAddonAvailable } from "../../native/nativeAddon.js";
+import { extractAndRankListingCandidatesFallback } from "../../native/typescriptFallbacks.js";
+
+test("addon-ul Rust este incarcat pentru verificarile proiectului", () => {
+  assert.equal(isNativeAddonAvailable(), true);
 });
 
 const ANCHOR_SAMPLE = [

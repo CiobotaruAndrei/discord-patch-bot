@@ -32,6 +32,7 @@ function createCommandCache(deps: CommandCacheDeps) {
     logger,
     DEFAULT_CURRENCY,
     DEALS_CURRENCY_CACHE_MAX_SIZE: limits.DEALS_CURRENCY_CACHE_MAX_SIZE,
+    CACHE_TTL_MS: limits.CACHE_TTL_MS,
     SINGLE_CACHE_MAX_SIZE: limits.SINGLE_CACHE_MAX_SIZE,
     DLC_CACHE_MAX_SIZE: limits.DLC_CACHE_MAX_SIZE,
     cleanUserCooldowns: () => cooldowns.cleanUserCooldowns(),

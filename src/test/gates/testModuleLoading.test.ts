@@ -29,7 +29,7 @@ test("niciun test nou nu mai introduce createRequire", () => {
 });
 
 test("modulele migrate chiar folosesc import, nu require deghizat", () => {
-  for (const relativePath of ["test/mongo/acquireDbLock.functional.test.ts", "test/native/rustFuzzy.test.ts"]) {
+  for (const relativePath of ["test/mongo/acquireDbLock.functional.test.ts", "test/native/nativeTextParity.test.ts"]) {
     const query = modules.find(entry => entry.relativePath === relativePath);
     assert.ok(query, `${relativePath} exista`);
     assert.ok(!buildsRequire(query), `${relativePath} a fost migrat si nu are voie sa revina la createRequire`);

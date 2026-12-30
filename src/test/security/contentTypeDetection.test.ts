@@ -13,7 +13,7 @@ import {
   type MagicReport,
   type DetectedKind
 } from "../../features/threat-inspection/contentTypeDetection.js";
-import { isRustFuzzyAvailable } from "../../native/fuzzy.js";
+import { isNativeAddonAvailable } from "../../native/nativeAddon.js";
 
 function peBytes(): Buffer {
   return Buffer.concat([
@@ -104,7 +104,7 @@ function comparable(report: MagicReport): string {
 }
 
 test("detectorul nativ (libmagic) si fallback-ul TS dau acelasi contract de securitate pe tot corpusul", () => {
-  if (!isRustFuzzyAvailable()) return;
+  if (!isNativeAddonAvailable()) return;
   const mismatches: string[] = [];
   for (const entry of CORPUS) {
     const native = comparable(inspectMagic(entry.bytes, entry.filename, entry.declared));

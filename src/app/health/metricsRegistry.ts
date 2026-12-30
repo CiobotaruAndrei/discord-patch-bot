@@ -2,7 +2,7 @@ import { timeNow } from "../../shared/clock.js";
 import type { BotMetrics } from "./metricsTypes.js";
 import { DURATION_BUCKETS_MS, type DurationHistograms } from "../../shared/durationHistogram.js";
 import type { CommandCacheSizes } from "../../features/command-cache/commandCacheTypes.js";
-import { getNativeFallbackTotals, NATIVE_FALLBACK_FUNCTIONS } from "../../native/fuzzy.js";
+import { getNativeFallbackTotals, NATIVE_FALLBACK_FUNCTIONS } from "../../native/nativeFallbackMetrics.js";
 
 type PrometheusMetricType = "counter" | "gauge" | "histogram";
 

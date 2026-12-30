@@ -72,7 +72,6 @@ function makeDeps(cbModel: CircuitBreakerModelLike, overrides: Partial<UpdatesDe
     conditionalGet: async (_url, parse) => parse({}),
     fetchWithProxy: async () => "",
     withInflightTimeout: promise => promise,
-    trackInflight: () => {},
     cleanText: text => String(text == null ? "" : text),
     stableUpdateId: (title, link) => `${String(title)}:${String(link)}`,
     normalizeUpdate: () => makeUpdate("u"),

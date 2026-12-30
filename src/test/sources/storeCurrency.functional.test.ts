@@ -23,7 +23,6 @@ function createSource(responses: Record<string, unknown>) {
       if (!key) throw new Error("403");
       return { data: responses[key] };
     },
-    trackInflight: () => undefined,
     withInflightTimeout: promise => promise,
     extractOfferEndFromHtml: () => null,
     STEAM_REVIEW_BATCH_SIZE: 5,

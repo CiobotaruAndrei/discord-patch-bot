@@ -1,8 +1,9 @@
+import { createSharedRequests } from "../../shared/sharedRequests.js";
 import type { CurrencyConfig } from "../../shared/currencyTypes.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo, FetchDealsOptions } from "../sourceTypes.js";
 import type { DealsApi } from "../sourceApis.js";
-import type { DealCurrencyCode, HttpReq, TrackInflight, WithInflightTimeout } from "./dealHelpers.js";
+import type { DealCurrencyCode, HttpReq, WithInflightTimeout } from "./dealHelpers.js";
 import { dedupeAndRankDeals } from "./dealHelpers.js";
 import { createSteamDeals } from "./steamDeals.js";
 import { createEpicDeals } from "./epicDeals.js";
@@ -24,14 +25,13 @@ interface DealsDeps {
   GOG_SPECIALS_LIMIT: number;
   MAX_DEALS: number;
   httpReq: HttpReq;
-  trackInflight: TrackInflight;
   withInflightTimeout: WithInflightTimeout;
   extractOfferEndFromHtml: (html: unknown) => string | null;
 }
 
 function createDeals(d: DealsDeps): DealsApi {
   const deps = { ...d };
-  const inflightDeals = new Map<string, Promise<DealInfo[]>>();
+  const shareDeals = createSharedRequests<DealInfo[]>(context => deps.logger("INFO", "FETCH_COALESCE", `Refolosesc fetchDeals în curs (context=${context})`));
 
   const { fetchSteamReviewData, fetchSteamSpecials, fetchAppPrices } = createSteamDeals({
     httpReq: deps.httpReq,
@@ -54,8 +54,6 @@ function createDeals(d: DealsDeps): DealsApi {
   });
 
   const {
-    enrichCacheGet,
-    enrichCacheSet,
     cleanEnrichedCache,
     getEnrichedCacheSize,
     enrichDealData
@@ -106,26 +104,14 @@ function createDeals(d: DealsDeps): DealsApi {
   }
 
   async function fetchDeals(opts: FetchDealsOptions = {}): Promise<DealInfo[]> {
-    const { logger, withInflightTimeout, trackInflight } = deps;
+    const { withInflightTimeout } = deps;
     const currency = String(opts.currency || "USD").toUpperCase();
     const contextKey = `${opts.fromCron ? "cron" : "manual"}:${currency}`;
-    const existing = inflightDeals.get(contextKey);
-    if (existing) {
-      logger("INFO", "FETCH_COALESCE", `Refolosesc fetchDeals în curs (context=${contextKey})`);
-      return existing;
-    }
-    const promise = withInflightTimeout(
-      _fetchDealsImpl(currency),
-      `fetchDeals(${contextKey})`
-    );
-    trackInflight(inflightDeals, contextKey, promise);
-    return promise;
+    return shareDeals(contextKey, () => withInflightTimeout(_fetchDealsImpl(currency), `fetchDeals(${contextKey})`));
   }
 
   return {
       fetchSteamReviewData,
-      enrichCacheGet,
-      enrichCacheSet,
       cleanEnrichedCache,
       getEnrichedCacheSize,
       enrichDealData,

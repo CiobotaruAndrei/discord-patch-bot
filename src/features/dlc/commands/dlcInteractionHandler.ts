@@ -1,4 +1,5 @@
 "use strict";
+import type { ExpiringMemory } from "../../../shared/expiringMemory.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { SteamSourceApi } from "../../../sources/sourceApis.js";
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
@@ -33,8 +34,6 @@ type DlcCacheEntry = {
   thumbUrl: string;
   totalExtracted: number;
 };
-type CacheEntry<T> = { data: T; expiresAt: number };
-type DlcCache = Map<string, CacheEntry<DlcCacheEntry>>;
 
 type CurrencyConfig = { cc: string; symbol?: string };
 type HttpRequestOptions = { headers?: Record<string, string>; timeout?: number };
@@ -61,11 +60,7 @@ type DlcDeclaredKeysDeps = {
   getCurrencyConfig: (code?: string) => CurrencyConfig;
   httpReq: (method: string, url: string, options?: HttpRequestOptions) => Promise<HttpResponse>;
   safeCheerioLoad: (html: unknown) => CheerioAPI;
-  cache: { dlc: DlcCache };
-  cacheGetLRU: <T>(map: Map<string, CacheEntry<T>>, key: string) => T | null;
-  cacheSetLRU: <T>(map: Map<string, CacheEntry<T>>, key: string, data: T, ttlMs: number, maxSize: number) => void;
-  CACHE_TTL_MS: number;
-  DLC_CACHE_MAX_SIZE: number;
+  cache: { dlc: ExpiringMemory<DlcCacheEntry> };
   DLC_ITEMS_PER_PAGE: number;
   truncate: (str: unknown, maxLen: number) => string;
   EmbedBuilder: new () => ChainableEmbed;
@@ -89,7 +84,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
     getGuildSettings, DEFAULT_CURRENCY,
     findSteamGame, fetchSteamPriceDetails,
     getCurrencyConfig, httpReq, safeCheerioLoad,
-    cache, cacheGetLRU, cacheSetLRU, CACHE_TTL_MS, DLC_CACHE_MAX_SIZE,
+    cache,
     DLC_ITEMS_PER_PAGE, truncate, EmbedBuilder, COLORS, handlePagination,
   } = deps;
 
@@ -114,7 +109,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
       }
 
       const cacheKey = `${bestMatch.id}:${currency}`;
-      let dlcData = cacheGetLRU(cache.dlc, cacheKey);
+      let dlcData = cache.dlc.get(cacheKey) ?? null;
       if (dlcData === null) {
         const title = String(bestMatch.name || "");
         let gameDetails: { header_image?: string } | null = null;
@@ -142,7 +137,7 @@ function createDlcInteractionHandler(deps: DlcDeclaredKeysDeps) {
           throw refusal(tr`Jocul **${title}** nu are niciun DLC listat separat pe magazinul Steam.`);
         }
         dlcData = { dlcList: dlcList.slice(0, STEAM_DLC_PAGE_LIMIT), title, appId: bestMatch.id, thumbUrl, totalExtracted: dlcList.length };
-        cacheSetLRU(cache.dlc, cacheKey, dlcData, CACHE_TTL_MS, DLC_CACHE_MAX_SIZE);
+        cache.dlc.set(cacheKey, dlcData);
       }
 
       const { dlcList, title, appId, thumbUrl, totalExtracted } = dlcData;
@@ -194,10 +189,6 @@ function buildDlcCommandHandler(target: DlcContext) {
     httpReq: target.httpReq,
     safeCheerioLoad: target.safeCheerioLoad,
     cache: target.cache,
-    cacheGetLRU: target.cacheGetLRU,
-    cacheSetLRU: target.cacheSetLRU,
-    CACHE_TTL_MS: target.CACHE_TTL_MS,
-    DLC_CACHE_MAX_SIZE: target.DLC_CACHE_MAX_SIZE,
     DLC_ITEMS_PER_PAGE: target.DLC_ITEMS_PER_PAGE,
     truncate: target.truncate,
     EmbedBuilder: target.EmbedBuilder,
@@ -215,15 +206,11 @@ function buildDlcCommandHandler(target: DlcContext) {
 export default { createDlcInteractionHandler, buildCommandHandler: buildDlcCommandHandler };
 
 export const DLC_HANDLER_KEYS = [
-  "CACHE_TTL_MS",
   "COLORS",
   "DEFAULT_CURRENCY",
-  "DLC_CACHE_MAX_SIZE",
   "DLC_ITEMS_PER_PAGE",
   "EmbedBuilder",
   "cache",
-  "cacheGetLRU",
-  "cacheSetLRU",
   "enforceCooldown",
   "findSteamGame",
   "fetchSteamPriceDetails",

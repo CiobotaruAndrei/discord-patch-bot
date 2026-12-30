@@ -5,7 +5,7 @@ import type { LoggerFunction } from "../../shared/logging.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { FetchResult, NormalizedUpdate, PatchUpdate } from "../sourceTypes.js";
-import type { HttpReq, RssParserLike, SchemaDriftErrorClass, TrackInflight, WithInflightTimeout } from "./updateHelpers.js";
+import type { HttpReq, RssParserLike, SchemaDriftErrorClass, WithInflightTimeout } from "./updateHelpers.js";
 import type { CircuitBreakerStore } from "./circuitBreakerStore.js";
 
 export type ConditionalGet = (
@@ -48,7 +48,6 @@ export interface UpdatesDeps {
   conditionalGet: ConditionalGet;
   fetchWithProxy: (targetUrl: string, options?: HttpRequestOptions) => Promise<string>;
   withInflightTimeout: WithInflightTimeout;
-  trackInflight: TrackInflight;
   cleanText: (text: unknown) => string;
   stableUpdateId: (title: unknown, link: unknown) => string;
   normalizeUpdate: (data: PatchUpdate) => NormalizedUpdate;

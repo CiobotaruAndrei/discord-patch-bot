@@ -1,5 +1,6 @@
 "use strict";
 
+import { cachedDeals } from "../../command-cache/cachedDeals.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import { dealPriceText } from "../../../domain/deals/comparablePrice.js";
@@ -58,14 +59,6 @@ function dealPrice(deal: DealInfo, deps: GameOverviewDeps, currency: string): st
 }
 
 function createGameOverviewHandler(deps: GameOverviewDeps) {
-  async function loadDeals(currency: string): Promise<DealInfo[]> {
-    const cached = deps.getDealsCacheData(currency);
-    if (cached) return cached;
-    const deals = await deps.fetchDeals({ currency });
-    deps.setDealsCache(currency, deals);
-    return deals;
-  }
-
   async function loadDlc(game: GameConfig, currency: string): Promise<string[] | null> {
     if (!game.appId) return [];
     const outcome = await fetchGameDlcs(deps, game.appId, deps.getCurrencyConfig(currency).cc);
@@ -84,7 +77,7 @@ function createGameOverviewHandler(deps: GameOverviewDeps) {
     const currency = String(settings?.currency || deps.DEFAULT_CURRENCY);
     const results = await Promise.allSettled([
       deps.executeFetchWithCircuitBreaker(game),
-      loadDeals(currency),
+      cachedDeals(deps, currency),
       game.appId ? deps.fetchSteamCurrentPlayers(String(game.appId)) : Promise.resolve(null),
       deps.fetchGameStatusSummary(game),
       loadDlc(game, currency)

@@ -1,7 +1,7 @@
 "use strict";
 
 import { memberOf } from "../../shared/unknownValues.js";
-import { getNativeFuzzy, recordNativeFallback } from "../../native/fuzzy.js";
+import { callNative } from "../../native/nativeCalls.js";
 
 export const MISMATCH_EXTENSION = 1;
 export const MISMATCH_DECLARED_MIME = 2;
@@ -432,31 +432,20 @@ function toDetectedKind(value: unknown): DetectedKind | null {
 }
 
 export function inspectMagic(buffer: Buffer, filename: string, declaredMime: string): MagicReport {
-  const native = getNativeFuzzy();
-  const fn = native
-    ? (typeof native.inspectMagic === "function" ? native.inspectMagic : native.inspect_magic)
-    : undefined;
-  if (typeof fn === "function") {
-    try {
-      const report = fn.call(native, buffer, String(filename || ""), String(declaredMime || ""));
-      const kind = toDetectedKind(report?.kind);
-      if (kind && typeof report.mime === "string") {
-        return {
-          mime: report.mime,
-          description: String(report.description ?? ""),
-          encoding: String(report.encoding ?? ""),
-          kind,
-          extensionMime: String(report.extensionMime ?? ""),
-          declaredMime: String(report.declaredMime ?? ""),
-          mismatchFlags: Number(report.mismatchFlags) || 0
-        };
-      }
-      recordNativeFallback("inspectMagic", new Error("raport nativ invalid"));
-    } catch (error) {
-      recordNativeFallback("inspectMagic", error);
-    }
-  }
-  return inspectMagicFallback(buffer, filename, declaredMime);
+  const report = callNative("inspectMagic", addon => addon.inspectMagic?.(buffer, String(filename || ""), String(declaredMime || "")), (raw): MagicReport | null => {
+    const kind = toDetectedKind(raw.kind);
+    if (!kind || typeof raw.mime !== "string") return null;
+    return {
+      mime: raw.mime,
+      description: String(raw.description ?? ""),
+      encoding: String(raw.encoding ?? ""),
+      kind,
+      extensionMime: String(raw.extensionMime ?? ""),
+      declaredMime: String(raw.declaredMime ?? ""),
+      mismatchFlags: Number(raw.mismatchFlags) || 0
+    };
+  });
+  return report ?? inspectMagicFallback(buffer, filename, declaredMime);
 }
 
 export function describeMismatches(report: MagicReport): string[] {

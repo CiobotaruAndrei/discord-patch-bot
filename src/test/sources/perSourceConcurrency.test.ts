@@ -52,11 +52,6 @@ function makeUpdatesContext() {
     conditionalGet: async (_url, parse) => parse({}),
     fetchWithProxy: async () => "",
     withInflightTimeout: promise => promise,
-    trackInflight: (map, key, promise) => {
-      map.set(key, promise);
-      const cleanup = () => { if (map.get(key) === promise) map.delete(key); };
-      promise.then(cleanup, cleanup);
-    },
     cleanText: text => String(text == null ? "" : text),
     stableUpdateId: (title, link) => `stable:${String(title)}:${String(link)}`,
     normalizeUpdate: () => makeUpdate("u"),

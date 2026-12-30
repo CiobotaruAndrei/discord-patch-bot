@@ -141,7 +141,7 @@ groups:
           component: native
         annotations:
           summary: "Native (Rust) addon falling back to TypeScript"
-          description: "bot_native_fallback_total a crescut: unul sau mai multe apeluri native (Rust) arunca exceptii si cad pe implementarea TypeScript. Risc de divergenta de rezultat/performanta. Verifica build-ul nativ (`npm run build:rust`) si log-urile [NATIVE_FUZZY]."
+          description: "bot_native_fallback_total a crescut: unul sau mai multe apeluri native (Rust) arunca exceptii si cad pe implementarea TypeScript. Risc de divergenta de rezultat/performanta. Verifica build-ul nativ (`npm run build:rust`) si log-urile [NATIVE]."
 
       - alert: NativeInspectorTimeouts
         expr: increase(bot_native_inspector_timeouts_total[30m]) > 0

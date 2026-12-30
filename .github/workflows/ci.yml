@@ -271,7 +271,7 @@ jobs:
       # Fara verificarea asta, un addon care nu se incarca ar trimite tacut testele pe varianta TypeScript.
       - name: Verifica incarcarea addon-ului nativ
         run: |
-          node -e "import('./dist/native/fuzzy.js').then(m => { if (!m.isRustFuzzyAvailable()) { console.error('addon-ul nativ nu s-a incarcat'); process.exit(1); } console.log('addon nativ incarcat'); })"
+          node -e "import('./dist/native/nativeAddon.js').then(m => { if (!m.isNativeAddonAvailable()) { console.error('addon-ul nativ nu s-a incarcat'); process.exit(1); } console.log('addon nativ incarcat'); })"
 
       - name: Run full test suite (gate-urile structurale ruleaza deja in paralel in jobul gates)
         env:

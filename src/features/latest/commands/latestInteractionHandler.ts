@@ -88,10 +88,6 @@ function buildLatestCommandHandler(target: LatestContext) {
     findGameAndSuggestion: target.findGameAndSuggestion,
     executeFetchWithCircuitBreaker: target.executeFetchWithCircuitBreaker,
     cache: target.cache,
-    cacheGetLRU: target.cacheGetLRU,
-    cacheSetLRU: target.cacheSetLRU,
-    CACHE_TTL_MS: target.CACHE_TTL_MS,
-    SINGLE_CACHE_MAX_SIZE: target.SINGLE_CACHE_MAX_SIZE,
     findSteamGame: target.findSteamGame,
     fetchSteamPriceDetails: target.fetchSteamPriceDetails,
     extractSteamOfferEndDate: target.extractSteamOfferEndDate,
@@ -108,17 +104,13 @@ function buildLatestCommandHandler(target: LatestContext) {
 export default { buildCommandHandler: buildLatestCommandHandler };
 
 export const LATEST_HANDLER_KEYS = [
-  "CACHE_TTL_MS",
   "DEFAULT_CURRENCY",
   "ITEMS_PER_PAGE",
   "MAX_DEALS",
-  "SINGLE_CACHE_MAX_SIZE",
   "buildDealEmbed",
   "buildSteamPriceEmbed",
   "buildUpdateEmbed",
   "cache",
-  "cacheGetLRU",
-  "cacheSetLRU",
   "dealPassesFilters",
   "enforceCooldown",
   "enrichDealData",

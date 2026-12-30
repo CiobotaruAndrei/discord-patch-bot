@@ -1,3 +1,4 @@
+import { cachedDeals } from "../command-cache/cachedDeals.js";
 import type { PeriodicCheck } from "../notification-delivery/periodicCheck.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
@@ -44,13 +45,7 @@ export function createPersonalPriceAlertRuntime(deps: PersonalPriceAlertRuntimeD
 
   async function pricesIn(currency: string, appIds: readonly string[]): Promise<DealInfo[]> {
     const [feed, steam] = await Promise.all([
-      readable(`lista de reduceri ${currency}`, async () => {
-        const cached = deps.getDealsCacheData(currency);
-        if (cached) return cached;
-        const deals = await deps.fetchDeals({ currency, fromCron: true });
-        deps.setDealsCache(currency, deals);
-        return deals;
-      }),
+      readable(`lista de reduceri ${currency}`, () => cachedDeals(deps, currency, true)),
       readable(`Steam ${currency}`, async () => appIds.length ? deps.fetchSteamAppPrices(appIds, currency) : [])
     ]);
     return [...feed, ...steam];

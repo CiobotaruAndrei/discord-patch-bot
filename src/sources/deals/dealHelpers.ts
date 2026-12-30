@@ -1,7 +1,7 @@
 import type { CurrencyCode } from "../../shared/currencyTypes.js";
 import type { HttpRequestOptions } from "../httpRequestTypes.js";
 import type { DealInfo } from "../sourceTypes.js";
-import { normalizeTitleForDedupeFallback } from "../../native/fuzzyFallbacks.js";
+import { normalizeTitleForDedupeFallback } from "../../native/typescriptFallbacks.js";
 
 export type DealCurrencyCode = CurrencyCode | string | null | undefined;
 export type HttpResponse<T = unknown> = { data: T };
@@ -12,7 +12,6 @@ export type HttpReq = (
   retries?: number,
   backoff?: number
 ) => Promise<HttpResponse<unknown>>;
-export type TrackInflight = <T>(map: Map<string, Promise<T>>, key: string, promise: Promise<T>) => void;
 export type WithInflightTimeout = <T>(promise: Promise<T>, label: string) => Promise<T>;
 
 function popularityOf(deal: DealInfo): number {

@@ -15,7 +15,7 @@ import type { NotificationEmbed } from "../guild-config/notificationSettingsType
 import { buildDeadLetterEntry, DeadLetterEntry } from "../dead-letters/deadLetter.js";
 import type { DeadLetterModelLike } from "../dead-letters/deadLetterRepository.js";
 import type { NotificationDiscordClient, ResolveOutboundChannelResult } from "../notification-delivery/outboundChannel.js";
-import { HASH_VERSION } from "../../native/fuzzy.js";
+import { HASH_VERSION } from "../../native/typescriptFallbacks.js";
 import { deliversByDigest, DIGEST_PENDING_MAX_AGE_MS } from "../daily-digest/dailyDigestSchedule.js";
 import { persistGuildCycleState } from "../notification-cycle/notificationCycleRepository.js";
 import { saveBaselinedGames, saveUpdateQueue, type SeenHashVersionField, type UpdateQueueState } from "../subscriptions/subscriptionStateRepository.js";

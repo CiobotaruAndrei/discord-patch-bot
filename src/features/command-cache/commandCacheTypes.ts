@@ -1,17 +1,11 @@
 "use strict";
 
-import type { DealInfo, DlcCacheEntry, FetchResult, NormalizedUpdate } from "../../sources/sourceTypes.js";
-
-export interface CacheEntry<T> {
-  data: T;
-  expiresAt: number;
-}
+import type { ExpiringMemory } from "../../shared/expiringMemory.js";
+import type { DlcCacheEntry, NormalizedUpdate } from "../../sources/sourceTypes.js";
 
 export interface CommandRuntimeCache {
-  updates: CacheEntry<FetchResult[] | null>;
-  dealsByCurrency: Map<string, CacheEntry<DealInfo[]>>;
-  single: Map<string, CacheEntry<NormalizedUpdate | null>>;
-  dlc: Map<string, CacheEntry<DlcCacheEntry>>;
+  single: ExpiringMemory<NormalizedUpdate>;
+  dlc: ExpiringMemory<DlcCacheEntry>;
 }
 
 export interface CommandCacheSizes {

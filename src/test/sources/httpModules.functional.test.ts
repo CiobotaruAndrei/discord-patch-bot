@@ -115,19 +115,6 @@ test("inflightTracker: timeout-ul respinge promisiunile blocate si curata timeru
   assert.equal(await tracker.withInflightTimeout(Promise.resolve("ok"), "rapid"), "ok");
 });
 
-test("inflightTracker: trackInflight curata cheia din map la resolve si la reject, dar nu sterge o promisiune inlocuita", async () => {
-  const tracker = createInflightTracker(1000);
-  const map = new Map<string, Promise<string>>();
-  const first = Promise.resolve("primul");
-  tracker.trackInflight(map, "k", first);
-  const second = Promise.reject(new Error("al doilea pica")).catch(() => "recuperat") as Promise<string>;
-  tracker.trackInflight(map, "k", second);
-  await first;
-  await second;
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(map.has("k"), false, "dupa settle-ul ambelor, cheia e curatata (cleanup-ul primului nu sterge inlocuitorul inainte de settle-ul lui)");
-});
-
 test("proxyClient: itereaza template-urile la esec, extrage contents pentru allorigins si raporteaza epuizarea (R[Arh] #8)", async () => {
   const calls: string[] = [];
   const client = createProxyClient({

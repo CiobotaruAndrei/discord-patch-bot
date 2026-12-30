@@ -75,7 +75,6 @@ export function createSourceRegistry(deps: SourceRuntimeDeps): SourceRegistryApi
     conditionalGet: http.conditionalGet,
     fetchWithProxy: http.fetchWithProxy,
     withInflightTimeout: http.withInflightTimeout,
-    trackInflight: http.trackInflight,
     cleanText: http.cleanText,
     stableUpdateId: http.stableUpdateId,
     normalizeUpdate: http.normalizeUpdate,
@@ -95,7 +94,6 @@ export function createSourceRegistry(deps: SourceRuntimeDeps): SourceRegistryApi
     GOG_SPECIALS_LIMIT: http.GOG_SPECIALS_LIMIT,
     MAX_DEALS: http.MAX_DEALS,
     httpReq: http.httpReq,
-    trackInflight: http.trackInflight,
     withInflightTimeout: http.withInflightTimeout,
     extractOfferEndFromHtml: steam.extractOfferEndFromHtml
   });

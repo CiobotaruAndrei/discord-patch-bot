@@ -10,7 +10,7 @@ const LAYERS = ["app", "domain", "features", "infra", "native", "shared", "sourc
 const PROCESS_WIDE_STATE: Readonly<Record<string, string>> = {
   "features/moderation-guard/permissionRequestRepository.ts:claimCounter": "un numar care face unice revendicarile din acelasi proces",
   "infra/redis/redisMetrics.ts:ref": "contoarele Redis sunt ale procesului",
-  "native/fuzzyNativeBridge.ts:nativeModule": "un addon nativ se incarca o singura data pe proces"
+  "native/nativeAddon.ts:nativeModule": "un addon nativ se incarca o singura data pe proces"
 };
 
 function reassignableModuleState(query: ModuleQuery): string[] {
@@ -23,9 +23,9 @@ function reassignableModuleState(query: ModuleQuery): string[] {
 const MUTATING_METHODS = new Set(["set", "add", "delete", "clear", "push", "pop", "shift", "unshift", "splice", "sort", "reverse", "fill"]);
 
 const PROCESS_WIDE_COLLECTIONS: Readonly<Record<string, string>> = {
-  "native/fuzzyFallbackMetrics.ts:nativeFallbackLastLogged": "addon-ul nativ e unul pe proces, deci si rarirea avertismentelor lui",
-  "native/fuzzyFallbackMetrics.ts:nativeFallbackTotals": "contoarele aceluiasi addon nativ",
-  "native/fuzzyNativeBridge.ts:NATIVE_FUZZY_LOAD_FAILURES": "motivele pentru care acelasi addon nu s-a incarcat",
+  "native/nativeFallbackMetrics.ts:nativeFallbackLastLogged": "addon-ul nativ e unul pe proces, deci si rarirea avertismentelor lui",
+  "native/nativeFallbackMetrics.ts:nativeFallbackTotals": "contoarele aceluiasi addon nativ",
+  "native/nativeAddon.ts:NATIVE_LOAD_FAILURES": "motivele pentru care acelasi addon nu s-a incarcat",
   "shared/auditLogReading.ts:deliveredByGuild": "tinut pe obiectul serverului din discord.js, deci fiecare client il are pe al lui si dispare odata cu el",
   "shared/language/botLanguage.ts:templateKeys": "cheia calculata din textul sursa, aceeasi pentru oricine",
   "sources/updates/updateHelpers.ts:articleHrefRegexCache": "expresii regulate calculate din configuratie, aceleasi pentru oricine"

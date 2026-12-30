@@ -193,7 +193,7 @@ Se ruleaza intr-un singur pas, cand `main` nu are PR-uri concurente in zbor
    barrel-urile `./dir` -> `./dir/index.js`). Scriptabil, dar obligatoriu global
    sub NodeNext.
 4. **`__dirname`/`__filename`** (11 fisiere): `const __dirname = path.dirname(fileURLToPath(import.meta.url));`
-5. **Loader nativ NAPI** (`fuzzyNativeBridge.ts` + cele 3 `require` dinamice):
+5. **Loader nativ NAPI** (`nativeAddon.ts` + cele 3 `require` dinamice):
    `import { createRequire } from "node:module"; const require = createRequire(import.meta.url);`
    `.node` nu se poate `import` direct in ESM.
 6. **`module.exports` / `require.main` / `require.resolve`** (33): echivalente ESM
