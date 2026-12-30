@@ -1,4 +1,4 @@
-export type SharedRequests<T> = (key: string, start: () => Promise<T>) => Promise<T>;
+type SharedRequests<T> = (key: string, start: () => Promise<T>) => Promise<T>;
 
 export function createSharedRequests<T>(onShared?: (key: string) => void): SharedRequests<T> {
   const running = new Map<string, Promise<T>>();

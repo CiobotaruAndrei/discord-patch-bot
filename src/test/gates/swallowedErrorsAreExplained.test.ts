@@ -42,8 +42,7 @@ const EXPLAINED: Readonly<Record<string, { count: number; reason: string }>> = {
   "infra/redis/redisConnectivityCheck.ts": { count: 1, reason: "rezultatul verificarii este deja aflat" },
   "shared/keyedSerial.ts": { count: 1, reason: "cel care a cerut lucrul primeste aceeasi eroare" },
   "shared/language/guildLanguage.ts": { count: 1, reason: "ramane limba cunoscuta, iar citirea se reia" },
-  "shared/operationJournalExecution.ts": { count: 1, reason: "pierderea randului opreste operatia, cu motivul ei" },
-  "sources/steam/steamLookupCache.ts": { count: 1, reason: "cererea se face din nou, iar eroarea ei se arunca" }
+  "shared/operationJournalExecution.ts": { count: 1, reason: "pierderea randului opreste operatia, cu motivul ei" }
 };
 
 function waits(block: ts.Node): boolean {

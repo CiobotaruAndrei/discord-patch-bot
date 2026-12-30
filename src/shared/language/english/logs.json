@@ -422,8 +422,6 @@
   "procesul de inspectie nu a raportat starea sandbox-ului la timp": "the inspection process did not report the sandbox state in time",
   "procesul izolat nu a produs verdict": "the isolated process produced no verdict",
   "pruneRateLimitMap eroare": "pruneRateLimitMap error",
-  "raport YARA invalid": "invalid YARA report",
-  "raport nativ invalid": "invalid native report",
   "raspuns fara semnatura DPBO": "response without the DPBO signature",
   "raspunsul nu contine cursuri valide": "the response contains no valid rates",
   "raspunsul nu poate fi citit pe bucati": "the response cannot be read in chunks",

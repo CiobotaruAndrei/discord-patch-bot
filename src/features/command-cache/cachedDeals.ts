@@ -1,6 +1,6 @@
 import type { DealInfo } from "../../sources/sourceTypes.js";
 
-export interface CachedDealsDeps {
+interface CachedDealsDeps {
   getDealsCacheData(currency: string): DealInfo[] | null;
   setDealsCache(currency: string, deals: DealInfo[]): void;
   fetchDeals(options: { currency: string; fromCron?: boolean }): Promise<DealInfo[]>;
