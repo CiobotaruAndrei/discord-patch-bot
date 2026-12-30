@@ -9,7 +9,7 @@ import { silentFailures } from "../silentFailures.js";
 
 const HOUR_MS = 60 * 60_000;
 
-function refillsWith(answers: Array<ReturnedChannels | null>) {
+function refillsWith(answers: Array<ReturnedChannels | null | Error>, publishes: () => void = () => undefined) {
   let time = 0;
   const asked: string[][] = [];
   const published: string[] = [];
@@ -18,8 +18,13 @@ function refillsWith(answers: Array<ReturnedChannels | null>) {
     refills, asked, published,
     pass: (milliseconds: number) => { time += milliseconds; },
     retry: () => refills.retry("g1", {
-      returnToCategory: async (_guildId, _categoryId, channelIds) => { asked.push([...channelIds]); return answers.shift() ?? { returned: [], leftOut: [...channelIds] }; },
-      publish: async (_guildId, message) => { published.push(message); }
+      returnToCategory: async (_guildId, _categoryId, channelIds) => { asked.push([...channelIds]);
+        const answer = answers.shift() ?? { returned: [], leftOut: [...channelIds] };
+        if (answer instanceof Error) throw answer;
+        return answer;
+      },
+      publish: async (_guildId, message) => { publishes(); published.push(message); },
+      failures: silentFailures
     })
   };
 }
@@ -32,6 +37,19 @@ test("canalele care nu au putut fi puse la loc sunt incercate din nou, doar cele
   assert.deepEqual(run.asked, [["c1", "c2"], ["c1", "c2"], ["c2"]]);
   assert.equal(run.published.length, 2);
   assert.match(run.published[1], /<#c2>/);
+});
+
+test("o alerta netrimisa sau o eroare la o categorie nu pierde canalele ramase si nici celelalte categorii", async () => {
+  const run = refillsWith(
+    [{ returned: ["c1"], leftOut: ["c2"] }, new Error("Discord indisponibil")],
+    () => { throw new Error("canal de alerte inaccesibil"); }
+  );
+  run.refills.remember("g1", { categoryId: "prima", channelIds: ["c1", "c2"] });
+  run.refills.remember("g1", { categoryId: "a doua", channelIds: ["c3"] });
+
+  assert.equal(await run.retry(), false);
+  await run.retry();
+  assert.deepEqual(run.asked, [["c1", "c2"], ["c3"], ["c2"], ["c3"]]);
 });
 
 test("dupa o ora botul nu mai incearca", async () => {
