@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { Model } from "mongoose";
 import type { RoutedGuildWrites } from "../../infra/mongo/sliceRoutedGuildModel.js";
-import { isRecord } from "../../shared/unknownValues.js";
+import { isRecord, recordOf } from "../../shared/unknownValues.js";
 
 process.env.MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/itest-mongo-ctx-api";
 process.env.DISCORD_TOKEN = process.env.DISCORD_TOKEN || "test-token";
 process.env.DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || "test-client-id";
 
-type Mod = typeof import("../../infra/mongo/mongoContext.js")["default"];
+type Mod = import("../../infra/mongo/mongoContext.js").MongoContext;
 type Expect<T extends true> = T;
 
 export type _GuildModelIsRoutedPort = Expect<Mod["collections"]["GuildModel"] extends RoutedGuildWrites ? true : false>;
@@ -18,30 +18,31 @@ type ModelDoc<M> = M extends Model<infer D> ? D : never;
 export type _GuildModelNotAny = Expect<IsAny<Mod["collections"]["GuildModel"]> extends false ? true : false>;
 export type _OutboxDocNotAny = Expect<IsAny<ModelDoc<Mod["collections"]["NotificationOutboxModel"]>> extends false ? true : false>;
 export type _CacheSizeIsNumberFn = Expect<
-  Mod["getGuildCacheSize"] extends () => number ? (number extends ReturnType<Mod["getGuildCacheSize"]> ? true : false) : false
+  Mod["guildCache"]["getGuildCacheSize"] extends () => number ? (number extends ReturnType<Mod["guildCache"]["getGuildCacheSize"]> ? true : false) : false
 >;
 export type _OutboxPausedIsBoolPromiseFn = Expect<
-  Mod["getOutboxPaused"] extends () => Promise<boolean> ? true : false
+  Mod["systemState"]["getOutboxPaused"] extends () => Promise<boolean> ? true : false
 >;
 export type _ActiveLocksIsMap = Expect<
-  Mod["activeLocks"] extends Map<string, unknown> ? true : false
+  Mod["locks"]["activeLocks"] extends Map<string, unknown> ? true : false
 >;
 
-const mongoContext = (await import("../../infra/mongo/mongoContext.js")).default;
+const { mongoContext } = await import("../../app/runtimeComposition.js");
 
 const MODEL_KEYS = [
   "GuildSeenDiscountModel", "GuildSeenUpdateModel", "NotificationOutboxModel",
   "NotificationOutboxSentModel"
 ];
 
-const FUNCTION_KEYS = [
-  "parseEnvNumber", "runConcurrent", "waitForMongoReady", "decodePendingDiscountSnapshot",
-  "withMongoRetry", "saveFetchSnapshot", "loadFetchSnapshot",
-  "loadDealsFetchSnapshots", "acquireDbLock", "renewDbLock", "releaseDbLock", "runMigrations",
-  "getSystemTimes", "saveSystemTimes", "saveSystemTime", "getOutboxPaused", "setOutboxPaused",
-  "getGuildSettings", "invalidateGuildCache", "cleanGuildCache", "getGuildCacheSize",
-  "getCurrencyConfig", "formatPrice", "getAbortSignal"
-];
+const FUNCTION_KEYS = {
+  connection: ["waitForMongoReady", "withMongoRetry"],
+  locks: ["acquireDbLock", "renewDbLock", "releaseDbLock"],
+  migrations: ["runMigrations"],
+  snapshots: ["saveFetchSnapshot", "loadFetchSnapshot", "loadDealsFetchSnapshots"],
+  sources: ["CircuitBreakerModel", "loadSourceHealth"],
+  systemState: ["getSystemTimes", "saveSystemTime", "getOutboxPaused", "setOutboxPaused", "saveSourceAnswer", "loadSourceActivity"],
+  guildCache: ["getGuildSettings", "invalidateGuildCache", "cleanGuildCache", "getGuildCacheSize"]
+} as const;
 
 test("GuildModel e portul rutat pe felii: scrierile trec prin rutare, iar updateMany nu exista ca sa nu ocoleasca rutarea", () => {
   const guildModel: unknown = mongoContext.collections.GuildModel;
@@ -60,18 +61,13 @@ test("mongoContext expune colectiile Mongoose ca obiecte/constructoare definite"
 });
 
 test("mongoContext expune toate cheile-functie tipate ca functii", () => {
-  for (const key of FUNCTION_KEYS) {
-    assert.equal(typeof (mongoContext as Record<string, unknown>)[key], "function", `mongoContext.${key} e functie`);
+  for (const [group, keys] of Object.entries(FUNCTION_KEYS)) {
+    const services = recordOf(recordOf(mongoContext)[group]);
+    for (const key of keys) assert.equal(typeof services[key], "function", `${group}.${key} e functie`);
   }
 });
 
 test("mongoContext expune valorile non-functie cu shape-ul declarat", () => {
-  assert.ok(mongoContext.activeLocks instanceof Map, "activeLocks e Map");
-  assert.equal(typeof mongoContext.SchemaDriftError, "function", "SchemaDriftError e constructor de eroare");
-  assert.ok(Array.isArray(mongoContext.ALL_MIGRATIONS), "ALL_MIGRATIONS e tablou");
-  assert.equal(typeof mongoContext.SUPPORTED_CURRENCIES, "object", "SUPPORTED_CURRENCIES e un registry (obiect)");
-  assert.ok(mongoContext.SUPPORTED_CURRENCIES && !Array.isArray(mongoContext.SUPPORTED_CURRENCIES), "SUPPORTED_CURRENCIES e obiect, nu tablou");
-  assert.equal(typeof mongoContext.DEFAULT_CURRENCY, "string", "DEFAULT_CURRENCY e cod de moneda (string)");
-  assert.equal(typeof mongoContext.getGuildCacheSize, "function", "getGuildCacheSize e functie");
-  assert.equal(typeof (mongoContext.getGuildCacheSize as () => number)(), "number", "getGuildCacheSize() -> number");
+  assert.ok(mongoContext.locks.activeLocks instanceof Map, "activeLocks e Map");
+  assert.equal(mongoContext.guildCache.getGuildCacheSize(), 0);
 });

@@ -1,6 +1,7 @@
 "use strict";
 
-import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
+import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import type {
   BaseChatInputInteraction
@@ -37,13 +38,8 @@ interface CountModel {
   countDocuments(filter?: MongoFilter): Promise<number>;
 }
 
-interface MaintenanceDeps {
+interface MaintenanceDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
-  enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
-  startCommandLog(interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>): CommandLogEnd;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   getOutboxPaused(): Promise<boolean>;
   NotificationOutboxModel: CountModel;
   GuildConfigBackupModel: Pick<ConfigBackupModelLike, "find">;

@@ -32,30 +32,7 @@ export function isSubscriptionStartStop(interaction: unknown): boolean {
 }
 
 function buildSubscriptionCommandHandler(target: SubscriptionContext) {
-  const handlers = createSubscriptionInteractionHandlers({
-    GuildModel: target.GuildModel,
-    PlayerCountWatchModel: target.PlayerCountWatchModel,
-    logger: target.logger,
-    getGuildSettings: target.getGuildSettings,
-    DEFAULT_CURRENCY: target.DEFAULT_CURRENCY,
-    getLatestForAllGames: target.getLatestForAllGames,
-    fetchDeals: target.fetchDeals,
-    dealHash: target.dealHash,
-    seedSeenUpdates: target.seedSeenUpdates,
-    seedSeenDiscounts: target.seedSeenDiscounts,
-    seedBaselineDlc: target.seedBaselineDlc,
-    fetchSteamCurrentPlayers: target.fetchSteamCurrentPlayers,
-    DEALS_HISTORY_LIMIT: target.DEALS_HISTORY_LIMIT,
-    OP_UPDATE_OPTS: target.OP_UPDATE_OPTS,
-    setDealsCache: target.setDealsCache,
-    safeDefer: target.safeDefer,
-    safeEdit: target.safeEdit,
-    canSendEmbeds: target.canSendEmbeds,
-    listMissingChannelPerms: target.listMissingChannelPerms,
-    missingChannelPermsMessage: target.missingChannelPermsMessage,
-    makeActivationId: target.makeActivationId,
-    formatUserError: target.formatUserError
-  });
+  const handlers = createSubscriptionInteractionHandlers(target);
 
   const command: CommandHandler<SubscriptionInteraction> = {
     canHandle: (interaction: unknown): boolean => isSubscriptionStartStop(interaction),

@@ -1,8 +1,9 @@
 "use strict";
 
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
+import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { SteamSourceApi } from "../../../sources/sourceApis.js";
-import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type {
   AlwaysReplies,
   InteractionGuildRef,
@@ -16,24 +17,15 @@ import { isRefusal, refusal, success } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = { guild?: InteractionGuildRef | null; options: StringOption } & AlwaysReplies;
 
-interface GuildSettingsLite {
-  currency?: string;
-}
-
 interface SteamPriceData {
   price_overview?: { initial: number; final: number; discount_percent: number; currency?: string } | null;
 }
 
-export interface PriceSearchHandlerDeps {
-  enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
-  startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
-  safeDefer: (interaction: DiscordInteraction) => Promise<unknown>;
-  safeEdit: (interaction: DiscordInteraction, payload: unknown) => Promise<unknown | null>;
+export interface PriceSearchHandlerDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog, GuildSettingsReader {
   findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails: (appId: string | number, currency: string) => Promise<SteamPriceData | null>;
   extractSteamOfferEndDate: (appId: string | number, currency: string) => Promise<string | null>;
   buildSteamPriceEmbed: (gameData: SteamPriceData, appId: string | number, offerEndDate: string | null, currency: string) => unknown;
-  getGuildSettings: (guildId: string) => Promise<GuildSettingsLite | null>;
   DEFAULT_CURRENCY: string;
 }
 

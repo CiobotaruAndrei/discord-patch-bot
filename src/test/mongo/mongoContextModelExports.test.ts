@@ -5,7 +5,8 @@ process.env.MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/ites
 process.env.DISCORD_TOKEN = process.env.DISCORD_TOKEN || "test-token";
 process.env.DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || "test-client-id";
 
-const mongoContext = (await import("../../infra/mongo/mongoContext.js")).default;
+const { default: mongoose } = await import("mongoose");
+const { mongoContext } = await import("../../app/runtimeComposition.js");
 
 const EXPECTED_MODELS = [
   "GuildModel",
@@ -27,7 +28,7 @@ test("mongoContext expune NotificationOutboxSentModel (regresie: lipsea din expo
 });
 
 test("fiecare colectie a botului trece prin reincercarile comune", () => {
-  const collections = Object.values(mongoContext.mongoose.connection.collections);
+  const collections = Object.values(mongoose.connection.collections);
   assert.ok(collections.length > 40);
   for (const collection of collections) {
     for (const operation of ["find", "insertOne", "updateOne", "deleteOne", "bulkWrite"]) {

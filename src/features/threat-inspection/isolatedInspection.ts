@@ -49,12 +49,7 @@ export interface IsolatedInspectionRouter {
 }
 
 export function createIsolatedInspectionRouter(deps: IsolatedInspectionDeps): IsolatedInspectionRouter {
-  const decision = decideIsolation({
-    setting: deps.setting,
-    platform: deps.platform,
-    production: deps.production,
-    binaryPath: deps.binaryPath
-  });
+  const decision = decideIsolation(deps);
   const binaryPath = deps.binaryPath;
   const clients: IsolatedInspectorClient[] = [];
   const idle: IsolatedInspectorClient[] = [];

@@ -1,5 +1,7 @@
 "use strict";
 
+import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { cachedDeals } from "../../command-cache/cachedDeals.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
@@ -10,7 +12,6 @@ import type {
 } from "../../command-routing/discordInteractionPorts.js";
 import type { PriceValue } from "../../../shared/currencyTypes.js";
 import type { GameConfig } from "../../../config/configTypes.js";
-import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { DealInfo, FetchResult } from "../../../sources/sourceTypes.js";
 import type { GameServerStatus } from "../../command-presentation/gameStatusEmbeds.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
@@ -23,11 +24,8 @@ import { refusal } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
-interface GameOverviewDeps {
+interface GameOverviewDeps extends CommandReplies<unknown>, CommandCooldown, GuildSettingsReader {
   logger: LoggerFunction;
-  enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
   findGameAndSuggestion(query: string, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
   executeFetchWithCircuitBreaker(game: GameConfig): Promise<FetchResult>;
   getDealsCacheData(currency: string): DealInfo[] | null;
@@ -37,7 +35,6 @@ interface GameOverviewDeps {
   readDealPriceHistory?(deal: DealInfo, fallbackCurrency: string, since: Date): Promise<DealPricePoint[]>;
   fetchSteamCurrentPlayers(appId: string | number): Promise<{ playerCount: number; success: boolean }>;
   fetchGameStatusSummary(game: GameConfig): Promise<GameServerStatus>;
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   getCurrencyConfig(code?: string): { cc: string };
   formatPrice(value: PriceValue, currencyCode?: string | null): string;
   fetchGameDlcs: SteamDlcSource["fetchGameDlcs"];

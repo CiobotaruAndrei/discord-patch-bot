@@ -7,8 +7,7 @@ process.env.MONGO_URI ||= "mongodb://127.0.0.1:27017/itest-collections";
 process.env.DISCORD_TOKEN ||= "test-token";
 process.env.DISCORD_CLIENT_ID ||= "test-client-id";
 
-const mongoContext = (await import("../../infra/mongo/mongoContext.js")).default;
-const { composeMongoContextBundles } = await import("../../infra/mongo/mongoContextBundles.js");
+const { mongoContext, runtimeMongo } = await import("../../app/runtimeComposition.js");
 const { selectCommandMongoDependencies } = await import("../../features/command-runtime/commandRuntimeDependencies.js");
 
 const collections = Object.keys(mongoContext.collections);
@@ -16,8 +15,8 @@ const collections = Object.keys(mongoContext.collections);
 test("o colectie declarata in models.ts ajunge singura la comenzi si la restul botului", () => {
   assert.ok(collections.length >= 30, `doar ${collections.length} colectii declarate`);
   const commands: ReadonlyMap<string, unknown> = new Map<string, unknown>(Object.entries(selectCommandMongoDependencies(mongoContext)));
-  const repositories: ReadonlyMap<string, unknown> = new Map<string, unknown>(Object.entries(composeMongoContextBundles(mongoContext).repositories));
-  for (const [role, reached] of [["comenzi", commands], ["repositories", repositories]] as const) {
+  const runtime: ReadonlyMap<string, unknown> = new Map<string, unknown>(Object.entries(runtimeMongo));
+  for (const [role, reached] of [["comenzi", commands], ["protectii si sarcini", runtime]] as const) {
     const missing = Object.entries(mongoContext.collections).filter(([name, model]) => reached.get(name) !== model).map(([name]) => name);
     assert.deepEqual(missing, [], `${role}: colectia exista, indecsii se construiesc, dar functia care depinde de ea nu ruleaza`);
   }
@@ -26,7 +25,7 @@ test("o colectie declarata in models.ts ajunge singura la comenzi si la restul b
 test("straturile intermediare nu mai scriu colectiile una cate una", () => {
   const layers = [
     { query: loadModule("infra", "mongo", "mongoContext.ts"), named: ["GuildModel"] },
-    { query: loadModule("infra", "mongo", "mongoContextBundles.ts"), named: [] },
+    { query: loadModule("app", "runtimeComposition.ts"), named: ["GuildModel"] },
     { query: loadModule("features", "command-runtime", "commandRuntimeDependencies.ts"), named: [] }
   ];
   const repeated = layers.flatMap(({ query, named }) => {

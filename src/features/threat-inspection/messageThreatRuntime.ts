@@ -1,5 +1,6 @@
 "use strict";
 
+import type { GuildSettingsReader } from "../guild-config/guildSettingsTypes.js";
 import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 import { timeNow } from "../../shared/clock.js";
 import { collectStepFailures } from "../../shared/stepFailures.js";
@@ -14,8 +15,7 @@ import { deleteThreatMessage } from "./deleteThreatMessage.js";
 import { discordMoment } from "../../shared/discordMoment.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
-export interface MessageThreatRuntimeDeps {
-  getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
+export interface MessageThreatRuntimeDeps extends GuildSettingsReader {
   client: SecurityClient;
   GuildAuditLogModel: GuildAuditLogModelLike;
   inspectContent: Parameters<typeof createThreatInspectionService>[0]["inspectContent"];

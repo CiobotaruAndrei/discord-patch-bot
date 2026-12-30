@@ -1,9 +1,9 @@
 "use strict";
 
+import type { GuildSettingsReader } from "../guild-config/guildSettingsTypes.js";
 import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { MaybePromise } from "../../shared/concurrentWork.js";
-import type { GuildSettings } from "../guild-config/guildSettingsTypes.js";
 
 import {
   buildInteractionCommandPath,
@@ -27,8 +27,7 @@ type DiscordInteraction = {
 };
 type NextInteractionHandler<I extends DiscordInteraction, G> = (interaction: I, games: readonly G[]) => MaybePromise<unknown>;
 
-type CommandSnoozeGuardDeps = {
-  getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
+type CommandSnoozeGuardDeps = GuildSettingsReader & {
   MessageFlags: { Ephemeral: number };
   logger?: LoggerFunction;
 };

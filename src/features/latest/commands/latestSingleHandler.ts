@@ -1,9 +1,10 @@
 "use strict";
 
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
+import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { ExpiringMemory } from "../../../shared/expiringMemory.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
-import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type {
   AlwaysReplies,
   InteractionGuildRef,
@@ -23,24 +24,14 @@ type NotificationMode = "compact" | "detailed";
 
 type DiscordInteraction = { guild?: InteractionGuildRef | null; options: StringOption } & AlwaysReplies;
 
-
-interface GuildSettingsLite {
-  notificationMode?: NotificationMode;
-}
-
-export interface LatestSingleHandlerDeps {
+export interface LatestSingleHandlerDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
-  enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
-  startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
-  safeDefer: (interaction: DiscordInteraction) => Promise<unknown>;
-  safeEdit: (interaction: DiscordInteraction, payload: unknown) => Promise<unknown | null>;
   findGameAndSuggestion: (query: string, games: readonly GameConfig[]) => { game: GameConfig | null; suggestion: GameConfig | null };
   executeFetchWithCircuitBreaker: (game: GameConfig) => Promise<{ latest?: NormalizedUpdate | null; error?: string | null }>;
   cache: { single: ExpiringMemory<NormalizedUpdate> };
   getSystemTimes: () => Promise<{ single?: number }>;
   saveSystemTime: (key: string, value: number) => Promise<unknown>;
   smoothTime: (estimate: number, actual: number) => number;
-  getGuildSettings: (guildId: string) => Promise<GuildSettingsLite | null>;
   buildUpdateEmbed: (gameName: string, latest: EmbeddableUpdate, mode: NotificationMode) => unknown;
 }
 

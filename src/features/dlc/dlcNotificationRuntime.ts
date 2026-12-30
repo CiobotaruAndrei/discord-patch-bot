@@ -32,6 +32,7 @@ export function createDlcNotificationRuntime(
   const { canAnnounceDlc, loadSeenDlcs, seedSeenDlcs, disableDlcForChannelError } = seenRepository;
 
   return createDlcNotificationService({
+    ...deps,
     GuildModel,
     logger,
     runConcurrent,
@@ -41,8 +42,6 @@ export function createDlcNotificationRuntime(
     seedSeenDlcs,
     disableDlcForChannelError,
     transientErrorMessage,
-    fetchGameDlcs: deps.fetchGameDlcs,
-    fetchSteamPriceDetails: deps.fetchSteamPriceDetails,
     DEFAULT_CURRENCY,
     MAX_DLCS_PER_CYCLE,
     DLC_FETCH_CONCURRENCY,

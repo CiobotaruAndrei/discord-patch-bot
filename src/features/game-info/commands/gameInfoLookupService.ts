@@ -1,9 +1,9 @@
 "use strict";
 
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { cachedDeals } from "../../command-cache/cachedDeals.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
-import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../../sources/sourceTypes.js";
 import type { SteamAppDetailsSummary, SteamSourceApi } from "../../../sources/sourceApis.js";
 
@@ -17,7 +17,7 @@ export interface PlayerCountSnapshot {
   fetchedAt: Date;
 }
 
-export interface GameInfoLookupDeps {
+export interface GameInfoLookupDeps extends GuildSettingsReader {
   logger: LoggerFunction;
   findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails(appId: string | number, currency: string): Promise<SteamAppDetailsSummary | null>;
@@ -25,7 +25,6 @@ export interface GameInfoLookupDeps {
   getDealsCacheData(currency: string): DealInfo[] | null;
   setDealsCache(currency: string, deals: DealInfo[]): void;
   fetchDeals(opts: { currency: string }): Promise<DealInfo[]>;
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   DEFAULT_CURRENCY: string;
 }
 

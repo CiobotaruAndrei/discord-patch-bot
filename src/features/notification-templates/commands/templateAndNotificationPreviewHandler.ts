@@ -1,5 +1,7 @@
 "use strict";
 
+import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { isCommand, matchesGuildCommand, subcommandOf } from "../../command-routing/commandMatch.js";
 import type {
   ChatInputInteraction,
@@ -21,10 +23,7 @@ import { refusal, success } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption>;
 
-interface TemplatePreviewDeps {
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
+interface TemplatePreviewDeps extends CommandReplies<unknown>, GuildSettingsReader {
   GuildModel: GuildWriteModel;
 }
 

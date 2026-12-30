@@ -1,5 +1,5 @@
 "use strict";
-import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
+import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
 
@@ -27,12 +27,8 @@ import { commandFailure } from "../../command-routing/commandFailure.js";
 type DiscordInteraction = ChatInputInteraction<SubcommandOption, PartialInteractionGuildRef, InteractionPayload> & AlwaysReplies<InteractionPayload>;
 type InteractionPayload = string | { content?: string; embeds?: SourcesStatusEmbed[]; flags?: number };
 
-interface SourcesStatusDeps {
+interface SourcesStatusDeps extends CommandReplies<InteractionPayload>, CommandCooldown, CommandLog {
   logger: LoggerFunction;
-  enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
-  startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
-  safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
-  safeEdit: (interaction: DiscordInteraction, payload: InteractionPayload) => Promise<unknown>;
   loadFetchSnapshot: (id: string) => Promise<LoadedFetchSnapshot | null>;
   loadDealsFetchSnapshots: () => Promise<LoadedDealsFetchSnapshot[]>;
   loadSourceHealth?: () => Promise<SourceHealthDoc[]>;
@@ -72,18 +68,7 @@ function isSourcesStatusCommand(interaction: unknown): boolean {
 }
 
 function buildSourcesStatusCommandHandler(target: SourcesStatusContext) {
-  const handlers = createSourcesStatusHandler({
-    logger: target.logger,
-    enforceCooldown: target.enforceCooldown,
-    startCommandLog: target.startCommandLog,
-    safeDefer: target.safeDefer,
-    safeEdit: target.safeEdit,
-    loadFetchSnapshot: target.loadFetchSnapshot,
-    loadDealsFetchSnapshots: target.loadDealsFetchSnapshots,
-    loadSourceHealth: target.loadSourceHealth,
-    loadSourceActivity: target.loadSourceActivity,
-    MessageFlags: target.MessageFlags
-  });
+  const handlers = createSourcesStatusHandler(target);
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isSourcesStatusCommand(interaction),
     handle: (interaction, games) => handlers.handleSourcesStatus(interaction, games)

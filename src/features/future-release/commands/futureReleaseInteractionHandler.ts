@@ -1,5 +1,7 @@
 "use strict";
 
+import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { matchesGuildCommand, receivedSubcommand, subcommandOf } from "../../command-routing/commandMatch.js";
 import type {
   ChatInputInteraction,
@@ -43,15 +45,12 @@ type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption> 
   user?: PartialInteractionUserRef | null;
 };
 
-interface FutureReleaseDeps {
+interface FutureReleaseDeps extends CommandReplies<InteractionPayload>, GuildSettingsReader {
   logger: LoggerFunction;
   findSteamGame: SteamSourceApi["findSteamGame"];
   fetchSteamPriceDetails: SteamSourceApi["fetchSteamPriceDetails"];
   DEFAULT_CURRENCY: string;
   GuildModel: Parameters<typeof saveFutureReleaseGame>[0];
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   canSendEmbeds(channel: DiscordChannel | null | undefined, botId: string): boolean;
   listMissingChannelPerms(channel: DiscordChannel | null | undefined, botId: string): string[] | null;
   missingChannelPermsMessage(missing?: string[] | null): string;

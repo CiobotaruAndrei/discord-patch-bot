@@ -1,4 +1,6 @@
 "use strict";
+import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../guildSettingsTypes.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildWriteModel } from "../guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand } from "../../command-routing/commandMatch.js";
@@ -12,7 +14,6 @@ import type {
 import { addWatchlistGame, removeWatchlistGame, resetWatchlist } from "../guildConfigRepository.js";
 import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { GameConfig } from "../../../config/configTypes.js";
-import type { GuildSettings } from "../guildSettingsTypes.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 
@@ -28,12 +29,9 @@ type GameFilterSurface = "set-games" | "watchlist";
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & OptionalSubcommandGroupOption & StringOption>;
 
-type GameFilterInteractionDeps = {
+type GameFilterInteractionDeps = CommandReplies<InteractionPayload> & GuildSettingsReader & {
   GuildModel: GuildWriteModel;
   logger?: LoggerFunction;
-  getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
-  safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
-  safeEdit: (interaction: DiscordInteraction, payload: InteractionPayload) => Promise<unknown>;
   MessageFlags: { Ephemeral: number };
 };
 
@@ -149,14 +147,7 @@ function isWatchlistCommand(interaction: unknown): boolean {
 }
 
 function buildGameFilterCommandHandler(target: GameFilterContext) {
-  const handlers = createGameFilterInteractionHandlers({
-    GuildModel: target.GuildModel,
-    logger: target.logger,
-    getGuildSettings: target.getGuildSettings,
-    safeDefer: target.safeDefer,
-    safeEdit: target.safeEdit,
-    MessageFlags: target.MessageFlags
-  });
+  const handlers = createGameFilterInteractionHandlers(target);
 
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => Boolean(

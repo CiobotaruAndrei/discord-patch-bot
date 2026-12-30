@@ -1,7 +1,8 @@
 "use strict";
 
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
+import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
-import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type {
@@ -26,25 +27,18 @@ const LIVE_FETCH_NEGATIVE_BACKOFF_MS = 60 * 1000;
 
 type DiscordInteraction = { guild?: InteractionGuildRef | null; user?: InteractionUserRef };
 
-type GuildSettingsLite = GuildSettings;
-
-export interface LatestDealsHandlerDeps {
+export interface LatestDealsHandlerDeps extends CommandReplies<unknown, InteractionMessage | null>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
-  enforceCooldown: (interaction: DiscordInteraction, command: string) => Promise<boolean>;
-  startCommandLog: (interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>) => CommandLogEnd;
-  safeDefer: (interaction: DiscordInteraction) => Promise<unknown>;
-  safeEdit: (interaction: DiscordInteraction, payload: unknown) => Promise<InteractionMessage | null>;
   getDealsCacheData: (currency: string) => DealInfo[] | null;
   setDealsCache: (currency: string, deals: DealInfo[]) => void;
   fetchDeals: (opts: { currency: string }) => Promise<DealInfo[]>;
   loadFetchSnapshot?: (id: string) => Promise<{ payload: unknown; fetchedAt: Date } | null>;
   decodePendingDiscountSnapshot: (snapshot: unknown) => ValidatedDealInfo | null;
   enrichDealData: (deal: DealInfo, currency: string) => Promise<DealInfo>;
-  dealPassesFilters: (deal: DealInfo, guild: GuildSettingsLite | null) => boolean;
+  dealPassesFilters: (deal: DealInfo, guild: GuildSettings | null) => boolean;
   getSystemTimes: () => Promise<{ reduceri?: number }>;
   saveSystemTime: (key: string, value: number) => Promise<unknown>;
   smoothTime: (estimate: number, actual: number) => number;
-  getGuildSettings: (guildId: string) => Promise<GuildSettingsLite | null>;
   buildDealEmbed: (deal: DealInfo, mode: NotificationMode, currency: string) => { setFooter: (opts: { text: string }) => unknown };
   handlePagination: (
     msg: InteractionMessage,

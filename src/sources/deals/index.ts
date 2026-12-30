@@ -35,42 +35,19 @@ function createDeals(d: DealsDeps): DealsApi {
   const deps = { ...d };
   const shareDeals = createSharedRequests<DealInfo[]>(context => deps.logger("INFO", "FETCH_COALESCE", `Refolosesc fetchDeals în curs (context=${context})`));
 
-  const { fetchSteamReviewData, fetchSteamSpecials, fetchAppPrices } = createSteamDeals({
-    httpReq: deps.httpReq,
-    logger: deps.logger,
-    observeSource: deps.observeSource,
-    STEAM_SPECIALS_LIMIT: deps.STEAM_SPECIALS_LIMIT,
-    STEAM_REVIEW_BATCH_SIZE: deps.STEAM_REVIEW_BATCH_SIZE,
-    STEAM_REVIEW_BATCH_DELAY_MS: deps.STEAM_REVIEW_BATCH_DELAY_MS
-  });
+  const { fetchSteamReviewData, fetchSteamSpecials, fetchAppPrices } = createSteamDeals(deps);
 
-  const { fetchEpicSpecials } = createEpicDeals({
-    httpReq: deps.httpReq,
-    logger: deps.logger,
-    EPIC_SPECIALS_LIMIT: deps.EPIC_SPECIALS_LIMIT
-  });
+  const { fetchEpicSpecials } = createEpicDeals(deps);
 
-  const { fetchGogSpecials } = createGogDeals({
-    httpReq: deps.httpReq,
-    logger: deps.logger,
-    GOG_SPECIALS_LIMIT: deps.GOG_SPECIALS_LIMIT
-  });
+  const { fetchGogSpecials } = createGogDeals(deps);
 
   const {
     cleanEnrichedCache,
     getEnrichedCacheSize,
     enrichDealData
-  } = createDealEnrichment({
-    httpReq: deps.httpReq,
-    logger: deps.logger,
-    getCurrencyConfig: deps.getCurrencyConfig,
-    withInflightTimeout: deps.withInflightTimeout,
-    extractOfferEndFromHtml: deps.extractOfferEndFromHtml,
-    ENRICHED_DEAL_CACHE_TTL_MS: deps.ENRICHED_DEAL_CACHE_TTL_MS,
-    ENRICHED_DEAL_CACHE_MAX_SIZE: deps.ENRICHED_DEAL_CACHE_MAX_SIZE
-  });
+  } = createDealEnrichment(deps);
 
-  const exchangeRates = createExchangeRates({ httpReq: deps.httpReq, logger: deps.logger, observeSource: deps.observeSource });
+  const exchangeRates = createExchangeRates(deps);
 
   async function withConvertedPrices(deals: DealInfo[], currencyCode: DealCurrencyCode): Promise<DealInfo[]> {
     const target = String(currencyCode || "USD").toUpperCase();

@@ -20,15 +20,15 @@ import { assertDistinctServiceNames } from "./distinctServiceNames.js";
 
 const PLAYER_COUNT_CACHE_TTL_SECONDS = 60;
 
-function createPriceServices({ mongo, sources }: Pick<CommandRuntimeDependencies, "mongo" | "sources">) {
-  const history = buildFromServices(createDealPriceHistoryService, mongo);
+function createPriceServices({ mongo, sources, platform }: Pick<CommandRuntimeDependencies, "mongo" | "sources" | "platform">) {
+  const history = buildFromServices(createDealPriceHistoryService, { ...mongo, ...platform });
   return {
     ...history,
     fetchDeals: async (options: { currency?: string; fromCron?: boolean }) => {
       const deals = await sources.fetchDeals(options);
-      const currency = String(options.currency || mongo.DEFAULT_CURRENCY);
+      const currency = String(options.currency || platform.DEFAULT_CURRENCY);
       await history.recordDealPriceSnapshots(deals, currency).catch(error => {
-        mongo.logger("WARN", "DEAL_PRICE_HISTORY", "Snapshot-urile de pret nu au putut fi salvate", error);
+        platform.logger("WARN", "DEAL_PRICE_HISTORY", "Snapshot-urile de pret nu au putut fi salvate", error);
       });
       return deals;
     }
@@ -38,29 +38,29 @@ function createPriceServices({ mongo, sources }: Pick<CommandRuntimeDependencies
 export function createServiceGroups(input: CommandRuntimeInput) {
   const { discord, mongo, sources, platform } = createCommandRuntimeDependencies(input);
   const { fetchDeals: _storeDealsWithoutHistory, ...gameSources } = sources;
+  const base = { ...mongo, ...platform };
   const queues = { dealPassesFilters, normalizePendingUpdateArray, normalizePendingDiscountArray, toEntries, mapToObject, rotateAfter };
-  const prices = createPriceServices({ mongo, sources });
-  const cache = buildFromServices(commandCache.createCommandCache, { ...discord, ...mongo });
-  const presentation = buildFromServices(commandPresentation.createCommandPresentation, { ...discord, ...mongo, ...gameSources, ...cache });
-  const notifications = buildFromServices(notificationsModule.createNotificationRuntime, { ...mongo, ...platform, ...gameSources, ...prices, ...cache, ...queues, ...presentation });
+  const prices = createPriceServices({ mongo, sources, platform });
+  const cache = buildFromServices(commandCache.createCommandCache, { ...discord, ...base });
+  const presentation = buildFromServices(commandPresentation.createCommandPresentation, { ...discord, ...base, ...gameSources, ...cache });
+  const notifications = buildFromServices(notificationsModule.createNotificationRuntime, { ...base, ...gameSources, ...prices, ...cache, ...queues, ...presentation });
   const playerCounts = buildFromServices(playerCountSnapshots.createPlayerCountSnapshotService, {
-    ...mongo,
-    adminAlert: platform.adminAlert,
+    ...base,
     fetchSteamCurrentPlayers: cachedSteamPlayerCount.createCachedSteamPlayerCount({
       fetchSteamCurrentPlayers: sources.fetchSteamCurrentPlayers,
       cache: platform.redisCache,
       ttlSeconds: PLAYER_COUNT_CACHE_TTL_SECONDS
     })
   });
-  const personalAlerts = buildFromServices(createPersonalPriceAlertRuntime, { ...mongo, ...gameSources, ...prices, ...cache, ...notifications });
-  const reviews = buildFromServices(createReviewTrendSnapshotService, { ...mongo, ...gameSources });
-  const feedback = buildFromServices(createReportRepository, mongo);
-  const definitions = buildFromServices(slashCommandDefinitions.createSlashCommandDefinitions, { ...discord, ...mongo });
+  const personalAlerts = buildFromServices(createPersonalPriceAlertRuntime, { ...base, ...gameSources, ...prices, ...cache, ...notifications });
+  const reviews = buildFromServices(createReviewTrendSnapshotService, { ...base, ...gameSources });
+  const feedback = buildFromServices(createReportRepository, base);
+  const definitions = buildFromServices(slashCommandDefinitions.createSlashCommandDefinitions, { ...discord, ...base });
   const accessCodeAttempts = createAccessCodeAttempts();
   const access = {
     accessCodeAttempts,
     requireGuildAdmin: (interaction: Parameters<typeof attachAdminCommandRouterGuard.requireGuildAdminWithConfiguredAccess>[1]) =>
-      attachAdminCommandRouterGuard.requireGuildAdminWithConfiguredAccess({ ...discord, ...mongo, accessCodeAttempts }, interaction)
+      attachAdminCommandRouterGuard.requireGuildAdminWithConfiguredAccess({ ...discord, ...base, accessCodeAttempts }, interaction)
   };
   const attachments = { fetchAttachmentBytes: createAttachmentBytesReader() };
   const schedule = {

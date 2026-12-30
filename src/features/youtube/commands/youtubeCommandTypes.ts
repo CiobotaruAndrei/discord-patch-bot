@@ -1,5 +1,7 @@
 "use strict";
 
+import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import type {
   BooleanOption,
   ChannelOption,
@@ -11,7 +13,6 @@ import type {
   SubcommandOption
 } from "../../command-routing/discordInteractionPorts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
-import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { YouTubeVideo } from "../../../sources/youtube/youtubeTypes.js";
 import type { NotificationDiscordClient } from "../../notification-delivery/outboundChannel.js";
 import type { ResolvedYouTubeChannel } from "../../../sources/youtube/youtubeSource.js";
@@ -38,19 +39,16 @@ export interface ChannelPermissions {
   readMessageHistory: boolean;
 }
 
-export interface YouTubeInteractionDeps {
+export interface YouTubeInteractionDeps extends CommandReplies<InteractionPayload>, GuildSettingsReader {
   GuildModel: YouTubeConfigGuildModel;
   OperationJournalModel?: OperationJournalModelLike;
   GuildYoutubeErrorModel: Pick<YoutubeErrorModelLike, "find">;
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   resolveYouTubeChannel(input: string): Promise<ResolvedYouTubeChannel>;
   fetchYouTubeFeed(channel: ResolvedYouTubeChannel): Promise<YouTubeVideo[]>;
   seedSeenVideos(guildId: string, channelId: string, videos: YouTubeVideo[]): Promise<void>;
   removeSeenChannel(guildId: string, channelId: string): Promise<void>;
   clearYouTubeErrors(guildId: string): Promise<void>;
   checkChannelPermissions(interaction: DiscordInteraction, channelId: string): Promise<ChannelPermissions | null>;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
   logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
 }

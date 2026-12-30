@@ -1,6 +1,3 @@
-import { silentFailures } from "../silentFailures.js";
-import { createRaidInterventionSeam } from "../../features/anti-raid/antiRaidInterventionSeam.js";
-
 import type { GatewayMongoContext, SchedulerMongoContext } from "../../app/appRuntimeContracts.js";
 
 interface EmptyQuery {
@@ -33,7 +30,7 @@ export const inertModel = {
 };
 
 type ModelKey = Extract<keyof GatewayMongoContext | keyof SchedulerMongoContext, `${string}Model`>;
-type InertModels = Pick<GatewayMongoContext & SchedulerMongoContext, ModelKey | "departedGuildStore" | "operatorActivity" | "loadSourceHealth" | "loadSourceActivity" | "sendOperatorReport" | "raidIntervention" | "getGuildSettings">;
+type InertModels = Pick<GatewayMongoContext & SchedulerMongoContext, ModelKey | "departedGuildStore" | "operatorActivity" | "loadSourceHealth" | "loadSourceActivity" | "sendOperatorReport" | "getGuildSettings">;
 
 export function inertRuntimeModels(): InertModels {
   return {
@@ -56,7 +53,6 @@ export function inertRuntimeModels(): InertModels {
     loadSourceHealth: async () => [],
     loadSourceActivity: async () => ({}),
     sendOperatorReport: async () => undefined,
-    raidIntervention: createRaidInterventionSeam(silentFailures),
     GuildModel: inertModel,
     GuildModerationModel: inertModel,
     GuildSecurityModel: inertModel,

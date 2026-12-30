@@ -1,5 +1,7 @@
 "use strict";
 
+import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { matchesGuildCommand, subcommandOf } from "../../command-routing/commandMatch.js";
 import { dateNow, timeNow } from "../../../shared/clock.js";
 import { memberOf } from "../../../shared/unknownValues.js";
@@ -9,7 +11,6 @@ import type {
   SubcommandOption
 } from "../../command-routing/discordInteractionPorts.js";
 import type { GameConfig } from "../../../config/configTypes.js";
-import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { PlayerCountEndpoints, PlayerCountHistoryPoint, PlayerCountRecord, PlayerCountSnapshot } from "../playerCountSnapshotService.js";
 import {
   calculatePlayerCountStats,
@@ -27,17 +28,13 @@ const PERIODS = ["24h", "7d", "30d"] as const;
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption>;
 
-interface PlayerCountAnalyticsDeps {
-  enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
+interface PlayerCountAnalyticsDeps extends CommandReplies<unknown>, CommandCooldown, GuildSettingsReader {
   findGameAndSuggestion(query: string, games: readonly GameConfig[]): { game: GameConfig | null; suggestion: GameConfig | null };
   readPlayerCountHistory(appIds: readonly (string | number)[], since: Date): Promise<PlayerCountHistoryPoint[]>;
   readPlayerCountEndpoints(appIds: readonly (string | number)[], since: Date): Promise<Map<string, PlayerCountEndpoints>>;
   readPlayerCountRecords(appIds: readonly (string | number)[]): Promise<Map<string, PlayerCountRecord>>;
   readPlayerCountSnapshots(appIds: readonly (string | number)[]): Promise<Map<string, PlayerCountSnapshot>>;
   fetchSteamCurrentPlayers(appId: string | number): Promise<{ playerCount: number; success: boolean }>;
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
 }
 
 export { calculatePlayerCountStats } from "../playerCountTimeAnalysis.js";

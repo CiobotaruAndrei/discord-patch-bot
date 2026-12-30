@@ -1,5 +1,7 @@
 "use strict";
 
+import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand } from "../../command-routing/commandMatch.js";
@@ -12,7 +14,6 @@ import type {
 } from "../../command-routing/discordInteractionPorts.js";
 import type { DiscordReplyPayload } from "../../../shared/discordReplyPayload.js";
 import type { WatchlistGameSuggestionEntry } from "../../guild-config/gameListSettingsTypes.js";
-import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import { evictedSuggestionsNote } from "./suggestionCapacityMessages.js";
@@ -32,13 +33,9 @@ type RequireGuildAdmin = (interaction: DiscordInteraction) => Promise<boolean>;
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption & IntegerOption> & { user?: PartialInteractionUserRef | null };
 
-interface WatchlistGameSuggestionDeps {
+interface WatchlistGameSuggestionDeps extends CommandReplies<InteractionPayload>, CommandCooldown, GuildSettingsReader {
   GuildModel: Parameters<typeof saveWatchlistGameSuggestion>[0];
   GuildAuditLogModel: Parameters<typeof recordBotAuditEntry>[0];
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
-  enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   requireGuildAdmin: RequireGuildAdmin;
   logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
@@ -125,15 +122,8 @@ function isWatchlistGameSuggestionCommand(interaction: unknown): boolean {
 
 function buildWatchlistGameSuggestionCommandHandler(target: WatchlistGameSuggestionContext) {
   const handlers = createWatchlistGameSuggestionHandler({
-    GuildModel: target.GuildModel,
-    GuildAuditLogModel: target.GuildAuditLogModel,
-    getGuildSettings: target.getGuildSettings,
-    safeDefer: target.safeDefer,
-    safeEdit: target.safeEdit,
-    enforceCooldown: target.enforceCooldown,
-    requireGuildAdmin: target.requireGuildAdmin || defaultRequireGuildAdmin,
-    logger: target.logger,
-    MessageFlags: target.MessageFlags
+    ...target,
+    requireGuildAdmin: target.requireGuildAdmin || defaultRequireGuildAdmin
   });
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isWatchlistGameSuggestionCommand(interaction),

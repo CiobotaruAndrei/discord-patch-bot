@@ -8,7 +8,6 @@ import type { SourceRegistryApi } from "../../sources/sourceRegistry.js";
 
 import {
   loadModule,
-  loadCommandModule,
   loadCommandModules,
   loadModulesIn,
   functionNames,
@@ -31,9 +30,7 @@ import {
   constructedNames,
   identifierNames,
   assignedProperties,
-  compositionLayers,
   returnedCallees,
-  topLevelFrozenExports,
   arrowPropertyCount,
   allMembers,
   normalize
@@ -189,24 +186,13 @@ test("safeDefer e tipat canonic (interaction, ephemeral?) => Promise<void> peste
   assert.equal(real.params.length, 2, "implementarea reala primeste (interaction, ephemeral)");
   assert.ok(real.params[1]?.hasDefault, "al doilea parametru are valoare implicita, deci apelul cu un argument ramane valid");
   assert.equal(real.returnType, "Promise<void>", "implementarea reala pastreaza Promise<void>");
-  const declarations: Array<{ file: string; interactionType: string }> = [
-    { file: "gameFilterHandlers.ts", interactionType: "DiscordInteraction" },
-    { file: "rolePingHandlers.ts", interactionType: "DiscordInteraction" },
-    { file: "setInteractionHandler.ts", interactionType: "DiscordInteraction" },
-    { file: "subscriptionCommandContracts.ts", interactionType: "SubscriptionInteraction" }
-  ];
-  for (const { file, interactionType } of declarations) {
-    const query = loadCommandModule(file);
-    const found = allMembers(query).filter(member => member.name === "safeDefer");
-    assert.ok(found.length > 0, `${file}: contextul declara safeDefer`);
-    for (const member of found) {
-      assert.equal(member.params.length, 2, `${file}: safeDefer declara si parametrul ephemeral, ca implementarea reala`);
-      assert.equal(member.params[0]?.type, interactionType, `${file}: primul parametru e ${interactionType}`);
-      assert.equal(member.params[1]?.type, "boolean", `${file}: ephemeral e boolean`);
-      assert.ok(member.params[1]?.optional, `${file}: ephemeral e optional`);
-      assert.equal(member.returnType, "Promise<void>", `${file}: safeDefer nu mai e declarat loose cu Promise<unknown>`);
-    }
-  }
+  const contracts = loadModule("features", "command-presentation", "presentationContracts.ts");
+  const declared = findMember(contracts, "CommandReplies", "safeDefer");
+  assert.equal(declared?.params.length, 2, "contractul comun declara si parametrul ephemeral, ca implementarea reala");
+  assert.equal(declared?.params[0]?.type, "DeferEditInteraction");
+  assert.equal(declared?.params[1]?.type, "boolean");
+  assert.ok(declared?.params[1]?.optional, "ephemeral e optional");
+  assert.equal(declared?.returnType, "Promise<void>", "safeDefer nu e declarat loose cu Promise<unknown>");
 });
 
 test("GuildModel din notifications foloseste contract segregat, nu Pick<Model> sau cast as QueryFilter", () => {
@@ -413,38 +399,6 @@ test("sourceRegistry compune explicit prin fabrici, fara context progresiv parti
   );
 });
 
-test("mongoContext compune prin factory-return imutabil: fiecare strat citeste doar straturile anterioare", () => {
-  const mongo = loadModule("infra", "mongo", "mongoContext.ts");
-  const identifiers = identifierNames(mongo);
-  assert.ok(!identifiers.has("defaultInstallers"), "mongoContext nu mai are lista dinamica defaultInstallers");
-  const create = requireFunction(mongo, "createMongoContext");
-  assert.deepEqual(create.params, [], "createMongoContext nu mai primeste un array de installers ca parametru");
-  const layers = compositionLayers(mongo, "createMongoContext");
-  assert.ok(layers.length >= 10, `compunerea are straturi explicite (gasite ${layers.length})`);
-  assert.equal(layers[0]?.name, "base", "porneste de la o copie proaspata a modulului de runtime");
-  assert.deepEqual(layers[0]?.spreads, ["runtimeContextModule"], "base e o copie, nu singletonul mutat");
-  const seen = new Set<string>(["base"]);
-  let previous = "base";
-  for (const layer of layers.slice(1)) {
-    const builders = layer.spreads.filter(spread => /^(?:\w+Module\.buildFrom|create[A-Z]\w+)\(/.test(spread));
-    assert.equal(builders.length, 1, `${layer.name}: exact o fabrica pe strat (compunere prin factory-return)`);
-    assert.ok(
-      layer.spreads.includes(previous),
-      `${layer.name}: extinde strict stratul anterior (${previous}), fara sa sara peste el`
-    );
-    const argument = normalize(builders[0].slice(builders[0].indexOf("(") + 1, builders[0].lastIndexOf(")")));
-    assert.ok(
-      argument === "{}" || seen.has(argument),
-      `${layer.name}: fabrica primeste un strat deja construit (${argument}), nu unul viitor`
-    );
-    seen.add(layer.name);
-    previous = layer.name;
-  }
-  const mutations = calls(mongo).filter(call => call.callee.startsWith("attach") && call.args.includes("context"));
-  assert.deepEqual(mutations, [], "nu mai exista apeluri de mutatie attachX(context) in compunere");
-  assert.ok(topLevelFrozenExports(mongo).includes("mongoContext"), "exportul mongoContext e inghetat (Object.freeze)");
-});
-
 test("as never nu mai exista in codul runtime, verificat pe AST", () => {
   const offenders: string[] = [];
   for (const query of runtimeModules()) {
@@ -527,8 +481,7 @@ test("boot-ul (app/bootstrap.ts) importa static si tipat, ca satisfies AppRuntim
   const bootImports = imports(bootstrap);
   assert.ok(
     bootImports.some(entry => entry.module === "./runtimeComposition.js"),
-    "boot-ul isi ia bundle-urile din radacina de compunere, nu contextul Mongo plat: contextul are ~46 de exporturi, " +
-      "iar `satisfies AppRuntimeDeps` nu poate spune nimic despre ce ia cineva ad-hoc din el"
+    "boot-ul isi ia serviciile din radacina de compunere, nu isi construieste propriul context Mongo"
   );
   assert.ok(
     bootImports.some(entry => entry.module === "../features/command-registry/commandRegistry.js" && entry.defaultName !== null),
@@ -538,7 +491,7 @@ test("boot-ul (app/bootstrap.ts) importa static si tipat, ca satisfies AppRuntim
     .filter(entry => entry.module === "./runtimeComposition.js")
     .flatMap(entry => entry.named);
   assert.ok(fromComposition.length > 0, "instantele vin din composition root");
-  for (const binding of ["sourceRegistry", "commandRuntimeInput", "mongoContextBundles"]) {
+  for (const binding of ["sourceRegistry", "commandRuntimeInput", "runtimeMongo"]) {
     assert.ok(fromComposition.includes(binding), `bootstrap injecteaza ${binding} din composition root`);
   }
   assert.deepEqual(

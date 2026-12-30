@@ -28,7 +28,6 @@ interface SystemStateModelLike {
 type SystemTimesKey = keyof SystemTimes;
 
 type GetSystemTimes = () => Promise<SystemTimes>;
-type SaveSystemTimes = (times: SystemTimes) => Promise<void>;
 type SaveSystemTime = (key: SystemTimesKey, value: number) => Promise<void>;
 type GetOutboxPaused = () => Promise<boolean>;
 type SetOutboxPaused = (paused: boolean) => Promise<void>;
@@ -54,10 +53,6 @@ export function createSystemState(context: SystemStateContext) {
       { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
     ).lean();
     return sys?.executionTimes || defaultSystemTimes();
-  };
-
-  const saveSystemTimes: SaveSystemTimes = async (times) => {
-    await SystemModel.findByIdAndUpdate("system_state", { $set: { executionTimes: times } }, { upsert: true });
   };
 
   const saveSystemTime: SaveSystemTime = async (key, value) => {
@@ -107,7 +102,6 @@ export function createSystemState(context: SystemStateContext) {
     saveSourceAnswer,
     loadSourceActivity,
     getSystemTimes,
-    saveSystemTimes,
     saveSystemTime,
     getOutboxPaused,
     setOutboxPaused

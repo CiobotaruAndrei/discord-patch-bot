@@ -75,7 +75,7 @@ test("gate-urile migrate nu mai citesc sursa TypeScript ca text", () => {
 });
 
 test("proprietatea verificata supravietuieste reformatarii, nu doar formei actuale a codului", async () => {
-  const { parseModule, functionNames, findFunction, compositionLayers } = await import("./sourceStructureQueries.js");
+  const { parseModule, functionNames, findFunction, callsWithin } = await import("./sourceStructureQueries.js");
   const dense = "export function compune(){const base={...intrare};const strat={...base,...modul.buildFrom(base)};return strat;}";
   const spaced = [
     "export function compune()",
@@ -97,9 +97,9 @@ test("proprietatea verificata supravietuieste reformatarii, nu doar formei actua
     const query = parseModule("reformat-fixture.ts", variant);
     assert.deepEqual(functionNames(query), ["compune"], "aceeasi functie e gasita in ambele formatari");
     assert.equal(findFunction(query, "compune")?.params.length, 0, "aceeasi semnatura in ambele formatari");
-    shapes.push(JSON.stringify(compositionLayers(query, "compune")));
+    shapes.push(JSON.stringify(callsWithin(query, "compune")));
   }
-  assert.equal(shapes[0], shapes[1], "straturile de compunere sunt identice indiferent de formatare");
+  assert.equal(shapes[0], shapes[1], "apelurile de compunere sunt identice indiferent de formatare");
 });
 
 test("niciun gate nu scrie in arborele pe care alte gate-uri il enumera", async () => {

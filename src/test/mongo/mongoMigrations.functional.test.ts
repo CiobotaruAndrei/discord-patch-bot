@@ -467,7 +467,7 @@ test("alta instanta tine lock-ul dar schema e deja sincronizata -> asteapta, con
   });
 
   assert.deepEqual(result.applied, []);
-  assert.equal(result.skipped, fixture.context.ALL_MIGRATIONS.length);
+  assert.equal(result.skipped, REGISTRY_MIGRATIONS.length);
   assert.equal(result.waited, true, "marcheaza ca a asteptat sincronizarea altei instante");
   assert.equal(slept, 0, `schema deja la zi (lastApplied=${LAST_MIGRATION_ID}) -> intoarce la prima verificare, fara sa doarma`);
   assert.equal(fixture.releaseCalls.length, 0, "nu a tinut niciun lock");

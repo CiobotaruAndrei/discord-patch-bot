@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildWriteModel } from "../guildDocumentWrites.js";
@@ -26,10 +27,8 @@ type DiscordInteraction = ChatInputInteraction<SubcommandGroupOption & Subcomman
 
 type StoredPriceSettings = { currency?: string | null; maxAbsolutePrice?: number } | null;
 
-type SetInteractionDeps = {
+type SetInteractionDeps = CommandReplies<string> & {
   GuildModel: GuildWriteModel;
-  safeDefer: (interaction: DiscordInteraction, ephemeral?: boolean) => Promise<void>;
-  safeEdit: (interaction: DiscordInteraction, content: string) => Promise<unknown>;
   logger: LoggerFunction;
   SUPPORTED_CURRENCIES: Record<string, unknown>;
   getGuildSettings?: (guildId: string) => Promise<StoredPriceSettings>;
@@ -95,14 +94,7 @@ function isDirectSetCommand(interaction: unknown): boolean {
 }
 
 function buildSetCommandHandler(target: SetContext) {
-  const handlers = createSetInteractionHandler({
-    GuildModel: target.GuildModel,
-    safeDefer: target.safeDefer,
-    safeEdit: target.safeEdit,
-    logger: target.logger,
-    SUPPORTED_CURRENCIES: target.SUPPORTED_CURRENCIES,
-    getGuildSettings: target.getGuildSettings
-  });
+  const handlers = createSetInteractionHandler(target);
 
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isDirectSetCommand(interaction),

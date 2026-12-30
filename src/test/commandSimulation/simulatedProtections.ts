@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { mock } from "node:test";
 import type { Client } from "discord.js";
 
+import type { RaidInterventionSeam } from "../../features/anti-raid/antiRaidInterventionSeam.js";
 import type { ProtectionInput } from "../../app/runtime/protections/protectionContext.js";
 import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
 import type { PermissionRequestScope, PermissionRequestType } from "../../features/moderation-guard/permissionRequestTypes.js";
@@ -47,6 +48,7 @@ export function accelerateTime(): (milliseconds: number) => void {
 export async function startSimulatedProtections(
   client: Client,
   mongo: ProtectionInput["mongo"],
+  raidIntervention: RaidInterventionSeam,
   scrapers: ProtectionInput["scrapers"],
   structure: SimulatedStructure,
   passTime: SimulatedProtections["passTime"],
@@ -85,9 +87,9 @@ export async function startSimulatedProtections(
       onThreatDetails: () => undefined,
       onThreatFailure: () => undefined
     });
-    mongo.raidIntervention.bind(guildId => gateway.antiRaidRuntime.tick(guildId));
-    mongo.raidIntervention.bindBaseline(guildId => gateway.antiRaidRuntime.captureBaseline(guildId));
-    mongo.raidIntervention.bindWebhookBaseline(guildId => gateway.startGuarding(guildId));
+    raidIntervention.bind(guildId => gateway.antiRaidRuntime.tick(guildId));
+    raidIntervention.bindBaseline(guildId => gateway.antiRaidRuntime.captureBaseline(guildId));
+    raidIntervention.bindWebhookBaseline(guildId => gateway.startGuarding(guildId));
     const subscriptions: unknown[][] = [];
     const subscribe = client.on;
     const recording = mock.method(client, "on", (...args: unknown[]): unknown => {

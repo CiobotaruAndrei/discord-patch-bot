@@ -1,5 +1,6 @@
 "use strict";
 
+import type { GuildSettingsReader } from "../guild-config/guildSettingsTypes.js";
 import { createFailureLog } from "../../shared/failureLog.js";
 import type { RememberUnfinishedSanction } from "../moderation-guard/unfinishedSanctions.js";
 import { timeNow } from "../../shared/clock.js";
@@ -32,10 +33,9 @@ import { tr, msg, translated } from "../../shared/language/botLanguage.js";
 const BOT_ADD_SANCTION_REASON =
   msg("Protectie moderation-guard: bot adaugat fara aprobare; rolurile ridicate ale solicitantului au fost retrase");
 
-export interface BotAddSecurityRuntimeDeps {
+export interface BotAddSecurityRuntimeDeps extends GuildSettingsReader {
   PermissionRequestModel?: PermissionRequestModelLike;
   isRaidConfirmed?: (guildId: string) => Promise<boolean>;
-  getGuildSettings: (guildId: string) => Promise<GuildSettings | null>;
   client: SecurityClient;
   GuildModel: BotObservationModelLike;
   GuildAuditLogModel: GuildAuditLogModelLike;

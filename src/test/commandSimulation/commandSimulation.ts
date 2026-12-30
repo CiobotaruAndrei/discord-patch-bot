@@ -132,7 +132,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   for (const method of ["log", "info", "warn", "error"] as const) mock.method(console, method, keepLog);
 
   const passTime = acceleratedTime ? accelerateTime() : null;
-  const { adminAlerts, commandRuntimeInput, mongoContextBundles } = await import("../../app/runtimeComposition.js");
+  const { adminAlerts, commandRuntimeInput, mongoContext, raidIntervention, runtimeMongo } = await import("../../app/runtimeComposition.js");
   const { default: commandRegistry } = await import("../../features/command-registry/commandRegistry.js");
   const { loadConfig } = await import("../../config/configLoader.js");
   const { createSimulatedSources } = await import("./simulatedSources.js");
@@ -151,7 +151,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   });
   client.token = "simulare";
   client.rest.setToken("simulare");
-  deliverEventsInGuildLanguage(client, commandRuntimeInput.mongo.guildLanguages);
+  deliverEventsInGuildLanguage(client, mongoContext.guildCache.guildLanguages);
 
   const shard = {
     id: 0, status: Status.Ready, checkReady: () => undefined,
@@ -169,15 +169,15 @@ export async function startCommandSimulation(sources: SourceCondition = "working
 
   adminAlerts.setAdminAlertDiscordClient(client);
   const protections = withProtections && passTime
-    ? await startSimulatedProtections(client, { ...commandRuntimeInput.mongo, ...adminAlerts, ...mongoContextBundles.repositories }, commandRuntimeInput.sources, structure, passTime, api) : null;
-  const interventions = protections ? {} : { captureRaidBaseline: async () => true, captureWebhookBaseline: async () => true, runRaidIntervention: async () => true };
+    ? await startSimulatedProtections(client, runtimeMongo, raidIntervention, commandRuntimeInput.sources, structure, passTime, api) : null;
+  const interventions = protections ? raidIntervention : { captureBaseline: async () => true, captureWebhookBaseline: async () => true, run: async () => true };
   const registry = commandRegistry.createCommandRegistry({
     ...commandRuntimeInput,
     sources: adaptSources(createSimulatedSources(commandRuntimeInput.sources, sources)),
-    mongo: { ...commandRuntimeInput.mongo, ...interventions }
+    raidIntervention: interventions
   });
   const { createExpiredBanRuntime } = await import("../../features/moderation/expiredBanRuntime.js");
-  const expiredBans = createExpiredBanRuntime({ ...commandRuntimeInput.mongo, ...adminAlerts, ...mongoContextBundles.repositories });
+  const expiredBans = createExpiredBanRuntime(runtimeMongo);
   const { games } = await loadConfig();
   const collectorWork = trackCollectorWork();
   let handled: Promise<unknown> = Promise.resolve();
@@ -273,7 +273,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     passTime: milliseconds => { passTime?.(milliseconds); },
     liftExpiredBans: () => expiredBans.liftExpired(client),
     bannedUsers: api.bannedUsers,
-    forgetCachedSettings: () => { commandRuntimeInput.mongo.invalidateGuildCache(SIMULATED_IDS.guild); },
+    forgetCachedSettings: () => { mongoContext.guildCache.invalidateGuildCache(SIMULATED_IDS.guild); },
     async runPeriodicChecks(shouldAbort = () => false) {
       const activity = api.startRecording();
       logged.length = 0;

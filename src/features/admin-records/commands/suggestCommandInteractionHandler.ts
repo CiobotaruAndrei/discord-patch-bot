@@ -1,5 +1,6 @@
 "use strict";
 
+import type { CommandCooldown, CommandReplies } from "../../command-presentation/presentationContracts.js";
 import { createFailureLog } from "../../../shared/failureLog.js";
 import { MessageFlags } from "discord.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
@@ -33,12 +34,9 @@ type RequireGuildAdmin = (interaction: DiscordInteraction) => Promise<boolean>;
 
 type DiscordInteraction = ChatInputInteraction<SubcommandOption & StringOption & IntegerOption> & { user?: PartialInteractionUserRef | null };
 
-interface SuggestCommandDeps {
+interface SuggestCommandDeps extends CommandReplies<InteractionPayload>, CommandCooldown {
   GuildSuggestedCommandModel: SuggestedCommandModelLike;
   GuildAuditLogModel: Parameters<typeof recordBotAuditEntry>[0];
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: InteractionPayload): Promise<unknown>;
-  enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
   requireGuildAdmin: RequireGuildAdmin;
   logger: LoggerFunction;
   MessageFlags: { Ephemeral: number };
@@ -139,14 +137,8 @@ function isSuggestCommand(interaction: unknown): boolean {
 
 function buildSuggestCommandHandler(target: SuggestCommandContext) {
   const handlers = createSuggestCommandInteractionHandler({
-    GuildSuggestedCommandModel: target.GuildSuggestedCommandModel,
-    GuildAuditLogModel: target.GuildAuditLogModel,
-    safeDefer: target.safeDefer,
-    safeEdit: target.safeEdit,
-    enforceCooldown: target.enforceCooldown,
-    requireGuildAdmin: target.requireGuildAdmin || defaultRequireGuildAdmin,
-    logger: target.logger,
-    MessageFlags: target.MessageFlags
+    ...target,
+    requireGuildAdmin: target.requireGuildAdmin || defaultRequireGuildAdmin
   });
   const command: CommandHandler<DiscordInteraction> = {
     canHandle: (interaction: unknown): boolean => isSuggestCommand(interaction),

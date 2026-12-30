@@ -1,9 +1,10 @@
 "use strict";
+import type { CommandCooldown, CommandLog, CommandReplies } from "../../command-presentation/presentationContracts.js";
+import type { GuildSettingsReader } from "../../guild-config/guildSettingsTypes.js";
 import { timeNow } from "../../../shared/clock.js";
 import { embedTitle } from "./gameInfoEmbedPrimitives.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import { catalogFor } from "../../../config/gameCatalog.js";
-import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import { parseNumericPrice as numericPrice } from "../../../shared/priceParsing.js";
@@ -15,7 +16,6 @@ import type {
   StringOption
 } from "../../command-routing/discordInteractionPorts.js";
 import type { CurrencyCode, PriceValue } from "../../../shared/currencyTypes.js";
-import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../../sources/sourceTypes.js";
 import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import {
@@ -34,18 +34,13 @@ import { refusal } from "../../../shared/commandReply.js";
 
 type DiscordInteraction = ChatInputInteraction<StringOption>;
 
-interface DealScoreDeps {
+interface DealScoreDeps extends CommandReplies<unknown>, CommandCooldown, CommandLog, GuildSettingsReader {
   logger: LoggerFunction;
-  enforceCooldown(interaction: DiscordInteraction, command: string): Promise<boolean>;
-  startCommandLog(interaction: DiscordInteraction, command: string, extra?: Record<string, unknown>): CommandLogEnd;
-  safeDefer(interaction: DiscordInteraction, ephemeral?: boolean): Promise<void>;
-  safeEdit(interaction: DiscordInteraction, payload: unknown): Promise<unknown>;
   getDealsCacheData(currency: string): DealInfo[] | null;
   setDealsCache(currency: string, deals: DealInfo[]): void;
   fetchDeals(opts: { currency: string }): Promise<DealInfo[]>;
   recordDealPriceSnapshots?(deals: readonly DealInfo[], fallbackCurrency: string, at?: Date): Promise<number>;
   readDealPriceHistory?(deal: DealInfo, fallbackCurrency: string, since: Date): Promise<DealPricePoint[]>;
-  getGuildSettings(guildId: string): Promise<GuildSettings | null>;
   formatPrice(value: PriceValue, currencyCode?: string | null): string;
   DEFAULT_CURRENCY: string;
   MessageFlags: { Ephemeral: number };

@@ -10,8 +10,11 @@ process.env.METRICS_PUBLIC ||= "true";
 
 const { commandRuntimeInput } = await import("../../app/runtimeComposition.js");
 
-function commandInputWith(overrides: Partial<Pick<typeof commandRuntimeInput.mongo, "getGuildSettings" | "guildLanguages">>): typeof commandRuntimeInput {
-  return { ...commandRuntimeInput, mongo: { ...commandRuntimeInput.mongo, ...overrides } };
+type GuildCache = typeof commandRuntimeInput.mongo.guildCache;
+
+function commandInputWith(overrides: Partial<Pick<GuildCache, "getGuildSettings" | "guildLanguages">>): typeof commandRuntimeInput {
+  const { mongo } = commandRuntimeInput;
+  return { ...commandRuntimeInput, mongo: { ...mongo, guildCache: { ...mongo.guildCache, ...overrides } } };
 }
 
 export { commandInputWith, commandRuntimeInput };
