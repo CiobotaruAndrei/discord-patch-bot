@@ -54,6 +54,11 @@ export function isRecentYouTubeVideo(video: YouTubeVideo, now: Date): boolean {
   return age >= -YOUTUBE_FUTURE_SKEW_MS && age <= YOUTUBE_RECENT_WINDOW_MS;
 }
 
+export function isAnnounceableYouTubeVideo(channel: YouTubeChannelSubscription, video: YouTubeVideo, now: Date): boolean {
+  if (!isRecentYouTubeVideo(video, now)) return false;
+  return !channel.announceAfter || Date.parse(video.publishedAt) > new Date(channel.announceAfter).getTime();
+}
+
 export function parseDiscordChannelReference(value: string): string | null {
   const match = value.trim().match(CHANNEL_REFERENCE_PATTERN);
   return match ? String(match[1] || match[2]) : null;

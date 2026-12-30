@@ -1,5 +1,5 @@
 import { matchesCommandAnywhere, readInteractionSource, subcommandOf } from "../../command-routing/commandMatch.js";
-import { findGameByKey } from "../../../config/gameCatalog.js";
+import { findGameByName } from "../../../config/gameCatalog.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { SteamSearchItem } from "../../../sources/sourceTypes.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
@@ -9,7 +9,7 @@ import { sendPaginatedEdit } from "../../../shared/textPagination.js";
 import { readPriceWatch } from "../dealActionRow.js";
 import {
   MAX_PERSONAL_PRICE_ALERTS, createPersonalPriceAlertRepository, watchedGameKey,
-  type PersonalPriceAlertModelLike, type WatchedGame
+  type PersonalPriceAlert, type PersonalPriceAlertModelLike, type WatchedGame
 } from "../personalPriceAlertRepository.js";
 import type { ExactKeys, Proven } from "../../../shared/dependencyKeyContract.js";
 import { commandFailure } from "../../command-routing/commandFailure.js";
@@ -55,7 +55,7 @@ function buildCommandHandler(deps: PersonalPriceAlertDeps): CommandHandler<Perso
   }
 
   async function watchedGame(query: string, currency: string, games: readonly GameConfig[]): Promise<WatchedGame | null> {
-    const known = findGameByKey(games, query);
+    const known = findGameByName(games, query);
     if (known) return { name: known.name, appId: known.appId, aliases: known.aliases };
     const found = deps.chooseBestSteamMatch(await deps.searchSteamGameByName(query, currency), query, { forceGameOnly: true });
     return found?.id && found.name ? { name: found.name, appId: String(found.id) } : null;
@@ -84,10 +84,17 @@ function buildCommandHandler(deps: PersonalPriceAlertDeps): CommandHandler<Perso
     return show(interaction, await watch(userId, game, threshold, currency));
   }
 
-  async function remove(interaction: PersonalAlertInteraction, userId: string): Promise<unknown> {
+  async function alertAddedWith(mine: readonly PersonalPriceAlert[], query: string, games: readonly GameConfig[]): Promise<PersonalPriceAlert | undefined> {
+    const game = await watchedGame(query, deps.DEFAULT_CURRENCY, games);
+    return game ? mine.find(item => item.gameKey === watchedGameKey(game)) : undefined;
+  }
+
+  async function remove(interaction: PersonalAlertInteraction, userId: string, games: readonly GameConfig[]): Promise<unknown> {
     const query = optionsOf(interaction, "personal-price-alert remove").text("joc").trim();
     const wanted = query.toLowerCase();
-    const alert = (await alerts.ofUser(userId)).find(item => item.gameKey === query || item.gameName.toLowerCase() === wanted);
+    const mine = await alerts.ofUser(userId);
+    const alert = mine.find(item => item.gameKey === query || item.gameName.toLowerCase() === wanted)
+      ?? (mine.length ? await alertAddedWith(mine, query, games) : undefined);
     return show(interaction, alert && await alerts.remove(userId, alert.gameKey)
       ? tr`Alerta pentru **${alert.gameName}** a fost stearsa.`
       : tr`Nu ai nicio alerta pentru \`${query}\`.`);
@@ -126,7 +133,7 @@ function buildCommandHandler(deps: PersonalPriceAlertDeps): CommandHandler<Perso
     await deps.safeDefer(interaction, true);
     switch (subcommandOf(interaction, "personal-price-alert", ["add", "remove"])) {
       case "add": return add(interaction, userId, games);
-      case "remove": return remove(interaction, userId);
+      case "remove": return remove(interaction, userId, games);
       default: return list(interaction, userId);
     }
   }

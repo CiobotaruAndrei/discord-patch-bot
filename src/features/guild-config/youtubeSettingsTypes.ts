@@ -5,6 +5,7 @@ export interface YouTubeChannelSubscription {
   channelName: string;
   channelUrl: string;
   subscribedAt: Date | string;
+  announceAfter?: Date | string | null;
   lastCheckedAt?: Date | string | null;
   lastVideoId?: string;
   lastError?: LastErrorInfo;

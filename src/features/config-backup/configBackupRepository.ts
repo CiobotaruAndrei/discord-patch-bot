@@ -3,6 +3,8 @@
 import { randomUUID } from "crypto";
 import { discountRebaseline, dlcRebaseline, updateRebaseline } from "../subscriptions/subscriptionStateRepository.js";
 import { restoredFutureReleaseActivation } from "../future-release/futureReleaseGamesRepository.js";
+import { restoredYouTubeChannels } from "../youtube/youtubeGuildConfigRepository.js";
+import { dateNow } from "../../shared/clock.js";
 import { jsonRecord } from "../../shared/unknownValues.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";
 import type { GuildSnapshotModel, GuildSnapshotUpdate } from "../guild-config/guildDocumentWrites.js";
@@ -134,6 +136,7 @@ export function buildConfigRestoreUpdate(backup: ConfigBackupRecord, activationI
     Object.assign(set, futureRelease);
     delete unset.futureReleaseGames;
   }
+  Object.assign(set, restoredYouTubeChannels(snapshot, dateNow()));
   if (snapshot.subscribed === true) Object.assign(set, updateRebaseline());
   if (snapshot.discountsSubscribed === true) Object.assign(set, discountRebaseline());
   if (snapshot.dlcSubscribed === true) Object.assign(set, dlcRebaseline());

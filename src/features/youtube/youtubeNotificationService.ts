@@ -10,7 +10,7 @@ import type {
 import {
   YOUTUBE_BATCH_DELAY_MS,
   isFutureYouTubeVideo,
-  isRecentYouTubeVideo,
+  isAnnounceableYouTubeVideo,
   youtubeDestinationIds
 } from "./youtubeDeliveryPolicy.js";
 import { createYouTubeFeedLoader, type FeedResult } from "./youtubeFeedLoader.js";
@@ -114,8 +114,7 @@ export function createYouTubeNotificationService(deps: YouTubeNotificationServic
       if (isFutureYouTubeVideo(video, currentTime)) {
         continue;
       }
-      const recent = isRecentYouTubeVideo(video, currentTime);
-      if (!recent) {
+      if (!isAnnounceableYouTubeVideo(channel, video, currentTime)) {
         settled.push(video);
         continue;
       }

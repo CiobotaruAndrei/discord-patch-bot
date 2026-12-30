@@ -14,6 +14,7 @@ import {
   setYouTubeNotificationsEnabled
 } from "../youtubeGuildConfigRepository.js";
 import { YOUTUBE_ROUTES_EMPTY, formatYouTubeStatus, sendYouTubePages, youTubeRouteLines } from "./youtubePresentation.js";
+import { followedYouTubeChannel } from "./followedYouTubeChannel.js";
 import { listYoutubeErrors } from "../youtubeErrorsRepository.js";
 
 import { allYoutubeChannelsHaveDestination } from "../youtubeDeliveryPolicy.js";
@@ -68,11 +69,12 @@ export function createYouTubeNotifyCommands(deps: YouTubeInteractionDeps) {
   ): Promise<unknown> {
     const settings = await getGuildSettings(guildId);
     if (operation === "list") return sendYouTubePages(interaction, payload => safeEdit(interaction, payload), MessageFlags.Ephemeral, youTubeRouteLines(settings), translated(YOUTUBE_ROUTES_EMPTY));
-    const youtubeChannelId = optionsOf(interaction, "youtube add channel-route", "youtube remove channel-route").text("canal");
-    const subscription = settings?.youtubeChannels?.find(channel => channel.channelId === youtubeChannelId);
+    const input = optionsOf(interaction, "youtube add channel-route", "youtube remove channel-route").text("canal");
+    const subscription = await followedYouTubeChannel(deps.resolveYouTubeChannel, settings?.youtubeChannels, input);
     if (!subscription) {
       throw refusal(tr`alege un canal YouTube urmarit.`);
     }
+    const youtubeChannelId = subscription.channelId;
     const existingRoute = (settings?.youtubeChannelRoutes || []).find(route => route.channelId === youtubeChannelId);
     if (operation === "add") {
       const discordChannel = optionsOf(interaction, "youtube add channel-route").channel("discord");

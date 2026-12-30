@@ -248,6 +248,19 @@ test("/admin-command-access list pentru command arata regula dedicata sau fallba
   assert.match(JSON.stringify(harness.edits[1]), /role-start/);
 });
 
+test("/admin-command-access list nu descrie accesul unei comenzi publice sau inexistente", async () => {
+  for (const command of ["/nimic", "nimic", "/latest pret", "/latest"]) {
+    const harness = makeHarness();
+    await showingRefusal(harness.handler.handleAdminCommandAccess(interaction("admin-command-access", "list", true, command)), text => harness.edits.push(text));
+    assert.match(JSON.stringify(harness.edits), /nu este o comanda admin/, command);
+  }
+  for (const command of ["/ban", "ban", "/start updates"]) {
+    const harness = makeHarness();
+    await harness.handler.handleAdminCommandAccess(interaction("admin-command-access", "list", true, command));
+    assert.match(JSON.stringify(harness.edits), /implicit/, command);
+  }
+});
+
 test("/delete admin-command-access sterge regula configurata", async () => {
   const harness = makeHarness({ mode: "role", roleId: "role-admin", updatedBy: "user-1", updatedAt: new Date() });
 
