@@ -5,36 +5,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 const {
   cleanText,
-  dealPassesFilters,
   dealHash,
   extractAndRankListingCandidates,
   extractAndRankListingCandidatesFallback,
-  dedupeAndRankDealsIndex,
-  dedupeAndRankDealsIndexFallback,
-  extractDateScore,
-  findGameKeys,
-  findGameKeysFallback,
-  isGoodSteamArticleUrl,
   isRustFuzzyAvailable,
-  levenshtein,
-  normalizeTitleForDedupe,
   stableUpdateId
 } = (await import("../../native/fuzzy.js"));
-const games = [
-  { key: "cs2", name: "Counter-Strike 2", aliases: ["counter strike", "cs"] },
-  { key: "minecraft", name: "Minecraft", aliases: ["mc"] },
-  { key: "rocket-league", name: "Rocket League", aliases: ["rl"] }
-];
-
 test("Rust fuzzy addon is loaded for project checks", () => {
   assert.equal(isRustFuzzyAvailable(), true);
 });
 
-test("Rust levenshtein keeps expected edit distances", () => {
-  assert.equal(levenshtein("kitten", "sitting"), 3);
-  assert.equal(levenshtein("minecraft", "minecaft"), 1);
-  assert.equal(levenshtein("", "cs2"), 3);
-});
 const ANCHOR_SAMPLE = [
   { href: "https://x.com/news/2024-01-05/intro", rawText: "  <b>Intro</b>   article  " },
   { href: "https://x.com/news/2024-03-12/big-patch-notes", rawText: "Big patch &amp; update" },
@@ -83,96 +63,27 @@ test("extractAndRankListingCandidates: max_results taie la cei mai buni; lista g
   assert.deepEqual(extractAndRankListingCandidates([], ["patch"], 0), []);
 });
 
-const DEAL_SAMPLE = [
-  { title: "Hades", popularityScore: 30, id: "a" },
-  { title: "Celeste", popularityScore: 80, id: "b" },
-  { title: "Hades™", popularityScore: 90, id: "c" },
-  { title: "Stardew Valley", popularityScore: 50, id: "d" }
-];
-
-test("dedupeAndRankDealsIndex: deduplica dupa titlu normalizat (scor mai mare) si ordoneaza descrescator", () => {
-  assert.deepEqual(dedupeAndRankDealsIndex(DEAL_SAMPLE, 0), [2, 1, 3],
-    "Hades dedus la scorul 90 (index 2), apoi 80 (Celeste), apoi 50 (Stardew); duplicatul Hades de scor 30 cade");
-  assert.deepEqual(dedupeAndRankDealsIndex(DEAL_SAMPLE, 2), [2, 1], "maxDeals taie la primii 2");
-});
-
-test("dedupeAndRankDealsIndex: titlu care se normalizeaza la gol foloseste id-ul", () => {
-  const deals = [
-    { title: "!!!", popularityScore: 10, id: "x" },
-    { title: "../../@", popularityScore: 20, id: "y" }
+test("listarea ordoneaza dupa data reala din adresa, iar datele imposibile nu conteaza, la fel in Rust si TS", () => {
+  const dated: Array<[string, number]> = [
+    ["https://x/news/2024-01-15/foo", Date.UTC(2024, 0, 15)],
+    ["https://x/news/2024/01/15/foo", Date.UTC(2024, 0, 15)],
+    ["https://x/2024-02-29", Date.UTC(2024, 1, 29)],
+    ["https://x/2023-02-29", 0],
+    ["https://x/2024-02-31", 0],
+    ["https://x/1999-12-31", 0],
+    ["https://x/2101-01-01", 0],
+    ["https://x/2024-13-01", 0],
+    ["https://x/2024-00-15", 0],
+    ["https://x/news/article-name", 0],
+    ["https://x/archive/1999-05-20-old/2024-05-20-new", Date.UTC(2024, 4, 20)],
+    ["https://x/5566-77-88/2024-05-20", Date.UTC(2024, 4, 20)],
+    ["https://x/2024-13-05/2024-05-20", Date.UTC(2024, 4, 20)],
+    ["https://x/2024-02-31/2023-06-10", Date.UTC(2023, 5, 10)]
   ];
-  assert.deepEqual(dedupeAndRankDealsIndex(deals, 0), [1, 0], "cheile devin id-urile; sort desc pe scor: 20, 10");
-  assert.deepEqual(dedupeAndRankDealsIndex([], 5), [], "lista goala -> gol");
-});
-
-test("dedupeAndRankDealsIndex: wrapper-ul deleaga la implementarea TS (TS-primary, Rust pierde la marshaling)", () => {
-  const candidates = DEAL_SAMPLE.map(deal => ({ title: deal.title, popularityScore: deal.popularityScore, fallbackId: String(deal.id) }));
-  assert.deepEqual(dedupeAndRankDealsIndex(DEAL_SAMPLE, 3), dedupeAndRankDealsIndexFallback(candidates, 3));
-});
-
-test("Rust fuzzy matching returns exact game keys", () => {
-  const result = findGameKeys("rocket_league", games, 80);
-  assert.equal(result.gameKey, "rocket-league");
-  assert.equal(result.suggestionKey, null);
-});
-
-test("Rust fuzzy matching returns suggestion keys for wider typo", () => {
-  const result = findGameKeys("minikraft", games, 80);
-  assert.equal(result.gameKey, null);
-  assert.equal(result.suggestionKey, "minecraft");
-});
-
-test("findGameKeys: wrapper-ul nativ == fallback pe input-uri variate (paritate, ca sa fie sigura rutarea Rust)", () => {
-  const inputs = ["counter", "counterstrike", "counter strike", "cs2", "cs", "rocket_league", "rocket league",
-    "minikraft", "minecraft", "mc", "xyz-nope", "", "  ", "c", "co", "roket"];
-  for (const text of inputs) {
-    for (const maxInput of [80, 100]) {
-      assert.deepEqual(findGameKeys(text, games, maxInput), findGameKeysFallback(text, games, maxInput),
-        `findGameKeys diverge intre native si fallback pentru "${text}" (maxInput=${maxInput})`);
-    }
-  }
-});
-
-test("Rust title normalization matches deal dedupe behavior", () => {
-  assert.equal(normalizeTitleForDedupe("Counter-Strike\u00ae 2\u2122!!!"), "counter strike 2");
-});
-
-test("Rust isGoodSteamArticleUrl filters CDN/non-http URLs", () => {
-  assert.equal(isGoodSteamArticleUrl("https://store.steampowered.com/news/app/730"), true);
-  assert.equal(isGoodSteamArticleUrl("http://example.com/article"), true);
-
-  assert.equal(isGoodSteamArticleUrl("https://cdn.steamstatic.com/image.jpg"), false);
-  assert.equal(isGoodSteamArticleUrl("https://media.steamcdn.com/image.png"), false);
-
-  assert.equal(isGoodSteamArticleUrl("ftp://foo/bar"), false);
-  assert.equal(isGoodSteamArticleUrl(""), false);
-  assert.equal(isGoodSteamArticleUrl("   "), false);
-
-  assert.equal(isGoodSteamArticleUrl("HTTPS://CDN.STEAMSTATIC.COM/X"), false);
-});
-
-test("Rust extractDateScore returns UTC ms for real dates, 0 for nonsense", () => {
-
-  assert.equal(extractDateScore("https://x/news/2024-01-15/foo"), Date.UTC(2024, 0, 15));
-  assert.equal(extractDateScore("https://x/news/2024/01/15/foo"), Date.UTC(2024, 0, 15));
-
-  assert.equal(extractDateScore("https://x/2024-02-29"), Date.UTC(2024, 1, 29));
-  assert.equal(extractDateScore("https://x/2023-02-29"), 0);
-
-  assert.equal(extractDateScore("https://x/2024-02-31"), 0);
-
-  assert.equal(extractDateScore("https://x/1999-12-31"), 0);
-  assert.equal(extractDateScore("https://x/2101-01-01"), 0);
-  assert.equal(extractDateScore("https://x/2024-13-01"), 0);
-  assert.equal(extractDateScore("https://x/2024-00-15"), 0);
-
-  assert.equal(extractDateScore("https://x/news/article-name"), 0);
-  assert.equal(extractDateScore(""), 0);
-
-  assert.equal(extractDateScore("https://x/archive/1999-05-20-old/2024-05-20-new"), Date.UTC(2024, 4, 20));
-  assert.equal(extractDateScore("https://x/5566-77-88/2024-05-20"), Date.UTC(2024, 4, 20));
-  assert.equal(extractDateScore("https://x/2024-13-05/2024-05-20"), Date.UTC(2024, 4, 20));
-  assert.equal(extractDateScore("https://x/2024-02-31/2023-06-10"), Date.UTC(2023, 5, 10));
+  const anchors = dated.map(([href]) => ({ href, rawText: "x" }));
+  const expected = [...dated].sort((a, b) => b[1] - a[1]).map(([href]) => href);
+  assert.deepEqual(extractAndRankListingCandidates(anchors, [], 0).map(entry => entry.href), expected);
+  assert.deepEqual(extractAndRankListingCandidatesFallback(anchors, [], 0).map(entry => entry.href), expected);
 });
 test("Rust cleanText strips tags and decodes entities", () => {
 
@@ -202,34 +113,6 @@ test("stable update id is exactly 16 lowercase hex chars regardless of input", (
     assert.equal(id.length, 16, `expected 16 chars, got ${id.length} for ${JSON.stringify([title, link])}`);
     assert.match(id, /^[0-9a-f]{16}$/, `expected lowercase hex, got ${id}`);
   }
-});
-
-test("Rust deal state normalization trims and lowercases values", () => {
-});
-
-test("Rust deal filter applies guild price, discount, store and free/paid gates", () => {
-  const guild = {
-    _id: "guild-1",
-    minDiscountPercent: 30,
-    includeFreeGames: true,
-    includePaidDiscounts: true,
-    maxAbsolutePrice: 15,
-    enabledStores: ["Steam"]
-  };
-  const baseDeal = {
-    store: "Steam",
-    salePrice: "9.99",
-    normalPrice: "19.99",
-    savings: 50
-  };
-
-  assert.equal(dealPassesFilters(baseDeal, guild), true);
-  assert.equal(dealPassesFilters({ ...baseDeal, savings: 10 }, guild), false);
-  assert.equal(dealPassesFilters({ ...baseDeal, salePrice: "20" }, guild), false);
-  assert.equal(dealPassesFilters({ ...baseDeal, store: "Epic Games" }, guild), false);
-  assert.equal(dealPassesFilters({ ...baseDeal, salePrice: "0", savings: undefined }, { ...guild, includeFreeGames: false }), false);
-  assert.equal(dealPassesFilters({ ...baseDeal, savings: undefined }, guild), false);
-  assert.equal(dealPassesFilters({ ...baseDeal, salePrice: "0", savings: undefined }, guild), true);
 });
 
 test("Rust deal hashes preserve stable Steam, Epic and listing keys", () => {

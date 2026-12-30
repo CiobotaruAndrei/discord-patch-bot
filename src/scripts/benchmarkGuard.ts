@@ -1,8 +1,7 @@
 import { pathToFileURL as __pathToFileURL } from "node:url";
 "use strict";
 
-import { runCpuBenchmark, runAreaBenchmarks, levenshteinParityMismatches, type BenchmarkAreaKey } from "./cpuBenchmark.js";
-import type { AreaBenchmarkResult } from "./cpuBenchmark.js";
+import { runAreaBenchmarks, type BenchmarkAreaKey } from "./cpuBenchmark.js";
 import { runInspectionBenchmark } from "./inspectionBenchmark.js";
 import { strictEnvFloat, strictEnvInt } from "./benchmarkEnv.js";
 
@@ -29,10 +28,8 @@ export function defaultGuardConfig(): GuardConfig {
   return {
     failBelow: strictEnvFloat("BENCH_HOTPATH_FAIL_RATIO", 0.85),
     warnBelow: {
-      levenshtein: strictEnvFloat("BENCH_LEVENSHTEIN_WARN_RATIO", 1.4),
       dealHash: strictEnvFloat("BENCH_DEALHASH_WARN_RATIO", 1.2),
       stableUpdateId: strictEnvFloat("BENCH_STABLEUPDATE_WARN_RATIO", 1.2),
-      rankListingCandidates: strictEnvFloat("BENCH_RANKLISTING_WARN_RATIO", 1.1),
       extractAndRankListingCandidates: strictEnvFloat("BENCH_LISTINGBATCH_WARN_RATIO", 1.1),
       inspectUntrustedContent: strictEnvFloat("BENCH_INSPECTION_WARN_RATIO", 4)
     },
@@ -79,20 +76,17 @@ function bestOf(values: Array<number | null>): number | null {
 }
 
 export interface GuardBenchmarkDeps {
-  runCpuBenchmark: typeof runCpuBenchmark;
   runAreaBenchmarks: typeof runAreaBenchmarks;
-  levenshteinParityMismatches: typeof levenshteinParityMismatches;
   runInspectionBenchmark: typeof runInspectionBenchmark;
 }
 
 const GUARDED_AREA_KEYS = [
   "dealHash",
   "stableUpdateId",
-  "rankListingCandidates",
   "extractAndRankListingCandidates"
 ] as const satisfies readonly BenchmarkAreaKey[];
 
-const defaultBenchmarkDeps: GuardBenchmarkDeps = { runCpuBenchmark, runAreaBenchmarks, levenshteinParityMismatches, runInspectionBenchmark };
+const defaultBenchmarkDeps: GuardBenchmarkDeps = { runAreaBenchmarks, runInspectionBenchmark };
 
 export async function collectGuardSamples(
   runs = strictEnvInt("BENCH_GUARD_RUNS", 3),
@@ -100,40 +94,16 @@ export async function collectGuardSamples(
 ): Promise<GuardSample[]> {
   const totalRuns = Math.max(1, runs);
 
-  const levenshteinValues: Array<number | null> = [];
-  let levenshteinRustAvailable = false;
-  for (let i = 0; i < totalRuns; i++) {
-    const cpu = deps.runCpuBenchmark();
-    if (i === 0) levenshteinRustAvailable = cpu.rustAvailable;
-    levenshteinValues.push(cpu.speedup);
-  }
-  const levenshteinParityOk = deps.levenshteinParityMismatches().length === 0;
-
-  const dealHashValues: Array<number | null> = [];
-  const stableUpdateIdValues: Array<number | null> = [];
-  const listingRankValues: Array<number | null> = [];
-  const listingBatchValues: Array<number | null> = [];
-  let dealHashArea: AreaBenchmarkResult | undefined;
-  let stableUpdateIdArea: AreaBenchmarkResult | undefined;
-  let listingRankArea: AreaBenchmarkResult | undefined;
-  let listingBatchArea: AreaBenchmarkResult | undefined;
-  for (let i = 0; i < totalRuns; i++) {
-    const areas = deps.runAreaBenchmarks(undefined, GUARDED_AREA_KEYS);
-    const dealHash = areas.find(a => a.key === "dealHash");
-    const stableUpdateId = areas.find(a => a.key === "stableUpdateId");
-    const listingRank = areas.find(a => a.key === "rankListingCandidates");
-    const listingBatch = areas.find(a => a.key === "extractAndRankListingCandidates");
-    if (i === 0) {
-      dealHashArea = dealHash;
-      stableUpdateIdArea = stableUpdateId;
-      listingRankArea = listingRank;
-      listingBatchArea = listingBatch;
-    }
-    dealHashValues.push(dealHash ? dealHash.speedup : null);
-    stableUpdateIdValues.push(stableUpdateId ? stableUpdateId.speedup : null);
-    listingRankValues.push(listingRank ? listingRank.speedup : null);
-    listingBatchValues.push(listingBatch ? listingBatch.speedup : null);
-  }
+  const areaRuns = Array.from({ length: totalRuns }, () => deps.runAreaBenchmarks(undefined, GUARDED_AREA_KEYS));
+  const areaSamples = GUARDED_AREA_KEYS.map((key): GuardSample => {
+    const measured = areaRuns.map(areas => areas.find(area => area.key === key));
+    return {
+      area: key,
+      rustAvailable: measured[0]?.rustAvailable ?? false,
+      speedup: bestOf(measured.map(area => area?.speedup ?? null)),
+      parityOk: measured.every(area => area?.parityOk ?? true)
+    };
+  });
 
   const inspectionValues: Array<number | null> = [];
   let inspectionRustAvailable = false;
@@ -146,36 +116,7 @@ export async function collectGuardSamples(
   }
 
   return [
-    {
-      area: "levenshtein",
-      rustAvailable: levenshteinRustAvailable,
-      speedup: bestOf(levenshteinValues),
-      parityOk: levenshteinParityOk
-    },
-    {
-      area: "dealHash",
-      rustAvailable: dealHashArea ? dealHashArea.rustAvailable : levenshteinRustAvailable,
-      speedup: bestOf(dealHashValues),
-      parityOk: dealHashArea ? dealHashArea.parityOk : true
-    },
-    {
-      area: "stableUpdateId",
-      rustAvailable: stableUpdateIdArea ? stableUpdateIdArea.rustAvailable : levenshteinRustAvailable,
-      speedup: bestOf(stableUpdateIdValues),
-      parityOk: stableUpdateIdArea ? stableUpdateIdArea.parityOk : true
-    },
-    {
-      area: "rankListingCandidates",
-      rustAvailable: listingRankArea ? listingRankArea.rustAvailable : levenshteinRustAvailable,
-      speedup: bestOf(listingRankValues),
-      parityOk: listingRankArea ? listingRankArea.parityOk : true
-    },
-    {
-      area: "extractAndRankListingCandidates",
-      rustAvailable: listingBatchArea ? listingBatchArea.rustAvailable : levenshteinRustAvailable,
-      speedup: bestOf(listingBatchValues),
-      parityOk: listingBatchArea ? listingBatchArea.parityOk : true
-    },
+    ...areaSamples,
     {
       area: "inspectUntrustedContent",
       rustAvailable: inspectionRustAvailable,

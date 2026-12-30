@@ -23,7 +23,6 @@ function createSource(responses: Record<string, unknown>) {
       if (!key) throw new Error("403");
       return { data: responses[key] };
     },
-    normalizeTitleForDedupe: value => String(value || "").toLowerCase(),
     trackInflight: () => undefined,
     withInflightTimeout: promise => promise,
     extractOfferEndFromHtml: () => null,

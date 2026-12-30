@@ -63,3 +63,14 @@ test("acelasi joc redus in doua magazine ramane in lista pentru fiecare", () => 
   assert.deepEqual(dedupeAndRankDeals(deals, 0).map(deal => deal.id), ["gog_1", "steam_3", "steam_1"], "un server filtrat pe Steam nu pierde jocul");
   assert.deepEqual(dedupeAndRankDeals(deals, 2).map(deal => deal.id), ["gog_1", "steam_3"]);
 });
+
+test("dintre ofertele aceluiasi joc ramane cea mai populara, iar un titlu fara litere se deosebeste dupa id", () => {
+  const offer = (id: string, title: string, popularityScore: number) => ({ id, title, popularityScore, store: "Steam" });
+  const ids = (deals: ReturnType<typeof offer>[], max = 0) => dedupeAndRankDeals(deals, max).map(deal => deal.id);
+  const deals = [offer("a", "Hades", 30), offer("b", "Celeste", 80), offer("c", "Hades\u2122", 90), offer("d", "Stardew Valley", 50)];
+  assert.deepEqual(ids(deals), ["c", "b", "d"]);
+  assert.deepEqual(ids(deals, 2), ["c", "b"]);
+  assert.deepEqual(ids([offer("x", "!!!", 10), offer("y", "@@@", 20)]), ["y", "x"]);
+  assert.deepEqual(ids([offer("prima", "Hades", 50), offer("a doua", "Hades", 50)]), ["prima"]);
+  assert.deepEqual(ids([]), []);
+});

@@ -1,4 +1,3 @@
-import { isGoodSteamArticleUrlFallback } from "../../native/fuzzyFallbacks.js";
 
 interface SteamNewsItem {
   title?: unknown;
@@ -46,11 +45,20 @@ export function rankSteamPatchNote(title: unknown, tags: unknown): PatchNoteRank
   return tokens.some(token => RELEASE_WORDS.has(token)) ? 1 : 0;
 }
 
+function isSteamArticleUrl(url: unknown): boolean {
+  const v = String(url || "").trim().toLowerCase();
+  if (!v) return false;
+  if (!v.startsWith("http")) return false;
+  if (v.includes("steamstatic")) return false;
+  if (v.includes("steamcdn")) return false;
+  return true;
+}
+
 export function selectLatestSteamPatchNote<T extends SteamNewsItem>(items: readonly T[]): T | null {
   let best: { item: T; rank: PatchNoteRank; date: number } | null = null;
   for (const item of items) {
     const official = item.feed_type === 1 || item.feedname === "steam_community_announcements";
-    if (!official || !isGoodSteamArticleUrlFallback(item.url)) continue;
+    if (!official || !isSteamArticleUrl(item.url)) continue;
     const rank = rankSteamPatchNote(item.title, item.tags);
     if (rank === 0) continue;
     const date = Number(item.date) || 0;

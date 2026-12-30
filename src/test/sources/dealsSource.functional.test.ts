@@ -9,7 +9,6 @@ interface DealsDepsShape {
   logger: (level: string, context: string, message: string, meta?: unknown) => void;
   getCurrencyConfig: (code?: string | null) => FakeCurrencyConfig;
   httpReq: (method: string, url: string, options?: unknown, retries?: number, backoff?: number) => Promise<FakeHttpResponse>;
-  normalizeTitleForDedupe: (value: unknown) => string;
   trackInflight: <T>(map: Map<string, Promise<T>>, key: string, promise: Promise<T>) => void;
   withInflightTimeout: <T>(promise: Promise<T>, label: string) => Promise<T>;
   extractOfferEndFromHtml: (html: unknown) => string | null;
@@ -29,7 +28,6 @@ function makeDeps(overrides: Partial<DealsDepsShape> = {}): { deps: DealsDepsSha
     logger: () => undefined,
     getCurrencyConfig: () => ({ cc: "us", symbol: "$", placement: "prefix" }),
     httpReq: async (_method, url) => { calls.push(url); return { data: {} }; },
-    normalizeTitleForDedupe: (value: unknown) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(),
     trackInflight: <T>(map: Map<string, Promise<T>>, key: string, promise: Promise<T>) => {
       map.set(key, promise);
       promise.finally(() => { if (map.get(key) === promise) map.delete(key); }).catch(() => undefined);

@@ -21,11 +21,9 @@ export type SourceRegistryApi = {
   FETCH_CONCURRENCY: number;
   cleanText: (text: unknown) => string;
   truncate: (str: unknown, maxLen: number) => string;
-  normalizeTitleForDedupe: (str: unknown) => string;
   stableUpdateId: (title: unknown, link: unknown) => string;
   normalizeUpdate: (data: PatchUpdate) => NormalizedUpdate;
   safeCheerioLoad: (html: unknown) => CheerioAPI;
-  levenshtein: SteamSourceApi["levenshtein"];
   httpReq: (method: string, url: string, options?: HttpRequestOptions, retries?: number, backoff?: number) => Promise<{ data: unknown }>;
   fetchWithProxy: (targetUrl: string, options?: HttpRequestOptions) => Promise<string>;
   dealHash: (deal: DealInfo) => string;
@@ -97,7 +95,6 @@ export function createSourceRegistry(deps: SourceRuntimeDeps): SourceRegistryApi
     GOG_SPECIALS_LIMIT: http.GOG_SPECIALS_LIMIT,
     MAX_DEALS: http.MAX_DEALS,
     httpReq: http.httpReq,
-    normalizeTitleForDedupe: http.normalizeTitleForDedupe,
     trackInflight: http.trackInflight,
     withInflightTimeout: http.withInflightTimeout,
     extractOfferEndFromHtml: steam.extractOfferEndFromHtml
@@ -110,11 +107,9 @@ export function createSourceRegistry(deps: SourceRuntimeDeps): SourceRegistryApi
     FETCH_CONCURRENCY: http.FETCH_CONCURRENCY,
     cleanText: http.cleanText,
     truncate: http.truncate,
-    normalizeTitleForDedupe: http.normalizeTitleForDedupe,
     stableUpdateId: http.stableUpdateId,
     normalizeUpdate: http.normalizeUpdate,
     safeCheerioLoad: http.safeCheerioLoad,
-    levenshtein: steam.levenshtein,
     httpReq: http.httpReq,
     fetchWithProxy: http.fetchWithProxy,
     dealHash: http.dealHash,

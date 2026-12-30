@@ -3,56 +3,21 @@ import { pathToFileURL as __pathToFileURL } from "node:url";
 
 import {
   getNativeFuzzy,
-  levenshteinFallback,
   isRustFuzzyAvailable,
-  findGameKeysFallback,
   dealHashFallback,
   stableUpdateIdFallback,
-  dealPassesFiltersFallback,
-  rankListingCandidatesFallback,
-  extractAndRankListingCandidatesFallback,
-  dedupeAndRankDealsIndexFallback
+  extractAndRankListingCandidatesFallback
 } from "../native/fuzzy.js";
 import type { NativeFuzzyModule } from "../native/fuzzyNativeBridge.js";
-import type { GameConfig } from "../config/configTypes.js";
-import type { GuildSettings } from "../features/guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../sources/sourceTypes.js";
 import { strictEnvInt } from "./benchmarkEnv.js";
-import { recordOf } from "../shared/unknownValues.js";
-
-const SAMPLE_PAIRS: Array<[string, string]> = [
-  ["counter strike 2", "counter-strike 2"],
-  ["the witcher 3 wild hunt", "witcher 3"],
-  ["baldurs gate 3", "baldur's gate iii"],
-  ["cyberpunk 2077", "cyberpunk2077"],
-  ["red dead redemption 2", "rdr2"],
-  ["elden ring", "elder ring"],
-  ["grand theft auto v", "gta 5"],
-  ["minecraft", "mine craft"]
-];
 
 interface TimedResult {
   totalMs: number;
   callsPerSecond: number;
 }
 
-export interface CpuBenchmarkResult {
-  iterations: number;
-  callsPerIteration: number;
-  rustAvailable: boolean;
-  ts: TimedResult;
-  native: TimedResult | null;
-  speedup: number | null;
-}
-
-export type BenchmarkAreaKey =
-  | "findGameKeys"
-  | "dealHash"
-  | "stableUpdateId"
-  | "dealPassesFilters"
-  | "rankListingCandidates"
-  | "extractAndRankListingCandidates"
-  | "dedupeAndRankDeals";
+export type BenchmarkAreaKey = "dealHash" | "stableUpdateId" | "extractAndRankListingCandidates";
 
 export interface AreaBenchmarkResult {
   key: BenchmarkAreaKey;
@@ -109,67 +74,6 @@ function benchmarkWarmupMs(): number {
   return strictEnvInt("CPU_BENCH_WARMUP_MS", 50);
 }
 
-export function levenshteinParityMismatches(): Array<{ pair: [string, string]; native: number; ts: number }> {
-  const native = getNativeFuzzy();
-  if (!native) return [];
-  const mismatches: Array<{ pair: [string, string]; native: number; ts: number }> = [];
-  for (const pair of SAMPLE_PAIRS) {
-    const nativeValue = native.levenshtein(pair[0], pair[1]);
-    const tsValue = levenshteinFallback(pair[0], pair[1]);
-    if (nativeValue !== tsValue) mismatches.push({ pair, native: nativeValue, ts: tsValue });
-  }
-  return mismatches;
-}
-
-export function runCpuBenchmark(iterations = strictEnvInt("CPU_BENCH_ITER", 0)): CpuBenchmarkResult {
-  const native = getNativeFuzzy();
-  const tsFn = () => {
-    for (const pair of SAMPLE_PAIRS) levenshteinFallback(pair[0], pair[1]);
-  };
-  const resolved = iterations > 0 ? iterations : calibrateIterations(tsFn, benchmarkBudgetMs(), benchmarkWarmupMs());
-  if (native) warmUp(() => { for (const pair of SAMPLE_PAIRS) native.levenshtein(pair[0], pair[1]); }, benchmarkWarmupMs());
-  const tsTimed = timeLoop(tsFn, resolved, SAMPLE_PAIRS.length);
-  const nativeTimed = native
-    ? timeLoop(() => { for (const pair of SAMPLE_PAIRS) native.levenshtein(pair[0], pair[1]); }, resolved, SAMPLE_PAIRS.length)
-    : null;
-  const speedup = nativeTimed ? tsTimed.totalMs / nativeTimed.totalMs : null;
-  return {
-    iterations: resolved,
-    callsPerIteration: SAMPLE_PAIRS.length,
-    rustAvailable: isRustFuzzyAvailable(),
-    ts: tsTimed,
-    native: nativeTimed,
-    speedup
-  };
-}
-
-const SAMPLE_GAMES: readonly GameConfig[] = [
-  { key: "cs2", name: "Counter-Strike 2", aliases: ["counter strike", "csgo"] },
-  { key: "witcher3", name: "The Witcher 3: Wild Hunt", aliases: ["witcher"] },
-  { key: "bg3", name: "Baldur's Gate 3", aliases: ["baldurs gate"] },
-  { key: "cyberpunk", name: "Cyberpunk 2077", aliases: ["cp2077"] },
-  { key: "rdr2", name: "Red Dead Redemption 2", aliases: ["red dead"] },
-  { key: "eldenring", name: "Elden Ring", aliases: [] },
-  { key: "gtav", name: "Grand Theft Auto V", aliases: ["gta 5", "gta"] },
-  { key: "minecraft", name: "Minecraft", aliases: ["mc"] },
-  { key: "valorant", name: "Valorant", aliases: [] },
-  { key: "lol", name: "League of Legends", aliases: ["league"] },
-  { key: "dota2", name: "Dota 2", aliases: ["dota"] },
-  { key: "fortnite", name: "Fortnite", aliases: [] },
-  { key: "apex", name: "Apex Legends", aliases: ["apex legends"] },
-  { key: "warframe", name: "Warframe", aliases: [] },
-  { key: "terraria", name: "Terraria", aliases: [] }
-];
-
-const SAMPLE_GAME_CANDIDATES = SAMPLE_GAMES.map(game => ({
-  key: String(game.key),
-  name: String(game.name),
-  aliases: Array.isArray(game.aliases) ? game.aliases.map(String) : []
-}));
-
-const SAMPLE_QUERIES = ["counter strike 2", "witcher", "baldurs gate", "cyberpunk 2077", "gta 5", "elden ring", "minecraft", "valorant"];
-const MAX_FUZZY = 64;
-
 const SAMPLE_DEALS: DealInfo[] = [
   { store: "Steam", steamAppID: 730, id: "steam_730", title: "Counter-Strike 2", salePrice: "0.00", normalPrice: "0.00", savings: 0 },
   { store: "Steam", steamAppID: 292030, id: "steam_292030", title: "The Witcher 3: Wild Hunt", salePrice: "9.99", normalPrice: "39.99", savings: 75 },
@@ -188,15 +92,6 @@ const SAMPLE_UPDATES: Array<[string, string]> = [
   ["The Witcher 3: next-gen patch", "https://example.com/news/witcher3-nextgen"]
 ];
 
-const SAMPLE_GUILD: GuildSettings = {
-  _id: "bench-guild",
-  minDiscountPercent: 20,
-  includeFreeGames: true,
-  includePaidDiscounts: true,
-  maxAbsolutePrice: 60,
-  enabledStores: ["Steam", "Epic Games"]
-} as GuildSettings;
-
 const SAMPLE_LISTING_KEYWORDS = ["patch", "update", "hotfix"];
 const SAMPLE_LISTING_CANDIDATES: Array<{ href: string; text: string; position: number }> = Array.from({ length: 40 }, (_, i) => ({
   href: `https://example.com/news/2024-${String((i % 12) + 1).padStart(2, "0")}-${String((i % 28) + 1).padStart(2, "0")}/game-article-${i}-patch-notes`,
@@ -208,14 +103,6 @@ const SAMPLE_LISTING_ANCHORS: Array<{ href: string; rawText: string }> = SAMPLE_
   rawText: i % 4 === 0 ? `  <b>${c.text}</b> &amp; more  ` : c.text
 }));
 const SAMPLE_LISTING_MAX = 3;
-const SAMPLE_DEAL_TITLES = ["Hades", "Celeste", "Stardew Valley", "Hollow Knight", "Cuphead", "Dead Cells", "Slay the Spire", "Disco Elysium", "Hades II", "The Witcher 3: Wild Hunt", "Elden Ring", "Baldur's Gate 3"];
-const SAMPLE_DEAL_CANDIDATES: Array<{ title: string; popularityScore: number; id: string }> = Array.from({ length: 200 }, (_, i) => ({
-  title: SAMPLE_DEAL_TITLES[i % SAMPLE_DEAL_TITLES.length],
-  popularityScore: (i * 37) % 100,
-  id: `deal-${i}`
-}));
-const SAMPLE_DEAL_MAX = 20;
-
 function dealHashNativeArgs(deal: DealInfo): [string, string, string, string, string, string, string] {
   return [
     String(deal.store),
@@ -226,26 +113,6 @@ function dealHashNativeArgs(deal: DealInfo): [string, string, string, string, st
     String(deal.normalPrice ?? ""),
     String(deal.savings ?? "")
   ];
-}
-
-function dealFilterNativeArgs(deal: DealInfo, guild: GuildSettings): [number, number, string, number, boolean, boolean, number, string[]] {
-  return [
-    parseFloat(String(deal.salePrice)),
-    Number(deal.savings),
-    String(deal.store),
-    guild.minDiscountPercent ?? 0,
-    guild.includeFreeGames !== false,
-    guild.includePaidDiscounts !== false,
-    Number(guild.maxAbsolutePrice) || 0,
-    Array.isArray(guild.enabledStores) ? guild.enabledStores.map(String) : []
-  ];
-}
-
-function normalizeKeys(value: unknown): { gameKey: string | null; suggestionKey: string | null } {
-  const v = recordOf(value);
-  const gameKey = typeof v.gameKey === "string" ? v.gameKey : typeof v.game_key === "string" ? v.game_key : null;
-  const suggestionKey = typeof v.suggestionKey === "string" ? v.suggestionKey : typeof v.suggestion_key === "string" ? v.suggestion_key : null;
-  return { gameKey, suggestionKey };
 }
 
 type NativeFns = NativeFuzzyModule;
@@ -261,29 +128,6 @@ interface AreaSpec {
 
 function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
   const specs: AreaSpec[] = [];
-
-  specs.push({
-    key: "findGameKeys",
-    area: "fuzzy-match (findGameKeys)",
-    callsPerIteration: SAMPLE_QUERIES.length,
-    ts: () => { for (const q of SAMPLE_QUERIES) findGameKeysFallback(q, SAMPLE_GAMES, MAX_FUZZY); },
-    native: native && (native.findGameKeys || native.find_game_keys)
-      ? (n: NativeFns) => {
-          const fn = n.findGameKeys || n.find_game_keys;
-          if (!fn) return;
-          for (const q of SAMPLE_QUERIES) fn(q, SAMPLE_GAME_CANDIDATES, MAX_FUZZY);
-        }
-      : null,
-    parityOk: (n: NativeFns) => {
-      const fn = n.findGameKeys || n.find_game_keys;
-      if (!fn) return true;
-      return SAMPLE_QUERIES.every(q => {
-        const nativeKeys = normalizeKeys(fn(q, SAMPLE_GAME_CANDIDATES, MAX_FUZZY));
-        const tsKeys = findGameKeysFallback(q, SAMPLE_GAMES, MAX_FUZZY);
-        return nativeKeys.gameKey === tsKeys.gameKey && nativeKeys.suggestionKey === tsKeys.suggestionKey;
-      });
-    }
-  });
 
   specs.push({
     key: "dealHash",
@@ -323,48 +167,6 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
     }
   });
 
-  specs.push({
-    key: "dealPassesFilters",
-    area: "deal-filters (dealPassesFilters)",
-    callsPerIteration: SAMPLE_DEALS.length,
-    ts: () => { for (const deal of SAMPLE_DEALS) dealPassesFiltersFallback(deal, SAMPLE_GUILD); },
-    native: native && (native.dealPassesFilters || native.deal_passes_filters)
-      ? (n: NativeFns) => {
-          const fn = n.dealPassesFilters || n.deal_passes_filters;
-          if (!fn) return;
-          for (const deal of SAMPLE_DEALS) fn(...dealFilterNativeArgs(deal, SAMPLE_GUILD));
-        }
-      : null,
-    parityOk: (n: NativeFns) => {
-      const fn = n.dealPassesFilters || n.deal_passes_filters;
-      if (!fn) return true;
-      return SAMPLE_DEALS.every(deal => fn(...dealFilterNativeArgs(deal, SAMPLE_GUILD)) === dealPassesFiltersFallback(deal, SAMPLE_GUILD));
-    }
-  });
-
-  const listingPayload = () => SAMPLE_LISTING_CANDIDATES.map(c => ({ href: c.href, text: c.text, position: c.position }));
-  specs.push({
-    key: "rankListingCandidates",
-    area: "listing-rank (rankListingCandidates)",
-    callsPerIteration: 1,
-    ts: () => { rankListingCandidatesFallback(SAMPLE_LISTING_CANDIDATES, SAMPLE_LISTING_KEYWORDS); },
-    native: native && (native.rankListingCandidates || native.rank_listing_candidates)
-      ? (n: NativeFns) => {
-          const fn = n.rankListingCandidates || n.rank_listing_candidates;
-          if (!fn) return;
-          fn(listingPayload(), SAMPLE_LISTING_KEYWORDS);
-        }
-      : null,
-    parityOk: (n: NativeFns) => {
-      const fn = n.rankListingCandidates || n.rank_listing_candidates;
-      if (!fn) return true;
-      const order = fn(listingPayload(), SAMPLE_LISTING_KEYWORDS);
-      const nativeOrder = order.map(i => SAMPLE_LISTING_CANDIDATES[Number(i)].position);
-      const tsOrder = rankListingCandidatesFallback(SAMPLE_LISTING_CANDIDATES, SAMPLE_LISTING_KEYWORDS).map(c => c.position);
-      return JSON.stringify(nativeOrder) === JSON.stringify(tsOrder);
-    }
-  });
-
   const anchorsPayload = () => SAMPLE_LISTING_ANCHORS.map(a => ({ href: a.href, rawText: a.rawText }));
   specs.push({
     key: "extractAndRankListingCandidates",
@@ -384,29 +186,6 @@ function buildAreaSpecs(native: NativeFns | null): AreaSpec[] {
       const nativeResult = fn(anchorsPayload(), SAMPLE_LISTING_KEYWORDS, SAMPLE_LISTING_MAX);
       const tsResult = extractAndRankListingCandidatesFallback(SAMPLE_LISTING_ANCHORS, SAMPLE_LISTING_KEYWORDS, SAMPLE_LISTING_MAX);
       return JSON.stringify(nativeResult) === JSON.stringify(tsResult);
-    }
-  });
-
-  const dealsNativePayload = () => SAMPLE_DEAL_CANDIDATES.map(deal => ({ title: deal.title, popularityScore: deal.popularityScore, fallbackId: deal.id }));
-  const dealsFallbackPayload = () => SAMPLE_DEAL_CANDIDATES.map(deal => ({ title: deal.title, popularityScore: deal.popularityScore, fallbackId: deal.id }));
-  specs.push({
-    key: "dedupeAndRankDeals",
-    area: "deals-dedupe (dedupeAndRankDeals)",
-    callsPerIteration: 1,
-    ts: () => { dedupeAndRankDealsIndexFallback(dealsFallbackPayload(), SAMPLE_DEAL_MAX); },
-    native: native && (native.dedupeAndRankDeals || native.dedupe_and_rank_deals)
-      ? (n: NativeFns) => {
-          const fn = n.dedupeAndRankDeals || n.dedupe_and_rank_deals;
-          if (!fn) return;
-          fn(dealsNativePayload(), SAMPLE_DEAL_MAX);
-        }
-      : null,
-    parityOk: (n: NativeFns) => {
-      const fn = n.dedupeAndRankDeals || n.dedupe_and_rank_deals;
-      if (!fn) return true;
-      const nativeOrder = fn(dealsNativePayload(), SAMPLE_DEAL_MAX);
-      const tsOrder = dedupeAndRankDealsIndexFallback(dealsFallbackPayload(), SAMPLE_DEAL_MAX);
-      return JSON.stringify(nativeOrder) === JSON.stringify(tsOrder);
     }
   });
 
@@ -445,19 +224,7 @@ export function runAreaBenchmarks(
 
 if (process.argv[1] !== undefined && __pathToFileURL(process.argv[1]).href === import.meta.url) {
   const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
-  const result = runCpuBenchmark();
-  console.log(`CPU benchmark (levenshtein), ${fmt(result.iterations)} iteratii x ${result.callsPerIteration} apeluri`);
-  console.log(`- TS fallback: ${result.ts.totalMs.toFixed(1)}ms, ${fmt(result.ts.callsPerSecond)} apeluri/s`);
-  if (result.native) {
-    console.log(`- Rust native: ${result.native.totalMs.toFixed(1)}ms, ${fmt(result.native.callsPerSecond)} apeluri/s`);
-    console.log(`- Speedup native vs TS: ${result.speedup ? result.speedup.toFixed(2) : "-"}x`);
-    const mismatches = levenshteinParityMismatches();
-    console.log(`- Paritate native==TS: ${mismatches.length === 0 ? "OK" : `${mismatches.length} diferente`}`);
-  } else {
-    console.log("- Rust native: indisponibil (foloseste fallback TS).");
-  }
-
-  console.log("\nCPU benchmark per zona (TS vs Rust):");
+  console.log("CPU benchmark per zona (TS vs Rust):");
   for (const area of runAreaBenchmarks()) {
     if (area.native) {
       console.log(`- ${area.area}: TS ${fmt(area.ts.callsPerSecond)} ap/s vs Rust ${fmt(area.native.callsPerSecond)} ap/s -> ${area.speedup ? area.speedup.toFixed(2) : "-"}x, paritate ${area.parityOk ? "OK" : "DIFERENTE"}`);

@@ -1,7 +1,7 @@
 "use strict";
 
 import type { GameConfig } from "../../config/configTypes.js";
-import { findGameKeys } from "../../native/fuzzy.js";
+import { findGameKeys } from "./gameKeyMatching.js";
 import { catalogFor } from "../../config/gameCatalog.js";
 
 export type FindGameResult = {

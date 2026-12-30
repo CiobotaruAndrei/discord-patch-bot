@@ -147,13 +147,3 @@ pub fn clean_text(input: &str) -> String {
   }
   out
 }
-
-pub fn normalize_command_text(value: &str) -> String {
-  value
-    .to_lowercase()
-    .chars()
-    .map(|ch| if ch == '-' || ch == '_' { ' ' } else { ch })
-    .collect::<String>()
-    .trim()
-    .to_string()
-}

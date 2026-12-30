@@ -186,7 +186,6 @@ test("fixture deals reale: fetchDeals combina Steam specials + Epic GraphQL si c
       if (url.includes("store.epicgames.com/graphql")) return { data: epic };
       throw new Error(`URL neasteptat in test: ${url}`);
     },
-    normalizeTitleForDedupe: (value: unknown) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(),
     trackInflight: () => undefined,
     withInflightTimeout: <T>(promise: Promise<T>) => promise,
     extractOfferEndFromHtml: () => null,

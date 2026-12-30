@@ -1,20 +1,38 @@
 
-import { dealPassesFilters as nativeDealPassesFilters } from "../../native/fuzzy.js";
 import { comparableDealPrice, isForeignCurrencyDeal } from "./comparablePrice.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import { callMethod, hasMethod } from "../../shared/objectMethods.js";
-import type { DealFilterFields, DealFilterRules } from "../../native/dealFilterTypes.js";
+import type { DealFilterFields, DealFilterRules } from "./dealFilterTypes.js";
 
 type ConvertibleDeal = DealFilterFields & { currency?: string; convertedPrice?: { amount: number; currency: string } };
 type EntrySource = Map<string, unknown> | Record<string, unknown> | { toObject(): Record<string, unknown> } | null | undefined;
 
+function passesFilterRules(deal: DealFilterFields, guild: DealFilterRules | null | undefined): boolean {
+  const minDisc = guild?.minDiscountPercent ?? 0;
+  const incFree = guild?.includeFreeGames !== false;
+  const incPaid = guild?.includePaidDiscounts !== false;
+  const maxPrice = Number(guild?.maxAbsolutePrice) || 0;
+  const enabledStores = Array.isArray(guild?.enabledStores) ? guild.enabledStores : [];
+
+  const salePriceNum = parseFloat(String(deal.salePrice));
+  const isFree = salePriceNum === 0;
+  const savingsNum = Number(deal.savings);
+
+  if (isFree && !incFree) return false;
+  if (!isFree && !incPaid) return false;
+  if (!isFree && (!Number.isFinite(savingsNum) || savingsNum < minDisc)) return false;
+  if (!isFree && maxPrice > 0 && Number.isFinite(salePriceNum) && salePriceNum > maxPrice) return false;
+  if (enabledStores.length > 0 && !enabledStores.includes(String(deal.store))) return false;
+  return true;
+}
+
 export function dealPassesFilters(deal: ConvertibleDeal | null | undefined, guild: (DealFilterRules & { currency?: string }) | null | undefined): boolean {
   if (!deal) return false;
   const currency = guild?.currency;
-  if (!currency || !isForeignCurrencyDeal(deal, currency)) return nativeDealPassesFilters(deal, guild);
+  if (!currency || !isForeignCurrencyDeal(deal, currency)) return passesFilterRules(deal, guild);
   const comparable = comparableDealPrice(deal, currency);
-  if (comparable === null) return !(Number(guild.maxAbsolutePrice) > 0) && nativeDealPassesFilters(deal, guild);
-  return nativeDealPassesFilters({ ...deal, salePrice: comparable }, guild);
+  if (comparable === null) return !(Number(guild.maxAbsolutePrice) > 0) && passesFilterRules(deal, guild);
+  return passesFilterRules({ ...deal, salePrice: comparable }, guild);
 }
 
 export function toEntries(value: EntrySource): Array<[string, unknown]> {

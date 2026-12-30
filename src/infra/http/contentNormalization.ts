@@ -4,7 +4,6 @@ import type { DealInfo, NormalizedUpdate, PatchUpdate } from "../../sources/sour
 import {
   cleanText as rustCleanText,
   dealHash as rustDealHash,
-  normalizeTitleForDedupe as rustNormalizeTitleForDedupe,
   stableUpdateId as rustStableUpdateId
 } from "../../native/fuzzy.js";
 
@@ -23,10 +22,6 @@ export function createContentNormalization({ cheerio, maxHtmlBytes }: ContentNor
   function truncate(str: unknown, maxLen: number): string {
     const t = String(str || "");
     return t.length > maxLen ? t.substring(0, maxLen - 3) + "..." : t;
-  }
-
-  function normalizeTitleForDedupe(str: unknown): string {
-    return rustNormalizeTitleForDedupe(str);
   }
 
   function stableUpdateId(title: unknown, link: unknown): string {
@@ -72,7 +67,6 @@ export function createContentNormalization({ cheerio, maxHtmlBytes }: ContentNor
   return {
     cleanText,
     truncate,
-    normalizeTitleForDedupe,
     stableUpdateId,
     normalizeUpdate,
     safeCheerioLoad,

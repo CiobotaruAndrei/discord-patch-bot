@@ -24,8 +24,8 @@ const UNCURATED_MONGO_ABSENT = [
 ];
 
 const UNCURATED_SOURCE_ABSENT = [
-  "USER_AGENTS", "MAX_HTML_BYTES", "MAX_JSON_BYTES", "levenshtein", "attachMetrics",
-  "fetchGameUpdate", "cleanText", "fetchWithProxy", "cleanEnrichedCache", "stableUpdateId", "normalizeUpdate", "absoluteUrl", "isGoodSteamArticleUrl", "sourceConcurrencyGroup"
+  "USER_AGENTS", "MAX_HTML_BYTES", "MAX_JSON_BYTES", "attachMetrics",
+  "fetchGameUpdate", "cleanText", "fetchWithProxy", "cleanEnrichedCache", "stableUpdateId", "normalizeUpdate", "absoluteUrl", "sourceConcurrencyGroup"
 ];
 
 function flattenedKeysForAssertions(): Record<string, unknown> {

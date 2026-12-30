@@ -7,36 +7,15 @@ const __dirname = __pathDirname(__filename);
 import fs from "fs";
 import path from "path";
 
-interface NativeGameCandidate {
-  key: string;
-  name: string;
-  aliases?: readonly string[];
-}
-
 export interface NativeFuzzyModule {
-  levenshtein(a: string, b: string): number;
-  findGameKeys(text: string, games: NativeGameCandidate[], maxInput: number): unknown;
-  find_game_keys?(text: string, games: NativeGameCandidate[], maxInput: number): unknown;
-  normalizeTitleForDedupe?(value: string): string;
-  normalize_title_for_dedupe?(value: string): string;
   stableUpdateId?(title: string, link: string): string;
   stable_update_id?(title: string, link: string): string;
-  dealPassesFilters?(salePriceNum: number, savingsNum: number, store: string, minDiscountPercent: number, includeFreeGames: boolean, includePaidDiscounts: boolean, maxAbsolutePrice: number, enabledStores: string[]): boolean;
-  deal_passes_filters?(salePriceNum: number, savingsNum: number, store: string, minDiscountPercent: number, includeFreeGames: boolean, includePaidDiscounts: boolean, maxAbsolutePrice: number, enabledStores: string[]): boolean;
   dealHash?(store: string, steamAppId: string, id: string, title: string, salePrice: string, normalPrice: string, savings: string): string;
   deal_hash?(store: string, steamAppId: string, id: string, title: string, salePrice: string, normalPrice: string, savings: string): string;
   cleanText?(text: string): string;
   clean_text?(text: string): string;
-  isGoodSteamArticleUrl?(url: string): boolean;
-  is_good_steam_article_url?(url: string): boolean;
-  extractDateScore?(url: string): number;
-  extract_date_score?(url: string): number;
-  rankListingCandidates?(candidates: Array<{ href: string; text: string; position: number }>, keywords: string[]): number[];
-  rank_listing_candidates?(candidates: Array<{ href: string; text: string; position: number }>, keywords: string[]): number[];
   extractAndRankListingCandidates?(anchors: Array<{ href: string; rawText: string }>, keywords: string[], maxResults: number): Array<{ href: string; text: string }>;
   extract_and_rank_listing_candidates?(anchors: Array<{ href: string; rawText: string }>, keywords: string[], maxResults: number): Array<{ href: string; text: string }>;
-  dedupeAndRankDeals?(candidates: Array<{ title: string; popularityScore: number; fallbackId: string }>, maxDeals: number): number[];
-  dedupe_and_rank_deals?(candidates: Array<{ title: string; popularityScore: number; fallbackId: string }>, maxDeals: number): number[];
   inspectMagic?(bytes: Buffer, filename: string, declaredMime: string): NativeMagicReport;
   inspect_magic?(bytes: Buffer, filename: string, declaredMime: string): NativeMagicReport;
   scanYara?(bytes: Buffer, timeoutMs: number, maxMatches: number): Promise<NativeYaraScanReport>;
@@ -132,7 +111,7 @@ const CRITICAL_NATIVE_HASH_EXPORTS: Array<[keyof NativeFuzzyModule, keyof Native
 ];
 
 function isNativeModule(value: unknown): value is NativeFuzzyModule {
-  return typeof value === "object" && value !== null && typeof Reflect.get(value, "levenshtein") === "function";
+  return typeof value === "object" && value !== null;
 }
 
 export function missingCriticalNativeExports(mod: NativeFuzzyModule): string[] {
@@ -171,7 +150,7 @@ export function loadNativeFuzzy(): NativeFuzzyModule | null {
         }
         NATIVE_FUZZY_LOAD_FAILURES.push({
           file: path.join(dir, file),
-          error: "addon loaded but does not expose `levenshtein` (probably stale build)"
+          error: "addon loaded but it is not a module object (probably stale build)"
         });
       } catch (err) {
         NATIVE_FUZZY_LOAD_FAILURES.push({

@@ -2,57 +2,13 @@ use discord_patch_bot_logic as logic;
 use napi_derive::napi;
 
 #[napi]
-pub fn levenshtein(a: String, b: String) -> u32 {
-  logic::levenshtein(&a, &b) as u32
-}
-
-#[napi]
-pub fn normalize_title_for_dedupe(value: String) -> String {
-  logic::normalize_title_for_dedupe(&value)
-}
-
-#[napi]
 pub fn clean_text(text: String) -> String {
   logic::clean_text(&text)
 }
 
 #[napi]
-pub fn is_good_steam_article_url(url: String) -> bool {
-  logic::is_good_steam_article_url(&url)
-}
-
-#[napi]
-pub fn extract_date_score(url: String) -> f64 {
-  logic::extract_date_score(&url)
-}
-
-#[napi]
 pub fn stable_update_id(title: String, link: String) -> String {
   logic::stable_update_id(&title, &link)
-}
-
-#[napi]
-#[allow(clippy::too_many_arguments)]
-pub fn deal_passes_filters(
-  sale_price_num: f64,
-  savings_num: f64,
-  store: String,
-  min_discount_percent: f64,
-  include_free_games: bool,
-  include_paid_discounts: bool,
-  max_absolute_price: f64,
-  enabled_stores: Vec<String>,
-) -> bool {
-  logic::deal_passes_filters(
-    sale_price_num,
-    savings_num,
-    &store,
-    min_discount_percent,
-    include_free_games,
-    include_paid_discounts,
-    max_absolute_price,
-    &enabled_stores,
-  )
 }
 
 #[napi]
