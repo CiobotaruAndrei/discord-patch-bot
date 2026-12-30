@@ -1,6 +1,7 @@
 "use strict";
 
 import { AuditLogEvent } from "discord.js";
+import { dateNow } from "../../shared/clock.js";
 import { createStructureRestorer, recreateWebhook } from "./structureRestorer.js";
 import { unlessTemporary } from "../../shared/errors.js";
 import { returnToOrder } from "./listPosition.js";
@@ -132,7 +133,7 @@ export function adaptRecoveryGuild(
       const settings = await readGuildSettings(id);
       return {
         version: RAID_SNAPSHOT_VERSION,
-        capturedAt: new Date(),
+        capturedAt: dateNow(),
         channels: await readChannels(guild, () => null),
         roles: await readRoles(guild, () => null),
         webhooks: (await readWebhooks(() => null))?.map(({ creatorId: _creatorId, ...webhook }) => webhook) ?? previous?.webhooks ?? [],

@@ -1,4 +1,5 @@
 "use strict";
+import { dateNow } from "../../shared/clock.js";
 import { toEntryDate } from "../../shared/entryDate.js";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
@@ -47,7 +48,7 @@ export async function saveSuggestedCommand(
 ): Promise<{ record: SuggestedCommandEntry; added: boolean; evicted: string[] }> {
   const record: SuggestedCommandEntry = {
     ...entry,
-    createdAt: new Date()
+    createdAt: dateNow()
   };
   const result = await model.updateOne(
     { guildId, commandName: record.commandName },

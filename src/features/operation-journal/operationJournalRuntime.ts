@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { isOneOf } from "../../shared/unknownValues.js";
 import type { TransactionRunner } from "../../shared/transactionPort.js";
@@ -38,7 +39,7 @@ export function journalResourceVersion(interactionId?: string): string {
   if (interactionId && /^\d+$/.test(interactionId)) {
     return interactionId.padStart(20, "0");
   }
-  const syntheticSnowflake = BigInt(Math.max(0, Date.now() - DISCORD_EPOCH_MS)) << 22n;
+  const syntheticSnowflake = BigInt(Math.max(0, timeNow() - DISCORD_EPOCH_MS)) << 22n;
   return syntheticSnowflake.toString().padStart(20, "0");
 }
 

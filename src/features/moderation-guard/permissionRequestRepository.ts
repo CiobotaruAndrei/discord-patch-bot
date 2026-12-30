@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import { lookupApproval } from "./approvalLookup.js";
 import { decodePermissionRequest } from "./permissionRequestDecoder.js";
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
@@ -90,7 +91,7 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     );
   }
 
-  async function create(input: CreatePermissionRequestInput, now = new Date()): Promise<PermissionRequestRecord | null> {
+  async function create(input: CreatePermissionRequestInput, now = dateNow()): Promise<PermissionRequestRecord | null> {
     await expireStale(input.guildId, now);
     const scope = stripInapplicableFields(input.type, input);
     const record: PermissionRequestRecord = {
@@ -117,7 +118,7 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     guildId: string,
     filters: { status?: PermissionRequestStatus; type?: PermissionRequestType },
     limit: number,
-    now = new Date()
+    now = dateNow()
   ): Promise<PermissionRequestRecord[]> {
     await expireStale(guildId, now);
     const filter: Record<string, unknown> = { guildId };
@@ -132,7 +133,7 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     decision: "approved" | "rejected",
     ownerId: string,
     restriction: ApprovalRestriction = {},
-    now = new Date()
+    now = dateNow()
   ): Promise<PermissionRequestRecord | null> {
     await expireStale(guildId, now);
     const requested = decision === "approved" ? await read(guildId, requestId) : null;
@@ -168,7 +169,7 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     type: PermissionRequestType,
     requesterId: string,
     attempt: PermissionRequestScope,
-    now = new Date(),
+    now = dateNow(),
     batchId: string | null = null
   ): Promise<PermissionRequestRecord | null> {
     await expireStale(guildId, now);
@@ -211,7 +212,7 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     type: PermissionRequestType,
     requesterId: string,
     attempts: readonly PermissionRequestScope[],
-    now = new Date()
+    now = dateNow()
   ): Promise<PermissionRequestRecord[] | null> {
     const batchId = `${guildId}:${now.getTime()}:${claimSequence()}`;
     const claimed: PermissionRequestRecord[] = [];
@@ -249,7 +250,7 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     );
   }
 
-  async function cancelUndelivered(guildId: string, requestId: string, now = new Date()): Promise<boolean> {
+  async function cancelUndelivered(guildId: string, requestId: string, now = dateNow()): Promise<boolean> {
     const result = await model.updateOne(
       { _id: requestId, guildId, status: "pending" },
       { $set: { status: "cancelled", cancelReason: DELIVERY_FAILED_REASON, respondedAt: now, expiresAt: null } }
@@ -264,7 +265,7 @@ export function createPermissionRequestRepository(model: PermissionRequestModelL
     );
   }
 
-  async function countActive(guildId: string, now = new Date()): Promise<number> {
+  async function countActive(guildId: string, now = dateNow()): Promise<number> {
     await expireStale(guildId, now);
     const active = asRecords(await model
       .find({ guildId, status: { $in: ["pending", "approved"] }, expiresAt: { $gt: now } })

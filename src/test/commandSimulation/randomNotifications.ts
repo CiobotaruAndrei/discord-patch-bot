@@ -1,3 +1,4 @@
+import { dateNow, timeNow } from "../../shared/clock.js";
 import { recordsIn, textOf } from "../../shared/unknownValues.js";
 import type { SourceRegistryApi } from "../../sources/sourceRegistryFactory.js";
 import type { SteamAppDetailsSummary } from "../../sources/sourceApis.js";
@@ -27,7 +28,8 @@ const FUTURE_GAMES = 5;
 const FUTURE_APP_ID = 700_000;
 const YOUTUBE_CHANNEL_ID = "UCxxxxxxxxxxxxxxxxxxxxxx";
 const FINAL_CYCLES = 12;
-const CYCLES_PER_DAY = 25;
+const FINAL_DAYS = 4;
+const DAY_MS = 86_400_000;
 const OUTAGES: readonly OutageKind[] = ["baza de date", "erori Discord", "limitari Discord"];
 const STORES = ["Steam", "Epic Games", "GOG"];
 export const NEWS_MARK = /noutatea-[a-z]+-\d+/g;
@@ -79,7 +81,7 @@ export function createChangingSources(random: () => number): ChangingSources {
       game, error: null, outcome: "ok",
       latest: {
         id: publication?.mark ?? `vechi-${game.key}`, title: publication?.mark ?? `Patch vechi ${game.name}`, link: `https://example.com/${game.key}`,
-        excerpt: "Schimbari", fullText: "Text de proba.", image: null, thumbnail: null, timestamp: new Date(Date.now()).toISOString()
+        excerpt: "Schimbari", fullText: "Text de proba.", image: null, thumbnail: null, timestamp: dateNow().toISOString()
       }
     };
   }
@@ -129,7 +131,7 @@ export function createChangingSources(random: () => number): ChangingSources {
     }),
     publishVideo() {
       const publication = publish();
-      videos.push({ id: String(sequence).padStart(11, "v"), mark: publication.mark, publishedAt: new Date().toISOString() });
+      videos.push({ id: String(sequence).padStart(11, "v"), mark: publication.mark, publishedAt: dateNow().toISOString() });
       return publication;
     },
     publishDlc() {
@@ -156,7 +158,7 @@ export function createChangingSources(random: () => number): ChangingSources {
       deals.push({
         id: `deal-${sequence}`, title: publication.mark, link: `https://store.steampowered.com/app/${appId}`, store: STORES[sequence % STORES.length],
         appId, steamAppID: appId, normalPrice: "40.00", salePrice: "10.00", savings: "75", currency: "EUR", totalReviews: 12_000, qualityScore: 88,
-        popularityScore: 90, endsAt: new Date(Date.now() + 30 * 86_400_000), endDateStr: "", enriched: true, thumbnail: null, image: null
+        popularityScore: 90, endsAt: new Date(timeNow() + 30 * DAY_MS), endDateStr: "", enriched: true, thumbnail: null, image: null
       });
       return publication;
     },
@@ -181,8 +183,6 @@ function deliveredMarks(activity: DiscordActivity): string[] {
 }
 
 export interface DeliveryQueue {
-  makeDue(): Promise<unknown>;
-  startNextDay(): Promise<unknown>;
   watchPrice(gameName: string): Promise<unknown>;
   abandonedMarks(): Promise<readonly string[]>;
 }
@@ -216,7 +216,6 @@ export async function runRandomNotifications(
 
   async function cycle(outage: OutageKind | null, shouldAbort?: () => boolean): Promise<void> {
     simulation.passTime(BETWEEN_CYCLES_MS);
-    await queue.makeDue();
     const work = async (): Promise<void> => {
       const { activity, problems: found } = await simulation.runPeriodicChecks(shouldAbort);
       if (!outage) problems.push(...found.filter(problem => !problem.includes("sursa simulata nu raspunde")));
@@ -264,11 +263,11 @@ export async function runRandomNotifications(
       if (digestOn) await run("start daily-digest", { ora: 0 });
       else await run("stop daily-digest");
     }
-    if (index % CYCLES_PER_DAY === 0) await queue.startNextDay();
     await cycle(random() < OUTAGE_SHARE ? OUTAGES[Math.floor(random() * OUTAGES.length)] : null, random() < SHUTDOWN_SHARE ? shutdownDuringCycle() : undefined);
   }
-  for (let index = 0; index < FINAL_CYCLES; index += 1) {
-    await queue.startNextDay();
+  for (let index = 0; index < FINAL_CYCLES; index += 1) await cycle(null);
+  for (let day = 0; day < FINAL_DAYS; day += 1) {
+    simulation.passTime(DAY_MS - BETWEEN_CYCLES_MS);
     await cycle(null);
   }
 

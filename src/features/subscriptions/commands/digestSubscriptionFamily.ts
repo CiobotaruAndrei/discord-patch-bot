@@ -1,3 +1,4 @@
+import { dateNow } from "../../../shared/clock.js";
 import type { DiscordChannel, SubscriptionFamily, SubscriptionInteraction, SubscriptionInteractionDeps } from "./subscriptionCommandContracts.js";
 import { isTimeZone } from "../../../shared/localDay.js";
 import { disableDigest, enableDigest } from "../../daily-digest/digestSettingsRepository.js";
@@ -9,7 +10,7 @@ import { refusal, success } from "../../../shared/commandReply.js";
 
 const LOCAL_TIME_ZONE = "Europe/Bucharest";
 
-export function createDigestSubscriptionFamily(deps: SubscriptionInteractionDeps, now: () => Date = () => new Date()): SubscriptionFamily {
+export function createDigestSubscriptionFamily(deps: SubscriptionInteractionDeps, now: () => Date = dateNow): SubscriptionFamily {
   const { GuildModel, OP_UPDATE_OPTS, safeEdit } = deps;
 
   async function start(interaction: SubscriptionInteraction, guildId: string, channel: DiscordChannel) {

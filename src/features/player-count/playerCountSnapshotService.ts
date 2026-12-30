@@ -1,6 +1,7 @@
 "use strict";
 
 import type { PeriodicCheck } from "../notification-delivery/periodicCheck.js";
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 export type { PlayerCountSnapshot, PlayerCountHistoryPoint, PlayerCountRecord, PlayerCountEndpoints } from "./playerCountTypes.js";
 
@@ -146,7 +147,7 @@ function createPlayerCountSnapshotService(deps: PlayerCountSnapshotDeps) {
 
   async function persistPoint(game: GameConfig, players: SteamCurrentPlayersLike, client?: NotificationDiscordClient | null): Promise<boolean> {
     const appId = String(game.appId);
-    const fetchedAt = new Date();
+    const fetchedAt = dateNow();
     await Promise.all([
       PlayerCountSnapshotModel.updateOne(
         { _id: appId },

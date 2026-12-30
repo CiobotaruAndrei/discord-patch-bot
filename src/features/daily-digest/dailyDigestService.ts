@@ -1,3 +1,4 @@
+import { dateNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { GuildFindModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { GameConfig } from "../../config/configTypes.js";
@@ -54,7 +55,7 @@ interface Release {
 
 export function createDailyDigestService(deps: DailyDigestServiceDeps) {
   const { GuildModel, logger, transientErrorMessage } = deps;
-  const now = deps.now ?? (() => new Date());
+  const now = deps.now ?? dateNow;
 
   function pendingUpdateLines(guild: GuildSettings, gameNames: ReadonlyMap<string, string>, at: Date): DigestLine<DigestUpdate>[] {
     if (guild.subscribed !== true || !guild.notificationChannelId) return [];

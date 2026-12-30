@@ -16,6 +16,7 @@ import {
   restrictionFromModal,
   unreadableRestriction
 } from "../permissionRequestApproval.js";
+import { timeNow } from "../../../shared/clock.js";
 import {
   displayPermissionRequest,
   orderPermissionRequests,
@@ -81,7 +82,7 @@ const MODAL_TIMEOUT_MS = 5 * 60 * 1000;
 const MODAL_VALUE_MAX_LENGTH = 1000;
 
 function newRequestId(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return `${timeNow().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 function isOwner(interaction: Interaction): Promise<boolean> {
@@ -146,7 +147,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     let restriction = {};
     let modalSubmission: ModalSubmission | null = null;
     if (decision === "approve" && interaction.showModal && interaction.awaitModalSubmit) {
-      const modalId = `permission-request-modal:${requestId}:${Date.now().toString(36)}`;
+      const modalId = `permission-request-modal:${requestId}:${timeNow().toString(36)}`;
       const modal = restrictionModal(pending, modalId);
       await interaction.showModal(modal);
       const submission = await interaction.awaitModalSubmit({
@@ -222,7 +223,7 @@ function buildCommandHandler(deps: Deps): CommandHandler<Interaction> {
     if (isPermissionRequestType(typeOption)) filters.type = typeOption;
     const responder = await deferEphemeralResponder(interaction);
     const records = await repository.list(guild.id, filters, 200);
-    const ordered = orderPermissionRequests(records, Date.now());
+    const ordered = orderPermissionRequests(records, timeNow());
     return sendTextPages(responder, ordered.map(displayPermissionRequest), tr`Nu exista cereri de securitate.`, true);
   }
 

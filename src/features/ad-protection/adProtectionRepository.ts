@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import { decodeAdAttempt, decodeAdRequest } from "./adRecordDecoders.js";
 import { createdDocument, updatedDocument } from "../../shared/persistenceOutcome.js";
 import { AD_STRIKE_LIMIT, scopeMatchesAdApproval, strikeOutcome } from "./adRequestTypes.js";
@@ -49,7 +50,7 @@ export function createAdProtectionRepository(requests: AdRequestModelLike, attem
     );
   }
 
-  async function createRequest(input: CreateAdRequestInput, now = new Date()): Promise<AdRequestRecord | null> {
+  async function createRequest(input: CreateAdRequestInput, now = dateNow()): Promise<AdRequestRecord | null> {
     await expireStale(input.guildId, now);
     const record: AdRequestRecord = {
       _id: input.requestId,
@@ -76,7 +77,7 @@ export function createAdProtectionRepository(requests: AdRequestModelLike, attem
     return decodeAdRequest(await requests.findOne({ _id: requestId, guildId }).lean());
   }
 
-  async function listRequests(guildId: string, limit = 50, now = new Date()): Promise<AdRequestRecord[]> {
+  async function listRequests(guildId: string, limit = 50, now = dateNow()): Promise<AdRequestRecord[]> {
     await expireStale(guildId, now);
     const documents = await requests.find({ guildId }).sort({ requestedAt: -1 }).limit(limit).lean();
     return documents.flatMap(document => decodeAdRequest(document) ?? []);
@@ -87,7 +88,7 @@ export function createAdProtectionRepository(requests: AdRequestModelLike, attem
     requestId: string,
     decision: Extract<AdRequestStatus, "approved" | "rejected">,
     ownerId: string,
-    now = new Date()
+    now = dateNow()
   ): Promise<AdRequestRecord | null> {
     await expireStale(guildId, now);
     const result = await requests.updateOne(
@@ -109,7 +110,7 @@ export function createAdProtectionRepository(requests: AdRequestModelLike, attem
     guildId: string,
     requesterId: string,
     fingerprint: string,
-    now = new Date()
+    now = dateNow()
   ): Promise<AdRequestRecord | null> {
     await expireStale(guildId, now);
     const candidates = await requests
@@ -159,7 +160,7 @@ export function createAdProtectionRepository(requests: AdRequestModelLike, attem
     userId: string,
     channelId: string | null,
     summary: string,
-    now = new Date(),
+    now = dateNow(),
     deleted = true
   ): Promise<StrikeOutcome> {
     const deletedIncrement = deleted ? 1 : 0;

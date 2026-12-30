@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import type { YouTubeErrorEntry } from "./youtubeTypes.js";
 
 export interface GuildYoutubeErrorRecord {
@@ -36,7 +37,7 @@ export async function recordYoutubeError(
     channelId: entry.channelId || "",
     channelName: entry.channelName || "",
     message: entry.message || "",
-    at: new Date()
+    at: dateNow()
   });
   const overflow = await model.find({ guildId }).sort({ at: -1 }).skip(YOUTUBE_ERROR_LIMIT).limit(YOUTUBE_ERROR_LIMIT).lean();
   if (overflow.length > 0) {

@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import { sliceOf } from "../../shared/guildDomainSliceStore.js";
 import { createGuildLanguages } from "../../shared/language/guildLanguage.js";
 
@@ -58,7 +59,7 @@ export function createGuildSettings({ env, GuildModel, guildSettingsBus, guildSl
   }
 
   async function getGuildSettings(guildId: string): Promise<GuildSettings | null> {
-    const now = Date.now();
+    const now = timeNow();
     const cached = guildSettingsCache.get(guildId);
     if (cached && cached.expiresAt > now) {
       touchEntry(guildId, cached);
@@ -84,7 +85,7 @@ export function createGuildSettings({ env, GuildModel, guildSettingsBus, guildSl
   }
 
   function cleanGuildCache(): void {
-    const now = Date.now();
+    const now = timeNow();
     for (const [key, value] of guildSettingsCache.entries()) {
       if (value.expiresAt < now) guildSettingsCache.delete(key);
     }

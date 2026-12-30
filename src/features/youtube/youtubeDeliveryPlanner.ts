@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import { escapeInlineText } from "../../shared/discordText.js";
 import type { YouTubeChannelSubscription } from "../guild-config/youtubeSettingsTypes.js";
 import type { YouTubeVideo, YouTubeVideoMetadata } from "./youtubeTypes.js";
@@ -28,7 +29,7 @@ export function buildYouTubeEmbed(item: PreparedVideo): Record<string, unknown> 
       { name: tr`Durata`, value: duration, inline: true },
       { name: tr`Canal`, value: `[${escapeInlineText(item.channel.channelName, 100)}](${item.channel.channelUrl})`, inline: true }
     ],
-    timestamp: item.video.publishedAt || new Date().toISOString()
+    timestamp: item.video.publishedAt || dateNow().toISOString()
   };
 }
 

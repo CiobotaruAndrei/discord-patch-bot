@@ -1,3 +1,4 @@
+import { dateNow } from "./clock.js";
 import { changedDocument } from "./persistenceOutcome.js";
 import { errorText, fallbackVersion } from "./operationJournalContracts.js";
 
@@ -9,7 +10,6 @@ import type {
 
 interface OperationJournalStoreDeps {
   JournalModel: OperationJournalModelLike;
-  now: () => Date;
   ownerId: string;
   leaseMs: number;
   maxAttempts: number;
@@ -17,7 +17,7 @@ interface OperationJournalStoreDeps {
 }
 
 function createOperationJournalStore(deps: OperationJournalStoreDeps) {
-  const { JournalModel, now, ownerId, leaseMs, maxAttempts } = deps;
+  const { JournalModel, ownerId, leaseMs, maxAttempts } = deps;
 
   function leaseGuard(entry: OperationJournalDoc): Record<string, unknown> {
     return {
@@ -72,7 +72,7 @@ function createOperationJournalStore(deps: OperationJournalStoreDeps) {
     const result = await JournalModel.updateOne(
       leaseGuard(entry),
       {
-        $set: { status, lastError, lockedBy: null, lockedUntil: null, updatedAt: now() }
+        $set: { status, lastError, lockedBy: null, lockedUntil: null, updatedAt: dateNow() }
       }
     );
     if (!changedDocument(result)) {
@@ -85,7 +85,7 @@ function createOperationJournalStore(deps: OperationJournalStoreDeps) {
     await JournalModel.updateOne(
       leaseGuard(entry),
       {
-        $set: { status, lastError: errorText(err), lockedBy: null, lockedUntil: null, updatedAt: now() }
+        $set: { status, lastError: errorText(err), lockedBy: null, lockedUntil: null, updatedAt: dateNow() }
       }
     );
   }

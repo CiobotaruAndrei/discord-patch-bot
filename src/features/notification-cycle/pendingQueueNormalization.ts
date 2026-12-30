@@ -1,8 +1,9 @@
+import { dateNow } from "../../shared/clock.js";
 import { dateOrNull, isRecord, listOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import type { PendingDiscount, PendingUpdate } from "../guild-config/notificationSettingsTypes.js";
 
 function coerceValidDate(raw: unknown): Date {
-  return (raw === "" ? null : dateOrNull(raw)) ?? new Date();
+  return (raw === "" ? null : dateOrNull(raw)) ?? dateNow();
 }
 
 function countOf(value: unknown): number {

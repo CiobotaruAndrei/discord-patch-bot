@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import type { BotMetrics } from "./metricsTypes.js";
 
 function createMetrics(): BotMetrics {
@@ -74,7 +75,7 @@ function createMetrics(): BotMetrics {
     jobDurations: {},
     mongoDurations: {},
     sourceRequestDurations: {},
-    startedAt: Date.now()
+    startedAt: timeNow()
   };
 }
 

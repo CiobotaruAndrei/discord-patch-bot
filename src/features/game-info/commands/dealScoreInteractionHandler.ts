@@ -1,4 +1,5 @@
 "use strict";
+import { timeNow } from "../../../shared/clock.js";
 import { embedTitle } from "./gameInfoEmbedPrimitives.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import { catalogFor } from "../../../config/gameCatalog.js";
@@ -132,7 +133,7 @@ export async function selectBestDeal(
     let history = summarizeDealPriceHistory([]);
     if (port.readDealPriceHistory) {
       try {
-        const points = await port.readDealPriceHistory(deal, currency, new Date(Date.now() - 365 * 86_400_000));
+        const points = await port.readDealPriceHistory(deal, currency, new Date(timeNow() - 365 * 86_400_000));
         history = summarizeDealPriceHistory(points);
       } catch (error) {
         port.logger("WARN", "DEAL_PRICE_HISTORY", "Istoricul pretului nu a putut fi citit", error);

@@ -1,4 +1,5 @@
 import type * as Mongoose from "mongoose";
+import { dateNow } from "../../shared/clock.js";
 
 interface GuildModerationSchemasDeps {
   mongoose: typeof Mongoose;
@@ -58,7 +59,7 @@ export function buildGuildModerationSchemas({ mongoose }: GuildModerationSchemas
     moderationMutes: { type: [moderationRecordSchema], default: [] },
     moderationWarnings: { type: [warningRecordSchema], default: [] },
     moderationWarnBanLimit: { type: Number, default: 0, min: 0 }
-  }, { versionKey: false, timestamps: true });
+  }, { versionKey: false, timestamps: { currentTime: dateNow } });
 
   return { moderationRecordSchema, warningRecordSchema, lockedChannelPermissionSchema, botObservationSchema, guildModerationStateSchema };
 }

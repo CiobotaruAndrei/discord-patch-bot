@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { ModerationGuildModel } from "./moderationModel.js";
 import { getModerationState } from "./moderationStateReader.js";
@@ -21,7 +22,7 @@ export function createModerationLifecycleRuntime(GuildModel: ModerationGuildMode
     const members = await guild.members.fetch();
     const activeDiscordIds = new Set<string>();
     const presentIds = new Set<string>();
-    const now = Date.now();
+    const now = timeNow();
     for (const member of members.values()) {
       presentIds.add(member.id);
       const expiresAt = member.communicationDisabledUntil?.getTime() ?? 0;

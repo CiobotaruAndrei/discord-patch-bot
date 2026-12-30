@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import { waitFor } from "../../shared/wait.js";
 import { errorMessage, isTemporaryDiscordError } from "../../shared/errors.js";
 import { createRaidIncidentRepository } from "./antiRaidIncidentRepository.js";
@@ -95,7 +96,7 @@ function pendingChannels(incident: RaidIncidentRecord, step: InterventionStep): 
 
 export function createRaidIntervention(deps: InterventionDeps) {
   const incidents = createRaidIncidentRepository(deps.RaidIncidentModel);
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
   const wait = deps.wait ?? waitFor;
   const retryAttempts = deps.retryAttempts ?? DEFAULT_RETRY_ATTEMPTS;
   const retryDelayMs = deps.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS;

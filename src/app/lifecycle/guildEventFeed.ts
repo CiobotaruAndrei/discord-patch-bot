@@ -1,4 +1,5 @@
 import { captureSnapshot, type ProtectedResourceSnapshot } from "../../features/resource-state/resourceState.js";
+import { timeNow } from "../../shared/clock.js";
 import { identifierAt } from "../../shared/discordGuildReading.js";
 import { recordOf } from "../../shared/unknownValues.js";
 import type { LifecycleDiscordDeletedChannel, LifecycleDiscordGuildMember, LifecycleDiscordRole, LifecycleEventClient } from "./lifecycleContracts.js";
@@ -57,7 +58,7 @@ export interface GuildEventFeed {
 function readMember(member: LifecycleDiscordGuildMember): MemberEvent | null {
   const guildId = member.guild?.id;
   const memberId = member.user?.id ?? member.id;
-  return guildId && memberId ? { guildId, at: Date.now(), memberId, bot: member.user?.bot === true, member } : null;
+  return guildId && memberId ? { guildId, at: timeNow(), memberId, bot: member.user?.bot === true, member } : null;
 }
 
 function readResource<Resource>(resource: Resource): ResourceEvent<Resource> | null {
@@ -65,7 +66,7 @@ function readResource<Resource>(resource: Resource): ResourceEvent<Resource> | n
   const guildId = identifierAt(guild, "id");
   const resourceId = identifierAt(resource, "id");
   if (!guildId || !resourceId) return null;
-  return { guildId, at: Date.now(), guild, resourceId, resource, managed: managed === true, state: captureSnapshot(resource) };
+  return { guildId, at: timeNow(), guild, resourceId, resource, managed: managed === true, state: captureSnapshot(resource) };
 }
 
 function readUpdate<Resource>(previous: Resource, next: Resource | undefined): ResourceUpdateEvent<Resource> | null {

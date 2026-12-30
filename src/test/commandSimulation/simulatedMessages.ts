@@ -1,3 +1,4 @@
+import { dateNow, timeNow } from "../../shared/clock.js";
 import { listOf } from "../../shared/unknownValues.js";
 import { SIMULATED_IDS, type SimulatedGuild } from "./simulatedGuild.js";
 
@@ -30,8 +31,8 @@ export function createSimulatedMessages(guild: SimulatedGuild): SimulatedMessage
       const member = guild.members.find(candidate => candidate.user.id === authorId);
       sequence = (sequence + 1n) % 4_000_000n;
       const message = {
-        id: String((BigInt(Date.now() - DISCORD_EPOCH_MS) << 22n) + sequence), channel_id: channelId, guild_id: SIMULATED_IDS.guild,
-        author: member?.user, member: { ...member, roles: listOf(member?.roles) }, content, timestamp: new Date(Date.now()).toISOString(), edited_timestamp: null,
+        id: String((BigInt(timeNow() - DISCORD_EPOCH_MS) << 22n) + sequence), channel_id: channelId, guild_id: SIMULATED_IDS.guild,
+        author: member?.user, member: { ...member, roles: listOf(member?.roles) }, content, timestamp: dateNow().toISOString(), edited_timestamp: null,
         tts: false, mention_everyone: false, mentions: [], mention_roles: [], attachments: [], embeds: [], components: [], pinned: false, type: 0, flags: 0
       };
       stored.unshift(message);

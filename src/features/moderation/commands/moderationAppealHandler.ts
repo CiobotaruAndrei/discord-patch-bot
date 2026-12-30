@@ -1,3 +1,4 @@
+import { dateNow, timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { APPEAL_BUTTONS } from "../../command-routing/buttonIds.js";
 import { isCommand, matchesCommandAnywhere, matchesGuildCommand, readInteractionSource } from "../../command-routing/commandMatch.js";
@@ -116,7 +117,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
       return errorMessage(error);
     }
     if (!appealText) return tr`Scrie de ce crezi ca sanctiunea este o greseala.`;
-    if (!(await cases.submitAppeal(record._id, record.userId, appealText, new Date()))) return alreadyContested();
+    if (!(await cases.submitAppeal(record._id, record.userId, appealText, dateNow()))) return alreadyContested();
     await forwardAppeal(interaction, record, appealText).catch((error: unknown) => {
       deps.logger("WARN", "MODERATION_APPEAL", "Contestatia este salvata, dar nu a putut fi anuntata in canalul moderatorilor", errorDetail(error));
     });
@@ -167,7 +168,7 @@ function buildCommandHandler(deps: AppealDeps): CommandHandler<AppealInteraction
     if (record.appealStatus !== "none") return interaction.reply(ephemeral(alreadyContested()));
     if (!interaction.showModal || !interaction.awaitModalSubmit) return interaction.reply(ephemeral(tr`Contestatia nu poate fi scrisa acum. Reincearca.`));
 
-    const modalId = `moderation-appeal-text:${record._id}:${Date.now().toString(36)}`;
+    const modalId = `moderation-appeal-text:${record._id}:${timeNow().toString(36)}`;
     await interaction.showModal(appealModal(modalId));
     const submit = await interaction.awaitModalSubmit({
       time: MODAL_TIMEOUT_MS,

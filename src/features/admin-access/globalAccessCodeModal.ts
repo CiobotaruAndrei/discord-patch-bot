@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import globalAccessCode from "./globalAccessCode.js";
 import { commandAuditName, guildIdOf } from "./adminAccessResolver.js";
 import type {
@@ -64,7 +65,7 @@ export async function promptGlobalAccessCode<T extends AdminGuardInteraction>(ta
     await defaultRequireGuildAdmin.rejectNonAdmin(interaction);
     return null;
   }
-  const customId = `global-access-code:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+  const customId = `global-access-code:${timeNow()}:${Math.random().toString(36).slice(2, 8)}`;
   const input = new TextInputBuilder()
     .setCustomId(ACCESS_CODE_MODAL_INPUT_ID)
     .setLabel(tr`Cod de acces`)

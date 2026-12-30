@@ -1,4 +1,5 @@
 import type * as Mongoose from "mongoose";
+import { timeNow } from "../../shared/clock.js";
 
 interface YoutubeErrorLogSchemasDeps {
   mongoose: typeof Mongoose;
@@ -10,7 +11,7 @@ export function buildYoutubeErrorLogSchemas({ mongoose }: YoutubeErrorLogSchemas
     channelId: { type: String, default: "" },
     channelName: { type: String, default: "" },
     message: { type: String, default: "" },
-    at: { type: Date, default: Date.now }
+    at: { type: Date, default: timeNow }
   }, { minimize: false });
   guildYoutubeErrorSchema.index({ guildId: 1, at: -1 }, { background: true });
 

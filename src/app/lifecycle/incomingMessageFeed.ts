@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import { readIncomingMessage, type IncomingMessage } from "../../shared/incomingMessage.js";
 import type { LifecycleDiscordMessage, LifecycleEventClient } from "./lifecycleContracts.js";
 
@@ -12,7 +13,7 @@ export interface IncomingMessageFeed {
 
 function memberEditedContent(previous: LifecycleDiscordMessage, next: LifecycleDiscordMessage): boolean {
   if (next.author?.bot === true) return false;
-  if (previous.partial === true) return typeof next.editedTimestamp === "number" && Date.now() - next.editedTimestamp <= FRESH_EDIT_WINDOW_MS;
+  if (previous.partial === true) return typeof next.editedTimestamp === "number" && timeNow() - next.editedTimestamp <= FRESH_EDIT_WINDOW_MS;
   return (previous.content ?? "") !== (next.content ?? "");
 }
 

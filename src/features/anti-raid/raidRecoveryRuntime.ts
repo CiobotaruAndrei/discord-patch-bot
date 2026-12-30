@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { createRaidSnapshotRepository } from "./raidSnapshotRepository.js";
 import { memberOf } from "../../shared/unknownValues.js";
@@ -96,7 +97,7 @@ const SHAPES_ORDER: ReadonlySet<RecoveryOperationKind> = new Set<RecoveryOperati
 
 export function createRaidRecoveryRuntime(deps: RaidRecoveryDeps) {
   const snapshots = createRaidSnapshotRepository(deps.RaidSnapshotModel);
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
 
   async function refreshBaseline(guild: RecoveryGuildPort): Promise<boolean> {
     const lookup = await snapshots.readBaseline(guild.id).then(found => ({ found })).catch(() => null);

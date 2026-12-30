@@ -1,6 +1,7 @@
 "use strict";
 
 import { AuditLogEvent } from "discord.js";
+import { timeNow } from "../../shared/clock.js";
 import { recordOf, textOf } from "../../shared/unknownValues.js";
 import { asyncMethodOf, hasMethod, recordsInCollection } from "../../shared/objectMethods.js";
 import { findChangeAuthor } from "../../shared/changeAuthor.js";
@@ -48,7 +49,7 @@ export async function readGuildWebhookBaseline(guild: unknown): Promise<WebhookB
 
 export function adaptWebhookGuardChannel(
   channel: unknown,
-  now: () => number = Date.now,
+  now: () => number = timeNow,
   wait?: (ms: number) => Promise<void>
 ): WebhookGuardChannel | null {
   const { guild } = recordOf(channel);

@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { waitFor } from "../../shared/wait.js";
 import { decideChange, sanctionRefusedChange } from "../moderation-guard/guardedChangeReview.js";
@@ -45,7 +46,7 @@ export interface BotAddSecurityRuntimeDeps {
 }
 
 export function createBotAddSecurityRuntime(deps: BotAddSecurityRuntimeDeps) {
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
   const approvals = deps.PermissionRequestModel
     ? createPermissionRequestRepository(deps.PermissionRequestModel)
     : null;

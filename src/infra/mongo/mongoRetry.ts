@@ -30,6 +30,8 @@ interface OperationPolicy<T> {
 
 export type RepeatOperation = <T>(attempt: () => Promise<T>, policy: OperationPolicy<T>) => Promise<T>;
 
+const PROOF_PAUSES_MS: readonly number[] = [1_000, 2_000, 4_000];
+
 type FailureOutcome = "final" | "notApplied" | "unknown";
 
 const NOT_APPLIED_CODES: ReadonlySet<unknown> = new Set([112, 10107, 13435, 13436]);
@@ -87,6 +89,17 @@ export function createMongoRetry({ mongoose, logger, env }: MongoRetryContext) {
     await waitFor(waitMs);
   }
 
+  async function proveApplied<T>(findApplied: () => Promise<T | undefined>): Promise<T | undefined> {
+    for (const pauseMs of PROOF_PAUSES_MS) {
+      try {
+        return await findApplied();
+      } catch {
+        await waitFor(pauseMs);
+      }
+    }
+    return findApplied().catch(() => undefined);
+  }
+
   function giveUp(err: unknown): never {
     if (err instanceof Error) exhausted.add(err);
     throw err;
@@ -104,14 +117,14 @@ export function createMongoRetry({ mongoose, logger, env }: MongoRetryContext) {
       }
       const { error } = settled;
       if (unanswered && isDuplicateKeyError(error)) {
-        const applied = await findApplied?.();
+        const applied = findApplied ? await proveApplied(findApplied) : undefined;
         if (applied === undefined) throw unanswered.error;
         return applied;
       }
       const outcome = failureOutcome(error);
       if (outcome === "final" || (outcome === "unknown" && !repeatable)) throw error;
       if (outcome === "unknown") unanswered = { error };
-      if (i >= retries) return await (unanswered ? findApplied?.().catch(() => undefined) : undefined) ?? giveUp(error);
+      if (i >= retries) return (unanswered && findApplied ? await proveApplied(findApplied) : undefined) ?? giveUp(error);
       await pauseBeforeRetry(label, i, retries, error);
     }
   };

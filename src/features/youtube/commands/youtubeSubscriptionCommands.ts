@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../../shared/clock.js";
 import { escapeInlineText } from "../../../shared/discordText.js";
 import type { YouTubeChannelSubscription } from "../../guild-config/youtubeSettingsTypes.js";
 import type { DiscordInteraction, YouTubeInteractionDeps } from "./youtubeCommandTypes.js";
@@ -38,7 +39,7 @@ export function createYouTubeSubscriptionCommands(deps: YouTubeInteractionDeps) 
       return safeEdit(interaction, notice(tr`**${escapeInlineText(resolved.channelName, 100)}** este deja urmarit.`));
     }
     const videos = await fetchYouTubeFeed(resolved);
-    const now = new Date();
+    const now = dateNow();
     const olderVideos = videos.filter(video => !isRecentYouTubeVideo(video, now));
     await seedSeenVideos(guildId, resolved.channelId, olderVideos);
     const subscription: YouTubeChannelSubscription = {

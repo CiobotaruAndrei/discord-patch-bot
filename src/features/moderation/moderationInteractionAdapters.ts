@@ -2,6 +2,7 @@
 
 import { PermissionFlagsBits } from "discord.js";
 
+import { timeNow } from "../../shared/clock.js";
 import { isBanMissingError, isMemberMissingError } from "../../shared/errors.js";
 import { MAX_TIMEOUT_DAYS, type ModerationBotPermission, type ModerationTarget } from "./moderationSanctionUseCase.js";
 import type { DiscordReplyPayload } from "../../shared/discordReplyPayload.js";
@@ -88,7 +89,7 @@ function memberAsTarget(guild: ModerationGuild, actor: ModerationActor, member: 
     canTimeout: typeof member.timeout === "function",
     canKick: typeof member.kick === "function",
     canBan: typeof member.ban === "function",
-    isTimedOut: (member.communicationDisabledUntilTimestamp ?? 0) > Date.now(),
+    isTimedOut: (member.communicationDisabledUntilTimestamp ?? 0) > timeNow(),
     timeout: (duration, reason) => member.timeout?.(duration, reason) ?? Promise.resolve(undefined),
     kick: reason => member.kick?.(reason) ?? Promise.resolve(undefined),
     ban: reason => member.ban?.({ reason }) ?? Promise.resolve(undefined)

@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow, timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../../command-routing/commandMatch.js";
 import type {
@@ -109,7 +110,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
   });
 
   function operationKey(interaction: DiscordInteraction, kind: string, subject: string): string {
-    return `${kind}:${interaction.guild?.id || "unknown"}:${interaction.id || `${interaction.user?.id || "unknown"}:${Date.now()}`}:${subject}`;
+    return `${kind}:${interaction.guild?.id || "unknown"}:${interaction.id || `${interaction.user?.id || "unknown"}:${timeNow()}`}:${subject}`;
   }
 
   async function handleAdd(interaction: DiscordInteraction, guildId: string): Promise<unknown> {
@@ -124,7 +125,7 @@ function createBackupInteractionHandler(deps: BackupInteractionDeps) {
     const backup = {
       name: normalizedName,
       createdBy: interaction.user?.id || "",
-      createdAt: new Date(),
+      createdAt: dateNow(),
       snapshot: buildConfigSnapshot(settings)
     };
     await operationJournal.runJournaled(operationKey(interaction, BACKUP_SAVE_KIND, backup.name), BACKUP_SAVE_KIND, {

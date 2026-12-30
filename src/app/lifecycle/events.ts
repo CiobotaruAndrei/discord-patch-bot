@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { BotRole } from "../../shared/botRole.js";
 import type { GameConfig } from "../../config/configTypes.js";
@@ -148,7 +149,7 @@ function registerDiscordEvents({
       const commandName = interaction.isChatInputCommand?.() === true && typeof interaction.commandName === "string"
         ? interaction.commandName
         : "";
-      const startedAt = Date.now();
+      const startedAt = timeNow();
       try {
         const reqId = crypto.randomBytes(6).toString("hex");
         await requestContext.run({ requestId: reqId }, async () => {
@@ -161,7 +162,7 @@ function registerDiscordEvents({
         await replyInteractionError(interaction);
       } finally {
         if (commandName) {
-          metrics.command.ran(commandName, Date.now() - startedAt);
+          metrics.command.ran(commandName, timeNow() - startedAt);
         }
       }
     })()));

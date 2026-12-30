@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { createKeyedSerial } from "../../shared/keyedSerial.js";
 import { decideChange, escalateRefusedInRaid, isTrustedAuthor, readGuardState, sanctionRefusedChange, type GuardSituationReader, type RefusedChange, type ReportRaidActor } from "../moderation-guard/guardedChangeReview.js";
@@ -67,7 +68,7 @@ const REASON = msg("Protectie moderation-guard: webhook modificat fara aprobare 
 
 export function createWebhookGuardRuntime(deps: WebhookGuardDeps) {
   const snapshots = createWebhookSnapshotRepository(deps.WebhookSnapshotModel);
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
   const inOrder = createKeyedSerial();
 
   async function capture(channel: Pick<WebhookGuardChannel, "guildId" | "channelId">, entries: readonly WebhookSnapshotEntry[], stillUnresolved = false): Promise<void> {

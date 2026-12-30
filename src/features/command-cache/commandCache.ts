@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { createRuntimeLimits, type RuntimeLimitsEnv } from "./runtimeLimits.js";
 import { createUserCooldowns } from "./userCooldowns.js";
@@ -44,7 +45,7 @@ function createCommandCache(deps: CommandCacheDeps) {
   }
 
   function makeActivationId(): string {
-    return buildActivationId(Date.now(), crypto.randomBytes(8).toString("hex"));
+    return buildActivationId(timeNow(), crypto.randomBytes(8).toString("hex"));
   }
 
   return {

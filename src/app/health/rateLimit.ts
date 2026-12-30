@@ -1,4 +1,5 @@
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
+import { timeNow } from "../../shared/clock.js";
 import type { HttpServerMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import type { RateLimitBucket, RateLimiter, RateLimitRequest } from "./rateLimitTypes.js";
 
@@ -31,7 +32,7 @@ function createRateLimiter(env: Pick<RuntimeEnv, "HTTP_RATE_LIMIT_REQ" | "HTTP_R
   }
 
   function prune(reserve = 0): void {
-    const now = Date.now();
+    const now = timeNow();
     for (const [ip, entry] of buckets.entries()) {
       if (now - entry.lastRefill > windowMs * 2 && entry.tokens >= cap * 0.95) buckets.delete(ip);
     }
@@ -54,7 +55,7 @@ function createRateLimiter(env: Pick<RuntimeEnv, "HTTP_RATE_LIMIT_REQ" | "HTTP_R
 
   function check(req: RateLimitRequest): boolean {
     const ip = getClientIp(req);
-    const now = Date.now();
+    const now = timeNow();
     let entry = buckets.get(ip);
     if (!entry) {
       if (buckets.size >= mapMax) prune(1);

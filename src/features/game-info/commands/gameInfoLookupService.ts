@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildSettings } from "../../guild-config/guildSettingsTypes.js";
 import type { DealInfo } from "../../../sources/sourceTypes.js";
@@ -64,7 +65,7 @@ export function createGameInfoLookupService(deps: GameInfoLookupDeps) {
     try {
       const snapshots = await deps.readPlayerCountSnapshots(appIds);
       const fresh = new Map<string, PlayerCountSnapshot>();
-      const now = Date.now();
+      const now = timeNow();
       for (const [appId, snapshot] of snapshots) {
         if (now - snapshot.fetchedAt.getTime() <= PLAYER_COUNT_SNAPSHOT_FRESH_MS) {
           fresh.set(appId, { playerCount: snapshot.playerCount, fetchedAt: snapshot.fetchedAt });

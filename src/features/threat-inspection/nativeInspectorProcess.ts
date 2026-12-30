@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LogLevel, LoggerFunction } from "../../shared/logging.js";
 import type { InspectorMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import { spawn } from "node:child_process";
@@ -205,7 +206,7 @@ export function createNativeInspectorClient(deps: InspectorDeps) {
   let child: InspectorChild | null = null;
   let reader = new FrameReader();
   let sandboxed = false;
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
   let restarts = 0;
   let recentRestarts: number[] = [];
   const restartBudgetSpent = (): boolean => {

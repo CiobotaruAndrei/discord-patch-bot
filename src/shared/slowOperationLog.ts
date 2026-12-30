@@ -1,3 +1,4 @@
+import { timeNow } from "./clock.js";
 import type { LoggerFunction } from "./logging.js";
 type TimedOperationKind = "command" | "job" | "mongo" | "source";
 
@@ -18,7 +19,7 @@ interface SlowOperationLogDeps {
 
 export type ReportSlowOperation = (kind: TimedOperationKind, name: string, durationMs: number, meta?: Record<string, unknown>) => void;
 
-export function createSlowOperationLog({ logger, now = Date.now }: SlowOperationLogDeps): ReportSlowOperation {
+export function createSlowOperationLog({ logger, now = timeNow }: SlowOperationLogDeps): ReportSlowOperation {
   const lastLoggedAt = new Map<string, number>();
   return (kind, name, durationMs, meta) => {
     if (durationMs < SLOW_AFTER_MS[kind]) return;

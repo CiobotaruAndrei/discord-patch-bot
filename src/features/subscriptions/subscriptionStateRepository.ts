@@ -1,6 +1,7 @@
 "use strict";
 
 import { HASH_VERSION } from "../../native/fuzzy.js";
+import { dateNow } from "../../shared/clock.js";
 import { errorMessage } from "../../shared/errors.js";
 import { subscriptionFilterFor } from "../../shared/notificationKinds.js";
 import type { CurrencyCode } from "../../shared/currencyTypes.js";
@@ -151,7 +152,7 @@ export function undoActivation(
         ...guildField(fields.subscribed, previousChannelId !== null),
         ...guildField(fields.channel, previousChannelId),
         ...guildField(fields.initializing, false),
-        ...guildField(fields.lastError, { message: errorMessage(failed.error), channelId: failed.channelId, at: new Date() })
+        ...guildField(fields.lastError, { message: errorMessage(failed.error), channelId: failed.channelId, at: dateNow() })
       },
       $unset: unsetGuildFields(fields.activation)
     },
@@ -210,7 +211,7 @@ export function stopSubscriptionAfterChannelLoss(
         ...guildField(fields.subscribed, false),
         ...guildField(fields.channel, null),
         ...guildField(fields.initializing, false),
-        ...guildField(fields.lastError, { message, channelId, at: new Date() })
+        ...guildField(fields.lastError, { message, channelId, at: dateNow() })
       }
     },
     options

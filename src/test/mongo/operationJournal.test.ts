@@ -1,6 +1,7 @@
 import test from "node:test";
 import { recordOf } from "../../shared/unknownValues.js";
 import assert from "node:assert/strict";
+import { systemTime } from "../../shared/clock.js";
 import {
   createOperationJournal,
   OperationAlreadyRunningError
@@ -186,6 +187,24 @@ test("recoverPending poate prelua un lease expirat, dar nu unul activ", async ()
   assert.equal(result.recovered, 1);
   assert.equal(model.docs.get("expired")?.status, "done");
   assert.equal(model.docs.get("active")?.status, "leased");
+});
+
+test("la recuperare, fiecare operatie e rezervata cu ora la care incepe, nu cu ora la care a inceput lotul", async t => {
+  const start = Date.now();
+  let at = start;
+  t.mock.method(systemTime, "read", () => at);
+  const old = new Date(start - 10 * 60_000);
+  const model = fakeJournalModel(["prima", "a-doua"].map(_id => journalDoc({ _id, kind: "reset", status: "pending", updatedAt: old, createdAt: old })));
+  const leases: number[] = [];
+  const journal = createOperationJournal({
+    JournalModel: model, logger: () => undefined, leaseMs: 5 * 60_000,
+    executors: { reset: async (_payload, operationId) => {
+      leases.push(Number(model.docs.get(operationId)?.lockedUntil) - at);
+      at += 6 * 60_000;
+    } }
+  });
+  await journal.recoverPending({ olderThanMs: 1_000, limit: 10 });
+  assert.deepEqual(leases, [5 * 60_000, 5 * 60_000]);
 });
 
 test("kind necunoscut este refuzat la run si marcat failed la recovery", async () => {

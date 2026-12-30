@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { waitFor } from "../../shared/wait.js";
 import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
@@ -27,7 +28,7 @@ const PURGE_MAX_PAGES = 50;
 const BULK_DELETE_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
 function messageTimestamp(message: unknown): number {
-  return numberOrNull(recordOf(message).createdTimestamp) ?? Date.now();
+  return numberOrNull(recordOf(message).createdTimestamp) ?? timeNow();
 }
 
 function oldestMessage(fetched: unknown): { id: string | undefined; at: number } {
@@ -79,7 +80,7 @@ export function adaptRaidGuild(
   guildId: string,
   readGuildSettings: (guildId: string) => Promise<{ antiRaidAlertChannelId?: string | null; permissionRequestChannelId?: string | null; lockedChannelIds?: readonly string[] } | null>,
   logger?: LoggerFunction,
-  now: () => number = Date.now,
+  now: () => number = timeNow,
   wait: (ms: number) => Promise<void> = waitFor,
   reportUndelivered: (guildId: string, body: string, subject: string) => Promise<unknown> = async () => undefined
 ): RaidGuildPort {

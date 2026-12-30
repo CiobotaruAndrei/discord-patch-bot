@@ -1,3 +1,4 @@
+import { dateNow, timeNow } from "../../shared/clock.js";
 import { parseNumericPrice } from "../../shared/priceParsing.js";
 import type { PriceValue } from "../../shared/currencyTypes.js";
 import type { DealInfo } from "../../sources/sourceTypes.js";
@@ -100,13 +101,13 @@ export async function withLowestSeenPrice(
 ): Promise<DealInfo> {
   const current = numericPrice(deal.salePrice);
   if (!current) return deal;
-  const history = summarizeDealPriceHistory(await readHistory(deal, currency, new Date(Date.now() - LOWEST_PRICE_WINDOW_MS)));
+  const history = summarizeDealPriceHistory(await readHistory(deal, currency, new Date(timeNow() - LOWEST_PRICE_WINDOW_MS)));
   if (history.confidence === "low" || history.historicalMin === null) return deal;
   return { ...deal, lowestSeen: { price: Math.min(current, history.historicalMin), isCurrent: current <= history.historicalMin, days: history.sampleCount } };
 }
 
 export function createDealPriceHistoryService(deps: DealPriceHistoryDeps) {
-  async function recordDealPriceSnapshots(deals: readonly DealInfo[], fallbackCurrency: string, at = new Date()): Promise<number> {
+  async function recordDealPriceSnapshots(deals: readonly DealInfo[], fallbackCurrency: string, at = dateNow()): Promise<number> {
     const documents = deals.flatMap(deal => {
       const identity = dealPriceSeriesIdentity(deal, fallbackCurrency);
       const price = numericPrice(deal.salePrice);

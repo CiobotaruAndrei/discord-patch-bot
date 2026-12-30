@@ -1,4 +1,5 @@
 import type * as Mongoose from "mongoose";
+import { timeNow } from "../../shared/clock.js";
 
 interface GuildAdminRecordSchemasDeps {
   mongoose: typeof Mongoose;
@@ -8,13 +9,13 @@ export function buildGuildAdminRecordSchemas({ mongoose }: GuildAdminRecordSchem
   const watchlistGameSuggestionSchema = new mongoose.Schema({
     gameName: { type: String, required: true },
     createdBy: { type: String, default: "" },
-    createdAt: { type: Date, default: Date.now }
+    createdAt: { type: Date, default: timeNow }
   }, { _id: false });
 
   const futureReleaseGameSchema = new mongoose.Schema({
     gameName: { type: String, required: true },
     addedBy: { type: String, default: "" },
-    addedAt: { type: Date, default: Date.now },
+    addedAt: { type: Date, default: timeNow },
     releaseDate: { type: String, default: "" },
     manualReleaseDate: { type: String, default: "" },
     preorderPrice: { type: String, default: "" },
@@ -31,7 +32,7 @@ export function buildGuildAdminRecordSchemas({ mongoose }: GuildAdminRecordSchem
     mode: { type: String, enum: ["role", "role-or-higher"], required: true },
     roleId: { type: String, required: true },
     updatedBy: { type: String, default: "" },
-    updatedAt: { type: Date, default: Date.now }
+    updatedAt: { type: Date, default: timeNow }
   }, { _id: false });
 
   return {

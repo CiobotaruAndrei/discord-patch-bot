@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../../shared/clock.js";
 import { isRecord } from "../../../shared/unknownValues.js";
 import type { GameConfig } from "../../../config/configTypes.js";
 import type { SourceHealthSummary } from "../../../sources/sourceHealth.js";
@@ -121,7 +122,7 @@ export function buildSourcesStatusEmbed(
   updatesSnapshot: LoadedFetchSnapshot | null,
   dealSnapshots: LoadedDealsFetchSnapshot[],
   healthSummary: SourceHealthSummary | null = null,
-  now = new Date()
+  now = dateNow()
 ): SourcesStatusEmbed {
   const lines: SourceStatusLine[] = [
     lineForDealStore("Steam", "steam", dealSnapshots),

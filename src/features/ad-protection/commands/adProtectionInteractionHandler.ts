@@ -8,6 +8,7 @@ import type { CommandHandler } from "../../command-routing/commandHandler.js";
 import { createAdProtectionRepository } from "../adProtectionRepository.js";
 import type { AdAttemptModelLike, AdRequestModelLike } from "../adProtectionRepository.js";
 import { adFingerprint, extractInvite, extractLink, extractPromotedTarget } from "../adRequestTypes.js";
+import { timeNow } from "../../../shared/clock.js";
 import { quoteUntrusted } from "../../../shared/discordText.js";
 import { adAttemptLines, adDecisionMessage, adDecisionNotice, adRequestButtons, adRequestLines, staleAdRequestMessage } from "./adProtectionMessages.js";
 import { deferEphemeralResponder } from "../../command-presentation/ephemeralResponder.js";
@@ -54,7 +55,7 @@ type Deps = {
 const NEWLINE = String.fromCharCode(10);
 
 function newRequestId(): string {
-  return `ad-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return `ad-${timeNow().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 function isAdInteraction(interaction: unknown): boolean {

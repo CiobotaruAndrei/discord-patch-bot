@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import { waitFor } from "../../shared/wait.js";
 import type { SharedRuntimeDeps, DiscordClientLike, HttpServerLike } from "../appRuntimeContracts.js";
 import { decodePendingDiscountSnapshot, decodeUpdateFetchSnapshot } from "../../sources/fetchSnapshotDecoding.js";
@@ -57,7 +58,7 @@ function validEntries<T>(payload: unknown, decode: (item: unknown) => T | null):
 async function hydrateStartupCaches(deps: HydrateCachesDeps): Promise<void> {
   const { commands, mongo, games } = deps;
   const { logger, loadFetchSnapshot, loadDealsFetchSnapshots } = mongo;
-  const now = Date.now();
+  const now = timeNow();
   let hydratedUpdates = false;
   let hydratedDeals = 0;
   const updatesSnapshot = await loadFetchSnapshot("updates");

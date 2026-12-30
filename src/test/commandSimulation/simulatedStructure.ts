@@ -1,5 +1,6 @@
 import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
 
+import { timeNow } from "../../shared/clock.js";
 import { listOf, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { afterProcessStops } from "./simulatedProcess.js";
 import { SIMULATED_IDS, simulatedMember, simulatedRole, simulatedUser, type SimulatedGuild, type SimulatedMember } from "./simulatedGuild.js";
@@ -75,7 +76,7 @@ export function createSimulatedStructure(guild: SimulatedGuild, nextId: () => st
     const entries = records.map(({ type, by, target, changes = [], options, reason }) => {
       entrySequence = (entrySequence + 1n) % 4_000_000n;
       return {
-        id: String((BigInt(Date.now() - DISCORD_EPOCH_MS) << 22n) + entrySequence), action_type: Number(type), user_id: by, target_id: target,
+        id: String((BigInt(timeNow() - DISCORD_EPOCH_MS) << 22n) + entrySequence), action_type: Number(type), user_id: by, target_id: target,
         changes: [...changes], ...(options ? { options } : {}), ...(reason ? { reason } : {})
       };
     });

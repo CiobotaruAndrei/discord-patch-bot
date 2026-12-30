@@ -1,4 +1,5 @@
 import { requestOptionsFor } from "../sourcePolicies.js";
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { DealInfo } from "../sourceTypes.js";
 import { UNKNOWN_DEAL_END } from "../../domain/deals/dealEndDate.js";
@@ -150,7 +151,7 @@ export function createEpicDeals(deps: EpicDealsDeps) {
       url.searchParams.set("allowCountries", cc);
       const response = await deps.httpReq("GET", url.toString(), requestOptionsFor("epic-free-promotions"));
       return decodeEpicFreePromotions(response.data).flatMap(item => {
-        const deal = activeFreeGameDeal(item, currencyCode, Date.now());
+        const deal = activeFreeGameDeal(item, currencyCode, timeNow());
         return deal ? [deal] : [];
       });
     } catch (err) {

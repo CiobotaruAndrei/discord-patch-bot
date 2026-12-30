@@ -1,4 +1,5 @@
 import type { AsyncLocalStorage } from "async_hooks";
+import { dateNow } from "./clock.js";
 import type { ParseEnvNumberLimits } from "./envNumberTypes.js";
 import type { RequestContextStore } from "./requestContextTypes.js";
 import { recordOf } from "./unknownValues.js";
@@ -90,7 +91,7 @@ export function createLogging(context: LoggingContext) {
     }
 
     const message = operatorText(text);
-    const ts = new Date().toISOString();
+    const ts = dateNow().toISOString();
     const currentContext = requestContext.getStore();
     const reqId = currentContext?.requestId;
 

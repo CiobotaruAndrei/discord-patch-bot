@@ -1,6 +1,7 @@
 "use strict";
 
 import { gunzipSync, inflateRawSync } from "node:zlib";
+import { timeNow } from "../../shared/clock.js";
 import { enforceBudget, inspected, resolveLimits, uncertain } from "./archiveInspectionBudget.js";
 import type { InspectionBudget, InspectionLimits, PassiveArchiveFinding } from "./archiveInspectionBudget.js";
 import { contentIndicators, nameIndicators, textLinkIndicators } from "./archiveContentIndicators.js";
@@ -254,7 +255,7 @@ export function inspectUntrustedContentFallback(
   mode: InspectionMode = "auto",
   limits: Partial<InspectionLimits> = {}
 ): InspectionReport {
-  const startedAt = Date.now();
+  const startedAt = timeNow();
   const budget: InspectionBudget = { entries: 0, expandedBytes: 0, startedAt, limits: resolveLimits(limits) };
   let finding: PassiveArchiveFinding;
   if (mode === "document") finding = documentFinding(buffer, budget);
@@ -271,6 +272,6 @@ export function inspectUntrustedContentFallback(
     reason: finding.reason,
     entriesInspected: budget.entries,
     expandedBytes: budget.expandedBytes,
-    elapsedMs: Date.now() - startedAt
+    elapsedMs: timeNow() - startedAt
   };
 }

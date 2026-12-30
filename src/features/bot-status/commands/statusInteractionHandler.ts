@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import type {
@@ -93,13 +94,13 @@ function createStatusInteractionHandler(deps: StatusDeclaredKeysDeps) {
       game,
       status: deps.fetchGameStatusSummary
         ? await deps.fetchGameStatusSummary(game)
-        : { state: "unknown", label: tr`Necunoscut`, detail: tr`Indisponibil`, checkedAt: new Date(), statusUrl: "" } as GameServerStatus
+        : { state: "unknown", label: tr`Necunoscut`, detail: tr`Indisponibil`, checkedAt: dateNow(), statusUrl: "" } as GameServerStatus
     })));
     const results = settled.map((result, index) => result.status === "fulfilled"
       ? result.value
       : {
           game: watched[index],
-          status: { state: "unknown", label: tr`Necunoscut`, detail: errorMessage(result.reason), checkedAt: new Date(), statusUrl: "" } as GameServerStatus
+          status: { state: "unknown", label: tr`Necunoscut`, detail: errorMessage(result.reason), checkedAt: dateNow(), statusUrl: "" } as GameServerStatus
         });
     const render = (page: number, totalPages: number) => {
       const chunk = results.slice(page * STATUS_PAGE_SIZE, (page + 1) * STATUS_PAGE_SIZE);

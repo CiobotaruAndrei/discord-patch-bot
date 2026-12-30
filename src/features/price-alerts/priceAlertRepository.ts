@@ -1,6 +1,7 @@
 import type { GuildReadWriteModel, GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
 import type { GameConfig } from "../../config/configTypes.js";
 import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
+import { dateNow } from "../../shared/clock.js";
 import { matchedDocument, modifiedDocuments, type WriteCounts } from "../../shared/persistenceOutcome.js";
 
 export type PriceAlertGuildModel = GuildReadWriteModel<Promise<{ priceAlerts?: PriceAlertRule[] } | null>>;
@@ -112,7 +113,7 @@ export async function saveObservedPrice(
     {
       $set: {
         "priceAlerts.$[alert].lastObservedPrice": price,
-        "priceAlerts.$[alert].lastObservedAt": new Date(),
+        "priceAlerts.$[alert].lastObservedAt": dateNow(),
         "priceAlerts.$[alert].absentCycles": 0,
         ...(rearm ? REARMED : {})
       }
@@ -142,7 +143,7 @@ export async function claimTriggeredAlert(
   price: number,
   store: string | undefined
 ): Promise<Date | null> {
-  const triggeredAt = new Date();
+  const triggeredAt = dateNow();
   const result = await GuildModel.updateOne(
     {
       _id: guildId,

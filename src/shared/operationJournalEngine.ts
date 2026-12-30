@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 
+import { dateNow } from "./clock.js";
 import { OperationAlreadyRunningError, errorText } from "./operationJournalContracts.js";
 import { createOperationJournalStore } from "./operationJournalStore.js";
 import { createOperationExecution } from "./operationJournalExecution.js";
@@ -17,7 +18,6 @@ function createOperationJournal<KindMap extends Record<string, unknown> = Record
   logger,
   executors,
   schemaVersions,
-  now = () => new Date(),
   ownerId = crypto.randomUUID(),
   leaseMs = 5 * 60 * 1000,
   maxAttempts = 5
@@ -34,20 +34,19 @@ function createOperationJournal<KindMap extends Record<string, unknown> = Record
     return executor;
   }
 
-  const store = createOperationJournalStore({ JournalModel, now, ownerId, leaseMs, maxAttempts, schemaVersionFor });
-  const execution = createOperationExecution({ store, now, leaseMs, schemaVersionFor });
+  const store = createOperationJournalStore({ JournalModel, ownerId, leaseMs, maxAttempts, schemaVersionFor });
+  const execution = createOperationExecution({ store, leaseMs, schemaVersionFor });
   const recovery = createOperationRecovery({
     store,
     execution,
     logger,
-    now,
     maxAttempts,
     executorFor: kind => executorTable.get(kind)
   });
 
   async function runJournaled<K extends keyof KindMap & string>(key: string, kind: K, payload: KindMap[K], options?: JournaledOperationOptions): Promise<void> {
     const executor = executorFor(kind);
-    const at = now();
+    const at = dateNow();
     await store.ensurePending(key, kind, payload, at, options);
     const entry = await store.claim(key, at);
     if (!entry) {

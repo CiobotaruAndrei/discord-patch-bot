@@ -1,5 +1,6 @@
 import type { DealInfo } from "../../sources/sourceTypes.js";
 import type { PriceAlertRule } from "../guild-config/notificationSettingsTypes.js";
+import { dateNow } from "../../shared/clock.js";
 import { memberOf, dateOrNull, isRecord, listOf, textOf } from "../../shared/unknownValues.js";
 import { normalizeGameTitle } from "../../shared/gameTitleMatching.js";
 import { BOT_LANGUAGES, type BotLanguage } from "../../shared/language/botLanguage.js";
@@ -73,7 +74,7 @@ export function createPersonalPriceAlertRepository(model: PersonalPriceAlertMode
 
   async function save(input: { userId: string; game: WatchedGame; threshold: number; currency: string; language: BotLanguage }): Promise<void> {
     const gameKey = watchedGameKey(input.game);
-    const createdAt = new Date();
+    const createdAt = dateNow();
     await model.updateOne({ _id: `${input.userId}:${gameKey}` }, {
       $set: {
         userId: input.userId,
@@ -104,7 +105,7 @@ export function createPersonalPriceAlertRepository(model: PersonalPriceAlertMode
     finish,
     remove: async (userId: string, gameKey: string): Promise<boolean> => (await model.deleteOne({ _id: `${userId}:${gameKey}`, userId })).deletedCount === 1,
     pause: async (userId: string): Promise<void> => {
-      await model.updateMany({ userId, pausedAt: null }, { $set: { pausedAt: new Date() } });
+      await model.updateMany({ userId, pausedAt: null }, { $set: { pausedAt: dateNow() } });
     }
   };
 }

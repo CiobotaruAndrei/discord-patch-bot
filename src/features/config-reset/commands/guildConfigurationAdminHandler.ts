@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import type { GuildWriteModel } from "../../guild-config/guildDocumentWrites.js";
 import { isCommand, matchesGuildCommand, receivedSubcommand, subcommandOf } from "../../command-routing/commandMatch.js";
@@ -79,7 +80,7 @@ function createGuildConfigurationAdminHandler(deps: GuildConfigurationAdminDeps)
     if (!optionsOf(interaction, "reset-config").confirmed("confirm")) {
       return safeEdit(interaction, tr`Resetarea a fost anulata. Foloseste \`confirm:true\` numai daca vrei sa stergi toate setarile serverului.`);
     }
-    await operationJournal.runJournaled(`${RESET_CONFIG_KIND}:${guildId}:${interaction.id || `${interaction.user?.id || "unknown"}:${Date.now()}`}`, RESET_CONFIG_KIND, {
+    await operationJournal.runJournaled(`${RESET_CONFIG_KIND}:${guildId}:${interaction.id || `${interaction.user?.id || "unknown"}:${timeNow()}`}`, RESET_CONFIG_KIND, {
       guildId,
       defaultCurrency: DEFAULT_CURRENCY,
       audit: {

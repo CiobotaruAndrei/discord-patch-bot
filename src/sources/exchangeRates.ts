@@ -1,3 +1,4 @@
+import { timeNow } from "../shared/clock.js";
 import type { LoggerFunction } from "../shared/logging.js";
 import { errorMessage } from "../shared/errors.js";
 import { requestOptionsFor } from "./sourcePolicies.js";
@@ -28,7 +29,7 @@ export function convertAmount(rates: ExchangeRates, amount: number, from: string
 }
 
 export function createExchangeRates(deps: { httpReq: HttpReq; logger: LoggerFunction; now?: () => number }) {
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
   let current: { rates: ExchangeRates; loadedAt: number } | null = null;
   let retryAt = 0;
   let loading: Promise<void> | null = null;

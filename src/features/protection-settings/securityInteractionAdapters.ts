@@ -10,6 +10,7 @@ import type { LockedChannelPermissionState } from "../channel-lock/lockedChannel
 import { accountAgeLabel, isRecentAccount } from "../account-security/recentAccountPolicy.js";
 import { deliverNewAccountAlert } from "../account-security/newAccountAlertDedup.js";
 
+import { dateNow } from "../../shared/clock.js";
 import type {
   AccountAlertClaimFn,
   OverwriteEditor,
@@ -79,7 +80,7 @@ export async function sendExistingAccountAlerts(
   const members = await interaction.guild?.members?.fetch();
   const send = channel.send;
   if (!members || !send) return { delivered: 0, sentUnconfirmed: 0, undetermined: 0 };
-  const now = new Date();
+  const now = dateNow();
   let delivered = 0;
   let sentUnconfirmed = 0;
   let undetermined = 0;

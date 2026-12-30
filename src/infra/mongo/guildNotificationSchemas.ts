@@ -1,4 +1,5 @@
 import type * as Mongoose from "mongoose";
+import { timeNow } from "../../shared/clock.js";
 import type { CurrencyRegistry } from "../../shared/currencyTypes.js";
 
 interface GuildNotificationSchemasDeps {
@@ -16,7 +17,7 @@ export function buildGuildNotificationSchemas({ mongoose, SUPPORTED_CURRENCIES }
     image: { type: String, default: null },
     timestamp: { type: String, default: "" },
     aliasIds: { type: [String], default: undefined },
-    createdAt: { type: Date, default: Date.now },
+    createdAt: { type: Date, default: timeNow },
     heldForDigestAt: Date,
     attempts: { type: Number, default: 0 }
   }, { _id: false });
@@ -24,7 +25,7 @@ export function buildGuildNotificationSchemas({ mongoose, SUPPORTED_CURRENCIES }
   const pendingDiscountSchema = new mongoose.Schema({
     hash: { type: String, required: true },
     snapshot: { type: mongoose.Schema.Types.Mixed, default: null },
-    lastSeenAt: { type: Date, default: Date.now },
+    lastSeenAt: { type: Date, default: timeNow },
     attempts: { type: Number, default: 0 }
   }, { _id: false });
 

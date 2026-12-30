@@ -1,3 +1,5 @@
+import { timeNow } from "../../shared/clock.js";
+
 interface NotificationFeedSnapshot {
   payload: unknown;
   fetchedAt: Date;
@@ -26,7 +28,7 @@ export async function loadNotificationFeed<T>(options: NotificationFeedLoaderOpt
       ? await options.loadSnapshot(options.snapshotId).catch(() => null)
       : null;
     const fetchedAt = snapshot?.fetchedAt instanceof Date ? snapshot.fetchedAt.getTime() : Number.NaN;
-    const ageMs = (options.now ?? Date.now)() - fetchedAt;
+    const ageMs = (options.now ?? timeNow)() - fetchedAt;
     const fresh = Number.isFinite(fetchedAt) && ageMs >= 0 && ageMs < options.maxSnapshotAgeMs;
     if (!fresh || !Array.isArray(snapshot?.payload)) throw options.createUnavailableError?.(error) ?? error;
     const invalidSnapshotItemPolicy = options.invalidSnapshotItemPolicy ?? "reject-snapshot";

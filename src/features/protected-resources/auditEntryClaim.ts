@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import { createdDocument } from "../../shared/persistenceOutcome.js";
 
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
@@ -20,7 +21,7 @@ export interface AuditEntryClaim {
 
 export function createAuditEntryClaim(model: AuditEntryClaimModelLike): AuditEntryClaim {
   return {
-    async claim(guildId, entryId, now = new Date()) {
+    async claim(guildId, entryId, now = dateNow()) {
       const result = await model.updateOne(
         { _id: `${guildId}:${entryId}` },
         {

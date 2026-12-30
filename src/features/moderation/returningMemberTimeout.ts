@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { errorDetail } from "../../shared/errors.js";
 import { fieldAt, identifierAt } from "../../shared/discordGuildReading.js";
@@ -21,7 +22,7 @@ export interface ReturningMemberTimeoutRuntime {
 
 export function createReturningMemberTimeoutRuntime(deps: ReturningMemberTimeoutDeps): ReturningMemberTimeoutRuntime {
   const cases = createModerationCaseRepository(deps.ModerationCaseModel);
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
 
   async function handleGuildMemberAdd(member: unknown): Promise<void> {
     const guildId = identifierAt(fieldAt(member, "guild"), "id");

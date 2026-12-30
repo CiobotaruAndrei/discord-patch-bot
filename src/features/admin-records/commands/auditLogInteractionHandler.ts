@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, matchesGuildCommand } from "../../command-routing/commandMatch.js";
 import type {
@@ -154,7 +155,7 @@ function createAuditLogInteractionHandler(deps: AuditLogDeps) {
       if (!range) {
         throw refusal(tr`foloseste \`period:zi\` sau \`period:saptamana\` cu \`start:YYYY-MM-DD\`, ori \`period:luna\` cu \`start:YYYY-MM\`.`);
       }
-      return deliverOlderBatches(interaction, guildId, frozenAt(range, new Date()), offsetFromInteraction(interaction));
+      return deliverOlderBatches(interaction, guildId, frozenAt(range, dateNow()), offsetFromInteraction(interaction));
     }
     const limit = limitFromInteraction(interaction);
     const lines = isCommand(interaction, "bot-log")

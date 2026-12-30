@@ -27,8 +27,6 @@ test(`fiecare noutate ajunge o singura data, oricum ar cadea sursele, Discord sa
       await personalAlerts.save({ userId: SIMULATED_IDS.member, game: { name: gameName }, threshold: 15, currency: "EUR", language: english ? "en" : "ro" });
       await upsertPriceAlert(mongoose.model("Guild"), SIMULATED_IDS.guild, { gameKey: gameName, gameName, threshold: 15, currency: "EUR" });
     },
-    makeDue: () => connection.collection("notificationOutbox").updateMany({}, { $set: { availableAt: new Date(0), lockedUntil: null } }),
-    startNextDay: () => connection.collection("guilds").updateMany({}, { $set: { digestLastSentDay: null } }),
     async abandonedMarks() {
       const [letters, jobs] = await Promise.all([
         connection.collection("guildDeadLetters").find({}).toArray(),

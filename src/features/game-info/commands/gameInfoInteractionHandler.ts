@@ -1,6 +1,7 @@
 "use strict";
 
 import type { CommandLogEnd } from "../../command-presentation/presentationContracts.js";
+import { dateNow } from "../../../shared/clock.js";
 import type { LoggerFunction } from "../../../shared/logging.js";
 import { isCommand, subcommandOf } from "../../command-routing/commandMatch.js";
 import type { CommandName, SubcommandOf } from "../../command-catalog/commandPaths.js";
@@ -155,7 +156,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
         fetchReview: fetchSteamReviewData,
         readHistory: deps.readReviewTrendHistory,
         recordSnapshot: deps.recordReviewTrendSnapshot,
-        now: () => new Date()
+        now: dateNow
       });
       return safeEdit(interaction, { embeds: [buildReviewTrendEmbed(query, appId, details, review, analysis)] });
     }
@@ -172,7 +173,7 @@ function createGameInfoInteractionHandler(deps: GameInfoDeps) {
         fetchCurrentPlayers: fetchSteamCurrentPlayers,
         readHistory: deps.readPlayerCountHistory,
         readRecords: deps.readPlayerCountRecords,
-        now: () => new Date()
+        now: dateNow
       });
       return safeEdit(interaction, { embeds: [buildPlayerCountEmbed(query, appId, details, players, stats, record)] });
     }

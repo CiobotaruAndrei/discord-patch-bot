@@ -15,6 +15,7 @@ export function hasObfuscatedPdfActionName(text: string): boolean {
 
 
 import { inflateSync } from "node:zlib";
+import { timeNow } from "../../shared/clock.js";
 import type { InspectionBudget } from "./archiveInspectionBudget.js";
 
 const PDF_MAX_STREAMS = 64;
@@ -88,7 +89,7 @@ export function pdfStructuralIndicators(buffer: Buffer, budget: InspectionBudget
           indicators.push("formular XFA cu potential de script");
         }
       }
-      if (Date.now() - budget.startedAt > budget.limits.timeoutMs) break;
+      if (timeNow() - budget.startedAt > budget.limits.timeoutMs) break;
     }
     offset = stream.nextOffset;
   }

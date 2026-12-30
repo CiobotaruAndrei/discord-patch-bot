@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { ModerationRecord, WarningRecord } from "./moderationRecords.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
@@ -7,7 +8,7 @@ export function mention(userId: string, name?: string): string {
   return name ? `${name} (<@${userId}>)` : `<@${userId}>`;
 }
 
-export function formatModerationRecord(record: ModerationRecord, now: number = Date.now()): string {
+export function formatModerationRecord(record: ModerationRecord, now: number = timeNow()): string {
   const applied = Math.floor(new Date(record.appliedAt).getTime() / 1000);
   const expiryDate = record.expiresAt ? new Date(record.expiresAt) : null;
   const expiry = expiryDate ? `<t:${Math.floor(expiryDate.getTime() / 1000)}:F> (<t:${Math.floor(expiryDate.getTime() / 1000)}:R>)` : "permanent";

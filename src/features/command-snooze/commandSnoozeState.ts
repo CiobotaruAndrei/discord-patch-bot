@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 type CommandSnoozeValue = Date | string | number;
@@ -43,7 +44,7 @@ export function commandCanBeSnoozed(value: string): boolean {
   return !CONTROL_COMMANDS.has(topLevel);
 }
 
-export function parseSnoozeDuration(raw: string, nowMs = Date.now()): SnoozeDurationParse {
+export function parseSnoozeDuration(raw: string, nowMs = timeNow()): SnoozeDurationParse {
   const match = raw.trim().toLowerCase().match(/^(\d+)\s*(m|min|minut|minute|h|hour|ora|ore|d|day|zi|zile)$/);
   if (!match) {
     return { ok: false, message: tr`Durata trebuie sa fie de forma \`30m\`, \`2h\` sau \`1d\`.` };

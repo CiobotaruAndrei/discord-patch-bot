@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import type { BotLanguage } from "../../shared/language/botLanguage.js";
 import type { NotificationMode } from "./notificationSettingsTypes.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
@@ -62,7 +63,7 @@ export async function clearCommandSnooze(
   GuildModel: GuildWriteModel,
   guildId: string,
   key: string,
-  now: Date = new Date()
+  now: Date = dateNow()
 ): Promise<boolean> {
   return updatedDocument(await GuildModel.updateOne({ _id: guildId, ...guildPath("commandSnoozes", key, { $gt: now }) }, { $unset: guildPath("commandSnoozes", key, "") }));
 }

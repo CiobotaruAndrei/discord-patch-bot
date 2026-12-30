@@ -364,10 +364,13 @@ export async function runRandomStructureChanges(simulation: CommandSimulation, p
     const [approved, rival, bystander] = [...moderators].sort(() => random() - 0.5);
     await guarded.approve("protected-resource-change", approved.id, { target: channel.id, action: "rename" });
     simulation.startRecording();
-    structure.editChannel(approved.id, channel.id, { name: freshName("canal-protejat") });
+    const approvedName = freshName("canal-protejat");
+    structure.editChannel(approved.id, channel.id, { name: approvedName });
     structure.editChannel(rival.id, channel.id, { name: freshName("canal-protejat") });
     await guarded.settled();
     if (!holds(approved)) report("doi autori deodata pe canalul protejat", "cel cu aprobare si-a pierdut rolul");
+    if (holds(rival)) report("doi autori deodata pe canalul protejat", "cel fara aprobare nu a fost sanctionat");
+    if (textOf(channel.name) !== approvedName) report("doi autori deodata pe canalul protejat", "numele aprobat nu a ramas");
     await returnRoles();
     guarded.passTime(90_000);
     structure.editChannel(bystander.id, channel.id, { topic: freshName("descriere") });

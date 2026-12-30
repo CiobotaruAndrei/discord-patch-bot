@@ -1,3 +1,4 @@
+import { timeNow } from "../../../shared/clock.js";
 import { tr } from "../../../shared/language/botLanguage.js";
 import type { AntiRaidRuntime } from "../../../features/anti-raid/antiRaidRuntime.js";
 import type { ObservedChange, PermittedChangeMemory } from "../../../features/anti-raid/permittedChangeMemory.js";
@@ -42,7 +43,7 @@ export function antiRaidEvents(
           content: message.text,
           mentionCount: message.mentionCount,
           attachmentCount: message.attachments.length,
-          at: Date.now()
+          at: timeNow()
         }));
       });
       guildEvents.on("guildMemberAdd", ({ guildId, memberId, bot }) => {

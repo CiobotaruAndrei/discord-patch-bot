@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import { waitFor } from "../../shared/wait.js";
 import { AuditLogEvent } from "discord.js";
@@ -72,7 +73,7 @@ function actorLabel(entry: AuditEntry | null): string {
 const LOGGED_ACTION_WINDOW_MS = 20_000;
 
 export function createServerEventLogRuntime(deps: ServerEventLogDeps) {
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
   const sleep = deps.sleep ?? waitFor;
   const memberRemoveDelayMs = deps.memberRemoveDelayMs ?? 1_200;
   const moderatedTargets = new Map<string, ModeratedTarget>();

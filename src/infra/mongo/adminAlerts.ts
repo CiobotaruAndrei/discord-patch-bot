@@ -1,3 +1,4 @@
+import { dateNow } from "../../shared/clock.js";
 import { asyncMethodOf } from "../../shared/objectMethods.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
@@ -136,7 +137,7 @@ export function createAdminAlerts({ env, AdminAlertCooldownModel, GuildModel, ax
   async function adminAlert(kind: string, title: TextPerLanguage, body: unknown, guildId?: string, subject?: string): Promise<boolean> {
     const url = env.ADMIN_WEBHOOK_URL;
     if (!url && !discordClient?.user?.id) return false;
-    const now = new Date();
+    const now = dateNow();
     const cooldownThreshold = new Date(now.getTime() - env.ADMIN_ALERT_COOLDOWN_MS);
     const cooldownId = [kind, guildId, subject].filter(Boolean).join(":");
 

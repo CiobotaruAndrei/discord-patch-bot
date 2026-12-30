@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { captureSnapshot } from "../../features/resource-state/resourceState.js";
 import { AuditLogEvent } from "discord.js";
 
 import { createOwnStructureChanges } from "../../app/runtime/ownStructureChanges.js";
@@ -57,6 +58,31 @@ test("se interogheaza exact tipurile de eveniment cerute (F-23)", async () => {
 
   assert.equal(actor, "mod-1");
   assert.deepEqual(asked, [AuditLogEvent.ChannelDelete], "fara tip explicit, o alta operatiune recenta pe aceeasi resursa era atribuita gresit");
+});
+
+test("doua redenumiri in aceeasi clipa isi gasesc fiecare autorul dupa numele pus", async () => {
+  const renamed = (id: string, author: string, name: string, at: number) => ({
+    id, executor: { id: author }, target: { id: "c1" }, createdTimestamp: at, changes: [{ key: "name", old: "vechi", new: name }]
+  });
+  const entries = [renamed("e2", "mod-2", "al-doilea", NOW + 40), renamed("e1", "mod-1", "primul", NOW)];
+  const adapted = adaptProtectedResourceGuild({ fetchAuditLogs: async () => ({ entries }) }, "g1", createOwnStructureChanges(), NOW, new Set(), { wait: NO_WAIT });
+  const authorOf = (name: string) => adapted.findAuditActor("c1", [AuditLogEvent.ChannelUpdate], ["rename"], captureSnapshot({ name }));
+
+  assert.equal(await authorOf("primul"), "mod-1");
+  assert.equal(await authorOf("al-doilea"), "mod-2");
+  assert.equal(await authorOf("al-treilea"), null, "nimeni nu raspunde pentru un nume pe care nu l-a pus");
+});
+
+test("mutarea unui canal se leaga de categoria in care a ajuns", async () => {
+  const moved = (id: string, author: string, parent: string | null) => ({
+    id, executor: { id: author }, target: { id: "c1" }, createdTimestamp: NOW, changes: [{ key: "parent_id", new: parent }]
+  });
+  const guild = { fetchAuditLogs: async () => ({ entries: [moved("e2", "mod-2", null), moved("e1", "mod-1", "categorie")] }) };
+  const adapted = adaptProtectedResourceGuild(guild, "g1", createOwnStructureChanges(), NOW, new Set(), { wait: NO_WAIT });
+  const authorOf = (parentId: string | null) => adapted.findAuditActor("c1", [AuditLogEvent.ChannelUpdate], ["move"], captureSnapshot({ parentId }));
+
+  assert.equal(await authorOf("categorie"), "mod-1");
+  assert.equal(await authorOf(null), "mod-2");
 });
 
 test("o schimbare de subiect nu face din autorul ei si autorul unei mutari", async () => {

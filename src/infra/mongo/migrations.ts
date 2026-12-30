@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import { waitFor } from "../../shared/wait.js";
 import type { LockToken } from "./locks.js";
 import type { LoggerFunction } from "../../shared/logging.js";
@@ -139,7 +140,7 @@ export function createMigrations({ mongoose, ...locks }: MigrationsContext) {
   async function runMigrations(logger: LoggerFunction, options: RunMigrationsOptions = {}): Promise<RunMigrationsResult> {
     const timing: Required<RunMigrationsOptions> = {
       sleep: options.sleep || waitFor,
-      now: options.now || (() => Date.now()),
+      now: options.now || timeNow,
       waitTimeoutMs: options.waitTimeoutMs ?? MIGRATION_WAIT_TIMEOUT_MS,
       pollIntervalMs: options.pollIntervalMs ?? MIGRATION_WAIT_POLL_MS
     };

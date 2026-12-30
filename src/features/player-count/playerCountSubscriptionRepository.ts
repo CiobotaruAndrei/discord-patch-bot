@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import { errorMessage } from "../../shared/errors.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
@@ -59,7 +60,7 @@ export function undoPlayerCountActivation(
         playerCountSubscribed: previousChannelId !== null,
         playerCountChannelId: previousChannelId,
         playerCountInitializing: false,
-        playerCountLastError: { message: errorMessage(failed.error), channelId: failed.channelId, at: new Date() }
+        playerCountLastError: { message: errorMessage(failed.error), channelId: failed.channelId, at: dateNow() }
       },
       $unset: { playerCountActivationId: "" }
     },
@@ -97,7 +98,7 @@ export function stopPlayerCountAfterChannelLoss(
         playerCountSubscribed: false,
         playerCountChannelId: null,
         playerCountInitializing: false,
-        playerCountLastError: { message, channelId, at: new Date() }
+        playerCountLastError: { message, channelId, at: dateNow() }
       },
       $unset: { playerCountActivationId: "" }
     },

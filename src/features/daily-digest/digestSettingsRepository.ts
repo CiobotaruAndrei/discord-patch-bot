@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import { subscriptionFilterFor } from "../../shared/notificationKinds.js";
 import type { WriteCounts } from "../../shared/persistenceOutcome.js";
 import type { GuildWriteModel } from "../guild-config/guildDocumentWrites.js";
@@ -51,7 +52,7 @@ export function stopDigestAfterChannelLoss(
 ): Promise<WriteCounts> {
   return GuildModel.updateOne(
     { _id: guildId, digestChannelId: channelId },
-    { $set: { digestEnabled: false, digestChannelId: null, digestLastError: { message, channelId, at: new Date() } } },
+    { $set: { digestEnabled: false, digestChannelId: null, digestLastError: { message, channelId, at: dateNow() } } },
     options
   );
 }

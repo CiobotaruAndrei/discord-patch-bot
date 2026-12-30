@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import { tr } from "../../shared/language/botLanguage.js";
 
 const RECENT_ACCOUNT_MONTHS = 3;
@@ -14,7 +15,7 @@ export function recentAccountCutoff(now: Date): Date {
   return cutoff;
 }
 
-export function isRecentAccount(createdTimestamp: number | undefined, now = new Date()): boolean {
+export function isRecentAccount(createdTimestamp: number | undefined, now = dateNow()): boolean {
   if (typeof createdTimestamp !== "number" || !Number.isFinite(createdTimestamp)) return true;
   return createdTimestamp >= recentAccountCutoff(now).getTime();
 }

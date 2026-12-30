@@ -1,4 +1,5 @@
 import type * as Mongoose from "mongoose";
+import { timeNow } from "../../shared/clock.js";
 import type { MongoModelEnv } from "./mongoModelEnv.js";
 import { OUTBOX_KINDS } from "../../shared/notificationKinds.js";
 
@@ -16,7 +17,7 @@ export function buildOutboxSchemas({ mongoose, ONE_DAY_MS, env }: OutboxSchemasD
     payload: { type: mongoose.Schema.Types.Mixed, required: true },
     attempts: { type: Number, default: 0 },
     deliveries: { type: Number, default: 0 },
-    availableAt: { type: Date, default: Date.now },
+    availableAt: { type: Date, default: timeNow },
     lockedUntil: { type: Date, default: null },
     lockedBy: { type: String, default: null },
     leaseVersion: { type: Number, default: 0 },
@@ -25,8 +26,8 @@ export function buildOutboxSchemas({ mongoose, ONE_DAY_MS, env }: OutboxSchemasD
     manual: { type: Boolean, default: false },
     deliveryAcceptedAt: { type: Date, default: null },
     status: { type: String, enum: ["queued", "leased", "delivered-pending", "delivered", "dead-lettered", "dropped"], default: "queued" },
-    statusChangedAt: { type: Date, default: Date.now },
-    createdAt: { type: Date, default: Date.now }
+    statusChangedAt: { type: Date, default: timeNow },
+    createdAt: { type: Date, default: timeNow }
   }, { minimize: false });
   notificationOutboxSchema.index({ availableAt: 1, lockedUntil: 1 }, { background: true });
   notificationOutboxSchema.index({ status: 1, availableAt: 1 }, { background: true });
@@ -62,7 +63,7 @@ export function buildOutboxSchemas({ mongoose, ONE_DAY_MS, env }: OutboxSchemasD
   const OUTBOX_SENT_TTL_HOURS = env.NOTIFICATION_OUTBOX_SENT_TTL_HOURS;
   const notificationOutboxSentSchema = new mongoose.Schema({
     dedupeKey: { type: String, required: true, unique: true },
-    sentAt: { type: Date, default: Date.now, expires: OUTBOX_SENT_TTL_HOURS * 3600 }
+    sentAt: { type: Date, default: timeNow, expires: OUTBOX_SENT_TTL_HOURS * 3600 }
   }, { minimize: false });
 
   return {

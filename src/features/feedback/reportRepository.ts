@@ -1,5 +1,6 @@
 "use strict";
 
+import { dateNow } from "../../shared/clock.js";
 import { isDuplicateKeyError } from "../../shared/errors.js";
 import { createHash } from "node:crypto";
 import type { Proven, ExactKeys } from "../../shared/dependencyKeyContract.js";
@@ -67,7 +68,7 @@ function idOf(value: unknown): string {
 
 function dateOf(value: unknown): Date {
   const date = value instanceof Date ? new Date(value.getTime()) : new Date(String(value ?? ""));
-  return Number.isFinite(date.getTime()) ? date : new Date();
+  return Number.isFinite(date.getTime()) ? date : dateNow();
 }
 
 function bugFrom(value: LeanRecord, guildId: string): BugReportRecord {
@@ -105,7 +106,7 @@ export function createReportRepository(deps: ReportRepositoryDeps) {
     const key = dedupeKey([reportType, gameKey, description]);
     const existing = await BugReportModel.findOne({ guildId, dedupeKey: key }).lean();
     if (existing) return { created: false, record: bugFrom(existing, guildId) };
-    const createdAt = new Date();
+    const createdAt = dateNow();
     try {
       const created = await BugReportModel.create({ guildId, reportType, gameKey, description, authorId, dedupeKey: key, createdAt });
       const record = bugFrom({ _id: idOf(created), guildId, reportType, gameKey, description, authorId, createdAt }, guildId);
@@ -126,7 +127,7 @@ export function createReportRepository(deps: ReportRepositoryDeps) {
     const key = dedupeKey([reporterId, targetId, reason]);
     const existing = await UserComplaintModel.findOne({ guildId, dedupeKey: key }).lean();
     if (existing) return { created: false, record: complaintFrom(existing, guildId) };
-    const createdAt = new Date();
+    const createdAt = dateNow();
     try {
       const created = await UserComplaintModel.create({ guildId, reporterId, targetId, reason, dedupeKey: key, createdAt });
       const record = complaintFrom({ _id: idOf(created), guildId, reporterId, targetId, reason, createdAt }, guildId);

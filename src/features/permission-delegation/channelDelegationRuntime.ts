@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import { waitFor } from "../../shared/wait.js";
 import type { PermissionDelegationRuntimeDeps, ChannelLike } from "./permissionDelegationContext.js";
 import { findAuditMatch, explicitlyHas, requireBitfield, overwrites, CHANNEL_PROTECTED_PERMISSIONS } from "./permissionDelegationContext.js";
@@ -11,7 +12,7 @@ import { approvedPermissionChange, correctDelegation, delegationAlertSubject, re
 import { tr } from "../../shared/language/botLanguage.js";
 
 export function createChannelDelegationRuntime(deps: PermissionDelegationRuntimeDeps, observer: SensitiveActionObserver) {
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
   const wait = deps.wait ?? waitFor;
   const { observeSensitiveAction, shouldSendIndividualAlert, markProcessed, processedAuditEntries } = observer;
 

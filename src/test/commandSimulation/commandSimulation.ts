@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import { deliverEventsInGuildLanguage } from "../../app/runtime/guildLanguageEvents.js";
 import { isAdminProtectedCommand } from "../../features/admin-access/adminAccessResolver.js";
 import { handledCommandErrorOf } from "../../features/admin-access/commandOutcome.js";
+import { timeNow } from "../../shared/clock.js";
 import { callMethod } from "../../shared/objectMethods.js";
 import { jsonRecord, recordOf, recordsIn, textOf } from "../../shared/unknownValues.js";
 import { createSimulatedStructure, type SimulatedStructure } from "./simulatedStructure.js";
@@ -59,6 +60,8 @@ export interface CommandSimulation {
   press(component: Payload, shownIn: RecordedMessage, options?: RunOptions): Promise<SimulatedRun>;
   runPeriodicChecks(shouldAbort?: () => boolean): Promise<Pick<SimulatedRun, "activity" | "problems" | "logged">>;
   passTime(milliseconds: number): void;
+  liftExpiredBans(): Promise<void>;
+  bannedUsers(): readonly string[];
   failRequests(choose: ((path: string) => SimulatedFailure | null) | null): void;
   close(): Promise<void>;
 }
@@ -131,7 +134,7 @@ export async function startCommandSimulation(sources: SourceCondition = "working
   await Promise.all(Object.values(mongoose.models).map(model => model.createIndexes()));
 
   let sequence = 910_000_000_000_000_000n;
-  const nextId = (): string => String((BigInt(Date.now() - DISCORD_EPOCH_MS) << 22n) + (++sequence % 4_000_000n));
+  const nextId = (): string => String((BigInt(timeNow() - DISCORD_EPOCH_MS) << 22n) + (++sequence % 4_000_000n));
   const guild = createSimulatedGuild();
   const structure = createSimulatedStructure(guild, nextId);
   const messages = createSimulatedMessages(guild);
@@ -167,6 +170,8 @@ export async function startCommandSimulation(sources: SourceCondition = "working
     sources: adaptSources(createSimulatedSources(commandRuntimeInput.sources, sources)),
     mongo: { ...commandRuntimeInput.mongo, ...interventions }
   });
+  const { createExpiredBanRuntime } = await import("../../features/moderation/expiredBanRuntime.js");
+  const expiredBans = createExpiredBanRuntime({ ...commandRuntimeInput.mongo, ...mongoContextBundles.repositories });
   const { games } = await loadConfig();
   const collectorWork = trackCollectorWork();
   let handled: Promise<unknown> = Promise.resolve();
@@ -260,6 +265,8 @@ export async function startCommandSimulation(sources: SourceCondition = "working
       }, options);
     },
     passTime: milliseconds => { passTime?.(milliseconds); },
+    liftExpiredBans: () => expiredBans.liftExpired(client),
+    bannedUsers: api.bannedUsers,
     async runPeriodicChecks(shouldAbort = () => false) {
       const activity = api.startRecording();
       logged.length = 0;

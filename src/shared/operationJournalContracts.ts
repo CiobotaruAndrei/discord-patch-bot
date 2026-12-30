@@ -58,7 +58,6 @@ interface CreateOperationJournalDeps<KindMap> {
   logger: LoggerFunction;
   executors: Readonly<Record<string, OperationExecutor>> & { readonly [K in keyof KindMap]?: OperationExecutor };
   schemaVersions?: Readonly<Record<string, number>> & { readonly [K in keyof KindMap]?: number };
-  now?: () => Date;
   ownerId?: string;
   leaseMs?: number;
   maxAttempts?: number;

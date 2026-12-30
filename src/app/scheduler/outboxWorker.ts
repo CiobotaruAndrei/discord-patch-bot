@@ -1,3 +1,4 @@
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { RuntimeEnv } from "../../config/runtimeEnvTypes.js";
 import { OUTBOX_LOCK_MAX_TTL_MS, OUTBOX_LOCK_MIN_TTL_MS } from "../../shared/envTuning.js";
@@ -105,7 +106,7 @@ function createOutboxWorker({
   });
 
   function recordDrain(r: OutboxDrainResult): void {
-    metrics.drained(r, Date.now());
+    metrics.drained(r, timeNow());
 
     if ((r.recoveryFailures ?? 0) > 0) {
       adminAlert("outbox:recovery-read",

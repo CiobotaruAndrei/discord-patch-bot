@@ -1,5 +1,6 @@
 "use strict";
 
+import { timeNow } from "../../shared/clock.js";
 import type { LoggerFunction } from "../../shared/logging.js";
 import type { ThreatEngineMetricRecorder } from "../../shared/metricRecorderPorts.js";
 import type { ReputationEngineDetails } from "./reputationEngine.js";
@@ -16,7 +17,7 @@ export interface ThreatEngineMonitor {
 }
 export function createThreatEngineMonitor(deps: ThreatEngineMonitorDeps): ThreatEngineMonitor {
   const { metrics, logger } = deps;
-  const now = deps.now ?? Date.now;
+  const now = deps.now ?? timeNow;
 
   return {
     onDetails(details: ReputationEngineDetails): void {

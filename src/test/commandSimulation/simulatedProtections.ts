@@ -5,6 +5,7 @@ import type { Client } from "discord.js";
 import type { ProtectionInput } from "../../app/runtime/protections/protectionContext.js";
 import { createPermissionRequestRepository } from "../../features/moderation-guard/permissionRequestRepository.js";
 import type { PermissionRequestScope, PermissionRequestType } from "../../features/moderation-guard/permissionRequestTypes.js";
+import { dateNow, systemTime } from "../../shared/clock.js";
 import type { SimulatedDiscordApi } from "./simulatedDiscordApi.js";
 import { SIMULATED_IDS } from "./simulatedGuild.js";
 import { startSimulatedProcess } from "./simulatedProcess.js";
@@ -28,10 +29,10 @@ const STOPS_WITHIN_MS = 60;
 const WAITS_BEFORE_READING = "serverEventLog:member-remove";
 
 export function accelerateTime(): (milliseconds: number) => void {
-  const [realNow, realTimeout] = [Date.now, setTimeout];
+  const [realNow, realTimeout] = [systemTime.read, setTimeout];
   const startedAt = realNow();
   let passed = 0;
-  mock.method(Date, "now", () => startedAt + Math.floor((realNow() - startedAt) * TIME_SPEED) + passed);
+  mock.method(systemTime, "read", () => startedAt + Math.floor((realNow() - startedAt) * TIME_SPEED) + passed);
   mock.method(globalThis, "setTimeout", (callback: () => void, delay = 0) =>
 {
     const timer = realTimeout(callback, delay >= SHORTEST_WAIT_MS && delay <= LONGEST_WAIT_MS ? delay / TIME_SPEED : delay);
@@ -150,7 +151,7 @@ export async function startSimulatedProtections(
     },
     async approve(type, requesterId, scope) {
       const requestId = randomBytes(12).toString("hex");
-      const at = new Date(Date.now());
+      const at = dateNow();
       await requests.create({ requestId, guildId: SIMULATED_IDS.guild, type, requesterId, reason: "proba", ...scope }, at);
       const approved = await requests.resolve(SIMULATED_IDS.guild, requestId, "approved", SIMULATED_IDS.owner, {}, at);
       if (!approved) throw new Error(`Cererea ${type} nu a putut fi aprobata.`);
